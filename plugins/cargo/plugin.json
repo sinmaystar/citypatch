@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "cargo",
+  "title": "Cargo Shuffle",
+  "version": "1.0.0",
+  "requires": ["save", "stage", "physics", "sound"],
+  "dependencies": {},
+  "conflicts": []
+}

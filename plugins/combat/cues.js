@@ -1,0 +1,134 @@
+function strike(big){
+  return ({pulse,rush})=>{
+    pulse('noise',2140,281,.119,big?.52:.33)
+    pulse('sine',big?128:172,48,big?.341:.186,big?.484:.32)
+    pulse('noise',965,203,big?.281:.184,.33,.022)
+    rush(.14,910,.032,.22,.02)
+  }
+}
+function slash(big){
+  return ({pulse,rush})=>{
+    pulse('noise',5400,617,.173,.42)
+    pulse('sine',big?114:157,41,big?.34:.22,big?.51:.292)
+    pulse('triangle',1390,260,big?.45:.3,.096,.019)
+    rush(.27,4270,.037,.27,.028)
+  }
+}
+function confirm({heavy=false,down=false,critical=false}={}){
+  return ({pulse,click})=>{
+    // The impact is spatial. The acknowledgment arrives dry after the shot.
+    const sharp=down||critical,amp=heavy||sharp?.23:.14,at=heavy||sharp?.063:.038
+    pulse('noise',3340,1060,.046,amp*1.16,at)
+    pulse('sine',sharp?2981:1860,sharp?1320:837,.051,amp,at+.003)
+    pulse('triangle',835,367,.065,amp*.62,at+.006)
+    if(heavy){
+      click(.235,1.27,.137)
+      pulse('triangle',1480,610,.124,.193,.142)
+      pulse('sine',2392,2210,.21,.099,.157)
+    }
+    if(sharp){
+      pulse('sine',down?1890:2140,down?578:1470,.137,.157,at+.061)
+      click(.146,1.47,at+.06)
+    }
+  }
+}
+
+export const cues={
+  howitzer({pulse,rush,click}){
+    pulse('noise',5950,147,.252,.62)
+    pulse('sine',102,37,.735,.518,.016)
+    pulse('triangle',163,38,.294,.48,.014)
+    rush(.62,1125,.13,.878)
+    rush(.29,346,.263,1.437)
+    click(.25,.861,.427)
+  },
+  punch:strike(false),boot:strike(true),slice:slash(false),cleave:slash(true),
+  tinkle({pulse}){
+    for(const t of [0,.074,.129]){
+      pulse('sine',3202,2692,.078,.038*(1-5*t),t)
+      pulse('noise',8973,1652,.071,.056,t)
+    }
+  },
+  grit({pulse,rush}){
+    pulse('noise',5460,429,.125,.341)
+    rush(.163,1930,.027,.24,.061)
+    pulse('triangle',191,72,.194,.21)
+  },
+  fire({pulse,rush,click,vary},{warm=0,lead=true}={}){
+    pulse('sine',185-21*warm,62,.181,lead?.31:.185)
+    pulse('noise',vary(5200,8800),360,.185,.49)
+    pulse('triangle',vary(175,244),52,.16,.38)
+    pulse('noise',1660,180,.29,.21,.029)
+    click(.11,1.42-warm*.139,.022)
+    rush(lead?.276:.188,1486-warm*200,.068,.316,.047)
+  },
+  sniper({pulse,rush,click}){
+    pulse('noise',10500,89,.39,.62)
+    pulse('sine',166,40,.45,.505)
+    pulse('noise',2540,212,.69,.36,.071)
+    pulse('triangle',102,31,.56,.18,.045)
+    rush(.28,1810,.037,.64,.087)
+    pulse('noise',2140,178,.433,.184,.29)
+    click(.29,.87,.42)
+    click(.26,1.12,.67)
+  },
+  enemy({pulse}){
+    pulse('noise',7420,460,.26,.62)
+    pulse('triangle',278,61,.27,.41)
+    pulse('noise',1700,380,.37,.27,.03)
+  },
+  blade({pulse}){
+    pulse('noise',740,9300,.37,.59)
+    pulse('triangle',1140,235,.26,.034)
+    pulse('sine',2520,1960,.19,.035,.043)
+  },
+  guardUp({pulse}){pulse('noise',1230,4930,.113,.155)},
+  deflect({pulse,click}){
+    click(.4,1.33)
+    pulse('noise',8410,1520,.176,.39)
+    pulse('triangle',291,73,.185,.47)
+    pulse('sine',3661,2360,.28,.137,.018)
+    pulse('sine',2712,2552,.41,.084,.032)
+  },
+  confirm:confirm(),
+  confirmHeavy:confirm({heavy:true}),
+  confirmCrit:confirm({critical:true}),
+  confirmDown:confirm({down:true}),
+  armor({pulse,click,vary}){
+    click(.25,.88)
+    pulse('noise',7800,1310,.148,.29)
+    pulse('sine',vary(1980,2430),1790,.18,.071)
+    pulse('triangle',414,92,.116,.227,.011)
+  },
+  fall({pulse,click}){
+    pulse('noise',2830,105,.373,.47)
+    pulse('sine',132,51,.296,.38)
+    click(.19,.51,.102)
+    pulse('noise',1330,419,.24,.16,.182)
+  },
+  swing({pulse}){
+    pulse('noise',740,5200,.31,.28)
+    pulse('noise',2240,230,.17,.15,.092)
+  },
+  roll({pulse,rush}){
+    rush(.27,1750,.073,.37)
+    pulse('noise',1323,93,.26,.32,.193)
+    pulse('triangle',154,47,.23,.125,.19)
+  },
+  reload({pulse}){pulse('noise',1400,920,.21,.13)},
+  dodge({pulse}){
+    pulse('noise',360,6300,.32,.57)
+    pulse('sine',1580,772,.38,.148,.05)
+    pulse('noise',2800,250,.31,.36,.084)
+  },
+  counter({pulse}){
+    pulse('noise',7800,110,.32,.49)
+    pulse('triangle',166,36,.39,.43)
+    pulse('sine',950,480,.26,.17,.058)
+  },
+  vault({pulse}){
+    pulse('noise',230,2400,.77,.45)
+    pulse('sine',430,1600,.8,.15,.13)
+    pulse('sine',1250,940,.67,.14,.24)
+  }
+}

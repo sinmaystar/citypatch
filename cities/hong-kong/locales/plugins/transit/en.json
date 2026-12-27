@@ -1,0 +1,5 @@
+{
+  "config.routes.harbour.name": "Harbour Ferry",
+  "config.routes.harbour.stops.kowloon.name": "Tsim Sha Tsui Pier",
+  "config.routes.harbour.stops.central.name": "Central Pier"
+}

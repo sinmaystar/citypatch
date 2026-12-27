@@ -1,0 +1,90 @@
+[
+  {
+    "era": "1960",
+    "title": "A library in red",
+    "zh": "那座红砖图书馆",
+    "lines": [
+      "Stamford Road had a library",
+      "you could find by colour.",
+      "It closed in 2004. Visit the",
+      "garden at basement one here",
+      "and look for bricks from",
+      "that building in its wall."
+    ],
+    "text": [
+      "1960 年，国家图书馆在史丹福路开馆。",
+      "那堵红砖墙成了读者认路的地标。",
+      "2004 年旧馆关闭。今天到新馆的",
+      "地下一层花园，还能在墙上找到",
+      "从旧馆留下来的红砖。"
+    ],
+    "credit": "National Library Board  /  BiblioAsia",
+    "color": "#a43c26"
+  },
+  {
+    "era": "RIVER",
+    "title": "Ship to shore",
+    "zh": "河上的搬运工",
+    "lines": [
+      "Big ships anchored offshore.",
+      "A smaller cargo boat called",
+      "a lighter ferried the goods",
+      "between ship and quay.",
+      "Once ashore, sacks and crates",
+      "went into the godowns."
+    ],
+    "text": [
+      "大船停在外海，货物怎样才能上岸？",
+      "驳船在海船与河岸之间往返。",
+      "船工把一袋袋货物送到码头，",
+      "再由搬运工扛进岸边的仓库。",
+      "你在船舱里看见了几种货物？"
+    ],
+    "credit": "National Library Board  /  Tongkangs",
+    "color": "#1f5e5e"
+  },
+  {
+    "era": "2008",
+    "title": "Nine gates",
+    "zh": "河口的九道闸门",
+    "lines": [
+      "The river clean-up took ten",
+      "years, from 1977 to 1987.",
+      "Nine steel gates now span",
+      "Marina Channel. At low tide",
+      "the gates can drop to let",
+      "storm water out to sea."
+    ],
+    "text": [
+      "1977 到 1987 年，新加坡花了十年",
+      "清理新加坡河。2008 年，滨海堤坝",
+      "在滨海水道落成。低潮遇上大雨，",
+      "可以放下钢闸，让积水流向大海。",
+      "数一数模型里的九道闸门。"
+    ],
+    "credit": "PUB  /  Marina Barrage",
+    "color": "#175780"
+  },
+  {
+    "era": "16",
+    "title": "The city, in pieces",
+    "zh": "一座城的三个切片",
+    "lines": [
+      "Start with a wall. Follow a",
+      "cargo boat. Count the gates.",
+      "Three models trace the city",
+      "from the old library to the",
+      "mouth of the Singapore River.",
+      "Look up to see the city today."
+    ],
+    "text": [
+      "先看一面红砖墙，再跟着驳船",
+      "顺流而下，最后到河口数闸门。",
+      "三件模型把你从旧图书馆带到海边。",
+      "看完后，抬头看看窗外。",
+      "你能找到今天的滨海湾吗？"
+    ],
+    "credit": "CityPatch  /  Gallery edition",
+    "color": "#293d4b"
+  }
+]

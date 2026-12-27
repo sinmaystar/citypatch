@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "type": "object",
+  "title": "Survey spawn, local places and routes",
+  "properties": {
+    "spawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -65536,
+          "maximum": 65536
+        },
+        "y": {"type": "number", "minimum": -500, "maximum": 2000},
+        "z": {
+          "type": "number",
+          "minimum": -65536,
+          "maximum": 65536
+        },
+        "yaw": {
+          "type": "number",
+          "minimum": -6.284,
+          "maximum": 6.284
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -1.4,
+          "maximum": 1.4
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^<>\\u0000-\\u001f]+$"
+        },
+        "casual": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "x",
+        "z",
+        "yaw",
+        "pitch",
+        "name"
+      ]
+    },
+    "plants": {
+      "$ref": "map.schema.json#/properties/plants"
+    },
+    "furnishings": {
+      "$ref": "map.schema.json#/properties/furnishings"
+    },
+    "courts": {
+      "$ref": "map.schema.json#/properties/courts"
+    },
+    "stops": {
+      "$ref": "map.schema.json#/properties/stops"
+    }
+  },
+  "required": [
+    "spawn"
+  ]
+}

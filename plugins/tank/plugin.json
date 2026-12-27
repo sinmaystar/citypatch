@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "tank",
+  "title": "履带驾驶",
+  "version": "1.0.0",
+  "requires": ["assets", "avatar", "camera", "events", "navigation", "physics", "roads", "sound", "stage", "terrain", "vehicles", "water", "weather"],
+  "dependencies": {"combat": "^1.0.0"},
+  "conflicts": []
+}

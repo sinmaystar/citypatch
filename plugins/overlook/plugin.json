@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "overlook",
+  "title": "Seated views",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera"
+  ],
+  "layers": [
+    "seated-views"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

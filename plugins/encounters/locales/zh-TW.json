@@ -1,0 +1,5 @@
+{
+  "title": "街坊與旅客",
+  "dialogue": "{name}  ·  {reply}",
+  "error.unknownSource": "角色群組 {group} 使用了未知的角色集合 {source}"
+}

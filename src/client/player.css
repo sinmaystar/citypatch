@@ -1,0 +1,108 @@
+#walk nav{top:22px;right:max(24px,env(safe-area-inset-right))}
+#walk nav button,#action{border-radius:8px;backdrop-filter:blur(8px)}
+kbd{display:inline-block;background:#fff2;border-radius:3px;margin-left:6px;padding:1px 5px;color:#f9dc94;font:600 12px/1.3 system-ui}
+#actions{position:absolute;bottom:5%;left:50%;width:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+#notice,#keys{color:#eef3f6;background:var(--panel);font-size:13px;letter-spacing:.025em;padding:9px 16px;border-radius:7px}
+#notice{font-size:15px;background:#051624ce}
+#action{color:var(--gold);background:#071c2bf5;border:1px solid #fed179b5;padding:11px 24px;letter-spacing:.06em;font-size:17px}
+#keys{white-space:pre-wrap;text-align:center;line-height:1.6}
+/* Leave the instrument cluster and the reversing camera visible. */
+.dashboard #actions{width:auto;left:max(24px,env(safe-area-inset-left));align-items:flex-start;transform:none;gap:7px}
+.dashboard #notice,.dashboard #action{font-size:13px;padding:7px 12px}
+.dashboard #keys{font-size:11px;padding:6px 13px;max-width:34vw;text-align:left}
+.touch .dashboard #actions{top:91px;bottom:auto;left:12px}
+.touch .dashboard #action{display:none}
+#touch{touch-action:none}
+#stick{width:var(--stick-size);height:var(--stick-size);position:absolute;bottom:var(--stick-bottom);left:var(--stick-left);border:1.5px solid #fff8;box-shadow:inset 0 0 0 9px #fff1;border-radius:50%;background:#061d3459;pointer-events:auto;touch-action:none}
+#stick i{display:block;width:40px;height:40px;border-radius:50%;margin:34px;background:#eef6f1c4}
+#deck{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(6vh,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,59px);gap:10px;direction:rtl}
+#deck button{direction:ltr;min-height:56px;border:1px solid #fffb;border-radius:50%;backdrop-filter:blur(5px);font-size:13px;white-space:normal;padding:2px;background:#081e32b5;color:#fff;touch-action:none}
+#deck button.held{background:#ae752c}
+#deck button[data-bind="KeyE"]{color:var(--gold);border-color:var(--gold)}
+.touch #walk kbd,.touch #keys{display:none}
+.touch #walk nav{right:max(10px,env(safe-area-inset-right));gap:5px}
+.touch #walk nav button{font-size:12px;padding:0 10px;min-height:36px}
+.touch #actions{bottom:calc(8vh + 127px);gap:7px}
+.touch #action{background:#081925d4;font-size:14px;padding:6px 16px}
+
+:root{--gold:#ffcf53;--panel:#061c2be3;--stick-size:112px;--stick-bottom:max(7vh,env(safe-area-inset-bottom));--stick-left:max(5vw,env(safe-area-inset-left))}
+#walk,#touch{pointer-events:none}
+#walk nav{display:flex;align-items:center;gap:8px;position:absolute;height:auto}
+#walk button,#deck button{pointer-events:auto;cursor:pointer;color:#fffcf4}
+#walk nav button{padding:8px 14px;border:1px solid #ffffff36;font-size:14px;min-height:38px;background:#071e30bd}
+#walk #action{color:var(--gold)}
+#walk.in-activity nav{opacity:.9;top:max(100px,env(safe-area-inset-top))}
+.touch #walk.in-activity nav{top:max(94px,env(safe-area-inset-top));flex-direction:row}
+@media(max-height:350px) and (orientation:landscape){
+  .touch #walk.in-activity nav{top:82px}
+  .touch #walk.in-activity nav button{min-height:32px;padding:4px 8px}
+  .touch #deck:has(button:nth-child(10)){grid-template-columns:repeat(4,45px)}
+}
+#walk.in-activity #keys,#walk.in-activity .where{display:none}
+#walk.in-activity #actions{bottom:6%}
+#walk.in-activity #action{padding:8px 14px;min-width:104px;min-height:38px;background:#071e30df;color:#fffcf4;font-size:14px;letter-spacing:.01em;border-color:#ffffff36}
+#walk #action:hover{background:#0f3743;border-color:var(--gold)}
+#walk.in-activity #notice{max-width:76vw;text-align:center}
+#deck{grid-template-columns:repeat(2,56px);gap:8px}
+#deck button{appearance:none;font-weight:600;min-width:0;overflow-wrap:anywhere;line-height:1.18;transform:none}
+#deck button.held{background:#ffd25b;color:#103040}
+#deck:has(button:nth-child(9)){grid-template-columns:repeat(3,52px)}
+.touch #walk #actions{gap:6px;bottom:max(9px,env(safe-area-inset-bottom));width:calc(100% - 320px)}
+.touch #action,.touch #notice{padding:7px 10px;max-width:100%;white-space:normal;text-align:center}
+.touch #deck button{min-height:51px;font-size:12.5px;padding:3px}
+.touch #walk nav{top:max(14px,env(safe-area-inset-top))}
+@media(max-width:650px){
+  :root{--stick-size:92px;--stick-bottom:max(40px,env(safe-area-inset-bottom));--stick-left:max(14px,env(safe-area-inset-left))}
+  #stick i{margin:24px}
+  #deck{right:max(14px,env(safe-area-inset-right));bottom:max(33px,env(safe-area-inset-bottom));grid-template-columns:repeat(2,51px)}
+  #deck:has(button:nth-child(9)){grid-template-columns:repeat(3,47px)}
+  .touch #walk #actions{bottom:auto;top:25%;width:85vw}
+  .touch #walk nav{flex-direction:column-reverse;align-items:flex-end}
+  .touch #walk nav button{padding:6px 10px;min-height:34px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #deck,#deck:has(button:nth-child(9)){grid-template-columns:repeat(3,48px);gap:6px;bottom:max(15px,env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right))}
+  #deck:has(button:nth-child(13)){grid-template-columns:repeat(4,45px)}
+  .touch #deck button{min-height:46px;font-size:11.6px}
+  :root{--stick-size:98px;--stick-bottom:max(24px,env(safe-area-inset-bottom));--stick-left:max(24px,env(safe-area-inset-left))}
+  #stick i{margin:28px}
+}
+@media(max-width:700px),(max-height:450px){
+  #keys{font-size:11px;line-height:1.25;max-width:58vw}
+}
+
+/* English verbs and nouns can span two lines, but a word stays together. */
+.touch:lang(en) #deck button{border-radius:27px;padding-inline:2px;font-family:system-ui,sans-serif;font-size:12px;font-weight:620;letter-spacing:0;line-height:1.12;overflow-wrap:normal;word-break:normal;text-wrap:balance}
+.touch:lang(en) #deck{grid-template-columns:repeat(2,61px)}
+.touch:lang(en) #deck:has(button:nth-child(9)){grid-template-columns:repeat(3,56px)}
+@media(max-width:369px){
+ .touch:lang(en) #deck:has(button:nth-child(9)){grid-template-columns:repeat(3,53px);gap:6px}
+ .touch:lang(en) #deck button{font-size:11.5px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .touch:lang(en) #deck,.touch:lang(en) #deck:has(button:nth-child(9)){grid-template-columns:repeat(3,56px)}
+ .touch:lang(en) #deck:has(button:nth-child(13)){grid-template-columns:repeat(4,52px)}
+ .touch:lang(en) #deck button{font-size:11.5px}
+}
+@media(max-height:350px) and (orientation:landscape){
+ .touch:lang(en) #deck:has(button:nth-child(10)){grid-template-columns:repeat(4,52px)}
+}
+
+/* Leave the middle of the walking view clear. */
+#walk:not(.engaged) #actions{
+  right:max(24px,env(safe-area-inset-right));left:auto;
+  bottom:max(16px,env(safe-area-inset-bottom));width:min(44vw,34rem);
+  transform:none;align-items:flex-end;gap:7px
+}
+#walk:not(.engaged) :is(#notice,#action,#keys){
+  width:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:right
+}
+#walk:not(.engaged) #action{font-size:15px;letter-spacing:.02em;padding:8px 13px;min-height:44px;text-wrap:balance}
+#walk:not(.engaged) #keys{padding:7px 12px;white-space:pre-wrap}
+.touch #walk:not(.engaged) #actions{
+  left:var(--stick-left);right:auto;top:auto;
+  bottom:calc(var(--stick-bottom) + var(--stick-size) + 8px);
+  width:min(42vw,18rem);align-items:flex-start
+}
+.touch #walk:not(.engaged) :is(#notice,#action){text-align:left}
+.touch #walk:not(.engaged) #action{font-size:13px}

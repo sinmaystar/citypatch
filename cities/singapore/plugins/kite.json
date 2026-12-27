@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "priority": 4,
+  "sites": [
+    {"id": "green-roof", "name": "滨海风筝草坪", "en": "Marina Barrage · Green Roof", "x": -1233.085, "z": -643.46, "y": 11.265, "yaw": -1.656, "pitch": 0.141, "raw": true, "label": "滨海堤坝 · 放风筝"}
+  ]
+}

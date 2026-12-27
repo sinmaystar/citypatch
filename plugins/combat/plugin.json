@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "combat",
+  "title": "地面战术",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "events", "navigation", "physics", "save", "sound", "stage", "terrain"],
+  "surfaces": ["basalt"],
+  "optionalLayers": ["offshore-training"],
+  "dependencies": {},
+  "conflicts": []
+}

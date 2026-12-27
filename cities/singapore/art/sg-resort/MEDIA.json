@@ -1,0 +1,10 @@
+[
+  {
+    "file": "myrtle.webp",
+    "sha256": "1a8b7014f5bb95a90d019a42a3242eb6a69312996be84ed8f020db75f59102c2",
+    "credit": "CityPatch contributors",
+    "source": "cities/singapore/places/resort/topiary.js",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Procedural leaf relief packed by jewel-print.mjs."
+  }
+]

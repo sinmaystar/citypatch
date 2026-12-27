@@ -1,0 +1,39 @@
+"""Deterministic archive for a data-only projected city. Standard library only."""
+import hashlib
+from pathlib import Path
+import sys
+import tempfile
+from zipfile import ZipInfo, ZipFile, ZIP_DEFLATED, ZIP_STORED
+
+
+def archive(folder, output):
+    folder = Path(folder).absolute()
+    target = Path(output)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        path = Path(temp) / "survey.zip"
+        with ZipFile(path, "w") as package:
+            listing = []
+            def write(name, data):
+                info = ZipInfo(name,date_time=(2026,1,1,0,0,0))
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                package.writestr(info,data,compress_type=ZIP_STORED if name.endswith(".gz") else ZIP_DEFLATED)
+                listing.append(hashlib.sha256(data).hexdigest()+"  "+name)
+
+            for key in ("survey.json","survey.bin.gz","stats.json","sources/region.json",
+                        "sources/terrain.json","sources/README.md"):
+                source = folder / key
+                if (source.resolve() != source or not source.is_file() or
+                        source.stat().st_size > (25*1024**2 if key.endswith(".gz") else 1024**2)):
+                    raise ValueError("Invalid distribution input: "+key)
+                write("README.md" if key.endswith(".md") else key,source.read_bytes())
+            write("read.py",Path(__file__).with_name("read.py").read_bytes())
+            write("SHA256SUMS",("\n".join(listing)+"\n").encode())
+        with ZipFile(path,"r") as package:
+            if package.testzip():
+                raise ValueError("Survey CRC mismatch")
+        path.replace(target)
+
+
+if __name__ == "__main__":
+    archive(sys.argv[1], sys.argv[2])

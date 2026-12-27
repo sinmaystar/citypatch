@@ -1,0 +1,20 @@
+{
+  "title": "Swimming",
+  "cancelRace": "Cancel this swim",
+  "startCue": "Swim across · timing starts off the wall",
+  "leftPool": "Left the pool · timer stopped",
+  "raceCue": "Swim across · timer starts off the wall",
+  "turn": "Turn around",
+  "keys": "WASD swim · Shift sprint · E cancel",
+  "cancel": "Cancel swim",
+  "sprint": "Sprint",
+  "sprintTouch": "Swim · Hold Sprint",
+  "sprintKeys": "Swim · Hold Shift to sprint",
+  "race": "{distance} m timed swim",
+  "raceBest": "{distance} m timed swim · best {time}",
+  "firstBest": "Personal best  {time}",
+  "newBest": "Personal best {time} · {delta} s faster",
+  "finish": "Finished {time} · {delta} s slower",
+  "progress": "{direction}  {distance} m  {time}  Stamina {power}%",
+  "missedSave": "Finished in {time} · Result unsaved"
+}

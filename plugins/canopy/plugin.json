@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "canopy",
+  "title": "绿篱迷宫",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "stage", "sound", "save"],
+  "layers": ["canopy-maze"],
+  "dependencies": {},
+  "conflicts": []
+}

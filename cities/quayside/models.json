@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tide-house",
+    "model": "tide-house",
+    "name": "潮汐小筑",
+    "en": "Tide House",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "yaw": 0
+  },
+  {
+    "id": "clay",
+    "model": "tide-house",
+    "name": "陶坊",
+    "en": "Pottery House",
+    "x": -6.17,
+    "y": 0,
+    "z": 0,
+    "yaw": 0,
+    "palette": {
+      "Seafoam render": "#df9f84",
+      "Viridian paint": "#664b45",
+      "Sage shutters": "#576657"
+    }
+  },
+  {
+    "id": "blossom",
+    "model": "tide-house",
+    "name": "花信",
+    "en": "Blossom",
+    "x": 6.17,
+    "y": 0,
+    "z": 0,
+    "yaw": 0,
+    "palette": {
+      "Seafoam render": "#d8b181",
+      "Viridian paint": "#435e5a",
+      "Sage shutters": "#385a64"
+    }
+  },
+  {
+    "id": "lavender",
+    "model": "tide-house",
+    "name": "紫藤书室",
+    "en": "Wisteria",
+    "x": -12.34,
+    "y": 0,
+    "z": 0,
+    "yaw": 0,
+    "palette": {
+      "Seafoam render": "#a7a6c2",
+      "Viridian paint": "#433f54",
+      "Sage shutters": "#507586"
+    }
+  },
+  {
+    "id": "islander",
+    "model": "tide-house",
+    "name": "海风客舍",
+    "en": "Sea Breeze",
+    "x": 12.34,
+    "y": 0,
+    "z": 0,
+    "yaw": 0,
+    "palette": {
+      "Seafoam render": "#83a5bc",
+      "Viridian paint": "#0d4953",
+      "Sage shutters": "#315376"
+    }
+  }
+]

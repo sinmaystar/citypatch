@@ -1,0 +1,7 @@
+# Verify Singapore's coastal water
+
+Run `node test/sg-water-browser.mjs coastal-water` from the repository root after following the player verification skill's browser setup. The driver builds and serves the production game in its own session. It uses the atlas, time panel, keys and emulated touch controls. Its report and frames remain under `test/output/baywater/coastal-water/` after the server closes. Use a different label for each run. For an existing verification session, supply its ID after the label.
+
+Compare captures from the same controls in two builds. Inspect the Marina berth and basin, Bedok Jetty, and the shore at Palawan at native size. Look for broken daylight reflections, small wind ripples and water color under the reflection. Watch the underway series in order. Follow the wake along the hull and look for sudden changes at the waterline. At night compare the reflected lamps against their sources. Check button visibility and hull contact again in the landscape touch capture.
+
+The cadence files contain five groups of 60 browser frame intervals for each stationary desktop view. For a paired comparison, leave both verified production sessions running, one per revision. Use `node test/sg-water-cadence.mjs <before-run> <after-run>`. It checks the original build IDs and alternates five 90-frame samples per build at the Marina berth. Clean up both sessions through the verification skill. Cadence measures the full scene at the browser's refresh rate.

@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "id": "print-shop",
+  "title": "花间茶集",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "sound",
+    "save"
+  ],
+  "layers": [
+    "pagoda-workshop"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

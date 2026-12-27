@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "priority": 5,
+  "sites": [
+    {
+      "id": "forest-benches",
+      "name": "星耀樟宜森林谷座席",
+      "label": "B2 · 雨漩涡水幕旁",
+      "en": "Jewel Forest Valley Benches",
+      "x": 11991.540156,
+      "y": -6.22,
+      "z": -9420.778138,
+      "yaw": 1.928154,
+      "pitch": -0.245,
+      "raw": true
+    }
+  ]
+}

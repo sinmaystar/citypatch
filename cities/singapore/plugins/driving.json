@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "priority": -2,
+  "config": {"fleet": "all", "platePrefix": "SG"},
+  "vehicles": [
+    {"id": 2, "kind": "car", "x": -3152, "z": -1174, "yaw": -2.74, "fleet": "ioniq5"},
+    {"id": 8, "kind": "car", "x": -2544, "z": -786, "yaw": 0.58, "fleet": "alphard"}
+  ]
+}

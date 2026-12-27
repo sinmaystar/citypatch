@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CityPatch city map",
+  "oneOf": [
+    { "$ref": "map.schema.json" },
+    { "$ref": "survey-map.schema.json" }
+  ]
+}

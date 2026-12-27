@@ -1,0 +1,18 @@
+[
+  {
+    "file": "arrival.jpg",
+    "sha256": "511a73a99b868890919dcd4fce04e054ed61ea2828ae39bbc84cba10b4a326e8",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "handheld.jpg",
+    "sha256": "ef3125c116d1a9e091ae1079a8df93fbc8018d7734242567b43e8ff29e96c011",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  }
+]

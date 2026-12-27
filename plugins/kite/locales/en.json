@@ -1,0 +1,21 @@
+{
+  "title": "Kite flying",
+  "returnKite": "Return the kite",
+  "start": "Take the spool · Fly a kite",
+  "return": "Return",
+  "lawn": "Lawn",
+  "follow": "Follow",
+  "hold": "Hold",
+  "reelIn": "Reel in",
+  "letOut": "Let out",
+  "free": "Challenge complete · Free flight",
+  "height": "Height {value} m",
+  "wind": "Wind {value} m/s",
+  "line": "Line {value} m",
+  "holdTimer": "{value} s",
+  "stage": "{stage}/{total}  {cue} · Hold {target} m for {seconds} s",
+  "guideTouch": "Up/down: line · Left/right: steer",
+  "guideKeyboardNarrow": "W/S Line   A/D Steer   Space View   E Return",
+  "guideKeyboardFollow": "W Let out    S Reel in    A/D Steer    Space Follow kite    E Return",
+  "guideKeyboardLawn": "W Let out    S Reel in    A/D Steer    Space Return to lawn    E Return"
+}

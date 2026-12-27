@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "swimming",
+  "title": "游泳",
+  "version": "1.0.0",
+  "requires": ["avatar", "water", "stage", "save", "sound"],
+  "optionalLayers": ["pool-basins"],
+  "dependencies": {},
+  "conflicts": []
+}

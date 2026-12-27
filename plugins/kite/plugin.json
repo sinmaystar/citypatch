@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "id": "kite",
+  "title": "滨海堤坝放风筝",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "sound",
+    "weather"
+  ],
+  "layers": [
+    "lawn-kites"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

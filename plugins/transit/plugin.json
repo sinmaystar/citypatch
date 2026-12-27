@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "transit",
+  "textFields": ["atlasName"],
+  "title": "公共交通",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "physics", "piers", "save", "sound", "stage", "terrain", "water"],
+  "optionalLayers": ["harbour"],
+  "dependencies": {},
+  "conflicts": []
+}

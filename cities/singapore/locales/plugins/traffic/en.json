@@ -1,0 +1,8 @@
+{
+  "config.shuttle.bays.0.departure": "T4 Departures · Door 4",
+  "config.shuttle.bays.2.departure": "T2 Arrivals · MRT",
+  "config.title": "Singapore",
+  "config.shuttle.bays.0.name": "T2 Arrival · Door 1 / MRT",
+  "config.shuttle.bays.1.name": "T4 Departure · Door 4",
+  "config.shuttle.bays.2.name": "T4 Arrival Bus Lounge"
+}

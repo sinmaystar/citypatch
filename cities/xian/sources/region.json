@@ -1,0 +1,38 @@
+{
+  "projection": {
+    "lon": 108.943,
+    "lat": 34.261,
+    "east": 92090,
+    "north": 110930
+  },
+  "grid": {
+    "x": -20480,
+    "z": -16384,
+    "width": 5120,
+    "height": 4096,
+    "step": 8,
+    "encoding": "uplands"
+  },
+  "inland": true,
+  "terrainZoom": 12,
+  "pbfSHA256": "83997fb58ca51c080c09bfe74d920f4785ca7bfdf4ba5b54e05322a7160bb1e3",
+  "source": "https://download.openstreetmap.fr/extracts/asia/china/shaanxi.osm.pbf",
+  "timestamp": "2026-12-27T00:38:02Z",
+  "checkpoints": [
+    [
+      "西安钟楼",
+      108.94234,
+      34.26101
+    ],
+    [
+      "西安城墙",
+      108.94331,
+      34.26424
+    ],
+    [
+      "大雁塔",
+      108.95928,
+      34.22454
+    ]
+  ]
+}

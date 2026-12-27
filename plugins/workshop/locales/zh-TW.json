@@ -1,0 +1,10 @@
+{
+  "title": "裝備工坊",
+  "close": "關閉",
+  "balance": "◈ {coins}",
+  "progress": "{level} / {max}",
+  "buy": "改裝  ◈ {cost}",
+  "maxed": "已滿級",
+  "menu": "改裝",
+  "notSaved": "無法儲存改裝，未扣除金幣。"
+}

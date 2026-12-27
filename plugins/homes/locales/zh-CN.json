@@ -1,0 +1,9 @@
+{
+  "title": "入户探访",
+  "lamp.on": "开灯",
+  "lamp.off": "关灯",
+  "lamp.lit": "{name} · 灯已点亮",
+  "lamp.dark": "{name} · 灯已熄灭",
+  "save.unavailable": "存储不可用 · 本次生效",
+  "map.lamp": "走进门廊，到灯旁互动"
+}

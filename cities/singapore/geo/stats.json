@@ -1,0 +1,15 @@
+{
+  "ways": 271924,
+  "estimated": 99220,
+  "buildings": 150565,
+  "height": 4253,
+  "levels": 47092,
+  "hdbFilled": 811,
+  "replaced": 163,
+  "hdbAdded": 133,
+  "points": 51055,
+  "names": 14625,
+  "destinations": 25573,
+  "openBuildingsInferred": 80644,
+  "typologyOnly": 18576
+}

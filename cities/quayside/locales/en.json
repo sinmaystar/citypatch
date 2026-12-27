@@ -1,0 +1,22 @@
+{
+  "map.spawn.name": "Tide Street",
+  "map.courts.0.name": "Banyan Court",
+  "map.courts.1.name": "Seabreeze Badminton Court",
+  "map.furnishings.5.label": "Quayside Tea Room",
+  "map.furnishings.21.label": "TIDE STREET",
+  "map.furnishings.22.label": "BASKETBALL  ·  COURT 01",
+  "map.furnishings.23.label": "BADMINTON  ·  COURT 02",
+  "map.stops.promenade.name": "Sailboat Quay",
+  "map.stops.promenade.description": "Walk down Tide Street to the sea. Listen to the waves by the bench.",
+  "map.stops.orchard.name": "Blossom Walk",
+  "map.stops.orchard.description": "Leave the show home by the back door and follow the path to the flowering tree.",
+  "map.stops.boats.name": "Harbour Tea Pavilion",
+  "map.stops.boats.description": "Follow the coast west to the pavilion at the end of the embankment.",
+  "title": "Quayside",
+  "description": "A small island district with colourful shophouses. Step through the open doors and take the tree-lined path to the quay.",
+  "models.tide-house.name": "Tide House",
+  "models.clay.name": "Pottery House",
+  "models.blossom.name": "Blossom",
+  "models.lavender.name": "Wisteria",
+  "models.islander.name": "Sea Breeze"
+}

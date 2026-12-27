@@ -1,0 +1,18 @@
+{
+  "title": "翻閱書冊",
+  "close": "闔上書",
+  "read": "翻閱《{title}》",
+  "plate": "圖 版",
+  "collection": "舊 書 珍 藏",
+  "pictureBook": "繪  本    /    {page}",
+  "prevTouch": "上一頁",
+  "prevKeyboard": "←   上一頁",
+  "closeKeyboard": "E  闔上書    {page} / {pages}",
+  "nextTouch": "下一頁",
+  "nextKeyboard": "下一頁   →",
+  "showTextTouch": "正文",
+  "showArtTouch": "插畫",
+  "showTextKeyboard": "I  正文  ›",
+  "showArtKeyboard": "I  ‹  插畫",
+  "pagePosition": "第 {page} 頁，共 {pages} 頁"
+}

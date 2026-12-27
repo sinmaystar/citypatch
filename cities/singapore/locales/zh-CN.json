@@ -1,0 +1,19 @@
+{
+  "map.spawn.name": "鱼尾狮公园",
+  "title": "新加坡",
+  "description": "从鱼尾狮公园沿滨海湾走到莲花形的博物馆，再去星耀樟宜看瀑布，或走进市区外的雨林。",
+  "models.coast-workshop.name": "潮汐小筑",
+  "models.coast-workshop.tag": "社区样屋 · 虚构加建",
+  "front.bay": "滨海湾",
+  "credits.note": "新加坡全岛使用实地地理数据和手工建模。没有实测值的高度、室内动线、游戏交通、开放时间和水下地形包含推算及虚构内容。东海岸社区样屋和游戏目标均为虚构内容。请勿用于实际导航。",
+  "credits.streets": "街道与建筑",
+  "credits.osm": "经裁切、投影、纠偏及重建。衍生地理数据库采用",
+  "credits.heights": "高度推算使用 Google Research 数据",
+  "credits.terrain": "地形与植被",
+  "credits.nasa": "含 NASA SRTM 数据。地表颜色与植被量使用",
+  "credits.resample": "经重采样及混色。",
+  "credits.housing": "组屋与停车场",
+  "credits.light": "光照与材质",
+  "credits.materials": "天空、树皮、铺路材料等使用自制模型与以下来源的素材",
+  "credits.photo": "实地照片仅供造型、比例与材料比对。"
+}

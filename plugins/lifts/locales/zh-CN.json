@@ -1,0 +1,9 @@
+{
+  "title": "楼层电梯",
+  "prompt.destination": "{bank}  →  {level} 层 {name}",
+  "prompt.cycle": "{bank}  →  {level} 层 {name}    R 换层",
+  "input.cycle": "换层",
+  "travelling": "电梯前往 {name} · {level} 层",
+  "arrived": "{name} · {level} 层",
+  "hud.destination": "{bank}    {name}"
+}

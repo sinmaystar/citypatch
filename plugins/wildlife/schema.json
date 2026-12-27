@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "habitats": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/definitions/zone"
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/definitions/zone"
+      }
+    }
+  },
+  "definitions": {
+    "zone": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            },
+            "z": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 65536
+            }
+          },
+          "required": [
+            "x",
+            "z",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "west": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            },
+            "east": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            },
+            "north": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            },
+            "south": {
+              "type": "number",
+              "minimum": -65536,
+              "maximum": 65536
+            }
+          },
+          "required": [
+            "west",
+            "east",
+            "north",
+            "south"
+          ]
+        }
+      ]
+    }
+  }
+}

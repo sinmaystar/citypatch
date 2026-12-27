@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "id": "wheel",
+  "textFields": ["boarding"],
+  "title": "摩天轮观景舱",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "events",
+    "media",
+    "save",
+    "sound"
+  ],
+  "layers": [
+    "wheel"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

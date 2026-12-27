@@ -1,0 +1,10 @@
+{
+  "config.stock.thrust.title": "High-pressure nozzle",
+  "config.stock.thrust.detail": "Adds 2.4 s of thrust per level and increases flight speed.",
+  "config.stock.health.title": "Body armour",
+  "config.stock.health.detail": "Adds 40 max HP per level and restores health on installation.",
+  "config.stock.penetration.title": "Armour-piercing rounds",
+  "config.stock.penetration.detail": "Adds 30% weapon damage per level.",
+  "config.stock.boost.title": "Turbocharger",
+  "config.stock.boost.detail": "Improves top speed and impact force in supported vehicles."
+}

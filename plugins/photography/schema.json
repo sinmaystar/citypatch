@@ -1,0 +1,94 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": { "$ref": "#/$defs/label" },
+    "plateArea": { "$ref": "#/$defs/plateArea" },
+    "profiles": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+    "landmarks": { "type": "array", "items": { "$ref": "#/$defs/landmark" } },
+    "portraits": { "type": "array", "items": { "$ref": "#/$defs/portrait" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^(?!(constructor|prototype)$)[a-z][a-z0-9-]{0,47}$" },
+    "label": { "type": "string", "minLength": 1 },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "xyz": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3
+    },
+    "from": {
+      "type": "object", "additionalProperties": false, "required": ["x", "z"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" },
+        "maxY": { "type": "number" } }
+    },
+    "plateArea": {
+      "type": "object", "additionalProperties": false,
+      "required": ["x", "z", "radius", "minEye", "maxEye", "caption"],
+      "properties": {
+        "x": { "type": "number" }, "z": { "type": "number" }, "radius": { "$ref": "#/$defs/positive" },
+        "minEye": { "type": "number" }, "maxEye": { "type": "number" }, "caption": { "$ref": "#/$defs/label" }
+      }
+    },
+    "landmark": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "detail", "centre", "width", "height", "margin", "from"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/label" }, "detail": { "$ref": "#/$defs/label" },
+        "centre": { "$ref": "#/$defs/xyz" }, "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" }, "margin": { "$ref": "#/$defs/positive" },
+        "from": { "$ref": "#/$defs/from" }, "yawOffset": { "type": "number" },
+        "excludeProfiles": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "minEye": { "type": "number" }, "maxEye": { "type": "number" },
+        "maxRange": { "$ref": "#/$defs/positive" },
+        "plateArea": { "type": "boolean" },
+        "approach": {
+          "type": "object", "additionalProperties": false, "required": ["sideX", "sideZ", "min", "max", "halfWidth"],
+          "properties": {
+            "sideX": { "type": "number" }, "sideZ": { "type": "number" },
+            "min": { "type": "number" }, "max": { "type": "number" }, "halfWidth": { "$ref": "#/$defs/positive" }
+          }
+        },
+        "narrow": {
+          "type": "object", "additionalProperties": false, "required": ["aspect", "minWidth", "scale"],
+          "properties": {
+            "aspect": { "$ref": "#/$defs/positive" }, "minWidth": { "$ref": "#/$defs/positive" },
+            "scale": { "$ref": "#/$defs/positive" }
+          }
+        },
+        "requires": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type":"string", "pattern":"^[a-z][a-z0-9-]{0,47}$"}},
+        "light": {
+          "type": "object", "additionalProperties": false, "required": ["cue", "min"],
+          "properties": { "cue": { "$ref": "#/$defs/id" }, "min": { "type": "number" } }
+        },
+        "profiles": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "centre": { "$ref": "#/$defs/xyz" }, "width": { "$ref": "#/$defs/positive" },
+              "height": { "$ref": "#/$defs/positive" }, "maxRange": { "$ref": "#/$defs/positive" }
+            }
+          }
+        },
+        "meter": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["solid", "curtain"] },
+            "centre": { "$ref": "#/$defs/xyz" }, "width": { "$ref": "#/$defs/positive" },
+            "height": { "$ref": "#/$defs/positive" }, "margin": { "$ref": "#/$defs/positive" }
+          }
+        }
+      }
+    },
+    "portrait": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "site", "title", "name", "friend", "feature", "from", "back", "ask", "thanks"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "site": { "$ref": "#/$defs/label" },
+        "title": { "$ref": "#/$defs/label" }, "name": { "$ref": "#/$defs/label" },
+        "friend": { "$ref": "#/$defs/label" }, "feature": { "$ref": "#/$defs/label" },
+        "from": { "$ref": "#/$defs/xyz" }, "back": { "$ref": "#/$defs/xyz" },
+        "ask": { "$ref": "#/$defs/label" }, "thanks": { "$ref": "#/$defs/label" }
+      }
+    }
+  }
+}

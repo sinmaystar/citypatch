@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "priority": -1,
+  "config": {
+    "dispatch": true,
+    "registrationPrefix": "SZ",
+    "sternLabel": "S I N G A P O R E"
+  },
+  "vehicles": [
+    {"id": 3, "kind": "boat", "x": -3049.58, "z": -1299.65, "yaw": 0.17},
+    {"id": 11, "kind": "boat", "x": 6708, "z": -3390, "yaw": 0.35}
+  ]
+}

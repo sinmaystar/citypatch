@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "driving",
+  "title": "城市驾驶",
+  "version": "1.0.0",
+  "requires": [
+    "assets", "avatar", "camera", "composite", "events", "navigation",
+    "physics", "render", "world-composite", "world-viewport", "roads", "save", "sound", "stage", "terrain", "vehicles",
+    "weather"
+  ],
+  "optionalLayers": ["driving-scene"],
+  "dependencies": {},
+  "conflicts": []
+}

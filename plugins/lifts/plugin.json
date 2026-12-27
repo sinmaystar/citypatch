@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "lifts",
+  "textFields": ["labels"],
+  "title": "楼层电梯",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "sound", "physics"],
+  "optionalLayers": ["lift-landings"],
+  "dependencies": {},
+  "conflicts": []
+}

@@ -1,0 +1,12 @@
+{
+  "title": "座席观景",
+  "seatedKeyboard": "拖动环顾，按空格换景，按 E 起身。",
+  "seatedTouch": "滑动环顾，点换景改变方向，点起身离开。",
+  "standFromBench": "从座位上起身",
+  "sit": "坐下看风景",
+  "keys": "拖动或方向键 环顾    空格 换景    E 起身",
+  "stand": "起身",
+  "view": "换景",
+  "viewNumber": "观景 {number} / {count}",
+  "freeLook": "自由环顾"
+}

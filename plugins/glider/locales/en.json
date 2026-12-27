@@ -1,0 +1,12 @@
+{
+  "title": "Gliding",
+  "guide.touch": "Hold Boost to launch. Release it, then hold Glide to open the Starwing.",
+  "guide.keyboard": "Hold Space to launch. Release it, then hold Shift to glide. Dive to speed up and pull back to slow down.",
+  "input.thrust": "Boost",
+  "input.wing": "Glide",
+  "input.sprint": "Sprint",
+  "status.boost": "Boosting",
+  "status.glide": "Starwing open",
+  "status.land": "Back on the ground",
+  "gauge": "Fuel"
+}

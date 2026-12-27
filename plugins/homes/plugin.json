@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "homes",
+  "title": "入户探访",
+  "version": "1.0.0",
+  "requires": [
+    "places",
+    "save",
+    "sound"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

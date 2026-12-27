@@ -1,0 +1,63 @@
+{
+  "title": "河畔餐桌",
+  "dish.chicken": "海南鸡饭",
+  "dish.laksa": "加东叻沙",
+  "dish.crab": "辣椒螃蟹",
+  "side.chicken": "配姜蓉和辣椒",
+  "side.laksa": "配短米粉",
+  "side.crab": "配炸馒头",
+  "clarke": "克拉码头",
+  "boat": "驳船码头",
+  "menu": "河 畔 小 厨",
+  "freeTea": "冰茶免费",
+  "price": {
+    "other": "{count} 金币"
+  },
+  "healing": "+{hp} HP",
+  "serving": "正在上菜",
+  "served": "J    品 尝",
+  "servedTouch": "轻触用餐",
+  "taste": "慢慢品尝",
+  "finished": "J    再 点 一 道",
+  "finishedTouch": "轻触再点一道",
+  "choose": "A / D   选菜     J   下单",
+  "chooseTouch": "轻触选菜，再点餐",
+  "seatKeys": "E    离 席        •        SPACE    换 座",
+  "seatTouch": "离席    •    换座",
+  "dir.north": "北",
+  "dir.northeast": "东北",
+  "dir.east": "东",
+  "dir.southeast": "东南",
+  "dir.south": "南",
+  "dir.southwest": "西南",
+  "dir.west": "西",
+  "dir.northwest": "西北",
+  "askDish": "问店员推荐菜",
+  "askSeat": "问河畔空位",
+  "suggest.chicken": {
+    "other": "海南鸡饭配姜蓉和辣椒，{count} 金币一份。"
+  },
+  "suggest.laksa": "试试加东叻沙，短米粉用汤匙舀。",
+  "suggest.crab": "辣椒螃蟹的酱汁，蘸着炸馒头吃。",
+  "suggestTea": "河边的茶是免费的，坐着看看风景。",
+  "suggestWalk": "沿里德街往河边走，到白伞下看看。",
+  "suggestDirection": "{direction}边约 {metres} 米，河畔白伞下还有空位。",
+  "welcome": "冰茶免费，菜品送到桌上才扣金币",
+  "cancelAndLeave": "离席并取消订单",
+  "leave": "离席",
+  "sit": "河畔入座 · 免费冰茶",
+  "cancelled": "已取消订单，未扣金币",
+  "shortOnCoins": "金币不足 · 可免费喝冰茶看河景",
+  "failedPayment": "本单已取消 · 金币不足",
+  "paid": {
+    "other": "{dish} · −{count} 金币"
+  },
+  "paidAndHealed": {
+    "other": "{dish} · −{count} 金币 · +{hp} HP"
+  },
+  "keys": "A/D 选菜    左键 点餐或用餐    空格 换座    E 离席",
+  "eat": "用餐",
+  "order": "点餐",
+  "swap": "换座",
+  "dishes": "选菜"
+}

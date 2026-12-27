@@ -1,0 +1,17 @@
+{
+  "contracts": {
+    "test/regional/quayside.test.mjs": {},
+    "test/regional/quayside-studio.test.mjs": {
+      "plugins": [
+        "trail"
+      ]
+    }
+  },
+  "authoring": {
+    "test/regional/quayside-studio.test.mjs": {
+      "plugins": [
+        "trail"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "api": 1,
+  "id": "remembrance",
+  "title": "克兰芝献花",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "save"
+  ],
+  "layers": [
+    "memorial-plaza"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

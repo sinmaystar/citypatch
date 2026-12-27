@@ -1,0 +1,8 @@
+{
+  "config.base.name": "南岬飞行甲板",
+  "config.home.0.name": "红隼 07",
+  "config.home.1.name": "蝠鲼 21",
+  "config.home.2.name": "红隼 12",
+  "sites.flight-deck.name": "南岬航母",
+  "sites.flight-deck.label": "战机巡防 · 南岬飞行甲板"
+}

@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Instances on one city map",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,47}$",
+        "not": {
+          "enum": [
+            "constructor",
+            "prototype"
+          ]
+        }
+      },
+      "model": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,47}$",
+        "not": {
+          "enum": [
+            "constructor",
+            "prototype"
+          ]
+        }
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "pattern": "^[^<>\\u0000-\\u001f]+$"
+      },
+      "en": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 52,
+        "pattern": "^[^<>\\u0000-\\u001f]+$"
+      },
+      "x": {
+        "type": "number",
+        "minimum": -65536,
+        "maximum": 65536
+      },
+      "z": {
+        "type": "number",
+        "minimum": -65536,
+        "maximum": 65536
+      },
+      "yaw": {
+        "type": "number",
+        "minimum": -6.284,
+        "maximum": 6.284
+      },
+      "y": {
+        "type": "number",
+        "minimum": -65536,
+        "maximum": 65536
+      },
+      "tag": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 36,
+        "pattern": "^[^<>\\u0000-\\u001f]+$"
+      },
+      "palette": {
+        "type": "object",
+        "maxProperties": 12,
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[^<>\\u0000-\\u001f]{1,63}$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        }
+      },
+      "replaces": {
+        "type": "string",
+        "description": "Exact name of a surveyed footprint under the replacement model origin",
+        "minLength": 1,
+        "maxLength": 110,
+        "pattern": "^[^<>\\u0000-\\u001f]+$"
+      }
+    },
+    "required": [
+      "id",
+      "model",
+      "name",
+      "x",
+      "y",
+      "z",
+      "yaw"
+    ]
+  },
+  "maxItems": 128
+}

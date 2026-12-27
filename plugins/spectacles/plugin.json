@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "spectacles",
+  "textFields": ["cues", "desktopHint"],
+  "title": "夜间演出与灯光彩排",
+  "version": "1.0.0",
+  "requires": ["avatar", "weather", "clock", "sound", "events"],
+  "optionalLayers": ["show-rigs"],
+  "dependencies": {},
+  "conflicts": []
+}

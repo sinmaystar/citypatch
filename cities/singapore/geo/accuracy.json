@@ -1,0 +1,17 @@
+{
+  "eligible": 114039,
+  "labelled": 33395,
+  "inferred": 80644,
+  "test": {
+    "n": 8169,
+    "proceduralReplayMAE": 9.52,
+    "rawMAE": 7.97,
+    "calibratedMAE": 3.96
+  },
+  "testAbove100m": {
+    "n": 74,
+    "proceduralReplayMAE": 82.97,
+    "rawMAE": 21.69,
+    "calibratedMAE": 33.25
+  }
+}

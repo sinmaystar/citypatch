@@ -1,0 +1,19 @@
+{
+  "title": "Speedboat",
+  "exit": "Leave boat",
+  "brake": "Brake",
+  "boost": "Boost",
+  "dispatch": "Open water · call a boat",
+  "dispatchIndoors": "Go outside to the water to call a boat",
+  "dispatchFacing": "Face open water to call a boat",
+  "drive": "Drive speedboat",
+  "exitBlocked": "Both sides are blocked · move to disembark",
+  "keys": "W/S throttle and reverse · A/D steer · Space brake · Shift boost · E exit",
+  "berth": "Visit berth · interact to board",
+  "arrivalTouch": "Speedboat here · tap to board",
+  "arrivalKeys": "Speedboat here · approach and press E",
+  "speed": "{speed} km/h",
+  "depthGauge": "DEPTH",
+  "headingGauge": "HDG",
+  "approachShore": "Pull alongside a clear bank to step ashore"
+}

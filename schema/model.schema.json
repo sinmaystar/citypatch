@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "type": "object",
+  "title": "Static place package",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$",
+      "not": {
+        "enum": [
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 520,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "home",
+        "landmark"
+      ]
+    },
+    "asset": {
+      "const": "model.glb"
+    },
+    "rights": {
+      "type": "string",
+      "enum": [
+        "original",
+        "CC0-1.0",
+        "CC-BY-4.0"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.(py|blend|md)$"
+    },
+    "reference": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^https://[^<>\\s]+$"
+    },
+    "finishes": {
+      "type": "object",
+      "maxProperties": 96,
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "enum": [
+          "timber",
+          "woven",
+          "plaster",
+          "tile",
+          "stone",
+          "aged-metal",
+          "glass",
+          "leaf"
+        ]
+      }
+    },
+    "changes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 520,
+      "pattern": "^[^<>\\u0000-\\u001f]+$",
+      "description": "Credit changes to a third-party work, or note that the source is unmodified."
+    },
+    "entryCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input"
+      ],
+      "properties": {
+        "input": {
+          "const": "forward"
+        },
+        "light": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+        }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "author",
+    "description",
+    "kind",
+    "asset",
+    "rights",
+    "source"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "rights": {
+            "const": "CC-BY-4.0"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reference": {},
+          "changes": {}
+        },
+        "required": [
+          "reference",
+          "changes"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "enabled": true,
+  "config": {
+    "stock": [
+      {
+        "id": "thrust",
+        "title": "高压喷嘴",
+        "detail": "每级增加 2.4 秒喷射时间，同时提高飞行速度。",
+        "appliesTo": ["glider"],
+        "prices": [250, 550, 900],
+        "bonuses": {"thrust": 1}
+      },
+      {
+        "id": "health",
+        "title": "防弹背心",
+        "detail": "每级增加 40 点生命上限，安装后立即恢复生命。",
+        "appliesTo": ["workshop"],
+        "prices": [250, 550, 900],
+        "bonuses": {"health": 40},
+        "healOnPurchase": true
+      },
+      {
+        "id": "penetration",
+        "title": "穿甲改装",
+        "detail": "每级增加 30% 武器伤害。",
+        "appliesTo": ["combat"],
+        "prices": [250, 550, 900],
+        "bonuses": {"penetration": 1}
+      },
+      {
+        "id": "boost",
+        "title": "涡轮增压",
+        "detail": "提高适用载具的极速与冲撞力。",
+        "appliesTo": ["driving", "boating", "tank"],
+        "prices": [250, 550, 900],
+        "bonuses": {"boost": 1}
+      }
+    ]
+  }
+}

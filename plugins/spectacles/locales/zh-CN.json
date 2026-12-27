@@ -1,0 +1,14 @@
+{
+  "title": "夜间演出与灯光彩排",
+  "photoTouch": "点相机取景",
+  "photoKeyboard": "C 取景  J 拍摄",
+  "deskNext": "调光台  ·  切换至{cue}",
+  "deskStart": "调光台  ·  启动灯光彩排",
+  "rehearsal": "模拟彩排  ·  {cue}",
+  "rehearsalPhoto": "模拟彩排  ·  {cue}     {hint}",
+  "notice": "{notice}   {hint}",
+  "guideTouch": "{place} · {label}。靠近后点互动。",
+  "guideKeyboard": "{place} · {label}。靠近后按 E 互动。",
+  "guidePhoto": "{guide}{hint}。",
+  "showtime": "灯光秀"
+}

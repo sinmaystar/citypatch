@@ -1,0 +1,22 @@
+{
+  "config.routes.marina-bay.name": "Marina Bay Cruise",
+  "config.routes.marina-bay.stops.merlion.name": "Merlion Park",
+  "config.routes.marina-bay.stops.merlion.atlasName": "Merlion Park · Board",
+  "config.routes.marina-bay.stops.clifford.name": "Clifford Pier",
+  "config.routes.marina-bay.stops.clifford.atlasName": "Clifford Pier · Board",
+  "config.routes.marina-bay.stops.bayfront-south.name": "Bayfront South",
+  "config.routes.marina-bay.stops.bayfront-south.atlasName": "Bayfront South · Board",
+  "config.routes.marina-bay.stops.esplanade.name": "Esplanade",
+  "config.routes.marina-bay.stops.esplanade.atlasName": "Esplanade · Board",
+  "config.routes.boat-quay.name": "Boat Quay Cruise",
+  "config.routes.southern-islands.name": "Southern Islands Ferry",
+  "config.routes.southern-islands.stops.marina-south.name": "Marina South Pier",
+  "config.routes.southern-islands.stops.marina-south.atlasName": "Marina South Pier · Board",
+  "config.routes.southern-islands.stops.kusu.name": "Kusu Island",
+  "config.routes.southern-islands.stops.kusu.atlasName": "Kusu Island · Board",
+  "config.routes.east-coast.name": "East Coast speedboat",
+  "config.routes.south-coast.name": "South Coast speedboat",
+  "config.routes.sentosa.name": "Sentosa speedboat",
+  "config.routes.singapore-strait.name": "Strait shipping lane",
+  "config.routes.east-terminal.name": "Eastern port"
+}

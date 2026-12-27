@@ -1,0 +1,310 @@
+#motors{--hot:#ffce3e;--aside:clamp(270px,23vw,350px);--pad:clamp(22px,3.9vw,82px);position:fixed;inset:0;z-index:6;display:grid;grid-template-columns:var(--aside) minmax(0,1fr);font:500 14px/1.3 var(--font);color:#eef2f2;font-variant-numeric:tabular-nums}
+#motors button{font:inherit;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;transition:background .13s,color .13s,border-color .13s;gap:8px}
+#motors button:hover{transform:none;filter:none}
+#motors button:active{transform:scale(.982)}
+#motors button:focus-visible{outline:2px solid #168bba;outline-offset:-2px}
+#motors svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.72;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#motors .car-rail{position:relative;display:flex;min-height:0;flex-direction:column;background:#161b1f;padding:0 0 max(10px,env(safe-area-inset-bottom));border-right:1px solid #0002}
+#motors .car-mast{padding:clamp(15px,4.4vh,54px) 24px 18px}
+#motors .car-logo{display:flex;align-items:center;font:italic 900 14px/1 Arial,sans-serif;letter-spacing:.01em;color:#fff}
+#motors .car-logo span{color:var(--hot)}
+#motors .car-logo i{width:6px;height:13px;transform:skew(-25deg);margin:0 8px 0 11px;background:var(--hot);box-shadow:-9px 0 0 #fff}
+#motors .car-counter{margin:clamp(17px,3.6vh,43px) 0 16px;display:flex;align-items:baseline;justify-content:space-between}
+#motors .car-counter span{font-size:24px;font-weight:700;letter-spacing:.045em}
+#motors output{font-size:13px;color:#a9b5bb}
+#motors .car-search{display:flex;gap:10px;align-items:center;background:#ffffff0b;height:39px;border:1px solid #fff2;border-radius:6px;padding:0 12px;color:#a7b0b7}
+#motors .car-search:focus-within{border-color:#ffce3eb3}
+#motors .car-search svg{width:17px}
+#motFind{flex:1;min-width:0;background:none;color:#fff;border:0;font:500 13px var(--font);outline:0;padding:0}
+#motFind::placeholder{color:#a0a7ac}
+#motFilters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;margin:14px -1px 0}
+#motFilters button{font-size:12px;color:#b2bec5;white-space:nowrap;padding:0 4px;min-height:28px;font-weight:500;border:1px solid #ffffff1c;border-radius:4px}
+#motFilters button:hover{background:#ffffff12}
+#motFilters button[aria-pressed=true]{color:#fff3be;border-color:#ffce3eb0;background:#ffce3e10}
+#motItems{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#657176 transparent;touch-action:pan-y;border-top:1px solid #ffffff12;outline:0}
+#motItems button[data-id]{position:relative;width:100%;height:clamp(63px,8.14vh,91px);justify-content:flex-start;text-align:left;border-bottom:1px solid #ffffff0f;gap:10px;padding:0 14px;color:#edf0f2}
+#motItems button[data-id]:hover{background:#ffffff08}
+#motItems button[data-id][aria-pressed=true]{background:#31383b;box-shadow:inset 4px 0 var(--hot);color:var(--hot)}
+#motItems span{font-weight:600;font-size:14px}
+#motItems small{display:block;font:500 11.5px/1.6 var(--font);color:#9eaab0}
+#motItems img{object-fit:contain;width:41%;height:auto;aspect-ratio:216/84;filter:drop-shadow(2px 5px 3px #0007)}
+#motItems img:not([src]){visibility:hidden}
+#motors .car-empty{padding:22px 0;color:#bdc5c9;text-align:center;align-self:center;flex:1}
+#motRoom.no-cars{--bg:#13202a;--stroke:#13202a33;background:#dce0e2}
+#motors #motNone{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:16px;color:#203039;background:radial-gradient(ellipse at 50% 30%,#eef1f2,#c4cbd0);font-size:15px}
+#motors #motReset{padding:11px 18px;background:#16242e;color:white;border-radius:6px}
+#motors #motSave svg{display:none}
+#motRoom{position:relative;min-height:0;isolation:isolate;overflow:hidden;color:#142028;--bg:#141c23;--fg:#f8fafb;--muted:#44505a;--tint:#1527351a;--stroke:#13223255}
+#motRoom:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,#f6f8f959,transparent 34%,transparent 77%,#d1d9dca6)}
+#motRoom.cabin{--bg:#fff;--fg:#13202a;--muted:#d4dde4;--tint:#030f169c;--stroke:#fff4;color:#fff}
+#motRoom.cabin:after{background:linear-gradient(#081019cd,transparent 27%,transparent 65%,#040d14e6)}
+#motOrbit{position:absolute;inset:0;z-index:-2;touch-action:none;cursor:grab;outline:none}
+#motOrbit:active{cursor:grabbing}
+#motExit{position:absolute;right:var(--pad);top:max(25px,5vh);color:var(--bg);border:1px solid var(--stroke);width:42px;height:42px;border-radius:50%}
+#motRoom button:hover{background:var(--tint)}
+#motors .car-info{position:absolute;top:max(27px,5.65vh);left:var(--pad);max-width:calc(100% - 120px);pointer-events:none}
+#motMake{font:650 clamp(13px,1.32vw,20px)/1.1 var(--font);letter-spacing:.178em;text-transform:uppercase}
+#motModel{font:700 clamp(28px,min(5.2vw,7.2vh),84px)/1.049 Arial,Helvetica,sans-serif;letter-spacing:-.046em;margin:6px 0 11px}
+#motClass{font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;color:var(--muted);white-space:nowrap}
+#motClass b{color:var(--bg);font-weight:600}
+#motClass i{width:3px;height:3px;border-radius:3px;background:currentColor;margin:0 7px;opacity:.58}
+#motors .car-rack{position:absolute;inset:auto var(--pad) max(25px,5vh);display:grid;gap:clamp(13px,2.43vh,32px);pointer-events:none}
+#motors .car-rack button{pointer-events:auto}
+#motors .car-controls,#motors .car-specs{display:flex;justify-content:space-between;align-items:flex-end;gap:9px}
+#motRoom .car-specs{border-top:1px solid var(--stroke);padding-top:clamp(12px,2.51vh,32px);align-items:center}
+#motRoom .car-shade{color:var(--muted);font-size:12px;margin-bottom:10px}
+#motRoom .car-shade span{font-weight:600;color:var(--bg);margin-left:6px}
+#paints{display:flex;gap:clamp(4px,.62vw,15px);margin-left:-3px}
+#paints button{width:clamp(20px,2.24vw,42px);aspect-ratio:1;position:relative;padding:2px;border-radius:50%;border:1.5px solid transparent}
+#paints button i{width:100%;height:100%;border-radius:50%;background:linear-gradient(161deg,#fff6,#fff0 45%,#0e14242a 47%,#0000 92%),var(--hue);box-shadow:0 1px 3px #14253742,inset 0 0 0 1px #0001}
+#paints button[aria-pressed=true]{border-color:var(--bg)}
+#motRoom.cabin #motColour{visibility:hidden}
+#motRoom.cabin .car-info{text-shadow:0 1px 4px #001227cf}
+#motRoom.cabin .car-info #motModel{font-size:clamp(17px,1.65vw,26px)}
+#motRoom.cabin .car-info{top:16px;display:flex;align-items:baseline;gap:10px}
+#motRoom.cabin #motMake{font-size:12px}
+#motRoom.cabin #motExit{top:16px}
+#motRoom.cabin #motExit,
+#motRoom.cabin #motSave:not(.only),
+#motRoom.cabin .car-buttons button:not([aria-pressed=true]){
+  background:#172631;color:#fff;border:1px solid #aabfca
+}
+#motRoom.cabin #motClass{color:#f0f5f7}
+#motRoom.cabin .car-info #motClass{display:none}
+#motors .car-buttons,#motors .car-pick{display:flex;gap:8px;align-items:center}
+#motors .car-buttons button,#motors #motSave{border:1px solid var(--stroke);border-radius:5px;height:40px;padding:0 clamp(8px,1vw,18px);color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap}
+#motRoom .car-buttons button[aria-pressed=true]{background:var(--bg);color:var(--fg)}
+#motors #motSpin{padding:0;min-width:40px}
+#motors #motSave{height:48px;border:0}
+#motors #motTake,#motors #motSave.only{height:48px;border-radius:5px;gap:16px;background:var(--hot);padding:0 clamp(17px,1.68vw,33px);color:#172126;font-weight:700;font-size:15px;box-shadow:0 3px 10px #0c1d310d;white-space:nowrap}
+#motors #motTake:hover,#motors #motSave.only:hover{background:#ffdf74}
+#motDims{display:flex;gap:clamp(14px,3.08vw,64px);padding:0;margin:0}
+#motDims dt{font-size:12px;font-weight:500;color:var(--muted)}
+#motDims dd{margin:3px 0 0;font:600 clamp(16px,1.45vw,27px)/1 var(--font);letter-spacing:-.032em;white-space:nowrap}
+#motDims sub{font-size:11px;font-weight:500;vertical-align:baseline;letter-spacing:0;color:var(--muted)}
+@media(max-width:1060px){
+ #motors{--pad:24px;--aside:236px}
+ #motors .car-mast{padding:23px 15px 12px}
+ #motFilters button{padding:0 2px}
+ #motItems button[data-id]{padding:0 8px;gap:6px}
+ #motItems span{font-size:13px}
+ #motors .car-buttons button{height:33px;gap:5px;padding:0 8px}
+ #motors #motSpin{min-width:33px}
+ #motors .car-buttons button svg{width:17px}
+ #motDims{gap:14px}
+ #motDims sub{display:none}
+}
+@media(max-width:850px),(max-height:560px){
+ #motors{--pad:18px}
+ #motors .car-buttons button svg{display:none}
+ #motors #motSpin svg{display:block}
+ #motors #motSave,#motors #motTake,#motors #motSave.only{font-size:13px;height:38px;padding:0 10px;gap:9px}
+ #motors .car-info,#motExit{top:19px}
+ #motExit{width:35px;height:35px}
+ #motors .car-rack{bottom:max(15px,env(safe-area-inset-bottom));gap:12px}
+ #motors .car-specs{padding-top:11px}
+ #motModel{font-size:30px;margin:4px 0}
+ #motClass{font-size:11px}
+ #motors .car-shade{display:none}
+}
+@media (max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5),(max-height:560px) and (orientation:landscape){
+ #motors #motSave:not(.only){height:42px;width:42px;padding:0;border:1px solid var(--stroke);background:var(--tint)}
+ #motors #motSave:not(.only) svg{display:block}
+ #motors #motSave:not(.only) span{display:none}
+}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #motors{display:flex;flex-direction:column-reverse;--pad:5vw}
+ #motRoom{width:100%;flex:1}
+ #motors .car-rail{flex:none;width:100%;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+ #motors .car-mast{display:grid;grid-template-columns:auto 1fr;gap:9px 13px;padding:12px 16px 8px}
+ #motors .car-counter{display:flex;white-space:nowrap;gap:8px;align-items:center;margin:0}
+ #motors .car-counter span{font-size:17px}
+ #motors .car-logo{display:none}
+ #motors .car-search{height:32px;min-width:0}
+ #motFilters{grid-column:span 2;display:flex;margin:0;gap:4px;justify-content:space-between;overflow-x:auto}
+ #motFilters button{flex:1;min-height:29px;padding:0 5px;font-size:11px}
+ #motItems{display:flex;height:94px;overflow-x:auto;overflow-y:hidden;flex:none;touch-action:pan-x}
+ #motItems button[data-id]{height:94px;width:129px;flex:none;flex-direction:column;align-items:center;gap:2px;justify-content:center;text-align:center;border-right:1px solid #ffffff12;border-bottom:0}
+ #motItems button[data-id][aria-pressed=true]{box-shadow:inset 0 3px var(--hot)}
+ #motItems img{height:41px;width:100%}
+ #motItems span{font-size:11.8px}
+ #motItems small{font-size:10px}
+ #motRoom .car-specs{border:none;padding:0;display:flex;align-items:center}
+ #motors #motDims{gap:8px}
+ #motDims dt{font-size:10px}
+ #motDims dd{font-size:13px}
+ #motExit,#motors .car-info{top:max(21px,env(safe-area-inset-top))}
+ #motMake{font-size:12px}
+ #motModel{font-size:36px;margin:7px 0 9px}
+ #motors .car-controls{display:grid;justify-content:unset;gap:16px}
+  #motors .car-buttons{position:absolute;bottom:calc(1.16vh + 91px);align-self:center;justify-self:center}
+ #motors #paints{justify-content:space-between;margin:0}
+ #paints button{width:min(8vw,35px)}
+ #motors .car-rack{gap:14px;bottom:max(17px,3vh)}
+ #motors #motTake,#motors #motSave.only{font-size:14px;height:42px;gap:7px;padding:0 13px}
+ #motors .car-buttons button{min-height:35px;padding:0 12px}
+ #motors .car-buttons button svg{display:block}
+ #motors #motDims{gap:3.4vw}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #motors{--aside:clamp(154px,27.5vw,228px)}
+ #motors .car-mast{padding:8px 12px}
+ #motors .car-logo,#motors .car-counter,#motors .car-specs dl{display:none}
+ #motors .car-search{height:30px;min-width:0}
+ #motFilters{gap:4px;margin-top:7px}
+ #motFilters button{font-size:10px;min-height:21px}
+ #motors .car-rack{gap:6px;bottom:10px}
+ #motors .car-specs{border:none;padding:0;justify-content:flex-end}
+ #motors .car-controls{position:relative}
+ #motors .car-buttons{position:absolute;right:0;top:100%;transform:translateY(7px)}
+ #motors .car-pick{position:absolute;left:0;bottom:-45px}
+ #motors .car-rack{bottom:52px}
+ #motors #motSave:not(.only){width:35px;height:35px}
+ #motors .car-rack #motTake{height:34px}
+ #motors #motMake{font-size:10px}
+ #motModel{font-size:26px}
+}
+
+
+@media (orientation:portrait) and (max-width:372px){
+ #motors .car-pick{gap:5px}
+ #motors #motSave:not(.only){height:38px;width:38px}
+ #motors #motTake{padding:0 10px;font-size:13px}
+ #motDims div:last-child{display:none}
+ #motors .car-mast{padding-inline:12px}
+}
+@media (orientation:portrait) and (max-height:725px){
+ #motors .car-info,#motors #motExit{top:max(13px,env(safe-area-inset-top))}
+ #motModel{font-size:clamp(19px,6vw,26px);margin:3px 0 6px}
+ #motClass{font-size:10px}
+ #motItems,#motItems button[data-id]{height:73px}
+ #motItems img{height:32px}
+ #motItems span{font-size:11px}
+ #motItems small{line-height:1.2}
+ #motors .car-mast{padding-block:7px;row-gap:6px}
+ #motors .car-rack{bottom:10px;gap:7px}
+ #motors .car-buttons{bottom:85px;gap:6px}
+ #motors .car-buttons button{background:var(--tint);padding:0 9px}
+}
+@media (orientation:landscape) and (max-width:720px) and (max-height:560px){
+ #motors{--pad:10px}
+ #motors .car-buttons{gap:4px}
+ #motors .car-buttons button{padding:0 6px;font-size:12px}
+ #motors .car-pick{gap:4px}
+ #motors #motTake{padding:0 9px;gap:4px}
+ #motors #motTake svg{display:none}
+}
+
+#motOrbit>canvas{display:block;width:100%;height:100%;pointer-events:none}
+
+/* Driving has its own touch layout. Keep the road and the middle of the dash clear. */
+#touch[data-layout="road-car"]{
+ --drive-left:max(12px,calc(env(safe-area-inset-left) + 8px));
+ --drive-right:max(12px,calc(env(safe-area-inset-right) + 8px));
+ --drive-top:max(10px,calc(env(safe-area-inset-top) + 6px));
+ --drive-bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px));
+ --drive-stick:88px;
+ --drive-pedal:66px;
+ --drive-gap:6px;
+}
+#touch[data-layout="road-car"] #stick{
+ left:var(--drive-left);
+ bottom:var(--drive-bottom);
+ width:var(--drive-stick);
+ height:var(--drive-stick);
+ display:grid;
+ place-items:center;
+ border-color:#d3e6f083;
+ background:#0b1c29b8;
+ box-shadow:inset 0 0 0 6px #adc8da12,inset 0 0 0 7px #c4dce228;
+}
+#touch[data-layout="road-car"] #stick i{width:32px;height:32px;margin:0;background:#e1edf0e8}
+#touch[data-layout="road-car"] #deck{
+ inset:var(--drive-top) var(--drive-right) var(--drive-bottom) var(--drive-left);
+ direction:ltr;
+ gap:var(--drive-gap);
+ grid-template-columns:[horn] 58px [rear] 66px var(--drive-tools,minmax(0,1fr))
+  [brake] clamp(78px,20vw,90px) [throttle] clamp(58px,17vw,70px);
+ grid-template-rows:[exit] 44px [tools] 44px minmax(0,1fr) [assist] 44px
+  calc(var(--drive-stick) - var(--drive-pedal) - var(--drive-gap)) [pedals] var(--drive-pedal);
+ align-items:end;
+}
+#touch[data-layout="road-car"] #deck button{
+ grid-row:var(--drive-tool-row,tools);
+ appearance:none;
+ width:100%;
+ max-width:90px;
+ justify-self:start;
+ height:44px;
+ min-height:44px;
+ border-radius:10px;
+ border:1px solid #a3c5d387;
+ background:#0c202de8;
+ color:#f0f8ff;
+ padding:0 4px;
+ font:660 12px/1.15 system-ui,sans-serif;
+ letter-spacing:normal;
+ overflow-wrap:normal;
+ word-break:normal;
+ white-space:nowrap;
+ box-shadow:0 2px 4px #06101b57;
+}
+#touch[data-layout="road-car"] #deck [data-bind="KeyE"]{
+ grid-area:exit / horn / span 1 / span 2;
+ justify-self:start;
+ width:auto;
+ min-width:76px;
+ padding-inline:10px;
+ color:#ffd798;
+ border-color:#d2ad6c9c;
+}
+#touch[data-layout="road-car"] #deck [data-bind="KeyJ"]{grid-area:assist / horn}
+#touch[data-layout="road-car"] #deck [data-bind="KeyK"]{grid-area:assist / rear}
+#touch[data-layout="road-car"] #deck [data-bind="KeyQ"]{grid-area:assist / brake / pedals}
+#touch[data-layout="road-car"] #deck [data-bind="ShiftLeft"]{grid-area:assist / throttle / pedals}
+#touch[data-layout="road-car"] #deck :is([data-bind="Space"],[data-bind="KeyW"]){
+ height:var(--drive-pedal);
+ grid-row:pedals;
+ display:grid;
+ place-items:end center;
+ padding-bottom:8px;
+ font-size:13px;
+ background:repeating-linear-gradient(to bottom,#b1c5ce5e 0 2px,transparent 2px 6px)
+   center 12px/48% 16px no-repeat,linear-gradient(#283e4d,#101d27);
+ border-color:#c0d3dcc4;
+ box-shadow:inset 0 1px 0 #c8d6df36,0 3px 7px #06101b8a;
+}
+#touch[data-layout="road-car"] #deck [data-bind="Space"]{grid-column:brake;height:56px}
+#touch[data-layout="road-car"] #deck [data-bind="KeyW"]{
+ grid-column:throttle;
+ color:#d2ffed;
+ border-color:#78d9be;
+ background:repeating-linear-gradient(to bottom,#8cd3bd80 0 2px,transparent 2px 6px)
+   center 14px/49% 22px no-repeat,linear-gradient(#234b49,#102e37);
+}
+#touch[data-layout="road-car"] #deck button.held{
+ background:#ffce7b;
+ color:#23190f;
+ border-color:#fff2d2;
+ box-shadow:inset 0 2px 3px #8a5a354f;
+}
+.touch:has(#touch[data-layout="road-car"]:not([hidden])) #walk.in-activity nav{
+ top:max(10px,calc(env(safe-area-inset-top) + 6px));
+ right:max(12px,calc(env(safe-area-inset-right) + 8px));
+}
+.touch:has(#touch[data-layout="road-car"]:not([hidden])) #walk.in-activity nav button{
+ min-width:46px;
+ min-height:46px;
+ padding:0 9px;
+ border-radius:10px;
+ background:#0c202de8;
+ border-color:#a3c5d387;
+ transform:none;
+}
+
+@media (orientation:landscape){
+ #touch[data-layout="road-car"]{
+  --drive-tools:64px minmax(0,1fr);
+  --drive-tool-row:exit;
+ }
+}

@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "sites": [
+    {
+      "id": "bukit-timah",
+      "name": "武吉知马",
+      "label": "林间追踪",
+      "x": -11967,
+      "z": -8759,
+      "yaw": 0.27,
+      "pitch": 0.056,
+      "radius": 4,
+      "en": "Bukit Timah",
+      "raw": true
+    }
+  ],
+  "config": {
+    "exclusions": [
+      {"x": -2460, "z": 5670, "radius": 370},
+      {"x": -7410, "z": -117, "radius": 247},
+      {"x": -7312, "z": -3960, "radius": 525},
+      {"west": -29430, "east": -25800, "north": 1060, "south": 5370}
+    ]
+  }
+}

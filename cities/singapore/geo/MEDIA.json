@@ -1,0 +1,10 @@
+[
+  {
+    "file": "atlas.jpg",
+    "sha256": "394da9abb58abf35335c36b00bfa335b671392d7f881a8cf5372038db06e02ec",
+    "credit": "© OpenStreetMap contributors and credited elevation and land-cover providers",
+    "source": "cities/singapore/geo/SOURCES.md",
+    "rights": "ODbL-1.0 database. See the source notice for individual datasets.",
+    "changes": "Reprojected and quantized overview for the game."
+  }
+]

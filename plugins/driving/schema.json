@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "fleet": {
+      "oneOf": [
+        {"const": "all"},
+        {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true}
+      ]
+    },
+    "platePrefix": {"type": "string", "pattern": "^[A-Z0-9]{1,3}$"}
+  }
+}

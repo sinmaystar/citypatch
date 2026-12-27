@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "flight",
+  "title": "战机飞行",
+  "version": "1.0.0",
+  "requires": [
+    "assets", "avatar", "camera", "events", "navigation", "physics",
+    "save", "sound", "stage", "terrain", "vehicles", "water"
+  ],
+  "optionalLayers": ["flight-deck"],
+  "dependencies": {},
+  "conflicts": []
+}

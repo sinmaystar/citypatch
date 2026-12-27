@@ -1,0 +1,6 @@
+{
+  "title": "呼叫载具",
+  "button": "载具",
+  "request": "呼叫{vehicle}",
+  "close": "收起呼叫面板"
+}

@@ -1,0 +1,13 @@
+#upgrade.plugin-panel{display:grid;align-items:safe center;justify-items:center;padding:20px;overflow:auto}
+#upgrade>section{width:min(700px,100%);background:#12202bed;color:#eef5f6;padding:clamp(16px,4vw,32px);border-radius:16px}
+#upgrade header,#upgrade article footer{display:flex;align-items:center;gap:18px;justify-content:space-between}
+#upgrade header output{color:#ffce3e;margin-left:auto}
+#upgrade header button{color:#fff;font-size:26px;width:44px;min-height:44px;flex-shrink:0}
+#upgrade [role=alert]:not(:empty){color:#ffe0a1;margin:0 0 14px}
+#upgrade .upgrades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+#upgrade article{background:#91c9ec13;padding:18px;border-radius:12px;display:grid}
+#upgrade h2{font-size:23px;margin:0 0 16px}
+#upgrade h3{font-size:19px;margin:0}
+#upgrade p{font:14px/1.65 var(--font);min-height:3.3em;color:#c2d5df}
+#upgrade .buy{background:#ffcf53;color:#18242e;border-radius:6px;padding:9px 15px;font-size:14px;font-weight:600}
+#upgrade .buy:disabled{opacity:.65;cursor:default}

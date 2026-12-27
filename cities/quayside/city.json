@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "quayside",
+  "preset": "district",
+  "name": "Quayside",
+  "title": "屿湾",
+  "description": "南岸的彩色骑楼敞着门。穿过门廊，沿树荫下的小路去帆船码头。",
+  "author": "CityPatch contributors",
+  "source": "Original fictional neighbourhood"
+}

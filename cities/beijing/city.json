@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "beijing",
+  "preset": "survey",
+  "name": "Beijing",
+  "title": "北京",
+  "status": "coming-soon",
+  "author": "CityPatch contributors",
+  "source": "OpenStreetMap contributors · ODbL 1.0 · OpenStreetMap France · Mapzen Terrain Tiles",
+  "description": "从中轴线到二环胡同，老城街巷与现代街区交织。"
+}

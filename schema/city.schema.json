@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "type": "object",
+  "title": "City identity and attribution",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$",
+      "not": {
+        "enum": [
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 520,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 36,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "survey",
+        "district"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "status": {
+      "enum": [
+        "playable",
+        "preview",
+        "coming-soon"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "author",
+    "description",
+    "title",
+    "preset",
+    "source"
+  ]
+}

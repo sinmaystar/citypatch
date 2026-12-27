@@ -1,0 +1,14 @@
+{
+  "title": "夜間演出與燈光彩排",
+  "photoTouch": "點相機取景",
+  "photoKeyboard": "C 取景  J 拍攝",
+  "deskNext": "調光台  ·  切換至{cue}",
+  "deskStart": "調光台  ·  啟動燈光彩排",
+  "rehearsal": "模擬彩排  ·  {cue}",
+  "rehearsalPhoto": "模擬彩排  ·  {cue}     {hint}",
+  "notice": "{notice}   {hint}",
+  "guideTouch": "{place} · {label}。靠近後點互動。",
+  "guideKeyboard": "{place} · {label}。靠近後按 E 互動。",
+  "guidePhoto": "{guide}{hint}。",
+  "showtime": "燈光秀"
+}

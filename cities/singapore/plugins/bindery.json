@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "priority": 90,
+  "config": {
+    "origin": [
+      -3141.381632,
+      2.142,
+      -2417.72469
+    ],
+    "heading": -2.474592384284497,
+    "title": "百胜楼手记",
+    "counter": {
+      "halfWidth": 4.29,
+      "minDepth": 0.97,
+      "maxDepth": 6.7,
+      "greetingDepth": 4.534,
+      "centerHalfWidth": 1.33,
+      "pageBreaks": [
+        2.51,
+        3.782
+      ],
+      "heightTolerance": 0.47
+    }
+  },
+  "sites": [
+    {"id": "bookshop", "name": "百胜楼书廊", "en": "Bras Basah Complex", "x": -3147.64774, "z": -2413.37612, "y": 2.142, "yaw": 0.9641, "pitch": 0.035, "raw": true, "label": "01-17 书店 · 走进去翻看旧书"}
+  ]
+}

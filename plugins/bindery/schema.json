@@ -1,0 +1,74 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "origin",
+    "heading",
+    "title",
+    "counter"
+  ],
+  "properties": {
+    "origin": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "heading": {
+      "type": "number"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "halfWidth",
+        "minDepth",
+        "maxDepth",
+        "greetingDepth",
+        "centerHalfWidth",
+        "pageBreaks",
+        "heightTolerance"
+      ],
+      "properties": {
+        "halfWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "minDepth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxDepth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "greetingDepth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "centerHalfWidth": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pageBreaks": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxItems": 20
+        },
+        "heightTolerance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

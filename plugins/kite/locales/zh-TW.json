@@ -1,0 +1,21 @@
+{
+  "title": "放風箏",
+  "returnKite": "交還風箏",
+  "start": "接過線輪 · 放風箏",
+  "return": "歸還",
+  "lawn": "草坪",
+  "follow": "跟隨",
+  "hold": "穩住",
+  "reelIn": "收線",
+  "letOut": "放線",
+  "free": "挑戰完成 · 自由飛行",
+  "height": "離地 {value} m",
+  "wind": "風速 {value} m/s",
+  "line": "線長 {value} m",
+  "holdTimer": "{value} s",
+  "stage": "第 {stage}/{total} 段   {cue} · 在 {target} 公尺保持 {seconds} 秒",
+  "guideTouch": "上下收放線 · 左右轉向",
+  "guideKeyboardNarrow": "W/S 收放線   A/D 轉向   空白鍵 換景   E 歸還",
+  "guideKeyboardFollow": "W 放線    S 收線    A / D 轉向    空白鍵 跟隨風箏    E 歸還",
+  "guideKeyboardLawn": "W 放線    S 收線    A / D 轉向    空白鍵 返回草坪    E 歸還"
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#092d42">
+<title>CityPatch</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="world" tabindex="-1" data-i18n-label="tools.explore" aria-describedby="play-status"></canvas>
+<output id="play-status" data-i18n-label="tools.location" aria-live="polite" aria-atomic="true"></output>
+<canvas id="hud" aria-hidden="true"></canvas>
+<section id="title" aria-label="CityPatch">
+  <div class="wordmark">
+   <svg viewBox="0 0 555 113" fill="currentColor" fill-rule="evenodd" aria-label="CityPatch" role="img">
+    <g transform="translate(15 2) skewX(-8)">
+     <path d="M72 29H49q-1-10-12-10-13 0-13 21v7q0 21 13 21 11 0 13-12h23Q70 87 36 87 0 87 0 45v-3Q0 1 37 1q32 0 35 28ZM80 3h21v15H80Zm0 21h21v61H80ZM116 9h21v15h13v16h-13v22q0 7 7 7h6v16l-12 1q-22 0-22-20V40h-8V24h8ZM155 24h23l12 36 10-36h22l-25 65q-6 19-26 19h-11V91h7q10 0 12-7Z"/>
+     <path d="M230 3h38q31 0 31 28t-30 29h-16v25h-23Zm23 18v21h12q11 0 11-11 0-10-11-10ZM303 44q1-22 30-22 28 0 28 24v39h-20l-1-6q-6 8-20 8-20 0-20-19 0-17 25-20l15-2v-2q0-7-8-7-7 0-8 7Zm37 14-11 2q-8 1-8 7 0 5 8 5 11 0 11-11ZM374 9h21v15h13v16h-13v22q0 7 7 7h6v16l-12 1q-22 0-22-20V40h-8V24h8ZM473 48h-21q-1-10-10-10-10 0-10 16 0 17 10 17 9 0 10-11h21q-2 27-31 27-32 0-32-32 0-33 32-33 29 0 31 26Z" transform="translate(-2)"/>
+     <path d="M480 3h21v28q6-9 19-9 20 0 20 23v40h-21V50q0-10-8-10-10 0-10 12v33h-21Z" transform="translate(-2)"/>
+    </g>
+   </svg>
+   <p><span translate="no" lang="en">SINGAPORE</span><b data-i18n="city:title"></b></p>
+   <div id="progress" role="progressbar" data-i18n-label="load.title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-i18n="load.title"></span><i></i></div>
+   <div class="buttons"><button class="launch" id="city" disabled data-i18n="load.wait"></button><button data-page="guide" id="how" data-i18n="tools.guide"></button></div>
+  </div>
+  <div class="aux"><button data-cities hidden data-i18n="city.switch"></button><button id="sound" data-i18n-label="tools.toggleSound"></button><button data-page="settings" data-i18n-label="tools.settings"></button><button id="full" data-i18n-label="tools.fullscreen"></button></div>
+  <div class="foot"><a translate="no" lang="en" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><button data-sources data-i18n="sources.button"></button></div>
+  <div class="arrival-caption" ><i></i><span translate="no" lang="en">MARINA BAY</span><span data-i18n="city:front.bay"></span></div>
+</section>
+<dialog id="atlas" data-i18n-label="map.label"><section id="overlay"><main>
+  <div class="heading"><div class="small">City<span>Patch</span></div><nav></nav><button id="back" data-i18n-label="tools.close">×</button></div>
+  <div id="page"></div>
+  <div class="bottom"><span id="saved"></span><button data-cities hidden data-i18n="city.switch"></button><button class="launch" id="resume" data-i18n="map.return"></button></div>
+</main></section></dialog>
+<section id="walk" hidden>
+  <nav data-i18n-label="tools.navigation">
+    <button id="view" data-i18n="tools.view"></button>
+    <button id="map" data-bind="KeyM"><span data-i18n="map.button"></span> <kbd>M</kbd></button>
+  </nav>
+  <div id="actions">
+    <div id="notice" role="status" hidden></div>
+    <button id="action" hidden></button>
+    <div id="keys"></div>
+  </div>
+</section>
+<section id="touch" data-i18n-label="tools.touch" hidden>
+  <div id="stick" role="group" data-i18n-label="tools.stick"><i></i></div>
+  <div id="deck"></div>
+</section>
+<dialog id="sources" aria-labelledby="source-heading">
+ <form method="dialog"><button data-i18n-label="sources.close" autofocus>×</button></form>
+ <h2 id="source-heading" data-i18n="sources.title"></h2>
+ <div class="sources-body">
+ <p data-i18n="city:credits.note"></p>
+ <h3 data-i18n="city:credits.streets"></h3>
+ <p translate="no">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span data-i18n="city:credits.osm"></span> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> · <!--map-download--></p>
+ <p translate="no"><span data-i18n="city:credits.heights"></span> <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Open Buildings 2.5D Temporal</a> (2023, ODbL 1.0). Contains modified Copernicus Sentinel-2 data (2023).</p>
+ <h3 data-i18n="city:credits.terrain"></h3>
+ <p translate="no"><a href="https://github.com/tilezen/joerd/blob/master/docs/data-sources.md" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> · <span data-i18n="city:credits.nasa"></span> <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener">© ESA WorldCover project 2021</a> · <span data-i18n="city:credits.resample"></span>Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+ <p translate="no"><a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Copernicus DEM</a> · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+ <h3 data-i18n="city:credits.housing"></h3>
+ <p translate="no">Contains information from the Housing &amp; Development Board, Singapore, accessed via data.gov.sg, made available under the <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Singapore Open Data Licence</a>.</p>
+ <p translate="no"><a href="https://data.gov.sg/datasets/d_17f5382f26140b1fdae0ba2ef6239d2f/view" target="_blank" rel="noopener">HDB Property Information</a> · <a href="https://data.gov.sg/datasets/d_16b157c52ed637edd6ba1232e026258d/view" target="_blank" rel="noopener">HDB Existing Building</a> · <a href="https://data.gov.sg/datasets/d_23f946fa557947f93a8043bbef41dd09/view" target="_blank" rel="noopener">HDB Carpark Information</a></p>
+ <h3 data-i18n="city:credits.light"></h3>
+ <p translate="no"><span data-i18n="city:credits.materials"></span> <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven CC0</a> <span data-i18n="city:credits.photo"></span></p>
+ <h3 data-i18n="sources.models"></h3>
+ <div data-model-credits></div>
+ </div>
+</dialog>
+<div id="error" hidden></div>
+<!--navigation-->
+<script>/*JS*/</script>
+</body>
+</html>

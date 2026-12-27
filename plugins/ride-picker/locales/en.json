@@ -1,0 +1,6 @@
+{
+  "title": "Request a vehicle",
+  "button": "Ride",
+  "request": "Request {vehicle}",
+  "close": "Close vehicle panel"
+}

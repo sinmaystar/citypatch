@@ -1,0 +1,73 @@
+[
+  {
+    "file": "asphalt.jpg",
+    "sha256": "b8073500f58006e7daf67a591112e9daf4a019c3d824daa27bf0bdc9bedc188e",
+    "credit": "Rob Tuytel via Poly Haven",
+    "source": "https://polyhaven.com/a/asphalt_02",
+    "rights": "CC0-1.0",
+    "changes": "Diffuse and tangent normals combined into a three-channel shader map in art/prepare.mjs.",
+    "masters": {
+      "asphalt_02_diff_1k.jpg": "fa19772d4817754c3efab708c651f5a8",
+      "asphalt_02_nor_gl_1k.jpg": "338da8de636ea36133170578cac82e8e"
+    }
+  },
+  {
+    "file": "basalt.jpg",
+    "sha256": "49f4d08db831f1886a49944c46121a1429977bef337595caa47dce19c80cbfca",
+    "credit": "Dimitrios Savva via Poly Haven",
+    "source": "https://polyhaven.com/a/seaside_rock",
+    "rights": "CC0-1.0",
+    "changes": "Diffuse and tangent normals combined into a three-channel shader map in art/prepare.mjs.",
+    "masters": {
+      "seaside_rock_diff_1k.jpg": "d719765f07b7e5ec40ef7acb9b718df5",
+      "seaside_rock_nor_gl_1k.jpg": "6a4f25d9acbf0376611f5e4c33a779d2"
+    }
+  },
+  {
+    "file": "rock.jpg",
+    "sha256": "1b55e1d3afb8ecda195c37af5c1c80e79a6b77d7c2a6e4b70b39e6406fa522a4",
+    "credit": "Rob Tuytel via Poly Haven",
+    "source": "https://polyhaven.com/a/rock_3",
+    "rights": "CC0-1.0",
+    "changes": "Diffuse and tangent normals combined into a three-channel shader map in art/prepare.mjs.",
+    "masters": {
+      "rock_3_diff_1k.jpg": "815bcc10e00c2abc43acc997b7d65361",
+      "rock_3_nor_gl_1k.jpg": "3839929816dcc8be0980b3f770765c09"
+    }
+  },
+  {
+    "file": "sand.jpg",
+    "sha256": "c5574325608a742151b95d70038dd93bd1145dc1c706057a70c02361d1775681",
+    "credit": "Charlotte Baglioni via Poly Haven",
+    "source": "https://polyhaven.com/a/sand_03",
+    "rights": "CC0-1.0",
+    "changes": "Diffuse and tangent normals combined into a three-channel shader map in art/prepare.mjs.",
+    "masters": {
+      "sand_03_diff_1k.jpg": "84bde2b8bea6351805f67a15682b36b2",
+      "sand_03_nor_gl_1k.jpg": "ad8d6ce28344b1d8f241cbd7796243dc"
+    }
+  },
+  {
+    "file": "sky.jpg",
+    "sha256": "9de24887e057f9c721c624c8d1e4b6a48476f39804c9815ba923f35d3dfbb240",
+    "credit": "Greg Zaal, Jarod Guest via Poly Haven",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "rights": "CC0-1.0",
+    "changes": "HDR hemisphere, sky grading and resampling in art/prepare.mjs.",
+    "masters": {
+      "kloofendal_48d_partly_cloudy_puresky_8k.hdr": "28091ec4839b564f57f780c316d6e9fd"
+    }
+  },
+  {
+    "file": "wood.jpg",
+    "sha256": "df7280c6a1a9c6dfd16fb40f8cf944c3bd18328e318f39e1b03d32a5ca293046",
+    "credit": "Dario Barresi, Dimitrios Savva via Poly Haven",
+    "source": "https://polyhaven.com/a/weathered_planks",
+    "rights": "CC0-1.0",
+    "changes": "Diffuse and tangent normals combined into a three-channel shader map in art/prepare.mjs.",
+    "masters": {
+      "weathered_planks_diff_1k.jpg": "5d7c9e7088bfa54490ba03ba15b660d8",
+      "weathered_planks_nor_gl_1k.jpg": "119541f6b143f21f0a6e9774e9208905"
+    }
+  }
+]

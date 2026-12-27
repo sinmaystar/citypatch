@@ -1,0 +1,37 @@
+{
+  "enabled": true,
+  "priority": 20,
+  "config": {
+    "base": {
+      "name": "南岬飞行甲板",
+      "x": 0,
+      "y": 4.5,
+      "z": 184,
+      "yaw": -1.5707963267948966,
+      "halfLength": 70,
+      "halfWidth": 19.6,
+      "centerOffset": 7.4,
+      "slabs": [
+        {"x": 0, "z": 184, "width": 140, "depth": 24, "bottom": -2},
+        {"x": 18, "z": 203.5, "width": 80, "depth": 15, "bottom": -2},
+        {"x": -35, "z": 201, "width": 26, "depth": 10, "bottom": -2}
+      ]
+    },
+    "home": [
+      {"x": 44, "y": 4.5, "z": 184, "model": "runway", "name": "红隼 07"},
+      {"x": 36, "y": 4.5, "z": 202, "model": "interceptor", "name": "蝠鲼 21"},
+      {"x": 13, "y": 4.5, "z": 202, "model": "vtol", "name": "红隼 12"}
+    ],
+    "approachHazards": [{"x": -36, "z": 201, "y": 30, "r": 6}],
+    "noFieldLanding": [{"x": 0, "z": -184, "halfLength": 285, "halfWidth": 285}],
+    "flatApproach": [{"x": 0, "z": -184, "halfLength": 320, "halfWidth": 320}],
+    "shoreClearance": [{"x": 0, "z": -32800, "halfLength": 65536, "halfWidth": 32779}],
+    "airfieldCenter": {"x": 0, "z": 0},
+    "dispatch": true,
+    "patrol": true,
+    "ordnance": true
+  },
+  "sites": [
+    {"id": "flight-deck", "name": "南岬航母", "x": 41.54, "z": 178.31, "yaw": 2.69, "pitch": -0.19, "en": "Flight Deck", "label": "战机巡防 · 南岬飞行甲板", "y": 4.5, "raw": true}
+  ]
+}

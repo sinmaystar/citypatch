@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "priority": -1,
+  "config": {
+    "dispatch": true,
+    "mountDistance": 4.35,
+    "mountHeight": 3.2
+  },
+  "vehicles": [
+    {"id": 0, "kind": "moto", "x": -3071.6, "z": -1296.65, "yaw": 2.79},
+    {"id": 1, "kind": "bike", "x": -3068.8, "z": -1292.44, "yaw": -0.72},
+    {"id": 9, "kind": "moto", "x": -4220, "z": -941, "yaw": -2.45},
+    {"id": 10, "kind": "bike", "x": 6595, "z": -3638, "yaw": 2.78}
+  ]
+}

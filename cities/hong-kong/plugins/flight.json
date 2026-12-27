@@ -1,0 +1,26 @@
+{
+  "enabled": true,
+  "priority": 20,
+  "config": {
+    "base": {
+      "name": "启德跑道 · 飞行预览",
+      "x": 5200,
+      "y": 2,
+      "z": 450,
+      "yaw": -1.5707963267948966,
+      "halfLength": 12,
+      "halfWidth": 12,
+      "centerOffset": 0
+    },
+    "home": [
+      {"x": 5200, "y": 2, "z": 450, "model": "vtol", "name": "红隼 12"}
+    ],
+    "airfieldCenter": {"x": -3072, "z": -3072},
+    "dispatch": true,
+    "patrol": true,
+    "ordnance": false
+  },
+  "sites": [
+    {"id": "kai-tak-flight", "name": "启德跑道 · 飞行预览", "x": 5198.4, "z": 444.65, "yaw": 2.85, "pitch": -0.14}
+  ]
+}

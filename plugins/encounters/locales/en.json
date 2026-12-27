@@ -1,0 +1,5 @@
+{
+  "title": "Locals and visitors",
+  "dialogue": "{name}  ·  {reply}",
+  "error.unknownSource": "Encounter group {group} uses unknown actor collection {source}"
+}

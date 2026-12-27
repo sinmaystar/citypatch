@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "priority": 7,
+  "config": {
+    "basins": [
+      {"id": "Raffles", "name": "莱佛士泳池露台", "axis": "width", "reward": 30},
+      {"id": "SkyPark", "name": "金沙无边泳池", "axis": "length", "reward": 85}
+    ]
+  },
+  "sites": [
+    {"id": "raffles-length", "name": "莱佛士泳池计时", "en": "Raffles Timed Swim", "x": -3104.02148, "z": -2214.3643, "y": 13.102, "yaw": -0.962, "pitch": -0.205, "raw": true, "label": "莱佛士酒店 · 20 米"},
+    {"id": "skypark-pool", "name": "金沙无边泳池", "en": "SkyPark Infinity Pool", "x": -2376.41669, "z": -949.80125, "y": 209.161, "yaw": -1.148, "pitch": -0.147, "raw": true, "label": "空中花园 · 游泳"}
+  ]
+}

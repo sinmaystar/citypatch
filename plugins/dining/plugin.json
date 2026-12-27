@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "id": "dining",
+  "title": "河畔餐桌",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "sound",
+    "terrain"
+  ],
+  "layers": [
+    "river-tables"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

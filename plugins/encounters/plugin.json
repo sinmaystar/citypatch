@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "encounters",
+  "textFields": ["insufficient", "lines", "streetOpening", "success"],
+  "title": "街坊与旅客",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "roads", "sound"],
+  "layers": ["crowd-actors"],
+  "dependencies": {},
+  "conflicts": []
+}

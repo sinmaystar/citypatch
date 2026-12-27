@@ -1,0 +1,33 @@
+name: City, model or gameplay proposal
+description: Plan a playable contribution and its acceptance checks
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Main area
+      options:
+        - City or district
+        - Blender place or shared art
+        - Activity or controls
+        - Creator or verification tooling
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What will a player or creator be able to do?
+      description: Give one starting point, action and visible outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: assets
+    attributes:
+      label: Assets, provenance and privacy
+      description: Link shareable sources and their terms. Keep private plans, locations and images local.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: What should be checked?
+      description: Include affected cities, key controls, saves, failure cases, references or motion details as relevant.
+    validations:
+      required: true

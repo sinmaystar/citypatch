@@ -1,0 +1,122 @@
+{
+  "spawn": {
+    "x": 1121,
+    "z": 2985,
+    "yaw": 2.636,
+    "pitch": 0.085,
+    "name": "尖沙咀海旁"
+  },
+  "plants": [
+    {
+      "kind": "palm",
+      "x": 1052,
+      "z": 2975,
+      "count": 8,
+      "dx": 10,
+      "dz": 0,
+      "scale": 1.12
+    },
+    {
+      "kind": "evergreen",
+      "x": 1080,
+      "z": 2965,
+      "count": 4,
+      "dx": 10,
+      "dz": 0,
+      "scale": 0.81
+    },
+    {
+      "kind": "shrub",
+      "x": 1094,
+      "z": 2972,
+      "count": 13,
+      "dx": 0.8,
+      "dz": 0,
+      "scale": 0.63
+    }
+  ],
+  "furnishings": [
+    {
+      "kind": "bench",
+      "x": 1105,
+      "z": 2976,
+      "yaw": 0
+    },
+    {
+      "kind": "lantern",
+      "x": 1116,
+      "z": 2978,
+      "yaw": 1.57
+    },
+    {
+      "kind": "bench",
+      "x": 1110,
+      "z": 2976,
+      "yaw": 0.03
+    },
+    {
+      "kind": "lantern",
+      "x": 1130,
+      "z": 2975,
+      "yaw": 1.57
+    }
+  ],
+  "stops": [
+    {
+      "id": "kowloon",
+      "name": "九龙钟楼",
+      "description": "从旧火车站前的钟楼看向海港",
+      "x": 982,
+      "z": 2951,
+      "yaw": 0
+    },
+    {
+      "id": "nathan",
+      "name": "弥敦道",
+      "description": "尖沙咀的南北主街",
+      "x": 1265,
+      "z": 2744,
+      "yaw": -0.09
+    },
+    {
+      "id": "central",
+      "name": "中环海滨",
+      "description": "从港岛回望九龙",
+      "x": -160,
+      "z": 3670,
+      "yaw": 0.41
+    },
+    {
+      "id": "sai-kung",
+      "name": "西贡公众码头",
+      "description": "香港东面的山海小镇",
+      "x": 11933,
+      "z": -6772,
+      "yaw": 1.4
+    },
+    {
+      "id": "lookout",
+      "name": "大帽山北眺",
+      "description": "从山脊眺望新界",
+      "x": -4466,
+      "z": -10194,
+      "yaw": -0.3
+    },
+    {
+      "id": "ngong-ping",
+      "name": "昂坪高原",
+      "description": "大屿山的远山和步道",
+      "x": -26258,
+      "z": 7331,
+      "yaw": -0.55
+    },
+    {
+      "id": "chek-lap-kok",
+      "name": "赤鱲角",
+      "description": "从机场西端向东北眺望",
+      "x": -26012,
+      "z": -1076,
+      "yaw": 1.235
+    }
+  ]
+}

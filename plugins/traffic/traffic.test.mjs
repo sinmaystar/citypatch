@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {PerspectiveCamera,Vector2} from 'three'
+import {create} from './index.js'
+import {crossingCall} from './crossing.js'
+import {roadClearance} from './clearance.js'
+import {openMouth} from './mouths.js'
+import {drivingControls} from './path.js'
+import {roadFixture as makeRoad} from './test-rig.mjs'
+
+const roadFixture=saved=>makeRoad(create,saved)
+
+test('road actors share physics without leaking mutable poses',()=>{
+  const {traffic,player,context}=roadFixture()
+  const [npc]=traffic.bodies(player.x,player.z,400)
+  assert.ok(npc)
+  const original={...npc.position}
+  const rear={...npc.position,z:npc.position.z+npc.length*.5+1.67}
+  const blocked=traffic.contact({
+    type:'vehicle',id:12,kind:'car',waterborne:false,position:rear,yaw:npc.yaw,speed:20,width:2,length:4.4,height:1.6
+  })
+  assert.ok(blocked.hit>3)
+  assert.ok(blocked.speed<20)
+  assert.ok(Math.hypot(blocked.position.x-rear.x,blocked.position.z-rear.z)>.5)
+  assert.deepEqual(npc.position,original)
+  assert.equal(context.focus.owns,false)
+  const foot=traffic.contact({type:'pedestrian',position:original})
+  assert.ok(Math.hypot(foot.position.x-original.x,foot.position.z-original.z)>.5)
+  assert.equal(traffic.bodies(player.x,player.z,400).find(v=>v.id===npc.id).speed,0)
+  traffic.reset()
+  assert.deepEqual(traffic.bodies(player.x,player.z,400),[])
+})
+
+test('hail, ride and alight via the public focus lifecycle',()=>{
+  const rig=roadFixture(),{traffic,player,context,step,events}=rig
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  assert.ok(taxi)
+  Object.assign(player,{x:taxi.position.x-2,z:taxi.position.z-12,y:2})
+  assert.match(traffic.near()?.text,/招手拦出租车/)
+  traffic.near().fn()
+  for(let i=0;i<1200&&!context.focus.owns;i++){
+    step()
+    const offer=traffic.near()
+    if(offer?.text.startsWith('搭乘'))offer.fn()
+  }
+  assert.equal(traffic.state.passenger?.kind,'taxi')
+  assert.equal(player.visible,false)
+  const camera=new PerspectiveCamera()
+  assert.equal(traffic.eye(camera),true)
+  assert.ok(camera.position.y>player.y)
+  for(let i=0;i<360;i++)step()
+  assert.ok(events.some(event=>event.name==='travel.distance'&&event.metres>0))
+  traffic.near().fn()
+  for(let i=0;i<1200&&context.focus.owns;i++)step()
+  assert.equal(context.focus.owns,false)
+  assert.equal(player.visible,true)
+  assert.equal(traffic.eye(camera),false)
+  assert.ok(player.x<=-4.22,'The foot position must clear the 3.7 m carriageway edge')
+  const parked=traffic.state.vehicles.find(v=>v.id===taxi.id)
+  assert.ok(Math.abs(parked.position.x-player.x)<parked.width*.5+1.75,'The taxi must stop within door reach of the sidewalk')
+  const saved=context.save.read()
+  assert.equal(saved.taxi,1)
+  assert.ok(saved.metres>1)
+  assert.deepEqual(roadFixture(saved).traffic.record(),saved)
+  assert.deepEqual(roadFixture().traffic.record(),{bus:0,taxi:0,metres:0})
+  assert.equal(events.filter(event=>event.name==='travel.ride').length,1)
+})
+
+test('pedestrian request updates the indicator and ends at its timed phase',()=>{
+  const rig=roadFixture(),{context,player,messages,sounds}=rig
+  Object.assign(player,{x:1,y:2,z:0,yaw:-Math.PI/2})
+  const lamp=new Vector2(),controls={all:[{x:0,y:2,z:0,phase:2,primary:{x:0,y:2,z:0}}]}
+  const crossing=crossingCall(context,site=>site?lamp.set(site.x,site.z):lamp.set(1e6,1e6))
+  crossing.near(controls,false).fn()
+  assert.match(messages.at(-1),/14 秒/)
+  assert.deepEqual(lamp.toArray(),[0,0])
+  crossing.near(controls,false).fn()
+  const before=sounds.length
+  context.time=14
+  crossing.update()
+  assert.match(messages.at(-1),/绿灯亮起/)
+  assert.equal(sounds.length,before)
+  assert.deepEqual(lamp.toArray(),[1e6,1e6])
+})
+
+test('a downstream queue holds traffic behind the crosswalk on vehicle green',()=>{
+  const branchZ=-8.3
+  const main={type:17,h:8,flags:4,pts:[0,35,0,branchZ,0,-35]}
+  const branch={type:17,h:8,flags:4,left:0,right:30,top:branchZ,bottom:branchZ,pts:[0,branchZ,30,branchZ]}
+  const approach={f:main,first:0,last:2,step:2,end:{}}
+  const exit={f:main,first:2,last:4,step:2}
+  const road={waysInCell:()=>[main,branch]}
+  const path=[
+    {x:0,z:35,s:0,e:approach,out:approach,k:0},
+    {x:0,z:branchZ,s:35-branchZ,e:approach,out:exit,k:0},
+    {x:0,z:-35,s:70,e:exit,out:exit,k:0}
+  ]
+  const light={x:0,y:2,z:0,ux:1,uz:0,width:4,phase:0,stopLine:3.234,depth:19,mark:2,oneWay:true,chain:[main]}
+  const controls={bins:new Map([[0,[light]]])}
+  const axes={fx:0,fz:-1,rx:1,rz:0,length:4.4,width:1.8,accel:0}
+  const driver={...axes,road,f:main,path,p:{x:0,y:2,z:15},arc:20,cursor:0,age:1,speed:5}
+  const queued={...axes,p:{x:0,y:2,z:-13},speed:0,control:0}
+
+  assert.equal(drivingControls(driver,controls,10),Infinity)
+  const advance=openMouth(driver,[driver,queued])
+  assert(Number.isFinite(advance)&&advance>0,'The downstream queue must cause a stop')
+  const bumperZ=driver.p.z-advance-driver.length*.5
+  assert(bumperZ>=light.stopLine,'The queue must stop before the pedestrian crossing')
+  assert.equal(openMouth(driver,[driver]),Infinity,'The open route must allow traffic through')
+
+  const inside={...driver,p:{x:0,y:2,z:4},arc:31,speed:0,mouth:null}
+  const later=openMouth(inside,[inside,queued])
+  assert(Number.isFinite(later)&&later>0,'A vehicle already in the crossing must still stop for the queue')
+
+  light.mark=4
+  const unmarked=openMouth(driver,[driver,queued])
+  assert(Number.isFinite(unmarked)&&unmarked>advance,'A signal without a crossing still holds at the side street')
+})
+
+test('green traffic waits when a turning bus is trapped by a red-light queue',()=>{
+  const f={type:18},edge={f}
+  const road={roadY:()=>2}
+  const actor=(id,x,z,fx,fz,length,width,kind)=>({
+    id,kind,f,road,p:{x,y:2,z},fx,fz,rx:-fz,rz:fx,length,width,cursor:0,arc:8,
+    path:[{x:x-8*fx,z:z-8*fz,s:0,out:edge},{x:x+50*fx,z:z+50*fz,s:58,out:edge}],
+    speed:0,accel:0,hold:0,wait:2,control:Infinity,driverLimit:Infinity
+  })
+  // The first physical contact is past the junction exit. The space
+  // required to brake safely behind the bus still reaches into the box.
+  const car=actor(1,0,0,0,-1,4.4,1.8,'saloon')
+  car.crossingGate={at:8.06,exit:27.8}
+  const light={phase:0}
+  const turningBus=actor(2,1,-23.3,1,0,12,2.52,'bus')
+  turningBus.crossingGate={at:5,exit:22,q:light}
+  const stoppedAtRed=actor(3,9.5,-23.3,1,0,4.4,1.8,'saloon')
+  stoppedAtRed.redLight=light
+  stoppedAtRed.control=.06
+  roadClearance([car,turningBus,stoppedAtRed],16)
+  assert.ok(car.junction<.06,'The car must wait before the line while the exit is blocked')
+
+  roadClearance([car,turningBus],16.1)
+  assert.ok(car.junction>=car.crossingGate.exit-car.arc,'When the bus can leave the box, traffic can proceed')
+})
+
+test('a taxi at the end of its road lets the passenger out onto dry ground when there is no kerb',()=>{
+  const {traffic,player,context,step}=roadFixture()
+  context.terrain.flooded=(x)=>Math.abs(x)>3.7
+  context.physics.move=point=>Math.abs(point.z-traffic.state.passenger.position.z)<.1
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  Object.assign(player,{x:taxi.position.x-2,z:taxi.position.z-12,y:2})
+  traffic.near().fn()
+  for(let i=0;i<1200&&!context.focus.owns;i++){
+    step()
+    const offer=traffic.near()
+    if(offer?.text.startsWith('搭乘'))offer.fn()
+  }
+  assert.equal(traffic.state.passenger?.kind,'taxi')
+  for(let i=0;i<360;i++)step()
+  traffic.near().fn()
+  for(let i=0;i<120;i++)step()
+  assert.equal(context.focus.owns,true,'A missing curb on an open road must not trigger a roadway exit')
+  for(let i=0;i<9000&&context.focus.owns;i++)step()
+  assert.equal(context.focus.owns,false,'A stopped dead-end taxi must release the passenger on foot')
+  assert.equal(player.visible,true)
+  assert.ok(Math.abs(player.x)<=3.7)
+  assert.equal(traffic.eye(new PerspectiveCamera()),false)
+  assert.equal(context.save.read().taxi,1)
+})

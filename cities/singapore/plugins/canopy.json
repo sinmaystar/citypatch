@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "priority": 100,
+  "config": {
+    "center": [12055, 28.39, -9431],
+    "halfSize": [20, 1.51, 19],
+    "firstReward": 245
+  },
+  "sites": [
+    {"id": "maze", "name": "绿篱迷宫", "en": "Jewel Hedge Maze", "x": 12044.9413, "z": -9433.212, "y": 27.18, "yaw": 0.99462, "pitch": 0.013, "raw": true, "label": "星耀樟宜 · L5 奇幻花园"}
+  ]
+}

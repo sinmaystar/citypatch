@@ -1,0 +1,16 @@
+{
+  "api": 1,
+  "id": "tea",
+  "title": "下午茶",
+  "textFields": ["venue"],
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "sound",
+    "save"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

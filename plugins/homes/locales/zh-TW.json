@@ -1,0 +1,9 @@
+{
+  "title": "入戶探訪",
+  "lamp.on": "開燈",
+  "lamp.off": "關燈",
+  "lamp.lit": "{name} · 燈已點亮",
+  "lamp.dark": "{name} · 燈已熄滅",
+  "save.unavailable": "儲存空間無法使用 · 僅本次有效",
+  "map.lamp": "走進門廊，到燈旁互動"
+}

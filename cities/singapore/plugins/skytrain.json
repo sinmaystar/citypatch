@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "priority": 18,
+  "config": {
+    "title": "樟宜机场轻轨",
+    "banner": "C H A N G I     S K Y T R A I N",
+    "photo": {
+      "profile": "skytrain",
+      "title": "樟宜轻轨车窗",
+      "subjectId": "vortex"
+    },
+    "scenery": {
+      "subject": "雨漩涡",
+      "valley": "森林谷",
+      "concourse": "星耀樟宜",
+      "appearance": "瀑布"
+    },
+    "stations": [
+      {
+        "name": "樟宜机场三号航站楼",
+        "en": "Changi Airport Terminal 3",
+        "label": "二楼 · 高架列车"
+      },
+      {
+        "name": "樟宜机场二号航站楼",
+        "en": "Changi Airport Terminal 2",
+        "label": "二楼 · 高架列车"
+      }
+    ]
+  }
+}

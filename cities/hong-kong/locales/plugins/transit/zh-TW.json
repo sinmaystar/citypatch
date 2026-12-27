@@ -1,0 +1,5 @@
+{
+  "config.routes.harbour.name": "維港渡輪",
+  "config.routes.harbour.stops.kowloon.name": "尖沙咀碼頭",
+  "config.routes.harbour.stops.central.name": "中環碼頭"
+}

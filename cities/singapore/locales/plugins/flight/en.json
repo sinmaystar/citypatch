@@ -1,0 +1,8 @@
+{
+  "config.base.name": "South Cape Flight Deck",
+  "config.home.0.name": "Kestrel 07",
+  "config.home.1.name": "Manta 21",
+  "config.home.2.name": "Kestrel 12",
+  "sites.flight-deck.name": "South Cape Carrier",
+  "sites.flight-deck.label": "Jet patrol · South Cape Flight Deck"
+}

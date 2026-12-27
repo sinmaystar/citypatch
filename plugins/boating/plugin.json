@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "boating",
+  "title": "快艇",
+  "version": "1.0.0",
+  "requires": ["assets", "avatar", "camera", "events", "navigation", "physics", "sound", "stage", "terrain", "vehicles", "water", "weather"],
+  "dependencies": {},
+  "conflicts": []
+}

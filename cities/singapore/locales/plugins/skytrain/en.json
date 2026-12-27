@@ -1,0 +1,12 @@
+{
+  "config.title": "Changi Airport Skytrain",
+  "config.photo.title": "Skytrain window",
+  "config.scenery.subject": "Rain Vortex",
+  "config.scenery.valley": "Forest Valley",
+  "config.scenery.concourse": "Jewel Changi Airport",
+  "config.scenery.appearance": "Waterfall",
+  "config.stations.0.name": "Changi Airport Terminal 3",
+  "config.stations.0.label": "Level 2 · Skytrain",
+  "config.stations.1.name": "Changi Airport Terminal 2",
+  "config.stations.1.label": "Level 2 · Skytrain"
+}

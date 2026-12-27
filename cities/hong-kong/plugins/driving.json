@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "priority": -2,
+  "config": {"platePrefix": "HK"},
+  "vehicles": [
+    {"id": 2, "kind": "car", "fleet": "ioniq5", "x": 1267.4, "z": 2765.3, "yaw": -0.084}
+  ]
+}

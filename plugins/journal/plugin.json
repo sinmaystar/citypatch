@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "journal",
+  "textFields": ["copy", "extendedCopy", "keyboard", "kind", "touch", "travel"],
+  "title": "城市行程",
+  "version": "1.0.0",
+  "requires": ["assets", "events", "navigation", "save"],
+  "dependencies": {},
+  "conflicts": []
+}

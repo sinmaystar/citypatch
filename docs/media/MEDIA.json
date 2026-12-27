@@ -1,0 +1,50 @@
+[
+  {
+    "file": "lantern.jpg",
+    "sha256": "242090b7718d756f1e189c0ec8bda614bd48f3f38a2ff6523da15ef174978104",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "layout.png",
+    "sha256": "2ea5800c6cac7d8a927a83a61c29f8b30a8022db0a433cb0b067d778687541c4",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "show.jpg",
+    "sha256": "da18f280bb34b6831ec39705b0a050b1ed9129d46c5eede8c187f4b229005af0",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "veranda.jpg",
+    "sha256": "335d1ed641ce874937060e6c3db0513066501197444a26b54eea37677357c757",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "vortex.jpg",
+    "sha256": "8667d598624aaca6e2ca07c2525def16e4ac902422db0792a1826c9050db7a01",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "wave-bloom.jpg",
+    "sha256": "40f56230e808bb10e85e9813dc12854a961329cd293b28fc409cab2f210971b5",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "Original Wave Bloom fountain in Merlion Park, CityPatch in-engine capture",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "priority": 8,
+  "sites": [
+    {"id": "campbell-lane", "name": "坎贝尔巷花摊", "en": "Campbell Lane · Garlands", "x": -3350.235, "z": -3401.898, "y": 3.395, "yaw": 0.6155, "pitch": -0.237, "raw": true, "label": "小印度 · 动手串花"}
+  ]
+}

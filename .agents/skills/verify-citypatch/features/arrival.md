@@ -1,0 +1,31 @@
+# Start a city walk
+
+A new player can enter on desktop or a handheld screen and bring up the atlas from the live street.
+
+## Sub-features
+
+- `arrival-button` uses the start control on desktop.
+- `arrival-enter` starts by keyboard from an unfocused title.
+- `arrival-touch` uses a mobile layout and the touch toolbar.
+
+## How to get to it (user POV)
+
+- Select `Explore` on the title screen.
+- Press Enter on the title while focus is outside a link or button.
+- Tap `Explore` on a phone, then tap the map control.
+
+## Driving it with Playwright
+
+Preconditions:
+
+- Doctor passed on a new `tour01` owner. All profiles start empty. Replace `<city-id>` with the ID from `npm run verify -- list`. Use `npm run verify -- drive tour01 arrival` for all three entries per playable city.
+
+- **Start by button.** Run `npm run verify -- drive tour01 arrival/<city-id>-button`. Click `#city:enabled`, wait for the title to close and press M. Check the starting location, atlas and, for surveys, the map search field.
+- **Start by keyboard.** Run `npm run verify -- drive tour01 arrival/<city-id>-enter`. Enter from the ready title, then M. Verify that the city appears without an initial click.
+- **Tap to start.** Run `npm run verify -- drive tour01 arrival/<city-id>-touch`. At 393 × 852 tap the start control, then `[data-bind="KeyM"]`. Verify that the touch overlay gives way to the atlas.
+- **Proof.** After cleanup run `npm run verify -- evidence tour01 arrival`. Compare `ready`, `street` and `atlas` PNG and ARIA pairs plus the actions in each report. Check for a visible character, legible location and unblocked controls.
+
+## Gotchas
+
+- A static title image does not prove a playable city. The enabled start control, a nonblank rendered world and a usable atlas are all required.
+- Touch emulation checks a mobile viewport and pointer path only. Real-device performance is unverified.

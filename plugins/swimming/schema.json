@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "basins": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "axis", "reward"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 48, "pattern": "^[A-Za-z][A-Za-z0-9-]*$", "not": {"enum": ["constructor", "prototype"]}},
+          "name": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^<>]+$"},
+          "axis": {"enum": ["width", "length"]},
+          "reward": {"type": "integer", "minimum": 0, "maximum": 1000},
+          "origin": {
+            "type": "array", "minItems": 3, "maxItems": 3,
+            "items": {"type": "number", "minimum": -65536, "maximum": 65536}
+          },
+          "rotationY": {"type": "number", "minimum": -6.284, "maximum": 6.284},
+          "water": {"type": "number", "minimum": -15, "maximum": 1024},
+          "sections": {
+            "type": "array", "minItems": 2, "maxItems": 64, "items": {
+              "type": "array", "minItems": 3, "maxItems": 3,
+              "items": {"type": "number", "minimum": -1024, "maximum": 1024}
+            }
+          }
+        },
+        "dependencies": {
+          "origin": ["rotationY", "water", "sections"],
+          "water": ["origin"],
+          "rotationY": ["origin"],
+          "sections": ["origin"]
+        }
+      }
+    }
+  }
+}

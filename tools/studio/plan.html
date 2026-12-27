@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183c38">
+<!--mark-->
+<title>CityPatch</title>
+<style><!--style--></style>
+</head>
+<body>
+<header>
+  <a id="back" href="/" data-i18n-label="plan.back"><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M14 6l-8 8 8 8M6 14h17"/></svg></a>
+  <h1 data-i18n="plan.title"></h1><span id="place"></span>
+  <div id="scope"></div>
+  <span id="language-control"></span>
+  <a class="quiet" id="live" href="/plan.html" data-i18n="plan.reload" hidden></a>
+</header>
+<main>
+  <section id="drawing" data-i18n-label="plan.drawing">
+    <canvas id="sheet" tabindex="0" data-i18n-label="plan.drawingHelp"></canvas>
+    <div class="title"><span id="serial"></span><strong id="district"></strong><span id="extent"></span></div>
+    <div class="top-actions">
+      <button type="button" class="mode" id="fit" aria-pressed="true" data-i18n="plan.fit"></button>
+      <button type="button" class="mode" id="focus" aria-pressed="false" data-i18n="plan.focus"></button>
+    </div>
+    <div id="north" aria-hidden="true"><span data-i18n="plan.north"></span><svg viewBox="0 0 24 32"><path d="M12 2L3 28l9-7 9 7z"/><path d="M12 2v19l9 7z"/></svg></div>
+    <div class="legend"><span data-i18n="plan.walls"></span><span data-i18n="plan.inside"></span><span data-i18n="plan.route"></span></div>
+    <div class="scale"><span id="scale"></span><i id="scale-bar"></i></div>
+    <div class="zoom"><button id="out" data-i18n-label="plan.zoomOut">−</button><button id="in" data-i18n-label="plan.zoomIn">+</button></div>
+    <output id="cursor" data-i18n-label="plan.coordinates"></output>
+  </section>
+  <aside>
+    <div class="fields">
+      <div class="label"><label for="selection" data-i18n="plan.selection"></label><span id="count"></span></div>
+      <select id="selection" data-i18n-label="plan.selection"></select>
+      <p id="model"></p>
+      <div id="stats">
+        <span><b id="size"></b><span data-i18n="plan.bounds"></span></span>
+        <span><b id="faces"></b><span data-i18n="plan.triangles"></span></span>
+        <span><b id="walls"></b><span data-i18n="plan.colliders"></span></span>
+      </div>
+      <div class="label"><span data-i18n="plan.position"></span><button id="reset" data-i18n="plan.reset"></button></div>
+      <div class="numbers">
+        <label><span data-i18n="plan.east"></span><input id="east" type="number" step="0.05" inputmode="decimal" required></label>
+        <label><span data-i18n="plan.south"></span><input id="south" type="number" step="0.05" inputmode="decimal" required></label>
+        <label><span data-i18n="plan.angle"></span><input id="angle" type="number" step="1" min="-360" max="360" inputmode="decimal" required></label>
+      </div>
+      <p id="help" data-i18n="plan.editHelp"></p>
+      <div id="check" role="status"></div>
+      <div id="file"><span data-i18n="plan.file"></span><code id="destination"></code><small data-i18n="plan.fileHelp"></small></div>
+    </div>
+    <footer>
+      <p id="revision" role="alert" hidden></p>
+      <div><button id="save" data-i18n="plan.save"></button><button id="trial"><span data-i18n="plan.trial"></span><span aria-hidden="true">↗</span></button></div>
+    </footer>
+  </aside>
+</main>
+<!--data-->
+<!--module-->
+</body>
+</html>

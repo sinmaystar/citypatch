@@ -1,0 +1,16 @@
+{
+  "config.title": "摩天轮观景舱",
+  "config.boarding": "搭乘新加坡摩天轮",
+  "config.photo.title": "摩天轮观景舱",
+  "config.landmarks.0.name": "滨海湾金沙",
+  "config.landmarks.1.name": "擎天树丛",
+  "config.landmarks.2.name": "云雾林",
+  "config.landmarks.3.name": "滨海艺术中心",
+  "config.landmarks.4.name": "鱼尾狮公园",
+  "config.landmarks.5.name": "艺术科学博物馆",
+  "config.landmarks.6.name": "新加坡体育城",
+  "config.landmarks.7.name": "螺旋桥",
+  "config.landmarks.8.name": "花穹",
+  "config.station.name": "摩天轮登舱站",
+  "config.station.label": "登上观景舱"
+}

@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "ride-picker",
+  "title": "呼叫载具",
+  "version": "1.0.0",
+  "requires": [],
+  "dependencies": {},
+  "conflicts": []
+}

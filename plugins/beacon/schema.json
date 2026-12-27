@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "reflect": {"type": "boolean"}
+  },
+  "additionalProperties": false
+}

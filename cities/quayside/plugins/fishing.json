@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "priority": 1,
+  "sites": [
+    {
+      "id": "breakwater",
+      "name": "灯影外堤",
+      "x": 0.97,
+      "z": 31.4,
+      "yaw": 3.142,
+      "habitat": "shore",
+      "depth": 4.2
+    },
+    {
+      "id": "reef",
+      "name": "西岸礁滩",
+      "x": -28.5,
+      "z": 31.4,
+      "yaw": 3.142,
+      "habitat": "reef",
+      "depth": 6.3
+    }
+  ]
+}

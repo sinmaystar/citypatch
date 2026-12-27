@@ -1,0 +1,9 @@
+{
+  "title": "Lifts",
+  "prompt.destination": "{bank} → Floor {level} · {name}",
+  "prompt.cycle": "{bank} → Floor {level} · {name}    R Change floor",
+  "input.cycle": "Next floor",
+  "travelling": "Lift to {name} · Floor {level}",
+  "arrived": "{name} · Floor {level}",
+  "hud.destination": "{bank}    {name}"
+}

@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "priority": 6,
+  "sites": [
+    {"id": "duxton", "name": "达士岭篮球场", "en": "Duxton Basketball Court", "x": -4542.19274, "z": -257.08429, "y": 8.455, "yaw": -0.1668, "pitch": -0.081, "raw": true, "label": "三楼 · 篮球单挑"},
+    {"id": "toa-payoh", "name": "大巴窑篮球场", "en": "Toa Payoh Basketball Court", "x": -3774.86454, "z": -7057.566, "y": 20.344248, "yaw": 3.140137, "pitch": -0.078, "raw": true, "label": "篮球 · 半场"}
+  ]
+}

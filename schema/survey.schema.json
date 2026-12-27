@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "East/south metre survey",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -85,
+          "maximum": 85
+        },
+        "east": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 150000
+        },
+        "north": {
+          "type": "integer",
+          "minimum": 10000,
+          "maximum": 150000
+        }
+      },
+      "required": [
+        "lon",
+        "lat",
+        "east",
+        "north"
+      ]
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -65536,
+          "maximum": 65536,
+          "multipleOf": 512
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -65536,
+          "maximum": 65536,
+          "multipleOf": 512
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "multipleOf": 64
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "multipleOf": 64
+        },
+        "step": {
+          "const": 8
+        },
+        "encoding": {
+          "enum": [
+            "coastal",
+            "uplands"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "z",
+        "width",
+        "height",
+        "step",
+        "encoding"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "projection",
+    "grid",
+    "sha256"
+  ]
+}

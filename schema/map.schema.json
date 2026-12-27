@@ -1,0 +1,417 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "type": "object",
+  "title": "District map in metres. Yaw in radians, zero faces north.",
+  "properties": {
+    "spawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/definitions/metres"
+        },
+        "y": {"type": "number", "minimum": -500, "maximum": 2000},
+        "z": {
+          "$ref": "#/definitions/metres"
+        },
+        "yaw": {
+          "$ref": "#/definitions/yaw"
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -1.4,
+          "maximum": 1.4
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^<>\\u0000-\\u001f]+$"
+        },
+        "casual": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "x",
+        "z",
+        "yaw",
+        "pitch",
+        "name"
+      ]
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "west": {
+          "$ref": "#/definitions/metres"
+        },
+        "north": {
+          "$ref": "#/definitions/metres"
+        },
+        "east": {
+          "$ref": "#/definitions/metres"
+        },
+        "south": {
+          "$ref": "#/definitions/metres"
+        }
+      },
+      "required": [
+        "west",
+        "north",
+        "east",
+        "south"
+      ]
+    },
+    "lots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          },
+          "width": {
+            "$ref": "#/definitions/span"
+          },
+          "depth": {
+            "$ref": "#/definitions/span"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tiles",
+              "asphalt",
+              "lawn",
+              "planks",
+              "brick",
+              "gravel",
+              "cycleway",
+              "street"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "z",
+          "yaw",
+          "width",
+          "depth",
+          "kind"
+        ]
+      },
+      "maxItems": 160
+    },
+    "courts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "basketball",
+              "badminton"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          },
+          "width": {
+            "$ref": "#/definitions/span"
+          },
+          "depth": {
+            "$ref": "#/definitions/span"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "x",
+          "z",
+          "yaw",
+          "width",
+          "depth"
+        ]
+      },
+      "maxItems": 48
+    },
+    "plants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "palm",
+              "fan",
+              "rain-tree",
+              "willow",
+              "ketapang",
+              "sedge",
+              "lily",
+              "heliconia",
+              "fern",
+              "evergreen",
+              "casuarina",
+              "pandan",
+              "shrub",
+              "traveller"
+            ]
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 0.12,
+            "maximum": 3
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "dx": {
+            "$ref": "#/definitions/metres"
+          },
+          "dz": {
+            "$ref": "#/definitions/metres"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "z"
+        ]
+      },
+      "maxItems": 240
+    },
+    "furnishings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lantern",
+              "bench",
+              "planter",
+              "bollard",
+              "jetty",
+              "awning",
+              "cycle-rack",
+              "kiosk",
+              "parasol",
+              "dining",
+              "sign"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "z",
+          "yaw"
+        ]
+      },
+      "maxItems": 300
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          },
+          "width": {
+            "$ref": "#/definitions/span"
+          },
+          "depth": {
+            "$ref": "#/definitions/span"
+          },
+          "height": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 156
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "apartment",
+              "pavilion"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "z",
+          "yaw",
+          "width",
+          "depth",
+          "height",
+          "color",
+          "kind"
+        ]
+      },
+      "maxItems": 112
+    },
+    "stops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/slug"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 92,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "x": {
+            "$ref": "#/definitions/metres"
+          },
+          "y": {"type": "number", "minimum": -500, "maximum": 2000},
+          "pitch": {"type": "number", "minimum": -1.4, "maximum": 1.4},
+          "z": {
+            "$ref": "#/definitions/metres"
+          },
+          "yaw": {
+            "$ref": "#/definitions/yaw"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "x",
+          "z",
+          "yaw"
+        ]
+      },
+      "maxItems": 36
+    },
+    "water": {
+      "type": "boolean",
+      "description": "Quay bounded by water with an open offshore bed"
+    }
+  },
+  "required": [
+    "spawn",
+    "bounds",
+    "lots",
+    "courts",
+    "plants",
+    "furnishings",
+    "blocks",
+    "stops"
+  ],
+  "definitions": {
+    "metres": {
+      "type": "number",
+      "minimum": -65536,
+      "maximum": 65536
+    },
+    "yaw": {
+      "type": "number",
+      "minimum": -6.284,
+      "maximum": 6.284
+    },
+    "span": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 4096
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$",
+      "not": {
+        "enum": [
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "placeName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    }
+  }
+}

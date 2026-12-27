@@ -1,0 +1,4 @@
+.surveyStations{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 20px}
+.surveyStations span{border-radius:5px;background:#102f3f;color:#b1cbd2;padding:8px 11px;font-size:13px}
+.surveyStations .done{color:#6af6d3;background:#1b4d53}
+@media(max-width:660px){.surveyStations{grid-template-columns:repeat(2,1fr)}}

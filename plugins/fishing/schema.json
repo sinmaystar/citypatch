@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "areas": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,47}$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "habitat"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"required": ["circle"], "properties": {"circle": true}},
+          {"required": ["outline"], "properties": {"outline": true}}
+        ],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "habitat": {"enum": ["shore", "reef", "estuary", "pelagic", "fresh"]},
+          "pilings": {"type": "boolean"},
+          "circle": {
+            "type": "object",
+            "required": ["x", "z", "radius"],
+            "additionalProperties": false,
+            "properties": {
+              "x": {"type": "number"},
+              "z": {"type": "number"},
+              "radius": {"type": "number", "exclusiveMinimum": 0}
+            }
+          },
+          "outline": {"type": "array", "minItems": 6, "items": {"type": "number"}}
+        }
+      }
+    },
+    "populations": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,47}$"},
+      "additionalProperties": {
+        "type": "array", "minItems": 6, "maxItems": 6,
+        "items": {"type": "number", "minimum": 0, "maximum": 100},
+        "contains": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "openShore": {
+      "type": "boolean",
+      "description": "Allow free casting along other shores as well as marked sites."
+    }
+  }
+}

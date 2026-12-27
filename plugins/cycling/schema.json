@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "dispatch": {"type": "boolean"},
+    "mountDistance": {"type": "number", "minimum": 2.2, "maximum": 5},
+    "mountHeight": {"type": "number", "minimum": 1, "maximum": 3.5}
+  }
+}

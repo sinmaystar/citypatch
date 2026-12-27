@@ -1,0 +1,20 @@
+{
+  "title": "游泳",
+  "cancelRace": "取消本次計時",
+  "startCue": "游向另一端 · 離壁開始計時",
+  "leftPool": "已離開泳池 · 計時結束",
+  "raceCue": "游向另一端 · 離壁起表",
+  "turn": "轉身",
+  "keys": "WASD 游動 · Shift 衝刺 · E 取消計時",
+  "cancel": "取消計時",
+  "sprint": "衝刺",
+  "sprintTouch": "游泳 · 長按衝刺",
+  "sprintKeys": "游泳 · 按住 Shift 衝刺",
+  "race": "{distance} 公尺計時",
+  "raceBest": "{distance} 公尺計時 · 最快 {time}",
+  "firstBest": "個人最佳 {time}",
+  "newBest": "個人最佳 {time} · 快 {delta} 秒",
+  "finish": "抵達池邊 {time} · 慢 {delta} 秒",
+  "progress": "{direction} {distance} m · {time} · 體力 {power}%",
+  "missedSave": "完賽 {time} · 成績未儲存"
+}

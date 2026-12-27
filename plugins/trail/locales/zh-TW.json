@@ -1,0 +1,12 @@
+{
+  "title": "步行集章",
+  "total": "印記 {count} / {total}",
+  "stamp": "蓋章 · {place}",
+  "complete": {
+    "other": "集章完成  ·  {count} 枚印記"
+  },
+  "added": "已蓋章  ·  {count} / {total}",
+  "stamped": "✓ 已蓋章  ·  {place}",
+  "unstamped": "待蓋章  ·  {place}",
+  "retry": "印記未儲存，請檢查儲存空間，或重新載入後再試。"
+}

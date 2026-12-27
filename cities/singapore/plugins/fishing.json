@@ -1,0 +1,50 @@
+{
+  "enabled": true,
+  "priority": 0,
+  "config": {
+    "openShore": true,
+    "areas": {
+      "bedok-pier": {
+        "name": "勿洛码头",
+        "habitat": "shore",
+        "pilings": true,
+        "circle": {"x": 6703, "z": -3347, "radius": 69},
+        "outline": [6601.48, -3563, 6655.48, -3563, 6732.415, -3340, 6678.415, -3340]
+      }
+    },
+    "populations": {
+      "bedok-pier": [0, 42, 0, 23, 24, 11],
+      "lake-shallows": [78, 0, 22, 0, 0, 0],
+      "lake-depths": [59, 0, 41, 0, 0, 0],
+      "estuary": [0, 19, 0, 39, 42, 0],
+      "outer-reef": [0, 19, 0, 44, 15, 22],
+      "strait-north": [0, 35, 0, 31, 30, 4],
+      "south-islands": [0, 16, 0, 41, 23, 20],
+      "strait-south": [0, 51, 0, 11, 21, 17],
+      "seafront": [0, 49, 0, 26, 20, 5]
+    }
+  },
+  "sites": [
+    {
+      "id": "bedok-jetty",
+      "name": "勿洛码头垂钓",
+      "x": 6703.3,
+      "z": -3347.3,
+      "yaw": 2.81,
+      "radius": 4,
+      "habitat": "shore",
+      "en": "Bedok Jetty Fishing",
+      "label": "海钓",
+      "raw": true
+    },
+    {
+      "id": "marina-reservoir",
+      "name": "滨海蓄水池垂钓",
+      "x": -3060,
+      "z": -1295,
+      "yaw": 1.59,
+      "radius": 4,
+      "habitat": "fresh"
+    }
+  ]
+}

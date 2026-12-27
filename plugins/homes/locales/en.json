@@ -1,0 +1,9 @@
+{
+  "title": "Home visits",
+  "lamp.on": "Light on",
+  "lamp.off": "Light off",
+  "lamp.lit": "{name} · Light on",
+  "lamp.dark": "{name} · Light off",
+  "save.unavailable": "Storage unavailable · This visit only",
+  "map.lamp": "Enter the porch and interact by a lamp"
+}

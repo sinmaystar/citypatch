@@ -1,0 +1,24 @@
+# Preview the time and the sky
+
+## Sub-features
+
+Change local time, preview daylight, restore the initial settings and hold the clock during rain. Check dismiss, return to play and reload.
+
+## How to get to it (user POV)
+
+In Singapore press **N** while walking, or open the map and select **Weather**. Compare dusk with the starting point. Choose **Reset**, **Rain**, **Noon**, then **Paused** and **Resume**. Reopen after a refresh. Check the rain, the paused time and the current language.
+
+## Driving it with Playwright
+
+Preconditions:
+
+Enable climate in a clock-capable Singapore checkout. Use a new production session. Run `npm run verify -- doctor tour01 singapore` and `npm run verify -- drive tour01 climate`. Check the whole feature with `npm run verify -- evidence tour01 climate` after cleanup.
+
+- `npm run verify -- drive tour01 climate/english` checks the keyboard shortcut and Escape.
+- `npm run verify -- drive tour01 climate/compact` checks the English panel at 320 × 568.
+- `npm run verify -- drive tour01 climate/simplified` checks touch entry from the map.
+- `npm run verify -- drive tour01 climate/traditional` checks Traditional Chinese after a reload.
+
+## Gotchas
+
+The presets use decimal hours. Noon here displays 13:03. A frozen clock is intentional. The driver selects the native speed option with Playwright and uses normal buttons for the other changes. Compare the sky above the dialog in the opened, twilight and rain frames. Run `npm run test:plugins -- singapore climate` from a clean commit to check absence of the shortcut, control, code and save while ambient light still works.

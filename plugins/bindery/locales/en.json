@@ -1,0 +1,18 @@
+{
+  "title": "Browse the book",
+  "close": "Close book",
+  "read": "Read “{title}”",
+  "plate": "Illustration",
+  "collection": "Rare books",
+  "pictureBook": "Picture book    /    {page}",
+  "prevTouch": "Prev",
+  "prevKeyboard": "← Previous",
+  "closeKeyboard": "E Close · {page} / {pages}",
+  "nextTouch": "Next",
+  "nextKeyboard": "Next →",
+  "showTextTouch": "Text",
+  "showArtTouch": "Art",
+  "showTextKeyboard": "I Text ›",
+  "showArtKeyboard": "I ‹ Art",
+  "pagePosition": "Page {page} of {pages}"
+}

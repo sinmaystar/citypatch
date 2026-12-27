@@ -1,0 +1,112 @@
+{
+  "projection": {
+    "lon": 114.16,
+    "lat": 22.32,
+    "east": 103020,
+    "north": 110740
+  },
+  "grid": {
+    "x": -35840,
+    "z": -26624,
+    "width": 8192,
+    "height": 5888,
+    "step": 8,
+    "encoding": "uplands"
+  },
+  "terrainZoom": 12,
+  "shoreClosures": [
+    {
+      "from": [
+        11472,
+        -29331
+      ],
+      "to": [
+        -13936,
+        -21798
+      ],
+      "via": [
+        [
+          11472,
+          -30000
+        ],
+        [
+          -13936,
+          -30000
+        ]
+      ]
+    },
+    {
+      "from": [
+        -21570,
+        -20825
+      ],
+      "to": [
+        -22844,
+        -18407
+      ],
+      "via": []
+    }
+  ],
+  "terraces": [
+    {
+      "name": "Airport Island",
+      "x": -24940,
+      "z": 1130,
+      "width": 6000,
+      "depth": 4000,
+      "yaw": -0.35,
+      "level": 6,
+      "margin": 80
+    },
+    {
+      "name": "Tsim Sha Tsui waterfront",
+      "x": 1100,
+      "z": 2280,
+      "width": 2000,
+      "depth": 1430,
+      "yaw": 0.05,
+      "level": 3,
+      "margin": 320
+    },
+    {
+      "name": "Wan Chai harbourfront",
+      "x": 1450,
+      "z": 4380,
+      "width": 2380,
+      "depth": 825,
+      "yaw": 0.02,
+      "level": 3,
+      "margin": 260
+    },
+    {
+      "name": "Central waterfront",
+      "x": -400,
+      "z": 3650,
+      "width": 1650,
+      "depth": 790,
+      "yaw": 0.12,
+      "level": 3,
+      "margin": 230
+    }
+  ],
+  "pbfSHA256": "3243aa0ff547f3ef842d9fea768a7d6f1b4ef0277a2b609491311fc0786d3982",
+  "source": "https://download.openstreetmap.fr/extracts/asia/china/hong_kong.osm.pbf",
+  "timestamp": "2026-12-27T00:38:02Z",
+  "checkpoints": [
+    [
+      "尖沙咀鐘樓",
+      114.16953,
+      22.2936
+    ],
+    [
+      "昂坪",
+      113.90416,
+      22.2558
+    ],
+    [
+      "東涌站",
+      113.94131,
+      22.28923
+    ]
+  ]
+}

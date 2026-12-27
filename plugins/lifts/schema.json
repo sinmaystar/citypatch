@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["banks"],
+  "properties": {
+    "banks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["venue", "stops"],
+        "properties": {
+          "venue": {"$ref": "#/$defs/text"},
+          "stops": {
+            "type": "array",
+            "minItems": 2,
+            "items": {"$ref": "#/$defs/landing"}
+          }
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["venue", "labels", "pitch"],
+      "properties": {
+        "venue": {"$ref": "#/$defs/text"},
+        "labels": {"type": "object", "additionalProperties": {"$ref": "#/$defs/text"}},
+        "pitch": {"type": "number", "minimum": -1.57, "maximum": 1.57}
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "point": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "landing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z", "yaw", "pitch", "level", "name", "short", "door", "button"],
+      "properties": {
+        "x": {"type": "number"},
+        "y": {"type": "number"},
+        "z": {"type": "number"},
+        "yaw": {"type": "number", "minimum": -6.284, "maximum": 6.284},
+        "pitch": {"type": "number", "minimum": -1.57, "maximum": 1.57},
+        "level": {"type": "integer"},
+        "name": {"$ref": "#/$defs/text"},
+        "short": {"$ref": "#/$defs/text"},
+        "button": {"$ref": "#/$defs/text"},
+        "door": {"$ref": "#/$defs/point"},
+        "opposite": {"$ref": "#/$defs/point"}
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "waits": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site", "audience", "aim", "slots", "duration", "leadIn", "prompt", "notice"],
+        "properties": {
+          "site": {"$ref": "#/definitions/id"},
+          "audience": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["floor", "tolerance", "inner", "outer", "facing"],
+                "properties": {
+                  "floor": {"type": "number"},
+                  "tolerance": {"type": "number", "exclusiveMinimum": 0},
+                  "inner": {"type": "number", "minimum": 0},
+                  "outer": {"type": "number", "exclusiveMinimum": 0},
+                  "facing": {"type": "number", "minimum": -1, "maximum": 1}
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["floor", "tolerance", "halfWidth", "bankMargin"],
+                "properties": {
+                  "floor": {"type": "number"},
+                  "tolerance": {"type": "number", "exclusiveMinimum": 0},
+                  "halfWidth": {"type": "number", "exclusiveMinimum": 0},
+                  "bankMargin": {"type": "number", "minimum": 0}
+                }
+              }
+            ]
+          },
+          "aim": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "z"],
+            "properties": {
+              "x": {"type": "number"},
+              "z": {"type": "number"},
+              "y": {"type": "number"},
+              "pitch": {"type": "number", "minimum": -1.4, "maximum": 1.4},
+              "maxPitch": {"type": "number", "minimum": -1.4, "maximum": 1.4}
+            }
+          },
+          "slots": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["hour", "label"],
+              "properties": {
+                "hour": {"type": "number", "minimum": 0, "exclusiveMaximum": 24},
+                "label": {"$ref": "#/definitions/text"}
+              }
+            }
+          },
+          "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600},
+          "rig": {"$ref": "#/definitions/id"},
+          "fadeIn": {"$ref": "#/definitions/seconds"},
+          "fadeOut": {"$ref": "#/definitions/seconds"},
+          "audienceLead": {"$ref": "#/definitions/seconds"},
+          "photoWindow": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/definitions/seconds"}},
+          "sound": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["x", "y", "z", "span"],
+              "properties": {
+                "x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"},
+                "span": {"type": "number", "minimum": 0}, "manifold": {"type": "boolean"}
+              }
+            }
+          },
+          "leadIn": {"type": "number", "minimum": 0, "maximum": 120},
+          "prompt": {"$ref": "#/definitions/text"},
+          "notice": {"$ref": "#/definitions/text"},
+          "hintRequires": {"$ref": "#/definitions/id"},
+          "desktopHint": {"$ref": "#/definitions/text"},
+          "photoHint": {"type": "boolean"}
+        }
+      }
+    },
+    "showtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["site", "slot", "offset"],
+      "properties": {
+        "site": {"$ref": "#/definitions/id"},
+        "slot": {"type": "integer", "minimum": 0, "maximum": 23},
+        "offset": {"$ref": "#/definitions/seconds"}
+      }
+    },
+    "desk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["site", "position", "radius", "tolerance", "stage", "resetRadius", "cues"],
+      "properties": {
+        "site": {"$ref": "#/definitions/id"},
+        "position": {"$ref": "#/definitions/position"},
+        "radius": {"type": "number", "exclusiveMinimum": 0},
+        "tolerance": {"type": "number", "exclusiveMinimum": 0},
+        "stage": {"$ref": "#/definitions/position"},
+        "resetRadius": {"type": "number", "exclusiveMinimum": 0},
+        "cues": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {"$ref": "#/definitions/text"}
+        }
+      }
+    }
+  },
+  "definitions": {
+    "seconds": {"type": "number", "minimum": 0, "maximum": 3600},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^<>\\u0000-\\u001f]+$"},
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}}
+    }
+  }
+}

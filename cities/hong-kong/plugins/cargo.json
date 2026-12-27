@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {"shift": "dusk"},
+  "sites": [
+    {"id": "crane", "name": "Tsim Sha Tsui · Cargo Shuffle", "x": 1104, "z": 2986.5, "y": 3, "yaw": 2.88, "radius": 2.4}
+  ]
+}

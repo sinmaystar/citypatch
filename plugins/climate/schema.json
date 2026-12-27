@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["zone", "moments"],
+  "properties": {
+    "zone": {"type": "string", "pattern": "^[A-Z]{2,6}$"},
+    "moments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["morning", "noon", "day", "sunset", "dusk"],
+      "properties": {
+        "morning": {"$ref": "#/definitions/hour"},
+        "noon": {"$ref": "#/definitions/hour"},
+        "day": {"$ref": "#/definitions/hour"},
+        "sunset": {"$ref": "#/definitions/hour"},
+        "dusk": {"$ref": "#/definitions/hour"}
+      }
+    }
+  },
+  "definitions": {
+    "hour": {"type": "number", "minimum": 0, "exclusiveMaximum": 24}
+  }
+}

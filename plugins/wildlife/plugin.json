@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "wildlife",
+  "title": "林间追踪",
+  "version": "1.0.0",
+  "requires": ["camera", "events", "navigation", "physics", "roads", "save", "sound", "stage", "terrain", "water"],
+  "optionalLayers": ["habitat"],
+  "dependencies": {},
+  "conflicts": []
+}

@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {gzipSync} from 'node:zlib'
+import {inflate} from '../../src/engine/archive.js'
+import {strides,restorePlanes} from '../../src/engine/mesh-planes.js'
+import {splitPlanes,packMesh} from '../../tools/build/mesh-planes.mjs'
+
+const unpack=frame=>restorePlanes(Uint8Array.from(frame).buffer)
+
+test('all layouts preserve odd offsets, precision, signed wrap and raw colour codes',async()=>{
+  const sections=[[0,7],[1,200],[2,500],[3,101],[4,6],[5,6]]
+  const len=sections.reduce((size,[id,n])=>size+strides[id]*n,0)
+  const raw=Buffer.from(Array.from({length:len},(_,i)=>(i*73847)^(i>>3)))
+  for(const [i,v] of [0xffff,0,0x8000,0x7fff,0xffff,1].entries())raw.writeUInt16LE(v,len-36+2*i)
+  for(const [i,v] of [0xffffffff,0,0x80000000,0x7fffffff,0xffffffff,1].entries())raw.writeUInt32LE(v,len-24+4*i)
+  const frame=splitPlanes(raw,sections)
+  assert.equal(Buffer.from(frame).toString('ascii',0,4),'CPMP')
+  assert.deepEqual(Buffer.from(unpack(frame)),raw)
+  assert.deepEqual(Buffer.from(await inflate(packMesh(raw,sections))),raw)
+  assert.deepEqual(Buffer.from(await inflate(gzipSync(raw))),raw)
+  assert.equal(unpack([0,1]).byteLength,2)
+})
+
+test('a frame cannot enlarge a short payload by declaring arbitrary sections',()=>{
+  const raw=Buffer.alloc(20)
+  const packet=splitPlanes(raw,[[2,2]])
+  assert.throws(()=>splitPlanes(raw,[[5,4]]),/Incomplete/)
+  assert.throws(()=>splitPlanes(raw,[[2,3]]),/Invalid mesh span/)
+  for(const [offset,value,error] of [[4,2,/version/],[8,0xffffffff,/Truncated/],[12,9,/section/],[13,0,/section/],[13,1,/Trailing/],[13,0xffffffff,/too short/]]){
+    const bad=Buffer.from(packet)
+    offset===12?bad.writeUInt8(value,offset):bad.writeUInt32LE(value,offset)
+    assert.throws(()=>unpack(bad),error)
+  }
+  assert.throws(()=>unpack(packet.subarray(0,-1)),/too short/)
+})
+
+test('web inflations share an in-flight request and allow a retry after failure',async t=>{
+  const raw=Buffer.alloc(14000,42)
+  const compressed=packMesh(raw,[[4,7000]])
+  let requests=0
+  t.mock.method(globalThis,'fetch',async()=>{
+    if(++requests===1)return new Response(null,{status:503})
+    return new Response(compressed)
+  })
+  await assert.rejects(inflate('/test.gz'),/test.gz/)
+  const [a,b]=await Promise.all([inflate('/test.gz'),inflate('/test.gz')])
+  assert.equal(requests,2)
+  assert.equal(a,b)
+  assert.deepEqual(Buffer.from(a),raw)
+  assert(compressed.length<raw.length/8)
+})
+
+test('a cold boot cannot download the survey or quietly restore unfiltered island meshes',async()=>{
+  const {checkStartup}=await import('../../tools/verification/startup.mjs')
+  const sample={body:1024,bytes:1324,resources:3,survey:0,duplicates:[]}
+  assert.equal(checkStartup('singapore',sample),sample)
+  assert.throws(()=>checkStartup('arch',{...sample,duplicates:['/assets/0123456789abcdef-kit.gz']}),/repeated.*kit.gz/)
+  assert.throws(()=>checkStartup('singapore',{...sample,bytes:197*1024*1024}),/120 MiB/)
+  assert.throws(()=>checkStartup('quayside',{...sample,survey:1}),/opt-in/)
+  assert.throws(()=>checkStartup('quayside',{...sample,bytes:0}),/Missing/)
+})

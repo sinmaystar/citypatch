@@ -1,0 +1,86 @@
+// Track heel and forefoot against the actual motion of the player and a
+// scaled commuter. Ignore time airborne and the switch between contacts.
+// This catches foot skating that is impossible to spot in a static pose.
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {makeActor} from '../src/models/actors/actors.js'
+import {gait} from '../src/models/actors/rig-gait.js'
+import {pose,swatches} from '../cities/singapore/people/people-pose.js'
+const {sin,cos,max,min,hypot}=Math
+const hero=makeActor(),boots=hero.userData.paddles.slice(2)
+const p=new T.Vector3(),body=new T.Object3D(),row=new Float32Array(260)
+const scratch=new T.Matrix4(),person={
+ style:0,palette:swatches(0,()=>.625),panic:0,attention:0,check:0,glance:0,
+ rhythm:.52,phase:0,height:.943,width:.915,slopeX:0,slopeZ:0,visible:true
+}
+const cases=[
+ ['stroll',.94],['walk',1.45],['jog',2.35],['run',3.55],['fast',5.65],['sprint',9.1],
+ ['back',2.14,0,0,-1],['side',3.55,0,0,0],['creep',1.45,1],['low',2.15,1],
+ ['up',1.45,0,.125],['down',3.55,0,-.135],['curve',1.45,0,0,1,1.02],
+ ['fast-turn',5.65,0,0,1,2.21],['water',2.15,0,0,1,0,true]
+]
+const fixed=n=>Math.round(n*1000)/1000
+const table=[]
+for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name,speed,crouch=0,slope=0,forward=1,turn=0,water=false] of cases){
+ const pilot=actor==='pilot'
+ if(!pilot&&(crouch||forward!==1||water||speed>3.6))continue
+ const role=pilot?hero:body,dt=1/hz
+ role.position.set(7,0,0)
+ const floorAt=(x,z)=>water&&x<7?-8:-z*slope
+ const rx=forward?0:1,rz=-forward
+ const patches=pilot?[.0717677,-.2218397]:[.065,-.187]
+ const old=[null,null],slips=[]
+ let depth=0,hipLow=10,hipHigh=0,accel=0,lastH=0,lastD=0,maxD=0,ground=0
+ const samples=hz*5
+ for(let i=0;i<samples+hz*2;i++){
+    const t=i*dt,yaw=t*turn
+    role.rotation.y=-yaw
+    const x=role.position.x+=dt*speed*(cos(yaw)*rx-sin(yaw)*rz)
+    const z=role.position.z+=dt*speed*(sin(yaw)*rx+cos(yaw)*rz)
+    const y=role.position.y=floorAt(x,z)
+    if(pilot)hero.userData.pose({dt,t,speed,moveX:speed*rx,moveZ:speed*rz,crouch,floorAt,weapon:0})
+    else{
+      const w=person
+      Object.assign(w,{speed,x,y,z,yaw,slopeZ:-slope})
+      w.locked=true
+      w.cadence=gait(w.gait??={},speed,0,.5*(w.width+w.height),true).hz
+      w.phase=(w.phase+w.cadence*dt)%1
+      pose(row,0,w,t)
+      body.scale.set(w.width,w.height,.5*(w.height+w.width))
+    }
+    role.updateMatrixWorld(true)
+    const h=pilot?hero.children[0].children[0].position.y:row[13]
+    const dh=h-lastH
+    if(i>=hz*2){
+      hipLow=min(hipLow,h);hipHigh=max(hipHigh,h)
+      accel=max(accel,Math.abs(dh-lastD)*hz*hz);maxD=max(maxD,Math.abs(dh)*hz)
+    }
+    lastD=dh;lastH=h
+    for(let j=0;j<2;j++){
+      const m=pilot?boots[j].matrixWorld:scratch.fromArray(row,(6+j)*16).premultiply(body.matrixWorld)
+      let current=null
+      for(const q of patches){
+         p.set(0,pilot?-.1195:-.089,q).applyMatrix4(m)
+         const gap=p.y-(water?0:floorAt(p.x,p.z))
+         if(i>=hz*2)depth=max(depth,-gap)
+         if(gap<.002&&(!current||gap<current.gap-1e-5)){
+            current={q,x:p.x,z:p.z,gap}
+         }
+      }
+      if(i>=hz*2&&current){
+         ground++
+         if(old[j]?.q===current.q)slips.push(hypot(old[j].x-current.x,old[j].z-current.z)*1000*hz/60)
+      }
+      old[j]=current
+    }
+ }
+ slips.sort((a,b)=>a-b)
+ const quant=u=>fixed(slips[Math.floor(u*(slips.length-1))]||0)
+ const r={actor,hz,name,stand:fixed(ground/(samples*2)),rise:fixed(hipHigh-hipLow),maxDy:fixed(maxD),acc:fixed(accel),sink:fixed(depth*1000),p50:quant(.5),p95:quant(.95),peak:quant(1)}
+ table.push(r)
+ assert(Number.isFinite(hipHigh)&&r.maxDy<2.18)
+ assert(r.sink<.2,actor+' sole penetrated on '+name)
+ assert(r.stand>.125&&r.stand<.75,'unsupported stride duration')
+ assert(r.p95<.11,actor+' slipped on '+name+' at '+hz+' Hz')
+}
+console.table(table.filter(s=>s.hz===60))

@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "climate",
+  "title": "天气与时间",
+  "version": "1.0.0",
+  "requires": ["clock", "events", "save"],
+  "dependencies": {},
+  "conflicts": []
+}

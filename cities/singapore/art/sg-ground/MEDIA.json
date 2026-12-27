@@ -1,0 +1,82 @@
+[
+  {
+    "file": "clay_roof_tiles_03.jpg",
+    "sha256": "d2dfaec3f2c7556f26736282a3bd5bcfb6aaada20ea3a2ca786ddb91a36f0b0e",
+    "credit": "Amal Kumar via Poly Haven",
+    "source": "https://polyhaven.com/a/clay_roof_tiles_03",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, recompressed for the web.",
+    "master": "clay_roof_tiles_03_diff_1k.jpg",
+    "masterMd5": "3600516ecf26b60a8d46dabe2007a7ba"
+  },
+  {
+    "file": "clay_roof_tiles_03_normal.jpg",
+    "sha256": "1e571c2b12e9839a5618be01b5384b8b159f172d1374c287a16f63d95a9da9cc",
+    "credit": "Amal Kumar via Poly Haven",
+    "source": "https://polyhaven.com/a/clay_roof_tiles_03",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, recompressed for the web.",
+    "master": "clay_roof_tiles_03_nor_gl_1k.jpg",
+    "masterMd5": "61b471769ef1f72674d1647ff08cc87b"
+  },
+  {
+    "file": "concrete_pavers.jpg",
+    "sha256": "eea1fb8b498154754f4961ce0792092ef56cadc3d210becbb0dc3bf6c96c261d",
+    "credit": "Amal Kumar via Poly Haven",
+    "source": "https://polyhaven.com/a/concrete_pavers",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, renamed with no pixel changes.",
+    "master": "concrete_pavers_diff_1k.jpg",
+    "masterMd5": "377ad5aeb4c4abd79ce32f92dc8ddccd"
+  },
+  {
+    "file": "forest_leaves_03.jpg",
+    "sha256": "9e6604b5958dfa46a6353a8358774e0d35dc0b8dd4c926570eef3134d7d9d92c",
+    "credit": "Rob Tuytel, Dimitrios Savva via Poly Haven",
+    "source": "https://polyhaven.com/a/forest_leaves_03",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, renamed with no pixel changes.",
+    "master": "forest_leaves_03_diff_1k.jpg",
+    "masterMd5": "d407c7adebb2d943107eb91a30a9f909"
+  },
+  {
+    "file": "granite_tile_04.jpg",
+    "sha256": "10b8689ddbd5eeda45ba6ecb2055259e5ce08516b4d6acaa9b59eda7b34bc8ae",
+    "credit": "Amal Kumar via Poly Haven",
+    "source": "https://polyhaven.com/a/granite_tile_04",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, recompressed for the web.",
+    "master": "granite_tile_04_diff_1k.jpg",
+    "masterMd5": "595d91a7ea4a3c4f9ba63186b070a2a4"
+  },
+  {
+    "file": "granite_tile_04_normal.jpg",
+    "sha256": "cb17e25f6ed54727c1585ccf276b15dd08059ab19a03a91861f695bb918aebe5",
+    "credit": "Amal Kumar via Poly Haven",
+    "source": "https://polyhaven.com/a/granite_tile_04",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, recompressed for the web.",
+    "master": "granite_tile_04_nor_gl_1k.jpg",
+    "masterMd5": "93cbb06b6a7a9fad7771589964b3c282"
+  },
+  {
+    "file": "grass_ground.jpg",
+    "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+    "credit": "Charlotte Baglioni via Poly Haven",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, renamed with no pixel changes.",
+    "master": "grass_ground_diff_1k.jpg",
+    "masterMd5": "299047258586c762735b7284d3c662c3"
+  },
+  {
+    "file": "leafy_grass.jpg",
+    "sha256": "f533c5d732b010eb9e8e3042dce8fca8216020ad70fd9194cb15a319cc7c4ee2",
+    "credit": "Charlotte Baglioni via Poly Haven",
+    "source": "https://polyhaven.com/a/leafy_grass",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, recompressed for the web.",
+    "master": "leafy_grass_diff_1k.jpg",
+    "masterMd5": "0dbc071e91d6905edfcfbe8eb785a1ab"
+  }
+]

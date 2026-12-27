@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "id": "photography",
+  "textFields": ["ask", "feature", "friend", "site", "thanks"],
+  "title": "城市摄影",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "events", "media", "navigation", "physics", "save", "sound", "terrain", "weather", "world-depth"],
+  "overlays": ["observation", "ride", "deck"],
+  "optionalLayers": ["photo-art"],
+  "dependencies": {},
+  "conflicts": []
+}

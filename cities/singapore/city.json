@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "singapore",
+  "preset": "survey",
+  "name": "Singapore",
+  "title": "新加坡",
+  "description": "从鱼尾狮公园沿滨海湾走到莲花形的博物馆，再去星耀樟宜看瀑布，或走进市区外的雨林。",
+  "author": "CityPatch contributors",
+  "source": "OpenStreetMap contributors and others. See cities/singapore/geo/SOURCES.md"
+}

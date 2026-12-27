@@ -1,0 +1,13 @@
+{
+  "title": "Stamp walks",
+  "total": "Stamps {count} / {total}",
+  "stamp": "Stamp · {place}",
+  "complete": {
+    "one": "Trail complete · {count} stamp",
+    "other": "Trail complete · {count} stamps"
+  },
+  "added": "Stamp collected  ·  {count} / {total}",
+  "stamped": "✓ Stamped  ·  {place}",
+  "unstamped": "Unstamped  ·  {place}",
+  "retry": "The stamp could not be saved. Check storage or reload this tab and try again."
+}

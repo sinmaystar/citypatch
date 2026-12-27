@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "shift": {"enum": ["dawn", "dusk"]}
+  },
+  "required": ["shift"],
+  "additionalProperties": false
+}

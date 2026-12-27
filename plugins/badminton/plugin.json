@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "badminton",
+  "title": "羽毛球单打",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "courts",
+    "stage",
+    "terrain",
+    "weather",
+    "sound",
+    "save"
+  ],
+  "optionalLayers": ["courtside"],
+  "dependencies": {},
+  "conflicts": []
+}

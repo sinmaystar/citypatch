@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "dispatch": {"type": "boolean"},
+    "registrationPrefix": {"type": "string", "minLength": 1, "maxLength": 8},
+    "sternLabel": {"type": "string", "minLength": 1, "maxLength": 32}
+  }
+}

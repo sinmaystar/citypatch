@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "priority": 3,
+  "sites": [
+    {"id": "tea-bar", "name": "花间茶集", "en": "Pagoda House · Tea Bar", "x": -4171.851706, "z": -904.021333, "y": 2.152, "yaw": -2.604213, "pitch": -0.121, "raw": true, "label": "宝塔街 · 调制鲜奶茶"},
+    {"id": "tea-gifts", "name": "包装礼盒", "en": "Pagoda House · Tea Gifts", "x": -4181.406479, "z": -913.509649, "y": 2.152, "yaw": -2.604213, "pitch": -0.121, "raw": true, "label": "宝塔街 · 包装茶礼"},
+    {"id": "letterpress", "name": "套印明信片", "en": "Pagoda House · Letterpress", "x": -4182.468742, "z": -908.204688, "y": 2.152, "yaw": -2.604213, "pitch": -0.121, "raw": true, "label": "宝塔街 · 亲手压印"}
+  ]
+}

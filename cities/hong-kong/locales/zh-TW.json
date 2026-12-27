@@ -1,0 +1,19 @@
+{
+  "map.spawn.name": "尖沙咀海旁",
+  "map.stops.kowloon.name": "九龍鐘樓",
+  "map.stops.kowloon.description": "從舊火車站前的鐘樓看向海港",
+  "map.stops.nathan.name": "彌敦道",
+  "map.stops.nathan.description": "尖沙咀的南北主街",
+  "map.stops.central.name": "中環海濱",
+  "map.stops.central.description": "從港島回望九龍",
+  "map.stops.sai-kung.name": "西貢公眾碼頭",
+  "map.stops.sai-kung.description": "香港東面的山海小鎮",
+  "map.stops.lookout.name": "大帽山北眺",
+  "map.stops.lookout.description": "從山脊眺望新界",
+  "map.stops.ngong-ping.name": "昂坪高原",
+  "map.stops.ngong-ping.description": "大嶼山的遠山和步道",
+  "map.stops.chek-lap-kok.name": "赤鱲角",
+  "map.stops.chek-lap-kok.description": "從機場西端向東北眺望",
+  "title": "香港",
+  "description": "從尖沙咀海旁眺望中環，沿彌敦道往北走，或到大嶼山看連綿的山脊。"
+}

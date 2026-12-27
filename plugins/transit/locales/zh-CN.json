@@ -1,0 +1,20 @@
+{
+  "title": "公共交通",
+  "boardingNotice": "{line} · 下一站 {pier}",
+  "arrived": "抵达 {pier}",
+  "approaching": "正在靠岸 · {pier}",
+  "disembarkAt": "下船 · {pier}",
+  "expressTo": "直接到站 · {pier}",
+  "cancelWaiting": "取消候船",
+  "board": "搭乘{line}",
+  "wait": "候船 · {line}",
+  "canDisembark": "抵达 {pier} · 可下船",
+  "controls": "拖动或方向键环顾　 E 下船或直接到站",
+  "disembark": "下船",
+  "express": "到站",
+  "nextStop": "下一站 {pier}",
+  "status": "{line} · {stop} · {speed} km/h",
+  "crossings": {
+    "other": "乘船 {count} 次"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {"reflect": true},
+  "sites": [
+    {"id":"signal","name":"Victoria Harbour · Harbour lights","x":1114.3,"z":2987.4,"y":3,"yaw":2.66,"radius":2.2}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Evening shows and rehearsals",
+  "photoTouch": "Tap Camera to frame",
+  "photoKeyboard": "C Frame    J Shoot",
+  "deskNext": "Lighting desk  ·  Switch to {cue}",
+  "deskStart": "Lighting desk  ·  Start rehearsal",
+  "rehearsal": "Rehearsal  ·  {cue}",
+  "rehearsalPhoto": "Rehearsal  ·  {cue}    {hint}",
+  "notice": "{notice}   {hint}",
+  "guideTouch": "{place} · {label}. Tap Use when nearby.",
+  "guideKeyboard": "{place} · {label}. Press E when nearby.",
+  "guidePhoto": "{guide} {hint}.",
+  "showtime": "Showtime"
+}

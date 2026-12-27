@@ -1,0 +1,157 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": -1000,
+      "maximum": 1000
+    },
+    "config": {
+      "type": "object"
+    },
+    "sites": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$",
+            "not": {
+              "enum": [
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -65536,
+            "maximum": 65536
+          },
+          "z": {
+            "type": "number",
+            "minimum": -65536,
+            "maximum": 65536
+          },
+          "yaw": {
+            "type": "number",
+            "minimum": -6.284,
+            "maximum": 6.284
+          },
+          "pitch": {
+            "type": "number",
+            "minimum": -1.4,
+            "maximum": 1.4
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 30
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "y": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 1900
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[^<>\\u0000-\\u001f]+$"
+          },
+          "raw": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "x",
+          "z"
+        ]
+      }
+    },
+    "vehicles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$",
+            "not": {
+              "enum": [
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "x": {
+            "type": "number",
+            "minimum": -65536,
+            "maximum": 65536
+          },
+          "z": {
+            "type": "number",
+            "minimum": -65536,
+            "maximum": 65536
+          },
+          "yaw": {
+            "type": "number",
+            "minimum": -6.284,
+            "maximum": 6.284
+          },
+          "fleet": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$",
+            "not": {
+              "enum": [
+                "constructor",
+                "prototype"
+              ]
+            }
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "z",
+          "yaw"
+        ]
+      },
+      "maxItems": 96
+    }
+  },
+  "required": [
+    "enabled"
+  ]
+}

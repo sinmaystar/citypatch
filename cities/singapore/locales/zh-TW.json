@@ -1,0 +1,19 @@
+{
+  "map.spawn.name": "魚尾獅公園",
+  "title": "新加坡",
+  "description": "從魚尾獅公園沿濱海灣走到蓮花形的博物館，再去星耀樟宜看瀑布，或走進市區外的雨林。",
+  "models.coast-workshop.name": "潮汐小築",
+  "models.coast-workshop.tag": "社群樣品屋 · 虛構加建",
+  "front.bay": "濱海灣",
+  "credits.note": "新加坡全島採用實地地理資料與手工建模。未實測的高度、室內動線、遊戲交通、開放時間與水下地形含有推算及虛構內容。東海岸社群樣品屋及遊戲目標均為虛構內容。請勿用於實際導航。",
+  "credits.streets": "街道與建築",
+  "credits.osm": "經裁切、投影、校正及重建。衍生地理資料庫採用",
+  "credits.heights": "高度推算使用 Google Research 資料",
+  "credits.terrain": "地形與植被",
+  "credits.nasa": "含 NASA SRTM 資料。地表色彩與植被量使用",
+  "credits.resample": "經重新取樣及混色。",
+  "credits.housing": "組屋與停車場",
+  "credits.light": "光影與材質",
+  "credits.materials": "天空、樹皮與鋪面等使用自製模型與以下來源的素材",
+  "credits.photo": "實地照片僅供造型、比例與材質比對。"
+}

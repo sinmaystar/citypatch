@@ -1,0 +1,11 @@
+{
+  "config.waterName": "Singapore waters",
+  "sites.bedok-shelf.name": "Bedok Jetty",
+  "sites.marina-reservoir.name": "Inner Marina Bay",
+  "sites.kusu-shoal.name": "Kusu Island · West Coast",
+  "sites.marina-south.name": "Marina South",
+  "sites.channel-marker.name": "Buoy 17",
+  "sites.changi-coast.name": "Changi Beach",
+  "sites.sisters-islands.name": "Sisters’ Islands",
+  "sites.southern-reef.name": "St John’s Channel"
+}

@@ -1,0 +1,19 @@
+{
+  "title": "快艇",
+  "exit": "离开快艇",
+  "brake": "制动",
+  "boost": "加速",
+  "dispatch": "开阔水域 · 载具呼叫",
+  "dispatchIndoors": "请出门到水边呼叫快艇",
+  "dispatchFacing": "面向开阔水域再叫船",
+  "drive": "驾驶快艇",
+  "exitBlocked": "两侧都被挡住了，挪动一点再下船",
+  "keys": "W S 油门与倒车　A D 转向　空格 制动　Shift 加速　E 离开快艇",
+  "berth": "前往泊位 · 互动登船",
+  "arrivalTouch": "快艇 已到 · 点互动驾驶",
+  "arrivalKeys": "快艇 已到 · 靠近按 E 驾驶",
+  "speed": "{speed} km/h",
+  "depthGauge": "水深",
+  "headingGauge": "航向",
+  "approachShore": "请靠近空旷的岸边再下船"
+}

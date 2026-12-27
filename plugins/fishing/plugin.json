@@ -1,0 +1,30 @@
+{
+  "api": 1,
+  "id": "fishing",
+  "title": "海岸垂钓",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "events",
+    "water",
+    "terrain",
+    "weather",
+    "camera",
+    "stage",
+    "composite",
+    "world-composite",
+    "sound",
+    "media",
+    "save"
+  ],
+  "optionalLayers": ["shore-anglers", "water-regions"],
+  "overlays": [
+    "deck"
+  ],
+  "surfaces": [
+    "sand",
+    "basalt"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

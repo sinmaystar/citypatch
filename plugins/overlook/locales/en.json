@@ -1,0 +1,12 @@
+{
+  "title": "Seated views",
+  "seatedKeyboard": "Drag to look around. Space changes the view. E to stand.",
+  "seatedTouch": "Swipe to look around. Tap View to turn or Stand to leave.",
+  "standFromBench": "Stand up from the bench",
+  "sit": "Sit and enjoy the view",
+  "keys": "Drag or arrows to look    Space Change view    E Stand",
+  "stand": "Stand",
+  "view": "View",
+  "viewNumber": "View {number} of {count}",
+  "freeLook": "Free look"
+}

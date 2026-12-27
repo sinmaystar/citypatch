@@ -1,0 +1,21 @@
+{
+  "title": "放风筝",
+  "returnKite": "交还风筝",
+  "start": "接过线轮 · 放风筝",
+  "return": "归还",
+  "lawn": "草坪",
+  "follow": "跟随",
+  "hold": "稳住",
+  "reelIn": "收线",
+  "letOut": "放线",
+  "free": "挑战完成 · 自由飞行",
+  "height": "离地 {value} m",
+  "wind": "风速 {value} m/s",
+  "line": "线长 {value} m",
+  "holdTimer": "{value} s",
+  "stage": "第 {stage}/{total} 段   {cue} · 在 {target} 米保持 {seconds} 秒",
+  "guideTouch": "上下收放线 · 左右转向",
+  "guideKeyboardNarrow": "W/S 收放线   A/D 转向   空格 换景   E 归还",
+  "guideKeyboardFollow": "W 放线    S 收线    A / D 转向    空格 跟随风筝    E 归还",
+  "guideKeyboardLawn": "W 放线    S 收线    A / D 转向    空格 返回草坪    E 归还"
+}

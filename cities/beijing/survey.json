@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "projection": {
+    "lon": 116.391,
+    "lat": 39.907,
+    "east": 85510,
+    "north": 111030
+  },
+  "grid": {
+    "x": -20480,
+    "z": -16384,
+    "width": 5120,
+    "height": 4096,
+    "step": 8,
+    "encoding": "uplands"
+  },
+  "sha256": "004eb04c420a60326f3412ca57a9fc4e7a8843ded6a3e82490749e0da9150089"
+}

@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["center", "halfSize", "firstReward"],
+  "properties": {
+    "center": {"$ref": "#/$defs/point"},
+    "halfSize": {"$ref": "#/$defs/point"},
+    "firstReward": {"type": "integer", "minimum": 0, "maximum": 100000}
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "projection": {
+    "lon": 116.391,
+    "lat": 39.907,
+    "east": 85510,
+    "north": 111030
+  },
+  "grid": {
+    "x": -20480,
+    "z": -16384,
+    "width": 5120,
+    "height": 4096,
+    "step": 8,
+    "encoding": "uplands"
+  },
+  "inland": true,
+  "terrainZoom": 12,
+  "pbfSHA256": "5c880bc72b8489100b2a4c9c81a2881de884c72a33b004aaf6a9ee458829cf5d",
+  "source": "https://download.openstreetmap.fr/extracts/asia/china/beijing.osm.pbf",
+  "timestamp": "2026-12-27T00:36:57Z",
+  "checkpoints": [
+    [
+      "故宫博物院",
+      116.39078,
+      39.91743
+    ],
+    [
+      "天安门",
+      116.3913,
+      39.90737
+    ],
+    [
+      "北京站",
+      116.42095,
+      39.9036
+    ]
+  ]
+}

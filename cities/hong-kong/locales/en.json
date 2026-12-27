@@ -1,0 +1,19 @@
+{
+  "map.spawn.name": "Tsim Sha Tsui Promenade",
+  "map.stops.kowloon.name": "Kowloon Clock Tower",
+  "map.stops.kowloon.description": "Look out over the harbour from the old railway station clock tower",
+  "map.stops.nathan.name": "Nathan Road",
+  "map.stops.nathan.description": "The main street running north through Tsim Sha Tsui",
+  "map.stops.central.name": "Central Harbourfront",
+  "map.stops.central.description": "Look back at Kowloon from Hong Kong Island",
+  "map.stops.sai-kung.name": "Sai Kung Public Pier",
+  "map.stops.sai-kung.description": "A town between the hills and the sea in eastern Hong Kong",
+  "map.stops.lookout.name": "Tai Mo Shan · North Lookout",
+  "map.stops.lookout.description": "View the New Territories from the ridge",
+  "map.stops.ngong-ping.name": "Ngong Ping Plateau",
+  "map.stops.ngong-ping.description": "Mountain trails on Lantau Island",
+  "map.stops.chek-lap-kok.name": "Chek Lap Kok",
+  "map.stops.chek-lap-kok.description": "Look north-east from the west end of the airport",
+  "title": "Hong Kong",
+  "description": "Take in the Central skyline from the Tsim Sha Tsui waterfront. Head up Nathan Road or cross to the hills of Lantau."
+}

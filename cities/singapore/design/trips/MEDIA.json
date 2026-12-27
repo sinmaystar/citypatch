@@ -1,0 +1,74 @@
+[
+  {
+    "file": "bandstand.jpg",
+    "sha256": "f3e5a44a9d52a2700917769ff5e841d85942f543427ace6a48a12e8513ab6477",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "chijmes.jpg",
+    "sha256": "c43c75cc6bb4c03bd58687cc097226166a2490a03572f916561a3ac637711cb7",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "kerbau.jpg",
+    "sha256": "fb43b8e820e6d174315b1fb08446c998d181f2686391669fc06f0c24f6e98f76",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "kusu.jpg",
+    "sha256": "669cc5a4fc8c9c71d21b31e0ba4d4ece14a3f516698bdd85789f53fa6d5e328f",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "lotus.jpg",
+    "sha256": "ad1bda4eea0d1a907a0341bf1254e5065ae5b2fb18958e9dc2889f070a8a0950",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "orchid.jpg",
+    "sha256": "3173294e37b758a7f43cd69fc3e69084f153a3ad762c5982e58b510ed3a28725",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "pagoda.jpg",
+    "sha256": "bbee143e2da27e871a7fc28a7ba9787bcf3e8f30b147e05d859d2ea11b397845",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "palawan.jpg",
+    "sha256": "7e75c250e4d54281768f9711f046b7be62d47e5f5af3fc2260dd67dd8011d474",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  },
+  {
+    "file": "show.jpg",
+    "sha256": "fe9a9b64a15adc7e550a3931b9826910c5dd11c25b522a0b0b4636902c4028b5",
+    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
+    "source": "CityPatch in-engine capture or model preview",
+    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
+    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+  }
+]

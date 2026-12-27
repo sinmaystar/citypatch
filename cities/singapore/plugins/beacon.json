@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {"reflect": false},
+  "sites": [
+    {"id":"signal","name":"Marina Bay · Harbour lights","x":-3062.2,"z":-1290.4,"y":2.074,"yaw":0.3179,"pitch":0.163,"radius":2.2}
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "enabled": true,
+  "priority": -10,
+  "config": {
+    "groups": [
+      {
+        "id": "airport-staff",
+        "source": "terminal",
+        "range": 3.297,
+        "vertical": 0.94,
+        "region": {
+          "minX": 11668,
+          "maxX": 12158,
+          "minZ": -9632,
+          "maxZ": -8997,
+          "minY": 2.91,
+          "maxY": 11.33
+        },
+        "rules": {
+          "terminal-1": {
+            "match": {"terminalActor":true,"kind":"host","terminal":1},
+            "label": "向 T1 机场服务员问路",
+            "name": "T1",
+            "lines": [
+              "沿到达厅中央的直廊往前，穿过玻璃门就是森林谷。",
+              "去地下二层看看，瀑布在那儿流进透明的圆筒。",
+              "想看天窗就上五楼，空中步道正对着落水口。"
+            ],
+            "duration": 3.45,
+            "playerFacing": 0.851,
+            "actorFacing": 1.38
+          },
+          "terminal-2": {
+            "match": {"terminalActor":true,"kind":"host","terminal":2},
+            "label": "向 T2 机场服务员问路",
+            "name": "T2",
+            "linePlugins": {"0": "traffic", "2": "skytrain"},
+            "lines": [
+              "去四号航站楼，请在楼下的接驳巴士站候车。",
+              "二楼有直通星耀樟宜的步道，中间的通道也可以走。",
+              "从二楼坐高架列车到三号航站楼，途中会看见瀑布。"
+            ],
+            "duration": 3.45,
+            "playerFacing": 0.851,
+            "actorFacing": 1.38
+          },
+          "terminal-3": {
+            "match": {"terminalActor":true,"kind":"host","terminal":3},
+            "label": "向 T3 机场服务员问路",
+            "name": "T3",
+            "linePlugins": {"1": "skytrain", "2": "rail"},
+            "lines": [
+              "上二楼跟着 Jewel 的指示走，自动步道直通森林谷。",
+              "二楼的高架列车通往二号航站楼，别错过窗外的瀑布。",
+              "要坐地铁吗？在一楼找 MRT 的指示，往站厅走。"
+            ],
+            "duration": 3.45,
+            "playerFacing": 0.851,
+            "actorFacing": 1.38
+          }
+        }
+      },
+      {
+        "id": "airport-travellers",
+        "source": "terminal",
+        "range": 2.28,
+        "vertical": 1.33,
+        "rules": {
+          "traveller": {
+            "match": {"terminalActor":false,"frontDesk":false},
+            "label": "和旅客聊聊",
+            "name": "旅客",
+            "linePlugins": {"2": "skytrain", "4": "photography"},
+            "lines": [
+              "五楼的天悬桥能看到瀑布的进水口。从森林谷两边的台阶上去。",
+              "去地下二层吧。水流到了下面，就收进了透明的圆筒里。",
+              "抬头看，空中列车会从瀑布旁边穿过。",
+              "一号航站楼连着森林谷。另两座航站楼要从二楼的连廊去。",
+              "用相机把圆形天窗和水池一起拍进去，试试收进城市相册。"
+            ],
+            "duration": 3.29
+          }
+        }
+      },
+      {
+        "id": "market",
+        "source": "market",
+        "range": 2.64,
+        "vertical": 1.72,
+        "closerThan": "street",
+        "rules": {
+          "vendor": {
+            "match": {"role":"vendor","hawker":false,"merchant":false,"produce":false},
+            "label": "与摊主聊聊",
+            "name": "摊主",
+            "linePlugins": {"2": "photography"},
+            "lines": [
+              "摊位沿宝塔街一直排到庙边，沿街走就能到。",
+              "过了这个路口，前面还有卖水果的。",
+              "想拍灯笼？从街口朝街里拍，会看到两排灯。"
+            ],
+            "duration": 3.7,
+            "occupancy": 0.31
+          },
+          "buyer": {
+            "match": {"role":"buyer","hawker":false,"merchant":false,"produce":false},
+            "label": "与游客聊聊",
+            "name": "游客",
+            "linePlugins": {"1": "dining"},
+            "lines": [
+              "我在挑个小包，逛完想去水边看看。",
+              "街角那几桌还空着，正好歇一会儿。",
+              "晴天逛街最好走遮阳棚这边。"
+            ],
+            "duration": 3.7,
+            "occupancy": 0.31
+          },
+          "host": {
+            "match": {"role":"host","hawker":false,"merchant":false,"produce":false},
+            "label": "与店员聊聊",
+            "name": "店员",
+            "linePlugins": {"0": "dining", "1": "dining"},
+            "lines": [
+              "进来坐会儿吧，靠外面有风。",
+              "想歇脚，里面还有两人桌。"
+            ],
+            "duration": 3.7,
+            "occupancy": 0.31,
+            "purchase": {
+              "label": "热汤  ·  恢复 {hp} HP  ·  {price} 金币",
+              "price": 8,
+              "hp": 32,
+              "insufficient": "金币不足，来坐坐也欢迎。",
+              "success": "一碗热汤  ·  +{hp} HP"
+            }
+          },
+          "walker": {
+            "match": {"role":"walker","hawker":false,"merchant":false,"produce":false},
+            "label": "与游客聊聊",
+            "name": "游客",
+            "lines": [
+              "我从地铁站出来，一路沿着摊位逛过来。",
+              "街角那边有露天餐桌。"
+            ],
+            "duration": 3.7,
+            "occupancy": 0.31
+          },
+          "hawker-0": {
+            "match": {"hawker":true,"lane":0},
+            "label": "和海鲜档师傅聊聊",
+            "name": "海鲜档",
+            "lines": [
+              "辣椒螃蟹配两只馒头，酱汁别浪费。",
+              "从这边绕到宝塔街，红棚下能看到我们的菜单。"
+            ],
+            "duration": 3.6,
+            "occupancy": 0.31
+          },
+          "hawker-1": {
+            "match": {"hawker":true,"lane":1},
+            "label": "和茶水档师傅聊聊",
+            "name": "茶水档",
+            "linePlugins": {"0": "print-shop"},
+            "lines": [
+              "要打包一杯？对面花间茶集可以自己做。",
+              "拉茶得来回冲，杯口的泡沫才细。"
+            ],
+            "duration": 3.6,
+            "occupancy": 0.31
+          },
+          "hawker-2": {
+            "match": {"hawker":true,"lane":2},
+            "label": "和点心档师傅聊聊",
+            "name": "点心档",
+            "linePlugins": {"1": "print-shop"},
+            "lines": [
+              "蒸笼一开就得趁热吃，里面有汤汁。",
+              "走到对面店里，靠后墙有一台手动印刷机。"
+            ],
+            "duration": 3.6,
+            "occupancy": 0.31
+          }
+        }
+      },
+      {
+        "id": "avenue",
+        "source": "avenue",
+        "range": 2.143,
+        "vertical": 1.176,
+        "rules": {
+          "visitor": {
+            "match": {"active":true},
+            "label": "向等候的客人问路",
+            "name": "南海滩大道",
+            "lines": [
+              "车站 F 口就在雨棚南头。雨大时，走这边舒服多了。",
+              "走到长廊另一头，看看老楼和新塔是怎么连在一起的。",
+              "我在等朋友吃晚饭。旁边那一排伞下比较凉快。"
+            ],
+            "duration": 3.114
+          },
+          "walker": {
+            "match": {"active":false},
+            "label": "和路人聊聊",
+            "name": "南海滩大道",
+            "lines": [
+              "车站 F 口就在雨棚南头。雨大时，走这边舒服多了。",
+              "走到长廊另一头，看看老楼和新塔是怎么连在一起的。",
+              "我在等朋友吃晚饭。旁边那一排伞下比较凉快。"
+            ],
+            "duration": 3.114
+          }
+        }
+      },
+      {
+        "id": "library",
+        "source": "venues",
+        "range": 2.534,
+        "vertical": 1.17,
+        "region": {
+          "outside": [
+            {
+              "x": -3039.3215,
+              "z": -2515.2977,
+              "radius": 3.83
+            },
+            {
+              "x": -3038.1115,
+              "z": -2516.9027,
+              "radius": 3.83
+            }
+          ]
+        },
+        "rules": {
+          "reader": {
+            "match": {"venue":"library","host":false},
+            "actorRegion": {"maxY": 50},
+            "label": "向读者打招呼",
+            "name": "国家图书馆",
+            "linePlugins": {"0": "lifts", "7": "photography"},
+            "lines": [
+              "穿过这片中庭，前面就能看到通往展厅的电梯。",
+              "我喜欢抬头看这两栋楼之间的连桥。",
+              "遇到阵雨，在这条长廊里慢慢走很舒服。",
+              "这块红砖让我想起斯坦福路的旧图书馆。",
+              "我在看那条小船。早年的驳船就在新加坡河上运货。",
+              "先看看堤坝模型，再去窗边找出它在海湾的位置。",
+              "从这么高的地方看下去，城市突然变得很安静。",
+              "欢迎来观展。用相机对准展品旁的说明牌，就能读到细节。"
+            ],
+            "duration": 3.39,
+            "range": 1.912,
+            "cycle": false
+          },
+          "visitor": {
+            "match": {"venue":"library","host":false},
+            "label": "和看展的访客聊聊",
+            "name": "国家图书馆",
+            "linePlugins": {"0": "lifts", "7": "photography"},
+            "lines": [
+              "穿过这片中庭，前面就能看到通往展厅的电梯。",
+              "我喜欢抬头看这两栋楼之间的连桥。",
+              "遇到阵雨，在这条长廊里慢慢走很舒服。",
+              "这块红砖让我想起斯坦福路的旧图书馆。",
+              "我在看那条小船。早年的驳船就在新加坡河上运货。",
+              "先看看堤坝模型，再去窗边找出它在海湾的位置。",
+              "从这么高的地方看下去，城市突然变得很安静。",
+              "欢迎来观展。用相机对准展品旁的说明牌，就能读到细节。"
+            ],
+            "duration": 3.39,
+            "range": 1.912,
+            "cycle": false
+          },
+          "host": {
+            "match": {"venue":"library","host":true},
+            "label": "向展厅接待员问候",
+            "name": "国家图书馆",
+            "linePlugins": {"0": "lifts", "7": "photography"},
+            "lines": [
+              "穿过这片中庭，前面就能看到通往展厅的电梯。",
+              "我喜欢抬头看这两栋楼之间的连桥。",
+              "遇到阵雨，在这条长廊里慢慢走很舒服。",
+              "这块红砖让我想起斯坦福路的旧图书馆。",
+              "我在看那条小船。早年的驳船就在新加坡河上运货。",
+              "先看看堤坝模型，再去窗边找出它在海湾的位置。",
+              "从这么高的地方看下去，城市突然变得很安静。",
+              "欢迎来观展。用相机对准展品旁的说明牌，就能读到细节。"
+            ],
+            "duration": 3.39,
+            "range": 2.534,
+            "cycle": false,
+            "minFront": 0.261
+          }
+        }
+      },
+      {
+        "id": "bookshop",
+        "source": "venues",
+        "range": 2.534,
+        "vertical": 1.17,
+        "region": {
+          "outside": [
+            {
+              "x": -3039.3215,
+              "z": -2515.2977,
+              "radius": 3.83
+            },
+            {
+              "x": -3038.1115,
+              "z": -2516.9027,
+              "radius": 3.83
+            }
+          ]
+        },
+        "rules": {
+          "visitor": {
+            "match": {"venue":"bookshop","style":31},
+            "label": "和逛书店的顾客聊聊",
+            "name": "百胜楼",
+            "lines": [
+              "沿着这排店面走，能看到门外摆着旧书的小书店。",
+              "楼下有好多书店，我每次都要逛到天黑。",
+              "我刚翻到这张旧地图，想看看以前的路怎么走。",
+              "我在替朋友找本旧书，封面是红色的。",
+              "先逛这一层，走到中庭还能上楼。",
+              "这么多家店，还是先记住书店门口这块招牌吧。"
+            ],
+            "duration": 3.39,
+            "range": 1.912,
+            "cycle": false,
+            "region": {
+              "halfPlane": {
+                "x": -3192.125,
+                "z": -2416.6625,
+                "yaw": 0.667,
+                "maxLateral": -36.76
+              }
+            }
+          },
+          "reader": {
+            "match": {"venue":"bookshop"},
+            "label": "和逛书店的顾客聊聊",
+            "name": "百胜楼",
+            "lines": [
+              "沿着这排店面走，能看到门外摆着旧书的小书店。",
+              "楼下有好多书店，我每次都要逛到天黑。",
+              "我刚翻到这张旧地图，想看看以前的路怎么走。",
+              "我在替朋友找本旧书，封面是红色的。",
+              "先逛这一层，走到中庭还能上楼。",
+              "这么多家店，还是先记住书店门口这块招牌吧。"
+            ],
+            "duration": 3.39,
+            "range": 1.912,
+            "cycle": false
+          }
+        }
+      },
+      {
+        "id": "street",
+        "source": "street",
+        "range": 2.64,
+        "vertical": 1.47,
+        "rules": {
+          "office-worker": {
+            "match": {"style":0},
+            "label": "与上班族聊聊",
+            "name": "上班族",
+            "linePlugins": {"1": "cycling"},
+            "lines": [
+              "沿路走到下一个街角试试。",
+              "在路边骑车，记得留意左边的车流。",
+              "我常从步道抄近路。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          },
+          "traveller": {
+            "match": {"style":1},
+            "label": "与旅行者聊聊",
+            "name": "旅行者",
+            "linePlugins": {"0": "fishing", "1": "photography"},
+            "lines": [
+              "去水边吧，从岸上也能抛竿。",
+              "举起相机，拉近看看远处的地标。",
+              "我喜欢从桥上看天际线。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          },
+          "runner": {
+            "match": {"style":2},
+            "label": "与跑者聊聊",
+            "name": "跑者",
+            "linePlugins": {"1": "cycling"},
+            "lines": [
+              "清早树荫下最适合跑步。",
+              "沿着水岸骑一圈，视野特别好。",
+              "小路也能通到公园里。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          },
+          "commuter": {
+            "match": {"style":3},
+            "label": "与通勤者聊聊",
+            "name": "通勤者",
+            "linePlugins": {"1": "cycling"},
+            "lines": [
+              "在地图上搜路名，也能找到这里。",
+              "骑车之前，先在地图上做个标记吧。",
+              "往人多的地方走，常能找到车站。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          },
+          "backpacker": {
+            "match": {"style":4},
+            "label": "与背包客聊聊",
+            "name": "背包客",
+            "linePlugins": {"1": "diving", "2": "fishing"},
+            "lines": [
+              "跟着步道走，坡上能看见更远的街区。",
+              "站到岸边，可以从水下视角观察鱼群。",
+              "带上钓竿，看看鱼在追什么。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          },
+          "angler": {
+            "match": {"style":6},
+            "label": "与钓客聊聊",
+            "name": "钓客",
+            "linePlugins": {"0": "fishing", "1": "fishing", "2": "fishing"},
+            "lines": [
+              "先看鱼追不追饵，再等浮标下沉。",
+              "线绷得太紧了就松一松，等它回头再收。",
+              "码头尽头有风。站稳，慢慢抛。"
+            ],
+            "duration": 4.1,
+            "occupancy": 0.294,
+            "streetOpening": "这里是 {street}。"
+          }
+        }
+      },
+      {
+        "id": "produce-stall",
+        "source": "market",
+        "priority": 1,
+        "range": 3.82,
+        "vertical": 0.95,
+        "rules": {
+          "fruit-seller": {
+            "match": {"produce":true},
+            "label": "和水果摊主聊聊",
+            "name": "水果摊主",
+            "lines": [
+              "芒果熟了，闻闻果蒂，香得很。",
+              "走到路口对面，沿五脚基走，太阳晒不着。",
+              "沿着宝塔街的灯笼往前，就到庙门口。"
+            ],
+            "duration": 5.6,
+            "minFront": 1.94,
+            "occupancy": 0.65,
+            "playerFacing": 0.88,
+            "actorFacing": 0.93
+          }
+        }
+      }
+    ]
+  }
+}

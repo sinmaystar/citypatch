@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "diving",
+  "textFields": ["waterName"],
+  "title": "水下调查",
+  "version": "1.0.0",
+  "requires": ["avatar", "water", "terrain", "weather", "camera", "stage", "composite", "sound", "media", "assets", "save", "events"],
+  "overlays": ["deck"],
+  "optionalLayers": ["dive-reef", "water-regions"],
+  "surfaces": ["rock", "sand", "basalt"],
+  "dependencies": {"swimming":"^1.0.0"},
+  "conflicts": []
+}

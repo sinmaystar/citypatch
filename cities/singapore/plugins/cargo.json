@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {"shift": "dawn"},
+  "sites": [
+    {"id": "crane", "name": "Merlion Park · Cargo Shuffle", "x": -3064, "z": -1285, "y": 2.074, "yaw": 1.22, "radius": 2.4}
+  ]
+}

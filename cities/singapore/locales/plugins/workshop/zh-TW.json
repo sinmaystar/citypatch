@@ -1,0 +1,10 @@
+{
+  "config.stock.thrust.title": "高壓噴嘴",
+  "config.stock.thrust.detail": "每級增加 2.4 秒噴射時間，同時提高飛行速度。",
+  "config.stock.health.title": "防彈背心",
+  "config.stock.health.detail": "每級增加 40 點生命上限，裝上後立即恢復生命。",
+  "config.stock.penetration.title": "穿甲改裝",
+  "config.stock.penetration.detail": "每級增加 30% 武器傷害。",
+  "config.stock.boost.title": "渦輪增壓",
+  "config.stock.boost.detail": "提高適用載具的極速與衝撞力。"
+}

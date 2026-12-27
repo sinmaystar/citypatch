@@ -1,0 +1,100 @@
+// Distance selection and replacement are shared. A regional art layer only
+// builds a requested tile and manages its GPU resources. An unfinished
+// replacement is never drawn and cannot displace its previous level.
+import {Vector3} from 'three'
+const {floor,abs,hypot,max}=Math
+
+export class SurveyStream{
+ tiles=new Map()
+ queue=[]
+ anchor=new Vector3(1e6,0,1e6)
+ constructor(survey){this.survey=survey}
+ plan(p){
+  const {survey}=this
+  const {x:X,z:Z,width:W,height:H}=survey.grid
+  const wanted=new Map(),jobs=[]
+  const add=(key,x,z,d,level,tile=null)=>{
+    const prev=this.tiles.get(key)
+    wanted.set(key,level)
+    if(prev?.level===level)return
+    jobs.push({key,x,z,level,tile,priority:d+(tile?26:0)})
+  }
+  const height=max(0,p.y)
+  const sky=height>380
+  // Reduce distant survey detail on a CPU rasterizer. Keep the detailed
+  // near ground, landing zones, named buildings and all map/collision data.
+  const compact=survey.software
+  const view=compact?(sky?3450:1500):(sky?6700:4600)
+  const cx=floor(p.x/256),cz=floor(p.z/256)
+  const tiles=Math.ceil(view/256)+1
+  for(let j=cz-tiles;j<=cz+tiles;j++)for(let i=cx-tiles;i<=cx+tiles;i++){
+    let t=survey.blocks.get(i+j*4096)
+    if(!t){
+     if(hypot(i*256+128-p.x,j*256+128-p.z)>1480)continue
+     if(!survey.cover(i*256+128,j*256+128)&&!survey.cover(i*256+6,j*256+6)&&!survey.cover(i*256+250,j*256+250))continue
+     t=survey.tile(i*256,j*256)
+    }
+    const d=hypot(t.x+128-p.x,t.z+128-p.z)
+    if(d>view)continue
+    const level=compact
+      ?d<228&&!sky?1:d<462?0:d<870?-1:-2
+      :d<340&&!sky?2:d<780&&height<660?1:d<1480?0:d<2220?-1:-2
+    if(level===-2&&!t.buildings.some(f=>f.h>(sky?24:48)))continue
+    if(level===-1&&!t.buildings.length)continue
+    add(t.id,t.x,t.z,d,level,t)
+  }
+  const cx2=floor(p.x/512),cz2=floor(p.z/512)
+  const radius=compact?(sky?14:5):(sky?20:13)
+  for(let j=cz2-radius;j<=cz2+radius;j++)for(let i=cx2-radius;i<=cx2+radius;i++){
+   const x=i*512,z=j*512
+   if(x<X||x>=X+W*8||z<Z||z>=Z+H*8)continue
+   const d=hypot(x+256-p.x,z+256-p.z)
+   if(d>radius*512)continue
+   const detail=compact?(d<480&&!sky?8:d<1060?32:64):(d<1750?8:d<3400?16:d<5720?32:64)
+   add('ground'+(i+j*4096),x,z,d,detail)
+  }
+  jobs.sort((a,b)=>b.priority-a.priority)
+  return {jobs,wanted}
+ }
+ schedule(p){
+  this.anchor.copy(p)
+  const {jobs,wanted}=this.plan(p)
+  for(const [id,old] of this.tiles)if(!wanted.has(id)){
+     this.drop(old.root);this.tiles.delete(id)
+  }
+  const partial=this.queue.at(-1)
+  if(partial?.root){
+    const idx=jobs.findIndex(v=>v.key===partial.key&&v.level===partial.level)
+    if(idx>=0){jobs.splice(idx,1);jobs.push(partial)}
+    else this.discard(partial.root)
+  }
+  this.queue=jobs
+ }
+ advance(p,force=false){
+  const travel=hypot(this.anchor.x-p.x,this.anchor.z-p.z)
+  if(force||travel>640){this.schedule(p);force=true}
+  else if(travel>46||abs(p.y-this.anchor.y)>120)this.schedule(p)
+  const start=performance.now()
+  tiles:while(this.queue.length){
+    const job=this.queue[this.queue.length-1]
+    const {key,x,z,level,tile}=job
+    const timing=this.profile?performance.now():0
+    job.layers??=this.layers(job,p)
+    while(!job.layers.next().done){
+      if(!force&&performance.now()-start>2.1){
+        this.profile?.('section',level,x,z,performance.now()-timing,job.root.children.length)
+        break tiles
+      }
+    }
+    this.queue.pop()
+    const {root}=job
+    const prev=this.tiles.get(key)
+    if(prev)this.drop(prev.root)
+    this.attach(root,x,z)
+    this.tiles.set(key,{root,level})
+    this.profile?.(tile?'block':'surface',level,x,z,performance.now()-timing,root.children.length)
+    if(!force&&performance.now()-start>2.1)break
+  }
+  return force
+ }
+}

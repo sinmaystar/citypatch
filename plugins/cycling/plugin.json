@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "id": "cycling",
+  "title": "单车与摩托车",
+  "version": "1.0.0",
+  "requires": [
+    "assets",
+    "avatar",
+    "camera",
+    "events",
+    "navigation",
+    "physics",
+    "roads",
+    "save",
+    "sound",
+    "stage",
+    "terrain",
+    "vehicles"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

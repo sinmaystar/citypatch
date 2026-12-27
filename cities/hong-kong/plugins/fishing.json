@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "priority": 0,
+  "sites": [
+    {
+      "id": "harbour",
+      "name": "维港海旁",
+      "x": 1125,
+      "z": 2986,
+      "yaw": 2.81,
+      "depth": 8.7,
+      "habitat": "estuary"
+    }
+  ]
+}

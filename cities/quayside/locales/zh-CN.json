@@ -1,0 +1,22 @@
+{
+  "map.spawn.name": "潮汐街",
+  "map.courts.0.name": "榕树篮球场",
+  "map.courts.1.name": "海风羽球场",
+  "map.furnishings.5.label": "屿湾茶室",
+  "map.furnishings.21.label": "潮汐街  TIDE STREET",
+  "map.furnishings.22.label": "篮球  COURT 01",
+  "map.furnishings.23.label": "羽球  COURT 02",
+  "map.stops.promenade.name": "帆影堤岸",
+  "map.stops.promenade.description": "沿潮汐街往海边走，在长椅旁听浪。",
+  "map.stops.orchard.name": "花树小径",
+  "map.stops.orchard.description": "从样屋后门出来，沿小径走到开花的树下。",
+  "map.stops.boats.name": "港口茶亭",
+  "map.stops.boats.description": "沿海向西走，茶亭在堤岸的尽头。",
+  "title": "屿湾",
+  "description": "南岸的彩色骑楼敞着门。穿过门廊，沿树荫下的小路去帆船码头。",
+  "models.tide-house.name": "潮汐小筑",
+  "models.clay.name": "陶坊",
+  "models.blossom.name": "花信",
+  "models.lavender.name": "紫藤书室",
+  "models.islander.name": "海风客舍"
+}

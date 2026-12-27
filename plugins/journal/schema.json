@@ -1,0 +1,113 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["walks"],
+  "properties": {
+    "label": {"$ref": "#/definitions/text"},
+    "postcard": {"$ref": "#/definitions/text"},
+    "walks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {"$ref": "#/definitions/walk"}
+    }
+  },
+  "definitions": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$", "not": {"enum": ["constructor", "prototype"]}},
+    "providers": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+    "text": {"type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^<>]+$"},
+    "walk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "ink", "mark", "stops"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "name": {"$ref": "#/definitions/text"},
+        "en": {"$ref": "#/definitions/text"},
+        "travel": {"$ref": "#/definitions/text"},
+        "cover": {"$ref": "#/definitions/id"},
+        "coverRequires": {"$ref": "#/definitions/providers"},
+        "align": {"enum": ["top", "center"]},
+        "ink": {"type": "string", "pattern": "^#[a-fA-F0-9]{6}$"},
+        "mark": {"type": "string", "minLength": 1, "maxLength": 480, "pattern": "^[0-9aAcChHlLmMqQsStTvVzZ.,+ -]+$"},
+        "stops": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {"$ref": "#/definitions/stop"}
+        }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "kind", "copy", "name", "progress"],
+      "anyOf": [
+        {"required": ["point"], "properties": {"point": {}}},
+        {"required": ["photo"], "properties": {"photo": {}}}
+      ],
+      "properties": {
+        "key": {"$ref": "#/definitions/id"},
+        "kind": {"$ref": "#/definitions/text"},
+        "copy": {"$ref": "#/definitions/text"},
+        "extendedCopy": {"$ref": "#/definitions/text"},
+        "copyRequires": {"$ref": "#/definitions/providers"},
+        "name": {"$ref": "#/definitions/text"},
+        "photo": {"$ref": "#/definitions/id"},
+        "requires": {"$ref": "#/definitions/providers"},
+        "point": {"$ref": "#/definitions/point"},
+        "keyboard": {"$ref": "#/definitions/text"},
+        "touch": {"$ref": "#/definitions/text"},
+        "touchRequires": {"$ref": "#/definitions/providers"},
+        "progress": {"oneOf": [{"$ref": "#/definitions/travel"}, {"$ref": "#/definitions/record"}]}
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": {
+        "x": {"type": "number"},
+        "y": {"type": "number"},
+        "z": {"type": "number"},
+        "yaw": {"type": "number"},
+        "pitch": {"type": "number"},
+        "raw": {"type": "boolean"}
+      }
+    },
+    "topic": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}\\.record$"},
+    "travel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "topic", "mode", "metres"],
+      "properties": {
+        "type": {"enum": ["distance", "height"]},
+        "topic": {"$ref": "#/definitions/topic"},
+        "mode": {"$ref": "#/definitions/id"},
+        "metres": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000}
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "topic", "paths", "test"],
+      "properties": {
+        "type": {"const": "record"},
+        "topic": {"$ref": "#/definitions/topic"},
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {"type": "string", "pattern": "^[a-zA-Z0-9-]{1,48}$"}
+          }
+        },
+        "test": {"enum": ["positive", "positive-item", "nonempty", "includes"]},
+        "value": {"$ref": "#/definitions/id"}
+      }
+    }
+  }
+}

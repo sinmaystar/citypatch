@@ -1,0 +1,53 @@
+[
+  {
+    "file": "bark.jpg",
+    "sha256": "4213441aebcb72b9911f5a860e9ce74a61a8f6ce3b9c23d1f204173e7e7f6066",
+    "credit": "Rob Tuytel via Poly Haven",
+    "source": "https://polyhaven.com/a/bark_brown_01",
+    "rights": "CC0-1.0",
+    "changes": "1K JPEG, renamed with no pixel changes.",
+    "master": "bark_brown_01_diff_1k.jpg",
+    "masterMd5": "b6d5dcde10b7cd1b36d70cd33a34724a"
+  },
+  {
+    "file": "leaves.webp",
+    "sha256": "37901c81feccebb96ca0b24a9e78a630d57273a33a1d73c1118c3622a1e65ac6",
+    "credit": "Amal Kumar, Rico Cilliers, Rob Tuytel via Poly Haven and CityPatch contributors",
+    "source": "art/sg-flora/specimens.mjs and art/sg-flora/bake.mjs",
+    "rights": "CC0-1.0 for the scans. Original geometry and processing are project material.",
+    "changes": "Scans and drawn foliage combined into a leaf atlas.",
+    "scans": [
+      "https://polyhaven.com/a/fern_02",
+      "https://polyhaven.com/a/island_tree_01",
+      "https://polyhaven.com/a/anthurium_botany_01",
+      "https://polyhaven.com/a/periwinkle_plant"
+    ]
+  },
+  {
+    "file": "palm.webp",
+    "sha256": "7c753bb3a86a0a33e8791224a8bf745d8c25663bc83995bd118e443dec5f75dd",
+    "credit": "Dimitrios Savva, Rico Cilliers via Poly Haven and CityPatch contributors",
+    "source": "art/sg-flora/specimens.mjs and art/sg-flora/bake.mjs",
+    "rights": "CC0-1.0 for the scans. Original geometry and processing are project material.",
+    "changes": "Bark remapped for curved frond scars.",
+    "scans": [
+      "https://polyhaven.com/a/palm_tree_bark"
+    ]
+  },
+  {
+    "file": "trees.webp",
+    "sha256": "0021703e872107828cd2892d961bed4a0fa05048ae9b5968f1d459605405acf1",
+    "credit": "Amal Kumar, Dimitrios Savva, Rico Cilliers, Rob Tuytel via Poly Haven and CityPatch contributors",
+    "source": "art/sg-flora/specimens.mjs and art/sg-flora/bake.mjs",
+    "rights": "CC0-1.0 for the scans. Original geometry and processing are project material.",
+    "changes": "Directional renders of the modelled trees for distant views.",
+    "scans": [
+      "https://polyhaven.com/a/fern_02",
+      "https://polyhaven.com/a/island_tree_01",
+      "https://polyhaven.com/a/anthurium_botany_01",
+      "https://polyhaven.com/a/periwinkle_plant",
+      "https://polyhaven.com/a/palm_tree_bark",
+      "https://polyhaven.com/a/bark_brown_01"
+    ]
+  }
+]

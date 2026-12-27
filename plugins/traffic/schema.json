@@ -1,0 +1,203 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platePrefix": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "freightZones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "westOf": {
+            "type": "number"
+          },
+          "northOf": {
+            "type": "number"
+          }
+        },
+        "minProperties": 1
+      }
+    },
+    "preferredCoaches": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-9]+$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "shuttle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catchment",
+        "coach",
+        "routes",
+        "bays",
+        "offsets"
+      ],
+      "properties": {
+        "catchment": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "coach": {
+          "type": "string",
+          "minLength": 1
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              ]
+            }
+          }
+        },
+        "bays": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z",
+              "name",
+              "ref",
+              "display",
+              "boarding",
+              "departure"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "display": {
+                "type": "string",
+                "minLength": 1
+              },
+              "boarding": {
+                "type": "boolean"
+              },
+              "departure": {
+                "type": "string"
+              },
+              "arrival": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "z",
+                  "yaw"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  },
+                  "yaw": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "offsets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "way",
+              "metres"
+            ],
+            "properties": {
+              "way": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "metres": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "doorSide": {
+      "enum": [
+        -1,
+        1
+      ]
+    },
+    "signRows": {
+      "type": "object",
+      "patternProperties": {
+        "^(3|6|38|49|50|53)$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "specialPlates": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "bindery",
+  "title": "翻阅书册",
+  "version": "1.0.0",
+  "requires": ["avatar", "sound", "composite"],
+  "layers": ["book-art"],
+  "dependencies": {},
+  "conflicts": []
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "file": "bolt.mp3",
+    "sha256": "0d6201ce65590e211861eba8544249b99267bcb2651cac58aaf3d6080bf6c1fe",
+    "credit": "CityPatch audio made with OpenAI Sound",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "rights": "Generated project audio. No general reuse licence.",
+    "changes": "Short mechanical impact cut from a longer sequence.",
+    "masterSha256": "83f800b7cdb68990c3cf39d43093edf25a3c7fc0327bd6d271b7e4d8111df3e9",
+    "masterSeconds": 10.0,
+    "seconds": 0.37
+  },
+  {
+    "file": "cavern.mp3",
+    "sha256": "d44ef3bc55d9a52a382446f6ad45f7e1a008e11f263faefe061065132a45b902",
+    "credit": "CityPatch audio made with OpenAI Sound",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "rights": "Generated project audio. No general reuse licence.",
+    "changes": "Drip ambience, level and loop edit.",
+    "masterSha256": "50c89156436b18ee08741e7bf438634d7c04ec15ba383151e0d85905cf96e88e",
+    "masterSeconds": 19.0,
+    "seconds": 18.0
+  },
+  {
+    "file": "harbor.mp3",
+    "sha256": "39aca8e4eedc077f78b89f6e9c58a091b76163eaca97bd8cf055cc8b50373766",
+    "credit": "CityPatch audio made with OpenAI Sound",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "rights": "Generated project audio. No general reuse licence.",
+    "changes": "Water ambience edited for a loop.",
+    "masterSha256": "c59e75b44dfe2f0bf2ec734c53b0453c2391fa967c55b5db7272520306e6693e",
+    "masterSeconds": 21.0,
+    "seconds": 19.7
+  },
+  {
+    "file": "turbine.mp3",
+    "sha256": "64096d74bc76b44e3fb66d092f175eefeddeaa9c869b86a034119d06307294e8",
+    "credit": "CityPatch audio made with OpenAI Sound",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "rights": "Generated project audio. No general reuse licence.",
+    "changes": "Engine ambience edited for a loop.",
+    "masterSha256": "62d9ee5be1edbcaaedeaeb47e04be18257812ca1e2d0680261761ba0e8d16533",
+    "masterSeconds": 11.0,
+    "seconds": 9.05
+  }
+]

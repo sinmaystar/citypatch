@@ -1,0 +1,89 @@
+{
+  "enabled": true,
+  "priority": -30,
+  "config": {
+    "waterName": "新加坡水域"
+  },
+  "sites": [
+    {
+      "id": "bedok-shelf",
+      "name": "勿洛栈桥",
+      "en": "Bedok shelf",
+      "x": 6708.8,
+      "z": -3330.4,
+      "yaw": 2.81,
+      "entryDistance": 12,
+      "entryLevel": 0
+    },
+    {
+      "id": "marina-reservoir",
+      "name": "滨海内湾",
+      "en": "Marina reservoir",
+      "x": -3032,
+      "z": -1271,
+      "yaw": 1.25,
+      "entryDistance": 11,
+      "entryLevel": 0
+    },
+    {
+      "id": "kusu-shoal",
+      "name": "龟屿西岸",
+      "en": "Kusu shoal",
+      "x": -2612,
+      "z": 5704,
+      "yaw": 2.73,
+      "entryDistance": 13,
+      "entryLevel": 0
+    },
+    {
+      "id": "marina-south",
+      "name": "滨海南岸",
+      "en": "Marina South",
+      "x": -1954,
+      "z": 516,
+      "yaw": 2.73,
+      "entryDistance": 15,
+      "entryLevel": 0
+    },
+    {
+      "id": "channel-marker",
+      "name": "十七号浮标",
+      "en": "Channel marker",
+      "x": 869,
+      "z": 939,
+      "yaw": 2.73,
+      "entryDistance": 6,
+      "entryLevel": 0
+    },
+    {
+      "id": "changi-coast",
+      "name": "樟宜海滩",
+      "en": "Changi coast",
+      "x": 13198,
+      "z": -12548,
+      "yaw": 2.73,
+      "entryDistance": 9,
+      "entryLevel": 0
+    },
+    {
+      "id": "sisters-islands",
+      "name": "姐妹岛",
+      "en": "Sisters’ Islands",
+      "x": -5633,
+      "z": 6616,
+      "yaw": 2.73,
+      "entryDistance": 8,
+      "entryLevel": 0
+    },
+    {
+      "id": "southern-reef",
+      "name": "圣约翰水道",
+      "en": "Southern reef",
+      "x": -3991,
+      "z": 4055,
+      "yaw": 2.73,
+      "entryDistance": 9,
+      "entryLevel": 0
+    }
+  ]
+}

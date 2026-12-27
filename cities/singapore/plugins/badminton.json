@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "priority": 7,
+  "sites": [
+    {"id": "toa-payoh", "name": "大巴窑羽毛球场", "en": "Toa Payoh Badminton Court", "x": -3799.630218, "z": -7049.2879, "y": 21.42533, "yaw": 0.001221, "pitch": -0.072, "raw": true, "label": "羽毛球 · 单打"}
+  ]
+}

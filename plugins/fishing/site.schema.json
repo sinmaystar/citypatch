@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "habitat": {
+      "enum": [
+        "shore",
+        "reef",
+        "estuary",
+        "pelagic",
+        "fresh"
+      ]
+    },
+    "depth": {
+      "type": "number",
+      "minimum": 1.5,
+      "maximum": 100
+    }
+  }
+}

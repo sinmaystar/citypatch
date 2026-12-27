@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "rail",
+  "title": "城市轨道交通",
+  "version": "1.0.0",
+  "requires": ["avatar", "camera", "stage", "sound", "save", "navigation", "events"],
+  "layers": ["rail"],
+  "dependencies": {},
+  "conflicts": []
+}

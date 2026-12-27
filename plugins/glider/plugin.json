@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "glider",
+  "title": "星翼滑翔",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "events",
+    "sound",
+    "stage"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

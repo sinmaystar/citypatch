@@ -1,0 +1,13 @@
+{
+  "home": "singapore",
+  "optionalSources": [
+    "cities/beijing",
+    "cities/hong-kong",
+    "cities/quayside",
+    "cities/xian",
+    "cities/singapore"
+  ],
+  "scenery": [
+    "cities/singapore/bundle.mjs"
+  ]
+}

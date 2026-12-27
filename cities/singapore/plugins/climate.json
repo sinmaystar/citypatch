@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {
+    "zone": "SGT",
+    "moments": {"morning": 7.53, "noon": 13.066, "day": 16.16, "sunset": 18.91, "dusk": 19.32}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "星翼滑翔",
+  "guide.touch": "长按喷射升空，松开后按住星翼滑翔。",
+  "guide.keyboard": "长按空格升空，松开后按住 Shift 滑翔。俯冲加速，后拉减速。",
+  "input.thrust": "喷射",
+  "input.wing": "星翼",
+  "input.sprint": "加速",
+  "status.boost": "正在喷射",
+  "status.glide": "星翼已展开",
+  "status.land": "已落地",
+  "gauge": "燃料"
+}

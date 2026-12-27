@@ -1,0 +1,226 @@
+{
+  "type": "object",
+  "required": [
+    "routes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/slug"
+          },
+          "name": {
+            "$ref": "#/definitions/placeName"
+          },
+          "craft": {
+            "type": "string",
+            "enum": [
+              "ferry",
+              "bumboat",
+              "launch",
+              "ship"
+            ]
+          },
+          "paint": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 22
+          },
+          "dwell": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "boats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/metres"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 6,
+            "maxItems": 128
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/definitions/slug"
+                },
+                "name": {
+                  "$ref": "#/definitions/placeName"
+                },
+                "x": {
+                  "$ref": "#/definitions/metres"
+                },
+                "z": {
+                  "$ref": "#/definitions/metres"
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 127
+                },
+                "near": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "yaw": {
+                  "$ref": "#/definitions/yaw"
+                },
+                "pitch": {
+                  "type": "number",
+                  "minimum": -1.4,
+                  "maximum": 1.4
+                },
+                "raw": {
+                  "type": "boolean"
+                },
+                "en": {
+                  "$ref": "#/definitions/placeName"
+                },
+                "atlasName": {
+                  "$ref": "#/definitions/placeName"
+                },
+                "builtIn": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "x",
+                "z",
+                "at"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 12
+          },
+          "acceleration": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 4
+          },
+          "fleet": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/vessel"
+                },
+                {
+                  "$ref": "#/definitions/scale"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "craft",
+          "path",
+          "stops"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "moorings": {
+      "type": "array",
+      "maxItems": 400,
+      "items": {
+        "type": "array",
+        "items": [
+          {
+            "$ref": "#/definitions/vessel"
+          },
+          {
+            "$ref": "#/definitions/metres"
+          },
+          {
+            "$ref": "#/definitions/metres"
+          },
+          {
+            "$ref": "#/definitions/yaw"
+          },
+          {
+            "$ref": "#/definitions/scale"
+          }
+        ],
+        "minItems": 5,
+        "maxItems": 5
+      }
+    }
+  },
+  "definitions": {
+    "metres": {
+      "type": "number",
+      "minimum": -65536,
+      "maximum": 65536
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$",
+      "not": {
+        "enum": [
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "yaw": {
+      "type": "number",
+      "minimum": -6.284,
+      "maximum": 6.284
+    },
+    "placeName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^<>\\u0000-\\u001f]+$"
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3
+    },
+    "vessel": {
+      "type": "string",
+      "enum": [
+        "ship",
+        "tanker",
+        "buoy",
+        "launch",
+        "ferry",
+        "bumboat"
+      ]
+    }
+  }
+}

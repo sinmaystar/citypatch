@@ -1,0 +1,10 @@
+{
+  "contracts": {
+    "test/regional/hong-kong-waters.test.mjs": {"plugins": ["swimming", "diving"]},
+    "test/regional/hong-kong-inland.test.mjs": {"plugins": ["fishing"]},
+    "test/regional/hong-kong-studio.test.mjs": {}
+  },
+  "authoring": {
+    "test/regional/hong-kong-studio.test.mjs": {}
+  }
+}

@@ -1,0 +1,35 @@
+name: Player or creator bug
+description: A reproducible problem in play, authoring or verification
+body:
+  - type: markdown
+    attributes:
+      value: "Please keep credentials, exact residential addresses and private assets out of public reports. For sensitive problems read SECURITY.md."
+  - type: input
+    id: revision
+    attributes:
+      label: Revision and edition
+      placeholder: Commit ID, website, offline, or studio
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can another player reproduce it?
+      description: Include city, starting point, save preconditions, controls and the first wrong behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser or Blender version, OS, GPU, viewport and input
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional safe evidence
+      description: Include the verification entry, action and resulting state. Label simulation output and redact personal information.

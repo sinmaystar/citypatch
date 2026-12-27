@@ -1,0 +1,21 @@
+[
+  {
+    "file": "clouds.png",
+    "sha256": "630009d56c3a96719733e7c5f0448155899599bf5737f0710fe046b8ffbf66b5",
+    "credit": "CityPatch contributors",
+    "source": "art/clouds.cpp and art/clouds.sh",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Procedural sky atlas."
+  },
+  {
+    "file": "sea.mp3",
+    "sha256": "4cab602249645eb8be0b59b8b42b2c61b2f26a5fe2f4139925ee2c71ffa5adf0",
+    "credit": "CityPatch audio made with OpenAI Sound",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "rights": "Generated project audio. No general reuse licence.",
+    "changes": "Instrumental master encoded for playback.",
+    "masterSha256": "4002a8caecac1510753bdf1edeed36385bbabb190fe67df82c30f47820515c28",
+    "masterSeconds": 60.0,
+    "seconds": 60.0
+  }
+]

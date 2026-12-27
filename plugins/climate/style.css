@@ -1,0 +1,55 @@
+/* A clear sight line to the actual camera stays open over the timeline. */
+#weatherbox{position:fixed;top:auto;height:auto;right:auto;z-index:7;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(696px,96vw);padding:17px 22px 16px;color:#f9f9f5;background:linear-gradient(145deg,#0d171eee,#111d24f7);box-shadow:0 5px 28px #040e1859;border:1px solid #aec0c52e;border-radius:15px;backdrop-filter:blur(18px);letter-spacing:0;font-size:14px}
+#weatherbox .clock-header,#weatherbox .clock-options,#weatherbox .clock-options div,#weatherbox .hour-jumps,#weatherbox .clock-options label,#weatherbox .clock-options button{display:flex;align-items:center;gap:10px}
+#weatherbox .clock-header b{font:500 35px/1 var(--num,system-ui);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#weatherbox .clock-header small,#weatherbox .clock-options label{font:600 12px var(--font,system-ui);letter-spacing:.035em;color:#c2c8cc}
+#weatherbox button{font:600 13px var(--font,system-ui);padding:7px 11px;border-radius:7px;border:1px solid #aac6de24;white-space:nowrap}
+#weatherbox button:hover{transform:none;background:#e9faf517}
+#weatherbox #accept{background:#bbe2d2;color:#142b32;border:1px solid #b8ecd1;padding:8px 15px}
+#weatherbox button[aria-pressed=true]{background:#d3f2e31e;border-color:#aecab692;color:#d2f2de}
+#weatherbox .course{margin-right:auto;padding-left:15px;border-left:1px solid #fff3;margin-left:6px}
+#weatherbox .course strong,#weatherbox .course span{display:block;white-space:nowrap}
+#weatherbox .course span{color:#bbc9ce;font-size:11px;font-weight:500;margin-top:1px;letter-spacing:.03em}
+#weatherbox .clock-timeline{position:relative;margin:16px 0 8px}
+#weatherbox .clock-timeline input{-webkit-appearance:none;appearance:none;width:100%;height:11px;padding:0;margin:0;background:linear-gradient(90deg,#192439,#273757 22%,#cf8581 29%,#afd2df 34%,#65a2c5 55%,#e2b486 72%,#d47d66 78%,#475a8c 81%,#24314b 85%,#1e263e);border:1px solid #ffffff14;border-radius:4px;cursor:ew-resize;touch-action:none}
+#weatherbox .clock-timeline input::-webkit-slider-thumb{appearance:none;border:2px solid white;border-radius:6px;width:6px;height:24px;background:white;box-shadow:0 1px 3px #0008}
+#weatherbox .clock-ticks{display:flex;justify-content:space-between;color:#bbc9ce;font:500 12px var(--num,system-ui);margin:6px -2px}
+#weatherbox .hour-jumps{gap:7px}
+#weatherbox .hour-jumps button{flex:1;color:#dee8ed}
+#weatherbox .clock-options{justify-content:space-between;border-top:1px solid #fff2;padding-top:12px;margin-top:14px}
+#weatherbox .clock-options div{gap:6px}
+#weatherbox .clock-options button{gap:6px;color:#dfe8ec;padding:6px 10px}
+#weatherbox .clock-options svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#weatherbox .clock-options select{background:#23333c;color:#eff7f9;height:32px;border:1px solid #a9bec535;border-radius:6px;padding:0 7px;font:600 13px var(--font,system-ui)}
+@media(max-width:636px),(max-height:539px){
+ #weatherbox{padding:11px 12px;bottom:10px}
+ #weatherbox .clock-header{gap:5px}
+ #weatherbox .clock-header b{font-size:26px}
+ #weatherbox .clock-header small,#weatherbox .course span,#weatherbox .clock-options label span{display:none}
+ #weatherbox .course{padding-left:7px;margin-left:3px;font-size:13px}
+ #weatherbox button,#weatherbox #accept,#weatherbox .clock-options button{font-size:12px;padding:6px 5px}
+ #weatherbox .clock-options button{gap:3px;padding:7px 6px}
+ #weatherbox .clock-timeline,#weatherbox .clock-options{margin-top:8px}
+ #weatherbox .clock-options{padding-top:8px;gap:5px}
+ #weatherbox .clock-options div,#weatherbox .hour-jumps{gap:3px}
+ #weatherbox .clock-options select{width:80px;font-size:12px}
+}
+@media(max-width:470px){#weatherbox .clock-options svg{display:none}#weatherbox .clock-options select{width:75px}#weatherbox .clock-options button{padding:7px 5px}}
+@media(max-height:455px){#weatherbox .hour-jumps{display:none}#weatherbox .clock-timeline{margin:6px 0}#weatherbox .clock-ticks{font-size:9px;margin-top:1px}}
+#weatherbox::backdrop{background:none;backdrop-filter:none}
+#weatherbox{max-height:calc(100dvh - 32px);overflow:auto;touch-action:pan-y}
+#weatherbox input{touch-action:pan-y}
+@media(max-width:420px){
+ #weatherbox .hour-jumps{display:grid;grid-template-columns:repeat(3,1fr)}
+ #weatherbox .clock-header{justify-content:space-between}
+ #weatherbox .course{padding-left:0;margin-left:0;border-left:none;max-width:28vw}
+ #weatherbox .course strong{white-space:normal}
+ #weatherbox .clock-options{flex-wrap:wrap}
+ #weatherbox .clock-options div{flex:1;min-width:0}
+ #weatherbox .clock-options button{flex:1;justify-content:center}
+}
+@media(max-width:363px){
+ #weatherbox .clock-options div{flex-basis:100%}
+ #weatherbox .clock-options label span{display:block}
+ #weatherbox .clock-options label{justify-content:space-between;flex:1}
+}

@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "workshop",
+  "title": "装备工坊",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "save",
+    "sound"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

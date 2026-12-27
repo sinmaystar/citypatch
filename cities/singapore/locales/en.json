@@ -1,0 +1,19 @@
+{
+  "map.spawn.name": "Merlion Park",
+  "title": "Singapore",
+  "description": "Follow the bay from Merlion Park to the lotus-shaped museum. See the waterfall at Jewel and the rainforest beyond the city centre.",
+  "models.coast-workshop.name": "Tide House",
+  "models.coast-workshop.tag": "Community show home · Fictional addition",
+  "front.bay": "Marina Bay",
+  "credits.note": "Singapore is built from geographic data and hand-crafted models. Unmeasured heights, interior routes, transport, operating hours and underwater terrain include estimates and fiction. The East Coast show home and game objectives are fictional additions. Do not use this map for navigation.",
+  "credits.streets": "Streets and buildings",
+  "credits.osm": "Clipped, projected, corrected and reconstructed. The derived geographic database is licensed under",
+  "credits.heights": "Height estimates use data from Google Research",
+  "credits.terrain": "Terrain and vegetation",
+  "credits.nasa": "Includes NASA SRTM data. Land colours and vegetation are based on",
+  "credits.resample": "Resampled and colour blended.",
+  "credits.housing": "Public housing and car parks",
+  "credits.light": "Lighting and materials",
+  "credits.materials": "Sky, bark and paving use original models and assets from",
+  "credits.photo": "Location photos were used only to compare shapes, scale and materials."
+}

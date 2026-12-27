@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "id": "trail",
+  "title": "步行集章",
+  "version": "1.0.0",
+  "requires": [
+    "save",
+    "sound"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

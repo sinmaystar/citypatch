@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CityPatch">
+  <rect width="64" height="64" rx="14" fill="#092d42"/>
+  <path fill="#fff7e7" d="M30 10H20L9 21v22l11 11h10V44h-6l-5-5V25l5-5h6z"/>
+  <path fill="#ffca51" fill-rule="evenodd" d="M34 10h13l9 9v13l-9 9h-4v13h-9Zm9 10v11h2l3-3v-5l-3-3Z"/>
+</svg>

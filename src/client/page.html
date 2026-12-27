@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#102936">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>CityPatch</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="world" tabindex="-1" data-i18n-label="tools.explore" aria-describedby="play-status"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<output id="play-status" data-i18n-label="tools.location" aria-live="polite" aria-atomic="true"></output>
+<section id="title" aria-label="CityPatch">
+  <div class="aux"><button data-cities hidden data-i18n="city.switch"></button>
+    <button data-page="settings" data-i18n-label="tools.settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 4v7m0 5v4m7-16v3m0 5v8m7-16v7m0 5v4"/><circle cx="5" cy="13.5" r="2.5"/><circle cx="12" cy="9.5" r="2.5"/><circle cx="19" cy="13.5" r="2.5"/></svg></button></div>
+  <!--map-byline-->
+  <div class="welcome">
+    <div class="brand"><i></i> City<span>Patch</span></div>
+    <h1></h1><div class="latin" lang="en"></div>
+    <p id="description"></p>
+    <button class="go" id="city" disabled data-i18n="load.wait"></button>
+  </div>
+</section>
+<section id="walk" hidden>
+  <div class="where"><i></i><div><strong id="location"></strong><small id="stamps"></small></div></div>
+  <nav data-i18n-label="tools.navigation">
+    <button id="sound" data-i18n-label="tools.toggleSound" data-i18n="tools.sound"></button>
+    <button id="view"><span data-i18n="tools.view"></span> <kbd>V</kbd></button>
+    <button id="map" data-bind="KeyM"><span data-i18n="map.button"></span> <kbd>M</kbd></button>
+  </nav>
+  <div id="actions">
+    <div id="notice" role="status" hidden></div>
+    <button id="action" hidden></button>
+    <div id="keys"></div>
+  </div>
+</section>
+<section id="touch" data-i18n-label="tools.touch" hidden>
+  <div id="stick" role="group" data-i18n-label="tools.stick"><i></i></div>
+  <div id="deck"></div>
+</section>
+<dialog id="atlas" aria-labelledby="atlas-title">
+  <header>
+    <div><small>City<span>Patch</span> &nbsp; / &nbsp; <span data-i18n="map.button"></span></small><h2 id="atlas-title"></h2></div>
+    <nav data-i18n-label="map.menu"></nav>
+    <button data-cities hidden data-i18n="city.switch"></button>
+    <button id="back" data-i18n-label="map.close">×</button>
+  </header>
+  <div class="atlas-body">
+    <div>
+      <div id="chart"><!--map-byline--><canvas data-i18n-label="map.overview"></canvas><span data-i18n="map.north"></span></div>
+      <p id="tip"></p>
+    </div>
+    <section id="places" data-i18n-label="map.destinations"></section>
+  </div>
+  <footer><span id="saved"></span><button class="go" id="resume" data-i18n="map.resume"></button></footer>
+</dialog>
+<div id="error" role="alert" hidden></div>
+<!--map-data-->
+<!--navigation-->
+<!--client-->
+</body>
+</html>

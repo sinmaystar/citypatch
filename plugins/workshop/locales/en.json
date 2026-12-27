@@ -1,0 +1,10 @@
+{
+  "title": "Equipment workshop",
+  "close": "Close",
+  "balance": "◈ {coins}",
+  "progress": "{level} / {max}",
+  "buy": "Upgrade  ◈ {cost}",
+  "maxed": "Max level",
+  "menu": "Upgrades",
+  "notSaved": "Couldn’t save this upgrade. No coins were spent."
+}

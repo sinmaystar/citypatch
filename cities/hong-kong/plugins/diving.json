@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "priority": -30,
+  "config": {"waterName": "维多利亚港"},
+  "sites": [
+    {"id": "harbour-buoy", "name": "维港浮标", "x": 1125, "z": 3055, "yaw": 2.99, "pitch": -0.49, "entryDistance": 10}
+  ]
+}

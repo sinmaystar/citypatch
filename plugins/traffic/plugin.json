@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "traffic",
+  "textFields": ["departure"],
+  "title": "道路交通",
+  "version": "1.0.0",
+  "requires": ["assets", "avatar", "camera", "composite", "world-composite", "events", "navigation", "physics", "save", "sound", "stage", "terrain", "vehicles", "weather"],
+  "layers": ["street-network"],
+  "dependencies": {},
+  "conflicts": []
+}

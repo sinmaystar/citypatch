@@ -1,0 +1,16 @@
+{
+  "json.schemas": [
+    { "fileMatch": ["/cities/*/city.json"], "url": "./schema/city.schema.json" },
+    { "fileMatch": ["/cities/*/plugins/*.json"], "url": "./schema/plugin-settings.schema.json" },
+    { "fileMatch": ["/plugins/*/plugin.json"], "url": "./schema/plugin.schema.json" },
+    { "fileMatch": ["/cities/*/models.json", "/.local/cities/*/models.json"], "url": "./schema/models.schema.json" },
+    { "fileMatch": ["/cities/*/map.json"], "url": "./schema/author-map.schema.json" },
+    { "fileMatch": ["/models/*/model.json", "/.local/models/*/model.json"], "url": "./schema/model.schema.json" }
+  ],
+  "search.exclude": {
+    "test/output": true,
+    "test/sg-*-output": true,
+    "dist": true,
+    "play": true
+  }
+}

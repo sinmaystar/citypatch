@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "priority": -1,
+  "vehicles": [
+    {"id": 0, "kind": "bike", "x": 1119, "z": 2976, "yaw": 1.5},
+    {"id": 1, "kind": "moto", "x": 1261, "z": 2760, "yaw": -0.083}
+  ]
+}

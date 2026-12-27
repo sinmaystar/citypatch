@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "hong-kong",
+  "name": "Hong Kong",
+  "title": "香港",
+  "preset": "survey",
+  "status": "preview",
+  "description": "从尖沙咀海旁眺望中环，沿弥敦道向北走，或去大屿山看连绵的山脊。",
+  "author": "CityPatch contributors",
+  "source": "© OpenStreetMap contributors · ODbL 1.0 · OpenStreetMap France · Mapzen Terrain Tiles"
+}

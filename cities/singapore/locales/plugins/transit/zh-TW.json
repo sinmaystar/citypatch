@@ -1,0 +1,22 @@
+{
+  "config.routes.marina-bay.name": "濱海灣遊船",
+  "config.routes.marina-bay.stops.merlion.name": "魚尾獅公園",
+  "config.routes.marina-bay.stops.merlion.atlasName": "魚尾獅公園 · 搭船",
+  "config.routes.marina-bay.stops.clifford.name": "紅燈碼頭",
+  "config.routes.marina-bay.stops.clifford.atlasName": "紅燈碼頭 · 搭船",
+  "config.routes.marina-bay.stops.bayfront-south.name": "海灣舫南",
+  "config.routes.marina-bay.stops.bayfront-south.atlasName": "海灣舫南 · 搭船",
+  "config.routes.marina-bay.stops.esplanade.name": "濱海藝術中心",
+  "config.routes.marina-bay.stops.esplanade.atlasName": "濱海藝術中心 · 搭船",
+  "config.routes.boat-quay.name": "駁船碼頭遊船",
+  "config.routes.southern-islands.name": "南部島嶼渡輪",
+  "config.routes.southern-islands.stops.marina-south.name": "濱海南碼頭",
+  "config.routes.southern-islands.stops.marina-south.atlasName": "濱海南碼頭 · 搭船",
+  "config.routes.southern-islands.stops.kusu.name": "龜嶼",
+  "config.routes.southern-islands.stops.kusu.atlasName": "龜嶼 · 搭船",
+  "config.routes.east-coast.name": "東海岸快艇",
+  "config.routes.south-coast.name": "南岸快艇",
+  "config.routes.sentosa.name": "聖淘沙快艇",
+  "config.routes.singapore-strait.name": "海峽航線",
+  "config.routes.east-terminal.name": "東部港區"
+}

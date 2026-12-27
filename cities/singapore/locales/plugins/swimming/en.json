@@ -1,0 +1,8 @@
+{
+  "config.basins.0.name": "Raffles Pool Terrace",
+  "config.basins.1.name": "Marina Bay Sands Infinity Pool",
+  "sites.skypark-pool.name": "Marina Bay Sands Infinity Pool",
+  "sites.skypark-pool.label": "SkyPark · Swim",
+  "sites.raffles-length.name": "Raffles Timed Swim",
+  "sites.raffles-length.label": "Raffles Hotel · 20 m"
+}

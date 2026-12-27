@@ -1,0 +1,12 @@
+{
+  "config.title": "樟宜机场轻轨",
+  "config.photo.title": "樟宜轻轨车窗",
+  "config.scenery.subject": "雨漩涡",
+  "config.scenery.valley": "森林谷",
+  "config.scenery.concourse": "星耀樟宜",
+  "config.scenery.appearance": "瀑布",
+  "config.stations.0.name": "樟宜机场三号航站楼",
+  "config.stations.0.label": "二楼 · 高架列车",
+  "config.stations.1.name": "樟宜机场二号航站楼",
+  "config.stations.1.label": "二楼 · 高架列车"
+}

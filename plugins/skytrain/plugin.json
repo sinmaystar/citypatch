@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "id": "skytrain",
+  "textFields": [
+    "appearance",
+    "concourse",
+    "subject",
+    "valley"
+  ],
+  "title": "机场轻轨",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "events",
+    "media",
+    "save",
+    "sound",
+    "stage"
+  ],
+  "layers": [
+    "skytrain"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

@@ -1,0 +1,8 @@
+{
+  "config.shuttle.bays.0.departure": "T4 出发大厅 · 4 号门",
+  "config.shuttle.bays.2.departure": "T2 到达大厅 · 地铁站",
+  "config.title": "新加坡",
+  "config.shuttle.bays.0.name": "T2 到达大厅 · 1 号门／地铁站",
+  "config.shuttle.bays.1.name": "T4 出发大厅 · 4 号门",
+  "config.shuttle.bays.2.name": "T4 到达巴士候车厅"
+}

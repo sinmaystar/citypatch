@@ -1,0 +1,324 @@
+{
+  "contracts": {
+    "test/regional/singapore-quay-paving.test.mjs": {},
+    "test/regional/singapore-notice-layout.test.mjs": {},
+    "test/regional/woodland-lamp.test.mjs": {},
+    "test/regional/road-body-contact.test.mjs": {"plugins": ["traffic", "cycling"]},
+    "test/regional/singapore-inland.test.mjs": {"plugins": ["fishing"]},
+    "test/regional/dialogue-selection.test.mjs": {
+      "plugins": [
+        "encounters"
+      ]
+    },
+    "test/regional/places-locale.test.mjs": {},
+    "test/regional/material-inputs.test.mjs": {"plugins": ["driving", "swimming"]},
+    "test/regional/space.test.mjs": {},
+    "test/regional/street-network.test.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    },
+    "test/regional/spectacles-selection.test.mjs": {
+      "plugins": [
+        "journal",
+        "photography"
+      ]
+    },
+    "test/regional/travel-language.test.mjs": {}
+  },
+  "logic": {
+    "test/sg-people-clearance.mjs": {},
+    "test/sg-mileage.mjs": {
+      "plugins": [
+        "journal"
+      ]
+    },
+    "test/sg-build-crowd.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    }
+  },
+  "landmarks": {
+    "test/sg-build-basin.mjs": {},
+    "test/sg-build-curb.mjs": {},
+    "test/sg-build-helix.mjs": {},
+    "test/sg-build-hotel.mjs": {},
+    "test/sg-build-island.mjs": {},
+    "test/sg-build-jewel.mjs": {
+      "plugins": [
+        "canopy",
+        "overlook",
+        "skytrain"
+      ]
+    },
+    "test/sg-build-resort.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
+    "test/sg-build-garden.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
+    "test/sg-build-square.mjs": {},
+    "test/sg-build-wheel.mjs": {
+      "plugins": [
+        "wheel"
+      ]
+    },
+    "test/sg-build-skytrain.mjs": {
+      "plugins": [
+        "skytrain"
+      ]
+    },
+    "test/sg-durians-path.mjs": {},
+    "test/sg-model-load.mjs": {},
+    "test/sg-preview-entries.mjs": {},
+    "test/sg-raffles-foliage.mjs": {},
+    "test/sg-spectacles-parity.mjs": {
+      "plugins": [
+        "spectacles"
+      ]
+    }
+  },
+  "mobility": {
+    "test/sg-build-escalator.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
+    "test/sg-build-passages.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
+    "test/sg-cars-driver.mjs": {
+      "plugins": [
+        "driving"
+      ]
+    },
+    "test/sg-cars-grip.mjs": {
+      "plugins": [
+        "driving"
+      ]
+    },
+    "test/sg-cars-wipers.mjs": {},
+    "test/sg-cars-doors.mjs": {
+      "plugins": [
+        "driving"
+      ]
+    },
+    "test/sg-cars-pulls.mjs": {
+      "plugins": [
+        "driving"
+      ]
+    },
+    "test/sg-cars.mjs": {},
+    "test/sg-rail.mjs": {
+      "plugins": [
+        "rail"
+      ]
+    },
+    "test/sg-berths.mjs": {
+      "plugins": [
+        "boating"
+      ]
+    },
+    "test/sg-marine.mjs": {
+      "plugins": [
+        "transit"
+      ]
+    },
+    "test/sg-street-barrage.mjs": {},
+    "test/sg-street-botanic.mjs": {},
+    "test/sg-street-coleman.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    },
+    "test/sg-street-contact.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    },
+    "test/sg-street-driver.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    },
+    "test/sg-street-henderson-check.mjs": {},
+    "test/sg-street-kerbs.mjs": {},
+    "test/sg-street-lakes.mjs": {},
+    "test/sg-street-links.mjs": {},
+    "test/sg-street-mandai.mjs": {},
+    "test/sg-street-orchard.mjs": {},
+    "test/sg-street-path-grid.mjs": {},
+    "test/sg-street-pinnacle.mjs": {},
+    "test/sg-street-punggol.mjs": {},
+    "test/sg-street-step-eye.mjs": {},
+    "test/sg-street-suspension.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    },
+    "test/sg-street-turns.mjs": {},
+    "test/sg-street-waterfront.mjs": {},
+    "test/sg-street-signals.mjs": {
+      "plugins": [
+        "traffic"
+      ]
+    }
+  },
+  "people": {
+    "test/sg-people-airframe.mjs": {
+      "plugins": [
+        "flight"
+      ]
+    },
+    "test/sg-people-contact.mjs": {
+      "plugins": [
+        "cycling"
+      ]
+    },
+    "test/sg-people-entry.mjs": {},
+    "test/sg-people-optical.mjs": {
+      "plugins": [
+        "combat",
+        "tank"
+      ]
+    },
+    "test/sg-people-rebase.mjs": {},
+    "test/sg-people-rig.mjs": {},
+    "test/sg-people-transfer.mjs": {
+      "plugins": [
+        "cycling"
+      ]
+    },
+    "test/sg-people-gaze.mjs": {
+      "plugins": [
+        "photography"
+      ]
+    },
+    "test/sg-people-treads.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
+    "test/sg-build-crowd.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    }
+  },
+  "play": {
+    "test/sg-hunt-motion.mjs": {
+      "plugins": [
+        "wildlife"
+      ]
+    },
+    "test/sg-badminton.mjs": {
+      "plugins": [
+        "badminton"
+      ]
+    },
+    "test/sg-hoops.mjs": {
+      "plugins": [
+        "basketball"
+      ]
+    },
+    "test/sg-hunt.mjs": {
+      "plugins": [
+        "wildlife"
+      ]
+    },
+    "test/sg-guidance.mjs": {}
+  },
+  "diagnostics": {
+    "test/sg-landings.mjs": {"simulation": true},
+    "test/sg-street-junction.mjs": {
+      "plugins": [
+        "traffic"
+      ],
+      "args": [
+        "32",
+        "9000",
+        "--regression"
+      ]
+    },
+    "test/sg-build-preview.mjs": {
+      "plugins": [
+        "canopy",
+        "wheel",
+        "skytrain"
+      ],
+      "args": [
+        "640",
+        "forestLanding",
+        "ride-Board_3",
+        "ride-APM3_3"
+      ],
+      "env": {
+        "CITYPATCH_SHOT_SET": "arrivals"
+      }
+    },
+    "test/sg-cars-play.mjs": {
+      "plugins": ["driving"],
+      "simulation": true,
+      "args": [
+        "ci",
+        "1024",
+        "altis",
+        "gallery-front"
+      ]
+    },
+    "test/sg-passport.mjs": {
+      "plugins": [
+        "badminton",
+        "basketball",
+        "canopy",
+        "cycling",
+        "diving",
+        "driving",
+        "fishing",
+        "garlands",
+        "journal",
+        "photography",
+        "print-shop",
+        "rail",
+        "ride-picker",
+        "skytrain",
+        "spectacles",
+        "swimming",
+        "tea",
+        "traffic",
+        "wheel"
+      ],
+      "simulation": true,
+      "args": [
+        "ci"
+      ]
+    },
+    "test/sg-commute.mjs": {
+      "plugins": [
+        "driving",
+        "journal",
+        "traffic"
+      ],
+      "simulation": true,
+      "args": [
+        "117",
+        "14",
+        "82",
+        "23"
+      ]
+    },
+    "test/sg-atlas.mjs": {
+      "plugins": [
+        "rail",
+        "flight"
+      ]
+    }
+  }
+}

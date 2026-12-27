@@ -1,0 +1,16 @@
+{
+  "config.title": "Flyer capsule",
+  "config.boarding": "Ride the Singapore Flyer",
+  "config.photo.title": "Flyer capsule",
+  "config.landmarks.0.name": "Marina Bay Sands",
+  "config.landmarks.1.name": "Supertree Grove",
+  "config.landmarks.2.name": "Cloud Forest",
+  "config.landmarks.3.name": "Esplanade",
+  "config.landmarks.4.name": "Merlion Park",
+  "config.landmarks.5.name": "ArtScience Museum",
+  "config.landmarks.6.name": "Singapore Sports Hub",
+  "config.landmarks.7.name": "Helix Bridge",
+  "config.landmarks.8.name": "Flower Dome",
+  "config.station.name": "Singapore Flyer · Boarding",
+  "config.station.label": "Board a capsule"
+}

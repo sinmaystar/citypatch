@@ -1,0 +1,5 @@
+# Canopy maze
+
+The city selects this plugin with a play area, first-completion reward, and a reviewed `canopy-maze` layer. The layer supplies the hedge entrance, approach, stairs, tower, exit, plaque anchors, open brass-rail edges and walkable route geometry. The plugin owns the timed round, board state, tracer and guidance display. The player walks with ordinary movement between the three plaques. Opening a plaque takes focus until its return animation finishes.
+
+Run `npm run test:plugin -- canopy` for the simulated round, pointer, progress and save checks. For visual and input proof, use the repository's production verification procedure. In Singapore use the airport route to reach the fifth-floor hedge maze. Start at the entrance. Open each plaque with E or the touch interaction. Use the arrow keys or touch drag to reach its green ring. Confirm that a hint and reset affect the current plaque. Return to the path, follow the direction hints and climb the central tower after collecting all three marks. Confirm the first completion reward, then reload and check the record at the entrance.

@@ -1,0 +1,21 @@
+{
+  "title": "Public transport",
+  "boardingNotice": "{line} · Next stop {pier}",
+  "arrived": "Arrived at {pier}",
+  "approaching": "Docking · {pier}",
+  "disembarkAt": "Disembark · {pier}",
+  "expressTo": "Go straight to {pier}",
+  "cancelWaiting": "Cancel wait",
+  "board": "Board {line}",
+  "wait": "Wait for {line}",
+  "canDisembark": "Arrived at {pier} · You can disembark",
+  "controls": "Drag or use arrows to look · E Disembark or skip to the next pier",
+  "disembark": "Get off",
+  "express": "Skip",
+  "nextStop": "Next stop {pier}",
+  "status": "{line} · {stop} · {speed} km/h",
+  "crossings": {
+    "one": "{count} boat trip",
+    "other": "{count} boat trips"
+  }
+}

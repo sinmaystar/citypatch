@@ -1,0 +1,112 @@
+[data-cities][hidden]{display:none!important}
+#cities,#cities *{box-sizing:border-box}
+#cities{width:min(520px,93vw);padding:clamp(22px,4vw,36px);max-height:88dvh;margin:auto;background:#0c2836;color:#f6fbfa;border:1px solid #b9eeef48;border-radius:22px;box-shadow:0 24px 100px #03131dc2;line-height:1.45;text-align:left;font:16px/1.55 system-ui,sans-serif;touch-action:pan-y;overflow:auto;overscroll-behavior:contain}
+#cities::backdrop{background:#02121ccb;backdrop-filter:blur(6px)}
+#cities header{display:block;text-align:left;padding:0;margin:0}
+#cities header button{float:right;border:1px solid #aed0ce59;background:none;color:white;border-radius:100%;font:300 26px/1 system-ui;width:40px;height:40px;padding:0;cursor:pointer}
+#cities small{letter-spacing:.18em;font:650 11px/1.5 system-ui;color:#79dbca}
+#cities h2{margin:4px 0 8px;letter-spacing:.06em;font:700 27px/1.26 system-ui;color:white}
+#cities p{margin:4px 0;letter-spacing:.01em;font-size:14px;line-height:1.65;color:#b3c8ce;white-space:normal;overflow-wrap:anywhere}
+#cities nav{display:block;overflow:visible;margin:20px 0 16px;max-width:100%;height:auto;border-top:1px solid #b9eeef38}
+#cities nav>*{display:block;position:relative;width:100%;padding:16px 47px 16px 0;color:#fcfffb;border-bottom:1px solid #b9eeef38;text-decoration:none;text-align:left;white-space:normal}
+#cities nav strong{display:block;letter-spacing:.055em;font-size:19px;overflow-wrap:anywhere}
+#cities nav strong span{display:inline-block;font-weight:550;font-size:13px;color:#c4d7dc;margin-left:12px;letter-spacing:.04em;max-width:100%}
+#cities nav b{position:absolute;right:0;top:15px;font-size:21px;color:#ffcf63}
+#cities nav [aria-current] b{font-size:11px;top:22px;color:#85ddcf}
+#cities a:hover,#cities a:focus-visible,#cities details a{color:#ffcf63}
+#cities details{color:#b9dedc;font-size:13px}
+#cities summary{cursor:pointer;padding:8px 0}
+#cities :focus-visible,[data-cities]:focus-visible{outline:2px solid #ffcf63;outline-offset:3px}
+#title .aux [data-cities],#overlay .bottom [data-cities]{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;width:auto;padding:0 16px;height:40px;border:1px solid #fff5;border-radius:24px;font:600 13px/1 system-ui;color:#fff;background:#061b2d9c;cursor:pointer}
+#title .aux [data-cities]:hover,#overlay .bottom [data-cities]:hover{background:#082739e8;border-color:#fff9}
+#overlay .bottom [data-cities]{margin-left:auto;margin-right:12px;flex-shrink:0}
+#atlas #saved{display:block;min-width:0;overflow-y:auto;overflow-wrap:anywhere;line-height:1.5;max-height:4.5em;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#atlas #resume{flex-shrink:0;white-space:nowrap}
+#atlas #saved.warning{color:#ffd178}
+#atlas #saved:focus-visible{outline:2px solid #79dbca;outline-offset:3px}
+.citypatch-preview{position:fixed;top:8px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:10000;font:600 12px/1.5 system-ui;letter-spacing:.1em;color:#fff5d0;background:#63361fdf;border:1px solid #ecb28577;border-radius:12px;padding:2px 12px}
+@media(max-width:780px){
+ .citypatch-preview{top:calc(83px + env(safe-area-inset-top));white-space:nowrap;font-size:10px;opacity:.85}
+}
+@media(max-width:660px),(max-height:500px){
+ #title .aux [data-cities],#overlay .bottom [data-cities]{height:34px;font-size:12px;padding:0 11px}
+ #overlay .bottom [data-cities]{margin-right:8px}
+ #overlay .bottom #saved{max-height:3em}
+}
+@media(max-width:600px){
+ #overlay .bottom{display:grid;grid-template-columns:auto 1fr;height:auto;gap:7px 10px;padding:9px 4% 11px}
+ #overlay .bottom #saved{grid-column:1/-1;max-width:none;max-height:4.5em;font-size:12px}
+ #overlay .bottom [data-cities]{margin:0}
+ #overlay .bottom #resume{justify-content:center}
+ #overlay .bottom [data-cities][hidden]+#resume{grid-column:1/-1}
+}
+
+#error[role="alert"]{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100;width:min(90vw,460px);max-height:85dvh;padding:24px;border:1px solid #d3eee44d;border-radius:15px;box-shadow:0 20px 65px #01132666;background:#0a2536f7;font:500 15px/1.65 system-ui;color:#f1fbff;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+#error div{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+#error button{min-height:43px;padding:8px 18px;border-radius:22px;color:inherit;border:1px solid #d9ebee66;background:none;font:600 14px/1.3 system-ui;cursor:pointer}
+#error button:first-child{background:#ffd579;color:#14273a;border-color:transparent}
+#error button:focus-visible{outline:2px solid white;outline-offset:4px}
+#error button:hover{filter:brightness(1.1)}
+
+#cities nav [aria-disabled]{padding-right:6em}
+#cities nav [aria-disabled] strong,#cities nav [aria-disabled] p{color:#becbd3}
+#cities nav [aria-disabled] b{font-size:12px;top:21px;color:#a2b8bf;letter-spacing:.04em}
+#cities nav em{display:inline-block;font:600 11px/1.75 system-ui;letter-spacing:.06em;color:#ffcf63;vertical-align:2px;border:1px solid #ffcf6366;border-radius:4px;padding:0 5px;margin-left:10px}
+#cities #map-data{font-size:12px;line-height:1.9;margin-block:12px}
+#map-data a{color:#95e5d4;text-decoration:underline;text-underline-offset:3px}
+#title #city-line{display:flex;align-items:center;justify-content:flex-start;gap:1em;border:0;background:transparent;padding:0;margin:1.1vh 0 0;max-width:100%;font:560 clamp(11px,.92vw,16px)/1.6 system-ui;letter-spacing:.038em;color:#d0dee7;text-shadow:0 1px 5px #03111f;cursor:pointer;white-space:nowrap;min-height:26px}
+#city-line span{overflow:hidden;text-overflow:ellipsis}
+#city-line span:first-child{color:#ffe2a4}
+#city-line span+span{border-left:1px solid #cee7ed60;padding-left:1em}
+#city-line:hover span{color:#ffdf72}
+@media(max-height:470px){#title #city-line{font-size:10px;min-height:18px;margin:0}}
+
+.language-picker{appearance:none;background:#061b2dc9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7'%3E%3Cpath fill='none' stroke='%23e5f6f7' stroke-linecap='round' stroke-width='1.3' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center/10px auto;color-scheme:dark;color:white;border:1px solid #fff5;border-radius:24px;height:40px;padding:0 31px 0 14px;font:600 13px/1.3 system-ui,sans-serif;cursor:pointer}
+.language-picker:hover{border-color:#fffc;background-color:#092639}
+.language-picker:focus-visible{outline:2px solid #ffcf63;outline-offset:3px}
+.language-setting{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#f5fbfb}
+#cities .language-setting+p{font-size:12px;margin:5px 0 14px}
+#cities nav [aria-current]{padding-right:5.7em}
+#cities:lang(en) nav [aria-disabled]{padding-right:6.5em}
+#title:lang(en) #city-line{letter-spacing:.01em;flex-wrap:wrap;row-gap:2px}
+#title:lang(en) .welcome{width:min(84vw,463px)}
+#title:lang(en) .welcome h1{font-size:clamp(40px,min(12.3vw,8vh),78px);letter-spacing:-.055em}
+#title:lang(en) .welcome p{line-height:1.45;letter-spacing:0;max-width:36ch}
+#title:lang(en) .wordmark p b,#title:lang(en) .arrival-caption span[data-i18n]{display:none}
+#title:lang(en) .buttons button{letter-spacing:.025em}
+#title:lang(en) #city{letter-spacing:.02em}
+@media(max-width:660px),(max-height:500px){
+ #title .aux{max-width:96vw}
+ #title .language-picker{height:34px;padding-left:10px;padding-right:24px;background-position:right 8px center;font-size:12px}
+ #title:lang(en) #city-line{column-gap:.6em}
+ #title:lang(en) #city-line span+span{padding-left:.6em}
+}
+@media(max-width:420px){
+ #title .aux{right:4%;gap:6px}
+ #title .aux button{flex-shrink:0}
+ #title .aux [data-cities]{padding-inline:9px}
+ #cities:lang(en) nav [aria-disabled] b,#cities:lang(en) nav [aria-current] b{position:static;display:block;margin-top:5px}
+ #cities:lang(en) nav [aria-disabled],#cities:lang(en) nav [aria-current]{padding-right:0}
+}
+@media(max-width:358px){
+ #title .aux{right:2%;gap:4px}
+ #title .aux button:not([data-cities]){width:34px}
+}
+@media(max-height:500px){
+ #title:lang(en) .welcome h1{font-size:34px}
+ #title:lang(en) .welcome p{font-size:13px;margin:10px 0 15px}
+}
+
+/* A failed module cannot initialise its toolbar. Leave the language and
+   attribution controls accessible while the player chooses how to recover. */
+#title:has(#city:disabled) .aux button:not([data-cities]),
+#title.load-failed :is(.wordmark,.welcome,.arrival-caption),
+#title.load-failed .aux button[data-cities]{display:none}
+#error[role=alert] strong{display:block;font:800 italic 22px/1.3 system-ui;color:#ffdc85;letter-spacing:-.04em}
+#error[role=alert] p{margin:.8em 0 0}
+@media(max-height:430px){
+  #error[role=alert]{max-height:60dvh;padding:14px 18px}
+  #error[role=alert] div{margin-top:12px}
+}
+
+.runtime-notices{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font:normal 12px/1.6 ui-monospace,monospace;opacity:.87}

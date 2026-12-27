@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "beacon",
+  "title": "Harbour lights",
+  "version": "1.0.0",
+  "requires": ["sound", "save", "stage", "physics"],
+  "dependencies": {},
+  "conflicts": []
+}

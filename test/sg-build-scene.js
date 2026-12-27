@@ -12,6 +12,8 @@ import {layer as wheelLayer} from '../cities/singapore/layers/wheel.js'
 import {layer as skytrainLayer} from '../cities/singapore/layers/skytrain.js'
 import wheelSettings from '../cities/singapore/plugins/wheel.json'
 import skytrainSettings from '../cities/singapore/plugins/skytrain.json'
+import {frameCast} from '../src/models/people/cast.js'
+import {crowdRenderer} from '../cities/singapore/people/people-pose.js'
 import {shuttleSDK} from './support/shuttle-sdk.js'
 import {FLYER,stationWorld} from '../cities/singapore/places/resort/orbit.js'
 
@@ -92,7 +94,9 @@ window.boot=async ()=>{
  game.city={graphics:city,active:true,action:{station:{root:new T.Group()}}}
  console.log('City initialized in '+Math.round(performance.now()-start)+' ms')
  await Promise.all([city.ready,ready()])
- let wheel,sdk,cleanup=[]
+ const guests=frameCast()
+ sg.submitGuest=guests.submit
+ let wheel,sdk,passengers,cleanup=[]
  function clearRide(){
    sdk?.ctx.focus.end('reset')
    wheel?.dispose?.()
@@ -125,10 +129,15 @@ window.boot=async ()=>{
    sdk.input.keys=new Set(motion.split('+'));sdk.input.taps=new Set(button.split('+'))
    if(view!=='')sdk.state.yaw=+view
    if(angle!=='')sdk.state.pitch=+angle
-   for(let i=0;i<count;i++)sdk.step(dt,false)
+   for(let i=0;i<count;i++){
+     guests.beginFrame()
+     sdk.step(dt,false)
+   }
    game.t=sdk.state.time
    const rider=wheel.eye(camera)
    if(!rider)throw Error('Ride ended at '+label)
+   if(guests.poses.length)passengers??=crowdRenderer(scene,144)
+   passengers?.([],game.t,camera,[],guests.poses)
    city.update(true);sky(game.t,camera,game.p,null);paint(game)
    if(!captureFrame)return {tri:renderer.info.render.triangles,gl:renderer.getContext().getError()}
    const capture=document.createElement('canvas')

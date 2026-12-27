@@ -111,6 +111,23 @@ for(const mesh of [fall,sleeve]){
   assert.equal(mesh.material.forceSinglePass,false,mesh.name+' must resolve the two sides in order')
 }
 const spray=root.getObjectByName('Rain Vortex / ballistic jets and mist')
+const returnWall=sleeve.getObjectByName('Rain Vortex / inner return wall')
+const mist=spray.getObjectByName('Rain Vortex / suspended spray')
+assert.equal(returnWall.geometry,sleeve.geometry,'acrylic must share its rim and tessellation')
+assert.equal(returnWall.material.side,T.FrontSide)
+assert.equal(sleeve.material.side,T.BackSide)
+assert.equal(returnWall.material.depthWrite,true)
+assert.equal(mist.material,spray.material)
+assert.equal(mist.material.depthWrite,false)
+assert.ok(returnWall.renderOrder<mist.renderOrder&&mist.renderOrder<fall.renderOrder&&
+  fall.renderOrder<spray.renderOrder&&spray.renderOrder<sleeve.renderOrder,'the whole jet must see the far wall through the spray')
+// The panel normals face inward. A reversed export would invert both passes.
+const panel=sleeve.geometry
+const point=i=>new T.Vector3().fromBufferAttribute(panel.attributes.position,panel.index.getX(i))
+for(let i=0;i<panel.index.count;i+=3){
+ const a=point(i),n=point(i+1).sub(a).cross(point(i+2).sub(a))
+ assert.ok(n.x*a.x+n.z*a.z<0,'acrylic winding at '+i)
+}
 const spillway=root.getObjectByName('Jewel / Rain Vortex spillway')
 const sill=root.getObjectByName('Jewel / Rain Vortex drain sill')
 assert.equal(root.getObjectByName('Cabins / curved windows'),undefined)

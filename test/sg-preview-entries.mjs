@@ -7,7 +7,7 @@ import {fixtureEdition} from '../tools/test-fixtures.mjs'
 const previews={
   'sg-build-scene':['canopy','wheel','skytrain'],
   'sg-street-browser':[],
-  'sg-fish-scene':['diving'],
+  'sg-fish-scene':['diving','fishing'],
   'sports/duel-scene':['combat'],
   'streets/fleet-preview':['traffic']
 }
@@ -26,5 +26,19 @@ const {warnings,metafile}=await build({
 })
 assert.deepEqual(warnings.map(({text})=>text),[])
 const entries=Object.values(metafile.outputs).filter(info=>info.entryPoint).map(info=>info.entryPoint)
-for(const file of entryPoints)assert(entries.includes(file),file)
+// Catch a newly introduced optional import in the full checkout, even when
+// the removal matrix doesn't happen to remove that particular plugin.
+for(const file of entryPoints){
+  assert(entries.includes(file),file)
+  const declared=previews[file.slice('test/'.length,-3)]
+  const visited=new Set()
+  function visit(path){
+    if(visited.has(path))return
+    visited.add(path)
+    const plugin=path.match(/^(?:cities\/[^/]+\/)?plugins\/([^/.]+)/)?.[1]
+    if(plugin)assert(declared.includes(plugin),file+' must declare '+plugin+' for '+path)
+    for(const dep of metafile.inputs[path].imports)if(!dep.external)visit(dep.path)
+  }
+  visit(file)
+}
 console.log(entryPoints.length,'local render tools linked')

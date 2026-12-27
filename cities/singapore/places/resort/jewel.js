@@ -234,6 +234,15 @@ export function jewel(root,sg){
      m.name==='Jewel / B2 polished pebble seats'?'PebbleSeat':group
    m.material=t==='Land'?mats.Glass:mats[t]||mats.Jewel
    if(t==='Roof')m.geometry=panelCoordinates(m.geometry)
+   if(t==='acrylic column'){
+      // The sleeve faces inward. Draw the far wall before the jet writes
+      // depth, otherwise tables behind it show through the spray in a
+      // rectangular gap. The near wall stays in front of the droplets.
+      const farWall=new T.Mesh(m.geometry,mats['acrylic interior'])
+      farWall.name='Rain Vortex / inner return wall'
+      farWall.renderOrder=4.5
+      m.add(farWall)
+   }
    if(m.material.transparent){
       m.renderOrder=t==='Guard'?9:t==='free fall'?5:t==='acrylic column'?7:t==='Aperture'?2:3
       if(t==='Roof'||t==='Cladding')vault.push(m)

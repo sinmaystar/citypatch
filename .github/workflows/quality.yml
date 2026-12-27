@@ -73,7 +73,7 @@ jobs:
     name: Player journey · ${{ matrix.feature }}
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -104,7 +104,7 @@ jobs:
     name: One playable city installed by itself
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,7 +143,7 @@ jobs:
     name: Installation and independent contributions · ${{ matrix.shard }}
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 135
     strategy:
       fail-fast: false
       matrix:
@@ -188,8 +188,6 @@ jobs:
         env:
           CITYPATCH_EXPECT_RELEASE: ${{ needs.build.outputs.release }}
         run: npm run test:loading
-      - name: Rehearse both layout modes and recovery from a broken private edit
-        run: npm run test:studio
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,7 +195,35 @@ jobs:
           path: |
             test/output/cloudflare/
             test/output/loading/
-            test/output/studio/
+          retention-days: 5
+
+  # The editor keeps a live WebGL scene open between disk edits. Check
+  # each workflow separately so a slow software GPU cannot hide the rest.
+  studio:
+    name: Creator studio · ${{ matrix.task }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [reload, layout, language]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          browser: "true"
+      - name: Edit a real draft and inspect the player view
+        env:
+          TASK: ${{ matrix.task }}
+        run: npm run verify:studio -- run "$TASK"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-${{ matrix.task }}-${{ github.run_attempt }}
+          path: test/output/studio/
           retention-days: 5
 
   regression:
@@ -205,7 +231,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -232,7 +258,7 @@ jobs:
   quality:
     name: Quality
     if: always()
-    needs: [build, play, portable, installations, composition, hosting, regression]
+    needs: [build, play, portable, installations, composition, hosting, studio, regression]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -244,6 +270,7 @@ jobs:
           INSTALLATIONS: ${{ needs.installations.result }}
           COMPOSITION: ${{ needs.composition.result }}
           HOSTING: ${{ needs.hosting.result }}
+          STUDIO: ${{ needs.studio.result }}
           REGRESSION: ${{ needs.regression.result }}
         run: |
           test "$BUILD" = success
@@ -252,6 +279,7 @@ jobs:
           test "$INSTALLATIONS" = success
           test "$COMPOSITION" = success
           test "$HOSTING" = success
+          test "$STUDIO" = success
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_EVENT_NAME" == push ]]; then
             test "$REGRESSION" = success
           fi

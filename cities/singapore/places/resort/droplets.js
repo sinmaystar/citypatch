@@ -161,18 +161,25 @@ void main(){
  #include <colorspace_fragment>
 }
 `
-export function droplets(root,sg){
+function scatter(numbers){
  const geom=new T.InstancedBufferGeometry()
  geom.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
  geom.setIndex([0,1,2,0,2,3])
- let seq=16873053
- const rand=()=>((seq=Math.imul(1664525,seq)+1013904223>>>0)/4294967296)
- const numbers=[]
- for(const [group,count] of [31872,1536,594,142,298,496,318].entries()){
-   for(let i=0;i<count;i++)numbers.push(rand(),rand(),rand(),rand()+group)
- }
  geom.setAttribute('parcel',new T.InstancedBufferAttribute(Float32Array.from(numbers),4))
  geom.instanceCount=numbers.length/4
+ return geom
+}
+export function droplets(root,sg){
+ let seq=16873053
+ const rand=()=>((seq=Math.imul(1664525,seq)+1013904223>>>0)/4294967296)
+ // Integrate the suspended spray before the sheet writes depth. Otherwise
+ // the sheet clips holes out of the mist as the droplets cross its rim.
+ // Keep the jets, ballistic splashes and bridge nozzles in front.
+ const drops=[],fog=[]
+ for(const [group,count] of [31872,1536,594,142,298,496,318].entries()){
+   const numbers=group<2||group===4?drops:fog
+   for(let i=0;i<count;i++)numbers.push(rand(),rand(),rand(),rand()+group)
+ }
  const m=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false,
   uniforms:{rainTime:landmarkTime,sgNight:weatherUniforms(sg).sgNight,jets:{value:jetTexture()}}})
  const finish=waterFinish(sg)
@@ -183,7 +190,10 @@ export function droplets(root,sg){
    Object.assign(shader.uniforms,treatment?.uniforms)
    shader.vertexShader=shader.vertexShader.replace('void main(){',waterLight(treatment)+'\nvoid main(){')
  }
- const mesh=new T.Mesh(geom,m)
+ const mesh=new T.Mesh(scatter(drops),m)
+ const haze=new T.Mesh(scatter(fog),m)
+ haze.name='Rain Vortex / suspended spray';haze.frustumCulled=false;haze.renderOrder=4.75
+ mesh.add(haze)
  mesh.frustumCulled=false;mesh.renderOrder=6;mesh.name='Rain Vortex / ballistic jets and mist'
  root.add(mesh)
  return mesh

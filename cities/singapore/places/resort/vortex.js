@@ -53,8 +53,8 @@ export function coat(sg,name,fragment,{transparent=false,side=T.DoubleSide,warp=
  const resolvesDepth=name==='cloud'||name==='glass vortex'
  const m=new T.MeshPhongMaterial({vertexColors:true,side,transparent,opacity:alpha,depthWrite:!transparent||resolvesDepth,
      specular:spec,shininess:hardness})
- // Blend the two walls in order and leave their nearest depth for the
- // late rail glass, so the rear balustrade cannot draw across the jet.
+ // Keep the nearest depth for the late rail glass. The free jet uses
+ // two passes. Its acrylic enclosure is split across the jet's order.
  m.forceSinglePass=!resolvesDepth
  const finish=waterFinish(sg)
  finish.material(m)
@@ -1071,8 +1071,9 @@ export function jewelMaterials(sg){
      }
    `,{transparent:true}),
    Guard:coat(sg,'glass guard',solar+'\n diffuseColor.a*=.641;'+metalMesh,{transparent:true}),
-   'free fall':coat(sg,'cloud',cascade,{transparent:true,warp:fallVertex}),
-   'acrylic column':coat(sg,'glass vortex',sleeve,{transparent:true}),
+   'free fall':coat(sg,'cloud',cascade,{transparent:true,warp:fallVertex,deformedWorld:true}),
+   'acrylic column':coat(sg,'glass vortex',sleeve,{transparent:true,side:T.BackSide}),
+   'acrylic interior':coat(sg,'glass vortex',sleeve,{transparent:true,side:T.FrontSide}),
    'reflecting pool':pool,
  }
 }

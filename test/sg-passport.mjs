@@ -111,20 +111,30 @@ const state=()=>p.evaluate(({cityKey,records})=>{
  const live=g.plugins.query('journal.record')
  const {distances={},heights={},postmarks={},trip}=stored.journal
  const journal={distances,heights,postmarks,...(trip&&{trip})}
- const synchronized=JSON.stringify(journal)===JSON.stringify(live)
+ // openProgress persists exchange serials beside the player's profile.
+ // Reading progress.receipt() here would refresh the live profile and hide drift.
+ const {receipts={},...profile}=city
+ const sync={
+   profile:JSON.stringify(g.save)===JSON.stringify(profile),
+   journal:JSON.stringify(journal)===JSON.stringify(live),
+   receipts:receipts!==null&&typeof receipts==='object'&&!Array.isArray(receipts)&&
+     Object.entries(receipts).every(([id,n])=>Number.isSafeInteger(n)&&n>0&&
+       Object.hasOwn(stored,id)&&!Array.isArray(stored[id])&&Object.keys(stored[id]).length>0)
+ }
  stored.journal=journal
  stored.photography={landmarks:compact(stored.photography.landmarks),portraits:compact(stored.photography.portraits)}
  return {t:+g.t.toFixed(3),xyz:g.p.toArray().map(x=>+x.toFixed(3)),yaw:g.yaw,prompt:g.near()?.text,
     status:document.querySelector('#play-status').textContent,note:g.until>g.t?g.message:'',
     waypoint:g.waypoint?.leg,owner:g.plugins.id,hour:g.sg.weather.hour,playing:qa.playing,
     gl:g.renderer.getContext().getError(),volatile:!!g.volatile||!!g.pluginStorageError,
-    size,synced:JSON.stringify(g.save)===JSON.stringify(city)&&synchronized,city,records:stored}
+    size,sync,synced:Object.values(sync).every(Boolean),city,records:stored}
 },{cityKey,records})
 async function reload(label){
  const before=await state()
  const build=await boot()
  const after=await state()
- report.reloads.push({label,build,before:before.records,after:after.records,resumed:after.waypoint})
+ report.reloads.push({label,build,before:before.records,after:after.records,resumed:after.waypoint,
+   cityBefore:before.city,cityAfter:after.city,sync:after.sync})
  assert.deepEqual(after.records,before.records,'Plugin saves changed at reload '+label)
  assert.deepEqual(after.city,before.city,'City save changed at reload '+label)
  assert.ok(after.synced&&!after.volatile&&!after.gl)
@@ -207,6 +217,7 @@ async function library(){
     db.close();return rows
  },photoKey)
  report.originals=result
+ assert.equal(report.final.city.receipts?.photography,result.length,'One wallet receipt per first landmark photo')
  assert.ok(result.every(r=>r.ok&&r.bytes>1000&&r.size[0]===viewport.width&&r.size[1]===viewport.height),'Missing or incorrect IndexedDB print')
  // After a real reload the gallery must offer the original JPEG, not only
  // the smaller preview embedded in the log. Exercise every download link.

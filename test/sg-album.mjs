@@ -114,7 +114,8 @@ try{
    assert.ok(jpeg.length>1000&&jpeg.subarray(0,2).equals(Buffer.from([255,216])))
    await p.locator('[data-print=temple]:text-is("去取景")').click()
    const {x,z}=await p.evaluate(()=>qa.g.p)
-   assert.ok(Math.hypot(x+4152,z+690)<2)
+   const {from}=photoPack.config.landmarks.find(row=>row.id==='temple')
+   assert.ok(Math.hypot(x-from.x,z-from.z)<.34,'Gallery did not reach the temple viewpoint')
    assert.equal(data.count,ids.length);assert.equal(data.photos,ids.length)
    assert.equal(data.coins,ids.length*90+600)
  }

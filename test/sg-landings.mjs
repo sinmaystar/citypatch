@@ -18,7 +18,13 @@ try{
     return points.filter(p=>p.raw||p.y!==undefined||!p.minScale).map(point=>{
       const {x,y,z,id,plugin}=point
       const fit=Number.isFinite(x+z)&&g.resolveLanding(point)
-      return {id,plugin,x,y,z,landing:fit?{x:fit.x,y:fit.y,z:fit.z}:null}
+      // A lane may be empty at boot and fill with traffic as the player
+      // approaches. A viewpoint above or below the road is a separate floor.
+      const road=point.photo&&fit&&g.sg.road(fit.x,fit.z)
+      const verge=road&&Math.abs(fit.y-road.y)<1.8
+        ?{name:road.f.name,clearance:road.d-road.f.h/2}:undefined
+      const airGap=point.photo&&fit?fit.y-g.space.ground(fit.x,fit.z,fit.y+.46):undefined
+      return {id,plugin,x,y,z,verge,airGap,landing:fit?{x:fit.x,y:fit.y,z:fit.z}:null}
     })
   })
   const blocked=probes.filter(p=>!p.landing)
@@ -28,4 +34,10 @@ try{
   assert.ok(probes.length,'No map entries to inspect')
   console.log('Initial map landings checked',probes.length)
   assert.deepEqual(blocked,[],'Blocked map arrivals '+JSON.stringify(blocked))
+  const inTraffic=probes.filter(p=>p.verge?.clearance<0)
+  assert.deepEqual(inTraffic,[],'Photo viewpoints inside a traffic lane '+JSON.stringify(inTraffic))
+  // onFoot marks a player more than 3.5 cm above support as airborne.
+  // The camera then closes immediately if opened on the arrival frame.
+  const airborne=probes.filter(p=>p.airGap>.035)
+  assert.deepEqual(airborne,[],'Photo viewpoints above walking support '+JSON.stringify(airborne))
 }finally{await browser.close()}

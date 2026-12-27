@@ -56,19 +56,26 @@ function watch(page,origin,report){
   })
 }
 
+// Additional tabs share storage and cache, but not the first tab's WebGL
+// context or Playwright defaults. Inspect each canvas before its first input.
+export async function waitForWorld(page,city){
+  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
+  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
+  assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
+  const {canvas,software}=await identifyDisplay(page)
+  await page.locator('#city:enabled').click({trial:true})
+  assert.equal(await page.evaluate(()=>typeof window.qa),'undefined','Test-only interface exposed')
+  assert(canvas.every(n=>n>=200),'Renderer has no usable area')
+  return {canvas,software}
+}
+
 export async function ready(page,run,city){
   assert(run.build.cities.includes(city),'Missing city '+city)
   const path=run.build.routes[city].slice(1)
   const response=await page.goto(run.url+path,{timeout:120000,waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   assert.equal(response.headers()['x-citypatch-run'],run.owner,'Wrong origin')
-  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
-  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
-  assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
-  await page.locator('#city:enabled').click({trial:true})
-  assert.equal(await page.evaluate(()=>typeof window.qa),'undefined','Test-only interface exposed')
-  const {canvas,software}=await identifyDisplay(page)
-  assert(canvas.every(n=>n>=200),'Renderer has no usable area')
+  const {canvas,software}=await waitForWorld(page,city)
   const startup=await measureStartup(page,city)
   return {language:await page.locator('html').getAttribute('lang'),title:await page.title(),canvas,software,button:await page.locator('#city').innerText(),url:page.url(),startup}
 }

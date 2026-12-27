@@ -68,16 +68,21 @@ export function readFixtures(base='.'){
         file(join(base,test))
         assert(options&&typeof options==='object'&&!Array.isArray(options),where+' — expected test options')
         for(const key of Object.keys(options)){
-          assert(key==='plugins'||diagnostic&&['args','env','simulation'].includes(key),where+' — unknown option '+key)
+          assert(key==='plugins'||diagnostic&&['args','variants','env','simulation'].includes(key),where+' — unknown option '+key)
         }
         const {plugins=[],args=[],env={},simulation=false}=options
         assert(Array.isArray(plugins)&&plugins.every(id=>typeof id==='string'&&slug.test(id))&&
           new Set(plugins).size===plugins.length,where+' — expected distinct plugin IDs')
-        assert(Array.isArray(args)&&args.every(arg=>typeof arg==='string'),where+' — expected string arguments')
+        assert(!('variants' in options&&'args' in options),where+' — choose args or variants')
+        const {variants=[args]}=options
+        assert(Array.isArray(variants)&&variants.length>0&&variants.every(list=>
+          Array.isArray(list)&&list.every(arg=>typeof arg==='string'))&&
+          new Set(variants.map(list=>JSON.stringify(list))).size===variants.length,
+        where+' — expected distinct argument lists containing strings')
         assert(env&&typeof env==='object'&&!Array.isArray(env)&&Object.entries(env).every(([key,value])=>
           /^[A-Z][A-Z0-9_]*$/.test(key)&&typeof value==='string'),where+' — expected environment strings')
         assert(typeof simulation==='boolean',where+' — expected a boolean simulation option')
-        cases.push({city,suite,test,plugins,args,env,simulation})
+        for(const argv of variants)cases.push({city,suite,test,plugins,args:argv,env,simulation})
       }
     }
   }

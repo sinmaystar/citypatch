@@ -102,7 +102,7 @@ function world({config={},placements=[{id:0,kind:'bike',x:0,z:0,yaw:0}],
     }
   }
   return {instance,player,scene,calls,events,messages,saves,colliders,drive,
-    finishBoarding:()=>{boarding=false},blockWalk:()=>{dismount=false},openWalk:()=>{dismount=true},blockRoad:()=>{blocked=true}}
+    elapse:seconds=>{time+=seconds},finishBoarding:()=>{boarding=false},blockWalk:()=>{dismount=false},openWalk:()=>{dismount=true},blockRoad:()=>{blocked=true}}
 }
 
 const course=[
@@ -172,6 +172,30 @@ test('mounting holds the vehicle still, and cancelling returns to the original s
   assert.equal(instance.near().text,'下车')
   assert.ok(instance.state.speed>2)
   assert.ok(instance.state.trip>0)
+})
+
+test('a dismounted rider can immediately remount even at a shared interaction point',()=>{
+  for(const kind of ['bike','moto']){
+    const {instance,player,elapse}=world({placements:[{id:0,kind,x:0,z:0,yaw:0}]})
+    const priority=()=>instance.near()?.priority??0
+    assert.equal(priority(),0)
+    assert(instance.near().fn())
+    assert(instance.near().fn())
+    assert(priority()>0,'The saddle should take precedence over other ordinary interactions')
+    assert.match(instance.near().text,/^骑/)
+    player.z+=1.3
+    assert.equal(priority(),0,'A step away must release the prompt')
+    player.z-=1.3
+    assert(instance.near().fn())
+    assert(instance.near().fn())
+    assert(priority()>0)
+    elapse(6)
+    assert.equal(priority(),0,'Do not obstruct a nearby point of interest')
+    assert(instance.near().fn())
+    assert(instance.near().fn())
+    instance.reset()
+    assert.equal(priority(),0)
+  }
 })
 
 test('touch steering, camera clearance, collision, and safe dismount work through the same controls',()=>{

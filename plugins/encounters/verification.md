@@ -29,7 +29,7 @@ Set `CITYPATCH_MOTION=1` for a brief recording of the first reply. In the PNGs a
 
 Use `npm run test:plugin -- encounters` for facing, range, and variant selection. The group test enables two sets of rules for one rendered collection through configuration. Use `LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8 node test/sg-people-market.mjs` to inspect the live seller response and detached actor samples in the Singapore scenery. The market test uses checked-in survey data and city art with a simulated wallet.
 
-From a local commit, run `npm run test:plugins -- singapore encounters`. The disabled edition leaves the stall and seller on the street, omits the dialogue code and prompts, and can still open the letterpress. The encounters-only edition drives the same fruit seller journey without the other activities installed.
+From a local commit, run `npm run test:plugins -- singapore encounters`. In the disabled edition, back away from the gift counter until the interaction disappears. Walk back and check it returns. Use this visible change to time the turn on slower machines. The disabled edition leaves the stall and seller on the street, omits the dialogue code and prompts, and can still open the letterpress. The encounters-only edition drives the same fruit seller journey without the other activities installed.
 
 ## Gotchas
 

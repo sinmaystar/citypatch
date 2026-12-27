@@ -4,10 +4,12 @@ import {forward,goTo,state} from '../../tools/verification/places.mjs'
 import {approach,pagoda} from './verify.mjs'
 
 async function stepOntoPorch({p,mobile,action}){
-  const duration=1530
+  // Wait for a real loss of interaction range. Software WebGL can advance
+  // only a few steps during the old wall-clock hold, even on desktop.
+  const outside=()=>state(p,/^新加坡(?!.*花间茶集 · 包装茶礼)/)
   if(!mobile){
     await action('hold S to back through the threshold',()=>p.keyboard.down('s'))
-    try{await p.waitForTimeout(duration)}
+    try{await outside()}
     finally{await action('release S',()=>p.keyboard.up('s'))}
     return
   }
@@ -18,7 +20,7 @@ async function stepOntoPorch({p,mobile,action}){
     touchPoints:type==='touchEnd'?[]:[{x:box.x+box.width*.5,y:box.y+box.height*(.5+dy),id:1}]})
   try{
     await action('pull the stick back through the threshold',async()=>{await touch('touchStart');await touch('touchMove',.32)},'#stick')
-    await p.waitForTimeout(duration)
+    await outside()
   }finally{
     await action('release stick',()=>touch('touchEnd'))
     await session.detach()

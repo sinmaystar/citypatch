@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {state} from '../../tools/verification/places.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
@@ -92,7 +93,7 @@ export async function workshop(ui, expectedStock=['thrust','health','penetration
     try{
       await action('open second profile before purchase',async()=>{
         await second.goto(p.url(),{waitUntil:'domcontentloaded'})
-        await second.locator('#city:enabled').waitFor({state:'visible'})
+        report.effects.companion=await waitForWorld(second,report.city)
         await second.locator('#title [data-page="settings"]').click()
         await second.locator('[data-opt="sound"][aria-pressed="true"]').waitFor()
         assert.equal((await saved(second,'singapore')).coins,270)
@@ -110,6 +111,7 @@ export async function workshop(ui, expectedStock=['thrust','health','penetration
       report.effects.secondTab=await check(second)
       await action('reload and open the other workshop',async()=>{
         await second.reload({waitUntil:'domcontentloaded'})
+        report.effects.reloadedCompanion=await waitForWorld(second,report.city)
         await second.locator('#city:enabled').click()
         await second.keyboard.press('u')
         await second.locator('#upgrade[open]').waitFor()

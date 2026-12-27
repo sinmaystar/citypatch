@@ -53,6 +53,9 @@ export function splitPlanes(raw,sections){
 
 export function packMesh(raw,sections){
   const compressed=gzipSync(splitPlanes(raw,sections),{level:5})
+  // Pin the gzip OS field to the production builder's Unix value. Native
+  // zlib otherwise changes asset names and the release ID on macOS.
+  compressed[9]=3
   // Deliberately use the actual game decoder on the shipping bytes.
   const blob=gunzipSync(compressed)
   const data=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.length)

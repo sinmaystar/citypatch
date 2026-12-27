@@ -3,6 +3,7 @@
 import {gameURL} from './game-url.mjs'
 import {launch} from './launch.mjs'
 import {driveCommute} from './road/commute.mjs'
+import {checkPace} from './road/pace-check.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
@@ -10,7 +11,8 @@ import assert from 'node:assert/strict'
 const seconds=process.argv.slice(2).map(Number)
 if(!seconds.length)seconds.push(0,6,14,23,35,47,65,82)
 assert(seconds.every(s=>Number.isInteger(s)&&s>=0&&s<=240)&&new Set(seconds).size===seconds.length,'Use distinct delays of 0 to 240 seconds')
-const out=resolve('test/output/commute',Date.now().toString())
+console.log('FINLAYSON',checkPace())
+const out=resolve(process.env.SG_COMMUTE_OUT||'test/output/commute',Date.now().toString())
 mkdirSync(out,{recursive:true})
 console.log('COMMUTE',out)
 const browser=await launch()

@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-Open the equipment workshop, check an unaffordable upgrade, earn coins in play and spend them on body armour. Close the workshop, walk again and verify the upgrade survives a reload. In English, also open the game in a second tab before buying, turn sound off in that older tab and reload each. Both workshops must retain level one and the 20-coin balance. Sound must stay off.
+Open the equipment workshop, check an unaffordable upgrade, earn coins in play and spend them on body armour. Close the workshop, walk again and verify the upgrade survives a reload. In English, also open the game in a second tab before buying, turn sound off in that older tab and reload each. Inspect the companion canvas and its renderer at first load and after reload. Both workshops must retain level one and the 20-coin balance. Sound must stay off.
 
 ## How to get to it (user POV)
 

@@ -28,4 +28,6 @@ After cleanup run `npm run verify -- evidence tour01 cycling`. The Singapore par
 
 ## Gotchas
 
+At a crowded stop, check the interaction key directly after dismount. The last saddle takes precedence over ordinary nearby activities for up to four seconds. Stepping 1.2 metres away or choosing another destination should restore normal selection. Check the actual walking controls and attempt a second mount. A different attraction appearing immediately after dismount can hide a broken return path.
+
 A call depends on free curb space. Arrival and dispatch leave the cycling save empty. The trip must reach at least 8 km/h and record at least two metres after a normal exit. The other vehicle type stays at zero. The other city and the driving plugin keep their own save slots. Touch emulation covers browser input and screen size. Check physical devices separately.

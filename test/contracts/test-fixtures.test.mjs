@@ -51,6 +51,10 @@ test('broken reviewed fixtures still fail with the city absent',t=>{
     put(path,JSON.stringify({contracts:{[entry]:options}}))
     assert.throws(()=>readFixtures(base),/island.json.*island.test.mjs/)
   }
+  for(const options of [{variants:[]},{variants:['touch']},{args:['desk'],variants:[['touch']]},{variants:[['a'],['a']]}]){
+    put(path,JSON.stringify({diagnostics:{[entry]:options}}))
+    assert.throws(()=>readFixtures(base),/island.json.*island.test.mjs/)
+  }
   put(path,JSON.stringify({contracts:{'test/../build.mjs':{}}}))
   assert.throws(()=>readFixtures(base),/expected a reviewed script path/)
 })
@@ -71,7 +75,9 @@ test('showroom and passport diagnostics require the plugins that supply their co
   assert(diagnostics.every(row=>row.simulation))
   const enabled=new Set(diagnostics.flatMap(row=>row.plugins))
   const selection=()=>selectFixtures(diagnostics,new Map([['singapore',enabled]]),['diagnostics']).map(row=>row.test)
-  assert.deepEqual(selection(),[showroom,passport])
+  assert.deepEqual(selection(),[showroom,passport,passport])
+  assert.deepEqual(diagnostics.filter(row=>row.test===passport).map(row=>row.args),
+    [['ci'],['ci-touch','drive','phone']])
   enabled.delete('ride-picker')
   assert.deepEqual(selection(),[showroom])
   enabled.add('ride-picker')

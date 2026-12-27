@@ -20,7 +20,7 @@ export function create(ctx){
   const mountDistance=ctx.config.mountDistance??2.64
   const mountHeight=ctx.config.mountHeight??1.24
   let active=null,recent=null,trip=0,dirty=0,lastSaved=ctx.time,lastLook=0,eye=null,brake=false
-  let rider=null,outfit
+  let rider=null,outfit,remount=null
 
   function build({id,kind,x,y,z,yaw}){
     const model=makeCycle(kind==='moto')
@@ -54,6 +54,15 @@ export function create(ctx){
     if(called&&recentRide(called)&&mountable(called,player)){
       return {text:msg('mountCalled',{name:cycles[called.kind].name}),priority:100,fn:()=>ctx.focus.start(called)}
     }
+    // Keep the saddle under the interaction key after a safe dismount.
+    // Yield to neighbouring activities as soon as the player steps away.
+    if(remount){
+      const {ride,foot,until}=remount
+      if(ctx.time<until&&dist(player,foot)<1.2&&mountable(ride,player)){
+        return {text:msg('mount',{name:cycles[ride.kind].name}),priority:1,fn:()=>ctx.focus.start(ride)}
+      }
+      remount=null
+    }
     let choice=null,distance=Infinity
     for(const ride of [...parked,...summons.values()]){
       if(!mountable(ride,player))continue
@@ -66,6 +75,7 @@ export function create(ctx){
   function enter(ride){
     if(!ride||active||!mountable(ride,ctx.player))return false
     active=ride
+    remount=null
     trip=0
     brake=false
     lastLook=ctx.time
@@ -107,6 +117,7 @@ export function create(ctx){
     if(cancelling)rider.cancel()
     else if(foot){
       ctx.avatar.pose({position:foot,face:ctx.player.yaw,pitch:-.19,invulnerableFor:.48})
+      remount={ride,foot,until:ctx.time+4}
       ctx.sound('unseat')
     }
     ride.speed=ride.turn=0
@@ -180,6 +191,7 @@ export function create(ctx){
       summons.set(kind,ride)
     }
     ride.model.visible=true
+    remount=null
     recent={ride,until:ctx.time+22}
     const {name}=cycles[kind]
     if(dist(ctx.player,ride.p)>4.35)ctx.navigation.mark({x,y,z,name})
@@ -197,6 +209,7 @@ export function create(ctx){
 
   function reset(){
     flush()
+    remount=null
     recent=null
   }
 

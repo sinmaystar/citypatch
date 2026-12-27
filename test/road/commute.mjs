@@ -2,6 +2,7 @@
 // From the visitor parking floor onto Cecil Street, then Collyer Quay.
 // Use the map's actual traffic lanes as look-ahead targets, never as poses.
 import assert from 'node:assert/strict'
+import {trafficPilot} from './pace.mjs'
 import {bayPoint} from '../../cities/singapore/driving/carpark.js'
 const cecil=[257074,257148,254406,254405,254394,254395,254467,254438,251735,251743,
    251708,251709,251706,251721,251722,251836,251835,251818,251832,251805,251806,249558,249556]
@@ -94,9 +95,10 @@ export async function driveCommute({p,click,ticks,press,hold,snap,onRoad,touch,w
  assert.equal(await p.evaluate(()=>qa.g.plugins.states.driving.active),'altis')
  await snap('board')
  const route=await throughLane()
- const pilot=await p.evaluateHandle(({route,exit})=>{
+ const pace=await p.evaluateHandle(trafficPilot)
+ const pilot=await p.evaluateHandle(({route,exit,pace})=>{
     const {g,push,stop,step}=qa
-    const {sin,cos,atan2,hypot,abs,min,max,sqrt}=Math
+    const {sin,cos,atan2,hypot,abs,min,max}=Math
     const points=[]
     function add(x,z){
        const before=points.at(-1),gap=before?hypot(x-before.x,z-before.z):0
@@ -132,26 +134,9 @@ export async function driveCommute({p,click,ticks,press,hold,snap,onRoad,touch,w
        const diff=atan2(sin(dir),cos(dir))
        const turn=diff-(v.yawRate??0)*.093
        const dead=early?.027:.034
-       let limit=early?5.48:13.2
-       if(!early){
-          const fx=sin(v.yaw),fz=-cos(v.yaw)
-          for(const q of g.plugins.bodies(undefined,x,z,45)){
-             const {position:p,yaw}=q,qx=sin(yaw),qz=-cos(yaw)
-             const rx=p.x-x,rz=p.z-z,forward=rx*fx+rz*fz
-             const parallel=fx*qx+fz*qz
-             if(forward<=0||forward>35||abs(p.y-g.p.y)>2.36)continue
-             const width=1.1+q.width*.5+abs(qx*fz-qz*fx)*q.length*.5
-             const side=fx*rz-fz*rx
-             // A stopped driver needs to leave room for the adjacent queue
-             // to finish turning. Look at the closing lateral speed too.
-             const inward=(fx*qz-fz*qx)*Math.sign(side)
-             if(abs(side)>width&&!(inward<-.17&&abs(side)+inward*min(q.speed*1.55,10)<width))continue
-             const gap=forward-3.45-q.length*.5
-             const following=parallel>.86&&abs(inward)<.246
-             limit=min(limit,sqrt(max(0,13.5*(gap-.74)+(following?max(0,q.speed*parallel)**2:0))))
-          }
-       }
-       return {turn,dead,limit,early}
+       if(early)return {turn,dead,limit:5.48,early}
+       const {limit,straight}=pace(v,g.plugins.bodies(undefined,x,z,45),still)
+       return {turn:straight?0:turn,dead,limit,early}
     }
     function tick(){
        const {x,z}=g.p,old=offset()
@@ -202,21 +187,38 @@ export async function driveCommute({p,click,ticks,press,hold,snap,onRoad,touch,w
              streets:[...streets],tracks,delays,final:g.p.toArray()}
        }
     }
- },{route,exit})
- if(touch){
-    let input=await pilot.evaluate(c=>c.next())
-    while(input){
-       await touch.stick(input.x,input.z)
-       input=await pilot.evaluate((c,n)=>c.next(n),input.n)
-    }
-    await touch.up()
- }else await pilot.evaluate(c=>c.keyboard())
- const result=await pilot.evaluate(c=>c.result())
- await pilot.dispose()
+ },{route,exit,pace}).finally(()=>pace.dispose())
+ let result
+ try{
+    if(touch){
+       let input=await pilot.evaluate(c=>c.next())
+       while(input){
+          await touch.stick(input.x,input.z)
+          // Chromium can acknowledge a touchMove before the virtual stick has
+          // received it. Wait for the thumb to move before advancing physics.
+          input=await pilot.evaluate(async(c,{x,z,n})=>{
+             const stick=globalThis.document.querySelector('#stick')
+             const scale=stick.getBoundingClientRect().width*.33/Math.max(1,Math.hypot(x,z))
+             for(let frame=0;frame<6;frame++){
+                const thumb=new globalThis.DOMMatrixReadOnly(stick.firstElementChild.style.transform)
+                if(Math.hypot(thumb.e-x*scale,thumb.f+z*scale)<.02)return c.next(n)
+                await new Promise(resolve=>globalThis.requestAnimationFrame(resolve))
+             }
+             throw Error('Driving stick did not reach the requested position')
+          },input)
+       }
+       await touch.up()
+    }else await pilot.evaluate(c=>c.keyboard())
+    result=await pilot.evaluate(c=>c.result())
+ }finally{
+    await pilot.dispose()
+ }
  onRoad?.({start,...result})
  await snap()
  console.log('ROAD',JSON.stringify({...result,tracks:result.tracks.slice(-3),delays:result.delays.length}))
  if(result.meters!==1000)console.log('WAIT',JSON.stringify(result.delays.slice(-2)))
+ assert.equal(result.impacts,0,'Driver hit a roadside obstacle')
+ assert.equal(result.trafficHits,0,'Driver hit moving traffic')
  assert.equal(result.idleCredit,0)
  assert.equal(result.meters,1000)
  assert.ok(result.ground>=result.meters-result.initial-.02,'Distance counted without movement')

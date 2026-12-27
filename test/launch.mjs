@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {chromium} from 'playwright'
 
@@ -8,6 +9,9 @@ export async function launch() {
   if (!['chromium','chrome'].includes(channel)) throw new Error('Set CITYPATCH_BROWSER to chromium or chrome')
   const browser=await chromium.launch({
     channel, headless: true,
+    // The Node fixture can request a language missing from glibc's locale
+    // archive. Keep Chromium's filesystem encoding independent of page locale.
+    ...(process.platform==='linux'?{env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8'}}:{}),
     args: ['--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
       ...(process.env.CITYPATCH_SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader']:[])]
   })
@@ -27,5 +31,21 @@ if (import.meta.main) {
     })
     if (!gpu) throw new Error('WebGL 2 is unavailable')
     console.log(gpu)
+    assert.equal(await page.evaluate(()=>navigator.language),'zh-CN')
+    for(const [kind,name] of [['data','CityPatch - 01 滨海湾.jpg'],['blob','CityPatch - 02 維港.jpg']]){
+      await page.setContent('<a download>Save</a>')
+      const link=page.locator('a')
+      await link.evaluate((a,{kind,name})=>{
+        a.download=name
+        a.href=kind==='data'?'data:image/jpeg;base64,/9j/2Q==':
+          URL.createObjectURL(new Blob([Uint8Array.of(255,216,255,217)],{type:'image/jpeg'}))
+      },{kind,name})
+      const [file]=await Promise.all([page.waitForEvent('download'),link.click()])
+      assert.equal(file.suggestedFilename(),name,kind+' download should keep its Unicode name')
+      assert.equal(await file.failure(),null)
+      await file.delete()
+      if(kind==='blob')await link.evaluate(a=>URL.revokeObjectURL(a.href))
+    }
+    console.log('Browser locale and both Unicode download names verified')
   } finally { await browser.close() }
 }

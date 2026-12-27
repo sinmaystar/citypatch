@@ -296,8 +296,9 @@
         "wheel"
       ],
       "simulation": true,
-      "args": [
-        "ci"
+      "variants": [
+        ["ci"],
+        ["ci-touch", "drive", "phone"]
       ]
     },
     "test/sg-commute.mjs": {

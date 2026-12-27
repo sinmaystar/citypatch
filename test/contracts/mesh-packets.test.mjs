@@ -34,6 +34,11 @@ test('a frame cannot enlarge a short payload by declaring arbitrary sections',()
   assert.throws(()=>unpack(packet.subarray(0,-1)),/too short/)
 })
 
+test('mesh archives use the same gzip header as Linux production on every build host',()=>{
+  const compressed=packMesh(Buffer.alloc(14000,42),[[4,7000]])
+  assert.deepEqual([...compressed.subarray(0,10)],[31,139,8,0,0,0,0,0,0,3])
+})
+
 test('web inflations share an in-flight request and allow a retry after failure',async t=>{
   const raw=Buffer.alloc(14000,42)
   const compressed=packMesh(raw,[[4,7000]])

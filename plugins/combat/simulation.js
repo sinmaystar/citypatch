@@ -492,7 +492,8 @@ export function simulate(sim,dt){
   const active=sim.weapon.focusTime||0
   sim.weapon.focusTime=Math.max(0,active-dt)
   if(active>0)dt*=1-.75*T.MathUtils.smoothstep(active,0,.31)
-  projectiles(sim,dt,goal)
+  if(sim.freeFlight)sim.shots.length=0
+  else projectiles(sim,dt,goal)
   if(sim.ctx.player.down>0)return
   for(const e of sim.enemies){
     if(e.hp<=0){
@@ -514,7 +515,10 @@ export function simulate(sim,dt){
     const watching=e.watchUntil>sim.ctx.time
     const acquisition=drone?65:brute?(watching?32:19):watching?51:30
     e.sightIn-=dt
-    if(d>acquisition)e.sees=false
+    if(sim.freeFlight){
+      e.sees=false
+      e.alert=e.watchUntil=e.sightIn=e.wind=e.attack=0
+    }else if(d>acquisition)e.sees=false
     else if(e.sightIn<=0){
       // The long-range alert makes them look in the direction of the
       // shot. A flank outside that cone still has to be discovered.

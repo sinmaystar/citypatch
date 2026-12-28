@@ -54,6 +54,53 @@ test('a sightseeing flight can cross the station without starting a drill',()=>{
   instance.dispose()
 })
 
+test('free flight breaks off an active drill attack without losing relay progress',()=>{
+  const station={...field,guards:[{kind:'gunner',x:0,z:12,yaw:0}]}
+  const {ctx,instance,tick,pilot,tracers,sounds}=play({config:{station}})
+  pilot.seated=true
+  let armed=true
+  const leave=ctx.events.on('aircraft.telemetry',()=>({mode:'fly',armed}))
+  const advance=()=>tick([],[],1/20)
+  tick()
+  ctx.events.emit('combat.hit',{id:'objective:b',damage:130})
+  for(let i=0;i<60&&!instance.state.shots;i++)advance()
+  assert.equal(instance.state.shots,1)
+  armed=false
+  tracers.length=0
+  tick()
+  assert.equal(instance.state.shots,0)
+  for(let i=0;i<80;i++)advance()
+  assert.equal(pilot.hp,100)
+  assert.equal(tracers.length,0)
+  assert.equal(sounds.filter(s=>s.id==='enemy').length,1)
+  assert.equal(instance.state.station.count,1)
+  leave()
+  pilot.seated=false
+  for(let i=0;i<5;i++)advance()
+  assert.equal(pilot.hp,100)
+  assert.equal(instance.state.shots,0)
+  for(let i=0;i<60&&pilot.hp===100;i++)advance()
+  assert.ok(pilot.hp<100)
+  assert.equal(instance.state.station.count,1)
+  instance.dispose()
+})
+
+test('station fuel blasts spare free flight throughout landing and return',()=>{
+  for(const mode of ['park','landing','home','launch','fly',null]){
+    const {ctx,instance,tick,pilot}=play({config:{station:field},point:V(19,3.5,-10)})
+    tick()
+    if(mode){
+      pilot.seated=true
+      ctx.events.on('aircraft.telemetry',()=>({mode,armed:false}))
+    }
+    ctx.events.emit('combat.hit',{id:'objective:drum',damage:21})
+    for(let i=0;i<15;i++)tick()
+    assert.equal(instance.state.history[0].kind,'fuel')
+    assert.equal(pilot.hp===100,!!mode,mode)
+    instance.dispose()
+  }
+})
+
 test('Keyboard loadouts, aimed rifle fire and timed reload use independent gear controls',()=>{
   const {ctx,instance,tick,sounds}=play()
   instance.actions().find(a=>a.code==='Digit2').run()

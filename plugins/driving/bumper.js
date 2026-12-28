@@ -48,7 +48,7 @@ export function senseTraffic(v,traffic,reverse=false,limit=7){
 
 // The attempted pose is still available before the road solver rolls it
 // back. Use its separating axis to distinguish a scrape from a square hit.
-export function bumperImpact(car,other,padding=0){
+export function bumperImpact(car,other){
  const a=car.spec??car,b=other.spec??other
  const {x,y,z}=car.p,q=other.p
  const dx=q.x-x,dz=q.z-z
@@ -59,7 +59,7 @@ export function bumperImpact(car,other,padding=0){
  let depth=Infinity,nx=0,nz=0
  for(const [ax,az,reach] of [[ca,sa,w+c*u+s*d],[-sa,ca,l+s*u+c*d],
    [cb,sb,u+c*w+s*l],[-sb,cb,d+s*w+c*l]]){
-   const offset=dx*ax+dz*az,gap=reach+padding-abs(offset)
+   const offset=dx*ax+dz*az,gap=reach-abs(offset)
    if(gap<=0)return
    if(gap<depth){depth=gap;nx=(offset<0?-1:1)*ax;nz=(offset<0?-1:1)*az}
  }

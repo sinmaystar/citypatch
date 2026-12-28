@@ -132,11 +132,15 @@ export function physicsTools(g,focus,cleanup){
         (collider===undefined||registration.get(v)?.id!==collider))
       return roadBlocked({map:space.map,cells:space.cells,vehicles},{p:position,yaw,spec},step,height)
     },
-    contact({id,kind,position,yaw=0,speed=0,spec},dt){
+    contact({id,kind,position,yaw=0,speed=0,spec,impact},dt){
       validateVehiclePose(position,yaw,speed)
       const shape=vehicleShape(spec)
       const collider=registeredCollider(g.vehicles,position,focus)
       const body=vehicleObservation({id,kind,p:position,yaw,speed,spec:shape,collider})
+      if(impact){
+        validateVehiclePose(impact.position,yaw,impact.speed)
+        body.impact={position:xyz(impact.position),speed:impact.speed}
+      }
       return g.plugins.contact(focus,body,dt)
     }
   })

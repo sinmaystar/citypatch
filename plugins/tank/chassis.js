@@ -31,7 +31,7 @@ function surface(ctx,p){
 export function drive(ctx,ride,dt,input){
   const {p,model,collider}=ride,c=chassis,before=ride.yaw
   const prior=abs(ride.speed),brake=!!input?.brake
-  let shake=0
+  let shake=0,impact
   if(input){
     const {x,z,boost}=input
     const top=c.speed*(1+(ctx.settings.bonus?.boost??0)*.108)
@@ -53,10 +53,11 @@ export function drive(ctx,ride,dt,input){
   }
   const forward=dir(ride.yaw),right=dir(ride.yaw+PI/2)
   if(abs(ride.speed)>.01){
-    const {x,z}=p
+    const {x,y,z}=p
     // The collision proxy shares this position vector. The land movement
     // solver excludes the caller's hull by vector identity.
-    let bump=ctx.physics.move(p,forward.x*ride.speed*dt,forward.z*ride.speed*dt,c.radius,c.height,c.step,'ground')
+    const dx=forward.x*ride.speed*dt,dz=forward.z*ride.speed*dt
+    let bump=ctx.physics.move(p,dx,dz,c.radius,c.height,c.step,'ground')
     if(collider.blocked(c.step,c.height)){
       p.x=x;p.z=z;bump=true
     }
@@ -67,6 +68,7 @@ export function drive(ctx,ride,dt,input){
         shake=.15
         ctx.stage.burst(p.clone().addScaledVector(forward,c.axle+.27).add(V(0,.48,0)),0xffc071)
       }
+      impact={position:{x:x+dx,y,z:z+dz},speed:ride.speed}
       ride.speed*=-.16
     }
     if(input&&prior>3.1){
@@ -83,7 +85,7 @@ export function drive(ctx,ride,dt,input){
     }
   }
   if(input){
-    const contact=ctx.physics.contact(bodyOf(ride),dt)
+    const contact=ctx.physics.contact({...bodyOf(ride),impact},dt)
     p.copy(contact.position)
     ride.speed=contact.speed
     ride.yaw=contact.yaw

@@ -90,6 +90,8 @@ Use `damage.blast({kind,position,radius,damage,force})` for an explosion. It che
 
 Register a hull with `ctx.vehicles.add({id,kind,position,yaw,speed,spec})` and send the same body shape to `ctx.physics.contact(body,dt)` during motion. Use the registration's live position vector in contact requests, then apply the returned position, yaw and speed to the hull. `kind` describes the model for display. `spec` supplies positive width, length and height, optional sections in `[halfWidth,nose,tail,top]` metres, and a `waterborne` flag for watercraft. A specialized hull can set `impactRetention` between zero and one.
 
+When a ground collision changes the pose or reverses the vehicle before contact dispatch, include `impact: {position, speed}` with the attempted position and pre-rebound speed. The main body retains its resolved position and speed. Receivers use the detached impact data to evaluate bumper overlap and closing speed.
+
 A `contact(body,dt)` hook receives a detached observation. It distinguishes `type: 'pedestrian'` and `type: 'vehicle'`. Vehicle dimensions, sections, `waterborne` and `impactRetention` are on the observation, alongside its pose and speed. A receiving plugin can pass the observation with a proposed pose to `ctx.physics.hullBlocked(observation)`. An opaque collider reference allows the query to exclude the original registration. Nearby vehicle observations expose the same body fields for prediction. Filter by physical properties and medium when applying a road or water rule.
 
 ### Render scopes

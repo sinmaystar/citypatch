@@ -75,10 +75,11 @@ export function create(ctx,{fleet,geometry}){
   }
   function contact(body){
     if(body.type!=='vehicle'||body.waterborne)return
-    const attempt={...body,p:body.position}
+    const {position,speed}=body.impact??body
+    const attempt={...body,p:position,speed}
     let closest
     const test=v=>{
-      const hit=bumperImpact(attempt,v,.11)
+      const hit=bumperImpact(attempt,v)
       if(hit?.speed>0&&(!closest||hit.speed>closest.speed)){
         closest=hit;closest.car=v
       }

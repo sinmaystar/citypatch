@@ -5,6 +5,7 @@
     "test/regional/singapore-notice-layout.test.mjs": {},
     "test/regional/woodland-lamp.test.mjs": {},
     "test/regional/road-body-contact.test.mjs": {"plugins": ["traffic", "cycling"]},
+    "test/regional/tank-car-impact.test.mjs": {"plugins": ["tank", "driving"]},
     "test/regional/singapore-inland.test.mjs": {"plugins": ["fishing"]},
     "test/regional/dialogue-selection.test.mjs": {
       "plugins": [

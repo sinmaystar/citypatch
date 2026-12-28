@@ -232,6 +232,20 @@ test('A vehicle explosion hurts the avatar and exposed mission guard with combat
   instance.dispose()
 })
 
+test('Armour-piercing upgrades boost a guard weapon hit once and leave vehicle explosions unchanged',()=>{
+  const station={...field,targets:[],guards:[{kind:'gunner',x:4,z:0,y:0}]}
+  const {ctx,instance,tick}=play({worldDamage:true,config:{station}})
+  ctx.settings.bonus.penetration=3
+  tick()
+  const guard=()=>ctx.events.query('combat.targets',{})[0]
+  const {id,maxHealth,position}=guard()
+  ctx.events.emit('combat.hit',{id,damage:10})
+  assert.equal(guard().health,maxHealth-19)
+  ctx.physics.damage.blast({kind:'vehicle',position:V(position.x,position.y+.96,position.z),radius:8,damage:20})
+  assert.equal(guard().health,maxHealth-39)
+  instance.dispose()
+})
+
 test('Bomb splash from a diagonal reaches an exposed relay at the face of its collider',()=>{
   const {ctx,instance,tick}=play({worldDamage:true,config:{station:field}})
   tick()

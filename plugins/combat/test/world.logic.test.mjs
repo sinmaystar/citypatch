@@ -5,7 +5,8 @@ import {V} from '../../../src/engine/math.js'
 import {fleetDamage} from '../../../src/gameplay/driving/damage.js'
 import {carSpec} from '../../../src/models/vehicles/fleet/cars.js'
 import {combatEye} from '../camera.js'
-import {fire} from '../simulation.js'
+import {Rounds} from '../rounds.js'
+import {fire,spawn} from '../simulation.js'
 import {range} from './range-fixture.mjs'
 
 const body=[{part:'body',x:0,y:1,z:0,width:.94,height:2,length:.7}]
@@ -135,5 +136,56 @@ test('Enemy bullets hit the nearest pedestrian, wall or player within a single f
     incoming(f,V(0,4.53,-4),.08)
     assert.equal(person.hits.length,hits)
     assert.equal(f.pilot.hp,hp)
+  }
+})
+
+test('Armour-piercing upgrades add 30 percent per level to the same car panel',t=>{
+  for(const [selected,level,loss] of [[0,0,22],[0,1,28.6],[0,3,41.8],[1,3,271.7]]){
+    const {sim,ctx,camera,frame}=street(t)
+    const car={p:V(.9,3.5,-6),yaw:Math.PI/2,spec:carSpec('ioniq5'),speed:0}
+    const fleet=fleetDamage(ctx,visit=>visit(car))
+    t.after(fleet.dispose)
+    ctx.settings.bonus.penetration=level
+    sim.weapon.selected=selected
+    frame(1/60)
+    combatEye(sim,camera,0)
+    camera.lookAt(.9,4.1,-6)
+    fire(sim)
+    assert.equal(car.damage.loss,loss)
+  }
+})
+
+test('Armour-piercing upgrades apply once to a guard and to melee hits on the street',t=>{
+  const f=street(t)
+  f.ctx.settings.bonus.penetration=3
+  const guard=spawn(f.sim,'brute',V(0,3.5,-6))
+  f.aimAt(guard,.55)
+  fire(f.sim)
+  assert.equal(guard.max-guard.hp,42)
+  for(const [selected,damage] of [[2,108.3],[3,72.2]]){
+    const {sim,ctx,frame,place}=street(t)
+    ctx.settings.bonus.penetration=3
+    sim.weapon.selected=selected
+    const target=place(0,-1.08)
+    frame(1/60,['KeyJ'])
+    for(let i=0;i<28;i++)frame(1/60)
+    assert.deepEqual(target.hits.map(hit=>hit.damage),[damage])
+  }
+})
+
+test('Armour-piercing upgrades boost player blasts once without increasing self-damage or fuel explosions',t=>{
+  for(const [kind,damage,hp] of [['frag',288.8,57],['shell',437,31],['fuel',158,61]]){
+    const {sim,ctx,place,pilot,impactLog}=street(t)
+    ctx.settings.bonus.penetration=3
+    sim.effects.blast=()=>{}
+    const rounds=new Rounds(sim)
+    ctx.physics.damage.register({onBlast:blast=>rounds.applyBlast(blast)})
+    const target=place(0,-3)
+    spawn(sim,'gunner',target.foot)
+    rounds.detonate(V(0,4.46,-3),kind)
+    assert.equal(target.hits[0].damage,damage)
+    assert.equal(impactLog[0].dmg,Math.ceil(damage))
+    assert.equal(pilot.hp,hp)
+    rounds.dispose()
   }
 })

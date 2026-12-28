@@ -82,7 +82,10 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
         const ox=X*C-Z*S,oz=X*S+Z*C
         if(!leg.closing&&leg.lastLift<=.002&&leg.flying<.25){
            const displaced=gaitState.run<.5&&leg.previous<.46&&oz>.19&&Math.hypot(ox-x,oz-z)>.14
-           if((pulse<.72&&oz>.344||displaced)&&Math.hypot(X,Z)<.76)leg.closing=.226
+           // During braking a toe can still be pinned after its swing starts.
+           // Transfer it from the real contact before the lift clears 2 mm.
+           const trailing=oz>.344&&(pulse<.72||pulse<1&&leg.flying>0)
+           if((trailing||displaced)&&Math.hypot(X,Z)<.76)leg.closing=.226
         }
         if(leg.closing){
            const prior=leg.closing

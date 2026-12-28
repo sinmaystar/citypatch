@@ -15,6 +15,36 @@ async function observe(p,pattern,timeout){
   await result.dispose()
 }
 
+// A short-lived control can move before Playwright finishes a second
+// layout query. Observe its label, hit target and prompt in the same paint.
+export async function tapOnCue({p,action},selector,label,cue,trigger){
+  const point=p.evaluate(({selector,label,cue,timeout})=>new Promise((resolve,reject)=>{
+    const status=document.querySelector('#play-status')
+    const deck=document.querySelector('#deck')
+    const observer=new MutationObserver(read)
+    const timer=setTimeout(()=>{
+      observer.disconnect()
+      reject(Error('No reachable '+label+' button during '+cue))
+    },timeout)
+    function read(){
+      if(!status.textContent.includes(cue))return
+      const button=document.querySelector(selector)
+      if(!button?.matches('button:enabled')||button.innerText!==label||
+        !button.checkVisibility({opacityProperty:true,visibilityProperty:true}))return
+      const {left,top,width,height}=button.getBoundingClientRect()
+      const x=left+width/2,y=top+height/2
+      if(width<=0||height<=0||!button.contains(document.elementFromPoint(x,y)))return
+      clearTimeout(timer)
+      observer.disconnect()
+      resolve({x,y})
+    }
+    for(const node of [status,deck])observer.observe(node,{childList:true,subtree:true,characterData:true})
+    read()
+  }),{selector,label,cue,timeout:watchdog(p,20000)})
+  const [{x,y}]=await Promise.all([point,trigger()])
+  await action('tap '+label,()=>p.touchscreen.tap(x,y),selector)
+}
+
 export async function goTo(ui,id,capture){
   if(ui.mobile)await ui.click('#map')
   else await ui.press('m')

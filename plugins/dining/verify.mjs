@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {enter} from '../../tools/verification/enter.mjs'
-import {goTo,state} from '../../tools/verification/places.mjs'
+import {goTo,state,tapOnCue} from '../../tools/verification/places.mjs'
 import {readCatalog} from '../../tools/locales.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -54,12 +54,14 @@ async function meal(ui){
   await act('d','KeyF',text.dishes)
   await status(text['dish.laksa'])
   await snap('laksa-selected')
-  await act('j','Mouse0',text.order)
-  await Promise.all([
-    status(text.cancelAndLeave),
-    mobile?p.locator(button('KeyE')).filter({hasText:text.cancel}).waitFor():undefined
-  ])
-  await interact()
+  const order=()=>act('j','Mouse0',text.order)
+  if(mobile){
+    await tapOnCue(ui,button('KeyE'),text.cancel,text.cancelAndLeave,order)
+  }else{
+    await order()
+    await status(text.cancelAndLeave)
+    await interact()
+  }
   await status(text.cancelled)
   assert.equal(await coins(),report.effects.earned)
   await snap('unserved-order-cancelled')

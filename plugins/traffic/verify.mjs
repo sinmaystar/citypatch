@@ -87,6 +87,7 @@ async function bus(ui){
   if(copy.wait.test(prompt)){
     // The doors can open while the wait tap is in flight. In that
     // case it boards the bus and the next interaction would get off.
+    await paintedDuration(p,35)
     await state(p,new RegExp(copy.board.source+'|· [0-9]+ km/h'),120000)
     if(!await p.locator('#walk.engaged').count())await control(ui,'e','KeyE')
   }

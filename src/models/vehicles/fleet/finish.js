@@ -60,7 +60,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
           }
         #endif
         if(pivot.w>.5){
-           if(fract(pivot.w)<.2)p.yz=axleRotation(-drive.x)*p.yz;
+           if(pivot.w<1.||fract(pivot.w)<.2)p.yz=axleRotation(-drive.x)*p.yz;
            if(pivot.w>1.5){
              float a=drive.y;
              #ifdef PLAYER_CAR
@@ -102,9 +102,10 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
        vc=paint;cabinPoint=position;
        brokenPane=0.;
        if(paint.w>1.){
-         float stage=floor(paint.w/256.);
+         float stage=floor(paint.w/1024.);
          if(pivot.w>.5&&pivot.w<2.5){
-           float tyre=(pivot.x<0.?1.:2.)*(pivot.w>1.5?1.:4.);
+           // Middle pivots use .75, rear pivots 1 and steering pivots 2.
+           float tyre=(pivot.x<0.?1.:2.)*(pivot.w<1.?16.:pivot.w>1.5?1.:4.);
            if(mod(floor(paint.w/tyre),2.)>.5){
              transformed.y*=.72;
              transformed.z=pivot.z+(transformed.z-pivot.z)*.89;
@@ -112,7 +113,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
          }
          if(treatment.x>1.5&&treatment.x<2.5){
            float pane=abs(normal.x)>abs(normal.z)?(position.x<0.?2.:4.):(position.z<0.?1.:8.);
-           brokenPane=mod(floor(paint.w/(16.*pane)),2.);
+           brokenPane=mod(floor(paint.w/(64.*pane)),2.);
          }
          if(stage>1.5&&pivot.w<.5){
            float nose=smoothstep(.8,2.1,-position.z);
@@ -284,7 +285,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
        #endif
        ${cabinShader}
        if(vc.a>1.){
-         float stage=floor(vc.a/256.);
+         float stage=floor(vc.a/1024.);
          float ash=.5+.5*sin(dot(cabinPoint,vec3(8.3,11.7,7.4))+sin(cabinPoint.z*17.));
          if(stage>3.5){
            outgoingLight=vec3(.049,.041,.037)*(.42+.58*ash)*(.2+sgDay*.8)+outgoingLight*.046;

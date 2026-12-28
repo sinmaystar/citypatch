@@ -2,15 +2,16 @@ import {V,clamp,dir,rnd} from '../../engine/math.js'
 import {panelMarks} from './panel-marks.js'
 
 const layouts=new WeakMap()
-const wheels=['frontLeft','frontRight','rearLeft','rearRight']
+const wheels=['frontLeft','frontRight','rearLeft','rearRight','middleLeft','middleRight']
+const allTyres=spec=>spec.axles?.length===3?63:15
 const windows=['windshield','leftPane','rightPane','rearPane']
 const phases=['damaged','smoking','burning','wreck']
 
 // Packed in the existing per-instance paint stream. Values <= 1 retain their
-// original clearcoat strength. The fleet shader decodes the two low nibbles.
+// original clearcoat strength. The fleet shader reads six tyre and four pane bits.
 export function wear(v){
   const d=v.damage
-  return d?256*(1+phases.indexOf(d.phase))+16*d.glass+d.tyres:1
+  return d?1024*(1+phases.indexOf(d.phase))+64*d.glass+d.tyres:1
 }
 
 function parts(spec,glass=0){
@@ -18,25 +19,31 @@ function parts(spec,glass=0){
   if(!variants){variants=[];layouts.set(spec,variants)}
   if(variants[glass])return variants[glass]
   const {width:w,length:l,height:h,radius:r=Math.min(.51,h*.21)}=spec
-  const coach=spec.kind==='bus',belt=h*(coach?.39:.59),roof=h*.935
-  const front=coach?-.49*l:-.254*l,back=coach?.49*l:.332*l
-  const span=back-front,center=(back+front)*.5
+  const coach=spec.kind==='bus',axles=spec.axles??[spec.frontZ??-l*.308,spec.rearZ??l*.308]
+  const {belt=h*(coach?.39:.59),roof=h*.935,height=h,front=coach?-.49*l:-.254*l,
+    back=coach?.49*l:.332*l,open,cargoHeight,paneZ=front+.05,paneWidth=w*.88,paneDepth=.11}=spec.cab??{}
   const result=[]
   function box(part,x,y,z,width,height,length){
     result.push({part,x,y,z,width,height,length})
   }
-  for(let i=0;i<4;i++){
-    const axle=i<2?spec.frontZ??-l*.308:spec.rearZ??l*.308
-    box(wheels[i],(i%2?1:-1)*(spec.track??w*.84)*.5,r,axle,w*.202,r*1.96,r*1.93)
+  for(const [i,z] of axles.entries()){
+    const axle=i===0?0:i===axles.length-1?2:4
+    for(const side of [0,1])box(wheels[axle+side],(side?1:-1)*(spec.track??w*.84)*.5,r,z,w*.202,r*1.96,r*1.93)
   }
   const cy=(belt+roof)*.5
-  if(!(glass&1))box(windows[0],0,cy,front+.05,w*.88,roof-belt,.11)
-  for(const sign of [-1,1]){
-    const side=sign<0?1:2
-    if(!(glass&(1<<side)))box(windows[side],w*.434*sign,cy,center,w*.092,roof-belt,span)
+  if(!(glass&1))box(windows[0],0,cy,paneZ,paneWidth,roof-belt,paneDepth)
+  if(!open){
+    const span=back-front,center=(back+front)*.5
+    for(const sign of [-1,1]){
+      const side=sign<0?1:2
+      if(!(glass&(1<<side)))box(windows[side],w*.434*sign,cy,center,w*.092,roof-belt,span)
+    }
+    if(cargoHeight){
+      const length=l*.5-back
+      box('body',0,(belt+cargoHeight)*.5,back+length*.5,w,cargoHeight-belt,length)
+    }else if(!(glass&8))box(windows[3],0,cy,back-.05,w*.88,roof-belt,.11)
+    box('roof',0,(height+roof)*.5,center,w*.83,height-roof,span*.87)
   }
-  if(!(glass&8))box(windows[3],0,cy,back-.05,w*.88,roof-belt,.11)
-  box('roof',0,(h+roof)*.5,center,w*.83,h-roof,span*.87)
   box('engine',0,belt*.55,-l*.382,w*.91,belt*.88,l*.236)
   box('body',0,(belt+.15)*.5,0,w*.976,belt-.15,l*.993)
   variants[glass]=result
@@ -45,7 +52,7 @@ function parts(spec,glass=0){
 
 function handling(d){
   let flats=0,bias=0
-  for(let i=0;i<4;i++)if(d.tyres&(1<<i)){
+  for(let i=0;i<wheels.length;i++)if(d.tyres&(1<<i)){
     flats++
     bias+=(i%2?1:-1)*(i<2?.14:.065)
   }
@@ -88,7 +95,7 @@ export function fleetDamage(ctx,each,skin){
     }
     if(blast||impact){
       if(load>72)d.glass=15
-      if(load>123)d.tyres=15
+      if(load>123)d.tyres=allTyres(v.spec??v.model)
       d.engine+=load*(part==='engine'?.86:.52)
       d.loss+=load
     }else{
@@ -123,7 +130,8 @@ export function fleetDamage(ctx,each,skin){
   function fire(v,spec,d,dt){
     if(d.phase==='burning'&&(d.fuse-=dt)<=0){
       d.phase='wreck'
-      d.tyres=d.glass=15
+      d.tyres=allTyres(spec)
+      d.glass=15
       d.embers=7
       d.marks.length=0
       v.speed=0

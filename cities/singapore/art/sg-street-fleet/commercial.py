@@ -214,6 +214,7 @@ def delivery(d):
 def tray(d,w,a,b,deck):
  form=d['form'];H=d['height'];l=b-a;z=(a+b)/2
  top=H-(.051 if form=='dropside' else .094)
+ d['cab']['cargoHeight']=deck+.463 if form=='dropside' else top
  k.block(0x485257,0,deck-.076,z,2*w,.159,l,.053,.035)
  if form in ('parcel','chill'):
   reefer=form=='chill'

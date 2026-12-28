@@ -1,0 +1,27 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {measureStartup} from '../../tools/verification/startup.mjs'
+
+test('cold startup rejects repeated asset paths with either build hash format',async t=>{
+  const origin='https://city.example'
+  globalThis.location={origin}
+  t.after(()=>{
+    delete globalThis.location
+    performance.clearResourceTimings()
+  })
+  const page={evaluate:fn=>fn()}
+  const record=url=>performance.markResourceTiming(
+    {startTime:0,encodedBodySize:32,decodedBodySize:32},url,'fetch',globalThis,'',{},200)
+  const model='/assets/distant-IYTEX2PE.gz'
+  const kit='/assets/0123456789abcdef-kit.gz'
+  record(origin+model)
+  record(origin+kit)
+  record('https://other.example'+model)
+  record(origin+'/manifest.json')
+  record(origin+'/manifest.json')
+  await measureStartup(page,'singapore')
+
+  record(origin+model+'?retry=1')
+  record(origin+kit)
+  await assert.rejects(measureStartup(page,'singapore'),{code:'ERR_ASSERTION',actual:[model,kit]})
+})

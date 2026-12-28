@@ -83,11 +83,13 @@ async function bus(ui){
   await approachShelter(ui,new RegExp(copy.wait.source+'|'+copy.board.source))
   await snap('shelter')
   const prompt=await p.locator('#play-status').textContent()
-  if(copy.wait.test(prompt)){
-    await control(ui,'e','KeyE')
-    await state(p,copy.board,120000)
-  }
   await control(ui,'e','KeyE')
+  if(copy.wait.test(prompt)){
+    // The doors can open while the wait tap is in flight. In that
+    // case it boards the bus and the next interaction would get off.
+    await state(p,new RegExp(copy.board.source+'|· [0-9]+ km/h'),120000)
+    if(!await p.locator('#walk.engaged').count())await control(ui,'e','KeyE')
+  }
   await state(p,moving,60000)
   await snap('on-board')
   if(mobile)assert.equal(await p.locator(deck('KeyF')).innerText(),copy.bell)

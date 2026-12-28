@@ -1,4 +1,5 @@
 import {Vector3,MathUtils} from 'three'
+import {trafficBodies,trafficOccupied} from './people-clearance.js'
 import {woundAt} from './people-pose.js'
 
 const {abs,atan2,cos,hypot,max,min,sin}=Math
@@ -25,7 +26,7 @@ const shelters=new Set(['driver','captain'])
 
 export function pedestrianReactions(g,sg,layers,advance){
  if(!g.damage)return
- const states=new Map(),shapes=new WeakMap(),visible=[]
+ const states=new Map(),shapes=new WeakMap(),visible=[],nearby=[]
  const candidate=new Vector3(),slide=new Vector3()
  let soundAt=-Infinity,landAt=-Infinity
 
@@ -162,26 +163,33 @@ export function pedestrianReactions(g,sg,layers,advance){
    p.y=y
    return hypot(p.x-previousX,p.z-previousZ)>hypot(dx,dz)*.31
  }
- function escape(state,p,dt){
+ function escape(state,p,dt,cars){
    const returning=state.phase==='return'
    const end=state.trail.at(-1)
-   let desired=returning?angle(end.x-p.x,end.z-p.z):angle(p.x-state.threatX,p.z-state.threatZ)+.32*sin(p.rhythm)
-   if(returning&&hypot(end.x-p.x,end.z-p.z)<.28){
+   const limp=p.wound?.part.endsWith('leg')?.72:1
+   const pace=(returning?1.63:3.75+.91*sin(p.rhythm)**2)*limp
+   const probe=.91,lookahead=probe/pace
+   nearby.length=0
+   for(const v of cars){
+     const reach=(v.width+v.length)*.5+2*probe+abs(v.speed)*lookahead
+     if(abs(p.x-v.position.x)<reach&&abs(p.z-v.position.z)<reach)nearby.push(v)
+   }
+   if(returning&&(hypot(end.x-p.x,end.z-p.z)<.28||
+       state.trail.length>1&&trafficOccupied(nearby,end.x,end.z,p.y,lookahead))){
      state.trail.pop()
      return state.trail.length===0
    }
-   const limp=p.wound?.part.endsWith('leg')?.72:1
-   const pace=(returning?1.63:3.75+.91*sin(p.rhythm)**2)*limp
+   let desired=returning?angle(end.x-p.x,end.z-p.z):angle(p.x-state.threatX,p.z-state.threatZ)+.32*sin(p.rhythm)
    const speed=state.pace=damp(state.pace,pace,6,dt)
    const distance=speed*dt
    const sign=sin(p.rhythm)>0?1:-1
    let moved=false
    for(const offset of [0,.65*sign,-.65*sign,1.29*sign,-1.29*sign,1.87*sign,-1.87*sign]){
      const yaw=desired+offset,dx=sin(yaw),dz=-cos(yaw)
-     const x=p.x+dx*.91,z=p.z+dz*.91
-     if(!clear(p,x,z))continue
+     const x=p.x+dx*probe,z=p.z+dz*probe
+     if(trafficOccupied(nearby,x,z,p.y,lookahead,p)||!clear(p,x,z))continue
      slide.set(p.x,p.y,p.z)
-     if(g.space?.move(slide,dx*.91,dz*.91,.3,1.71,.31))continue
+     if(g.space?.move(slide,dx*probe,dz*probe,.3,1.71,.31))continue
      let crowded=false
      for(const {body:q} of states.values()){
        if(q===p||q.dead||abs(q.y-p.y)>1)continue
@@ -201,7 +209,7 @@ export function pedestrianReactions(g,sg,layers,advance){
    visible.splice(visible.indexOf(state.body),1)
    states.delete(actor)
  }
- function update(dt){
+ function update(dt,cars=trafficBodies(g)){
    if(!(dt>0))return
    for(const [actor,state] of states){
      const p=state.body,pose=p.response
@@ -236,7 +244,7 @@ export function pedestrianReactions(g,sg,layers,advance){
        pose.fall=1-smoothstep(state.elapsed,1.15,2.22)
        if(pose.fall<=0){state.phase='flee';state.elapsed=0;state.timer=max(1.5,state.timer)}
      }else if(phase==='flee'||phase==='return'){
-       if(escape(state,p,dt)&&!p.dead){
+       if(escape(state,p,dt,cars)&&!p.dead){
          if(hypot(p.x-actor.x,p.z-actor.z)<.82||gap>32){finish(actor,state);continue}
          state.trail.push({x:actor.x,z:actor.z})
        }

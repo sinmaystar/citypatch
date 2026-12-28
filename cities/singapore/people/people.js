@@ -1,5 +1,5 @@
 import {frameCast} from '../../../src/models/people/cast.js'
-import {corridor,occupied as obstacle,pedestrianHull} from './people-clearance.js'
+import {corridor,occupied as obstacle,pedestrianHull,trafficBodies,trafficOccupied} from './people-clearance.js'
 import * as T from 'three'
 import {rainGear} from './people-canopy.js'
 import {lightPlans,readLight,regulate} from './people-crossing.js'
@@ -190,30 +190,6 @@ function placeWalker(sg,w,path,s,offset,direction,rand){
  return w
 }
 
-// Vehicles have a much longer footprint than their centre-point radius,
-// especially along a bus side. Check in lane coordinates and ignore decks
-// above/below this path. Test the near-future front bumper as well so a
-// person at a junction can wait at the kerb without entering the lane.
-function trafficOccupied(cars,x,z,y,lookahead=0,source=null){
- for(const v of cars){
-   const dx=x-v.position.x,dz=z-v.position.z
-   if(abs(dx)>41||abs(dz)>41||abs(y-v.position.y)>1.728)continue
-   const side=abs(dx*v.rx+dz*v.rz)-v.width*.5
-   if(side>(lookahead?.611:.381))continue
-   const along=dx*v.fx+dz*v.fz,front=along-v.length*.5
-   const gap=max(side,front-v.speed*lookahead,-along-v.length*.5)
-   if(gap>(lookahead?.611:.381))continue
-   // A turning bus can sweep an already occupied corner. Do not pin a
-   // person there, always permit a step which increases body clearance.
-   if(source){
-      const ax=source.x-v.position.x,az=source.z-v.position.z
-      const here=max(abs(ax*v.rx+az*v.rz)-v.width*.5,abs(ax*v.fx+az*v.fz)-v.length*.5)
-      if(here<.386&&here<=max(side,abs(along)-v.length*.5)+.00001)continue
-   }
-   return true
- }
- return false
-}
 // A long vehicle turning across the corner can sweep over a waiting
 // pedestrian. Let the pedestrian sidestep before the front edge arrives.
 // This uses real lateral displacement, capped by stride speed.
@@ -714,19 +690,14 @@ export function cityPeople(g,sg){
    books.update(stepTime)
    for(const reader of books.visible)places.visible.push(reader)
    park.park(stepTime,places.visible)
-   reactions?.update(stepTime)
    const inactive=!lowFlight&&(y>215||altitude>99)
+   const cars=inactive&&!reactions?.visible.length?[]:trafficBodies(g)
+   reactions?.update(stepTime,cars)
    if(inactive&&parked)return
    if(inactive){
      parked=true;crowd.length=0;draw(crowd,g.t,g.camera);lastX=lastZ=Infinity;return
    }
    parked=false
-   const cars=(g.plugins?.bodies(null,x,z,160)??[]).flatMap(body=>{
-     const hull=pedestrianHull(body.position,body.yaw,body.spec??body)
-     if(!hull)return []
-     const rx=cos(body.yaw),rz=sin(body.yaw)
-     return [{...body,width:hull.halfWidth*2,length:hull.halfLength*2,rx,rz,fx:rz,fz:-rx}]
-   })
    const mounted=g.mount?g.plugins?.current?.body:null
    const collider=mounted&&hulls.find(({position})=>position===mounted.position)
    // The mounted pose supplies steering. Its registered ground hull

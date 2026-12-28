@@ -151,8 +151,12 @@ test('a walking turn releases the old support before it can drag the hips down',
   }
 })
 
-for(const [turn,lead,pause,next] of [
-  ['reversal',64,0,'KeyS'],['right turn after braking',65,5,'KeyD']
+for(const [turn,lead,pause,next,dir] of [
+  ['reversal',64,0,['KeyS'],[-1,0]],
+  ['right turn after braking',65,5,['KeyD'],[0,1]],
+  ['left turn at toe-off',70,0,['KeyA'],[0,-1]],
+  ['diagonal reversal',96,0,['KeyS','KeyA'],[-1,-1]],
+  ['diagonal turn',66,0,['KeyW','KeyD'],[1,1]]
 ])test(`a walking ${turn} keeps the knees and shoes aligned with the hips`,async t=>{
   for(const hz of [30,60,120])await t.test(hz+' Hz',()=>{
     const {player}=floor(hz)
@@ -164,13 +168,13 @@ for(const [turn,lead,pause,next] of [
     let minFootSpacing=Infinity,minKneeSpacing=Infinity
     const maxHeadingError={left:0,right:0}
     let minHeight=Infinity
-    for(const [key,frames] of [[null,30],['KeyW',lead],[null,pause],[next,48]]){
-      const input={keys:new Set(key?[key]:[]),taps:new Set()}
+    for(const [keys,frames] of [[[],30],[['KeyW'],lead],[[],pause],[next,48]]){
+      const input={keys:new Set(keys),taps:new Set()}
       for(let i=0;i<Math.round(frames*hz/60);i++){
         player.t+=1/hz
         onFoot(player,1/hz,input)
         poseWalker(player,1/hz)
-        if(key!==next)continue
+        if(keys!==next)continue
         minHeight=Math.min(minHeight,anchor('torso',V()).y-player.p.y)
         const across=hipAxis(),forward=V(across.z,0,-across.x)
         const left=anchor('left-foot',V()),right=anchor('right-foot',V())
@@ -182,7 +186,7 @@ for(const [turn,lead,pause,next] of [
         }
       }
     }
-    const exitAxis=next==='KeyS'?V(-1,0,0):V(0,0,1)
+    const exitAxis=V(dir[0],0,dir[1]).normalize()
     assert.ok(hipAxis().dot(exitAxis)>.9,'hips did not turn to face the exit path')
     assert.ok(minHeight>.8,`torso dropped to ${minHeight.toFixed(3)} m over a trailing shoe`)
     assert.ok(minFootSpacing>0&&minKneeSpacing>0&&maxHeadingError.left<60&&maxHeadingError.right<60,

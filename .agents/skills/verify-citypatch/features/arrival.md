@@ -27,5 +27,6 @@ Preconditions:
 
 ## Gotchas
 
+- On a fresh visit compare the loading and ready states. Language and city controls must stay put. Check both orientations, long translated labels, keyboard focus and tap targets. If the city declares responsive title art, inspect `identity.startup.covers` in the journey report for a single matching request. Use `npm run test:loading` for stalled loading and retry, separate from the player proof.
 - A static title image does not prove a playable city. The enabled start control, a nonblank rendered world and a usable atlas are all required.
 - Touch emulation checks a mobile viewport and pointer path only. Real-device performance is unverified.

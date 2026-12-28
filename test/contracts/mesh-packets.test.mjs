@@ -64,3 +64,16 @@ test('a cold boot cannot download the survey or quietly restore unfiltered islan
   assert.throws(()=>checkStartup('quayside',{...sample,survey:1}),/opt-in/)
   assert.throws(()=>checkStartup('quayside',{...sample,bytes:0}),/Missing/)
 })
+
+test('responsive title art requests only the matching preload on a cold visit',async()=>{
+  const {checkStartup}=await import('../../tools/verification/startup.mjs')
+  const check=covers=>checkStartup('harbour',{body:512,bytes:752,resources:2,survey:0,duplicates:[],covers})
+  const phone={path:'phone.jpg',selected:true,requests:1}
+  const wide={path:'wide.jpg',selected:false,requests:0}
+  check([])
+  check([phone,wide])
+  assert.throws(()=>check([phone,{...wide,selected:true}]),/select one/)
+  assert.throws(()=>check([wide]),/select one/)
+  assert.throws(()=>check([{...phone,requests:0},wide]),/phone\.jpg/)
+  assert.throws(()=>check([phone,{...wide,requests:1}]),/wide\.jpg/)
+})

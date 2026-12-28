@@ -54,8 +54,14 @@ export async function template({output, pack, test, profile, plugins=[]}) {
   })
   const cover = binary('cities/singapore/design/arrival.jpg','image/jpeg')
   const handheld = binary('cities/singapore/design/handheld.jpg','image/jpeg')
+  // Prioritize one matching image before the 3D module graph. Offline builds
+  // already embed both in CSS, so never repeat those data URLs in the head.
+  const preload = web ? [
+    [cover,'(aspect-ratio > 5/6)'], [handheld,'(aspect-ratio <= 5/6)']
+  ].map(([url,media])=>'<link rel="preload" as="image" data-title-cover fetchpriority="high" media="'+media+'" href="'+url+'">').join('\n') : ''
   const css = read('cities/singapore/runtime/style.css','utf8').replace('/*COVER*/',()=>cover).replace('/*HANDHELD*/',()=>handheld)
   const html = read('cities/singapore/runtime/page.html','utf8').replace('/*CSS*/',()=>css)
+    .replace('<style>',()=>preload+'\n<style>')
     .replace('</head>',()=>js.links+'\n</head>')
     .replace('<script>/*JS*/</script>',()=>js.script)
   return html

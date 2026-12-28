@@ -30,6 +30,12 @@ export function roofLine(terrain,p,yaw,speed){
  return floor
 }
 
+const landingTolerance=.55
+
+function onSurface(terrain,x,z,y){
+ return !terrain.inside(x,z)&&y<=terrain.surface(x,z)+landingTolerance
+}
+
 export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
  const {terrain,vehicles,water}=ctx,flat=dir(yaw),across=dir(yaw+Math.PI/2)
  const player=ctx.player,zones=ctx.config.noFieldLanding??[]
@@ -42,12 +48,13 @@ export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
    const y=terrain.ground(x,z)
    if(y<water.level(x,z)+.6||zones.some(zone=>base.inside(zone,x,z)))continue
    if(pickup&&(abs(y-player.y)>3.6||hypot(x-player.x,z-player.z)<7.5))continue
-   if(terrain.inside(x,z)||terrain.cover(x,z)===4)continue
+   if(terrain.cover(x,z)===4||!onSurface(terrain,x,z,y))continue
    let clear=true
    for(const a of [-6,-2,2,6]){
     for(const b of [-5,0,5]){
      const u=x+flat.x*a+across.x*b,v=z+flat.z*a+across.z*b
-     if(abs(terrain.ground(u,v)-y)>.55){clear=false;break}
+     const h=terrain.ground(u,v)
+     if(abs(h-y)>landingTolerance||!onSurface(terrain,u,v,h)){clear=false;break}
     }
     if(!clear)break
    }

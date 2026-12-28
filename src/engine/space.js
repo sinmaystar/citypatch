@@ -153,9 +153,20 @@ export class Space {
    }
    if(ground){
     const step=length<12?.23:.92
-    for(let a=.12;a<length;a+=step){
-     const x=o.x+d.x*a,z=o.z+d.z*a,y=o.y+d.y*a
-     if(this.map.occluded(x,y,z))return a
+    const blocked=a=>this.map.occluded(o.x+d.x*a,o.y+d.y*a,o.z+d.z*a)
+    let clear=0
+    while(clear<length){
+     let next=Math.min(length,clear===0?.12:clear+step)
+     if(blocked(next)){
+      // Keep impacts on the exposed side, including the final partial step.
+      while(next-clear>.001){
+       const mid=(clear+next)*.5
+       if(blocked(mid))next=mid
+       else clear=mid
+      }
+      return clear
+     }
+     clear=next
     }
    }
    return length

@@ -77,6 +77,7 @@ export function gaitFoot(f,g,phase,direction=1){
    const lead=.094+.337*run-.236*fast+.066*race
    const walk=.445*(1-run)*(1-.8*sneak)*ease(u/.322)*(1-ease((u-.524)/.318))
    const sweep=walk+.51*run*(1-race)*ease(u/.281)*(1-ease((u-.643)/.235))+.117*race*w*w
+   const {reach:oldReach,roll:oldRoll,lift:oldLift}=f
    f.reach=span*(path-lead*direction-sweep)
    f.flying=u
    const heel=.294-.272*run-.111*sneak+.031*race
@@ -112,6 +113,14 @@ export function gaitFoot(f,g,phase,direction=1){
       f.reach+=(stride+landing-f.reach)*g.walk
       f.roll+=(pitch*pulse-f.roll)*g.walk
       f.lift+=(.035*w-f.lift)*g.walk
+      // Braking can replace a jog with a walk in two frames. Ease the
+      // airborne shoe into the shorter arc, leaving toe-off and landing free.
+      if(g.settle&&contact<.469&&contact<g.contact&&u>0&&elapsed>0){
+         const hold=Math.exp(-18*elapsed/g.hz)*pulse*(1-ease((u-.66)/.34))
+         f.reach+=(oldReach-f.reach)*hold
+         f.roll+=(oldRoll-f.roll)*hold
+         f.lift+=(oldLift-f.lift)*hold*ease(u/.16)
+      }
    }
 }
 // Axes are local to the actor root. A lock can also retain the heading

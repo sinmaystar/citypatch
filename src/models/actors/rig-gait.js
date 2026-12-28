@@ -190,7 +190,10 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
    f.height=f.grade=f.crossGrade=f.drop=0
    if(!floorAt)return
    const sx=sin(f.wy),sz=cos(f.wy)
-   const hx=f.wx+sx*heel,hz=f.wz+sz*heel,tx=f.wx+sx*toe,tz=f.wz+sz*toe
+   // With the heel down, the raised toe stops short of the flat
+   // footprint. It must not lift the whole leg onto the next riser.
+   const tip=stairs&&f.roll>0?heel+(toe-heel)*cos(f.roll):toe
+   const hx=f.wx+sx*heel,hz=f.wz+sz*heel,tx=f.wx+sx*tip,tz=f.wz+sz*tip
    const h=floorAt(hx,hz),t=floorAt(tx,tz)
    const rear=(stairs?treadEdge(hx,hz,sz*halfWidth,sx*halfWidth,floorAt,h):h)-base
    const front=(stairs?treadEdge(tx,tz,sz*halfWidth,sx*halfWidth,floorAt,t):t)-base
@@ -237,11 +240,19 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
       const middle=floorAt(f.wx+sx*behind,f.wz+sz*behind)-base
       if(Math.abs(middle-.5*rear)<.036)f.height=rear
    }
-   if(halfWidth&&f.flying&&!f.grade&&okFront){
+   if(halfWidth&&(f.flying||stairs&&f.roll<0)&&!f.grade&&okFront){
       // Start lifting before the toe reaches the vertical face of a riser.
       const ahead=floorAt(f.wx+sx*(toe-.16),f.wz+sz*(toe-.16))-base
       const rise=ahead-f.height
-      if(rise>.035&&rise<.236&&ahead<.35)f.height+=rise*.72*ease((1-f.flying)/.16)
+      if(rise>.035&&rise<.236&&ahead<.35){
+         // Against a close riser, lift the shoe before rolling onto
+         // the toe. Keep the contact in place while the heel rises.
+         if(stairs&&f.roll<0){
+            const near=floorAt(f.wx+sx*(toe-.065),f.wz+sz*(toe-.065))-base-f.height
+            if(near>.035&&near<.236)f.roll*=ease(f.flying/.23)
+         }
+         if(f.flying)f.height+=rise*.72*ease((1-f.flying)/.16)*(stairs?ease(f.flying/.155):1)
+      }
    }
 }
 // In this rig the toe points towards -Z. Resolve ankle height and depth

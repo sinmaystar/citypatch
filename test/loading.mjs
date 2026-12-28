@@ -11,6 +11,7 @@ import {retrySingapore} from './sg-loading.mjs'
 import {serve} from '../serve.mjs'
 import {launch} from './launch.mjs'
 import {checkRelease} from '../tools/build/check.mjs'
+import {identifyDisplay} from '../tools/verification/pacing.mjs'
 
 const build=checkRelease()
 if(process.env.CITYPATCH_EXPECT_RELEASE)assert.equal(build.id,process.env.CITYPATCH_EXPECT_RELEASE)
@@ -95,6 +96,7 @@ try{
         await use(retry)
       }
       await p.locator('#city:enabled').waitFor({timeout:140000})
+      await identifyDisplay(p)
       assert.equal(await p.locator('meta[name="citypatch-city"]').getAttribute('content'),target)
       assert.equal(await p.locator('#cities').count(),1)
       assert.equal(await p.locator('html').getAttribute('lang'),locale)

@@ -263,7 +263,7 @@ export class CityRenderer extends SurveyStream{
   this.landmarks=landmarkStream()
   this.heritage=heritage(this.root,sg,this.landmarks)
   this.pool=poolWater(this.root,g)
-  this.icons=buildIcons(this.root,sg,g.p)
+  this.icons=buildIcons(this.root,sg,g.p,this.landmarks)
   this.plaza=eventPlaza(this.root,g)
   this.furniture=initStreets(sg,scene,this.coat)
   this.ready=Promise.all([...ready,this.furniture?.ready,this.heritage.ready]).then(()=>this.landmarks.prepare(g.p))

@@ -17,7 +17,9 @@ test('retrying startup fetches only failed landmarks and excludes later imports'
   const good=[row(2)],retry=[row(2)],later=[row(2)]
   queueModel(good,'good.gz')
   queueModel(retry,'retry.gz')
-  const first=readyLandmarks()
+  const airport=[row(2)]
+ queueModel(airport,'airport.bin',false)
+ const first=readyLandmarks()
   assert.equal(readyLandmarks(),first)
   await assert.rejects(first,/retry.gz/)
   await prepareModel(good)
@@ -26,7 +28,10 @@ test('retrying startup fetches only failed landmarks and excludes later imports'
   assert.deepEqual(good[0][7],Uint8Array.of(17,37))
   assert.deepEqual(retry[0][7],Uint8Array.of(17,37))
   assert.equal(later[0][7],2)
+ assert.equal(airport[0][7],2)
   assert.deepEqual(requests.sort(),['good.gz','retry.gz','retry.gz'])
+ await prepareModel(airport)
+ assert.deepEqual(airport[0][7],Uint8Array.of(17,37))
 })
 
 test('a bad packet leaves every manifest length intact for a shared retry',async t=>{

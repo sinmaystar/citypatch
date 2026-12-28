@@ -364,7 +364,7 @@ export function buildBlock(root,sg,features,level,complete=false){
   const res=homes?.length?residence(root,sg,homes,context):null
   return b.finish(root,level,sg)||res
 }
-export function buildIcons(root,sg,player=null){
+export function buildIcons(root,sg,player=null,stream){
   lightIcons(sg)
   portFeatures(sg)
   const context={groups:new Set(),eye:null,player}
@@ -386,7 +386,8 @@ export function buildIcons(root,sg,player=null){
   add('Supertree Grove',groveOrigin[0],groveOrigin[2],groveOrigin[1],0,gardens,2620)
   add('Flower Dome and Cloud Forest',-1900,-1000,2,0,conservatories)
   add('Esplanade – Theatres on the Bay',theatreOrigin[0],theatreOrigin[2],theatreOrigin[1],0,durians,3500)
-  add('Jewel Changi Airport',JEWEL.X,JEWEL.Z,0,-JEWEL.yaw,jewel,5840)
+  const airportRange=5840
+  add('Jewel Changi Airport',JEWEL.X,JEWEL.Z,0,-JEWEL.yaw,(site,sg)=>jewel(site,sg,stream,airportRange),airportRange)
   add('National Stadium',-852,-3255,sg.land(-852,-3255),.39,stadium,4450)
   add('Merlion Park',-3060,-1303,2.08,-.16,fountain,1375)
   add('The Helix',-2391,-1393,0,0,helix,2130)

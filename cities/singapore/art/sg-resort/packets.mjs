@@ -28,12 +28,14 @@ export function modelPackets(web,compress){
     esbuild.onLoad({filter:/[/\\](sg-resort[/\\][^/\\]+|sg-durians[/\\]halls)\.js$/},arg=>{
        const packed=packet(readFileSync(arg.path,'utf8'),compress)
        if(!packed)return
-       const key='model-'+basename(arg.path,'.js')+'.gz'
+       const name=basename(arg.path,'.js')
+       const deferred=web&&(name==='jewel'||name==='airside')
+       const key='model-'+name+(deferred?'.bin':'.gz')
        store.set(key,packed.data)
        return {loader:'js',resolveDir:dirname(arg.path),contents:
         'import {queueModel} from "../../map/model-load.js"\n'+
         'import dataPacket from "citypatch:'+key+'"\n'+
-        packed.body+'\nqueueModel(geometry,dataPacket)\n'}
+        packed.body+'\nqueueModel(geometry,dataPacket,'+!deferred+')\n'}
     })
     esbuild.onResolve({filter:/^citypatch:model-/},arg=>({path:arg.path.slice(10),namespace:'sg-sites'}))
     esbuild.onLoad({filter:/.*/,namespace:'sg-sites'},arg=>({

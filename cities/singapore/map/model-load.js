@@ -11,7 +11,7 @@ function retryable(load){
  })
 }
 
-export function queueModel(section,source){
+export function queueModel(section,source,eager=true){
  const prepare=retryable(async()=>{
    const bytes=new Uint8Array(await inflate(source))
    const length=section.reduce((sum,row)=>sum+row[7],0)
@@ -25,7 +25,7 @@ export function queueModel(section,source){
    source=null
  })
  // Layers imported after city startup prepare their own packets.
- if(!startup)models.push(prepare)
+ if(eager&&!startup)models.push(prepare)
  packets.set(section,prepare)
 }
 export function prepareModel(section){

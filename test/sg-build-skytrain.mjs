@@ -4,6 +4,7 @@ import {measureCast} from './support/measure-cast.js'
 import * as T from 'three'
 import {strict as assert} from 'node:assert'
 import {sg} from './sg-build-data.mjs'
+import {landmarkStream} from '../cities/singapore/map/landmark-stream.js'
 import {buildIcons} from '../cities/singapore/places/buildings/index.js'
 import {create} from '../plugins/skytrain/index.js'
 import {rollerSlot} from '../plugins/skytrain/cabin.js'
@@ -14,13 +15,24 @@ import {transfer,apmInfo,onSite,carriage,progress} from './support/skytrain-diag
 
 const {abs,max,hypot}=Math
 const frame=new T.Matrix4(),turn=new T.Matrix4(),p=new T.Vector3(),target=new T.Vector3(),packedCase=new T.Vector3()
-const scene=new T.Group(),tick=buildIcons(scene,sg,p)
+const stream=landmarkStream()
+const scene=new T.Group(),tick=buildIcons(scene,sg,p,stream)
 const cleanup=[]
 const guests=measureCast(sg)
 const sdk=shuttleSDK({layer:{skytrain:layer(sg,{onDispose:fn=>cleanup.push(fn)})},
   config:settings.config,clock:19.611,position:p,scene})
 const {state:player,input,ctx}=sdk
 const rail=sdk.use(create)
+const airport=scene.getObjectByName('Jewel Changi Airport')
+assert.equal(stream.prepare({x:-3074,z:-1295}),null)
+assert.equal(airport.children.length,0)
+assert(sg.inJewel&&sg.airsideClear)
+await stream.prepare({x:11986,z:-9412})
+assert(airport.getObjectByName('Jewel / running escalator steps'))
+for(const name of ['Terminal / wayfinding and soffits','Cladding / terminal hall glazing','Terminal / landside transfer halls']){
+ assert(airport.getObjectByName(name).geometry.userData.openings>0,name)
+}
+assert.equal(stream.prepare({x:11986,z:-9412}),null)
 const coach=scene.getObjectByName('Carbody / aluminium and door assemblies')
 assert.equal(coach.count,6)
 const luggage=scene.getObjectByName('CarProps / spinner carry-on')

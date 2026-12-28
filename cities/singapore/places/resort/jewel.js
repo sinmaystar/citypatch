@@ -8,7 +8,9 @@ import {jewelPlanting} from './canopy.js'
 import {airSigns} from './jewel-signs.js'
 import {jewelMaterials,rainCurtain} from './vortex.js'
 import {b2SeatMaterial} from './b2-seats.js'
-import {airside} from './airside.js'
+import {airside,surveyAirside} from './airside.js'
+import {geometry as apron} from '../../art/sg-resort/airside.js'
+import {prepareModel} from '../../map/model-load.js'
 import {airportAccess} from './forecourt.js'
 import {parkStairs,parkHeight} from './canopy-park.js'
 import {hedgeShoots} from '../parks/hedge-tips.js'
@@ -217,10 +219,22 @@ export function installAtrium(root,sg){
    }else if(footprint(x,z)&&footprint(u,v))f.civic='Jewel'
  }
 }
-export function jewel(root,sg){
+export function jewel(root,sg,stream,radius){
  installAtrium(root,sg)
+ surveyAirside(root,sg)
+ if(!stream)return buildAirport(root,sg)
+ let update
+ stream.add(p=>hypot(p.x-X,p.z-Z)<radius+600,async()=>{
+   await Promise.all([prepareModel(geometry),prepareModel(apron)])
+   update=buildAirport(root,sg)
+   // Skytrain and the moving steps keep these meshes for the life of the city.
+   return {bytes:0}
+ })
+ return (d,t,p)=>update?.(d,t,p)
+}
+function buildAirport(root,sg){
  const all=sections(root,sg,geometry,palette)
- const {mats,terminalSurfaces}=airportFinish(sg)
+ const finish=airportFinish(sg),{mats,terminalSurfaces}=finish
  const local=new T.Vector3(),vault=[]
  for(const m of root.children){
    // T4 is more than 2 km south of the centre of the airport. Individual
@@ -249,6 +263,7 @@ export function jewel(root,sg){
       m.castShadow=false
    }
  }
+ finish.openPlatforms?.()
  for(const part of all){
     const {mesh}=part
     part.terminal=/^(Apron|Lamps) \/ T[1-4] /.test(mesh.name)||mesh.name.startsWith('Terminal / ')

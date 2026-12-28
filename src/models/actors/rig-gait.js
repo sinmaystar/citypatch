@@ -240,6 +240,13 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
       const middle=floorAt(f.wx+sx*behind,f.wz+sz*behind)-base
       if(Math.abs(middle-.5*rear)<.036)f.height=rear
    }
+   // Where the sole reaches the second tread, a third can lie beyond
+   // the height query. Shorten the approach by the toe's horizontal
+   // sweep, releasing the margin as the heel touches down.
+   if(stairs&&f.height>=.236&&tip>toe&&f.flying){
+      const margin=min(tip-toe,2*f.lift)
+      f.x+=sin(f.yaw)*margin;f.z+=cos(f.yaw)*margin
+   }
    if(halfWidth&&(f.flying||stairs&&f.roll<0)&&!f.grade&&okFront){
       // Start lifting before the toe reaches the vertical face of a riser.
       const ahead=floorAt(f.wx+sx*(toe-.16),f.wz+sz*(toe-.16))-base

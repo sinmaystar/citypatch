@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
+import {paintedDuration,watchdog} from '../../tools/verification/pacing.mjs'
 import {recordApproach} from '../../tools/verification/motion.mjs'
 
 const text={
@@ -141,12 +142,14 @@ async function followDoor(ui,copy){
       const move=doorSteps[copy.directions.indexOf(cue)]
       assert(move,'Taxi approach direction missing: '+line)
       await action('follow door cue '+cue,async()=>{
-        if(!mobile)await p.keyboard.press(move.key,{delay:500})
-        else{
-          await touch('touchStart',0,0)
-          await touch('touchMove',move.x,move.y)
-          await p.waitForTimeout(500)
-          await touch('touchEnd')
+        if(mobile)await touch('touchStart',0,0)
+        else await p.keyboard.down(move.key)
+        try{
+          if(mobile)await touch('touchMove',move.x,move.y)
+          await paintedDuration(p,ui.report.identity.software?300:500)
+        }finally{
+          if(mobile)await touch('touchEnd')
+          else await p.keyboard.up(move.key)
         }
       },mobile?'#stick':undefined)
     }
@@ -154,6 +157,33 @@ async function followDoor(ui,copy){
   }finally{
     if(session)await session.detach()
   }
+}
+
+// Keep the actual passenger prompts for diagnosing a stalled pickup.
+async function pickup(ui,copy){
+  const {p,report}=ui
+  const history=await p.evaluate(({door,timeout})=>new Promise(resolve=>{
+    const status=document.querySelector('#play-status')
+    const match=new RegExp(door)
+    const changes=[]
+    function finish(){
+      observer.disconnect()
+      clearTimeout(timer)
+      resolve(changes)
+    }
+    function read(){
+      const value=status.textContent.trim()
+      if(changes.at(-1)!==value)changes.push(value)
+      if(match.test(value))finish()
+    }
+    const observer=new MutationObserver(read)
+    observer.observe(status,{childList:true,subtree:true,characterData:true})
+    const timer=setTimeout(finish,timeout)
+    read()
+  }),{door:[copy.taxiDoor,copy.door.source,copy.hail].join('|'),timeout:watchdog(p,75000)})
+  report.effects.pickup=history
+  const latest=history.at(-1)
+  assert(latest.includes(copy.taxiDoor)||copy.door.test(latest),'No boarding or door cue after hailing: '+latest)
 }
 
 async function taxi(ui){
@@ -177,7 +207,7 @@ async function taxi(ui){
     state(p,copy.requested,20000)
   ])
   await snap('taxi-hailed')
-  await state(p,new RegExp(copy.taxiDoor+'|'+copy.door.source),50000)
+  await pickup(ui,copy)
   await followDoor(ui,copy)
   await snap('taxi-door')
   await control(ui,'e','KeyE')

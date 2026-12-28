@@ -1,8 +1,8 @@
-/* global cancelAnimationFrame, document, requestAnimationFrame */
+/* global document */
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 import {recordApproach} from '../../motion.mjs'
-import {walkBudget} from '../../pacing.mjs'
+import {paintedDuration} from '../../pacing.mjs'
 import {state,walkTo} from '../../places.mjs'
 
 const landmarks=[
@@ -38,22 +38,7 @@ async function walk(ui,key,duration){
   const {p,action}=ui
   await action('hold '+key.toUpperCase(),()=>p.keyboard.down(key))
   try {
-    if(!ui.report.identity.software)await wait(duration)
-    else await p.evaluate(({duration,timeout})=>new Promise((resolve,reject)=>{
-      let handle,previous,remaining=duration
-      const deadline=setTimeout(()=>{
-        cancelAnimationFrame(handle)
-        reject(Error('Held movement did not reach the required frame time'))
-      },timeout)
-      function frame(now){
-        // The software renderer limits catch-up to 200 ms per paint.
-        if(previous!==undefined)remaining-=Math.min(200,now-previous)
-        previous=now
-        if(remaining>0)handle=requestAnimationFrame(frame)
-        else{clearTimeout(deadline);resolve()}
-      }
-      handle=requestAnimationFrame(frame)
-    }),{duration,timeout:walkBudget(p,duration)})
+    await paintedDuration(p,duration)
   }
   finally {await action('release '+key.toUpperCase(),()=>p.keyboard.up(key))}
 }

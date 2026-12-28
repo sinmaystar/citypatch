@@ -3,13 +3,15 @@ import habitat from '../geo/material.gz'
 import distant from '../geo/distant.gz'
 import {Singapore} from './data.js'
 import {inflate} from '../../../src/engine/archive.js'
+import {readyDistances} from '../travel/guidance.js'
+import {readyFootpaths} from '../world/footpath.js'
 import {readyLandmarks} from './model-load.js'
 
 export async function loadCity(survey){
  const [city,surface]=await Promise.all([
    loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config)),
    Promise.all([inflate(distant),inflate(habitat)]),
-   readyLandmarks()
+   readyLandmarks(),readyDistances(),readyFootpaths()
  ])
  await loadSurface(city,surface)
  return city

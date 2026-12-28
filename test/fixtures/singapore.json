@@ -14,6 +14,7 @@
     "test/regional/material-inputs.test.mjs": {"plugins": ["driving", "swimming"]},
     "test/regional/space.test.mjs": {},
     "test/regional/specimen-packets.test.mjs": {},
+    "test/regional/route-packets.test.mjs": {},
     "test/regional/street-network.test.mjs": {
       "plugins": [
         "traffic"

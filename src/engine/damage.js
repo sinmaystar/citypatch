@@ -145,9 +145,9 @@ export function damageWorld(cover){
       }
     }finally{draining=false}
   }
-  function blast({kind,position,radius,damage,force=13}){
+  function blast({kind,position,radius,damage,selfDamage,force=13}){
     if(!(radius>0&&damage>0))return
-    pending.push({kind,position:V().copy(position),radius,damage,force})
+    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force})
     drain()
   }
 

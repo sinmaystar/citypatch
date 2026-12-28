@@ -3,7 +3,7 @@ import {MathUtils} from 'three'
 import {dir,dist,V} from '../../src/engine/math.js'
 import {heroGear} from './rig/index.js'
 import {arms,magazine,newLoadout,position,weaponClock} from './equipment.js'
-import {damaged,impact,reload,simulate} from './simulation.js'
+import {damaged,impact,reload,simulate,weaponDamage} from './simulation.js'
 import {animation,beginRoll,loadout,resolveAttack,select,updateStance} from './stance.js'
 import {combatEye} from './camera.js'
 import {drawCombat} from './hud.js'
@@ -51,7 +51,7 @@ function installChannels(sim,rounds){
     const {id,damage,force=0,position:at,style}=payload??{}
     if(!Number.isFinite(damage)||damage<=0)return
     const enemy=sim.enemies.find(enemy=>enemy.id===id)
-    if(enemy)impact(sim,enemy,damage,force,false,at?position(at):null,style)
+    if(enemy)impact(sim,enemy,weaponDamage(ctx,damage),force,false,at?position(at):null,style)
     else if(sim.station?.active){
       const target=sim.station.targets.find(target=>target.id===id)
       if(target)sim.station.damage(target,damage)

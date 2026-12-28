@@ -2,7 +2,7 @@ import {Ray} from 'three'
 import {V,dir,clamp,dist,rnd} from '../../src/engine/math.js'
 import {blastScale} from '../../src/engine/damage.js'
 import {position} from './equipment.js'
-import {impact,hurt} from './simulation.js'
+import {impact,hurt,weaponDamage} from './simulation.js'
 import {makeRound} from './round-model.js'
 
 const power={shell:{radius:10.75,damage:230,gravity:4,ttl:4.9},
@@ -71,7 +71,7 @@ export class Rounds{
   }
   detonate(p,kind){
     const {ctx,weapon}=this.sim,player=position(ctx.player)
-    const {radius,damage}=power[kind]
+    const {radius,damage:base}=power[kind]
     this.history.push({position:xyz(p),kind,time:ctx.time})
     if(this.history.length>28)this.history.shift()
     const distance=p.distanceTo(player)
@@ -80,17 +80,19 @@ export class Rounds{
       ctx.sound('boom',p)
       weapon.shake=Math.max(weapon.shake,.25*clamp(1-distance/48,0,1))
     }
-    const blast={kind,position:p,radius,damage}
+    const damage=kind==='shell'||kind==='frag'?weaponDamage(ctx,base):base
+    const blast={kind,position:p,radius,damage,selfDamage:base}
     if(ctx.physics.damage)ctx.physics.damage.blast(blast)
     else this.applyBlast(blast)
   }
-  applyBlast({kind,position:at,radius,damage,force=13}){
+  applyBlast({kind,position:at,radius,damage,selfDamage=damage,force=13}){
     const {ctx,station,enemies}=this.sim,p=position(at),player=position(ctx.player)
+    const enemyDamage=kind==='bomb'?weaponDamage(ctx,damage):damage
     for(const enemy of enemies){
       if(enemy.hp<=0||dist(enemy.p,p)>radius)continue
       const point=enemy.p.clone().add(V(0,enemy.kind==='drone'?0:enemy.h*.5,0)),k=intensity(point)
       if(k>0){
-        impact(this.sim,enemy,k*damage,force*k,false,point,'shock')
+        impact(this.sim,enemy,k*enemyDamage,force*k,false,point,'shock')
         enemy.knock.copy(point).sub(p).setY(0).normalize().multiplyScalar(force*k*14/13)
       }
     }
@@ -103,7 +105,7 @@ export class Rounds{
     }
     if(p.distanceTo(player)<radius*.81&&kind!=='relay'&&(kind==='vehicle'||ctx.events.query('aircraft.telemetry',{})?.mode!=='fly')){
       const k=intensity(player.add(V(0,1.084,0)))
-      if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*damage,p)
+      if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*selfDamage,p)
     }
     function intensity(point){return blastScale(ctx.physics.trace,p,point,radius)}
   }

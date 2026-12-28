@@ -47,10 +47,13 @@ export function spawn(sim,kind,p,home,id=String(++sim.nextEnemy)){
   model.userData.pose({t:sim.ctx.time,dt:0})
   return e
 }
+export function weaponDamage(ctx,amount){
+  return amount*(1+.3*(ctx.settings.bonus?.penetration??0))
+}
 export function impact(sim,e,amount,force,critical=false,point=null,style='round'){
   if(e.hp<=0)return false
   const pt=chest(e)
-  const damage=Math.ceil(amount*(1+.3*(sim.ctx.settings.bonus?.penetration??0))*(critical?1.75:1))
+  const damage=Math.ceil(amount*(critical?1.75:1))
   e.hp-=damage
   e.hit=1
   e.checked=null
@@ -183,7 +186,7 @@ export function fire(sim){
   sim.disturbance={...xyz(sim.ctx.player),radius:33,until:sim.ctx.time+.07}
   sim.ctx.events.emit('world.disturbance',sim.disturbance)
   const {physics}=sim.ctx,world=physics.damage
-  const shot={kind:scope?'rifle':'bullet',damage:scope?143:22,force:scope?8:0}
+  const shot={kind:scope?'rifle':'bullet',damage:weaponDamage(sim.ctx,scope?143:22),force:scope?8:0}
   const spread=(sim.weapon.aim?(scope?.0001:.004):scope?.013:.014)*(sim.ctx.player.airborne&&sim.ctx.player.velocity.y>1?1.75:1)
   const d=sim.ctx.camera.view.getWorldDirection(V()).add(V(rnd(-spread,spread),rnd(-spread,spread),rnd(-spread,spread))).normalize()
   const eye=sim.ctx.camera.view.getWorldPosition(V())
@@ -365,7 +368,7 @@ function contact(sim){
     s.sounded=true
   }
   const origin=playerCenter(sim)
-  const damage=(s.blade?57:38)*(finisher?1.6:1),force=finisher?19:s.blade?2.45:1.52
+  const damage=weaponDamage(sim.ctx,(s.blade?57:38)*(finisher?1.6:1)),force=finisher?19:s.blade?2.45:1.52
   const {physics}=sim.ctx,world=physics.damage
   function confirm(point,critical=false){
     sim.weapon.impactTime=finisher||critical?.24:.17

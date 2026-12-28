@@ -3,6 +3,7 @@ import {saveKey} from '../../src/engine/progress.js'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state} from '../../tools/verification/places.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
+import {paintedDuration} from '../../tools/verification/pacing.mjs'
 import {climate} from './verify-climate.mjs'
 
 const text={
@@ -33,7 +34,11 @@ async function cross(ui){
   // The train still slows at the waterfall for the photo.
   const fast=report.identity.software
   await control('q','KeyQ')
-  if(fast)await control('q','KeyQ')
+  if(fast){
+    // Identical taps in one update count once. Wait two 60 Hz ticks.
+    await paintedDuration(p,35)
+    await control('q','KeyQ')
+  }
   await control('f','KeyF')
   await snap('moving')
   await state(p,copy.waterfall+' · '+(mobile?copy.touchPhoto:copy.keyPhoto),90000)

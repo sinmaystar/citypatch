@@ -1,7 +1,7 @@
 import {SurveyHUD} from './survey-hud.js'
-import {t as msg} from '../engine/messages.js'
 import {WebGLRenderer} from 'three'
-import {pack,loadingError,navText} from './chooser.js'
+import {launch} from './launch.js'
+import {pack,navText} from './chooser.js'
 import {World} from './world.js'
 import {controls} from './controls.js'
 import {drawingRatio,surfaceOptions} from '../engine/display.js'
@@ -13,7 +13,8 @@ async function boot(){
   const touch=matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touch',touch)
   const canvas=$('#world'),hud=$('#hud')
-  const {software,settings}=surfaceOptions()
+  const {software,compact,settings}=surfaceOptions()
+  if(compact)canvas.dataset.compact=''
   if(software)canvas.dataset.rasterizer='software'
   const renderer=new WebGLRenderer({canvas,...settings})
   const survey=pack.survey?await import('../models/survey/world.js').then(m=>m.surveyWorld(pack)):null
@@ -22,7 +23,7 @@ async function boot(){
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   function resize(){
     const ratio=Math.min(devicePixelRatio,Math.sqrt((touch?1600000:3900000)/(innerWidth*innerHeight)),2)
-    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software))
+    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software,compact))
     renderer.setSize(innerWidth,innerHeight,false)
     g.camera.aspect=innerWidth/innerHeight
     g.hud.resize()
@@ -50,9 +51,7 @@ async function boot(){
   loop.start()
   $('#city').textContent=navText('tools.explore',{city:pack.city.title})
   $('#city').disabled=false
+  return loop
 }
 
-boot().catch(error=>{
-  console.error(error)
-  loadingError(msg('error.boot'))
-})
+launch(boot)

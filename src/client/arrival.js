@@ -15,8 +15,8 @@ export function arrival(game,arrived,feedback){
       if(game.arrive(destination,feedback))arrived(destination)
       else if(button.isConnected)button.focus({preventScroll:true})
     }
-    const task=game.places?.prepare(destination)
-    if(!task){complete();return}
+    const tasks=[game.places?.prepare(destination),game.city?.graphics?.prepare?.(destination)].filter(Boolean)
+    if(!tasks.length){complete();return}
     const node=button.firstChild,label=node.nodeValue
     const title=button.title
     const reset=()=>{
@@ -30,7 +30,7 @@ export function arrival(game,arrived,feedback){
     node.nodeValue=msg('loading.wait')
     button.disabled=true
     button.setAttribute('aria-busy','true')
-    task.then(()=>{
+    Promise.all(tasks).then(()=>{
       if(!current())return
       cancel()
       complete()

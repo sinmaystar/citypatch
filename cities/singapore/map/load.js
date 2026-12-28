@@ -5,11 +5,21 @@ import {Singapore} from './data.js'
 import {inflate} from '../../../src/engine/archive.js'
 import {readyLandmarks} from './model-load.js'
 
-export async function loadCity(survey){
- const sites=readyLandmarks()
- const surveys=Promise.all([inflate(distant),inflate(habitat)])
- const city=await loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config))
- await Promise.all([loadSurface(city,surveys),sites])
+export async function loadCity(survey,compact=false){
+ const small=compact&&typeof __PORTABLE__!=='undefined'&&__PORTABLE__
+ const [city,surface]=await Promise.all([
+  loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config)),
+  small?inflate(small.surface):Promise.all([inflate(distant),inflate(habitat)]),
+  readyLandmarks(compact)
+ ])
+ city.compact=compact
+ if(small){
+   const cells=surface.byteLength/3
+   city.surfaceStride=small.stride
+   city.foliage=new Uint8Array(surface,0,cells)
+   city.aerial=new Uint8Array(surface,cells,cells)
+   city.occlusion=new Uint8Array(surface,cells*2,cells)
+ }else await loadSurface(city,surface)
  return city
 }
 export async function loadSurface(sg,surveys){

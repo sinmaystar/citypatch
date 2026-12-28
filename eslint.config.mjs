@@ -1,7 +1,7 @@
 import globals from 'globals'
 
 const injected = Object.fromEntries(
-  ['__QA__','__THEME__','__SURFACES__','__SKY__','__AUDIO__','__SURVEY__'].map(key => [key,'readonly'])
+  ['__QA__','__THEME__','__SURFACES__','__SKY__','__AUDIO__','__SURVEY__','__PORTABLE__'].map(key => [key,'readonly'])
 )
 
 export default [

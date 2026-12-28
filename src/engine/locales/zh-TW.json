@@ -76,6 +76,8 @@
   "loading.retryModel": "模型暫時無法使用，正在重試 · {model}",
   "loading.model": "載入建築 · {model}",
   "error.boot": "無法開啟城市。請檢查網路與 WebGL 2 支援。",
+  "error.interrupted": "上次開啟城市時載入中斷。請關閉其他分頁後重試，或選擇其他城市。",
+  "error.context": "瀏覽器中斷了圖形算繪。請重試以重新開啟城市。",
   "error.webgl": "瀏覽器無法啟動 WebGL 2，請啟用硬體加速後重試。",
   "progress.coins": {
     "other": "{count} 金幣"

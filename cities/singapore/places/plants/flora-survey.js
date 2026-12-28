@@ -8,10 +8,11 @@ const ease=n=>n*n*(3-2*n)
 export function vegetation(sg,x,z){
  const f=sg.foliage
  if(!f)return -1
- const k=round((x-X)/8)+round((z-Z)/8)*W
+ const stride=sg.surfaceStride||1,width=W/stride
+ const k=Math.floor(round((x-X)/8)/stride)+Math.floor(round((z-Z)/8)/stride)*width
  const current=f[k]
  if(!current)return -1
- const nearby=max(f[k-1]>>4,f[k+1]>>4,f[k-W]>>4,f[k+W]>>4)
+ const nearby=max(f[k-1]>>4,f[k+1]>>4,f[k-width]>>4,f[k+width]>>4)
  const centre=current>>4
  const green=centre*.79+nearby*.21
  return green

@@ -23,7 +23,7 @@ export const openWater=`
 // submerged shelf is derived from depth, independent of where the camera is.
 export function lagoon(scene,sg){
  const shore=shoreSoundings((x,z)=>sg.land(x,z))
- const sea=new Reflector(oceanGrid(sg.software),{textureWidth:1024,textureHeight:576,clipBias:.00005,multisample:0,shader:{
+ const sea=new Reflector(oceanGrid(sg.software||sg.compact),{textureWidth:sg.compact?512:1024,textureHeight:sg.compact?288:576,clipBias:.00005,multisample:0,shader:{
  name:'Lagoon',
  uniforms:{
    ...Reflector.ReflectorShader.uniforms,surfaceOrigin:{value:new T.Vector3()},windField:{value:null},

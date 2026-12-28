@@ -19,7 +19,7 @@ import {gardens,groveOrigin} from '../landmarks/garden.js'
 import {conservatories} from '../resort/garden.js'
 import {durians,theatreOrigin} from '../bay/durians.js'
 import {stadium} from '../landmarks/civic.js'
-import {jewel,JEWEL} from '../resort/jewel.js'
+import {jewel,JEWEL,installAtrium,airportModels} from '../resort/jewel.js'
 import {financialDistrict} from './finance.js'
 import {beachDistrict,beachOrigin} from './finance-north.js'
 import {helix} from '../resort/helix.js'
@@ -370,12 +370,28 @@ export function buildIcons(root,sg,player=null){
   const context={groups:new Set(),eye:null,player}
   active.set(sg,context)
   const list=[]
-  function add(name,x,z,y,angle,factory,radius=3300){
+  function add(name,x,z,y,angle,factory,radius=3300,local){
     const site=new T.Group()
     site.position.set(x,y,z);site.rotation.y=angle
     site.name=name
     root.add(site)
-    list.push({site,x,z,update:factory(site,sg),radius})
+    const item={site,x,z,radius}
+    list.push(item)
+    if(!local||!sg.compact){
+      item.update=factory(site,sg)
+      return
+    }
+    local.setup(site,sg)
+    let loading
+    item.retryAt=0
+    item.prepare=()=>loading??=local.prepare().then(()=>{
+      item.update=factory(site,sg)
+      item.prepare=null
+    }).catch(error=>{
+      loading=null
+      item.retryAt=performance.now()+15000
+      throw error
+    })
   }
   add('Marina Bay Sands',-2376,-954,2,1.148,integratedResort,5200)
   add('Raffles Place and Marina Bay',-3400,-860,2,0,financialDistrict,8120)
@@ -386,23 +402,36 @@ export function buildIcons(root,sg,player=null){
   add('Supertree Grove',groveOrigin[0],groveOrigin[2],groveOrigin[1],0,gardens,2620)
   add('Flower Dome and Cloud Forest',-1900,-1000,2,0,conservatories)
   add('Esplanade – Theatres on the Bay',theatreOrigin[0],theatreOrigin[2],theatreOrigin[1],0,durians,3500)
-  add('Jewel Changi Airport',JEWEL.X,JEWEL.Z,0,-JEWEL.yaw,jewel,5840)
+  add('Jewel Changi Airport',JEWEL.X,JEWEL.Z,0,-JEWEL.yaw,jewel,5840,{setup:installAtrium,prepare:airportModels})
   add('National Stadium',-852,-3255,sg.land(-852,-3255),.39,stadium,4450)
   add('Merlion Park',-3060,-1303,2.08,-.16,fountain,1375)
   add('The Helix',-2391,-1393,0,0,helix,2130)
   add('NS Square • November 2026',-2594,-1461,2,-Math.PI/8,square,2700)
   add('Marina South Pier',-2137.25,456.125,2,.6231,marinaPier,1470)
   add('Clifford Square',-3176.174,-1099.536,2,-.42635,clifford,576)
-  return (p,t=0)=>{
+  function drawIcons(p,t=0){
     landmarkTime.value=t
     const jump=!context.eye||hypot(context.eye.x-p.x,context.eye.z-p.z)>410
     if(!context.eye)context.eye=new T.Vector3()
     context.eye.copy(p)
     for(const update of context.groups)if(update(p,true)&&!jump)break
-    for(const {site,x,z,update,radius} of list){
+    for(const item of list){
+      const {site,x,z,update,radius}=item
       const r=hypot(p.x-x,p.z-z,p.y*.77)
       site.visible=r<radius
+      if(item.prepare&&!item.approaching&&r<radius+300&&performance.now()>=item.retryAt){
+        item.approaching=true
+        item.prepare().catch(()=>{}).finally(()=>{item.approaching=false})
+      }
       if(site.visible&&update)update(r,t,p)
     }
   }
+  drawIcons.prepare=p=>{
+    const tasks=[]
+    for(const item of list){
+      if(item.prepare&&hypot(item.x-p.x,item.z-p.z)<item.radius)tasks.push(item.prepare())
+    }
+    return tasks.length?Promise.all(tasks):null
+  }
+  return drawIcons
 }

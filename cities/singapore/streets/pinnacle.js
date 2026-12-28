@@ -1,6 +1,7 @@
 // Linked architecture from the same Blender solids as Duxton.blend.
 // Matrix axes are fitted to each of the 28 surveyed facade planes.
 import * as T from 'three'
+import {paintSheet} from '../../../src/models/materials/source.js'
 import {inflate} from '../../../src/engine/archive.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {weatherUniforms} from '../render/weather.js'
@@ -218,7 +219,7 @@ function finish(sg,deckField){
 }
 function wayfinding(){
  const signs=data.signs,labels=new Map(),w=2048,h=2048
- const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+ const canvas=paintSheet(w,h)
  const paper=canvas.getContext('2d')
  const vertices=[],index=[],uv=[]
  let x=0,y=0,band=0

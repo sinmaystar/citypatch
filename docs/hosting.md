@@ -18,6 +18,14 @@ The preview runs on [Cloudflare Workers Static Assets](https://developers.cloudf
 
 Only `dist/` is a website candidate. The first playable city in the configured edition owns `/`. Other playable cities use `/<id>/`. Announced cities receive a card only. The default checkout serves Singapore, Hong Kong and Quayside. Use `CITYPATCH_CITIES=hong-kong npm run build` to generate a single-city web edition. [Wrangler configuration](../wrangler.jsonc) uses automatic trailing slashes with no fallback for missing assets. [Headers](../tools/build/headers.txt) make hashed assets immutable and revalidate entry documents. The local Node server is for development. Its handling of redirects, content lengths and byte ranges can differ from the edge.
 
+### Checking phones
+
+Desktop touch emulation tests input. An iPhone user agent also selects smaller WebGL buffers and texture downloads. For an independent check open the production URL in Safari on a simulator or device, start from a fresh tab and wait for the first playable frame. Tap the map, choose a distant indoor destination, travel back and reload. Keep both street frames, the indoor scene, the navigation count and any browser crash log. Identify the OS, browser, device or simulator, and the release in `/release.json`. A simulator has different memory limits from a physical phone.
+
+The compact Singapore build uses a separate surface raster, shared skyline meshes and the nearest monument’s fine geometry. Changi’s collision and floor plan are available immediately. The airport vertex packets arrive on approach or before fast travel. On first arrival check that `model-jewel-*.gz` and `model-airside-*.gz` are absent at Merlion Park, appear once on the way to Jewel and do not repeat on return. The full desktop assets remain in the public build.
+
+A tab that was terminated during startup can recover to a translated prompt. This short-lived check uses session storage when available. It never clears a save. `npm run test:loading` injects a prior interruption locally, checks that the map stays unloaded, and taps Retry. Keep this fault test distinct from an observed browser termination.
+
 ### Singapore diagnostics
 
 The [simulation owner](../tools/simulate.mjs) makes a new instrumented pack and closes its own HTTP server. Use the commands below from the project root. Change capture tags on each run. Older art notes may mention private HTML. Full game captures now use this same temporary site. Offline reports and isolated mesh viewers remain separate.

@@ -7,6 +7,7 @@ import {icon} from './brand.mjs'
 import {cityPath} from '../installation.mjs'
 import {notices} from './notices.mjs'
 import {bundle} from './compiler.mjs'
+import {texture} from './textures.mjs'
 
 export function packPage(html,pack,{packs,models,surveys,privateMode},output){
   const library={}
@@ -42,8 +43,10 @@ export function packPage(html,pack,{packs,models,surveys,privateMode},output){
       .replace('<!--map-download-->',link)
     const bytes=surveys.get(pack.city.id)
     const url=output?'/'+output.asset('survey.gz',bytes):'data:application/gzip;base64,'+bytes.toString('base64')
-    data.survey={...pack.survey,url}
-    if(output)html=html.replace('</head>','<link rel="preload" href="'+url+'" as="fetch" crossorigin>\n</head>')
+    // The reviewed survey is a single gzip member. Size the destination
+    // before streaming so the browser never concatenates a second map.
+    data.survey={...pack.survey,url,decodedBytes:bytes.readUInt32LE(bytes.length-4)}
+    if(output)html=html.replace('</head>','<link rel="preload" media="(pointer: fine)" href="'+url+'" as="fetch" crossorigin>\n</head>')
   }
   html=html.replaceAll('<!--map-byline-->','')
   const json=JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('&','\\u0026')
@@ -64,8 +67,7 @@ export function packPage(html,pack,{packs,models,surveys,privateMode},output){
 export async function standardTemplate({pack,output,test,profile}){
   const textures={}
   for(const name of surfaceNames(pack,['sky','asphalt','rock','wood'])){
-    const bytes=readFileSync('art/surfaces/'+name+'.jpg')
-    textures[name]=output?'/'+output.asset(name+'.jpg',bytes):'data:image/jpeg;base64,'+bytes.toString('base64')
+    textures[name]=await texture('art/surfaces/'+name+'.jpg',output)
   }
   const js=await bundle({pack,output,id:pack.city.id,entry:'src/client/main.js',test,profile,define:{__SURFACES__:textures}})
   return readFileSync('src/client/page.html','utf8')

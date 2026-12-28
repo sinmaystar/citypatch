@@ -151,7 +151,9 @@ test('a walking turn releases the old support before it can drag the hips down',
   }
 })
 
-test('a walking reversal keeps the knees and shoes aligned with the hips',async t=>{
+for(const [turn,lead,pause,next] of [
+  ['reversal',64,0,'KeyS'],['right turn after braking',65,5,'KeyD']
+])test(`a walking ${turn} keeps the knees and shoes aligned with the hips`,async t=>{
   for(const hz of [30,60,120])await t.test(hz+' Hz',()=>{
     const {player}=floor(hz)
     player.p.set(0,1,80)
@@ -161,14 +163,15 @@ test('a walking reversal keeps the knees and shoes aligned with the hips',async 
     const hipAxis=()=>anchor('right-thigh',V()).sub(anchor('left-thigh',V())).setY(0).normalize()
     let minFootSpacing=Infinity,minKneeSpacing=Infinity
     const maxHeadingError={left:0,right:0}
-    let approachAxis
-    for(const [key,frames] of [[null,30],['KeyW',64],['KeyS',48]]){
+    let minHeight=Infinity
+    for(const [key,frames] of [[null,30],['KeyW',lead],[null,pause],[next,48]]){
       const input={keys:new Set(key?[key]:[]),taps:new Set()}
       for(let i=0;i<Math.round(frames*hz/60);i++){
         player.t+=1/hz
         onFoot(player,1/hz,input)
         poseWalker(player,1/hz)
-        if(key!=='KeyS')continue
+        if(key!==next)continue
+        minHeight=Math.min(minHeight,anchor('torso',V()).y-player.p.y)
         const across=hipAxis(),forward=V(across.z,0,-across.x)
         const left=anchor('left-foot',V()),right=anchor('right-foot',V())
         minFootSpacing=Math.min(minFootSpacing,right.clone().sub(left).dot(across))
@@ -178,9 +181,10 @@ test('a walking reversal keeps the knees and shoes aligned with the hips',async 
           maxHeadingError[side]=Math.max(maxHeadingError[side],forward.angleTo(shoeForward)*180/Math.PI)
         }
       }
-      if(key==='KeyW')approachAxis=hipAxis()
     }
-    assert.ok(hipAxis().dot(approachAxis)<-.9,'hips did not turn to face the reverse path')
+    const exitAxis=next==='KeyS'?V(-1,0,0):V(0,0,1)
+    assert.ok(hipAxis().dot(exitAxis)>.9,'hips did not turn to face the exit path')
+    assert.ok(minHeight>.8,`torso dropped to ${minHeight.toFixed(3)} m over a trailing shoe`)
     assert.ok(minFootSpacing>0&&minKneeSpacing>0&&maxHeadingError.left<60&&maxHeadingError.right<60,
       `minimum foot and knee spacing ${minFootSpacing.toFixed(3)} and ${minKneeSpacing.toFixed(3)} m. `+
       `Maximum left and right shoe heading error ${maxHeadingError.left.toFixed(1)}° and ${maxHeadingError.right.toFixed(1)}°.`)

@@ -27,6 +27,7 @@
     "test/regional/travel-language.test.mjs": {}
   },
   "logic": {
+    "test/sg-model-retry.mjs": {},
     "test/sg-people-clearance.mjs": {},
     "test/sg-mileage.mjs": {
       "plugins": [

@@ -30,7 +30,7 @@ export function roofLine(terrain,p,yaw,speed){
  return floor
 }
 
-const landingTolerance=.55
+const landingTolerance=.55,edgeClearance=8,launchSpeed=38
 
 function onSurface(terrain,x,z,y){
  return !terrain.inside(x,z)&&y<=terrain.surface(x,z)+landingTolerance
@@ -44,7 +44,7 @@ export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
   const n=r?Math.ceil(2*Math.PI*r/8):1
   for(let i=0;i<n;i++){
    const x=p.x+Math.sin(i/n*6.283)*r,z=p.z+Math.cos(i/n*6.283)*r
-   if(margin(terrain.bounds,{x,z})<8)continue
+   if(margin(terrain.bounds,{x,z})<edgeClearance)continue
    const y=terrain.ground(x,z)
    if(y<water.level(x,z)+.6||zones.some(zone=>base.inside(zone,x,z)))continue
    if(pickup&&(abs(y-player.y)>3.6||hypot(x-player.x,z-player.z)<7.5))continue
@@ -94,12 +94,15 @@ export function fieldStep(ctx,v,dt,occupied,sound){
  return false
 }
 
-export function liftOff(v,dt){
+export function liftOff(v,dt,bounds){
  const time=v.planeTimer+=dt
  v.p.y=v.pad.end.y+49*smooth(min(1,time/2.55))
  v.gear=1-clamp((time-.32)*.74,0,1)
  v.tilt=.19*Math.sin(time*1.2)
- v.speed=38*smooth(clamp((time-1.58)/1.18,0,1))
- v.p.addScaledVector(dir(v.yaw),dt*v.speed)
+ const ahead=dir(v.yaw)
+ const oneSecondAhead=v.pad.end.clone().addScaledVector(ahead,launchSpeed)
+ const vertical=margin(bounds,oneSecondAhead)<edgeClearance
+ v.speed=vertical?0:launchSpeed*smooth(clamp((time-1.58)/1.18,0,1))
+ v.p.addScaledVector(ahead,dt*v.speed)
  if(time>=2.76){v.mode='fly';v.field=false;v.age=0;v.tilt=0}
 }

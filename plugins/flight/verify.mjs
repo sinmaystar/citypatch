@@ -151,6 +151,14 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
    await state(p,parked)
    await p.waitForFunction(label=>!document.querySelector('#play-status').textContent.includes(label),text.boarding)
    await checkFree()
+   if(!mobile){
+     await walkTo(ui,free)
+     await checkFree()
+     await snap('field-takeoff')
+     await interact(ui)
+     await state(p,mode(text.home,text.free))
+     await state(p,parked,60000)
+   }
    await interact(ui)
    await show('#walk:not(.engaged):not(.in-activity)')
  }

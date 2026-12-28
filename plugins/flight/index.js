@@ -408,7 +408,7 @@ class Flight{
   p.y=Math.max(floor-2,p.y+Math.max(0,floor-p.y)*(1-Math.exp(-11*dt)))
  }
  depart(v,dt){
-  if(v.field)return liftOff(v,dt)
+  if(v.field)return liftOff(v,dt,this.ctx.terrain.bounds)
   const age=v.planeTimer+=dt,apron=v.variant!==0
   const lift=smooth(age,apron?.13:.76,apron?1.87:2.29)
   v.gear=1-smooth(lift,.14,.88)

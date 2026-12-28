@@ -207,10 +207,14 @@ test('dispatch, field landing, off-center dismount and reboarding',()=>{
  assert.equal(session.space.vehicles.length,0)
 })
 
-test('free flight can cross a small city and turn back at its actual boundary',()=>{
+function smallCity(){
  const flat=()=>2
  const bounds={west:-800,east:800,north:-500,south:500}
- const map={land:flat,ground:flat,surface:flat,bounds,water:()=>0,cover:()=>1,inside:()=>null}
+ return {land:flat,ground:flat,surface:flat,bounds,water:()=>0,cover:()=>1,inside:()=>null}
+}
+
+test('free flight can cross a small city and turn back at its actual boundary',()=>{
+ const map=smallCity(),{bounds}=map
  const session=runFlight({map})
  session.step('KeyE')
  let west=0
@@ -221,6 +225,26 @@ test('free flight can cross a small city and turn back at its actual boundary',(
   assert.ok(position.z>=bounds.north&&position.z<=bounds.south)
  }
  assert.ok(west< -700&&session.flight.position.x>west+200)
+})
+
+test('taking off again near the city edge stays in bounds through the turn',()=>{
+ const map=smallCity(),{west}=map.bounds
+ const session=runFlight({map}),{step,move}=session
+ step('KeyE')
+ move(5,'KeyW')
+ for(let i=0;i<3600&&session.flight.position.x>west+30;i++)step('KeyS')
+ assert.ok(session.flight.position.x<=west+30)
+ step('KeyL')
+ assert.equal(session.flight.mode,'landing')
+ move(10)
+ assert.equal(session.flight.mode,'park')
+ const parked=session.flight.position.x
+ assert.ok(parked>=west&&parked<west+40)
+ let leftmost=parked
+ for(let i=0;i<360;i++)leftmost=Math.min(leftmost,step('KeyW').position.x)
+ assert.ok(leftmost>=west,`Crossed the west edge at ${leftmost}`)
+ assert.equal(session.flight.mode,'fly')
+ assert.ok(session.flight.position.x>parked)
 })
 
 test('same plugin restores its records within a city and isolates them across cities',()=>{

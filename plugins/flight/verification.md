@@ -18,7 +18,7 @@ Preconditions:
 
 Use fresh profiles and a production session with Singapore and Hong Kong. Run `npm run verify -- doctor tour01` before driving. Use `npm run verify -- drive tour01 flight` for all installed entries.
 
-- `npm run verify -- drive tour01 flight/preview` boards at Kai Tak in English, lands nearby, exits, reboards and walks away.
+- `npm run verify -- drive tour01 flight/preview` boards at Kai Tak in English, lands nearby, exits and reboards. Take off again, return to Kai Tak and walk away.
 - `npm run verify -- drive tour01 flight/touch` uses Simplified Chinese touch controls at Kai Tak to start and stop a patrol.
 - `npm run verify -- drive tour01 flight/carrier` boards on the Singapore deck with the keyboard in Simplified Chinese. Check the saved kill after reload and the separate Hong Kong slot in the same profile.
 - `npm run verify -- drive tour01 flight/title` launches in English, climbs above Singapore at speed, marks the carrier on the map and returns.

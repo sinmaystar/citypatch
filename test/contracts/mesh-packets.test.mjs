@@ -60,7 +60,11 @@ test('a cold boot cannot download the survey or quietly restore unfiltered islan
   const sample={body:1024,bytes:1324,resources:3,survey:0,duplicates:[]}
   assert.equal(checkStartup('singapore',sample),sample)
   assert.throws(()=>checkStartup('arch',{...sample,duplicates:['/assets/0123456789abcdef-kit.gz']}),/repeated.*kit.gz/)
-  assert.throws(()=>checkStartup('singapore',{...sample,bytes:197*1024*1024}),/120 MiB/)
+  for(const [city,limit] of [['singapore',80],['quayside',120]]){
+    const bytes=limit*1024*1024
+    assert.equal(checkStartup(city,{...sample,bytes}).bytes,bytes)
+    assert.throws(()=>checkStartup(city,{...sample,bytes:bytes+1}),new RegExp(limit+' MiB'))
+  }
   assert.throws(()=>checkStartup('quayside',{...sample,survey:1}),/opt-in/)
   assert.throws(()=>checkStartup('quayside',{...sample,bytes:0}),/Missing/)
 })

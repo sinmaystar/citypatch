@@ -6,7 +6,8 @@ export function checkStartup(city,sample){
   assert(sample.body>0&&sample.bytes>0&&sample.resources>0,'Missing browser timing entries')
   assert.deepEqual(sample.duplicates,[],city+' repeated a cold asset request: '+sample.duplicates)
   assert.equal(sample.survey,0,'The map source download must be opt-in')
-  assert(sample.bytes<=120*1024*1024,city+' cold start exceeded 120 MiB ('+sample.bytes+' bytes)')
+  const limit=city==='singapore'?80:120
+  assert(sample.bytes<=limit*1024*1024,city+' cold start exceeded '+limit+' MiB ('+sample.bytes+' bytes)')
   return sample
 }
 

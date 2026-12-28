@@ -1,3 +1,4 @@
+import {arrival} from './arrival.js'
 import {courtFrame,fixtures} from '../engine/courts.js'
 import {pluginSave} from '../engine/progress.js'
 import {deformCourtScenery} from '../models/courts/scenery.js'
@@ -81,12 +82,17 @@ function clock(source,focus,id){
 }
 
 function navigation(g){
+  let trip
   return Object.freeze({
     get plan(){return g.guidance?.plan},
     get destinations(){return snapshot([...g.pack.map.stops??[],...g.plugins?.destinations??[]])},
-    visit(point){
+    visit(point,button,arrived){
       if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))return false
-      return g.arrive(structuredClone(point))
+      trip?.cancel()
+      const destination=structuredClone(point)
+      if(!button)return g.arrive(destination)
+      trip=arrival(g,arrived,message=>{if(message)g.notify(message)})
+      trip.visit(button,destination)
     },
     cancelPlan(){
       for(const layer of g.plugins.atlas)layer.clear?.()

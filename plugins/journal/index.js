@@ -26,7 +26,6 @@ export function create(ctx){
     const {walk,next,sealed}=page
     const point=resolve(walk,row.stop)
     if(!point||!row.available||ctx.player.down)return false
-    if(kind==='visit'&&!ctx.navigation.visit(point))return false
     selection={walk:walk.id}
     if(sealed)cancel()
     else if(next){
@@ -109,7 +108,7 @@ export function create(ctx){
     const selected=pages.find(page=>page.walk.id===selection?.walk)??pages.find(page=>page.active)??pages.find(page=>!page.sealed)??pages[0]
     return journal(parent,scope,{
       pages,selected,label,postcard,t,touch:ctx.touch,disabled:ctx.player.down,
-      resolve,labelFor,select,lastStop:selection?.walk===selected.walk.id?selection.stop:undefined,
+      resolve,labelFor,select,visit:ctx.navigation.visit,lastStop:selection?.walk===selected.walk.id?selection.stop:undefined,
       remember:(walk,stop)=>{selection={walk,stop}},
       cancel(page){
         cancel()

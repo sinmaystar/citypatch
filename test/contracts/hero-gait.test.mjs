@@ -147,12 +147,12 @@ test('slowing to a walk carries the shoe to the new footprint before touchdown',
 })
 
 test('the trailing foot finishes its last step on a repeated walking stop',()=>{
-  for(const hz of [30,60,120]){
+  for(const hz of [30,60,120])for(const [first,wait,second] of [[70,42,118],[15,40,68],[15,40,69]]){
     const {hero,tick}=walker(hz)
     const v=new Vector3(),goal=new Vector3(),step={force:0}
     const ankle=()=>hero.userData.anchor('right-foot',new Vector3())
     let prior
-    for(const [speed,frames] of [[0,30],[1.53,70],[0,42],[1.53,118],[0,30]]){
+    for(const [speed,frames] of [[0,30],[1.53,first],[0,wait],[1.53,second],[0,30]]){
       goal.z=-speed
       for(let i=0;i<Math.round(frames*hz/60);i++){
         stepResponse(step,v,goal,1/hz)

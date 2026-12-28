@@ -8,11 +8,11 @@ export function arrival(game,arrived,feedback){
     active?.reset()
     active=null
   }
-  function visit(button,destination){
+  function visit(button,destination,onArrival=arrived){
     cancel()
     feedback('')
     const complete=()=>{
-      if(game.arrive(destination,feedback))arrived(destination)
+      if(game.arrive(destination,feedback))onArrival(destination)
       else if(button.isConnected)button.focus({preventScroll:true})
     }
     const places=game.places?.prepare(destination)
@@ -28,7 +28,12 @@ export function arrival(game,arrived,feedback){
       button.title=title
     }
     const trip=active={reset}
-    const current=()=>active===trip&&button.isConnected&&button.getClientRects().length>0
+    function current(){
+      if(active!==trip)return false
+      if(button.isConnected&&button.getClientRects().length)return true
+      cancel()
+      return false
+    }
     node.nodeValue=msg('loading.wait')
     button.disabled=true
     button.setAttribute('aria-busy','true')
@@ -39,6 +44,7 @@ export function arrival(game,arrived,feedback){
     },()=>{
       if(!current())return
       reset()
+      if(!arrived)active=null
       node.nodeValue=msg('loading.retry')
       button.title=msg('loading.modelError')
       feedback(button.title)

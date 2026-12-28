@@ -82,17 +82,16 @@ function clock(source,focus,id){
 }
 
 function navigation(g){
-  let trip
+  const trip=arrival(g,null,message=>{if(message)g.notify(message)})
   return Object.freeze({
     get plan(){return g.guidance?.plan},
     get destinations(){return snapshot([...g.pack.map.stops??[],...g.plugins?.destinations??[]])},
     visit(point,button,arrived){
       if(!Number.isFinite(point?.x)||!Number.isFinite(point?.z))return false
-      trip?.cancel()
       const destination=structuredClone(point)
-      if(!button)return g.arrive(destination)
-      trip=arrival(g,arrived,message=>{if(message)g.notify(message)})
-      trip.visit(button,destination)
+      if(button)return trip.visit(button,destination,arrived)
+      trip.cancel()
+      return g.arrive(destination)
     },
     cancelPlan(){
       for(const layer of g.plugins.atlas)layer.clear?.()

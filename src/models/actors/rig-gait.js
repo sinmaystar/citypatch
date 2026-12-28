@@ -202,8 +202,8 @@ export function rollSole(f,sole,heel,toe){
    const pivot=f.roll<0?toe:heel
    const angle=f.angle=f.roll-Math.atan(f.grade)
    const ss=sin(angle),cc=cos(angle)
-   const bank=f.bank=Math.atan((f.crossGrade??0)/Math.sqrt(1+f.grade*f.grade))
-   const height=sole*cos(bank),side=sole*sin(bank)
+   const bank=f.bank=f.crossGrade?Math.atan(f.crossGrade/Math.sqrt(1+f.grade*f.grade)):0
+   const height=bank?sole*cos(bank):sole,side=bank?sole*sin(bank):0
    const travel=height*ss+pivot*(1-cc)
    f.y=f.height+f.lift+height*cc+pivot*(f.grade+ss)
    const s=sin(f.yaw),c=cos(f.yaw)

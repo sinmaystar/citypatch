@@ -233,13 +233,16 @@ function walkerFeet(p,g,waist,pivot,twist){
     const stagger=side*(1-g.pulse)*(.014+.034*cos(p.rhythm*1.142))
     footprint(f,x,stagger-f.reach,-side*(.122-.072*g.pulse),p.x,p.z,-p.yaw,
          p.width,scale,p.locked&&g.pulse>.23)
-    f.grade=gradeZ*cos(f.yaw)+gradeX*sin(f.yaw)
-    f.crossGrade=gradeX*cos(f.yaw)-gradeZ*sin(f.yaw)
-    f.height=f.z*gradeZ+f.x*gradeX
+    const sy=sin(f.yaw),cy=cos(f.yaw)
     if(p.detail&&p.floorAt){
-       groundPatch(f,.065*scale,-.187*scale,p.y,p.floorAt,.047*p.width)
-       f.height/=p.height;f.grade*=scale/p.height;f.crossGrade*=p.width/p.height
+       groundPatch(f,.065*scale,-.187*scale,p.y,p.floorAt)
+       f.height/=p.height;f.grade*=scale/p.height
+    }else{
+       f.grade=gradeZ*cy+gradeX*sy
+       f.height=f.z*gradeZ+f.x*gradeX
     }
+    // The walker already measured the cross slope for this stretch of path.
+    f.crossGrade=gradeX*cy-gradeZ*sy
     rollSole(f,.089,.065,-.187)
     f.hipX=pivot+side*.084*cos(twist)
     f.hipZ=-side*.084*sin(twist)

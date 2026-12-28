@@ -164,3 +164,27 @@ test('the trailing foot finishes its last step on a repeated walking stop',()=>{
     }
   }
 })
+
+test('releasing a jog keeps both ankles moving smoothly through the stop',()=>{
+  for(const hz of [30,60,120]){
+    for(const lead of [66,75]){
+      const {hero,tick}=walker(hz)
+      const v=new Vector3(),goal=new Vector3(),step={force:0}
+      const ankles=()=>['left-foot','right-foot'].map(name=>hero.userData.anchor(name,new Vector3()))
+      let prior
+      for(const [speed,frames] of [[0,30],[2.74,lead],[0,36]]){
+        goal.z=-speed
+        for(let i=0;i<Math.round(frames*hz/60);i++){
+          stepResponse(step,v,goal,1/hz)
+          tick(-v.z,0,-step.dz*hz)
+          const feet=ankles()
+          if(!speed&&prior)for(const [j,foot] of feet.entries()){
+            const rate=foot.distanceTo(prior[j])*hz
+            assert.ok(rate<9,`ankle moved at ${rate.toFixed(2)} m/s at ${hz} Hz, stop frame ${i}`)
+          }
+          prior=feet
+        }
+      }
+    }
+  }
+})

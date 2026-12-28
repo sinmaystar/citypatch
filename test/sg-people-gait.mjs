@@ -3,9 +3,12 @@
 // This catches foot skating that is impossible to spot in a static pose.
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {onFoot} from '../src/client/on-foot.js'
 import {makeActor} from '../src/models/actors/actors.js'
+import {poseWalker} from '../src/models/actors/walker.js'
 import {gait} from '../src/models/actors/rig-gait.js'
 import {pose,swatches} from '../cities/singapore/people/people-pose.js'
+import {wellLevel} from '../cities/singapore/places/heritage/little-india.js'
 const {sin,cos,max,min,hypot}=Math
 const hero=makeActor(),boots=hero.userData.paddles.slice(2)
 const p=new T.Vector3(),body=new T.Object3D(),row=new Float32Array(260)
@@ -21,8 +24,8 @@ const cases=[
 ]
 const fixed=n=>Math.round(n*1000)/1000
 const table=[]
-for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name,speed,crouch=0,slope=0,forward=1,turn=0,water=false] of cases){
- const pilot=actor==='pilot'
+for(const actor of ['pilot','casual','crowd'])for(const hz of [30,60,120])for(const [name,speed,crouch=0,slope=0,forward=1,turn=0,water=false] of cases){
+ const pilot=actor!=='crowd'
  if(!pilot&&(crouch||forward!==1||water||speed>3.6))continue
  const role=pilot?hero:body,dt=1/hz
  role.position.set(7,0,0)
@@ -38,7 +41,7 @@ for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name
     const x=role.position.x+=dt*speed*(cos(yaw)*rx-sin(yaw)*rz)
     const z=role.position.z+=dt*speed*(sin(yaw)*rx+cos(yaw)*rz)
     const y=role.position.y=floorAt(x,z)
-    if(pilot)hero.userData.pose({dt,t,speed,moveX:speed*rx,moveZ:speed*rz,crouch,floorAt,weapon:0})
+    if(pilot)hero.userData.pose({dt,t,speed,moveX:speed*rx,moveZ:speed*rz,crouch,floorAt,casual:actor==='casual',weapon:0})
     else{
       const w=person
       Object.assign(w,{speed,x,y,z,yaw,slopeZ:-slope})
@@ -84,3 +87,75 @@ for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name
  assert(r.p95<.11,actor+' slipped on '+name+' at '+hz+' Hz')
 }
 console.table(table.filter(s=>s.hz===60))
+
+// The gallery landing breaks the cadence before the second flight. Use
+// the same overhead cutoff as the playable walker's ground query.
+for(const hz of [30,60,120])for(const pace of [1.53,2.59,3.49]){
+ const walker=makeActor(),dt=1/hz
+ walker.position.y=5.55
+ const floorAt=(x,z)=>wellLevel(-15.715-z,-1,walker.position.y+.34)??5.55
+ const feet=walker.userData.paddles.slice(2)
+ for(let i=0;-walker.position.z<8.64;i++){
+    const speed=i<hz/2?0:pace
+    walker.position.z-=speed*dt
+    walker.position.y=floorAt(0,walker.position.z)
+    walker.userData.pose({dt,t:i*dt,speed,casual:true,floorAt})
+    walker.updateMatrixWorld(true)
+    for(const foot of feet)for(const x of [-.04,.04])for(const z of [.071768,-.22184]){
+       p.set(x,-.1195,z).applyMatrix4(foot.matrixWorld)
+       assert(p.y>=floorAt(p.x,p.z)-.002,`gallery stair at ${hz} Hz and ${pace} m/s, tick ${i}`)
+    }
+ }
+ assert.equal(walker.position.y,9.55)
+}
+
+// Acceleration changes which stride reaches the landing. The tread under
+// the toe can exceed the height limit while the midsole still needs support.
+for(const hz of [30,60,120])for(const startZ of [0,-.05]){
+ const dt=1/hz,input={keys:new Set(),taps:new Set()}
+ const space={
+    map:{water:()=>-100,stairs:()=>true},
+    ground:(x,z,limit)=>wellLevel(-15.715-z,-1+x,limit)??.849,
+    move(p,x,z){p.x+=x;p.z+=z}
+ }
+ const g={hero:makeActor(),t:0,p:new T.Vector3(0,5.55,startZ),vel:new T.Vector3(),
+    pitch:0,yaw:0,face:0,casual:true,strolling:true,space,
+    plugins:{movement:()=>({}),contact:(_,s)=>s,emit(){}}}
+ const feet=g.hero.userData.paddles.slice(2)
+ const shell=g.hero.getObjectByName('City • shaded walkwear')
+ const skin=shell.geometry.attributes.skinIndex
+ const shoes=feet.map(f=>{
+    const bone=shell.skeleton.bones.indexOf(f)
+    const indices=[]
+    for(let i=0;i<skin.count;i++)if(skin.getX(i)===bone)indices.push(i)
+    assert(indices.length)
+    return {indices,prev:null,last:null}
+ })
+ for(let i=-hz/2;i<6*hz&&-g.p.z<8.64;i++){
+    if(i===0)input.keys.add('KeyW')
+    g.t+=dt
+    onFoot(g,dt,input)
+    poseWalker(g,dt)
+    g.hero.updateMatrixWorld(true)
+    for(const [j,foot] of feet.entries()){
+       p.set(0,-.1195,-.075).applyMatrix4(foot.matrixWorld)
+       const gap=p.y-space.ground(p.x,p.z,g.p.y+.34)
+       assert(gap>=-.002,`gallery midsole at ${hz} Hz, tick ${i}, gap ${fixed(gap)} m`)
+       // At the top of the landing a raised toe can see a third
+       // tread for just one tick. Check both the arc and the toe cap.
+       if(g.p.z< -4.65&&g.p.z> -5.55){
+          const shoe=shoes[j],y=foot.getWorldPosition(p).y
+          if(shoe.prev!=null)
+             assert(shoe.last-Math.max(shoe.prev,y)<.1,`ankle popped up at ${hz} Hz, tick ${i-1}`)
+          shoe.prev=shoe.last;shoe.last=y
+          // Include the third riser even when it is just above the
+          // controller's ground query. The toe still has to clear it.
+          for(const k of shoe.indices){
+             shell.getVertexPosition(k,p).applyMatrix4(shell.matrixWorld)
+             assert(p.y>=space.ground(p.x,p.z,g.p.y+.51)-.002,`gallery shoe from ${startZ} at ${hz} Hz, tick ${i}`)
+          }
+       }
+    }
+ }
+ assert.equal(g.p.y,9.55)
+}

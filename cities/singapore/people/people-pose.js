@@ -195,10 +195,10 @@ const clothes=[
  [0xb8c7d3,0xa3aa9d,0xdfd6c9,0xd0d9d7,0x914f43,0xc8b1a7,0xece9e3],
  [0x496275,0x524a51,0x455040,0x7b725c,0xa55340,0x897069,0xd7d0bf]
 ]
-const tones=[0xc28a68,0xd39877,0xe1ab8b,0xb07451,0xb77d60,0x965a41,0x864f34,0xd2a181,0x70422d,0xe0b096]
-const hair=[0x211d1d,0x342823,0x211b1a,0x32251e,0x231d1b,0x42342a,0x251f1e,0x261d1a,0x191718,0x261d1d,0x5e5a55]
-const fabrics=[0x374653,0x3c393c,0x444346,0x293340,0x263443,0x605b4d,0x4c5a65]
-const trainers=[0xb9b9ad,0xd8d5c9,0x403f3e,0xb2af9f,0x39383a,0xf3f0e6]
+const tones=[0xc28a68,0xd39877,0xe1ab8b,0xb07451,0xb77d60,0x965a41,0x864f34,0xd2a181,0x70422d,0xe0b096,0x65402f,0xc39779]
+const hair=[0x211d1d,0x342823,0x211b1a,0x32251e,0x231d1b,0x42342a,0x251f1e,0x261d1a,0x191718,0x261d1d,0x5e5a55,0x583a30,0x80766a]
+const fabrics=[0x374653,0x3c393c,0x444346,0x293340,0x263443,0x605b4d,0x4c5a65,0x82725f,0x47564e]
+const trainers=[0xb9b9ad,0xd8d5c9,0x403f3e,0xb2af9f,0x39383a,0xf3f0e6,0x52616e,0x98513e]
 const loafers=[0x392d25,0x362928,0x211e20,0x181b20,0x3f3935]
 const straps=[0x44372d,0x363336,0x293239,0x624333,0x6c6154,0x344654,0x202628]
 const accents=[0x587691,0x62584f,0x376574,0x875249,0x263545,0xc4b89c,0x35454e]
@@ -233,12 +233,16 @@ function walkerFeet(p,g,waist,pivot,twist){
     const stagger=side*(1-g.pulse)*(.014+.034*cos(p.rhythm*1.142))
     footprint(f,x,stagger-f.reach,-side*(.122-.072*g.pulse),p.x,p.z,-p.yaw,
          p.width,scale,p.locked&&g.pulse>.23)
-    f.grade=gradeZ*cos(f.yaw)+gradeX*sin(f.yaw)
-    f.height=f.z*gradeZ+f.x*gradeX
+    const sy=sin(f.yaw),cy=cos(f.yaw)
     if(p.detail&&p.floorAt){
        groundPatch(f,.065*scale,-.187*scale,p.y,p.floorAt)
        f.height/=p.height;f.grade*=scale/p.height
+    }else{
+       f.grade=gradeZ*cy+gradeX*sy
+       f.height=f.z*gradeZ+f.x*gradeX
     }
+    // The walker already measured the cross slope for this stretch of path.
+    f.crossGrade=gradeX*cy-gradeZ*sy
     rollSole(f,.089,.065,-.187)
     f.hipX=pivot+side*.084*cos(twist)
     f.hipZ=-side*.084*sin(twist)
@@ -262,8 +266,7 @@ function walkerFeet(p,g,waist,pivot,twist){
     knee.copy(hipsPoint).lerp(ankle,.5).addScaledVector(axis,Math.sqrt(max(0,.418**2-.25*distance**2)))
     anchor(bones[2+i],hipsPoint,knee)
     anchor(bones[4+i],knee,ankle)
-    const roll=Math.atan(gradeX*cos(f.yaw)-gradeZ*sin(f.yaw))
-    bones[6+i].makeRotationFromEuler(angles.set(f.angle,f.yaw,roll,'YXZ')).setPosition(ankle)
+    bones[6+i].makeRotationFromEuler(angles.set(f.angle,f.yaw,f.bank,'YXZ')).setPosition(ankle)
   }
   return waist
 }
@@ -326,6 +329,7 @@ export function pose(row,offset,p,t,lens){
  // hand closes for the Pagoda Street photograph.
  if(p.stance===2&&p.activity==='portrait'&&!p.fitted)row[offset+boneCount*16+35]=-smoothstep(p.gesture||0,.17,.857)
  if(p.guestPose||p.role==='picnic'||p.activity||p.role==='tea'||style>=7&&style<24&&style!==22&&p.role!=='shopper'||p.role==='voyager'||p.role==='captain'||p.role==='driver'||p.role==='seated'){
+   if(p.gait)p.gait.armPhase=null
    if(p.guestPose)p.guestPose(p,t,bones,workingArm,anchor,elbowPoint)
    else if(p.role==='picnic')lawnGuest(p,t,bones,workingArm,anchor)
    else if(p.bicycle)riderPose(p,t)
@@ -340,16 +344,30 @@ export function pose(row,offset,p,t,lens){
  const u=phase*tau
  const g=gait(p.gait??={},p.groundSpeed??speed,0,.5*(p.width+p.height),true)
  const {pulse,run,contact}=g,idle=1-pulse
- const breath=sin(2.37*t+p.rhythm)
- const arm=sin(u-.25)*pulse
+ const character=sin(1.37*p.rhythm)
+ const breath=sin((2.37+.27*character)*t+p.rhythm)
+ // Braking can remove the run lead faster than the feet advance.
+ // After a whole stride out of view, the wrapped phase is ambiguous.
+ const moving=pulse>=.01
+ if(moving&&g.armPhase!=null&&t>=g.armTime&&(t-g.armTime)*g.hz<1){
+    const advance=(phase-g.armPhase+1)%1*tau
+    const limit=.7*advance
+    g.armLead+=clamp(run-g.armLead,-limit,limit)
+ }else g.armLead=run
+ g.armPhase=moving?phase:null
+ g.armTime=t
+ const swing=u+g.armLead
+ const arm=sin(swing-.25)*pulse
+ const load=cos(u-pi*contact)*pulse
+ const shift=idle*sin((.74+.11*character)*t+p.rhythm)
  const mid=.981*contact-.53*(1-run)
  const bounce=-cos(2*u-tau*mid)
  const h=.897-.066*run+idle*.028+.0027*breath+g.amplitude*bounce
  const tilt=-(p.forwardLean??.027)-.107*run-.075*panic-.043*check+.023*breath*idle
- const lean=.033*arm+.032*idle*sin(t*1.07+p.rhythm)
- const pivotX=-(.024-.013*run)*arm+.016*idle*sin(.62*t+p.rhythm)
- const strideYaw=(.109+.052*run)*cos(u-.235)*pulse
- const twist=-(.126-.061*run)*cos(u-.586)*pulse
+ const lean=.033*load-.033*shift
+ const pivotX=-(.024+.004*character-.013*run)*load+.027*shift
+ const strideYaw=(.109+.052*run)*cos(swing-.235)*pulse+.028*shift
+ const twist=-(.126-.061*run)*cos(swing-.586)*pulse
  const waist=walkerFeet(p,g,h,pivotX,twist)
  const torso=bones[0].makeRotationFromEuler(angles.set(tilt,strideYaw,lean,'YXZ')).setPosition(pivotX,waist,0)
  const headTurn=(.148+.218*idle)*sin(t*.84+p.rhythm)+.08*sin(t*1.13+p.rhythm*3.4)
@@ -409,8 +427,8 @@ export function pose(row,offset,p,t,lens){
        continue
     }
     const hand=i===0&&style===3,phone=i===0?check:0
-    const scope=1+.077*sin(1.37*p.rhythm)+.041*s
-    const swingArm=s*pulse*cos(u-.087)*(hand?.127:.315+.088*run)*scope*(1-.98*phone)
+    const scope=1+.096*character+.041*s
+    const swingArm=s*pulse*cos(swing-.087)*(hand?.127:.315+.088*run)*scope*(1-.98*phone)
     const bias=(.206-.262*run)*pulse*(1-phone)*(hand?.38:1)
     const forward=swingArm-.152-.218*run+.954*phone+bias
     const drop=hand?.164:.134+.091*run+.091*panic+.016*breath
@@ -418,7 +436,7 @@ export function pose(row,offset,p,t,lens){
     part.makeRotationFromEuler(angles.set(forward,s*.063,s*drop,"YXZ")).setPosition(shoulderX,.472+s*.004*arm,-s*.013*arm)
     const armRoot=bones[8+i].multiplyMatrices(torso,part)
     const elbow=.303+(hand?.013:1.313*run)+1.114*phone+.022*breath*idle+.169*panic+
-      s*pulse*cos(u-.161)*(.217-.166*run)*(1-.98*phone)*(hand?.318:1)
+      s*pulse*cos(swing-.276)*(.217-.166*run)*(1-.98*phone)*(hand?.318:1)
     // Tuck a runner's forearm across the chest only after the hand
     // has passed the waist. In the back swing it clears the belt.
     const lead=smoothstep(swingArm,-.084,.386)
@@ -473,6 +491,7 @@ function citizenBatch(scene,style,limit,middle=false,metro=false,pole=false,{spe
     depth.defines={...depth.defines,DISTRICT_PORTRAIT:1}
  }
  for(const material of [cloth,depth]){
+   if(style<5&&style!==2)material.defines={...material.defines,STREET_WEAR:1}
    material.onBeforeCompile=shader=>{
      shader.uniforms.districtRigs={value:texture}
      shader.uniforms.visitorClock=clock
@@ -500,6 +519,13 @@ function citizenBatch(scene,style,limit,middle=false,metro=false,pole=false,{spe
          transformed.x*=1.+(.053+.036*temple)*jaw*face;
          transformed.z-=.004*jaw*temple*face;
          transformed.y*=1.+.046*brow*face;
+         #ifdef STREET_WEAR
+         if(swatch==2.){
+            float crown=smoothstep(.054,.137,position.y);
+            transformed.x+=.012*jaw*crown;
+            transformed.y+=crown*(.007+.009*brow+.074*position.x*jaw);
+         }
+         #endif
          #ifdef DISTRICT_PORTRAIT
          ${identity}
          if((swatch==1.||comb.x< -1.5&&comb.x> -2.1)&&position.y>0.&&position.z<-.071){
@@ -858,6 +884,11 @@ function citizenBatch(scene,style,limit,middle=false,metro=false,pole=false,{spe
           float fade=1.-smoothstep(.004,.012,length(fwidth(rawGarment)));
           if(textile>.94){
              diffuseColor.rgb*=1.-.134*step(.45,printChoice)*fade*smoothstep(.04,.76,line);
+             #ifdef STREET_WEAR
+             vec2 weave=smoothstep(vec2(.68),vec2(.94),cos(rawGarment.xy*137.));
+             float check=(weave.x+weave.y)*.119*(1.-step(-.34,printChoice));
+             diffuseColor.rgb*=1.-check*(1.-smoothstep(.009,.023,length(fwidth(rawGarment))));
+             #endif
           }
        `)
        if(detail)shader.fragmentShader=shader.fragmentShader

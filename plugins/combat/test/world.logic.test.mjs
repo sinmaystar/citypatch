@@ -67,6 +67,22 @@ for(const [mode,front] of [['Carbine',true],['Carbine miss',false],['Quick scope
   })
 }
 
+test('Aiming past the side of the barrel keeps shots forward and still hits a blocked muzzle',t=>{
+  for(const blocked of [true,false]){
+    const {sim,camera,tracers,place,frame}=street(t)
+    const close=place(blocked?0:.9,-.5),far=place(.9,-10)
+    frame(1/60)
+    combatEye(sim,camera,0)
+    sim.weapon.aim=true
+    combatEye(sim,camera,1/60)
+    fire(sim)
+    const [from,to]=tracers.at(-1)
+    assert.ok(to.z<from.z)
+    assert.equal(close.hits.length,blocked?1:0)
+    assert.equal(far.hits.length,blocked?0:1)
+  }
+})
+
 test('A clear rifle sight cannot bypass cover on the path between the shoulder and muzzle',t=>{
   const {sim,camera,space,place,alarms}=street(t)
   Object.assign(sim.weapon,{selected:1,aim:true,scope:true})

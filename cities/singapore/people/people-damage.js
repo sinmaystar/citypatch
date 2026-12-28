@@ -182,7 +182,7 @@ export function pedestrianReactions(g,sg,layers,advance){
    let desired=returning?angle(end.x-p.x,end.z-p.z):angle(p.x-state.threatX,p.z-state.threatZ)+.32*sin(p.rhythm)
    const speed=state.pace=damp(state.pace,pace,6,dt)
    const distance=speed*dt
-   const sign=sin(p.rhythm)>0?1:-1
+   const sign=(returning&&nearby.length?turn(desired,p.yaw):sin(p.rhythm))>0?1:-1
    let moved=false
    for(const offset of [0,.65*sign,-.65*sign,1.29*sign,-1.29*sign,1.87*sign,-1.87*sign]){
      const yaw=desired+offset,dx=sin(yaw),dz=-cos(yaw)

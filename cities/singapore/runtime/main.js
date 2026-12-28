@@ -33,6 +33,7 @@ function present(){
  if(typeof scheduler!=='undefined'&&scheduler.yield)return scheduler.yield()
  return new Promise(resolve=>setTimeout(resolve,0))
 }
+let failed=false
 async function boot(){
  stage(9,msg('loading.coast'))
  const canvas=$('#world'),hud=new HUD($('#hud')),audio=new AudioBus()
@@ -49,9 +50,12 @@ async function boot(){
  const paint=optics(renderer)
  // Concurrent packet failures share a single retry button.
  let paused
- const retry=pack.offline?null:()=>paused??=new Promise(resume=>{
-   loadingError(navText('load.error',{city:pack.city.title}),resume)
- }).finally(()=>{paused=null})
+ const retry=pack.offline?null:error=>{
+   if(failed)throw error
+   return paused??=new Promise(resume=>{
+     loadingError(navText('load.error',{city:pack.city.title}),resume)
+   }).finally(()=>{paused=null})
+ }
  const sg=await loadCity(pack.survey,retry)
  sg.waitForRetry=retry
  replaceFootprints(sg,pack.placements)
@@ -83,6 +87,9 @@ async function boot(){
  g.touch=matchMedia('(pointer:coarse)').matches
  document.body.classList.toggle('touch',g.touch)
  g.city=new City(g)
+ // Graphics can fail before plugin installation finishes. A fatal error
+ // owns the reload action even if another packet fails afterwards.
+ g.city.graphics.ready.catch(report)
  g.landmarks=g.city.graphics.landmarks
  await g.install()
  resize()
@@ -139,6 +146,9 @@ async function boot(){
  loop.start()
 }
 function report(error){
+ if(failed)return
+ failed=true
  loadingError(core('error.boot'))
+ console.error(error)
 }
-boot().catch(error=>{report(error);console.error(error)})
+boot().catch(report)

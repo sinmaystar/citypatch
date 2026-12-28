@@ -29,7 +29,11 @@ async function cross(ui){
   await control('e','KeyE')
   await show('#walk.in-activity')
   await state(p,copy.title+' · '+copy.towards)
+  // Slow displays need the full cruise speed before Forest Valley.
+  // The train still slows at the waterfall for the photo.
+  const fast=report.identity.software
   await control('q','KeyQ')
+  if(fast)await control('q','KeyQ')
   await control('f','KeyF')
   await snap('moving')
   await state(p,copy.waterfall+' · '+(mobile?copy.touchPhoto:copy.keyPhoto),90000)
@@ -40,8 +44,10 @@ async function cross(ui){
   const score=(await saved(p,'singapore','photography')).landmarks?.vortex?.score
   assert(score>0,'The framed Rain Vortex must receive a landmark score')
   await snap('vortex-photo')
-  const location=await p.locator('#play-status').textContent()
-  if(location?.startsWith(copy.title+' · '+copy.waterfall+' · '))await control('q','KeyQ')
+  if(!fast){
+    const location=await p.locator('#play-status').textContent()
+    if(location?.startsWith(copy.title+' · '+copy.waterfall+' · '))await control('q','KeyQ')
+  }
   await state(p,copy.board+'3',90000)
   await show('#walk:not(.in-activity)')
   if(mobile)await hide(deck('KeyQ'))

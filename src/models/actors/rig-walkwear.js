@@ -108,7 +108,7 @@ function sling({add,tube,box,bar}){
    // A single sliding shoulder strap, doubled back through an acetal
    // buckle. The diagonal pouch is cut from two rounded ripstop panels.
    const strap=[[-.167,.177,.049],[-.141,.203,.101],[-.067,.269,.144],[.047,.343,.165],
-     [.133,.449,.127],[.146,.526,.102],[.143,.558,.061],[.139,.582,.009],[.133,.569,-.064],
+     [.133,.449,.127],[.146,.526,.109],[.143,.568,.061],[.139,.591,.009],[.133,.569,-.064],
      [.119,.537,-.115],[.081,.481,-.141],[.038,.425,-.158],[-.025,.357,-.148],
      [-.091,.289,-.119],[-.144,.224,-.078],[-.173,.194,-.022],[-.167,.177,.049]]
    // Roll the strap round the ribcage instead of keeping the buckle
@@ -235,7 +235,7 @@ function runner({add,box,bar,ball},s,kit){
  // Keep the outsole rocker under the toes. Ease the top edge into a
  // rounded toe box and scale each overlay so its end sections close.
  const rim=sole.map(([z,w,r])=>[z,w,Math.min(r,.019),r])
- last(rim.map(([z,w,r,floor])=>[z,w,r-.057,floor-.114]),rubber,.538)
+ last(rim.map(([z,w,r,floor])=>[z,w,r-.064,floor-.114]),rubber,.538)
  last(rim.map(([z,w,r])=>[z*1.004,w*1.018,r-.063,r-(kit?.107:.102)]),kit?.sneaker||white,.26)
  last(rim.map(([z,w,r])=>[z*1.006,w*1.024,r-.065,r-.07]),kit?.panel||stone,.28)
  const mesh=[[.076,0,.017,-.038],[.07,.036,.045,-.063],[.051,.056,.048,-.078],
@@ -251,8 +251,6 @@ function runner({add,box,bar,ball},s,kit){
  last(counter,slate,.609)
  last(counter.map(([z,w,top],i)=>[z+.001,w*1.017,top+.002,top-.017-.002*i]),kit?.trim||hem,.609)
  for(const k of sides){
-   const outer=[[k*.05,-.044,.055],[k*.061,-.049,.012],[k*.06,-.055,-.043],[k*.061,-.054,-.106],[k*.064,-.049,-.145]]
-   web(add,stone,outer,.009,.003,[0,1,0],null,14)
    const eye=[[k*.021,.063,-.024],[k*.034,.047,-.041],[k*.034,.03,-.067],[k*.032,.014,-.096],[k*.032,.001,-.118],[k*.031,-.006,-.135]]
    web(add,suede,eye,.016,.003,[1,0,0],null,13)
    const trim=[[k*.058,-.016,.027],[k*.063,-.031,-.033],[k*.064,-.028,-.066],[k*.056,-.017,-.106]]

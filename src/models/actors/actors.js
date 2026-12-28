@@ -519,7 +519,8 @@ export function makeActor(appearance){
     }
     const prevCycle=cycle
     cycle=(cycle+advance)%(2*pi)
-    if(walking){
+    const jumping=relaxed&&air&&!seat&&!swim&&!rolling
+    if(walking||jumping){
       // A runner's knee passes the hip earlier in the cycle. Advance the
       // opposing arm with it, without reversing the swing under braking.
       const lead=run+.48*fast
@@ -810,7 +811,7 @@ export function makeActor(appearance){
       const extension=frame?.arm&&edit([...armPairs[index],toolPose],()=>frame.arm({
         arm:armChannels[index],hand,toTorso,tool:toolPose,breath,overridden:!!fullBody}))
       if(!active&&!customStance&&!extension?.fixedShoulder&&!gesture)arm.shoulder.position.z-=side*(.022-.014*walk)*step
-      if(relaxed&&(!active||air&&!seat&&!swim&&!rolling)){
+      if(relaxed&&!active||jumping){
          swingArm(arm,armPhase,swingState,crouch,breath)
          if(extension?.relax)edit(armPairs[index],()=>extension.relax())
       }

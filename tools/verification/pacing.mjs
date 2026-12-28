@@ -28,7 +28,7 @@ export function walkBudget(page,duration=6000){
 // This observes the renderer's per-paint catch-up cap without driving it.
 export function paintedDuration(page,duration,cue){
   if(!cue&&!slow.has(page))return page.waitForTimeout(duration)
-  return page.evaluate(({duration,timeout,cue})=>new Promise((resolve,reject)=>{
+  return page.evaluate(({duration,timeout,cue,cap})=>new Promise((resolve,reject)=>{
     let handle,previous,remaining=duration
     const deadline=setTimeout(()=>{
       cancelAnimationFrame(handle)
@@ -39,12 +39,11 @@ export function paintedDuration(page,duration,cue){
         handle=requestAnimationFrame(frame)
         return
       }
-      // The software renderer limits catch-up to 200 ms per paint.
-      if(previous!==undefined)remaining-=Math.min(200,now-previous)
+      if(previous!==undefined)remaining-=Math.min(cap,now-previous)
       previous=now
       if(remaining>0)handle=requestAnimationFrame(frame)
       else{clearTimeout(deadline);resolve()}
     }
     handle=requestAnimationFrame(frame)
-  }),{duration,cue,timeout:walkBudget(page,duration)})
+  }),{duration,cue,cap:slow.has(page)?200:100,timeout:walkBudget(page,duration)})
 }

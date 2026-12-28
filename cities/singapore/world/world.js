@@ -260,7 +260,7 @@ export class CityRenderer extends SurveyStream{
   this.root=new T.Group();this.root.name='Singapore';this.root.matrixAutoUpdate=false;scene.add(this.root)
   this.districts=new Districts(this.root)
   this.coat=groundCoat(sg)
-  this.landmarks=landmarkStream()
+  this.landmarks=landmarkStream(text=>g.notify(text))
   this.heritage=heritage(this.root,sg,this.landmarks)
   this.pool=poolWater(this.root,g)
   this.icons=buildIcons(this.root,sg,g.p,streamIcons?this.landmarks:null)

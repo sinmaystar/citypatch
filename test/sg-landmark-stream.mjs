@@ -36,3 +36,43 @@ test('approach, map and retry share detail without moving the player on failure'
  await landmarks.prepare(site)
  assert.equal(loads,3)
 })
+
+test('short returns across the approach radius keep large detail until departure',async()=>{
+ const stream=landmarkStream()
+ let loads=0,released=0
+ stream.add((p,approaching,margin=0)=>p.x<812+margin,async()=>{
+   loads++
+   return {bytes:87*1024*1024,dispose(){released++}}
+ })
+ for(const x of [828,803,828,803,828,803,828]){
+   stream.update({x,z:0})
+   await turn()
+ }
+ assert.equal(loads,1)
+ assert.equal(released,0)
+ stream.update({x:1100,z:0})
+ assert.equal(released,1)
+ stream.update({x:828,z:0})
+ await turn()
+ assert.equal(loads,1)
+})
+
+test('a failed approach warns nearby players and an explicit retry clears it',async()=>{
+ const warnings=[],stream=landmarkStream(text=>warnings.push(text))
+ let attempts=0
+ stream.add((p,approaching)=>p.x<(approaching?9000:6000),async()=>{
+   if(++attempts===1)throw Error('503')
+   return {bytes:0}
+ },()=> 'Retry from map')
+ stream.update({x:8000,z:0})
+ await turn()
+ stream.update({x:7900,z:0})
+ assert.deepEqual(warnings,[])
+ stream.update({x:5000,z:0})
+ stream.update({x:4900,z:0})
+ assert.deepEqual(warnings,['Retry from map'])
+ await stream.prepare({x:0,z:0})
+ assert.equal(attempts,2)
+ stream.update({x:2000,z:0})
+ assert.equal(warnings.length,1)
+})

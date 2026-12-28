@@ -496,8 +496,8 @@ export function heritage(root,sg,stream){
   group.add(...layers.map(mesh))
   root.add(group);all.push(group)
   if(!data.detail)return
-  const reach=range[1]+32
-  function near(p){
+  function near(p,approaching,margin){
+    const reach=range[1]+32+margin
     const dx=p.x-x,dz=p.z-z
     if(dx*dx+dz*dz<reach*reach)return true
     return data.bounds?.some(([a,b,c,d])=>

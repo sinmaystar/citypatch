@@ -11,6 +11,8 @@ import {b2SeatMaterial} from './b2-seats.js'
 import {airside,surveyAirside} from './airside.js'
 import {geometry as apron} from '../../art/sg-resort/airside.js'
 import {prepareModel} from '../../map/model-load.js'
+import {airportShell} from './airport-shell.js'
+import {t} from '../messages.js'
 import {airportAccess} from './forecourt.js'
 import {parkStairs,parkHeight} from './canopy-park.js'
 import {hedgeShoots} from '../parks/hedge-tips.js'
@@ -223,14 +225,23 @@ export function jewel(root,sg,stream,radius){
  installAtrium(root,sg)
  surveyAirside(root,sg)
  if(!stream)return buildAirport(root,sg)
- let update
+ let update,shell
  stream.add((p,approaching)=>hypot(p.x-X,p.z-Z)<radius+(approaching?3400:600),async()=>{
    await Promise.all([prepareModel(geometry),prepareModel(apron)])
+   if(shell){
+     root.remove(shell)
+     shell.geometry.dispose()
+     shell.material.dispose()
+     shell=null
+   }
    update=buildAirport(root,sg)
    // Skytrain and the moving steps keep these meshes for the life of the city.
    return {bytes:0}
- })
- return (d,t,p)=>update?.(d,t,p)
+ },()=>t('airport.retry'))
+ return (d,t,p)=>{
+   if(update)return update(d,t,p)
+   if(!shell)root.add(shell=airportShell())
+ }
 }
 function buildAirport(root,sg){
  const all=sections(root,sg,geometry,palette)

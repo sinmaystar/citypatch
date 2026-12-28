@@ -3,6 +3,7 @@ import {readFileSync as read, existsSync} from 'node:fs'
 import {basename} from 'node:path'
 import {modelPackets} from './art/sg-resort/packets.mjs'
 import {resortMesh,archivePackets} from './mesh-packets.mjs'
+import {specimenPackets} from './specimen-packets.mjs'
 import {surfaceNames} from '../../tools/plugins/registry.mjs'
 import {bundle} from '../../tools/build/compiler.mjs'
 export {layoutSurface} from './layout.mjs'
@@ -49,7 +50,7 @@ export async function template({output, pack, test, profile, plugins=[]}) {
   if(pack.plugins.some(p=>p.layers?.includes('street-network')))split.routes='cities/singapore/art/sg-street-fleet/routes.js'
   const js = await bundle({
     pack, output, id:pack.city.id, owner:'cities/'+pack.city.id, entry:'cities/singapore/runtime/main.js', data:split, test, profile,
-    plugins:[...(test?plugins:[]),modelPackets(web,resortMesh),archivePackets(web)],
+    plugins:[...(test?plugins:[]),modelPackets(web,resortMesh),archivePackets(web),specimenPackets],
     define:{__AUDIO__:sound, __SURFACES__:surfaces, __SKY__:'', __THEME__:music}
   })
   const cover = binary('cities/singapore/design/arrival.jpg','image/jpeg')

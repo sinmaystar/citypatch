@@ -151,6 +151,42 @@ test('a walking turn releases the old support before it can drag the hips down',
   }
 })
 
+test('a walking reversal keeps the knees and shoes aligned with the hips',async t=>{
+  for(const hz of [30,60,120])await t.test(hz+' Hz',()=>{
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    player.hero=makeActor()
+    player.strolling=true
+    const {anchor}=player.hero.userData
+    const hipAxis=()=>anchor('right-thigh',V()).sub(anchor('left-thigh',V())).setY(0).normalize()
+    let minFootSpacing=Infinity,minKneeSpacing=Infinity
+    const maxHeadingError={left:0,right:0}
+    let approachAxis
+    for(const [key,frames] of [[null,30],['KeyW',64],['KeyS',48]]){
+      const input={keys:new Set(key?[key]:[]),taps:new Set()}
+      for(let i=0;i<Math.round(frames*hz/60);i++){
+        player.t+=1/hz
+        onFoot(player,1/hz,input)
+        poseWalker(player,1/hz)
+        if(key!=='KeyS')continue
+        const across=hipAxis(),forward=V(across.z,0,-across.x)
+        const left=anchor('left-foot',V()),right=anchor('right-foot',V())
+        minFootSpacing=Math.min(minFootSpacing,right.clone().sub(left).dot(across))
+        minKneeSpacing=Math.min(minKneeSpacing,anchor('right-shin',V()).sub(anchor('left-shin',V())).dot(across))
+        for(const [side,ankle] of [['left',left],['right',right]]){
+          const shoeForward=anchor(side+'-foot',V(0,0,-1)).sub(ankle).setY(0)
+          maxHeadingError[side]=Math.max(maxHeadingError[side],forward.angleTo(shoeForward)*180/Math.PI)
+        }
+      }
+      if(key==='KeyW')approachAxis=hipAxis()
+    }
+    assert.ok(hipAxis().dot(approachAxis)<-.9,'hips did not turn to face the reverse path')
+    assert.ok(minFootSpacing>0&&minKneeSpacing>0&&maxHeadingError.left<60&&maxHeadingError.right<60,
+      `minimum foot and knee spacing ${minFootSpacing.toFixed(3)} and ${minKneeSpacing.toFixed(3)} m. `+
+      `Maximum left and right shoe heading error ${maxHeadingError.left.toFixed(1)}° and ${maxHeadingError.right.toFixed(1)}°.`)
+  })
+})
+
 test('the wrists carry their running swing through takeoff',()=>{
   for(const hz of [60,120,30])for(const sprint of [true,false]){
     const {player}=floor(hz)

@@ -104,7 +104,7 @@ export function create(ctx){
     return [title,round,message,load,moves,par,log,t('selected',{bay:yard.selected+1}),...bays,controls].filter(Boolean).join(' · ')
   }
   return {
-    look:false,steer:false,lockMenu:true,directPointer:true,
+    look:false,steer:false,lockMenu:true,directPointer:true,backdrop:'still',
     enter(){open(Math.max(0,best.indexOf(0)))},
     exit(){yard=frame=pressed=travel=null},
     escape(){return ctx.focus.end()},

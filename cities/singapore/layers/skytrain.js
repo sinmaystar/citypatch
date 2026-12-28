@@ -52,7 +52,7 @@ export function layer(scene,lifecycle){
      root.rotation.y=-site.yaw
      sections(root,scene,parts,palette)
      const body=[...root.children]
-     const {mats,terminalSurfaces}=airportFinish(scene)
+     const finish=airportFinish(scene),{mats}=finish
      const common={localView:true,deformedWorld:true,warp:shaders.doorMotion,
        vertexInputs:'attribute vec2 travel; uniform vec2 portals;'}
      const materials={
@@ -63,7 +63,7 @@ export function layer(scene,lifecycle){
        CarLights:new MeshBasicMaterial({side:DoubleSide,vertexColors:true,color:0xfffdee})
      }
      materials.CarProps=materials.Carbody
-     const fixtures=landingScreens(root,scene,mats,track,terminalSurfaces,lifecycle.onDispose)
+     const fixtures=landingScreens(root,scene,finish,track,lifecycle.onDispose)
      const wayfinding=airSigns(root,signs)
      if(wayfinding)wayfinding.name='Skytrain • terminal signs'
      const reflection=poolReflections(mats['reflecting pool'],shaders.reflection,lifecycle.onDispose)

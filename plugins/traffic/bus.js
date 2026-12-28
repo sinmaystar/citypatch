@@ -130,7 +130,7 @@ export function timetable(routes,road,graph,station,waypoint){
 export function enteringService(vehicles,station,options,approach=106){
  let nearest,range=approach
  for(const v of vehicles){
-   if(v.kind!=='bus'||v.airport||!v.service?.plan||v.halt)continue
+   if(v.kind!=='bus'||v.airport||!v.service?.plan||v.halt||v.damage?.power===0)continue
    if(!options.some(q=>q.line===v.service.line))continue
    if(v.atStop===station.pt&&v.hold>.4)return v
    const q=v.service.calls.find(a=>a.pt===station.pt)

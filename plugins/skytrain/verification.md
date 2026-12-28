@@ -6,7 +6,7 @@ Travel from Terminal 3 to Terminal 2, photograph the Rain Vortex, and return to 
 
 ## How to get to it (user POV)
 
-Choose **Changi Airport Terminal 3 · Level 2 · Skytrain** in the atlas. Press E or use the interaction control to board. Set the speed and select the window view with Q and F, or their labeled touch controls. Take a photograph when the Rain Vortex photo cue appears. Let the train reach Terminal 2, board in the reverse direction, and use E or **Skip** to return.
+Choose **Changi Airport Terminal 3 · Level 2 · Skytrain** in the atlas. Press E or use the interaction control to board. Set the speed and select the window view with Q and F, or their labeled touch controls. Take a photograph when the Rain Vortex photo cue appears. If cruising at 3×, press Q or tap **Speed** once more while the Rain Vortex cue is visible after saving the print. At 6×, leave the speed unchanged. Stay aboard until Terminal 2, then board in the reverse direction and use E or **Skip** to return.
 
 ## Driving it with Playwright
 
@@ -34,7 +34,7 @@ After cleanup, run `npm run verify -- evidence tour01 skytrain` to review whole-
 
 ## Gotchas
 
-The outbound leg runs through the waterfall rather than using a section shortcut. Wait for the photo cue, then shoot before the waterfall leaves the window. The return leg uses the player's built-in skip. The touch journey uses Chromium emulation.
+The outbound leg runs through the waterfall rather than using a section shortcut. On software renderers, select 6× cruise with two presses of Q or two taps of Speed before the approach. The train automatically slows at the waterfall. Wait for the photo cue, then shoot before the waterfall leaves the window. The return leg uses the player's built-in skip. The touch journey uses Chromium emulation.
 
 Run `npm run test:plugins -- singapore skytrain` from a committed checkout to compare enabled and disabled production builds. The driver visits the Terminal 3 hall, the Rain Vortex, and the Canopy Bridge with keyboard and touch. It checks that the ride entry, optional light receiver and Skytrain code and art requests are absent. It captures the waterfall in daylight and in rain at 23:59, then records the physical guideway from the bridge.
 

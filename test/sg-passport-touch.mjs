@@ -19,6 +19,8 @@ export async function touchControls(p){
  }
  const tap=async k=>{
     if(k==='m')return p.locator('#map').tap({timeout:3500})
+    // Dispatch opens on the native click. Use the simulation's deadline for the full gesture.
+    if(k==='menu-dispatch')return button(k).tap()
     await button(k).tap({timeout:3500})
  }
  const down=async(...keys)=>{

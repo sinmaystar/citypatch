@@ -18,9 +18,10 @@ function chassis(terrain,v,dt,active,pose){
  body.userData.pose({...pose,dt,speed:v.speed,turn:v.turn,boost:v.boost,brake:v.brake,
    steering,roll:v.motor?.roll||0,support:levels})
 }
-export function driveMotor(ctx,v,dt,control,surface){
+export function driveMotor(ctx,v,dt,control,surface,crash){
  const {terrain,physics,weather,time,settings}=ctx,{p,spec:s}=v
  const active=!!control
+ if(v.damage?.power===0)v.speed=0
  const {x=0,z=0,boost=false,brake=false,handbrake=false}=control??{}
  const c=response(s),oldYaw=v.yaw,beforeSpeed=v.speed,speed=abs(beforeSpeed)
  if(!active&&speed<.024&&v.settled>32&&abs(v.model.userData.steering())<.001)return 0
@@ -31,7 +32,7 @@ export function driveMotor(ctx,v,dt,control,surface){
  const offRoad=loose?1:0
  const q=powertrain(s,v,dt,active?x:0,active?z:0,active&&boost,active?brake:speed>.03,active&&handbrake,wet,offRoad,settings.bonus?.boost||0)
  const rollSign=sign(beforeSpeed+v.speed)
- let bump=false,terrainBlocked=false,shock=0
+ let bump=false,terrainBlocked=false,shock=0,attempt
  const fromX=p.x,fromZ=p.z
  if(abs(v.speed)>.001||speed>.001){
     const step=c.threshold,hh=s.height+.026
@@ -51,7 +52,11 @@ export function driveMotor(ctx,v,dt,control,surface){
          p.y=footing.height
          shock=max(shock,footing.rise)
        }
-       if(bump)break
+       if(bump){
+         attempt={p:{x:from.x+q.dx/divisions,y:from.y,z:from.z+q.dz/divisions},spec:s,
+           yaw:oldYaw+q.angle*j/divisions,speed:v.speed}
+         break
+       }
     }
     if(bump){
       if(active&&speed>4.3){
@@ -62,9 +67,14 @@ export function driveMotor(ctx,v,dt,control,surface){
           ctx.stage.burst(at,0xffb454)
         }
       }
-      v.speed=terrainBlocked||speed<2.42?0:-.125*v.speed
+      if(!(time-v.bumped<impactGap)){
+        const at=p.clone().addScaledVector(dir(attempt.yaw),s.length*.478*sign(attempt.speed))
+        at.y+=s.headY
+        crash?.(v,max(speed,abs(attempt.speed)),at,attempt)
+        v.impacts=(v.impacts||0)+1
+      }
+      v.speed=terrainBlocked||speed<2.42||v.damage?.power===0?0:-.125*v.speed
       v.motor.yawRate=v.motor.slip=0
-      if(!(time-v.bumped<impactGap))v.impacts=(v.impacts||0)+1
       v.bumped=time
     }else if(shock>.055)v.speed*=1-.64*(shock-.055)
  }
@@ -75,10 +85,15 @@ export function driveMotor(ctx,v,dt,control,surface){
     if(contact){
        // Several solver ticks against one body describe a single impact.
        if(contact.hit>0){
-         if(time-v.lastHit>=impactGap)v.trafficHits++
+         if(time-v.lastHit>=impactGap){
+           v.trafficHits++
+           const at=V().copy(contact.position).addScaledVector(dir(v.yaw),s.length*.478*sign(v.speed))
+           at.y+=s.headY
+           crash?.(v,contact.hit,at)
+         }
          v.lastHit=time
        }
-       p.copy(contact.position);v.speed=contact.speed;v.yaw=contact.yaw
+       p.copy(contact.position);v.speed=v.damage?.power===0?0:contact.speed;v.yaw=contact.yaw
        v.body.update({position:p,yaw:v.yaw,speed:v.speed})
        if(contact.shake)ctx.avatar.pose({shake:contact.shake})
     }

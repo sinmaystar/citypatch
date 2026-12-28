@@ -1,4 +1,5 @@
 import {t as msg} from './messages.js'
+import {ordnance} from './ordnance.js'
 import {Incoming} from './intercept.js'
 import {newRound,updateRounds} from './air-gun.js'
 import {makeInterceptor} from './models/interceptor.js'
@@ -12,30 +13,38 @@ function clear(physics,p,q){
  return physics.trace(p,d.normalize(),len)>len-.16
 }
 export class Squadron{
- constructor(ctx,progress,{hint,sound,shake,explode}){
-  this.ctx=ctx;this.progress=progress;this.hint=hint;this.sound=sound;this.shake=shake;this.explode=explode
+ constructor(ctx,progress,{hint,sound,shake,debris}){
+  this.ctx=ctx;this.progress=progress;this.hint=hint;this.sound=sound;this.shake=shake;this.debris=debris
+  this.bombs=ordnance(ctx,debris,sound)
   this.threat=new Incoming(ctx,sound)
   this.ground=new Map()
   this.foes=[];this.rounds=[];this.bolts=[];this.lines=[new Wake(ctx.stage),new Wake(ctx.stage)]
   this.reset()
  }
  reset(){
+  this.wave=this.score=0;this.result=null
+  for(const l of this.lines)l.reset()
+  this.disarm()
+ }
+ disarm(){
+  this.bombs.reset()
+  this.debris.clear()
+  this.shake(0)
   this.threat.reset()
   this.ground.clear()
   this.hitmark=0;this.killmark=false
   for(const f of this.foes){f.hp=0;f.model.visible=false}
   for(const b of this.bolts){b.active=b.model.visible=false;b.trail.reset();b.target=null}
-  for(const l of this.lines)l.reset()
   for(const f of this.pyro||[]){f.time=Infinity;f.line.reset()}
   for(const f of this.foes)for(const l of f.lines)l.reset()
-  this.rounds.length=0;this.result=null
+  this.rounds.length=0
   this.gunLead=null
-  Object.assign(this,{wave:0,armed:false,score:0,delay:0,fire:0,lock:0,cool:0,flare:0,refill:0,acquire:0,target:null,seeking:false,queue:0,pending:0,incoming:0,warning:null,safe:0,gunTemp:0,stall:0,bonus:0})
+  Object.assign(this,{armed:false,delay:0,fire:0,lock:0,cool:0,flare:0,refill:0,acquire:0,target:null,seeking:false,queue:0,pending:0,incoming:0,warning:null,safe:0,gunTemp:0,stall:0,bonus:0})
  }
  toggle(v){
   if(this.armed){this.reset();this.hint(msg('patrolOff'))}
   else{
-   this.armed=true
+   this.armed=true;this.result=null
    if(v.mode!=='park')this.start(v)
    this.hint(msg('patrolOn'))
   }
@@ -151,6 +160,7 @@ export class Squadron{
   return !!e&&e.p.distanceTo(v.p)>23&&(this.wave===1||Math.abs(delta(v.yaw,bearing(v.p,e.p)))<(this.wave===2?.49:.459))
  }
  tracked(v){
+  if(!this.armed)return
   if(this.target?.flying&&alive(this.target))return this.target
   let priority=-Infinity,found
   for(const f of this.foes){
@@ -193,7 +203,7 @@ export class Squadron{
   }
  }
  strike(e,n,contact){
-  if(!alive(e))return
+  if(!this.armed||!alive(e))return
   const ctx=this.ctx
   if(!e.flying){
    ctx.events.emit('combat.hit',{id:e.id,damage:n,force:9,position:{...(contact??aimPoint(e))}})
@@ -218,7 +228,7 @@ export class Squadron{
    ctx.stage.burst(contact||aimPoint(e),0xffb52b,12,7,'armor')
    if(n>40)this.sound('boom',e.p)
   }else{
-   e.model.visible=false;this.sound('breakup',aimPoint(e));this.explode(aimPoint(e),e)
+   e.model.visible=false;this.sound('breakup',aimPoint(e));this.debris.burst(aimPoint(e),e)
    if(this.warning===e){this.warning=null;this.incoming=0;if(this.threat.active)this.threat.finish(true)}
    this.score++
    // Each novice bounty pays once, even if the airspace is reset mid-wave.
@@ -269,6 +279,7 @@ export class Squadron{
   const ctx=this.ctx,s=this.barrel=this.barrel===1?-1:1
   const o=v.model.localToWorld(V(.83*s,1.49,-2.82)),a=dir(v.yaw,v.tilt)
   this.rounds.push(newRound(this,o,a))
+  ctx.physics.damage?.alert({kind:'cannon',position:o,radius:42})
   ctx.stage.plume(o,a.clone().multiplyScalar(v.speed),0xffd687,1.16,.054,4,1)
   ctx.stage.plume(o,a.clone().multiplyScalar(6),0xbdbbb2,.35,.24,0,.35)
   this.sound('cannon',o);this.shake(.042)
@@ -279,8 +290,11 @@ export class Squadron{
   const ctx=this.ctx
   if(v.mode==='park'||v.mode==='home'||v.mode==='landing')return
   vapor(ctx,v,this.lines)
+  if(!this.armed)return
   for(const f of this.foes)if(alive(f))this.ai(f,v,dt);else for(const l of f.lines)if(l.mesh.visible)l.tick(ctx,f.p.clone(),0)
   if(v.mode!=='fly')return
+  if(ctx.config.ordnance&&(tap('KeyG')||tap('KeyB'))&&this.bombs.release(v))this.hint(msg('payloadReleased'),.711)
+  this.bombs.update(dt)
   if(this.delay>0&&(this.delay-=dt)<=0)this.spawn(v,++this.wave)
   for(const k of ['fire','cool','flare','stall','queue','pending'])this[k]=Math.max(0,this[k]-dt)
   if(this.fire<=0)this.gunTemp=Math.max(0,this.gunTemp-dt*(this.stall?.655:.47))
@@ -305,9 +319,11 @@ export class Squadron{
   for(const b of this.bolts)if(animateBolt(ctx,b,dt)){
     if(!b.target.flying||b.target.hp>105&&!b.target.screen)ctx.stage.burst(aimPoint(b.target),0xffb320,26,8)
     this.strike(b.target,105)
+    if(!this.armed)return this.disarm()
   }
   // New rounds start at the current muzzle, after advancing the previous interval.
   updateRounds(this,v,dt)
+  if(!this.armed)return this.disarm()
   if((held('KeyJ')||held('Mouse0'))&&!this.fire&&!this.stall)this.gun(v)
  }
 }

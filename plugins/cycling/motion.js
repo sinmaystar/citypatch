@@ -54,11 +54,12 @@ export function advance(v,ctx,dt,commands){
   }
 
   v.collider.update(bodyOf(v))
-  const x=p.x,z=p.z
-  let shake=0
+  const {x,y,z}=p
+  let shake=0,impact
   if(Math.abs(v.speed)>.01){
     const forward=dir(v.yaw)
-    let bumped=ctx.physics.move(p,forward.x*v.speed*dt,forward.z*v.speed*dt,s.radius,s.headroom,s.step,'ground')
+    const dx=forward.x*v.speed*dt,dz=forward.z*v.speed*dt
+    let bumped=ctx.physics.move(p,dx,dz,s.radius,s.headroom,s.step,'ground')
     if(v.collider.blocked(s.step,s.headroom)){
       p.x=x
       p.z=z
@@ -66,6 +67,7 @@ export function advance(v,ctx,dt,commands){
     }
     p.y=ctx.terrain.ground(p.x,p.z,p.y+s.step)
     if(bumped){
+      impact={position:{x:x+dx,y,z:z+dz},speed:v.speed}
       v.speed*=-.16
       if(commands&&oldSpeed>6){
         ctx.sound('hit')
@@ -77,13 +79,14 @@ export function advance(v,ctx,dt,commands){
   }
   const metres=Math.hypot(p.x-x,p.z-z)
   if(commands){
-    const contact=ctx.physics.contact(bodyOf(v),dt)
+    const contact=ctx.physics.contact({...bodyOf(v),impact},dt)
     p.copy(contact.position)
     v.speed=contact.speed
     v.yaw=contact.yaw
     shake=Math.max(shake,contact.shake??0)
   }
   v.collider.update(bodyOf(v))
+  if(metres>0)ctx.physics.damage?.ram({position:p,yaw:v.yaw,speed:v.speed,width:s.width,length:s.length,height:s.height},dt)
   display(v,ctx,dt,!!commands,brake,oldYaw)
   return {metres,shake}
 }

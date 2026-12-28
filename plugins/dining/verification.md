@@ -31,4 +31,4 @@ After cleanup run `npm run verify -- evidence tour01 dining` to verify every ret
 
 ## Gotchas
 
-The cancellation window ends when the plate arrives. The driver leaves at the cancellation cue before capturing the next frame. Watch the assessed balance and the localized cancellation message together. Landmark photography and an enabled riverside dining plugin are preconditions for the funded route.
+The cancellation window ends when the plate arrives. The tray takes 1.65 seconds to arrive. On touch, observe the cancellation cue and the visible Cancel button together, then tap its centre before the tray arrives and Swap takes its place. Watch the assessed balance and the localized cancellation message together. Landmark photography and an enabled riverside dining plugin are preconditions for the funded route.

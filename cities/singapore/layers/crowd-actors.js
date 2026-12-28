@@ -51,13 +51,13 @@ export function layer(scene){
       const {actors,handles}=collection
       const found=[]
       for(const actor of actors){
-        if((x-actor.x)**2+(z-actor.z)**2>=range*range)continue
+        if(actor.dead||actor.responding||(x-actor.x)**2+(z-actor.z)**2>=range*range)continue
         let handle=handles.get(actor)
         if(!handle){
           handle=Object.freeze({
             read:()=>read(source,actor),
             respond({kind,seconds,time}={}){
-              if(kind!=='speak'||!Number.isFinite(seconds)||seconds<=0||!Number.isFinite(time)||!actors.includes(actor))return false
+              if(actor.dead||actor.responding||kind!=='speak'||!Number.isFinite(seconds)||seconds<=0||!Number.isFinite(time)||!actors.includes(actor))return false
               return speak(source,actor,seconds,time)
             }
           })

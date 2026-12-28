@@ -1,5 +1,7 @@
 import {t as msg} from './messages.js'
 import {chassis} from './chassis.js'
+import {fleetDamage,wear} from '../../src/gameplay/driving/damage.js'
+import {bumperImpact} from './bumper.js'
 import {motionAudio} from '../../src/gameplay/driving/road-sound.js'
 import {drivingVoice} from './motion-sound.js'
 import {V,dir} from '../../src/engine/math.js'
@@ -40,12 +42,53 @@ export function create(ctx,{fleet,geometry}){
   const mirrors=rearViews(),glass=windscreen(),eye=chaseCamera(ctx,cover)
   const shadows=art?.shadows?.(ctx.stage)
   const cars=[],borrowed=[]
+  const damage=fleetDamage(ctx,visit=>{cars.forEach(visit);bays.each(visit)},
+    spec=>spec===runabout?null:geometry.roadCar(spec,1))
   const style=spec=>record.paint(spec)
   const selected=()=>fleet.find(v=>v.id===record.record.favourite)
   let active,called,calledAt,recent,showroom,waypoint
 
   function model(spec,colour){
     return ctx.stage.add(spec===runabout?makeRunabout():makeMotor(spec.id,colour,kit))
+  }
+  function appearance(v){
+    const state=v.model.userData
+    if(state.state?.paint)state.state.paint.value.w=v.damage?wear(v):.932
+    else state.damage(v.damage)
+  }
+  function crash(v,speed,point,attempt){
+    let contact,target
+    if(attempt){
+      const test=other=>{
+        if(other===v)return
+        const impact=bumperImpact(attempt,other)
+        if(impact&&(!contact||impact.speed>contact.speed)){contact=impact;target=other}
+      }
+      cars.forEach(test)
+      for(const parked of bays.cars)if(parked.body)test(parked)
+    }
+    if(contact){
+      damage.crash(target,contact.speed,contact.point)
+      speed=contact.speed;point=contact.point
+    }
+    damage.crash(v,speed,point)
+  }
+  function contact(body){
+    if(body.type!=='vehicle'||body.waterborne)return
+    const {position,speed}=body.impact??body
+    const attempt={...body,p:position,speed}
+    let closest
+    const test=v=>{
+      const hit=bumperImpact(attempt,v)
+      if(hit?.speed>0&&(!closest||hit.speed>closest.speed)){
+        closest=hit;closest.car=v
+      }
+    }
+    cars.forEach(test)
+    for(const parked of bays.cars)if(parked.body)test(parked)
+    if(!closest)return
+    damage.crash(closest.car,closest.speed,closest.point)
+    return {hit:closest.speed}
   }
   function hitbox(id,spec,p,yaw){
     return ctx.vehicles.add({id,kind:'car',position:p,yaw,spec:chassis(spec)})
@@ -65,6 +108,7 @@ export function create(ctx,{fleet,geometry}){
   }
   function replace(v,spec,p,colour){
     v.p.copy(p);v.yaw=p.yaw??v.yaw
+    delete v.damage
     if(v.spec!==spec){
       removeModel(v)
       v.body.remove()
@@ -76,6 +120,7 @@ export function create(ctx,{fleet,geometry}){
     v.motor=v.radar=null;v.boost=v.brake=v.horn=v.rear=false
     v.body.update({position:v.p,yaw:v.yaw,speed:0})
     v.model.userData.pose()
+    appearance(v)
     driveMotor(ctx,v,0,null,surface)
   }
 
@@ -125,9 +170,14 @@ export function create(ctx,{fleet,geometry}){
         borrowed.push(car)
       }
       car.bay=parked.slot.key
+      if(parked.damage){
+        car.damage=parked.damage
+        delete parked.damage
+      }
+      appearance(car)
       car.model.userData.state.fleet.value.x=seed%11
       bays.refresh(true)
-    }else if(!car||!cars.includes(car)||car.p.distanceTo(player)>(car===called?5.38:4.37))return false
+    }else if(!car||car.damage?.power===0||!cars.includes(car)||car.p.distanceTo(player)>(car===called?5.38:4.37))return false
     active=car
     active.model.visible=true
     active.startDistance=active.mileage
@@ -176,7 +226,8 @@ export function create(ctx,{fleet,geometry}){
     car.rider=null
     ctx.avatar.settle()
     ctx.avatar.pose({position:foot||car.p,visible:true,headVisible:true,pitch:-.19,invulnerableFor:.48})
-    car.speed=normal?car.speed*.29:0
+    car.speed=normal&&car.damage?.power!==0?car.speed*.29:0
+    car.body.update({speed:car.speed})
     if(normal){
       recent={car,foot,until:ctx.time+5.81}
       const distance=record.complete(car)
@@ -191,21 +242,22 @@ export function create(ctx,{fleet,geometry}){
     if(ctx.focus.owns&&active)return {text:msg('dismount'),fn:()=>ctx.focus.end()}
     if(!ctx.available)return
     const p=ctx.player
-    if(called&&ctx.time-calledAt<22&&called.p.distanceTo(p)<5.36&&Math.abs(p.y-called.p.y)<3.2){
+    if(called&&called.damage?.power!==0&&ctx.time-calledAt<22&&called.p.distanceTo(p)<5.36&&Math.abs(p.y-called.p.y)<3.2){
       return {text:msg('drive',{car:called.spec.title}),priority:12,fn:()=>ctx.focus.start({car:called})}
     }
-    if(recent&&ctx.time<recent.until&&recent.foot.distanceTo(p)<.94&&recent.car.p.distanceTo(p)<3.96){
+    if(recent&&recent.car.damage?.power!==0&&ctx.time<recent.until&&recent.foot.distanceTo(p)<.94&&recent.car.p.distanceTo(p)<3.96){
       return {text:msg('drive',{car:recent.car.spec.title}),fn:()=>ctx.focus.start({car:recent.car})}
     }
     let closest=4.35,car
     for(const v of cars){
+      if(v.damage?.power===0)continue
       const distance=v.p.distanceTo(p)
       if(distance<closest&&Math.abs(p.y-v.p.y)<1.45){car=v;closest=distance}
     }
     const parked=bays.nearest(closest)
     if(parked)return {text:msg('drive',{car:parked.spec.title}),fn:()=>ctx.focus.start({parked})}
     if(car)return {text:msg('drive',{car:car.spec.title}),fn:()=>ctx.focus.start({car})}
-    if(called&&waypoint&&ctx.time-calledAt<10&&Math.abs(p.y-called.p.y)<2.1){
+    if(called&&called.damage?.power!==0&&waypoint&&ctx.time-calledAt<10&&Math.abs(p.y-called.p.y)<2.1){
       const dx=called.p.x-p.x,dz=called.p.z-p.z,d=Math.hypot(dx,dz)
       if(d<17.32&&dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw)>.894*d){
         const text=msg('approach',{car:called.spec.title,distance:msg.number(d,{minimumFractionDigits:1,maximumFractionDigits:1})})
@@ -237,9 +289,17 @@ export function create(ctx,{fleet,geometry}){
   function tick(dt){
     const player=ctx.player
     paint.update?.()
+    bays.refresh()
+    damage.step(dt)
     for(const car of cars){
+      appearance(car)
+      if(car.damage?.power===0){
+        car.speed=0
+        car.body.update({speed:0})
+        if(car.mount)car.mount.speed=0
+      }
       car.model.visible=active===car||car.p.distanceToSquared(player)<300**2
-      if(car!==active&&car.model.visible)driveMotor(ctx,car,dt,null,surface)
+      if(car!==active&&car.model.visible)driveMotor(ctx,car,dt,null,surface,crash)
       if(!shadows||!car.model.visible)continue
       const distance=car.p.distanceToSquared(player)
       if(distance>133**2)continue
@@ -281,7 +341,7 @@ export function create(ctx,{fleet,geometry}){
     const metres=driveMotor(ctx,v,dt,{
       x:+has('KeyD')-has('KeyA')+(input.mx??0),z:+has('KeyW')-has('KeyS')+(input.mz??0),
       boost:has('ShiftLeft')||has('ShiftRight'),brake:has('Space'),handbrake:has('KeyQ')||has('KeyB'),dashboard
-    },surface)
+    },surface,crash)
     if(metres>0)ctx.events.emit('travel.distance',{mode:'drive',metres})
     bays.evaluate(v,dt)
     Object.assign(v.mount,{speed:v.speed,interior:!!v.view&&!v.rear,visible:v.model.visible})
@@ -316,7 +376,7 @@ export function create(ctx,{fleet,geometry}){
     }
 
   return {
-    near,enter,exit,update,afterPose,menus:()=>menus,actions:()=>ctx.available?[dispatchCard]:[],preferences:['follow'],
+    near,enter,exit,update,afterPose,contact,menus:()=>menus,actions:()=>ctx.available?[dispatchCard]:[],preferences:['follow'],
     roadTravel:true,layout:'road-car',
     get view(){return active?view:undefined},
     get directPointer(){return !!active},
@@ -367,16 +427,22 @@ export function create(ctx,{fleet,geometry}){
     roadSound,audio:motionAudio(ctx,roadSound,drivingVoice),
     summary:()=>record.record.trips.metres?msg('tripDistance',{metres:record.record.trips.metres}):'',
     record:()=>structuredClone(record.record),
-    status:()=>active?[msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames[active.view]}),guide()].filter(Boolean).join(' · '):'',
+    status(){
+      if(!active)return ''
+      const speed=Math.round(Math.abs(active.speed)*3.6)
+      const view=active.rear?msg('rearView'):viewNames[active.view]
+      return [msg('roadStatus',{speed,view:active.rider.crossing?msg('boarding'):view}),guide()].filter(Boolean).join(' · ')
+    },
     get state(){
       return {active:active?.spec.id??null,view:active?.view??null,speed:active?.speed??null,
         yaw:active?.yaw??null,yawRate:active?.motor?.yawRate??0,
         mileage:active?active.mileage-active.startDistance:0,
-        impacts:active?.impacts??0,trafficHits:active?.trafficHits??0,
+        impacts:active?.impacts??0,trafficHits:active?.trafficHits??0,damage:active?.damage?.phase??null,
         selected:selected().id,metres:record.record.trips.metres,count:fleet.length}
     },
     reset(){recent=null;clearWaypoint()},
     dispose(){
+      damage.dispose()
       bays.dispose()
       for(const v of cars){v.body.remove();removeModel(v)}
       mirrors.dispose();glass.dispose();shadows?.dispose();showroom?.dispose()

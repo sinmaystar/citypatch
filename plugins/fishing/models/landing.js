@@ -5,7 +5,8 @@ import {floatBody,floatEye} from './fish-float.js'
 import {releaseObjects} from './resources.js'
 import {tideRandom} from '../../../src/engine/sampling.js'
 import {dir,clamp} from '../../../src/engine/math.js'
-const {sin,cos,max,PI}=Math
+const {sin,cos,max,min,PI}=Math
+const landingDuration=4.48,inspectionTime=landingDuration*.46
 function splashRig(scene){
  const r=tideRandom(2969),P=[]
  for(let i=0;i<254;i++){
@@ -155,15 +156,16 @@ export function worldRig(ctx){
    const yaw=clearWater(ctx,f,start)
    if(!net){net=dropNet();scene.add(net)}
    model.visible=true
-   const landing={model,start,f,elapsed:0,phase:0,yaw,net,mouth:start.clone(),center:start.clone()}
+   const landing={model,start,f,elapsed:0,phase:0,releasing:false,yaw,net,mouth:start.clone(),center:start.clone()}
    animate(landing,0)
    splash(start,.704)
    return landing
  }
  function animate(landing,dt){
    const j=landing
-   j.elapsed+=dt*(j.f.lower&&j.elapsed>1.049&&j.elapsed<2.47?3.16:1)
-   const phase=j.phase=clamp(j.elapsed/4.48,0,1)
+   j.elapsed+=dt*(j.releasing&&j.elapsed>1.049&&j.elapsed<2.47?3.16:1)
+   if(!j.releasing)j.elapsed=min(j.elapsed,inspectionTime)
+   const phase=j.phase=clamp(j.elapsed/landingDuration,0,1)
    const surface=j.start.y+ctx.water.wave(j.start.x,j.start.z,ctx.time)
    holdCatch(j,phase,surface,ctx.weather())
    if(phase>.609&&!j.dipped){

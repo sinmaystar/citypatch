@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {digest} from '../../tools/build/site.mjs'
-import {state,goTo,walkTo} from '../../tools/verification/places.mjs'
+import {state,goTo,walkTo,tapOnCue} from '../../tools/verification/places.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {comparePrint} from '../../tools/verification/prints.mjs'
 import {watchdog} from '../../tools/verification/pacing.mjs'
@@ -14,6 +14,15 @@ import {saveKey} from '../../src/engine/progress.js'
 const touchButton=code=>'#deck [data-bind="'+code+'"]'
 const primary=touchButton('Mouse0'),secondary=touchButton('Mouse2'),cancel=touchButton('KeyE')
 const print='a.quay-print[data-size="original"]'
+
+async function observe(p,pattern,timeout=20000){
+  const match=pattern instanceof RegExp?{source:pattern.source}:{text:pattern}
+  const handle=await p.waitForFunction(({source,text})=>{
+    const status=document.querySelector('#play-status')?.textContent??''
+    return (source?new RegExp(source).test(status):status.replace(/\s+/g,' ').includes(text))&&status
+  },match,{polling:'raf',timeout:watchdog(p,timeout)})
+  try{return await handle.jsonValue()}finally{await handle.dispose()}
+}
 
 async function records(p,city){
   return p.evaluate(({wallet,slot})=>{
@@ -65,20 +74,14 @@ async function tension(p,down){
 
 async function reel({p,mobile,action,report},mouse,point){
   const session=mobile?await p.context().newCDPSession(p):null
+  let contact
   const cmd=async held=>{
     if(mobile){
-      const touchPoints=[]
-      if(held){
-        const box=await p.locator(primary).boundingBox()
-        assert(box,'Reel button is missing')
-        touchPoints.push({x:box.x+box.width/2,y:box.y+box.height/2,id:1})
-      }
-      return session.send('Input.dispatchTouchEvent',{type:held?'touchStart':'touchEnd',touchPoints})
+      return session.send('Input.dispatchTouchEvent',{type:held?'touchStart':'touchEnd',touchPoints:held?[contact]:[]})
     }
     if(mouse)return held?p.mouse.down():p.mouse.up()
     return held?p.keyboard.down('j'):p.keyboard.up('j')
   }
-  if(mouse)await p.mouse.move(point.x,point.y)
   const inputs=report.effects.tension=[]
   let down=false
   const set=async flag=>{
@@ -86,6 +89,13 @@ async function reel({p,mobile,action,report},mouse,point){
     down=flag
   }
   try{
+    if(mobile){
+      const box=await p.locator(primary).boundingBox()
+      assert(box,'Reel button is missing')
+      contact={x:box.x+box.width/2,y:box.y+box.height/2,id:1}
+    }
+    if(mouse)await p.mouse.move(point.x,point.y)
+    await state(p,'咬钩 · 提竿',25000)
     await set(true)
     for(let i=0;i<55;i++){
       const result=await tension(p,down)
@@ -134,35 +144,39 @@ async function fish(ui,{mode,site,approach,isolate}){
   if(mode==='keyboard')await press('j')
   else await start()
   await state(p,'仿生虾')
-  await button('k',secondary,'right')
-  await state(p,'浅潜米诺')
-  await state(p,'轻点逗饵')
-  await button('j',primary,'left')
-  await state(p,/轻抽后停顿|跟饵中/)
-  await snap('jig')
+  const swap=()=>button('k',secondary,'right')
+  const cue='浅潜米诺 · 轻点逗饵'
+  if(!mobile){
+    await swap()
+    await state(p,cue)
+  }
+  // The jig cue can vanish before a slow browser acknowledges the tap.
+  const [jig]=await Promise.all([
+    observe(p,/轻抽后停顿|跟饵中/),
+    mobile?tapOnCue(ui,primary,'逗饵',cue,swap):button('j',primary,'left')
+  ])
+  report.effects.jig=jig
   if(mobile)await click(cancel)
   else if(mouse){
     assert.match(await p.locator('#walk.engaged #action').innerText(),/收竿/)
     await click('#walk.engaged #action')
   }else await press('e')
-  await state(p,'已收竿 · '+site.name,2400)
+  report.effects.cancelled=await observe(p,'已收竿 · '+site.name,2400)
   await restored()
   assert.doesNotMatch(await p.locator('#play-status').textContent(),/吃掉|绷断|挣脱/)
   await snap('cancelled')
   assert.deepEqual(await records(p,city),{...before,lure:1})
   await start()
   await state(p,'浅潜米诺')
-  await p.waitForTimeout(1700)
-  await snap('reef')
-  await state(p,'咬钩 · 提竿',25000)
   await reel(ui,mouse,point)
   await state(p,'抄网')
   await button('j',primary,'left')
   await state(p,'已留影',15000)
+  if(mobile)assert.equal(await p.locator(secondary).textContent(),'放流')
   await snap('landing')
   await button('k',secondary,'right')
-  await state(p,'正在放流')
-  await state(p,'已放流')
+  report.effects.releasing=await observe(p,'正在放流')
+  report.effects.released=await observe(p,'已放流')
   await snap('release')
   await restored()
   const saved=report.effects.catch=await records(p,city)
@@ -228,6 +242,7 @@ const localized=(id,isolate)=>async ui=>{
   const before=await records(p,city)
   const other=await records(p,isolate)
   const choose=(key,target)=>mobile?click(target):press(key)
+  const stopped=t('stoppedAt',{place:name})
   await enter(ui,!mobile)
   await select()
   await choose('e','#action')
@@ -235,11 +250,10 @@ const localized=(id,isolate)=>async ui=>{
   if(mobile)assert.equal(await p.locator(secondary).textContent(),t('swap'))
   await choose('k',secondary)
   await state(p,t('lureMinnow'))
-  await state(p,t('jigWait'))
-  await snap('underwater')
+  const gear=await observe(p,t('jigWait'))
   if(mobile)assert.equal(await p.locator(cancel).textContent(),t('stopTouch'))
   await choose('e',cancel)
-  await state(p,t('stoppedAt',{place:name}))
+  await state(p,stopped)
   await show('#walk:not(.in-activity)')
   await hide(secondary)
   await snap('stopped')
@@ -252,13 +266,14 @@ const localized=(id,isolate)=>async ui=>{
   await enter(ui,!mobile)
   await select()
   await choose('e','#action')
-  await state(p,t('lureMinnow'))
-  await snap('reloaded-lure')
+  const reloaded=await observe(p,t('lureMinnow'))
   await choose('e',cancel)
+  await state(p,stopped)
   await show('#walk:not(.in-activity)')
+  await snap('stopped-after-reload')
   assert.deepEqual(await records(p,city),expected)
   assert.deepEqual(await records(p,isolate),other)
-  report.effects.locale={offer:prompt,lure:t('lureMinnow'),stopped:t('stoppedAt',{place:name}),records:{[city]:expected,[isolate]:other}}
+  report.effects.locale={offer:prompt,lure:t('lureMinnow'),gear,stopped,reloaded,records:{[city]:expected,[isolate]:other}}
 }
 
 export default {
@@ -287,9 +302,10 @@ export async function checkCity(ui,{sites,rows}){
   await goTo(ui,site.id)
   await state(ui.p,'抛竿 · '+site.name)
   await ui.press('e')
-  await state(ui.p,'仿生虾')
-  await ui.snap('first-cast')
+  const cast=await observe(ui.p,'仿生虾')
   await ui.press('e')
   await state(ui.p,'已收竿 · '+site.name)
   await state(ui.p,'抛竿 · '+site.name)
+  ui.report.effects.fishing={cast}
+  await ui.snap('rod-stowed')
 }

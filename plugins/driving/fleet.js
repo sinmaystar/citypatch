@@ -5,6 +5,7 @@ import {garage,carSpec} from '../../src/models/vehicles/fleet/cars.js'
 export const utility=Object.freeze({
   id:'strait',category:'suv',paint:0x4e654e,
   width:2.08,length:4.24,height:1.91,track:1.738,wheelbase:2.494,
+  cab:{open:true,belt:1.229,roof:1.764,paneZ:-.381,paneWidth:1.524,paneDepth:.174},
   frontZ:-1.281,rearZ:1.213,radius:.444,headY:1.14,headZ:-1.89,
   tailY:1.02,tailX:.88,tailZ:1.84,eye:[.432,1.61,.121]
 })

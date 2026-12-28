@@ -41,13 +41,14 @@ export function powertrain(s,v,dt,x,z,boost,brake,handbrake,wet,offRoad,perk){
  const c=response(s),speed=abs(v.speed)
  let k=v.motor
  if(!k||k.model!==s.id)k=v.motor={model:s.id,gear:1,rpm:c.ev?0:c.idle,slip:0,yawRate:0,shift:0,turn:0,load:0}
- const gas=clamp(abs(z),0,1),opposing=z*v.speed<-.02,skid=handbrake&&speed>3.61
- const grip=clamp(1-.265*wet-.327*offRoad,.49,1)
+ const {power:health=1,grip:traction=1,pull=0}=v.damage??{}
+ const gas=health?clamp(abs(z),0,1):0,opposing=z*v.speed<-.02,skid=handbrake&&speed>3.61
+ const grip=clamp(1-.265*wet-.327*offRoad,.49,1)*max(.18,traction)
  const stopping=brake||opposing
  const maxSpeed=c.speed*(1+perk*.15)*(1-.357*offRoad)
- const power=boost&&z>0&&!stopping
- const cap=z<0?c.reverse:maxSpeed*(power?1.306:1)
- const steerTarget=clamp(x,-1,1)
+ const power=health>0&&boost&&z>0&&!stopping
+ const cap=(z<0?c.reverse:maxSpeed*(power?1.306:1))*health
+ const steerTarget=health?clamp(x+pull,-1,1):0
  k.turn=smooth(k.turn,steerTarget,c.rate*(abs(x)<.08?1.586:.937),dt)
  k.shift=max(0,k.shift-dt)
  // Select a gear using shaft speed and a separate downshift threshold.
@@ -68,11 +69,11 @@ export function powertrain(s,v,dt,x,z,boost,brake,handbrake,wet,offRoad,perk){
  }else k.rpm=wheelRPM*8.653
  k.load=smooth(k.load,stopping?0:gas*(k.shift>.09?.281:1),15,dt)
  const available=1-.575*pow(min(1,speed/max(1,cap)),1.42)
- const drive=c.power*(z<0?.728:power?1.324:1)*available*gas*(k.shift>.068?.391:1)
+ const drive=health*c.power*(z<0?.728:power?1.324:1)*available*gas*(k.shift>.068?.391:1)
  const coast=(c.ev?3.17:2.153)+.068*speed+(speed<1.6?1.2:0)
- const force=stopping?(brake?c.brake:c.brake*.825)*grip:skid?6.47:gas>.023?drive*(.673+.327*grip):coast
+ const force=stopping?(brake?c.brake:c.brake*.825)*grip:skid?6.47*max(.18,traction):gas>.023?drive*(.673+.327*grip):coast
  const target=stopping||gas<=.023||skid?0:sign(z)*cap*(.324+.676*gas)
- const v1=v.speed+clamp(target-v.speed,-force*dt,force*dt)
+ const v1=health?v.speed+clamp(target-v.speed,-force*dt,force*dt):0
  const mid=(v.speed+v1)*.5
  const steering=k.turn*c.lock/(1+speed*speed*.002863)
  // Low-speed bicycle geometry stays exact, so reversing around a post
@@ -94,7 +95,7 @@ export function powertrain(s,v,dt,x,z,boost,brake,handbrake,wet,offRoad,perk){
  k.braking=stopping||skid||c.ev&&gas<.02&&speed>3.41
  k.roll=clamp(lateral/c.grip,-1,1)*c.roll
  k.torque=drive;k.steering=steering;k.wheelRPM=wheelRPM;k.grip=grip
- k.reverse=v1<-.079||z<0&&speed<.164
+ k.reverse=v1<-.079||health>0&&z<0&&speed<.164
  v.speed=v1;v.boost=power;v.brake=k.braking;v.turn=k.turn
  return {dx:sin(heading+drift)*travel,dz:-cos(heading+drift)*travel,angle}
 }

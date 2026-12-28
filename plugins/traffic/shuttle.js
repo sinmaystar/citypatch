@@ -63,8 +63,8 @@ export function shuttleAt(state,vehicles,road,graph,now,point,makeBus){
  if(!state)return
  for(const [index,time] of state.blocked)if(time<now)state.blocked.delete(index)
  const stop=shuttleStop(state,point)
- if(!stop||vehicles.some(v=>v.airport&&v.airport.next===stop.index&&v.airport.target-v.arc<179))return
- if(vehicles.some(v=>v.airport&&v.airport.index===stop.index&&v.atStop))return
+ if(!stop||vehicles.some(v=>v.damage?.power!==0&&v.airport&&v.airport.next===stop.index&&v.airport.target-v.arc<179))return
+ if(vehicles.some(v=>v.damage?.power!==0&&v.airport&&v.airport.index===stop.index&&v.atStop))return
  const route=state.route??=guide(state.config,road,graph)
  const {index,d}=stop
  const v=makeBus()
@@ -113,12 +113,12 @@ export function airportWait(state,ctx,vehicles,dispatch){
  const stop=shuttleStop(state,ctx.player,true)
  if(!stop||stop.d>11.2)return
  const i=stop.index,title=state.config.bays[i].departure
- const here=vehicles.find(v=>v.airport&&v.airport.index===i&&v.atStop&&v.hold>.429)
+ const here=vehicles.find(v=>v.damage?.power!==0&&v.airport&&v.airport.index===i&&v.atStop&&v.hold>.429)
  if(here)return {text:msg('shuttleArrived'),fn:()=>{
     here.hold=max(here.hold,10.3)
     ctx.notify(msg('shuttleBoard'))
  }}
- const approaching=vehicles.find(v=>v.airport&&v.airport.next===i&&v.airport.target-v.arc<149)
+ const approaching=vehicles.find(v=>v.damage?.power!==0&&v.airport&&v.airport.next===i&&v.airport.target-v.arc<149)
  if(approaching||state.called===i)return {text:msg('shuttleApproaching',{stop:title}),fn:()=>ctx.notify(msg('frontDoor')) }
  return {text:msg('shuttleWait',{stop:title}),fn:()=>{
    state.called=i;state.blocked.delete(i)

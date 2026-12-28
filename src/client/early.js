@@ -42,7 +42,7 @@ window.addEventListener('error',event=>{
 // Count completed preloads instead of advancing a timer. Once the 3D entry
 // owns progress, it reports actual stages of the build up to the first frame.
 const bar=$('#progress')
-const linked=new Set([...document.querySelectorAll('link[rel="modulepreload"],link[rel="preload"][as="fetch"]')].map(q=>q.href))
+const linked=new Set([...document.querySelectorAll('link[rel="modulepreload"],link[rel="preload"][as="fetch"]')].filter(q=>!q.media||matchMedia(q.media).matches).map(q=>q.href))
 if(bar&&linked.size&&typeof PerformanceObserver!=='undefined'){
   const count=linked.size
   const counter=new PerformanceObserver(list=>{

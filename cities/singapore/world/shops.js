@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../../../src/models/materials/source.js'
 import {terraces} from './terraces.js'
 import {shopAxes,shopLots} from './lots.js'
 import {assembleHouse} from '../places/heritage/market-house.js'
@@ -32,8 +33,7 @@ trades.push(['原貌馆','CHINATOWN HERITAGE CENTRE'],['阿嬷茶语','AMACHA'],
 const atlasHeight=3584
 const signs=[['#232725','#efd99b'],['#762b24','#ffeab0'],['#eadcb8','#512e20'],['#e2e0d3','#9f352a'],['#2d4441','#fae9bf'],['#171c22','#fff2ce'],['#583820','#fcdf92']]
 function signAtlas(){
- const el=document.createElement('canvas'),c=el.getContext('2d')
- el.width=2048;el.height=atlasHeight
+ const el=paintSheet(2048,atlasHeight),c=el.getContext('2d')
  trades.forEach(([zh,en],i)=>{
    const [bg,fg]=signs[i%signs.length]
    c.save();c.translate(i%4*512,Math.floor(i/4)*128)

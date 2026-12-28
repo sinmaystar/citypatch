@@ -33,5 +33,5 @@ After cleanup, run `npm run verify -- evidence tour01 sg-facade` to check whole-
 
 ## Gotchas
 
-- The ride routes require the cycling plugin. The trace checks one completed ride in its Singapore save after dismounting.
+- The ride routes require the cycling plugin. After reaching 8 km/h, keep accelerating for 1.85 seconds of painted frames. Brake to zero, dismount and check that the Singapore save shows one completed ride of at least two metres.
 - Use `CITYPATCH_MOTION=1` to capture approaches. Compare awnings, doors and adjacent façades across the frames.

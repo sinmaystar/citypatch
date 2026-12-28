@@ -27,7 +27,7 @@ export function poseWalker(g,dt){
  const curb=g.air&&!mount&&!g.swim&&!attachmentMotion?.keepAirborne&&g.vel.y<=.025&&g.vel.y>-2.36&&
     Math.abs(p.y-g.space.ground(p.x,p.z,p.y+.24))<.147
  const air=g.air&&!curb
- hero.userData.pose({t:g.t,dt,speed,tread,pushOff:g.footwork?.force||0,casual:g.casual,crouch:g.low||0,air,crossing,attachmentMotion,
+ hero.userData.pose({t:g.t,dt,speed,tread,turnTarget:g.footwork?.turnTarget,pushOff:g.footwork?.force||0,casual:g.casual,crouch:g.low||0,air,crossing,attachmentMotion,
   hitAngle:motion.hitBearing==null?0:motion.hitBearing-g.face,
   animation:motion.animation?.({crossing:!!crossing,seated:!!mount}),
   gesture,rider,

@@ -1,6 +1,8 @@
+import {Ray} from 'three'
 import {V,dir,clamp,dist,rnd} from '../../src/engine/math.js'
+import {blastScale} from '../../src/engine/damage.js'
 import {position} from './equipment.js'
-import {impact,hurt} from './simulation.js'
+import {impact,hurt,weaponDamage} from './simulation.js'
 import {makeRound} from './round-model.js'
 
 const power={shell:{radius:10.75,damage:230,gravity:4,ttl:4.9},
@@ -65,11 +67,11 @@ export class Rounds{
       if(enemy.kind!=='drone')center.y*=.56
       if(center.length()<enemy.r+.168)limit=t
     }
-    return limit
+    return ctx.physics.damage?.trace(origin,direction,limit,.168)?.distance??limit
   }
   detonate(p,kind){
-    const {ctx,station,enemies,weapon}=this.sim,player=position(ctx.player)
-    const {radius,damage}=power[kind]
+    const {ctx,weapon}=this.sim,player=position(ctx.player)
+    const {radius,damage:base}=power[kind]
     this.history.push({position:xyz(p),kind,time:ctx.time})
     if(this.history.length>28)this.history.shift()
     const distance=p.distanceTo(player)
@@ -78,34 +80,36 @@ export class Rounds{
       ctx.sound('boom',p)
       weapon.shake=Math.max(weapon.shake,.25*clamp(1-distance/48,0,1))
     }
-    function intensity(at){
-      const direction=at.clone().sub(p),d=direction.length()
-      if(d>=radius)return 0
-      if(d>1.8){
-        direction.normalize()
-        const origin=p.clone().addScaledVector(direction,.27)
-        if(ctx.physics.trace(origin,direction,d-.386,false)<d-1.16)return 0
-      }
-      return 1-(d/radius)**1.39
-    }
+    const damage=kind==='shell'||kind==='frag'?weaponDamage(ctx,base):base
+    const blast={kind,position:p,radius,damage,selfDamage:base}
+    if(ctx.physics.damage)ctx.physics.damage.blast(blast)
+    else this.applyBlast(blast)
+  }
+  applyBlast({kind,position:at,radius,damage,selfDamage=damage,force=13}){
+    const {ctx,station,enemies}=this.sim,p=position(at),player=position(ctx.player)
+    const enemyDamage=kind==='bomb'?weaponDamage(ctx,damage):damage
     for(const enemy of enemies){
       if(enemy.hp<=0||dist(enemy.p,p)>radius)continue
       const point=enemy.p.clone().add(V(0,enemy.kind==='drone'?0:enemy.h*.5,0)),k=intensity(point)
       if(k>0){
-        impact(this.sim,enemy,k*damage,13*k,false,point,'shock')
-        enemy.knock.copy(point).sub(p).setY(0).normalize().multiplyScalar(14*k)
+        impact(this.sim,enemy,k*enemyDamage,force*k,false,point,'shock')
+        enemy.knock.copy(point).sub(p).setY(0).normalize().multiplyScalar(force*k*14/13)
       }
     }
     if(station?.active)for(const target of station.targets){
       if(!target.hp)continue
-      const toward=p.clone().sub(target.p).normalize()
-      const k=intensity(target.p.clone().addScaledVector(toward,target.r*.95))
+      const direction=target.p.clone().sub(p).normalize()
+      const point=target.bounds.containsPoint(p)?p:new Ray(p,direction).intersectBox(target.bounds,V())
+      const k=intensity(point)
       if(k>0)station.damage(target,k*damage)
     }
-    if(distance<radius*.81&&kind!=='relay'&&ctx.events.query('aircraft.telemetry',{})?.mode!=='fly'){
+    if(p.distanceTo(player)<radius*.81&&kind!=='relay'){
+      const aircraft=ctx.events.query('aircraft.telemetry',{})
+      if(aircraft?.armed===false||kind!=='vehicle'&&aircraft?.mode==='fly')return
       const k=intensity(player.add(V(0,1.084,0)))
-      if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*damage,p)
+      if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*selfDamage,p)
     }
+    function intensity(point){return blastScale(ctx.physics.trace,p,point,radius)}
   }
   grenade(){
     const {ctx,weapon}=this.sim,player=ctx.player
@@ -125,6 +129,7 @@ export class Rounds{
     this.launch('shell',origin,direction.clone().multiplyScalar(181))
     this.shell=1.416
     weapon.shake=.178
+    ctx.physics.damage?.alert({kind:'shell',position:origin,radius:56})
     ctx.sound('howitzer',origin)
     for(let i=0;i<8;i++){
       const v=direction.clone().multiplyScalar(rnd(6,15)).add(V(rnd(-3,3),rnd(-2,4),rnd(-3,3)))

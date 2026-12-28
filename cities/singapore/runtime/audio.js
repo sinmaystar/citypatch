@@ -37,7 +37,10 @@ export class AudioBus{
     const data=this.noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
     this.surf=this.loop('noise',0,490)
-    this.music=new Audio(__THEME__);this.music.volume=1;this.music.loop=true
+    this.music=new Audio()
+    this.music.preload='none'
+    this.music.loop=true
+    this.music.src=__THEME__
     this.bed=c.createGain();this.bed.gain.value=.26
     c.createMediaElementSource(this.music).connect(this.bed).connect(master)
     for(const [id,s] of Object.entries(bank)){

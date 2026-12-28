@@ -90,8 +90,17 @@ export function terrainTools({space,map},bounds){
 export function physicsTools(g,focus,cleanup){
   const {space}=g
   const owned=new Set()
+  const world=g.damage
   cleanup(()=>{if(owned.size)space.removeBlocks(owned)})
   return Object.freeze({
+    damage:world&&Object.freeze({
+      trace:world.trace,alert:world.alert,ram:world.ram,blast:world.blast,
+      register(owner){
+        const remove=world.register(owner)
+        cleanup(remove)
+        return remove
+      }
+    }),
     block(...args){
       const box=space.block(...args)
       owned.add(box)
@@ -106,7 +115,10 @@ export function physicsTools(g,focus,cleanup){
     bystanders(x,z,r){
       const result=[]
       for(const layer of g.map.bystanders??[]){
-        for(const person of layer)if((person.x-x)**2+(person.z-z)**2<=r*r)result.push(xyz(person))
+        for(const person of layer){
+          if(person.dead||person.responding||person.visible===false||(person.occupancy??1)<=.001)continue
+          if((person.x-x)**2+(person.z-z)**2<=r*r)result.push(xyz(person))
+        }
       }
       return result
     },
@@ -120,11 +132,15 @@ export function physicsTools(g,focus,cleanup){
         (collider===undefined||registration.get(v)?.id!==collider))
       return roadBlocked({map:space.map,cells:space.cells,vehicles},{p:position,yaw,spec},step,height)
     },
-    contact({id,kind,position,yaw=0,speed=0,spec},dt){
+    contact({id,kind,position,yaw=0,speed=0,spec,impact},dt){
       validateVehiclePose(position,yaw,speed)
       const shape=vehicleShape(spec)
       const collider=registeredCollider(g.vehicles,position,focus)
       const body=vehicleObservation({id,kind,p:position,yaw,speed,spec:shape,collider})
+      if(impact){
+        validateVehiclePose(impact.position,yaw,impact.speed)
+        body.impact={position:xyz(impact.position),speed:impact.speed}
+      }
       return g.plugins.contact(focus,body,dt)
     }
   })

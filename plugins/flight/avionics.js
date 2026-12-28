@@ -78,11 +78,21 @@ export function avionics(ctx){
    for(let i=1;i<=3;i++)circle(0,0,48*i,dim,3)
    for(let i=0;i<8;i++){c.rotate(Math.PI/4);stroke(0,26,0,146,dim,2)}
    stroke(-22,9,0,-10,green,7);stroke(22,9,0,-10,green,7)
-   c.rotate(ctx.time*1.8%tau);stroke(0,0,0,146,'#50f5a1aa',4);c.rotate(-ctx.time*1.8%tau)
-   for(const e of battle.foes){
-    if(e.hp<=0)continue
-    const a=delta(v.yaw,bearing(v.p,e.p)),r=clamp(dist(v.p,e.p)*.74,14,140)
-    circle(Math.sin(a)*r,-Math.cos(a)*r,10,'#ff7860',9)
+   if(battle.armed){
+    c.rotate(ctx.time*1.8%tau);stroke(0,0,0,146,'#50f5a1aa',4);c.rotate(-ctx.time*1.8%tau)
+    for(const e of battle.foes){
+     if(e.hp<=0)continue
+     const a=delta(v.yaw,bearing(v.p,e.p)),r=clamp(dist(v.p,e.p)*.74,14,140)
+     circle(Math.sin(a)*r,-Math.cos(a)*r,10,'#ff7860',9)
+    }
+   }else{
+    const waypoint=ctx.navigation.waypoint
+    if(waypoint){
+     const a=delta(v.yaw,bearing(v.p,waypoint))
+     circle(Math.sin(a)*112,-Math.cos(a)*112,10,'#ffcb73',7)
+    }
+    c.rotate(-v.yaw)
+    stroke(0,-144,0,-112,'#ffcb73',10)
    }
    c.restore()
    const gauge=(x,title,n,max,col)=>{

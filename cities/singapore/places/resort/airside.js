@@ -12,7 +12,7 @@ import {traffic} from './airside-motion.js'
 
 const installed=new WeakSet()
 const {cos,sin,hypot,abs}=Math
-function survey(root,sg){
+export function surveyAirside(root,sg){
  const {x:X,z:Z}=root.position,c=cos(root.rotation.y),s=sin(-root.rotation.y)
  const world=(x,z)=>[X+x*c-z*s,Z+x*s+z*c]
  const ground=(x,z)=>sg.land(X+x*c-z*s,Z+x*s+z*c)
@@ -105,7 +105,7 @@ function aircraft(root,source,mat,ground){
  }
 }
 export function airside(root,sg){
- const ground=survey(root,sg)
+ const ground=surveyAirside(root,sg)
  const props=new T.Group(),jets=new T.Group(),airfield=new T.Group(),apron=new T.Group()
  const body=apronFinish(sg,'aircraft'),building=apronFinish(sg,'structure')
  const paving=apronFinish(sg,'base'),markings=apronFinish(sg,'paint')

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
-import {goTo,state} from '../../tools/verification/places.mjs'
+import {goTo,state,tapOnCue} from '../../tools/verification/places.mjs'
+import {paintedDuration} from '../../tools/verification/pacing.mjs'
 import {readCatalog} from '../../tools/locales.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -27,6 +29,16 @@ async function workshop(ui){
   }
   const work=name=>act('Space','Space',text[name])
   const next=name=>act('d','KeyF',text[name])
+  async function pour(start,target,duration){
+    const goal=format(text.valveGoal,{target})
+    // Start timing on the first valve prompt. Allow one 200 ms paint
+    // for the opening frame and two for delivery of the close input.
+    const ms=report.identity.software?duration-600:duration
+    const open=()=>Promise.all([paintedDuration(p,ms,goal),work(start)])
+    if(mobile)return tapOnCue(ui,button('Space'),text.shutValve,goal,open)
+    await open()
+    await press('Space')
+  }
   const prompt=id=>format(text.entrance,{station:places['pagoda.station.'+id]})
   async function station(id){
     await goTo(ui,'plugin-print-shop-'+sites[id])
@@ -94,16 +106,10 @@ async function workshop(ui){
   await status(text['bar.2'])
   await next('swapOrder')
   await status(text['bar.0'])
-  await work('brew')
-  await status(format(text.valveGoal,{target:270}))
-  await p.waitForTimeout(1550)
-  await work('shutValve')
+  await pour('brew',270,1550)
   await status(format(text.milkGoal,{target:457}))
   await snap('brewed-tea')
-  await work('milk')
-  await status(format(text.valveGoal,{target:457}))
-  await p.waitForTimeout(1280)
-  await work('shutValve')
+  await pour('milk',457,1280)
   await status(text.serve)
   const beverage=await p.waitForFunction(key=>{
     const item=JSON.parse(localStorage.getItem(key))
@@ -119,7 +125,7 @@ async function workshop(ui){
   await leave('bar')
 
   await action('reload the same profile',()=>p.reload({waitUntil:'domcontentloaded'}))
-  await show('#city:enabled')
+  await waitForWorld(p,report.city)
   assert.equal(await p.locator('html').getAttribute('lang'),locale)
   await enter(ui)
   report.effects.restored=await record()

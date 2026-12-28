@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../../../../src/models/materials/source.js'
 import {CityKit,random,tau,mesh} from '../../streets/kit.js'
 import {blocks} from '../../world/pavers.js'
 import {foodLane} from './market-corner.js'
@@ -51,8 +52,7 @@ function footway(root,x,z,width,depth){
  floor.position.set(x,-.001,z);return blocks(floor)
 }
 function printwork(root){
- const el=document.createElement('canvas')
- el.width=2048;el.height=2048
+ const el=paintSheet(2048,2048)
  const c=el.getContext('2d'),mat=new T.MeshStandardMaterial({roughness:.57})
  const uv=[],pos=[],ix=[]
  const rect=(i,bg,fg,lines)=>{

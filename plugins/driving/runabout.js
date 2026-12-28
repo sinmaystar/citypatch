@@ -17,7 +17,24 @@ export function makeRunabout(){
     pose({...args,ground})
   }
   const windshield=model.getObjectByName('strait-pane')
-  meta.interior=inside=>{windshield.visible=!inside}
+  const tyres=[]
+  model.traverse(node=>{
+    if(node.name!=='wheel-harbor')return
+    const rim=node.parent.parent,{x,z}=rim.parent.position
+    if(x)tyres.push({rim,bit:1<<((x>0?1:0)+(z>0?2:0))})
+  })
+  const body=model.getObjectByName('strait-hardware').material
+  const pigment=body.color.clone()
+  let cabin=false,damage
+  const pane=()=>{windshield.visible=!cabin&&!(damage?.glass&1)}
+  meta.interior=inside=>{cabin=inside;pane()}
+  meta.damage=next=>{
+    damage=next
+    pane()
+    const colour=damage?.phase==='wreck'?.13:damage?.phase==='burning'?.36:damage?.phase==='smoking'?.61:damage?.phase==='damaged'?.82:1
+    body.color.copy(pigment).multiplyScalar(colour)
+    for(const {rim,bit} of tyres)rim.scale.y=(damage?.tyres&bit)?.76:1
+  }
   meta.carSpec=runabout
   meta.steering=()=>meta.seat.userData.rider.contacts.turn
   meta.dispose=()=>{

@@ -61,7 +61,7 @@ export function layer(scene,{onDispose}){
    plates,
    bystanders(x,z,radius){
      return scene.streetGroups.flatMap(people=>people.filter(person=>
-       (person.x-x)**2+(person.z-z)**2<=radius*radius).map(person=>({
+       !person.dead&&!person.responding&&(person.x-x)**2+(person.z-z)**2<=radius*radius).map(person=>({
        x:person.x,y:person.y,z:person.z,height:person.height,width:person.width,
        visible:person.visible,occupancy:person.occupancy,cast:person.cast,
        seatHeight:person.seatHeight,group:person.spot?.id

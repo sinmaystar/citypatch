@@ -1,4 +1,11 @@
 {
+  "wounded": "路人受傷",
+  "fatal": "路人死亡",
+  "puncture": "輪胎爆裂",
+  "shatter": "車窗破碎",
+  "panel": "車輛受損",
+  "ignition": "車輛起火",
+  "wreck": "車輛爆炸",
   "title": "地面戰術",
   "reloading": "裝填中",
   "stow": "收起裝備",

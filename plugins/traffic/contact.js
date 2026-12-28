@@ -45,12 +45,12 @@ function clear(q,vehicles){
 }
 // Resolve a draft pose supplied by physics. The caller applies the accepted
 // patch to its own vehicle. NPCs touched by the car brake in this simulation.
-export function playerContact(time,b,vehicles,saved,blocked){
+export function playerContact(time,b,vehicles,saved,blocked,onCrash){
  const {width,length,height}=b
  const old=previousCar(saved,time,b.p)
  const q=player(saved.trial,b,width,length,height),p=b.p,m=saved.contact
  const x=p.x,z=p.z,y=p.y,angle=b.yaw
- let severity=-Infinity,a=0,nx=0,nz=0
+ let severity=-Infinity,a=0,nx=0,nz=0,collided
  for(let pass=0;pass<3;pass++){
    let found=false
    for(const v of vehicles){
@@ -61,6 +61,12 @@ export function playerContact(time,b,vehicles,saved,blocked){
      if(hit>severity){
        severity=hit;a=abs(normal)
        nx=m.x;nz=m.z
+     }
+     if(onCrash&&hit>0&&!collided?.has(v)){
+       const edge=(abs(v.fx*m.x+v.fz*m.z)*v.length+abs(v.rx*m.x+v.rz*m.z)*v.width)*.5
+       onCrash(v,hit,{x:v.p.x+m.x*edge,y:v.p.y+min(height,v.height)*.55,z:v.p.z+m.z*edge})
+       collided??=new Set()
+       collided.add(v)
      }
      q.p.x+=m.x*m.depth;q.p.z+=m.z*m.depth
      if(hit>.085||m.depth>.113){

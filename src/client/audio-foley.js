@@ -13,6 +13,22 @@ const selection=({pulse})=>pulse('sine',500,830,.14,.12)
 
 // Common physical sounds belong here. Activity-specific envelopes live in their packages.
 export const foley={
+  panel({pulse,click}){
+    pulse('triangle',485,146,.145,.19)
+    pulse('noise',4100,248,.134,.38)
+    click(.085,1.46,.036)
+  },
+  puncture({pulse}){
+    pulse('sine',205,57,.122,.41)
+    pulse('noise',7600,610,.59,.39,.036)
+  },
+  shatter({pulse,click}){
+    pulse('noise',8800,3100,.173,.47)
+    for(let i=0;i<7;i++){
+      pulse('triangle',3690+i*503,3150+i*211,.102,.072,i*.031)
+      click(.045,1.85+i*.083,.083+i*.037)
+    }
+  },
   hit({pulse,click}){
     pulse('noise',2270,63,.246,.44)
     pulse('sine',176,46,.22,.47)

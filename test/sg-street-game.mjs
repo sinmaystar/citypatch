@@ -712,7 +712,7 @@ try{
           const balanceBeforeSettlement=ticket==='error'?1:coins
           if(ticket==='moved')g.arrive({x:-4071,z:-1687,yaw:.19,raw:true})
           if(ticket==='cancel')tap()
-          step(ticket==='serving'?7:78)
+          step(ticket==='serving'?7:129)
           test.phase=live()?.phase;test.meal=live()?.index;test.hp=g.hp;test.cost=balanceBeforeSettlement-g.save.coins
           if(ticket==='cancel')check('Cancelled order charged',!live().seated&&test.cost===0&&g.p.distanceTo(before)<.1)
           else if(ticket==='moved')check('Seat persisted on teleport',!live().seated&&test.cost===0&&!owner()&&!g.sg.riverMarket.hiddenFurnishing)
@@ -723,7 +723,7 @@ try{
              check('Unexpected HP',test.hp===(ticket==='full'?g.maxHp:Math.min(g.maxHp,30+[24,32,64][test.meal])))
              if(ticket==='taste'||ticket==='finished'||ticket==='repeat'){
                tap('KeyJ');step(ticket==='taste'?+(offset||14):219)
-               if(ticket==='repeat'){tap('KeyD');step(6);tap('KeyJ');step(79);check('Second order failed',coins-g.save.coins===14)}
+               if(ticket==='repeat'){tap('KeyD');step(6);tap('KeyJ');step(130);check('Second order failed',coins-g.save.coins===14)}
              }
           }
        }

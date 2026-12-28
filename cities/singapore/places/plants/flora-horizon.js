@@ -15,7 +15,8 @@ function patch(sg,i,j,Group){
    const a=x+step*(.012+.976*hash(x,z,18)),b=z+step*(.012+.976*hash(x,z,27))
    const cover=sg.cover(a,b)
    if(!cover||cover===2||sg.inJewel?.(a,b)||sg.airsideClear?.(a,b)||gardenSite(sg,a,b)||sg.parking?.inside(a,b))continue
-   const k=round((a-X)/8)+round((b-Z)/8)*W
+   const stride=sg.surfaceStride||1
+   const k=floor(round((a-X)/8)/stride)+floor(round((b-Z)/8)/stride)*(W/stride)
    if(sg.aerial?.[k]>=7||sg.occlusion?.[k])continue
    const rain=cover===4,park=cover===3
    const seed=hash(x,z,16)

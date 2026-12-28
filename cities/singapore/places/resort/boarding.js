@@ -174,8 +174,11 @@ function screen(q,root,sg,mats,labels,moves,fixture,track,route){
     for(const {mesh} of parts)moves.push({mesh,s:j?1:-1,q,route})
  }
 }
-export function landingScreens(root,sg,mats,track,surfaces,onDispose){
- expose(surfaces,onDispose)
+export function landingScreens(root,sg,finish,track,onDispose){
+ const {mats,terminalSurfaces}=finish
+ finish.openPlatforms=()=>expose(terminalSurfaces,onDispose)
+ finish.openPlatforms()
+ onDispose(()=>{delete finish.openPlatforms})
  const slides=[],labels=[],parts=[]
  for(const q of sites){
    liftDoors(q,root,sg,mats,labels,slides,parts)

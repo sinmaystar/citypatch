@@ -10,6 +10,7 @@ def cabOver(d,a,b,w,top):
  side=waist-.054
  nose=waist-.132
  cap=top+.137
+ d['cab']=dict(front=a,back=b,belt=waist,roof=top,height=cap)
  back=b-.174
  h=top-waist
  # A swept corner lets the pressed steel join the vertical door edge

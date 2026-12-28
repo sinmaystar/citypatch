@@ -3,7 +3,7 @@ import {MathUtils} from 'three'
 import {dir,dist,V} from '../../src/engine/math.js'
 import {heroGear} from './rig/index.js'
 import {arms,magazine,newLoadout,position,weaponClock} from './equipment.js'
-import {damaged,impact,reload,simulate} from './simulation.js'
+import {damaged,impact,reload,simulate,weaponDamage} from './simulation.js'
 import {animation,beginRoll,loadout,resolveAttack,select,updateStance} from './stance.js'
 import {combatEye} from './camera.js'
 import {drawCombat} from './hud.js'
@@ -51,7 +51,7 @@ function installChannels(sim,rounds){
     const {id,damage,force=0,position:at,style}=payload??{}
     if(!Number.isFinite(damage)||damage<=0)return
     const enemy=sim.enemies.find(enemy=>enemy.id===id)
-    if(enemy)impact(sim,enemy,damage,force,false,at?position(at):null,style)
+    if(enemy)impact(sim,enemy,weaponDamage(ctx,damage),force,false,at?position(at):null,style)
     else if(sim.station?.active){
       const target=sim.station.targets.find(target=>target.id===id)
       if(target)sim.station.damage(target,damage)
@@ -73,6 +73,13 @@ export function create(ctx){
     }
   }
   const rounds=new Rounds(sim)
+  sim.reportHit=effect=>{
+    if(effect)sim.weapon.feedback={effect,until:ctx.time+2}
+  }
+  const stopDamage=ctx.physics.damage?.register({onBlast(blast){
+    if(blast.kind==='vehicle'&&blast.position.distanceTo(ctx.player)<35)sim.reportHit('wreck')
+    rounds.applyBlast(blast)
+  }})
   if(ctx.config.station)sim.station=new Station(sim,ctx.config.station,ctx.layers?.['offshore-training'])
   const station=sim.station
   const footprints=station?.atlas.footprints??[]
@@ -84,6 +91,9 @@ export function create(ctx){
   }
   sim.noteDamage=noteDamage
   function scenery(dt){
+    const aircraft=ctx.events.query('aircraft.telemetry',{})
+    sim.freeFlight=aircraft?.armed===false
+    sim.flightMode=aircraft?.mode
     station?.step(dt,rounds)
     rounds.step(dt)
     sim.effects.step(sim.weapon,dt)
@@ -91,7 +101,9 @@ export function create(ctx){
   }
   function status(){
     const i=sim.weapon.selected,ammo=i<2?' · '+(sim.weapon.reload?msg('reloading'):msg('ammo',{rounds:sim.weapon.ammo[i],capacity:magazine[i]})):''
-    return [station?.status,arms[i]+ammo,msg('health',{hp:Math.ceil(ctx.player.hp)})].filter(Boolean).join(' · ')
+    const feedback=sim.weapon.feedback
+    const effect=feedback?.until>ctx.time?msg(feedback.effect):''
+    return [station?.status,arms[i]+ammo,msg('health',{hp:Math.ceil(ctx.player.hp)}),effect].filter(Boolean).join(' · ')
   }
   return {
     ready:station?.ready,
@@ -244,6 +256,7 @@ export function create(ctx){
       sim.disturbance=null
     },
     dispose(){
+      stopDamage?.()
       detach()
       gear.dispose();rounds.dispose();sim.effects.dispose();station?.dispose()
       for(const {model} of sim.enemies)ctx.stage.remove(model)

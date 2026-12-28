@@ -23,8 +23,9 @@ export function shell(ctx,ride){
   // Close cover can intersect the model's barrel. Launch on the near side
   // of that surface so the simulation can register the obstruction.
   const root=pivot.getWorldPosition(V()),length=root.distanceTo(origin)
-  const wall=ctx.physics.trace(root,direction,length)
-  if(wall<length)origin.copy(root).addScaledVector(direction,Math.max(0,wall-.065))
+  const clear=ctx.physics.trace(root,direction,length)
+  const stop=ctx.physics.damage?.trace(root,direction,clear)?.distance??clear
+  if(stop<length)origin.copy(root).addScaledVector(direction,Math.max(0,stop-.065))
   const tracks=[-1,1].map(side=>{
     const base=model.localToWorld(V(1.493*side,.177,-1.482))
     const velocity=model.localToWorld(V(2.89*side,.389,-1.953)).sub(base)

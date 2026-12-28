@@ -269,6 +269,7 @@ export class Squadron{
   const ctx=this.ctx,s=this.barrel=this.barrel===1?-1:1
   const o=v.model.localToWorld(V(.83*s,1.49,-2.82)),a=dir(v.yaw,v.tilt)
   this.rounds.push(newRound(this,o,a))
+  ctx.physics.damage?.alert({kind:'cannon',position:o,radius:42})
   ctx.stage.plume(o,a.clone().multiplyScalar(v.speed),0xffd687,1.16,.054,4,1)
   ctx.stage.plume(o,a.clone().multiplyScalar(6),0xbdbbb2,.35,.24,0,.35)
   this.sound('cannon',o);this.shake(.042)

@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-Equipment selection, firing and reload, restoring walking controls, and the offshore relay station.
+Equipment selection, firing and reload, restoring walking controls, the offshore relay station and free-roam damage to pedestrians and vehicles.
 
 ## How to get to it (user POV)
 
@@ -23,6 +23,14 @@ Use a fresh Singapore profile. Run `npm run verify -- doctor tour01`. Run `npm r
 - Run `npm run verify -- drive tour01 combat/station` for the authored station arrival, objectives and return. The first arrival can encounter roaming guards.
 
 After cleanup run `npm run verify -- evidence tour01 combat`.
+
+Run `npm run verify -- drive tour01 combat/street` in Singapore with driving enabled.
+Use a fresh keyboard profile. At Merlion Park, equip the rifle, aim at the person
+posing near the bicycle and fire. Check the hit announcement, the fall and the
+other visitors' reactions. Stow the rifle. Travel to the Hyundai IONIQ 5,
+draw the carbine and fire into the body until it catches fire. Wait for the
+explosion, stow the weapon and check the wreck. The driving prompt must be gone.
+Inspect the before and after frames as well as the live status in the report.
 
 ## Gotchas
 

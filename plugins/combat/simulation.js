@@ -5,8 +5,9 @@ import {recoilLens} from '../../src/models/lens.js'
 import * as T from 'three'
 import {makeOpponent} from './rig/index.js'
 import {V,rnd,clamp,ease,bearing,dir,delta,dist} from '../../src/engine/math.js'
+import {scaledDamage} from '../../src/engine/damage.js'
 import {magazine,position} from './equipment.js'
-import {makeStep,sweepHit} from './duel.js'
+import {makeStep,sweepHit,sweepSegments} from './duel.js'
 import {guardMotion,guardBump,heavyMove,dangerZone,lockTime,hearShot,knockdown} from './guards.js'
 
 // HP, height, body radius, speed, attack distance, damage, bounty.
@@ -181,12 +182,14 @@ export function fire(sim){
   sim.ctx.events.emit('combat.shot')
   sim.disturbance={...xyz(sim.ctx.player),radius:33,until:sim.ctx.time+.07}
   sim.ctx.events.emit('world.disturbance',sim.disturbance)
+  const {physics}=sim.ctx,world=physics.damage
+  const shot={kind:scope?'rifle':'bullet',damage:scope?143:22,force:scope?8:0}
   const spread=(sim.weapon.aim?(scope?.0001:.004):scope?.013:.014)*(sim.ctx.player.airborne&&sim.ctx.player.velocity.y>1?1.75:1)
   const d=sim.ctx.camera.view.getWorldDirection(V()).add(V(rnd(-spread,spread),rnd(-spread,spread),rnd(-spread,spread))).normalize()
   const o=sim.ctx.camera.view.getWorldPosition(V())
   const ray=new T.Ray(o,d)
   const range=scope?620:115
-  let limit=sim.ctx.physics.trace(o,d,range),target=null,crit=false
+  let limit=physics.trace(o,d,range),target=null,crit=false
   if(d.y<0&&o.y>0)limit=Math.min(limit,-o.y/d.y)
   const point=V(),hitSphere=new T.Sphere()
   for(const e of sim.enemies){
@@ -228,22 +231,35 @@ export function fire(sim){
     target=external=candidate
     limit=candidate.distance
   }
+  const sightContact=world?.trace(o,d,limit)
+  if(sightContact&&sightContact.distance<limit){target=sightContact;limit=sightContact.distance}
   const sighted=target
   const b=ray.at(limit,V())
-  let a=muzzle,landed=limit<range
+  let a=muzzle,landed=limit<range,worldHit
   const barrel=muzzle.clone().sub(shoulder),len=barrel.length()
-  const stop=sim.ctx.physics.trace(shoulder,barrel.normalize(),len)
-  if(stop<len-.005){
+  const stop=physics.trace(shoulder,barrel.normalize(),len)
+  const barrelContact=world?.trace(shoulder,barrel,stop)
+  if(barrelContact&&barrelContact.distance<stop){
+    a=shoulder;b.copy(barrelContact.position)
+    worldHit=barrelContact;target=null;landed=true
+  }else if(stop<len-.005){
     a=shoulder
     b.copy(a).addScaledVector(barrel,stop)
     target=null;landed=true
   }else{
     const v=b.clone().sub(a),l=v.length()
-    const cover=sim.ctx.physics.trace(a,v.normalize(),l)
-    if(cover<l-.005){b.copy(a).addScaledVector(v,cover);target=null;landed=true}
+    const span=target&&target===sightContact?l+.009:l
+    const cover=physics.trace(a,v.normalize(),span)
+    const contact=world?.trace(a,v,cover)
+    if(contact&&contact.distance<cover){
+      b.copy(contact.position);worldHit=contact;target=null;landed=true
+    }else if(cover<l-.005){b.copy(a).addScaledVector(v,cover);target=null;landed=true}
+    else if(target===sightContact)target=null
   }
+  world?.alert({kind:shot.kind,position:a,radius:scope?47:33})
   sim.effects.report(sim.weapon,sim.ctx.player,muzzle,d,scope,a===muzzle)
-  if(sim.weapon.scope&&sighted&&!target)sim.ctx.notify?.(msg('muzzleBlocked'))
+  if(sim.weapon.scope&&sighted&&!target&&(!worldHit||sighted!==sightContact||worldHit.id!==sightContact.id))
+    sim.ctx.notify?.(msg('muzzleBlocked'))
   // In the magnified view a full-width tracer obscures the target.
   if(sim.weapon.scope){
     const length=a.distanceTo(b)
@@ -252,24 +268,33 @@ export function fire(sim){
     sim.ctx.stage.tracer(a,b,scope?0x87ffff:0xffde70,scope?.039:.021)
     if(a===muzzle)sim.ctx.stage.burst(a,0xff8c19,4,1.3,'flash')
   }
-  if(!target&&landed){
+  if(!target&&!worldHit&&landed){
    const {kind,normal}=sim.ctx.physics.impact?.(b)||{kind:b.y<=.13?'water':'stone'}
    const sea=kind==='water'
    if(normal&&kind!=='stone')sim.effects?.dent?.(b,normal,kind,scope)
    sim.ctx.stage.burst(b,sea?0x92faff:kind==='metal'?0xffcd65:0xff965a,scope?10:5,2.8,kind)
    sim.ctx.sound(sea?'surface':kind==='metal'?'armor':kind==='wood'?'wood':'grit',b)
   }
-  if(target&&target===external){
+  const distance=shoulder.distanceTo(b)
+  if(worldHit){
+    const result=worldHit.hit({...shot,distance})
+    if(result){
+      sim.reportHit?.(result.effect)
+      const head=worldHit.part==='head'
+      sim.weapon.hitmark=.19;sim.weapon.killmark=result.killed;sim.weapon.critical=head
+      sim.ctx.sound(result.killed?'confirmDown':head?'confirmCrit':scope?'confirmHeavy':'confirm')
+    }
+  }else if(target&&target===external){
     const confirmed=sim.ctx.events.query('targets.hit',{
-      id:target.id,distance:limit,damage:scope?143:22,position:xyz(b),direction:xyz(d),critical:!!target.critical
+      id:target.id,distance:limit,damage:shot.damage,position:xyz(b),direction:xyz(d),critical:!!target.critical
     })
     if(confirmed){
       sim.weapon.hitmark=.214
       sim.weapon.killmark=sim.weapon.critical=false
     }
     target=null
-  }else if(target&&target===objective?.target){sim.station.damage(target,scope?143:22);target=null}
-  else if(target&&strike(sim,target,scope?143:22,scope?8:0,crit,b)){
+  }else if(target&&target===objective?.target){sim.station.damage(target,scaledDamage(shot.kind,shot.damage,distance));target=null}
+  else if(target&&strike(sim,target,scaledDamage(shot.kind,shot.damage,distance),shot.force,crit,b)){
    sim.ctx.sound(target.hp<=0?'confirmDown':sim.weapon.critical?'confirmCrit':scope?'confirmHeavy':'confirm')
   }
   hearShot(sim.enemies,sim.ctx.physics.trace,sim.ctx.time,a,b,scope,target,landed)
@@ -337,6 +362,29 @@ function contact(sim){
     s.sounded=true
   }
   const origin=playerCenter(sim)
+  const damage=(s.blade?57:38)*(finisher?1.6:1),force=finisher?19:s.blade?2.45:1.52
+  const {physics}=sim.ctx,world=physics.damage
+  function confirm(point,critical=false){
+    sim.weapon.impactTime=finisher||critical?.24:.17
+    sim.weapon.strikeTime=sim.ctx.time;sim.weapon.hitSign=s.combo===1?-1:1
+    sim.effects.strike(sim.ctx.player.face,point,s.blade,s.combo)
+    sim.weapon.freeze=finisher||critical?.064:s.blade?.037:.03
+    sim.ctx.sound(s.blade?finisher?'cleave':'slice':finisher?'boot':'punch',point)
+  }
+  if(world)for(const [a,b] of sweepSegments(previous,edge,s.blade)){
+    const d=b.clone().sub(a),len=d.length()
+    if(len<.001)continue
+    const clear=physics.trace(a,d.normalize(),len,false)
+    const hit=world.trace(a,d,clear,s.blade?.068:.124)
+    if(!hit||hit.distance>=clear||s.hit.has(hit.id)||!segment(physics,origin,hit.position))continue
+    s.hit.add(hit.id)
+    const result=hit.hit({kind:'melee',damage,force})
+    if(result){
+      sim.reportHit?.(result.effect)
+      sim.weapon.hitmark=.19;sim.weapon.killmark=result.killed;sim.weapon.critical=false
+      confirm(hit.position)
+    }
+  }
   if(s.blade&&!s.hit.size){
     // A wall ends this stroke. Use the remaining recovery to retract the blade.
     for(const a of [origin,previous?.b]){
@@ -361,14 +409,7 @@ function contact(sim){
     const point=sweepHit(previous,edge,e,s.blade)
     if(!point||!segment(sim.ctx.physics,origin,point))continue
     s.hit.add(e)
-    if(strike(sim,e,(s.blade?57:38)*(finisher?1.6:1),finisher?19:s.blade?2.45:1.52,false,point,s.blade?'cut':'blunt')){
-      const crit=sim.weapon.critical
-      sim.weapon.impactTime=finisher||crit?.24:.17
-      sim.weapon.strikeTime=sim.ctx.time;sim.weapon.hitSign=s.combo===1?-1:1
-      sim.effects.strike(sim.ctx.player.face,point,s.blade,s.combo)
-      sim.weapon.freeze=finisher||crit?.064:s.blade?.037:.03
-      sim.ctx.sound(s.blade?finisher?'cleave':'slice':finisher?'boot':'punch',point)
-    }
+    if(strike(sim,e,damage,force,false,point,s.blade?'cut':'blunt'))confirm(point,sim.weapon.critical)
   }
 }
 

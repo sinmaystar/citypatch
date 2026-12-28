@@ -125,23 +125,22 @@ test('same plugin restores its records within a city and isolates them across ci
 
 test('bomb traverses the world and emits scoped ground damage only after impact',()=>{
  const config={...baseConfig,patrol:false}
- const target={id:'test-relay',health:240,maxHealth:240,radius:.9,kind:'relay',position:{x:-142,y:0,z:184},aim:{x:-142,y:0,z:184}}
- const session=runFlight({config,playerTarget:target})
- const blasts=[]
+ const target={},hits=[]
+ const session=runFlight({config})
  session.step('KeyE')
  session.move(4,'KeyW')
  const p=session.flight.position
- const estimate={x:p.x-67,y:0,z:p.z+1.62}
- target.position=target.aim=estimate
+ const foot=V(p.x-67,0,p.z+1.62)
+ const parts=[{part:'body',x:0,y:.7,z:0,width:1.8,height:1.4,length:1.8}]
+ session.damage.register({each:visit=>visit(target,foot,0,parts),receive:(_actor,hit)=>hits.push(hit)})
  session.step('KeyG')
- assert.equal(session.hits.length,0)
+ assert.equal(hits.length,0)
  session.move(6)
- blasts.push(...session.effects.filter(event=>event[0]==='burst'))
- assert.ok(blasts.length>0)
- assert.equal(session.hits.length,1)
- assert.equal(session.hits[0].id,'test-relay')
- assert.equal(session.hits[0].style,'shock')
- assert.ok(session.hits[0].damage>100)
+ assert.ok(session.effects.some(event=>event[0]==='burst'))
+ assert.equal(hits.length,1)
+ assert.equal(hits[0].kind,'bomb')
+ assert.equal(hits[0].blast,true)
+ assert.ok(hits[0].damage>100)
 })
 
 test('boarding, switching and leaving keep hands and boots anchored without exposing the avatar to the airframe',()=>{

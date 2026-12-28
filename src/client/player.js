@@ -1,3 +1,4 @@
+import {damageWorld} from '../engine/damage.js'
 import {waterArrival} from '../engine/arrivals.js'
 import {t as msg} from '../engine/messages.js'
 import {V,clamp} from '../engine/math.js'
@@ -16,6 +17,7 @@ export class Player{
   vel=V()
   lastLook=0
   vehicles=[]
+  damage=damageWorld((origin,direction,range)=>this.space.trace(origin,direction,range))
   guidance=new RoadGuidance({})
   waypoint=null
   routeRequested=false
@@ -117,6 +119,7 @@ export class Player{
     const landing=this.resolveLanding(point)
     if(!landing)return refuse('atlas.blocked')
     if(!this.plugins.leave('travel'))return refuse('atlas.end')
+    this.damage?.clear()
     this.plugins.reset('arrival',point)
     this.landAt(landing)
     return true
@@ -170,6 +173,7 @@ export class Player{
     if(this.safe>6)this.hp=Math.min(this.maxHp,this.hp+dt*4.5)
     this.map.beginFrame?.()
     this.noiseRadius=0
+    this.damage.step(dt)
     this.plugins.tick(dt,input,(delta,actions)=>this.walk(delta,actions))
     if(this.waypoint&&waypointReached(this.p,this.waypoint))this.markRoute(null)
     else if(this.routeRequested)this.updateGuidance()

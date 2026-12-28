@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {damageWorld} from '../../src/engine/damage.js'
 import {V} from '../../src/engine/math.js'
 import {create} from './index.js'
 import {range} from './test/range-fixture.mjs'
@@ -17,9 +18,10 @@ const field={
   guards:[],reinforcements:false
 }
 
-function play(options){
+function play({worldDamage=false,...options}={}){
   const fixture=range({point:V(0,3.5,0),mountGear:false,...options})
   const {ctx,clock,paint,camera}=fixture
+  if(worldDamage)ctx.physics.damage=damageWorld(ctx.physics.trace)
   ctx.focus.owns=ctx.focus.active=false
   const instance=create(ctx)
   ctx.focus.start=payload=>{
@@ -172,5 +174,68 @@ test('Ground equipment confirms the nearest optional target and respects barrel 
   tick(['KeyK','KeyJ'],['KeyJ'])
   assert.equal(reported.length,1)
   assert.equal(instance.state.ammo[1],4)
+  instance.dispose()
+})
+
+const damageBody=[{part:'body',x:0,y:1,z:0,width:1,height:2,length:1}]
+
+function damageTargets(world,points){
+  const actors=points.map(foot=>({foot,hits:[]}))
+  world.register({
+    each(visit){for(const actor of actors)visit(actor,actor.foot,0,damageBody)},
+    receive(actor,event){actor.hits.push(event)}
+  })
+  return actors
+}
+
+test('A tank shell sights a city actor and detonates on the first body with one splash hit',()=>{
+  const {ctx,instance,tick}=play({worldDamage:true})
+  const [first,nearby]=damageTargets(ctx.physics.damage,[V(0,3.5,-12),V(3,3.5,-11)])
+  const origin=V(0,4.65,0),direction=V(0,0,-1)
+  const range=ctx.events.query('combat.range',{origin,direction,range:640})
+  assert.ok(range>11&&range<12)
+  assert.equal(ctx.events.query('combat.shell',{origin,direction}).launched,true)
+  for(let i=0;i<10;i++)tick()
+  assert.equal(instance.state.history[0].kind,'shell')
+  assert.ok(Math.abs(instance.state.history[0].position.z+range)<.1)
+  for(const actor of [first,nearby]){
+    assert.deepEqual(actor.hits.map(hit=>[hit.kind,hit.blast]),[['shell',true]])
+  }
+  instance.dispose()
+})
+
+test('A grenade damages the exposed side of a wall and stops at cover',()=>{
+  const {ctx,instance,space,tick}=play({worldDamage:true})
+  const [exposed,hidden]=damageTargets(ctx.physics.damage,[V(2,3.5,-5),V(2,3.5,-7)])
+  space.block(0,-6,8,.08,3,8)
+  instance.actions().find(a=>a.code==='KeyB').run()
+  tick(['KeyG'])
+  for(let i=0;i<100;i++)tick()
+  assert.deepEqual(exposed.hits.map(hit=>[hit.kind,hit.blast]),[['frag',true]])
+  assert.equal(hidden.hits.length,0)
+  assert.ok(instance.state.history[0].position.z> -6)
+  instance.dispose()
+})
+
+test('A vehicle explosion hurts the avatar and exposed mission guard with combat stowed',()=>{
+  const station={...field,targets:[],guards:[{kind:'gunner',x:4,z:0,y:0},{kind:'gunner',x:4,z:4,y:0}]}
+  const {ctx,instance,tick,pilot,space}=play({worldDamage:true,config:{station}})
+  tick()
+  space.block(4,2,4,.08,3,7)
+  assert.equal(ctx.focus.owns,false)
+  ctx.physics.damage.blast({kind:'vehicle',position:V(2,4.5,0),radius:8,damage:40})
+  assert.ok(pilot.hp<100)
+  const guards=ctx.events.query('combat.targets',{})
+  assert.ok(guards[0].health<guards[0].maxHealth)
+  assert.equal(guards[1].health,guards[1].maxHealth)
+  instance.dispose()
+})
+
+test('Bomb splash from a diagonal reaches an exposed relay at the face of its collider',()=>{
+  const {ctx,instance,tick}=play({worldDamage:true,config:{station:field}})
+  tick()
+  ctx.physics.damage.blast({kind:'bomb',position:V(3.14,5.26,-3.52),radius:8,damage:55})
+  const relay=ctx.events.query('combat.targets',{}).find(target=>target.id==='objective:a')
+  assert.ok(relay.health<relay.maxHealth)
   instance.dispose()
 })

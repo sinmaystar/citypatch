@@ -3,6 +3,7 @@ import {bearing,clamp,dir,V} from '../../src/engine/math.js'
 import {mountPlugins} from '../../src/engine/plugins.js'
 import {openProgress,pluginSave} from '../../src/engine/progress.js'
 import {channels} from '../../src/engine/plugin-events.js'
+import {damageWorld} from '../../src/engine/damage.js'
 import {Space} from '../../src/engine/space.js'
 import {create} from './index.js'
 import {avatar} from '../../src/client/avatar.js'
@@ -36,8 +37,9 @@ function testRange(){
 }
 
 export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',storage=memory(),map=testRange(),
-  spawn=start,touch=false,sites=[flightSite],playerTarget,articulated=false}={}){
+  spawn=start,touch=false,sites=[flightSite],articulated=false}={}){
  const space=new Space(map),dt=1/hz
+ const damage=damageWorld((...args)=>space.trace(...args))
  if(map.cover(0,184)===0&&config.base.x===0&&!layers){
   for(const [x,z,w,d] of [[0,184,140,24],[18,203.5,80,15],[-35,201,26,10]])space.block(x,z,w/2,d/2,-2,4.5)
  }
@@ -52,12 +54,9 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
  const progress=pluginSave(city,'flight',{storage,earned:n=>{coins+=n},
    progress:openProgress(city,{storage,defaults:()=>({coins:0})})})
  const player={...spawn,face:spawn.yaw,hp:100,maxHp:100,down:false,velocity:{x:0,y:0,z:0}}
- const sounds=[],notices=[],effects=[],hits=[]
+ const sounds=[],notices=[],effects=[]
  let time=0,coins=0,last=new Set(),waypoint,invulnerability=0,death=0,walking=0,suspended=0
  const connect=channels(),cleanup=()=>{}
- const observers=connect(cleanup)
- observers.on('combat.targets',()=>playerTarget?[playerTarget]:[])
- observers.on('combat.hit',hit=>hits.push(hit))
  const sound=(cue,...args)=>{sounds.push([cue,...args])}
  sound.pulse=(...cue)=>sounds.push(cue)
  const game={
@@ -93,6 +92,7 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
     burst(p,color){effects.push(['burst',p.clone(),color])},refresh(){},lightLayer(){}},
    camera:{get view(){return camera.clone(false)}},
    physics:{
+    damage,
     block(...args){
       const box=space.block(...args),min=box.min.y,max=box.max.y
       return {
@@ -143,6 +143,7 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
  }
  function frame(input){
   time+=dt
+  damage.step(dt)
   if(player.down&&time>=death){player.hp=100;player.down=false;Object.assign(player,spawn)}
   runtime.tick(dt,input,(_dt,{keys})=>{
     walking++
@@ -170,7 +171,7 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
  }
  function move(seconds,...codes){for(let i=0;i<Math.ceil(seconds*hz);i++)step(...codes)}
  function face(position){player.yaw=player.face=bearing(player,position)}
- return {runtime,scene,camera,hero,player,space,frame,step,move,face,progress,effects,sounds,notices,hits,
+ return {runtime,scene,camera,hero,player,space,frame,step,move,face,progress,effects,sounds,notices,damage,
   get time(){return time},get coins(){return coins},get walking(){return walking},get seat(){return actor.mount?.seat},
   get waypoint(){return waypoint},get activeFrames(){return suspended},get flight(){return runtime.states.flight}}
 }

@@ -73,6 +73,13 @@ export function create(ctx){
     }
   }
   const rounds=new Rounds(sim)
+  sim.reportHit=effect=>{
+    if(effect)sim.weapon.feedback={effect,until:ctx.time+2}
+  }
+  const stopDamage=ctx.physics.damage?.register({onBlast(blast){
+    if(blast.kind==='vehicle'&&blast.position.distanceTo(ctx.player)<35)sim.reportHit('wreck')
+    rounds.applyBlast(blast)
+  }})
   if(ctx.config.station)sim.station=new Station(sim,ctx.config.station,ctx.layers?.['offshore-training'])
   const station=sim.station
   const footprints=station?.atlas.footprints??[]
@@ -91,7 +98,9 @@ export function create(ctx){
   }
   function status(){
     const i=sim.weapon.selected,ammo=i<2?' · '+(sim.weapon.reload?msg('reloading'):msg('ammo',{rounds:sim.weapon.ammo[i],capacity:magazine[i]})):''
-    return [station?.status,arms[i]+ammo,msg('health',{hp:Math.ceil(ctx.player.hp)})].filter(Boolean).join(' · ')
+    const feedback=sim.weapon.feedback
+    const effect=feedback?.until>ctx.time?msg(feedback.effect):''
+    return [station?.status,arms[i]+ammo,msg('health',{hp:Math.ceil(ctx.player.hp)}),effect].filter(Boolean).join(' · ')
   }
   return {
     ready:station?.ready,
@@ -244,6 +253,7 @@ export function create(ctx){
       sim.disturbance=null
     },
     dispose(){
+      stopDamage?.()
       detach()
       gear.dispose();rounds.dispose();sim.effects.dispose();station?.dispose()
       for(const {model} of sim.enemies)ctx.stage.remove(model)

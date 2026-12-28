@@ -1,4 +1,11 @@
 {
+  "wounded": "Pedestrian wounded",
+  "fatal": "Pedestrian killed",
+  "puncture": "Tyre punctured",
+  "shatter": "Window shattered",
+  "panel": "Vehicle hit",
+  "ignition": "Vehicle on fire",
+  "wreck": "Vehicle exploded",
   "title": "Ground tactics",
   "reloading": "Reloading",
   "stow": "Stow gear",

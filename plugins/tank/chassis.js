@@ -96,6 +96,7 @@ export function drive(ctx,ride,dt,input){
   model.rotation.set(ease(model.rotation.x,tilt,17,dt),-ride.yaw,ease(model.rotation.z,bank,9,dt),'YXZ')
   model.userData.pose({dt,speed:ride.speed,rotation:dt?(ride.yaw-before)/dt:0})
   collider.update(bodyOf(ride))
+  ctx.physics.damage?.ram({position:p,yaw:ride.yaw,speed:ride.speed,width:hull.width,length:hull.length,height:hull.height},dt)
   if(input)ctx.avatar.pose({position:p,face:ride.yaw,...shake>0&&{shake}})
 }
 

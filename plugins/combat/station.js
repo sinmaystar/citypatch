@@ -1,6 +1,6 @@
 import {structure,targetVolume,volume} from './volumes.js'
 import {t as msg} from './messages.js'
-import {Group,Ray,Sphere} from 'three'
+import {Box3,Group,Ray,Sphere} from 'three'
 import {V,dir,dist} from '../../src/engine/math.js'
 import {position} from './equipment.js'
 import {antenna,pallet,consoleModel} from './station-models.js'
@@ -38,9 +38,11 @@ export class Station{
       const model=relay?antenna():pallet()
       model.body.position.copy(this.at(x,z));root.add(model.body)
       const p=this.at(x,z,relay?1.76:.632),r=relay?1.67:.762
-      const collider=this.block(...targetVolume({x,z,relay}))
+      const footprint=targetVolume({x,z,relay}),[,,width,length,bottom,top]=footprint
+      const collider=this.block(...footprint)
+      const bounds=new Box3(this.at(x-width/2,z-length/2,bottom),this.at(x+width/2,z+length/2,top))
       const max=relay?130:21
-      return {...model,id:'objective:'+id,relay,p,r,max,hp:max,collider,fuse:0}
+      return {...model,id:'objective:'+id,relay,p,r,max,hp:max,collider,bounds,fuse:0}
     })
     this.terminalModel=consoleModel()
     this.terminal=this.terminalModel.position.copy(this.at(...config.console))

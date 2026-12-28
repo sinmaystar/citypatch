@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Matrix4,PerspectiveCamera,Scene,Vector3} from 'three'
@@ -167,4 +168,34 @@ function merlion(){
    }
  }
  assert.ok(tilt>.99,'the rendered spine follows the diagonal impulse without a second rotation')
+}
+
+for(const rising of [false,true])for(const fatal of [false,true]){
+ test(`a ${fatal?'fatal':'light'} second hit while ${rising?'getting up':'falling'}`,()=>{
+   const {g,visitor,body,step,aim}=merlion()
+   const {x,y,z}=visitor
+   g.damage.blast({kind:'frag',position:new Vector3(x,y+.86,z-.85),radius:4.2,damage:52,force:15})
+   const p=body(x,z)
+   step(rising?(fatal?1.9:2.12):.62)
+   const tilt=p.response.fall
+   assert(tilt>0&&tilt<1)
+   const hit=g.damage.trace(new Vector3(p.x,p.y+2,p.z+.3),new Vector3(0,-1,0),2.2)
+   assert.equal(hit?.part,'legs')
+   assert.equal(hit.hit({kind:'bullet',damage:fatal?160:22}).killed,fatal)
+   if(fatal){
+     step(1)
+     assert.equal(p.response.fall,1,'a fatal hit leaves the body flat')
+     assert.equal(aim(p,1.66),undefined)
+     return
+   }
+   step(.2)
+   assert(rising?p.response.fall<tilt:p.response.fall>tilt,'the knockdown continues after a light hit')
+   assert(p.speed<.1,'the visitor stays on the ground until upright')
+   step(3.3)
+   assert.equal(p.response.fall,0,'the visitor stands before fleeing')
+   assert(p.speed>2)
+   assert.equal(aim(p,1.66)?.part,'head')
+   g.damage.ram({position:new Vector3().copy(p),yaw:0,width:1.65,length:4,height:1.44,speed:22},dt)
+   assert(p.dead,'a running visitor is vulnerable to vehicles again')
+ })
 }

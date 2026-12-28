@@ -5,7 +5,7 @@ import {pack,navText} from './chooser.js'
 import {World} from './world.js'
 import {controls} from './controls.js'
 import {drawingRatio,surfaceOptions} from '../engine/display.js'
-import {fixedLoop} from '../engine/loop.js'
+import {fixedLoop,playerTicks} from '../engine/loop.js'
 
 const $=selector=>document.querySelector(selector)
 
@@ -19,6 +19,7 @@ async function boot(){
   const renderer=new WebGLRenderer({canvas,...settings})
   const survey=pack.survey?await import('../models/survey/world.js').then(m=>m.surveyWorld(pack)):null
   const g=new World(pack,renderer,touch,software,survey)
+  g.compact=compact
   g.hud=new SurveyHUD(hud)
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   function resize(){
@@ -42,7 +43,7 @@ async function boot(){
   welcome()
   const loop=fixedLoop({
     active:()=>g.active,catchUp:software?.2:.1,
-    tick(dt){g.tick(dt,input);input.taps.clear();input.dx=input.dy=0},
+    tick:playerTicks(input,(dt,controls)=>g.tick(dt,controls)),
     render(){g.present(1/60);ui.draw()}
   })
   const ui=controls(g,loop,input)

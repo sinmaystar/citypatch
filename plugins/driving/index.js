@@ -367,7 +367,12 @@ export function create(ctx,{fleet,geometry}){
     roadSound,audio:motionAudio(ctx,roadSound,drivingVoice),
     summary:()=>record.record.trips.metres?msg('tripDistance',{metres:record.record.trips.metres}):'',
     record:()=>structuredClone(record.record),
-    status:()=>active?[msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames[active.view]}),guide()].filter(Boolean).join(' · '):'',
+    status(){
+      if(!active)return ''
+      const speed=Math.round(Math.abs(active.speed)*3.6)
+      const view=active.rear?msg('rearView'):viewNames[active.view]
+      return [msg('roadStatus',{speed,view:active.rider.crossing?msg('boarding'):view}),guide()].filter(Boolean).join(' · ')
+    },
     get state(){
       return {active:active?.spec.id??null,view:active?.view??null,speed:active?.speed??null,
         yaw:active?.yaw??null,yawRate:active?.motor?.yawRate??0,

@@ -5,7 +5,7 @@ import {mapLandmarks} from '../../../src/client/atlas-content.js'
 import {controls} from '../../../src/client/controls.js'
 import {$,presentation} from './menu.js'
 import {drawingRatio,surfaceOptions} from '../../../src/engine/display.js'
-import {fixedLoop} from '../../../src/engine/loop.js'
+import {fixedLoop,playerTicks} from '../../../src/engine/loop.js'
 import {launch} from '../../../src/client/launch.js'
 import {pack,navText} from '../../../src/client/chooser.js'
 import {loadPlaces} from '../../../src/models/places.js'
@@ -89,11 +89,7 @@ async function boot(){
    g.present(paint)
    ui.draw()
  }
- function tick(){
-   g.tick(1/60,input)
-   input.taps.clear()
-   input.dx=input.dy=0
- }
+ const tick=playerTicks(input,(dt,controls)=>g.tick(dt,controls))
  const loop=fixedLoop({active:()=>g.active&&!manual,tick,render,catchUp:software?.2:.1})
  const ui=controls(g,loop,input,presentation(audio))
  window.addEventListener('pagehide',event=>{
@@ -107,7 +103,7 @@ async function boot(){
      go:(x,y,z,yaw=0,pitch=-.19)=>g.arrive({x,y,z,yaw,pitch,raw:true}),
      get playing(){return g.active},
      get locked(){return document.pointerLockElement===canvas},
-     step:tick,advance(n=1){for(let i=0;i<n;i++)tick();render()},
+     step:()=>tick(1/60),advance(n=1){for(let i=0;i<n;i++)tick(1/60);render()},
      manual(v=true){manual=v;clear()},push,stop}
  }
  audio.start(true)

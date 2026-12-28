@@ -6,6 +6,7 @@ import {plate} from '../../../src/models/materials/stone.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {shoreSoundings,waterDetail,tideClock,runUp} from './coast.js'
+import {rasterWindow} from '../../../src/engine/survey/raster-window.js'
 import {X,Z,W,H} from '../map/data.js'
 import {merlionContact} from '../places/landmarks/merlion-water.js'
 
@@ -27,7 +28,7 @@ export function lagoon(scene,sg){
  name:'Lagoon',
  uniforms:{
    ...Reflector.ReflectorShader.uniforms,surfaceOrigin:{value:new T.Vector3()},windField:{value:null},
-   daylight:{value:null},detail:{value:null},chart:{value:null},shoreChart:{value:shore.map},
+   daylight:{value:null},detail:{value:null},chart:{value:null},chartArea:{value:new T.Vector4()},shoreChart:{value:shore.map},
    shoreOrigin:{value:shore.origin},shoreEnabled:{value:0},isCity:{value:1},time:{value:0},mirror:{value:1},
    landing:{value:new T.Vector4()},merlion:merlionContact(sg)
  },
@@ -61,6 +62,7 @@ export function lagoon(scene,sg){
    uniform float time,mirror; uniform vec4 landing,merlion; uniform vec3 surfaceOrigin;
    uniform sampler2D tDiffuse,detail,chart,shoreChart;
    uniform vec2 shoreOrigin;
+   uniform vec4 chartArea;
    uniform float shoreEnabled;
    ${atmosphereFields}
    ${skyCurve}
@@ -75,7 +77,7 @@ export function lagoon(scene,sg){
        if(range<29.)return local;
        blend=smoothstep(29.,47.,range);
      }
-     vec2 st=(p-vec2(${X-4}.,${Z-4}.))/vec2(${W*8}.,${H*8}.);
+     vec2 st=(p-chartArea.xy)/chartArea.zw;
      float depth=texture2D(chart,st).r*25.5+.86;
      return mix(local,depth,blend);
    }
@@ -235,7 +237,12 @@ export function lagoon(scene,sg){
      #include <colorspace_fragment>
    }`
  }})
- const depth=new T.DataTexture(sg.dem,W,H,T.RedFormat)
+ // At least 7 km in every direction, beyond the visible water detail.
+ // Keep the full survey in CPU memory for collisions and land queries.
+ const chart=rasterWindow(sg.dem,W,H,sg.compact||sg.software?2048:Infinity)
+ const depth=new T.DataTexture(chart.data,chart.width,chart.height,T.RedFormat)
+ const area=sea.material.uniforms.chartArea.value
+ area.set(X-4,Z-4,chart.width*8,chart.height*8)
  depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true
  sg.landing=sea.material.uniforms.landing.value
  sea.material.uniforms.chart.value=depth
@@ -271,6 +278,12 @@ export function lagoon(scene,sg){
  scene.add(sea)
  return (t,camera)=>{
   if(camera){
+    const {x,z}=camera.position
+    if(chart.move((x-X)/8,(z-Z)/8)){
+      area.x=X-4+chart.x*8
+      area.y=Z-4+chart.y*8
+      depth.needsUpdate=true
+    }
     const stage=raised?.update(camera.position)??0
     sea.position.set(Math.round(camera.position.x*4)/4,stage,Math.round(camera.position.z*4)/4)
     sea.material.uniforms.surfaceOrigin.value.copy(sea.position)

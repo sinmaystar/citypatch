@@ -27,6 +27,7 @@ export function drivingHUD(c,w,h,car,parking,touch,guide){
   const right=w-26,bottom=h-31,portrait=touch&&w<h
   const touchTop=portrait?108:63
   c.save()
+  if(car.rider.crossing)chip(c,msg('boarding'),w/2,portrait?touchTop-26:26,14,jade)
   if(guide){
     const width=Math.min(w-28,390)
     const top=touch?touchTop:16

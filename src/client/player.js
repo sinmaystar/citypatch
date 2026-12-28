@@ -183,7 +183,17 @@ export class Player{
   presentFrame(paint){
     this.places.update(this.p)
     this.plugins.beforeRender()
-    if(!this.plugins.composite())paint()
+    const {current,capturing}=this.plugins
+    // A stationary puzzle draws its own animated canvas. On slow renderers
+    // keep the last composited world behind it without copying the pixels.
+    // The simulation, controls and accessible HUD still update every frame.
+    const still=(this.software||this.compact)&&current?.backdrop==='still'&&
+      current.draw&&!current.composite&&!current.afterComposite&&!capturing&&!this.hud?.hidden
+    const canvas=this.renderer.domElement,previous=this.backdrop
+    if(!still||previous?.owner!==current||previous.width!==canvas.width||previous.height!==canvas.height){
+      if(!this.plugins.composite())paint()
+      this.backdrop=still?{owner:current,width:canvas.width,height:canvas.height}:null
+    }
     this.plugins.presented()
     const {ambience}=this.plugins.audio(this.active)
     this.audio.update?.(this,this.active,ambience)

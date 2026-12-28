@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
 import {handheld,drawingRatio} from '../../src/engine/display.js'
+import {rasterWindow} from '../../src/engine/survey/raster-window.js'
 import {inflate} from '../../src/engine/archive.js'
 import {startAttempt} from '../../src/client/launch.js'
 
@@ -15,6 +16,26 @@ test('mobile rendering follows phones and desktop-mode iPads, not a narrow deskt
     assert(drawingRatio(w,h,3,false,true)**2*w*h<=495001)
     assert(drawingRatio(w,h,3,true,true)**2*w*h<=192001)
   }
+})
+
+test('a bounded water texture keeps full-resolution cells across travel and at the city edges',()=>{
+  const source=Uint8Array.from({length:80*48},(_,n)=>n%251)
+  const full=rasterWindow(source,80,48,Infinity)
+  assert.equal(full.data,source)
+  assert(!full.move(76,40))
+  const chart=rasterWindow(source,80,48,32)
+  const data=chart.data
+  assert.equal(data.length,32*32)
+  for(const [x,y] of [[0,0],[34,24],[76,42],[-385,162]]){
+    assert(chart.move(x,y))
+    assert.equal(chart.data,data)
+    for(let j=0;j<32;j++){
+      const start=80*(chart.y+j)+chart.x
+      assert.deepEqual(data.subarray(j*32,j*32+32),source.subarray(start,start+32))
+    }
+    assert(!chart.move(x+1,y+1))
+  }
+  assert.deepEqual([chart.x,chart.y],[0,16])
 })
 
 test('an interrupted load is gated once, scoped to a city and cleared by a normal navigation',()=>{

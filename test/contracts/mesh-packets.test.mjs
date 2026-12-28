@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
 import {inflate} from '../../src/engine/archive.js'
 import {strides,restorePlanes} from '../../src/engine/mesh-planes.js'
+import {stableGzip} from '../../tools/build/compression.mjs'
 import {splitPlanes,packMesh} from '../../tools/build/mesh-planes.mjs'
 
 const unpack=frame=>restorePlanes(Uint8Array.from(frame).buffer)
@@ -34,9 +35,12 @@ test('a frame cannot enlarge a short payload by declaring arbitrary sections',()
   assert.throws(()=>unpack(packet.subarray(0,-1)),/too short/)
 })
 
-test('mesh archives use the same gzip header as Linux production on every build host',()=>{
-  const compressed=packMesh(Buffer.alloc(14000,42),[[4,7000]])
-  assert.deepEqual([...compressed.subarray(0,10)],[31,139,8,0,0,0,0,0,0,3])
+test('raster and mesh archives use the same gzip header as Linux on every build host',async()=>{
+  const raw=Buffer.alloc(14000,42)
+  for(const compressed of [stableGzip(raw),packMesh(raw,[[4,7000]])]){
+    assert.deepEqual([...compressed.subarray(0,10)],[31,139,8,0,0,0,0,0,0,3])
+    assert.deepEqual(Buffer.from(await inflate(compressed)),raw)
+  }
 })
 
 test('web inflations share an in-flight request and allow a retry after failure',async t=>{

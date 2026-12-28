@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 import {recordApproach} from '../../motion.mjs'
-import {watchdog} from '../../pacing.mjs'
+import {walkBudget} from '../../pacing.mjs'
 import {state,walkTo} from '../../places.mjs'
 
 const landmarks=[
@@ -43,7 +43,7 @@ async function walk(ui,key,duration){
       let handle,previous,remaining=duration
       const deadline=setTimeout(()=>{
         cancelAnimationFrame(handle)
-        reject(Error('No rendered progress during the held movement key'))
+        reject(Error('Held movement did not reach the required frame time'))
       },timeout)
       function frame(now){
         // The software renderer limits catch-up to 200 ms per paint.
@@ -53,7 +53,7 @@ async function walk(ui,key,duration){
         else{clearTimeout(deadline);resolve()}
       }
       handle=requestAnimationFrame(frame)
-    }),{duration,timeout:watchdog(p,30000)})
+    }),{duration,timeout:walkBudget(p,duration)})
   }
   finally {await action('release '+key.toUpperCase(),()=>p.keyboard.up(key))}
 }

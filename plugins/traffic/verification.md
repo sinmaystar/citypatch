@@ -8,7 +8,7 @@ Wait for a signed bus, board and ring for the next stop. Hail a taxi, board at t
 
 For the bus, travel to Block 91 in Toa Payoh and walk to the Opposite Jackson Square shelter, stop 52221. Use E or the touch interaction to wait and board. When the bus is underway, press F or tap **Stop bell**. Get off at the next stop.
 
-For the taxi, travel to Orchard Road and walk along the kerb. Use E or the touch interaction when the taxi prompt appears. Follow the distance and direction in the door prompt. Ride in the passenger seat and request a kerbside stop. The cab looks for an accessible sidewalk and may continue past a crossing before it pulls in.
+For the taxi, travel to Orchard Road and walk along the kerb. Locate the touch interaction before walking. Release the stick and tap it, or press E, as soon as the taxi prompt appears. A moving taxi can pass during the approach. Follow the distance and direction in the door prompt. Ride in the passenger seat and request a kerbside stop. The cab looks for an accessible sidewalk and may continue past a crossing before it pulls in.
 
 ## Driving it with Playwright
 

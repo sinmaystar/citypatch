@@ -340,7 +340,8 @@ export function display(c,w,h,touch,f,point,landing){
    c.fillStyle=white;c.fillText(title,m,y-15,width-24)
    c.font='650 15px "Avenir Next","PingFang SC",sans-serif'
    c.fillStyle=amber;c.fillText(f.unsaved?msg('missedSave'):msg('catchReward',{area:f.area,tag,coins:f.amount}),m,y+13,width-24)
-   const tip=t>=releasedAt?msg('releasedAt',{area:f.area}):t>.588||f.lower?msg('releasing'):f.picture?msg('photoLogged'):touch?msg('landTouch'):msg('landKeys')
+   const tip=t>=releasedAt?msg('releasedAt',{area:f.area}):landing.releasing?msg('releasing'):
+     f.picture?msg(touch?'photoReleaseTouch':'photoReleaseKeys'):msg(touch?'landTouch':'landKeys')
    c.font='600 13.5px "Avenir Next","PingFang SC",sans-serif'
    const v=y+57
    c.fillStyle=ink;c.beginPath();c.roundRect(m-.5*width,v-13,width,27,5);c.fill()

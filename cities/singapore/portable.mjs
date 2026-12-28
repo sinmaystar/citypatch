@@ -1,7 +1,8 @@
 // Build the smaller datasets on the publisher's machine. An iPhone cannot
 // afford to expand the entire source raster to shrink it after download.
 import {readFileSync,readdirSync} from 'node:fs'
-import {gzipSync,gunzipSync} from 'node:zlib'
+import {gunzipSync} from 'node:zlib'
+import {stableGzip} from '../../tools/build/compression.mjs'
 import survey from './survey.json' with {type:'json'}
 import {packMesh} from '../../tools/build/mesh-planes.mjs'
 import {heritageLayout} from './mesh-packets.mjs'
@@ -51,7 +52,7 @@ export function portable(output){
  const read=name=>gunzipSync(readFileSync(name+'.gz'))
  const {width,height}=survey.grid,stride=4
  const grid=reduceSurface(read(root+'geo/material'),read(root+'geo/distant'),width,height,stride)
- const surface='/'+output.asset('surface-small.gz',gzipSync(grid))
+ const surface='/'+output.asset('surface-small.gz',stableGzip(grid))
  const shells={}
  for(const file of readdirSync(dir).sort()){
    if(!file.endsWith('.gz'))continue

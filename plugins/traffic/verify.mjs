@@ -161,9 +161,21 @@ async function taxi(ui){
   const copy=text[locale]
   await enter(ui)
   await goTo(ui,'orchard-road','atlas')
+  // A passing cab can be beyond the kerb by the time two more paints
+  // complete. Locate the fixed Use button before walking, then tap it
+  // immediately after releasing the stick, just as a waiting passenger can.
+  const use=deck('KeyE')
+  const point=mobile?await p.locator(use).evaluate(button=>{
+    const {left,top,width,height}=button.getBoundingClientRect()
+    const x=left+width/2,y=top+height/2
+    if(button.matches('button:enabled')&&button.contains(document.elementFromPoint(x,y)))return {x,y}
+  }):null
+  if(mobile)assert(point,'No reachable Use button while walking to the kerb')
   await walkTo(ui,copy.hail)
-  await control(ui,'e','KeyE')
-  await state(p,copy.requested,10000)
+  await Promise.all([
+    mobile?action('tap to hail the passing taxi',()=>p.touchscreen.tap(point.x,point.y),use):ui.press('e'),
+    state(p,copy.requested,20000)
+  ])
   await snap('taxi-hailed')
   await state(p,new RegExp(copy.taxiDoor+'|'+copy.door.source),50000)
   await followDoor(ui,copy)

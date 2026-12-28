@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {damageWorld} from '../../../src/engine/damage.js'
 import {V} from '../../../src/engine/math.js'
+import {fleetDamage} from '../../../src/gameplay/driving/damage.js'
+import {carSpec} from '../../../src/models/vehicles/fleet/cars.js'
 import {combatEye} from '../camera.js'
 import {fire} from '../simulation.js'
 import {range} from './range-fixture.mjs'
@@ -101,5 +103,37 @@ test('Blade and fist use the animated contact, apply once per swing and stop at 
     for(let i=0;i<28;i++)frame(1/60)
     assert.deepEqual(target.hits.map(hit=>[hit.kind,hit.damage]),blocked?[]:[['melee',damage]])
     assert.equal(rear.hits.length,0)
+  }
+})
+
+function incoming({sim,step},source,dt=1/60){
+  sim.shots.push({p:source.clone(),source,v:V(0,0,75),ttl:1,dmg:8})
+  for(let i=0;i<15&&sim.shots.length;i++)step(dt)
+  assert.equal(sim.shots.length,0)
+}
+
+test('Enemy bullets stop at the body and each intact pane, then cross the broken windows',t=>{
+  const f=street(t)
+  const car={p:V(0,3.5,-5),yaw:Math.PI/2,spec:carSpec('alphard'),speed:0}
+  const fleet=fleetDamage(f.ctx,visit=>visit(car))
+  t.after(fleet.dispose)
+  incoming(f,V(0,4.15,-10))
+  assert.equal(f.pilot.hp,100)
+  assert.equal(car.damage.loss,8)
+  for(const [panes,hp] of [[2,100],[6,100],[6,92]]){
+    incoming(f,V(0,4.79,-10))
+    assert.equal(car.damage.glass,panes)
+    assert.equal(f.pilot.hp,hp)
+  }
+})
+
+test('Enemy bullets hit the nearest pedestrian, wall or player within a single frame',t=>{
+  for(const [z,wall,hits,hp] of [[-2,-1.5,1,100],[-2,-3,0,100],[1,1.5,0,92]]){
+    const f=street(t)
+    const person=f.place(0,z)
+    f.space.block(0,wall,2,.05,3.5,6)
+    incoming(f,V(0,4.53,-4),.08)
+    assert.equal(person.hits.length,hits)
+    assert.equal(f.pilot.hp,hp)
   }
 })

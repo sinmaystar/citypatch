@@ -124,3 +124,23 @@ test('a level walk carries the free toe forward and loads the knee without a sna
     assert.ok(least>4&&least<16&&most>48&&most<70,'knee loading and recovery at '+hz+' Hz')
   }
 })
+
+test('slowing to a walk carries the shoe to the new footprint before touchdown',()=>{
+  const {hero,tick}=walker()
+  const ankle=side=>hero.userData.anchor(side+'-foot',new Vector3())
+  const sides=['left','right']
+  // Begin braking at different points in the jog, including mid-swing.
+  for(let lead=0;lead<12;lead++){
+    for(let i=0;i<30;i++)tick(0)
+    for(let i=0;i<60+lead;i++)tick(2.74)
+    let prior=sides.map(ankle)
+    for(let i=0;i<42;i++){
+      tick(1.53)
+      const feet=sides.map(ankle)
+      for(const [j,foot] of feet.entries()){
+        if(i>6)assert.ok(foot.distanceTo(prior[j])<.115,'shoe jumped to its new stance')
+      }
+      prior=feet
+    }
+  }
+})

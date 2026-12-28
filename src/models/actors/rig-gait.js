@@ -101,12 +101,15 @@ export function gaitFoot(f,g,phase,direction=1){
       // In world space the free shoe has one stride to travel. Match
       // the speed of the planted shoe at both ends of the transfer.
       const travel=(ease(u)-u*(1-contact))/max(.08,contact)
+      // Braking keeps the old stance duration until touchdown. Bring
+      // the shoe to the next footprint over the arc, not in the last tick.
       const stride=span*(u?2*travel-1:1-2*roll)-span*.148
+      const landing=(g.span-span)*(1-.148)*ease(u)
       // The heel keeps rising through toe-off. Flatten the shoe before
       // changing pivots to keep the ankle from snapping down at mid-swing.
       const push=u>0?.658-.238*(1-min(u/.225,1))**2:.42*unit((roll-.702)/.298)**2
       const pitch=.256*(1-ease(roll/.187)+ease((u-.657)/.267))-push*(1-ease((u-.225)/.424))
-      f.reach+=(stride-f.reach)*g.walk
+      f.reach+=(stride+landing-f.reach)*g.walk
       f.roll+=(pitch*pulse-f.roll)*g.walk
       f.lift+=(.035*w-f.lift)*g.walk
    }

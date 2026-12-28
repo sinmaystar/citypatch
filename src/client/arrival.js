@@ -15,7 +15,9 @@ export function arrival(game,arrived,feedback){
       if(game.arrive(destination,feedback))arrived(destination)
       else if(button.isConnected)button.focus({preventScroll:true})
     }
-    const task=game.places?.prepare(destination)
+    const places=game.places?.prepare(destination)
+    const detail=game.landmarks?.prepare(destination)
+    const task=places&&detail?Promise.all([places,detail]):places||detail
     if(!task){complete();return}
     const node=button.firstChild,label=node.nodeValue
     const title=button.title

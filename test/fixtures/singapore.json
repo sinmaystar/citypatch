@@ -28,6 +28,7 @@
   },
   "logic": {
     "test/sg-model-retry.mjs": {},
+    "test/sg-landmark-stream.mjs": {},
     "test/sg-people-clearance.mjs": {},
     "test/sg-mileage.mjs": {
       "plugins": [

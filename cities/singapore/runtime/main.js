@@ -77,6 +77,7 @@ async function boot(){
  g.touch=matchMedia('(pointer:coarse)').matches
  document.body.classList.toggle('touch',g.touch)
  g.city=new City(g)
+ g.landmarks=g.city.graphics.landmarks
  await g.install()
  resize()
  window.addEventListener('resize',resize)

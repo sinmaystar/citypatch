@@ -466,7 +466,7 @@ export async function unroll(bytes,compact=false){
  if(k!==a.length)throw Error(t('heritage.modelError',{name:meta.name}))
  return {...meta,layers}
 }
-export function heritage(root,sg){
+export function heritage(root,sg,stream){
  const material=conservation(sg),all=[]
  const files=[[fullertonName,fullerton]]
  for(const [name,key,...info] of monumentSites(sg)){
@@ -477,11 +477,11 @@ export function heritage(root,sg){
  const terraces=shophouses(root,sg,material,unroll)
  const market=oldMarket(root,sg),clock= victoriaClock(root,sg)
  const ready=Promise.all(files.map(async([name,data,top,range=[3600,1250,275,139]])=>{
-  const {x,z,ground,layers}=await unroll(data,true)
+  const {x,z,ground,layers}=await unroll(data.base??data,true)
   const group=new T.Group();group.name=name+' • Blender'
   group.position.set(x,ground,z);group.scale.setScalar(.01);group.userData.range=range[0]
-  const hasZones=layers.length>4
-  for(const [level,g] of layers){
+  const hasZones=data.zoned??layers.length>4
+  function mesh([level,g]){
     const m=new T.Mesh(g,material)
     m.castShadow=level<3;m.receiveShadow=true
     m.name=name+' • detail '+level
@@ -491,9 +491,31 @@ export function heritage(root,sg){
       m.userData.bounds=bounds
       m.userData.range=level===1?range[1]:level===2?135:63
     }
-    group.add(m)
+    return m
   }
+  group.add(...layers.map(mesh))
   root.add(group);all.push(group)
+  if(!data.detail)return
+  const reach=range[1]+32
+  function near(p){
+    const dx=p.x-x,dz=p.z-z
+    if(dx*dx+dz*dz<reach*reach)return true
+    return data.bounds?.some(([a,b,c,d])=>
+      Math.max(0,a-dx,dx-c)**2+Math.max(0,b-dz,dz-d)**2<reach*reach)
+  }
+  stream.add(near,async()=>{
+    const {layers}=await unroll(data.detail,true)
+    const meshes=layers.map(mesh)
+    let bytes=0
+    for(const m of meshes){
+      for(const attr of Object.values(m.geometry.attributes))bytes+=attr.array.byteLength
+    }
+    group.add(...meshes)
+    return {bytes,dispose(){
+      group.remove(...meshes)
+      for(const m of meshes)m.geometry.dispose()
+    }}
+  })
  }))
  function update(p){
   terraces(p);market(p);clock(p)

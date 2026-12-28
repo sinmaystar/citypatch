@@ -10,6 +10,7 @@ import {buildBlock,buildIcons} from '../places/buildings/index.js'
 import {streetLayers,initStreets} from '../streets/street.js'
 import {eventPlaza} from '../places/bay/spectra.js'
 import {poolWater} from '../activities/swim/pool.js'
+import {landmarkStream} from '../map/landmark-stream.js'
 import {heritage} from '../places/heritage/heritage.js'
 import {botanicGround} from '../places/botanic/botanic-ground.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -259,12 +260,13 @@ export class CityRenderer extends SurveyStream{
   this.root=new T.Group();this.root.name='Singapore';this.root.matrixAutoUpdate=false;scene.add(this.root)
   this.districts=new Districts(this.root)
   this.coat=groundCoat(sg)
-  this.heritage=heritage(this.root,sg)
+  this.landmarks=landmarkStream()
+  this.heritage=heritage(this.root,sg,this.landmarks)
   this.pool=poolWater(this.root,g)
   this.icons=buildIcons(this.root,sg,g.p)
   this.plaza=eventPlaza(this.root,g)
   this.furniture=initStreets(sg,scene,this.coat)
-  this.ready=Promise.all([...ready,this.furniture?.ready,this.heritage.ready])
+  this.ready=Promise.all([...ready,this.furniture?.ready,this.heritage.ready]).then(()=>this.landmarks.prepare(g.p))
   this.air=false
  }
  *layers(job,p){
@@ -289,6 +291,7 @@ export class CityRenderer extends SurveyStream{
   force=this.advance(p,force)
   this.districts.flush(force)
   surveyGlass(sg,p,g.t,force)
+  this.landmarks.update(p)
   this.plaza.update();this.pool(p);this.heritage(p);this.icons?.(p,g.t);this.furniture?.(p,g.t)
 
  }

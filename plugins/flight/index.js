@@ -575,7 +575,9 @@ class Flight{
   const heading=Math.round((v.yaw*180/Math.PI%360+360)%360)%360
   const view=this.nose?msg('cockpitView'):msg('externalView')
   const detail=this.transfer?msg('boarding'):this.until>this.ctx.time?this.message:''
-  return [v.name,modes[v.mode],this.battle.armed?msg('airPatrol'):msg('freeFlight'),Math.round(v.speed*3.6)+' km/h',Math.round(v.p.y)+' m',heading+'°',view,detail].filter(Boolean).join(' · ')
+  const destination=v.mode==='fly'&&!this.battle.armed&&this.ctx.navigation.waypoint?.name
+  return [v.name,modes[v.mode],this.battle.armed?msg('airPatrol'):msg('freeFlight'),
+    Math.round(v.speed*3.6)+' km/h',Math.round(v.p.y)+' m',heading+'°',view,destination,detail].filter(Boolean).join(' · ')
  }
 
  summary(){

@@ -86,9 +86,11 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
    await press('m')
    await show('#atlas')
    await snap('flight-map')
-   await click('[data-route="'+destination+'"]')
+   await click('[data-destination="'+destination+'"]')
+   await show('#atlas .choice strong[title="South Cape Carrier"]')
+   await click('#atlas #route')
    await hide('#atlas')
-   await state(p,free)
+   await state(p,/Flying · Free flight .* · South Cape Carrier/)
    await snap('waypoint')
  }
  if(patrol){

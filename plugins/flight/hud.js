@@ -21,9 +21,9 @@ function drawing(c,w,h,camera){
    c.textAlign=align;c.textBaseline='middle';c.font='700 '+size+'px "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif'
    c.fillStyle=color;c.fillText(s,x,y,maxWidth)
  }
- function chip(s,x,y,size=14,color=light){
+ function chip(s,x,y,size=14,color=light,limit=w-32){
    c.font='700 '+size+'px "Avenir Next","PingFang SC",sans-serif'
-   const width=Math.min(w-32,c.measureText(s).width)
+   const width=Math.min(limit,c.measureText(s).width)
    box(x-width/2-13,y-size*.5-8,width+26,size+16,'#071d30d9',5)
    text(s,x,y+.5,size,color,'center',width)
  }
@@ -120,8 +120,13 @@ export function flightHUD(ctx,air,v,c,w,h){
   const within=inside&&ax>44&&ax<w-44&&ay>85&&ay<h-91
   c.save();c.shadowColor=ink;c.shadowBlur=2
   if(within){
-   const r=clamp(2100/Math.max(d,1),19,82)
-   for(const i of [-1,1])for(const j of [-1,1]){
+   const r=e.mark?12:clamp(2100/Math.max(d,1),19,82)
+   if(e.mark){
+    c.save()
+    c.translate(ax,ay);c.rotate(Math.PI/4)
+    c.strokeStyle=tint;c.lineWidth=2;c.strokeRect(-8,-8,16,16)
+    c.restore()
+   }else for(const i of [-1,1])for(const j of [-1,1]){
     line(ax+i*r,ay+j*r,ax+i*r,ay+j*(r-9),tint,2)
     line(ax+i*r,ay+j*r,ax+i*(r-9),ay+j*r,tint,2)
    }
@@ -154,23 +159,25 @@ export function flightHUD(ctx,air,v,c,w,h){
    // Keep the range readout clear of both thumb clusters. Keep the
    // tracking brackets attached to the actual world-space target.
    const pad=e.mark?88:55
-   const left=touch?lEdge+pad:62,right=touch?rEdge-pad:w-62
+   const left=lEdge+pad+6,right=rEdge-pad-6
    const avoid=lead?.[2]&&lead[0]>ax+offset-57&&Math.abs(lead[1]-ay)<25&&ax-offset>left
    const label=clamp(ax+(!avoid&&ax+offset<(touch?right:w-66)?offset:-offset),left,right)
    const row=touch&&Math.abs(ax-label)<r+52?ay+(ay-r>198?-r-33:r+31):ay
    const tagY=touch?clamp(row,tall?183:142,low):row
    const tagX=touch&&!tall&&(h-tagY)*unit<110?Math.min(label,w-202/unit-pad):label
-   chip(message?msg('targetRange',{label:message,distance:d}):msg('distance',{distance:d}),tagX,tagY,13,tint)
+   chip(message?msg('targetRange',{label:message,distance:d}):msg('distance',{distance:d}),tagX,tagY,13,tint,e.mark?150:w-32)
   }else if(tracked===e||e.mark){
    const angle=delta(v.yaw,bearing(v.p,center)),mul=Math.sign(angle)||1
    const side=Math.abs(angle)>.47
    const rawX=side?m+mul*(w*.32):m+angle*w*.46,rawY=side?h*.4:ay<85?h*.24:h*.67
    const ey=touch?clamp(rawY,tall?192:145,low-30):rawY
    const edge=touch&&!tall&&(h-ey-30)*unit<110?w-202/unit:rEdge
-   const ex=touch?clamp(rawX,lEdge+38,edge-38):rawX
+   const pad=e.mark?88:38
+   const ex=clamp(rawX,lEdge+pad,edge-pad)
    c.translate(ex,ey);c.rotate(side?mul*Math.PI/2:ay<85?0:Math.PI)
    c.fillStyle=tint;c.beginPath();c.moveTo(0,-14);c.lineTo(10,9);c.lineTo(0,4);c.lineTo(-10,9);c.fill()
-   c.rotate(side?-mul*Math.PI/2:ay<85?0:-Math.PI);chip(msg('distance',{distance:d}),0,30,13,tint)
+   c.rotate(side?-mul*Math.PI/2:ay<85?0:-Math.PI)
+   chip(e.mark&&e.p.name?msg('targetRange',{label:e.p.name,distance:d}):msg('distance',{distance:d}),0,30,13,tint,150)
   }
   c.restore()
  }

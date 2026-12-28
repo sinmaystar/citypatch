@@ -13,6 +13,7 @@ import {monumentSites,fullertonName} from '../bay/monuments.js'
 import {oldMarket} from './pagoda.js'
 import {canopyShading} from './raffles-planters.js'
 import {shophouses} from '../../world/shops.js'
+import {download} from '../../map/model-load.js'
 import {inflate} from '../../../../src/engine/archive.js'
 import {monumentAssets} from './monument-assets.js'
 import fullerton from '../../art/sg-heritage/fullerton.gz'
@@ -474,10 +475,11 @@ export function heritage(root,sg,stream){
   files.push([name,monumentAssets[key],...info])
  }
  laneGlazing(root,sg,campbell)
- const terraces=shophouses(root,sg,material,unroll)
+ const read=(data,compact)=>download(()=>unroll(data,compact),sg.waitForRetry)
+ const terraces=shophouses(root,sg,material,read)
  const market=oldMarket(root,sg),clock= victoriaClock(root,sg)
  const ready=Promise.all(files.map(async([name,data,top,range=[3600,1250,275,139]])=>{
-  const {x,z,ground,layers}=await unroll(data.base??data,true)
+  const {x,z,ground,layers}=await read(data.base??data,true)
   const group=new T.Group();group.name=name+' • Blender'
   group.position.set(x,ground,z);group.scale.setScalar(.01);group.userData.range=range[0]
   const hasZones=data.zoned??layers.length>4
@@ -504,7 +506,7 @@ export function heritage(root,sg,stream){
       Math.max(0,a-dx,dx-c)**2+Math.max(0,b-dz,dz-d)**2<reach*reach)
   }
   stream.add(near,async()=>{
-    const {layers}=await unroll(data.detail,true)
+    const {layers}=await read(data.detail,true)
     const meshes=layers.map(mesh)
     let bytes=0
     for(const m of meshes){

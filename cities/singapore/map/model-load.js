@@ -3,7 +3,19 @@ const models=[]
 const packets=new WeakMap()
 let startup
 
-export function retryable(load){
+// Keep the rest of the scene intact while the player retries a failed
+// packet. After startup the atlas and proximity queue own failures.
+export async function download(load,waitForRetry){
+ for(;;){
+   try{return await load()}
+   catch(error){
+     if(!waitForRetry)throw error
+     await waitForRetry(error)
+   }
+ }
+}
+
+function retryable(load){
  let pending
  return ()=>pending??=load().catch(error=>{
    pending=undefined

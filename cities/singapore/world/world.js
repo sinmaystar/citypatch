@@ -10,6 +10,7 @@ import {buildBlock,buildIcons} from '../places/buildings/index.js'
 import {streetLayers,initStreets} from '../streets/street.js'
 import {eventPlaza} from '../places/bay/spectra.js'
 import {poolWater} from '../activities/swim/pool.js'
+import {download} from '../map/model-load.js'
 import {landmarkStream} from '../map/landmark-stream.js'
 import {heritage} from '../places/heritage/heritage.js'
 import {botanicGround} from '../places/botanic/botanic-ground.js'
@@ -33,7 +34,7 @@ import courtyardSurvey from '../art/sg-flora-estates/grounds.gz'
 import {inflate} from '../../../src/engine/archive.js'
 function groundCoat(sg){
  const grounds=installGrounds(sg),gardens=grounds.texture
- ready.push(inflate(courtyardSurvey).then(grounds.unpack))
+ ready.push(download(()=>inflate(courtyardSurvey),sg.waitForRetry).then(grounds.unpack))
  const lawn=image(grass),park=image(clover),pavers=image(paving),peat=image(leaves),sand=plate('sand')
  sg.rooftop={lawn,pavers}
  const mask=new T.DataTexture(sg.aerial,W,H,T.RedFormat)

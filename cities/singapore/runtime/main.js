@@ -47,10 +47,13 @@ async function boot(){
  if(!context)throw new Error(core('error.webgl'))
  const renderer=new T.WebGLRenderer({canvas,context,...settings})
  const paint=optics(renderer)
- const retry=()=>new Promise(resume=>{
+ // Concurrent packet failures share a single retry button.
+ let paused
+ const retry=pack.offline?null:()=>paused??=new Promise(resume=>{
    loadingError(navText('load.error',{city:pack.city.title}),resume)
- })
- const sg=await loadCity(pack.survey,pack.offline?null:retry)
+ }).finally(()=>{paused=null})
+ const sg=await loadCity(pack.survey,retry)
+ sg.waitForRetry=retry
  replaceFootprints(sg,pack.placements)
  sg.software=software
  stage(36,msg('loading.greens'))
@@ -120,6 +123,7 @@ async function boot(){
  await present()
  if(g.plugins.roadTravel(false))g.guidance.prepare()
  await g.city.graphics.ready
+ delete sg.waitForRetry
  stage(83,msg('loading.light'))
  await preparation
  stage(94,msg('loading.render'))

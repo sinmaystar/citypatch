@@ -1,6 +1,7 @@
 // Linked architecture from the same Blender solids as Duxton.blend.
 // Matrix axes are fitted to each of the 28 surveyed facade planes.
 import * as T from 'three'
+import {download} from '../map/model-load.js'
 import {inflate} from '../../../src/engine/archive.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {weatherUniforms} from '../render/weather.js'
@@ -301,7 +302,7 @@ export function buildPinnacle(sg,scene){
      if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null}
    }
  }
- update.ready=Promise.all([inflate(library),inflate(obstructions)]).then(([raw,field])=>{
+ update.ready=Promise.all([library,obstructions].map(src=>download(()=>inflate(src),sg.waitForRetry))).then(([raw,field])=>{
    const skyfield=new T.DataTexture(new Uint8Array(field),1280,2560,T.RGBAFormat,T.UnsignedByteType)
    skyfield.minFilter=T.LinearMipmapLinearFilter;skyfield.magFilter=T.LinearFilter
    skyfield.generateMipmaps=true;skyfield.needsUpdate=true

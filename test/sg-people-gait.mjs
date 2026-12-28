@@ -3,7 +3,9 @@
 // This catches foot skating that is impossible to spot in a static pose.
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {onFoot} from '../src/client/on-foot.js'
 import {makeActor} from '../src/models/actors/actors.js'
+import {poseWalker} from '../src/models/actors/walker.js'
 import {gait} from '../src/models/actors/rig-gait.js'
 import {pose,swatches} from '../cities/singapore/people/people-pose.js'
 import {wellLevel} from '../cities/singapore/places/heritage/little-india.js'
@@ -105,4 +107,32 @@ for(const hz of [30,60,120])for(const pace of [1.53,2.59,3.49]){
     }
  }
  assert.equal(walker.position.y,9.55)
+}
+
+// Acceleration changes which stride reaches the landing. The tread under
+// the toe can exceed the height limit while the midsole still needs support.
+for(const hz of [30,60,120]){
+ const dt=1/hz,input={keys:new Set(),taps:new Set()}
+ const space={
+    map:{water:()=>-100,stairs:()=>true},
+    ground:(x,z,limit)=>wellLevel(-15.715-z,-1+x,limit)??.849,
+    move(p,x,z){p.x+=x;p.z+=z}
+ }
+ const g={hero:makeActor(),t:0,p:new T.Vector3(0,5.55,0),vel:new T.Vector3(),
+    pitch:0,yaw:0,face:0,casual:true,strolling:true,space,
+    plugins:{movement:()=>({}),contact:(_,s)=>s,emit(){}}}
+ const feet=g.hero.userData.paddles.slice(2)
+ for(let i=-hz/2;i<6*hz&&-g.p.z<8.64;i++){
+    if(i===0)input.keys.add('KeyW')
+    g.t+=dt
+    onFoot(g,dt,input)
+    poseWalker(g,dt)
+    g.hero.updateMatrixWorld(true)
+    for(const foot of feet){
+       p.set(0,-.1195,-.075).applyMatrix4(foot.matrixWorld)
+       const gap=p.y-space.ground(p.x,p.z,g.p.y+.34)
+       assert(gap>=-.002,`gallery midsole at ${hz} Hz, tick ${i}, gap ${fixed(gap)} m`)
+    }
+ }
+ assert.equal(g.p.y,9.55)
 }

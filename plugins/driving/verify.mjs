@@ -264,6 +264,16 @@ async function touchControls(ui){
     }),true,selector+' is obstructed')
     bounds[selector]=box
   }
+  const clippedLabels=await p.locator('#deck button').evaluateAll(buttons=>buttons.flatMap(button=>{
+    const box=button.getBoundingClientRect(),style=getComputedStyle(button)
+    const label=document.createRange()
+    label.selectNodeContents(button)
+    const text=label.getBoundingClientRect()
+    const left=box.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft)
+    const right=box.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight)
+    return text.left<left-.5||text.right>right+.5?[button.textContent]:[]
+  }))
+  assert.deepEqual(clippedLabels,[],'Driving labels need space inside their buttons')
   assert.equal(await p.getByRole('button',{name:expected.view,exact:true}).count(),1)
   const exit=bounds[deck('KeyE')]
   assert(exit.y+exit.height<height*.25,'Exit shares the driving area')

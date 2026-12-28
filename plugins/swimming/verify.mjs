@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state} from '../../tools/verification/places.mjs'
+import {paintedDuration,walkBudget} from '../../tools/verification/pacing.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
 
 const words={
@@ -82,13 +83,11 @@ async function lengths(ui){
   await snap('saved-pool-record')
 }
 
-async function clearStatus(p,pattern){
-  await p.locator('#play-status').filter({hasText:pattern}).waitFor({state:'hidden'})
-}
-
-async function freeSwim(ui,city,entry){
+async function freeSwim(ui,city,{entry,returnTravelMs}={}){
   const {p,locale,mobile,report,snap}=ui
   const free=words[locale].free
+  const status=p.locator('#play-status')
+  const swimming=status.filter({hasText:free})
   const before=await saved(p,city)
   await enter(ui)
   if(entry)await goTo(ui,entry)
@@ -102,10 +101,13 @@ async function freeSwim(ui,city,entry){
   })
   await state(p,free)
   await swimInput(ui,false,async()=>{
-    await clearStatus(p,free)
-    await p.waitForTimeout(city==='hong-kong'?2200:900)
+    const timeout=returnTravelMs?walkBudget(p,returnTravelMs):undefined
+    await swimming.waitFor({state:'hidden',timeout})
+    await paintedDuration(p,city==='hong-kong'?2200:900)
   },-1)
   await snap('shore-again')
+  const shoreStatus=(await status.innerText()).trim()
+  assert(shoreStatus&&!shoreStatus.includes(free),'Dry-land status missing after the return')
   assert.deepEqual(await saved(p,city,'swimming'),{})
   assert.equal((await saved(p,city)).coins??0,before.coins??0)
   report.effects={...report.effects,returnedToShore:true,noTimedScore:true}
@@ -115,7 +117,9 @@ export default {city:'singapore',editions:[{city:'singapore'},{city:'hong-kong'}
   english:{locale:'en',drive:lengths},
   simplified:{drive:lengths},
   traditional:{locale:'zh-TW',mobile:true,drive:lengths},
-  skypark:{locale:'en',drive:ui=>freeSwim(ui,'singapore','plugin-swimming:skypark-pool')},
+  // The two sprint captures can reach the far wall. At 1.426 m/s,
+  // returning across the 10.58 m basin needs almost eight seconds of game time.
+  skypark:{locale:'en',drive:ui=>freeSwim(ui,'singapore',{entry:'plugin-swimming:skypark-pool',returnTravelMs:8000})},
   harbour:{city:'hong-kong',locale:'en',drive:ui=>freeSwim(ui,'hong-kong')},
   'harbour-touch':{city:'hong-kong',locale:'zh-TW',mobile:true,drive:ui=>freeSwim(ui,'hong-kong')}
 }}

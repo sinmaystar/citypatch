@@ -145,10 +145,13 @@ async function fish(ui,{mode,site,approach,isolate}){
   else await start()
   await state(p,'仿生虾')
   await button('k',secondary,'right')
-  await state(p,'浅潜米诺')
-  await state(p,'轻点逗饵')
-  await button('j',primary,'left')
-  report.effects.jig=await observe(p,/轻抽后停顿|跟饵中/)
+  await state(p,/浅潜米诺 · 轻点逗饵/)
+  // The jig cue can vanish before a slow browser acknowledges the tap.
+  const [jig]=await Promise.all([
+    observe(p,/轻抽后停顿|跟饵中/),
+    button('j',primary,'left')
+  ])
+  report.effects.jig=jig
   if(mobile)await click(cancel)
   else if(mouse){
     assert.match(await p.locator('#walk.engaged #action').innerText(),/收竿/)

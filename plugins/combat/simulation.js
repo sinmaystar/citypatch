@@ -191,9 +191,23 @@ export function fire(sim){
   const d=sim.ctx.camera.view.getWorldDirection(V()).add(V(rnd(-spread,spread),rnd(-spread,spread),rnd(-spread,spread))).normalize()
   const eye=sim.ctx.camera.view.getWorldPosition(V())
   const shoulder=position(sim.ctx.player).add(V(0,1.385-.46*(sim.weapon.low||0),0))
-  // Keep the reticle line, but skip the gap between the camera and the player.
-  const behind=Math.max(0,shoulder.clone().sub(eye).dot(d))
-  const o=eye.clone().addScaledVector(d,behind)
+  sim.ctx.avatar.pose({face:sim.ctx.player.yaw})
+  const muzzle=firingPoint(sim,d)
+  if(scope&&sim.weapon.scope){
+    // Through the optic the rifle is shouldered directly below the eye.
+    // The third-person grip is farther to the right. Keeping it in zoom
+    // could hit a nearby post even when the reticle was clear of it.
+    // While the camera is travelling into the glass, project the
+    // muzzle into that same image plane. Never trace from behind the
+    // shoulder on the first few frames of a quick shot.
+    const offset=sim.weapon.lens.active?.withdraw?Math.max(0,sim.weapon.camDist-.15):0
+    const reach=clamp(muzzle.sub(eye).dot(d),.73+offset,1.68+offset)
+    muzzle.copy(eye).addScaledVector(d,reach)
+      .addScaledVector(V(0,1,0).applyQuaternion(sim.ctx.camera.view.quaternion),-.09)
+  }
+  // Keep the reticle line. Only the barrel sweep can hit something closer than the muzzle.
+  const behind=Math.max(0,Math.max(shoulder.dot(d),muzzle.dot(d))-eye.dot(d))
+  const o=eye.addScaledVector(d,behind)
   const ray=new T.Ray(o,d)
   const range=(scope?620:115)-behind
   let limit=physics.trace(o,d,range),target=null,crit=false
@@ -213,22 +227,6 @@ export function fire(sim){
       if(n<limit){limit=n;target=e;crit=head}
     }
   }
-  // Resolve the shoulder-to-barrel segment as well. A long rifle can project
-  // through a thin obstacle even when both camera and barrel see the target.
-  sim.ctx.avatar.pose({face:sim.ctx.player.yaw})
-  const muzzle=firingPoint(sim,d)
-  if(scope&&sim.weapon.scope){
-    // Through the optic the rifle is shouldered directly below the eye.
-    // The third-person grip is farther to the right. Keeping it in zoom
-    // could hit a nearby post even when the reticle was clear of it.
-    // While the camera is travelling into the glass, project the
-    // muzzle into that same image plane. Never trace from behind the
-    // shoulder on the first few frames of a quick shot.
-    const offset=sim.weapon.lens.active?.withdraw?Math.max(0,sim.weapon.camDist-.15):0
-    const reach=clamp(muzzle.sub(eye).dot(d),.73+offset,1.68+offset)
-    muzzle.copy(eye).addScaledVector(d,reach)
-      .addScaledVector(V(0,1,0).applyQuaternion(sim.ctx.camera.view.quaternion),-.09)
-  }
   const objective=sim.station?.ray(o,d,limit)
   if(objective){target=objective.target;limit=objective.distance}
   let external
@@ -242,6 +240,7 @@ export function fire(sim){
   const sighted=target
   const b=ray.at(limit,V())
   let a=muzzle,landed=limit<range,worldHit
+  // A long rifle can project through a thin obstacle even when the sight is clear.
   const barrel=muzzle.clone().sub(shoulder),len=barrel.length()
   const stop=physics.trace(shoulder,barrel.normalize(),len)
   const barrelContact=world?.trace(shoulder,barrel,stop)

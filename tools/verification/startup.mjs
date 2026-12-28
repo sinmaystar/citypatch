@@ -17,7 +17,7 @@ export async function measureStartup(page,city){
     const seen=new Set(),duplicates=[]
     for(const entry of entries){
       const path=new URL(entry.name).pathname
-      if(!/^\/assets\/[a-f0-9]{16}-/.test(path))continue
+      if(!path.startsWith('/assets/'))continue
       if(seen.has(path))duplicates.push(path)
       seen.add(path)
     }

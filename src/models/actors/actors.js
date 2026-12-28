@@ -69,10 +69,31 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
      gaitFoot(leg,gaitState,phase,clamp(forward*1.21,-.32,1))
      const across=(.125+.074*brace+.047*sneak-.042*pulse)*side
      const behind=-side*(.185*brace+.137*sneak*(1-.77*pulse))-.021*sneak
-     const x=across*c+behind*s+dx*leg.reach
-     const z=behind*c-across*s+dz*leg.reach
+     let x=across*c+behind*s+dx*leg.reach
+     let z=behind*c-across*s+dz*leg.reach
      const yaw=heading-side*(.068+.156*sneak-.044*pulse)
-     footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt,gaitState.walk>.5)
+     // If braking strands the trailing toe, finish its step even when
+     // forward motion has stopped. Otherwise the idle lock can teleport
+     // the shoe from behind the body to its resting footprint.
+     if(!gaitState.settle)leg.closing=0
+     else if(!leg.closing&&leg.locked&&pulse<.72&&leg.lastLift<=.002&&leg.flying<.25&&dt>0){
+        const dx=leg.wx-root.position.x,dz=leg.wz-root.position.z
+        if(dx*sin(root.rotation.y)+dz*cos(root.rotation.y)>.344&&Math.hypot(dx,dz)<.76){
+           leg.closing=.226
+           leg.closeX=leg.wx;leg.closeZ=leg.wz
+        }
+     }
+     if(leg.closing){
+        leg.closing=max(0,leg.closing-dt)
+        const u=1-leg.closing/.226,carry=1-smooth(u,0,1)
+        const dx=leg.closeX-root.position.x,dz=leg.closeZ-root.position.z
+        const c=cos(root.rotation.y),s=sin(root.rotation.y)
+        x+=(dx*c-dz*s-x)*carry
+        z+=(dx*s+dz*c-z)*carry
+        leg.lift+=.061*sin(pi*u);leg.flying=u
+        leg.dx=null
+     }
+     footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt&&!leg.closing,gaitState.walk>.5)
      if(leg.departure){
         // The leading shoe did not go through the preceding backswing.
         // Ease it out of the real resting footprint. The heel can lift
@@ -370,7 +391,7 @@ export function makeActor(appearance){
   const footPose={target:v(),pitch:0,yaw:0,chamber:0,splay:0,arc:0}
   function releaseFootprints(){
     gaitState.lastY=null;gaitState.steps=0
-    for(const leg of legs){leg.stance=false;leg.locked=false;leg.dx=null;leg.boardTime=0;leg.previous=null;leg.departure=0;leg.swingFloor=null}
+    for(const leg of legs){leg.stance=false;leg.locked=false;leg.dx=null;leg.boardTime=0;leg.previous=null;leg.departure=0;leg.closing=0;leg.swingFloor=null}
   }
   function pose(state={}) {
     lastPose=state
@@ -459,6 +480,7 @@ export function makeActor(appearance){
     }
     // Keep the normal walking roll out of shuffles, backpedals and stairs.
     const walk=gaitState.walk=walking?stride*(1-run)*(1-crouch)*smooth(-moveZ,.15,.87)*(1-abs(gaitState.steps)):0
+    gaitState.settle=walking&&crouch<.1&&turning<.37&&!gaitState.riser&&abs(gaitState.steps)<.01
     swingState.walk=walk
     const hz=swim?0:gaitState.hz
     const advance=min(dt,.068)*2*pi*hz

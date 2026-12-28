@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {enter} from '../../tools/verification/enter.mjs'
-import {goTo,state} from '../../tools/verification/places.mjs'
+import {goTo,state,tapOnCue} from '../../tools/verification/places.mjs'
 import {paintedDuration} from '../../tools/verification/pacing.mjs'
 import {readCatalog} from '../../tools/locales.mjs'
 import {saveKey} from '../../src/engine/progress.js'
@@ -29,22 +29,14 @@ async function workshop(ui){
   const work=name=>act('Space','Space',text[name])
   const next=name=>act('d','KeyF',text[name])
   async function pour(start,target,duration){
-    await work(start)
-    await status(format(text.valveGoal,{target}))
-    // The same button opens and shuts the valve. Locating it again on a
-    // backed-up renderer can take longer than filling the entire cup.
-    // Confirm the changed label, hit test it and time the real flow.
-    const key=button('Space')
-    const point=mobile?await p.locator(key).evaluate((b,label)=>{
-      const {left,top,width,height}=b.getBoundingClientRect()
-      const x=left+width/2,y=top+height/2
-      if(b.innerText===label&&b.matches('button:enabled')&&b.contains(document.elementFromPoint(x,y)))return {x,y}
-    },text.shutValve):null
-    if(mobile)assert(point,'Expected the translated valve control above the counter')
-    const ms=report.identity.software?Math.max(400,duration-(mobile?800:400)):duration
-    await paintedDuration(p,ms)
-    if(mobile)await action('tap '+text.shutValve,()=>p.touchscreen.tap(point.x,point.y),key)
-    else await press('Space')
+    const goal=format(text.valveGoal,{target})
+    // Start timing on the first valve prompt. Allow one 200 ms paint
+    // for the opening frame and two for delivery of the close input.
+    const ms=report.identity.software?duration-600:duration
+    const open=()=>Promise.all([paintedDuration(p,ms,goal),work(start)])
+    if(mobile)return tapOnCue(ui,button('Space'),text.shutValve,goal,open)
+    await open()
+    await press('Space')
   }
   const prompt=id=>format(text.entrance,{station:places['pagoda.station.'+id]})
   async function station(id){

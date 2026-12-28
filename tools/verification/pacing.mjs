@@ -26,15 +26,19 @@ export function walkBudget(page,duration=6000){
 
 // Measure only real paint intervals while a key or control is held.
 // This observes the renderer's per-paint catch-up cap without driving it.
-export function paintedDuration(page,duration){
-  if(!slow.has(page))return page.waitForTimeout(duration)
-  return page.evaluate(({duration,timeout})=>new Promise((resolve,reject)=>{
+export function paintedDuration(page,duration,cue){
+  if(!cue&&!slow.has(page))return page.waitForTimeout(duration)
+  return page.evaluate(({duration,timeout,cue})=>new Promise((resolve,reject)=>{
     let handle,previous,remaining=duration
     const deadline=setTimeout(()=>{
       cancelAnimationFrame(handle)
       reject(Error('Timed input did not reach the required frame time'))
     },timeout)
     function frame(now){
+      if(previous===undefined&&cue&&!document.querySelector('#play-status')?.textContent.includes(cue)){
+        handle=requestAnimationFrame(frame)
+        return
+      }
       // The software renderer limits catch-up to 200 ms per paint.
       if(previous!==undefined)remaining-=Math.min(200,now-previous)
       previous=now
@@ -42,5 +46,5 @@ export function paintedDuration(page,duration){
       else{clearTimeout(deadline);resolve()}
     }
     handle=requestAnimationFrame(frame)
-  }),{duration,timeout:walkBudget(page,duration)})
+  }),{duration,cue,timeout:walkBudget(page,duration)})
 }

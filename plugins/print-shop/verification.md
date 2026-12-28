@@ -32,7 +32,7 @@ After cleanup run `npm run verify -- evidence tour01 print-shop` to verify every
 
 ## Gotchas
 
-Read the volume target and check that the button has changed to close the valve before tapping it. The software-rendering driver measures real paint intervals and leaves time for the tap to be processed. It must still reach the milk prompt, serve the drink, record all three scores and restore the postcard after reload.
+Read the volume target and check that the button has changed to close the valve before tapping it. Start counting real paint intervals as soon as the target prompt appears. The driver allows for the opening frame and delivery of the closing input on software renderers. During a pour the live volume appears on the canvas only. It must still reach the milk prompt, serve the drink, record all three scores and restore the postcard after reload.
 
 Alignment and tea scores vary with real timing. The captions, directions, style of the postcard and completed drink are checked in the rendered frames. Review the English landscape HUD and action deck for obstruction. Unfinished orders never count as saved cards or completed work.
 

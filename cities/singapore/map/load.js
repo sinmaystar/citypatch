@@ -6,10 +6,12 @@ import {inflate} from '../../../src/engine/archive.js'
 import {readyLandmarks} from './model-load.js'
 
 export async function loadCity(survey){
- const sites=readyLandmarks()
- const surveys=Promise.all([inflate(distant),inflate(habitat)])
- const city=await loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config))
- await Promise.all([loadSurface(city,surveys),sites])
+ const [city,surface]=await Promise.all([
+   loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config)),
+   Promise.all([inflate(distant),inflate(habitat)]),
+   readyLandmarks()
+ ])
+ await loadSurface(city,surface)
  return city
 }
 export async function loadSurface(sg,surveys){

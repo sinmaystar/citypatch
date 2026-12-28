@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {Matrix4,PerspectiveCamera,Scene,Vector3} from 'three'
 import {Singapore} from '../../cities/singapore/map/data.js'
 import {cityPeople} from '../../cities/singapore/people/people.js'
+import {pedestrianReactions} from '../../cities/singapore/people/people-damage.js'
 import {singaporeSurface} from '../../cities/singapore/surface.js'
 import {damageWorld} from '../../src/engine/damage.js'
 import {Space} from '../../src/engine/space.js'
@@ -197,5 +198,34 @@ for(const rising of [false,true])for(const fatal of [false,true]){
    assert.equal(aim(p,1.66)?.part,'head')
    g.damage.ram({position:new Vector3().copy(p),yaw:0,width:1.65,length:4,height:1.44,speed:22},dt)
    assert(p.dead,'a running visitor is vulnerable to vehicles again')
+ })
+}
+
+for(const speed of [0,.5]){
+ test(`pedestrians flee around ${speed?'slow traffic':'a stationary taxi or wreck'} and return`,()=>{
+   const surface=()=>2
+   const space=new Space({ground:surface,surface,water:()=>0,bounds:{west:-40,east:40,north:-40,south:40}})
+   const damage=damageWorld((...ray)=>space.trace(...ray))
+   const yaw=speed?Math.PI/4:0,rx=Math.cos(yaw),rz=Math.sin(yaw)
+   const car={position:new Vector3(0,2,0),yaw,width:1.85,length:4.995,height:2.102,speed}
+   const actor={x:-3*rx,y:2,z:-3*rz,yaw:yaw+Math.PI/2,rhythm:0,phase:0,height:1,width:1,palette:[]}
+   const g={space,damage,p:new Vector3(-5*rx,2,-5*rz),t:0,plugins:{bodies:()=>[car]}}
+   const people=pedestrianReactions(g,space.map,[[actor]],()=>{})
+   damage.alert({kind:'bullet',position:g.p,radius:12})
+   const [walker]=people.visible
+   let gap=Infinity,furthest=-Infinity
+   for(let i=0;i<15/dt&&people.visible.length;i++){
+     g.t+=dt
+     car.position.addScaledVector(new Vector3(rz,0,-rx),speed*dt)
+     damage.step(dt);people.update(dt)
+     const dx=walker.x-car.position.x,dz=walker.z-car.position.z
+     const across=dx*rx+dz*rz,along=dx*rz-dz*rx
+     gap=Math.min(gap,Math.max(Math.abs(across)-car.width*.5,Math.abs(along)-car.length*.5))
+     furthest=Math.max(furthest,across)
+   }
+   assert(gap>.2,`the walker clears the vehicle on both trips, closest gap was ${gap}`)
+   assert(furthest>car.width*.5,'the walker makes it past the vehicle')
+   assert.equal(people.visible.length,0,'the walker returns to the original route')
+   people.dispose()
  })
 }

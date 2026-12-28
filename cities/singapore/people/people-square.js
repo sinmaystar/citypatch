@@ -144,16 +144,16 @@ export function streetLife(g,sg,citizen,generator,guest){
      actor(x,z,yaw-(style===18?-.681:.015),style,activity,{y,station:true,elevation:-.38})
    }
  }
- function update(dt){
+ function update(dt,level=g.p.y){
     visible.length=0
-    if(g.p.y>92)return
+    if(level>92)return
     benches();stations()
     for(const scene of scenes)scene(dt,visible,g.p,g.t)
     const night=sg.weather?.night||0
     for(const w of list){
        if(w.waterfront)continue
        const {spot}=w
-       if(!inRange(w,g.p,73)||abs(w.y-g.p.y)>23){w.visible=false;continue}
+       if(!inRange(w,g.p,73)||abs(w.y-level)>23){w.visible=false;continue}
        const bias=spot?spot.evening?.954:.471:w.evening?.814:w.station?.589:.362
        const q=spot?(spot.evening?.833:.126):w.day
        w.occupancy=spot?.awake?1:1-smoothstep(night*(1-bias)-q-.052,-.052,.023)
@@ -196,7 +196,7 @@ export function streetLife(g,sg,citizen,generator,guest){
        if(w.activity==='camera')w.raised=w.station?0:smoothstep(sin(t*.792+w.rhythm),-.917,-.21)
        visible.push(w)
     }
-    for(const w of theatre)if(inRange(w,g.p,68)&&abs(w.y-g.p.y)<19){
+    for(const w of theatre)if(inRange(w,g.p,68)&&abs(w.y-level)<19){
        const audience=w.bench&&!w.cafe&&w.z>-1555&&w.x>-2930
        const cue=audience?sg.durians.lighting?.active??0:0
        const dawn=sg.weather?.hour<6?1:0
@@ -215,7 +215,7 @@ export function streetLife(g,sg,citizen,generator,guest){
        const animate=begin(dt)
        if(animate)motions.push(animate)
     }
-    for(const {s,people} of seats.values())if(inRange(s,g.p,52)&&abs(g.p.y-s.y)<14)
+    for(const {s,people} of seats.values())if(inRange(s,g.p,52)&&abs(level-s.y)<14)
        for(const w of people){
           const previous=w.seatMotion
           w.seatMotion=undefined

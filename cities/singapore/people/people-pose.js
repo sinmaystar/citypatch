@@ -15,7 +15,7 @@ import {walkMesh} from '../../../src/models/people/model.js'
 import {skinFrame} from '../../../src/models/people/arms.js'
 
 const {max,min,sin,cos,PI:pi}=Math,{smoothstep,clamp}=T.MathUtils
-const tau=pi*2,boneCount=14,stride=4*boneCount+9
+const tau=pi*2,boneCount=14,woundSlot=4*boneCount+9,stride=woundSlot+2
 const rgb=new T.Color(),part=new T.Matrix4(),root=new T.Object3D()
 const bones=Array.from({length:boneCount},()=>new T.Matrix4()),angles=new T.Euler()
 const axis=new T.Vector3()
@@ -44,6 +44,39 @@ function workingArm(i,torso,fitted,target,lower=.291){
 // pelvis fixed on the seat while the head and shoulders absorb shorter
 // motions. The skipper grips the moving wheel instead of a fixed pose.
 const anklePoint=new T.Vector3(),wristX=new T.Vector3(),wristY=new T.Vector3(),wristZ=new T.Vector3()
+const woundRow=new Float32Array(stride*4),inverse=new T.Matrix4()
+const woundJoints={'head':1,'left-arm':8,'right-arm':9,'left-leg':2,'right-leg':3,'legs':2}
+
+function responseRoot(p){
+ const {lean,roll,rise}=p.response
+ root.rotation.set(lean,-p.yaw,roll,'YXZ')
+ const reference=(joint,x,y,z,radius)=>{
+    axis.set(x,y,z).applyMatrix4(bones[joint]).multiply(root.scale).applyQuaternion(root.quaternion)
+    return radius-axis.y
+ }
+ const lift=max(0,reference(0,0,.28,0,.121),reference(1,0,.024,-.04,.133),
+   reference(6,0,-.071,-.08,.019),reference(7,0,-.071,-.08,.019),
+   reference(10,0,-.295,0,.041),reference(11,0,-.295,0,.041))
+ root.position.y+=lift*p.response.fall+rise
+}
+
+export function woundAt(p,event,t,lens,radius,damage){
+ pose(woundRow,0,p,t,lens)
+ root.position.set(p.x,p.y,p.z)
+ root.rotation.set(0,-p.yaw,0,'YXZ')
+ root.scale.set(p.width,p.height,.5*(p.height+p.width))
+ if(p.response)responseRoot(p)
+ root.updateMatrix()
+ inverse.copy(root.matrix).invert()
+ const point=new T.Vector3().copy(event.position).applyMatrix4(inverse)
+ let joint=woundJoints[event.part]??0
+ if((joint===2||joint===3)&&point.y<.49*p.height)joint+=2
+ if((joint===8||joint===9)&&point.y<1.105*p.height)joint+=2
+ inverse.premultiply(part.copy(bones[joint]).invert())
+ const normal=new T.Vector3().copy(event.normal).transformDirection(inverse)
+ point.applyMatrix4(part)
+ return {point,normal,joint,radius,damage,part:event.part}
+}
 function ferryPose(w,t){
  const driver=w.role==='driver',captain=w.role==='captain'||driver,fitted=w.fitted||w.style===3||w.style===16
  const a=t*(.891+.233*w.variation)+w.rhythm
@@ -270,8 +303,8 @@ function walkerFeet(p,g,waist,pivot,twist){
 // Use exactly the moving pedals and grips from the playable bicycle.
 // These hands, hips and ankles share the frame transform with the wheels.
 function riderPose(w,t){
- const {seat:anchor,pedalling}=w.bicycle
- const {position:seat,userData:{rider:{contacts}}}=anchor
+ const {seat:attachment,pedalling}=w.bicycle
+ const {position:seat,userData:{rider:{contacts}}}=attachment
  const effort=pedalling.effort,lean=-pedalling.lean-.103
  const torso=bones[0].makeRotationFromEuler(angles.set(lean,-pedalling.corner*.137,.087*effort,'YXZ'))
  torso.setPosition(effort*.026,1.017+.007*Math.abs(effort),seat.z-.004)
@@ -295,12 +328,13 @@ function riderPose(w,t){
  }
 }
 export function pose(row,offset,p,t,lens){
+ t=p.response?.settledAt??t
  const {phase,speed,style,panic,attention,check}=p
  // Vertex-level blink and face shape controls share unused palette
  // alpha slots. Bones and their texture rows remain independent.
  const beat=t*(.196+.043*sin(p.rhythm*2))+p.rhythm+(p.activity==='portrait'&&!p.fitted?.128:0)
  const cycle=beat%1
- p.palette[3]=smoothstep(cycle,.226,.241)*(1-smoothstep(cycle,.244,.265))
+ p.palette[3]=p.dead?1:smoothstep(cycle,.226,.241)*(1-smoothstep(cycle,.244,.265))
  // The pair keep their eyes open for the photographer's cue. Preserve
  // each person's own blink rhythm while talking and between requests.
  if(p.activity==='portrait')p.palette[3]*=1-smoothstep(p.gesture||0,.095,.613)
@@ -319,13 +353,18 @@ export function pose(row,offset,p,t,lens){
  const talking=clamp(+p.chat||0,0,1)
  p.palette[31]=talking*(.271+.412*sin(t*19.63+p.rhythm)+.307*cos(t*24.2))+.046*sin(t*2.16+p.rhythm)
  row[offset+boneCount*16+32]=p.occupancy??1
- row[offset+boneCount*16+33]=p.smile??(.101+.086*sin(beat*3.61)+.114*talking+.137*(p.attention||0))
+ row[offset+boneCount*16+33]=p.response?-.17:p.smile??(.101+.086*sin(beat*3.61)+.114*talking+.137*(p.attention||0))
  row[offset+boneCount*16+34]=clamp(p.age??(.18+.615*sin(4.121*p.rhythm)**2),0,.99997)
  row[offset+boneCount*16+35]=p.fitted||style===1||style===3||style===8||style===10||style===11||style===14||style===16||style===18||style===20||style===22?1:0
  // Negative values share the zero (menswear) variant. Only this right
  // hand closes for the Pagoda Street photograph.
  if(p.stance===2&&p.activity==='portrait'&&!p.fitted)row[offset+boneCount*16+35]=-smoothstep(p.gesture||0,.17,.857)
- if(p.guestPose||p.role==='picnic'||p.activity||p.role==='tea'||style>=7&&style<24&&style!==22&&p.role!=='shopper'||p.role==='voyager'||p.role==='captain'||p.role==='driver'||p.role==='seated'){
+ const wound=p.wound,j=offset+woundSlot*4
+ if(wound){
+   wound.point.toArray(row,j);row[j+3]=wound.radius
+   wound.normal.toArray(row,j+4);row[j+7]=wound.joint+1
+ }else row.fill(0,j,j+8)
+ if(!p.response&&(p.guestPose||p.role==='picnic'||p.activity||p.role==='tea'||style>=7&&style<24&&style!==22&&p.role!=='shopper'||p.role==='voyager'||p.role==='captain'||p.role==='driver'||p.role==='seated')){
    if(p.guestPose)p.guestPose(p,t,bones,workingArm,anchor,elbowPoint)
    else if(p.role==='picnic')lawnGuest(p,t,bones,workingArm,anchor)
    else if(p.bicycle)riderPose(p,t)
@@ -344,19 +383,42 @@ export function pose(row,offset,p,t,lens){
  const arm=sin(u-.25)*pulse
  const mid=.981*contact-.53*(1-run)
  const bounce=-cos(2*u-tau*mid)
- const h=.897-.066*run+idle*.028+.0027*breath+g.amplitude*bounce
- const tilt=-(p.forwardLean??.027)-.107*run-.075*panic-.043*check+.023*breath*idle
- const lean=.033*arm+.032*idle*sin(t*1.07+p.rhythm)
+ const response=p.response,flinch=response?.flinch??0,fold=response?.fall??0
+ const sitting=response?.sitting??0
+ const side=response?.side??0,high=response?.high??0
+ const h=.897-.066*run+idle*.028+.0027*breath+g.amplitude*bounce-.123*flinch-.145*fold-sitting*.273
+ const tilt=-(p.forwardLean??.027)-.107*run-.075*panic-.043*check+.023*breath*idle-.294*flinch*(response?.front??0)+.249*fold
+ const lean=.033*arm+.032*idle*sin(t*1.07+p.rhythm)-.39*flinch*side+.117*fold
  const pivotX=-(.024-.013*run)*arm+.016*idle*sin(.62*t+p.rhythm)
  const strideYaw=(.109+.052*run)*cos(u-.235)*pulse
  const twist=-(.126-.061*run)*cos(u-.586)*pulse
  const waist=walkerFeet(p,g,h,pivotX,twist)
+ if(fold>0||sitting>0){
+    for(let i=0;i<2;i++){
+       const s=i?1:-1
+       bones[2+i].makeRotationFromEuler(angles.set((i?.36:.91)*fold+.99*sitting,0,s*.19*fold))
+          .setPosition(s*.086,h,0)
+       part.makeRotationX((i?-.61:-1.29)*fold-1.09*sitting).setPosition(0,-.418,0)
+       bones[4+i].multiplyMatrices(bones[2+i],part)
+       part.makeRotationFromEuler(angles.set(.33*fold,s*.2*fold,0)).setPosition(0,-.418,0)
+       bones[6+i].multiplyMatrices(bones[4+i],part)
+    }
+ }
  const torso=bones[0].makeRotationFromEuler(angles.set(tilt,strideYaw,lean,'YXZ')).setPosition(pivotX,waist,0)
  const headTurn=(.148+.218*idle)*sin(t*.84+p.rhythm)+.08*sin(t*1.13+p.rhythm*3.4)
- part.makeRotationFromEuler(angles.set(.057*run-.533*check-.102*panic+.032*breath+(p.react||0),headTurn*(1-check)*(p.bookTalk?.287:1)+p.glance*attention-strideYaw*.82,-lean*.72))
+ part.makeRotationFromEuler(angles.set(.057*run-.533*check-.102*panic+.032*breath+(p.react||0)-flinch*high*.32+.29*fold,headTurn*(1-check)*(p.bookTalk?.287:1)+p.glance*attention-strideYaw*.82,-lean*.72-.16*fold))
  bones[1].multiplyMatrices(torso,part.setPosition(0,.697,-.022))
  for(let i=0;i<2;i++){
     const s=i?1:-1
+    if(response&&(flinch>.015||fold>0)){
+       const close=s*(side||1)<0
+       const reach=fold>0?s*(.426+.123*fold):s*(close?.136:.445)
+       rest.set(reach,waist+.16+flinch*(close?.23+.145*high:.074)-.195*fold,
+          -.079-.24*flinch+(i?.215:-.16)*fold)
+       workingArm(i,torso,p.fitted||style===1||style===3,rest)
+       bones[12+i].makeRotationFromEuler(angles.set(fold*.21,0,s*.31*fold)).setPosition(handPos)
+       continue
+    }
     // The walking arm follows the opposite foot. Runners hold the elbow
     // bent. The commuter's bag stays plumb while the wrist swings freely.
     if(!i&&p.role==='shopper'){
@@ -433,8 +495,8 @@ export function pose(row,offset,p,t,lens){
     }
  }
  if(p.role==='desk')deskPose(p,t,bones,workingArm)
- else if(style===31)readingPose(p,t,bones,workingArm)
- else if(style>=24)hotelPose(p,t,bones,workingArm)
+ else if(!response&&style===31)readingPose(p,t,bones,workingArm)
+ else if(!response&&style>=24)hotelPose(p,t,bones,workingArm)
  if(p.merchantPose)p.merchantPose(p,t,bones,workingArm,handPos,anchor)
  for(let i=0;i<boneCount;i++)bones[i].toArray(row,offset+i*16)
  row.set(p.palette,offset+boneCount*16)
@@ -682,6 +744,23 @@ function citizenBatch(scene,style,limit,middle=false,metro=false,pole=false,{spe
          }
        `:''))
      if(material===cloth){
+       const wound='varying vec4 woundPatch;\n'
+       shader.vertexShader=wound+shader.vertexShader.replace('void main() {',`void main() {
+          vec4 mark=texelFetch(districtRigs,ivec2(${woundSlot},gl_InstanceID),0);
+          vec4 facing=texelFetch(districtRigs,ivec2(${woundSlot+1},gl_InstanceID),0);
+          vec3 offset=position-mark.xyz;
+          offset-=.76*dot(offset,facing.xyz)*facing.xyz;
+          woundPatch=vec4(offset/max(.001,mark.w),float(mark.w>0.&&abs(jointID.x+1.-facing.w)<.1&&swatch!=2.));
+       `)
+       shader.fragmentShader=wound+shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          if(woundPatch.w>.995){
+             vec3 p=woundPatch.xyz;
+             float edge=1.+.143*sin(12.3*p.x+9.6*p.z)*cos(10.7*p.y-5.3*p.z);
+             float mark=(1.-smoothstep(.19,edge,length(p)))*.874;
+             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.177,.014,.013),mark);
+          }
+       `)
        // Camera near changes with chase distance and can exceed a metre.
        // Fade the complete pedestrian before crossing it, including heads
        // near a screen corner. The coverage pattern stays fixed by pixel.
@@ -1060,7 +1139,7 @@ export function crowdRenderer(scene,limit,canopy=null,lighting){
        const p=afloat?voyagers[i-land]:i<crowd.length?crowd[i]:market[i-crowd.length]
        const x=p.x-eye.x,y=p.y+.872-eye.y,z=p.z-eye.z
        const d=Math.hypot(x,y,z)
-       if(d<cutRadius||d>151||!p.visible||p.occupancy<=.001||x*x+z*z<cutRadius*cutRadius&&Math.abs(y)<1.22)continue
+       if(d<cutRadius||d>151||!p.visible||p.responding||p.dead&&!p.response||p.occupancy<=.001||x*x+z*z<cutRadius*cutRadius&&Math.abs(y)<1.22)continue
        // Instanced meshes otherwise submit every person behind the lens.
        // Keep an enlarged frustum for shadows, moving arms and one tick of
        // camera motion. A telephoto lens also resolves faces across a lane.
@@ -1099,13 +1178,14 @@ export function crowdRenderer(scene,limit,canopy=null,lighting){
        if(mesh.count>=limit)continue
        const slot=mesh.count++
        pose(data,slot*stride*4,p,t,eye)
-       data[slot*stride*4+boneCount*16+32]=p.occlusion=d<6.58&&!afloat&&!umbrella&&!p.pet?throughCrowd(eye,subject,p):1
+       data[slot*stride*4+boneCount*16+32]=p.occlusion=d<6.58&&!afloat&&!umbrella&&!p.pet&&!p.response?.fall?throughCrowd(eye,subject,p):1
        // Age occupies the fraction of the blue component. Store this
        // instance's optional room bounce in its unused integer range.
        if(p.ember>0)data[slot*stride*4+boneCount*16+34]+=Math.round(min(1,p.ember)*255)
        root.position.set(p.x,p.y,p.z)
        root.rotation.set(afloat?p.pitch:0,-p.yaw,afloat?p.bank:0,'YXZ')
        root.scale.set(p.width,p.height,p.width*.5+p.height*.5)
+       if(p.response)responseRoot(p)
        root.updateMatrix()
        root.matrix.elements[12]-=originX;root.matrix.elements[14]-=originZ
        mesh.setMatrixAt(slot,root.matrix)
@@ -1119,7 +1199,7 @@ export function crowdRenderer(scene,limit,canopy=null,lighting){
          // The plane has zero local height, so its unused Y basis encodes
          // opacity without another attribute or a second draw.
          const crisp=p.feet?1-smoothstep(d,8.43,15.43):0
-         root.position.y+=.017
+         root.position.y=p.y+.017
          root.rotation.set(-p.slopeZ,0,p.slopeX)
          root.scale.set(p.role?.563:.464,.452-.172*crisp,p.role?.639:.539)
          root.updateMatrix()

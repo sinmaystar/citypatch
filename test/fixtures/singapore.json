@@ -1,5 +1,6 @@
 {
   "contracts": {
+    "test/regional/singapore-people-damage.test.mjs": {},
     "test/regional/singapore-quay-paving.test.mjs": {},
     "test/regional/singapore-notice-layout.test.mjs": {},
     "test/regional/woodland-lamp.test.mjs": {},

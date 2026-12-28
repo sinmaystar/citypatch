@@ -17,6 +17,7 @@ import {promenadeY} from '../places/bay/spectra-plan.js'
 import {streetLife} from './people-square.js'
 import {closest} from '../map/data.js'
 import {chaseSubject} from './people-camera.js'
+import {pedestrianReactions} from './people-damage.js'
 
 const {min,max,floor,hypot,sin,cos,atan2,abs,PI}=Math
 const {clamp,damp,smoothstep}=T.MathUtils
@@ -312,7 +313,7 @@ function populate(sg,crowd,p,reset,quality,cars,hulls){
    // Reject islands between walls. Both sides of the spawn must have
    // a navigable approach, including the offset from the kerb.
    const h=height(sg,path,q.x,q.z)
-   if(sg.peopleAnchors?.some(a=>hypot(a.x-q.x,a.z-q.z)<1.158&&abs(a.y-h)<1.35))continue
+   if(sg.peopleAnchors?.some(a=>!a.dead&&!a.responding&&hypot(a.x-q.x,a.z-q.z)<1.158&&abs(a.y-h)<1.35))continue
    if(obstacle(hulls,q.x,q.z,h)||trafficOccupied(cars,q.x,q.z,h,1.62))continue
    const blocked=ds=>{
       const a=position(path,clamp(s+ds,0,path.length),offset,look)
@@ -433,7 +434,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
     }
  }
  for(const other of crowd){
-   if(other===w||other.occupancy<=.001)continue
+   if(other===w||other.dead||other.responding||other.occupancy<=.001)continue
    const ax=other.x-w.x,az=other.z-w.z
    const sq=ax*ax+az*az
    if(sq>10||abs(w.y-other.y)>.9)continue
@@ -463,6 +464,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
  // A separate lane around people who pause for a photo, a queue,
  // or a bench. Permit a U turn if the street is too narrow to pass.
  for(const a of sg.peopleAnchors||[]){
+    if(a.dead||a.responding)continue
     const x=a.x-w.x,z=a.z-w.z
     if(abs(x)>3.41||abs(z)>3.41||abs(a.y-w.y)>1.19)continue
     const distance=x*facing-z*across,lateral=x*across+z*facing
@@ -524,7 +526,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
        !(path.f.flags&1)&&sg.land(x,z)<=(sg.water?.(x,z)??0)+.32||
        abs(height(sg,path,x,z)-w.y)>(far?.274:.16)||obstacle(hulls,x,z,w.y,v)||trafficOccupied(cars,x,z,w.y,far?.24:0,w))return false
     for(const other of crowd){
-       if(other===w||!other.visible||abs(other.y-w.y)>1.54)continue
+       if(other===w||other.dead||other.responding||!other.visible||abs(other.y-w.y)>1.54)continue
        const d=(other.x-x)**2+(other.z-z)**2
        if(d<.286&&d<(other.x-w.x)**2+(other.z-w.z)**2)return false
     }
@@ -547,7 +549,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
  // as the light changes. Hold a step if the other body is still there.
  let blocked=false,slide=false
  if(!giveWay)for(const a of crowd){
-   if(a===w||a.occupancy<=.162||abs(a.y-w.y)>.86||!(a.path.f.signal||w.path.f.signal))continue
+   if(a===w||a.dead||a.responding||a.occupancy<=.162||abs(a.y-w.y)>.86||!(a.path.f.signal||w.path.f.signal))continue
    const d=(px-a.x)**2+(pz-a.z)**2
    if(d<.613**2&&d<(w.x-a.x)**2+(w.z-a.z)**2){
       const opposed=cos(a.yaw-w.yaw)
@@ -566,7 +568,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
    }
  }
  if(slide)for(const a of crowd){
-    if(a===w||a.occupancy<=.162||abs(a.y-w.y)>.86)continue
+    if(a===w||a.dead||a.responding||a.occupancy<=.162||abs(a.y-w.y)>.86)continue
     const d=(px-a.x)**2+(pz-a.z)**2
     if(d<.577**2&&d<(w.x-a.x)**2+(w.z-a.z)**2){blocked=true;break}
  }
@@ -619,7 +621,10 @@ export function cityPeople(g,sg){
  sg.streetGroups=[crowd,market.visible,places.visible]
  const scenery=sg.crowdScenery={street:crowd,market:market.visible,venues:places.visible,
    terminal:airport.visible,hotel:hotel.visible,avenue:avenue.visible}
- const layers=sg.bystanders=Object.values(scenery)
+ const riverGuests=[]
+ const layers=Object.values(scenery)
+ const reactions=pedestrianReactions(g,sg,[...layers,riverGuests],advanceFeet)
+ sg.bystanders=reactions?[...layers,riverGuests,reactions.visible]:layers
  let lastX=Infinity,lastZ=Infinity,parked=false
  // Population is stepped before the camera. A teleport, scripted pan or
  // long lens may leave the previous block behind *without* a physics
@@ -629,7 +634,13 @@ export function cityPeople(g,sg){
  const riverside=()=>{
    seated.length=0
    for(let i=1;i<layers.length;i++)for(const actor of layers[i])seated.push(actor)
-   if(!sg.visitors?.length)return seated
+   if(reactions)for(const actor of reactions.visible)seated.push(actor)
+   for(const w of riverGuests)seated.push(w)
+   return seated
+ }
+ const updateRiver=()=>{
+   riverGuests.length=0
+   if(!sg.visitors?.length)return
    for(const place of sg.visitors){
       let w=riverSeats.get(place)
       if(!w&&place.role==='staff'){
@@ -656,7 +667,7 @@ export function cityPeople(g,sg){
         const glance=Math.atan2(cos(w.yaw)*dx+sin(w.yaw)*dz,sin(w.yaw)*dx-cos(w.yaw)*dz)
         w.glance=clamp(glance,-.59,.59)
         w.attention=(1-smoothstep(d,1.5,4.8))*(1-smoothstep(abs(glance),1.0,1.8))
-        seated.push(w)
+        riverGuests.push(w)
         continue
       }
       w.occupancy=1-smoothstep((sg.weather?.night||0)*.246-w.day-.038,-.038,.027)
@@ -665,14 +676,14 @@ export function cityPeople(g,sg){
       const cue=w.reply*sin(g.t*.826+w.cue+.31*sin(g.t*.986+w.cue))
       w.chat=smoothstep(cue,.167,.476)
       w.listen=smoothstep(-cue,.07,.437)
-      seated.push(w)
+      riverGuests.push(w)
    }
-   return seated
  }
  let fov=-1
  const submit=()=>{
    if(parked)return
    eye.copy(g.camera.position);view.copy(g.camera.quaternion);fov=g.camera.fov
+   updateRiver()
    draw(crowd,g.t,g.camera,riverside(),sg.voyagers,chaseSubject(g,g.camera))
  }
  const reframe=()=>{
@@ -687,8 +698,10 @@ export function cityPeople(g,sg){
  const update=dt=>{
    const {x,y,z}=g.p
    const stepTime=min(dt,.076)
+   const land=sg.land(x,z),altitude=y-land
+   const lowFlight=reactions&&g.plugins?.id==='flight'&&altitude>16&&altitude<=135
    market.update(stepTime)
-   places.update(stepTime)
+   places.update(stepTime,lowFlight?land:y)
    airport.update(stepTime)
    hotel.update(stepTime)
    const hulls=(g.vehicles??[]).flatMap(({p,yaw,spec})=>{
@@ -701,7 +714,8 @@ export function cityPeople(g,sg){
    books.update(stepTime)
    for(const reader of books.visible)places.visible.push(reader)
    park.park(stepTime,places.visible)
-   const inactive=y>215||y-sg.land(x,z)>99
+   reactions?.update(stepTime)
+   const inactive=!lowFlight&&(y>215||altitude>99)
    if(inactive&&parked)return
    if(inactive){
      parked=true;crowd.length=0;draw(crowd,g.t,g.camera);lastX=lastZ=Infinity;return
@@ -736,7 +750,7 @@ export function cityPeople(g,sg){
    for(const w of crowd){
      const fraction=w.style===2?.81:.576
      w.occupancy=night?1-smoothstep(night*fraction-(w.identity%829)/829-.048,-.048,.054):1
-     if(stepTime>0&&w.occupancy>.001)step(sg,w,g,stepTime,rand,crowd,sweep,lights.near,motion)
+     if(stepTime>0&&!w.responding&&!w.dead&&w.occupancy>.001)step(sg,w,g,stepTime,rand,crowd,sweep,lights.near,motion)
    }
    canopy.update(crowd,stepTime)
    submit()
@@ -760,8 +774,8 @@ export function cityPeople(g,sg){
    const d2=dx*dx+dz*dz
    if(parked||d2<6.25)return 0
    let rise=0
-   for(const people of layers)for(const p of people){
-      if(!p.visible||p.occupancy<.1||p.seatHeight!=null||abs(p.y-target.y)>.614)continue
+   for(const people of sg.bystanders)for(const p of people){
+      if(!p.visible||p.dead||p.responding||p.response?.fall>.4||p.occupancy<.1||p.seatHeight!=null||abs(p.y-target.y)>.614)continue
       const x=p.x-eye.x,z=p.z-eye.z
       if(x*x+z*z>12.4)continue
       const k=(x*dx+z*dz)/d2
@@ -780,9 +794,9 @@ export function cityPeople(g,sg){
    const eye=camera.position,q=camera.quaternion
    const fx=-2*(q.x*q.z+q.w*q.y),fy=2*(q.w*q.x-q.y*q.z),fz=2*(q.x*q.x+q.y*q.y)-1
    let gap=5.7
-   for(const people of layers)for(let k=0;k<people.length;k++){
+   for(const people of sg.bystanders)for(let k=0;k<people.length;k++){
      const p=people[k],dx=p.x-eye.x,dz=p.z-eye.z
-     if(dx*dx+dz*dz>28.91||!p.visible||p.occupancy<.02)continue
+     if(dx*dx+dz*dz>28.91||!p.visible||p.dead||p.responding||p.response?.fall>.4||p.occupancy<.02)continue
      const dy=p.y+.91-eye.y
      if(abs(dy)>3.34)continue
      const d=dx*fx+dy*fy+dz*fz
@@ -795,6 +809,7 @@ export function cityPeople(g,sg){
    return min(limit,.112+1.682*smoothstep(gap,1.36,4.42))
  }
  update.routes=park.routes
+ update.dispose=reactions?.dispose
  update.venues=places.visible
  update.redraw=submit
  update.reframe=reframe

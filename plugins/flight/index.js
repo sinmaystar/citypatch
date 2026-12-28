@@ -15,7 +15,6 @@ import {Squadron} from './squadron.js'
 import {flightHUD} from './hud.js'
 import {flightAudio} from './audio.js'
 import {airDebris} from './skyburst.js'
-import {ordnance} from './ordnance.js'
 
 const variants={runway:0,interceptor:1,vtol:2}
 const approach=(a,b,s)=>a+clamp(b-a,-s,s)
@@ -32,6 +31,8 @@ function makeState(ctx,base,{x,y,z,model:airframe,name}){
 }
 
 function solid(v,on){
+ v.collider?.remove()
+ v.collider=null
  for(const b of v.boxes)b.setEnabled(on)
 }
 
@@ -100,15 +101,16 @@ class Flight{
   this.riderTarget=new T.Object3D()
   this.sound=flightAudio(ctx,()=>({cabin:this.nose,warm:this.battle.gunTemp}))
   this.audio=this.sound.update
-  this.bombs=ordnance(ctx,this.debris,this.sound)
   this.battle=new Squadron(ctx,this.progress,{
     hint:(...args)=>this.hint(...args),sound:this.sound,
     shake:value=>{this.shake=value},
-    explode:(p,v)=>this.debris.burst(p,v)
+    debris:this.debris
   })
-  ctx.events.on('effects.skyburst',({position})=>this.debris.burst(V().copy(position)))
+  ctx.events.on('effects.skyburst',({position})=>{
+    if(!this.active||this.battle.armed)this.debris.burst(V().copy(position))
+  })
   ctx.events.on('aircraft.telemetry',()=>this.active&&({
-    position:{...this.active.p},yaw:this.active.yaw,mode:this.active.mode
+    position:{...this.active.p},yaw:this.active.yaw,mode:this.active.mode,armed:this.battle.armed
   }))
   this.reset()
  }
@@ -120,8 +122,6 @@ class Flight{
   this.active=this.transfer=this.switching=null
   this.shake=this.until=this.low=this.boundary=0
   this.battle.reset()
-  this.bombs.reset()
-  this.debris.clear()
   for(const v of this.planes){park(v);pose(v,this.ctx.time,0)}
  }
 
@@ -147,6 +147,7 @@ class Flight{
  enter({slot,direct=false}={}){
   const v=this.planes[slot]
   if(!v||v.mode!=='park')return false
+  this.battle.reset()
   this.board(v,direct)
  }
 
@@ -171,15 +172,13 @@ class Flight{
   ctx.avatar.seat(seat,this.mount)
   ctx.avatar.pose({position:v.p,yaw:v.yaw,face:v.yaw,pitch:0,visible:true})
   this.yaw=v.yaw;this.pitch=0;this.lastLook=ctx.time
-  this.battle.reset()
-  this.battle.armed=this.patrolMode=!!ctx.config.patrol&&!v.field
   this.nose=false;this.message='';this.until=0
   ctx.stage.refresh()
   this.sound('door')
  }
 
  cycle(){
-  const ctx=this.ctx,old=this.active,armed=this.battle.armed
+  const ctx=this.ctx,old=this.active
   const ix=this.planes.indexOf(old)
   for(let i=1;i<this.planes.length;i++){
    const v=this.planes[(ix+i)%this.planes.length]
@@ -187,7 +186,7 @@ class Flight{
    const camera=ctx.camera.view,eye=camera.position.clone(),lens=camera.quaternion.clone()
    const orbit=!this.nose
    this.instruments(null);this.board(v,true)
-   this.battle.armed=this.patrolMode=armed;this.nose=!orbit
+   this.nose=!orbit
    if(orbit)this.switching={eye,lens,start:ctx.time}
    this.hint(msg(['runwayType','interceptorType','vtolType'][v.variant],{plane:v.name}),1.25)
    return
@@ -201,6 +200,11 @@ class Flight{
   const airborne=reason==='eject'&&v.mode==='fly'
   const normal=reason==='leave'||airborne
   if(normal&&!airborne&&v.mode!=='park')return false
+  const foot=normal&&v.collider?.dismount()
+  if(normal&&v.collider&&!foot){
+   this.hint(msg('exitBlocked'))
+   return false
+  }
   this.instruments(null)
   this.transfer=this.switching=null
   v.canopy=1;v.openUntil=ctx.time+.43
@@ -217,15 +221,15 @@ class Flight{
     this.return(v);this.sound('wing')
     ctx.notify(ctx.touch?msg('ejectedTouch'):msg('ejectedKeys'))
    }else{
-    if(v.field){
-     position.addScaledVector(dir(v.yaw+Math.PI/2),5.64)
-     position.y=Math.max(0,ctx.terrain.ground(position.x,position.z,v.p.y+.7))
+    if(foot){
+     position.copy(foot)
+     yaw=bearing(foot,v.p)
     }else{
      position.addScaledVector(this.base.aft,-1.6).addScaledVector(dir(v.homeYaw+Math.PI/2),5.35)
      yaw=v.homeYaw-1.4932036732051034
     }
     this.sound('exit')
-    ctx.notify(v.field?msg('parkedField'):ctx.touch?msg('returnCityTouch'):msg('returnCityKeys'))
+    ctx.notify(v.field?msg(ctx.touch?'parkedFieldTouch':'parkedField'):ctx.touch?msg('returnCityTouch'):msg('returnCityKeys'))
    }
    ctx.events.emit('player.restored')
    ctx.avatar.pose({position,velocity,yaw,face:yaw,pitch:airborne?-.44:-.12,airborne,invulnerableFor:1.25})
@@ -301,7 +305,7 @@ class Flight{
     const duration=(length+Math.min(65,length*.35)*(speed/27-1)*.5)/speed
     v.returning={route,time:duration,base:v.p.y,passed:false}
   }
-  if(this.active===v){this.battle.reset();this.hint(msg('returningWeaponsDown'),2.4);this.sound('select')}
+  if(this.active===v){this.battle.reset();this.hint(msg('returning'),2.4);this.sound('select')}
  }
  land(v,dt){
   const ctx=this.ctx,l=v.returning,t=v.planeTimer+=dt
@@ -343,7 +347,7 @@ class Flight{
   if(this.active===v){
    v.canopy=0
    if(v.variant)this.sound('land')
-   this.battle.armed=this.patrolMode;this.hint(msg(this.base.carrier?'resupply':'baseResupply'))
+   this.hint(msg('returned'))
   }
  }
  approach(v,dt){
@@ -440,12 +444,16 @@ class Flight{
    this.pitch=ease(this.pitch,clamp(Math.atan2(follow.p.y-p.y,Math.max(4,dist(p,follow.p))),-.44,.5),3.8,dt)
   }else if(ctx.time-this.lastLook>.82)this.pitch=ease(this.pitch,0,2,dt)
   let desired=jump?.51:brake?-.32:this.pitch
-  if(margin(ctx.terrain.bounds,p)<(v.turnBack?670:450)){
+  const bounds=ctx.terrain.bounds
+  const radius=Math.min(118,v.speed/1.51)
+  const buffer=Math.min(radius+18,(bounds.east-bounds.west)*.2,(bounds.south-bounds.north)*.2)
+  if(margin(bounds,p)<buffer*(v.turnBack?1.4:1)){
     v.turnBack=true
-    this.yaw=v.yaw+clamp(delta(v.yaw,bearing(p,ctx.config.airfieldCenter??this.base.origin)),-1.05,1.05)
+    const center=ctx.config.airfieldCenter??{x:(bounds.east+bounds.west)/2,z:(bounds.north+bounds.south)/2}
+    this.yaw=v.yaw+clamp(delta(v.yaw,bearing(p,center)),-1.05,1.05)
     this.boundary=ctx.time+.46
   }else v.turnBack=false
-  const turnRate=v.turnBack?Math.max(1.51,v.speed/118):rate
+  const turnRate=v.turnBack?Math.max(1.51,v.speed/Math.max(1,buffer-12)):rate
   const diff=clamp(delta(v.yaw,this.yaw),-.72,.72)
   const turn=clamp(diff*7.5,-turnRate,turnRate)
   v.yaw+=turn*dt;this.yaw=v.yaw+clamp(delta(v.yaw,this.yaw),-.71,.71)
@@ -453,6 +461,7 @@ class Flight{
   if(p.y>1500)desired=Math.min(desired,(1600-p.y)*.072)
   v.tilt=ease(v.tilt,desired,5.1,dt)
   p.addScaledVector(dir(v.yaw,v.tilt),v.speed*dt)
+  p.x=clamp(p.x,bounds.west,bounds.east);p.z=clamp(p.z,bounds.north,bounds.south)
   p.y=Math.min(1610,p.y)
   this.clearance(v,dt,true)
   v.gear=approach(v.gear,0,dt)
@@ -466,9 +475,7 @@ class Flight{
   this.yaw=player.yaw;this.pitch=player.pitch
   if(v.mode==='park'&&!v.field&&!this.transfer&&tap('KeyR')){this.cycle();v=this.active}
   if(tap('KeyC')&&!this.transfer)this.view()
-  if(ctx.config.patrol&&tap('KeyX')&&!['home','landing'].includes(v.mode)){
-   this.battle.toggle(v);this.patrolMode=this.battle.armed
-  }
+  if(ctx.config.patrol&&tap('KeyX')&&!['home','landing'].includes(v.mode))this.battle.toggle(v)
   const x=+held('KeyD')-held('KeyA')+(input.mx||0),z=+held('KeyW')-held('KeyS')+(input.mz||0)
   const boost=held('ShiftLeft')||held('ShiftRight'),jump=held('Space')
   let power=z>.2||jump||tap('KeyW')||boost
@@ -490,7 +497,6 @@ class Flight{
    if(tap('KeyF')){ctx.focus.end('eject');return}
    if(tap('KeyL'))this.landInField(v)
    else this.steer(v,dt,x,z,boost,jump,held('KeyK')||held('Mouse2'))
-   if(ctx.config.ordnance&&(tap('KeyG')||tap('KeyB'))&&this.bombs.release(v))this.hint(msg('payloadReleased'),.711)
   }
   this.advance(dt)
   if(!this.active)return
@@ -507,7 +513,7 @@ class Flight{
   for(const a of this.planes){
    if(a.mode==='home')this.approach(a,dt)
    if(a.mode==='landing'&&fieldStep(ctx,a,dt,this.active===a,this.sound)&&this.active===a){
-    this.hint(msg('fieldLanded'),4)
+    this.hint(msg(ctx.touch?'parkFieldTouch':'fieldLanded'),4)
    }
    const active=this.active===a||a.mode!=='park'
    const sealed=active&&!(ctx.time<a.openUntil)&&!(this.active===a&&this.transfer?.boarding.progress<.79)
@@ -517,7 +523,6 @@ class Flight{
   }
   this.base.update(this.planes)
   this.debris.update(dt)
-  this.bombs.update(dt)
  }
 
  view(){
@@ -540,6 +545,7 @@ class Flight{
   if(config.patrol&&!['home','landing'].includes(v.mode))result.KeyX=b.armed?msg('ceasefire'):msg('patrol')
   if(v.mode==='fly'){
    result.KeyF=msg('eject');result.KeyL=msg('land')
+   if(!b.armed)return result
    result.KeyQ=b.flare>0?msg('cooldownShort',{time:Math.ceil(b.flare)}):b.warning?msg('incomingFlare'):msg('flare')
    result.Mouse0=b.stall>0?msg('cooling'):msg('cannon');result.Mouse2=b.lock===1&&!b.target?.screen?msg('lock'):msg('missiles')
    if(config.ordnance)result.KeyG=msg('drop')
@@ -551,10 +557,13 @@ class Flight{
   const v=this.active
   if(!v)return ''
   const config=this.ctx.config
+  if(v.mode==='home')return msg(this.base.carrier?'autoLandingKeys':'baseLandingKeys')
+  if(v.mode==='landing')return msg('verticalLanding')
   const optional=[
     v.mode==='park'&&this.planes.length>1&&!v.field&&msg('keySwap'),
-    config.patrol&&msg('keyPatrol'),
-    v.mode!=='park'&&config.ordnance&&msg('keyDrop')
+    config.patrol&&msg(this.battle.armed?'patrolDisarm':'keyPatrol'),
+    this.battle.armed&&v.mode==='fly'&&msg('weapons'),
+    this.battle.armed&&v.mode==='fly'&&config.ordnance&&msg('keyDrop')
   ]
   return [msg(v.mode==='park'?'keysPark':'keysFlight'),...optional].filter(Boolean).join(' · ')
  }
@@ -566,7 +575,7 @@ class Flight{
   const heading=Math.round((v.yaw*180/Math.PI%360+360)%360)%360
   const view=this.nose?msg('cockpitView'):msg('externalView')
   const detail=this.transfer?msg('boarding'):this.until>this.ctx.time?this.message:''
-  return [v.name,modes[v.mode],Math.round(v.speed*3.6)+' km/h',heading+'°',view,detail].filter(Boolean).join(' · ')
+  return [v.name,modes[v.mode],this.battle.armed?msg('airPatrol'):msg('freeFlight'),Math.round(v.speed*3.6)+' km/h',Math.round(v.p.y)+' m',heading+'°',view,detail].filter(Boolean).join(' · ')
  }
 
  summary(){
@@ -584,8 +593,8 @@ class Flight{
   const entry=document.createElement('section')
   const title=document.createElement('h3'),body=document.createElement('p')
   title.textContent=msg('title')
-  body.textContent=this.ctx.touch?msg('guideTouch'):
-   msg('guideKeys')
+  const {touch,config}=this.ctx
+  body.textContent=[msg(touch?'guideTouch':'guideKeys'),config.patrol&&msg(touch?'patrolTouch':'patrolKeys')].filter(Boolean).join(' ')
   entry.append(title,body);parent.append(entry)
  }
 
@@ -606,27 +615,18 @@ class Flight{
   if(!v)return false
   c.layers.enable(2)
   const parked=v.mode==='park',ratio=Math.max(.32,Math.min(1,c.aspect/1.12))
-  const yaw=v.yaw,pitch=v.tilt*.68
   v.model.visible=true
   const nose=this.nose
-  const d=(parked?12.8:15.9)/Math.pow(ratio,.65)
+  const cruise=v.mode==='fly'&&!this.battle.armed?smooth(v.p.y,45,340):0
+  this.overlook=instant||parked?0:ease(this.overlook||0,cruise,2.4,dt)
+  const d=(parked?12.8:15.9+this.overlook*5)/Math.pow(ratio,.65)
   const pos=v.p.clone().add(V(0,1.56,0))
   // Lag the chase boom, never the aim vector or the cockpit instruments.
   const drift=v.mode==='fly'&&!nose&&ctx.settings.shake
   this.boom=instant||!drift?0:ease(this.boom||0,-v.bank*.138,6.4,dt)
   this.heave=instant||!drift?0:ease(this.heave||0,v.tilt*.121+(v.boost?.026:0),5.7,dt)
-  const fwd=dir(yaw,pitch)
-  const look=pos.clone().addScaledVector(fwd,parked?5:25)
-  if(nose){
-   c.position.copy(pos).addScaledVector(dir(yaw,v.tilt),6.25)
-   look.copy(c.position).add(dir(yaw,v.tilt))
-  }else{
-   c.position.copy(pos).addScaledVector(dir(yaw+this.boom,pitch-this.heave),-d)
-   c.position.y+=d*(parked?.27:.291)
-   c.position.y=Math.max(c.position.y,ctx.terrain.ground(c.position.x,c.position.z,200)+2.1,3)
-   look.y+=parked?.21:-.21-1.85*Math.max(0,v.tilt)
-  }
-  const inside=pilotView(this,v,c,dt,instant,pos,fwd,d,look)
+  const look=V()
+  const inside=pilotView(this,v,c,dt,instant,pos,d,look)
   if(this.transfer){
    const {boarding,eye,angle}=this.transfer
    const {progress:r}=boarding

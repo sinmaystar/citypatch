@@ -44,28 +44,43 @@ export function flightHUD(ctx,air,v,c,w,h){
  const b=air.battle,{touch,time,player}=ctx
  const tight=w<830,m=w*.5,park=v.mode==='park',launch=v.mode==='launch',home=v.mode==='home',fly=v.mode==='fly'
  const x=tight?14:27,y=tight?14:24,top=tight?56:79
- const tracked=b.tracked(v),carrier=air.base.carrier
- const title=home?msg('autopilot'):v.mode==='landing'?msg('verticalLanding'):park?(v.field?msg('fieldParked'):msg(carrier?'deckStandby':'baseStandby')):launch?(v.field?msg('verticalTakeoff'):msg(carrier?'deckTakeoff':'baseTakeoff')):b.wave===4?msg('patrolComplete'):b.wave===3?msg('redWingLeader'):b.armed?msg('airPatrol'):msg('freeFlight')
+ const tracked=b.armed&&b.tracked(v),carrier=air.base.carrier
+ const title=home?msg('autopilot'):v.mode==='landing'?msg('verticalLanding'):park?(v.field?msg('fieldParked'):msg(carrier?'deckStandby':'baseStandby')):launch?(v.field?msg('verticalTakeoff'):msg(carrier?'deckTakeoff':'baseTakeoff')):b.wave===3?msg('redWingLeader'):b.armed?msg('airPatrol'):msg('freeFlight')
+ const heading=Math.round((v.yaw*180/Math.PI%360+360)%360)%360
+ const speed=Math.round(3.6*v.speed)+' km/h',altitude=Math.round(v.p.y)+' m'
  c.save()
- box(x,y,tight?159:217,65,back,7)
- text(v.name,x+14,y+20,17,white,'left',tight?78:127)
- text(msg('health',{hp:Math.ceil(player.hp)}),x+(tight?144:200),y+20,14,player.hp<32?coral:mint,'right')
- bar(x+14,y+36,tight?130:186,player.hp/player.maxHp,player.hp<32?coral:mint,5)
- text(b.armed&&b.wave>0?msg('hudWave',{title,wave:b.wave,total:3}):title,x+14,y+52,13,amber,'left',tight?130:123)
- if(!tight&&b.wave)text(msg('hudScore',{count:b.score}),x+200,y+52,13,white,'right')
- const rx=w-x-(tight?160:210),by=y+19
- box(rx,y,tight?160:210,65,back,7)
- text(msg('missilesGauge'),rx+13,by,14,b.target?.screen?amber:mint)
- for(let i=0;i<4;i++){
-  const ax=rx+57+i*(tight?20:27)
-  const color=i<v.missiles?mint:'#99d2df52'
-  line(ax,by,ax+14,by,color,4);line(ax,by-4,ax,by+4,color,2)
-  if(i===v.missiles)line(ax,by,ax+14*b.refill/4.4,by,amber,3)
+ if(b.armed){
+  box(x,y,tight?159:217,65,back,7)
+  text(v.name,x+14,y+20,17,white,'left',tight?78:127)
+  text(msg('health',{hp:Math.ceil(player.hp)}),x+(tight?144:200),y+20,14,player.hp<32?coral:mint,'right')
+  bar(x+14,y+36,tight?130:186,player.hp/player.maxHp,player.hp<32?coral:mint,5)
+  text(b.wave>0?msg('hudWave',{title,wave:b.wave,total:3}):title,x+14,y+52,13,amber,'left',tight?130:123)
+  if(!tight&&b.wave)text(msg('hudScore',{count:b.score}),x+200,y+52,13,white,'right')
+  const rx=w-x-(tight?160:210),by=y+19
+  box(rx,y,tight?160:210,65,back,7)
+  text(msg('missilesGauge'),rx+13,by,14,b.target?.screen?amber:mint)
+  for(let i=0;i<4;i++){
+   const ax=rx+57+i*(tight?20:27)
+   const color=i<v.missiles?mint:'#99d2df52'
+   line(ax,by,ax+14,by,color,4);line(ax,by-4,ax,by+4,color,2)
+   if(i===v.missiles)line(ax,by,ax+14*b.refill/4.4,by,amber,3)
+  }
+  text(msg('cannonGauge'),rx+13,y+45,14,b.stall?coral:white)
+  bar(rx+57,y+42,tight?85:134,1-b.gunTemp,b.gunTemp>.72?coral:white)
+  const bottom=touch?y+88:h-80
+  chip(speed,x+(tight?46:52),bottom,15)
+  chip(altitude,x+(tight?128:151),bottom,15)
+  if(!touch&&fly)chip(b.flare>0?msg('flareActive',{time:seconds(b.flare)}):msg('flareReady'),w-x-66,bottom,14,b.flare>0?white:mint)
+ }else{
+  const width=tight?224:204
+  box(x,y,width,58,back,7)
+  text(v.name,x+13,y+17,14,white,'left',88)
+  text(title,x+width-13,y+17,13,mint,'right',width-116)
+  text(speed,x+13,y+40,16,white)
+  text(altitude,x+(tight?105:width-13),y+40,16,white,tight?'left':'right')
+  if(tight)text(heading+'°',x+width-13,y+40,15,amber,'right')
  }
- text(msg('cannonGauge'),rx+13,y+45,14,b.stall?coral:white)
- bar(rx+57,y+42,tight?85:134,1-b.gunTemp,b.gunTemp>.72?coral:white)
  if(!tight){
-   const heading=Math.round(((v.yaw*180/Math.PI)%360+360)%360)
    const fade=c.createLinearGradient(m-186,0,m+186,0)
    fade.addColorStop(0,'#08223800');fade.addColorStop(.35,'#082238be');fade.addColorStop(.65,'#082238be');fade.addColorStop(1,'#08223800')
    box(m-186,0,372,59,fade)
@@ -77,11 +92,7 @@ export function flightHUD(ctx,air,v,c,w,h){
    }
    chip(String(heading%360).padStart(3,'0')+'°',m,36,15,amber)
  }
- const bottom=touch?y+88:h-80
- chip(Math.round(3.6*v.speed)+' km/h',x+(tight?46:52),bottom,15)
- chip(Math.round(v.p.y)+' m',x+(tight?128:151),bottom,15)
- if(!touch&&fly)chip(b.flare>0?msg('flareActive',{time:seconds(b.flare)}):msg('flareReady'),w-x-66,bottom,14,b.flare>0?white:mint)
- if(fly){
+ if(fly&&b.armed){
    const point=v.p.clone().add(V(0,1.54,0)).addScaledVector(dir(v.yaw,v.tilt),66)
    const [cx,cy]=world(point)
    c.shadowColor='#042235';c.shadowBlur=2.4
@@ -93,8 +104,8 @@ export function flightHUD(ctx,air,v,c,w,h){
    if(b.hitmark>0)for(const i of [-1,1])for(const j of [-1,1])line(cx+i*9,cy+j*9,cx+i*19,cy+j*19,color,2)
    c.shadowBlur=0;c.globalAlpha=1
  }
- const targets=b.foes.filter(e=>e.hp>0)
- if(b.target&&!b.target.flying)targets.push(b.target)
+ const targets=b.armed?b.foes.filter(e=>e.hp>0):[]
+ if(b.armed&&b.target&&!b.target.flying)targets.push(b.target)
  if(fly&&!targets.length&&ctx.navigation.waypoint)targets.push({p:ctx.navigation.waypoint,mark:true})
  // The buttons are placed in CSS pixels. Convert their occupied edges
  // once, then constrain both visible target labels and off-screen arrows.
@@ -163,26 +174,26 @@ export function flightHUD(ctx,air,v,c,w,h){
   }
   c.restore()
  }
- if(fly)incomingHUD(b,v,w,h,c,world,line)
+ if(fly&&b.armed)incomingHUD(b,v,w,h,c,world,line)
  const turn=tracked&&fly&&(!b.canFollow(v,tracked)||tracked.ace&&Math.abs(delta(v.yaw,bearing(v.p,tracked.p)))>.298)&&dist(v.p,tracked.p)>21
  const clockwise=turn&&delta(v.yaw,bearing(v.p,tracked.p))>0
  const guideTurn=clockwise?touch?msg('veerRightTouch'):msg('veerRightKeys'):touch?msg('veerLeftTouch'):msg('veerLeftKeys')
  const cue=b.result?.until>time?b.result.text:b.warning?msg(touch?'alertTouch':'alertKeys',{time:seconds(b.incoming)}):air.boundary>time?msg('boundary'):air.low>time?msg('lowAltitude'):turn?guideTurn:time<air.until?air.message:tracked?.screen&&b.flare>.05?msg('flareCooldown',{time:seconds(b.flare)}):tracked?.screen?(touch?msg('shieldCueTouch'):msg('shieldCueKeys')):b.delay>0?msg('reinforcements',{time:Math.ceil(b.delay)}):null
  const guideY=tight&&(!touch||h>w)?144:top+24
  const change=air.planes.length>1&&!v.field&&msg('keySwap')
- const patrol=ctx.config.patrol&&msg(b.armed?'patrolDisarm':'patrolArm')
+ const patrol=ctx.config.patrol&&msg(b.armed?'patrolDisarm':'keyPatrol')
  if(air.transfer)chip(air.transfer.launch?msg('prepareTakeoff'):msg('boarding'),m,guideY,15,mint)
  else if(cue)chip(cue,m,guideY,16,b.warning?coral:amber)
  else if(park&&v.field)chip(touch?msg('parkFieldTouch'):[msg('parkFieldKeys'),patrol].filter(Boolean).join(' · '),m,guideY,17,amber)
- else if(park)chip(touch?msg(!ctx.config.patrol?(carrier?'parkDeckTouchFree':'parkBaseTouch'):carrier?(b.armed?'parkDeckTouchArmed':'parkDeckTouch'):b.armed?'parkBaseTouchArmed':'parkBaseTouchPatrol'):[msg('parkDeckKeys'),change,patrol].filter(Boolean).join(' · '),m,guideY,17,amber)
+ else if(park)chip(touch?msg(carrier?(b.armed?'parkDeckTouchArmed':'parkDeckTouchFree'):b.armed?'parkBaseTouchArmed':'parkBaseTouch'):[msg('parkDeckKeys'),change,patrol].filter(Boolean).join(' · '),m,guideY,17,amber)
  else if(launch&&!b.armed)chip(v.field?msg('freeVertical'):msg(carrier?'freeDeck':'baseFreeFlight'),m,guideY,16,mint)
  else if(launch||fly&&b.armed&&v.age<8&&b.score===0&&!b.seeking)chip(touch?msg('missileCueTouch'):msg('missileCueKeys'),m,guideY,16,mint)
  else if(home){
    const vertical=v.variant&&v.planeTimer>=v.returning.time
    chip(touch&&v.p.y<v.home.y+7.5?msg(carrier?'landingLocked':'baseLandingLocked'):vertical?msg('verticalTouchdown',{distance:seconds(Math.max(0,v.p.y-v.home.y))}):msg(v.planeTimer>=v.returning.time?'alignRunway':'returnDistance',{distance:Math.ceil(dist(v.p,v.home))}),m,guideY,15,white)
   }
- if(!touch&&!tight&&!air.nose&&(!fly||!b.armed||v.age<5||b.wave===4)){
-  const guide=home?(v.p.y<v.home.y+7.5?msg(carrier?'autoLanding':'baseLanding'):msg(carrier?'autoLandingKeys':'baseLandingKeys')):park?msg('parkGuide'):[msg('flyGuide'),ctx.config.ordnance&&msg('keyDrop'),ctx.config.patrol&&msg('keyPatrol')].filter(Boolean).join(' · ')
+ if(!touch&&!tight&&!air.nose&&(home||park||fly&&v.age<8)){
+  const guide=home?(v.p.y<v.home.y+7.5?msg(carrier?'autoLanding':'baseLanding'):msg(carrier?'autoLandingKeys':'baseLandingKeys')):park?msg('parkGuide'):[msg('flyGuide'),b.armed&&msg('weapons'),b.armed&&ctx.config.ordnance&&msg('keyDrop'),patrol].filter(Boolean).join(' · ')
   chip(guide,m,h-32,14,white)
  }
  c.restore()

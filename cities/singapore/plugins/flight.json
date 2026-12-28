@@ -32,6 +32,6 @@
     "ordnance": true
   },
   "sites": [
-    {"id": "flight-deck", "name": "南岬航母", "x": 41.54, "z": 178.31, "yaw": 2.69, "pitch": -0.19, "en": "Flight Deck", "label": "战机巡防 · 南岬飞行甲板", "y": 4.5, "raw": true}
+    {"id": "flight-deck", "name": "南岬航母", "x": 41.54, "z": 178.31, "yaw": 2.69, "pitch": -0.19, "en": "Flight Deck", "label": "自由飞行 · 南岬飞行甲板", "y": 4.5, "raw": true}
   ]
 }

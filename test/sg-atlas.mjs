@@ -169,7 +169,7 @@ test('the atlas opens at the start, finds Chinatown and pins a venue using the c
   assert.equal(await page.locator('.choice strong').textContent(),'1.28410, 103.86459')
   await page.fill('#streetQuery','Flight Deck')
   await page.locator('[data-stop="plugin-flight-flight-deck"]').click()
-  assert.match(await page.locator('.choice small').textContent(),/战机巡防 · 南岬飞行甲板/)
+  assert.match(await page.locator('.choice small').textContent(),/自由飞行 · 南岬飞行甲板/)
   await page.screenshot({path:out+'/search.png'})
   await page.click('#route')
   assert.equal(await page.locator('main').isVisible(),false)

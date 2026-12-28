@@ -142,7 +142,7 @@ export class Station{
       this.clear();this.resetObjects()
     }
     if(!this.close&&!this.active)return
-    if(!this.active&&!this.done&&this.close)this.launch()
+    if(!this.active&&!this.done&&this.close&&ctx.events.query('aircraft.telemetry',{})?.armed!==false)this.launch()
     if(!this.active)return
     for(const t of this.targets){
       if(t.fuse>0&&(t.fuse-=dt)<=0)rounds.detonate(t.p,t.relay?'relay':'fuel')

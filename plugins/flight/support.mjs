@@ -5,6 +5,7 @@ import {openProgress,pluginSave} from '../../src/engine/progress.js'
 import {channels} from '../../src/engine/plugin-events.js'
 import {Space} from '../../src/engine/space.js'
 import {create} from './index.js'
+import {vehicleTools} from '../../src/client/world-queries.js'
 import {avatar} from '../../src/client/avatar.js'
 import {makeActor} from '../../src/models/actors/actors.js'
 import {poseWalker} from '../../src/models/actors/walker.js'
@@ -56,7 +57,9 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
  let time=0,coins=0,last=new Set(),waypoint,invulnerability=0,death=0,walking=0,suspended=0
  const connect=channels(),cleanup=()=>{}
  const observers=connect(cleanup)
- observers.on('combat.targets',()=>playerTarget?[playerTarget]:[])
+ let targetQueries=0
+ observers.on('combat.targets',()=>{targetQueries++;return playerTarget?[playerTarget]:[]})
+ observers.on('aircraft.blast',blast=>effects.push(['blast',blast]))
  observers.on('combat.hit',hit=>hits.push(hit))
  const sound=(cue,...args)=>{sounds.push([cue,...args])}
  sound.pulse=(...cue)=>sounds.push(cue)
@@ -114,7 +117,7 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
       return [...result].map(({left,right,top,bottom,h,...f})=>
         ({left,right,top,bottom,height:h,base:map.base?.({...f,left,right,top,bottom,h})??map.land(x,z)}))
      }},
-   water:{level:(...args)=>map.water(...args)},vehicles:{nearby:()=>[]},
+   water:{level:(...args)=>map.water(...args)},vehicles:vehicleTools({space,vehicles:space.vehicles},[],cleanup,focus),
    avatar:{
     settle(){player.velocity={x:0,y:0,z:0}},
     attach:mount.attach,outfit:mount.outfit,
@@ -171,6 +174,6 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
  function move(seconds,...codes){for(let i=0;i<Math.ceil(seconds*hz);i++)step(...codes)}
  function face(position){player.yaw=player.face=bearing(player,position)}
  return {runtime,scene,camera,hero,player,space,frame,step,move,face,progress,effects,sounds,notices,hits,
-  get time(){return time},get coins(){return coins},get walking(){return walking},get seat(){return actor.mount?.seat},
+  get targetQueries(){return targetQueries},get time(){return time},get coins(){return coins},get walking(){return walking},get seat(){return actor.mount?.seat},
   get waypoint(){return waypoint},get activeFrames(){return suspended},get flight(){return runtime.states.flight}}
 }

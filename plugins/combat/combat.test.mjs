@@ -42,6 +42,18 @@ function play(options){
   return {...fixture,instance,tick}
 }
 
+test('a sightseeing flight can cross the station without starting a drill',()=>{
+  const {ctx,instance,tick,notes}=play({config:{station:field}})
+  const leave=ctx.events.on('aircraft.telemetry',()=>({mode:'fly',armed:false}))
+  tick()
+  assert.equal(instance.state.station.active,false)
+  assert.deepEqual(notes,[])
+  leave()
+  tick()
+  assert.equal(instance.state.station.active,true)
+  instance.dispose()
+})
+
 test('Keyboard loadouts, aimed rifle fire and timed reload use independent gear controls',()=>{
   const {ctx,instance,tick,sounds}=play()
   instance.actions().find(a=>a.code==='Digit2').run()

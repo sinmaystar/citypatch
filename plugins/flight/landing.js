@@ -38,11 +38,11 @@ export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
   const n=r?Math.ceil(2*Math.PI*r/8):1
   for(let i=0;i<n;i++){
    const x=p.x+Math.sin(i/n*6.283)*r,z=p.z+Math.cos(i/n*6.283)*r
+   if(margin(terrain.bounds,{x,z})<8)continue
    const y=terrain.ground(x,z)
    if(y<water.level(x,z)+.6||zones.some(zone=>base.inside(zone,x,z)))continue
    if(pickup&&(abs(y-player.y)>3.6||hypot(x-player.x,z-player.z)<7.5))continue
-   const roof=terrain.inside(x,z)
-   if(!roof&&terrain.cover(x,z)===4)continue
+   if(terrain.inside(x,z)||terrain.cover(x,z)===4)continue
    let clear=true
    for(const a of [-6,-2,2,6]){
     for(const b of [-5,0,5]){
@@ -52,7 +52,7 @@ export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
     if(!clear)break
    }
    if(!clear||vehicles.nearby(x,z,8).length)continue
-   const rank=r+(roof?5:0)+abs(p.y-y)*.08
+   const rank=r+abs(p.y-y)*.08
    if(rank<best){best=rank;spot=V(x,y,z)}
   }
   if(spot&&r>best+7)break
@@ -79,6 +79,8 @@ export function fieldStep(ctx,v,dt,occupied,sound){
  if(t===1){
   Object.assign(v,{mode:'park',canopy:occupied?0:1,bank:0,tilt:0,speed:0,planeTimer:0,throttle:0})
   v.p.copy(end)
+  v.collider=ctx.vehicles.add({id:v.name,kind:'plane',position:v.p,yaw:v.yaw,
+   spec:{width:10.32,length:11.6,height:2.38,sections:[[.82,-4.39,4.39,2.38],[2.98,-.35,2.61,1.62]]}})
   sound('touchdown',v.p)
   return true
  }

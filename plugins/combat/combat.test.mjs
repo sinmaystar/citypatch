@@ -241,8 +241,11 @@ test('Armour-piercing upgrades boost a guard weapon hit once and leave vehicle e
   const {id,maxHealth,position}=guard()
   ctx.events.emit('combat.hit',{id,damage:10})
   assert.equal(guard().health,maxHealth-19)
-  ctx.physics.damage.blast({kind:'vehicle',position:V(position.x,position.y+.96,position.z),radius:8,damage:20})
-  assert.equal(guard().health,maxHealth-39)
+  const blast={position:V(position.x,position.y+.96,position.z),radius:8,damage:10}
+  ctx.physics.damage.blast({...blast,kind:'bomb'})
+  assert.equal(guard().health,maxHealth-38)
+  ctx.physics.damage.blast({...blast,kind:'vehicle'})
+  assert.equal(guard().health,maxHealth-48)
   instance.dispose()
 })
 

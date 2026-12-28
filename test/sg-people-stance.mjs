@@ -20,6 +20,7 @@ for(const speed of [0,.94,1.47,2.36,2.83]){
     speed,locked:true}
  const g=gait({},speed,0,1,true)
  const arms=[],knees=[],hinge=[],elbows=[],bend=[],heights=[]
+ let strides=0,opposed=0
  for(let i=0;i<320;i++){
     p.phase=(i%160)/160
     const t=i/(160*(g.hz||1))
@@ -30,7 +31,14 @@ for(const speed of [0,.94,1.47,2.36,2.83]){
     arms.push(angle(8))
     elbows.push(angle(10));bend.push(angle(10)-angle(8))
     knees.push(angle(2));hinge.push(angle(2)-angle(4))
+    const kneeLead=row[4*16+14]-row[5*16+14]
+    const elbowLead=row[10*16+14]-row[11*16+14]
+    if(Math.abs(kneeLead)>.17){
+       strides++
+       if(kneeLead*elbowLead<0)opposed++
+    }
  }
+ if(speed)assert.ok(strides&&opposed>.9*strides,`${speed} m/s, ${opposed} opposite arm swings in ${strides} samples`)
  report.push({speed,hip:span(heights),knee:span(knees),flex:span(hinge),swing:span(arms),bend:span(bend),
               phases:[0,40,80,120].map(k=>Math.round(arms[k])+'/'+Math.round(bend[k])).join(' ')})
 }

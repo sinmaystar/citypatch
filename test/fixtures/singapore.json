@@ -183,6 +183,13 @@
       ]
     },
     "test/sg-people-entry.mjs": {},
+    "test/sg-people-gait.mjs": {},
+    "test/sg-people-grip.mjs": {
+      "plugins": [
+        "cycling"
+      ]
+    },
+    "test/sg-people-stance.mjs": {},
     "test/sg-people-optical.mjs": {
       "plugins": [
         "combat",

@@ -18,7 +18,7 @@ Run `npm run verify -- doctor tour01` and `npm run verify -- drive tour01 print-
 
 Run `npm run verify -- run print-shop`. The controller discovers keyboard and portrait touch for all three languages, plus English landscape touch. Run `npm run verify -- run print-shop/en-landscape` for the shorter screen.
 
-At the press, confirm both alignment directions, the localized caption and a saved card. At the gift bench, match both tins and the ribbon and verify 100 points. At the tea bar, switch orders, return to jasmine milk tea, brew to the first target and add milk to the second. Verify three completed orders in the same shop record. Reload to the letterpress and compare the visible best score against the restored record. Visit the tea seat from the atlas, use **Print** to look at the saved postcard, sip and stand up.
+At the press, confirm both alignment directions, the localized caption and a saved card. At the gift bench, match both tins and the ribbon and verify 100 points. At the tea bar, switch orders, return to jasmine milk tea, brew to the first target and add milk to the second. Verify three completed orders in the same shop record. Reload and wait for the Singapore title and usable renderer before re-entering the letterpress. Compare the visible best score against the restored record. Visit the tea seat from the atlas, use **Print** to look at the saved postcard, sip and stand up.
 
 - `npm run verify -- drive tour01 print-shop/en-keyboard`
 - `npm run verify -- drive tour01 print-shop/en-touch`

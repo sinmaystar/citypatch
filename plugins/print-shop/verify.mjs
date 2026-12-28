@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,tapOnCue} from '../../tools/verification/places.mjs'
 import {paintedDuration} from '../../tools/verification/pacing.mjs'
@@ -124,7 +125,7 @@ async function workshop(ui){
   await leave('bar')
 
   await action('reload the same profile',()=>p.reload({waitUntil:'domcontentloaded'}))
-  await show('#city:enabled')
+  await waitForWorld(p,report.city)
   assert.equal(await p.locator('html').getAttribute('lang'),locale)
   await enter(ui)
   report.effects.restored=await record()

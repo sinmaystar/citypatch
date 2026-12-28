@@ -7,7 +7,7 @@ const inflating=new Map()
 export async function inflate(source){
   if(source instanceof Uint8Array)return read(new Blob([source]).stream())
   if(!inflating.has(source)){
-    const pending=fetch(source).then(r=>{
+    const pending=fetch(source,{signal:AbortSignal.timeout(120000)}).then(r=>{
       if(!r.ok||!r.body)throw new Error('City asset request failed for '+source)
       return read(r.body)
     }).finally(()=>inflating.delete(source))

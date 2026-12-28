@@ -7,6 +7,7 @@ import {readCatalog} from '../tools/locales.mjs'
 import {translator} from '../src/engine/locale.js'
 import {faultyArchive} from './archive-loading.mjs'
 import {visitOnDemand} from './place-loading.mjs'
+import {retrySingapore} from './sg-loading.mjs'
 import {serve} from '../serve.mjs'
 import {launch} from './launch.mjs'
 import {checkRelease} from '../tools/build/check.mjs'
@@ -118,6 +119,7 @@ try{
   }
   assert.equal(report.faults.length,scenarios.length)
   await faultyArchive({app,browser,report,root,build})
+  await retrySingapore({app,browser,build})
   await visitOnDemand({app,browser,report,root,build})
   console.log('Recovered',JSON.stringify(report.results))
 }finally{

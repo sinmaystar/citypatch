@@ -47,7 +47,10 @@ async function boot(){
  if(!context)throw new Error(core('error.webgl'))
  const renderer=new T.WebGLRenderer({canvas,context,...settings})
  const paint=optics(renderer)
- const sg=await loadCity(pack.survey)
+ const retry=()=>new Promise(resume=>{
+   loadingError(navText('load.error',{city:pack.city.title}),resume)
+ })
+ const sg=await loadCity(pack.survey,pack.offline?null:retry)
  replaceFootprints(sg,pack.placements)
  sg.software=software
  stage(36,msg('loading.greens'))

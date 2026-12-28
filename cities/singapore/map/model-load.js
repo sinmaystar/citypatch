@@ -3,7 +3,7 @@ const models=[]
 const packets=new WeakMap()
 let startup
 
-function retryable(load){
+export function retryable(load){
  let pending
  return ()=>pending??=load().catch(error=>{
    pending=undefined

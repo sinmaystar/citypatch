@@ -76,6 +76,7 @@
     },
     "test/sg-durians-path.mjs": {},
     "test/sg-model-load.mjs": {},
+    "test/sg-monument-packets.mjs": {},
     "test/sg-preview-entries.mjs": {},
     "test/sg-raffles-foliage.mjs": {},
     "test/sg-spectacles-parity.mjs": {

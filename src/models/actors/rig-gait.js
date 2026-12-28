@@ -145,21 +145,31 @@ export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,
    f.z=((X-rootX)*s+(Z-rootZ)*c)/scaleZ
    f.yaw=angle-rootY
 }
-// Sample at both ends of the shoe, not at the hip. A single missing
-// sample on a pier edge should not drag the other foot into the sea.
-export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0){
+function treadEdge(x,z,dx,dz,floorAt,centre){
+   const high=max(floorAt(x+dx,z-dz),floorAt(x-dx,z+dz))
+   return high-centre>.035&&high-centre<.236?high:centre
+}
+// A single missing sample on a pier edge should not drag a foot into the sea.
+export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
    f.height=f.grade=f.crossGrade=f.drop=0
    if(!floorAt)return
    const sx=sin(f.wy),sz=cos(f.wy)
-   const rear=floorAt(f.wx+sx*heel,f.wz+sz*heel)-base
-   const front=floorAt(f.wx+sx*toe,f.wz+sz*toe)-base
-   const connected=Math.abs(front-rear)<.236&&min(Math.abs(front),Math.abs(rear))<.236&&max(Math.abs(front),Math.abs(rear))<.35
+   const hx=f.wx+sx*heel,hz=f.wz+sz*heel,tx=f.wx+sx*toe,tz=f.wz+sz*toe
+   const h=floorAt(hx,hz),t=floorAt(tx,tz)
+   const rear=(stairs?treadEdge(hx,hz,sz*halfWidth,sx*halfWidth,floorAt,h):h)-base
+   const front=(stairs?treadEdge(tx,tz,sz*halfWidth,sx*halfWidth,floorAt,t):t)-base
+   // Short treads can put two risers under one shoe. Only accept the
+   // higher surface if there really is an intermediate step.
+   const difference=Math.abs(front-rear)
+   const intermediate=difference>=.236&&difference<.35&&
+      Math.abs(floorAt((hx+tx)*.5,(hz+tz)*.5)-base-.5*(rear+front))<.036
+   const connected=(difference<.236||intermediate)&&min(Math.abs(front),Math.abs(rear))<.236&&max(Math.abs(front),Math.abs(rear))<.35
    const okRear=Math.abs(rear)<.236||connected,okFront=Math.abs(front)<.236||connected
    if(okFront&&okRear&&front<rear-.07)f.drop=min(0,front)
-   if(okRear&&okFront&&Math.abs(rear-front)<.142){
+   if(okRear&&okFront&&difference<.142){
       // A raised curb and a continuous incline can have identical end
       // point samples. Only pitch the sole if the middle also lines up.
-      if(Math.abs(rear-front)>.014){
+      if(difference>.014){
          const mid=.5*(heel+toe)
          const h=floorAt(f.wx+sx*mid,f.wz+sz*mid)-base
          if(Math.abs(h-.5*(rear+front))>.008){

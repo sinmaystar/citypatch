@@ -93,7 +93,7 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
         }
      }
      if(tread||leg.boardTime)standOnStep(leg,gaitState,root,tread,dt,heel,toe)
-     groundPatch(leg,heel,toe,root.position.y,floorAt,tread?0:.055)
+     groundPatch(leg,heel,toe,root.position.y,floorAt,tread?0:.055,abs(gaitState.steps)>.01)
      if(!leg.grade&&leg.flying){
         lower=min(lower,leg.height,leg.drop)
         if(leg.swingFloor!=null&&leg.height+root.position.y<leg.swingFloor&&dt>0)
@@ -113,9 +113,13 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
      // the swinging shoe. The collision root can change levels in one tick.
      const step=floorAt&&!tread&&abs(rise)<.236&&gaitState.fast<.5
      const prior=gaitState.lastY-(step?rise:0)
-     const dy=min(.18,(1.43+5.9*abs(sneak-gaitState.lastCrouch)/max(.18,dt))*dt)
+     const rate=1.43+1.32*gaitState.run*abs(gaitState.steps)
+     const dy=min(.18,(rate+5.9*abs(sneak-gaitState.lastCrouch)/max(.18,dt))*dt)
      const descent=min(0,gaitState.steps)*pulse
-     pelvis.position.y=clamp(pelvis.position.y+(step?.65*lower+.103*descent:0),prior-dy,prior+dy)
+     const target=pelvis.position.y+(step?.65*lower+.103*descent:0)
+     // A fast climb must never leave the hips a whole tread behind.
+     const eased=clamp(target,prior-dy,prior+dy)
+     pelvis.position.y=step?clamp(eased,pelvis.position.y-.18,pelvis.position.y+.18):eased
   }
   // Ease into the kinematic ceiling. A hard min kicks the hip upwards at
   // the first frame with a straight leg, especially on a downhill stride.

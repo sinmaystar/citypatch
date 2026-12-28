@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {digest} from '../../tools/build/site.mjs'
-import {state,goTo,walkTo} from '../../tools/verification/places.mjs'
+import {state,goTo,walkTo,tapOnCue} from '../../tools/verification/places.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {comparePrint} from '../../tools/verification/prints.mjs'
 import {watchdog} from '../../tools/verification/pacing.mjs'
@@ -144,12 +144,16 @@ async function fish(ui,{mode,site,approach,isolate}){
   if(mode==='keyboard')await press('j')
   else await start()
   await state(p,'仿生虾')
-  await button('k',secondary,'right')
-  await state(p,/浅潜米诺 · 轻点逗饵/)
+  const swap=()=>button('k',secondary,'right')
+  const cue='浅潜米诺 · 轻点逗饵'
+  if(!mobile){
+    await swap()
+    await state(p,cue)
+  }
   // The jig cue can vanish before a slow browser acknowledges the tap.
   const [jig]=await Promise.all([
     observe(p,/轻抽后停顿|跟饵中/),
-    button('j',primary,'left')
+    mobile?tapOnCue(ui,primary,'逗饵',cue,swap):button('j',primary,'left')
   ])
   report.effects.jig=jig
   if(mobile)await click(cancel)

@@ -21,8 +21,8 @@ const cases=[
 ]
 const fixed=n=>Math.round(n*1000)/1000
 const table=[]
-for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name,speed,crouch=0,slope=0,forward=1,turn=0,water=false] of cases){
- const pilot=actor==='pilot'
+for(const actor of ['pilot','casual','crowd'])for(const hz of [30,60,120])for(const [name,speed,crouch=0,slope=0,forward=1,turn=0,water=false] of cases){
+ const pilot=actor!=='crowd'
  if(!pilot&&(crouch||forward!==1||water||speed>3.6))continue
  const role=pilot?hero:body,dt=1/hz
  role.position.set(7,0,0)
@@ -38,7 +38,7 @@ for(const actor of ['pilot','crowd'])for(const hz of [30,60,120])for(const [name
     const x=role.position.x+=dt*speed*(cos(yaw)*rx-sin(yaw)*rz)
     const z=role.position.z+=dt*speed*(sin(yaw)*rx+cos(yaw)*rz)
     const y=role.position.y=floorAt(x,z)
-    if(pilot)hero.userData.pose({dt,t,speed,moveX:speed*rx,moveZ:speed*rz,crouch,floorAt,weapon:0})
+    if(pilot)hero.userData.pose({dt,t,speed,moveX:speed*rx,moveZ:speed*rz,crouch,floorAt,casual:actor==='casual',weapon:0})
     else{
       const w=person
       Object.assign(w,{speed,x,y,z,yaw,slopeZ:-slope})

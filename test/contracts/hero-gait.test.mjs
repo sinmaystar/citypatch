@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector3} from 'three'
+import {makeActor} from '../../src/models/actors/actors.js'
+
+function walker(hz=60){
+  const hero=makeActor(),dt=1/hz
+  const floorAt=()=>0
+  let t=0
+  function tick(speed,turn=0,travel=speed){
+    t+=dt
+    const yaw=hero.rotation.y+=turn*dt
+    hero.position.x-=Math.sin(yaw)*travel*dt
+    hero.position.z-=Math.cos(yaw)*travel*dt
+    hero.userData.pose({t,dt,speed,floorAt,casual:true})
+  }
+  const point=(name,y=0,z=0)=>hero.worldToLocal(hero.userData.anchor(name,new Vector3(0,y,z)))
+  return {hero,tick,point}
+}
+
+test('a quick launch keeps a toe planted through the first push',()=>{
+  for(const speed of [2.55,5.85,9.1]){
+    const {hero,tick}=walker(30)
+    const toes=()=>['left-foot','right-foot'].map(name=>hero.userData.anchor(name,new Vector3(0,-.1195,-.22184)))
+    tick(0)
+    const planted=toes()
+    tick(speed)
+    assert.ok(toes().some((toe,i)=>toe.distanceTo(planted[i])<.001),'launch at '+speed)
+  }
+})
+
+test('the opposite elbow leads when a knee drives forward at walking and running speeds',()=>{
+  for(const speed of [1.53,2.74,5.85,9.1]){
+    const {tick,point}=walker()
+    let left=0,right=0,opposed=0
+    for(let i=0;i<180;i++){
+      tick(speed)
+      if(i<60)continue
+      const knees=point('left-shin').z-point('right-shin').z
+      if(Math.abs(knees)<.2)continue
+      if(knees<0)left++
+      else right++
+      const elbows=point('left-forearm').z-point('right-forearm').z
+      if(elbows*knees<0)opposed++
+    }
+    assert(left&&right&&opposed>.9*(left+right),`${speed} m/s, ${opposed} opposed of ${left+right}`)
+  }
+})
+
+test('the chest banks and the face looks into a curve, then both settle on the straight',()=>{
+  for(const hz of [30,60,120]){
+    const {tick,point}=walker(hz)
+    const straight=walker(hz)
+    for(const turn of [-2,2,0]){
+      for(let i=0;i<hz;i++){
+        tick(3.55,turn)
+        straight.tick(3.55)
+      }
+      for(const [name,y,z] of [['torso',.5,0],['head',0,-.3]]){
+        const shift=point(name,y,z).x-straight.point(name,y,z).x
+        if(turn)assert(shift*Math.sign(turn)<-.025)
+        else assert(Math.abs(shift)<.003)
+      }
+    }
+  }
+})
+
+test('idle weight moves between both feet without sliding either sole',()=>{
+  const {tick,point}=walker()
+  tick(0)
+  const feet=['left-foot','right-foot'].map(name=>[name,point(name)])
+  const weights=[]
+  for(let i=0;i<600;i++){
+    tick(0)
+    weights.push(point('torso').x)
+    for(const [name,start] of feet)assert(point(name).distanceTo(start)<.001)
+  }
+  assert(Math.min(...weights)<-.015&&Math.max(...weights)>.015)
+})
+
+test('the chest eases into a sprint and recovers when a wall stops the runner',()=>{
+  const {tick,point}=walker()
+  const pitch=()=>point('torso',.5).z-point('torso').z
+  tick(0)
+  const rest=pitch()
+  tick(5.85)
+  const start=pitch()
+  for(let i=0;i<60;i++)tick(5.85)
+  const running=pitch()
+  tick(5.85,0,0)
+  const braking=pitch()
+  for(let i=0;i<30;i++)tick(0)
+  assert(running<-.06&&pitch()>0)
+  assert(running<braking&&braking<start&&start<rest)
+})

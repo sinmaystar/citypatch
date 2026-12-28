@@ -22,6 +22,28 @@ export function gait(g,speed,crouch=0,scale=1,street=false){
    g.amplitude=pulse*.019+.021*run+.006*fast
    return g
 }
+
+// A stair flight spans more than one riser over a normal step. Shorten
+// the stride and raise the recovering shoe without accelerating the root.
+export function stairGait(g,root,floorAt,dt){
+   let flight=0
+   if(floorAt&&g.pulse>0){
+      const {x,y,z}=root.position
+      const dx=.37*sin(root.rotation.y),dz=.37*cos(root.rotation.y)
+      const next=floorAt(x-dx,z-dz)-y
+      if(Math.abs(next)>.08&&Math.abs(next)<.35){
+         const last=floorAt(x+dx,z+dz)-y
+         if(Math.abs(last)<.35&&next*last<0)flight=Math.sign(next)*ease((Math.abs(next-last)-.18)/.11)
+      }
+   }
+   g.steps=dt?flight+((g.steps||0)-flight)*Math.exp(-18*dt):flight
+   const weight=Math.abs(g.steps)*g.pulse
+   if(weight>.001){
+      const rate=min(2.16,g.hz*(1+.64*weight))
+      g.span*=g.hz/rate
+      g.hz=rate
+   }
+}
 export function gaitFoot(f,g,phase,direction=1){
    const {sneak,run,fast,pulse}=g
    const a=(phase+(f.side>0?.5:0))%1
@@ -70,7 +92,7 @@ export function gaitFoot(f,g,phase,direction=1){
    const jog=w*w*(.127+.112*fast)*(1.792-1.841*u)*(1-.646*ease((u-.433)/.231))+w*(.009+.041*fast)
    const dash=w*w*(.219-.146*ease((u-.451)/.268))+w*(.104-.072*ease((u-.47)/.257))
    const high=jog+(dash-jog)*race
-   f.lift=(low+(high-low)*run)*pulse
+   f.lift=(low+(high-low)*run+.085*Math.abs(g.steps||0)*w*w)*pulse
 }
 // Axes are local to the actor root. A lock can also retain the heading
 // on a curve. The cap limits leg crossover when a player reverses instantly.
@@ -125,13 +147,15 @@ export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,
 }
 // Sample at both ends of the shoe, not at the hip. A single missing
 // sample on a pier edge should not drag the other foot into the sea.
-export function groundPatch(f,heel,toe,base,floorAt){
-   f.height=f.grade=0
+export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0){
+   f.height=f.grade=f.crossGrade=f.drop=0
    if(!floorAt)return
    const sx=sin(f.wy),sz=cos(f.wy)
    const rear=floorAt(f.wx+sx*heel,f.wz+sz*heel)-base
    const front=floorAt(f.wx+sx*toe,f.wz+sz*toe)-base
-   const okRear=Math.abs(rear)<.193,okFront=Math.abs(front)<.193
+   const connected=Math.abs(front-rear)<.236&&min(Math.abs(front),Math.abs(rear))<.236&&max(Math.abs(front),Math.abs(rear))<.35
+   const okRear=Math.abs(rear)<.236||connected,okFront=Math.abs(front)<.236||connected
+   if(okFront&&okRear&&front<rear-.07)f.drop=min(0,front)
    if(okRear&&okFront&&Math.abs(rear-front)<.142){
       // A raised curb and a continuous incline can have identical end
       // point samples. Only pitch the sole if the middle also lines up.
@@ -144,8 +168,22 @@ export function groundPatch(f,heel,toe,base,floorAt){
       }
       f.grade=(rear-front)/(heel-toe)
       f.height=rear-f.grade*heel
+      if(halfWidth){
+         const mid=(heel+toe)*.5,x=f.wx+sx*mid,z=f.wz+sz*mid
+         const right=floorAt(x+sz*halfWidth,z-sx*halfWidth)-base
+         const left=floorAt(x-sz*halfWidth,z+sx*halfWidth)-base
+         // A kerb under one edge cannot be treated as a banked road.
+         if(Math.abs(right-left)<.8*halfWidth&&Math.abs(right+left-rear-front)<.012)
+            f.crossGrade=(right-left)/(2*halfWidth)
+      }
    }else if(okRear||okFront){
       f.height=max(okRear?rear:0,okFront?front:0)
+   }
+   if(halfWidth&&f.flying&&!f.grade&&okFront){
+      // Start lifting before the toe reaches the vertical face of a riser.
+      const ahead=floorAt(f.wx+sx*(toe-.16),f.wz+sz*(toe-.16))-base
+      const rise=ahead-f.height
+      if(rise>.035&&rise<.236&&ahead<.35)f.height+=rise*.72*ease((1-f.flying)/.16)
    }
 }
 // In this rig the toe points towards -Z. Resolve ankle height and depth
@@ -154,9 +192,12 @@ export function rollSole(f,sole,heel,toe){
    const pivot=f.roll<0?toe:heel
    const angle=f.angle=f.roll-Math.atan(f.grade)
    const ss=sin(angle),cc=cos(angle)
-   const travel=sole*ss+pivot*(1-cc)
-   f.y=f.height+f.lift+sole*cc+pivot*(f.grade+ss)
-   f.x+=sin(f.yaw)*travel;f.z+=cos(f.yaw)*travel
+   const bank=f.bank=Math.atan((f.crossGrade??0)/Math.sqrt(1+f.grade*f.grade))
+   const height=sole*cos(bank),side=sole*sin(bank)
+   const travel=height*ss+pivot*(1-cc)
+   f.y=f.height+f.lift+height*cc+pivot*(f.grade+ss)
+   const s=sin(f.yaw),c=cos(f.yaw)
+   f.x+=s*travel-c*side;f.z+=c*travel+s*side
 }
 
 // A train of rising steps carries the footprint, rather than becoming

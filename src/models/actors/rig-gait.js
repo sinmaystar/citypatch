@@ -188,6 +188,12 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
       }
    }else if(okRear||okFront){
       f.height=max(okRear?rear:0,okFront?front:0)
+   }else if(rear>=.236&&rear<.35){
+      // Leaving a landing, the heel can already reach the second riser
+      // while the toe is above the collision query's vertical range.
+      const behind=heel+.5*(heel-toe)
+      const middle=floorAt(f.wx+sx*behind,f.wz+sz*behind)-base
+      if(Math.abs(middle-.5*rear)<.036)f.height=rear
    }
    if(halfWidth&&f.flying&&!f.grade&&okFront){
       // Start lifting before the toe reaches the vertical face of a riser.

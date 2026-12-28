@@ -6,6 +6,7 @@ import * as T from 'three'
 import {makeActor} from '../src/models/actors/actors.js'
 import {gait} from '../src/models/actors/rig-gait.js'
 import {pose,swatches} from '../cities/singapore/people/people-pose.js'
+import {wellLevel} from '../cities/singapore/places/heritage/little-india.js'
 const {sin,cos,max,min,hypot}=Math
 const hero=makeActor(),boots=hero.userData.paddles.slice(2)
 const p=new T.Vector3(),body=new T.Object3D(),row=new Float32Array(260)
@@ -84,3 +85,24 @@ for(const actor of ['pilot','casual','crowd'])for(const hz of [30,60,120])for(co
  assert(r.p95<.11,actor+' slipped on '+name+' at '+hz+' Hz')
 }
 console.table(table.filter(s=>s.hz===60))
+
+// The gallery landing breaks the cadence before the second flight. Use
+// the same overhead cutoff as the playable walker's ground query.
+for(const hz of [30,60,120])for(const pace of [1.53,2.59,3.49]){
+ const walker=makeActor(),dt=1/hz
+ walker.position.y=5.55
+ const floorAt=(x,z)=>wellLevel(-15.715-z,-1,walker.position.y+.34)??5.55
+ const feet=walker.userData.paddles.slice(2)
+ for(let i=0;-walker.position.z<8.64;i++){
+    const speed=i<hz/2?0:pace
+    walker.position.z-=speed*dt
+    walker.position.y=floorAt(0,walker.position.z)
+    walker.userData.pose({dt,t:i*dt,speed,casual:true,floorAt})
+    walker.updateMatrixWorld(true)
+    for(const foot of feet)for(const x of [-.04,.04])for(const z of [.071768,-.22184]){
+       p.set(x,-.1195,z).applyMatrix4(foot.matrixWorld)
+       assert(p.y>=floorAt(p.x,p.z)-.002,`gallery stair at ${hz} Hz and ${pace} m/s, tick ${i}`)
+    }
+ }
+ assert.equal(walker.position.y,9.55)
+}

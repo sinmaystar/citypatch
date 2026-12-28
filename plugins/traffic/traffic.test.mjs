@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera,Vector2} from 'three'
+import {V} from '../../src/engine/math.js'
+import {damageWorld} from '../../src/engine/damage.js'
 import {create} from './index.js'
 import {crossingCall} from './crossing.js'
 import {roadClearance} from './clearance.js'
@@ -165,4 +167,36 @@ test('a taxi at the end of its road lets the passenger out onto dry ground when 
   assert.ok(Math.abs(player.x)<=3.7)
   assert.equal(traffic.eye(new PerspectiveCamera()),false)
   assert.equal(context.save.read().taxi,1)
+})
+
+
+test('a damaged taxi slows and a disabled taxi still blocks contact and allows exit',t=>{
+  const damage=damageWorld((_p,_d,length)=>length)
+  const {traffic,context,player,step}=makeRoad(create,undefined,damage)
+  const pristine=roadFixture()
+  t.after(()=>{traffic.dispose();pristine.traffic.dispose()})
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  assert(taxi)
+  const cab=()=>traffic.state.vehicles.find(v=>v.id===taxi.id)
+  damage.blast({kind:'shell',position:V().copy(taxi.position).add(V(0,.62,0)),radius:2,damage:60})
+  for(let i=0;i<90;i++){step();pristine.step()}
+  assert.equal(cab().damage,'damaged')
+  assert(cab().speed+1<pristine.traffic.state.vehicles.find(v=>v.id===taxi.id).speed)
+
+  const q=cab()
+  const hit=traffic.contact({type:'vehicle',kind:'car',waterborne:false,yaw:q.yaw,
+    position:{...q.position,z:q.position.z-q.length*.5-.97},width:2,length:3.8,height:1.6,speed:-9})
+  assert(hit)
+  assert.equal(cab().speed,0)
+  assert.equal(cab().damage,'smoking')
+  Object.assign(player,{x:q.position.x-2,y:q.position.y,z:q.position.z})
+  assert(context.focus.start(taxi.id))
+  damage.blast({kind:'shell',position:V().copy(cab().position).add(V(0,.62,0)),radius:2,damage:220})
+  for(let i=0;i<100;i++)step()
+  assert.equal(traffic.state.passenger.damage,'wreck')
+  assert.equal(traffic.state.passenger.speed,0)
+  assert(context.focus.end())
+  assert.equal(player.visible,true)
+  assert(traffic.contact({type:'pedestrian',position:cab().position}))
+  assert.equal(context.focus.start(taxi.id),false)
 })

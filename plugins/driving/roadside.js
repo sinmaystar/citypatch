@@ -121,9 +121,12 @@ export function dismount(ctx,car,covered){
   const {p,yaw}=car,{terrain,roads,physics,vehicles}=ctx
   const traffic=vehicles.nearby(p.x,p.z,48).filter(v=>v.id!==car.id).map(lane)
   let spot,best=-Infinity
-  for(let k=0;k<12;k++){
+  const reaches=car.damage?.power===0?[0,.82,1.52]:[0]
+  for(const reach of reaches)for(let k=0;k<12;k++){
     const a=yaw+Math.PI/2+k*Math.PI/6
-    const foot=p.clone().addScaledVector(dir(a),2.18+abs(cos(a-yaw))*1.04)
+    const ray=dir(a),step=2.18+abs(cos(a-yaw))*1.04+reach
+    const foot=p.clone().addScaledVector(ray,step)
+    if(reach&&physics.trace(p.clone().setY(p.y+.88),ray,step,false)<step-.1)continue
     const {x,z}=foot,{west,east,north,south}=terrain.bounds
     if(x<west||x>east||z<north||z>south)continue
     const y=terrain.ground(x,z,p.y+.58)
@@ -139,7 +142,7 @@ export function dismount(ctx,car,covered){
     }
     const road=roads.nearest(x,z,14)
     const penalty=max(0,abs(y-p.y)-.31)*3.8+max(0,slope-.19)*9
-    const score=(y>.05?5:0)-penalty-abs(cos(a-yaw))+min(2.15,gap)*.791+
+    const score=(y>.05?5:0)-penalty-reach-abs(cos(a-yaw))+min(2.15,gap)*.791+
       (road?clamp(road.distance-road.width*.48,-2.42,.65)*.885:0)
     if(score>best){spot=foot;best=score}
   }

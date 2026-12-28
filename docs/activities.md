@@ -78,6 +78,14 @@ Use `layoutVolumes({config,sites})` for solid structures created by your plugin.
 
 Court deformation uses the `hardware` and `netting` material parts. Work in world metres and restrict the transform to the affected fixture. The netting vertex attribute `lace.x` measures how freely each vertex can move between its support and the loose weave. Use package-specific uniform names and update their values in `beforeRender`. The runtime removes the registration when its owner unloads. The city owns static meshes and collisions, which work when every activity is disabled.
 
+### Damage and danger
+
+Plugins with `physics` share `ctx.physics.damage`. A target owner calls `register({each,receive,alarm,onBlast})` once. Return actors from `each(visit)` with `visit(actor,foot,yaw,parts,type)`. Keep a stable actor identity and immutable arrays of local boxes with `part,x,y,z,width,height,length` in metres. The local front points along negative Z. Use `'pedestrian'` for actors exposed to vehicle strikes. Omit inactive actors. The returned function unregisters the owner, and plugin cleanup also unregisters it.
+
+Clip the shot to scenery with `ctx.physics.trace` and any nearer objective first. Pass the remaining range and a unit direction to `damage.trace(origin,direction,range,padding)`. A contact has a point in `position`, a normal, a part, a distance and an opaque ID for deduplicating a swing. Call its single-use `hit({kind,damage,force,distance})` only for the winning contact. Supply the total distance for a projectile that has crossed several frames. The owner handles `receive(actor,event)` and owns health and presentation. See [fleet damage](../src/gameplay/driving/damage.js) for an example.
+
+Use `damage.blast({kind,position,radius,damage,force})` for an explosion. It checks cover and distance once per exposed target and defers bursts beyond eight per simulation step. Reserve `onBlast` for targets with their own geometry that are absent from `each`. Use `damage.alert({kind,position,radius})` for threats such as a missed shot. Owners can listen with `alarm` independently of taking damage.
+
 ### Vehicle contacts
 
 Register a hull with `ctx.vehicles.add({id,kind,position,yaw,speed,spec})` and send the same body shape to `ctx.physics.contact(body,dt)` during motion. Use the registration's live position vector in contact requests, then apply the returned position, yaw and speed to the hull. `kind` describes the model for display. `spec` supplies positive width, length and height, optional sections in `[halfWidth,nose,tail,top]` metres, and a `waterborne` flag for watercraft. A specialized hull can set `impactRetention` between zero and one.

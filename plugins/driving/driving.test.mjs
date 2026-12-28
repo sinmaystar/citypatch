@@ -4,6 +4,7 @@ import {makeRunabout,runabout} from './runabout.js'
 import {driverOutfit} from './rig/driver.js'
 import {Group,PerspectiveCamera,Raycaster} from 'three'
 import {V} from '../../src/engine/math.js'
+import {damageWorld} from '../../src/engine/damage.js'
 import {assets,check,collider} from './build.mjs'
 import {prepare,create} from './index.js'
 import {progress} from './progress.js'
@@ -61,7 +62,7 @@ test('the off-roader sees past the driver’s clothing from the driving eye',()=
   }
 })
 
-function environment(key,{touch=false,layers,height=()=>0,animate=false}={}){
+function environment(key,{touch=false,layers,height=()=>0,animate=false,damage}={}){
   let focused=false,seat,blocked=false,marked,callBlocked=false
   const notes=[],events=[],world=new Group(),bodies=new Map()
   const player={x:2.7,y:0,z:0,yaw:0,pitch:0}
@@ -111,6 +112,7 @@ function environment(key,{touch=false,layers,height=()=>0,animate=false}={}){
     terrain,
     roads:{nearest:()=>null,paths:()=>[]},
     physics:{
+      damage,
       move(point,x,z,_radius,_height,_step,kind){
         point.x+=x;point.z+=z
         return kind==='foot'&&blocked
@@ -132,8 +134,8 @@ function environment(key,{touch=false,layers,height=()=>0,animate=false}={}){
       },
       unseat(){rig?.control.unseat();seat=null}
     },
-    vehicles:{placements:vehicles,add,nearby:()=>[...bodies.values()]},
-    stage:{quality:false,add(o){world.add(o);return o},remove:o=>world.remove(o),burst(){},plume(){}},
+    vehicles:{placements:vehicles,add,nearby:()=>[...bodies.values()].map(v=>({...v,...v.spec}))},
+    stage:{quality:false,add(o){world.add(o);return o},remove:o=>world.remove(o),burst(){},plume(){},particle(){}},
     camera:{get view(){return camera},cut(){}},
     navigation:{get waypoint(){return marked},mark(p){marked=p},clear(){marked=null}},
     weather:()=>({wet:0,rain:0,night:0}),
@@ -437,4 +439,123 @@ test('atlas details are derived from parking entrances without exposing survey s
     id:'parking-A17',name:'S2 · Garden 停车场',shortLabel:'P  S2',label:'16 车位',
     x:12,z:25,yaw:.13,pitch:-.12,minScale:.47,aliases:['S2','Garden','Parking','Car Park']
   }])
+})
+
+function damageCanvas(t){
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+}
+
+test('engine damage and a front puncture slow acceleration, weaken braking, and pull the car',t=>{
+  damageCanvas(t)
+  const clean=environment('Clean test car')
+  const damage=damageWorld((_p,_d,length)=>length)
+  const worn=environment('Worn test car',{damage})
+  t.after(()=>{clean.api.dispose();worn.api.dispose()})
+  const spec=library.fleet[0]
+  const flat=damage.trace(V(-5,spec.radius,spec.frontZ),V(1,0,0),10)
+  assert.equal(flat.part,'frontLeft')
+  flat.hit({kind:'bullet',damage:16})
+  const hood=damage.trace(V(0,spec.height*.3,-8),V(0,0,1),10)
+  assert.equal(hood.part,'engine')
+  hood.hit({kind:'bullet',damage:42})
+
+  for(const {api} of [clean,worn])api.near().fn()
+  for(let i=0;i<120;i++)for(const {step} of [clean,worn])step(['KeyW'])
+  const before=clean.api.state.speed,damagedSpeed=worn.api.state.speed
+  assert(damagedSpeed>0&&damagedSpeed<before*.8)
+  assert.equal(clean.api.state.yaw,0)
+  assert(worn.api.state.yaw<-.1)
+  for(let i=0;i<8;i++)for(const {step} of [clean,worn])step(['Space'])
+  assert(before-clean.api.state.speed>damagedSpeed-worn.api.state.speed)
+})
+
+test('a hit on a parked visual car follows it into driving, and a wreck stays in the street',t=>{
+  damageCanvas(t)
+  const fixed={x:6,y:0,z:-50,yaw:0,width:2.8,length:6,key:'lot:damage',label:'P04',fixed:true,model:'ioniq5'}
+  const damage=damageWorld((_p,_d,length)=>length)
+  const city=environment('Parked damage test',{damage,layers:{'driving-scene':{
+    slots:()=>[fixed],covered:()=>0,parking:()=>false
+  }}})
+  t.after(()=>city.api.dispose())
+  city.player.y=28
+  city.api.idle(1/60)
+  assert.equal(city.bodies.has(fixed.key),false)
+  const hit=damage.trace(V(fixed.x,24,fixed.z),V(0,-1,0),24)
+  assert.equal(hit.part,'roof')
+  hit.hit({kind:'bullet',damage:22})
+  city.api.idle(1/60)
+  const parked=city.world.children.find(v=>v.name.endsWith(' / parked')&&v.count)
+  assert(parked.geometry.attributes.paint.getW(0)>1)
+
+  Object.assign(city.player,{x:8.6,y:0,z:fixed.z})
+  city.api.idle(1/60)
+  city.api.near().fn()
+  const car=city.bodies.get('borrowed-0')
+  assert.equal(city.api.state.damage,'damaged')
+  const motor=city.world.children.find(v=>v.position.distanceTo(car.position)<.1&&v.userData.state?.paint)
+  assert(motor.userData.state.paint.value.w>1)
+  damage.blast({kind:'shell',position:V().copy(car.position).add(V(0,.73,0)),radius:2,damage:220})
+  for(let i=0;i<175;i++)city.step(['KeyW'])
+  assert.equal(city.api.state.speed,0)
+  assert.equal(city.api.state.damage,'wreck')
+  assert(city.ctx.focus.end())
+  assert.equal(city.bodies.get(car.id),car)
+  assert.equal(city.api.near(),undefined)
+  assert(Math.hypot(city.player.x-car.position.x,city.player.z-car.position.z)>1.9)
+})
+
+test('a fast impact into a wall damages the driver’s car',t=>{
+  damageCanvas(t)
+  const damage=damageWorld((_p,_d,length)=>length)
+  const {api,ctx,step}=environment('Wall impact test',{damage})
+  t.after(()=>api.dispose())
+  const move=ctx.physics.move
+  ctx.physics.move=(p,x,z,r,h,step,kind)=>kind==='ground'&&p.z+z< -25?true:move(p,x,z,r,h,step,kind)
+  api.near().fn()
+  for(let i=0;i<360&&!api.state.damage;i++)step(['KeyW'])
+  assert(api.state.damage)
+  assert.equal(api.state.impacts,1)
+})
+
+
+test('calling a replacement clears the delivered car’s damage',t=>{
+  damageCanvas(t)
+  const damage=damageWorld((_p,_d,length)=>length)
+  const {api,ctx,bodies}=environment('Replacement test',{damage})
+  t.after(()=>api.dispose())
+  api.actions()[0].run()
+  const car=bodies.get('delivery')
+  assert(car)
+  damage.blast({kind:'shell',position:V().copy(car.position).add(V(0,.73,0)),radius:2,damage:60})
+  api.near().fn()
+  assert.equal(api.state.damage,'damaged')
+  assert(ctx.focus.end())
+  api.actions()[0].run()
+  api.near().fn()
+  assert.equal(api.state.damage,null)
+})
+
+test('a driver hitting a parked car damages both cars',t=>{
+  damageCanvas(t)
+  const fixed={x:0,y:0,z:-21,yaw:0,width:2.8,length:6,key:'lot:impact',label:'P05',fixed:true,model:'ioniq5'}
+  const damage=damageWorld((_p,_d,length)=>length)
+  const city=environment('Parked collision test',{damage,layers:{'driving-scene':{
+    slots:()=>[fixed],covered:()=>0,parking:()=>false
+  }}})
+  t.after(()=>city.api.dispose())
+  const {api,ctx,bodies,step}=city
+  const move=ctx.physics.move
+  ctx.physics.move=(p,x,z,r,h,step,kind)=>{
+    const target=bodies.get(fixed.key)
+    if(kind==='ground'&&target&&p.z+z<target.position.z+target.spec.length-.04)return true
+    return move(p,x,z,r,h,step,kind)
+  }
+  api.near().fn()
+  for(let i=0;i<360&&!api.state.damage;i++)step(['KeyW'])
+  assert(api.state.damage)
+  assert(bodies.has(fixed.key))
+  const parked=city.world.children.find(v=>v.name.endsWith(' / parked')&&v.count)
+  assert(parked.geometry.attributes.paint.getW(0)>1)
 })

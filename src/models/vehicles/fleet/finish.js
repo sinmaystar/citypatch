@@ -37,6 +37,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
         ${wiperShader}
       #endif
       varying vec4 vc;
+      varying float brokenPane;
       varying vec3 cabinPoint;
       varying vec4 trim;
       varying vec2 lamps;
@@ -99,6 +100,27 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
          transformed.x-=fleet.y*.069;
        }
        vc=paint;cabinPoint=position;
+       brokenPane=0.;
+       if(paint.w>1.){
+         float stage=floor(paint.w/256.);
+         if(pivot.w>.5&&pivot.w<2.5){
+           float tyre=(pivot.x<0.?1.:2.)*(pivot.w>1.5?1.:4.);
+           if(mod(floor(paint.w/tyre),2.)>.5){
+             transformed.y*=.72;
+             transformed.z=pivot.z+(transformed.z-pivot.z)*.89;
+           }
+         }
+         if(treatment.x>1.5&&treatment.x<2.5){
+           float pane=abs(normal.x)>abs(normal.z)?(position.x<0.?2.:4.):(position.z<0.?1.:8.);
+           brokenPane=mod(floor(paint.w/(16.*pane)),2.);
+         }
+         if(stage>1.5&&pivot.w<.5){
+           float nose=smoothstep(.8,2.1,-position.z);
+           transformed.y-=nose*(stage-1.)*.042*min(1.,position.y);
+           transformed.z+=nose*(stage-1.)*.037;
+         }
+         if(stage>3.5)transformed.y*=.83;
+       }
        vec4 carPosition=vec4(transformed,1.);
        #ifdef USE_INSTANCING
          carPosition=instanceMatrix*carPosition;
@@ -143,6 +165,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
         uniform float driverEye;
       #endif
       varying vec4 vc;
+      varying float brokenPane;
       varying vec3 cabinPoint;
       varying vec4 trim;
       varying vec2 lamps;
@@ -150,6 +173,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
     .replace('#include <color_fragment>',`
        #include <color_fragment>
        float part=trim.x;
+       if(brokenPane>.5)discard;
        if(part>.5&&part<1.5)diffuseColor.rgb*=vc.rgb;
        if(part>6.5&&part<7.5){
          float row=floor(trim.z);
@@ -190,7 +214,7 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
                     +pow(hs,27.)*.092)*smoothstep(.021,.344,lum)*(1.-indoor);
          if(part<1.5){
            float sheen=.042+.044*wet+.49*fresnel+.027*indoor;
-           float pigment=.035+.052*vc.a;
+           float pigment=.035+.052*min(1.,vc.a);
            vec3 baseReflection=vc.rgb*pigment*(.73+.27*top);
            float belt=smoothstep(.19,.92,cabinPoint.y);
            outgoingLight=outgoingLight*(1.-sheen)*mix(.82,1.,belt)
@@ -259,6 +283,15 @@ export function finish({fragment,bind},signs,driver=null,pane=false){
          }
        #endif
        ${cabinShader}
+       if(vc.a>1.){
+         float stage=floor(vc.a/256.);
+         float ash=.5+.5*sin(dot(cabinPoint,vec3(8.3,11.7,7.4))+sin(cabinPoint.z*17.));
+         if(stage>3.5){
+           outgoingLight=vec3(.049,.041,.037)*(.42+.58*ash)*(.2+sgDay*.8)+outgoingLight*.046;
+         }else if(part>.5&&part<1.5){
+           outgoingLight*=1.-(.035+.064*ash)*stage;
+         }
+       }
        #include <opaque_fragment>
     `)
  }

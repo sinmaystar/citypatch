@@ -45,3 +45,26 @@ export function senseTraffic(v,traffic,reverse=false,limit=7){
  return {gap,conflict,bearing}
 }
 
+
+// The attempted pose is still available before the road solver rolls it
+// back. Use its separating axis to distinguish a scrape from a square hit.
+export function bumperImpact(car,other,padding=0){
+ const a=car.spec??car,b=other.spec??other
+ const {x,y,z}=car.p,q=other.p
+ const dx=q.x-x,dz=q.z-z
+ if(abs(dx)>12||abs(dz)>12||y+a.height<=q.y-.12||y>=q.y+b.height)return
+ const ca=cos(car.yaw),sa=sin(car.yaw),cb=cos(other.yaw),sb=sin(other.yaw)
+ const c=abs(ca*cb+sa*sb),s=abs(sa*cb-ca*sb)
+ const w=a.width*.5,l=a.length*.5,u=b.width*.5,d=b.length*.5
+ let depth=Infinity,nx=0,nz=0
+ for(const [ax,az,reach] of [[ca,sa,w+c*u+s*d],[-sa,ca,l+s*u+c*d],
+   [cb,sb,u+c*w+s*l],[-sb,cb,d+s*w+c*l]]){
+   const offset=dx*ax+dz*az,gap=reach+padding-abs(offset)
+   if(gap<=0)return
+   if(gap<depth){depth=gap;nx=(offset<0?-1:1)*ax;nz=(offset<0?-1:1)*az}
+ }
+ const vs=car.speed??0,os=other.speed??0
+ const speed=(vs*sa-os*sb)*nx+(os*cb-vs*ca)*nz
+ const reach=w*abs(nx*ca+nz*sa)+l*abs(nz*ca-nx*sa)
+ return {speed,point:{x:x+nx*reach,y:max(y,q.y)+min(a.height,b.height)*.55,z:z+nz*reach}}
+}

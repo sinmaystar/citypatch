@@ -48,8 +48,10 @@ const woundRow=new Float32Array(stride*4),inverse=new T.Matrix4()
 const woundJoints={'head':1,'left-arm':8,'right-arm':9,'left-leg':2,'right-leg':3,'legs':2}
 
 function responseRoot(p){
- const {lean,roll,rise}=p.response
- root.rotation.set(lean,-p.yaw,roll,'YXZ')
+ const {fall,fallAngle,rise}=p.response
+ if(!fall){root.position.y+=rise;return}
+ axis.set(-cos(fallAngle),0,-sin(fallAngle))
+ root.quaternion.multiply(jointRotation.setFromAxisAngle(axis,1.54*fall))
  const reference=(joint,x,y,z,radius)=>{
     axis.set(x,y,z).applyMatrix4(bones[joint]).multiply(root.scale).applyQuaternion(root.quaternion)
     return radius-axis.y
@@ -57,7 +59,7 @@ function responseRoot(p){
  const lift=max(0,reference(0,0,.28,0,.121),reference(1,0,.024,-.04,.133),
    reference(6,0,-.071,-.08,.019),reference(7,0,-.071,-.08,.019),
    reference(10,0,-.295,0,.041),reference(11,0,-.295,0,.041))
- root.position.y+=lift*p.response.fall+rise
+ root.position.y+=lift*fall+rise
 }
 
 export function woundAt(p,event,t,lens,radius,damage){
@@ -1202,6 +1204,15 @@ export function crowdRenderer(scene,limit,canopy=null,lighting){
          root.position.y=p.y+.017
          root.rotation.set(-p.slopeZ,0,p.slopeX)
          root.scale.set(p.role?.563:.464,.452-.172*crisp,p.role?.639:.539)
+         const fall=p.response?.fall??0
+         if(fall){
+            const yaw=p.yaw+p.response.fallAngle
+            root.position.x+=sin(yaw)*.75*p.height*fall
+            root.position.z-=cos(yaw)*.75*p.height*fall
+            root.rotation.y=-yaw
+            root.scale.z+=.5*p.height*fall
+            root.scale.y+=.19*fall
+         }
          root.updateMatrix()
          if(picnic){
             root.position.y=p.y+(p.seatHeight??.02)+.006
@@ -1223,7 +1234,7 @@ export function crowdRenderer(scene,limit,canopy=null,lighting){
                contact.setMatrixAt(contact.count++,root.matrix)
             }
          }
-         if(!lawn&&crisp>.001)for(const f of p.feet){
+         if(!lawn&&fall<.3&&crisp>.001)for(const f of p.feet){
             const flat=1-smoothstep(Math.abs(f.roll),.054,.423)
             const k=(1-flat)*(f.roll>0?.11:-.108)-.061
             const length=(.107+.127*flat)*.5*(p.width+p.height)

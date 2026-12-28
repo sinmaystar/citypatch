@@ -141,3 +141,30 @@ function merlion(){
  people.dispose()
  assert.equal(aim(visitor,1.66),undefined,'the city can unregister the crowd owner')
 }
+
+{
+ const {g,visitor,body,step}=merlion()
+ const {x,y,z}=visitor
+ const yaw=visitor.yaw+Math.PI/4
+ const forward=new Vector3(Math.sin(yaw),0,-Math.cos(yaw))
+ g.damage.blast({kind:'frag',position:new Vector3(x,y+.8,z).addScaledVector(forward,-1),radius:4.2,damage:53,force:15})
+ const fallen=body(x,z)
+ step(.92)
+ assert.equal(fallen.response.fall,1)
+ const head=new Vector3().copy(fallen).addScaledVector(forward,1.45*fallen.height)
+ head.y+=1.4
+ const contact=g.damage.trace(head,new Vector3(0,-1,0),1.4)
+ assert.equal(contact?.part,'head','a diagonal fall places the exposed head beyond the torso')
+ const matrix=new Matrix4()
+ let tilt
+ for(const model of g.scene.children){
+   if(!model.name.startsWith('Foot traffic')||!model.visible)continue
+   for(let i=0;i<model.count;i++){
+     model.getMatrixAt(i,matrix)
+     const m=matrix.elements
+     if(Math.hypot(m[12]+model.position.x-fallen.x,m[14]+model.position.z-fallen.z)>.004)continue
+     tilt=new Vector3(m[4],m[5],m[6]).normalize().dot(forward)
+   }
+ }
+ assert.ok(tilt>.99,'the rendered spine follows the diagonal impulse without a second rotation')
+}

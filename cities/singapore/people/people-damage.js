@@ -16,12 +16,11 @@ const standing=[
  ['right-leg',.088,.395,-.036,.173,.78,.249]
 ]
 const prone=[
- ['head',0,.187,-.768,.227,.28,.248],
- ['torso',0,.178,-.279,.49,.353,.742],
- ['legs',0,.122,.501,.515,.236,.899]
+ ['head',0,.222,-1.46,.376,.39,.369],
+ ['torso',0,.208,-.936,.569,.404,.732],
+ ['legs',0,.148,-.282,.541,.29,.752]
 ]
 const boxes=row=>row.map(([part,x,y,z,width,height,length])=>({part,x,y,z,width,height,length}))
-const down=boxes(prone)
 const shelters=new Set(['driver','captain'])
 
 export function pedestrianReactions(g,sg,layers,advance){
@@ -53,8 +52,12 @@ export function pedestrianReactions(g,sg,layers,advance){
      if(!p.visible||p.dead)continue
      const fallen=p.response.fall>.7
      visit(actor,p,fallen?state.pitchYaw:p.yaw,
-       fallen?down:p.response.sitting>.5?parts(actor):parts(p),fallen?undefined:'pedestrian')
+       fallen?proneParts(state):p.response.sitting>.5?parts(actor):parts(p),fallen?undefined:'pedestrian')
    }
+ }
+ function proneParts(state){
+   const {height,width}=state.body
+   return state.prone??=boxes(prone.map(([part,x,y,z,w,h,l])=>[part,x,y,z*height,w*width,h,l*height]))
  }
  function start(actor){
    let state=states.get(actor)
@@ -62,7 +65,7 @@ export function pedestrianReactions(g,sg,layers,advance){
    const {style,height,width,x,y,z,yaw,rhythm,phase,fitted,age,wardrobe}=actor
    const body={style,height,width,x,y,z,yaw,rhythm,phase,fitted,age,wardrobe,visible:true,occupancy:1,
      palette:actor.palette.slice(),speed:actor.speed??0,panic:0,attention:0,glance:0,check:0,slopeX:0,slopeZ:0,
-     wound:actor.wound,response:{flinch:0,front:1,side:1,high:0,fall:0,lean:0,roll:0,rise:0,sitting:actor.seatHeight!=null?1:0}}
+     wound:actor.wound,response:{flinch:0,front:1,side:1,high:0,fall:0,fallAngle:0,rise:0,sitting:actor.seatHeight!=null?1:0}}
    state={body,phase:'startle',elapsed:0,timer:0,delay:0,threatX:x,threatZ:z,
      vx:0,vy:0,vz:0,rise:0,pace:0,pitchYaw:yaw,strength:0,trail:[{x,z}]}
    actor.responding=true
@@ -248,11 +251,7 @@ export function pedestrianReactions(g,sg,layers,advance){
        pose.rise=state.rise
        p.speed=damp(p.speed,0,8,dt)
      }
-     if(pose.fall>0){
-       const fallAngle=turn(p.yaw,state.pitchYaw)
-       pose.lean=-1.54*cos(fallAngle)*pose.fall
-       pose.roll=-1.54*sin(fallAngle)*pose.fall
-     }else pose.lean=pose.roll=0
+     pose.fallAngle=turn(p.yaw,state.pitchYaw)
      const injured=p.wound&&p.wound.part.endsWith('leg')
      p.forwardLean=injured?.107:.041
      advance(p,dt)

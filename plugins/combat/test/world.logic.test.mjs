@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {damageWorld} from '../../../src/engine/damage.js'
 import {V} from '../../../src/engine/math.js'
+import {combatEye} from '../camera.js'
 import {fire} from '../simulation.js'
 import {range} from './range-fixture.mjs'
 
@@ -44,6 +45,24 @@ test('Carbine and rifle hit the nearest city target and a miss still raises an a
     assert.deepEqual(alarms.map(alarm=>alarm.kind),[kind,kind])
   }
 })
+
+for(const [mode,front] of [['Carbine',true],['Carbine miss',false],['Quick scope',true]]){
+  test(`${mode} ignores a target behind the player in the camera path`,t=>{
+    const {sim,camera,tracers,place,frame}=street(t)
+    const rear=place(.9,3.4),target=front&&place(.9,-10)
+    frame(1/60)
+    combatEye(sim,camera,0)
+    if(mode==='Quick scope'){
+      Object.assign(sim.weapon,{selected:1,aim:true})
+      combatEye(sim,camera,1/60)
+    }
+    fire(sim)
+    assert.equal(rear.hits.length,0)
+    if(front)assert.equal(target.hits.length,1)
+    const [from,to]=tracers.at(-1)
+    assert.ok(to.z<from.z)
+  })
+}
 
 test('A clear rifle sight cannot bypass cover on the path between the shoulder and muzzle',t=>{
   const {sim,camera,space,place,alarms}=street(t)

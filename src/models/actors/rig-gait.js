@@ -249,9 +249,17 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
          // the toe. Keep the contact in place while the heel rises.
          if(stairs&&f.roll<0){
             const near=floorAt(f.wx+sx*(toe-.065),f.wz+sz*(toe-.065))-base-f.height
-            if(near>.035&&near<.236)f.roll*=ease(f.flying/.23)
+            if(near>.035&&near<.236){
+               f.roll*=ease(f.flying/.23)
+               // As the shoe leaves the tread, tuck the rounded toe
+               // until its upper edge clears the vertical face.
+               const tuck=-.109*sin(f.roll)*(1-ease((f.flying-.09)/.09))
+               f.x+=sin(f.yaw)*tuck;f.z+=cos(f.yaw)*tuck
+            }
          }
-         if(f.flying)f.height+=rise*.72*ease((1-f.flying)/.16)*(stairs?ease(f.flying/.155):1)
+         // The next riser can enter the probe as the heel is already
+         // landing. Taper the extra clearance through the final approach.
+         if(f.flying)f.height+=rise*.72*ease((1-f.flying)/(stairs?.4:.16))*(stairs?ease(f.flying/.155):1)
       }
    }
 }

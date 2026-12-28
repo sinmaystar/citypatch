@@ -37,8 +37,11 @@ export function stepTurn(g,legs,from,goal,dt,speed,cycle,air){
       // End at heel strike for the second foot so normal walking can
       // resume from these two footprints, including the arm phase.
       const advance=((first>0?2:3)*PI-cycle)%(2*PI)
-      turn={from,arc,first,cycle,advance,u:0,support:first>0?l:r,
-         duration:.307+.016*Math.abs(arc),initialLead:turn?.lead||0}
+      // A corner needs a shorter, narrower step. A full reversal
+      // needs room to open the stance before the second landing.
+      const reversal=ease((Math.abs(arc)-1.62)/1.38)
+      turn={from,arc,first,cycle,advance,reversal,u:0,support:first>0?l:r,
+         duration:.28+.077*reversal,initialLead:turn?.lead||0}
       for(const f of legs){
          f.takeX=f.wx;f.takeZ=f.wz;f.takeYaw=f.wy
          f.takeRoll=f.roll;f.takeLift=f.lift
@@ -55,9 +58,9 @@ export function stepTurn(g,legs,from,goal,dt,speed,cycle,air){
 export function turnFoot(f,root,g){
    const t=g.turn
    const first=f.side===t.first
-   // Transfer weight earlier in a corner than in a full reversal.
-   const exchange=.34+.16*ease((Math.abs(t.arc)-1.62)/1.38)
+   const exchange=.42+.08*t.reversal
    const u=unit(first?t.u/exchange:(t.u-exchange)/(1-exchange)),k=ease(u)
+   const swing=sin(PI*u),lift=(.03*swing+.034)*swing
    const yaw=t.from+t.arc
    const a=root.rotation.y,p=root.position
    if(!f.landed){
@@ -73,17 +76,17 @@ export function turnFoot(f,root,g){
       const across=(f.wx-p.x)*rx+(f.wz-p.z)*rz
       const anchor=t.support
       const stance=(anchor.takeX-p.x)*rx+(anchor.takeZ-p.z)*rz
-      const place=first?max(.09,.179+f.side*stance):.095
+      const place=first?max(.09,.14+.039*t.reversal+f.side*stance):.095
       const margin=max(0,place-f.side*across)*f.side*ease(u/.46)
-      f.landed=u===1
+      // Stop adjusting the step as soon as the descending sole touches.
+      f.landed=u>.5&&lift<=.002
       f.wx+=rx*margin;f.wz+=rz*margin
    }
 
-   const swing=sin(PI*u)
    const release=1-ease(t.u*4)
    f.roll=f.takeRoll*release+(first?-.16:.13)*swing*ease((1-u)/.2)
       +(first?-.12:.25)*g.pulse*ease((t.u-.86)/.14)
-   f.lift=f.takeLift*release+(.03*swing+.034)*swing
+   f.lift=f.takeLift*release+lift
    f.flying=u===1?0:u
    const spread=f.side*(.025+.055*swing)
    const bearing=t.yaw-spread-f.side*.23*sin(PI*t.u)

@@ -148,9 +148,11 @@ for(const hz of [30,60,120])for(const startZ of [0,-.05]){
           if(shoe.prev!=null)
              assert(shoe.last-Math.max(shoe.prev,y)<.1,`ankle popped up at ${hz} Hz, tick ${i-1}`)
           shoe.prev=shoe.last;shoe.last=y
+          // Include the third riser even when it is just above the
+          // controller's ground query. The toe still has to clear it.
           for(const k of shoe.indices){
              shell.getVertexPosition(k,p).applyMatrix4(shell.matrixWorld)
-             assert(p.y>=space.ground(p.x,p.z,g.p.y+.34)-.002,`gallery shoe from ${startZ} at ${hz} Hz, tick ${i}`)
+             assert(p.y>=space.ground(p.x,p.z,g.p.y+.51)-.002,`gallery shoe from ${startZ} at ${hz} Hz, tick ${i}`)
           }
        }
     }

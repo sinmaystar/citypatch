@@ -1,7 +1,7 @@
 import {poseBuffer} from './pose-buffer.js'
 import {renderBranch} from '../transform-link.js'
 import {cityWalker,swingArm,walkingSole} from './rig-walkwear.js'
-import {gait,gaitFoot,footprint,groundPatch,rollSole,standOnStep,stairGait} from './rig-gait.js'
+import {stepTurn,turnFoot,gait,gaitFoot,footprint,groundPatch,rollSole,standOnStep,stairGait} from './rig-gait.js'
 import {flightMaterial} from './rig-surfaces.js'
 import * as T from 'three'
 import { piece, joint, distant, paint, glow, p, v, sides, pi, lowest } from './actors-model.js'
@@ -77,7 +77,7 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
      // A planted shoe can end up behind the new line of travel after
      // a pivot. Transfer its load before the leg reaches full extension.
      if(!gaitState.settle)leg.closing=0
-     if(gaitState.settle&&dt>0&&(leg.closing||leg.locked)){
+     if(gaitState.settle&&!gaitState.turn&&dt>0&&(leg.closing||leg.locked)){
         const X=leg.wx-root.position.x,Z=leg.wz-root.position.z
         const ox=X*C-Z*S,oz=X*S+Z*C
         if(!leg.closing&&leg.lastLift<=.002&&leg.flying<.25){
@@ -106,7 +106,8 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
         }
      }
      if(turnHold)leg.roll+=(oldRoll-leg.roll)*turnHold
-     footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt&&!leg.closing,gaitState.walk>.5,gaitState.pivot)
+     if(gaitState.turn)turnFoot(leg,root,gaitState)
+     else footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt&&!leg.closing,gaitState.walk>.5,gaitState.pivot)
      if(leg.departure){
         // The leading shoe did not go through the preceding backswing.
         // Ease it out of the real resting footprint. The heel can lift
@@ -495,6 +496,8 @@ export function makeActor(appearance){
     // Keep the normal walking roll out of shuffles, backpedals and stairs.
     const walk=gaitState.walk=walking?stride*(1-run)*(1-crouch)*smooth(-moveZ,.15,.87)*(1-abs(gaitState.steps)):0
     gaitState.settle=walking&&crouch<.1&&!gaitState.riser&&abs(gaitState.steps)<.01
+    const jumping=relaxed&&air&&!seat&&!swim&&!rolling
+    const pivot=gaitState.turn=stepTurn(gaitState,legs,lastYaw,state.turnTarget,dt,speed,cycle,jumping)
     swingState.walk=walk
     const hz=swim?0:gaitState.hz
     const advance=min(dt,.068)*2*pi*hz
@@ -503,7 +506,7 @@ export function makeActor(appearance){
     // shoe for a complete step and pulls the pelvis down on departure.
     // Reset only the phase after stillness, preserving the next foot.
     if(hero&&dt>0){
-      if(!relaxed||active||!track||state.tread||turning>.37||crouch>.1)gaitState.firstStep=false
+      if(pivot||!relaxed||active||!track||state.tread||turning>.37||crouch>.1)gaitState.firstStep=false
       else if(speed<.018)gaitState.firstStep=true
       else if(gaitState.firstStep){
          gaitState.firstStep=false
@@ -521,8 +524,7 @@ export function makeActor(appearance){
       }
     }
     const prevCycle=cycle
-    cycle=(cycle+advance)%(2*pi)
-    const jumping=relaxed&&air&&!seat&&!swim&&!rolling
+    cycle=pivot?(pivot.cycle+pivot.advance*pivot.u)%(2*pi):(cycle+advance)%(2*pi)
     if(walking||jumping){
       // A runner's knee passes the hip earlier in the cycle. Advance the
       // opposing arm with it, without reversing the swing under braking.
@@ -533,7 +535,7 @@ export function makeActor(appearance){
       swingState.turn=dt===0?0:T.MathUtils.damp(swingState.turn,clamp(yawRate/2.8,-1,1),13,dt)
     }else swingState.lead=swingState.turn=0
     const armPhase=cycle+swingState.lead
-    const drive=walking?swingState.pulse:stride
+    const drive=walking?swingState.pulse*(pivot?1-.58*sin(pi*pivot.u):1):stride
     const step=(active?sin(cycle):cos(armPhase-.271))*drive
     const mid=.981*contact-.53*(1-run)
     const bounce=-cos(cycle*2-2*pi*mid), breath=sin(t*2.8)
@@ -648,6 +650,13 @@ export function makeActor(appearance){
     heading=T.MathUtils.damp(heading,yawWish,16,min(dt,.12))
     hips.rotation.x=hips.rotation.z=0
     hips.rotation.y=fullBody||seat||transit?0:hipsYaw??heading-(.106-.032*run)*cos(armPhase-.655)*drive*(active?0:1)
+    if(pivot){
+       // Lead with the head and shoulders without changing the controller yaw.
+       const offset=pivot.yaw-root.rotation.y
+       hips.rotation.y=offset+(hips.rotation.y-heading)*.72
+       body.rotation.y+=offset+.1*pivot.lead
+       head.rotation.y+=.12*pivot.lead
+    }
     const cs=cos(hips.rotation.y), sn=sin(hips.rotation.y)
     if(customStance&&!fullBody){
       const targets=frame.feet({position:root.position.clone(),scale:root.scale.z,cs,sn,pelvis:pelvis.position.clone()})

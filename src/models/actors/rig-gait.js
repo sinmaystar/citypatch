@@ -5,6 +5,103 @@ const {PI,sin,cos,min,max,hypot,atan2}=Math
 const unit=x=>min(1,max(0,x))
 function ease(x){x=unit(x);return x*x*(3-2*x)}
 
+function wrap(a){return atan2(sin(a),cos(a))}
+
+// A quick reversal needs two contacts. The controller can already be
+// facing the exit while the weight is still over the incoming stride.
+export function stepTurn(g,legs,from,goal,dt,speed,cycle,air){
+   if(!dt)return
+   let turn=g.turn
+   if(turn?.u===1)turn=null
+   if(!g.settle&&!(air&&turn))return
+   if(goal==null){
+      if(!turn)return
+      goal=turn.from+turn.arc
+   }
+   const redirect=turn&&!air&&Math.abs(wrap(goal-turn.from-turn.arc))>.61
+   if(redirect)from=turn.yaw
+   const change=wrap(goal-from)
+   // Ordinary steering follows the gait. A new direction during the
+   // transfer starts at the visible pelvis and current contacts.
+   if(redirect||!turn&&speed<1.8&&Math.abs(change)>1.12){
+      if(!legs.every(f=>f.locked||f.closing))return
+      const [l,r]=legs
+      const stagger=(r.wx-l.wx)*sin(from)+(r.wz-l.wz)*cos(from)
+      // Either turn reaches the same destination on a half turn.
+      // Open the stance in the direction that uncrosses the legs.
+      const arc=Math.abs(change)>3&&change*stagger>0?change-Math.sign(change)*2*PI:change
+      // Finish a step already in the air. With both soles loaded,
+      // move the foot farthest behind along the exit direction first.
+      const rear=(r.wx-l.wx)*sin(goal)+(r.wz-l.wz)*cos(goal)
+      const first=Math.abs(l.lift-r.lift)>.002?Math.sign(r.lift-l.lift):Math.sign(rear||arc||1)
+      // End at heel strike for the second foot so normal walking can
+      // resume from these two footprints, including the arm phase.
+      const advance=((first>0?2:3)*PI-cycle)%(2*PI)
+      turn={from,arc,first,cycle,advance,u:0,support:first>0?l:r,
+         duration:.307+.016*Math.abs(arc),initialLead:turn?.lead||0}
+      for(const f of legs){
+         f.takeX=f.wx;f.takeZ=f.wz;f.takeYaw=f.wy
+         f.takeRoll=f.roll;f.takeLift=f.lift
+         f.closing=f.departure=0;f.landed=false
+      }
+   }
+   if(!turn)return
+   if(!air)turn.arc+=wrap(goal-turn.from-turn.arc)*min(1,24*dt)
+   const u=turn.u=unit(turn.u+dt*max(1,speed/1.57)/turn.duration)
+   turn.yaw=turn.from+turn.arc*ease(u)
+   turn.lead=turn.initialLead*(1-ease(u*3))+turn.arc*sin(PI*u)
+   return turn
+}
+export function turnFoot(f,root,g){
+   const t=g.turn
+   const first=f.side===t.first
+   // Transfer weight earlier in a corner than in a full reversal.
+   const exchange=.34+.16*ease((Math.abs(t.arc)-1.62)/1.38)
+   const u=unit(first?t.u/exchange:(t.u-exchange)/(1-exchange)),k=ease(u)
+   const yaw=t.from+t.arc
+   const a=root.rotation.y,p=root.position
+   if(!f.landed){
+      const x=f.side*(first?.126:.096)
+      const z=first?.015:-g.span*(.45+.29*ease((Math.abs(t.arc)-1.5)/1.6))
+      const X=p.x+cos(yaw)*x+sin(yaw)*z
+      const Z=p.z-sin(yaw)*x+cos(yaw)*z
+      f.wx=f.takeX+(X-f.takeX)*k
+      f.wz=f.takeZ+(Z-f.takeZ)*k
+      // Project the loaded shoe onto the turning hip axis. Give the
+      // moving shoe room to pass it without pushing the support sideways.
+      const rx=cos(t.yaw),rz=-sin(t.yaw)
+      const across=(f.wx-p.x)*rx+(f.wz-p.z)*rz
+      const anchor=t.support
+      const stance=(anchor.takeX-p.x)*rx+(anchor.takeZ-p.z)*rz
+      const place=first?max(.09,.179+f.side*stance):.095
+      const margin=max(0,place-f.side*across)*f.side*ease(u/.46)
+      f.landed=u===1
+      f.wx+=rx*margin;f.wz+=rz*margin
+   }
+
+   const swing=sin(PI*u)
+   const release=1-ease(t.u*4)
+   f.roll=f.takeRoll*release+(first?-.16:.13)*swing*ease((1-u)/.2)
+      +(first?-.12:.25)*g.pulse*ease((t.u-.86)/.14)
+   f.lift=f.takeLift*release+(.03*swing+.034)*swing
+   f.flying=u===1?0:u
+   const spread=f.side*(.025+.055*swing)
+   const bearing=t.yaw-spread-f.side*.23*sin(PI*t.u)
+   // Keep the toe planted until the heel comes down. Let the sole
+   // turn flat, then finish aligning it before the next push-off.
+   const end=yaw-f.side*.025
+   const start=bearing+wrap(f.takeYaw-bearing)*(1-ease((t.u-.225)/.22))
+   const target=start+wrap(end-start)*ease((t.u-.68)/.16)
+   f.wy=target
+   f.x=(f.wx-p.x)*cos(a)-(f.wz-p.z)*sin(a)
+   f.z=(f.wx-p.x)*sin(a)+(f.wz-p.z)*cos(a)
+   f.yaw=wrap(target-a)
+   f.locked=true;f.stance=!f.flying
+   if(t.u===1)f.previous=null
+   f.lastLift=f.lift;f.dx=null
+   f.plantedX=f.wx;f.plantedZ=f.wz;f.plantedY=f.wy
+}
+
 export function gait(g,speed,crouch=0,scale=1,street=false){
    const rate=speed/scale
    const pulse=g.pulse=ease(rate/1.03)

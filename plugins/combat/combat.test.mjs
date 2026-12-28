@@ -18,9 +18,10 @@ const field={
   guards:[],reinforcements:false
 }
 
-function play({worldDamage=false,...options}={}){
+function play({worldDamage=false,ground=false,...options}={}){
   const fixture=range({point:V(0,3.5,0),mountGear:false,...options})
   const {ctx,clock,paint,camera}=fixture
+  if(ground)ctx.physics.trace=(...args)=>fixture.space.trace(...args)
   if(worldDamage)ctx.physics.damage=damageWorld(ctx.physics.trace)
   ctx.focus.owns=ctx.focus.active=false
   const instance=create(ctx)
@@ -238,4 +239,25 @@ test('Bomb splash from a diagonal reaches an exposed relay at the face of its co
   const relay=ctx.events.query('combat.targets',{}).find(target=>target.id==='objective:a')
   assert.ok(relay.health<relay.maxHealth)
   instance.dispose()
+})
+
+for(const kind of ['frag','shell'])test(`A ground burst from a ${kind} reaches exposed targets but not through a wall`,t=>{
+  for(const fps of [60,30,120]){
+    const {ctx,pilot,instance,space,tick}=play({worldDamage:true,ground:true})
+    t.after(()=>instance.dispose())
+    const [near,hidden]=damageTargets(ctx.physics.damage,[V(3,3.5,-9),V(-3,3.5,-9)])
+    space.block(-1,-9,.035,5,3.5,7)
+    if(kind==='frag'){
+      pilot.pitch=-.19
+      instance.actions().find(a=>a.code==='KeyB').run()
+      tick(['KeyG'],['KeyG'],1/fps)
+    }else{
+      ctx.events.query('combat.shell',{origin:V(0,6,0),direction:V(0,-.28,-1)})
+    }
+    for(let i=0;i<fps&&instance.state.rounds;i++)tick([],[],1/fps)
+    assert.equal(instance.state.history[0]?.kind,kind)
+    assert.deepEqual(near.hits.map(hit=>hit.kind),[kind],`exposed at ${fps} Hz`)
+    assert.equal(hidden.hits.length,0)
+    assert.ok(instance.state.history[0].position.y>=3.5)
+  }
 })

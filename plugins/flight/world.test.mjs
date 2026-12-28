@@ -69,3 +69,18 @@ test('A bomb strikes a city actor, damages its exposed neighbor and works withou
   }
   assert.equal(hidden.hits.length,0)
 })
+
+test('A low pass bomb bursts above the pavement and damages a bystander off the flight path',()=>{
+  for(const fps of [60,30,120]){
+    const {ctx,place,blasts}=street()
+    const target=place(3,-118)
+    const bombs=ordnance(ctx,{burst:noop},noop)
+    const model=new Group()
+    model.position.set(1.62,46.5,0)
+    bombs.release({model,yaw:0,tilt:0,speed:90})
+    for(let i=0;i<2*fps;i++)bombs.update(1/fps)
+    assert.equal(blasts.length,1)
+    assert.deepEqual(target.hits.map(hit=>hit.kind),['bomb'],`exposed at ${fps} Hz`)
+    assert.ok(blasts[0].position.y>=0)
+  }
+})

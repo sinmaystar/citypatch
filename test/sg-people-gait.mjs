@@ -111,14 +111,14 @@ for(const hz of [30,60,120])for(const pace of [1.53,2.59,3.49]){
 
 // Acceleration changes which stride reaches the landing. The tread under
 // the toe can exceed the height limit while the midsole still needs support.
-for(const hz of [30,60,120]){
+for(const hz of [30,60,120])for(const startZ of [0,-.05]){
  const dt=1/hz,input={keys:new Set(),taps:new Set()}
  const space={
     map:{water:()=>-100,stairs:()=>true},
     ground:(x,z,limit)=>wellLevel(-15.715-z,-1+x,limit)??.849,
     move(p,x,z){p.x+=x;p.z+=z}
  }
- const g={hero:makeActor(),t:0,p:new T.Vector3(0,5.55,0),vel:new T.Vector3(),
+ const g={hero:makeActor(),t:0,p:new T.Vector3(0,5.55,startZ),vel:new T.Vector3(),
     pitch:0,yaw:0,face:0,casual:true,strolling:true,space,
     plugins:{movement:()=>({}),contact:(_,s)=>s,emit(){}}}
  const feet=g.hero.userData.paddles.slice(2)
@@ -150,7 +150,7 @@ for(const hz of [30,60,120]){
           shoe.prev=shoe.last;shoe.last=y
           for(const k of shoe.indices){
              shell.getVertexPosition(k,p).applyMatrix4(shell.matrixWorld)
-             assert(p.y>=space.ground(p.x,p.z,g.p.y+.34)-.002,`gallery shoe at ${hz} Hz, tick ${i}`)
+             assert(p.y>=space.ground(p.x,p.z,g.p.y+.34)-.002,`gallery shoe from ${startZ} at ${hz} Hz, tick ${i}`)
           }
        }
     }

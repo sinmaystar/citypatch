@@ -460,20 +460,20 @@ const downward=new T.Vector3(0,-1,0),axis=new T.Vector3()
 // A relaxed arm travels in the sagittal plane. Its forearm lags the
 // clavicle and approaches the centre line when the hand comes forward.
 export function swingArm({shoulder,elbow,side:s},phase,g,low,breath){
- const {pulse,run,fast}=g
- const push=cos(phase-.269)*s*pulse
- const fore=cos(phase-.459)*s*pulse
+ const {pulse,run,fast,walk=0}=g
+ const push=cos(phase-.269+.169*walk)*s*pulse
+ const fore=cos(phase-.459-.081*walk)*s*pulse
  // An easy jog takes the pendulum forward from the shoulder while the
  // wrist hangs below the elbow. Reserve the tight arm drive for sprinting.
  const swing=.306+.211*run+.229*fast
  const angle=-.104-.142*run-.15*fast+.083*fast*push+.027*breath-.052*low+swing*push
  const open=.219+.089*pulse+.741*run+.417*fast+.278*low
- const curl=open+.113*fore+run*(.083+.148*fore)+.073*run*sin(phase-.14)*s
- const yaw=.151+.029*breath+.091*low+.031*run-.068*push
+ const curl=open+.113*fore+.306*walk*(fore-push)+run*(.083+.148*fore)+.073*run*sin(phase-.14)*s
+ const yaw=.151+.029*breath+.091*low+.031*run-(.068-.026*walk)*push
  axis.set(s*yaw,-cos(angle),-sin(angle)).normalize()
  shoulder.quaternion.setFromUnitVectors(downward,axis)
  elbow.position.copy(shoulder.position).addScaledVector(axis,.308)
- const across=.083+.041*low-.144*run-.152*fore-.004*breath
+ const across=.083+.041*low-.144*run-(.152-.067*walk)*fore-.004*breath
  axis.set(across*s,-cos(angle+curl),-sin(angle+curl)).normalize()
  elbow.quaternion.setFromUnitVectors(downward,axis)
  elbow.rotateY(-s*(.093+.175*push+.235*run))

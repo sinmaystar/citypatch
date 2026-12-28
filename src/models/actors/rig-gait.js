@@ -27,11 +27,15 @@ export function gait(g,speed,crouch=0,scale=1,street=false){
 // the stride and raise the recovering shoe without accelerating the root.
 export function stairGait(g,root,floorAt,dt){
    let flight=0
+   g.riser=false
    if(floorAt&&g.pulse>0){
       const {x,y,z}=root.position
       const dx=.37*sin(root.rotation.y),dz=.37*cos(root.rotation.y)
       const next=floorAt(x-dx,z-dz)-y
       if(Math.abs(next)>.08&&Math.abs(next)<.35){
+         // At a landing the leading shoe can span two risers while the
+         // trailing shoe is still on level ground. Check both edges now.
+         g.riser=true
          const last=floorAt(x+dx,z+dz)-y
          if(Math.abs(last)<.35&&next*last<0)flight=Math.sign(next)*ease((Math.abs(next-last)-.18)/.11)
       }
@@ -93,10 +97,23 @@ export function gaitFoot(f,g,phase,direction=1){
    const dash=w*w*(.219-.146*ease((u-.451)/.268))+w*(.104-.072*ease((u-.47)/.257))
    const high=jog+(dash-jog)*race
    f.lift=(low+(high-low)*run+.085*Math.abs(g.steps||0)*w*w)*pulse
+   if(g.walk>0){
+      // In world space the free shoe has one stride to travel. Match
+      // the speed of the planted shoe at both ends of the transfer.
+      const travel=(ease(u)-u*(1-contact))/max(.08,contact)
+      const stride=span*(u?2*travel-1:1-2*roll)-span*.148
+      // The heel keeps rising through toe-off. Flatten the shoe before
+      // changing pivots to keep the ankle from snapping down at mid-swing.
+      const push=u>0?.658-.238*(1-min(u/.225,1))**2:.42*unit((roll-.702)/.298)**2
+      const pitch=.256*(1-ease(roll/.187)+ease((u-.657)/.267))-push*(1-ease((u-.225)/.424))
+      f.reach+=(stride-f.reach)*g.walk
+      f.roll+=(pitch*pulse-f.roll)*g.walk
+      f.lift+=(.035*w-f.lift)*g.walk
+   }
 }
 // Axes are local to the actor root. A lock can also retain the heading
 // on a curve. The cap limits leg crossover when a player reverses instantly.
-export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,lock){
+export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,lock,rollingStep=false){
    const c=cos(rootY),s=sin(rootY)
    let X=rootX+c*localX*scaleX+s*localZ*scaleZ
    let Z=rootZ-s*localX*scaleX+c*localZ*scaleZ
@@ -107,7 +124,7 @@ export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,
       // touches down. Plant at the actual end of the previous swing.
       // On a short running stance, an entire 20–30 Hz tick is up to
       // 45 cm of travel. Only inherit the old contact when still loaded.
-      const catchLift=f.duration<.469?.002:.018
+      const catchLift=(rollingStep||f.duration<.469)?.002:.018
       if((u===0||u>.623)&&f.locked&&!f.stance&&f.lastLift<catchLift&&f.lift<.002&&
          hypot(f.wx-rootX,f.wz-rootZ)<.442&&hypot(f.wx-X,f.wz-Z)<.479){
          X=f.wx;Z=f.wz;angle=f.wy
@@ -123,7 +140,7 @@ export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,
          const fraction=min(1,.492/max(.001,hypot(dx,dz)))
          f.dx=dx*fraction;f.dz=dz*fraction
          f.da=atan2(sin(dy),cos(dy))
-      }else if(f.stance&&f.duration>.469&&u<.43&&hypot(f.wx-X,f.wz-Z)<.534){
+      }else if(f.stance&&!rollingStep&&f.duration>.469&&u<.43&&hypot(f.wx-X,f.wz-Z)<.534){
          f.dx=f.wx-X;f.dz=f.wz-Z
          f.da=atan2(sin(f.wy-angle),cos(f.wy-angle))
       }

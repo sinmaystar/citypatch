@@ -93,3 +93,34 @@ test('the chest eases into a sprint and recovers when a wall stops the runner',(
   assert(running<-.06&&pitch()>0)
   assert(running<braking&&braking<start&&start<rest)
 })
+
+test('a level walk carries the free toe forward and loads the knee without a snap',()=>{
+  for(const hz of [30,60,120]){
+    const {tick,point,hero}=walker(hz)
+    tick(0)
+    const speed=1.53
+    let prior,least=180,most=0
+    for(let i=0;i<hz*6;i++){
+      tick(speed)
+      if(i<hz)continue
+      const toe=hero.userData.anchor('right-foot',new Vector3(0,-.1195,-.22184))
+      const knee=point('right-shin'),foot=point('right-foot')
+      const femur=point('right-thigh').sub(knee)
+      const flex=femur.angleTo(knee.sub(foot))*180/Math.PI
+      least=Math.min(least,flex)
+      most=Math.max(most,flex)
+      if(prior){
+        if(Math.min(toe.y,prior.toe.y)>.002)
+          assert.ok(toe.z<=prior.toe.z+.001,'airborne toe reversed at '+hz+' Hz')
+        assert.ok(Math.abs(flex-prior.flex)*hz<480,'knee snapped at '+hz+' Hz')
+        // A constant walking speed should not produce a sudden reversal
+        // of ankle velocity when the pivot changes from toe to heel.
+        const velocity=(foot.y-prior.height)*hz
+        if(prior.velocity!=null)
+          assert.ok(Math.abs(velocity-prior.velocity)*hz<48,'ankle jerk at '+hz+' Hz')
+        prior={toe,flex,height:foot.y,velocity}
+      }else prior={toe,flex,height:foot.y}
+    }
+    assert.ok(least>4&&least<16&&most>48&&most<70,'knee loading and recovery at '+hz+' Hz')
+  }
+})

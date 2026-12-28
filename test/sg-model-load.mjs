@@ -9,7 +9,8 @@ const rows=s=>JSON.parse(s.split('export const geometry=')[1].split('\n')[0])
 let groups=0,n=0,size=0
 const compare=[]
 let delayed
-for(const file of readdirSync(folder).filter(name=>name.endsWith('.js'))){
+const files=readdirSync(folder).filter(name=>name.endsWith('.js'))
+for(const file of [...files,'../sg-durians/halls.js']){
   const raw=readFileSync(folder+'/'+file,'utf8')
   const built=packet(raw,resortMesh)
   if(!built)continue

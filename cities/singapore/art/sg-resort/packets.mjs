@@ -25,7 +25,7 @@ export function packet(text,compress){
 export function modelPackets(web,compress){
  const store=new Map()
  return {name:'landmark-buffers',setup(esbuild){
-    esbuild.onLoad({filter:/[/\\]sg-resort[/\\][^/\\]+\.js$/},arg=>{
+    esbuild.onLoad({filter:/[/\\](sg-resort[/\\][^/\\]+|sg-durians[/\\]halls)\.js$/},arg=>{
        const packed=packet(readFileSync(arg.path,'utf8'),compress)
        if(!packed)return
        const key='model-'+basename(arg.path,'.js')+'.gz'

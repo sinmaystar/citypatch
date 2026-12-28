@@ -224,6 +224,12 @@ export function groundPatch(f,heel,toe,base,floorAt,halfWidth=0,stairs=false){
       }
    }else if(okRear||okFront){
       f.height=max(okRear?rear:0,okFront?front:0)
+      // The tread under the toe can exceed the query limit. Only use
+      // the second tread if the heel confirms the first rise.
+      if(stairs&&rear>.035&&front<=-.35){
+         const middle=floorAt((hx+tx)*.5,(hz+tz)*.5)-base
+         if(middle>=.236&&middle<.35&&Math.abs(rear-.5*middle)<.036)f.height=middle
+      }
    }else if(rear>=.236&&rear<.35){
       // Leaving a landing, the heel can already reach the second riser
       // while the toe is above the collision query's vertical range.

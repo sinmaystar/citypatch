@@ -40,7 +40,8 @@ for(const city of process.argv.slice(2)){
  assert.equal(typeof runtime.near()?.fn,'function','Expected a boarding action at the flight site')
  step('KeyE')
  assert.equal(session.flight.active,config.home[0].name)
- step('KeyW')
+ assert.equal(session.flight.armed,false)
+ step('KeyX','KeyW')
  let bank=0,maxHeight=0,commanded=0
  for(let i=0;i<60*80&&session.flight.wave!==4;i++){
   const a=session.flight
@@ -53,6 +54,7 @@ for(const city of process.argv.slice(2)){
   if(q)commanded++
  }
  assert.equal(session.flight.score,4)
+ assert.equal(session.flight.armed,false)
  assert.equal(progress.read().sorties,1)
  step('KeyC')
  step('KeyE')

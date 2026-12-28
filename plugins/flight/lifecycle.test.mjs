@@ -3,6 +3,86 @@ import {test} from 'node:test'
 import {V} from '../../src/engine/math.js'
 import {baseConfig,memory,runFlight} from './support.mjs'
 
+function peaceful(session){
+ const {flight,runtime}=session
+ assert.equal(flight.armed,false)
+ assert.deepEqual(flight.targets,[])
+ assert.equal(flight.tracked,null)
+ assert.equal(flight.warning,false)
+ assert.equal(flight.lock,0)
+ assert.equal(flight.flare,0)
+ assert.equal(flight.gunTemp,0)
+ for(const key of ['Mouse0','Mouse2','KeyQ','KeyG'])assert.equal(runtime.current.buttons[key],undefined,key)
+}
+
+for(const patrol of [true,false])test('free flight ignores weapons with patrol '+(patrol?'available':'disabled'),()=>{
+ const session=runFlight({config:{...baseConfig,patrol},touch:true})
+ const {step,move,runtime,player}=session
+ step('KeyE')
+ peaceful(session)
+ move(4,'KeyW')
+ assert.equal(session.flight.mode,'fly')
+ if(!patrol)step('KeyX')
+ move(4,'KeyJ','KeyK','KeyQ','KeyG')
+ move(4,'Mouse0','Mouse2','KeyB')
+ peaceful(session)
+ assert.equal(!!runtime.current.buttons.KeyX,patrol)
+ assert.equal(session.targetQueries,0)
+ assert.equal(session.flight.missiles,4)
+ assert.equal(player.hp,player.maxHp)
+ assert.deepEqual(session.effects,[])
+ assert.deepEqual(session.hits,[])
+ assert.equal(session.coins,0)
+})
+
+test('airborne patrol exposes weapons and cancels incoming attacks and released ordnance on ceasefire',()=>{
+ const session=runFlight({touch:true}),{runtime,step,move,player}=session
+ step('KeyE')
+ move(4,'KeyW')
+ step('KeyX')
+ for(const key of ['Mouse0','Mouse2','KeyQ','KeyG'])assert.ok(runtime.current.buttons[key],key)
+ for(let i=0;i<600&&!session.flight.warning;i++)step()
+ assert.ok(session.flight.warning)
+ assert.ok(session.targetQueries>0)
+ step('KeyB','Mouse0')
+ assert.ok(session.flight.gunTemp>0)
+ assert.ok(session.sounds.some(([cue])=>cue==='rack'))
+ step('KeyX')
+ peaceful(session)
+ const queries=session.targetQueries
+ move(5,'Mouse0','Mouse2')
+ assert.equal(session.targetQueries,queries)
+ assert.equal(player.hp,player.maxHp)
+ assert.deepEqual(session.effects,[])
+ step('KeyX')
+ assert.equal(session.flight.wave,1)
+ assert.equal(session.flight.targets.length,1)
+ move(2)
+ assert.deepEqual(session.effects,[],'Rearming must not resume the previous bomb or cannon round')
+ step('KeyE')
+ assert.equal(session.flight.mode,'home')
+ peaceful(session)
+ move(18)
+ assert.equal(session.flight.mode,'park')
+ peaceful(session)
+})
+
+test('switching parked jets retains opt-in until the pilot leaves',()=>{
+ const session=runFlight(),{step,move,runtime}=session
+ step('KeyE')
+ move(1)
+ step('KeyX')
+ step('KeyR')
+ assert.equal(session.flight.active,'Interceptor')
+ assert.equal(session.flight.armed,true)
+ step('KeyE')
+ assert.equal(runtime.current,undefined)
+ step()
+ step('KeyE')
+ assert.equal(session.flight.active,'Interceptor')
+ peaceful(session)
+})
+
 test('title launch, every aircraft, airborne exit, long return and camera restoration',()=>{
  const session=runFlight(),{step,move,runtime,player,hero,scene,camera}=session
  const opens=runtime.current
@@ -22,7 +102,7 @@ test('title launch, every aircraft, airborne exit, long return and camera restor
  step()
  step('KeyR')
  assert.equal(session.flight.active,'Lead')
- step('KeyX')
+ assert.equal(session.flight.armed,false)
  step('KeyC')
  assert.equal(session.flight.nose,true)
  move(13,'KeyW','ShiftLeft','Space')
@@ -36,7 +116,10 @@ test('title launch, every aircraft, airborne exit, long return and camera restor
  step()
  step('KeyE')
  assert.equal(session.flight.mode,'fly')
+ step('KeyX')
+ assert.equal(session.flight.armed,true)
  step('KeyF')
+ assert.equal(session.flight.armed,false)
  assert.equal(runtime.current,undefined)
  assert.equal(player.airborne,true)
  assert.ok(player.velocity.y>0)
@@ -99,15 +182,69 @@ test('dispatch, field landing, off-center dismount and reboarding',()=>{
  assert.equal(session.flight.armed,false)
  move(4,'KeyW')
  assert.equal(session.flight.mode,'fly')
+ step('KeyX')
+ assert.equal(session.flight.armed,true)
  step('KeyL')
+ assert.equal(session.flight.armed,false)
  assert.equal(session.flight.mode,'landing')
  move(18)
  assert.equal(session.flight.mode,'park')
  const landed=V().copy(session.flight.position)
+ assert.equal(session.space.vehicles.length,1)
+ const side=V(Math.cos(session.flight.yaw),0,Math.sin(session.flight.yaw))
+ const obstacle=landed.clone().addScaledVector(side,5.64)
+ session.space.block(obstacle.x,obstacle.z,.6,.6,landed.y,landed.y+3)
  step('KeyE')
+ assert.ok(V().copy(player).sub(landed).dot(side)<0,'Exit on the open side')
  assert.equal(runtime.current,undefined)
  assert.ok(V().copy(player).distanceTo(landed)>5.6)
  assert.match(runtime.near().text,/VTOL/)
+ step()
+ step('KeyE')
+ assert.equal(session.flight.active,'VTOL')
+ assert.equal(session.flight.armed,false)
+ move(4,'KeyW')
+ assert.equal(session.space.vehicles.length,0)
+})
+
+function smallCity(){
+ const flat=()=>2
+ const bounds={west:-800,east:800,north:-500,south:500}
+ return {land:flat,ground:flat,surface:flat,bounds,water:()=>0,cover:()=>1,inside:()=>null}
+}
+
+test('free flight can cross a small city and turn back at its actual boundary',()=>{
+ const map=smallCity(),{bounds}=map
+ const session=runFlight({map})
+ session.step('KeyE')
+ let west=0
+ for(let i=0;i<750;i++){
+  const {position}=session.step('KeyW','ShiftLeft')
+  west=Math.min(west,position.x)
+  assert.ok(position.x>=bounds.west&&position.x<=bounds.east)
+  assert.ok(position.z>=bounds.north&&position.z<=bounds.south)
+ }
+ assert.ok(west< -700&&session.flight.position.x>west+200)
+})
+
+test('taking off again near the city edge stays in bounds through the turn',()=>{
+ const map=smallCity(),{west}=map.bounds
+ const session=runFlight({map}),{step,move}=session
+ step('KeyE')
+ move(5,'KeyW')
+ for(let i=0;i<3600&&session.flight.position.x>west+30;i++)step('KeyS')
+ assert.ok(session.flight.position.x<=west+30)
+ step('KeyL')
+ assert.equal(session.flight.mode,'landing')
+ move(10)
+ assert.equal(session.flight.mode,'park')
+ const parked=session.flight.position.x
+ assert.ok(parked>=west&&parked<west+40)
+ let leftmost=parked
+ for(let i=0;i<360;i++)leftmost=Math.min(leftmost,step('KeyW').position.x)
+ assert.ok(leftmost>=west,`Crossed the west edge at ${leftmost}`)
+ assert.equal(session.flight.mode,'fly')
+ assert.ok(session.flight.position.x>parked)
 })
 
 test('same plugin restores its records within a city and isolates them across cities',()=>{
@@ -124,20 +261,18 @@ test('same plugin restores its records within a city and isolates them across ci
 })
 
 test('bomb traverses the world and emits scoped ground damage only after impact',()=>{
- const config={...baseConfig,patrol:false}
  const target={id:'test-relay',health:240,maxHealth:240,radius:.9,kind:'relay',position:{x:-142,y:0,z:184},aim:{x:-142,y:0,z:184}}
- const session=runFlight({config,playerTarget:target})
- const blasts=[]
+ const session=runFlight({playerTarget:target})
  session.step('KeyE')
  session.move(4,'KeyW')
+ session.step('KeyX')
  const p=session.flight.position
  const estimate={x:p.x-67,y:0,z:p.z+1.62}
  target.position=target.aim=estimate
  session.step('KeyG')
  assert.equal(session.hits.length,0)
  session.move(6)
- blasts.push(...session.effects.filter(event=>event[0]==='burst'))
- assert.ok(blasts.length>0)
+ assert.equal(session.effects.filter(([kind])=>kind==='blast').length,1)
  assert.equal(session.hits.length,1)
  assert.equal(session.hits[0].id,'test-relay')
  assert.equal(session.hits[0].style,'shock')

@@ -84,6 +84,9 @@ export function create(ctx){
   }
   sim.noteDamage=noteDamage
   function scenery(dt){
+    const aircraft=ctx.events.query('aircraft.telemetry',{})
+    sim.freeFlight=aircraft?.armed===false
+    sim.flightMode=aircraft?.mode
     station?.step(dt,rounds)
     rounds.step(dt)
     sim.effects.step(sim.weapon,dt)

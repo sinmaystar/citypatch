@@ -30,6 +30,12 @@ export function roofLine(terrain,p,yaw,speed){
  return floor
 }
 
+const landingTolerance=.55,edgeClearance=8,launchSpeed=38
+
+function onSurface(terrain,x,z,y){
+ return !terrain.inside(x,z)&&y<=terrain.surface(x,z)+landingTolerance
+}
+
 export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
  const {terrain,vehicles,water}=ctx,flat=dir(yaw),across=dir(yaw+Math.PI/2)
  const player=ctx.player,zones=ctx.config.noFieldLanding??[]
@@ -38,21 +44,22 @@ export function landingSpot(ctx,base,p,yaw,range=110,pickup=false){
   const n=r?Math.ceil(2*Math.PI*r/8):1
   for(let i=0;i<n;i++){
    const x=p.x+Math.sin(i/n*6.283)*r,z=p.z+Math.cos(i/n*6.283)*r
+   if(margin(terrain.bounds,{x,z})<edgeClearance)continue
    const y=terrain.ground(x,z)
    if(y<water.level(x,z)+.6||zones.some(zone=>base.inside(zone,x,z)))continue
    if(pickup&&(abs(y-player.y)>3.6||hypot(x-player.x,z-player.z)<7.5))continue
-   const roof=terrain.inside(x,z)
-   if(!roof&&terrain.cover(x,z)===4)continue
+   if(terrain.cover(x,z)===4||!onSurface(terrain,x,z,y))continue
    let clear=true
    for(const a of [-6,-2,2,6]){
     for(const b of [-5,0,5]){
      const u=x+flat.x*a+across.x*b,v=z+flat.z*a+across.z*b
-     if(abs(terrain.ground(u,v)-y)>.55){clear=false;break}
+     const h=terrain.ground(u,v)
+     if(abs(h-y)>landingTolerance||!onSurface(terrain,u,v,h)){clear=false;break}
     }
     if(!clear)break
    }
    if(!clear||vehicles.nearby(x,z,8).length)continue
-   const rank=r+(roof?5:0)+abs(p.y-y)*.08
+   const rank=r+abs(p.y-y)*.08
    if(rank<best){best=rank;spot=V(x,y,z)}
   }
   if(spot&&r>best+7)break
@@ -79,18 +86,23 @@ export function fieldStep(ctx,v,dt,occupied,sound){
  if(t===1){
   Object.assign(v,{mode:'park',canopy:occupied?0:1,bank:0,tilt:0,speed:0,planeTimer:0,throttle:0})
   v.p.copy(end)
+  v.collider=ctx.vehicles.add({id:v.name,kind:'plane',position:v.p,yaw:v.yaw,
+   spec:{width:10.32,length:11.6,height:2.38,sections:[[.82,-4.39,4.39,2.38],[2.98,-.35,2.61,1.62]]}})
   sound('touchdown',v.p)
   return true
  }
  return false
 }
 
-export function liftOff(v,dt){
+export function liftOff(v,dt,bounds){
  const time=v.planeTimer+=dt
  v.p.y=v.pad.end.y+49*smooth(min(1,time/2.55))
  v.gear=1-clamp((time-.32)*.74,0,1)
  v.tilt=.19*Math.sin(time*1.2)
- v.speed=38*smooth(clamp((time-1.58)/1.18,0,1))
- v.p.addScaledVector(dir(v.yaw),dt*v.speed)
+ const ahead=dir(v.yaw)
+ const oneSecondAhead=v.pad.end.clone().addScaledVector(ahead,launchSpeed)
+ const vertical=margin(bounds,oneSecondAhead)<edgeClearance
+ v.speed=vertical?0:launchSpeed*smooth(clamp((time-1.58)/1.18,0,1))
+ v.p.addScaledVector(ahead,dt*v.speed)
  if(time>=2.76){v.mode='fly';v.field=false;v.age=0;v.tilt=0}
 }

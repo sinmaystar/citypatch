@@ -14,6 +14,24 @@ function panel(runtime,width){
  return captions
 }
 
+test('the flight instruments show weapons only on patrol',()=>{
+ const session=runFlight(),{runtime,step,move}=session
+ step('KeyE')
+ move(4,'KeyW')
+ for(const armed of [false,true,false]){
+  if(armed!==session.flight.armed){step('KeyX');step()}
+  for(const width of [454,1280]){
+   const text=panel(runtime,width).join(' ')
+   assert.match(text,/km\/h/)
+   if(armed)assert.match(text,/导弹.*机炮/)
+   else{
+    assert.match(text,/自由飞行/)
+    assert.doesNotMatch(text+runtime.current.keys,/导弹|机炮|生命|干扰|武器|投放|击落/)
+   }
+  }
+ }
+})
+
 function warningPanel(runtime,seconds,width){
  const captions=panel(runtime,width)
  assert.ok(captions.some(s=>s.includes('来袭')&&s.endsWith(seconds.toFixed(1))),captions.join(' / '))
@@ -25,7 +43,7 @@ for(const hz of [20,60,90]){
   assert.match(runtime.near().text,/驾驶/)
   step('KeyE')
   assert.equal(session.flight.active,'Lead')
-  step('KeyW')
+  step('KeyX','KeyW')
   let shield=false,counters=0,minGap=Infinity,bank=0,warning=false
   for(let i=0;i<hz*79&&session.flight.wave!==4;i++){
     const a=session.flight,where=a.position
@@ -50,6 +68,15 @@ for(const hz of [20,60,90]){
   assert.equal(progress.read().sorties,1)
   assert.equal(session.coins,675)
   console.log({hz,coins:session.coins,seconds:+session.time.toFixed(2),counters,minGap,bank:+bank.toFixed(2)})
+  assert.equal(session.flight.armed,false)
+  const ammo=session.flight.missiles,queries=session.targetQueries
+  move(.5,'KeyK','KeyJ','KeyQ','KeyG')
+  assert.equal(session.targetQueries,queries)
+  assert.equal(session.flight.missiles,ammo)
+  assert.equal(session.flight.gunTemp,0)
+  assert.equal(session.flight.flare,0)
+  assert.equal(session.flight.tracked,null)
+  assert.equal(runtime.current.buttons.Mouse0,undefined)
   step('KeyC')
   step('KeyE')
   let aligned=false
@@ -61,7 +88,7 @@ for(const hz of [20,60,90]){
   assert.equal(session.flight.mode,'park')
   assert.equal(session.flight.missiles,4)
   assert.equal(session.flight.nose,true)
-  assert.equal(session.flight.armed,true)
+  assert.equal(session.flight.armed,false)
   step('KeyE')
   assert.equal(runtime.id,undefined)
   assert.ok(Math.abs(player.y-4.5)<.01)
@@ -74,7 +101,7 @@ test('a stalled attack loses the aircraft and keeps the previous sortie record',
  storage.setItem('citypatch:city:test-flight:v2:plugin:flight',JSON.stringify({kills:4,sorties:1,bestSeconds:41,paidKills:4}))
  const session=runFlight({storage}),{move,step,player,progress,runtime}=session
  step('KeyE')
- step('KeyW')
+ step('KeyX','KeyW')
  move(27,'KeyJ','KeyK')
  assert.ok(session.flight.score<3)
  for(let i=0;i<5400&&runtime.id;i++)step('KeyJ','KeyK')
@@ -97,7 +124,7 @@ test('a repeat patrol breaks both shields by boosting and banking without a coun
  storage.setItem(key,JSON.stringify({kills:4,sorties:1,bestSeconds:41,paidKills:4}))
  const session=runFlight({storage}),{step,progress,runtime,player}=session
  step('KeyE')
- step('KeyW')
+ step('KeyX','KeyW')
  let dodge=false,shields=0
  for(let i=0;i<60*72&&runtime.id&&session.flight.wave!==4;i++){
   const v=session.flight
@@ -116,4 +143,9 @@ test('a repeat patrol breaks both shields by boosting and banking without a coun
  assert.ok(session.flight.clean&&shields>=2)
  assert.equal(progress.read().sorties,2)
  assert.ok([180,260].includes(session.coins))
+ step('KeyX')
+ assert.equal(session.flight.wave,1)
+ assert.equal(session.flight.score,0)
+ assert.equal(session.flight.targets.length,1)
+ assert.equal(progress.read().sorties,2)
 })

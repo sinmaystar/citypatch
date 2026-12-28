@@ -102,7 +102,7 @@ export class Rounds{
       const k=intensity(target.p.clone().addScaledVector(toward,target.r*.95))
       if(k>0)station.damage(target,k*damage)
     }
-    if(distance<radius*.81&&kind!=='relay'&&ctx.events.query('aircraft.telemetry',{})?.mode!=='fly'){
+    if(distance<radius*.81&&kind!=='relay'&&!this.sim.freeFlight&&this.sim.flightMode!=='fly'){
       const k=intensity(player.add(V(0,1.084,0)))
       if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*damage,p)
     }

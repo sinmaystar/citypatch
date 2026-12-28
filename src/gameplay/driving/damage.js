@@ -89,7 +89,7 @@ export function fleetDamage(ctx,each,skin){
     if(blast||impact){
       if(load>72)d.glass=15
       if(load>123)d.tyres=15
-      d.engine+=load*.52
+      d.engine+=load*(part==='engine'?.86:.52)
       d.loss+=load
     }else{
       d.engine+=load*(part==='engine'?1:.068)

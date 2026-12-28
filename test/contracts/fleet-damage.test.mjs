@@ -72,3 +72,15 @@ test('a shot through broken glass reaches the opposite pane and then the next ca
   assert.equal(b.damage.glass,2)
   assert.equal(world.trace(V(-3,.55,0),V(1,0,0),12).part,'body')
 })
+test('a grenade beside the engine can ignite it while the same blast at the rear leaves smoke',()=>{
+  const a=car(0),b=car(0)
+  const front=street(a),rear=street(b)
+  const grenade={kind:'frag',damage:152,radius:8.7}
+  front.world.blast({...grenade,position:V(0,.56,-2.21)})
+  rear.world.blast({...grenade,position:V(0,.56,2.21)})
+  assert.equal(a.damage.phase,'burning')
+  assert.equal(b.damage.phase,'smoking')
+  assert.ok(b.damage.power>0)
+  front.drive(.92)
+  assert.equal(a.damage.phase,'wreck')
+})

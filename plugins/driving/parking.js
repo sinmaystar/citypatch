@@ -124,10 +124,11 @@ export function parking(ctx,art,kit,fleet,progress){
     anchor.copy(p);quality=level
     const nearby=[],limit=quality?108:54
     const actors=ctx.vehicles.nearby(p.x,p.z,quality?155:106)
-    if(visual&&p.y<146){
+    const heightLimit=p.seated?135:76
+    if(visual&&(p.y<146||p.seated&&p.y-ctx.terrain.land(p.x,p.z)<=heightLimit)){
       const visible=[]
       for(const b of slots(p,quality?153:102)){
-        if(abs(b.y-p.y)>76)continue
+        if(abs(b.y-p.y)>heightLimit)continue
         const car=choose(b)
         if(!car)continue
         car.order=distance(b,p)-(car.drawn?7*2*min(76,Math.sqrt(distance(b,p))):0)

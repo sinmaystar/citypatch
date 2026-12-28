@@ -63,37 +63,47 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
     gaitState.span*=shorter;gaitState.contact*=shorter
   }
   const heel=.071768,toe=-.22184
+  const angle=root.rotation.y,C=cos(angle),S=sin(angle)
   let reach=1.32,lower=0
   for(const leg of legs){
      const {side,thigh,target}=leg
+     const oldRoll=leg.roll,turnHold=leg.locked||leg.closing?gaitState.pivot:0
      gaitFoot(leg,gaitState,phase,clamp(forward*1.21,-.32,1))
      const across=(.125+.074*brace+.047*sneak-.042*pulse)*side
      const behind=-side*(.185*brace+.137*sneak*(1-.77*pulse))-.021*sneak
      let x=across*c+behind*s+dx*leg.reach
      let z=behind*c-across*s+dz*leg.reach
-     const yaw=heading-side*(.068+.156*sneak-.044*pulse)
-     // If braking strands the trailing toe, finish its step even when
-     // forward motion has stopped. Otherwise the idle lock can teleport
-     // the shoe from behind the body to its resting footprint.
+     let yaw=heading-side*(.068+.156*sneak-.044*pulse)
+     // A planted shoe can end up behind the new line of travel after
+     // a pivot. Transfer its load before the leg reaches full extension.
      if(!gaitState.settle)leg.closing=0
-     else if(!leg.closing&&leg.locked&&pulse<.72&&leg.lastLift<=.002&&leg.flying<.25&&dt>0){
-        const dx=leg.wx-root.position.x,dz=leg.wz-root.position.z
-        if(dx*sin(root.rotation.y)+dz*cos(root.rotation.y)>.344&&Math.hypot(dx,dz)<.76){
-           leg.closing=.226
-           leg.closeX=leg.wx;leg.closeZ=leg.wz
+     if(gaitState.settle&&dt>0&&(leg.closing||leg.locked)){
+        const X=leg.wx-root.position.x,Z=leg.wz-root.position.z
+        const ox=X*C-Z*S,oz=X*S+Z*C
+        if(!leg.closing&&leg.lastLift<=.002&&leg.flying<.25){
+           const displaced=gaitState.run<.5&&leg.previous<.46&&oz>.19&&Math.hypot(ox-x,oz-z)>.14
+           if((pulse<.72&&oz>.344||displaced)&&Math.hypot(X,Z)<.76)leg.closing=.226
+        }
+        if(leg.closing){
+           const prior=leg.closing
+           leg.closing=max(0,prior-dt)
+           // Advance from the last world contact, even if a turn
+           // redirects the step before the shoe has come down.
+           const carry=smooth(leg.closing,0,.226)/smooth(prior,0,.226)
+           x+=(ox-x)*carry
+           z+=(oz-z)*carry
+           const turn=leg.wy-angle-yaw
+           yaw+=Math.atan2(sin(turn),cos(turn))*carry
+           const u=1-leg.closing/.226
+           // Keep the loaded shoe close to the ground while its
+           // partner is still recovering on the opposite half-cycle.
+           const height=.008+.037*smooth(leg.previous,.5,.65)
+           leg.lift=max(leg.lift,height*sin(pi*u));leg.flying=u
+           leg.dx=null
         }
      }
-     if(leg.closing){
-        leg.closing=max(0,leg.closing-dt)
-        const u=1-leg.closing/.226,carry=1-smooth(u,0,1)
-        const dx=leg.closeX-root.position.x,dz=leg.closeZ-root.position.z
-        const c=cos(root.rotation.y),s=sin(root.rotation.y)
-        x+=(dx*c-dz*s-x)*carry
-        z+=(dx*s+dz*c-z)*carry
-        leg.lift+=.061*sin(pi*u);leg.flying=u
-        leg.dx=null
-     }
-     footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt&&!leg.closing,gaitState.walk>.5)
+     if(turnHold)leg.roll+=(oldRoll-leg.roll)*turnHold
+     footprint(leg,x,z,yaw,root.position.x,root.position.z,root.rotation.y,1,1,!!floorAt&&!leg.closing,gaitState.walk>.5,gaitState.pivot)
      if(leg.departure){
         // The leading shoe did not go through the preceding backswing.
         // Ease it out of the real resting footprint. The heel can lift
@@ -102,14 +112,13 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
         if(leg.flying>0&&leg.departure){
            const blend=1-smooth(leg.departure,0,.158)
            const dx=leg.startX-root.position.x,dz=leg.startZ-root.position.z
-           const a=root.rotation.y,C=cos(a),S=sin(a)
            const ox=dx*C-dz*S,oz=dx*S+dz*C
            leg.x=ox+(leg.x-ox)*blend
            leg.z=oz+(leg.z-oz)*blend
            leg.wx=leg.startX+(leg.wx-leg.startX)*blend
            leg.wz=leg.startZ+(leg.wz-leg.startZ)*blend
            leg.wy+=Math.atan2(sin(leg.startYaw-leg.wy),cos(leg.startYaw-leg.wy))*(1-blend)
-           leg.yaw=leg.wy-a
+           leg.yaw=leg.wy-angle
            leg.roll*=blend;leg.lift*=Math.sqrt(blend)
         }
      }
@@ -125,7 +134,7 @@ function footTargets(legs,gaitState,root,pelvis,hips,heading,phase,dx,dz,brace,f
      const a=leg.x-pelvis.position.x,b=leg.z-pelvis.position.z
      target.set(a*cs-b*sn-thigh.position.x,leg.y,a*sn+b*cs)
      const span2=target.x*target.x+target.z*target.z
-     const free=(.15-.128*gaitState.walk)*smooth(min(leg.flying,1-leg.flying),0,.132)
+     const free=leg.closing?0:(.15-.128*gaitState.walk)*smooth(min(leg.flying,1-leg.flying),0,.132)
      reach=min(reach,target.y+free+Math.sqrt(max(.04,.803**2-span2)))
   }
   if(gaitState.lastY!=null&&dt>0){
@@ -471,16 +480,18 @@ export function makeActor(appearance){
     }
     const yawRate=hero&&!active&&dt>0?sin(root.rotation.y-lastYaw)/dt:0
     const turning=speed<.463?abs(yawRate):0
-    if(turning>.37){
+    const blend=walking?smooth(abs(yawRate),.37,1.317)*(1-smooth(speed,.08,1.53)):smooth(turning,.37,1.317)
+    gaitState.pivot=walking&&dt>0?smooth(abs(yawRate),.3,3)*(1-run)*Math.exp(-19*dt):0
+    if(blend>0){
        // Reposition one boot at a time when pivoting on the spot.
-       const blend=smooth(turning,.37,1.317)
-       gaitState.hz=max(gaitState.hz,min(1.641,.734+turning*.228)*blend)
-       gaitState.contact=.527;gaitState.pulse=max(stride,.72*blend)
+       gaitState.hz=max(gaitState.hz,min(1.641,.734+abs(yawRate)*.228)*blend)
+       gaitState.contact=walking?contact+(.527-contact)*blend:.527
+       gaitState.pulse=max(stride,.72*blend)
        gaitState.span*=1-blend
     }
     // Keep the normal walking roll out of shuffles, backpedals and stairs.
     const walk=gaitState.walk=walking?stride*(1-run)*(1-crouch)*smooth(-moveZ,.15,.87)*(1-abs(gaitState.steps)):0
-    gaitState.settle=walking&&crouch<.1&&turning<.37&&!gaitState.riser&&abs(gaitState.steps)<.01
+    gaitState.settle=walking&&crouch<.1&&!gaitState.riser&&abs(gaitState.steps)<.01
     swingState.walk=walk
     const hz=swim?0:gaitState.hz
     const advance=min(dt,.068)*2*pi*hz

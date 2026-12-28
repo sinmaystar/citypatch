@@ -125,7 +125,7 @@ test('A moving floor supplies a finite foot offset for this step only',()=>{
 
 test('a walking turn releases the old support before it can drag the hips down',()=>{
   for(const hz of [60,30,120])for(const [first,count,pause,next] of [
-    ['KeyW',64,0,'KeyS'],['KeyW',83,8,'KeyD'],['KeyA',79,0,null]
+    ['KeyW',64,0,'KeyS'],['KeyW',65,5,'KeyD'],['KeyW',83,8,'KeyD'],['KeyA',79,0,null]
   ]){
     const {player}=floor(hz)
     player.p.set(0,1,80)

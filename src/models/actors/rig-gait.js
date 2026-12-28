@@ -116,7 +116,7 @@ export function gaitFoot(f,g,phase,direction=1){
 }
 // Axes are local to the actor root. A lock can also retain the heading
 // on a curve. The cap limits leg crossover when a player reverses instantly.
-export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,lock,rollingStep=false){
+export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,lock,rollingStep=false,turn=0){
    const c=cos(rootY),s=sin(rootY)
    let X=rootX+c*localX*scaleX+s*localZ*scaleZ
    let Z=rootZ-s*localX*scaleX+c*localZ*scaleZ
@@ -151,6 +151,13 @@ export function footprint(f,localX,localZ,theta,rootX,rootZ,rootY,scaleX,scaleZ,
       if(f.dx!=null){
          X+=f.dx*remain;Z+=f.dz*remain;angle+=f.da*remain
       }
+   }
+   // On a sharp change of direction, keep the airborne shoe moving
+   // from its last world position and plant at the actual end of that arc.
+   if(turn&&lock&&f.locked&&(!f.stance||u)){
+      X+=(f.wx-X)*turn;Z+=(f.wz-Z)*turn
+      angle+=atan2(sin(f.wy-angle),cos(f.wy-angle))*turn
+      if(!u){f.plantedX=X;f.plantedZ=Z;f.plantedY=angle}
    }
    // The last two millimetres are still compressed into the tread.
    // Delay any lateral correction until that contact has actually cleared.

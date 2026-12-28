@@ -23,17 +23,20 @@ export function stepTurn(g,legs,from,goal,dt,speed,cycle,air){
    const change=wrap(goal-from)
    // Ordinary steering follows the gait. A new direction during the
    // transfer starts at the visible pelvis and current contacts.
-   if(redirect||!turn&&speed<1.8&&Math.abs(change)>1.12){
+   if(redirect||!turn&&speed<1.8&&Math.abs(change)>.72){
       if(!legs.every(f=>f.locked||f.closing))return
       const [l,r]=legs
       const stagger=(r.wx-l.wx)*sin(from)+(r.wz-l.wz)*cos(from)
-      // Either turn reaches the same destination on a half turn.
-      // Open the stance in the direction that uncrosses the legs.
-      const arc=Math.abs(change)>3&&change*stagger>0?change-Math.sign(change)*2*PI:change
-      // Finish a step already in the air. With both soles loaded,
-      // move the foot farthest behind along the exit direction first.
+      // In a long stance, turning inward toward a rear diagonal can
+      // trap the new support far behind the hips. Open the stance instead.
+      const reverse=Math.abs(change)>3||Math.abs(change)>2.27&&Math.abs(stagger)>.26
+      const arc=reverse&&change*stagger>0?change-Math.sign(change)*2*PI:change
+      // Finish the airborne step. Near contact, move the foot already
+      // pushing off its toe before the heel can drop behind the body.
       const rear=(r.wx-l.wx)*sin(goal)+(r.wz-l.wz)*cos(goal)
-      const first=Math.abs(l.lift-r.lift)>.002?Math.sign(r.lift-l.lift):Math.sign(rear||arc||1)
+      let first=Math.sign(rear||arc||1)
+      if(Math.abs(l.lift-r.lift)>.006)first=Math.sign(r.lift-l.lift)
+      else if(min(l.roll,r.roll)<-.135)first=Math.sign(l.roll-r.roll)
       // End at heel strike for the second foot so normal walking can
       // resume from these two footprints, including the arm phase.
       const advance=((first>0?2:3)*PI-cycle)%(2*PI)

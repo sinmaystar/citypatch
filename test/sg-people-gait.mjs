@@ -122,16 +122,37 @@ for(const hz of [30,60,120]){
     pitch:0,yaw:0,face:0,casual:true,strolling:true,space,
     plugins:{movement:()=>({}),contact:(_,s)=>s,emit(){}}}
  const feet=g.hero.userData.paddles.slice(2)
+ const shell=g.hero.getObjectByName('City • shaded walkwear')
+ const skin=shell.geometry.attributes.skinIndex
+ const shoes=feet.map(f=>{
+    const bone=shell.skeleton.bones.indexOf(f)
+    const indices=[]
+    for(let i=0;i<skin.count;i++)if(skin.getX(i)===bone)indices.push(i)
+    assert(indices.length)
+    return {indices,prev:null,last:null}
+ })
  for(let i=-hz/2;i<6*hz&&-g.p.z<8.64;i++){
     if(i===0)input.keys.add('KeyW')
     g.t+=dt
     onFoot(g,dt,input)
     poseWalker(g,dt)
     g.hero.updateMatrixWorld(true)
-    for(const foot of feet){
+    for(const [j,foot] of feet.entries()){
        p.set(0,-.1195,-.075).applyMatrix4(foot.matrixWorld)
        const gap=p.y-space.ground(p.x,p.z,g.p.y+.34)
        assert(gap>=-.002,`gallery midsole at ${hz} Hz, tick ${i}, gap ${fixed(gap)} m`)
+       // At the top of the landing a raised toe can see a third
+       // tread for just one tick. Check both the arc and the toe cap.
+       if(g.p.z< -4.65&&g.p.z> -5.55){
+          const shoe=shoes[j],y=foot.getWorldPosition(p).y
+          if(shoe.prev!=null)
+             assert(shoe.last-Math.max(shoe.prev,y)<.1,`ankle popped up at ${hz} Hz, tick ${i-1}`)
+          shoe.prev=shoe.last;shoe.last=y
+          for(const k of shoe.indices){
+             shell.getVertexPosition(k,p).applyMatrix4(shell.matrixWorld)
+             assert(p.y>=space.ground(p.x,p.z,g.p.y+.34)-.002,`gallery shoe at ${hz} Hz, tick ${i}`)
+          }
+       }
     }
  }
  assert.equal(g.p.y,9.55)

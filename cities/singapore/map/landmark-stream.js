@@ -6,7 +6,7 @@ export function landmarkStream(){
  const sites=[]
  const pool=placeAssets(site=>site.load())
  let pending,x=Infinity,z=Infinity,next=0
- const nearby=p=>sites.filter(site=>site.near(p))
+ const nearby=(p,approaching=false)=>sites.filter(site=>site.near(p,approaching))
  return {
    add(near,load){sites.push({near,load})},
    prepare(p){
@@ -20,7 +20,7 @@ export function landmarkStream(){
      const now=performance.now()
      if(now<next&&Math.abs(p.x-x)+Math.abs(p.z-z)<12)return
      x=p.x;z=p.z;next=now+1000
-     pool.watch(nearby(p))
+     pool.watch(nearby(p,true))
    }
  }
 }

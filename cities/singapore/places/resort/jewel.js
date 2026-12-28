@@ -224,7 +224,7 @@ export function jewel(root,sg,stream,radius){
  surveyAirside(root,sg)
  if(!stream)return buildAirport(root,sg)
  let update
- stream.add(p=>hypot(p.x-X,p.z-Z)<radius+600,async()=>{
+ stream.add((p,approaching)=>hypot(p.x-X,p.z-Z)<radius+(approaching?3400:600),async()=>{
    await Promise.all([prepareModel(geometry),prepareModel(apron)])
    update=buildAirport(root,sg)
    // Skytrain and the moving steps keep these meshes for the life of the city.

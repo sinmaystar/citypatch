@@ -25,7 +25,7 @@ Use fresh profiles and a production session with Singapore and Hong Kong. Run `n
 - `npm run verify -- drive tour01 flight/runway-touch` uses the Traditional Chinese title shortcut at Kai Tak, lands locally and boards again by touch.
 - `npm run verify -- drive tour01 flight/deck-touch` flies from the Singapore deck and returns by touch in Traditional Chinese.
 
-After cleanup run `npm run verify -- evidence tour01 flight`. Compare the free flight, patrol and ceasefire frames. Only patrol should show weapons, targets and health. Inspect the camera, heading, altitude, landing, foot placement and nearby aircraft. Check the live labels and compare `effects.flight` with the record after reload.
+After cleanup run `npm run verify -- evidence tour01 flight`. Compare the free flight, patrol and ceasefire frames. Only patrol should show weapons, targets and health. Check the parked cockpit for a visible instrument panel below the windshield, particularly at Kai Tak on software WebGL. Inspect the camera, heading, altitude, landing, foot placement and nearby aircraft. Check the live labels and compare `effects.flight` with the record after reload.
 
 ## Gotchas
 

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {PNG} from 'pngjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
@@ -31,6 +34,19 @@ async function walkAway(ui,board){
  }
 }
 
+function checkPanel(root,frame){
+ const {data,width,height}=PNG.sync.read(readFileSync(join(root,frame.name+'.png')))
+ // A level camera at Kai Tak used to paint distant water over the console.
+ let dark=0,count=0
+ for(let y=Math.floor(.81*height);y<.91*height;y+=2){
+   for(let x=Math.floor(.36*width);x<.64*width;x+=2){
+     const i=4*(x+y*width)
+     if(data[i]+data[i+1]+data[i+2]<300)dark++
+     count++
+   }
+ }
+ assert(dark>count*.25,'Cockpit instrument panel visible below the windshield')
+}
 
 const words={
  'zh-CN':{board:'驾驶',park:'待命',boarding:'正在登机',free:'自由飞行',fly:'飞行',patrol:'空域巡防',
@@ -74,7 +90,7 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
  if(patrol){
    await command('C')
    await state(p,text.cockpit)
-   await snap('cockpit')
+   checkPanel(ui.root,await snap('cockpit'))
  }
  await walkTo(ui,free)
  await checkFree()

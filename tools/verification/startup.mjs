@@ -11,9 +11,10 @@ export function checkStartup(city,sample){
   return sample
 }
 
-export async function measureStartup(page,city){
+export async function measureStartup(page,city,capacity=250){
   const sample=await page.evaluate(()=>{
-    const entries=[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')]
+    const timings=performance.getEntriesByType('resource')
+    const entries=[...performance.getEntriesByType('navigation'),...timings]
       .filter(e=>e.name.startsWith(location.origin+'/'))
     const seen=new Set(),duplicates=[]
     for(const entry of entries){
@@ -23,7 +24,7 @@ export async function measureStartup(page,city){
       seen.add(path)
     }
     return {
-      duplicates,
+      recorded:timings.length,duplicates,
       elapsedMs:Math.round(performance.now()),
       firstPaintMs:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime??0),
       resources:entries.length,
@@ -32,5 +33,6 @@ export async function measureStartup(page,city){
       survey:entries.filter(e=>/-survey-\d+\.bin$/.test(e.name)).length
     }
   })
+  assert(sample.recorded<capacity,'Resource timing buffer saturated, cold request totals may be incomplete')
   return checkStartup(city,sample)
 }

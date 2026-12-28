@@ -72,11 +72,14 @@ export async function waitForWorld(page,city){
 export async function ready(page,run,city){
   assert(run.build.cities.includes(city),'Missing city '+city)
   const path=run.build.routes[city].slice(1)
+  // Install before navigation so early preload requests count too.
+  const capacity=4096
+  await page.addInitScript(size=>performance.setResourceTimingBufferSize(size),capacity)
   const response=await page.goto(run.url+path,{timeout:120000,waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   assert.equal(response.headers()['x-citypatch-run'],run.owner,'Wrong origin')
   const {canvas,software}=await waitForWorld(page,city)
-  const startup=await measureStartup(page,city)
+  const startup=await measureStartup(page,city,capacity)
   return {language:await page.locator('html').getAttribute('lang'),title:await page.title(),canvas,software,button:await page.locator('#city').innerText(),url:page.url(),startup}
 }
 

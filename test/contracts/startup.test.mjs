@@ -25,3 +25,15 @@ test('cold startup rejects repeated asset paths with either build hash format',a
   record(origin+kit)
   await assert.rejects(measureStartup(page,'singapore'),{code:'ERR_ASSERTION',actual:[model,kit]})
 })
+
+test('a saturated timing buffer cannot silently certify the cold budget',async t=>{
+  const origin='https://city.example'
+  globalThis.location={origin}
+  t.after(()=>{
+    delete globalThis.location
+    performance.clearResourceTimings()
+  })
+  for(let i=0;i<251;i++)performance.markResourceTiming(
+    {startTime:0,encodedBodySize:32,decodedBodySize:32},origin+'/assets/part-'+(i%250)+'.js','fetch',globalThis,'',{},200)
+  await assert.rejects(measureStartup({evaluate:fn=>fn()},'singapore'),/timing buffer|repeated a cold asset/)
+})

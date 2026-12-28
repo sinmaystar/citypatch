@@ -259,7 +259,12 @@
  border-color:#d2ad6c9c;
 }
 #touch[data-layout="road-car"] #deck [data-bind="KeyJ"]{grid-area:assist / horn}
-#touch[data-layout="road-car"] #deck [data-bind="KeyK"]{grid-area:assist / rear}
+/* The two words of “Rear view” can exceed a single line on Linux. */
+#touch[data-layout="road-car"] #deck [data-bind="KeyK"]{
+ grid-area:assist / rear;
+ white-space:normal;
+ text-wrap:balance;
+}
 #touch[data-layout="road-car"] #deck [data-bind="KeyQ"]{grid-area:assist / brake / pedals}
 #touch[data-layout="road-car"] #deck [data-bind="ShiftLeft"]{grid-area:assist / throttle / pedals}
 #touch[data-layout="road-car"] #deck :is([data-bind="Space"],[data-bind="KeyW"]){

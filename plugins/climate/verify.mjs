@@ -3,14 +3,14 @@ import {enter} from '../../tools/verification/enter.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
 
 const copy={
-  en:['Weather','Showers','Reset','Resume','Local time (SGT)'],
-  'zh-CN':['天气','阵雨','复原','继续漫游','当地时间（SGT）'],
-  'zh-TW':['天氣','陣雨','還原','繼續漫遊','當地時間（SGT）']
+  en:['Weather','Showers','Reset','Resume','Local time (SGT)','Time scale'],
+  'zh-CN':['天气','阵雨','复原','继续漫游','当地时间（SGT）','时间流速'],
+  'zh-TW':['天氣','陣雨','還原','繼續漫遊','當地時間（SGT）','時間流速']
 }
 
 async function drive(ui){
   const {p,report,locale,mobile,action,show,hide,click,press,snap}=ui
-  const [title,showers,reset,resume,slider]=copy[locale]
+  const [title,showers,reset,resume,slider,pace]=copy[locale]
   async function panel(){
     if(mobile){
       await click('#map')
@@ -20,6 +20,8 @@ async function drive(ui){
     await hide('#walk')
     assert.equal(await p.locator('#weatherbox').getAttribute('aria-label'),title)
     assert.equal(await p.locator('#sundial').getAttribute('aria-label'),slider)
+    const scale=p.locator('#weatherbox').getByRole('combobox',{name:pace,exact:true})
+    assert.equal(await scale.count(),1,'Missing accessible time scale name in '+locale)
     assert.equal(await p.locator('#revert').innerText(),reset)
     assert.equal(await p.locator('#accept').innerText(),resume)
     const overflow=await p.locator('#weatherbox').evaluate(panel=>{

@@ -32,6 +32,8 @@ export function create(ctx){
    const $=q=>el.querySelector(q)
    const slider=$('#sundial'),speed=$('#pace')
    slider.setAttribute('aria-label',msg('clock.time',{zone:config.zone}))
+   // Narrow screens hide the visual caption while the selector stays available.
+   speed.setAttribute('aria-label',msg('clock.pace'))
    function update(values){
       if(values&&!clock.set(values))return
       const at=clock.read()

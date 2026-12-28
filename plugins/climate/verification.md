@@ -16,7 +16,7 @@ Enable climate in a clock-capable Singapore checkout. Use a new production sessi
 
 - `npm run verify -- drive tour01 climate/english` checks the keyboard shortcut and Escape.
 - `npm run verify -- drive tour01 climate/compact` checks the English panel at 320 × 568.
-- `npm run verify -- drive tour01 climate/simplified` checks touch entry from the map.
+- `npm run verify -- drive tour01 climate/simplified` checks touch entry from the map at 393 px. Here the visible time scale caption is hidden. Check the localized combobox name in the accessibility snapshot both on first open and after reload.
 - `npm run verify -- drive tour01 climate/traditional` checks Traditional Chinese after a reload.
 
 ## Gotchas

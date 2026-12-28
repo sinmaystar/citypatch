@@ -201,23 +201,25 @@ for(const rising of [false,true])for(const fatal of [false,true]){
  })
 }
 
-for(const speed of [0,.5]){
- test(`pedestrians flee around ${speed?'slow traffic':'a stationary taxi or wreck'} and return`,()=>{
+for(const [speed,hz,rhythm] of [[0,60,0],[.5,60,0],[.5,20,4]]){
+ test(`pedestrians flee around ${speed?'slow traffic':'a stationary taxi or wreck'} and return at ${hz} Hz`,()=>{
+   const interval=1/hz
    const surface=()=>2
    const space=new Space({ground:surface,surface,water:()=>0,bounds:{west:-40,east:40,north:-40,south:40}})
    const damage=damageWorld((...ray)=>space.trace(...ray))
    const yaw=speed?Math.PI/4:0,rx=Math.cos(yaw),rz=Math.sin(yaw)
    const car={position:new Vector3(0,2,0),yaw,width:1.85,length:4.995,height:2.102,speed}
-   const actor={x:-3*rx,y:2,z:-3*rz,yaw:yaw+Math.PI/2,rhythm:0,phase:0,height:1,width:1,palette:[]}
+   const actor={x:-3*rx,y:2,z:-3*rz,yaw:yaw+Math.PI/2,rhythm,phase:0,height:1,width:1,palette:[]}
    const g={space,damage,p:new Vector3(-5*rx,2,-5*rz),t:0,plugins:{bodies:()=>[car]}}
    const people=pedestrianReactions(g,space.map,[[actor]],()=>{})
    damage.alert({kind:'bullet',position:g.p,radius:12})
    const [walker]=people.visible
+   const direction=new Vector3(rz,0,-rx)
    let gap=Infinity,furthest=-Infinity
-   for(let i=0;i<15/dt&&people.visible.length;i++){
-     g.t+=dt
-     car.position.addScaledVector(new Vector3(rz,0,-rx),speed*dt)
-     damage.step(dt);people.update(dt)
+   for(let i=0;i<15*hz&&people.visible.length;i++){
+     g.t+=interval
+     car.position.addScaledVector(direction,speed*interval)
+     damage.step(interval);people.update(interval)
      const dx=walker.x-car.position.x,dz=walker.z-car.position.z
      const across=dx*rx+dz*rz,along=dx*rz-dz*rx
      gap=Math.min(gap,Math.max(Math.abs(across)-car.width*.5,Math.abs(along)-car.length*.5))

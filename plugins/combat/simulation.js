@@ -483,14 +483,17 @@ function projectiles(sim,dt,goal){
       const start=sim.weapon.evadeOrigin.clone().add(V(0,1.03,0))
       near=Math.min(near,entryDistance(v,o,start,radius))
     }
+    const travel=Math.min(near,wall)
+    const contact=sim.ctx.physics.damage?.trace(o,v,travel)
     const struck=near<=wall&&near<=length
-    const done=struck||wall<length||(s.ttl-=dt)<=0
-    end.copy(o).addScaledVector(v,struck?near:wall)
+    const done=contact||struck||wall<length||(s.ttl-=dt)<=0
+    end.copy(o).addScaledVector(v,contact?.distance??travel)
     sim.ctx.stage.tracer(end,o.clone().addScaledVector(s.v,-.036),0xff4733,.067,.055)
     o.copy(end)
     if(done){
       sim.shots.splice(i,1)
-      if(struck&&!deflect(sim,end,s.source||end)){parry(sim,end);hurt(sim,s.dmg,s.source)}
+      if(contact)contact.hit({kind:'bullet',damage:s.dmg,distance:s.source?.distanceTo(end)})
+      else if(struck&&!deflect(sim,end,s.source||end)){parry(sim,end);hurt(sim,s.dmg,s.source)}
       else if(wall<length)sim.ctx.stage.burst(o,0xff5035,5,4,o.y<=.13?'water':'stone')
       if(sim.ctx.player.down>0)return
     }

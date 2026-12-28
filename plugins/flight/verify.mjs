@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {PNG} from 'pngjs'
+import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
@@ -156,7 +157,7 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
  await walkAway(ui,text.board)
  await snap('dismounted')
  await action('reload after the flight',()=>p.reload({waitUntil:'domcontentloaded'}))
- await show('#city:enabled')
+ await waitForWorld(p,report.city)
  await enter(ui)
  assert.deepEqual(await read(),saved)
  await snap('restored')
@@ -165,7 +166,7 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
    await click('#atlas [data-cities]')
    await click('#cities [data-city-id="hong-kong"]')
    await p.locator('meta[name="citypatch-city"][content="hong-kong"]').waitFor({state:'attached'})
-   await show('#city:enabled')
+   await waitForWorld(p,'hong-kong')
    await enter(ui)
    await press('m')
    await show('#atlas')

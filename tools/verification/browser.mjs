@@ -59,8 +59,10 @@ function watch(page,origin,report){
 // Additional tabs share storage and cache, but not the first tab's WebGL
 // context or Playwright defaults. Inspect each canvas before its first input.
 export async function waitForWorld(page,city){
-  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
+  // A survey can occupy the main thread after DOMContentLoaded. Use the
+  // startup wait before making queries with the shorter action timeout.
   await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
+  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
   assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
   const {canvas,software}=await identifyDisplay(page)
   await page.locator('#city:enabled').click({trial:true})

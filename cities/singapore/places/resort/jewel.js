@@ -9,6 +9,8 @@ import {airSigns} from './jewel-signs.js'
 import {jewelMaterials,rainCurtain} from './vortex.js'
 import {b2SeatMaterial} from './b2-seats.js'
 import {airside} from './airside.js'
+import {geometry as runways} from '../../art/sg-resort/airside.js'
+import {onApproach,prepareModel} from '../../map/model-load.js'
 import {airportAccess} from './forecourt.js'
 import {parkStairs,parkHeight} from './canopy-park.js'
 import {hedgeShoots} from '../parks/hedge-tips.js'
@@ -216,6 +218,12 @@ export function installAtrium(root,sg){
      }
    }else if(footprint(x,z)&&footprint(u,v))f.civic='Jewel'
  }
+}
+// The floor, links and collision rings are needed across the island. Only
+// allocate the airport's vertex streams when the player can see the site.
+onApproach(geometry,runways)
+export function airportModels(){
+ return Promise.all([prepareModel(geometry),prepareModel(runways)])
 }
 export function jewel(root,sg){
  installAtrium(root,sg)

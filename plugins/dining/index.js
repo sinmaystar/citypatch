@@ -282,7 +282,8 @@ export function create(ctx){
         }else order(v)
       }
    }else if(v.phase==='serving'){
-      const t=ease(clamp(v.age/.824))
+      // Leave enough time to read the cancellation control and reach it.
+      const t=ease(clamp(v.age/1.65))
       room.tray.position.set(-.017+.881*(1-t),.761+.119*(1-t),.083+.142*(1-t))
       room.tray.rotation.y=-.086*(1-t)
       if(t===1)settle(v)
@@ -340,7 +341,7 @@ export function create(ctx){
    get buttons(){
      if(!guest)return {}
      const choosing=guest.phase==='menu'||guest.phase==='finished'
-     return {KeyE:t('leave'),Mouse0:guest.phase==='served'?t('eat'):choosing?t('order'):null,
+     return {KeyE:t(guest.phase==='serving'?'cancel':'leave'),Mouse0:guest.phase==='served'?t('eat'):choosing?t('order'):null,
        Space:choosing||guest.phase==='served'?t('swap'):null,KeyF:choosing?t('dishes'):null}
    },
    status(){

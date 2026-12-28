@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import {discover,newCity} from '../../tools/cities.mjs'
 import {checkDependencies} from '../../tools/build/dependencies.mjs'
 import {labelSpace} from '../../src/client/hud-surface.js'
-import {fixedLoop} from '../../src/engine/loop.js'
+import {fixedLoop,playerTicks} from '../../src/engine/loop.js'
 
 test('a new city uses separate plugin settings and never executes local scripts',async t=>{
   const base=realpathSync(mkdtempSync(join(tmpdir(),'citypatch-packs-')))
@@ -50,6 +50,30 @@ test('two clients share a fixed timestep with bounded catch-up and no duplicate 
   assert.equal(events.length,4)
   loop.advance(9000)
   assert.equal(events.length,11)
+})
+
+test('a new touch is not backdated into held input during a slow frame',()=>{
+  const input={keys:new Set(['KeyW','KeyJ']),taps:new Set(['KeyJ','KeyQ']),dx:9,dy:2,mx:.4,mz:0}
+  const frames=[],samples=[]
+  const tick=playerTicks(input,(dt,controls)=>{
+    const {keys,taps,dx,dy,mx}=controls
+    samples.push([dt,[...keys],[...taps],dx,dy,mx])
+  })
+  const loop=fixedLoop({active:()=>true,tick,render:()=>frames.push(samples.length),catchUp:.2})
+  loop.reset(0)
+  loop.advance(1200)
+  assert.deepEqual(frames,[12])
+  assert.deepEqual(samples.slice(0,-1),Array(11).fill([1/60,['KeyW'],[],0,0,.4]))
+  assert.deepEqual(samples.at(-1),[1/60,['KeyW','KeyJ'],['KeyJ','KeyQ'],9,2,.4])
+  input.keys.delete('KeyJ')
+  loop.advance(1217)
+  assert.deepEqual(samples.at(-1),[1/60,['KeyW'],[],0,0,.4])
+  input.keys.add('KeyJ')
+  input.taps.add('KeyJ')
+  loop.advance(1234)
+  loop.advance(1434)
+  assert.deepEqual(samples[13],[1/60,['KeyW','KeyJ'],['KeyJ'],0,0,.4])
+  assert.deepEqual(samples.at(-1),[1/60,['KeyW','KeyJ'],[],0,0,.4])
 })
 
 test('returning from travel presents the arrival before the first simulation tick',t=>{

@@ -112,6 +112,10 @@ try{
  }else await step(1,'KeyJ')
  await snap('save')
  await step(28);await snap('portrait')
+ if(mobile){
+   await page.tap('#touch [data-bind="Mouse2"]')
+   await go(()=>qa.advance(1))
+ }else await step(1,'KeyK')
  await step(44);await snap('dip')
  await step(17);await snap('dip2')
  await step(21);await snap('swim1')

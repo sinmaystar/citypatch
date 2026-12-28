@@ -6,7 +6,7 @@ import {SurveyStream} from '../../src/engine/survey/stream.js'
 
 // Exercise the public stream with the same far-building filter as the scene.
 // A controlled clock makes each layer as expensive as the test needs.
-function city(t,{software=false,land=0}={}){
+function city(t,{software=false,compact=false,land=0}={}){
   let now=0
   t.mock.method(performance,'now',()=>now)
   const blocks=new Map()
@@ -46,7 +46,7 @@ function city(t,{software=false,land=0}={}){
     }
     discard(root){this.discarded.push(root)}
   }
-  return new Scene({software,blocks,base:()=>0,land:()=>land,cover:()=>0,
+  return new Scene({software,compact,blocks,base:()=>0,land:()=>land,cover:()=>0,
     grid:{x:-16384,z:-16384,width:4096,height:4096}})
 }
 
@@ -74,6 +74,24 @@ for(const software of [true,false]){
     assert.equal(scene.visible.get(0).level,software?1:2)
   })
 }
+
+test('compact hardware expands the flight view progressively and restores street detail on landing',t=>{
+  const scene=city(t,{compact:true})
+  const p=new Vector3(128,0,128)
+  scene.advance(p)
+  assert.equal(scene.visible.get(0).level,1)
+  assert(!scene.visible.has(10))
+  assert(!scene.visible.has('ground6'))
+  scene.advance(p.setY(250))
+  assert(scene.visible.has('ground6'))
+  assert(!scene.visible.has(10))
+  scene.advance(p.setY(800))
+  assert(scene.visible.has(10))
+  assert(!scene.visible.has(14))
+  scene.advance(p.setY(0))
+  assert(!scene.visible.has('ground6'))
+  assert.equal(scene.visible.get('ground0').level,8)
+})
 
 test('fast travel loads the skyline and terrain ahead without leaving holes behind',t=>{
   const scene=city(t,{software:true})

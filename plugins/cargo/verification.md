@@ -34,4 +34,6 @@ After cleanup run `npm run verify -- evidence tour01 cargo`. Inspect the localiz
 
 Outside the crane, J can start a different activity. In a disabled edition inspect the street shortcut frame for any trace of Cargo Shuffle. If another activity takes focus, use E to leave it and confirm walking resumes.
 
+On phones and software rendering, the waterfront should remain still behind the board while the crane and cargo move. Verify the street resumes on exit.
+
 The pointer journey finds the four bays from the steel strip below the stacks. A changed palette or an obscured board can break that measurement. Inspect the failure frame. Traditional Chinese touch uses landscape, the other touch routes use portrait. Browser emulation cannot establish physical touch accuracy. Save failure and retry are covered in the package tests. From a local commit run `npm run test:plugins -- singapore cargo` and `npm run test:plugins -- hong-kong cargo` for disabled builds and a full touch game with only this activity enabled.

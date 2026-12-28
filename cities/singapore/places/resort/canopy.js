@@ -131,7 +131,7 @@ export function jewelPlanting(root,sg,rows){
         primary.set(k,crownHeight?jewelFoliage(detail,true):detail)
      }
      const near=primary.get(k),far=secondary.get(k)
-     const limit=sg.software?(high?92:27):terminal?88:high?296:k===5?97:k===4?66:k===18?83:62
+     const limit=sg.software||sg.compact?(high?92:27):terminal?88:high?296:k===5?97:k===4?66:k===18?83:62
      const close=high?(k===3||k===15?13:10):k===17?6.6:k===18?9:k===5?24:18
      const bounds=new T.Box3()
      const plants=[]
@@ -193,7 +193,7 @@ export function jewelPlanting(root,sg,rows){
           const detail=Math.min(d2,horizontal+(p.y-plant.crown)**2)
           let band=0
           if(d2<plant.far*(plant.last?1.014:.978)){
-             band=!sg.software&&layers[1]&&detail<plant.near*(plant.last===1?1.172:1.)?1:2
+             band=!sg.software&&!sg.compact&&layers[1]&&detail<plant.near*(plant.last===1?1.172:1.)?1:2
           }
           if(plant.last!==band){plant.last=band;update=true}
        }

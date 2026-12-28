@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {devices} from 'playwright'
 import {spawnSync} from 'node:child_process'
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -75,7 +76,10 @@ function waterEvidence(pack,graph,manifest){
 
 async function drive({browser,run,kind,venue,enabled,root,trace}){
   const mobile=kind==='touch'
-  const context=await browser.newContext({viewport:mobile?{width:845,height:390}:{width:1152,height:720},hasTouch:mobile,isMobile:mobile})
+  const context=await browser.newContext({
+    viewport:mobile?{width:845,height:390}:{width:1152,height:720},hasTouch:mobile,isMobile:mobile,
+    ...(mobile?{userAgent:devices['iPhone 15 Pro'].userAgent}:{})
+  })
   const page=await context.newPage()
   const origin=new URL(run.url).origin, requests=new WeakMap()
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
@@ -142,6 +146,8 @@ async function drive({browser,run,kind,venue,enabled,root,trace}){
   }
   try{
     trace.identity=await ready(page,run,city)
+    trace.compact=await page.locator('#world[data-compact]').count()===1
+    assert.equal(trace.compact,mobile,'The player must select the expected texture tier')
     await enter(ui)
     if(!pier)await state(page,'印记 0 /')
     await map()
@@ -177,7 +183,7 @@ async function drive({browser,run,kind,venue,enabled,root,trace}){
       await interact()
       await state(page,'仿生虾')
       await show(mobile?'#deck [data-bind="Mouse0"]':'#walk.engaged #action')
-      await snap('cast')
+      trace.cast=await live()
       if(mobile)await interact()
       else await click('#walk.engaged #action')
       await state(page,'已收竿 · '+venue.name)
@@ -316,8 +322,9 @@ function releaseEdition({edition,root,directory,settings,checkRelease,baseline})
     assert.equal(water.graph.code.length>0,expected.length>0)
     // Singapore also uses these scans on land. The survey fixture has
     // neither surface in its scenery and must drop both with the last user.
+    const scans=water.surfaces.map(path=>basename(path).replace(/^[a-f0-9]{16}-/,'')).sort()
+    assert.deepEqual(scans,expected.length||pier?['basalt.jpg','sand.jpg','small-basalt.jpg','small-sand.jpg']:[])
     if(!pier){
-      assert.equal(water.surfaces.length,expected.length?2:0)
       if(name==='unclaimed'){
         assert.deepEqual(water.graph,{inputs:[],entries:[],code:[],assets:[]})
         assert.deepEqual(Object.keys(manifest).filter(path=>baseline.waterHashes.includes(metadata.hashes[path])),[])
@@ -374,7 +381,13 @@ async function playEdition({browser,serve,edition,root,directory,venue,baseline}
       check(edition,kind+' fishing network',()=>{
         assert(baseline,'Missing enabled edition as the positive control')
         if(enabled){
-          for(const file of [...baseline.entries,...baseline.assets,...baseline.water.surfaces]){
+          // Both resolutions ship. The chosen renderer must fetch exactly
+          // one of each terrain scan and leave the other tier untouched.
+          const scans=baseline.water.surfaces
+          const selected=scans.filter(path=>path.includes('-small-')===trace.compact)
+          const fetched=trace.requests.filter(row=>scans.includes(row.path.slice(1)))
+          assert.deepEqual(fetched.map(row=>row.path.slice(1)).sort(),selected.sort())
+          for(const file of [...baseline.entries,...baseline.assets,...selected]){
             assert(trace.requests.some(row=>row.path==='/'+file&&row.status===200),file+' was not fetched')
           }
         }else{

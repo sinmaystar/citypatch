@@ -45,6 +45,7 @@
   "suggestWalk": "Follow Read Street to the river and look under the white umbrellas.",
   "suggestDirection": "Free seats under the white umbrellas, about {metres} m {direction}.",
   "welcome": "Iced tea is free. Pay for food when it arrives.",
+  "cancel": "Cancel",
   "cancelAndLeave": "Leave and cancel the order",
   "leave": "Leave",
   "sit": "Sit by the river · Free iced tea",

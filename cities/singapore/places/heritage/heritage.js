@@ -410,13 +410,17 @@ function strandNormals(pos,type,normal,vertex,n,world){
 // Most triangle corners have a unique colour, edge normal or finish. Keep
 // the centimetres already present in the archive and transform the group
 // once, avoiding a second 32-bit position array for every detailed wall.
-export async function unroll(bytes,compact=false){
+export async function unroll(bytes,compact=false,detailOnly=false){
  const a=new Uint8Array(await inflate(bytes)),dv=new DataView(a.buffer)
  let k=a.indexOf(10)
  const meta=JSON.parse(new TextDecoder().decode(a.subarray(0,k++)))
  const layers=[]
  const intensity=Array.from({length:256},(_,i)=>Math.round(255*(i<11?i/3294.6:((i/255+.055)/1.055)**2.4)))
  for(const [band,n,tri] of meta.batches){
+  if(detailOnly&&!band){
+    k+=n*6+tri*(n<65536?10:16)
+    continue
+  }
   const micro=band===4,level=micro?3:band
   const Unit=compact&&!micro?Int16Array:Float32Array,factor=(compact?1:.01)*(micro?.1:1)
   const coords=new Unit(n*3)
@@ -468,36 +472,75 @@ export async function unroll(bytes,compact=false){
 }
 export function heritage(root,sg){
  const material=conservation(sg),all=[]
- const files=[[fullertonName,fullerton]]
+ const shells=sg.compact&&typeof __PORTABLE__!=='undefined'&&__PORTABLE__?.shells
+ const files=[[fullertonName,'fullerton',fullerton]]
  for(const [name,key,...info] of monumentSites(sg)){
   if(!monumentAssets[key])throw Error('No landmark mesh for '+name)
-  files.push([name,monumentAssets[key],...info])
+  files.push([name,key,monumentAssets[key],...info])
  }
  laneGlazing(root,sg,campbell)
  const terraces=shophouses(root,sg,material,unroll)
  const market=oldMarket(root,sg),clock= victoriaClock(root,sg)
- const ready=Promise.all(files.map(async([name,data,top,range=[3600,1250,275,139]])=>{
-  const {x,z,ground,layers}=await unroll(data,true)
+ const ready=Promise.all(files.map(async([name,key,data,top,range=[3600,1250,275,139]])=>{
+  const outline=shells?.[key]
+  const initial=await unroll(outline||data,true)
+  const {x,z,ground}=initial
   const group=new T.Group();group.name=name+' • Blender'
   group.position.set(x,ground,z);group.scale.setScalar(.01);group.userData.range=range[0]
-  const hasZones=layers.length>4
-  for(const [level,g] of layers){
-    const m=new T.Mesh(g,material)
-    m.castShadow=level<3;m.receiveShadow=true
-    m.name=name+' • detail '+level
-    m.userData.range=range[level]
-    if(hasZones&&level>0){
-      const bounds=g.boundingBox.clone().applyMatrix4(new T.Matrix4().makeScale(.01,.01,.01)).translate(group.position)
-      m.userData.bounds=bounds
-      m.userData.range=level===1?range[1]:level===2?135:63
-    }
-    group.add(m)
+  const attach=({layers,batches})=>{
+   const hasZones=batches.length>4
+   for(const [level,g] of layers){
+     const m=new T.Mesh(g,material)
+     m.castShadow=level<3;m.receiveShadow=true
+     m.name=name+' • detail '+level
+     m.userData.range=range[level]
+     if(outline&&level>0)m.userData.localDetail=true
+     if(hasZones&&level>0){
+       const bounds=g.boundingBox.clone().applyMatrix4(new T.Matrix4().makeScale(.01,.01,.01)).translate(group.position)
+       m.userData.bounds=bounds
+       m.userData.range=level===1?range[1]:level===2?135:63
+     }
+     group.add(m)
+   }
   }
-  root.add(group);all.push(group)
+  attach(initial)
+  root.add(group)
+  all.push({group,load:outline?()=>unroll(data,true,true).then(attach):null,until:0})
  }))
+ // Keep the original per-zone LOD for the nearest building. Do not let an
+ // obsolete fetch or a tour through many districts retain their CPU and
+ // GPU buffers. One download at a time also bounds the inflater's peak.
+ let current,busy=false
+ function detail(p){
+   let best=335,target
+   for(const item of all){
+     if(!item.load)continue
+     const distance=item.group.position.distanceTo(p)-(current===item?42:0)
+     if(distance<best){best=distance;target=item}
+   }
+   if(busy)return
+   if(current!==target){
+     if(current){
+       const group=current.group
+       for(const mesh of [...group.children]){
+         if(!mesh.userData.localDetail)continue
+         group.remove(mesh)
+         mesh.geometry.dispose()
+       }
+     }
+     current=null
+   }
+   if(!target||current||target.until>performance.now())return
+   busy=true
+   target.load().then(()=>{current=target},()=>{
+     // A missing detail packet should leave the outline navigable.
+     target.until=performance.now()+15000
+   }).finally(()=>{busy=false})
+ }
  function update(p){
   terraces(p);market(p);clock(p)
-  for(const group of all){
+  if(shells)detail(p)
+  for(const {group} of all){
    const d=group.position.distanceTo(p)
    group.visible=d<group.userData.range
    if(!group.visible)continue

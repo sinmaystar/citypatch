@@ -93,8 +93,8 @@ export function deliverySpot(ctx,spec,dispatch,parking,covered){
       for(let ahead=sweepLength;ahead<6;ahead+=sweepLength){
         const next={x:x+f.x*ahead,z:z+f.z*ahead}
         const footing=sweepContact(terrain.ground,spec,previous,yaw,next,yaw)
-        if(!footing){score+=(6-ahead)*4.6;break}
-        next.y=footing.height
+        if(footing)next.y=footing.height
+        if(!footing||obstructed(traffic,next,yaw,spec)){score+=(6-ahead)*4.6;break}
         previous=next
       }
       if(score>=best)continue

@@ -1,11 +1,11 @@
 import {SurveyHUD} from './survey-hud.js'
-import {t as msg} from '../engine/messages.js'
 import {WebGLRenderer} from 'three'
-import {pack,loadingError,navText} from './chooser.js'
+import {launch} from './launch.js'
+import {pack,navText} from './chooser.js'
 import {World} from './world.js'
 import {controls} from './controls.js'
 import {drawingRatio,surfaceOptions} from '../engine/display.js'
-import {fixedLoop} from '../engine/loop.js'
+import {fixedLoop,playerTicks} from '../engine/loop.js'
 
 const $=selector=>document.querySelector(selector)
 
@@ -13,16 +13,18 @@ async function boot(){
   const touch=matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touch',touch)
   const canvas=$('#world'),hud=$('#hud')
-  const {software,settings}=surfaceOptions()
+  const {software,compact,settings}=surfaceOptions()
+  if(compact)canvas.dataset.compact=''
   if(software)canvas.dataset.rasterizer='software'
   const renderer=new WebGLRenderer({canvas,...settings})
   const survey=pack.survey?await import('../models/survey/world.js').then(m=>m.surveyWorld(pack)):null
   const g=new World(pack,renderer,touch,software,survey)
+  g.compact=compact
   g.hud=new SurveyHUD(hud)
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   function resize(){
     const ratio=Math.min(devicePixelRatio,Math.sqrt((touch?1600000:3900000)/(innerWidth*innerHeight)),2)
-    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software))
+    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software,compact))
     renderer.setSize(innerWidth,innerHeight,false)
     g.camera.aspect=innerWidth/innerHeight
     g.hud.resize()
@@ -41,7 +43,7 @@ async function boot(){
   welcome()
   const loop=fixedLoop({
     active:()=>g.active,catchUp:software?.2:.1,
-    tick(dt){g.tick(dt,input);input.taps.clear();input.dx=input.dy=0},
+    tick:playerTicks(input,(dt,controls)=>g.tick(dt,controls)),
     render(){g.present(1/60);ui.draw()}
   })
   const ui=controls(g,loop,input)
@@ -50,9 +52,7 @@ async function boot(){
   loop.start()
   $('#city').textContent=navText('tools.explore',{city:pack.city.title})
   $('#city').disabled=false
+  return loop
 }
 
-boot().catch(error=>{
-  console.error(error)
-  loadingError(msg('error.boot'))
-})
+launch(boot)

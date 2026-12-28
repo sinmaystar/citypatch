@@ -1,6 +1,7 @@
 name: CityPatch
 on:
   pull_request:
+    types: [opened, synchronize, reopened, converted_to_draft, ready_for_review]
   push:
     branches: [main]
   merge_group:
@@ -28,6 +29,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     outputs:
+      # A draft can report its build, but it cannot satisfy branch protection.
+      gate: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'Draft checks' || 'Quality' }}
       release: ${{ steps.site.outputs.release }}
       features: ${{ steps.map.outputs.features }}
       artifact: ${{ steps.candidate.outputs.artifact-id }}
@@ -54,11 +57,7 @@ jobs:
         run: node -p "'release=' + require('./dist/release.json').id" >> "$GITHUB_OUTPUT"
       - id: map
         name: Discover verification jobs
-        run: |
-          node --input-type=module -e '
-            import {features} from "./tools/verification/features.mjs"
-            console.log("features="+JSON.stringify(Object.keys(features)))
-          ' >> "$GITHUB_OUTPUT"
+        run: node tools/verification/matrix.mjs >> "$GITHUB_OUTPUT"
       - id: candidate
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,6 +69,7 @@ jobs:
           retention-days: 3
 
   play:
+    if: needs.build.outputs.gate == 'Quality'
     name: Player journey · ${{ matrix.feature }}
     needs: build
     runs-on: ubuntu-24.04
@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        feature: ${{ fromJSON(needs.build.outputs.features) }}
+        include: ${{ fromJSON(needs.build.outputs.features) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,9 +87,11 @@ jobs:
           browser: "true"
       - name: Exercise every mapped entry
         env:
-          FEATURE: ${{ matrix.feature }}
+          ENTRIES: ${{ join(matrix.entries, ' ') }}
           CITYPATCH_EXPECT_RELEASE: ${{ needs.build.outputs.release }}
-        run: npm run verify -- run "$FEATURE"
+        run: |
+          read -r -a entries <<< "$ENTRIES"
+          npm run verify -- run "${entries[@]}"
       - name: Keep real evidence even after a failed drive
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -101,6 +103,7 @@ jobs:
           retention-days: 5
 
   portable:
+    if: needs.build.outputs.gate == 'Quality'
     name: One playable city installed by itself
     needs: build
     runs-on: ubuntu-24.04
@@ -122,6 +125,7 @@ jobs:
           retention-days: 5
 
   installations:
+    if: needs.build.outputs.gate == 'Quality'
     name: Contracts after physical package removal
     needs: build
     runs-on: ubuntu-24.04
@@ -140,6 +144,7 @@ jobs:
           retention-days: 5
 
   composition:
+    if: needs.build.outputs.gate == 'Quality'
     name: Installation and independent contributions · ${{ matrix.shard }}
     needs: build
     runs-on: ubuntu-24.04
@@ -169,6 +174,7 @@ jobs:
           retention-days: 5
 
   hosting:
+    if: needs.build.outputs.gate == 'Quality'
     name: Local Cloudflare runtime
     needs: build
     runs-on: ubuntu-24.04
@@ -200,6 +206,7 @@ jobs:
   # The editor keeps a live WebGL scene open between disk edits. Check
   # each workflow separately so a slow software GPU cannot hide the rest.
   studio:
+    if: needs.build.outputs.gate == 'Quality'
     name: Creator studio · ${{ matrix.task }}
     needs: build
     runs-on: ubuntu-24.04
@@ -256,13 +263,20 @@ jobs:
           retention-days: 5
 
   quality:
-    name: Quality
+    # Keep the required check strict even when a failed build emits no outputs.
+    name: ${{ needs.build.outputs.gate || 'Quality' }}
     if: always()
     needs: [build, play, portable, installations, composition, hosting, studio, regression]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      - name: Require the draft build
+        if: needs.build.outputs.gate == 'Draft checks'
+        env:
+          BUILD: ${{ needs.build.result }}
+        run: test "$BUILD" = success
       - name: Require all applicable jobs
+        if: needs.build.outputs.gate != 'Draft checks'
         env:
           BUILD: ${{ needs.build.result }}
           PLAY: ${{ needs.play.result }}

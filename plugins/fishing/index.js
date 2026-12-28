@@ -78,6 +78,7 @@ export function create(ctx){
 
   function exit(reason){
     if(reason==='leave'&&cast)ctx.notify(msg('stoppedAt',{place:entryName}))
+    if(reason==='complete'&&landing)ctx.notify(msg('releasedAt',{area:landing.f.area}))
     stage?.clear(landing)
     rod?.reset()
     if(reason!=='leave'&&reason!=='complete'&&reason!=='miss')armed=false
@@ -145,9 +146,9 @@ export function create(ctx){
     }
     stage.idle(dt)
     if(landing){
-      const {f,phase}=landing
-      if(alternate(taps))f.lower=true
-      if((primary(taps)||taps.has('KeyC'))&&phase<.588&&!f.picture)f.requestPhoto=true
+      const {f}=landing
+      if(alternate(taps))landing.releasing=true
+      if(!landing.releasing&&!f.picture&&(primary(taps)||taps.has('KeyC')))f.requestPhoto=true
       stage.animate(landing,dt)
       if(landing.phase>=1){ctx.focus.end('complete');return}
     }else{
@@ -228,7 +229,7 @@ export function create(ctx){
     styles,temporal:false,weatherEffects:false,near,actions,enter,exit,update,composite,draw,describe,collection,
     get directPointer(){return ctx.focus.owns||!!firstSite()||!!deck(ctx)||openAction()},
     get buttons(){
-      if(landing)return landing.phase>.588?{KeyE:msg('back')}:{KeyE:msg('back'),Mouse0:msg('photo'),Mouse2:msg('release')}
+      if(landing)return landing.releasing?{KeyE:msg('back')}:{KeyE:msg('back'),Mouse0:msg('photo'),Mouse2:msg('release')}
       if(!cast)return {}
       const {stage}=cast
       return {KeyE:msg(ctx.touch?'stopTouch':'stop'),Mouse0:[msg('jig'),msg('hook'),msg('reel')][stage],Mouse2:stage===0?msg('swap'):msg('brace')}
@@ -243,7 +244,7 @@ export function create(ctx){
     status(){
       if(landing){
         const {f,phase}=landing
-        const step=phase>=releasedAt?msg('released'):phase>.588||f.lower?msg('releasing'):f.picture?msg('photographed'):msg('netting')
+        const step=phase>=releasedAt?msg('released'):landing.releasing?msg('releasing'):f.picture?msg('photographed'):msg('netting')
         if(f.unsaved)return msg('missedSave')
         const [name,rarity]=fishes[f.id]
         const tag=f.first?msg('first'):f.record?msg('record'):rarity

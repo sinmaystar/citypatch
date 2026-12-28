@@ -25,7 +25,9 @@ async function findBench(ui,destination,arrival){
   const copy=words[ui.locale]
   await goTo(ui,destination)
   if(arrival)await state(ui.p,arrival)
-  if(!(await ui.p.locator('#play-status').textContent()).includes(copy.sit))await walkTo(ui,copy.sit)
+  // The bench is just beyond the map landing. Ease the stick forward so
+  // touch-up and walking momentum still leave us on its accessible side.
+  if(!(await ui.p.locator('#play-status').textContent()).includes(copy.sit))await walkTo(ui,copy.sit,{stick:.115})
   await state(ui.p,copy.sit)
 }
 

@@ -55,7 +55,10 @@ async function meal(ui){
   await status(text['dish.laksa'])
   await snap('laksa-selected')
   await act('j','Mouse0',text.order)
-  await status(text.cancelAndLeave)
+  await Promise.all([
+    status(text.cancelAndLeave),
+    mobile?p.locator(button('KeyE')).filter({hasText:text.cancel}).waitFor():undefined
+  ])
   await interact()
   await status(text.cancelled)
   assert.equal(await coins(),report.effects.earned)

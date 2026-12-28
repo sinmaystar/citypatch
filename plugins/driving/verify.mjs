@@ -17,13 +17,13 @@ const bluePaint=0x17457c,orangePaint=0xd86a2d
 const bind=key=>'[data-bind="'+key+'"]'
 const deck=key=>'#deck '+bind(key)
 const text={
-  en:{ready:'is here',drive:'Drive ',exited:'Got out · ',chase:'Chase camera',seat:'Driver seat · RHD',hood:'Hood camera',
+  en:{ready:'is here',boarding:'Getting in',drive:'Drive ',exited:'Got out · ',chase:'Chase camera',seat:'Driver seat · RHD',hood:'Hood camera',
     garage:'Garage',search:'Search make or model',noMatches:'No matching cars',sports:'Sports car',blue:'Ocean blue',orange:'Sunset orange',view:'View',
     controls:{KeyE:'Get out',KeyJ:'Horn',KeyK:'Rear view',KeyQ:'Handbrake',ShiftLeft:'Boost',Space:'Brake',KeyW:'Throttle'},distance:/Drove [\d,]+ m/},
-  'zh-CN':{ready:'已到',drive:'驾驶',exited:'已下车 · ',chase:'跟车视角',seat:'驾驶席 · 右舵',hood:'前盖视角',
+  'zh-CN':{ready:'已到',boarding:'正在上车',drive:'驾驶',exited:'已下车 · ',chase:'跟车视角',seat:'驾驶席 · 右舵',hood:'前盖视角',
     garage:'车库',search:'搜索品牌或车型',noMatches:'没有匹配的车型',sports:'跑车',blue:'深海蓝',orange:'落日橙',view:'视角',
     controls:{KeyE:'下车',KeyJ:'喇叭',KeyK:'后视',KeyQ:'手刹',ShiftLeft:'加速',Space:'制动',KeyW:'油门'},distance:/行驶 [\d,]+ 米/},
-  'zh-TW':{ready:'已到',drive:'駕駛',exited:'已下車 · ',chase:'跟車視角',seat:'駕駛座 · 右駕',hood:'引擎蓋視角',
+  'zh-TW':{ready:'已到',boarding:'正在上車',drive:'駕駛',exited:'已下車 · ',chase:'跟車視角',seat:'駕駛座 · 右駕',hood:'引擎蓋視角',
     garage:'車庫',search:'搜尋品牌或車型',noMatches:'沒有符合的車型',sports:'跑車',blue:'深海藍',orange:'落日橙',view:'視角',
     controls:{KeyE:'下車',KeyJ:'喇叭',KeyK:'後視',KeyQ:'手煞車',ShiftLeft:'加速',Space:'煞車',KeyW:'油門'},distance:/行駛 [\d,]+ 公尺/}
 }
@@ -264,6 +264,16 @@ async function touchControls(ui){
     }),true,selector+' is obstructed')
     bounds[selector]=box
   }
+  const clippedLabels=await p.locator('#deck button').evaluateAll(buttons=>buttons.flatMap(button=>{
+    const box=button.getBoundingClientRect(),style=getComputedStyle(button)
+    const label=document.createRange()
+    label.selectNodeContents(button)
+    const text=label.getBoundingClientRect()
+    const left=box.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft)
+    const right=box.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight)
+    return text.left<left-.5||text.right>right+.5?[button.textContent]:[]
+  }))
+  assert.deepEqual(clippedLabels,[],'Driving labels need space inside their buttons')
   assert.equal(await p.getByRole('button',{name:expected.view,exact:true}).count(),1)
   const exit=bounds[deck('KeyE')]
   assert(exit.y+exit.height<height*.25,'Exit shares the driving area')
@@ -325,41 +335,72 @@ async function exitWithRearViewHeld(ui){
 
 async function checkBoarding(ui){
   const {p,action,report,mobile}=ui
-  const sample=()=>p.evaluate(()=>new Promise(resolve=>{
-    const start=performance.now(),speeds=[]
-    function frame(){
-      const status=document.querySelector('#play-status')?.textContent??''
-      const speed=status.match(/(\d+) km\/h/)
-      if(speed)speeds.push(Number(speed[1]))
-      if(performance.now()-start>=350)resolve(speeds)
-      else requestAnimationFrame(frame)
+  const words=text[ui.locale]
+  const trace=await p.evaluateHandle(({label,mobile})=>{
+    const output=document.querySelector('#play-status')
+    const thumb=document.querySelector('#stick i')
+    const speeds=[]
+    let backwards=false,reverseSamples=0,frame,status
+    function onKey(event){
+      if(event.code==='KeyS')backwards=event.type==='keydown'
     }
-    requestAnimationFrame(frame)
-  }))
-  let speeds
-  if(!mobile){
-    await action('attempt to reverse during boarding',()=>p.keyboard.down('s'))
-    try{speeds=await sample()}
-    finally{await action('release S',()=>p.keyboard.up('s'))}
-  }else{
-    const box=await p.locator('#stick').boundingBox()
-    assert(box)
-    const session=await p.context().newCDPSession(p)
-    const touch=(type,dy)=>session.send('Input.dispatchTouchEvent',{type,
-      touchPoints:dy===undefined?[]:[{x:box.x+box.width*.5,y:box.y+box.height*(.5+dy),id:1}]})
-    try{
-      await action('attempt to reverse during boarding with the stick',async()=>{
-        await touch('touchStart',0)
-        await touch('touchMove',.32)
-      },'#stick')
-      speeds=await sample()
-    }finally{
-      await action('release the stick',()=>touch('touchEnd'))
-      await session.detach()
+    function read(){
+      const value=output.textContent
+      if(value.includes(label)){
+        status=value
+        speeds.push(Number(value.match(/(\d+) km\/h/)?.[1]))
+        const offset=thumb.style.transform
+        if(mobile?offset&&new DOMMatrixReadOnly(offset).m42>1:backwards)reverseSamples++
+      }
+      frame=requestAnimationFrame(read)
     }
+    document.addEventListener('keydown',onKey)
+    document.addEventListener('keyup',onKey)
+    frame=requestAnimationFrame(read)
+    return {
+      get reversing(){return reverseSamples>0},
+      stop(){
+        cancelAnimationFrame(frame)
+        document.removeEventListener('keydown',onKey)
+        document.removeEventListener('keyup',onKey)
+        return {status,samples:speeds.length,reverseSamples,maxSpeed:speeds.length?Math.max(...speeds):null}
+      }
+    }
+  },{label:words.boarding,mobile})
+  const observe=()=>p.waitForFunction(trace=>trace.reversing,trace,{polling:'raf'})
+  try{
+    if(mobile){
+      const interact=deck('KeyE')
+      const [button,stick]=await Promise.all([p.locator(interact).boundingBox(),p.locator('#stick').boundingBox()])
+      assert(button&&stick,'Boarding needs a reachable interaction button and movement stick')
+      const session=await p.context().newCDPSession(p)
+      const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+      try{
+        await action('board and hold the stick in reverse',()=>touch('touchStart',[
+          {x:button.x+button.width*.5,y:button.y+button.height*.5,id:1},
+          {x:stick.x+stick.width*.5,y:stick.y+stick.height*.82,id:2}
+        ]),interact)
+        await observe()
+      }finally{
+        await action('release the boarding button and stick',()=>touch('touchEnd',[]))
+        await session.detach()
+      }
+    }else{
+      try{
+        await action('press E and hold S to try reversing during boarding',()=>Promise.all([
+          p.keyboard.press('e'),p.keyboard.down('s')
+        ]))
+        await observe()
+      }finally{await action('release S',()=>p.keyboard.up('s'))}
+    }
+    await state(p,'0 km/h · '+words.chase)
+  }finally{
+    report.effects.boarding=await trace.evaluate(trace=>trace.stop())
+    await trace.dispose()
   }
-  report.effects.boarding={samples:speeds.length,maxSpeed:Math.max(...speeds)}
-  assert(speeds.length>0&&speeds.every(v=>v===0),'The car moved during boarding')
+  const {samples,reverseSamples,maxSpeed}=report.effects.boarding
+  assert(samples>0&&reverseSamples>0,'No frame showed a real reverse input while boarding')
+  assert.equal(maxSpeed,0,'The car moved during boarding')
 }
 
 async function drive(ui,{garage=false,pedals=false}={}){
@@ -397,10 +438,8 @@ async function drive(ui,{garage=false,pedals=false}={}){
   }
   assert.equal((await road())?.count??0,0)
   await snap('pickup')
-  await interact()
-  await show('#walk.in-activity')
-  await state(p,expected.chase)
   await checkBoarding(ui)
+  await show('#walk.in-activity')
   await toggle()
   await state(p,expected.seat)
   if(mobile)await touchControls(ui)

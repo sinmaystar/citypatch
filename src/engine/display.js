@@ -8,8 +8,16 @@ export function softwareRasterizer(gl){
   return /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer)
 }
 
-export function drawingRatio(width,height,requested,software){
-  return software?Math.min(requested,Math.sqrt(192000/(width*height))):requested
+// iPad can request the desktop version of a site. Pointer size alone would
+// also select touch-screen laptops, which can run the full desktop scene.
+export function handheld({userAgent='',platform='',maxTouchPoints=0,userAgentData}={}){
+  return !!userAgentData?.mobile||/iPhone|iPad|iPod|Android/i.test(userAgent)||
+    (platform==='MacIntel'&&maxTouchPoints>1)
+}
+
+export function drawingRatio(width,height,requested,software,compact=false){
+  const pixels=software?192000:compact?495000:Infinity
+  return Math.min(requested,Math.sqrt(pixels/(width*height)))
 }
 
 // Test before requesting the real default framebuffer. Multisample storage
@@ -23,6 +31,7 @@ export function surfaceOptions(){
   if(!gl)throw new Error(msg('error.webgl'))
   try{
     const software=softwareRasterizer(gl)
-    return {software,settings:{...settings,antialias:!software}}
+    const compact=handheld(navigator)
+    return {software,compact,settings:{...settings,antialias:!software&&!compact}}
   }finally{gl.getExtension('WEBGL_lose_context')?.loseContext()}
 }

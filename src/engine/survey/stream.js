@@ -39,9 +39,9 @@ export class SurveyStream{
     const d=sqrt((x-p.x)**2+(z-p.z)**2)
     return lead?min(d,sqrt((x-aheadX)**2+(z-aheadZ)**2)+lead/2):d
   }
-  // Reduce distant survey detail on a CPU rasterizer. Keep the detailed
+  // Reduce distant survey detail for mobile and CPU rendering. Keep the detailed
   // near ground, landing zones, named buildings and all map/collision data.
-  const compact=survey.software
+  const compact=survey.software||survey.compact
   const climb=min(1,max(0,(p.y-120)/260))
   const view=compact?1500+1950*climb:4600+2100*climb
   const cx=floor(p.x/256),cz=floor(p.z/256)

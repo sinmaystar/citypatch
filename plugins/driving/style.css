@@ -223,8 +223,10 @@
  inset:var(--drive-top) var(--drive-right) var(--drive-bottom) var(--drive-left);
  direction:ltr;
  gap:var(--drive-gap);
- grid-template-columns:[horn] 58px [rear] 66px var(--drive-tools,minmax(0,1fr))
-  [brake] clamp(78px,20vw,90px) [throttle] clamp(58px,17vw,70px);
+ grid-template-columns:[horn] minmax(min-content,58px) [rear] minmax(50px,66px)
+  var(--drive-tools,minmax(0,1fr))
+  [brake] minmax(min-content,clamp(78px,20vw,90px))
+  [throttle] minmax(min-content,clamp(58px,17vw,70px));
  grid-template-rows:[exit] 44px [tools] 44px minmax(0,1fr) [assist] 44px
   calc(var(--drive-stick) - var(--drive-pedal) - var(--drive-gap)) [pedals] var(--drive-pedal);
  align-items:end;

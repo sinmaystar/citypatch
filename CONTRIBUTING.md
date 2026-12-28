@@ -46,6 +46,8 @@ A key belongs to the current activity. After disabling your plugin, a different 
 
 ## Before review
 
+Open a draft while you iterate. Each update runs the production build and fast checks. Select **Ready for review** when the change is ready for all player journeys. Further pushes to a ready PR repeat that suite. Merge manually after `Quality` passes on the latest revision.
+
 1. Run `npm run check`. This checks the source tree, lints, runs the contract and logic tests and rebuilds the publishable website. Do not share a `dist/` writer. For a quick iteration use `npm run test:contracts` or `npm run test:plugin -- <id>`.
 2. Run `npm run verify -- run <feature>` for each changed journey. For a broad change use `npm run verify -- run all`. Use [the controller](.agents/skills/verify-citypatch/SKILL.md) for named interactive sessions. Inspect the action before the result. Verify saved state after reload and open actual downloads. Evidence is inside `test/output/verification/`. Stop owned processes even on failure. Preserve failed traces and identify superseding fixes.
 3. For new player-facing work add or extend the recipe and the executable driver together. Use visible labels or stable semantic selectors. Keep distinct entries for keyboard, menu and touch paths. If a journey is blocked report the exact precondition. Keep QA-only simulation separate and call out any unexercised path.

@@ -134,7 +134,7 @@ export function cityPicker(){
   return dialog
 }
 
-export function loadingError(message){
+export function loadingError(message,resume){
   const output=document.getElementById('error')
   output.setAttribute('role','alert')
   document.getElementById('title')?.classList.add('load-failed')
@@ -144,7 +144,13 @@ export function loadingError(message){
   const buttons=element('div',output)
   const retry=element('button',buttons,t('load.retry'))
   retry.dataset.action='retry'
-  retry.onclick=()=>location.reload()
+  retry.onclick=()=>{
+    if(!resume)return location.reload()
+    output.hidden=true
+    output.replaceChildren()
+    document.getElementById('title')?.classList.remove('load-failed')
+    resume()
+  }
   const cities=document.getElementById('cities')
   if(cities){
     const other=element('button',buttons,t(pack.cities.length>1?'city.switch':'city.info'))

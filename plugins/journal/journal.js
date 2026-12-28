@@ -165,7 +165,7 @@ export function journal(el,{open,close},model){
     if(disabled)$('footer span').textContent=t('resumeLater')
     preview.onclick=()=>open('atlas',point)
     guide.onclick=()=>{if(model.select(page,row,'guide'))close()}
-    go.onclick=()=>{if(model.select(page,row,'visit'))close()}
+    go.onclick=()=>model.visit(point,go,()=>{if(model.select(page,row,'visit'))close()})
   }
   showPage()
   list.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})

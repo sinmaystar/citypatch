@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../../../../src/models/materials/source.js'
 // One atlas and one draw for all physical lettering at the arts centre.
 // Text and graphic programmes are drawn here, not cropped from venue photos.
 function paint(c,title,style,W,H){
@@ -94,8 +95,7 @@ export function placards(site,items){
    item.x=u;item.y=v
    u+=item.width+edge*2
  }
- const canvas=document.createElement('canvas'),H=Math.ceil((v+run+edge)/8)*8
- canvas.width=W;canvas.height=H
+ const H=Math.ceil((v+run+edge)/8)*8,canvas=paintSheet(W,H)
  const ctx=canvas.getContext('2d')
  const pos=[],uv=[],indices=[]
  for(const s of slots){

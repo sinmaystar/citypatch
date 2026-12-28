@@ -25,8 +25,8 @@ Use imports relative to the plugin directory. The controller owns the server, br
 | --- | --- |
 | Enter | `enter(ui)` from `../../tools/verification/enter.mjs` starts via the enabled control. `enter(ui,true)` exercises Enter. |
 | Travel | `goTo(ui,id,'atlas')` from `../../tools/verification/places.mjs` opens the real map, takes a frame, chooses a destination and confirms travel when needed. Use `plugin-<id>:<site-id>` for default site destinations. |
-| Act | `ui.press('e')` or `ui.click('#deck [data-bind="KeyE"]')`. Click uses a touchscreen tap when mobile. Observe a prompt before acting. For a sustained control see `hold` in `../../tools/verification/hold.mjs`. |
-| Observe | `state(ui.p,expectedText)` from `places.mjs` watches the accessible live status. Use `ui.show`, `ui.hide` and assertions on visible labels, scores and effects. Verify meaning and language separately from the control used to act. |
+| Act | `ui.press('e')` or `ui.click('#deck [data-bind="KeyE"]')`. Mobile uses a touchscreen tap. For fixed deck buttons it checks visibility, enabled state and the actual hit target, then taps the centre. Other controls use locator actionability checks. Observe a prompt before acting. For a sustained control see `hold` in `../../tools/verification/hold.mjs`. |
+| Observe | `state(ui.p,expectedText)` from `places.mjs` watches the accessible live status. Use `ui.show`, `ui.hide` and assertions on visible labels, scores and effects. Verify meaning and language separately from the control used to act. For a transient cue, confirm the preceding state is different, then arm the observer alongside the input using `await Promise.all([state(ui.p,cue),ui.press('q')])`. |
 | Record | `ui.snap('result')` writes a native screenshot and accessibility snapshot. Capture the entry, the player's action, the resulting change and the exit. Put small measured values in `ui.report.effects`. |
 | Reopen | Use `ui.action('reload',()=>ui.p.reload({waitUntil:'domcontentloaded'}))`, wait for `#city:enabled` and enter again. `saved(ui.p,city,id)` from `../../tools/verification/progress.mjs` reads a plugin record. Check the visible best or unlocked content too. |
 

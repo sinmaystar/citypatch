@@ -15,6 +15,7 @@ const allowed={
   three:['three']
 }
 export function layer(path){
+  if(path.endsWith('?texture'))path=path.slice(0,-8)
   if(path==='<runtime>'||/^<define:__\w+__>$/.test(path))return 'define'
   if(path.startsWith('node_modules/three/'))return 'three'
   if(path==='src/client/plugin-list.js')return 'registry'

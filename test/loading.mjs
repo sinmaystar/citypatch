@@ -3,13 +3,16 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
+import {devices} from 'playwright'
 import {readCatalog} from '../tools/locales.mjs'
 import {translator} from '../src/engine/locale.js'
 import {faultyArchive} from './archive-loading.mjs'
 import {visitOnDemand} from './place-loading.mjs'
+import {retrySingapore} from './sg-loading.mjs'
 import {serve} from '../serve.mjs'
 import {launch} from './launch.mjs'
 import {checkRelease} from '../tools/build/check.mjs'
+import {identifyDisplay} from '../tools/verification/pacing.mjs'
 
 const build=checkRelease()
 if(process.env.CITYPATCH_EXPECT_RELEASE)assert.equal(build.id,process.env.CITYPATCH_EXPECT_RELEASE)
@@ -35,7 +38,7 @@ try{
     const t=translator('navigation',navigation,locale)
     const city=readCatalog(join('cities',target,'locales'))[locale].title
     const context=await browser.newContext(mobile?
-      {locale,viewport:{width:393,height:852},isMobile:true,hasTouch:true}:
+      {...devices['iPhone 15 Pro'],locale,viewport:{width:393,height:852}}:
       {locale,viewport:{width:1440,height:810}})
     const p=await context.newPage()
     const stalled=Promise.withResolvers(),pending=Promise.withResolvers()
@@ -44,7 +47,8 @@ try{
       await p.screenshot({path:path+'.png'})
       writeFileSync(path+'.aria.txt',await p.locator('body').ariaSnapshot())
     }
-    const errors=[]
+    const errors=[],requests=[]
+    p.on('request',request=>requests.push(new URL(request.url()).pathname))
     p.on('pageerror',e=>errors.push(e.message))
     const path=build.routes[delayed?home:target]
     const html=readFileSync('dist'+path+'index.html','utf8')
@@ -91,9 +95,29 @@ try{
         assert((await p.locator('#cities').innerText()).includes(city))
         await shot('switch')
         await use(p.locator('#cities [data-action="close-cities"]'))
+        if(mobile){
+          // Only a fault-injection test. Simulate a killed page that had no
+          // opportunity to run pagehide. It must not spin up another city.
+          const core=readCatalog('src/engine/locales')[locale]
+          await p.evaluate(id=>sessionStorage.setItem('citypatch:starting:'+id,String(Date.now())),target)
+          requests.length=0
+          await use(retry)
+          await alert.getByText(core['error.interrupted'],{exact:true}).waitFor()
+          assert(!requests.some(url=>url.endsWith('.gz')),'An interrupted startup retried map data automatically')
+          assert(await p.locator('#city').isDisabled())
+          await shot('interrupted')
+        }
         await use(retry)
       }
-      await p.locator('#city:enabled').waitFor({timeout:140000})
+      await p.locator('#city:enabled').waitFor({timeout:170000})
+      await identifyDisplay(p)
+      if(mobile){
+        assert.equal(await p.locator('#world[data-compact]').count(),1)
+        if(requests.some(url=>url.endsWith('-surface-small.gz'))){
+          const unnecessary=requests.filter(url=>/\/(model-(jewel|airside)|distant|material|raffles-detail)-[^/]+\.(gz|bin)$/.test(url))
+          assert.deepEqual(unnecessary,[],'A phone requested full detail for distant sites on startup')
+        }
+      }
       assert.equal(await p.locator('meta[name="citypatch-city"]').getAttribute('content'),target)
       assert.equal(await p.locator('#cities').count(),1)
       assert.equal(await p.locator('html').getAttribute('lang'),locale)
@@ -118,6 +142,7 @@ try{
   }
   assert.equal(report.faults.length,scenarios.length)
   await faultyArchive({app,browser,report,root,build})
+  await retrySingapore({app,browser,build})
   await visitOnDemand({app,browser,report,root,build})
   console.log('Recovered',JSON.stringify(report.results))
 }finally{

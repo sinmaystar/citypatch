@@ -42,8 +42,9 @@ function route(site){
   assert(deeper&&Number(deeper[1])>=2)
   assert(Number(deeper[2])<96)
   await snap('swam-deeper')
-  await input('q','KeyQ')
-  await state(p,translate('ping'))
+  // Start listening before the tap. A nearby echo can return on the very
+  // next paint, before a second round trip to the browser completes.
+  await Promise.all([state(p,translate('ping')),input('q','KeyQ')])
   await state(p,echo)
   const range=(await status()).match(echo)
   assert(range&&Number(range[1])>0)

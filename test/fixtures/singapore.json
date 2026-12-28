@@ -16,6 +16,8 @@
     "test/regional/places-locale.test.mjs": {},
     "test/regional/material-inputs.test.mjs": {"plugins": ["driving", "swimming"]},
     "test/regional/space.test.mjs": {},
+    "test/regional/specimen-packets.test.mjs": {},
+    "test/regional/route-packets.test.mjs": {},
     "test/regional/street-network.test.mjs": {
       "plugins": [
         "traffic"
@@ -30,6 +32,8 @@
     "test/regional/travel-language.test.mjs": {}
   },
   "logic": {
+    "test/sg-model-retry.mjs": {},
+    "test/sg-landmark-stream.mjs": {},
     "test/sg-people-clearance.mjs": {},
     "test/sg-mileage.mjs": {
       "plugins": [
@@ -78,6 +82,7 @@
     },
     "test/sg-durians-path.mjs": {},
     "test/sg-model-load.mjs": {},
+    "test/sg-monument-packets.mjs": {},
     "test/sg-preview-entries.mjs": {},
     "test/sg-raffles-foliage.mjs": {},
     "test/sg-spectacles-parity.mjs": {
@@ -186,6 +191,13 @@
       ]
     },
     "test/sg-people-entry.mjs": {},
+    "test/sg-people-gait.mjs": {},
+    "test/sg-people-grip.mjs": {
+      "plugins": [
+        "cycling"
+      ]
+    },
+    "test/sg-people-stance.mjs": {},
     "test/sg-people-optical.mjs": {
       "plugins": [
         "combat",

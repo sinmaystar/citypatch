@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {textureSource} from './source.js'
 const art=typeof __SURFACES__==='undefined'?{}:__SURFACES__
 const textures={},pending=[]
 export const ready=()=>Promise.all(pending)
@@ -7,7 +8,7 @@ export function plate(id){
  if(!art[id])return null
  let done,fail
  pending.push(new Promise((resolve,reject)=>{done=resolve;fail=reject}))
- const t=new T.TextureLoader().load(art[id],done,undefined,fail)
+ const t=new T.TextureLoader().load(textureSource(art[id]),done,undefined,fail)
  t.wrapS=T.RepeatWrapping
  t.wrapT=id==='sky'?T.ClampToEdgeWrapping:T.RepeatWrapping
  t.anisotropy=id==='asphalt'?8:4

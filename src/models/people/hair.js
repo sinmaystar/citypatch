@@ -45,7 +45,10 @@ export function haircut(b,fitted,runner,longHair,style){
     const ripple=.00063*sin(19*a+3.2*t)+.00041*sin(13*a-5*t)
     const liftLine=.0015+(cropped?.00032:combed?.0015:.00256)*fore
     const depth=L(root,liftLine,fade)+spread+ripple*sin(t*pi)
-    const radius=scalp(data,u,angle)+depth-.012*S(t,.946,1.)
+    // Compress the crown under the cap, leaving the nape and uncovered
+    // runners alone. The cap band sits just above the temples.
+    const free=scalp(data,u,angle)+depth-.012*S(t,.946,1.)
+    const radius=runner&&style!==23?free-.004*S(.013+free*cos(angle),.02,.04):free
     const x=s*sin(angle)*radius+.0051*side*(1-S(angle,.111,1.367))
     const y=.013+radius*cos(angle)
     const z=.006+radius*c*sin(angle)

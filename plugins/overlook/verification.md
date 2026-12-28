@@ -8,6 +8,8 @@ Sit on Henderson Waves or at Jewel's Rain Vortex. Change the view, look around, 
 
 Travel to **Jewel Forest Valley Benches** or **Henderson Waves** in the Singapore map. Approach a seat from the walkway. Press E or tap **Interact** when you see the offer. Drag or swipe to look around. Press Space or tap **View** to turn towards another part of the scene. Press E or tap **Stand** to walk again.
 
+On touch, ease the stick toward the bench and release when the sitting prompt appears. Check that the prompt stays available after stopping.
+
 ## Driving it with Playwright
 
 Preconditions:

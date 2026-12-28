@@ -87,7 +87,7 @@ export function create(ctx){
     return [title,chart,message,progress,turns,log,...(ray.won?[]:[ship,mirror,...buoys]),tip].filter(Boolean).join(' · ')
   }
   return {
-    look:false,steer:false,lockMenu:true,directPointer:true,
+    look:false,steer:false,lockMenu:true,directPointer:true,backdrop:'still',
     enter(){open(Math.max(0,best.indexOf(0)))},
     exit(){round=null;frame=null},
     escape(){return ctx.focus.end()},

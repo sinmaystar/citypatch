@@ -23,4 +23,4 @@ Run `npm run verify -- cleanup tour01`. After cleanup run `npm run verify -- evi
 
 ## Gotchas
 
-Use the pulse and recorder echo for the sonar check. The first automatic pulse can be seen in the intro. The script then triggers a fresh pulse with Q or 声呐. Recorder recovery, saved photographs, boat entry, forced surfacing and physical touchscreen play need separate player journeys. Run `npm run test:plugin -- diving` for isolated plugin rules and SDK contracts.
+Use the pulse and recorder echo for the sonar check. The first automatic pulse can be seen in the intro. The script listens for the short outgoing signal before it triggers a fresh pulse with Q or 声呐. Recorder recovery, saved photographs, boat entry, forced surfacing and physical touchscreen play need separate player journeys. Run `npm run test:plugin -- diving` for isolated plugin rules and SDK contracts.

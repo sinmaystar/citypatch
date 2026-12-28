@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import {restorePlanes} from '../../engine/mesh-planes.js'
 import specimens from '../../../art/sg-fish/specimens.js'
 import {fishes} from './species.js'
 import {aquatic,waterUniforms} from './fish-water.js'
@@ -8,8 +10,9 @@ import {aquatic,waterUniforms} from './fish-water.js'
 const cache=[]
 function specimen(id){
  if(cache[id])return cache[id]
- const [count,encoded]=specimens[id]
- const raw=Uint8Array.from(atob(encoded),q=>q.charCodeAt(0))
+ const [count,encoded,format]=specimens[id]
+ const bytes=Uint8Array.from(atob(encoded),q=>q.charCodeAt(0))
+ const raw=format==='cpmp'?new Uint8Array(restorePlanes(gunzipSync(bytes).buffer)):bytes
  const pos=new Float32Array(count*3),norm=new Int8Array(count*3),pigment=new Uint8Array(count*3),chart=new Uint8Array(count*4)
  const signed=new Int16Array(raw.buffer,0,count*8)
  for(let i=0;i<count;i++){

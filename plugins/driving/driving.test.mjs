@@ -3,7 +3,8 @@ import {test} from 'node:test'
 import {makeRunabout,runabout} from './runabout.js'
 import {driverOutfit} from './rig/driver.js'
 import {Group,PerspectiveCamera,Raycaster} from 'three'
-import {V} from '../../src/engine/math.js'
+import {V,dir} from '../../src/engine/math.js'
+import {roadBlocked} from '../../src/engine/hulls.js'
 import {damageWorld} from '../../src/engine/damage.js'
 import {assets,check,collider} from './build.mjs'
 import {prepare,create} from './index.js'
@@ -226,6 +227,7 @@ test('door crossing keeps the car parked, including when a camera change is requ
   const {handle}=city.seat
   const model=city.seat.parent.parent.parent
   const origin=api.body.position.clone()
+  assert.match(api.status(),/^0 km\/h · 正在上车$/)
   api.view()
   let frames=0,opened=false
   while(handle.crossing&&frames++<230){
@@ -239,6 +241,7 @@ test('door crossing keeps the car parked, including when a camera change is requ
   assert.equal(model.userData.state.hinge.value.w,0)
   assert.equal(city.events.length,0)
   assert.equal(api.firstPerson,true)
+  assert.match(api.status(),/^0 km\/h · 驾驶席/)
   for(let i=0;i<60;i++)step(['KeyS'])
   assert(api.body.speed<-2)
   assert(api.body.position.z>origin.z+1)
@@ -285,6 +288,25 @@ test('dispatch finds a parking footprint clear of a flight of steps',t=>{
   const levels=[-1,1].flatMap(side=>[spec.frontZ,spec.rearZ].map(axle=>
     height(x+c*side*spec.track/2-s*axle,z+s*side*spec.track/2+c*axle)))
   assert.equal(Math.max(...levels)-Math.min(...levels),0)
+})
+
+test('a delivered car can pull away past a parked scooter',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const city=environment('Delivery beside a scooter')
+  t.after(()=>city.api.dispose())
+  const scooter={p:V(2.7,0,-8.35),yaw:-.72,spec:{width:.68,length:1.868,height:1.105}}
+  city.ctx.vehicles.nearby=()=>[{id:'scooter',position:scooter.p,yaw:scooter.yaw,speed:0,...scooter.spec}]
+  city.api.actions()[0].run()
+  const car=city.bodies.get('delivery')
+  assert(car,'There is room nearby for a delivery')
+  const {position,yaw,spec}=car
+  const space={map:{},cells:new Map(),vehicles:[scooter]},forward=dir(yaw)
+  for(let metres=0;metres<6;metres+=.18){
+    const p=position.clone().addScaledVector(forward,metres)
+    assert(!roadBlocked(space,{p,yaw,spec},.468,spec.height),'The forward hull hits the scooter')
+  }
 })
 
 test('a stair riser stops the car and leaves reverse free',t=>{

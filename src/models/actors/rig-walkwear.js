@@ -14,7 +14,7 @@ import {sides,pi,half} from './actors-model.js'
 
 const {sin,cos}=Math
 const S=T.MathUtils.smoothstep
-const petrol=canvas(0x316067),hem=canvas(0x28484a),thread=canvas(0x71928a),cream=canvas(0xe7dcc2)
+const petrol=canvas(0x2d696d),hem=canvas(0x193f44),thread=canvas(0x9ab6a6),cream=canvas(0xe7dcc2)
 const sand=canvas(0x9b8a6b),seam=canvas(0x827359),edge=canvas(0xc4ae8c)
 const rubber=leather(0x282826),stone=leather(0xbcb3a0),white=leather(0xd6d2c3),nylon=canvas(0x272d2c)
 const brass=alloy(0x9d8668),silver=alloy(0xadb3a8),black=alloy(0x303738),skinTone=skin(bronze)
@@ -65,11 +65,20 @@ function henley({add,tube,box},kit){
      [.113,.067,.008,.009,2.41],[.091,-.074,.007,.008,.47],[.041,.037,.005,.009,-1.61],
      [.006,-.028,.004,.011,3.12]
    ],.975)
-   // Tuck the lower hem under the embroidered waistband.
-   const pos=shirt.attributes.position
+   // Draw the waist in under the belt. Shape the armholes and darken
+   // the cloth under the sling, where it sits away from the ribs.
+   const {position:pos,occlusion:ao}=shirt.attributes
    for(let i=0;i<pos.count;i++){
       const y=pos.getY(i),t=kit?0:1-S(y,.052,.126)
-      pos.setXYZ(i,pos.getX(i)*(1-.276*t),y+(.031-.544*y)*t,pos.getZ(i)*(1-.346*t))
+      const x=pos.getX(i),z=pos.getZ(i)
+      const armhole=kit?0:S(y,.231,.452)*S(Math.abs(x),.106,.214)
+      pos.setXYZ(i,x*(1-.276*t-.07*armhole),y+(.031-.544*y)*t,z*(1-.346*t))
+      if(!kit){
+         const strap=1-S(Math.abs(x-.88*(y-.384)),.022,.066)
+         const bag=1-S(Math.hypot((x+.016)/.196,(y-.299+.53*x)/.128),.68,1.29)
+         const shade=z>0?Math.max(bag,strap):strap
+         ao.setX(i,ao.getX(i)*(1-.29*shade*S(Math.abs(z),.013,.092)-.23*armhole))
+      }
    }
    shirt.computeVertexNormals()
    add(shirt,kit?.panel||petrol)
@@ -87,18 +96,19 @@ function henley({add,tube,box},kit){
    box(brass,0,.072,-.137,.068,.042,.012,.004)
    box(rubber,.003,.072,-.146,.047,.026,.007,.003)
    for(const k of [-2.75,-1.721,-1.03,-.378,.378,1.03,1.72,2.69]){
-     box(sand,.189*sin(k),.071,.133*cos(k),.021,.061,.018,.003,0,Math.atan2(.133*sin(k),.189*cos(k)))
+     const loop=[[.102,.169,.117],[.094,.189,.132],[.083,.19,.134],[.054,.19,.135],[.043,.173,.12]]
+     web(add,sand,loop.map(([y,w,d])=>[w*sin(k),y,d*cos(k)]),.021,.005,[.19*cos(k),0,-.134*sin(k)],null,8)
    }
    // Back yoke and the concealed inset behind the fly. The two upper leg
    // panels share a centre seam at the fly and over the sacrum.
    add(loft([[.064,.171,.114],[.035,.174,.119,.004,.898],[-.008,.149,.104,.009,.885],
-      [-.067,.117,.095,.014,.84],[-.102,.091,.072,.016,.69],[-.137,0]],26,.938),sand)
+      [-.067,.117,.095,.014,.84],[-.098,.075,.061,.016,.69],[-.109,0]],26,.938),sand)
 }
 function sling({add,tube,box,bar}){
    // A single sliding shoulder strap, doubled back through an acetal
    // buckle. The diagonal pouch is cut from two rounded ripstop panels.
    const strap=[[-.167,.177,.049],[-.141,.203,.101],[-.067,.269,.144],[.047,.343,.165],
-     [.133,.449,.127],[.146,.526,.109],[.143,.568,.061],[.139,.591,.009],[.133,.578,-.064],
+     [.133,.449,.127],[.146,.526,.109],[.143,.568,.061],[.139,.591,.009],[.133,.569,-.064],
      [.119,.537,-.115],[.081,.481,-.141],[.038,.425,-.158],[-.025,.357,-.148],
      [-.091,.289,-.119],[-.144,.224,-.078],[-.173,.194,-.022],[-.167,.177,.049]]
    // Roll the strap round the ribcage instead of keeping the buckle
@@ -138,8 +148,8 @@ function pouchShell({add,box,bar}){
 }
 function arm({add,tube,box},s,kit){
  const cap=kit?[[.083,.001,.001],[.079,.033,.034],[.069,.055,.051],[.054,.07,.07],
-    [.033,.081,.079],[.011,.084,.082]]:[[.072,.012,.023,0,.92,0,-s*.111],[.068,.052,.051,0,.99,0,-s*.063],[.056,.061,.069,0,.978,0,-s*.044],[.041,.068,.078,0,.992,0,-s*.021],
-    [.021,.077,.082,0,1,0,-s*.013]]
+    [.033,.081,.079],[.011,.084,.082]]:[[.072,.012,.023,0,.92,0,-s*.111],[.057,.052,.051,0,.99,0,-s*.057],[.045,.061,.069,0,.978,0,-s*.036],[.03,.068,.078,0,.992,0,-s*.019],
+    [.01,.076,.082,0,1,0,-s*.009]]
  const sleeve=drape([...cap,[-.022,.081,.082,0,.986,.001],[-.079,.078,.081,.003,.97,.002],
     [-.127,.075,.078,.002,1,.003],[-.158,.076,.078,.001,.991,.004],[-.163,.075,.079,.001,.76,.003],
     [-.168,.078,.079,0,.848,.003],[-.185,.078,.079,0,1,.002],[-.187,.074,.076,0,.54],[-.181,.054,.061,0,.42]],28,s*.878,[
@@ -158,13 +168,13 @@ function arm({add,tube,box},s,kit){
     cuff.push(p.toArray())
  }
  cuff.push(cuff[0])
- web(add,kit?.trim||hem,cuff,kit?.021:.008,.0017,()=>new T.Vector3(0,1,0),kit?.piping||canvas(0x437279),32)
+ web(add,kit?.trim||hem,cuff,kit?.021:.016,.002,()=>new T.Vector3(0,1,0),kit?.piping||thread,32)
  welting(add,sleeve,28,s>0?5:23,kit?.piping||hem,-.182,.078,.0041)
  const forearm=forearmShape(s)
  add(forearm,skinTone)
  if(kit){kit.wrist({add,tube,box},s);return}
  if(s<0){
-   add(loft([[-.485,.037,.041],[-.488,.04,.045],[-.511,.038,.043],[-.514,.031,.039]],20),rubber)
+   add(loft([[-.485,.032,.034],[-.488,.037,.041],[-.511,.034,.039],[-.514,.027,.032]],20),rubber)
    tube(black,-.038,-.501,.002,.024,.016,0,half,.023,24)
    tube(silver,-.046,-.501,.002,.023,.004,0,half,.022,24)
    tube(enamel(0x193032),-.049,-.501,.002,.021,.004,0,half,.021,24)
@@ -181,13 +191,13 @@ function pants({add,box},s){
    [-.126,.092,.109,.001,.97,.005],[-.157,.092,.103,.001,.98,.003],[-.221,.086,.097,.004,1,.004],[-.277,.08,.089,.001,.954,.004],
    [-.327,.073,.079,.001,.97,.003],[-.355,.069,.072,-.002,.987,.005],[-.378,.069,.073,-.004,.96,.005],
    [-.394,.068,.072,-.006,.981,.004],[-.417,.067,.071,-.003,.961,.006],[-.447,.067,.072,.004,.953,.006],[-.484,.069,.073,.008,.99,.003],
-   [-.532,.07,.079,.011,1,.006],[-.588,.067,.073,.011,.99,.006],[-.632,.062,.071,.009,1,.004],
-   [-.691,.058,.063,.006,.95,.006],[-.722,.058,.062,.001,.98,.006],[-.736,.059,.063,.001,.74,.004],
-   [-.749,.059,.063,.001,.97,.004],[-.754,.059,.061,0,.85,.003],[-.755,.04,.04,0,.62]],27,s*.72,[
-      [-.083,.021,.006,.01,pi],[-.106,-.033,.007,.008,.018],[-.218,.061,.009,.01,-2.2*s],
+   [-.532,.069,.077,.011,1,.005],[-.588,.064,.071,.011,.99,.006],[-.632,.059,.067,.009,1,.004],
+   [-.691,.055,.06,.006,.95,.006],[-.722,.054,.056,.001,.98,.006],[-.736,.055,.057,.001,.74,.004],
+   [-.749,.055,.057,.001,.97,.004],[-.754,.055,.055,0,.85,.003],[-.755,.04,.04,0,.62]],27,s*.72,[
+      [-.083,.021,.006,.01,pi],[-.106,-.033,.007,.008,.018],[-.204+s*.016,.041,.006,.014,-2.2*s],
       [-.328,.023,.006,.011,.07],[-.368,.034,.007,.01,.21],[-.415,-.037,.009,.011,.42],
-      [-.461,-.071,.005,.012,2.81],[-.527,.061,.006,.013,-2.37],[-.646,.053,.009,.012,3.01],
-      [-.688,-.061,.01,.011,1.44*s],[-.703,.036,.005,.011,.019]
+      [-.461,-.071,.005,.012,2.81],[-.527,.061,.006,.013,-2.37],[-.661+.012*s,.042,.007,.012,3.01],
+      [-.688,-.043,.007,.011,1.44*s],[-.703,.036,.005,.011,.019]
     ],.915)
  const p=panel.attributes.position
  for(let i=0;i<p.count;i++){
@@ -206,10 +216,11 @@ function pants({add,box},s){
  add(panel,sand)
  welting(add,panel,27,s>0?7:20,seam,-.747,-.027,.004)
  welting(add,panel,27,s>0?8:19,edge,-.723,-.074,.0016)
- const pocket=[[-.059,-.023,.137],[-.028,-.019,.133],[.011,-.012,.118],[.042,-.013,.095]]
+ const pocket=[[-.059,-.023,.132],[-.028,-.019,.123],[.011,-.012,.109],[.042,-.013,.086]]
  web(add,seam,pocket.map(([x,y,z])=>[s*x,y,z]),.013,.004,[0,s,0],edge,16)
- box(tan,s*.022,.001,.113,.035,.014,.005,.001,0,s*.657,-.056*s)
- web(add,seam,[[s*.022,.046,-.09],[s*.061,-.004,-.071],[s*.081,-.073,-.039],[s*.086,-.106,-.019]],.007,.003,[s,.33,0],null,14)
+ box(tan,s*.022,.001,.101,.035,.014,.005,.001,0,s*.56,-.056*s)
+ const opening=[[.022,.046,-.087],[.045,0,-.075],[.065,-.039,-.055],[.082,-.073,-.039],[.09,-.106,-.019]]
+ web(add,seam,opening.map(([x,y,z])=>[s*x,y,z]),.007,.003,[s,.33,0],null,14)
  add(loft([[-.711,.046,.052],[-.745,.047,.049,0,.59],[-.763,.045,.047],[-.807,.046,.051],[-.837,.039,.043]],15),cream)
 }
 function runner({add,box,bar,ball},s,kit){
@@ -221,20 +232,25 @@ function runner({add,box,bar,ball},s,kit){
  const sole=[[.079,0,.017],[.075,.033,.012],[.062,.049,.009],[.044,.059,.003],[.022,.061,.002],
     [-.032,.061,.008],[-.068,.062,.009],[-.099,.066,.005],[-.143,.068,.001],[-.168,.064,.002],
     [-.192,.056,.009],[-.209,.04,.016],[-.22,.022,.022],[-.225,0,.029]]
- last(sole.map(([z,w,r])=>[z,w,r-.057,r-.114]),rubber,.538)
- last(sole.map(([z,w,r])=>[z,w+.0008,r-.063,r-(kit?.107:.102)]),kit?.sneaker||white,.479)
- last(sole.map(([z,w,r])=>[z,w+.001,r-.068,r-.073]),kit?.panel||stone,.51)
+ // Keep the outsole rocker under the toes. Ease the top edge into a
+ // rounded toe box and scale each overlay so its end sections close.
+ const rim=sole.map(([z,w,r])=>[z,w,Math.min(r,.019),r])
+ last(rim.map(([z,w,r,floor])=>[z,w,r-.064,floor-.114]),rubber,.538)
+ last(rim.map(([z,w,r])=>[z*1.004,w*1.018,r-.063,r-(kit?.107:.102)]),kit?.sneaker||white,.26)
+ last(rim.map(([z,w,r])=>[z*1.006,w*1.024,r-.065,r-.07]),kit?.panel||stone,.28)
  const mesh=[[.076,0,.017,-.038],[.07,.036,.045,-.063],[.051,.056,.048,-.078],
     [.026,.059,.049,-.081],[-.013,.061,.051,-.074],[-.042,.061,.047,-.072],[-.068,.059,.032,-.073],
     [-.09,.062,.018,-.074],[-.122,.065,-.001,-.074],[-.155,.065,-.011,-.072],[-.183,.056,-.014,-.062],
-    [-.205,.042,-.016,-.068],[-.217,.024,-.018,-.056],[-.224,0,-.024,-.045]]
+    [-.205,.042,-.016,-.068],[-.217,.024,-.018,-.05],[-.222,.013,-.02,-.045],[-.224,0,-.021,-.044]]
  last(mesh,kit?.sneaker||grey,.609)
- last(mesh.slice(-5).map(([z,w,a,b],i)=>[z,w+.0019,a+(i?.0021:.0003),b-.0009]),suede,.57)
- last([[.075,0,.046,-.019],[.071,.031,.05,-.032],[.064,.046,.05,-.047],[.047,.057,.043,-.056],[.023,.06,.024,-.064],[-.015,.063,-.013,-.066],[-.043,.063,-.026,-.067]],slate,.747)
- last([[.068,.016,.034,-.027],[.054,.049,.048,-.038],[.024,.057,.053,-.047],[-.017,.059,.053,-.03],[-.044,.055,.048,-.019]],kit?.trim||hem)
+ last(mesh.slice(-6).map(([z,w,a,b],i)=>[z*1.002,w*1.031,a+(i?.0021:.0003),b-.0009]),suede,.57)
+ // Cut the heel counter and rolled collar from the same last as the
+ // upper. Independent ellipses left slivers of mesh poking through.
+ const counter=mesh.slice(0,6).map(([z,w,top,bottom],i)=>
+    [z+.002,w*1.034,top+.002,bottom+.006*i])
+ last(counter,slate,.609)
+ last(counter.map(([z,w,top],i)=>[z+.001,w*1.017,top+.002,top-.017-.002*i]),kit?.trim||hem,.609)
  for(const k of sides){
-   const outer=[[k*.055,-.044,.055],[k*.063,-.049,.012],[k*.064,-.055,-.043],[k*.064,-.054,-.106],[k*.064,-.049,-.145]]
-   web(add,stone,outer,.009,.003,[0,1,0],null,14)
    const eye=[[k*.021,.063,-.024],[k*.034,.047,-.041],[k*.034,.03,-.067],[k*.032,.014,-.096],[k*.032,.001,-.118],[k*.031,-.006,-.135]]
    web(add,suede,eye,.016,.003,[1,0,0],null,13)
    const trim=[[k*.058,-.016,.027],[k*.063,-.031,-.033],[k*.064,-.028,-.066],[k*.056,-.017,-.106]]
@@ -249,13 +265,13 @@ function runner({add,box,bar,ball},s,kit){
    pipe(add,slate,knot,.0023,14,5)
    pipe(add,slate,[[0,.053,-.051],[k*.024,.049,-.066],[k*.038,.018,-.098]],.0022,7,5)
  }
- web(add,terra,[[0,-.044,.073],[0,.014,.076],[0,.047,.068],[0,.044,.052]],.017,.004,[1,0,0],null,9)
+ web(add,terra,[[0,-.044,.077],[0,.014,.079],[0,.056,.071],[0,.051,.052]],.017,.004,[1,0,0],null,9)
  if(kit){
     // A court outsole is broad under the forefoot, with a relieved
     // midfoot and low herringbone siping instead of deep trail lugs.
     const grip=leather(kit.away?0x835042:0x384b59)
     const tread=leather(kit.away?0xb67e52:0x536979)
-    last(sole.map(([z,w,r])=>[z,w+.001,r-.103,r-.115]),grip,.498)
+    last(sole.map(([z,w,r])=>[z,w*1.017,r-.103,r-.115]),grip,.498)
     for(let i=0;i<27;i++){
        const z=.052-i*.0096
        if(z<-.038&&z>-.074)continue
@@ -414,7 +430,7 @@ export function cityWalker(root,mat,body,hips,head,arms,legs,kit){
        thumb[i].position.set(0,0,0);tip[i].position.set(0,0,0)
        // Curl from the metacarpals, keeping the thumb apart. At speed
        // the loose fingers close naturally as the elbow drives forward.
-       const curl=ride||outfit?0:effort*(.549-.049*sides[i]*cos(cycle))
+       const curl=ride||outfit?0:T.MathUtils.lerp(-.34,.549-.049*sides[i]*cos(cycle),effort)
        fingers[i].rotation.z=-sides[i]*curl
        fingers[i].position.set(-sides[i]*(.0037*squeeze+.009*(1-cos(curl))+.012*sin(curl)),.0083*squeeze+.012*(1-cos(curl))-.009*sin(curl),0)
     }
@@ -444,20 +460,20 @@ const downward=new T.Vector3(0,-1,0),axis=new T.Vector3()
 // A relaxed arm travels in the sagittal plane. Its forearm lags the
 // clavicle and approaches the centre line when the hand comes forward.
 export function swingArm({shoulder,elbow,side:s},phase,g,low,breath){
- const {pulse,run,fast}=g
- const push=cos(phase-.269)*s*pulse
- const fore=cos(phase-.459)*s*pulse
+ const {pulse,run,fast,walk=0}=g
+ const push=cos(phase-.269+.169*walk)*s*pulse
+ const fore=cos(phase-.459-.081*walk)*s*pulse
  // An easy jog takes the pendulum forward from the shoulder while the
  // wrist hangs below the elbow. Reserve the tight arm drive for sprinting.
  const swing=.306+.211*run+.229*fast
  const angle=-.104-.142*run-.15*fast+.083*fast*push+.027*breath-.052*low+swing*push
  const open=.219+.089*pulse+.741*run+.417*fast+.278*low
- const curl=open+.113*fore+run*(.083+.148*fore)+.073*run*sin(phase-.14)*s
- const yaw=.151+.029*breath+.091*low+.031*run-.068*push
+ const curl=open+.113*fore+.306*walk*(fore-push)+run*(.083+.148*fore)+.073*run*sin(phase-.14)*s
+ const yaw=.151+.029*breath+.091*low+.031*run-(.068-.026*walk)*push
  axis.set(s*yaw,-cos(angle),-sin(angle)).normalize()
  shoulder.quaternion.setFromUnitVectors(downward,axis)
  elbow.position.copy(shoulder.position).addScaledVector(axis,.308)
- const across=.083+.041*low-.144*run-.152*fore-.004*breath
+ const across=.083+.041*low-.144*run-(.152-.067*walk)*fore-.004*breath
  axis.set(across*s,-cos(angle+curl),-sin(angle+curl)).normalize()
  elbow.quaternion.setFromUnitVectors(downward,axis)
  elbow.rotateY(-s*(.093+.175*push+.235*run))

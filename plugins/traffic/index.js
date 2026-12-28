@@ -659,6 +659,15 @@ export function create(ctx,meshAssets){
      if(v.halt&&!v.halt.leave&&(v.halt.until<ctx.time||d>42**2)){
        v.halt=null;if(v===requested)requested=null
      }
+     // A queue can stop a hailed taxi short of its intended pickup. Hold
+     // its actual position and show the door direction. Walking distance,
+     // height and the normal boarding check still apply.
+     if(v===requested&&v.kind==='taxi'&&v.halt&&!v.halt.leave&&v.halt.s-v.arc>.84&&
+        v.speed<.12&&v.wait>1.35&&d<22**2&&abs(v.p.y-player.y)<1.75&&
+        (v.queued&&v.junction<.5||v.driverLimit<.16)&&!v.backing&&
+        !v.horizon?.entered&&!inJunction(v)&&!v.redLight&&!road.expressway(v.f)&&!(v.f.flags&1)){
+       v.halt.s=v.arc
+     }
      if(dt>0&&(d<61**2||!((nextTick+v.id)%4)))observeLocal(v,viewer||waiting?.v)
    }
    vehicles.length=n

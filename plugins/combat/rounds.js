@@ -103,7 +103,9 @@ export class Rounds{
       const k=intensity(point)
       if(k>0)station.damage(target,k*damage)
     }
-    if(p.distanceTo(player)<radius*.81&&kind!=='relay'&&(kind==='vehicle'||ctx.events.query('aircraft.telemetry',{})?.mode!=='fly')){
+    if(p.distanceTo(player)<radius*.81&&kind!=='relay'){
+      const aircraft=ctx.events.query('aircraft.telemetry',{})
+      if(aircraft?.armed===false||kind!=='vehicle'&&aircraft?.mode==='fly')return
       const k=intensity(player.add(V(0,1.084,0)))
       if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*selfDamage,p)
     }

@@ -24,7 +24,9 @@ function portrait(){
      const brow=line(.029,.024,.014,.0076)
      const crease=line(.017-.438*(y+.046),.0028,-.058,.014)
      const chin=line(.009,.023,-.099,.017)
-     const angle=G(y,-.082,.029)*G(u,.051,.028)
+     const angle=G(y,-.082,.033)*G(u,.054,.025)
+     const jaw=T.MathUtils.smoothstep(-y,.049,.104)
+     const underChin=T.MathUtils.smoothstep(-y,.082,.118)
      const bridge=line(0,.0093,-.019,.031)
      const wing=line(.014,.0051,-.037,.0063)
      const tip=line(.003,.0093,-.034,.0097)
@@ -34,10 +36,10 @@ function portrait(){
      const bag=line(.034,.015,-.009,.0048)
      const nose=bridge+.49*tip
      const smile=line(.022,.009,-.07,.009)
-     p.setXYZ(i,x+s*(.00248*angle-.0019*temple+.00048*cheek-.00045*wing),
-       y+.00071*smile*(s+.93)-.0018*angle+.00034*tip+.00034*brow*s,
-       z-.00381*brow-.00248*cheek+.00128*crease-.00388*chin-.00083*angle
-        -.00337*nose-.00089*lip-.00079*lower-.00116*wing-.00082*bag)
+     p.setXYZ(i,x*(1-.045*jaw)+s*(.0007*temple-.0018*angle+.0007*wing),
+       y+.00078*smile*(s+.93)+.0024*angle+.00034*tip+.00034*brow*s+.004*underChin,
+       z-.00381*brow-.00181*cheek+.00128*crease-.0014*chin+.002*underChin*fore
+        -.00485*nose-.00146*lip-.0012*lower-.00116*wing-.00082*bag)
    }
    // Fade the scalp into the sideburn and shape the beard line around
    // the lower lip. This follows the face as the jaw opens, not view UVs.
@@ -137,8 +139,8 @@ export function profileHead(parent){
          float edge=smoothstep(5.09-aa,5.4+aa,r);
          float pupil=1.-smoothstep(2.41-aa,2.43+aa,r);
          float detail=sin(angle*67.+1.33*sin(r*2.8))*sin(angle*29.);
-         vec3 amber=vec3(.066,.028,.0091)*(1.+detail*.381-.088*pt.y)*(1.-.77*edge);
-         vec3 white=vec3(.219,.183,.166)*(1.-.57*smoothstep(.004,3.43,pt.y));
+         vec3 amber=vec3(.081,.035,.012)*(1.+detail*.381-.088*pt.y)*(1.-.77*edge);
+         vec3 white=vec3(.316,.274,.244)*(1.-.57*smoothstep(.004,3.43,pt.y));
          float tear=smoothstep(6.5,11.7,abs(pt.x));
          white*=vec3(1.-.16*tear,1.-.48*tear,1.-.54*tear);
          float rim=3.24-.021*pt.x*pt.x-pt.y;
@@ -146,18 +148,18 @@ export function profileHead(parent){
          amber*=.286+.79*smoothstep(-.02,2.32,rim);
          white*=1.-.43*smoothstep(5.6,10.8,r);
          diffuseColor.rgb=mix(mix(white,amber,iris),vec3(.0024,.0022,.0021),pupil);
-         eyeEdge=1.-smoothstep(.28,.95,length(pt-vec2(-1.54,1.83)));
+         eyeEdge=1.-smoothstep(.28,1.16+.33*aa,length(pt-vec2(-1.54,1.83)));
          eyeEdge+=.114*(1.-smoothstep(.2,1.23,length(pt-vec2(2.84,-1.43))));
          eyeEdge*=1.-smoothstep(.7,2.,aa);
        }else if(surface>1.5){
          float lock=strand.x*3327.+3.73*sin(10.*strand.y+strand.x*88.);
          float wave=sin(lock)+.544*sin(lock*1.721+.862);
          float keep=1.-smoothstep(.675,3.7,fwidth(lock));
-         diffuseColor.rgb*=.836+.357*keep*wave+.188*cos(526.*strand.x+3.*strand.y)+.59*fine.a;
+         float temper=1.-smoothstep(.53,3.03,fwidth(lock)*.174);
+         diffuseColor.rgb*=.836+.357*keep*wave+.188*temper*cos(526.*strand.x+3.*strand.y)+.59*fine.a;
          float clipper=1.-smoothstep(.044,.078,-p.z);
          float root=smoothstep(.526,.953,strand.y+.049*coarse.a+.071*fine.a);
          float scalp=clipper*root;
-         float temper=1.-smoothstep(.53,3.03,fwidth(lock)*.174);
          float strandDye=(.189*fine.a+.243*coarse.a+.097*temper*wave);
          float taper=smoothstep(.716,.987,strand.y+.075*coarse.a+.118*fine.a);
          vec3 shortHair=vec3(.331,.156,.082)*(.852+1.29*strandDye-.371*dermis.r);
@@ -168,6 +170,8 @@ export function profileHead(parent){
          diffuseColor.rgb=mix(diffuseColor.rgb,shortHair,.273*atTemple);
          vec3 scalpEdge=vec3(.327,.154,.081)*(.942+1.74*strandDye-.567*dermis.r);
          diffuseColor.rgb=mix(diffuseColor.rgb,scalpEdge,fuzz*(.345+.596*clipper));
+         float fade=smoothstep(.862,.953,strand.y+.054*coarse.a+.042*fine.a);
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.407,.189,.106),fade*.73);
        }else{
          float stubble=smoothstep(.042,.076,-p.y+.284*u-.012)*(1.-smoothstep(-.031,.021,p.z));
          float outer=smoothstep(.05,.077,u);
@@ -199,13 +203,13 @@ export function profileHead(parent){
          diffuseColor.rgb*=1.+fine.a*.113+fine.b*.117+coarse.a*.134+coarse.b*.097;
          diffuseColor.rgb*=vec3(.985+.034*cheek,.998-.018*cheek,1.-.037*cheek);
          diffuseColor.rgb*=vec3(1.,.989,1.)+lip*vec3(.017,-.13,-.085);
-         diffuseColor.rgb*=1.-socket*.147-seam*.48;
+         diffuseColor.rgb*=1.-socket*.101-seam*.42;
          diffuseColor.rgb*=1.-density*(vec3(.297,.271,.214)+.619*speck);
          diffuseColor.rgb*=1.+.184*(dermis.g-.447)-vec3(.179,.243,.251)*dermis.a;
          // Brow follows the brow ridge. Microfibres fade at distance.
          float b=(u-.011)/.048;
-         float width=.00351*(1.107-.625*b)+.00021;
-         float base=.01192+.00484*sin(3.979*b)-.00048*b+.00055*sin(9.515*b)+p.x*.019;
+         float width=.00418*(1.107-.625*b)+.00021;
+         float base=.01102+.00397*sin(3.979*b)-.00048*b+.00055*sin(9.515*b)+p.x*.019;
          float brow=abs(p.y-base)/max(.001,width);
          float hair=1.-smoothstep(.614,1.32,brow+.478*fine.a+.214*fine.g);
          float shape=smoothstep(-.061,.179,b)*(1.-smoothstep(.836,1.01,b))*smoothstep(.045,.068,-p.z);

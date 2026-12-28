@@ -44,7 +44,7 @@ export function startCast(p,player,ground,lure){
  const {depth,area,location,habitat,pilings,weights}=ground
  const f={
    stage:0,p,from:p.clone(),phase:0,age:0,tension:0,progress:0,ripple:1.19,
-   draw:Math.random(),size:Math.random(),beat:0,slack:0,jolt:0,
+   draw:Math.random(),size:Math.random(),beat:0,slack:0,overload:0,jolt:0,
    delay:rnd(4.35,6.71),window:1.57,baitDepth:0,cycle:rnd(.03,.74),
    weights,area,location,habitat,pilings,depth,tug:0,interest:0,
    lure,change:0,clock:0,approach:0,feint:false,
@@ -124,7 +124,8 @@ function fight(ctx,f,dt,held,pressDown){
  const tremor=.082*sin(t*(4.36+.313*f.id)+f.cycle*3)
  f.tension=clamp(f.tension+dt*(torque+strain+tremor-give),0,1)
  f.slack=f.tension<.062?f.slack+dt:0
- if(f.tension>=1)return 'lineSnapped'
+ f.overload=held&&f.tension>=.98?f.overload+dt:0
+ if(f.overload>.55)return 'lineSnapped'
  if(f.slack>1.846||f.phase>31)return 'escaped'
  const good=f.tension>=.24&&f.tension<.79
  const rate=(good?1:.42)*(f.warning?1+.24*f.rod:1-.548*f.rod)

@@ -3,14 +3,15 @@
 // meshes. The farther ring therefore inherits the actual branching silhouette.
 import {sedge,thalia,lilyPads,heliconia,willow,traveller} from './riparian.js'
 import * as T from 'three'
+import {textureSource} from '../materials/source.js'
 import {plate} from '../materials/stone.js'
 import {sculpt} from './sculpt.js'
 import {rainTree,casuarina} from './bough.js'
 import {crownBand,crownDither,meshBand} from './lod.js'
 import {alocasia,licuala,lawn,avenue,spiderLily} from './floor.js'
-import barkURL from '../../../art/sg-flora/bark.jpg'
-import palmURL from '../../../art/sg-flora/palm.webp'
-import leafURL from '../../../art/sg-flora/leaves.webp'
+import barkURL from '../../../art/sg-flora/bark.jpg?texture'
+import palmURL from '../../../art/sg-flora/palm.webp?texture'
+import leafURL from '../../../art/sg-flora/leaves.webp?texture'
 import {random,tau,mix} from '../../engine/sampling.js'
 
 const {sin,cos,hypot,PI,pow,max,min,abs,floor}=Math
@@ -23,7 +24,7 @@ export function leafMaterials(weather,wind={value:0},observer={value:new T.Vecto
  const get=(url,repeat=false)=>{
    let done,fail
    pending.push(new Promise((ok,err)=>{done=ok;fail=err}))
-   const t=new T.TextureLoader().load(url,done,undefined,fail)
+   const t=new T.TextureLoader().load(textureSource(url),done,undefined,fail)
    t.colorSpace=T.SRGBColorSpace
    if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping
    t.anisotropy=4

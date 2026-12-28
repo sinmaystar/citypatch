@@ -32,6 +32,8 @@ After cleanup run `npm run verify -- evidence tour01 print-shop` to verify every
 
 ## Gotchas
 
+Read the volume target and check that the button has changed to close the valve before tapping it. The software-rendering driver measures real paint intervals and leaves time for the tap to be processed. It must still reach the milk prompt, serve the drink, record all three scores and restore the postcard after reload.
+
 Alignment and tea scores vary with real timing. The captions, directions, style of the postcard and completed drink are checked in the rendered frames. Review the English landscape HUD and action deck for obstruction. Unfinished orders never count as saved cards or completed work.
 
 Run `npm run test:plugin -- print-shop` for storage errors. A failed first print shows its score while the album and order count stay unchanged. Use Space or **Retry save** to keep the same design and score. After recovery its card, result and first bonus persist together. A repeated print earns no extra bonus.

@@ -112,16 +112,36 @@ async function clock(ui,enabled){
 }
 
 async function shot(ui,label){
-  await ui.snap(label)
-  const png=PNG.sync.read(await ui.p.locator('#world').screenshot())
+  const {name,width,height,controls}=await ui.snap(label)
+  const area={
+    left:Math.floor(width*.23),right:Math.ceil(width*.77),
+    top:Math.floor(height*.22),bottom:Math.ceil(height*.78)
+  }
+  const {world,locationBoxes,paintedHud}=await ui.p.evaluate(area=>{
+    const world=document.querySelector('#world').getBoundingClientRect().toJSON()
+    const locationBoxes=Array.from(document.querySelectorAll('#walk .where'),element=>element.getBoundingClientRect().toJSON())
+    const hud=document.querySelector('#hud')
+    const {left,right,top,bottom}=area
+    const pixels=hud.getContext('2d').getImageData(left,top,right-left,bottom-top).data
+    const paintedHud=!hud.hidden&&pixels.some((value,index)=>index%4===3&&value>0)
+    return {world,locationBoxes,paintedHud}
+  },area)
+  assert.deepEqual([world.left,world.top,world.width,world.height],[0,0,width,height])
+  for(const box of [...controls,...locationBoxes]){
+    const overlaps=box.left<area.right&&box.right>area.left&&box.top<area.bottom&&box.bottom>area.top
+    assert(!overlaps,`Overlay in ${label} world sample: ${box.control||'location'}`)
+  }
+  assert(!paintedHud,`HUD canvas in ${label} world sample`)
+  // Measure the same compositor frame retained in the player proof.
+  const png=PNG.sync.read(readFileSync(join(ui.root,name+'.png')))
   let coloured=0,bright=0
-  for(let y=Math.floor(png.height*.22);y<png.height*.78;y++)for(let x=Math.floor(png.width*.23);x<png.width*.77;x++){
-    const i=4*(y*png.width+x),rgb=png.data.subarray(i,i+3)
+  for(let y=area.top;y<area.bottom;y++)for(let x=area.left;x<area.right;x++){
+    const i=4*(y*width+x),rgb=png.data.subarray(i,i+3)
     const max=Math.max(...rgb),min=Math.min(...rgb)
     if(max>104&&max-min>65)coloured++
     if((rgb[0]+rgb[1]+rgb[2])/3>145)bright++
   }
-  return {coloured,bright,width:png.width,height:png.height}
+  return {coloured,bright,width,height}
 }
 
 async function content(ui,enabled){

@@ -1,4 +1,5 @@
-import {gzipSync,gunzipSync} from 'node:zlib'
+import {gunzipSync} from 'node:zlib'
+import {stableGzip} from './compression.mjs'
 import {layouts,strides,signature,version,restorePlanes} from '../../src/engine/mesh-planes.js'
 
 // Keep field boundaries, signed wrap and byte order explicit. Vertex order,
@@ -52,10 +53,7 @@ export function splitPlanes(raw,sections){
 }
 
 export function packMesh(raw,sections){
-  const compressed=gzipSync(splitPlanes(raw,sections),{level:5})
-  // Pin the gzip OS field to the production builder's Unix value. Native
-  // zlib otherwise changes asset names and the release ID on macOS.
-  compressed[9]=3
+  const compressed=stableGzip(splitPlanes(raw,sections),{level:5})
   // Deliberately use the actual game decoder on the shipping bytes.
   const blob=gunzipSync(compressed)
   const data=blob.buffer.slice(blob.byteOffset,blob.byteOffset+blob.length)

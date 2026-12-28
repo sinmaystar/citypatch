@@ -86,20 +86,22 @@ export async function streetReel(page,shot,out,mode){
              solid=Math.min(solid,distance)
           if(distance<gap){gap=distance;opacity=w.occlusion??1;owner=[w.activity??w.role??w.style,w.x,w.z,k,w.path?.f?.h,w.direction,w.offset,w.avoid,w.yaw,w.speed,w.arc,w.rest]}
         }
+        const shell=full&&hero.getObjectByName('City • shaded walkwear')
+        if(full)shell.updateMatrixWorld(true)
         const shoes=full?hero.userData.paddles.slice(2).map(foot=>{
-           // Read the actual shoe vertices to distinguish heel rise from
-           // lifting the entire foot. The ankle alone cannot measure this.
-           const shoe=foot.children.find(o=>o.isMesh&&o.visible)??foot.children[0]
-           const xyz=shoe.geometry.attributes.position,e=shoe.matrixWorld.elements
-           let tip=Infinity,heel=Infinity,id=0,min=Infinity
-           for(let j=0;j<xyz.count;j++){
-              const z=xyz.getZ(j)
-              const y=xyz.getX(j)*e[1]+xyz.getY(j)*e[5]+z*e[9]+e[13]
-              if(y<min){min=y;id=j}
+           // Bind-space Z separates toe and heel even when the foot rolls.
+           const joint=shell.skeleton.bones.indexOf(foot)
+           const {position,skinIndex}=shell.geometry.attributes
+           const vertex=p.clone(),support=p.clone()
+           let tip=Infinity,heel=Infinity,min=Infinity
+           for(let j=0;j<position.count;j++){
+              if(skinIndex.getX(j)!==joint)continue
+              const z=position.getZ(j)
+              const {y}=shell.getVertexPosition(j,vertex).applyMatrix4(shell.matrixWorld)
+              if(y<min){min=y;support.copy(vertex)}
               if(z<-.115)tip=Math.min(y,tip)
               if(z>-.041)heel=Math.min(y,heel)
            }
-           const support=p.clone().fromBufferAttribute(xyz,id).applyMatrix4(shoe.matrixWorld)
            const floor=g.space.ground(support.x,support.z,p.y+.35)
            return {level:floor,gap:min-floor,toe:tip-floor,heel:heel-floor,xyz:support.toArray(),
              ankle:foot.getWorldPosition(p.clone()).toArray()}

@@ -40,6 +40,8 @@ async function cross(ui){
   const score=(await saved(p,'singapore','photography')).landmarks?.vortex?.score
   assert(score>0,'The framed Rain Vortex must receive a landmark score')
   await snap('vortex-photo')
+  const location=await p.locator('#play-status').textContent()
+  if(location?.startsWith(copy.title+' · '+copy.waterfall+' · '))await control('q','KeyQ')
   await state(p,copy.board+'3',90000)
   await show('#walk:not(.in-activity)')
   if(mobile)await hide(deck('KeyQ'))

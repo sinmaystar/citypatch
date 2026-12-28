@@ -116,9 +116,10 @@ export function pedestrianReactions(g,sg,layers,advance){
    state.vx=dx*push;state.vz=dz*push
    state.vehicleImpact=kind==='collision'
    p.speed*=.34
-   if(pose.fall<.99){
+   const knocked=killed||force>8.5||legs&&amount>33||blast&&amount>35
+   const recovering=state.phase==='fall'||state.phase==='down'
+   if(!recovering||knocked&&pose.fall<1){
      state.pitchYaw=angle(dx,dz)
-     const knocked=killed||force>8.5||legs&&amount>33||blast&&amount>35
      state.phase=knocked?'fall':'stagger'
      state.elapsed=0
      if(knocked){

@@ -2,6 +2,7 @@ import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {weatherUniforms} from '../render/weather.js'
 import {surveyGlass} from '../render/glass-field.js'
 import * as T from 'three'
+import {textureSource} from '../../../src/models/materials/source.js'
 import {surveyNormals,surveyBounds} from '../../../src/models/structures/buffer.js'
 import {cutAtrium} from './basement.js'
 import {Districts} from '../render/batch.js'
@@ -21,14 +22,14 @@ const palette=hues.map(t=>new T.Color(t))
 const ready=[]
 function image(src){
  let done,fail;ready.push(new Promise((a,b)=>{done=a;fail=b}))
- const t=new T.TextureLoader().load(src,done,undefined,fail)
+ const t=new T.TextureLoader().load(textureSource(src),done,undefined,fail)
  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=6;t.colorSpace=T.SRGBColorSpace
  return t
 }
-import paving from '../art/sg-ground/concrete_pavers.jpg'
-import clover from '../art/sg-ground/leafy_grass.jpg'
-import grass from '../art/sg-ground/grass_ground.jpg'
-import leaves from '../art/sg-ground/forest_leaves_03.jpg'
+import paving from '../art/sg-ground/concrete_pavers.jpg?texture'
+import clover from '../art/sg-ground/leafy_grass.jpg?texture'
+import grass from '../art/sg-ground/grass_ground.jpg?texture'
+import leaves from '../art/sg-ground/forest_leaves_03.jpg?texture'
 import {installGrounds} from '../places/plants/flora-estates.js'
 import courtyardSurvey from '../art/sg-flora-estates/grounds.gz'
 import {inflate} from '../../../src/engine/archive.js'
@@ -37,11 +38,12 @@ function groundCoat(sg){
  ready.push(download(()=>inflate(courtyardSurvey),sg.waitForRetry).then(grounds.unpack))
  const lawn=image(grass),park=image(clover),pavers=image(paving),peat=image(leaves),sand=plate('sand')
  sg.rooftop={lawn,pavers}
- const mask=new T.DataTexture(sg.aerial,W,H,T.RedFormat)
+ const stride=sg.surfaceStride||1
+ const mask=new T.DataTexture(sg.aerial,W/stride,H/stride,T.RedFormat)
  mask.minFilter=T.LinearMipmapLinearFilter;mask.magFilter=T.LinearFilter;mask.generateMipmaps=true;mask.needsUpdate=true
- const classified=new T.DataTexture(sg.foliage,W,H,T.RedFormat)
+ const classified=new T.DataTexture(sg.foliage,W/stride,H/stride,T.RedFormat)
  classified.needsUpdate=true
- const roof=new T.DataTexture(sg.occlusion,W,H,T.RedFormat)
+ const roof=new T.DataTexture(sg.occlusion,W/stride,H/stride,T.RedFormat)
  roof.minFilter=T.LinearMipmapLinearFilter;roof.magFilter=T.LinearFilter;roof.generateMipmaps=true;roof.needsUpdate=true;sg.roadOcclusion=roof
  const m=new T.MeshLambertMaterial({vertexColors:true})
  m.onBeforeCompile=s=>{
@@ -261,7 +263,7 @@ export class CityRenderer extends SurveyStream{
   this.root=new T.Group();this.root.name='Singapore';this.root.matrixAutoUpdate=false;scene.add(this.root)
   this.districts=new Districts(this.root)
   this.coat=groundCoat(sg)
-  this.landmarks=landmarkStream(text=>g.notify(text))
+  this.landmarks=landmarkStream(text=>g.notify(text),sg.compact)
   this.heritage=heritage(this.root,sg,this.landmarks)
   this.pool=poolWater(this.root,g)
   this.icons=buildIcons(this.root,sg,g.p,streamIcons?this.landmarks:null)

@@ -10,10 +10,11 @@ import {verge} from './flora-beds.js'
 import {squareTrees} from '../../streets/quays.js'
 import {shadeField} from './flora-shade.js'
 import * as T from 'three'
+import {textureSource} from '../../../../src/models/materials/source.js'
 import {materials,plant,wind,observer} from './flora-model.js'
 import {crownBand,crownDither,meshBand,meshSwitch,refreshPadding} from '../../../../src/models/plants/lod.js'
 import {hash,mesh,random,tau,cadence,occupied} from '../../streets/kit.js'
-import canopyURL from '../../../../art/sg-flora/trees.webp'
+import canopyURL from '../../../../art/sg-flora/trees.webp?texture'
 
 const {max,min,sin,cos,floor,abs,hypot}=Math
 // Baked view volumes from art/sg-flora/bake.mjs (radius, crown height).
@@ -231,7 +232,7 @@ function farMaterial(){
  if(coverMaterial)return coverMaterial
  let done,fail
  canopyReady=new Promise((resolve,reject)=>{done=resolve;fail=reject})
- const map=new T.TextureLoader().load(canopyURL,done,undefined,fail)
+ const map=new T.TextureLoader().load(textureSource(canopyURL),done,undefined,fail)
  map.anisotropy=3;map.colorSpace=T.SRGBColorSpace
  const mat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,alphaToCoverage:true,alphaTest:.231})
  mat.onBeforeCompile=s=>{

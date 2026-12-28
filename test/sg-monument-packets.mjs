@@ -46,11 +46,13 @@ function visibleBounds({body,batches}){
   return boxes
 }
 
-assert.equal(Object.keys(monumentAssets).length,14)
+assert.equal(Object.keys(monumentAssets).length,15)
 for(const [key,{base,detail,zoned,bounds}] of Object.entries(monumentAssets)){
   assert(preloads.has(base),key+' base must preload')
   assert(!preloads.has(detail),key+' detail must load on demand')
-  const source=unpack(gunzipSync(readFileSync(owner+'/art/sg-heritage/'+key+'.gz')))
+  const archive=readFileSync(owner+'/art/sg-heritage/'+key+'.gz')
+  assert(files.get(base).length<archive.length,key+' base must be smaller than the original')
+  const source=unpack(gunzipSync(archive))
   const first=unpack(Buffer.from(await inflate(files.get(base))))
   const rest=unpack(Buffer.from(await inflate(files.get(detail))))
   assert.equal(zoned,source.batches.length>4,key)

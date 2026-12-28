@@ -2,16 +2,32 @@ import {placeAssets} from '../../../src/engine/place-assets.js'
 
 // A landmark owns its layout for the whole visit. Only its visual detail
 // goes through the same priority queue and inactive cache as walkable homes.
-export function landmarkStream(notify){
- const sites=[]
- const pool=placeAssets(site=>site.load())
+export function landmarkStream(notify,compact=false){
+ const sites=[],monuments=[]
+ const pool=placeAssets(site=>site.load(),compact?{parallel:1,cacheBytes:0}:undefined)
  let pending,x=Infinity,z=Infinity,next=0
  // Keep large details through a short reversal at the prefetch boundary.
  // Cold approaches and explicit visits still use the original radius.
- const nearby=(p,approaching=false)=>sites.filter(site=>
-   site.near(p,approaching,approaching&&pool.has(site)?64:0))
+ function nearby(p,approaching=false){
+   const wanted=sites.filter(site=>site.near(p,approaching,approaching&&pool.has(site)?64:0))
+   // Phones keep the nearest detailed facade. Prefer the current one
+   // between two buildings so a short turn does not swap both buffers.
+   let best=335,closest
+   for(const site of monuments){
+     const {x,y,z}=site.position
+     const distance=Math.hypot(x-p.x,y-(p.y??y),z-p.z)-(approaching&&pool.has(site)?42:0)
+     if(distance<best){best=distance;closest=site}
+   }
+   if(closest)wanted.push(closest)
+   return wanted
+ }
+ function add(near,load,warning){sites.push({near,load,warning,warnAt:0})}
  return {
-   add(near,load,warning){sites.push({near,load,warning,warnAt:0})},
+   add,
+   addMonument(position,near,load){
+     if(compact)monuments.push({position,load})
+     else add(near,load)
+   },
    prepare(p){
      const task=pending=pool.prepare(nearby(p))
      const release=()=>{if(pending===task)pool.cancel()}

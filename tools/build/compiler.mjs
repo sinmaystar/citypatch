@@ -1,5 +1,6 @@
 import {pluginCompiler} from '../plugins/compiler.mjs'
 import {build} from 'esbuild'
+import {textureImports} from './textures.mjs'
 import {loadScenery} from '../installation.mjs'
 import {checkDependencies,checkLayerInputs} from './dependencies.mjs'
 import {resolve, relative, basename} from 'node:path'
@@ -16,7 +17,7 @@ export async function bundle({pack, output, id, owner, entry, data={}, define={}
   const web = !!output
   const visual = web ? 'file' : 'dataurl'
   const result = await build({
-    plugins:pack?[pluginCompiler(pack,owner,scenery),...plugins]:plugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
+    plugins:pack?[pluginCompiler(pack,owner,scenery),textureImports(output),...plugins]:plugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
     bundle:true, metafile:true, write:false,
     minifyWhitespace:true, minifySyntax:true, minifyIdentifiers:!test||!profile,
     format:web?'esm':'iife', splitting:web, outdir:output?.directory||'.',
@@ -44,7 +45,8 @@ export async function bundle({pack, output, id, owner, entry, data={}, define={}
     seen.add(path)
     const name = output.put('assets/'+basename(path),files.get(path).contents)
     if(eager)linked.add(path)
-    if (eager && name.endsWith('.gz')) links.push('<link rel="preload" href="/'+name+'" as="fetch" crossorigin>')
+    // Coarse pointers may use a reduced dataset or load geometry on demand.
+    if (eager && name.endsWith('.gz')) links.push('<link rel="preload" media="(pointer: fine)" href="/'+name+'" as="fetch" crossorigin>')
     if (eager && path!==start && name.endsWith('.js')) links.push('<link rel="modulepreload" href="/'+name+'">')
     for (const imp of meta[path].imports) trace(imp.path,eager&&imp.kind!=='dynamic-import')
   }

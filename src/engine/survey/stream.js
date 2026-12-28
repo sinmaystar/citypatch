@@ -23,7 +23,7 @@ export class SurveyStream{
   const sky=height>380
   // Reduce distant survey detail on a CPU rasterizer. Keep the detailed
   // near ground, landing zones, named buildings and all map/collision data.
-  const compact=survey.software
+  const compact=survey.software||survey.compact
   const view=compact?(sky?3450:1500):(sky?6700:4600)
   const cx=floor(p.x/256),cz=floor(p.z/256)
   const tiles=Math.ceil(view/256)+1

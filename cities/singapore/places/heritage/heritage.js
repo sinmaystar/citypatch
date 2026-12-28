@@ -16,7 +16,6 @@ import {shophouses} from '../../world/shops.js'
 import {download} from '../../map/model-load.js'
 import {inflate} from '../../../../src/engine/archive.js'
 import {monumentAssets} from './monument-assets.js'
-import fullerton from '../../art/sg-heritage/fullerton.gz'
 import {blockVertex,blockWorld,blockFragment,blockUniforms} from '../buildings/glass.js'
 import {t} from '../messages.js'
 
@@ -469,7 +468,7 @@ export async function unroll(bytes,compact=false){
 }
 export function heritage(root,sg,stream){
  const material=conservation(sg),all=[]
- const files=[[fullertonName,fullerton]]
+ const files=[[fullertonName,monumentAssets.fullerton]]
  for(const [name,key,...info] of monumentSites(sg)){
   if(!monumentAssets[key])throw Error('No landmark mesh for '+name)
   files.push([name,monumentAssets[key],...info])
@@ -505,7 +504,7 @@ export function heritage(root,sg,stream){
     return data.bounds?.some(([a,b,c,d])=>
       Math.max(0,a-dx,dx-c)**2+Math.max(0,b-dz,dz-d)**2<reach*reach)
   }
-  stream.add(near,async()=>{
+  stream.addMonument(group.position,near,async()=>{
     const {layers}=await read(data.detail,true)
     const meshes=layers.map(mesh)
     let bytes=0

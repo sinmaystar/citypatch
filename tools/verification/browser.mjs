@@ -111,6 +111,23 @@ export async function doctor(id,browser,city,captureFailure=false) {
   } finally {await context.close()}
 }
 
+// Live controls are fixed in the viewport. Playwright's generic scroll and
+// stability checks can use up a whole interaction on a CPU rasterizer. Send
+// native touch events at the measured hit target, never a scripted DOM click.
+async function tap(page,selector){
+  const target=page.locator(selector)
+  if(selector.startsWith('#deck ')){
+    const point=await target.evaluate(button=>{
+      if(!button.matches('button:enabled')||!button.checkVisibility({opacityProperty:true,visibilityProperty:true}))return
+      const {left,top,width,height}=button.getBoundingClientRect()
+      const x=left+width/2,y=top+height/2
+      if(width>0&&height>0&&button.contains(document.elementFromPoint(x,y)))return {x,y}
+    })
+    if(point)return page.touchscreen.tap(point.x,point.y)
+  }
+  await target.tap()
+}
+
 export async function journey(run,browser,feature,entry,drive,options,attempt){
   const {mobile=false,city=run.build.home,locale='zh-CN',browserLocale=locale,viewport=mobile?phone:desktop}=options
   assert(languages.includes(locale),'Unsupported player locale '+locale)
@@ -135,7 +152,7 @@ export async function journey(run,browser,feature,entry,drive,options,attempt){
     log()
     return result
   }
-  const click=selector=>action(mobile?'tap':'click',()=>mobile?p.locator(selector).tap():p.locator(selector).click(),selector)
+  const click=selector=>action(mobile?'tap':'click',()=>mobile?tap(p,selector):p.locator(selector).click(),selector)
   const press=key=>action('press '+key,()=>p.keyboard.press(key))
   const fill=(selector,value)=>action('fill '+value,()=>p.locator(selector).fill(value),selector)
   const show=selector=>p.locator(selector).waitFor({state:'visible'})
@@ -144,14 +161,20 @@ export async function journey(run,browser,feature,entry,drive,options,attempt){
     assert.match(label,/^[a-z0-9-]+$/)
     const name=String(report.frames.length+1).padStart(2,'0')+'-'+label
     const path=join(root,name)
-    const bytes=await p.screenshot({path:path+'.png',timeout:watchdog(p,30000)})
-    const aria=await p.locator('body').ariaSnapshot({timeout:watchdog(p,10000)})
+    const [bytes,aria,language]=await Promise.all([
+      p.screenshot({path:path+'.png',timeout:watchdog(p,30000)}),
+      p.locator('body').ariaSnapshot({timeout:watchdog(p,10000)}),
+      p.locator('html').getAttribute('lang')
+    ])
     writeFileSync(path+'.aria.txt',aria+'\n')
-    const frame={name,at:stamp(),url:p.url(),language:await p.locator('html').getAttribute('lang'),after:report.actions.length,...imageStats(bytes),sha256:digest(bytes),ariaSha256:digest(aria+'\n')}
+    const frame={name,at:stamp(),url:p.url(),language,after:report.actions.length,...imageStats(bytes),sha256:digest(bytes),ariaSha256:digest(aria+'\n')}
     report.frames.push(frame)
     log()
-    if(check)frame.controls=await walkLayout(p,name)
-    if(mobile&&check)frame.buttons=await touchLayout(p,name)
+    if(check){
+      const [controls,buttons]=await Promise.all([walkLayout(p,name),mobile?touchLayout(p,name):undefined])
+      frame.controls=controls
+      if(mobile)frame.buttons=buttons
+    }
     if(check)assert(frame.contrast>5&&frame.colors>=20,'Blank or nearly flat frame: '+name)
     return frame
   }

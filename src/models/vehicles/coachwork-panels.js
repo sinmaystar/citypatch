@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../materials/source.js'
 import {Strait} from '../../../art/sg-people-motors.js'
 import {moulding} from '../actors/rig-blender.js'
 import {surfaceData} from './coachwork.js'
@@ -22,8 +23,7 @@ let atlas,serial=0
 const width=1024,rowHeight=96
 const letters=['SMP 3816K','SLT 5207S','SGK 7584D','SPC 1908G','SKA 3813U','SNU 4139A','SJC 2943J','SLL 7061V']
 function makeAtlas(){
- const c=document.createElement('canvas')
- c.width=width;c.height=2048
+ const c=paintSheet(width,2048)
  const k=c.getContext('2d')
  k.textAlign='center';k.textBaseline='middle'
  function label(key,row,col,txt,fg,bg,size=76,narrow=1){

@@ -7,13 +7,22 @@ import {readyDistances} from '../travel/guidance.js'
 import {readyFootpaths} from '../world/footpath.js'
 import {readyLandmarks,download} from './model-load.js'
 
-export async function loadCity(survey,waitForRetry){
- const [city,a,b]=await Promise.all([
+export async function loadCity(survey,{compact=false,waitForRetry}={}){
+ const small=compact&&typeof __PORTABLE__!=='undefined'&&__PORTABLE__
+ const [city,surface,cover]=await Promise.all([
    ()=>loadSurvey(survey,(bytes,config)=>new Singapore(bytes,config)),
-   ()=>inflate(distant),()=>inflate(habitat),
+   ()=>inflate(small?small.surface:distant),
+   ()=>small?null:inflate(habitat),
    readyLandmarks,readyDistances,readyFootpaths
  ].map(load=>download(load,waitForRetry)))
- await loadSurface(city,[a,b])
+ city.compact=compact
+ if(small){
+   const cells=surface.byteLength/3
+   city.surfaceStride=small.stride
+   city.foliage=new Uint8Array(surface,0,cells)
+   city.aerial=new Uint8Array(surface,cells,cells)
+   city.occlusion=new Uint8Array(surface,cells*2,cells)
+ }else await loadSurface(city,[surface,cover])
  return city
 }
 export async function loadSurface(sg,surveys){

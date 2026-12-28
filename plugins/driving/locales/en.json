@@ -29,6 +29,7 @@
   "controls": "W S Accelerate/reverse · A D Steer · F View · K Rear view · J Horn · Q Handbrake · Space Brake · E Get out",
   "tripDistance": "Drove {metres} m",
   "roadStatus": "{speed} km/h · {view}",
+  "boarding": "Getting in",
   "nextTurn": "{direction} in {metres} m · {name}",
   "nextLeft": "Turn left",
   "nextRight": "Turn right",

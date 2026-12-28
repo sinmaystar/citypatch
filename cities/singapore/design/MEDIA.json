@@ -1,18 +1,18 @@
 [
   {
     "file": "arrival.jpg",
-    "sha256": "511a73a99b868890919dcd4fce04e054ed61ea2828ae39bbc84cba10b4a326e8",
-    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
-    "source": "CityPatch in-engine capture or model preview",
-    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
-    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+    "sha256": "6fb83cf0d996fe6514bf9fd6793e374a4a56ea797d6f0bcfbaa746cac728121c",
+    "credit": "CityPatch contributors with OpenAI GPT Image.",
+    "source": "Generated Singapore title artwork. Landscape illustration from an original text prompt.",
+    "rights": "Generated for CityPatch. See RIGHTS.md for distribution and third-party rights.",
+    "changes": "Encoded at native resolution as JPEG. The game draws all text and controls separately."
   },
   {
     "file": "handheld.jpg",
-    "sha256": "ef3125c116d1a9e091ae1079a8df93fbc8018d7734242567b43e8ff29e96c011",
-    "credit": "CityPatch contributors. Map views include © OpenStreetMap contributors.",
-    "source": "CityPatch in-engine capture or model preview",
-    "rights": "Original presentation. Refer to RIGHTS.md for visible source materials.",
-    "changes": "Rendered in the project, resized and encoded for the interface or documentation."
+    "sha256": "e16dd53e873ba88ac54f154a8089b36924db666466de31336b26c991aab5ed6a",
+    "credit": "CityPatch contributors with OpenAI GPT Image.",
+    "source": "Generated Singapore title artwork. Portrait composition generated using the landscape illustration as the visual reference.",
+    "rights": "Generated for CityPatch. See RIGHTS.md for distribution and third-party rights.",
+    "changes": "Encoded at native resolution as JPEG. The game draws all text and controls separately."
   }
 ]

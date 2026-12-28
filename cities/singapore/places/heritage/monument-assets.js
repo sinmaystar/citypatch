@@ -3,6 +3,7 @@ import bussorah from '../../art/sg-heritage/bussorah.gz?monument'
 import campbell from '../../art/sg-heritage/campbell.gz?monument'
 import cecil from '../../art/sg-heritage/cecil.gz?monument'
 import chijmes from '../../art/sg-heritage/chijmes.gz?monument'
+import fullerton from '../../art/sg-heritage/fullerton.gz?monument'
 import gallery from '../../art/sg-heritage/gallery.gz?monument'
 import gelam from '../../art/sg-heritage/gelam.gz?monument'
 import hill from '../../art/sg-heritage/hill.gz?monument'
@@ -14,4 +15,4 @@ import raffles from '../../art/sg-heritage/raffles.gz?monument'
 import tooth from '../../art/sg-heritage/tooth.gz?monument'
 import victoria from '../../art/sg-heritage/victoria.gz?monument'
 
-export const monumentAssets={bussorah,campbell,cecil,chijmes,gallery,gelam,hill,kerbau,kranji,malai,palawan,raffles,tooth,victoria}
+export const monumentAssets={bussorah,campbell,cecil,chijmes,fullerton,gallery,gelam,hill,kerbau,kranji,malai,palawan,raffles,tooth,victoria}

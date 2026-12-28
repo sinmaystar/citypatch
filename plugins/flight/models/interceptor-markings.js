@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../../../src/models/materials/source.js'
 
 // Original airframe graphics. Draw once per squadron; the three UV islands
 // hold the upper wing, unwrapped fuselage and fin. All dimensions in metres.
@@ -6,8 +7,7 @@ const stock = []
 export function markings(foe) {
   if (stock[foe]) return stock[foe]
   if (typeof document === 'undefined' || !document.createElement) return null
-  const c=document.createElement('canvas')
-  c.width=c.height=2048
+  const c=paintSheet(2048,2048)
   const g=c.getContext('2d')
   if (!g) return null
   const primary=foe?'#354052':'#c7ccc6', secondary=foe?'#ba332c':'#153649'

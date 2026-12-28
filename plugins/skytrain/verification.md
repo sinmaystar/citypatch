@@ -6,7 +6,7 @@ Travel from Terminal 3 to Terminal 2, photograph the Rain Vortex, and return to 
 
 ## How to get to it (user POV)
 
-Choose **Changi Airport Terminal 3 · Level 2 · Skytrain** in the atlas. Press E or use the interaction control to board. Set the speed and select the window view with Q and F, or their labeled touch controls. Take a photograph when the Rain Vortex photo cue appears. Let the train reach Terminal 2, board in the reverse direction, and use E or **Skip** to return.
+Choose **Changi Airport Terminal 3 · Level 2 · Skytrain** in the atlas. Press E or use the interaction control to board. Set the speed and select the window view with Q and F, or their labeled touch controls. Take a photograph when the Rain Vortex photo cue appears. Once the print is saved, press Q or tap **Speed** again while the Rain Vortex cue is still visible. Stay aboard until Terminal 2, then board in the reverse direction and use E or **Skip** to return.
 
 ## Driving it with Playwright
 

@@ -66,6 +66,35 @@ test('hail, ride and alight via the public focus lifecycle',()=>{
   assert.equal(events.filter(event=>event.name==='travel.ride').length,1)
 })
 
+test('a hailed taxi blocked by another vehicle guides a walk to its stationary door',()=>{
+  const {traffic,player,bodies,context,step}=roadFixture()
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  const here=()=>traffic.state.vehicles.find(v=>v.id===taxi.id)
+  Object.assign(player,{x:taxi.position.x-2,z:taxi.position.z-21,y:2})
+  bodies.push({id:999,position:{x:taxi.position.x,z:taxi.position.z-16,y:2},
+    width:1.92,height:1.65,length:4.5,yaw:0,speed:0})
+  assert.match(traffic.near()?.text,/招手拦出租车/)
+  traffic.near().fn()
+  for(let i=0;i<120;i++)step()
+  assert.match(traffic.near()?.text,/等待出租车/)
+  for(let i=0;i<300;i++)step()
+  const stopped=here()
+  assert.equal(stopped.speed,0)
+  assert(stopped.position.z-player.z>8)
+  assert.match(traffic.near()?.text,/靠近车门/)
+  // At this distance the only action is cancellation. The cab should
+  // stay where it offered the door even once the car ahead has moved.
+  assert.equal(context.focus.owns,false)
+  bodies.length=0
+  for(let i=0;i<180;i++)step()
+  assert.deepEqual(here().position,stopped.position)
+  assert.match(traffic.near()?.text,/靠近车门/)
+  player.z=stopped.position.z
+  assert.match(traffic.near()?.text,/搭乘出租车/)
+  traffic.near().fn()
+  assert.equal(traffic.state.passenger?.id,taxi.id)
+})
+
 test('pedestrian request updates the indicator and ends at its timed phase',()=>{
   const rig=roadFixture(),{context,player,messages,sounds}=rig
   Object.assign(player,{x:1,y:2,z:0,yaw:-Math.PI/2})

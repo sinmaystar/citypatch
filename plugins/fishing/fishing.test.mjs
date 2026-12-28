@@ -203,6 +203,22 @@ test('missed bite, broken line and slack exit focus without payment or a record'
   }
 })
 
+test('a brief tension spike can recover when the player lets go',()=>{
+  const h=harness({touch:true})
+  const hold=()=>h.tick({keys:['Mouse0']})
+  withDraw(.23,.47,()=>h.instance.near().fn())
+  h.bite()
+  h.tick({taps:['Mouse0'],keys:['Mouse0']})
+  h.until(()=>!h.ctx.focus.owns||h.instance.state.tension>=.98,180,hold)
+  for(let i=0;i<12;i++)hold()
+  assert.equal(h.ctx.focus.owns,true,'Brief overload leaves time to ease off')
+  assert.match(h.instance.status(),/鱼线太紧/)
+  h.until(()=>h.instance.state.tension<.7,180)
+  assert.equal(h.ctx.focus.owns,true)
+  assert.doesNotMatch(h.instance.status(),/鱼线太紧/)
+  h.dispose()
+})
+
 test('a failed first-catch payout can be retried when taking the photograph',()=>{
   let blocked=true
   const h=harness({touch:true,pay:()=>!blocked})
@@ -244,13 +260,20 @@ test('touch landing, captured print, release, reload and city-isolated records',
   assert.ok(h.events.poses.some(p=>Array.isArray(p)&&p[0]==='heal'))
   assert.ok(h.events.poses.includes('player.restored'))
   assert.ok(h.events.poses.some(p=>p?.rod==='fishing-rod'&&p.brace>0&&p.tip.y<-.1))
+  for(let i=0;i<6*60;i++)h.tick()
+  assert.equal(h.ctx.focus.owns,true,'The catch waits for the player to act')
+  assert.match(h.instance.status(),/抄网/)
   assert.equal(h.instance.buttons.Mouse0,'留影')
+  assert.equal(h.instance.buttons.Mouse2,'放流')
   h.tick({taps:['Mouse0']})
   h.until(()=>h.instance.state.phase>.26,130)
   assert.equal(h.instance.composite(h.frame),true)
   assert.equal(h.instance.state.photographed,true)
   assert.deepEqual(h.events.captures,[{key:'catch-'+id,compact:true}])
+  for(let i=0;i<6*60;i++)h.tick()
+  assert.match(h.instance.status(),/已留影/)
   h.tick({taps:['Mouse2']})
+  assert.match(h.instance.status(),/正在放流/)
   h.until(()=>h.instance.state.released,140)
   assert.match(h.instance.status(),/已放流/)
   h.until(()=>!h.ctx.focus.owns,180)

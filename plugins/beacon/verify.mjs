@@ -4,6 +4,7 @@ import {translator} from '../../src/engine/locale.js'
 import {readCatalog} from '../../tools/locales.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
+import {watchdog} from '../../tools/verification/pacing.mjs'
 import {state} from '../../tools/verification/places.mjs'
 
 const names={en:'Harbour lights','zh-CN':'港湾引灯','zh-TW':'港灣引燈'}
@@ -163,7 +164,7 @@ export async function play(ui){
       await p.waitForFunction(title=>{
         const prompt=document.querySelector('#action')
         return prompt.hidden||!prompt.textContent.includes(title)
-      },names[ui.locale],{timeout:6500})
+      },names[ui.locale],{timeout:watchdog(p,6500),polling:'raf'})
     }finally{await ui.action('stop walking',()=>p.keyboard.up('s'))}
     await snap('left-lantern')
   }

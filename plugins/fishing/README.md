@@ -10,7 +10,7 @@ Cast at an authored shore in the city map, or from a stopped boat deck that offe
 | Reel | Hold **J** or the left mouse button. Release as tension climbs. Use **K** or the right button to lower the rod when the fish surges. | Hold 收线. Use 压竿 during a surge. |
 | Land and release | **J** or left click for a picture. **K** or right click to release. **E** returns immediately. | Tap 留影, 放流 or 返回 |
 
-The first catch of each species earns a bonus. The map collection shows each species' count, best catch and latest printed photo. Catch records and lure selection are private to the city and this plugin.
+The net holds the catch while you choose whether to take a photo or release it. The first catch of each species earns a bonus. The map collection shows each species' count, best catch and latest printed photo. Catch records and lure selection are private to the city and this plugin.
 
 ## Configure a city
 

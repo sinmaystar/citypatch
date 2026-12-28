@@ -1,5 +1,6 @@
 import {t as msg} from '../messages.js'
 import * as T from 'three'
+import {paintSheet} from '../../../src/models/materials/source.js'
 
 export function decals({registrationPrefix='CP',sternLabel='R E E F    1 8'}){
  const labels=new Map(),geometry=new Set()
@@ -8,8 +9,7 @@ export function decals({registrationPrefix='CP',sternLabel='R E E F    1 8'}){
    .map(id=>registrationPrefix+' '+id)
  let atlas,serial=0
  function makeAtlas(){
-  const c=document.createElement('canvas')
-  c.width=width;c.height=2048
+  const c=paintSheet(width,2048)
   const k=c.getContext('2d')
   k.textAlign='center';k.textBaseline='middle'
   function label(key,row,col,txt,fg,bg,size=76,narrow=1){

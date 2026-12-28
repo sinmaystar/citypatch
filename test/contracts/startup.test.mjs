@@ -5,8 +5,10 @@ import {measureStartup} from '../../tools/verification/startup.mjs'
 test('cold startup rejects repeated asset paths with either build hash format',async t=>{
   const origin='https://city.example'
   globalThis.location={origin}
+  globalThis.document={querySelectorAll:()=>[]}
   t.after(()=>{
     delete globalThis.location
+    delete globalThis.document
     performance.clearResourceTimings()
   })
   const page={evaluate:fn=>fn()}
@@ -29,8 +31,10 @@ test('cold startup rejects repeated asset paths with either build hash format',a
 test('a saturated timing buffer cannot silently certify the cold budget',async t=>{
   const origin='https://city.example'
   globalThis.location={origin}
+  globalThis.document={querySelectorAll:()=>[]}
   t.after(()=>{
     delete globalThis.location
+    delete globalThis.document
     performance.clearResourceTimings()
   })
   for(let i=0;i<251;i++)performance.markResourceTiming(

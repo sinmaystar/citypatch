@@ -76,3 +76,32 @@ test('a failed approach warns nearby players and an explicit retry clears it',as
  stream.update({x:2000,z:0})
  assert.equal(warnings.length,1)
 })
+
+test('a phone keeps one nearby monument and still prepares the airport on travel',async()=>{
+ const stream=landmarkStream(undefined,true)
+ const loads=[],released=[]
+ for(const x of [0,200]){
+   stream.addMonument({x,y:0,z:0},()=>true,async()=>{
+     loads.push(x)
+     return {bytes:1,dispose(){released.push(x)}}
+   })
+ }
+ stream.add(p=>p.x>1000,async()=>{loads.push('airport');return {bytes:0}})
+ const visit=x=>({x,z:0})
+ stream.update(visit(0))
+ await turn()
+ stream.update(visit(115))
+ await turn()
+ assert.deepEqual(loads,[0])
+ await stream.prepare(visit(200))
+ stream.update(visit(200))
+ assert.deepEqual(loads,[0,200])
+ assert.deepEqual(released,[0])
+ await stream.prepare(visit(1200))
+ stream.update(visit(1200))
+ assert.deepEqual(loads,[0,200,'airport'])
+ assert.deepEqual(released,[0,200])
+ stream.update(visit(0))
+ await turn()
+ assert.deepEqual(loads,[0,200,'airport',0])
+})

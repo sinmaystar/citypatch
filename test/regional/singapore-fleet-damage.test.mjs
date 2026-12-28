@@ -6,6 +6,8 @@ import {damageWorld} from '../../src/engine/damage.js'
 import {fleetDamage,wear} from '../../src/gameplay/driving/damage.js'
 import {models,roadCommercial} from '../../cities/singapore/driving/street-props.js'
 import {rideRig} from '../../plugins/traffic/test-rig.mjs'
+import {passingCrew,seatedDriver} from '../../plugins/traffic/cabins.js'
+import {ferryGuest} from '../../cities/singapore/people/people.js'
 
 function street(t,id){
   const model=models.find(m=>m.id===id)
@@ -54,4 +56,20 @@ for(const id of ['straits','city95'])test(id+' can puncture all three axles inde
   assert.equal(finishes.size,6)
   assert.equal(v.damage.glass,0)
   assert.equal(damage.trace(V(-3,1.9,0),V(1,0,0),6).part,'leftPane')
+})
+
+test('a bus wreck has no seated crew in either the street or passenger view',t=>{
+  const {v,damage,fleet}=street(t,'sun12')
+  Object.assign(v,{seed:48,steer:0,fx:0,fz:-1,rx:1,rz:0,pitch:0,roll:0})
+  function visible(crew){
+    const roles=[]
+    crew(v,ferryGuest,guest=>{if(guest.visible)roles.push(guest.role)})
+    return roles
+  }
+  assert.deepEqual(visible(seatedDriver),['driver'])
+  assert.ok(visible(passingCrew).includes('seated'))
+  damage.blast({kind:'shell',position:V(0,.7,0),radius:2,damage:230})
+  for(let i=0;i<70;i++){damage.step(1/60);fleet.step(1/60)}
+  assert.equal(v.damage.phase,'wreck')
+  assert.deepEqual({street:visible(passingCrew),passenger:visible(seatedDriver)},{street:[],passenger:[]})
 })

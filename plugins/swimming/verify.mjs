@@ -11,7 +11,7 @@ const words={
 }
 const bind=code=>'#deck [data-bind="'+code+'"]'
 
-export async function swimInput(ui,sprint,until,direction=1){
+export async function swimInput(ui,sprint,until,direction=1,travel=.39){
   const {p,mobile,action}=ui
   const key=direction>0?'w':'s'
   if(!mobile){
@@ -27,7 +27,7 @@ export async function swimInput(ui,sprint,until,direction=1){
   if(sprint)assert(boost,'Swimming sprint control missing')
   const cdp=await p.context().newCDPSession(p)
   const x=stick.x+stick.width/2,y=stick.y+stick.height/2
-  const center={x,y,id:1},move={x,y:y-direction*stick.height*.39,id:1}
+  const center={x,y,id:1},move={x,y:y-direction*stick.height*travel,id:1}
   const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
   await action('hold swim stick '+(direction>0?'forward':'back')+(sprint?' and sprint':''),async()=>{
     await touch('touchStart',[center])
@@ -47,7 +47,9 @@ async function lengths(ui){
   async function reachWall(){
     await goTo(ui,'plugin-swimming:raffles-length')
     await snap('open-poolside')
-    await swimInput(ui,false,()=>state(p,copy.race))
+    // Half stick leaves room to release inside the 1.67 m start zone.
+    await swimInput(ui,false,()=>state(p,copy.race),1,.165)
+    await state(p,copy.race)
   }
   await enter(ui)
   await reachWall()

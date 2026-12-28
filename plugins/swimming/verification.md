@@ -6,7 +6,7 @@ Enter the Raffles pool, arm and cancel a timer, sprint across, earn the first-fi
 
 ## How to get to it (user POV)
 
-Choose **Raffles Timed Swim** on the Singapore map. Walk straight into the pool. Press E or tap Interact at the timed wall. The timer starts when you leave the wall. Hold Shift or the Sprint button while swimming across. Press E or Cancel Swim to cancel. For untimed swimming choose **SkyPark Infinity Pool** and walk into the pool. In Hong Kong start at Tsim Sha Tsui and walk straight towards the harbour. Reverse the input to return to shore.
+Choose **Raffles Timed Swim** on the Singapore map. Walk straight into the pool. On touch, use half the stick travel on approach and release it while the 20 m timer prompt is still visible. Press E or tap Interact at the timed wall. The timer starts when you leave the wall. Hold Shift or the Sprint button while swimming across. Press E or Cancel Swim to cancel. For untimed swimming choose **SkyPark Infinity Pool** and walk into the pool. In Hong Kong start at Tsim Sha Tsui and walk straight towards the harbour. Reverse the input to return to shore.
 
 ## Driving it with Playwright
 

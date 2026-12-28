@@ -4,6 +4,8 @@ import {avatar} from '../../src/client/avatar.js'
 import {onFoot} from '../../src/client/on-foot.js'
 import {Space} from '../../src/engine/space.js'
 import {mountPlugins} from '../../src/engine/plugins.js'
+import {makeActor} from '../../src/models/actors/actors.js'
+import {poseWalker} from '../../src/models/actors/walker.js'
 import {V} from '../../src/engine/math.js'
 import {trainingSpace} from '../support/range.mjs'
 
@@ -119,4 +121,32 @@ test('A moving floor supplies a finite foot offset for this step only',()=>{
   tick(1,true)
   assert.equal(player.support,null)
   motion.dispose()
+})
+
+test('a walking turn releases the old support before it can drag the hips down',()=>{
+  for(const hz of [60,30,120])for(const [first,count,pause,next] of [
+    ['KeyW',64,0,'KeyS'],['KeyW',83,8,'KeyD'],['KeyA',79,0,null]
+  ]){
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    player.hero=makeActor()
+    player.strolling=true
+    let prior
+    for(const [key,frames] of [[null,30],[first,count],[null,pause],[next,48]]){
+      const input={keys:new Set(key?[key]:[]),taps:new Set()}
+      for(let i=0;i<Math.round(frames*hz/60);i++){
+        player.t+=1/hz
+        onFoot(player,1/hz,input)
+        poseWalker(player,1/hz)
+        const points=['left-foot','right-foot','torso'].map(name=>player.hero.userData.anchor(name,V()))
+        if(prior){
+          const ankle=Math.max(points[0].distanceTo(prior[0]),points[1].distanceTo(prior[1]))*hz
+          assert.ok(ankle<9,`ankle snapped at ${hz} Hz during ${first} to ${next}`)
+          assert.ok(points[2].y-player.p.y>.72,'hips collapsed over planted shoe')
+          assert.ok(Math.abs(points[2].y-prior[2].y)*hz<2.5,'abrupt hip correction')
+        }
+        prior=points
+      }
+    }
+  }
 })

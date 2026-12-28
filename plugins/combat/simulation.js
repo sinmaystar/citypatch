@@ -186,9 +186,13 @@ export function fire(sim){
   const shot={kind:scope?'rifle':'bullet',damage:scope?143:22,force:scope?8:0}
   const spread=(sim.weapon.aim?(scope?.0001:.004):scope?.013:.014)*(sim.ctx.player.airborne&&sim.ctx.player.velocity.y>1?1.75:1)
   const d=sim.ctx.camera.view.getWorldDirection(V()).add(V(rnd(-spread,spread),rnd(-spread,spread),rnd(-spread,spread))).normalize()
-  const o=sim.ctx.camera.view.getWorldPosition(V())
+  const eye=sim.ctx.camera.view.getWorldPosition(V())
+  const shoulder=position(sim.ctx.player).add(V(0,1.385-.46*(sim.weapon.low||0),0))
+  // Keep the reticle line, but skip the gap between the camera and the player.
+  const behind=Math.max(0,shoulder.clone().sub(eye).dot(d))
+  const o=eye.clone().addScaledVector(d,behind)
   const ray=new T.Ray(o,d)
-  const range=scope?620:115
+  const range=(scope?620:115)-behind
   let limit=physics.trace(o,d,range),target=null,crit=false
   if(d.y<0&&o.y>0)limit=Math.min(limit,-o.y/d.y)
   const point=V(),hitSphere=new T.Sphere()
@@ -210,7 +214,6 @@ export function fire(sim){
   // through a thin obstacle even when both camera and barrel see the target.
   sim.ctx.avatar.pose({face:sim.ctx.player.yaw})
   const muzzle=firingPoint(sim,d)
-  const shoulder=position(sim.ctx.player).add(V(0,1.385-.46*(sim.weapon.low||0),0))
   if(scope&&sim.weapon.scope){
     // Through the optic the rifle is shouldered directly below the eye.
     // The third-person grip is farther to the right. Keeping it in zoom
@@ -219,8 +222,8 @@ export function fire(sim){
     // muzzle into that same image plane. Never trace from behind the
     // shoulder on the first few frames of a quick shot.
     const offset=sim.weapon.lens.active?.withdraw?Math.max(0,sim.weapon.camDist-.15):0
-    const reach=clamp(muzzle.sub(o).dot(d),.73+offset,1.68+offset)
-    muzzle.copy(o).addScaledVector(d,reach)
+    const reach=clamp(muzzle.sub(eye).dot(d),.73+offset,1.68+offset)
+    muzzle.copy(eye).addScaledVector(d,reach)
       .addScaledVector(V(0,1,0).applyQuaternion(sim.ctx.camera.view.quaternion),-.09)
   }
   const objective=sim.station?.ray(o,d,limit)

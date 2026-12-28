@@ -329,6 +329,7 @@ export function pose(row,offset,p,t,lens){
  // hand closes for the Pagoda Street photograph.
  if(p.stance===2&&p.activity==='portrait'&&!p.fitted)row[offset+boneCount*16+35]=-smoothstep(p.gesture||0,.17,.857)
  if(p.guestPose||p.role==='picnic'||p.activity||p.role==='tea'||style>=7&&style<24&&style!==22&&p.role!=='shopper'||p.role==='voyager'||p.role==='captain'||p.role==='driver'||p.role==='seated'){
+   if(p.gait)p.gait.armPhase=null
    if(p.guestPose)p.guestPose(p,t,bones,workingArm,anchor,elbowPoint)
    else if(p.role==='picnic')lawnGuest(p,t,bones,workingArm,anchor)
    else if(p.bicycle)riderPose(p,t)
@@ -345,7 +346,17 @@ export function pose(row,offset,p,t,lens){
  const {pulse,run,contact}=g,idle=1-pulse
  const character=sin(1.37*p.rhythm)
  const breath=sin((2.37+.27*character)*t+p.rhythm)
- const swing=u+run
+ // Braking can remove the run lead faster than the feet advance.
+ // After a whole stride out of view, the wrapped phase is ambiguous.
+ const moving=pulse>=.01
+ if(moving&&g.armPhase!=null&&t>=g.armTime&&(t-g.armTime)*g.hz<1){
+    const advance=(phase-g.armPhase+1)%1*tau
+    const limit=.7*advance
+    g.armLead+=clamp(run-g.armLead,-limit,limit)
+ }else g.armLead=run
+ g.armPhase=moving?phase:null
+ g.armTime=t
+ const swing=u+g.armLead
  const arm=sin(swing-.25)*pulse
  const load=cos(u-pi*contact)*pulse
  const shift=idle*sin((.74+.11*character)*t+p.rhythm)

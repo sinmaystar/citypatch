@@ -150,3 +150,34 @@ test('a walking turn releases the old support before it can drag the hips down',
     }
   }
 })
+
+test('the wrists carry their running swing through takeoff',()=>{
+  for(const hz of [60,120,30])for(const sprint of [true,false]){
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    const hero=player.hero=makeActor()
+    const input={keys:new Set(),taps:new Set()}
+    const wrists=()=>hero.userData.paddles.slice(0,2).map(elbow=>
+      hero.worldToLocal(V(0,-.319,0).applyMatrix4(elbow.matrixWorld)))
+    const lead=(sprint?88:86)*hz/60
+    for(let i=-hz/2;i<lead;i++){
+      if(i===0){
+        input.keys.add('KeyW')
+        if(sprint)input.keys.add('ShiftLeft')
+      }
+      player.t+=1/hz
+      onFoot(player,1/hz,input)
+      poseWalker(player,1/hz)
+    }
+    hero.updateMatrixWorld(true)
+    const before=wrists()
+    input.keys.add('Space')
+    player.t+=1/hz
+    onFoot(player,1/hz,input)
+    poseWalker(player,1/hz)
+    hero.updateMatrixWorld(true)
+    assert.ok(player.air)
+    for(const [i,wrist] of wrists().entries())
+      assert.ok(wrist.distanceTo(before[i])<.09+6/hz,'wrist snapped on takeoff at '+hz+' Hz')
+  }
+})

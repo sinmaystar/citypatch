@@ -1,4 +1,5 @@
 import {gateway} from './gate.js'
+import {plantDeck} from './plant.js'
 import {P,paint} from '../zhonglou/material.js'
 import {drumRoof,eachWall,frame,plantRoom,shell,tablet,turn} from '../zhonglou/architecture.js'
 import {limestone,sand,dark,bronze,wash,grey,smoke,blue,rooms,service,ledge,shops,glassBay} from './elevation.js'
@@ -40,6 +41,7 @@ function pavilion(m,x,z,w,h,rise){
 }
 
 function rooftops(batch,site){
+  plantDeck(batch,site)
   for(const [kind,x,z,w,d,rise] of site.roofs??[]){
     const m=frame(batch,x,site.y,z)
     if(kind==='hip')drumRoof(m,0,site.h,0,w,d,rise,.91)

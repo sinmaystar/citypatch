@@ -1,5 +1,6 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
 import {gatePlans} from './gate-plans.js'
+import {equipment} from './decks.js'
 
 // North-west bounds identify the survey ring, even on lots without names.
 // Each frontage names an outward-facing edge and its tenancies, left to
@@ -83,6 +84,7 @@ export function installAvenue(data){
     tiles.get(id).push(site)
     buildings.push(f)
     data.obstacle(f.pts,site.y,site.h,site.base??0)
+    equipment(data,site)
     for(const [i,names] of Object.entries(lot.shops??{})){
       site.fronts.set(+i,installFace(data,site,+i,names))
     }

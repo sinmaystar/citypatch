@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawAvenue} from '../cities/xian/avenue/view.js'
+import {contains,closest} from '../src/engine/survey/data.js'
 import map from '../cities/xian/map.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import transit from '../cities/xian/plugins/road-transit.json' with {type:'json'}
@@ -117,6 +118,28 @@ for(const z of [426.397,432.716]){
   assert.ok(body>.06&&body<.17&&cap>body)
   assert.ok(depth(1.72,.09)<.17&&depth(1.96,.09)>.25)
 }
+
+// Every plant bank leaves a way around it on the deck. A person landing
+// on the sloped roof should come to rest on the glass, including at the eaves.
+let lightWells=0
+for(const sites of data.southShops.tiles.values())for(const site of sites){
+  for(const [kind,x,z,w,d,h] of site.equipment??[]){
+    const base=site.y+site.h
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const u=x+i*w/2,v=z+j*d/2
+      assert.ok(contains(site.f,u,v)&&!closest(site.f,u,v,1,true),site.id)
+    }
+    if(kind==='monitor')lightWells++
+    for(const v of kind==='monitor'?[0,.37,-.43]:[0]){
+      const pt=z+d*v
+      const top=cast(x,base+8,pt,0,-1,0,10)
+      const level=data.ground(x,pt)
+      assert.ok(level>base+.46&&level<=base+h+.01,site.id)
+      assert.ok(top&&Math.abs(top.point.y-level)<.20,site.id+' '+kind)
+    }
+  }
+}
+assert.ok(lightWells>=5)
 
 // The west pavilion and the opposite store both stand clear of the
 // tree canopy. A blank 15 m high box fails even if it retains a shop name.

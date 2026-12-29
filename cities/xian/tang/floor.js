@@ -46,6 +46,7 @@ export function paving(batch,site){
   const g=batch.facade(site)
   const {w,d,x,z,height,lights}=site
   const stride=site.stride??(batch.level<0?26:batch.level<1?13:batch.level===1?6.55:3.35)
+  const finish=lights?P.walkstone:P.flag
   const contacts=batch.level===2?site.contact:null
   const u=spans(w,stride,contacts,'x','w'),v=spans(d,stride,contacts,'z','d')
   const vertex=(a,b)=>{
@@ -65,7 +66,7 @@ export function paving(batch,site){
     const front=line(j)
     for(let i=1;i<u.length;i++){
       const a=front[i-1],b=front[i],c=back[i],d=back[i-1]
-      g.quad(P.flag,a.pt,b.pt,c.pt,d.pt,[a.warm,a.cool,b.warm,b.cool,c.warm,c.cool,d.warm,d.cool],
+      g.quad(finish,a.pt,b.pt,c.pt,d.pt,[a.warm,a.cool,b.warm,b.cool,c.warm,c.cool,d.warm,d.cool],
         [a.shade,b.shade,c.shade,d.shade])
     }
     back=front

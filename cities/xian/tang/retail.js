@@ -1,6 +1,7 @@
 import {paint} from '../heritage/finishes.js'
-import {turned} from './carpentry.js'
-import {P} from './material.js'
+import {turned,spill} from './carpentry.js'
+import {P,board} from './material.js'
+import words from './boards.json' with {type:'json'}
 
 const alloy=paint(0x48372f,.218,0,.511)
 const copper=paint(0xb19769,.947,0,.618)
@@ -64,4 +65,77 @@ export function windows(g,a,b,z,n){
     }
     for(let j=0;j<3;j++)wares(g,l+width*(j+.5)/3,z,first+i*2+j)
   }
+}
+
+const marble=paint(0xd3c7b5,.426,9,.153)
+const cove=paint(0xffecd1,3.723,0,.116,2)
+const deepRed=paint(0xbc2521,1.283,10,.164)
+const black=paint(0x262329,.226,0,.232)
+const porcelain=paint(0xbeb193,.574,9,.143)
+const interior=paint(0x332e27,.326,0,.448,18)
+
+// Wall-mounted red light boxes face the procession. Read a single atlas
+// character per square, top to bottom, leaving a separate ivory header.
+function banner(g,x,z,y,name){
+  const n=Array.from(words[name]).length,size=Math.min(1.15,3.161/n)
+  const w=size*1.28,h=n*size
+  g.box(x,y-.219,z,w,h+.438,.087,deepRed)
+  g.wall(x-w/2,y+h+.154,x+w/2,y+h+.207,z+.057,cove)
+  g.wall(x-w/2,y-.211,x+w/2,y-.148,z+.057,brassBand)
+  for(let i=0;i<n;i++){
+    const b=y+(n-i-1)*size
+    g.wall(x-size/2,b,x+size/2,b+size,z+.051,board(name,2.826,1),[i/n,0,(i+1)/n,1])
+  }
+}
+
+const brassBand=paint(0xffbf64,1.347,0,.328)
+
+// In the southern block a pale two-storey post and beam grid wraps the
+// corner. Backlit fascias sit forward of a second, darker line of glazing.
+export function shopGallery(g,w,z,h,count){
+  const {i,site}=g.frame
+  const end=w*.5
+  const pitch=w/count
+  const floors=h>13?2:1
+  const level=(h-6.133)/floors
+  g.wall(-end,4.44,end,h,z,interior,[0,0,count,floors],[.671,.671,.53,.53])
+  g.box(0,4.242,z+.269,w,.812,.668,marble)
+  g.wall(-end,4.247,end,4.325,z+.61,cove)
+  if(g.level<1)return
+  for(let j=1;j<=floors;j++){
+    const y=5.074+level*j
+    g.box(0,y-.302,z+.083,w,.481,.373,marble)
+    g.box(0,y+.617,z+.107,w,.271,.431,porcelain)
+    if(j===floors)g.wall(-end,y+.596,end,y+.689,z+.331,cove)
+  }
+  if(g.level<2)return
+  for(let j=0;j<=count;j++){
+    const x=pitch*j-end
+    g.box(x,4.489,z+.223,.477,h-4.656,.446,marble)
+    g.wall(x-.072,4.943,x+.072,h-1.281,z+.454,porcelain)
+    if(i)g.wall(x-.228,-1.136,x+.228,4.25,z+.052,porcelain)
+    else{
+      if(!site.room||Math.abs(x)>2.1)g.box(x,-1.39,z+.158,.43,5.677,.497,marble)
+      if(j<count)spill(g,x+pitch*.5,z+.82,8,.56,2)
+    }
+    if(j===count)continue
+    const a=x+pitch*.5
+    g.wall(a-.081,5.061,a+.081,h-.727,z+.049,black)
+    for(let k=1;k<=floors;k++){
+      const y=5.074+level*k
+      for(const s of [-1,1])g.wall(a+s*.61-.088,y+.158,a+s*.61+.088,y+.643,z+.267,marble)
+    }
+    if((i===0||i===1&&j<4)&&(j%4===1||j===count-2)){
+      banner(g,a,z+.108,5.517,site.name)
+    }
+  }
+}
+
+export function channelLetters(g,name,width){
+  const w=Math.min(width,Array.from(words[name]).length*1.041+.638)
+  const z=g.frame.d*.5-1.24
+  g.box(0,3.371,z+.622,w+.223,1.298,.431,black)
+  for(const y of [3.347,4.674])g.box(0,y,z+.846,w+.328,.053,.062,cove)
+  for(const s of [-1,1])g.box(s*(w/2+.117),3.36,z+.849,.063,1.341,.064,cove)
+  g.wall(-w/2,3.492,w/2,4.569,z+.883,board(name,3.841,31))
 }

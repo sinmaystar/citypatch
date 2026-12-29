@@ -1,6 +1,6 @@
 import {P} from './material.js'
 import {redWall,marquees,loggia} from './venues.js'
-import {windows} from './retail.js'
+import {channelLetters,shopGallery,windows} from './retail.js'
 import {vestibule} from './vestibule.js'
 import {gallery} from './galleries.js'
 import {brackets,hip,inscription,lantern,spill,turned} from './carpentry.js'
@@ -143,7 +143,7 @@ export function hall(batch,site){
   }
 }
 
-function facade(g,w,z,h,accent){
+function facade(g,w,z,h,accent,stone){
   const count=max(2,round(w/4.48))
   const room=!g.frame.i&&g.frame.site.room
   if(room&&g.level>=0){
@@ -153,6 +153,7 @@ function facade(g,w,z,h,accent){
     windows(g,room.w/2,w/2,z,n)
   }else if(!g.frame.i)windows(g,-w/2,w/2,z,count)
   else g.wall(-w/2,-2,w/2,4.44,z,P.display,[0,0,count,1])
+  if(stone&&g.frame.i!==2)return shopGallery(g,w,z,h,count)
   g.wall(-w/2,4.44,w/2,h,z,accent,[0,0,count,max(1,round((h-4)/3.64))],[1,1,.53,.53])
   if(g.level<0)return
   g.box(0,4.31,z+.33,w,.31,.86,P.ink)
@@ -174,6 +175,7 @@ export function shop(batch,site){
   const top=h-min(4.4,min(w,d)*.26)
   const base=batch.facade(site)
   hip(batch,site,w*.5+.74,d*.5+.83,top,h-top,min(w*.5+.74,d*.5+.83),min(1.2,w*.042))
+  const stone=site.z>5650&&site.z<6000&&top>11.9
   const accent=name==='brocade'||name==='restaurant'||name==='market'?P.screen:P.loggia
   const [x,v]=batch.district.point(site,0,-.62)
   const side={...site,x,z:v,d:d-1.24}
@@ -185,12 +187,16 @@ export function shop(batch,site){
       vestibule(g,top)
       continue
     }
-    facade(g,width,z,top,accent)
+    facade(g,width,z,top,accent,stone)
     if(batch.level<0||i===2||i>0&&width<10)continue
     const n=max(3,round(width/5.12))
     if(i===0&&top>9)brackets(g,width-.91,z+.34,top-1.57,n)
     if(i===0){
       const b=min(23,width-.56)
+      if(stone){
+        channelLetters(g,name,b)
+        continue
+      }
       base.box(0,3.63,z+.55,b,1.43,.38,P.column)
       inscription(base,name,0,3.8,z+.8,b-.18,1.11)
       if(batch.level===2){

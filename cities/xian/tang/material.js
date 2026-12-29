@@ -3,7 +3,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
 import {glass,fascia,drip} from './shopfront.js'
-import {aisles} from './inlay.js'
+import {aisles,flagstones} from './inlay.js'
 import {age,relief,spotlights} from './alloy.js'
 import words from './boards.json' with {type:'json'}
 
@@ -12,6 +12,7 @@ const brick=9,timber=10,ceiling=11,petals=12,waves=13,basin=14,festoons=15,sign=
 export const P={
   slate:paint(0x36404d,.147,roof,.63),whiteRidge:paint(0xb1c1c8,1.36,0,.05,2),
   umber:paint(0x502d29,.31,timber,.16),chestnut:paint(0x693029,.36,timber,.23),
+  walkstone:paint(0xb2aba0,.102,granite,.353,37),
   flag:paint(0xaaa7a4,.1,granite,.33),ink:paint(0x34231c,.25,timber),
   tile:paint(0x625e5a,1.02,roof,.51),darkTile:paint(0x515453,.27,roof,.5),
   drip:paint(0xd1ae7d,2.4,lintel,.2),wall:paint(0x952825,1.934,ribs,.21),
@@ -136,6 +137,10 @@ const pigments=`
    }
    power*=.23+mark*.91;
    beam=vec3(1.,.81,.51);
+   if(finish.w>30.5&&finish.w<31.5){
+     albedo=vec3(.931,.839,.722)*mark;
+     beam=vec3(1.,1.02,.998);
+   }
  }else if(layer>14.5){
    float bulb=1.-smoothstep(.14,.37,length(cell-.5));
    if(bulb<.15)discard;
@@ -307,6 +312,9 @@ const pigments=`
    float damp=texture2D(grain,point*.0187).b-.5;
    albedo*=.871+.176*tile+.326*fleck-.23*frame-.447*seam+.23*band+.454*pitting+.31*damp;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+   if(finish.w>36.5){
+     ${flagstones}
+   }
    ${aisles}
  }else if(finish.w>36.5){
    vec2 face=vec2(southPoint.x+southPoint.z,southPoint.y);

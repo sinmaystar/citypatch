@@ -1,4 +1,5 @@
 import {paint} from '../heritage/finishes.js'
+import {dance} from './dance.js'
 import {P,board} from './material.js'
 import {spill,turned} from './carpentry.js'
 import words from './boards.json' with {type:'json'}
@@ -65,7 +66,9 @@ export function redWall(g,r,z,opening){
 function screen(g,x,y,z,w,h){
   g.box(x,y,z,w,h,.196,frame)
   const u=w*.5-.076
-  g.wall(x-u,y+.091,x+u,y+h-.091,z+.112,P.procession)
+  if(g.level===2&&g.frame.site.name==='gallery'&&g.frame.i===3&&x<0){
+    dance(g,x,y+h/2,z+.112)
+  }else g.wall(x-u,y+.091,x+u,y+h-.091,z+.112,P.procession)
   if(g.level===2){
     g.wall(x-u,y+.071,x+u,y+.126,z+.123,fixture)
     for(const s of sides){

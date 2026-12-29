@@ -32,3 +32,19 @@ export function audience(t,p){
   }
   line([-8.112,front-6.793],[8.83,front-6.11],2.459,9)
 }
+
+// Two public paths, one on each bank of the service lane. Connecting the
+// two through the vehicle lanes would send the audience across moving cars.
+export function theatreVisitors(t,hall,height){
+  const z=hall.d/2,w=hall.w/2
+  const at=(u,v)=>t.point(hall,u,z+v)
+  t.walk(at(-w-2,.961),at(w+2,1.083),height,2.92)
+  t.walk(at(w-1,2.72),at(-w+.91,2.93),height,3.47)
+  const near=hall.angle<0?1491.459:1528.74
+  t.walk([near,hall.z-w-5.57],[near,hall.z+w+5.22],height,2.753)
+  for(const s of sides){
+    const from=at(s*.916,-7.769),to=at(s*.752,1.486)
+    t.paths.push({from,to,y:height(...at(s*.868,-3.11)),height,
+      kind:'qujiang',open:10,close:22,indoor:true,spacing:3.71})
+  }
+}

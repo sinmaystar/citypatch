@@ -250,6 +250,22 @@ export function stall(batch,site){
   hip(batch,site,3.16,1.97,3.04,.96,1.97,.31)
   if(batch.level<1)return
   inscription(g,site.name,0,2.22,1.94,3.4,.54)
+  const back=batch.facade(site,2)
+  for(const s of sides){
+    const f=batch.facade(site,s===1?1:3)
+    f.wall(-1.39,.147,1.39,.936,2.863,P.bloom,[0,0,4,1])
+    f.wall(-1.544,.166,1.544,.229,2.877,P.ochre)
+    f.wall(-1.544,.938,1.544,1.056,2.877,P.copper)
+  }
+  back.wall(-2.668,1.222,2.668,2.579,1.58,P.screen,[0,0,5,1])
+  back.wall(-2.661,.211,2.661,.918,1.627,P.soffit,[0,0,9,1])
+  back.box(0,1.033,1.59,5.462,.078,.226,P.ochre)
+  back.box(0,2.6,1.598,5.367,.138,.218,P.beam)
+  back.wall(-2.499,2.592,2.499,2.637,1.717,P.light)
+  inscription(back,site.name,0,1.684,1.654,3.08,.509)
+  if(batch.level===2)for(let i=-3;i<=3;i++){
+    back.box(i*.87,1.126,1.611,.066,1.581,.068,P.beam)
+  }
   spill(g,0,1.28,7,1.06,2)
   if(batch.level<2)return
   g.box(0,1.02,1.27,5.69,.084,.91,P.ochre)

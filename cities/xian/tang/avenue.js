@@ -1,4 +1,4 @@
-import {audience,promenades} from './crowds.js'
+import {audience,promenades,theatreVisitors} from './crowds.js'
 import {museum} from './museum.js'
 
 const {PI,round}=Math
@@ -80,6 +80,7 @@ function streetscape(t){
     for(const s of sides)t.block(site,s*4.93,d/2-6.21,1.44,4.08,3.28)
     t.plot(site,w+2,d+3)
     t.plot(site,15,d,height)
+    theatreVisitors(t,site,height)
   }
   for(const [name,x,z,w,d,h,side,angle=side*PI/2] of shops){
     const site=t.add('shop',x,z,{name,w,d,h,angle})

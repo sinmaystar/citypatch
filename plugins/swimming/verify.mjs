@@ -42,43 +42,47 @@ export async function swimInput(ui,sprint,until,direction=1){
 
 async function lengths(ui){
   const {p,locale,mobile,press,click,show,snap,action,report}=ui
-  const copy=words[locale],interact=()=>mobile?click(bind('KeyE')):press('e')
+  const city=report.city,xian=city==='xian'
+  const pool=xian?'Aoti':'Raffles',reward=xian?50:30
+  const site=xian?'aoti-length':'raffles-length'
+  const copy=words[locale],race=copy.race.replace('20',xian?'50':'20')
+  const interact=()=>mobile?click(bind('KeyE')):press('e')
   async function reachWall(){
-    await goTo(ui,'plugin-swimming:raffles-length')
+    await goTo(ui,'plugin-swimming:'+site)
     await snap('open-poolside')
-    await swimInput(ui,false,()=>state(p,copy.race))
+    await swimInput(ui,false,()=>state(p,race))
   }
   await enter(ui)
   await reachWall()
-  await snap('raffles-pool')
+  await snap(xian?'aoti-pool':'raffles-pool')
   await interact()
   await state(p,copy.cue)
   if(mobile)assert.equal(await p.locator(bind('KeyE')).innerText(),copy.cancel)
   await snap('timer-armed')
   await interact()
-  await state(p,copy.race)
-  assert.deepEqual(await saved(p,'singapore','swimming'),{})
+  await state(p,race)
+  assert.deepEqual(await saved(p,city,'swimming'),{})
   await interact()
   await state(p,copy.cue)
   if(mobile)assert.equal(await p.locator(bind('ShiftLeft')).innerText(),copy.sprint)
   await swimInput(ui,true,async()=>{
     await state(p,new RegExp(copy.power+' (?:[1-9]?[0-9])%'))
     await snap('timed-length')
-    await state(p,copy.finish,85000)
+    await state(p,copy.finish,xian?128000:85000)
   })
-  const first=await saved(p,'singapore','swimming')
-  assert(first.best.Raffles>0)
-  assert.equal((await saved(p,'singapore')).coins,30)
+  const first=await saved(p,city,'swimming')
+  assert(first.best[pool]>0)
+  assert.equal((await saved(p,city)).coins,reward)
   await show('#walk nav')
   await snap('personal-best')
   await action('reload city',()=>p.reload({waitUntil:'domcontentloaded'}))
   await show('#city:enabled')
   await enter(ui)
   await reachWall()
-  await state(p,new RegExp(copy.race+'\\s+·\\s+'+copy.best+' [0-9]+:[0-9]+\\.[0-9]+'))
-  report.effects.best=await saved(p,'singapore','swimming')
+  await state(p,new RegExp(race+'\\s+·\\s+'+copy.best+' [0-9]+:[0-9]+\\.[0-9]+'))
+  report.effects.best=await saved(p,city,'swimming')
   assert.deepEqual(report.effects.best,first)
-  assert.equal((await saved(p,'singapore')).coins,30)
+  assert.equal((await saved(p,city)).coins,reward)
   await snap('saved-pool-record')
 }
 
@@ -111,7 +115,11 @@ async function freeSwim(ui,city,entry){
   report.effects={...report.effects,returnedToShore:true,noTimedScore:true}
 }
 
-export default {city:'singapore',editions:[{city:'singapore'},{city:'hong-kong'}],entries:{
+export default {city:'singapore',editions:[{city:'singapore'},{city:'hong-kong'},{city:'xian'}],entries:{
+  'aoti-en':{city:'xian',locale:'en',drive:lengths},
+  'aoti-zh-cn':{city:'xian',locale:'zh-CN',drive:lengths},
+  'aoti-zh-tw':{city:'xian',locale:'zh-TW',mobile:true,drive:lengths},
+  'bahe':{city:'xian',locale:'zh-CN',drive:ui=>freeSwim(ui,'xian','bahe-bank')},
   english:{locale:'en',drive:lengths},
   simplified:{drive:lengths},
   traditional:{locale:'zh-TW',mobile:true,drive:lengths},

@@ -67,7 +67,7 @@ class Xian extends Survey{
     return this.shore.signed(x,z)<0?5:code===5?1:code
   }
   overview(){return this.chart??=overview(this)}
-  water(x,z){return this.museums?.water(x,z)??this.lintong?.water(x,z)??this.shore.height(x,z)}
+  water(x,z){return this.museums?.water(x,z)??this.chanba?.water(x,z)??this.lintong?.water(x,z)??this.shore.height(x,z)}
   land(x,z){
     const y=this.shore.land(x,z)
     if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)

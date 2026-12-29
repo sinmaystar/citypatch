@@ -25,6 +25,9 @@ The locale entries use the atlas destination and input codes to enter the court.
 - `npm run verify -- drive tour01 basketball/singapore-en` plays Singapore in English with touch.
 - `npm run verify -- drive tour01 basketball/singapore-zh-cn` plays Singapore in Simplified Chinese with a keyboard.
 - `npm run verify -- drive tour01 basketball/singapore-zh-tw` plays Singapore in Traditional Chinese with touch.
+- `npm run verify -- drive tour01 basketball/xian-en` plays in the Olympic Centre arena in English with a keyboard.
+- `npm run verify -- drive tour01 basketball/xian-zh-cn` plays in the arena in Simplified Chinese with a keyboard.
+- `npm run verify -- drive tour01 basketball/xian-zh-tw` plays in the arena in Traditional Chinese with touch.
 
 After cleanup, run `npm run verify -- evidence tour01 basketball`. Keep the receipts for the claimed entries.
 
@@ -32,4 +35,4 @@ After cleanup, run `npm run verify -- evidence tour01 basketball`. Keep the rece
 
 A miss counts as an attempt. Do not skip a possession by advancing the clock. Inspect the player, ball and target, then confirm that the result survives a visit to the court after reload.
 
-The focused native test checks that a made shot drives the correct basket net and that an exited court returns to rest. From a local commit, run `npm run test:bare -- quayside` and `npm run test:bare -- singapore` to visit the courts with every activity disabled. Check the static rim and net in the retained frames, the missing pickup prompt and the absence of basketball code in the release graph.
+The focused native test checks that a made shot drives the correct basket net and that an exited court returns to rest. From a local commit, run `npm run test:bare -- quayside`, `npm run test:bare -- singapore` and `npm run test:bare -- xian` to visit the courts with every activity disabled. Check the static rim and net in the retained frames, the missing pickup prompt and the absence of basketball code in the release graph.

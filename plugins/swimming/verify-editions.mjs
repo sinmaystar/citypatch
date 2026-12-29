@@ -7,7 +7,7 @@ import {saved} from '../../tools/verification/progress.mjs'
 import {swimInput} from './verify.mjs'
 
 const city=process.argv[2]??'singapore'
-assert(['singapore','hong-kong'].includes(city),'Choose singapore or hong-kong')
+assert(['singapore','hong-kong','xian'].includes(city),'Choose singapore, hong-kong or xian')
 const basin=city==='singapore'
 
 await verifyDisabled({
@@ -15,15 +15,17 @@ await verifyDisabled({
  expected:[...(basin?['cities/singapore/activities/swim/pool-ripples.js']:[]),
    'plugins/swimming/index.js','plugins/swimming/stroke.js',
    'plugins/swimming/art/foot.js','plugins/swimming/art/hand.js'],
- removed:/swim-stroke|compression rash guard|raffles-length|uniform vec4 impulses|池计时/,
+ removed:/swim-stroke|compression rash guard|raffles-length|aoti-length|uniform vec4 impulses|池计时/,
  async drive(ui){
    const {p,snap,report}=ui
    if(ui.mobile)await ui.click('#map')
    else await ui.press('m')
    await ui.show('#atlas')
    assert.equal(await p.locator('[data-destination="plugin-swimming:raffles-length"]').count(),0)
+   assert.equal(await p.locator('[data-destination="plugin-swimming:aoti-length"]').count(),0)
    await ui.click('#back')
    await ui.hide('#atlas')
+   if(city==='xian')await goTo(ui,'bahe-bank')
    if(basin)await goTo(ui,'skypark-infinity-pool')
    await snap('passive-shore')
    await swimInput(ui,false,async()=>{

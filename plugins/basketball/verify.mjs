@@ -108,7 +108,7 @@ async function localized(ui,court){
   await snap('reloaded')
 }
 
-const cityCourts={quayside:'court-71',singapore:'plugin-basketball:toa-payoh'}
+const cityCourts={xian:'court-7194',quayside:'court-71',singapore:'plugin-basketball:toa-payoh'}
 const entries={keyboard:{drive:basketball}}
 for(const [city,court] of Object.entries(cityCourts))for(const locale of Object.keys(copy)){
   entries[city+'-'+locale.toLowerCase()]={city,locale,mobile:locale==='zh-TW'||(city==='singapore'&&locale==='en'),drive:ui=>localized(ui,court)}

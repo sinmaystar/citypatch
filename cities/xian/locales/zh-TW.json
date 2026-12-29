@@ -123,5 +123,8 @@
   "map.stops.w-hotel.name": "西安 W 飯店",
   "map.stops.w-hotel.description": "從曲江池東南岸穿過庭院，沿折面玻璃進入大廳。",
   "map.stops.south-plaza.name": "南門廣場",
-  "map.stops.south-plaza.description": "從南往北把吊橋、門匾和箭樓放進同一個取景框。正中通道通往護城河。"
+  "map.stops.south-plaza.description": "從南往北把吊橋、門匾和箭樓放進同一個取景框。正中通道通往護城河。",
+  "map.courts.0.name": "奧體中心體育館",
+  "map.stops.bahe-bank.name": "灞河東岸",
+  "map.stops.bahe-bank.description": "從奧體中心西面的岸邊往河心望去。"
 }

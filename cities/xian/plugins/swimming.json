@@ -1,0 +1,59 @@
+{
+  "enabled": true,
+  "priority": 7,
+  "config": {
+    "basins": [
+      {
+        "id": "Aoti",
+        "name": "奥体中心游泳池",
+        "axis": "length",
+        "reward": 50,
+        "origin": [
+          7408.344,
+          373.32,
+          -13095.094
+        ],
+        "rotationY": -0.133,
+        "water": 373.422,
+        "sections": [
+          [
+            -36,
+            -12.5,
+            12.5
+          ],
+          [
+            14,
+            -12.5,
+            12.5
+          ]
+        ]
+      }
+    ]
+  },
+  "sites": [
+    {
+      "id": "aoti-length",
+      "name": "奥体中心游泳馆",
+      "en": "Olympic Centre Aquatics Hall",
+      "x": 7364.732585,
+      "z": -13100.928763,
+      "y": 373.465,
+      "yaw": 1.7037963,
+      "pitch": -0.08,
+      "raw": true,
+      "label": "50 米计时游泳"
+    },
+    {
+      "id": "aoti-dive",
+      "name": "奥体中心跳水池",
+      "en": "Olympic Centre Diving Pool",
+      "x": 7476.734629,
+      "z": -13085.944031,
+      "y": 373.465,
+      "yaw": -1.4377963,
+      "pitch": 0.127,
+      "raw": true,
+      "label": "10 米跳台"
+    }
+  ]
+}

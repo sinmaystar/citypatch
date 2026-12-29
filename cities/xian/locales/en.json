@@ -123,5 +123,8 @@
   "map.stops.w-hotel.name": "W Xi’an",
   "map.stops.w-hotel.description": "Cross the courtyard on the southeast shore of Qujiang Pool and follow the folded glass into the lobby.",
   "map.stops.south-plaza.name": "South Gate Square",
-  "map.stops.south-plaza.description": "Frame the drawbridge, plaque and archery tower in one shot. Walk up the middle path to the moat."
+  "map.stops.south-plaza.description": "Frame the drawbridge, plaque and archery tower in one shot. Walk up the middle path to the moat.",
+  "map.courts.0.name": "Olympic Centre Arena",
+  "map.stops.bahe-bank.name": "Ba River East Bank",
+  "map.stops.bahe-bank.description": "Look across the river from the shore west of the Olympic Centre."
 }

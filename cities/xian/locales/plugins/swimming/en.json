@@ -1,0 +1,7 @@
+{
+  "config.basins.0.name": "Olympic Centre Pool",
+  "sites.aoti-length.name": "Olympic Centre Aquatics Hall",
+  "sites.aoti-length.label": "50 m timed swim",
+  "sites.aoti-dive.name": "Olympic Centre Diving Pool",
+  "sites.aoti-dive.label": "10 m platform"
+}

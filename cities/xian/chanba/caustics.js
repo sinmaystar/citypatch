@@ -13,8 +13,8 @@ export const caustics=`
     float up=max(.05,view.y);
     float refraction=.744*inversesqrt(1.-.554*(1.-up*up));
     float depth=uv.x<17.?2.5:5.5;
-    vec2 p=uv+depth*(refraction*ray+.043*wave);
-    vec3 clear=vec3(.013,.391,.563);
+    vec2 p=uv+depth*(-refraction*ray+.043*wave);
+    vec3 clear=vec3(.011,.455,.641);
     if(uv.x<17.){
       float lane=2.5*(fract((p.y+12.5)*.4)-.5);
       float end=abs(abs(p.x+11.)-23.);

@@ -1,6 +1,7 @@
 import {lettering} from './signs.js'
 import {caustics} from './caustics.js'
-import {arena,gym,pool} from './grade.js'
+import {spectrum} from './spectrum.js'
+import {arena,gym,pool,tower} from './grade.js'
 import * as T from 'three'
 import {paint} from '../heritage/finishes.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -12,7 +13,7 @@ export const M={
   white:paint(0xeaeae3,.54,0,.36),alu:paint(0xbdc1be,.26,0,.4),
   stainless:paint(0xb9babe,.24,0,.73),steel:paint(0x616262,.14,0,.32),
   concrete:paint(0xbbbab5,.24,0,.1),charcoal:paint(0x292932,.11),
-  glass:paint(0x364654,.39,2,.78),champagne:paint(0xb99561,.43,0,.5),
+  glass:paint(0x364654,.52,2,.78),champagne:paint(0xb99561,.43,0,.5),
   light:paint(0xffecd1,3.2),flood:paint(0xf4fbff,6.5),
   lawn:paint(0x667a40,.18,3),field:paint(0xffffff,.55,4,.06),
   membrane:paint(0xd6d9d8,.29,5,.26),
@@ -21,8 +22,10 @@ export const M={
   nets:paint(0xf8f8f1,.55,9),panel:paint(0x354454,.83,10,.36),
   steps:paint(0x9c9d9d,.21,12,.12),tread:paint(0xa6a6a1,.26,13,.11),
   maple:paint(0xb59872,.71,14,.22),ribbon:paint(0xc9dbfa,1.57,15),
-  blue:paint(0x397295,.84,8,.07),azure:paint(0x4399be,.81,8,.05),
-  practice:paint(0x638448,.27,22),rose:paint(0xb7b4af,.31,20,.09),splash:paint(0x507d93,.19,21),
+  blue:paint(0x4888b2,.87,8,.07),azure:paint(0x4d9ac8,.91,8,.05),
+  roof:paint(0x8e989e,.18,24,.48),stripe:paint(0xcbcecd,4.42,25,.56),
+  rafter:paint(0xb1bcc2,1.18,26,.36),shutter:paint(0x484e51,.36,27,.21),
+  hedge:paint(0x618237,.18,28),practice:paint(0x638448,.27,22,0,2),rose:paint(0xb7b4af,.31,20,.09,3),splash:paint(0x507d93,.19,21,0,3),
   track:paint(0x8a5046,.19,1),path:paint(0xd9c29e,.16,1),wood:paint(0x935839,.17),
   water:paint(0xffffff,.93,17,.47),tile:paint(0xd2d4d1,.72,18,.12),
   rope:paint(0xffffff,.77,19,.28),silver:paint(0xe7e9ea,.82,16,.46),door:paint(0x4b5458,.4,11,.25),gold:paint(0xf0ab32,.52,0,.18)
@@ -125,8 +128,13 @@ export function material(uniforms){
         site=position; skin=normalMatrix*normal; panel=uv;
         shade=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         coat=inlay*vec4(1.,.05,1./255.,1.);
+      `).replace('#include <project_vertex>',`
+        #include <project_vertex>
+        // Preserve the order of the applied paving and inlaid stone as
+        // distance grows and the depth buffer loses centimetre precision.
+        gl_Position.z-=inlay.w*1.36e-7*gl_Position.w;
       `)
-    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+caustics+s.fragmentShader
+    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+caustics+spectrum+s.fragmentShader
       .replace('#include <color_fragment>',`
         float id=floor(coat.x+.5);
         vec3 stadiumPoint=site-vec3(${arena.x}.0,${arena.y},${arena.z}.0);
@@ -141,6 +149,13 @@ export function material(uniforms){
           vec2 q=abs(mat2(.991168,-.132608,.132608,.991168)*poolPoint.xz);
           float under=1.-smoothstep(-6.,3.,max(q.x-80.,q.y-55.));
           roof*=vec2(1.-under,1.-.193*under);
+        }
+        vec3 towerPt=site-vec3(${tower.x},${tower.y},${tower.z});
+        if(length(towerPt.xz)<33.&&towerPt.y<80.&&id!=24.&&id!=25.&&id!=26.){
+          vec2 q=abs(mat2(.785,-.619,.619,.785)*towerPt.xz);
+          float bandIndex=clamp(floor((towerPt.y-6.15)/11.26),0.,6.);
+          float inside=1.-smoothstep(-1.,3.,max(q.x,q.y)-(16.16-bandIndex*.992));
+          roof*=vec2(1.-.94*inside,1.-.29*inside);
         }
         vec3 face=abs(cross(dFdx(site),dFdy(site)));
         vec2 p=face.y>max(face.x,face.z)?site.xz:face.x>face.z?site.zy:site.xy;
@@ -280,6 +295,24 @@ export function material(uniforms){
           line=min(line,min(penaltyArea,abs(max(22.4-q.x,q.y-4.5))));
           tint*=.856+.13*sin(panel.x*1.2)+fine;
           if(q.x<25.08&&q.y<17.08)tint=mix(tint,vec3(.845),stroke(line,.055,.29*length(fwidth(q))+.002));
+        }else if(id==24.){
+          float seam=joint(panel.x,.045);
+          float jointMask=joint(panel.y,.013);
+          tint*=.886+.096*hashStone(floor(panel))+.06*grain.b;
+          tint*=1.+.68*seam-.14*jointMask-.24*joint(panel.x-.094,.033);
+        }else if(id==25.||id==26.){
+          float y=site.y-${tower.y};
+          lamp=towerLamp(y);
+          if(id==25.)tint=mix(tint,vec3(1.),sgNight);
+          else tint*=.936+.092*grain.b-.23*max(joint(panel.x,.013),joint(panel.y,.032));
+        }else if(id==27.){
+          tint*=.98+.057*grain.x-.41*joint(panel.y*6.,.111);
+        }else if(id==28.){
+          float band=abs(fract(panel.y*.76+.5)-.5);
+          float diamond=abs(panel.x-.5)+band;
+          float flower=smoothstep(.28,.32,diamond);
+          tint=mix(tint,vec3(.249,.043,.031),flower);
+          tint*=clamp(1.+3.2*fine+2.1*stain,.25,1.47);
         }else if(id>=40.){
           tint=printSign(id-40.,panel);
           tint*=tint;
@@ -292,8 +325,12 @@ export function material(uniforms){
           light+=.39*wash;
           lamp=mix(lamp,vec3(.5,.71,1.),wash);
         }
+        float indoor=0.;
+        if(length(gymPoint.xz)<86.&&gymPoint.y<31.)indoor=1.-smoothstep(51.,84.,length(gymPoint.xz));
+        if(length(poolPoint.xz)<92.&&poolPoint.y<23.)indoor=1.-smoothstep(65.,92.,length(poolPoint.xz));
         diffuseColor.rgb=tint*shade.a*(1.-.155*sgWet);
         totalEmissiveRadiance=lamp*tint*light*shade.a*mix(.025,1.,sgNight);
+        totalEmissiveRadiance+=tint*shade.a*indoor*(1.-sgNight)*(.17+.135*min(4.,light));
       `).replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         if(dot(skin,skin)>.1)normal=normalize(skin)*(dot(skin,normal)<0.?-1.:1.);

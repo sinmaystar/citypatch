@@ -1,4 +1,6 @@
 import {District} from '../tang/layout.js'
+import {pagoda} from './tower.js'
+import {garden} from './garden.js'
 import {stadium} from './stadium.js'
 import {sports} from './sports.js'
 import {campus} from './campus.js'
@@ -22,7 +24,9 @@ class Riverside extends District{
 
 const survey=new Map([
   [6752.5,-12991.375],[7194.5,-12725],[7311.875,-13045.5],
-  [6760.75,-13173.125],[7160.625,-12656.125]
+  [6760.75,-13173.125],[7160.625,-12656.125],
+  [10141,-6751],[10259.5,-6718.875],[10449.25,-6935],[10384.375,-7020.5],
+  [10284.25,-6914.625],[10354.625,-6932.125],[10305.625,-6893.75]
 ])
 
 export function claimsChanba(f){
@@ -36,5 +40,7 @@ export function installChanba(data){
   sports(park)
   aquatics(park)
   campus(park)
+  pagoda(park)
+  garden(park)
   return data.chanba=park
 }

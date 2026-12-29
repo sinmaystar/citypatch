@@ -1,3 +1,4 @@
+import {trail} from './parks.js'
 import {gym} from './grade.js'
 
 const {PI,cos,sin,hypot,abs,round}=Math
@@ -12,6 +13,10 @@ export function corner(t,rx,rz,y=0){
 function gymnasium(park){
   const site=park.add('gym',gym.x,gym.z,gym)
   park.plot(site,228,228,(x,z)=>hypot(x-site.x,z-site.z)<112?site.y+.022:0)
+  for(let i=0;i<4;i++){
+    const a=i*PI/2,p=r=>park.point(site,cos(a)*r,sin(a)*r)
+    trail(park,[p(110),p([121,119,156,153][i])],19.8,'stone',{offset:.114})
+  }
   const point=(t,p)=>{
     const [u,,v]=corner(t,...p)
     return park.point(site,u,v)
@@ -35,6 +40,13 @@ function gymnasium(park){
   }
   park.shelter(park.data.obstacle(rim,site.y,38,30))
   park.block(site,0,0,15.7,15.7,29,14.9)
+  for(const side of [-1,1]){
+    park.walk(park.point(site,side*16.7,-16),park.point(site,side*16.7,16),()=>gym.y+.022,15)
+    for(const sign of [-1,1]){
+      park.block(site,side*12.34,sign*7.2,.87,6.7,1.1)
+      for(const v of [-3.17,3.17])park.block(site,side*14.1,sign*7.1+v,.6,2.9,.98)
+    }
+  }
   for(let i=0;i<16;i++){
     const a=point(i,[103,103]),b=point(i+1,[103,103])
     park.walk(a,b,()=>gym.y+.022,24)

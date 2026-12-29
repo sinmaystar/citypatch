@@ -77,10 +77,13 @@ export function trail(park,line,width,finish='stone',options={}){
 
 // A shallow concentric overlay follows local grade rather than a fixed
 // base. The plaza spans the slope from the main stadium to the two halls.
-export function disc(park,x,z,r,finish='rose',offset=.192){
+export function disc(park,x,z,r,finish='rose',offset=.192,inner=0){
   const height=(a,b)=>park.data.land(a,b)+offset
-  const site=park.add('disc',x,z,{r,height,finish})
-  park.plot(site,2*r,2*r,(a,b)=>hypot(a-x,b-z)<=r?height(a,b):0)
+  const site=park.add('disc',x,z,{r,height,finish,inner})
+  park.plot(site,2*r,2*r,(a,b)=>{
+    const d=hypot(a-x,b-z)
+    return d<=r&&d>=inner?height(a,b):0
+  })
   return site
 }
 

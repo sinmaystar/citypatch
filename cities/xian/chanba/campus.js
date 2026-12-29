@@ -1,3 +1,4 @@
+import {arena} from './grade.js'
 import {arc,cluster,disc,lamp,plant,row,seat,trail} from './parks.js'
 
 const {PI,cos,sin}=Math
@@ -101,7 +102,33 @@ function training(park){
   }
 }
 
+function perimeter(park){
+  for(const side of [-1,1]){
+    trail(park,[[6606,-12983+side*23],[6703,-12983+side*23]],44,'stone',{offset:.143,spacing:21})
+    row(park,[6614,-12983+side*54],[6687,-12983+side*54],8,'scholar',7.63)
+    for(let j=0;j<4;j++){
+      lamp(park,6618+j*23,-12983+side*35,side===1?PI:0,9.61)
+    }
+  }
+  for(const [start,end] of [[.32,1.47],[1.69,2.97],[3.31,4.57],[4.84,5.97]]){
+    const points=[]
+    for(let i=0;i<=17;i++){
+      const a=start+(end-start)*i/17
+      points.push([arena.x+178*cos(a),arena.z+187*sin(a)])
+    }
+    trail(park,points,8.6,'edge',{offset:.114,spacing:31})
+  }
+  row(park,[6714,-12886],[6757,-12735],17,'plane',8.8)
+  row(park,[6763,-12718],[6964,-12698],20,'scholar',6.9)
+  row(park,[6955,-12737],[6983,-12819],10,'ginkgo',5.7)
+  row(park,[6658,-13044],[6709,-13152],14,'plane',7.1)
+  row(park,[6746,-13269],[6827,-13257],9,'scholar',7.5)
+  row(park,[7309,-13212],[7487,-13192],19,'ginkgo',7.16)
+  row(park,[7307,-13014],[7495,-12991],19,'plane',7.55)
+}
+
 export function campus(park){
+  perimeter(park)
   training(park)
   square(park)
   north(park)

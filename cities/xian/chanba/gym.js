@@ -3,6 +3,7 @@ import {sign} from './signs.js'
 import {front,back,wall,opening,corner} from './sports.js'
 
 const {abs,round}=Math
+const apron={...M.slate,lamp:1}
 const ring=(t,r,y)=>corner(t,r,r,y)
 const at=(p,y)=>[p[0],y,p[2]]
 
@@ -19,7 +20,7 @@ function facet(f,i){
     f.quad(M.glass,valley,base,low,glass,[0,8,0,0,9,0,5,7])
     f.quad(M.silver,glass,low,high,glass,[0,.73,5,0,10,1,0,.73])
     f.quad(M.alu,base,ring(i,84,5.5),ring(t,84,5.5),low)
-    f.quad(M.slate,at(base,.022),at(low,.022),ring(t,112,.022),ring(i,112,.022))
+    f.quad(apron,at(base,.022),at(low,.022),ring(t,112,.022),ring(i,112,.022))
     f.quad(M.stone,at(base,.022),at(low,.022),ring(t,56,.022),ring(i,56,.022))
     const a=ring(i,56,.022),b=ring(t,56,.022)
     f.quad(M.maple,a,b,[0,.022,0],[0,.022,0],[a[0],a[2],b[0],b[2],0,0,0,0])
@@ -103,7 +104,7 @@ function seats(f){
     const wall=(p,[w,d],a,b,uv)=>f.quad(p,
       corner(t,w,d,a),corner(u,w,d,a),corner(u,w,d,b),corner(t,w,d,b),uv)
     if(!gate){
-      wall(M.panel,front,.022,1,[.025,0,.975,1])
+      wall(i%4===2?M.panel:M.ribbon,front,.022,1,[.025,0,.975,1])
       tier(f,t,u,front,[39,48],1,6.4,19,M.azure)
       f.quad(M.steel,corner(t,39,48,7.4),corner(u,39,48,7.4),corner(u,42,51,7.4),corner(t,42,51,7.4))
     }else{
@@ -125,6 +126,12 @@ function seats(f){
       [0,35,0],[0,35,0])
     const x=ring(t,10,31),z=corner(t,...back,28)
     f.rod(x,z,.19,M.steel,5,.19,false)
+    if(f.level>0){
+      const high=corner(t,...back,31.46)
+      f.rod(high,z,.147,M.steel,4,.147,false)
+      f.rod(high,ring(u,49,29.15),.084,M.alu,4,.084,false)
+      f.rod(ring(t,49,29.15),corner(u,...back,28),.094,M.alu,4,.094,false)
+    }
     for(const r of [10,32,49]){
       const y=31.6-r*.053,a=ring(t,r,y),b=ring(u,r,y)
       f.rod(a,b,.14,M.steel,4,.14,false)
@@ -163,4 +170,22 @@ export function gymnasium(f){
   if(f.level<0)return
   seats(f)
   screens(f)
+  for(const sign of [-1,1]){
+    const side=f.batch.facade(f.frame.site,sign)
+    for(let i=0;i<12;i++){
+      const x=(i-5.5)*.73
+      if(Math.abs(x)<1.74)continue
+      for(const row of [-1,1]){
+        const u=x+row*7.1
+        side.box(u,0,14.1,.36,.42,.41,M.steel)
+        side.box(u,.42,14.1,.59,.082,.52,M.blue)
+        side.box(u,.48,14.35,.59,.42,.08,M.blue)
+      }
+    }
+    for(const x of [-7.2,7.2]){
+      side.box(x,.022,12.34,6.7,.75,.87,M.charcoal)
+      side.wall(x+3.31,.19,x-3.31,.75,11.893,M.ribbon)
+      for(let i=-1;i<2;i++)side.box(x+1.54*i,.8,12.14,.61,.3,.084,M.alu)
+    }
+  }
 }

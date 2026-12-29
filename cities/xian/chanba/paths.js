@@ -10,11 +10,12 @@ export function trail(f,s){
     return [x-s.x,height(x,z)-s.y,z-s.z]
   }
   const r=width*.5,w=f.level<0?r:r-edge
+  const surface={...M[finish],lamp:finish==='lawn'?0:1}
   const n=ceil(width/(f.level<0?17:6))
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
     const strip=(x,z,p)=>f.quad(p,pos(a,x),pos(b,x),pos(b,z),pos(a,z),[a.l,x,b.l,z])
-    for(let j=0;j<n;j++)strip((2*j/n-1)*w,(2*(j+1)/n-1)*w,M[finish])
+    for(let j=0;j<n;j++)strip((2*j/n-1)*w,(2*(j+1)/n-1)*w,surface)
     if(f.level>=0&&edge>0){
       strip(-r,-w,M.edge);strip(w,r,M.edge)
     }
@@ -22,15 +23,15 @@ export function trail(f,s){
 }
 
 export function disc(f,s){
-  const n=f.level<0?28:64,rings=ceil(s.r/(f.level<0?13:5))
+  const n=f.level<0?28:64,rings=ceil((s.r-s.inner)/(f.level<0?13:5))
   const point=(i,r)=>{
     const a=i*tau/n,u=r*cos(a),v=r*sin(a)
     return [u,s.height(s.x+u,s.z+v)-s.y,v]
   }
   for(let i=0;i<n;i++){
-    let a=point(i,0),b=a
+    let a=point(i,s.inner),b=point(i+1,s.inner)
     for(let j=1;j<=rings;j++){
-      const r=j*s.r/rings,c=point(i+1,r),d=point(i,r)
+      const r=s.inner+j*(s.r-s.inner)/rings,c=point(i+1,r),d=point(i,r)
       f.quad(M[s.finish],a,b,c,d,[a[0],a[2],b[0],b[2],c[0],c[2],d[0],d[2]])
       a=d;b=c
     }

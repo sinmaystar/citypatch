@@ -46,6 +46,7 @@ for(const sign of [-1,1]){
   walk('End gate',[stadium(0,sign*240),stadium(0,sign*119)])
   blocked(...stadium(sign*3.66,52.5),373.94)
 }
+walk('Medallion to east gate',[[7192,-12983],stadium(89,0)])
 walk('Centre line',[stadium(-63,0),stadium(62,0)])
 walk('Equipment tunnel',[stadium(145,124),stadium(104,92),stadium(69,73),stadium(49,60),stadium(0,0)])
 blocked(...stadium(66,0),373.94)
@@ -157,4 +158,43 @@ for(const level of [-2,0,2]){
     }
   }
   for(const child of halls.children)child.geometry.dispose()
+}
+
+function towerPoint(u,v){
+  return [10315.375+u*Math.cos(.668)-v*Math.sin(.668),-6917.09375+v*Math.cos(.668)+u*Math.sin(.668)]
+}
+const landing=400.67
+for(const sign of [-1,1]){
+  walk('Lantern steps',[towerPoint(sign*8,-52),towerPoint(sign*8,-21)])
+  walk('Podium side',[towerPoint(sign*52,0),towerPoint(sign*22,0)])
+}
+walk('Lift approach',[[8,-66],[8,-52],[8,-21],[0,-21],[0,-6.93]].map(a=>towerPoint(...a)))
+blocked(...towerPoint(0,-5.32),landing)
+const first=towerPoint(-6.1,-1.3)
+walk('Stair approach',[towerPoint(0,-6.93),towerPoint(-6.1,-6.93),first],landing)
+for(let i=0;i<6;i++){
+  const y=landing+i*11.26
+  const points=[first,towerPoint(6.1,-1.3),towerPoint(6.1,1.3),towerPoint(-6.1,1.3),first]
+  const top=walk('Chang’an Tower ascent '+(i+1),points,y)
+  assert.ok(Math.abs(top.y-y-11.26)<.001)
+  const bottom=walk('Chang’an Tower descent '+(i+1),points.toReversed(),top.y)
+  assert.ok(Math.abs(bottom.y-y)<.001)
+}
+const lookout=landing+6*11.26
+walk('Observation deck',[[0,-6.93],[0,-11.14],[-11.14,-11.14],[-11.14,11.14],[11.14,11.14],[11.14,-11.14],[0,-11.14]].map(a=>towerPoint(...a)),lookout)
+blocked(...towerPoint(0,-12.1),lookout)
+walk('Top landing to lift',[first,towerPoint(-6.1,-6.93),towerPoint(0,-6.93)],lookout)
+for(const level of [-2,0,2]){
+  const tower=cluster(10315,-6917,40,level)
+  const [x,z]=towerPoint(.01,.002)
+  assert.ok(Math.abs(below(tower,x,520,z)-493.45)<.3)
+  if(level>=0){
+    for(const i of [0,1,6]){
+      const y=landing+i*11.26,[u,v]=towerPoint(.1,-6.93)
+      assert.ok(Math.abs(below(tower,u,y+3,v)-y)<.006)
+      const ray=new Raycaster(new Vector3(u,y+1.64,v),new Vector3(Math.sin(.668),0,-Math.cos(.668)),0,20)
+      assert.ok(!ray.intersectObject(tower)[0],'Clear view from lift to balcony at '+i)
+    }
+  }
+  for(const mesh of tower.children)mesh.geometry.dispose()
 }

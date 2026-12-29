@@ -13,6 +13,24 @@ function facade(f,w,d){
   f.wall(-w,26.8,w,30.15,d,M.alu)
   f.box(0,5.63,d-2.8,2*w,.67,5.6,M.edge)
   const end=d>w
+  if(f.level>=0){
+    const r=u-2.5,inner=z-2.5
+    f.wall(-r,5.63,r,25.87,inner,M.glass,[0,0,roundPanes(r),6])
+    f.box(0,5.58,inner,2*r,.19,.67,M.steel)
+    for(const h of [9.01,15.7,21.17]){
+      f.box(0,h,inner-.07,2*r,.193,.49,M.alu)
+      f.box(0,h-.08,inner-.26,2*r,.069,.13,M.light)
+    }
+    const n=end?14:20
+    for(let i=0;i<=n;i++){
+      const x=r*(i*2/n-1)
+      f.box(x,5.47,inner-.094,.57,20.38,.73,M.alu)
+      if(f.level<1)continue
+      for(const s of [-1,1]){
+        f.beam(x,19,x+4.08*s,25.67,inner-.15,.34,.39,M.alu)
+      }
+    }
+  }
   if(end){
     for(const side of [-1,1]){
       f.wall(6.5*side,-.3,(u-2.5)*side,5.63,z-2.5,M.door,[0,0,28,2])
@@ -62,7 +80,8 @@ function roof(f){
     f.box(x,25.41,0,.31,.24,111,M.steel)
     for(let i=-5;i<=5;i++){
       const z=i*10
-      f.box(x,22.81,z,1.46,.2,2.26,M.flood)
+      f.box(x,22.8,z,1.61,.19,2.36,M.alu)
+      f.floor(x-.72,z-1.11,x+.72,z+1.11,22.77,M.flood)
       if(f.level<1)continue
       for(const side of [-1,1]){
         f.rod([x,23.08,z],[x,25.53,z+5*side],.13,M.alu,4,.13,false)

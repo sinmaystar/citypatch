@@ -8,5 +8,9 @@
   "west": ["西看台", "WEST STAND"],
   "north": ["北看台", "NORTH STAND"],
   "gate": ["H", "8"],
-  "seating": ["XI’AN", ""]
+  "seating": ["XI’AN", ""],
+  "tower": ["长安塔", "CHANG'AN TOWER"],
+  "lift": ["观光电梯", "OBSERVATION LIFT"],
+  "steps": ["楼梯", "STAIRS"],
+  "view": ["观景层", "OBSERVATION DECK"]
 }

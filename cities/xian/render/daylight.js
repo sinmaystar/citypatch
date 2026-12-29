@@ -105,6 +105,10 @@ function skyDome(scene,skyMap,u){
         float facing=clamp(.49+.51*dot(d,sgSolar),0.,1.);
         float path=exp(-h*6.7)*aerosol*(.345+.655*facing);
         sky=mix(sky,vec3(1.31,.823,.392),path*.645);
+        float clear=sgDirect*sgDay*(1.-sgOvercast);
+        float high=smoothstep(.025,.374,h)*clear*(1.-smoothstep(.51,.99,facing));
+        vec3 dry=vec3(.119,.386,.72)*(.457+.543*sgDay);
+        sky=mix(sky,dry,high*(.28+.318*aerosol)*(1.-.75*cover));
         sky=afterglow(sky,d,photo,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
@@ -181,8 +185,8 @@ export function daylight(scene,renderer,map,touch,software){
   const local=new T.Vector3()
   const direction=u.sgLightDir.value
   const dusty=new T.Color(0xafaeb3),steel=new T.Color(0x397eb4)
-  const horizon=new T.Color(0xf8ddba),honey=new T.Color(0xffe2bf),clay=new T.Color(0xdcc0a1)
-  const penumbra=new T.Color(0xd5deec)
+  const horizon=new T.Color(0xffe1b8)
+  const skylight=new T.Color(0x84b4f5),reflected=new T.Color(0xa399a0)
   let previous=0
   function illuminate(t){
     state.update(t,local)
@@ -195,14 +199,16 @@ export function daylight(scene,renderer,map,touch,software){
     scene.fog.color.copy(u.sgAir.value)
     const morning=state.hour<12?Math.exp(-.5*((altitude-.055)/.154)**2):0
     const height=Math.max(0,local.y)
-    const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning+.000096*late)
+    const direct=u.sgDirect.value*state.day
+    const density=(.00031-.000073*direct+.000054*state.night+.000155*state.cover+.00093*state.rain+.000224*morning)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
     fill.intensity+=.348*state.night
-    const direct=u.sgDirect.value*state.day
-    fill.intensity*=1+.098*state.day+.268*late-direct*(.082+.187*late)
-    fill.color.lerp(penumbra,.31*late).lerp(honey,.17*late)
-    fill.groundColor.lerp(clay,.43*late)
-    sun.intensity*=.992+.357*late
+    // Sunlight and skylight take separate paths at a low angle. Keep
+    // the east-facing limestone warm and the shaded asphalt cool.
+    fill.intensity*=1+.098*state.day-direct*(.193+.142*late)
+    fill.color.lerp(skylight,direct*(.264+.62*late))
+    fill.groundColor.lerp(reflected,direct*(.113+.5*late))
+    sun.intensity*=.992+direct*(.157+.935*late)
   }
   map.clock={
     read:()=>date.read(state),

@@ -22,6 +22,7 @@ export const colour=`
       float density=range*sgHaze;
       float low=exp(-max(0.,(eye.y+p.y)*.5-420.)*.0027);
       float film=low*exp(-density*density)*(1.-exp(-density*1.22));
+      film*=1.-.546*sunlit*(1.-smoothstep(112.,963.,range));
       float forward=smoothstep(.3,.97,dot(normalize(ray),sgSolar));
       vec3 haze=sgAir*vec3(.879,.859,.835)+.12*forward*sunlit*sgSunTint;
       float close=smoothstep(12.,139.,range)*mix(.265,1.,smoothstep(64.,420.,range));
@@ -29,7 +30,7 @@ export const colour=`
       colour=mix(colour,haze,film*close*(.44+.56*sgDay)*(1.-.54*sgRain));
     }else{
       float day=sgDay*(1.-sgDusk)*(1.-sgOvercast);
-      colour=mix(colour,sgAir,.137*day*(1.-smoothstep(.41,.95,l)));
+      colour=mix(colour,sgAir,.061*day*(1.-smoothstep(.41,.95,l)));
     }
     return colour;
   }
@@ -44,9 +45,12 @@ export const colour=`
     float sun=smoothstep(.1,.56,l);
     float green=smoothstep(.005,.11,rgb.g-.5*(rgb.r+rgb.b));
     float neutral=.028+day*(.041+.017*shade+.106*green+.074*sky);
-    rgb=mix(rgb,vec3(l),neutral);
+    float clear=sgDirect*sgDay;
+    float late=clear*(1.-smoothstep(.132,.557,sgSolar.y));
+    float saturation=clear*(.081+.052*shade+.09*green+.08*sky)+.124*late;
+    rgb=max(vec3(0.),mix(rgb,vec3(l),neutral-saturation));
     rgb*=mix(vec3(1.),mix(vec3(.99,1.,1.024),vec3(1.014,1.,.986),sun),day);
-    rgb=pow(rgb,vec3(1.012+.012*day));
+    rgb=pow(rgb,vec3(1.012+.012*day+.029*clear+.029*late));
     rgb+=vec3(.0037,.0041,.00495)*exp(-14.*l)*(.46+.54*sgDay);
     // Reserve a curved shoulder for sky, stone railings and gilding.
     // Compress by the brightest channel before losing colour to glare.

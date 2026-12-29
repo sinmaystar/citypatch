@@ -22,7 +22,7 @@ export const asphaltGrain=`
  wear*=mix(.955,1.048,mask);
  vec3 bitumen=mix(vec3(1.227,1.166,1.084),vec3(1.338,1.253,1.168),mask);
  float dust=sgDirect*sgDay*(1.-smoothstep(.16,.57,sgSolar.y));
- bitumen*=1.+dust*vec3(.248,.159,.079);
+ bitumen*=1.+dust*vec3(.022,.058,.084);
 `
 
 export const surfacePaint=`

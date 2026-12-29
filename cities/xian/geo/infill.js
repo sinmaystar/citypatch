@@ -6,12 +6,13 @@ const {floor,min,max,round}=Math
 function unpack(bytes,original){
   if(bytes.byteOffset%4)bytes=new Uint8Array(bytes)
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
-  if(view.getUint32(0,false)!==0x58414931)throw Error('Unknown Xi’an neighbourhood survey')
+  if(view.getUint32(0,false)!==0x58414932)throw Error('Unknown Xi’an neighbourhood survey')
   let k=8+view.getUint32(4,true)
   const meta=JSON.parse(new TextDecoder().decode(bytes.subarray(8,k)))
-  const {width,additional:{records:n},vertices}=meta
+  const {width,additional:{records:n},vertices,mosaic}=meta
   if(meta.original.records!==original.length||meta.tile!==256||width!==320||
-      !Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(vertices)||vertices<n*3){
+      !Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(vertices)||vertices<n*3||
+      mosaic?.step!==32||!Number.isSafeInteger(mosaic.cells)||mosaic.cells<1){
     throw Error('Incompatible Xi’an neighbourhood survey')
   }
   function take(ArrayType,count){
@@ -21,6 +22,8 @@ function unpack(bytes,original){
   }
   const offsets=take(Uint32Array,(width*width+1)*2)
   const occupancy=take(Uint16Array,width*width*16)
+  const cells=take(Uint32Array,mosaic.cells)
+  const ink=take(Uint32Array,mosaic.cells)
   const base=take(Uint32Array,original.length)
   const profiles=take(Uint32Array,n)
   const delta=take(Int16Array,vertices*2)
@@ -31,13 +34,40 @@ function unpack(bytes,original){
   for(let i=0;i<original.length;i++){
     if(base[i])original[i].profile=base[i]
   }
-  return {meta,offsets,occupancy,profiles,delta,counts}
+  return {meta,offsets,occupancy,profiles,delta,counts,cells,ink}
+}
+
+// The flight view and the soil under buildings use the same 32 m cells.
+// Store only the occupancy bitset until a renderer needs a colour map.
+function courtyards(meta,cells,ink){
+  const {west,north,mosaic:{step}}=meta
+  const side=meta.width*meta.tile/step
+  const yards=new Uint32Array(side*side/32)
+  for(let i=0;i<cells.length;i++){
+    const index=cells[i]&0x7fffff
+    if(index>=side*side)throw Error('Xi’an roof cell outside flight map')
+    if(cells[i]&0x800000)yards[index>>>5]|=1<<(index&31)
+  }
+  function paved(x,z){
+    const u=floor((x-west)/step),v=floor((z-north)/step)
+    if(u<0||v<0||u>=side||v>=side)return false
+    const k=v*side+u
+    return !!(yards[k>>>5]&(1<<(k&31)))
+  }
+  function aerial(background){
+    if(background.length!==side*side*4)throw Error('Incompatible Xi’an flight map')
+    const output=new Uint8Array(background)
+    const pixels=new Uint32Array(output.buffer)
+    for(let i=0;i<cells.length;i++)pixels[cells[i]&0x7fffff]=ink[i]
+    return output
+  }
+  return {aerial,paved}
 }
 
 // Chunks are keyed by the mean of the original ring, while collision
 // samples must find the same house on either side of the tile boundary.
 export function infill(data,bytes){
-  const {meta,offsets,occupancy,profiles,delta,counts}=unpack(bytes,data.buildings)
+  const {meta,offsets,occupancy,profiles,delta,counts,cells,ink}=unpack(bytes,data.buildings)
   const {west,north,width}=meta
   const rows=width*4
   const cache=new Map(),bins=new Map()
@@ -123,5 +153,5 @@ export function infill(data,bytes){
     // Train colliders can enter and leave the base bin at any time.
     return base?.length?base.concat(extra):extra
   }
-  return {meta,extend,has,walls}
+  return {meta,extend,has,walls,...courtyards(meta,cells,ink)}
 }

@@ -156,6 +156,12 @@
     "facade": 14178,
     "roof": 34962
   },
-  "bytes": 10755254,
-  "sha256": "63069eb7170c28cc61bfe6436e463f8d05cc43e5f6e3712677f5cdcfc8066f2a"
+  "mosaic": {
+    "step": 32,
+    "cells": 618742,
+    "paved": 384540,
+    "areaSquareMetres": 146547087
+  },
+  "bytes": 13144771,
+  "sha256": "a4ae9b221ea2182f1fc1ef1910e181f69463ff290fc272cbb64c2d5659c017fa"
 }

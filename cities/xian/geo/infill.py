@@ -10,6 +10,7 @@ import numpy as np
 import shapely as sh
 
 from axes import HERE, NORTH, SIZE, WEST
+from mosaic import paint
 from profiles import attributes, colours, outlines, profile
 from read_region import read
 from region import sources
@@ -48,7 +49,7 @@ def occupancy(rings, cells, origin):
     return grid
 
 
-def encode(meta, rings, addition, base):
+def encode(meta, rings, addition, base, overview):
     # Sort on the movement tile containing the mean vertex, exactly
     # as Survey.readVectors does. Do not repeat the closing coordinate.
     _, points, (start, index) = sh.to_ragged_array(rings)
@@ -74,17 +75,18 @@ def encode(meta, rings, addition, base):
         raise ValueError('Footprint extends beyond local encoding')
     meta.update(tile=CELL, west=WEST, north=NORTH, width=width, vertices=int(vertex[-1]),
                 original=describe(base), additional=describe(addition))
+    mosaic = paint(meta, rings, addition, overview)
     header = json.dumps(meta, separators=(',', ':')).encode()
     header += b' ' * (-len(header) % 4)
-    raw = b''.join([struct.pack('<4sI', b'XAI1', len(header)), header, directory.tobytes(),
-                    occupied.tobytes(),
+    raw = b''.join([struct.pack('<4sI', b'XAI2', len(header)), header, directory.tobytes(),
+                    occupied.tobytes(), mosaic,
                     base.astype('<u4').tobytes(), addition[order].astype('<u4').tobytes(),
                     delta.astype('<i2').tobytes(), count[order].astype('u1').tobytes()])
     return gzip.compress(raw, compresslevel=9, mtime=0)
 
 
-def save(folder, meta, rings, addition, base):
-    output = encode(meta, rings, addition, base)
+def save(folder, meta, rings, addition, base, overview):
+    output = encode(meta, rings, addition, base, overview)
     facts = {**meta, 'bytes': len(output), 'sha256': hashlib.sha256(output).hexdigest()}
     (folder/'infill.gz').write_bytes(output)
     (folder/'infill.json').write_text(json.dumps(facts, indent=2)+'\n', encoding='utf8')
@@ -109,7 +111,7 @@ def compile_city(folder):
     for mask in [np.uint32(15 << 16), np.uint32(31 << 20)]:
         matched = np.where(current & mask, (matched & ~mask) | (current & mask), matched)
     selected, rings = vacancies(raw, layers, base, meta)
-    save(HERE, meta, rings, codes[selected], matched)
+    save(HERE, meta, rings, codes[selected], matched, layers['overview'])
 
 
 if __name__ == '__main__':

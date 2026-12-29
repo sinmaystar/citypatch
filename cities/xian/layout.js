@@ -69,6 +69,10 @@ class Xian extends Survey{
   }
   cover(x,z){
     const code=super.cover(x,z)||this.region.cover(x,z)
+    if(code===1&&this.neighbourhoods?.paved(x,z)&&this.shore.signed(x,z)>2){
+      const zone=this.zone(x,z)
+      if(zone===0||zone===9)return 2
+    }
     return this.shore.signed(x,z)<0?5:chanbaCover(x,z)??(code===5?1:code)
   }
   overview(){return this.chart??=overview(this)}

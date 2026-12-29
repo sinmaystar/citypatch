@@ -120,7 +120,7 @@ function groundColor(code,zone,x,z,h){
   if(h>2080)return 0x656c51
   if(h>1140&&zone!==1)return 0x43603c
   if(code===5)return 0x706751
-  if(zone===9){
+  if(zone===9&&code!==2){
     const n=hash(floor((x-z*.11)/42),floor((x*.11+z)/136))
     return n<.38?0x7e8647:n<.57?0x90934e:n<.79?0xa59566:0x757e4c
   }

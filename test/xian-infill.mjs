@@ -21,6 +21,24 @@ const {west,north,width,tile:size,additional,original}=data.neighbourhoods.meta
 assert.equal(data.buildings.length,original.records)
 assert.equal(data.buildings.filter(f=>f.profile>>>16&15).length,original.facade)
 assert.equal(data.buildings.filter(f=>f.profile>>>20&31).length,original.roof)
+const {neighbourhoods:districts}=data
+const {mosaic}=districts.meta
+const {overview}=data.region.blocks
+const baseline=Uint8Array.from(overview)
+const view=districts.aerial(overview)
+assert.equal(Buffer.compare(overview,baseline),0)
+assert.equal(view.length,overview.length)
+const side=width*size/mosaic.step
+let lit=0,paved=0
+for(let i=0;i<side*side;i++){
+  if(view[4*i+3]>overview[4*i+3])lit++
+  if(districts.paved(west+(i%side+.5)*mosaic.step,north+(Math.floor(i/side)+.5)*mosaic.step))paved++
+}
+assert.equal(paved,mosaic.paved)
+assert(lit>mosaic.cells*.4&&lit<=mosaic.cells)
+assert(!districts.paved(west-1,north))
+assert(!districts.paved(west,north+side*mosaic.step))
+assert.throws(()=>districts.aerial(overview.subarray(4)),/Incompatible/)
 
 const bin=(x,z)=>key(Math.floor(x/64),Math.floor(z/64))
 let count=0,checked=0,seams=0,hi=0,observed=0,first

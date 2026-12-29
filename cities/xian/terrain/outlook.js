@@ -16,7 +16,8 @@ export function atlas(data){
   const {meta,blocks}=data.region
   if(degrees.has(data))return degrees.get(data)
   const side=meta.size/meta.overview.step
-  const map=new T.DataTexture(blocks.overview,side,side,T.RGBAFormat)
+  const pixels=data.neighbourhoods?.aerial(blocks.overview)??blocks.overview
+  const map=new T.DataTexture(pixels,side,side,T.RGBAFormat)
   map.colorSpace=T.SRGBColorSpace
   map.magFilter=T.LinearFilter
   map.minFilter=T.LinearMipmapLinearFilter

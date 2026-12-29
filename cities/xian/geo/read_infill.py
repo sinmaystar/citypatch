@@ -18,14 +18,16 @@ def read():
         raise ValueError('Neighbourhood checksum mismatch')
     buf = memoryview(gzip.decompress(zipped))
     tag, length = struct.unpack_from('<4sI', buf)
-    if tag != b'XAI1':
+    if tag != b'XAI2':
         raise ValueError('Unknown neighbourhood survey')
     k = 8+length
     meta = json.loads(buf[8:k].tobytes())
     width = meta['width']
     count = meta['additional']['records']
     base = meta['original']['records']
-    sizes = dict(tiles=8*(width*width+1), bins=2*(4*width)**2, original=base*4,
+    cells = meta['mosaic']['cells']
+    sizes = dict(tiles=8*(width*width+1), bins=2*(4*width)**2,
+                 addresses=cells*4, rgba=cells*4, original=base*4,
                  additional=count*4, vertices=4*meta['vertices'], counts=count)
     blocks = {}
     for name, size in sizes.items():

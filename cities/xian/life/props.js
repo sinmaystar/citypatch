@@ -80,10 +80,38 @@ function wheel(k,z){
   return {start,end,z}
 }
 
-function scooter(k){
-  // Only the insulated box panels take the courier's uniform colour.
-  k.box(0xffffff,0,.866,.571,.511,.403,.436)
-  k.box(0xf1f0ef,0,1.097,.571,.534,.026,.454)
+function basket(k){
+  k.box(0x373c40,0,.676,-.714,.298,.022,.246)
+  for(const [y,w,d] of [[.877,.37,.308],[.788,.341,.277]]){
+    for(const sign of [-1,1]){
+      k.box(charcoal,sign*w*.5,y,-.714,.014,.015,d)
+      k.box(charcoal,0,y,-.714+sign*d*.5,w,.015,.014)
+    }
+  }
+  for(const sign of [-1,1]){
+    for(let j=-4;j<=4;j++){
+      k.rod(charcoal,[j*.036,.678,-.714+sign*.12],[j*.046,.877,-.714+sign*.151],.005)
+      k.rod(charcoal,[sign*.147,.678,-.714+j*.03],[sign*.184,.877,-.714+j*.038],.005)
+    }
+    k.rod(steel,[sign*.108,.472,.426],[sign*.116,.687,.719],.014)
+    k.rod(steel,[sign*.116,.694,.72],[sign*.11,.653,.306],.012)
+  }
+  k.box(charcoal,0,.704,.579,.253,.048,.259)
+  k.box(steel,0,.688,.711,.236,.022,.028)
+  k.box(0x9ca895,0,.744,-.716,.181,.137,.096)
+  k.box(0x51443e,0,.799,-.688,.182,.028,.086)
+}
+
+function scooter(k,personal=false){
+  if(personal){
+    shell(k,0xffffff,[[.67,.228,.147,.296],[.58,.247,.186,.306],[.49,.236,.162,.279,.743],
+      [.392,.151,.119,.212,.48]])
+    shell(k,0xffffff,[[.904,-.519,.128,.098],[.702,-.514,.161,.114],[.518,-.478,.187,.181,.834]])
+    k.box(0xffffff,0,.958,-.615,.269,.053,.028)
+  }else{
+    k.box(0xffffff,0,.866,.571,.511,.403,.436)
+    k.box(0xf1f0ef,0,1.097,.571,.534,.026,.454)
+  }
   const paint=k.p.length/3
   const wheels=[wheel(k,-.583),wheel(k,.536)]
   for(const s of [-1,1]){
@@ -110,17 +138,22 @@ function scooter(k){
   k.box(0xe8d89b,0,1.022,-.623,.11,.017,.009)
   k.rod(steel,[-.23,1.098,-.47],[.23,1.098,-.47],.016)
   k.box(charcoal,0,.594,.551,.407,.069,.478)
-  k.box(charcoal,0,1.067,.571,.534,.039,.462)
-  k.box(charcoal,0,.652,.571,.531,.054,.462)
-  k.box(charcoal,0,.919,.794,.492,.207,.016)
-  k.box(0xebe3da,0,.97,.804,.439,.022,.008)
+  if(personal)basket(k)
+  else{
+    k.box(charcoal,0,1.067,.571,.534,.039,.462)
+    k.box(charcoal,0,.652,.571,.531,.054,.462)
+    k.box(charcoal,0,.919,.794,.492,.207,.016)
+    k.box(0xebe3da,0,.97,.804,.439,.022,.008)
+  }
   k.box(0x36383a,0,.493,.734,.224,.195,.035)
   k.box(0xe7af42,0,.494,.753,.193,.107,.008)
   for(const s of [-1,1]){
-    k.box(charcoal,.257*s,.887,.572,.014,.294,.402)
-    k.box(0xe3d8af,.266*s,.943,.572,.006,.034,.357)
-    for(const z of [.422,.721])k.box(tire,.269*s,.871,z,.012,.401,.031)
-    k.box(charcoal,s*.173,.859,.803,.034,.436,.017)
+    if(!personal){
+      k.box(charcoal,.257*s,.887,.572,.014,.294,.402)
+      k.box(0xe3d8af,.266*s,.943,.572,.006,.034,.357)
+      for(const z of [.422,.721])k.box(tire,.269*s,.871,z,.012,.401,.031)
+      k.box(charcoal,s*.173,.859,.803,.034,.436,.017)
+    }
     k.rod(steel,[.165*s,1.101,-.47],[.246*s,1.28,-.527],.0065)
     k.box(charcoal,.254*s,1.292,-.519,.094,.059,.027)
     k.box(0x95a2b2,.254*s,1.292,-.504,.087,.05,.005)
@@ -177,7 +210,8 @@ export function gear(scene,limit){
   const far=prop(scene,limit,k=>parasol(k,true))
   far.castShadow=false
   const group=[bikes,canopy,far],motion=new WeakMap()
-  const spin=bikes.geometry.attributes.spin
+  const enamel=[0x84312a,0xbfc9b4,0xcbb688,0x3b4b68,0xd8dfdf,0x5d5859,0xead0c2,0x39463c]
+  let personal
   const root=new T.Object3D(),color=new T.Color()
   for(const mesh of group){
     mesh.frustumCulled=false
@@ -200,11 +234,21 @@ export function gear(scene,limit){
         state.angle=(state.angle+Math.hypot(a.x-state.x,a.z-state.z)/wheelRadius)%tau
         state.x=a.x
         state.z=a.z
-        spin.setXY(bikes.count,cos(state.angle),sin(state.angle))
+        if(a.personal&&!personal){
+          personal=prop(scene,limit,k=>scooter(k,true))
+          personal.count=0
+          personal.name='Street / shopping scooters'
+          personal.frustumCulled=false
+          personal.instanceMatrix.setUsage(T.DynamicDrawUsage)
+          group.push(personal)
+        }
+        const vehicle=a.personal?personal:bikes
+        vehicle.geometry.attributes.spin.setXY(vehicle.count,cos(state.angle),sin(state.angle))
         root.scale.setScalar(1)
         root.updateMatrix()
-        bikes.setColorAt(bikes.count,color.set(courierColour(a.seed)))
-        bikes.setMatrixAt(bikes.count++,root.matrix)
+        const paint=a.personal?enamel[a.seed%enamel.length]:courierColour(a.seed)
+        vehicle.setColorAt(vehicle.count,color.set(paint))
+        vehicle.setMatrixAt(vehicle.count++,root.matrix)
       }else{
         root.scale.set(a.width,a.height,a.width)
         root.updateMatrix()

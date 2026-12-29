@@ -52,5 +52,5 @@ export function installLife(data){
       display?.(stall,near,open)
     }
   }
-  return data.life={stalls,paths,reserve,walkers:[],traders,trading}
+  return data.life={stalls,paths,reserve,walkers:[],riders:[],traders,trading}
 }

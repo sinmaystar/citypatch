@@ -20,9 +20,10 @@ function visibility(a,p,eye){
 export function streetLife(scene,data,u,compact){
   const {life}=data
   const people=pedestrians(data,compact)
-  const batch=crowdBatch(scene,people.limit+people.farLimit+life.stalls.length+(data.districts?.vendorLimit??0),u)
+  const capacity=people.limit+people.farLimit+people.riderLimit
+  const batch=crowdBatch(scene,capacity+life.stalls.length+(data.districts?.vendorLimit??0),u)
   const stalls=kiosks(scene,data)
-  const accessories=gear(scene,people.limit+people.farLimit)
+  const accessories=gear(scene,capacity)
   const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()
   function update(t,camera,p){
     const hour=u.sgHour.value
@@ -32,7 +33,7 @@ export function streetLife(scene,data,u,compact){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const underground=data.passage?.sealed(camera.position)
-    for(const group of [life.walkers,people.distant])for(const actor of group){
+    for(const group of [life.walkers,people.distant,people.riders])for(const actor of group){
       const person=people.blend(actor,t)
       if(underground&&person.y>data.passage.roof)continue
       body.center.set(person.x,person.y+.93,person.z)

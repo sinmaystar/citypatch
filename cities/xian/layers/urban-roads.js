@@ -1,5 +1,6 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {laneCount,signalPhase,usableLanes} from '../transit/signals.js'
+import {marketLane} from '../transit/market.js'
 
 const empty=Object.freeze([])
 
@@ -20,7 +21,7 @@ export function layer({data}){
   function cell(i,j){
     const ways=data.lines.get(key(i,j))
     if(!ways)return empty
-    if(!cells.has(ways))cells.set(ways,Object.freeze(ways.filter(street).map(observe)))
+    if(!cells.has(ways))cells.set(ways,Object.freeze(ways.filter(f=>street(f)&&!marketLane(f)).map(observe)))
     return cells.get(ways)
   }
   return Object.freeze({

@@ -57,9 +57,9 @@ export function courierColour(seed){
 // print ink occupy 8..10. Rows 11..13 provide face, hair and prop controls.
 export const paletteSize=14*4
 
-export function dress({style,seed,role}){
+export function dress({style,seed,role,personal}){
   const rand=random(seed^17938),pick=list=>list[Math.floor(list.length*rand())]
-  const courier=role==='courier',trader=role==='vendor'
+  const courier=role==='courier'&&!personal,trader=role==='vendor'
   const cut=cuts[style]??{}
   const body=figure(style,seed)
   const young=role==='student'||role==='runner'

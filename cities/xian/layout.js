@@ -174,7 +174,7 @@ export function layoutSurface(bytes,description,extra,homes){
     const space=districtSpace(plan,data,surface)
     data.streetVehicles=()=>space.vehicles
     data.life.fixturesAt=space.cells.get.bind(space.cells)
-    space.map.bystanders=[...space.map.bystanders??[],data.life.walkers]
+    space.map.bystanders=[...space.map.bystanders??[],data.life.walkers,data.life.riders]
     data.plants=groves(data,plan,[...approaches,...data.metro.gates])
     data.furniture=streetPlan(data)
     data.trunks=data.furniture.posts

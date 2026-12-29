@@ -4,6 +4,7 @@ import {random} from '../../../src/engine/sampling.js'
 import {apron,range,circle} from '../geo/roundabout.js'
 import {routes,turnout,priority,layerCost} from './footpaths.js'
 import {figure} from './batch.js'
+import {marketTrips} from '../transit/market.js'
 
 const {sin,cos,atan2,hypot,abs,floor,min,max,PI}=Math
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
@@ -343,7 +344,8 @@ function interpolate(data,a,t){
 }
 
 export function pedestrians(data,compact){
-  const {walkers}=data.life
+  const {walkers,riders=[]}=data.life
+  const trips=marketTrips(data,riders,clearOfVehicles)
   const blend=(a,t)=>interpolate(data,a,t)
   const radius=compact?97:147,limit=compact?86:166
   // At 360 px a person at 300 m is about two pixels high. Reserve more
@@ -357,6 +359,7 @@ export function pedestrians(data,compact){
     const riseAbove=p.y-data.land(p.x,p.z)
     if(abs(riseAbove)>147){
       walkers.length=distant.length=0
+      trips.leave()
       ox=Infinity
       return
     }
@@ -366,6 +369,8 @@ export function pedestrians(data,compact){
     const moved=distance>14||rise>2.75
     const cut=distance>radius*1.5||period!==undefined&&abs(period%48-slot%48)>1
     grid.clear()
+    trips.update(t,dt,p,hour,rain,vehicles,walkers)
+    for(const a of riders)grid.add(a)
     if(cut||moved||slot!==period||approach){
       approach=false
       nextSwap=t+.6
@@ -456,5 +461,5 @@ export function pedestrians(data,compact){
       if(t>=nextSwap&&abs(a.y-p.y)<2.6&&(a.x-p.x)**2+(a.z-p.z)**2<14**2)approach=true
     }
   }
-  return {update,limit,distant,farLimit,extent,blend}
+  return {update,limit,distant,farLimit,extent,blend,riders,riderLimit:trips.limit}
 }

@@ -28,6 +28,7 @@
     "test/xian-west.mjs": {},
     "test/xian-tang.mjs": {},
     "test/xian-tang-lakes.mjs": {},
+    "test/xian-north-fountain.mjs": {},
     "test/xian-stations.mjs": {},
     "test/xian-trains.mjs": {},
     "test/xian-cultural.mjs": {},
@@ -68,6 +69,7 @@
         "road-transit"
       ]
     },
+    "test/xian-market.mjs": {},
     "test/xian-modern.mjs": {}
   },
   "diagnostics": {

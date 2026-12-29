@@ -9,6 +9,7 @@ import {cutTile} from '../passage/openings.js'
 import {nearby as airfield} from '../airport/layout.js'
 import {guideLines,groundEquipment} from '../airport/apron.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
+import {marketLane} from '../transit/market.js'
 import {drawNandajie} from './median.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
@@ -85,7 +86,7 @@ function road(data,f,part,level,k){
   const bridge=!!(f.flags&1),runway=f.type===21,rail=f.type===22,path=f.type===20
   const detail=level>0,at=profile(data,f,part)
   const edged=detail&&hasKerb(f)
-  const marked=runway?w>=11?12:0:!path&&f.type<19&&w>2.6?laneCount(f)*(f.flags&4?1:-1):0
+  const marked=runway?w>=11?12:0:!path&&f.type<19&&w>2.6&&!marketLane(f)?laneCount(f)*(f.flags&4?1:-1):0
   const usable=marked>1&&!runway?usableLanes(data,f):abs(marked)
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69

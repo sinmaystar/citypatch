@@ -109,14 +109,17 @@ assert.ok(data.inside(18.647,87.375),'display cabinet')
 assert.ok(data.inside(-130,76),'hotel')
 assert.ok(data.inside(19,-76),'post office')
 // Tile evictions can rebuild these meshes at any viewing distance.
-const totals=[],uniforms={},near=[]
+const totals=[],uniforms={},near=[],lamps=[]
 for(const level of [2,1,0,-1,-2]){
  let total=0
  for(const id of layer.tiles.keys()){
   const root=new Group()
   drawZhonglou(root,data,{id},level,uniforms)
   assert.ok(root.children.length)
-  if(level===2)near.push(...root.children)
+  if(level===2){
+   near.push(...root.children)
+   lamps.push(...(root.userData.emitters??[]))
+  }
   for(const {geometry} of root.children){
    const points=geometry.getAttribute('position')
    assert.ok(points.count>0)
@@ -146,6 +149,8 @@ const eastEdge=(run,out)=>{
  return [-104.875+a*run+b*out,-173.875-b*run+a*out]
 }
 for(const mid of [6,19.25,31.65]){
+ const [u,v]=eastEdge(mid,1.17)
+ assert.ok(lamps.some(p=>Math.hypot(p.x-u,p.z-v)<2.4&&Math.abs(p.y-data.land(u,v))<1&&p.k===(mid===19.25?1:2)))
  walk(...eastEdge(mid,3.6),...eastEdge(mid,-4.32))
  walk(...eastEdge(mid,-4.32),...eastEdge(mid,3.6))
  walk(...eastEdge(mid-2.3,-4.18),...eastEdge(mid+2.3,-4.18))

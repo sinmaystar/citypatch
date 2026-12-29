@@ -118,6 +118,16 @@ function steamer(m,x,v,y,n){
   m.rod([x+u,top,v],[x+u,top+.078,v],.055,P.ivory,6,.016)
  }
 }
+export function displayLight(m,x,v,w,base,id){
+ if(!m.batch.lights)return
+ const n=max(1,Math.ceil(w/4.75))
+ const cool=id==='phone'
+ for(let i=0;i<n;i++){
+  const [u,z]=position(m.frame,x+w*((i+.5)/n-.5),v+1.17)
+  m.batch.lights.push({x:u,z,y:m.frame.site.y+base,k:cool?1:2,r:cool?5.75:5.4,gain:id?.63:.36})
+ }
+}
+
 export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
  const l=x-w/2,r=x+w/2,b=base+h
  const lip=max(.74,h*.227)
@@ -128,6 +138,7 @@ export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
  m.wall(l,base-1.52,r,soffit,v+.024,P.glass)
  m.box(x,base+.08,v+.28,w,.22,.55,P.dark)
  if(m.level<1)return
+ displayLight(m,x,v,w,base,id)
  m.box(x,soffit-.082,v+.33,w,.074,.61,P.strip)
  const count=max(2,Math.round(w/2.16)),width=w/count
  for(let i=0;i<=count;i++){

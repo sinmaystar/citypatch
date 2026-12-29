@@ -1,5 +1,5 @@
 import {P,paint} from './material.js'
-import {tablet,turn} from './architecture.js'
+import {displayLight,tablet,turn} from './architecture.js'
 import {photograph,sign} from './artwork.js'
 
 const {ceil,PI}=Math
@@ -191,6 +191,7 @@ export function boutiques(batch,glass,retail){
     const {l,r,mid,base:y,id,ceil:h}=p
     const width=r-l,{head,back}=retail
     const theme=themes[id]
+    displayLight(m,mid,0,width,y,id)
     m.floor(l,back,r,.078,y,floors[id])
     m.floor(l,.092,r,back,head,panels)
     for(const end of [l+.08,r-.08])m.box(end,y-.221,back/2,.16,h+.226,-back,theme.wall)

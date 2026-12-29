@@ -11,6 +11,7 @@ export function drawZhonglou(root,data,tile,level,uniforms){
  const sites=data.zhonglou.tiles.get(tile.id)
  if(!sites)return
  const batch=new Masonry(level),glass=level>0?new Masonry(level):null
+ if(level>=1)batch.lights=root.userData.emitters??=[]
  for(const site of sites){
   if(plaza.has(site.id))square(batch,site)
   else if(site.id==='promenade')paveNorth(batch,site)

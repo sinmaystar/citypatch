@@ -83,8 +83,10 @@ function castle(batch,panes,site){
     const bottom=6.13
     const top=h-3.06
     const rows=9
-    rooms(m,bottom,top,rows,3.47,smoke)
+    // Deep masonry jambs leave much smaller openings than on South Street.
+    rooms(m,bottom,top,rows,3.47,smoke,.305)
     ledge(m,h-.69,1.43,dark)
+    m.wall(-half,h-3.24,half,h-2.92,.298,steel)
     m.wall(-half,5.37,half,5.71,.143,sand)
     for(let j=0;j<=rows;j++){
       const y=bottom+j*(top-bottom)/rows

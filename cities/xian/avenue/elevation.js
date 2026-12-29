@@ -25,16 +25,16 @@ const shades=[0x523728,0x312e28,0x35504c,0x6e2924,0x403029,0x172c37,0x663431,0x4
 
 // A raised head and a narrower sill cast deep shade on white tile.
 // At a distance keep the broken rhythm of dark rooms without the mouldings.
-export function rooms(m,base,top,count,step,glazing=curtain){
+export function rooms(m,base,top,count,step,glazing=curtain,inset=0){
   const w=m.span,n=max(1,round(w/step))
   const dx=(w-.65)/n,dy=(top-base)/count
   const offset=round(m.frame.site.z*2)
   for(let j=0;j<count;j++){
     const y=base+dy*j
-    const bottom=y+.91,head=y+dy-.47
+    const bottom=y+.91+inset,head=y+dy-.47-inset
     for(let i=0;i<n;i++){
       const x=(i-(n-1)/2)*dx
-      const l=x-dx*.338,r=x+dx*.338,u=offset+i
+      const l=x-dx*.338+inset,r=x+dx*.338-inset,u=offset+i
       m.wall(l,bottom,r,head,.081,glazing,[u,j,u+1,j+1],[.92,.92,.63,.63])
       if(m.level<1)continue
       m.wall(l-.047,bottom-.09,r+.047,bottom,.201,sand)

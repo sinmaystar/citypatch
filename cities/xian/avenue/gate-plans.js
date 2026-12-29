@@ -1,10 +1,10 @@
 // The glass towers at Yongningmen are distinct survey parts. The four
 // Chang’an shafts are estimated from 22 floors including the podium.
 export const gatePlans=[
-  {west:-267,north:1110.625,id:'castle',h:39.2,
+  {west:-267,north:1110.625,id:'castle',h:41.66,
     shops:{20:['grandPark'],35:['cafe'],40:['grandPark']},
-    roofs:[['hip',-244.93,1122.33,18.7,18.5,4.81],
-      ['hip',-220.39,1149.14,18.65,16.12,5.42],['hip',-220.67,1212.21,16.31,16.46,4.73],
+    roofs:[['hip',-244.93,1122.33,18.7,18.5,4.03],
+      ['hip',-220.39,1149.14,18.65,16.12,6.18],['hip',-220.67,1212.21,16.31,16.46,5.21],
       ['hip',-258.15,1211.12,16.73,15.63,4.73],['plant',-242,1176,16.4,29,2.79]]},
   {west:45.375,north:1119.5,id:'hopson',h:28.34,
     shops:{13:['cafe','hopson','beauty'],17:['silk'],21:['skin','jewelry','burger']}},

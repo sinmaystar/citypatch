@@ -189,8 +189,31 @@ function append(map,path,e,rank,coach=false){
     last={x,z,s,f}
     path.push(last)
   }
-  let skip=0
-  if(last){
+  let skip=0,turn
+  // Across a narrow divider two successive bends may have no straight
+  // lane between their tangent points. Span the pair with one S curve.
+  if(last?.turn&&!last.signal&&length>4){
+    const {entry,ax,az}=last.turn
+    const start=path.indexOf(entry)
+    const d=min(9.5,length-.81)
+    const bx=x+u+fx*d,bz=z+w+fz*d
+    const dx=bx-entry.x,dz=bz-entry.z
+    const span=hypot(dx,dz)
+    if(start>=0&&span>3&&span<30&&ax*fx+az*fz>.28&&
+      dx*ax+dz*az>span*.42&&dx*fx+dz*fz>span*.42){
+      const reach=span*.43
+      path.length=start+1
+      last=entry
+      const steps=max(7,ceil(span/1.42))
+      for(let i=1;i<=steps;i++){
+        const t=i/steps,r=1-t
+        const a=t*t*(3-2*t),b=3*r*t*reach
+        put(entry.x+dx*a+b*(r*ax-t*fx),entry.z+dz*a+b*(r*az-t*fz))
+      }
+      skip=d+1
+    }
+  }
+  if(last&&!skip){
     const prev=path.at(-2)
     const distance=hypot(last.x-prev.x,last.z-prev.z)||1
     const ax=(last.x-prev.x)/distance,az=(last.z-prev.z)/distance
@@ -209,6 +232,7 @@ function append(map,path,e,rank,coach=false){
         last.x=ix-ax*trim;last.z=iz-az*trim
         last.s=prev.s+hypot(last.x-prev.x,last.z-prev.z)
         if(last.signal)last.signal.stop=max(.83,last.signal.stop+t-trim+swing)
+        if(length<=14)turn={entry:last,ax,az}
         for(let j=1;j<=5;j++){
           const a=(1-j/5)**2,b=(j/5)**2
           put(ix+trim*(fx*b-ax*a),iz+trim*(fz*b-az*a))
@@ -226,13 +250,14 @@ function append(map,path,e,rank,coach=false){
       last.s=prev.s+max(.01,hypot(last.x-prev.x,last.z-prev.z))
       last.f=f
     }
-  }else put(x+u,z+w)
+  }else if(!last)put(x+u,z+w)
   const parts=ceil(length/14)
   for(let j=1;j<parts;j++){
     const d=length*j/parts
     if(d>skip)put(x+u+fx*d,z+w+fz*d)
   }
   put(X+u,Z+w)
+  if(turn)last.turn=turn
   signal(map,e,path)
 }
 

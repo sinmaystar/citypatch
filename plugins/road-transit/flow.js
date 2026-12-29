@@ -43,7 +43,7 @@ function lookAhead(v){
   }
 }
 
-function follow(v,b){
+function separation(v,b){
   const x=b.p.x-v.p.x,z=b.p.z-v.p.z
   if(abs(x)>32||abs(z)>32||abs(v.p.y-b.p.y)>2.15)return Infinity
   const d=x*v.fx+z*v.fz,u=x*v.rx+z*v.rz
@@ -86,6 +86,31 @@ function follow(v,b){
   const defer=abs(ours-other)<2.5?
     (v.f.ring!==b.f.ring?b.f.ring:b.id<v.id):ours>other
   return defer?sqrt(max(0,5*(ours-2.1))):Infinity
+}
+
+// A vehicle turning into this lane can sweep a trailer or a flank
+// across the following bumper. Leave braking room before the taper.
+function follow(v,b){
+  const pace=separation(v,b)
+  if(!b.id||pace<=.2||abs(v.p.y-b.p.y)>2.15)return pace
+  const x=b.p.x-v.p.x,z=b.p.z-v.p.z
+  if(abs(x)>18||abs(z)>18)return pace
+  const c=b.fx*v.fx+b.fz*v.fz
+  if(c<.32||c>.995&&abs(v.bend)<.02&&abs(b.bend)<.02)return pace
+  const ahead=x*(b.fx+v.fx)+z*(b.fz+v.fz)
+  if(abs(ahead)<.4?b.id>v.id:ahead<0)return pace
+  const reach=v.length/2+b.length/2
+  const width=(v.width+b.width)*.5+.39
+  const d=x*v.fx+z*v.fz
+  if(d<.21||d>reach+10)return pace
+  for(let j=0;j<4;j++){
+    const q=b.trace[j]
+    const s=(q.x-v.p.x)*v.fx+(q.z-v.p.z)*v.fz
+    const a=sample(v.path,v.s+s,v.i,v.ahead)
+    if(distance2(q,a)>width*width)continue
+    return min(pace,sqrt(max(0,5.5*(d-reach-1.88)+b.speed*b.speed*c*c)))
+  }
+  return pace
 }
 
 function desired(map,v,time){

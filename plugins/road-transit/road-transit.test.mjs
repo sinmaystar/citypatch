@@ -281,3 +281,24 @@ test('a car enters an uphill bridge from a side road and passes above a pedestri
   assert.equal(v.f,ramp)
   assert(Math.abs(v.p.y-17.2)<.02)
 })
+
+test('a short median connector between opposite turns never doubles back',()=>{
+  const approach={type:18,width:6.4,lanes:2,oneWay:true,points:[1.25,110,0,0]}
+  const link={type:17,width:9.8,lanes:2,oneWay:false,points:[-9.25,.125,0,0]}
+  const main={type:17,width:7.5,lanes:2,oneWay:true,points:[-9.25,.125,-2.75,-23,6.5,-37.5,12,-48,12,-700,12,-760]}
+  const map={...road,cell:()=>[approach,link,main]}
+  const graph=roadGraph(map),rng=()=>.42
+  const seed=graph.seeds({x:0,z:0},135,rng).find(q=>q.leg.f===approach&&q.rank===1)
+  const v=vehicle(17,rng)
+  assert(graph.start(v,seed,rng))
+  assert(v.path.some(p=>p.signal),'Lost the first stop line')
+  v.s=92
+  locate(map,v)
+  for(let i=0;i<110;i++){
+    const {fx,fz,p:{z}}=v
+    v.s+=.25
+    locate(map,v)
+    assert(v.p.z<z,'Turn sent a vehicle into oncoming traffic')
+    assert(v.fx*fx+v.fz*fz>.993,'Heading changed by over seven degrees in 25 cm')
+  }
+})

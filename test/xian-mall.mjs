@@ -1,0 +1,103 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import assert from 'node:assert/strict'
+import {Survey} from '../src/engine/survey/data.js'
+import {surveySurface} from '../src/engine/survey/surface.js'
+import {Space} from '../src/engine/space.js'
+import {plain} from '../cities/xian/geo/grade.js'
+import {bridges,bridgeLevel} from '../cities/xian/geo/bridges.js'
+import {installMetro} from '../cities/xian/metro/layout.js'
+import {installLife} from '../cities/xian/life/layout.js'
+import {claimsMall,installMall} from '../cities/xian/mall/layout.js'
+
+const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
+const bytes=gunzipSync(input('survey.bin.gz'))
+const data=new Survey(bytes,JSON.parse(input('survey.json')))
+data.readVectors(bytes)
+data.grade=data.land=plain(data)
+const claimed=data.buildings.filter(claimsMall)
+assert.equal(claimed.length,2)
+assert.ok(claimed.some(f=>f.name==='赛格国际购物中心'))
+for(const [id,list] of data.walls)data.walls.set(id,list.filter(f=>!claimsMall(f)))
+bridges(data)
+const road=data.roadY.bind(data)
+data.roadY=(f,x,z)=>f.profile?bridgeLevel(data,f,x,z):road(f,x,z)
+const natural=data.surface.bind(data)
+installLife(data)
+const mall=installMall(data)
+data.land=(x,z)=>mall.land(x,z,data.grade(x,z))
+data.surface=(x,z,top=Infinity)=>mall.surface(x,z,top,natural(x,z,top))
+installMetro(data)
+const space=new Space(surveySurface({},data))
+
+function close(value,target,error=.012){
+ assert.ok(Math.abs(value-target)<error,[value,target])
+}
+function walk(y,route){
+ const p={x:route[0][0],y,z:route[0][1]}
+ close(space.ground(p.x,p.z,y+.18),y,.09)
+ for(const [x,z] of route){
+  const dx=x-p.x,dz=z-p.z
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.125))
+  for(let i=0;i<n;i++){
+   const detail=JSON.stringify({p,x,z})
+   assert.ok(!space.move(p,dx/n,dz/n,.38,1.8,.18,'pedestrian'),'blocked '+detail)
+   const next=space.ground(p.x,p.z,p.y+.18)
+   assert.ok(Math.abs(p.y-next)<.18,'step '+next+' '+detail)
+   const overhead=data.soffit(p.x,p.z,next)
+   if(overhead!=null)assert.ok(overhead-next>=1.82,'headroom '+detail)
+   p.y=next
+  }
+  close(p.x,x)
+  close(p.z,z)
+ }
+ return p.y
+}
+function thereAndBack(y,route,target){
+ const end=walk(y,route)
+ close(end,target,.09)
+ close(walk(end,route.toReversed()),y,.09)
+}
+
+const bridge=423.5686,lobby=417.94
+thereAndBack(space.height(-41.5,4047.875),[[-41.5,4047.875],[-25.5,4031],[5,3999],[8,3997]],bridge)
+thereAndBack(bridge,[[8,3997],[8,3981.3],[32,3981.3],[32,3978],[8,3978],[8,3981.3],[32,3981.3],[32,3997],[7.92,3997]],408.5)
+
+for(const [x,z,u,v] of [[53,4042,53,3999],[22,4042,22,3999],[108,4042,108,3999],
+ [148,4041,148,4002],[-38,3985,8,3985],[-53,3920,-32,3920]]){
+ thereAndBack(space.height(x,z,lobby),[[x,z],[u,v]],lobby)
+}
+thereAndBack(space.height(-29,4034.6,lobby),[[-29,4034.6],[-25.5,4031],[5,3999]],lobby)
+for(const z of [3985,3987.66]){
+ thereAndBack(lobby,[[72,z],[128,z]],443.09)
+}
+const stairs=[[140,3995.04]]
+for(let i=0;i<8;i++){
+ const z=i%2?3996.96:3995.04
+ stairs.push([i%2?156:140,z],[i%2?140:156,z])
+}
+thereAndBack(lobby,stairs,458.14)
+thereAndBack(447.97,[[62,3967],[62,4001]],447.97)
+thereAndBack(lobby,[[32,4001],[36.5,4001],[36.5,4026]],lobby)
+const gate=data.metro.gates.find(g=>g.name==='小寨'&&g.ref==='D')
+close(gate.y,417.368)
+walk(gate.y,[[gate.x,gate.z],[-38,4019]])
+
+// The glass barriers stop walking but leave the view over the courts.
+const eye={x:53,y:lobby+1.56,z:3997}
+const north={x:0,y:0,z:-1}
+assert.ok(space.trace(eye,north,16)>15)
+assert.ok(space.trace({...eye,y:lobby+.9},north,16)<1.1)
+const p={x:53,y:lobby,z:3996.46}
+assert.ok(space.move(p,0,-.17,.38,1.8,.18))
+assert.ok(p.z>3996.4)
+assert.ok(space.move({x:33.85,y:lobby,z:4021.62},0,0,.38,1.8,.18))
+assert.ok(space.move({x:36.5,y:lobby,z:4028.19},0,.3,.38,1.8,.18))
+close(space.trace(eye,{x:0,y:1,z:0},20),bridge-.52-eye.y)
+close(space.trace({...eye,z:3989},{x:0,y:-1,z:0},20),eye.y-408.5)
+assert.ok(mall.reserve(53,4039)&&mall.reserve(61,3956))
+assert.ok(!mall.reserve(-95,4056))
+for(const [x,z] of [[-38,4036],[50,4043],[106,3930],[166,4060]]){
+ close(space.land(x,z),data.grade(x,z))
+}
+console.log('Xi’an mall · street, footbridge, basement, galleries, express escalators, roof, camera')

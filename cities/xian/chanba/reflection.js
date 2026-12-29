@@ -1,9 +1,11 @@
+import {riverGlimmer} from './river-light.js'
 import {spectrum} from './spectrum.js'
 import {tower} from './grade.js'
 import {plinth,storey} from './tower.js'
 
 export function besideChanba(coords){
   const n=coords.length
+  if(coords[0]<6600&&coords[n-3]>5210&&coords[2]< -11480&&coords[n-1]> -14410)return 2
   return coords[0]<11040&&coords[n-3]>9550&&coords[2]< -6300&&coords[n-1]> -7550?1:0
 }
 
@@ -49,6 +51,6 @@ const pagoda=`
   }
 `
 
-export function chanbaReflection(){
-  return {code:pagoda}
+export function chanbaReflection(park,bank){
+  return {code:bank===2?riverGlimmer:pagoda}
 }

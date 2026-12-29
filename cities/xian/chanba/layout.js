@@ -1,5 +1,6 @@
 import {District} from '../tang/layout.js'
 import {pagoda} from './tower.js'
+import {bridge,suspended} from './yuanshuo.js'
 import {culture} from './culture.js'
 import {expo} from './expo.js'
 import {garden} from './garden.js'
@@ -10,6 +11,7 @@ import {pool} from './grade.js'
 import {aquatics,depth,water} from './pool.js'
 
 class Riverside extends District{
+  suspended=suspended
   water(x,z){
     if(depth(x,z))return pool.y+water
   }
@@ -48,5 +50,6 @@ export function installChanba(data){
   garden(park)
   expo(park)
   culture(park)
+  bridge(park)
   return data.chanba=park
 }

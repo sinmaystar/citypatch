@@ -241,3 +241,27 @@ for(const level of [-2,0,2]){
   assert.ok(below(opera,6337,490,-12355)>400,'Concert shell at level '+level)
   for(const root of [library,cloud,opera])for(const mesh of root.children)mesh.geometry.dispose()
 }
+
+const bridge=(u,v)=>[
+  5905+u*Math.cos(.204)-v*Math.sin(.204),
+  -12014.69+u*Math.sin(.204)+v*Math.cos(.204)
+]
+for(const side of [-1,1]){
+  walk('Bridge path',[bridge(-270,side<0?-21.4:21.1),bridge(281,side<0?-20.5:21.18)])
+  walk('Outer bridge path',[bridge(-270,side*24.34),bridge(278,side*24.42)])
+  walk('Road lane',[bridge(-298,side*9.72),bridge(298,side*9.72)])
+  for(const t of [-182,182])blocked(...bridge(t,side*17.69),376.64)
+}
+for(const level of [-2,0,2]){
+  const span=cluster(5905,-12015,20,level)
+  for(const sign of [-1,1]){
+    const x=5905+sign*182*Math.cos(.204),z=-12014.69+sign*182*Math.sin(.204)
+    const cap=below(span,x,521,z)
+    assert.ok(cap>485&&cap<488,'Twin towers at level '+level)
+    for(const lane of [-9.7,9.7]){
+      const [u,v]=bridge(182*sign,lane)
+      assert.ok(below(span,u,389,v)<377,'Open traffic lane under the pylon')
+    }
+  }
+  for(const mesh of span.children)mesh.geometry.dispose()
+}

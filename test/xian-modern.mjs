@@ -1,0 +1,64 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
+import {Survey} from '../src/engine/survey/data.js'
+import {Space} from '../src/engine/space.js'
+import {surveySurface} from '../src/engine/survey/surface.js'
+import {plain} from '../cities/xian/geo/grade.js'
+import {claimsModern,installModern} from '../cities/xian/modern/layout.js'
+import {drawModern} from '../cities/xian/modern/view.js'
+
+const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
+const bytes=gunzipSync(input('survey.bin.gz'))
+const data=new Survey(bytes,JSON.parse(input('survey.json')))
+data.readVectors(bytes)
+data.land=data.grade=plain(data)
+for(const [id,list] of data.walls)data.walls.set(id,list.filter(f=>!claimsModern(f)))
+const modern=installModern(data)
+const natural=data.surface.bind(data)
+data.surface=(x,z,top=Infinity)=>modern.surface(x,z,top,natural(x,z,top))
+const space=new Space(surveySurface({},data))
+
+function walk(x,z,u,v){
+  const n=Math.ceil(Math.hypot(u-x,v-z)/.26)
+  for(let i=0;i<=n;i++){
+    const a=x+(u-x)*i/n,b=z+(v-z)*i/n,y=space.height(a,b)
+    assert.equal(space.move({x:a,y,z:b},0,0,.38,1.78,.2),false,'blocked at '+[a,b])
+  }
+}
+
+assert.ok(data.inside(-106,7027),'TV tower base')
+assert.ok(!data.inside(-102,7164),'museum courtyard')
+walk(-106,7060,-106,7179)
+walk(-77,7008,-77,7043)
+const totals=[],uniforms={}
+for(const level of [2,1,0,-1,-2]){
+  const group=new Group()
+  for(const id of modern.tiles.keys())drawModern(group,data,{id},level,uniforms)
+  let triangles=0
+  for(const {geometry} of group.children){
+    const positions=geometry.getAttribute('position')
+    assert.ok(positions.count>0)
+    for(const value of positions.array)if(!Number.isFinite(value))throw Error('Non-finite vertex')
+    triangles+=geometry.index.count/3
+  }
+  function height(x,z,start=420){
+    const ray=new Raycaster(new Vector3(x,data.land(x,z)+start,z),new Vector3(0,-1,0))
+    return ray.intersectObjects(group.children,false)[0]?.point.y
+  }
+  function skyline(x,z,h,tolerance=.18){
+    const rendered=height(x,z),physical=data.ground(x,z)
+    assert.ok(Math.abs(physical-data.land(x,z)-h)<tolerance,'incorrect height at '+[x,z,physical])
+    assert.ok(Math.abs(physical-rendered)<tolerance,'roof mismatch at '+[level,x,z,physical,rendered])
+  }
+  skyline(-106,7027,249)
+  skyline(-102.1,6853.6,45)
+  if(level>=0)for(const [x,z] of [[-106,7064],[-77,7033]]){
+    assert.ok(Math.abs(height(x,z,1)-space.height(x,z))<.04,'uneven path '+[x,z])
+  }
+  totals.push(triangles)
+  for(const mesh of group.children)mesh.geometry.dispose()
+}
+assert.ok(totals[0]>totals.at(-1))
+console.log('Xi’an modern landmarks, plaza crossings and roof heights. Triangles by distance',totals)

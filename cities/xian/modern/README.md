@@ -1,0 +1,10 @@
+# Xi’an modern landmarks
+
+These sites replace selected shells in the [bundled survey](../sources/README.md). Coordinates use the survey's east and south axes in metres. An anchor is a footprint, not a spawn. First vertices identify the original rings, including duplicates with no names. Site builders install the physical volumes before streaming. The renderer batches the visible shells and details by tile. Run `node test/xian-modern.mjs` to check public approaches and compare rendered heights with collision heights at each distance.
+
+The dimensions below guide the game. They do not establish surveying accuracy, access rights or the current state of construction. Canopies, planting, roof equipment, lighting and facade module sizes are estimates. Photographs and third-party descriptions are references only. No photographs or third-party models are bundled.
+
+## Chang’an South Road
+
+- Shaanxi TV Tower at (−106, 7027) has two overlapping base records. The model uses a single faceted plinth, a tapered shaft, a glazed observation chamber and a segmented aerial. It uses 249 m for the tip. The [secondary height survey](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/dossiers/core_south.json) also lists 245 m. Compare the [daylight profile](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/skyline/tvtower1.jpg), [facets and shaft](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/skyline/tvtower_xian.jpg) and [night lighting](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/night3.png).
+- Shaanxi Natural History Museum has a northern science hall with an approximately 38 m sphere near (−102, 6854). The survey repeats its lower footprint. The southern crescent follows the mapped outline around an open court near (−102, 7178). The [public buildings survey](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/dossiers/public.json) reports the diameter.

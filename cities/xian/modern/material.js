@@ -1,0 +1,214 @@
+import * as T from 'three'
+import {plate} from '../../../src/models/materials/stone.js'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import words from './signs.json' with {type:'json'}
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE} from './finishes.js'
+
+const materials=new WeakMap()
+function lettering(){
+  const canvas=document.createElement('canvas')
+  canvas.width=512
+  canvas.height=64*Object.keys(words).length
+  const ctx=canvas.getContext('2d')
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.fillStyle='#fff'
+  for(const [i,text] of Object.values(words).entries()){
+    ctx.font='bold 51px "Noto Sans CJK SC","Microsoft Yahei",sans-serif'
+    ctx.fillText(text,256,i*64+33,497)
+  }
+  const map=new T.CanvasTexture(canvas)
+  map.flipY=false
+  return map
+}
+
+const fields=`
+  varying vec4 finish;
+  varying vec2 bay;
+  varying vec3 wallPoint,wallNormal;
+`
+const optics=`
+  uniform sampler2D glassSky,glassRock,glassType;
+  uniform vec4 mirrors[8];
+  uniform float roofLine[8];
+
+  float stagger(vec2 p){
+    vec3 h=fract(p.xyx*vec3(.117,.127,.101));
+    h+=dot(h,h.yzx+27.41);
+    return fract((h.x+h.z)*h.y);
+  }
+
+  // Test the reflected ray against the neighbouring high rises. The
+  // bounding rectangles and roof lines stay available after tile eviction.
+  vec3 environmentAt(vec3 ray,vec3 n,float distortion,float distanceToWall){
+    vec3 r=reflect(ray,n);
+    r.y+=distortion*.015;
+    vec2 uv=vec2(atan(r.x,-r.z)*.15915494+1.033+sgTime*.000047,asin(clamp(r.y,.0,1.))*.63662);
+    vec3 sky=textureLod(glassSky,uv,2.65).rgb;
+    vec3 air=mix(sgAir,sgZenith,smoothstep(.0,.63,r.y));
+    sky=mix(air,sky,.76*sgDay*(1.-sgOvercast));
+    float sun=pow(clamp(dot(normalize(r),sgSolar),.0,1.),470.);
+    sky+=sgSunTint*sgDirect*sun*2.4;
+    vec3 hit=wallPoint+r*(69./max(.16,dot(n,r)));
+    float street=dot(hit.xz,vec2(n.z,-n.x));
+    float level=stagger(vec2(floor(street/22.),17.));
+    float height=426.+level*level*63.;
+    float edge=hit.y-height;
+    float shade=.6+level*.82;
+    if(distanceToWall<1030.&&wallPoint.x< -5700.&&wallPoint.x> -6600.&&wallPoint.z>7000.&&wallPoint.z<7800.){
+      vec2 inv=1./(r.xz+vec2(.00001));
+      float nearest=420.;
+      for(int i=0;i<8;i++){
+        vec2 center=(mirrors[i].xy-wallPoint.xz)*inv;
+        vec2 halfSpan=abs(mirrors[i].zw*inv);
+        vec2 entry=center-halfSpan,exitAt=center+halfSpan;
+        float t=max(entry.x,entry.y);
+        if(t>2.&&t<nearest&&t<min(exitAt.x,exitAt.y)&&wallPoint.y+t*r.y<roofLine[i]){
+          nearest=t;
+          hit=wallPoint+r*t;
+          edge=hit.y-roofLine[i];
+          street=entry.x>entry.y?hit.z:hit.x;
+          shade=entry.x>entry.y?.55:1.;
+        }
+      }
+    }
+    vec2 cell=vec2(street*.46,hit.y*.234);
+    vec2 aperture=fract(cell);
+    float windows=step(.12,aperture.x)*step(.22,aperture.y);
+    windows=mix(windows,.65,smoothstep(165.,530.,distanceToWall));
+    vec3 city=shade*vec3(.088,.123,.153)*sgDay*(1.35-windows*.63);
+    city+=vec3(.148,.121,.091)*windows*step(.78,stagger(floor(cell*vec2(.26,1.))))*sgNight;
+    return mix(city,sky,smoothstep(-.3,1.2,edge));
+  }
+
+  float seam(float t,float width,float aa){
+    return 1.-smoothstep(width-aa,width+aa,min(fract(t),1.-fract(t)));
+  }
+`
+
+const shade=`
+  int code=int(finish.w+.5);
+  vec3 hue=finish.rgb,n=normalize(wallNormal);
+  vec3 ray=wallPoint-cameraPosition;
+  float range=length(ray);
+  ray/=range;
+  vec3 axis=vec3(n.z,0.,-n.x);
+  vec2 p=abs(n.y)>.71?wallPoint.xz:vec2(dot(wallPoint,axis),wallPoint.y);
+  vec2 texel=max(vec2(.0001),fwidth(bay));
+  float focus=1.-smoothstep(.26,1.38,length(texel));
+  vec3 chip=texture2D(glassRock,p*.36).rgb-.5;
+  float grain=1.+chip.b*.55;
+  float wet=sgWet*.18;
+  float fresnel=pow(1.-clamp(-dot(ray,n),0.,1.),3.);
+  if(code==${PLAQUE}){
+    vec2 uv=vec2(fract(bay.x),(floor(bay.x)+1.-bay.y)/${Object.keys(words).length}.);
+    float alpha=texture2D(glassType,uv).a;
+    if(alpha<.4)discard;
+    totalEmissiveRadiance+=hue*sgNight*2.36;
+  }else if(code==${SHAFT}||code==${LIMESTONE}||code==${PAVING}){
+    bool plaza=code==${PAVING};
+    vec2 q=p*(plaza?vec2(.86,1.72):vec2(1.38,2.76));
+    vec2 aa=max(vec2(.001),.57*fwidth(q));
+    float detail=1.-smoothstep(.063,.45,max(aa.x,aa.y));
+    if(plaza)q.x+=.5*mod(floor(q.y),2.);
+    float line=max(seam(q.x,.005,aa.x),seam(q.y,.009,aa.y));
+    hue*=1.+(.095*(stagger(floor(q))-.5)-line*.51)*detail;
+    if(code==${LIMESTONE}){
+      float jet=pow(max(0.,.5+.5*cos(p.x*.91)),3.);
+      totalEmissiveRadiance+=sgNight*hue*vec3(.57,.3,.131)*(.072+jet*.255);
+    }
+    if(code==${SHAFT}){
+      float edge=1.-smoothstep(.0,.34,min(bay.x,1.-bay.x));
+      totalEmissiveRadiance+=vec3(.026,.27,.61)*sgNight*(.89-.66*edge);
+    }else if(plaza){
+      hue*=(.86+.12*stagger(floor(q*.042)))*bay.x;
+      totalEmissiveRadiance+=hue*bay.y*sgNight*vec3(1.,.67,.29);
+      grain+=chip.g*1.12;
+      totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
+    }
+  }else if(code==${LOUVRE}){
+    hue*=.46+.54*seam(p.y*4.5,.17,max(.06,.45*fwidth(p.y*4.5)));
+  }else if(code>=${WARM}&&code<=${BEACON}){
+    float power=code==${WARM}?2.55:code==${COOL}?1.18:3.2+1.72*sin(sgTime*3.14);
+    totalEmissiveRadiance+=power*hue*sgNight;
+  }else if(code>=${GLASS}&&code<=${FIN}||code==${CABIN}){
+    bool hall=code==${LOBBY},hotel=code==${HOTEL},facets=code==${SCALLOP};
+    vec2 uv=bay;
+    if(facets)uv.x+=.16*mod(floor(uv.y),2.);
+    vec2 pane=fract(uv),cell=floor(uv);
+    vec2 seed=cell+floor(n.xz*131.)+floor(dot(wallPoint.xz,n.xz)*.007);
+    float roll=stagger(seed);
+    float row=stagger(vec2(floor(wallPoint.x*.007+wallPoint.z*.003),cell.y+6.));
+    float suite=stagger(vec2(floor(cell.x*.19)+floor(n.x*59.),cell.y+29.27));
+    float slant=facets?(mod(cell.x+cell.y,2.)-.5)*1.5:0.;
+    float bend=(roll-.5)*focus+slant+.17*sin(p.x*.37)*cos(p.y*.47);
+    vec3 refl=environmentAt(ray,normalize(n+axis*(.016*bend)),bend,range);
+    float vertical=seam(uv.x,code==${FIN}?.075:.024,texel.x*.59);
+    float horizontal=seam(uv.y,.014,texel.y*.57);
+    float bars=max(vertical,horizontal)*focus;
+    float spandrel=mix(.21,1.-smoothstep(.165,.208,pane.y),focus);
+    if(code==${PRISM}||code==${CABIN})spandrel=0.;
+    vec3 paneTint=hue;
+    vec3 frameColor=code==${FIN}?vec3(.32,.36,.38):vec3(.044,.063,.078);
+    if(hotel){
+      bars=max(bars,max(seam(uv.x,.097,texel.x*.5),seam(uv.y,.116,texel.y*.61))*focus);
+      frameColor=vec3(.78,.79,.73);
+    }
+    float occ=mix(row,suite,.56);
+    float working=smoothstep(5.6,7.8,sgHour)*(1.-smoothstep(21.7,24.,sgHour));
+    float pattern=smoothstep(.86-.29*working,.91-.29*working,occ+.055*roll);
+    if(hotel)pattern=step(.7,roll);
+    if(hall)pattern=.7+.25*roll;
+    if(code==${PRISM})pattern=0.;
+    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.21,.74,suite));
+    if(hotel||hall)lamp=vec3(1.,.601,.251);
+    float blind=step(.78,roll)*smoothstep(.39,.63,pane.y);
+    float ceiling=1.-smoothstep(.0,.06,abs(pane.y-.88-dot(ray,axis)*.14));
+    float interior=(1.-spandrel)*(.31+.37*roll+.91*ceiling-blind*.27);
+    if(hall){
+      float silhouette=step(.71,stagger(vec2(floor(uv.x*1.3),18.)))*step(pane.y,.51);
+      interior*=.38+.55*ceiling+.14*sin(2.4*p.x)-.19*silhouette;
+    }
+    vec3 lights=lamp*mix(.125*working,pattern*interior,focus);
+    if(code==${CABIN})lights=vec3(.86,1.1,1.39);
+    if(hotel)lights+=frameColor*bars*vec3(.18,.21,.51);
+    vec3 shine=refl*(.51+.64*fresnel+wet)*(.89+.18*roll)*(1.-spandrel*.31);
+    shine*=mix(vec3(.58,.74,.81),hue*1.53,.51);
+    hue*=.102+.033*roll+.07*blind+.043*spandrel;
+    hue=mix(hue,frameColor,bars);
+    totalEmissiveRadiance+=shine*(1.-bars*.88)+lights*sgNight*(1.-bars*.74);
+    grain=1.;wet=.0;
+  }else{
+    totalEmissiveRadiance+=hue*sgNight*.041;
+    totalEmissiveRadiance+=hue*sgSunTint*sgDirect*.41*pow(max(0.,dot(reflect(ray,n),sgSolar)),39.);
+  }
+  diffuseColor.rgb=hue*grain*(1.-wet);
+`
+
+export function glazing(uniforms,modern){
+  if(materials.has(uniforms))return materials.get(uniforms)
+  const material=new T.MeshLambertMaterial()
+  let maps
+  material.customProgramCacheKey=()=> 'xian-high-rise'
+  material.onBeforeCompile=shader=>{
+    const mirrors=Array.from({length:8},()=>new T.Vector4())
+    const roofLine=new Float32Array(8)
+    for(const [i,box] of (modern.mirrors??[]).entries()){
+      mirrors[i].set(box.x,box.z,box.w*.5,box.d*.5)
+      roofLine[i]=box.top
+    }
+    maps??={glassSky:{value:plate('sky')},glassRock:{value:plate('rock')},glassType:{value:lettering()},
+      mirrors:{value:mirrors},roofLine:{value:roofLine}}
+    Object.assign(shader.uniforms,uniforms,maps)
+    shader.vertexShader='attribute vec4 coat;\n'+fields+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      wallPoint=position;wallNormal=normal;
+      finish=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.w);
+      bay=uv;
+      if(coat.w==${PLAQUE}.)bay.x=floor(uv.x*.5)+.001+.998*mod(uv.x,2.);
+    `)
+    shader.fragmentShader=atmosphereFields+fields+optics+shader.fragmentShader.replace('#include <color_fragment>',shade)
+  }
+  materials.set(uniforms,material)
+  return material
+}

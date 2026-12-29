@@ -272,9 +272,9 @@ console.log('Visitors remain visible from across the five traffic lanes at both 
 {
   const bell=data.heritage.find(h=>h.id==='bell')
   const p={x:bell.x,y:bell.y+bell.deck+9,z:bell.z+9}
-  function queue(){
+  function queue(rain=0){
     const street=pedestrians(data,true)
-    street.update(0,p,17.49,0)
+    street.update(0,p,17.49,rain)
     return [...life.walkers,...street.distant]
   }
   const {x,y,z}=queue().find(a=>a.route.waiting!=null)
@@ -283,6 +283,11 @@ console.log('Visitors remain visible from across the five traffic lanes at both 
   assert.equal(occupied(),false,'A passenger walked into the new bench')
   space.removeBlocks(new Set([seat]))
   assert.equal(occupied(),true,'Removed shelter still blocks the queue')
+  const wet=queue(1).find(a=>a.route.waiting!=null&&a.umbrella)
+  const roof=space.block(wet.x,wet.z,1.12,3.46,wet.y+2.54,wet.y+2.8,'metal',.53)
+  assert.equal(queue(1).find(a=>a.seed===wet.seed)?.umbrella,false,'Open umbrella under shelter')
+  space.removeBlocks(new Set([roof]))
+  assert.equal(queue(1).find(a=>a.seed===wet.seed)?.umbrella,true,'No umbrella in the rain')
 }
 
 for(const compact of [true,false]){

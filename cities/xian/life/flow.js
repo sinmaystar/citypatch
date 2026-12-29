@@ -21,6 +21,11 @@ function streetClear(data,x,z,r){
   return true
 }
 
+function covers(box,x,z,pad){
+  if(box.rotated)return box.rotated.covers(x,z,pad)
+  return x>=box.min.x-pad&&x<=box.max.x+pad&&z>=box.min.z-pad&&z<=box.max.z+pad
+}
+
 // Space adds the active shelter panels, seats and other fixtures after
 // the survey is loaded. Read the same 10 m cells used by foot movement.
 function obstructed(data,x,y,z,r){
@@ -32,8 +37,7 @@ function obstructed(data,x,y,z,r){
       if(!cell)continue
       for(const box of cell){
         if(box.disabled||box.min.y>=y+1.86||(box.roof?box.roof(x,z):box.max.y)<=y+.17)continue
-        if(box.rotated?box.rotated.covers(x,z,r):
-          x>box.min.x-r&&x<box.max.x+r&&z>box.min.z-r&&z<box.max.z+r)return true
+        if(covers(box,x,z,r))return true
       }
     }
   }
@@ -139,7 +143,20 @@ function connect(a,deck){
   a.stall=a.speed=a.offset=a.at=0
 }
 
-function motion(data,a,t,dt,player,vehicles,wet,others){
+function needsUmbrella(data,a,rain){
+  if(!a.dry||a.role==='courier'||a.route.deck?.indoor)return false
+  const threshold=.174+.28*(a.seed%73)/73
+  if(rain<threshold-(a.umbrella?.064:0))return false
+  const {x,y,z}=a
+  const cell=data.life.fixturesAt?.(floor(x/10)*65536+floor(z/10))
+  if(cell)for(const box of cell){
+    if(box.disabled||box.min.y<y+2||box.min.y>y+4.2)continue
+    if(covers(box,x,z,0))return false
+  }
+  return true
+}
+
+function motion(data,a,t,dt,player,vehicles,rain,others){
   const {route,x,y,z,r,dir,seed}=a
   const dx=player.x-x,dz=player.z-z
   const chatting=t<a.chatUntil
@@ -148,7 +165,7 @@ function motion(data,a,t,dt,player,vehicles,wet,others){
   const {deck}=route
   const lane=deck?.belt
   a.carried=!!(lane&&deck.powered()&&x>lane.start&&x<lane.end)
-  a.umbrella=wet&&a.dry&&!delivery&&!route.deck?.indoor
+  a.umbrella=needsUmbrella(data,a,rain)
   let pace=a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
   const across=dz*route.dx-dx*route.dz
@@ -288,11 +305,11 @@ function snapshot(a,q){
   q.speed=a.speed
 }
 
-function walkAhead(data,a,t,p,vehicles,wet,grid){
+function walkAhead(data,a,t,p,vehicles,rain,grid){
   if(!a.last){
     a.last={duration:.204}
     snapshot(a,a.last)
-    a.umbrella=wet&&a.dry
+    a.umbrella=needsUmbrella(data,a,rain)
     a.next=t+.204*(a.seed%79)/79
   }
   if(t<a.next)return
@@ -300,7 +317,7 @@ function walkAhead(data,a,t,p,vehicles,wet,grid){
   snapshot(a,q)
   q.duration=.218+.041*(a.seed%31)/31
   a.next=max(t-.107,a.next)+q.duration
-  motion(data,a,t,q.duration,p,vehicles,wet,grid.around(a))
+  motion(data,a,t,q.duration,p,vehicles,rain,grid.around(a))
 }
 
 function interpolate(data,a,t){
@@ -333,7 +350,7 @@ export function pedestrians(data,compact){
   const extent=compact?324:414,farLimit=compact?356:438
   const active=new Set(),distant=[],grid=neighbours()
   let ox=Infinity,oz=Infinity,oy=Infinity,previous,period,approach=false,nextSwap=0
-  function update(t,p,hour,rain){
+  function update(t,p,hour,rain=0){
     const dt=previous===undefined?0:min(.28,max(0,t-previous))
     previous=t
     const riseAbove=p.y-data.land(p.x,p.z)
@@ -427,14 +444,14 @@ export function pedestrians(data,compact){
       for(const a of distant)grid.add(a)
     }
     for(const a of walkers){
-      motion(data,a,t,dt,p,vehicles,wet,grid.around(a))
+      motion(data,a,t,dt,p,vehicles,rain,grid.around(a))
       if(hypot(a.x-p.x,a.z-p.z)<7){
         a.floorAt??=(x,z)=>data.surface(x,z,a.y+.245)
       }else a.floorAt=null
       a.shift=wet?'rain':hour<8?'morning':hour>=19?'evening':'day'
     }
     for(const a of distant){
-      walkAhead(data,a,t,p,vehicles,wet,grid)
+      walkAhead(data,a,t,p,vehicles,rain,grid)
       if(t>=nextSwap&&abs(a.y-p.y)<2.6&&(a.x-p.x)**2+(a.z-p.z)**2<14**2)approach=true
     }
   }

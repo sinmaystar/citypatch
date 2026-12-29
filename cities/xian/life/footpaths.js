@@ -187,8 +187,13 @@ export function routes(data,p,radius,hour,extent){
       if(!road||road.f.flags&3||road.f.type>18)continue
       const c=cos(road.yaw),s=sin(road.yaw)
       const side=(stop.x-road.x)*c+(stop.z-road.z)*s<0?-1:1
-      const d=side*(road.f.h*.5+2.83),a=road.x+d*c,b=road.z+d*s
-      line(a-8*s,b+8*c,a+8*s,b-8*c,2.54,'centre',road.f.name,0,null,true,road.yaw-side*PI*.5)
+      const facing=road.yaw-side*PI*.5
+      // One short line at the boarding edge and a wider one threading
+      // past the seats. Only usable gaps between the panels are filled.
+      for(const [back,half] of [[1.34,5.16],[2.83,8]]){
+        const d=side*(road.f.h*.5+back),a=road.x+d*c,b=road.z+d*s
+        line(a-half*s,b+half*c,a+half*s,b-half*c,2.54,'centre',road.f.name,0,null,true,facing)
+      }
     }
   }
   const streets=max(radius,min(extent,233))

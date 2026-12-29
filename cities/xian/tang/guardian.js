@@ -4,28 +4,30 @@ import {P} from './material.js'
 
 const {PI,cos,sin}=Math
 const sides=[-1,1]
-const basalt=paint(0x484849,.71,9,.29)
-const graphite=paint(0x353639,.51,9,.17)
-const polish=paint(0x686668,.79,9,.37)
-const shadow=paint(0x201f21,.26,9,.21)
+const basalt=paint(0x44484c,.318,9,.29,23)
+const graphite=paint(0x323638,.26,9,.17,23)
+const polish=paint(0x525357,.461,9,.37,23)
+const shadow=paint(0x201f21,.21,9,.21,23)
 const limestone=paint(0xb1a191,.44,9,.146)
 
 // Paired stone guardians on the steps. The haunch is folded and the forepaws
 // are braced to either side of a plump ruff. Shallow curls follow the collar.
 function beast(batch,site,x,z,yaw){
-  const m=cast(batch,site,x,1.014,z,1.09,yaw)
+  const m=cast(batch,site,x,1.014,z,1.09,yaw,true)
   const {g,shell,upright,oval,line,fine}=m
   g.box(0,-.191,0,.93,.192,1.21,graphite)
-  upright([[0,.04,-.136,.342,.335,.45],[0,.349,-.21,.334,.326,.62],
+  upright([[0,.012,-.136,.311,.311,.38],[0,.147,-.161,.327,.332,.49],
+    [0,.349,-.21,.334,.326,.62],
     [0,.54,-.16,.332,.427,.84],[0,.642,.083,.291,.412],
-    [0,.849,.185,.326,.346],[0,1.043,.226,.25,.238],
-    [0,1.211,.196,.207,.187],[0,1.296,.206,.152,.131]],basalt,9,.046)
+    [0,.743,.159,.319,.376],[0,.849,.185,.326,.346],[0,.939,.212,.304,.298],
+    [0,1.043,.226,.25,.238],
+    [0,1.211,.196,.207,.187],[0,1.296,.206,.152,.131]],basalt,fine?17:8,.054)
   oval(0,1.364,.232,.267,.243,.255,basalt)
   oval(0,1.305,.453,.131,.111,.154,polish)
   for(const s of sides){
-    oval(s*.189,.314,-.249,.198,.295,.24,basalt,7,.059)
+    oval(s*.189,.314,-.249,.198,.295,.24,basalt,fine?11:6,.059)
     shell([[s*.213,.824,.211,.14],[s*.221,.582,.247,.096],
-      [s*.205,.42,.303,.089],[s*.21,.145,.383,.061],[s*.21,.09,.381,.086]],basalt,6)
+      [s*.205,.42,.303,.089],[s*.21,.145,.383,.061],[s*.21,.09,.381,.086]],basalt,fine?10:5)
     oval(s*.21,.066,.396,.098,.066,.123,graphite,6)
     if(!fine)continue
     for(const j of [-1,0,1]){

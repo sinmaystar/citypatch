@@ -52,6 +52,28 @@ export function lamp(batch,site){
   g.box(0,-.116,0,.716,.714,.716,P.dark)
   g.rod([0,7.969,0],[0,8.453,0],.216,lampGlass,6,.312)
   if(batch.level<1)return
+  const bulb=(dx,y,dz,color,r)=>{
+    const [x,z]=batch.district.point(site,dx,dz)
+    batch.crowns.halo(color,[x,site.y+y,z],r)
+  }
+  bulb(0,8.239,0,0xffdb97,site.festival?4.873:2.61)
+  if(site.festival){
+    for(const s of sides){
+      bulb(.56*s,8.073,0,0xfff6da,2.161)
+      bulb(1.286*s,6.872,0,0xffa045,1.72)
+    }
+    if(batch.level===2){
+      // Hooded lamps attached to an outrigger above the central crown.
+      g.rod([0,7.889,0],[0,8.787,0],.062,pole,6,.093)
+      for(const s of sides){
+        const a=[0,8.73,.127*s],b=[0,8.557,.61*s]
+        g.rod([0,8.741,0],a,.084,bronze,5,.088,false)
+        g.rod(a,b,.206,pole,7,.23)
+        g.rod(b,[0,8.538,.648*s],.172,P.light,7,.188)
+        bulb(0,8.538,.648*s,0xffdb86,2.193)
+      }
+    }
+  }
   spill(g,0,0,17.96,1.597,1)
   if(batch.level===2){
     turned(g,0,.598,0,[[0,.299],[.093,.316],[.214,.225],[.588,.194],[.694,.15]],bronze,8)

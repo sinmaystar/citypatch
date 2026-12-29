@@ -27,16 +27,22 @@ export const glass=`
 `
 
 export const fascia=`
+  float detail=1.-smoothstep(.153,.543,fwidth(st.x));
   float shadow=1.-smoothstep(.04,.116,abs(cell.x-.174));
+  float relief=1.-smoothstep(15.,43.,length(cameraPosition-southPoint));
+  float fin=step(22.5,finish.w);
+  float rib=step(23.5,finish.w);
+  shadow=mix(.158,shadow,detail);
   float bevel=line(st.x-.051,.03);
   float lit=smoothstep(.17,.886,st.y);
   float fall=1.-smoothstep(.93,1.007,st.y);
   float seam=line(st.y*4.,.006);
   float rack=1.-smoothstep(.1,.17,abs(fract(st.x*.037)-.5));
-  float red=.83+.138*cos(st.x*6.283)+.16*bevel-.439*shadow;
+  float red=.808+.113*detail*cos(st.x*6.283)+.15*bevel-.401*shadow;
+  red*=mix(1.,.269+.24*rib,fin*relief);
   albedo*=red*(.889+.321*mottled-.142*seam-.053*rack);
   beam=mix(vec3(.833,.442,.517),vec3(1.21,.187,.291),lit);
-  power*=(.139+1.83*lit)*(.17+.79*fall)*(.81+.16*cos(st.x*.279))*(1.-.64*shadow);
+  power*=(1.-fin*relief*(.704-.414*rib))*(.139+1.83*lit)*(.17+.79*fall)*(.81+.16*cos(st.x*.279))*(1.-.64*shadow);
 `
 
 export const drip=`

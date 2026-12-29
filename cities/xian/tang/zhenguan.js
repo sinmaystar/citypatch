@@ -143,7 +143,6 @@ export function rider(batch,site){
   if(batch.level<0)return
   // A slight turn leaves the rider visible from either side of the approach.
   horse(batch,site,0,crown,.22,2.743,PI-.114,true)
-  if(batch.level===0)return
   for(const s of sides){
     for(const v of site.saddles){
       const a=PI+s*(.073+.116*sin(v*1.9))
@@ -152,7 +151,7 @@ export function rider(batch,site){
   }
   for(const j of [0,2]){
     const g=batch.facade(site,j)
-    for(const s of sides){
+    if(batch.level>0)for(const s of sides){
       drumStand(g,s*2.42,9.674)
       banners(g,s*2.23,9.487,s)
     }

@@ -10,6 +10,7 @@ const rail=paint(0x42322c,.291,10,.117)
 const lattice=paint(0x905132,.917,10,.193)
 const plain=paint(0x752324,.724,4,.15)
 const lining=paint(0xcc783f,1.32,10,.21)
+const flute={...P.wall,lamp:23},ridge={...P.wall,lamp:24}
 const frame=paint(0x302d2c,.151,0,.319)
 const silk=paint(0xc2230b,1.61,7,.144,21)
 const fixture=paint(0x987346,.721,10,.316)
@@ -37,10 +38,10 @@ export function redWall(g,r,z,opening){
     for(let i=0;i<n;i++){
       const x=-r+i*dx
       const b=opening&&abs(x)<7.677?5.4:-1.6
-      g.quad(plain,[x,b,z+.004],[x+.047,b,z+.088],[x+.047,9.724,z+.088],[x,9.724,z+.004],
-        [0,(b+1.6)/11.4,.127,1],[.38,.73,.56,.21])
-      g.quad(P.wall,[x+.047,b,z+.088],[x+.137,b,z+.004],[x+.137,9.724,z+.004],[x+.047,9.724,z+.088],
-        [.333,(b+1.6)/11.4,.561,1],[.81,.44,.67,.96])
+      g.quad(flute,[x,b,z+.004],[x+.047,b,z+.088],[x+.047,9.724,z+.088],[x,9.724,z+.004],
+        [i,(b+1.6)/11.4,i+.152,1],[.89,.79,.87,.93])
+      g.quad(ridge,[x+.047,b,z+.088],[x+.137,b,z+.004],[x+.137,9.724,z+.004],[x+.047,9.724,z+.088],
+        [i+.152,(b+1.6)/11.4,i+.446,1],[.91,.98,.97,.92])
     }
   }
   for(const s of sides){

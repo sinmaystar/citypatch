@@ -4,6 +4,7 @@ import {sancai,apricot} from './orchard.js'
 import {salon} from './salon.js'
 import {pad} from './pads.js'
 import {barge} from './dragon.js'
+import {StreetLights} from '../streets/lighting.js'
 import {Masonry} from '../heritage/mesh.js'
 import {tangFinish} from './material.js'
 import {hall,shop,wing,stall} from './halls.js'
@@ -31,10 +32,12 @@ export function drawTang(root,data,tile,level,u){
   const batch=new Masonry(level)
   batch.data=data
   batch.district=data.tang
+  batch.crowns=new StreetLights()
   batch.lights=root.userData.emitters??=[]
   for(const site of sites)draw[site.kind](batch,site)
   if(!batch.used)return
   const mesh=batch.mesh(tangFinish(u))
   mesh.name='Xi’an Tang district'
   root.add(mesh)
+  if(batch.crowns.size.length)batch.crowns.draw(root,u)
 }

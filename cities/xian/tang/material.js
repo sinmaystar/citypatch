@@ -160,12 +160,17 @@ const pigments=`
      beam=vec3(1.,.25,.137);
    }
  }else if(layer>8.5){
-   vec2 brick=uv/vec2(1.13,.58);
+   bool courses=finish.w>17.5&&finish.w<19.5;
+   vec2 brick=uv/(courses?vec2(2.19,.86):vec2(1.13,.58));
    brick.x+=.5*floor(brick.y);
-   float seam=panelEdge(brick,.006);
+   float seam=panelEdge(brick,courses?.011:.006);
    albedo*=.89+.154*noiseCell(floor(brick))+.56*mottled-.205*seam;
    beam=vec3(1.,.47,.23);
-   if(finish.w>19.5){
+   if(finish.w>22.5){
+     vec3 patchwork=texture2D(grain,uv*1.256).rgb-.5;
+     albedo*=clamp(.9+1.81*patchwork.g+1.193*patchwork.b,.4,1.47);
+     beam=vec3(.73,.81,1.12);
+   }else if(finish.w>19.5){
      float wash=1.-smoothstep(.13,.72,abs(st.y-.63));
      power*=.26+wash*.782+.34*cos(southPoint.x*3.+southPoint.z*.61);
      power=max(.05,power);
@@ -173,7 +178,12 @@ const pigments=`
    }else if(finish.w>17.5){
      float edge=abs(cell.x-.5)*2.;
      float site=step(18.5,finish.w);
-     float width=mix(.53,.143+st.y*.43,site);
+     float width=mix(.59,.127+st.y*.457,site);
+     float arris=line(brick.y-.021,.007);
+     float washbrick=noiseCell(floor(brick));
+     float drip=texture2D(grain,uv*vec2(.91,.048)).g-.5;
+     float face=abs(normalize(cross(dFdx(southPoint),dFdy(southPoint))).z);
+     albedo*=.931+.145*washbrick+.258*drip-.304*seam+.109*arris;
      float lamp=exp(-edge*edge/(width*width));
      float shade=smoothstep(.71,1.,st.y);
      float shade2=smoothstep(.009,.061,st.y);
@@ -182,10 +192,12 @@ const pigments=`
      albedo*=.973+.336*depth+.67*chips-.29*shade-.17*(1.-shade2);
      beam=mix(vec3(1.,.387,.294),vec3(1.,.632,.363),site);
      float crest=1.-smoothstep(.034,.39,st.y);
-     vec3 grad=mix(vec3(1.771,.127,.11),vec3(.886,.363,.348),smoothstep(.14,.96,st.y));
+     vec3 grad=mix(vec3(1.861,.112,.064),vec3(.893,.263,.226),smoothstep(.071,.826,st.y));
+     grad=mix(grad*.852+vec3(.062,.077,.048),grad*vec3(1.29,.74,.85),face);
      beam=mix(grad,beam,site);
-     float uplight=.29+.51*lamp+.57*crest+.41*shade;
-     float low=.139+.42*lamp+.38*shade+.27*crest;
+     float catchlight=.5+.5*sin(8.37*uv.x+drip);
+     float uplight=.331+.371*lamp+.631*crest+.306*shade+.031*catchlight;
+     float low=.147+.636*lamp+.368*shade+.221*crest;
      power*=mix(uplight,low,site);
    }else if(finish.w>8.5){
      float dx=abs(fract(st.x+.5)-.5);
@@ -445,6 +457,13 @@ const sheen=`
  float spec=pow(max(0.,dot(normal,normalize(eye+sun))),28.+83.*gloss);
  float rim=pow(max(0.,1.-dot(normal,eye)),3.);
  outgoingLight+=(gloss+sgWet*.26)*(1.-sgNight)*(vec3(.96,.83,.64)*spec*.53+vec3(.14,.21,.31)*rim);
+ if(abs(layer-9.)<.5&&finish.w>22.5){
+   vec3 n=inverseTransformDirection(normal,viewMatrix);
+   vec3 lamp=normalize(vec3(.328,.64,-.694));
+   float wash=pow(max(0.,dot(lamp,n)),1.44);
+   float glint=pow(max(0.,dot(normal,normalize(eye+mat3(viewMatrix)*lamp))),32.);
+   outgoingLight+=sgNight*(albedo*(.08+wash*1.36)+gloss*glint*.084)*vec3(.74,.87,1.14);
+ }
  if(abs(layer-8.)<.5){
    ${spotlights}
  }

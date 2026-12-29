@@ -106,8 +106,7 @@ function stairRelief(g){
 }
 
 function court(batch,site){
-  if(batch.level===0)return
-  for(let i=0;i<4;i++){
+  for(let i=0;i<4;i+=batch.level?1:2){
     const g=batch.facade(site,i)
     const z=i%2?8.13:7.137,r=i%2?7.07:8.04
     swags(g,r,2.752,z+.142,.912,4,rose)
@@ -122,7 +121,7 @@ function court(batch,site){
       const scale=dance?1.83:1.934+.082*sin(k*4.7)
       figure(batch,site,x,2.71,w,scale,a,dance?'dance':k%3===0?'lady':'official')
     }
-    for(const s of sides){
+    if(batch.level>0)for(const s of sides){
       standard(g,s*(r-.818),2.71,z-.417,.416,1)
       spill(g,s*r*.66,z,9.17,.962)
     }

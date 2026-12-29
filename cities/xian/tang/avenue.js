@@ -208,6 +208,15 @@ function sculptures(t){
     for(const v of rider.saddles)t.block(rider,s*4.381,v,1.51,4.24,6.16,2.116)
     t.block(rider,0,s*12.71,10.36,2.07,4.61,2.116)
   }
+  // Lamps on the plaza, in pairs just beyond each corner of the group.
+  // Keep the market crossing clear between the west and east stalls.
+  for(const s of sides){
+    for(const [distance,z,angle] of [[5.291,5406.41,.221],[5.291,5455.37,.221],
+      [17.57,5428.26,1.144],[16.4,5844.63,.994]]){
+      const lamp=t.add('lamp',axis+s*distance,z,{side:s,angle:-s*angle,festival:true})
+      t.block(lamp,0,0,.724,.724,8.81)
+    }
+  }
   const stage=t.add('stage',1510.75,5006.3,{w:14,d:9.6,y:t.data.grade(1510.75,5000)+.135})
   t.block(stage,0,3.6,stage.w,2.4,1.61)
   t.block(stage,0,3.49,7.73,1.21,8.42,1.61)

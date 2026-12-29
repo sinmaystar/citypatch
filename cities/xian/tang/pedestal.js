@@ -74,6 +74,11 @@ export function standard(g,x,y,z,r,i){
     return
   }
   g.box(x,y-.018,z,.237,.091,.24,M.green)
+  const {site,c,s}=g.frame
+  if(site.kind==='rider'||site.name==='empress'||site.name==='kaiyuan'){
+    const centre=[site.x+c*x-s*z,site.y+post+1.13*r,site.z+s*x+c*z]
+    g.batch.crowns.halo(i%3===1?0xf78125:0xee240b,centre,r*3.23)
+  }
   turned(g,x,post,z,[[-.042,r*.46],[0,r*.74],[.041,r*.648]],M.old,8)
   turned(g,x,post,z,[[.024,.56*r],[r*.267,r*.91],[r*.511,r],
     [r*1.903,r*.99],[r*2.112,.91*r],[r*2.271,.61*r]],tint,10)
@@ -104,7 +109,19 @@ export function base(batch,site,h){
     tier(batch,site,w-1.153,d-8.22,1.523,1.901)
     tier(batch,site,w-1.492,d-8.95,1.901,h)
   }
-  if(batch.level<1)return
+  if(batch.level<1){
+    if(festival)for(let i=0;i<4;i++){
+      const g=batch.facade(site,i)
+      const r=g.frame.w*.5-.13,z=g.frame.d*.5+.168
+      g.wall(-r,step-.387,r,step-.271,z,P.fringe,[0,0,8,1])
+      g.wall(-r,step-.174,r,step-.122,z,P.strip)
+      for(let k=0;k<4;k++){
+        const x=(k-1.5)*r*.5
+        g.box(x,high?1.523:h,z-.681,.37,.64,.374,k%2?peach:silk)
+      }
+    }
+    return
+  }
   for(let i=0;i<4;i++){
     const g=batch.facade(site,i),a=g.frame.w*.5,b=g.frame.d*.5
     const z=b-(i%2?.331:.3835)

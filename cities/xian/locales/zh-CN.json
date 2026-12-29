@@ -115,5 +115,9 @@
   "map.stops.aoti.name": "西安奥体中心",
   "map.stops.aoti.description": "沿广场向西登阶，穿过东看台通道看跑道。场地入口在东南角平台下。",
   "map.stops.aoti-track.name": "奥体中心跑道",
-  "map.stops.aoti-track.description": "沿跑道绕场一周，经东南角的通道回到广场。"
+  "map.stops.aoti-track.description": "沿跑道绕场一周，经东南角的通道回到广场。",
+  "map.stops.terracotta.name": "秦兵马俑一号坑",
+  "map.stops.terracotta.description": "从东端看军阵。沿两侧楼梯下到回廊，往西走到修复区。",
+  "map.stops.terracotta-entrance.name": "兵马俑博物馆正门",
+  "map.stops.terracotta-entrance.description": "绕过草坪和馆名碑，登上台阶，穿过展廊进入一号坑。"
 }

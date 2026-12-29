@@ -115,5 +115,9 @@
   "map.stops.aoti.name": "Xi’an Olympic Sports Centre",
   "map.stops.aoti.description": "Climb west to the east stand. To reach the field, use the southeast tunnel.",
   "map.stops.aoti-track.name": "Olympic Stadium track",
-  "map.stops.aoti-track.description": "Run a lap and leave by the southeast tunnel to return to the plaza."
+  "map.stops.aoti-track.description": "Run a lap and leave by the southeast tunnel to return to the plaza.",
+  "map.stops.terracotta.name": "Terracotta Army · Pit One",
+  "map.stops.terracotta.description": "View the ranks from the east balcony. Take either staircase down and walk west to the restoration area.",
+  "map.stops.terracotta-entrance.name": "Terracotta Army Museum entrance",
+  "map.stops.terracotta-entrance.description": "Walk around the lawn and the stone sign, then climb the steps and follow the gallery into Pit One."
 }

@@ -8,11 +8,13 @@ import {installCultural,claimsCultural} from './cultural/layout.js'
 import {installMuseums,claimsMuseums} from './museums/layout.js'
 import {installDaming,claimsDaming} from './daming/layout.js'
 import {installChanba,claimsChanba} from './chanba/layout.js'
+import {installLintong,claimsLintong} from './lintong/layout.js'
 
 const {floor}=Math
 export function claimsDistrict(f){
   return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||
-    claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)||claimsChanba(f)
+    claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)||
+    claimsChanba(f)||claimsLintong(f)
 }
 
 // A district owns the physical site even when none of its meshes are
@@ -21,7 +23,7 @@ export function claimsDistrict(f){
 export function districts(data){
   const areas=[
     installQuarter(data),installAirport(data),installTang(data),installStations(data),
-    installCultural(data),installMuseums(data),installDaming(data),installChanba(data)
+    installCultural(data),installMuseums(data),installDaming(data),installChanba(data),installLintong(data)
   ]
   const neighbors=new Map()
   for(const area of areas){

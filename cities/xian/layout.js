@@ -67,11 +67,12 @@ class Xian extends Survey{
     return this.shore.signed(x,z)<0?5:code===5?1:code
   }
   overview(){return this.chart??=overview(this)}
-  water(x,z){return this.museums?.water(x,z)??this.shore.height(x,z)}
+  water(x,z){return this.museums?.water(x,z)??this.lintong?.water(x,z)??this.shore.height(x,z)}
   land(x,z){
     const y=this.shore.land(x,z)
     if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)
     if(this.mall&&x>=-23&&x<161&&z>3946&&z<4028)return this.mall.land(x,z,y)
+    if(this.lintong&&x>23800&&x<31500&&z> -14700&&z< -8000)return this.lintong.land(x,z,y)
     return y
   }
   roadY(f,x,z){

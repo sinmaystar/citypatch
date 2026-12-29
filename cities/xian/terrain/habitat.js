@@ -1,12 +1,24 @@
 // Covers in the regional survey share the numbering in geo/biomes.py.
 // The palette represents diffuse surfaces in neutral daylight.
-const green=[0,0x415a43,0x516441,0x687551,0x657441,0x6d793f,0x78844a,0x888352,
-  0x96875e,0x947852,0xa08059,0xaa977b,0x77756d,0x918c83,0x99968e,0x776f67]
+const green=[0,0x374b36,0x455736,0x57623e,0x566035,0x646b37,0x717444,0x817648,
+  0x95794f,0xa07d52,0xb28961,0xb8a080,0x736f66,0x85837b,0x9a978f,0x776f67]
 
 export function soilClass(data,x,z,code,zone){
   if(code===5||code===6||zone===10||zone===11||zone===13)return 0
   const k=data.region.biome(x,z)
-  if(code===2||zone>0&&zone<=4)return 0
+  if(code===2||zone>0&&zone<=4){
+    if(zone>=2&&zone<=4||data.neighbourhoods?.paved(x,z))return 0
+    if(!k||k>=12||zone===9)return zone===9&&k<12?k:0
+    if(zone!==0||k===11)return k<4?k:0
+    // On unclassified mixed land a single light cell can just as easily
+    // be a concrete yard. Follow contiguous vegetation and stubble.
+    const step=data.region.meta.biomes.step
+    const green=v=>v>0&&v<10&&v!==7?1:0
+    const {biome}=data.region
+    const neighbours=green(biome(x-step,z))+green(biome(x+step,z))+
+      green(biome(x,z-step))+green(biome(x,z+step))
+    return neighbours>=(k<5?1:2)?k:0
+  }
   if(zone===5||zone===6||zone===12)return k<=5?k:0
   if(code===3||zone===7)return k<4||k===15?k:2
   if(zone===8)return k>0&&k<5?k:4
@@ -53,8 +65,8 @@ export const tillage=/* glsl */`
     vec2 xy=mod(offset,vec2(412.,319.));
     xy=mat2(1.,a,-a,1.)*xy;
     xy=mix(xy,xy.yx,step(.64,lane));
-    float span=28.+49.*fieldHash(district-3.);
-    float unit=91.+79.*fieldHash(district+9.);
+    float span=19.+35.*fieldHash(district-3.);
+    float unit=75.+112.*fieldHash(district+9.);
     float lotId=floor(xy.y/unit);
     float strip=(xy.x+13.41*lotId)/span;
     vec2 parcel=vec2(floor(strip),lotId)+district*17.;
@@ -66,8 +78,8 @@ export const tillage=/* glsl */`
       *(1.-smoothstep(.21*repeat,.62*repeat,scale));
     float line=min(fract(strip),1.-fract(strip))*span;
     float ridge=(1.-smoothstep(.33,.67+scale,line+.32*surface))*(1.-smoothstep(.54,3.,scale));
-    vec3 dry=vec3(1.18,.931,.855);
-    vec3 wet=vec3(.739,.929,.686);
+    vec3 dry=vec3(1.21,.971,.905);
+    vec3 wet=vec3(.525,.746,.552);
     vec3 shade=mix(wet,dry,smoothstep(.057,.924,crop+.24*season-.34*xaSeason.z));
     shade*=.96+.147*surface+furrow*.153;
     shade=mix(shade,vec3(1.19,.971,.794),.59*ridge);

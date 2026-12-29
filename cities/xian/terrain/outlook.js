@@ -1,4 +1,6 @@
 import {basin} from './habitat.js'
+import {flightSheet} from './footprints.js'
+import {mapStreets} from './streets.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -15,14 +17,16 @@ function elevation(samples){
 
 export function atlas(data){
   const {meta,blocks}=data.region
-  if(degrees.has(data))return degrees.get(data)
+  if(degrees.has(data))return degrees.get(data).uniforms
   const side=meta.size/meta.overview.step
   const pixels=data.neighbourhoods?.aerial(blocks.overview)??blocks.overview
   const basinSize=meta.backdrop.size/meta.biomes.backdrop
   const map=landscape(pixels,side)
   const far=landscape(basin(data.region),basinSize)
   const u={xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
-  degrees.set(data,u)
+  const sheet=flightSheet(data,data.software)
+  Object.assign(u,sheet.uniforms)
+  degrees.set(data,{uniforms:u,move:sheet.move})
   return u
 }
 
@@ -58,6 +62,7 @@ export const haze=`
 export const bearing=`
   uniform vec3 xaArea,xaSeason;
   uniform sampler2D xaPlan,xaBasin;
+  ${mapStreets}
   vec3 topography(vec3 p,vec3 n,vec2 grain){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
     vec4 plan=texture2D(xaPlan,uv);
@@ -83,9 +88,10 @@ export const bearing=`
     float stone=smoothstep(.37,.66,1.-n.y+grain.x*.18);
     plan.rgb=mix(plan.rgb,vec3(.138,.127,.117),stone*.91);
     plan.rgb*=clamp(1.+grain.x*1.83+grain.y*1.12,.49,1.59);
+    float visibility=streets(p,grain,plan);
     vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
     vec3 sun=sgSunTint*sgDirect*max(0.,dot(n,sgLightDir))*1.02;
-    vec3 color=plan.rgb*(shade+sun)*(1.-.31*sgWet);
+    vec3 color=plan.rgb*(shade*(.78+.22*visibility)+sun*visibility)*(1.-.31*sgWet);
     color*=mix(vec3(1.),vec3(.68,.778,.933),wooded*(.39+.61*upland));
     vec3 lanterns=vec3(.638,.301,.085)*plan.a+vec3(.11,.094,.071)*plan.a*plan.a;
     return color+lanterns*sgNight*(.66+.47*grain.x);
@@ -246,4 +252,5 @@ export function outlook(scene,data,u,compact){
   view.update=ridgeView(distantRidges.geometry)
   view.add(distantRidges)
   scene.add(view)
+  return degrees.get(data).move
 }

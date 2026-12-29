@@ -1,7 +1,9 @@
+import {index} from '../../src/engine/survey/data.js'
+import {flightSheet} from '../../cities/xian/terrain/footprints.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {terrain} from '../../cities/xian/terrain/ground.js'
-import {mountains,ridgeView} from '../../cities/xian/terrain/outlook.js'
+import {atlas,mountains,ridgeView} from '../../cities/xian/terrain/outlook.js'
 import {outline,massing} from '../../cities/xian/terrain/massing.js'
 import {basin,soilClass} from '../../cities/xian/terrain/habitat.js'
 
@@ -16,6 +18,12 @@ const data={
 }
 const up=new T.Vector3(-.016,1,.037).normalize()
 const uniforms={}
+const survey=atlas(data)
+assert.equal(atlas(data),survey,'Distant terrain and all ground tiles need the same sampler bindings')
+for(const channel of ['xaPlan','xaBasin','xaStreets'])assert.ok(survey[channel].value.isTexture)
+assert.equal(soilClass(data,320,0,2,0),6,'Natural land can extend into the urban survey')
+assert.equal(soilClass({...data,neighbourhoods:{paved:()=>true}},320,0,2,0),0)
+assert.equal(soilClass(data,-320,0,2,0),0,'Light concrete can look like dry grain')
 const far=basin(data.region)
 assert.equal(far[3],255)
 assert.equal(far[7],0,'Unknown coverage must let the backdrop through')
@@ -154,4 +162,49 @@ for(const covered of [false,true,false]){
   const mesh=node.children[0]
   assert.equal(mesh.visible,!covered)
   assert.equal(mesh.geometry.instanceCount,covered?0:1)
+}
+
+// Fly both ways across the zero meridian of the local projection, then
+// move far enough to reuse the same backing pixels for an empty district.
+{
+  const lines=new Map()
+  const lane={type:17,h:9,pts:[-730,2,722,2],left:-730,right:722,top:2,bottom:2}
+  index(lines,lane,6)
+  const block={type:2,h:35,left:-16,right:20,top:-32,bottom:-4,
+    pts:[-16,-32,20,-32,20,-20,-4,-20,-4,-4,-16,-4]}
+  const area={lines,land:()=>400,tile:(x,z)=>({buildings:x===0&&z===-256?[block]:[]})}
+  const sheet=flightSheet(area,true)
+  const {xaStreets:{value:map},xaFrame:{value:frame}}=sheet.uniforms
+  sheet.move({x:20,y:402,z:-1})
+  assert.equal(map.image.width,1,'Walking should not allocate a flight atlas')
+  sheet.move({x:41,y:557,z:1},true)
+  const w=map.image.width
+  const channel=(x,z,k)=>{
+    const pixel=t=>(w+Math.floor(t/4)%w)%w
+    return map.image.data[(pixel(z)*w+pixel(x))*4+k]
+  }
+  const centre=()=>{
+    assert.equal(frame.w,1)
+    for(const x of [-518,-514,-510,-2,2,506,510,514]){
+      assert.equal(channel(x,2,0),255,'Avenue interrupted at '+x)
+      assert.ok(channel(x,10,1)>0&&channel(x,10,0)===0,'Roadside verge at '+x)
+    }
+    assert.equal(channel(-10,-10,2),70,'Roof projects over the adjacent tile')
+    assert.equal(channel(10,-26,2),70)
+    assert.equal(channel(10,-10,2),0,'Do not fill the courtyard')
+  }
+  centre()
+  const revision=map.version
+  sheet.move({x:-199,y:553,z:71},true)
+  assert.equal(map.version,revision,'No upload while moving within one page')
+  for(let i=0;i<180;i++)sheet.move({x:-431,y:536,z:11})
+  assert.equal(frame.x,-512)
+  centre()
+  sheet.move({x:w*4,y:554,z:0},true)
+  assert.equal(channel(-10,-10,2),0)
+  assert.equal(channel(2,2,0),0)
+  sheet.move({x:0,y:520,z:0},true)
+  centre()
+  sheet.move({x:0,y:405,z:0})
+  assert.equal(frame.w,0)
 }

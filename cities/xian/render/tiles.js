@@ -39,7 +39,7 @@ export class XiAnTiles extends SurveyStream{
     data.software=software||touch
     this.outdoors=litDistrict()
     this.lamps=landingLights(this.outdoors,data,uniforms)
-    outlook(this.outdoors,data,uniforms,data.software)
+    this.aerial=outlook(this.outdoors,data,uniforms,data.software)
     this.skyline=massing(data,uniforms,data.software)
     this.outdoors.add(this.skyline.node)
     scene.add(this.outdoors)
@@ -64,6 +64,7 @@ export class XiAnTiles extends SurveyStream{
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
   advance(p,force=false){
     this.lamps(p)
+    this.aerial(p,force)
     this.survey.metro.observe?.(this.scene,p)
     const complete=super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
     if(this.changedShadows&&!this.queue.length){

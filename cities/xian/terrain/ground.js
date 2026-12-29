@@ -87,7 +87,7 @@ function soil(data,u,portal,field){
         outgoingLight*=xaShade.y;
         outgoingLight+=damp*built*(sgAir*rime*.091+xaSunVisibility*sgDirect*sgSunTint*shine*.126);
         float distanceToSoil=distance(cameraPosition,xaWorld);
-        float broad=smoothstep(398.,1460.,distanceToSoil);
+        float broad=smoothstep(398.,1460.-436.*xaFrame.w,distanceToSoil);
         ${field?'broad*=1.-coverage*(1.-smoothstep(6950.,9600.,distanceToSoil));':''}
         vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b));
         outgoingLight=mix(outgoingLight,worldTint,broad);
@@ -167,7 +167,7 @@ export function terrain(root,data,x,z,step,u){
     if(zone===13)field=true
     const ballast=yard?.covers(a,b)
     const cover=ballast?0:soilClass(data,a,b,code,zone)
-    const till=(code===1||zone===9)&&cover>=4&&cover<=9&&(zone===9||zone===0)
+    const till=cover>=4&&cover<=9&&(zone===9||zone===0)
     const tint=rgb(ballast?0x655e53:cover?dye(cover):groundColor(code,zone,a,b,h))
     const shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     const o=3*i

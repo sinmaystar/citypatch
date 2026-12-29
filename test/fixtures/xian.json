@@ -28,6 +28,8 @@
     "test/xian-stations.mjs": {},
     "test/xian-trains.mjs": {},
     "test/xian-cultural.mjs": {},
+    "test/xian-museums.mjs": {},
+    "test/xian-daming.mjs": {},
     "test/xian-mall.mjs": {},
     "test/xian-lifts.mjs": {
       "plugins": [

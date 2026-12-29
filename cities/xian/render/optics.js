@@ -5,7 +5,7 @@ import {pavementFilm} from '../../../src/models/atmosphere/puddles.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {spill,lampFields} from './spill.js'
 import {colour} from './colour.js'
-import {compactLighting} from './compact.js'
+import {compactLighting,resolveEdges} from './compact.js'
 
 const vertex=`
   varying vec2 coord;
@@ -37,13 +37,14 @@ const contacts=`
   }
 `
 
-const exposure=compact=>`
+const exposure=(compact,singleSample)=>`
   ${atmosphereFields}
   ${depthPrelude}
   ${colour}
   uniform sampler2D beauty;
   uniform float roof;
   ${compact?lampFields+compactLighting:surfaceLookup}
+  ${singleSample?resolveEdges:''}
   float rainCeiling(vec2 point){
     return mix(roof,-10.,smoothstep(3.,9.,length(point-world[3].xz)));
   }
@@ -57,7 +58,7 @@ const exposure=compact=>`
     float z=zAt(coord);
     vec4 base=textureLod(beauty,coord,0.);
     vec3 color=max(vec3(.0),base.rgb);
-    ${compact?'color=resolveEdges(color);':''}
+    ${singleSample?'color=resolveEdges(color);':''}
     if(z<118.){
       vec4 ambient=incidentLight(z)*(1.-smoothstep(86.,118.,z));
       vec3 diffuse=sqrt(min(vec3(.73),color))*.775+.081;
@@ -115,7 +116,7 @@ function optics(renderer,weather,cover,software,touch){
   }
   const field=spill(renderer,u)
   const contact=screen(quad,u,contacts,true)
-  const finish=screen(quad,u,exposure(false)),simple=screen(quad,u,exposure(true))
+  const finish=screen(quad,u,exposure(false,!samples)),simple=screen(quad,u,exposure(true,true))
   return function paint(scene,eye){
     const full=renderer.shadowMap.enabled
     renderer.getDrawingBufferSize(u.dims.value)

@@ -1,7 +1,7 @@
 // Reconstruct coverage in a single pass for the unmultisampled target.
 // A minority corner on a diagonal wants its neighbours along the edge,
 // whereas a narrow sign stroke with opposite edges should stay sharp.
-export const compactLighting=`
+export const resolveEdges=`
   float printLuma(vec3 c){
     return sqrt(clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.));
   }
@@ -30,7 +30,9 @@ export const compactLighting=`
     float blend=smoothstep(.08,.48,change/range)*.63;
     return mix(center,side,blend*(1.-smoothstep(.78,1.1,change/range)));
   }
+`
 
+export const compactLighting=`
   float contact(vec3 eye,vec3 normal,vec2 stepUV){
     vec3 v=viewPoint(coord+stepUV)-eye;
     float dd=dot(v,v);

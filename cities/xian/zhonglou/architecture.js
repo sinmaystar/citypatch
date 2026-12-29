@@ -1,6 +1,7 @@
 import {ShapeUtils,Vector2} from 'three'
 import {position} from '../heritage/layout.js'
-import {P,paint,sign} from './material.js'
+import {P,paint} from './material.js'
+import {sign} from './artwork.js'
 
 const {PI,cos,sin,atan2,hypot,max,min,floor}=Math
 
@@ -50,7 +51,9 @@ export function plantRoom(m,x,z,y,w,d,h){
  for(const dir of [-1,1]){
   const s=turn(m,x,z+dir*(d/2+.02),dir===1?0:PI)
   s.wall(-half+.33,.23+y,half-.33,y+h-.26,0,P.steel)
-  for(let j=.34;j<h-.24;j+=.29)s.box(0,y+j,.07,w-.57,.08,.17,P.aluminum)
+  for(let j=.34;j<h-.24;j+=.29){
+   s.wall(-half+.31,y+j,half-.31,y+j+.08,.13,P.aluminum)
+  }
  }
  const n=max(1,floor(w/2.4))
  for(let i=0;i<n;i++){
@@ -69,12 +72,14 @@ export function plantRoom(m,x,z,y,w,d,h){
 }
 
 export function tablet(m,id,x,y,v,w,h,color,light){
- m.wall(x-w/2,y,x+w/2,y+h,v,sign(id,color,light))
+ const text=sign(id,color,light)
+ const half=.5*min(w,text.aspect*h)
+ m.wall(x-half,y,x+half,y+h,v,text)
 }
 
-export function lantern(m,x,y,z,r){
+export function lantern(m,x,y,z,r,hook=y+r*1.38){
  const n=m.level>1?12:8
- m.rod([x,y+r*.75,z],[x,y+r*1.38,z],r*.052,P.wood,5)
+ m.rod([x,y+r*.75,z],[x,hook,z],r*.052,P.wood,5)
  m.rod([x,y+r*.64,z],[x,y+r*.8,z],r*.46,P.gold,n)
  for(let i=0;i<4;i++){
   const a=(i-2)*.55,b=a+.55
@@ -85,13 +90,28 @@ export function lantern(m,x,y,z,r){
 }
 
 const posters={
+ dumplings:P.steamed,mutton:P.bowl,innEast:P.lattice,inn:P.lattice,
+ snow:P.cup,chicken:P.lattice,burger:P.lattice,lemon:P.cup,plum:P.cup,herb:P.vase,
  gold:P.ring,goods:P.ring,gem:P.ring,jewelry:P.ring,jade:P.ring,
- craft:P.silk,fashion:P.silk,silk:P.silk,art:P.vase,porcelain:P.vase,
+ craft:P.vase,workshop:P.vase,antique:P.vase,fashion:P.silk,silk:P.silk,art:P.vase,porcelain:P.vase,
  cafe:P.cup,coffee:P.cup,milk:P.cup,tea:P.cup,flavor:P.cup,
  paris:P.bottle,beauty:P.bottle,skin:P.bottle
 }
-export const poster=(name,i)=>posters[name]??[P.vase,P.silk,P.ring,P.cup,P.bottle][i%5]
+export const poster=name=>posters[name]??P.lattice
 const cabinets=[P.wood,P.lacquer,P.enamel,P.brass,P.aluminum]
+
+function steamer(m,x,v,y,n){
+ const bamboo=paint(0xe2b07c,.42,0,.23)
+ for(let j=0;j<n;j++){
+  const a=y+j*.21
+  m.rod([x,a,v],[x,a+.19,v],.187,bamboo,10,.187,j===n-1)
+  m.rod([x,a+.15,v],[x,a+.178,v],.194,P.wood,10,.194,false)
+ }
+ const top=y+n*.21
+ for(const u of [-.094,0,.094]){
+  m.rod([x+u,top,v],[x+u,top+.078,v],.055,P.ivory,6,.016)
+ }
+}
 export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
  const l=x-w/2,r=x+w/2,b=base+h
  const lip=max(.74,h*.227)
@@ -106,18 +126,27 @@ export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
  const count=max(2,Math.round(w/2.16)),width=w/count
  for(let i=0;i<=count;i++){
   const u=l+i*width
-  m.box(u,base-.58,v+.468,i===0||i===count?.24:.07,soffit-base+.64,.158,P.steel)
+  if(i===0||i===count)m.box(u,base-.58,v+.468,.24,soffit-base+.64,.158,P.steel)
+  else m.wall(u-.035,base-.58,u+.035,soffit+.06,v+.496,P.steel)
   if(i===count)break
   const a=u+.058,c=u+width-.058
   if(g)g.wall(a,base+.24,c,soffit,v+.474,P.glass)
-  if((i+index)%7===1){
-   m.wall(a,base+.42,c,soffit-.23,v+.078,poster(id,index+i))
+  if(m.level>=2&&(id==='mutton'||id==='dumplings')&&Math.abs(i-count/2)<1.2){
+   const mid=(a+c)/2
+   m.box(mid,base+.07,v+.23,c-a,1.24,.39,P.wood)
+   m.box(mid,base+1.275,v+.24,c-a,.113,.41,P.counter)
+   m.wall(a,base+.34,c,base+1,v+.431,P.lattice)
+   m.wall(a,soffit-.81,c,soffit-.26,v+.218,P.frieze)
+   for(const side of [-1,1])steamer(m,mid+side*.397,v+.232,base+1.39,3+(i+side)%3)
+  }else if((i+index)%7===1){
+   m.wall(a,base+.42,c,soffit-.23,v+.078,poster(id))
   }else if(m.level>=2&&(i+index)%3===0){
    const mid=(a+c)/2
    m.box(mid,base+.25,v+.195,width-.15,.58,.295,cabinets[(index+i)%5])
    for(let j=0;j<3;j++){
     const y=base+.85+.61*j
-    m.box(mid,y,v+.23,width-.12,.036,.32,P.brass)
+    m.floor(a,v+.061,c,v+.384,y,P.brass)
+    m.wall(a,y,c,y+.036,v+.384,P.brass)
     for(let k=0;k<4;k++){
      const u=mid+(k-1.5)*width*.21
      const extent=.11+.022*j

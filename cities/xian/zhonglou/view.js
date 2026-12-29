@@ -4,15 +4,15 @@ import {frontage} from './frontages.js'
 import {kaiyuan} from './kaiyuan.js'
 import {square} from './square.js'
 
-const draw={kaiyuan,court:square,lightwell:square,terrace:square,diamond:square,lantern:square}
+const plaza=new Set(['court','lightwell','terrace','diamond','lantern'])
 export function drawZhonglou(root,data,tile,level,uniforms){
  const sites=data.zhonglou.tiles.get(tile.id)
  if(!sites)return
  const batch=new Masonry(level),glass=level>0?new Masonry(level):null
  for(const site of sites){
-  const render=draw[site.id]
-  if(render===square)square(batch,site)
-  else (render??frontage)(batch,glass,site)
+  if(plaza.has(site.id))square(batch,site)
+  else if(site.id==='kaiyuan')kaiyuan(batch,glass,site)
+  else frontage(batch,glass,site)
  }
  for(const mesh of [batch,glass]){
   if(!mesh?.used)continue

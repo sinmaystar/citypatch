@@ -2,7 +2,7 @@ import {contains,closest} from '../../../src/engine/survey/data.js'
 import {face,position} from '../heritage/layout.js'
 import {installCourt} from './court.js'
 
-const {PI,abs,max}=Math
+const {PI,abs,max,min}=Math
 const key=(x,z)=>x+z*65536
 // NW bounds identify each original in the bundled survey. The corner
 // department store, hotel and post office have their own diagonal axes.
@@ -46,10 +46,29 @@ export function rise(v){
  return low+(gallery-low)*(v-stairStart)/(stairEnd-stairStart)
 }
 
-function mall(data,site){
+function mall(data,site,trees){
  const frame=face(site,0)
  const block=(...args)=>rect(data,frame,...args)
  const {f,y,h}=site
+ const paving=site.paving=(u,v)=>{
+  const ground=data.grade(...position(frame,u,v))+.118
+  const blend=min(1,max(0,abs(u)-16)*.26+max(0,v)*.135)
+  return (ground-y)*blend
+ }
+ site.pots=[]
+ for(const dir of [-1,1]){
+  for(const [x,v,w,depth] of [[9.88,6.96,4.32,1.59],[16.1,6.98,2.48,1.42],[37,7.33,3.37,1.66]]){
+   const u=x*dir,base=paving(u,v)
+   const height=base+.67
+   site.pots.push({u,v,w,depth,height})
+   block(u,v,w,depth,height)
+   for(const offset of [-.31,0,.31]){
+    const [x,z]=position(frame,u+w*offset,v)
+    const taller=abs(u)>30&&offset===0
+    trees.push({x,z,y:y+height,kind:taller?'scholar':'shrub',h:taller?6.77:.84+.38*offset})
+   }
+  }
+ }
  // Keep the surveyed services wing, opening a double-height entrance hall
  // in the long diagonal. Its outer wall bows out on either side.
  const front=[]
@@ -102,13 +121,33 @@ function mall(data,site){
  return (x,z,upTo,ground)=>{
   const dx=x-site.x,dz=z-site.z
   const u=abs(frame.c*dx+frame.s*dz),v=frame.s*dx-frame.c*dz
-  if(u>20||v< -5.5||v>37)return ground
-  if(v<0)return max(ground,y+v*.046)
+  if(u<=40&&v> -9.5&&v<0)return max(ground,y+paving(frame.c*dx+frame.s*dz,-v))
+  if(u>20||v<0||v>37)return ground
   let top=0
   if(v>=stairStart&&v<=stairEnd&&u<3.78){
    top=rise(v)
   }else if(v>=stairEnd||v>2&&v<=8||v>8&&u>13.25)top=gallery
   return max(ground,y+floorAt(-v),y+top<=upTo?y+top:ground)
+ }
+}
+
+function portico(data,site){
+ const frame=face(site,0)
+ rect(data,frame,0,2.65,22.3,5.51,5.22,4.71)
+ const posts=site.posts=[]
+ for(const dir of [-1,1]){
+  rect(data,frame,dir*11.74,.67,1.3,1.49,6)
+  const x=dir*3.39
+  posts.push(x)
+  rect(data,frame,x,2.97,.24,3.83,1.14)
+ }
+ // The red runner ends on the same sloping stone as the front doors.
+ site.landing=v=>.017-v*.025
+ return (x,z,ground)=>{
+  const dx=x-site.x,dz=z-site.z
+  const u=frame.c*dx+frame.s*dz,v=frame.c*dz-frame.s*dx
+  if(abs(u)>6||v<0||v>5.6)return ground
+  return max(ground,site.y+site.landing(v))
  }
 }
 
@@ -119,14 +158,14 @@ export function installZhonglou(data){
   if(!tiles.has(id))tiles.set(id,[])
   tiles.get(id).push(site)
  }
- let store
+ let store,porch
  for(const f of data.buildings){
   if(!claimsZhonglou(f))continue
   const [id,h,x=f.x,z=f.z,angle=0]=lots.get(key(f.left,f.top))
   const site={id,x,z,angle,f,h,y:data.land(x,z)+.13}
   sites.push(f)
   anchor(site)
-  if(id==='kaiyuan')store=mall(data,site)
+  if(id==='kaiyuan')store=mall(data,site,trees)
   else if(id==='arcade'){
    const body=[...f.pts.slice(0,22),-371.375,-26.75]
    site.f={...f,pts:body}
@@ -137,11 +176,7 @@ export function installZhonglou(data){
   }else{
    data.obstacle(f.pts,site.y,h)
    if(id==='post')for(const x of [-9.72,9.72])rect(data,face(site,0),x,1.74,.57,.57,1.35)
-   if(id==='hotel'){
-    const m=face(site,0)
-    rect(data,m,0,2.65,22.3,5.51,5.22,4.71)
-    for(const dir of [-1,1])rect(data,m,dir*11.74,.67,1.3,1.49,6)
-   }
+   if(id==='hotel')porch=portico(data,site)
   }
  }
  const court=installCourt(data,trees)
@@ -149,7 +184,7 @@ export function installZhonglou(data){
  function reserve(x,z){
   if(x< -379||x>122||z< -149||z>155)return false
   if(x>=-336&&x<=-104&&z>=-90&&z<=-15&&x+z<=-167)return true
-  if(x> -28&&x<50&&z>44&&z<111&&x+z>=66)return true
+  if(x+z>=65&&x+z<134&&abs(z-x-56)<58)return true
   for(const f of sites){
    if(x<f.left-4||x>f.right+4||z<f.top-4||z>f.bottom+4)continue
    if(contains(f,x,z)||closest(f,x,z,16,true))return true
@@ -158,7 +193,8 @@ export function installZhonglou(data){
  }
  return data.zhonglou={tiles,trees,reserve,land:court.land,surface(x,z,upTo,y){
   if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
-  if(x>=-28&&x<=68&&z>=42&&z<=116&&store)return store(x,z,upTo,y)
+  if(x>=-136&&x<=-119&&z>=61&&z<=77&&porch)return porch(x,z,y)
+  if(x>=-28&&x<=68&&z>=32&&z<=116&&store)return store(x,z,upTo,y)
   return y
  }}
 }

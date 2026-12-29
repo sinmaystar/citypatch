@@ -30,15 +30,17 @@ export function installCourt(data,trees){
  const west=stairs(grade,low,-176,-35,0,-9,8.4,19)
  const north=stairs(grade,low,-161,-80,12,0,7,17)
  const flights=[east,west,north]
- const rails=[],beds=[],seats=[]
+ const rails=[],beds=[],seats=[],lamps=[],bins=[]
  function solid(x,z,w,d,y,h){
   data.obstacle([x-w,z-d,x+w,z-d,x+w,z+d,x-w,z+d],y,h)
  }
- function railing(x,z,a,b){
+ function railing(x,z,a,b,flight,edge){
   const len=hypot(a-x,b-z),dx=(a-x)/len,dz=(b-z)/len
-  rails.push({x,z,dx,dz,len})
+  const y=u=>flight?flight.top(edge,flight.count*u/len):grade(x+u*dx,z+u*dz)
+  rails.push({x,z,dx,dz,len,y})
   const s=dz*.145,t=dx*.145
-  data.obstacle([x-s,z+t,x+s,z-t,a+s,b-t,a-s,b+t],low,max(grade(x,z),grade(a,b))-low+.97)
+  const rail=data.obstacle([x-s,z+t,x+s,z-t,a+s,b-t,a-s,b+t],low,max(y(0),y(len))-low+.97)
+  rail.roofY=(px,pz)=>y((px-x)*dx+(pz-z)*dz)+.97
  }
  railing(-176,-32,-176,-35);railing(-176,-44,-176,-80)
  railing(-176,-80,-161,-80);railing(-149,-80,-112,-80)
@@ -46,7 +48,22 @@ export function installCourt(data,trees){
  for(const flight of flights){
   for(const u of [0,flight.width]){
    const [x,z]=flight.point(u,0),[a,b]=flight.point(u,flight.run)
-   railing(x,z,a,b)
+   railing(x,z,a,b,flight,u)
+  }
+ }
+ function light(x,z,tall){
+  const y=grade(x,z)
+  lamps.push({x,y,z,tall})
+  solid(x,z,.2,.2,y,tall?6.9:4.4)
+ }
+ for(let i=1;i<=5;i+=2)light(...east.point(east.width*i/6,-4.3),true)
+ for(let x=-319;x<=-207;x+=28){
+  for(const z of [-69,-29]){
+   light(x,z,false)
+   if((x+319)%56!==0)continue
+   const a=x+2,b=z+(z===-69?-1:1)
+   bins.push([a,b,grade(a,b),z===-69?0:PI])
+   solid(a,b,.52,.26,grade(a,b),1.17)
   }
  }
  function planter(x,z,w,d,h,kind,y=grade(x,z)){
@@ -87,14 +104,19 @@ export function installCourt(data,trees){
  // short internal paths and bridges which otherwise span the stairwell.
  const inner=f=>f.left>=-336&&f.right<=-94&&f.top>=-90&&f.bottom<=-14&&
   (f.type===20||f.flags&1)&&!(f.flags&2)
+ // One path continues north, crossing the retaining wall on its first
+ // segment. Only the part beyond the stairwell is still at street grade.
+ const path=data.tile(-143,-76).ways.find(f=>f.type===20&&f.left===-146.875&&f.top===-92.625)
+ const northWalk=path&&{...path,pts:path.pts.slice(2),left:path.pts[2],bottom:path.pts[3]}
+ const edited=list=>list.filter(f=>!inner(f)).map(f=>f===path?northWalk:f)
  for(const x of [-330,-174]){
   const tile=data.tile(x,-55)
-  if(tile.ways.some(inner))tile.ways=tile.ways.filter(f=>!inner(f))
+  tile.ways=edited(tile.ways)
  }
  for(const map of [data.lines,data.bridges]){
   for(let i=-6;i<=-2;i++)for(let j=-2;j<0;j++){
    const id=key(i,j),list=map.get(id)
-   if(list?.some(inner))map.set(id,list.filter(f=>!inner(f)))
+   if(list?.some(f=>f===path||inner(f)))map.set(id,edited(list))
   }
  }
  function surface(x,z,y){
@@ -102,6 +124,6 @@ export function installCourt(data,trees){
   if(!below(x,z))return max(y,grade(x,z))
   return max(east.tread(x,z),west.tread(x,z),north.tread(x,z))
  }
- return {id:'court',x:-212,z:-52,y:low,angle:0,grade,flights,rails,beds,seats,surface,
+ return {id:'court',x:-212,z:-52,y:low,angle:0,grade,flights,rails,beds,seats,lamps,bins,surface,
   land:(x,z,y)=>below(x,z)?low-.055:y}
 }

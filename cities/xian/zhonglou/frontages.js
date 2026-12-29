@@ -4,12 +4,12 @@ import {eachWall,frame,shell,plantRoom,storefront,tablet,drumRoof,lantern} from 
 const {PI,round,max,min}=Math
 const rust=paint(0xa65f39,.5,0,.44)
 const rail=paint(0x614b35,.12,0,.38)
-const eave=paint(0xd7b57c,.88,1)
+const eave=paint(0xf5c66d,1.66,1)
 
 function band(m,y,h,v,d,finish){
  m.box(0,y,v,m.span+.11,h,d,finish)
 }
-function floors(m,halfWidth,bays,y,h,rows,tinted=false){
+function floors(m,halfWidth,bays,y,h,rows,tinted=false,recessed=true){
  const pitch=2*halfWidth/bays
  for(let j=0;j<rows;j++){
   const top=y+(j+1)*h
@@ -18,10 +18,10 @@ function floors(m,halfWidth,bays,y,h,rows,tinted=false){
    const x=pitch*(i+.5)-halfWidth
    const a=x-w/2,b=x+w/2
    const sill=top-h+.86
-   m.wall(a-.12,sill-.09,b+.12,top-.44,.035,P.shadow)
+   if(recessed&&m.level>=0)m.wall(a-.12,sill-.09,b+.12,top-.44,.035,P.shadow)
    const lane=round(2*m.frame.site.x)+i*3
    m.wall(a,sill,b,top-.54,.055,P.window,[lane,j,lane+(w>2?3:2),j+1],[.93,.93,.46,.46])
-   if(m.level<1)continue
+   if(!recessed||m.level<1)continue
    m.wall(a-.11,sill-.118,b+.11,sill,.22,P.ash)
    m.floor(a-.11,.06,b+.11,.22,sill,P.cream)
    if(m.level<2)continue
@@ -36,7 +36,7 @@ function veranda(m,w,y,h,n){
  m.wall(-w/2,y,w/2,y+h,.048,P.window,[0,0,n*3,1],[.88,.88,.35,.35])
  for(let i=0;i<=n;i++){
   const x=u*i-w/2
-  m.box(x,y,.38,.42,h,.78,P.ivory)
+  m.box(x,y,.38,.42,h,.78,P.sconce)
   if(m.level>0){
    m.box(x,y-.03,.44,.64,.45,.92,P.dark)
    m.box(x,y+h-.28,.31,.83,.28,.99,P.granite)
@@ -47,14 +47,14 @@ function veranda(m,w,y,h,n){
   m.box(0,y+1,.53,w,.071,.083,rail)
   for(let i=1;i<n*9;i++)m.wall(u*i/9-w/2-.027,y,u*i/9-w/2+.027,y+1,.53,rail)
  }
- band(m,y-.32,.37,.27,1.1,eave)
- band(m,y+h,.3,.26,1.5,P.ash)
+ band(m,y-.46,.51,.27,1.1,eave)
+ band(m,y+h,.3,.26,1.5,P.sconce)
  band(m,y+h+.27,.25,.28,2.1,P.dark)
  band(m,y-.06,.08,.84,.09,P.strip)
  band(m,y+h+.047,.094,1.02,.14,P.lamp)
 }
 
-function lobby(m,g,w,h){
+function lobby(m,g,w,h,site){
  const amber=paint(0x986745,.87,3,.53)
  const head=h-1.28
  m.wall(-w*.5,-1,w*.5,h,.02,P.wood)
@@ -84,26 +84,33 @@ function lobby(m,g,w,h){
  tablet(m,'bell',0,3.46,.642,5.19,.45,0xffeab7,3.4)
  m.box(0,head,.28,w-.6,h-head,.58,P.wood)
  m.box(0,head-.07,.46,w-.57,.17,.25,P.brass)
- m.floor(-3.13,.08,3.13,5.12,.054,P.lacquer)
+ const {landing}=site
+ const apron=(left,right,v,h,p)=>m.quad(p,[left,h+landing(v),v],[right,h+landing(v),v],
+  [right,h+landing(0),0],[left,h+landing(0),0])
+ apron(-6,6,5.6,0,P.granite)
+ apron(-3.13,3.13,5.14,.019,P.lacquer)
+ m.wall(-6,-.42,6,landing(5.6),5.6,P.dark)
  for(const dir of [-1,1]){
-  m.floor(2.9*dir,.38,2.97*dir,5.14,.066,P.gold)
-  if(m.level<1)continue
-  const x=dir*3.39
+  const u=dir*6
+  m.quad(P.dark,[u,-.42,5.6],[u,-.42,0],[u,landing(0),0],[u,landing(5.6),5.6])
+  apron(2.9*dir,2.97*dir,5.14,.026,P.gold)
+ }
+ if(m.level>=1)for(const x of site.posts){
   for(let i=0;i<3;i++){
-   const z=1.18+i*1.79
-   m.rod([x,-.26,z],[x,.07,z],.193,P.dark,8)
-   m.rod([x,.06,z],[x,1.06,z],.046,P.brass,6)
-   m.rod([x,1.02,z],[x,1.12,z],.078,P.gold,6)
+   const z=1.18+i*1.79,y=landing(z)
+   m.rod([x,y,z],[x,y+.07,z],.193,P.dark,8)
+   m.rod([x,y+.06,z],[x,y+1.06,z],.046,P.brass,6)
+   m.rod([x,y+1.02,z],[x,y+1.12,z],.078,P.gold,6)
    if(i===2)break
    for(let j=0;j<4;j++){
-    const knot=k=>[x,.98-.19*Math.sin(Math.PI*k/4),z+k*1.79/4]
+    const knot=k=>[x,landing(z+k*1.79/4)+.98-.19*Math.sin(Math.PI*k/4),z+k*1.79/4]
     m.rod(knot(j),knot(j+1),.031,P.lacquer,4,.031,false)
    }
   }
  }
  for(const dir of [-1,1]){
   const x=dir*w*.47
-  m.box(x,-1,.6,1.17,h+1.48,1.34,P.ivory)
+  m.box(x,-1,.6,1.17,h+1.48,1.34,P.sconce)
   m.box(x,-.58,.79,1.51,1.55,1.54,P.granite)
   m.box(x,h-.35,.81,1.56,.51,1.62,P.sandstone)
  }
@@ -129,11 +136,11 @@ function hotel(batch,glass,site){
   const center=i===22
   const height=front?5.6:4.75
   if(!front){
-   floors(m,w/2,max(1,round(w/3.65)),height,3.24,6)
+   floors(m,w/2,max(1,round(w/3.65)),height,3.24,6,false,false)
    return
   }
   const g=glass?.facade(m.frame.site)
-  if(center)lobby(m,g,w,height)
+  if(center)lobby(m,g,w,height,site)
   else {
    if(i===25||i===19){
     const list=i===25?['tea','lemon','coffee']:['jewelry','milk','gem']
@@ -181,8 +188,8 @@ function hotel(batch,glass,site){
   m.rod([x,h,-5.6],[x,h+5.08,-1.2],.057,rail,5)
  }
  m.box(0,h+1.81,-1.2,22,.072,.08,rail)
- tablet(m,'hotel',0,h+3.13,-1.074,20.1,3.51,0xf4b956,3.66)
- tablet(m,'bell',0,h+1.8,-1.032,21.12,1.03,0xffca67,3.32)
+ tablet(m,'hotel',0,h+3.13,-1.074,20.1,3.51,0xffcf42,4.31)
+ tablet(m,'bell',0,h+1.8,-1.032,21.12,1.03,0xffd250,4.65)
 }
 
 function arch(m,g,x,v,w,y,height,i){
@@ -208,7 +215,7 @@ function arch(m,g,x,v,w,y,height,i){
   m.quad(i%2?P.stone:P.ash,point(i,r,.24),point(i+1,r,.24),point(i+1,r+.32,.24),point(i,r+.32,.24))
   m.quad(P.dark,a,b,point(i+1,r,.24),point(i,r,.24))
  }
- for(const dir of [-1,1])m.box(x+dir*(r+.16),y,v+.11,.32,foot-y,.24,P.ash)
+ for(const dir of [-1,1])m.box(x+dir*(r+.16),y,v+.11,.32,foot-y,.24,P.sconce)
  if(m.level>=1){
   m.box(x,i%2?y:foot,v+.156,.09,i%2?height:r,.09,P.brass)
   m.box(x,foot-.12,v+.036,w,.09,.105,P.aluminum)
@@ -222,7 +229,7 @@ function postOffice(batch,glass,site){
   if(w<6)return
   const facade=i===0||i===2||i===5
   if(!facade){
-   floors(m,w*.48,round(w/3.7),1,3.3,6)
+   floors(m,w*.48,round(w/3.7),1,3.3,6,false,false)
    return
   }
   const bays=i===2?5:7
@@ -244,7 +251,7 @@ function postOffice(batch,glass,site){
    if(m.level>0){
     m.box(x,6.38,.57,.51,.061,.13,P.lamp)
     m.box(x,16.24,.63,.44,.08,.16,P.strip)
-    m.wall(x-.286,6.46,x+.286,16.39,.454,paint(0xceb995,.64,1),undefined,[1,1,.36,.36])
+    m.wall(x-.286,6.46,x+.286,16.39,.454,P.sconce,undefined,[1,1,.36,.36])
    }
   }
   veranda(m,w,h-4.03,3.76,bays)
@@ -273,19 +280,36 @@ function postOffice(batch,glass,site){
   m.box(x,h+2.14,-11,9.72,.38,10.6,P.steel)
  }
 }
+function carvedBay(m,x,w,y){
+ const left=x+.21,right=x+w-.21
+ m.wall(left,y+.28,right,y+.94,.651,P.lattice)
+ m.wall(left,y+.92,right,y+1.02,.694,P.brass)
+ m.wall(left,y+2.93,right,y+3.48,.529,P.lattice)
+ if(m.level<2)return
+ for(const t of [.25,.5,.75]){
+  const a=x+w*t
+  m.wall(a-.055,y+1.02,a+.055,y+2.97,.378,P.walnut)
+ }
+ for(const side of [-1,1]){
+  const a=x+w*.5+side*(w*.5-.18),b=a-side*.639
+  m.beam(a,y+2.87,b,y+3.51,.768,.121,.21,P.wood)
+  m.wall(a,y+3.26,b,y+3.51,.79,P.frieze)
+  m.wall(a-.13,y+.39,a+.13,y+.489,.758,P.gold)
+ }
+}
 function shops(batch,glass,site){
  const {id,h}=site
  const east=id==='east',north=id==='north'
  const modern=east||north
  const classic=id==='wenbao'||id==='dumplings'
  const mat=modern?P.ivory:classic?P.brick:P.ash
- shell(batch,site,mat)
+ shell(batch,site,mat,-2,id==='cafe'?h-.96:h)
  if(batch.level< -1)return
  eachWall(batch,site,(m,w,i)=>{
   if(w<4.3)return
   const g=glass?.facade(m.frame.site)
   if(modern){
-   floors(m,w*.5,round(w/3.87),4.3,(h-4.83)/4,4)
+   floors(m,w*.5,round(w/3.87),4.3,(h-4.83)/4,4,false,i<2||north&&i===7)
    band(m,h-.51,.45,.34,1.15,P.granite)
    band(m,h-.08,.06,.94,.076,P.strip)
    if(i===0||east&&i===1||north&&i===7){
@@ -295,37 +319,53 @@ function shops(batch,glass,site){
      const y=4.44+j*(h-4.83)/4
      m.box(w*.3,y,1.29,w*.4,.19,2.7,P.ivory)
      m.box(w*.3,y+.88,2.61,w*.4,.12,.17,P.cream)
-     if(m.level>0)for(let k=0;k<=20;k++)m.box(w*(.1+.02*k),y+.17,2.61,.104,.75,.136,P.stone)
+     if(m.level>0)for(let k=0;k<=20;k++){
+      const u=w*(.1+.02*k)
+      m.wall(u-.052,y+.17,u+.052,y+.92,2.61,P.stone)
+     }
     }
    }
    return
   }
   if(classic){
    const front=i===0||id==='wenbao'&&i===1||id==='dumplings'&&i===2
-   if(!front){floors(m,w*.46,round(w/4),1.45,3.25,4);return}
+   if(!front){floors(m,w*.46,round(w/4),1.45,3.25,4,false,false);return}
    for(let j=0;j<2;j++){
     const count=round(w/4.4),step=w/count,y=5.4+j*4.34
     m.wall(-w/2,y,w/2,y+3.67,.04,P.window,[0,0,3*count,1])
     for(let k=0;k<=count;k++){
      const x=(k-count/2)*step
      m.box(x,y-.12,.49,.4,3.92,.46,P.lacquer)
-     if(m.level>0&&k<count)m.wall(x+.2,y+.38,x+step-.23,y+.93,.491,P.lattice)
+     if(m.level>0&&k<count)carvedBay(m,x,step,y)
     }
     band(m,y-.08,.35,.63,1.62,P.wood)
     band(m,y+3.58,.23,.44,1.86,P.lacquer)
     m.quad(P.tile,[-w/2,y+3.61,1.56],[w/2,y+3.61,1.56],[w/2,y+4.22,0],[-w/2,y+4.22,0],[0,0,w*3,4])
     band(m,y+3.57,.083,1.54,.1,P.strip)
    }
+   if(m.level>=0){
+    m.wall(-w/2,14.02,w/2,h-.3,.069,P.walnut)
+    m.wall(-w/2,14.31,w/2,h-.52,.092,P.lattice,[0,0,w*.28,1])
+   }
    const ids=id==='wenbao'?i===0?['workshop','art','porcelain']:['antique','craft','lemon','mutton']:i===0?['dumplings','innEast','snow']:['coffee']
    ids.forEach((name,k)=>{
     const span=w/ids.length,x=-w*.5+span*(k+.5)
     storefront(m,g,x,.02,span,-.43,5.52,name,k%2?0x453527:0x5b2017,k)
-    if(m.level>0)for(const dir of [-1,1])lantern(m,x+dir*span*.39,3.36,1.18,.39)
+    if(m.level>0){
+     for(const dir of [-1,1])lantern(m,x+dir*span*.39,3.72,1.18,.51,5.34)
+     if(name==='dumplings'||name==='mutton'||name==='antique'){
+      const plaque=name==='dumplings'?8.34:6.51
+      m.box(x,3.66,.52,plaque,.12,.24,P.brass)
+      m.box(x,3.74,.53,plaque,1.46,.19,P.wood)
+      m.wall(x-plaque*.48,3.87,x+plaque*.48,5.09,.651,P.void)
+      tablet(m,name,x,3.89,.689,plaque-.56,1.17,0xffcb7c,3.48)
+     }
+    }
    })
    drumRoof(m,0,h-.35,-6,w-.4,12,3.13,2.12)
    return
   }
-  const frontage={cafe:[2,4],tea:[0],juice:[1],arcade:[4,7,8],kiosk:[0,1],ginwa:[0,1,2]}[id]
+  const frontage={cafe:[2,4,1],tea:[0],juice:[1],arcade:[4,7,8],kiosk:[0,1],ginwa:[0,1,2]}[id]
   if(!frontage?.includes(i))return
   const names={cafe:'cafe',tea:'tea',juice:'plum',arcade:'burger',ginwa:'ginwa'}
   storefront(m,g,0,.012,w,-.58,min(5.16,h),i===frontage[0]?names[id]:null,id==='cafe'?0x204d38:id==='arcade'?0x723423:0x322a20,i)
@@ -348,7 +388,7 @@ function shops(batch,glass,site){
    cover.box(x,y(x)-.085,.06,.087,.11,13.1,P.aluminum)
   }
  }
- if(site.id==='cafe')drumRoof(m,-2,5.92,0,19,8.5,1.8,1.44)
+ if(site.id==='cafe')drumRoof(m,-2,5.91,.02,20.6,9.5,2.02,1.67)
  if(site.id==='kiosk')drumRoof(m,0,site.h-.46,0,site.f.right-site.f.left,site.f.bottom-site.f.top,1.33,.92)
 }
 

@@ -30,6 +30,26 @@ function crown(m){
   m.box(x,32.98,z,.084,1.23,.086,P.steel)
  }
 }
+function chineseKnot(f){
+ f.wall(-3.23,15.18,3.23,21.64,.54,P.knot)
+ f.box(0,21.25,.31,.52,1.99,.43,P.lacquer)
+ for(let i=-2;i<=2;i++){
+  f.rod([.16*i,11.97,.47],[.112*i,15.8,.47],.071,P.vermilion,5,.087,false)
+  f.rod([.17*i,12.87,.47],[.17*i,13.21,.47],.078,P.lamp,5)
+ }
+ if(f.level<1)return
+ const silk=paint(0xdf2418,1.84,0,.44)
+ for(const side of [-1,1])for(let i=-1;i<=1;i++){
+  const point=(u,v)=>[(u+v)*Math.SQRT1_2,18.41+side*(u-v)*Math.SQRT1_2,
+   .68+.079*side*cos(PI*u)]
+  const v=i*.976
+  const curve=[point(-1.92,v+.275),point(1.92,v+.275),point(2.04,v+.164),point(2.04,v-.164),
+   point(1.92,v-.275),point(-1.92,v-.275),point(-2.04,v-.164),point(-2.04,v+.164)]
+  for(let j=0;j<8;j++)f.rod(curve[j],curve[(j+1)%8],.089,silk,6,.089,false)
+ }
+ f.rod([0,18.41,.54],[0,18.41,.88],.69,P.gold,14)
+ f.rod([0,18.41,.88],[0,18.41,.95],.33,P.red,10)
+}
 function cylinderFace(m,g,dir){
  const x=26*dir,z=-7.62,r=14
  const n=m.level>0?24:12
@@ -49,13 +69,7 @@ function cylinderFace(m,g,dir){
  ribbon(m,x,z,14.17,8.18,8.51,-1.42,1.42,P.dark,n)
  ribbon(m,x,z,14.17,8.52,8.68,-1.42,1.42,P.strip,n)
  if(m.level<0)return
- const f=turn(m,x,z+r)
- f.wall(-3.21,15.18,3.21,21.61,.54,P.knot)
- f.box(0,21.25,.31,.52,1.99,.43,P.lacquer)
- for(let i=-2;i<=2;i++){
-  f.rod([.16*i,11.97,.47],[.112*i,15.8,.47],.071,P.vermilion,5,.087,false)
-  f.rod([.17*i,12.87,.47],[.17*i,13.21,.47],.078,P.lamp,5)
- }
+ chineseKnot(turn(m,x,z+r))
  for(let i=-4;i<4;i++){
   const a=(i+.5)*.29,u=x+r*sin(a),v=z+r*cos(a)
   const bay=turn(m,u,v,-a)
@@ -68,7 +82,7 @@ function cylinderFace(m,g,dir){
   if(m.level>=1){
    bay.box(0,.17,.08,4.12,.16,.3,P.dark)
    if(g)turn(g,u,v,-a).wall(-2.04,.28,2.04,7.57,.228,P.glass)
-   if(i%2===0)bay.wall(-.91,.31,.91,3.09,.06,poster(shop,i+4))
+   if(i%2===0)bay.wall(-.91,.31,.91,3.09,.06,poster(shop))
    else{
     bay.box(0,.31,.1,3.52,.51,.22,P.wood)
     for(let j=-3;j<=3;j++){
@@ -102,7 +116,9 @@ function entrance(m){
  m.box(0,8.42,1.92,31.78,.19,8.17,P.wood)
  m.box(0,8.415,6.022,31.71,.079,.092,P.strip)
  m.box(0,10.63,2.13,31.98,.17,7.82,P.dark)
- tablet(m,'kaiyuan',0,8.73,6.082,12.66,1.89,0xffda71,3.9)
+ m.box(0,8.55,6,16.88,2.11,.19,paint(0x865136,.27,1))
+ tablet(m,'kaiyuan',.087,8.59,6.112,13.63,2.04,0x391a11,.14)
+ tablet(m,'kaiyuan',0,8.68,6.148,13.63,2.04,0xffdf74,4.8)
  const point=(u,v)=>[u*(15.8-5.52*v),10.87+4.37*(v*.74+.26*v*v)+.94*u**8*(1-v),
   5.83-6.85*v-.67*u**8*(1-v)]
  const cols=m.level<1?8:18
@@ -187,7 +203,38 @@ export function kaiyuan(batch,glass,site){
  for(let i=-1;i<=1;i++)plantRoom(roof,17*i,-4,30.46,14.3,6.29,1.91)
  plantRoom(m,34,-45,site.h,15,9.2,3.34)
  plantRoom(m,12,-30,site.h,10,6.3,2.01)
+ approach(m,site)
  atrium(m,glass?.facade(site),site)
+}
+
+function approach(m,{paving,pots}){
+ const pt=(u,v,h=0)=>[u,paving(u,v)+h,v]
+ for(let i=-10;i<10;i++){
+  const u=4*i,a=u+4
+  for(let j=0;j<5;j++){
+   const v=1.9*j,b=v+1.9
+   m.quad(j===4?P.granite:P.paving,pt(u,b),pt(a,b),pt(a,v),pt(u,v))
+   if(Math.abs(u)<14&&i!==0){
+    m.quad(P.grout,pt(u,b,.016),pt(u+.066,b,.016),pt(u+.066,v,.016),pt(u,v,.016))
+   }
+  }
+  m.quad(P.dark,[u,-.62,9.5],[a,-.62,9.5],pt(a,9.5),pt(u,9.5))
+ }
+ for(const dir of [-1,1]){
+  const x=40*dir
+  for(let j=0;j<5;j++){
+   const a=1.9*j,b=a+1.9
+   m.quad(P.granite,[x,-.62,a],[x,-.62,b],pt(x,b),pt(x,a))
+  }
+ }
+ for(const {u,v,w,depth,height} of pots){
+  m.box(u,height-.87,v,w-.23,.72,depth-.24,P.dark)
+  m.box(u,height-.46,v,w,.36,depth,P.lacquer)
+  m.box(u,height-.13,v,w+.085,.141,depth+.05,P.brass)
+  m.box(u,height,v,w-.18,.031,depth-.16,P.grout)
+  if(m.level<1)continue
+  m.wall(u-w/2+.12,height-.39,u+w/2-.12,height-.14,v+depth/2+.012,P.lattice)
+ }
 }
 
 function railing(m,g,x,z,w,angle=0){
@@ -283,8 +330,18 @@ function interiorWall(m,y,w,n,ids){
   tablet(m,name,u,y+3.416,.262,min(3.4,step-.31),.704)
   m.box(u,y+3.29,.23,step-.24,.062,.16,P.white)
   m.box(a-.09,y-.3,.15,.27,4.89,.33,P.brass)
-  m.wall(a+.15,y+.44,u+.22,y+3.08,.055,poster(name,j))
+  const cx=(u+a)*.5
+  const image=j%3===1?P.lattice:poster(name)
+  m.wall(a+.08,y+.44,u+.26,y+3.13,.043,P.dark)
+  m.wall(cx-.862,y+.48,cx+.862,y+3.09,.061,image)
   m.wall(u+.37,y+.44,b-.11,y+3.11,.056,P.lattice,[0,0,1,2])
+  if(j%3===1&&m.level>0){
+   m.rod([cx,y+.24,.205],[cx,y+1.22,.205],.578,P.counter,8,.578,false)
+   m.rod([cx,y+1.22,.205],[cx,y+1.34,.205],.613,P.brass,8)
+   m.rod([cx,y+1.34,.205],[cx,y+1.91,.205],.227,P.enamel,8,.384,false)
+   m.rod([cx,y+1.91,.205],[cx,y+2.28,.205],.384,P.enamel,8,.138,false)
+   m.rod([cx,y+2.28,.205],[cx,y+2.41,.205],.138,P.gold,10)
+  }
   if(m.level<2)continue
   for(let i=0;i<4;i++){
    const h=y+i*.62+.67
@@ -306,6 +363,12 @@ function ceiling(m){
     cylinder(m,x,z,.49,y,y+.42,P.wood)
     cylinder(m,x,z,.48,y+.425,y+.51,P.brass)
    }
+   for(const top of [gallery-.36,12.41]){
+    cylinder(m,x,z,.454,top-.84,top-.733,P.brass)
+    cylinder(m,x,z,.524,top-.74,top-.32,P.wood)
+    cylinder(m,x,z,.583,top-.34,top-.26,P.gold)
+    m.box(x,top-.26,z,1.36,.27,1.36,P.wood)
+   }
   }
  }
  for(let j=0;j<7;j++){
@@ -313,8 +376,24 @@ function ceiling(m){
   m.box(0,12.26,z,40,.19,.86,P.wood)
   m.box(0,12.235,z,40,.036,.17,P.white)
  }
- for(let i=-3;i<=3;i++)m.box(i*5.62,12.181,-19,.43,.132,34,P.brass)
+ for(let i=-3;i<=3;i++){
+  m.box(i*5.62,12.181,-19.5,.43,.218,35,P.wood)
+  m.box(i*5.62,12.145,-19.5,.081,.04,35,P.brass)
+ }
  if(m.level<1)return
+ for(const dir of [-1,1]){
+  m.box(dir*19.69,10.04,-19.5,.78,.53,35,P.wood)
+  m.box(dir*19.27,10.56,-19.5,.15,.091,35,P.white)
+  m.box(dir*19.54,11.9,-19.5,1.044,.49,35,P.counter)
+  m.box(0,10.04,-19.5+dir*17.24,39.3,.53,.78,P.wood)
+  m.box(0,10.58,-19.5+dir*16.85,38.7,.061,.16,P.strip)
+ }
+ for(let i=-2;i<3;i++)for(let j=0;j<6;j++){
+  const x=5.62*i,z=-6.734-j*4.89
+  if(Math.hypot(x,z+15)<6)continue
+  m.box(x,12.03,z,.54,.12,.54,P.steel)
+  m.box(x,12.02,z,.43,.042,.43,P.white)
+ }
  cylinder(m,0,-15,5.66,11.95,12.37,P.wood)
  cylinder(m,0,-15,5.18,11.86,12.17,P.white)
  for(const r of [5.07,4.52,3.62,2.36])ribbon(m,0,-15,r,11.76,12,-PI,PI,P.brass,36)
@@ -327,7 +406,7 @@ function ceiling(m){
  }
 }
 function atrium(m,g,site){
- for(const [z1,z2,y1,y2] of [[-37,-2,floorAt(-37),0],[-2,0,0,0],[0,5.5,0,-.253]]){
+ for(const [z1,z2,y1,y2] of [[-37,-2,floorAt(-37),0],[-2,0,0,0]]){
   m.quad(P.marble,[-20,y2,z2],[20,y2,z2],[20,y1,z1],[-20,y1,z1])
   for(const dir of [-1,1])for(const x of [5.17,5.32,12.8]){
    const u=x*dir

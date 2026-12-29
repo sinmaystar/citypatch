@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
+import {drawZhonglou} from '../cities/xian/zhonglou/view.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {Space} from '../src/engine/space.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
@@ -27,6 +29,10 @@ const base=data.surface.bind(data)
 const layer=installZhonglou(data)
 data.surface=(x,z,top=Infinity)=>layer.surface(x,z,top,base(x,z,top))
 const space=new Space(surveySurface({},data))
+const courtPaths=data.tile(-143,-76).ways.filter(f=>f.type===20&&!(f.flags&2))
+const approach=courtPaths.find(f=>f.top===-92.625&&f.right===-113)
+assert.ok(approach&&approach.bottom<=-80,'the northern footpath ends at the rim')
+assert.ok(!data.road(-141.94,-76.125,.32,true),'no oblique footpath over the court')
 function free(x,z){
  const y=space.height(x,z)
  assert.equal(space.move({x,y,z},0,0,.38,1.8,.18),false,[x,z].join())
@@ -56,7 +62,18 @@ for(const [x,z,a,b] of [[-130,-46,-145,-61],[-193,-38,-161,-38],[-155,-86,-155,-
  assert.ok(drop< -1.8&&drop> -3.4)
  assert.ok(Math.abs(drop+walk(a,b,x,z))<.01)
 }
-walk(-320,-45,-240,-45)
+// The court links the ring to Drum Tower. Also check the three
+// diagonal street frontages in both directions.
+const links=[
+ [[-130,-46],[-145,-61],[-164,-38],[-193,-38],[-233,-38],[-240,-45],[-320,-45],[-365,-38]],
+ [[-35,99],[4,60],[50,14]],
+ [[-175,28],[-155,42],[-122,63],[-81,119]],
+ [[-26,-113],[-6,-78],[19,-52],[51,-35]],
+]
+for(const route of links)for(let i=1;i<route.length;i++){
+ walk(...route[i-1],...route[i])
+ walk(...route[i],...route[i-1])
+}
 for(const [x,z,a,b] of [[12.7071,65.8787,36.0416,89.2132],[9.8787,68.7071,33.2132,92.0416]]){
  const climb=walk(x,z,a,b)
  assert.ok(climb>5.4&&climb<5.9)
@@ -64,6 +81,11 @@ for(const [x,z,a,b] of [[12.7071,65.8787,36.0416,89.2132],[9.8787,68.7071,33.213
 }
 // Facing the street, the left flight leads to a loop around the open well.
 const local=(u,v)=>[12+Math.SQRT1_2*(v-u),68+Math.SQRT1_2*(u+v)]
+walk(...local(0,-14),...local(0,15))
+for(const {x,y,z} of layer.trees){
+ assert.ok(layer.reserve(x,z),'reserved planting site')
+ assert.ok(y>=data.land(x,z),'soil elevation')
+}
 const loop=[[-2,31],[-15.4,31],[-15.4,5],[15.4,5],[15.4,31],[-2,31]]
 for(let i=1;i<loop.length;i++){
  const gain=walk(...local(...loop[i-1]),...local(...loop[i]),6)
@@ -75,8 +97,45 @@ for(const [u,v] of [[0,2],[0,8],[13.25,17],[-13.25,17],[0,29]]){
  assert.ok(space.move({x,y,z},0,0,.38,1.8,.18),[u,v].join())
 }
 walk(-365,-38,-365,-61)
+walk(-123.86,65.37,-128.34,70.10)
+assert.ok(data.inside(-129.82,66.70),'hotel queue stanchions')
 assert.ok(data.inside(27,48),'curved shop front')
 assert.ok(data.inside(18.647,87.375),'display cabinet')
 assert.ok(data.inside(-130,76),'hotel')
 assert.ok(data.inside(19,-76),'post office')
+// Tile evictions can rebuild these meshes at any viewing distance.
+const totals=[],uniforms={},near=[]
+for(const level of [2,1,0,-1,-2]){
+ let total=0
+ for(const id of layer.tiles.keys()){
+  const root=new Group()
+  drawZhonglou(root,data,{id},level,uniforms)
+  assert.ok(root.children.length)
+  if(level===2)near.push(...root.children)
+  for(const {geometry} of root.children){
+   const points=geometry.getAttribute('position')
+   assert.ok(points.count>0)
+   for(let i=0;i<points.count;i++){
+    if(!Number.isFinite(points.getX(i)+points.getY(i)+points.getZ(i)))throw Error('Invalid geometry in '+id)
+   }
+   total+=geometry.index.count/3
+   if(level!==2)geometry.dispose()
+  }
+ }
+ totals.push(total)
+}
+assert.ok(totals.at(-1)<totals[0])
+// A smooth stair collider may differ from a visible tread by one riser.
+function footing(x,z,above=0,tolerance=.04){
+ const y=space.height(x,z,data.land(x,z)+above+.32)
+ const ray=new Raycaster(new Vector3(x,y+.45,z),new Vector3(0,-1,0),0,.8)
+ const hit=ray.intersectObjects(near,false)[0]
+ assert.ok(hit&&Math.abs(hit.point.y-y)<tolerance,JSON.stringify({x,y,z,meshY:hit?.point.y}))
+}
+for(const pt of [[-133,-54],[-152,-57],[-154,-76],[-171,-38],[-246,-45],[-127,68.7]])footing(...pt)
+for(const pt of [[0,-8],[1,6],[-4,17],[8,20]])footing(...local(...pt))
+for(const [u,v] of loop)footing(...local(u,v),6)
+for(const u of [-2,2])for(const v of [18.04,22.53,28.24])footing(...local(u,v),6,.18)
+for(const mesh of near)mesh.geometry.dispose()
 console.log('Clear roundabout, three courtyard approaches, gallery loop, guardrails and both stairs.')
+console.log('Triangles by distance',totals)

@@ -1,10 +1,7 @@
-import {random} from '../../../src/engine/sampling.js'
 import {C} from './pigments.js'
 import {sign} from './inscriptions.js'
 import {bracket,lathe,tablet,pillar,balusters,lamp} from './woodwork.js'
 import {roof} from './roofs.js'
-
-const {cos,sin,PI}=Math
 
 export function hillGate(batch,p){
   const g=batch.facade(p)
@@ -54,55 +51,6 @@ export function memorial(batch,p){
     f.wall(-.643,3.372,.643,3.807,1.337,sign('bingjian',C.iron))
   }
   if(batch.level>0)g.rod([0,3.424,0],[0,3.452,0],.211,C.lamp,9)
-}
-
-function boulder(g,x,z,w,d,h,n,rng,material){
-  let first,last
-  for(let i=0;i<=n;i++){
-    const a=i*PI*2/n
-    const u=w*sin(a),v=d*cos(a)
-    const row=i===n?first:[
-      [x+u*.94,-7.21,z+v],
-      [x+u*(.83+.19*rng()),-.041+rng()*.947,z+v*.973],
-      [x+u*(.91+.197*rng()),h*(.31+.22*rng()),z+v*(.86+.25*rng())],
-      [x+u*(.77+.12*rng())+.31,h*(.64+.233*rng()),z+v*.87],
-      [x+u*.65,h*(.84+.162*rng()),z+v*.624-.417],
-      [x+.257,h,z-.381]
-    ]
-    if(!i)first=row
-    else for(let j=1;j<row.length;j++){
-      const shade=.63+.087*j
-      g.quad(material,last[j-1],row[j-1],row[j],last[j],undefined,
-        [shade-.127,shade-.131,shade-.048,shade-.052])
-    }
-    last=row
-  }
-}
-
-function vertical(g,name,count,x,y,z,w){
-  for(let i=0;i<count;i++){
-    const top=y-i*w*1.063
-    g.wall(x-w*.5,top-w,x+w*.5,top,z,sign(name,C.red),[i/count,0,(i+1)/count,1])
-  }
-}
-
-export function cleft(batch,p){
-  const g=batch.facade(p),r=random(3721)
-  const n=batch.level>=1?11:6
-  boulder(g,-4.77,-1.63,4.2,3.37,8.59,n,r,C.rock)
-  boulder(g,4.7,-1.94,4.4,3.78,7.52,n,r,C.chalk)
-  boulder(g,1.91,-3.6,3.03,2.198,8.06,n,r,C.rock)
-  boulder(g,-2.11,.38,1.31,1.05,6.41,n,r,C.chalk)
-  boulder(g,2.79,.83,2.38,.942,4.95,n,r,C.rock)
-  for(let j=0;j<9;j++){
-    const x=-7.64+r()*14.19
-    if(x<3&&x> -2.43)continue
-    boulder(g,x,2.1+r(),1.46+r(),.61+r(),.99+r()*1.32,6,r,C.rock)
-  }
-  if(batch.level<1)return
-  g.quad(C.chalk,[.79,.271,1.97],[3.04,.39,1.896],[3.08,4.57,1.833],[1.58,5.01,1.824])
-  vertical(g,'rockMemorial',7,2.19,4.463,1.994,.477)
-  vertical(g,'upright',4,1.477,2.842,1.994,.36)
 }
 
 export function enclosure(batch,p){

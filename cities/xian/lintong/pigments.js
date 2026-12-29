@@ -36,6 +36,7 @@ export const C={
   copper:paint(0x9e6933,.73,10,.53),iron:paint(0x332826,.17,10,.44),
   brass:paint(0xd8a553,.83,10,.79),rope:paint(0xac0823,.54,10,.12),
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
+  greyGranite:paint(0x9b9588,.07,26),granite:paint(0xb7b1a5,.08,26),vermilion:paint(0xd13a35),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
   well:paint(0x35362a,.04,3,.13),
   bank:paint(0xd6bea0,.271,20,.13),apron:paint(0xd6c571,.31,21,.27),
@@ -396,12 +397,25 @@ const fragmentShader=`
       float pattern=smoothstep(.019,.041,abs(r-petal));
       float hollow=smoothstep(.071,.119,r)*(1.-smoothstep(.363,.412,r));
       base*=1.19-.797*hollow*pattern+.42*chips.r;
+    }else if(layer==26.){
+      vec3 stratum=texture2D(rock,q*vec2(.174,.538)+chips.r*.039).rgb-.5;
+      float crack=abs(sin(4.43*q.y+q.x+1.36*stratum.b+.46*chips.b));
+      float seam=1.-smoothstep(.013,.065,crack);
+      float feldspar=texture2D(rock,q*1.8).b-.5;
+      base*=1.+.947*stratum.r+1.117*chips.b+1.631*feldspar-.524*seam;
+      base*=mix(vec3(.77,.863,.933),vec3(1.14,1.,.891),smoothstep(-.11,.127,dust.r));
+      n=normalize(n+vec3(chips.b,feldspar,stratum.g)*1.563);
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
       base*=smoothstep(.13,.743,ink);
-      emissive=.379;
-      lamp+=.69;
+      if(lamp>0.){
+        emissive=.379;
+        lamp+=.69;
+      }else{
+        float inset=texture(plates,vec3(st.x,1.-st.y-.033,layer-40.)).r;
+        base*=.521+.66*inset+.39*chips.b;
+      }
     }
     if(p.y<61.&&dist<180.&&layer<19.)soft*=mix(skyAccess(p),1.,smoothstep(139.,180.,dist));
     float up=.5+.5*n.y;

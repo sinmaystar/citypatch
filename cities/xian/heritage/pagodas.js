@@ -2,9 +2,13 @@ import {M,paint} from './finishes.js'
 
 const {sin,cos,PI,abs,max,min}=Math
 const shadedBrick=paint(0x957c65,.54,2,.05,2)
-const litGlass=paint(0x293338,.8,0,.38,3)
+const litGlass=paint(0x594437,11.1,0,.38,3)
+const litLedge=paint(shadedBrick.rgb,1.38,2,.05,2)
+const litCoping=paint(M.coping.rgb,.94,1,.06)
+const floodlight=paint(0x392e26,.33,3,.13)
+const source=paint(0xffe9b6,4.83)
 const recess=paint(0x57473a,.46,2)
-const spire=paint(0xd0b387,.94,3,.21)
+const spire=paint(0xd0b387,1.79,3,.21)
 const brick=(a,b,c,d)=>[a*.263,b*.319,c*.263,d*.319]
 
 function arcade(g,{y,r,h,taper,body,great,k}){
@@ -81,6 +85,8 @@ function arcade(g,{y,r,h,taper,body,great,k}){
   }
  }else if(great){
   g.box(0,y+spring-.13,r-depth+.023,2*s,.085,.24,M.ink)
+  g.box(0,y+.02,r-depth+.18,1.47*s,.16,.273,floodlight)
+  g.floor(-.654*s,r-depth+.084,.654*s,r-depth+.276,y+.182,source)
   g.box(0,y,r-depth+.02,.065,spring,.22,M.ink)
   const count=g.level===2?6:2
   for(let i=0;i<=count;i++)g.box((2*i/count-1)*s,y,r-.071,.082,.98,.12,M.walnut)
@@ -131,7 +137,7 @@ function cornice(g,tier,upper){
  const {y,r,h,taper,k,great,body}=tier
  const height=upper[0]-y-h,ledge=height*(great?.64:.79)
  const size=r-taper,over=great?.94:.742
- const brickwork=great?shadedBrick:body
+ const brickwork=great?litLedge:body
  const stripe=(start,end,z1,z2,p,uv)=>{
   g.quad(p,[-z1,start,z1],[z1,start,z1],[z2,end,z2],[-z2,end,z2],uv||brick(-z1,start,z1,end))
  }
@@ -166,7 +172,7 @@ function cornice(g,tier,upper){
   b+=rise
  }
  const [floor,width]=upper
- stripe(eavesY,floor,edge,width,M.coping,[-edge*.27,0,edge*.27,(edge-width)*.28])
+ stripe(eavesY,floor,edge,width,great?litCoping:M.coping,[-edge*.27,0,edge*.27,(edge-width)*.28])
 }
 
 function stupa(batch,site){
@@ -212,8 +218,11 @@ function brokenCrown(batch,site){
 }
 
 export function pagoda(batch,site){
- const great=site.id==='great',body=great?M.loess:M.ash
+ const great=site.id==='great'
  for(let k=0;k<site.tiers.length;k++){
+  // The upper courses catch the floodlights above the temple roofs.
+  // The day colour of the loess brick stays the same from base to crown.
+  const body=great?paint(M.loess.rgb,2.18+min(4,k)*.457,2,.03,2):M.ash
   const [y,r,h]=site.tiers[k],taper=great?.31:k===0?.24:.04
   const tier={y,r,h,taper,body,great,k}
   const next=site.tiers[k+1]||(great?[57.85,6.84]:[42.75,2.51])

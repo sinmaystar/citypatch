@@ -25,6 +25,10 @@ class Xian extends Survey{
     this.readVectors(area.blocks.routes,0)
     this.places=JSON.parse(new TextDecoder().decode(area.blocks.places))
     Object.assign(this.dest,labels.destinations)
+    for(const {name,firstVertex:[x,z],source,estimated} of labels.heightEstimates){
+      const f=this.buildings.find(f=>f.name===name&&f.h===source&&f.pts[0]===x&&f.pts[1]===z)
+      if(f)f.h=estimated
+    }
   }
   cover(x,z){
     const code=super.cover(x,z)||this.region.cover(x,z)

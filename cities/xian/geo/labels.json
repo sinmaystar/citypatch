@@ -1,6 +1,14 @@
 {
   "roundabout": "钟楼环岛",
   "wall": "西安城墙",
+  "heightEstimates": [
+    {
+      "name": "西安公路研究院",
+      "firstVertex": [-6565.125, 4926.25],
+      "source": 800,
+      "estimated": 21.6
+    }
+  ],
   "destinations": {
     "西安钟楼": [-60.625, -1.3125],
     "钟楼": [-60.625, -1.3125],

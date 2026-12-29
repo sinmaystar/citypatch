@@ -37,3 +37,7 @@ The importer rasterises vector shores, islands and watercourses on a four-metre 
 Open-water elevation and depth are gameplay estimates. Each lake’s surface uses a lower quantile of local ground heights, with an allowance for the bank. Channels follow the terrain. Regional streams and reservoirs can differ substantially from present-day conditions. There are no tide, gauge or bathymetric observations. Water use in the game does not imply public access or permission to fish.
 
 地理数据提供水岸轮廓。水位、水深、护坡、部分渠道宽度及桥面净空依据地形和通行需求估计。
+
+### Height corrections
+
+The original archive records 800 m on a single 56 × 48 m research institute footprint at −6537, 4950. This would put the industrial block more than twice as high as the tallest other tagged structure in the survey. The game substitutes six estimated 3.6 m storeys in keeping with the adjacent office blocks. The correction in `geo/labels.json` matches the name, first vertex and original height together. It is not an independently verified measurement.

@@ -65,6 +65,8 @@ for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
   }
 }
 
+const institute=data.buildings.find(f=>f.name==='西安公路研究院'&&f.left===-6565.125)
+assert(institute&&institute.h<50,'Unverified 800 m research building dominates the skyline')
 const district=data.region
 assert(district.bounds.south>49000&&district.bounds.north< -32000)
 assert(data.grade(0,38000)>1100)

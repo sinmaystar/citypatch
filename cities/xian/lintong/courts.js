@@ -1,3 +1,4 @@
+import {landing,stage} from './lakefront.js'
 import {random} from '../../../src/engine/sampling.js'
 import {C} from './pigments.js'
 import {bounds,edge,terraces} from './spring.js'
@@ -70,11 +71,11 @@ function jets(g){
   for(const j of [-1,1]){
     for(let i=0;i<5;i++){
       const x=-4+(6.32+i*3.61)*j,z=21.94
-      g.rod([x,-1.33,z],[x,-.71,z],.296,C.dark,8,.219)
+      g.rod([x,-1.33,z],[x,-.19,z],.296,C.dark,8,.219)
       for(let k=0;k<4;k++){
         const a=PI*.5*k
-        const b=[x+.35*cos(a),-.66,z+.35*sin(a)]
-        const c=[x+.37*cos(a),-.41,z+.36*sin(a)+.205]
+        const b=[x+.35*cos(a),-.18,z+.35*sin(a)]
+        const c=[x+.37*cos(a),.112,z+.36*sin(a)+.205]
         g.rod(b,c,.103,C.iron,7,.147)
         g.rod(c,[c[0],c[1]+.034,c[2]+.026],.133,C.blue,7,.123)
       }
@@ -99,36 +100,55 @@ export function quay(batch,p){
   }
   at((left+right)/2,front+.218,right-left,.383)
   for(const u of [left-.194,right+.194])at(u,.3,.367,front-back+.81)
-  g.box(-4,-.851,.3,4.08,.802,front-back,C.blue)
-  g.floor(-6.04,back,-1.96,front,0,C.runway,[0,0,1,(front-back)/4])
-  g.box((right+left)/2,-.893,17.8,right-left,.847,3.18,C.blue)
-  for(const [l,r] of [[left,-6.04],[-1.96,right]]){
-    g.quad(C.runway,[l,0,16.21],[l,0,19.39],[r,0,19.39],[r,0,16.21],[0,0,1,(r-l)/4])
-    for(const y of [16.23,19.37])g.box((l+r)/2,-.114,y,r-l,.145,.084,C.gold)
+  const {start,mid,half,end,aprons}=stage
+  const a=mid-half,b=mid+half
+  g.box(mid,-.851,(start+end)/2,half*2,.802,end-start,C.well)
+  g.floor(a,start,b,end,0,C.runway,[0,0,1,(end-start)/3.64])
+  for(const [v,d] of aprons){
+    const z=v-d*.5
+    g.box((right+left)/2,-.893,v,right-left,.847,d,C.well)
+    for(const [l,r] of [[left,a],[b,right]]){
+      g.quad(C.apron,[l,0,z],[l,0,z+d],[r,0,z+d],[r,0,z],[0,0,1,(r-l)/3.72])
+      for(const y of [z+.02,z+d-.02])g.box((l+r)/2,-.114,y,r-l,.145,.084,C.gold)
+    }
   }
-  for(const u of [-6,-2])g.box(u,-.135,.3,.099,.152,front-back,C.gold)
+  for(const u of [a+.044,b-.044])g.box(u,-.135,(start+end)/2,.082,.152,end-start,C.gold)
   if(batch.level>=1){
     if(batch.level>1)jets(g)
     for(const x of [left-.214,right+.214]){
       for(let i=-7;i<8;i++)g.box(x,.09,i*4,.233,.078,.435,C.dark)
     }
   }
-  const step=terraces[1]-p.y
+  revetment(g,terraces[1]-p.y)
+}
+
+function revetment(g,step){
+  const {left:l,right:r,front:f,back,h,centre:c,rail}=landing
+  const depth=back-f
+  g.box(c,-1.31,f+depth/2,r-l,h+1.17,depth,C.bank)
+  g.box(c,h-.214,f+depth/2,r-l+.04,.214,depth,C.stone)
+  g.box(c,-.93,f,r-l,.167,.178,C.grey)
+  if(g.level>=0)balusters(g,l,r,rail,h)
   for(const j of [-1,1]){
-    const u=-4+10.96*j
-    g.box(u,-1.45,33.21,2.066,2.446,1.929,C.brick)
-    g.box(u,.869,33.21,2.163,.168,2.08,C.stone)
-    urn(g,u,1.038,33.21)
-    if(batch.level>1)dragon(g,-4+7.02*j,step+.18,44.96,j)
-  }
-  for(const side of [-1,1]){
-    for(let i=0;i<=9;i++){
-      const x=-4+side*(8.37+i*1.42)
-      g.box(x,-1.61,31.8,.67,1.728,1.03,C.stone)
-      if(batch.level>0){
-        spout(g,x,-.084,31.296,.871)
-      }
+    const u=c+10.96*j,x=j<0?l:r
+    for(const [a,b] of [[f,32.05],[34.93,back]]){
+      g.box(x,h,(a+b)/2,.162,.82,b-a,C.rail)
+      g.box(x,h+.79,(a+b)/2,.196,.1,b-a,C.white)
     }
+    g.box(u,h-.36,33.21,2.066,1.356,1.929,C.brick)
+    g.box(u,h+.869,33.21,2.163,.168,2.08,C.stone)
+    urn(g,u,h+1.038,33.21)
+    if(g.level>1)dragon(g,c+7.02*j,step+.18,44.96,j)
+  }
+  if(g.level<0)return
+  g.box(c,-.77,f-.053,1.92,1.94,.206,C.rail)
+  g.box(c,-.68,f-.168,1.63,1.74,.071,C.dragon)
+  for(let i=-4;i<=4;i++){
+    if(i===0)continue
+    const x=c+i*2.76
+    g.box(x,-.796,f-.07,.56,1.685,.265,C.stone)
+    spout(g,x,.58,f-.153,1.02)
+    g.box(x,-.81,f-.09,.827,.193,.426,C.stone)
   }
 }
 

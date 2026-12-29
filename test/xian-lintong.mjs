@@ -80,8 +80,19 @@ function lake(u,v){
   return [24334+c*u-s*v,-11531+s*u+c*v]
 }
 function palace(...points){walk(points.map(([u,v])=>lake(u,v)))}
-palace([-4,-77],[-4,-32.3],[-4,35],[-4,48.8])
+// The water stage ends in the lake. Follow either transverse arm, then
+// use the matching side stair to reach the raised stone revetment.
+palace([-4,-77],[-4,-32.3],[-4,18.81])
+for(const [side,onDeck] of [[-31,-23.79],[28,15.81]]){
+  for(const z of [-18.65,17.8])palace([-4,z],[side,z],[side,33.49],[onDeck,33.49],
+    [onDeck,31.04],[-4,31.04],[-4,35],[-4,48.8])
+  barrier(lake(onDeck,31.48),lake(onDeck,29.51))
+}
+barrier(lake(-4,31.4),lake(-4,28))
+assert.ok(space.height(...lake(-4,25))<data.water(...lake(-4,25))-.51)
 palace([-31,17.8],[28,17.8])
+palace([-31,17.8],[-31,18.85],[-36.96,18.85],[-36.96,27.28])
+barrier(lake(-36.96,27.28),lake(-36.96,30))
 palace([-31,-34.12],[28,-34.12],[28,35.6],[22.64,35.6],[22.64,50.99],[31.41,50.99],[31.41,65.17])
 palace([-31,-34.12],[-31,35.6],[-27.32,35.6],[-27.32,48.17])
 palace([31.41,65.17],[49,65.17],[49,78.94])
@@ -179,7 +190,7 @@ function rendered(level){
       const hit=cast(new Vector3(x,y+.37,z),down,.68)
       assert.ok(hit&&Math.abs(hit.point.y-y)<.041,'floor at '+[x,z,y,hit?.point.y])
     }
-    for(const [u,v] of [[-4,-32.3],[-4,12],[-4,40.8],[-4,48.7],[13.2,17.8],[22,43.7],[49,78.94],
+    for(const [u,v] of [[-4,-32.3],[-4,12],[-26.32,33.49],[18.46,33.49],[-4,31.04],[11,-18.65],[-4,40.8],[-4,48.7],[13.2,17.8],[-36.96,20.12],[-36.96,27.28],[22,43.7],[49,78.94],
       [75.5,61.54],[88.16,70.18],[43.05,95.32],[59.28,97.49],[115.3,110.42],[151.4,89.1],[151.4,93.39]]){
       const [x,z]=lake(u,v),y=space.height(x,z)
       const hit=cast(new Vector3(x,y+.365,z),down,.73,palaces)

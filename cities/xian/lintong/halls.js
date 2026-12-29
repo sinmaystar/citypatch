@@ -1,3 +1,4 @@
+import {westGallery} from './west-gallery.js'
 import {sides} from './resort.js'
 import {roof} from './roofs.js'
 import {C} from './pigments.js'
@@ -207,5 +208,6 @@ export function hall(batch,p){
     if(!front&&!p.doors)g.level=min(g.level,1)
     panels(g,p,w,d,gap,n,front)
   })
+  if(p.gallery)westGallery(g,p)
   roof(batch,p)
 }

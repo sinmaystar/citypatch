@@ -27,7 +27,7 @@ function sweep(batch,p,w,d,y,rise,kick,hip,shoulder){
   const dx=lower?w-shoulder[0]:min(d,w*.781)
   const dz=lower?d-shoulder[1]:d
   const edge=w+d>18?.249:.184
-  const tile=p.storey?C.charcoal:C.roof
+  const tile=lower&&p.label==='longyin'?C.silver:p.storey?C.charcoal:C.roof
   const h=t=>y+rise*t*(.462+.538*t)
   const detail=level===2&&!!(p.label||p.bath)
   const roof=(a,b,width,side)=>(u,t,s=0)=>{

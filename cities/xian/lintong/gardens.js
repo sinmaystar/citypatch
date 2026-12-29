@@ -29,8 +29,8 @@ export function palaceGardens(s){
   bed(-24.37,-27.84,4.29,5.29,'pine')
   bed(16.82,-37.48,4.12,3.44,'scholar',9.18)
   bed(-16.27,-37.55,4.34,3.41,'scholar',8.55)
-  bed(10.2,31.83,2.67,2.17)
-  bed(-17.99,31.62,2.64,2.12)
+  bed(19.88,29.92,1.83,2.17)
+  bed(-27.24,30.64,1.38,1.89)
   bed(57.78,72.51,2.08,2.05)
   bed(63.79,77.32,5.02,4.92,'willow',9.87)
   bed(37.99,78.3,4.89,3.19,'scholar')
@@ -61,8 +61,8 @@ export function palaceGardens(s){
   bed(127.78,52.32,3.76,7.51,'willow',13.77)
   bed(142.57,61.13,15.21,3.69,'scholar')
   bed(108.44,53.92,3.34,9.74,'scholar')
-  bed(17.77,33.81,1.86,3.24)
-  bed(-25.66,33.71,1.94,3.18)
+  bed(20.16,35.86,1.86,1.22)
+  bed(-29.73,26.52,1.28,2.32)
   bed(-21.17,48.74,10.56,3.31,'pine',13.97)
   bed(10.89,49.68,5.27,3.73,'scholar',12.33)
   // The cheek walls are planted on their flat tops. Use the same level
@@ -79,10 +79,10 @@ export function palaceGardens(s){
   for(let j=0;j<16;j++){
     const v=-29+3.21*j
     const l=-34.15-rng()*2.7,a=7.71+4.27*rng()
-    if(j%3!==1)s.plant(l,v,a,j%3?'scholar':'willow')
+    if(j%3!==1&&v<17.2)s.plant(l,v,a,j%3?'scholar':'willow')
     const r=34+rng()*2.73,b=7.67+4.8*rng()
     if(j%3!==2)s.plant(r,v-11,b,j%4?'scholar':'pine')
-    stone(-32.76-rng(),v,.656+.611*rng(),.87+rng()*1.37)
+    if(v<16)stone(-32.76-rng(),v,.656+.611*rng(),.87+rng()*1.37)
   }
   for(let j=0;j<26;j++){
     const x=5-rng()*26,v=61.87+rng()*58

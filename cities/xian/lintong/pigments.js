@@ -6,16 +6,17 @@ import {lake} from './spring.js'
 import {atlas} from './inscriptions.js'
 
 export const C={
-  promenade:paint(0xd5c8b3,.24,1,.11),rampart:paint(0x837767,.16,18,.14),
+  promenade:paint(0xdfd4c2,.24,1,.11),rampart:paint(0x837767,.16,18,.14),
   paving:paint(0xb7b4a9,.21,1,.16),lane:paint(0x928f86,.19,1,.13),
   floor:paint(0x948b7e,.38,1,.28),jamb:paint(0x6e6a65,.26,1,.14),
   garden:paint(0x60713b,.04,2),moss:paint(0x565337,.01,2),
   brick:paint(0x87837b,.26,3,.13),grey:paint(0x544f48,.17,3,.09),
   stone:paint(0xcec5b1,.357,4,.15),white:paint(0xf5edda,.52,4,.24),
   limestone:paint(0xdacbb9,.76,16),ash:paint(0x999790,.47,4),
-  block:paint(0xa89985,.81,16),rail:paint(0xd2cdc0,.36,4,.24),
+  block:paint(0xa89985,.81,16),rail:paint(0xbfbcb5,.36,4,.24),
   ruin:paint(0xcdbcaa,.81,16),slab:paint(0xb5a493,.83,16),sand:paint(0xd4ad88,.77,16),
-  roof:paint(0x646567,.071,5,.25),charcoal:paint(0x636366,.06,5,.26),
+  roof:paint(0x76736d,.071,5,.25),charcoal:paint(0x6b6b6b,.06,5,.26),
+  silver:paint(0x90897c,.09,5,.27),
   leaf:paint(0x68906d,.179,5,.44),tile:paint(0x686865,.154,6,.25),
   hip:paint(0x8a877c,.217,6,.26),drip:paint(0x4c4a43,.22,6,.26),
   rim:paint(0xa69a83,.348,6,.37),green:paint(0x558455,.28,6,.34),
@@ -32,7 +33,9 @@ export const C={
   brass:paint(0xd8a553,.83,10,.79),rope:paint(0xac0823,.54,10,.12),
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
-  runway:paint(0x485e3d,.83,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
+  well:paint(0x35362a,.04,3,.13),
+  bank:paint(0xa69b89,.179,20,.13),apron:paint(0xb1a262,.36,21,.17),
+  runway:paint(0x455c39,.83,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),
   topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
@@ -282,6 +285,21 @@ const fragmentShader=`
       float seam=max(joint(course.y,.046),joint(course.x,.011));
       float wear=noise(floor(course));
       base*=.911+.271*(wear-.5)+dust.r*.856+chips.b*1.05-.717*seam;
+    }else if(layer==20.){
+      vec2 course=q/vec2(.634,.319);
+      course.x+=floor(course.y)*.5;
+      vec2 stone=course+vec2(chips.b,dust.b)*.206;
+      float jointing=max(joint(stone.x,.031),joint(stone.y,.045));
+      float stains=texture2D(rock,q*vec2(.53,.071)).b;
+      float low=1.-smoothstep(-.86,.39,p.y+.73*(stains-.5));
+      base*=.83+.49*noise(floor(stone))-.57*jointing+.87*dust.b+.93*chips.b;
+      base*=mix(vec3(1.),vec3(.32,.38,.27),low);
+      n=normalize(n+vec3(chips.x,chips.y,0.)*.71);
+    }else if(layer==21.){
+      vec2 uv=fract(st)-.5;
+      float rosette=1.-smoothstep(.065,.083,abs(length(uv)-.14));
+      float seam=max(joint(st.x,.024),joint(st.y*8.,.058));
+      base*=1.-.46*rosette-.217*seam+chips.b*.61;
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
@@ -293,7 +311,17 @@ const fragmentShader=`
     vec3 sky=mix(vec3(.162,.169,.185),vec3(.524,.571,.631),up);
     float direct=max(0.,dot(sgLightDir,n))*sgDirect*shadow;
     float wet=sgWet*(.38+.61*up);
-    vec3 daylight=sky*soft*(1.-.177*sgOvercast)+sgSunTint*direct*.966;
+    // A bright stratus ceiling fills the open terraces from the entire
+    // hemisphere. Reduce that lobe under eaves, for rain and at twilight.
+    float cloud=sgOvercast*(1.-sgRain)*smoothstep(.038,.398,sgSolar.y);
+    float scatter=cloud*(.11+.86*up*up);
+    float ceramic=step(4.5,layer)*step(layer,6.5);
+    float openAir=.46+.54*smoothstep(.45,.92,soft);
+    float pale=layer==1.||layer==4.||layer==18.?.234:.22;
+    if(layer==13.)pale=.57;
+    vec3 skylight=sky*(1.-.16*sgOvercast);
+    skylight+=vec3(1.057,1.,.946)*scatter*(pale+.36*ceramic)*openAir;
+    vec3 daylight=skylight*soft+sgSunTint*direct*(.966-.139*up*smoothstep(.38,.86,sgDirect));
     vec3 glow=vec3(1.,.566,.241);
     vec3 night=vec3(.024,.037,.073)*(.69+up)+glow*lamp*(.46+.37*up);
     vec3 colour=base*(mix(daylight,night,sgNight)+glow*emissive)*dye.a*(1.-.23*wet);

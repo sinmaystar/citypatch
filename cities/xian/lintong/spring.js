@@ -1,3 +1,4 @@
+import {landing,stage} from './lakefront.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {blend} from '../geo/grade.js'
 import {palaceGardens} from './gardens.js'
@@ -6,7 +7,7 @@ import {buildings} from './resort.js'
 const {cos,sin,min,max,PI,abs}=Math
 const c=cos(.201),s=sin(.201)
 export const lake={x:24334,z:-11531,angle:.201,y:459.24}
-export const edge={left:-28,right:25.4,front:32,back:-31.4,y:458.4}
+export const edge={left:-28,right:25.4,front:32,back:stage.start,y:lake.y-.322}
 export const pond={left:116.87,right:155.68,front:94.38,back:86.87,y:466.18}
 export const bridge={u:151.4,v:90.625,width:2.72}
 export const bounds={left:-52,right:178,back:-79,front:151}
@@ -42,6 +43,18 @@ function stageCrossing(data){
   const tile=data.tile(24324,-11518)
   const path=tile.ways?.find(f=>f.type===20&&f.pts[0]===24309.875&&f.pts[1]===-11517.125)
   if(!path)return
+  // Both footpath approaches extend into the lake. A generic path has
+  // 75 cm of freeboard, even where the crossing itself was replaced.
+  for(const i of [0,path.pts.length-2]){
+    const x=path.pts[i],z=path.pts[i+1]
+    const id=key(Math.floor(x/64),Math.floor(z/64))
+    for(const f of data.lines.get(id)??[]){
+      if(f.type!==20||f.flags&1)continue
+      const a=f.pts
+      if(a[0]===x&&a[1]===z||a.at(-2)===x&&a.at(-1)===z)
+        f.civicY=(u,v)=>data.land(u,v)+.065
+    }
+  }
   path.profile=undefined
   const keep=f=>f!==path
   for(let a=94;a<=95;a++)for(let b=-46;b<=-45;b++){
@@ -165,9 +178,25 @@ export class Spring{
   court(){
     const site=this.add('quay',0,0,0,0,quay)
     this.area.deck(site,(edge.left+edge.right)/2,edge.back-.362,edge.right-edge.left,.728,quay+.171)
-    this.area.deck(site,-4,.3,4.08,63.4,quay)
-    for(const [u,w] of [[-17.02,21.96],[11.72,27.36]])this.area.deck(site,u,17.8,w,3.18,quay)
-    this.steps(-32,27,37,46,27,quay,first)
+    const {start,end,half,mid,aprons}=stage
+    this.area.deck(site,mid,(start+end)/2,2*half,end-start,quay)
+    for(const [z,d] of aprons){
+      for(const [a,b] of [[edge.left,mid-half],[mid+half,edge.right]]){
+        this.area.deck(site,(a+b)/2,z,b-a,d,quay)
+      }
+    }
+    const {left,right,front,back,h,rail}=landing
+    this.area.deck(site,(left+right)/2,(front+back)/2,right-left,back-front,quay+h)
+    this.solid((left+right)/2,rail,right-left,.194,quay+h+1.04)
+    for(const [sign,x] of [[1,right],[-1,left]]){
+      const stairs=this.area.steps(lake,x+1.71*sign,33.49,2.88,10,.342,h/10,-sign*PI/2,quay+h)
+      stairs.palace=true
+      this.solid(x+.031*sign,31.03,.14,2.04,quay+h+.86)
+      this.solid(x+.031*sign,35.96,.14,2.06,quay+h+.86)
+    }
+    this.steps(-32,-24,37,46,27,quay,first)
+    this.steps(-10,2,37,46,18,quay+h,first)
+    this.steps(19,27,37,46,27,quay,first)
     this.steps(14,54,53,62,22,first,bath)
     this.steps(18,94,86,92,16,bath,upper)
     // Stone cheek walls and planting beds between the flights.
@@ -175,13 +204,15 @@ export class Spring{
     for(const [l,r] of [[14,15.2],[22,29],[36,44],[52.5,54]])this.wall(l,r,57.5,9,bath+.065)
     for(const [l,r] of [[18,19],[26,29],[37,41],[47,55],[64,75],[83,94]])this.wall(l,r,89,6,upper+.042)
     for(const j of [-1,1]){
-      this.solid(-4+j*10.96,33.21,2.07,1.94,quay+2.11)
+      this.solid(-4+j*10.96,33.21,2.07,1.94,quay+h+2.11)
       this.solid(-4+j*7.02,44.96,1.924,.83,first+2.76)
     }
     this.add('basin',0,0,0,0,edge.y)
     this.walk(-31,-34.32,32,-34.32,quay,1.91)
     this.walk(-31,-29.88,-31,34.8,quay)
+    this.walk(-4,-28,-4,15.18,quay,6.33)
     this.walk(28.03,-29,28.03,34.69,quay)
+    this.walk(-13.36,31.55,5.39,31.55,quay+h,3.44)
     this.walk(34,48,53,48,first)
     this.walk(18,66.1,66,66.1,bath)
     this.walk(40,73.4,75,73.4,bath,2.14)

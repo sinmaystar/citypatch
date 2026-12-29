@@ -1,3 +1,4 @@
+import {landing} from './lakefront.js'
 // First vertices of the surveyed building parts replaced below. Several
 // connected footprints contain more than one hall and its covered walks.
 const first=(x,z)=>x+131072*z
@@ -57,6 +58,18 @@ export function hall(s,u,v,w,d,eave,options={}){
       area.block(t,0,b/2-.14,gap,.28,top,3.13)
     }
   })
+  if(p.gallery){
+    const z=-d/2
+    const porch={u,v:v+z-1.46,w,d:2.92}
+    s.cuts.push(porch)
+    area.deck(p,0,z-1.46,w,2.92,p.y)
+    for(const j of [-1,1]){
+      area.block(p,j*(w/2-.25),z-1.19,.37,.37,eave-.5)
+      area.block(p,j*3.21,2.08,1.47,2.74,.94)
+    }
+    area.block(p,0,2.364,4.72,.81,3.116)
+    area.block(p,w/2-.94,z-2.36,1.904,.697,1.49)
+  }
   if(label==='longyin')area.block(p,0,.29,6.61,.59,2.55)
   if(label==='five')for(const j of [-1,1]){
     area.block(p,j*7.38,1.27,7.48,3.6,1.12)
@@ -113,8 +126,16 @@ function gateways(s){
 function western(s){
   // Longyin Pavilion faces the water stage. The two small hexagonal
   // shelters stand below its terrace, framing the view across the lake.
-  for(const i of [-1,1])pavilion(s,-4+17.66*i,34.63,2.45,{double:true,eave:3.93,rise:3.92})
+  const {centre,spacing,pavilions,h}=landing
+  for(const i of [-1,1]){
+    const y=s.height(centre,32)+h
+    pavilion(s,centre+spacing*i,pavilions,2.45,{y,double:true,eave:3.93,rise:3.92})
+  }
   hall(s,-4,49.67,14.8,6.92,5.06,{doors:[2],gap:2.51,bays:5,storey:true,rise:5.09,label:'longyin'})
+  // The additional west terrace is inferred from the view across the
+  // lake. Keep the surveyed walking path to its east open.
+  hall(s,-36.96,26.43,8.52,8.16,5.24,{y:s.height(-32,21)+.151,doors:[2],gap:2.378,
+    bays:3,storey:true,hip:true,rise:5.131,gallery:true})
   hall(s,43.93,28.85,22.51,17.43,6.53,{bays:7,storey:true,hip:true,rise:6.94,label:'yuwang',y:461.15})
   hall(s,116.22,-.55,46.4,10.21,6.77,{bays:11,hip:true})
   hall(s,97.87,23.44,5.4,5.27,3.92,{y:463.16})

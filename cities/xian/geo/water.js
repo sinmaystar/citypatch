@@ -105,5 +105,10 @@ export function waterways(region){
     // Avoid extending a lake onto the low side of its embankment.
     return min(y,bank(grade(x,z),y,d)-min(.26,d*.26))
   }
-  return {land,height,signed,level,lakes}
+  function nearby(x,z){
+    const i=floor((x-west)/64),j=floor((z-north)/64)
+    for(let q=j;q<j+8;q++)for(let p=i;p<i+8;p++)if(lookup(p,q))return true
+    return false
+  }
+  return {land,height,signed,level,lakes,nearby}
 }

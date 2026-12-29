@@ -1,0 +1,110 @@
+import * as T from 'three'
+import {plate} from '../../../src/models/materials/stone.js'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
+import {gridGeometry} from '../../../src/models/survey/surface.js'
+import {river} from './banks.js'
+
+const {max,min,floor}=Math
+const materials=new WeakMap()
+
+const point='varying vec3 xaWorld; varying vec2 xaZone;'
+function soil(u){
+  if(materials.has(u))return materials.get(u)
+  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  material.customProgramCacheKey=()=> 'xa-soil'
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,u,{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
+    s.vertexShader=point+' attribute vec2 landUse;\n'+s.vertexShader
+      .replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        xaWorld=position;xaZone=landUse;
+      `)
+    s.fragmentShader=atmosphereFields+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 p=xaWorld.xz;
+        vec3 fine=texture2D(xaSoil,p*.51).rgb-.5;
+        vec3 deep=texture2D(xaSoil,p*.085+fine.xy*.073).rgb-.5;
+        float mineral=texture2D(xaSoil,p*.009).b-.5;
+        float edgeDetail=1.-smoothstep(.034,.214,length(fwidth(p)));
+        float built=smoothstep(.48,.66,xaZone.x+.54*deep.b+.31*fine.b);
+        float damp=clamp(.68*xaZone.y+sgWet,0.,1.);
+        float grass=clamp(1.+1.51*fine.b+1.73*deep.b+.89*mineral,.26,1.91);
+        vec3 stone=texture2D(xaPaver,p*.188).rgb-.5;
+        vec2 grid=vec2(p.x/.69,p.y/.35);
+        grid.x+=.5*floor(grid.y);
+        vec2 gap=abs(fract(grid)-.5);
+        float mortar=smoothstep(.469,.5,max(gap.y,gap.x));
+        vec2 cell=floor(grid);
+        float unitTone=fract(52.982*.1*fract(dot(cell,vec2(.0671106,.0058372))));
+        float block=1.+.084*(unitTone-.5)-.23*mortar;
+        float granite=clamp(1.+1.58*stone.b+1.07*deep.b,.49,1.37)*mix(1.,block,edgeDetail);
+        float stain=clamp(1.+.48*mineral+.32*deep.b,.84,1.13);
+        diffuseColor.rgb*=mix(grass,granite*stain,built)*(1.-.21*damp);
+        vec2 bump=mix(.73*fine.xy+.42*deep.xy,stone.xy*.35,built);
+      `)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 wn=inverseTransformDirection(normal,viewMatrix);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.116,.10)*grass,
+          (1.-smoothstep(.48,.78,wn.y))*(1.-built));
+        normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y));
+      `)
+      .replace('#include <opaque_fragment>',`
+        vec3 eye=normalize(vViewPosition);
+        float shine=pow(max(0.,dot(normal,normalize(mat3(viewMatrix)*sgLightDir+eye))),67.);
+        float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+        outgoingLight+=damp*built*(sgAir*rime*.091+sgDirect*sgSunTint*shine*.126);
+        #include <opaque_fragment>
+        if(built>.53)gl_FragColor.a=.125;
+      `)
+  }
+  materials.set(u,material)
+  return material
+}
+
+function groundColor(code,zone,x,z,h){
+  if(h>2080)return 0x656c51
+  if(h>1140&&zone!==1)return 0x43603c
+  if(code===5)return 0x706751
+  if(zone===9){
+    const n=hash(floor((x-z*.11)/42),floor((x*.11+z)/136))
+    return n<.38?0x7e8647:n<.57?0x90934e:n<.79?0xa59566:0x757e4c
+  }
+  if(zone===7||code===3)return 0x506a3b
+  if(zone===8)return 0x6d8239
+  if(zone===10)return 0xa79577
+  if(zone===5||zone===6||zone===12||code===1)return 0x778b4e
+  if(zone===3||zone===13||code===6)return 0x929183
+  if(zone===11)return 0xb0a99a
+  if(zone===4)return 0xa5a28e
+  return 0xa6a199
+}
+
+export function terrain(root,data,x,z,step,u){
+  const n=512/step+1,size=n*n
+  const p=new Float32Array(size*3),colors=new Float32Array(size*3)
+  const usage=new Uint8Array((size+(n-1)*4)*2)
+  const indices=[],coast=new Float32Array(size)
+  let wet=false
+  for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){
+    const a=x+k*step,b=z+j*step
+    const h=data.land(a,b),d=data.shore.signed(a,b)
+    const code=data.cover(a,b),zone=data.zone(a,b)
+    const tint=rgb(groundColor(code,zone,a,b,h))
+    const shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
+    const o=3*i
+    p[o]=a;p[o+1]=h;p[o+2]=b
+    colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
+    usage[i*2]=tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?255:0
+    usage[i*2+1]=255*(1-max(0,min(1,d*.166)))
+    coast[i]=d
+    if(d<0)wet=true
+    if(k<n-1&&j<n-1)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
+  }
+  const g=gridGeometry(p,colors,indices,n,step)
+  g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
+  mesh(root,'Pavements, earth and planting beds',g,soil(u),false,step<=8)
+  if(wet)river(root,data,n,p,coast,u)
+}

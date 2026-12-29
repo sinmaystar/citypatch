@@ -53,7 +53,7 @@ export function plan(data,loaded,p,lightweight){
     // corner of the player's own tile, even at low camera height.
     const d=hypot(max(0,abs(p.x-x-256)-256),max(0,abs(p.z-z-256)-256))
     if(d>radius*size)continue
-    const detail=lightweight?d<216&&!high?8:d<609?16:d<1220?32:64:
+    const detail=!high&&d<172&&(data.shore.nearby(x,z)||z>21200)?4:lightweight?d<216&&!high?8:d<609?16:d<1220?32:64:
       d<900&&!high?8:d<2024?16:d<3820?32:64
     add('ground'+key(i,j),x,z,detail,d)
   }

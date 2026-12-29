@@ -41,6 +41,11 @@ export function surface(root,data,x,z,step){
     if((i+1)%n&&i+n<n*n)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
   }
   if(!land)return
+  const g=gridGeometry(coords,tints,indices,n,step)
+  mesh(root,'Terrain · '+step,g,soil,false,step===8)
+}
+
+export function gridGeometry(coords,tints,indices,n,step){
   // Stitch neighbouring LODs with skirts. Keep the interior triangulation
   // identical to the samples used by walking and wheel suspension.
   const edges=[]
@@ -65,5 +70,5 @@ export function surface(root,data,x,z,step){
   g.setIndex(indices)
   surveyNormals(g)
   surveyBounds(g)
-  mesh(root,'Terrain · '+step,g,soil,false,step===8)
+  return g
 }

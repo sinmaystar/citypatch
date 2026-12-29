@@ -4,7 +4,7 @@ import {plan} from './plan.js'
 import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
-import {surface} from '../../../src/models/survey/surface.js'
+import {terrain} from '../terrain/ground.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
 import {streets} from '../../../src/models/survey/streets.js'
 
@@ -24,7 +24,7 @@ export class XiAnTiles extends SurveyStream{
     const {tile,x,z,level}=job
     const root=job.root=new Group(),data=this.survey
     if(!tile){
-      surface(root,data,x,z,level)
+      terrain(root,data,x,z,level,this.uniforms)
       return
     }
     if(data.anchors.has(tile.id)){

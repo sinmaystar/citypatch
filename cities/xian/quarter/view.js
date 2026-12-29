@@ -1,4 +1,6 @@
 import {Object3D,LOD} from 'three'
+import {drawWest} from './west/houses.js'
+import {street} from './west/boulevard.js'
 import {paving} from './setts.js'
 import {Masonry} from '../heritage/mesh.js'
 import {drawBlocks} from '../blocks/view.js'
@@ -24,6 +26,7 @@ function closeDetail(root,sites,u,street,lights){
     if(!cells.has(id))cells.set(id,{x:(i+.5)*49,z:(j+.5)*49,batch:new Masonry(2)})
     return cells.get(id).batch
   }
+  if(sites.west)drawWest(street,sites.west,lights,batch)
   for(const s of sites.shops??[]){
     const near=batch(s.x,s.z)
     showcase(street,s,lights,near)
@@ -103,10 +106,11 @@ export function drawQuarter(root,data,tile,level,u){
   const sites=data.quarter?.tiles.get(tile.id)
   if(!sites)return
   if(level>=0&&sites.houses)drawBlocks(root,data,{buildings:sites.houses},level,u)
-  if(level<0&&!sites.gate&&!sites.courts)return
+  if(level<0&&!sites.gate&&!sites.courts&&!sites.west)return
   if(level>=0&&sites.lanes)paving(root,data,sites.lanes,u)
   const batch=new Masonry(level)
   const lights=root.userData.emitters??=[]
+  if(sites.carriageway)street(root,batch,sites.carriageway,u)
   if(sites.gate){
     const masonry=new Masonry(level)
     arch(masonry,batch,sites.gate[0],lights)
@@ -115,6 +119,7 @@ export function drawQuarter(root,data,tile,level,u){
     root.add(node)
   }
   if(sites.courts)precinct(root,sites.courts,batch,lights,u)
+  if(level!==2&&sites.west)drawWest(batch,sites.west,lights)
   if(level===2)closeDetail(root,sites,u,batch,lights)
   else if(level>=0){
     if(sites.tea)dining(batch,sites.tea[0],lights)

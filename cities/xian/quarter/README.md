@@ -13,3 +13,13 @@ The game ships the finished 56 pairs of illustrated panels in `signs.webp`. Rend
 3. From the project root, run `node cities/xian/quarter/bake.mjs /path/to/typefaces`. The script also regenerates the [asset record](MEDIA.json). Run `node test/xian-quarter.mjs` and inspect both approaches to the market. Each 320 × 180 cell pairs a horizontal fascia with a projecting sign turned sideways for packing.
 
 北院门、西羊市、洒金桥、大皮院及化觉巷按底图街巷铺设。部分店名对应底图记录，商品、价格、门脸、悬挂招牌、货摊和人物活动为游戏演绎，不用于现实消费或导航。
+
+## Damaishi and West Street
+
+[The winter market on Damaishi](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/大麦市街景4.webp) shows the sequence of juice, persimmon cake, ear cleaning and flatbread signs. The same account includes [a mirror-cake counter](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/强生买镜糕.webp). The displays, canvas, steel window cages, service cables and cargo tricycles take cues from these scenes. We estimated the shop addresses, storey counts, wall finishes and position of each counter. The game draws the new lettering locally with system fonts.
+
+In `west/lots.json`, `west` and `north` give the two minimum coordinates of a survey ring in metres. A shop list belongs to the edge **ending** at the specified vertex, numbered from zero. Names run from left to right as seen from the street. The exposed walls move back where the survey would leave too little clearance for traffic.
+
+[West Street on the walk to Andingmen](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/从大麦市到安定门4.webp) shows the stepped roof corners and recessed apartment stairs above a continuous shopping gallery. We matched the four projecting bays and the taller corner across Luotuo Lane against the survey. Gallery depths and roof heights are estimates. Six unnamed outlines from the regional supplement coincide with the visible roadway around Qiaozikou. They are excluded from street-level buildings. The two one-way routes stay separate. A low divider runs between them with gaps for pedestrians and junctions.
+
+Run `node test/xian-west.mjs` from the project root to check driving and walking clearance, the station approaches, the apartment setbacks and a working stall. `node test/xian-quarter.mjs` also checks cargo wheel contact and the routes in the rest of the quarter.

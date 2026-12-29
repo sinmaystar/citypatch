@@ -3,6 +3,8 @@ import {courtLift,mosqueLot,courts} from './courts.js'
 import {teaLot,teahouse} from './teahouse.js'
 import {face,position} from '../heritage/layout.js'
 import {marketPlan,alleyLot} from './lanes.js'
+import {claimsWest,installWest} from './west/plan.js'
+import {boulevard} from './west/boulevard.js'
 import trades from './trades.json' with {type:'json'}
 
 // The bridge across the east end of Xiyangshi bears on the two shops.
@@ -17,7 +19,7 @@ function gateway(q){
 }
 
 export function claimsQuarter(f){
-  return teaLot(f)||mosqueLot(f)||alleyLot(f)
+  return teaLot(f)||mosqueLot(f)||alleyLot(f)||claimsWest(f)
 }
 
 export function installQuarter(data){
@@ -45,6 +47,7 @@ export function installQuarter(data){
     return data.land(x,z)+Math.max(courtLift(x,z),q.lift(x,z))
   }
   function surface(x,z,upTo,y){
+    if(street&&x< -1600)return street(x,z,y,upTo)
     if(x< -1420||x> -330||z< -1130||z> -96)return y
     const h=Math.max(courtLift(x,z),q.lift(x,z))
     if(h){
@@ -59,6 +62,7 @@ export function installQuarter(data){
     return y
   }
   function reserve(x,z,r=0){
+    if(west(x,z,r))return true
     if(x< -1420-r||x> -330+r||z< -1130-r||z> -96+r)return false
     return !!courtLift(x,z,r+1)||!!q.lift(x,z,r+1)
   }
@@ -76,6 +80,7 @@ export function installQuarter(data){
   const q={tiles,add,block,floor,grade,surface,reserve,staff,vendors,vendorLimit,paths:[],trees:[],claims:claimsQuarter}
   courts(data,q)
   marketPlan(data,q)
+  const west=installWest(data,q),street=boulevard(data,q)
   teahouse(q)
   gateway(q)
   return data.quarter=q

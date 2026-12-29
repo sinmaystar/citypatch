@@ -5,7 +5,7 @@ const {abs,hypot,ceil}=Math
 
 // A route ends at the customer side of each serving ledge. Pair actual
 // counters only when a pedestrian can walk the line between them.
-export function browsing(data,q,shops){
+export function browsing(data,q,shops,height=q.grade,street){
   const seeds=new Set(q.staff.map(p=>p.seed))
   const counters=[]
   function clear(x,z,y){
@@ -13,12 +13,12 @@ export function browsing(data,q,shops){
       !q.trees.some(t=>(t.x-x)**2+(t.z-z)**2<.921**2)
   }
   for(const site of shops){
-    if(!site.counter||!seeds.has(site.seed)||!['beiyuan','yang','sajin'].includes(site.id))continue
+    if(!site.counter||!seeds.has(site.seed)||!['beiyuan','yang','sajin','damai'].includes(site.id))continue
     const {d,u}=site.counter
     const frame=face(site,0)
     const shift=(site.seed%8-3.5)*.114
     const [x,z]=position(frame,u+shift,d+.606)
-    const y=q.grade(x,z)
+    const y=height(x,z)
     if(clear(x,z,y))counters.push({site,x,z,y})
   }
   function walkable(a,b,d){
@@ -26,7 +26,7 @@ export function browsing(data,q,shops){
     let last=a.y
     for(let i=1;i<n;i++){
       const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
-      const y=q.grade(x,z)
+      const y=height(x,z)
       if(abs(y-last)>.146||!clear(x,z,y))return false
       last=y
     }
@@ -41,15 +41,15 @@ export function browsing(data,q,shops){
       const d=hypot(a.x-b.x,a.z-b.z)
       if(d<3.7||d>19)continue
       const gap=abs(Math.cos(angle-b.site.angle)-1)
-      if(id==='sajin'&&gap>1)continue
+      if((id==='sajin'||id==='damai')&&gap>1)continue
       const cost=d+((seed>>6)&1?gap:2-gap)*2.4
       if(cost<score&&walkable(a,b,d)){target=b;score=cost}
     }
     if(!target)continue
     a.taken=target.taken=true
     q.paths.push({
-      from:[a.x,a.z],to:[target.x,target.z],height:q.grade,
-      browse:[angle,target.site.angle],kind:'market',street:trades.streets[id],
+      from:[a.x,a.z],to:[target.x,target.z],height,
+      browse:[angle,target.site.angle],kind:'market',street:street??trades.streets[id],
       seed,open:trades.opening,close:trades.closing
     })
   }

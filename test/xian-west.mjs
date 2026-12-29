@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {Group,Raycaster,Vector3} from 'three'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import {drawQuarter} from '../cities/xian/quarter/view.js'
+import {face,position} from '../cities/xian/heritage/layout.js'
+import map from '../cities/xian/map.json' with {type:'json'}
+import survey from '../cities/xian/survey.json' with {type:'json'}
+
+const world=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),survey)
+const {data}=world
+const space=world.createSpace(map)
+const height=(x,z)=>space.height(x,z,data.land(x,z)+.45)
+
+function travel(points,r=.37,h=1.81){
+  const [[x,z]]=points,p={x,z,y:height(x,z)}
+  for(const [u,v] of points.slice(1)){
+    const a=p.x,b=p.z
+    const n=Math.ceil(Math.hypot(u-a,v-b)/.2)
+    for(let i=1;i<=n;i++){
+      const x=a+(u-a)*i/n,z=b+(v-b)*i/n
+      assert.ok(!space.move(p,x-p.x,z-p.z,r,h,.18),'Obstruction at '+[x,z])
+      const y=space.ground(p.x,p.z,p.y+.18)
+      assert.ok(Math.abs(y-p.y)<=.18,'Uneven walk at '+[p.x,p.z])
+      p.y=y
+    }
+    assert.ok(Math.hypot(p.x-u,p.z-v)<.01)
+  }
+}
+
+// Follow both traffic lanes into the wider avenue. Turn down each
+// surveyed side street as far as the end of the shop row.
+const route=[[-1391.625,-409],[-1388.5,-232.75],[-1389.125,-173.625],[-1392.875,-71]]
+for(const sign of [-1,1]){
+  const way=route.map(([x,z])=>[x+sign*2.38,z])
+  travel(sign<0?way:way.toReversed(),1.086,2.22)
+}
+travel([[-1391.8,-421],...route,[-1392.5,-38]])
+travel([[-1418,-409],[-1391.625,-409],[-1361,-409.96]])
+travel([[-1388.5,-232.75],[-1365,-232.69]])
+travel([[-1389.125,-173.625],[-1363,-171.7]])
+travel([[-1392.875,-71],[-1365,-70.91]])
+
+// Check the approaches on both sides of the station. The western
+// entrance opens towards the apartment balconies across the street.
+const gates=data.metro.gates.filter(g=>g.x< -1390&&g.x> -1610&&Math.abs(g.z)<31)
+assert.ok(gates.length>=4)
+for(const {x,z,yaw} of gates){
+  travel([[x,z],[x-2.05*Math.sin(yaw),z+2.05*Math.cos(yaw)]])
+}
+travel([[-1647,21.5],[-1747,21.5]])
+travel([[-1780,28],[-1924,28]])
+travel([[-1773.875,10.5],[-1774,25.75],[-1771.125,74.25]])
+
+// The divided road crosses the metro box. Drive on either side of
+// the low rail and cross through its gap by the station.
+travel([[-1643,-6.91],[-1711,-6.11],[-1738,-4.69]],1.086,2.22)
+travel([[-1738,1.76],[-1643,.924]],1.086,2.22)
+travel([[-1708,-23],[-1708,21.5]])
+travel([[-1690,12],[-1631,12]])
+travel([[-1724,-5.18],[-1720,-4.76]])
+
+const scene=new Group(),u={}
+for(const [id,sites] of data.quarter.tiles){
+  if(sites.west||sites.carriageway)drawQuarter(scene,data,{id},2,u)
+}
+scene.updateMatrixWorld()
+const median=-3.46
+const across=new Raycaster(new Vector3(-1682,height(-1682,median)+.838,-7),
+  new Vector3(0,0,1),0,5)
+const rail=across.intersectObjects(scene.children)[0]?.point
+assert.ok(rail&&Math.abs(rail.z-median)<.42,'Missing median railing')
+assert.ok(data.push({x:rail.x,z:rail.z},rail.y-.82,.24,1.65,.18),'Railing has no collision')
+const opaque=scene.children.filter(m=>m.isMesh&&!m.material.transparent)
+const stores=[...data.quarter.tiles.values()].flatMap(t=>t.shops??[])
+const stall=stores.find(s=>Math.hypot(s.x+1382.9,s.z+311.8)<.64)
+assert.ok(stall?.counter,'Missing fruit stand')
+const f=face(stall,0)
+const {u:center,d}=stall.counter
+const [x,z]=position(f,center,d)
+assert.ok(data.push({x,z},height(x,z),.21,1.81,.18),'Counter has no collision')
+const ray=new Raycaster(new Vector3(x,stall.y+1.248,z),new Vector3(0,-1,0),0,.43)
+assert.ok(Math.abs(ray.intersectObjects(opaque)[0]?.point.y-stall.y-.99)<.05,'Missing steel counter')
+const [a,b]=position(f,0,1.13)
+const top=data.soffit(a,b,stall.y)
+assert.ok(top-stall.y>1.97&&top-stall.y<2.61,'Lost awning clearance')
+const [sx,sz]=position(f,0,2.59)
+const sign=new Raycaster(new Vector3(sx,stall.y+(stall.lintel+stall.h)*.5,sz),
+  new Vector3(f.s,0,-f.c),0,2.28)
+assert.ok(Math.abs(sign.intersectObjects(opaque)[0]?.distance-2.189)<.04,'Missing sloped fascia')
+const team=[]
+const vendors=hour=>data.quarter.vendors(team,{x:-1389,z:-310,y:height(-1389,-310)},hour)
+vendors(14)
+assert.ok(team.length>0,'Empty counters')
+team.length=0
+vendors(1)
+assert.equal(team.length,0,'Vendors after closing')
+const paths=data.life.paths.filter(p=>p.street==='大麦市街'&&p.browse)
+assert.ok(paths.length,'No customer can reach a second counter')
+for(const {from,to} of paths){
+  assert.ok(Math.abs(to[0]-from[0])<Math.abs(to[1]-from[1]),'Customers cut across traffic')
+  travel([from,to])
+}
+
+// A recessed stairwell interrupts the upper range above a continuous
+// retail gallery. Trace the front walls at both heights from West Street.
+function setback(x,above){
+  const y=height(x,16)+above
+  const ray=new Raycaster(new Vector3(x,y,16),new Vector3(0,0,1),0,40)
+  return ray.intersectObjects(opaque)[0]?.point.z
+}
+const shop=setback(-1702,2),recess=setback(-1702,24),balcony=setback(-1713,24)
+assert.ok(shop>=24&&shop<=27&&recess-balcony>7&&balcony-shop>6,'Missing balcony recess')
+console.log('West Street station approaches, apartment elevations, market counters, both traffic lanes and side streets')

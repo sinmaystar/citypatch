@@ -1,0 +1,302 @@
+import * as T from 'three'
+import {plate} from '../../../src/models/materials/stone.js'
+import {paint} from '../heritage/finishes.js'
+import words from './boards.json' with {type:'json'}
+
+const granite=1,roof=2,lintel=3,ribs=4,window=5,grille=6,silk=7,metal=8
+const brick=9,timber=10,ceiling=11,petals=12,waves=13,basin=14,festoons=15,sign=16
+export const P={
+  flag:paint(0xaaa7a4,.1,granite,.33),ink:paint(0x34231c,.25,timber),
+  tile:paint(0x625e5a,1.02,roof,.51),darkTile:paint(0x515453,.27,roof,.5),
+  drip:paint(0xd1ae7d,2.4,lintel,.2),wall:paint(0xa71921,1.89,ribs,.13),
+  display:paint(0xfff1da,.91,window,.4),screen:paint(0xfbdca7,1.18,grille,.2),
+  lantern:paint(0xf32c10,2.89,silk,.1),pearl:paint(0xffeca8,3.27,silk,.08),
+  bronze:paint(0x735335,1.42,metal,.57),patina:paint(0x5f543e,1.25,metal,.55),
+  gilding:paint(0xd49541,1.63,metal,.72),stone:paint(0xccc0aa,.5,brick,.14),
+  glow:paint(0xd4bbaa,1.29,brick,.2),dark:paint(0x69574e,.28,brick,.14),
+  column:paint(0xa63020,1.57,timber,.41),beam:paint(0x71311f,1.05,timber,.21),
+  copper:paint(0xb26634,1.42,timber,.21),green:paint(0x28594e,.78,timber,.14),
+  soffit:paint(0x99542f,1.26,ceiling,.1),bloom:paint(0xffbc67,1.62,petals,.2),
+  fringe:paint(0xec192b,2.34,waves,.22),pool:paint(0x367e83,.67,basin,.66),
+  spray:paint(0x9ad9ef,1.38,0,.39,3),spines:paint(0xe8d2ac,.81,0,.14,4),
+  procession:paint(0xffd47b,2.41,0,.11,5),peony:paint(0xd73732,1.05,0,.12,6),
+  strings:paint(0xfbc372,4.5,festoons),stars:paint(0xffe3ba,5.5,festoons),
+  ivory:paint(0xf2dcb0,.97),ochre:paint(0xc7984b,1.02),gold:paint(0xfbc65f,2.3,0,.54),
+  cool:paint(0xd6eef8,3,0,0,2),light:paint(0xffd496,3.27),strip:paint(0xffc15f,3.86),red:paint(0xe12b1b,2.62),
+  jade:paint(0x2d514b,.24),glass:paint(0x29373c,.36,0,.75),
+  leaf:paint(0x4f6e35,.32),edge:paint(0x25312b,.14),black:paint(0x1e100b,.07)
+}
+
+const labels=Object.keys(words)
+export function board(name,lum=2.85,cut=0){
+  const slot=labels.indexOf(name)
+  if(slot<0)throw Error('Missing board '+name)
+  return paint(0xffce65,lum,sign+slot,0,cut)
+}
+
+// One greyscale layer per inscription. A separate mask lets the same
+// lettering be incised in bronze or illuminated on a shop's fascia.
+function lettering(){
+  const w=320,h=80,canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const bytes=new Uint8Array(w*h*labels.length)
+  ctx.fillStyle='#fff'
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.font='bold 63px "STKaiti","KaiTi","Noto Serif CJK SC",serif'
+  for(let n=0;n<labels.length;n++){
+    const chars=Array.from(words[labels[n]])
+    const size=(w-18)/chars.length
+    ctx.clearRect(0,0,w,h)
+    const stretch=size*.908/63
+    ctx.save()
+    ctx.scale(stretch,1)
+    for(let j=0;j<chars.length;j++)ctx.fillText(chars[j],(9+size*(.5+j))/stretch,h*.5)
+    ctx.restore()
+    const a=ctx.getImageData(0,0,w,h).data
+    for(let j=0;j<w*h;j++)bytes[n*w*h+j]=a[j*4+3]
+  }
+  const tex=new T.DataArrayTexture(bytes,w,h,labels.length)
+  tex.format=T.RedFormat
+  tex.minFilter=T.LinearMipmapLinearFilter
+  tex.magFilter=T.LinearFilter
+  tex.generateMipmaps=true
+  tex.needsUpdate=true
+  return tex
+}
+
+const varyings=`
+ varying vec3 southPoint;
+ varying vec2 panel;
+ varying vec4 dye;
+ varying vec4 finish;
+`
+
+const fields=`
+ uniform highp sampler2DArray letters;
+ uniform sampler2D grain;
+ uniform float sgNight,sgWet,sgTime;
+ uniform vec3 sgLightDir;
+ float noiseCell(vec2 p){
+   return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
+ }
+ float line(float x,float edge){
+   float aa=min(.5,max(.001,fwidth(x))*.72);
+   return 1.-smoothstep(edge-aa,edge+aa,abs(fract(x+.5)-.5));
+ }
+ float panelEdge(vec2 p,float w){
+   return max(line(p.x,w),line(p.y,w));
+ }
+`
+
+const pigments=`
+ float layer=finish.x,gloss=finish.z;
+ vec3 albedo=dye.rgb,beam=vec3(1.,.58,.23);
+ float power=finish.y;
+ vec2 st=panel;
+ vec2 cell=fract(st);
+ vec2 uv=vec2(southPoint.x+southPoint.z,southPoint.y);
+ float mottled=texture2D(grain,uv*.48).r-.5;
+ if(layer>15.5){
+   float mark=texture(letters,vec3(st.x,1.-st.y,layer-16.)).r;
+   if(finish.w>.5&&mark<.33)discard;
+   albedo=mix(vec3(.032,.009,.006),albedo,mark);
+   power*=.23+mark*.91;
+   beam=vec3(1.,.81,.51);
+ }else if(layer>14.5){
+   float bulb=1.-smoothstep(.14,.37,length(cell-.5));
+   if(bulb<.15)discard;
+   power*=bulb*(.84+.22*sin(sgTime*2.+noiseCell(floor(st))*48.));
+   beam=vec3(1.,.83,.64);
+ }else if(layer>13.5){
+   float ripple=texture2D(grain,southPoint.xz*.36+sgTime*vec2(-.024,.012)).b;
+   albedo*=.84+1.1*ripple;
+   beam=vec3(1.,1.23,1.61);
+   power*=.35+1.25*ripple;
+ }else if(layer>12.5){
+   float wire=line(st.y*6.,.127);
+   if(wire<.22&&st.y>.13)discard;
+   float light=pow(.5+.5*cos(st.x*6.283+.62*sgTime),3.);
+   albedo=mix(albedo,vec3(1.,.33,.14),light*wire);
+   power*=.77+1.2*light;
+   beam=vec3(1.,.39,.68);
+ }else if(layer>11.5){
+   vec2 a=cell-.5;
+   float r=length(a),theta=atan(a.y,a.x);
+   float curl=abs(cos(4.*theta));
+   float petals=1.-smoothstep(.0,.025,abs(r-.285-.086*curl));
+   float ring=1.-smoothstep(.005,.023,abs(r-.45));
+   float inner=1.-smoothstep(.061,.079,r);
+   float leaf=1.-smoothstep(.011,.025,abs(r-.167-.051*abs(sin(4.*theta))));
+   float stamen=(1.-smoothstep(.08,.245,r))*.5*curl;
+   float flower=max(max(stamen,leaf),inner);
+   float bead=(1.-smoothstep(.012,.026,abs(r-.384)))*pow(curl,8.);
+   float edge=panelEdge(st,.025);
+   vec3 lacquer=mix(vec3(.082,.009,.006),vec3(.282,.032,.009),1.-smoothstep(.34,.45,r));
+   albedo=mix(lacquer,albedo,max(max(edge,flower),max(bead,max(ring,petals))));
+ }else if(layer>10.5){
+   float rim=panelEdge(st,.068);
+   float square=panelEdge(st*2.,.038);
+   albedo*=1.-.44*rim-.21*square;
+   power*=.88+.17*cos(6.283*cell.x);
+ }else if(layer>9.5){
+   float stripe=sin((uv.x+mottled*.018)*55.);
+   albedo*=.94+.082*stripe+.47*mottled;
+ }else if(layer>8.5){
+   vec2 brick=uv/vec2(1.13,.58);
+   brick.x+=.5*floor(brick.y);
+   float seam=panelEdge(brick,.006);
+   albedo*=.89+.154*noiseCell(floor(brick))+.56*mottled-.205*seam;
+   beam=vec3(1.,.47,.23);
+ }else if(layer>7.5){
+   albedo*=.915+.72*mottled;
+   beam=vec3(1.,.735,.536);
+ }else if(layer>6.5){
+   float crease=line(st.x*19.,.096);
+   float rim=smoothstep(.375,.502,abs(st.y-.5));
+   albedo*=1.-.37*crease-.41*rim;
+   power*=1.13-.45*rim;
+ }else if(layer>5.5){
+   float bars=max(panelEdge(st,.051),panelEdge(st*vec2(5.,9.),.047));
+   float ribs=panelEdge(st*vec2(1.,4.),.046);
+   albedo*=mix(.56,.063,max(bars,ribs));
+   power*=1.-.63*max(bars,ribs);
+ }else if(layer>4.5){
+   float bay=noiseCell(floor(st)+floor(southPoint.xz*.017));
+   float frame=max(panelEdge(st,.032),line(st.x*3.,.031));
+   vec2 q=vec2(st.x*14.,st.y*4.7);
+   float shop=step(.11,cell.y)*(1.-step(.64,cell.y));
+   float shelves=max(line(q.y,.08),line(q.x,.06));
+   float jars=noiseCell(floor(q))*(1.-shelves);
+   float glow=line(st.y-.844,.021)*(.36+.64*line(st.x*3.-.4,.28));
+   vec3 stock=mix(vec3(.31,.072,.03),vec3(.93,.65,.34),jars);
+   vec3 room=mix(vec3(.37,.22,.17),stock,shop)*(.25+.48*bay);
+   albedo=mix(room,vec3(.043,.033,.026),frame)+glow*.53;
+   albedo+=vec3(.025,.049,.081)*smoothstep(.15,.76,cell.y);
+   beam=mix(vec3(.45,.678,.91),vec3(1.,.68,.37),step(.34,bay));
+   power*=.44+.91*bay+1.38*glow;
+ }else if(layer>3.5){
+   float batten=line(st.x,.122);
+   albedo*=.95-.53*batten+.12*cos(6.283*st.x)+.35*mottled;
+   power*=.39+.66*cell.y;
+   beam=vec3(1.1,.18,.49);
+ }else if(layer>2.5){
+   float rib=1.-smoothstep(.27,.43,length((cell-.5)*vec2(1.,1.2)));
+   albedo*=.54+.69*rib;
+ }else if(layer>1.5){
+   float roll=line(st.x,.17),seam=line(st.y,.032);
+   albedo*=.89+.41*roll-.21*seam+.37*mottled;
+   beam=vec3(1.62,.77,.156);
+   power*=.84+.17*cos(st.x*.164);
+ }else if(layer>.5){
+   vec2 point=southPoint.xz;
+   vec2 block=point/vec2(1.15,.58);
+   block.x+=floor(block.y)*.5;
+   vec2 q=point/vec2(4.6,4.64);
+   float frame=panelEdge(q,.043);
+   float band=panelEdge(q,.011);
+   float seam=panelEdge(block,.005);
+   float fleck=texture2D(grain,point*.31).r-.5;
+   float tile=noiseCell(floor(block));
+   albedo*=.89+.18*tile+.63*fleck-.29*frame-.285*seam+.26*band;
+   beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+ }else if(finish.w>5.5){
+   float a=noiseCell(vec2(floor(st.x),1.));
+   vec2 q=(cell-vec2(.5,.34+.42*a))*vec2(.58,1.);
+   float r=length(q);
+   float theta=atan(q.y,q.x);
+   float bloom=.191+.052*sin(theta*5.);
+   if(r>bloom&&cell.y>.2+.138*sin(st.x*4.5))discard;
+   if(r>bloom)albedo=vec3(.047,.156,.025);
+   else if(r<.068)albedo=vec3(.89,.471,.029);
+   else albedo=mix(albedo,vec3(.98,.67,.61),step(.77,a));
+ }else if(finish.w>4.5){
+   vec2 q=cell*vec2(2.,1.)-vec2(1.,.5);
+   float radius=length(q);
+   float angle=atan(q.y,q.x);
+   float petals=.8+.2*cos(8.*angle);
+   float spiral=abs(radius-.39*petals);
+   float gold=1.-smoothstep(.014,.028,spiral);
+   float peony=1.-smoothstep(.0,.028,abs(radius-.245*petals));
+   vec2 corner=abs(q)-vec2(.625,.176);
+   float cloud=length(corner)-.108-.03*cos(5.*atan(corner.y,corner.x));
+   float lamp=1.-smoothstep(.0,.014,abs(cloud));
+   float wave=.27*sin(q.x*7.+sgTime*.35);
+   float strand=1.-smoothstep(.011,.023,abs(abs(q.y)-.271+wave*.51));
+   vec3 pattern=vec3(.932,.051,.171)*peony+albedo*gold;
+   pattern+=vec3(.092,.83,.93)*lamp+vec3(.278,.97,.49)*strand*.64;
+   pattern+=vec3(.54,.287,.97)*(1.-smoothstep(.013,.037,abs(radius-.11)));
+   albedo=vec3(.027,.009,.008)+pattern;
+   beam=vec3(1.,.95,.92);
+   power*=.81+.195*cos(sgTime*1.7+5.*q.x);
+ }else if(finish.w>3.5){
+   float cover=noiseCell(floor(st)+floor(southPoint.xy));
+   float side=line(st.x,.049);
+   float title=smoothstep(.48,.51,cell.y)*(1.-smoothstep(.84,.87,cell.y));
+   title*=1.-smoothstep(.244,.31,abs(cell.x-.5));
+   float print=line(st.y*23.,.134)*step(.34,cell.x)*step(cell.x,.64);
+   vec3 jacket=mix(vec3(.028,.19,.141),vec3(.53,.053,.021),cover);
+   jacket=mix(jacket,vec3(.11,.082,.039),step(.61,cover));
+   jacket=mix(jacket,vec3(.469,.277,.114),step(.86,cover));
+   float gilding=line(st.y-.11,.016)+line(st.y-.23,.016);
+   albedo=mix(jacket,albedo*(1.-.91*print),title)*(1.-side*.87)+gilding*.31;
+ }else if(finish.w>2.5){
+   float spray=texture2D(grain,vec2(southPoint.z*3.1,st.y*5.-sgTime*2.)).g;
+   float flow=sin(44.*st.y-sgTime*13.)+.6*cos(61.*st.y-sgTime*15.);
+   albedo*=.83+.47*flow+.36*spray;
+   beam=vec3(.317,.77,.96);
+   power*=.86+.17*sin(sgTime*2.73+southPoint.z);
+ }else if(finish.w>1.5){
+   beam=vec3(.79,1.,1.01);
+ }
+ diffuseColor.rgb=albedo*dye.a*(1.-.23*sgWet);
+ totalEmissiveRadiance=power*albedo*beam*dye.a*(.071+.929*sgNight);
+`
+
+const sheen=`
+ vec3 eye=normalize(vViewPosition);
+ vec3 sun=mat3(viewMatrix)*sgLightDir;
+ float spec=pow(max(0.,dot(normal,normalize(eye+sun))),28.+83.*gloss);
+ float rim=pow(max(0.,1.-dot(normal,eye)),3.);
+ outgoingLight+=(gloss+sgWet*.26)*(1.-sgNight)*(vec3(.96,.83,.64)*spec*.53+vec3(.14,.21,.31)*rim);
+ if(abs(layer-8.)<.5){
+   vec3 spot=mat3(viewMatrix)*normalize(vec3(-.523,-.67,.53));
+   float side=pow(max(0.,dot(normal,normalize(eye+spot))),14.);
+   outgoingLight=mix(outgoingLight,
+     outgoingLight*(.38+max(0.,dot(normal,spot))*1.83)+vec3(.35,.168,.061)*side*gloss,sgNight);
+   vec3 key=mat3(viewMatrix)*normalize(vec3(.71,-.31,-.47));
+   outgoingLight+=vec3(.064,.097,.104)*rim+vec3(.089,.047,.014)*max(0.,dot(normal,key));
+ }
+ #include <opaque_fragment>
+ #ifndef TONE_MAPPING
+ if(abs(layer-1.)<.5)gl_FragColor.a=.19;
+ #endif
+`
+let masks
+const cache=new WeakMap()
+export function tangFinish(u){
+  if(cache.has(u))return cache.get(u)
+  const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide})
+  mat.customProgramCacheKey=()=> 'xian-tang'
+  mat.onBeforeCompile=s=>{
+    masks??=lettering()
+    Object.assign(s.uniforms,{grain:{value:plate('rock')},letters:{value:masks},
+      sgNight:u.sgNight,sgWet:u.sgWet,sgLightDir:u.sgLightDir,sgTime:u.skyTime})
+    s.vertexShader=varyings+`
+      attribute vec4 pigment;
+      attribute vec4 inlay;
+    `+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      southPoint=position;
+      panel=uv;
+      dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
+      finish=inlay*vec4(1.,.05,.00392157,1.);
+    `)
+    s.fragmentShader=varyings+fields+s.fragmentShader
+      .replace('#include <color_fragment>',pigments)
+      .replace('#include <opaque_fragment>',sheen)
+  }
+  cache.set(u,mat)
+  return mat
+}

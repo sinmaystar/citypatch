@@ -1,0 +1,115 @@
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
+import {Survey} from '../src/engine/survey/data.js'
+import {Space} from '../src/engine/space.js'
+import {surveySurface} from '../src/engine/survey/surface.js'
+import {plain} from '../cities/xian/geo/grade.js'
+import {region} from '../cities/xian/geo/region.js'
+import {waterways} from '../cities/xian/geo/water.js'
+import {installLife} from '../cities/xian/life/layout.js'
+import {claimsTang,installTang} from '../cities/xian/tang/layout.js'
+import {drawTang} from '../cities/xian/tang/view.js'
+
+const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
+const bytes=gunzipSync(input('survey.bin.gz'))
+const data=new Survey(bytes,JSON.parse(input('survey.json')))
+data.readVectors(bytes)
+const area=region(gunzipSync(input('geo/region.gz')),plain(data))
+data.shore=waterways(area)
+data.grade=area.grade
+data.land=data.shore.land
+data.water=data.shore.height
+for(const [id,walls] of data.walls)data.walls.set(id,walls.filter(f=>!claimsTang(f)))
+const district=installTang(data)
+const base=data.surface.bind(data)
+data.surface=(x,z,top=Infinity)=>district.surface(x,z,top,base(x,z,top))
+installLife(data)
+const space=new Space(surveySurface({},data))
+
+function walk(x,z,u,v,radius=.38){
+  const n=Math.ceil(Math.hypot(u-x,v-z)/.236)
+  const actor={x,z,y:space.height(x,z)}
+  for(let i=0;i<=n;i++){
+    const a=x+(u-x)*i/n,b=z+(v-z)*i/n
+    assert.equal(space.move(actor,a-actor.x,b-actor.z,radius,1.78,.2),false,'blocked at '+[a,b])
+    const y=space.height(a,b)
+    assert.ok(Math.abs(y-actor.y)<.2,'step at '+[a,b,y-actor.y])
+    assert.ok(y>data.water(a,b)+.08,'water over walk at '+[a,b])
+    actor.y=y
+  }
+}
+
+// Keep the service roads, both pedestrian aisles, the pomegranate stall,
+// the stage and all four public entrances connected across vector tiles.
+walk(1499,4902,1499,6139.81)
+walk(1521.5,6139.81,1521.5,4902)
+walk(1486.875,5327,1486.875,5968,1.12)
+walk(1533.5,5968,1533.5,5327,1.12)
+walk(1479.8,4957,1499,4957)
+walk(1510.75,4994,1510.75,5008)
+walk(1483,5003.4,1464.5,5003.4)
+walk(1483,5044,1466.4,5044)
+walk(1482,5085,1465,5085)
+walk(1538,5792,1545.9,5792)
+walk(1540,5835,1554.6,5835)
+walk(1470,5358.94,1550,5358.94)
+walk(1469.4,5502.25,1549.4,5502.25)
+walk(1449,5430.5,1502,5430.5)
+walk(1518,5430.5,1571,5430.5)
+walk(1510.19,5344,1510.19,5404)
+walk(1510.19,5775,1510.19,5803)
+walk(1467.81,6037,1467.81,6115)
+walk(1510.19,6096,1510.19,6141)
+assert.ok(data.inside(1510,5430),'Zhenguan plinth')
+assert.ok(data.inside(1510,5889),'culture column')
+assert.ok(data.inside(1510,6080),'Kaiyuan group')
+assert.ok(district.reserve(1510,5119),'suppress wild trees in basins')
+assert.ok(!district.reserve(1511,4570),'pagoda precinct belongs to the temple')
+assert.equal(district.surface(1511,4570,Infinity,400),400)
+assert.ok(data.soffit(1476,5502.25,space.height(1476,5502.25))>space.height(1476,5502.25)+5)
+assert.ok(Math.abs(space.height(1510.75,5005)-space.height(1510.75,4999.9)-.56)<.01)
+
+for(const path of district.paths){
+  const {from:[x,z],to:[u,v],y}=path
+  assert.ok(Math.hypot(u-x,v-z)>=6,'crowd engine omits short segments')
+  for(let i=0;i<=12;i++){
+    const a=x+(u-x)*i/12,b=z+(v-z)*i/12,floor=data.surface(a,b,y+.19)
+    assert.ok(Math.abs(y-floor)<.17,'crowd floor at '+[a,b])
+    assert.ok(!data.push({x:a,z:b},floor,.39,1.86,.17),'crowd obstruction at '+[a,b])
+  }
+}
+
+const probes=[[1499,4935],[1510.75,5000.52],[1510.75,5001.24],[1510.75,5006.1],
+  [1468,5044],[1467,5085],[1544,5792],[1520,5098],[1499,5120.25],[1510.19,5376.03],[1455,5430.5],[1476,5502.25],
+  [1510,5784],[1520,5889],[1467.81,6092],[1503,6133]]
+function checkDraw(level){
+  const group=new Group(),u={}
+  for(const id of district.tiles.keys()){
+    const tile=data.blocks.get(id)
+    assert.ok(tile,'anchor in survey')
+    drawTang(group,data,tile,level,u)
+  }
+  let count=0
+  for(const m of group.children){
+    const g=m.geometry
+    g.computeBoundingSphere()
+    assert.ok(Number.isFinite(g.boundingSphere.radius))
+    count+=g.index.count/3
+  }
+  if(level>=0)for(const [x,z] of probes){
+    const y=space.height(x,z)
+    const ray=new Raycaster(new Vector3(x,y+.36,z),new Vector3(0,-1,0),0,.42)
+    const hit=ray.intersectObjects(group.children)[0]
+    assert.ok(hit&&Math.abs(hit.point.y-y)<.035,'drawn floor at '+[x,z,level,hit?.point.y,y])
+  }
+  group.children.forEach(m=>m.geometry.dispose())
+  group.clear()
+  return count
+}
+
+const far=checkDraw(-2),mid=checkDraw(0),near=checkDraw(1),close=checkDraw(2)
+assert.ok(far<mid&&mid<near&&near<close)
+walk(1510.75,5006,1510.75,4998)
+console.log('Tang district',district.tiles.size,'tiles, triangles by detail',[far,mid,near,close])

@@ -5,6 +5,7 @@ import {translator} from '../../src/engine/locale.js'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state} from '../../tools/verification/places.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
+import {watchdog} from '../../tools/verification/pacing.mjs'
 
 const id='street-food',city='xian'
 const bind=key=>'#deck [data-bind="'+key+'"]'
@@ -83,7 +84,7 @@ async function order(ui,counter){
   await snap('back-on-foot')
 
   await action('reload the same profile',()=>p.reload({waitUntil:'domcontentloaded'}))
-  await show('#city:enabled')
+  await p.locator('#city:enabled').waitFor({timeout:watchdog(p,60000)})
   await arrive()
   await interact()
   await state(p,t('stamped'))

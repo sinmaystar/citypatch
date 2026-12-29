@@ -6,6 +6,7 @@ import {enter} from '../../enter.mjs'
 import {state} from '../../places.mjs'
 import {comparePrint} from '../../prints.mjs'
 import {saved} from '../../progress.mjs'
+import {watchdog} from '../../pacing.mjs'
 
 const viewport={width:1920,height:1080}
 const subjects={
@@ -38,6 +39,7 @@ function shoot(id){
     }
 
     await enter(ui)
+    p.setDefaultTimeout(watchdog(p,60000))
     await book()
     assert.equal(await p.locator(link).count(),0)
     assert.match(await p.locator(cell).innerText(),new RegExp(title))

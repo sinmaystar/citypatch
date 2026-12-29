@@ -1,4 +1,5 @@
 import {key} from '../../../src/engine/survey/data.js'
+import {annex,cityGate,wing} from './gate.js'
 import {greenland} from './greenland.js'
 import {finance,railway,yongli,yongwei} from './jinye.js'
 import {maike} from './maike.js'
@@ -11,6 +12,9 @@ const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-5595,6963.5,annex],[-5539.75,6977.75,annex],[-5451.875,7090.375,annex],[-5433.375,7101.75,annex],
+  [-5601.5,6944.125,wing],[-5439.5,6952.125,wing],[-5497.75,7020.5,cityGate],
+  [-5439.5,7083,wing],[-5603.375,7091.25,wing],
   [-5921.125,7480.75,yongli],[-6192.375,7635.125,yongwei],
   [-6032.625,7385.75,finance],[-5892.625,7377,railway],
   [-6196.625,7134.25,greenland],[-6182.625,7214],[-6353.25,7215.875,greenland],

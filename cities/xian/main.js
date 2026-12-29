@@ -1,3 +1,4 @@
+import {daylight} from './render/daylight.js'
 import {start} from '../../src/client/start.js'
 import {loadSurvey} from '../../src/engine/survey/load.js'
 import {replaceFootprints} from '../../src/engine/survey/surface.js'
@@ -9,7 +10,7 @@ start(async pack=>{
   const {data,reserved}=layout
   replaceFootprints(data,pack.placements,reserved)
   return {
-    data,space:layout.createSpace(pack.map),
+    data,lighting:daylight,space:layout.createSpace(pack.map),
     create:(scene,light,software,touch)=>new XiAnTiles(data,scene,light.uniforms,software,touch)
   }
 })

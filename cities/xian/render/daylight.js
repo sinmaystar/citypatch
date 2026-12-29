@@ -1,0 +1,131 @@
+import * as T from 'three'
+import {plate} from '../../../src/models/materials/stone.js'
+import {weather} from '../../../src/models/atmosphere/weather.js'
+import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
+import {clouds} from '../../../src/models/atmosphere/clouds.js'
+import {rain} from '../../../src/models/atmosphere/rain.js'
+import {season} from './climate.js'
+
+function skyDome(scene,skyMap,u){
+  const sky=new T.Mesh(new T.SphereGeometry(2400,48,24),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    uniforms:{...u,airMass:{value:cloudField()},skyMap:{value:skyMap}},
+    vertexShader:`varying vec3 viewRay;
+      void main(){
+        viewRay=position;
+        vec4 clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position=clip.xyww;
+      }`,
+    fragmentShader:`varying vec3 viewRay;
+      uniform sampler2D skyMap;
+      ${clouds}
+      void main(){
+        vec3 d=normalize(viewRay);
+        float h=max(0.,d.y);
+        float angle=atan(d.x,-d.z)*.159154943+1.033;
+        float lat=asin(clamp(h,0.,1.))*.63661977;
+        vec2 uv=vec2(angle+sgTime*.000047*smoothstep(.015,.38,h),lat);
+        vec2 dx=dFdx(uv),dy=dFdy(uv);
+        dx.x-=round(dx.x);dy.x-=round(dy.x);
+        vec3 photo=textureGrad(skyMap,uv,dx,dy).rgb;
+        float cover=smoothstep(.027,.56,photo.r-.19*photo.b);
+        vec3 sky=seasonalSky(d,photo*vec3(.93,.965,1.065));
+        sky=moonGlow(ceiling(sky,d),d,cover);
+        sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
+        gl_FragColor=vec4(sky,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }))
+  sky.name='Guanzhong sky'
+  sky.renderOrder=-8
+  sky.frustumCulled=false
+  scene.add(sky)
+  return sky
+}
+
+function reflectedSky(scene,image){
+  const canvas=document.createElement('canvas')
+  canvas.width=512
+  canvas.height=256
+  const c=canvas.getContext('2d')
+  c.drawImage(image,0,0,512,128)
+  const ramp=c.createLinearGradient(0,128,0,256)
+  ramp.addColorStop(0,'#a4b0bc')
+  ramp.addColorStop(.18,'#7e8278')
+  ramp.addColorStop(1,'#554c42')
+  c.fillStyle=ramp
+  c.fillRect(0,128,512,128)
+  const map=new T.CanvasTexture(canvas)
+  map.mapping=T.EquirectangularReflectionMapping
+  map.colorSpace=T.SRGBColorSpace
+  scene.environment=map
+  scene.environmentRotation.y=.207
+}
+
+export function daylight(scene,renderer,map,touch,software){
+  const skyMap=plate('sky')
+  skyMap.colorSpace=T.SRGBColorSpace
+  const sun=new T.DirectionalLight(),fill=new T.HemisphereLight()
+  scene.fog=new T.FogExp2(0xc4d1dc,.00032)
+  scene.add(sun,sun.target,fill)
+  const state=map.weather=weather(scene,fill,sun,season)
+  const u=state.uniforms
+  u.skyTime=u.sgTime
+  const sky=skyDome(scene,skyMap,u)
+  const cover={value:-1}
+  const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.038
+  renderer.shadowMap.enabled=!software
+  renderer.shadowMap.type=T.PCFShadowMap
+  sun.castShadow=true
+  const extent=touch?40:67
+  const size=touch||software?1536:3072
+  const shadow=sun.shadow
+  shadow.mapSize.set(size,size)
+  Object.assign(shadow.camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:1,far:580})
+  shadow.camera.updateProjectionMatrix()
+  shadow.bias=-.000052
+  shadow.normalBias=.023
+  shadow.radius=1.63
+  const axis=new T.Vector3(),up=new T.Vector3()
+  const texel=2*extent/size
+  const local=new T.Vector3()
+  const direction=u.sgLightDir.value
+  let previous=0
+  function illuminate(t){
+    state.update(t,local)
+    const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)
+    const height=Math.max(0,local.y)
+    const density=(.000226+.000082*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)
+    scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
+    fill.intensity+=.102*state.night
+    sun.intensity*=1.035
+  }
+  map.clock={
+    read:state.read,
+    write(patch){state.set(patch);illuminate(previous);return true}
+  }
+  function update(t,camera,p){
+    previous=t
+    const ground=map.land(p.x,p.z)
+    local.copy(p)
+    local.y-=ground
+    illuminate(t)
+    sky.position.copy(camera.position)
+    const anchor=sun.target.position.copy(p)
+    axis.set(0,1,0).cross(direction).normalize()
+    up.copy(direction).cross(axis).normalize()
+    for(const d of [axis,up]){
+      const station=p.dot(d)
+      anchor.addScaledVector(d,Math.round(station/texel)*texel-station)
+    }
+    sun.position.copy(anchor).addScaledVector(direction,415)
+    const eye=camera.position
+    cover.value=map.ground(eye.x,eye.z)
+    wet(camera,renderer.domElement.height,local.y>1600?0:state.rain)
+  }
+  illuminate(0)
+  return {uniforms:u,update,environment:()=>reflectedSky(scene,skyMap.image)}
+}

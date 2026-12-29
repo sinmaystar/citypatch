@@ -1,8 +1,10 @@
 {
   "streets": {
-    "test/regional/xian-streets.test.mjs": {}
+    "test/regional/xian-streets.test.mjs": {},
+    "test/regional/xian-climate.test.mjs": {}
   },
   "contracts": {
-    "test/regional/xian-streets.test.mjs": {}
+    "test/regional/xian-streets.test.mjs": {},
+    "test/regional/xian-climate.test.mjs": {}
   }
 }

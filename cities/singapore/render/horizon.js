@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {lagoon,openWater} from './lagoon.js'
 import {weather} from './weather.js'
-import {clouds} from './clouds.js'
-import {cloudField} from './cloudshade.js'
+import {clouds} from '../../../src/models/atmosphere/clouds.js'
+import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {V} from '../../../src/engine/math.js'
 import {plate,ready} from '../../../src/models/materials/stone.js'
 

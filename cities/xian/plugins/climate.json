@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "config": {
+    "zone": "CST",
+    "moments": {"morning": 6.86, "noon": 12.63, "day": 16.25, "sunset": 18.51, "dusk": 19.03}
+  }
+}

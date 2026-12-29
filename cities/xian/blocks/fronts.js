@@ -249,3 +249,29 @@ export function eaves(shell,edge,m,top,first,detail,trim){
     }
   }
 }
+
+// Small freestanding enclosures on a verge or median rarely have an
+// entire retail frontage. Give mapped businesses priority over this guess.
+export function cabin(shell,edge,levels,detail){
+  const {w,end}=edge,{bottom,top,base}=levels
+  shell.panel(edge,0,w,bottom,top,0,BAY.plaster,0xbbbdb5,w*.4,1,0,-1)
+  if(detail.level<1||w<1.07||top-base<2.8)return
+  shell.panel(edge,0,w,base-.2,base+.43,.018,BAY.stone,0x686d6a,w*.77,1,0,0)
+  shell.panel(edge,0,w,top-.47,top-.27,.018,PAINT,0x344f5b)
+  shell.band(edge,-.046,w+.046,top-.19,top+.036,0,.12,0x6e7a7e)
+  const door=w>3.55&&!(end%4)
+  if(door){
+    const h=base+2.23
+    shell.panel(edge,.29,1.58,base,h,.037,PAINT,0x373e41)
+    shell.panel(edge,.36,1.51,base,h-.07,.05,BAY.steel,0x909a9a)
+    if(detail.close)shell.band(edge,1.32,1.46,base+.96,base+1.01,.048,.12,0xcdc7aa,true)
+  }
+  const start=door?1.89:.31,n=max(1,round((w-start)/1.85)),part=(w-start-.19)/n
+  if(part<.78)return
+  for(let i=0;i<n;i++){
+    const a=start+i*part,b=a+part-.14
+    shell.panel(edge,a,b,base+1,base+2.22,.023,PAINT,0x494e4d)
+    shell.panel(edge,a+.07,b-.07,base+1.1,base+2.15,.032,BAY.vent,0x929c99)
+    if(detail.close)shell.band(edge,a-.06,b+.06,base+.98,base+1.07,0,.135,0xa7a59c)
+  }
+}

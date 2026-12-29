@@ -4,7 +4,7 @@ import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
 import {roofs} from './roofs.js'
-import {storefront,eaves,loadingBay,portal,entrances,gallery} from './fronts.js'
+import {storefront,cabin,eaves,loadingBay,portal,entrances,gallery} from './fronts.js'
 
 const {floor,round,min,max,hypot,abs}=Math
 const cache=new WeakMap()
@@ -167,6 +167,7 @@ function upper(shell,edge,m,levels,col,trim,skin,detail){
 function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   const {w,x,z}=edge,{bottom,base,first,top,count}=levels
   const {level,close}=detail
+  if(m.cabin)return cabin(shell,edge,levels,detail)
   const skin=facade(m,edge)
   const {wall,bays}=skin
   const phase=floor(seed(x,z)*487)
@@ -223,6 +224,10 @@ export function drawBlocks(root,data,tile,level,uniforms){
   for(const f of tile.buildings){
     if(level===-2&&f.h<24)continue
     const m=design(data,f),type=styles[m.style]
+    if(!f.name&&!f.bot&&f.h<5.8&&f.type!==5&&!m.old&&!m.promenade&&m.area<59&&!state.letters.byBuilding.has(f)){
+      const street=data.road(f.x,f.z,21)
+      m.cabin=street&&street.f.type<=18&&street.d<street.f.h*.5+7.35
+    }
     const floorY=data.base(f)
     const base=floorY+f.bot
     const top=floorY+f.h-(m.plant?0:m.rise)

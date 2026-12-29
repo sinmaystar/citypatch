@@ -64,6 +64,19 @@ for(const f of stairs){
     const height=visibleHeight(x,z,f.height(t)+.23,-1)
     assert(abs(height-f.height(t))<.01,f.id+' mismatch at step '+i)
   }
+  if(f.id==='hotel'||f.id==='south'){
+    const [u,v]=f.point(f.len-.037,0)
+    const headroom=space.map.ceiling(V(u,f.street,v))-f.street
+    assert(headroom>2.55&&headroom<2.62,f.id+' sign clearance '+headroom)
+    for(const side of [-1,0,1])for(let i=0;i<f.count;i++){
+      const t=(f.edge(i)+f.edge(i+1))*.5
+      const [x,z]=f.point(t,side*(f.half-.42))
+      const y=f.height(t),underside=space.map.ceiling(V(x,y,z))
+      const glass=visibleHeight(x,z,y+1.65,1)
+      assert.ok(underside>y+2.54&&glass>y+2.54,'Low shelter '+[f.id,x,z])
+      assert.ok(Math.abs(underside-glass)<.69,'Shelter projection differs from physical ceiling '+[f.id,x,z])
+    }
+  }
   const [a,b]=f.point(-.64,0)
   assert(!passage.sealed(V(a,base+1.6,b)),f.id+' street hidden from lower landing')
 }

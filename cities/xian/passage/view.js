@@ -4,6 +4,7 @@ import {granite} from '../render/finishes.js'
 import {wayfinding} from './signs.js'
 import {finish} from './material.js'
 import {box,point,stair} from './stairs.js'
+import {drawShelters} from './shelter.js'
 import {boards} from './boards.js'
 
 const metal=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
@@ -118,6 +119,7 @@ export function drawPassage(root,data,level,u){
   const signs=detail&&wayfinding(root)
   if(detail)gallery(root,hall,k,signs)
   for(const f of hall.stairs)stair(f,hall.roof,k,detail,signs)
+  drawShelters(root,u,hall.stairs,k,level,signs)
   const material=finish('stairs',hall)
   const steps=k.lining.put(root,'Bell Tower stairways',false,material)
   steps.geometry.addEventListener('dispose',()=>material.dispose())

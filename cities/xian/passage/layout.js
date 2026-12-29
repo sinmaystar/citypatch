@@ -48,6 +48,35 @@ function flight(data,base,source){
   return {...line,id,base,street,count,half,depth,rise,height,step,edge,inside,level}
 }
 
+const profile=[1.086,1.149,1.309,1.528,1.861,2.24,2.584,2.877,3.089,3.21,
+  3.28,3.31,3.33,3.34,3.34,3.34,3.34,3.34,3.34]
+
+function shelter(data,f){
+  const {len,half,level}=f
+  const span=half+.084
+  const ribs=profile.map((height,i)=>{
+    const t=len*i/(profile.length-1)
+    return {t,y:level(t)+height}
+  })
+  const camber=c=>.103*(1-(c/span)**2)
+  const sections=[]
+  for(let i=1;i<ribs.length;i++){
+    const a=ribs[i-1],b=ribs[i]
+    const base=min(a.y,b.y)-.14,height=max(a.y,b.y)-base+.145
+    const cap=data.obstacle(f.rect(a.t,b.t,-span,span),base,height,.047)
+    cap.platform=true
+    cap.roofY=(x,z)=>a.y+(b.y-a.y)*(f.along(x,z)-a.t)/(b.t-a.t)+camber(f.across(x,z))+.037
+    for(const side of [-1,1]){
+      const low=level(a.t)+.96
+      const post=data.obstacle(f.rect(a.t,b.t,side*half,side*(span+.044)),low,base+height-low)
+      post.roofY=(x,z)=>cap.roofY(x,z)
+    }
+    sections.push({a,b,i})
+  }
+  data.obstacle(f.rect(len-.09,len+.09,-half,half),f.street,3.369,2.593)
+  return {sections,ribs,camber,span}
+}
+
 function wallsOfHall(data,stairs,base){
   const walls=[],p=survey.boundary
   for(let i=0;i<p.length;i++){
@@ -67,6 +96,7 @@ function wallsOfHall(data,stairs,base){
 export function installPassage(data){
   const base=data.grade(-60.625,-1.3125)-5.65
   const stairs=survey.stairs.map(source=>flight(data,base,source))
+  for(const f of stairs)if(f.id==='south'||f.id==='hotel')f.shelter=shelter(data,f)
   const stairAt=(x,z,r=0)=>nearby(x,z)&&stairs.find(f=>f.inside(x,z,r))
   const rails=survey.gates.map(({code,ref,position,end})=>{
     const line=frame(position,end)

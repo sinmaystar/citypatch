@@ -7,7 +7,7 @@
   "map.stops.drum.name": "Drum Tower",
   "map.stops.drum.description": "Walk north under the arch towards Beiyuanmen.",
   "map.stops.south-street.name": "South Street",
-  "map.stops.south-street.description": "Follow the avenue south towards Yongning Gate.",
+  "map.stops.south-street.description": "Follow the pavement by Bell Tower Hotel south towards Yongning Gate.",
   "map.stops.yongning.name": "Yongning Gate",
   "map.stops.yongning.description": "Cross the bridge and enter the barbican through either side arch.",
   "map.stops.dayan.name": "Giant Wild Goose Pagoda",
@@ -105,5 +105,7 @@
   "map.stops.taiye.name": "Taiye Pool",
   "map.stops.taiye.description": "Follow the shore west to the wooden deck.",
   "map.stops.lotus-gallery.name": "Qujiang Lotus Gallery",
-  "map.stops.lotus-gallery.description": "Cross the stone bridge and follow the octagonal gallery over the lake."
+  "map.stops.lotus-gallery.description": "Cross the stone bridge and follow the octagonal gallery over the lake.",
+  "map.stops.yuejiang.name": "Yuejiang Tower",
+  "map.stops.yuejiang.description": "Enter the south hall to see the glazed horses. Follow either staircase to the lake gallery."
 }

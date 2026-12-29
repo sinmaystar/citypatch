@@ -7,7 +7,7 @@
   "map.stops.drum.name": "鼓楼南广场",
   "map.stops.drum.description": "穿过鼓楼券洞，往北走进北院门。",
   "map.stops.south-street.name": "南大街",
-  "map.stops.south-street.description": "沿南大街向南去永宁门。",
+  "map.stops.south-street.description": "从钟楼饭店东侧的人行道沿南大街走向永宁门。",
   "map.stops.yongning.name": "永宁门",
   "map.stops.yongning.description": "过吊桥，沿左右两侧的门洞进入瓮城。",
   "map.stops.dayan.name": "大雁塔",
@@ -105,5 +105,7 @@
   "map.stops.taiye.name": "太液池",
   "map.stops.taiye.description": "沿池岸漫步，木栈道在西边。",
   "map.stops.lotus-gallery.name": "曲江池 · 荷廊",
-  "map.stops.lotus-gallery.description": "过石桥，沿八角回廊绕水走一圈。"
+  "map.stops.lotus-gallery.description": "过石桥，沿八角回廊绕水走一圈。",
+  "map.stops.yuejiang.name": "曲江池 · 阅江楼",
+  "map.stops.yuejiang.description": "从南门进展厅看三彩马，沿木梯登二层，穿过北门俯瞰南湖。"
 }

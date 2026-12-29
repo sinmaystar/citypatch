@@ -196,6 +196,17 @@ function material(uniforms){
        +(.016+.077*grit)*wear*grit);
     }
    }
+   if(style==19.){
+    vec2 tile=brickST*mat2(1.,1.,1.,-1.)*10.;
+    vec2 halfTile=abs(fract(tile)-.5);
+    vec2 footprint=max(.01*vec2(1.),fwidth(tile));
+    vec2 thread=smoothstep(.389-footprint,.451+footprint,halfTile);
+    float rim=max(thread.x,thread.y);
+    float detail=1.-smoothstep(.38,1.17,max(footprint.x,footprint.y));
+    float stain=texture2D(relief,brickST*.61).a;
+    outgoingLight*=(.689+.56*stain)*(1.+(.163-.504*rim)*detail);
+    outgoingLight+=vec3(.969,.847,.593)*pow(max(0.,dot(n,normalize(eye+sgLightDir))),43.)*.153;
+   }
    if(style==13.){
     vec2 st=brickST;
     float inclusions=texture2D(relief,st*1.48).a;

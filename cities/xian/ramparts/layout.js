@@ -144,7 +144,7 @@ function masonry(data){
   }
   place(between(a,c),{kind,points,arch})
  }
- function edge(a,b,style,side=1,opening=false){
+ function edge(a,b,style,side=1,opening=false,batter){
   const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz)
   if(len<.05)return
   const nx=-side*dz/len,nz=side*dx/len
@@ -160,7 +160,16 @@ function masonry(data){
    const f=data.obstacle(footprint([l,r,offset(r),offset(l)]),low-1,1+high+abs(r[1]-l[1]),1)
    f.roofY=roofY
   }
-  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening})
+  // Two outward-sloping cheeks widen the outer gate towards its foot.
+  // Their neighbours only extend to meet them in the same vertical plane.
+  if(batter&&batter[0]===batter[1]&&dz){
+   const dxPerMetre=batter[0]
+   const foot=([x,y,z])=>[x+16*dxPerMetre,y-16,z]
+   const f=data.obstacle(footprint([a,b,foot(b),foot(a)]),a[1]-16,16)
+   f.roofY=(x,z)=>a[1]-(x-a[0]-dx*(z-a[2])/dz)/dxPerMetre
+   index(floors,f,0)
+  }
+  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter})
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
@@ -495,15 +504,22 @@ function gateCourt(kit,run,y,grade){
  edge(p(a,end-16),p(a,end),'outer');edge(p(b,end),p(b,end-16),'outer')
  const far=end+13
  slab(a,axis-22,end-16,end);slab(axis+23,b,end-16,end)
- edge(p(a,end),p(axis-22,end),'parade');edge(p(axis+23,end),p(b,end),'parade')
+ // The bridge photographs put the width of the base about 14 percent
+ // above that along the coping. Keep the vault and the deck unchanged.
+ const flare=.117
+ kit.edge(p(a,end),p(axis-22,end),'parade',s,false,[0,-flare])
+ kit.edge(p(axis+23,end),p(b,end),'parade',s,false,[flare,0])
  for(const dir of [-1,1]){
   const l=axis+dir*(dir<0?22:23),r=axis+dir*10
   kit.slab([p(l,end-16),p(r,end-16),p(r,far),p(l,end)])
-  if(dir<0)edge(p(l,end),p(r,far),'parade')
-  else edge(p(r,far),p(l,end),'parade')
+  if(dir<0)kit.edge(p(l,end),p(r,far),'parade',s,false,[-flare,-flare])
+  else kit.edge(p(r,far),p(l,end),'parade',s,false,[flare,flare])
  }
  portal(axis-10,axis+10,axis,end-16,far,null,true)
- over(axis-10,axis+10,far,axis,'inner',gateRadius)
+ const west=p(axis-gateRadius,far),east=p(axis+gateRadius,far)
+ kit.edge(p(axis-10,far),west,'inner',s,false,[-flare,0])
+ kit.edge(west,east,'inner',s,true)
+ kit.edge(east,p(axis+10,far),'inner',s,false,[0,flare])
  kit.tower(p(axis,end+6.5),side,'outerGate',19.4,9.6,12.16)
 }
 

@@ -1,4 +1,5 @@
 import {paint} from './materials.js'
+import {tablet} from './tablet.js'
 
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
@@ -91,9 +92,12 @@ function balustrade(k,p,len,yaw){
  }
 }
 
-export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
+export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,dz=(b[2]-a[2])/len
- const p=(u,h,v=0)=>[a[0]+dx*u+nx*v,a[1]+dy*u+h,a[2]+dz*u+nz*v]
+ const p=(u,h,v=0)=>{
+  const shift=batter&&h<0?-h*(batter[0]+u/len*(batter[1]-batter[0])):0
+  return [a[0]+dx*u+nx*v+shift,a[1]+dy*u+h,a[2]+dz*u+nz*v]
+ }
  const yaw=atan2(dz,dx)
  if(style==='rail'){balustrade(k,p,len,yaw);return}
  const outer=style==='outer'||style==='parade',h=outer?1.21:1
@@ -405,22 +409,50 @@ function chain(k,p,u,base){
  }
 }
 
-export function drawbridge(k,y,name){
+function cloudEnd(k,p,dir,beam,height,scale){
+ const navy=paint(0x303545,8,.219)
+ const point=(u,v,d)=>p(dir*(beam+u*scale),height+v*scale,d)
+ const volume=(u,v,w,h,d)=>k.box(navy,...point(u,v,d),w*scale,h*scale,.584)
+ volume(-.08,0,.32,.59,0)
+ const lip=(t,d)=>point(.33+.61*cos(t),.34*sin(t)+.11*cos(t),d)
+ for(let i=0;i<16;i++){
+  const a=i*PI/8,b=(i+1)*PI/8
+  k.face(navy,lip(a,-.27),lip(a,.27),lip(b,.27),lip(b,-.27))
+  for(const face of [-.27,.27]){
+   k.face(navy,point(.33,0,face),lip(a,face),lip(b,face))
+  }
+ }
+ const curl=t=>point(.32+.53*(1.-t)*cos(-2.87+10.47*t),.29*(1.-t)*sin(-2.87+10.47*t),.312)
+ for(let i=0;i<22;i++)k.rod(iron,curl(i/22),curl((i+1)/22),.068*scale,.061*scale,5)
+}
+
+export function drawbridge(k,y){
  const foot=(u,h,z=0)=>[-63+u,y+h,980+z]
  const p=(u,h,z=0)=>foot(u,h+1.19,z)
- const grey=paint(0x46474e,9,.44)
+ const grey=paint(0x404457,9,.357)
+ const timber=paint(0x363b50,8,.246)
  k.glow(foot(0,.13,1),-4.4,.271,.133,.037)
  for(const [h,w] of [[7.71,14],[10.72,15.8]]){
-  k.box(grey,...p(0,h),w,.61,.63)
-  k.box(iron,...p(0,h+.26),w+.26,.086,.739)
-  k.box(honey,...p(0,h-.3),w+.15,.036,.695)
+  k.box(timber,...p(0,h),w,.717,.63)
+  k.box(iron,...p(0,h+.339),w+.26,.086,.739)
+  k.box(iron,...p(0,h-.342),w+.15,.055,.695)
   if(k.near)for(const dir of [-1,1]){
-   const q=i=>p(dir*(w/2+.27+.44*cos(i*PI/7)),h+.277*sin(i*PI/7),.04)
-   for(let i=0;i<14;i++)k.rod(grey,q(i),q(i+1),.083,.083)
+   cloudEnd(k,p,dir,w/2,h,1)
+   if(k.fine){
+    for(const u of [1.48,3.636,5.617]){
+     k.box(iron,...p(dir*u,h,.336),.07,.673,.072)
+     for(const t of [-.194,.194])k.rod(grey,p(dir*u,h+t,.365),p(dir*u,h+t,.411),.047,.032,6)
+    }
+    for(const t of [-.174,.071])k.box(iron,...p(dir*w*.25,h+t,.317),w*.5,.019,.014)
+    for(const u of [5.44,5.91,6.38]){
+     k.box(grey,...p(dir*u,h-.458),.562,.211,.428)
+     cloudEnd(k,p,dir,u-.168,h-.553,.42)
+    }
+   }
   }
  }
  k.box(grey,...p(0,9.24),10.2,2.78,.36)
- k.title(name,p(-3.34,8.22,.203),p(3.34,8.22,.203),p(3.34,10.21,.203),p(-3.34,10.21,.203))
+ tablet(k,p)
  for(const dir of [-1,1]){
   const u=dir*5
   if(k.level<0){k.rod(grey,foot(u,-.3),p(u,13.6),.54,.41,4);continue}
@@ -436,14 +468,15 @@ export function drawbridge(k,y,name){
   k.rod(iron,p(u,13.73),p(u,14.123),.136,.012,8)
   chain(k,p,u,foot)
   if(k.fine){
-   k.box(honey,...p(dir*3.949,9.237,.201),.639,1.874,.073)
-   k.box(grey,...p(dir*3.949,9.237,.24),.532,1.775,.041)
    for(const h of [7.71,10.72]){
     k.box(grey,...p(u,h,.395),.638,.889,.323)
     k.rod(honey,p(u,h,.554),p(u,h,.63),.124,.033,8)
     for(const s of [-1,1]){
      k.rod(iron,p(u,h-1.309),p(u+s*1.127,h-.262),.152,.095)
-     k.rod(grey,p(u+s*.762,h-.71),p(u+s*1.113,h-.71),.12,.094)
+     if(s===dir||h<8.){
+      k.rod(grey,p(u+s*.762,h-.71),p(u+s*1.113,h-.71),.12,.094)
+      cloudEnd(k,p,s,u*s+.49,h-.932,.561)
+     }
     }
    }
    k.rod(mortar,foot(u,1.682),foot(u,1.745),.629,.618,8)

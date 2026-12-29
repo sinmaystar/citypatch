@@ -22,7 +22,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'screen':monument(k,piece);break
    case 'edge':margin(k,piece);break
    case 'tower':tower(k,piece);break
-   case 'drawbridge':drawbridge(k,piece.y,names.S);break
+   case 'drawbridge':drawbridge(k,piece.y);break
    default:paving(k,data,piece)
   }
  }

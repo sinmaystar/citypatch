@@ -203,6 +203,13 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(ray(x,y,942,0,0,1,5.5),'gap behind bridge portal')
   }
   assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
+  for(const side of [-1,1]){
+   const z=968.75,x=-63+side*(side<0?16:16.5)
+   const high=surface(-63,971)
+   const hits=[1.8,6.3,9.8].map(drop=>ray(x+side*3,high-drop,z,-side,0,0,4))
+   assert.ok(hits.every(h=>h&&Math.abs(data.ground(h.x,z)-h.y)<.14),'outer gate batter')
+   assert.ok(Math.abs(hits[0].x-hits[2].x)>.8,'vertical gate buttress')
+  }
   assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
  }
  console.log(isolated?'Isolated wall':'City wall',Math.round(loop.distance),'m cycle loop, four ascents and descents')

@@ -1,4 +1,4 @@
-import {key} from '../../../src/engine/survey/data.js'
+import {contains,key} from '../../../src/engine/survey/data.js'
 import {annex,cityGate,wing} from './gate.js'
 import {forum} from './forum.js'
 import {greenland} from './greenland.js'
@@ -9,6 +9,7 @@ import {ritz} from './ritz.js'
 import {silk} from './silk.js'
 import {office,service} from './software.js'
 import {Site} from './plan.js'
+import {theatre} from './theatre.js'
 import {television,museum,science} from './television.js'
 
 const {floor,abs,max}=Math
@@ -17,6 +18,7 @@ const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-11165.375,13473.5,theatre],
   [-16207.125,145.5,silk],
   [-10501,4798.25,forum],
   [-10317.25,5838.875,office('C1',12)],
@@ -63,21 +65,27 @@ export function claimsModern(f){
 
 export function installModern(data){
   const tiles=new Map(),trees=[],squares=new Map(),mirrors=[]
+  let lake
   const nearby=(x,z)=>squares.get(key(floor(x/256),floor(z/256)))
-  function reserve(x,z){
+  function parcel(x,z){
     const plots=nearby(x,z)
-    if(!plots)return false
+    if(!plots)return
     for(const p of plots){
+      if(p.deck){
+        if(contains(p.deck,x,z))return p
+        continue
+      }
       const dx=x-p.x,dz=z-p.z
-      if(abs(dx*p.c+dz*p.s)<p.w*.5&&abs(dz*p.c-dx*p.s)<p.d*.5)return true
+      if(abs(dx*p.c+dz*p.s)<p.w*.5&&abs(dz*p.c-dx*p.s)<p.d*.5)return p
     }
-    return false
   }
+  const reserve=(x,z)=>!!parcel(x,z)
   for(const f of data.buildings){
     const build=parcels.get(corner(f.pts[0],f.pts[1]))
     if(!build)continue
     const site=new Site(data,f.x,f.z)
     build(site,f)
+    if(site.lake)lake=site.lake
     const {id}=data.tile(site.x,site.z)
     if(!tiles.has(id))tiles.set(id,[])
     tiles.get(id).push(site)
@@ -95,9 +103,10 @@ export function installModern(data){
     }
   }
   function surface(x,z,upTo,y){
-    if(!reserve(x,z))return y
-    const top=data.land(x,z)+.1
+    const plot=parcel(x,z)
+    if(!plot)return y
+    const top=plot.deck?plot.deck.roofY(x,z):data.land(x,z)+.1
     return top<=upTo?max(top,y):y
   }
-  return data.modern={tiles,trees,reserve,surface,mirrors}
+  return data.modern={tiles,trees,reserve,surface,mirrors,lake}
 }

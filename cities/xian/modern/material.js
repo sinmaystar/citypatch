@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE} from './finishes.js'
 
 const materials=new WeakMap()
 // Short building numbers use a square part of the sign strip. A full
@@ -148,6 +148,40 @@ const shade=`
       grain+=chip.g*1.12;
       totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
     }
+  }else if(code==${CELADON}){
+    vec2 q=p*vec2(2.28,6.18);
+    vec2 aa=max(fwidth(q)*.48,vec2(.001));
+    q.x+=.5*mod(floor(q.y),2.);
+    vec2 cell=floor(q);
+    float contrast=1.-smoothstep(.11,1.24,length(aa));
+    float noise=mix(.5,stagger(cell),contrast);
+    float joint=max(seam(q.x,.012,aa.x),seam(q.y,.038,aa.y));
+    float strata=stagger(vec2(floor(q.x*.058),floor(q.y*.29)));
+    float vein=sin(p.x*.16+p.y*.71+cos(p.x*.73))*.36+sin(p.x*.081+p.y*.41)*.35;
+    float green=smoothstep(-.47,.64,vein+strata*.43+(noise-.54)*.28);
+    vec3 glaze=mix(vec3(.021,.158,.194),hue,green);
+    vec3 ochre=vec3(.473,.272,.062);
+    glaze=mix(glaze,ochre,.48*step(.87,noise)*step(.61,strata));
+    float fired=mix(.72,step(.24,stagger(floor(q*vec2(.23,1.)))),contrast);
+    glaze=mix(vec3(.184,.212,.194),glaze,.47+fired*.53);
+    glaze=mix(glaze,vec3(.131,.142,.13),.22+.21*(1.-green));
+    glaze*=1.+.34*(strata-.5)*(1.-smoothstep(.9,2.17,aa.y));
+    hue=glaze*(.8+.34*noise)*(1.-.44*joint*contrast);
+    vec3 ref=reflect(ray,normalize(n+axis*(noise-.5)*.12));
+    float glint=pow(max(.0,dot(ref,sgSolar)),79.);
+    totalEmissiveRadiance+=sgSunTint*glint*.87*sgDirect;
+    totalEmissiveRadiance+=mix(sgAir,sgZenith,.4)*sgDay*(.024+.23*fresnel);
+    float wash=.56+.27*cos(p.x*.811)+.15*cos(p.x*.219);
+    float low=1.-smoothstep(.0,.74,bay.y);
+    float bounce=low*wash+.27+.185*smoothstep(.57,1.,bay.y);
+    totalEmissiveRadiance+=glaze*sgNight*vec3(.55,.82,.91)*bounce;
+    totalEmissiveRadiance+=vec3(.169,.1,.041)*sgNight*low*pow(wash,3.);
+  }else if(code==${SLATE}){
+    vec2 q=p*vec2(1.66,3.41);
+    vec2 aa=max(fwidth(q)*.49,vec2(.001));
+    float ridge=max(seam(q.x,.039,aa.x),seam(q.y,.046,aa.y));
+    hue*=1.+(.13*(stagger(floor(q))-.5)-.4*ridge)*(1.-smoothstep(.32,.84,length(aa)));
+    totalEmissiveRadiance+=sgAir*sgDay*fresnel*(.024+.25*sgWet);
   }else if(code==${CONCRETE}){
     vec2 q=bay*vec2(3.,2.);
     vec2 aa=max(fwidth(q)*.5,vec2(.001));
@@ -193,7 +227,7 @@ const shade=`
     if(d<.11)totalEmissiveRadiance+=sparkle(q)*(.031+.33*sgNight);
   }else if(code==${SOFFIT}){
     float downlight=pow(max(.0,cos(bay.y*50.26)),5.);
-    totalEmissiveRadiance+=vec3(.452,.25,.062)*sgNight*(.58+downlight*.72);
+    totalEmissiveRadiance+=vec3(.452,.25,.062)*sgNight*(.42+downlight*.42);
   }else if(code==${GRANITE}){
     vec2 tile=fract(bay);
     float frame=max(seam(bay.x,.008,texel.x*.5),seam(bay.y,.013,texel.y*.5));

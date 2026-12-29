@@ -87,6 +87,13 @@ export class Site{
   yard(x,z,w,d,a=0,kind,tint){
     this.yards.push({...frame(x,z,a),w,d,kind,tint})
   }
+  walkway(ring,h,roofY){
+    const deck=this.block(ring,0,h)
+    deck.platform=true
+    deck.roofY=roofY
+    const {left,right,top,bottom}=deck
+    this.yards.push({...frame((left+right)/2,(top+bottom)/2),w:right-left,d:bottom-top,deck})
+  }
   pool(x,z,r,night,shade=.18){
     this.pools.push({x,z,scale:1/(r*r),night,shade})
   }

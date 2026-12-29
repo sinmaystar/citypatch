@@ -73,20 +73,23 @@ class Facade extends Shell{
       this.trim(oval(x,z,.22),y-.48,.055,0xc7a466)
     }
   }
+  pavingVertex(x,y,z,kind,tint){
+    let brightness=.022,ambient=1
+    for(const pool of this.site.pools){
+      const t=1-((x-pool.x)**2+(z-pool.z)**2)*pool.scale
+      if(t<=0)continue
+      brightness+=pool.night*t**3
+      ambient*=1-pool.shade*t*t
+    }
+    this.vertex(x,y,z,0,1,0,kind,tint,ambient,brightness)
+  }
   paving(yard){
     const {w,d,kind=PAVING,tint=0xa8a29a}=yard,spacing=this.level>0?2.64:7
     const n=ceil(w/spacing),m=ceil(d/spacing)
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
       const [x,z]=at(yard,(i/n-.5)*w,(j/m-.5)*d)
-      let brightness=.022,ambient=1
-      for(const pool of this.site.pools){
-        const t=1-((x-pool.x)**2+(z-pool.z)**2)*pool.scale
-        if(t<=0)continue
-        brightness+=pool.night*t**3
-        ambient*=1-pool.shade*t*t
-      }
       const k=this.pos.length/3
-      this.vertex(x,this.site.data.land(x,z)+.1,z,0,1,0,kind,tint,ambient,brightness)
+      this.pavingVertex(x,this.site.data.land(x,z)+.1,z,kind,tint)
       if(i&&j)this.indices.push(k-1,k,k-n-1,k-n-1,k-n-2,k-1)
     }
   }
@@ -99,7 +102,7 @@ export function drawModern(root,data,tile,level,uniforms){
   for(const site of sites){
     panel.site=site
     if(level>=0){
-      for(const yard of site.yards)panel.paving(yard)
+      for(const yard of site.yards)if(!yard.deck)panel.paving(yard)
       for(const post of site.posts)panel.post(post)
     }
     for(const {ring,lo,hi,kind,color,rows,bay,roof} of site.parts){

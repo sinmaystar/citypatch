@@ -6,6 +6,8 @@ import {Survey} from '../src/engine/survey/data.js'
 import {Space} from '../src/engine/space.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {plain} from '../cities/xian/geo/grade.js'
+import {region} from '../cities/xian/geo/region.js'
+import {waterways} from '../cities/xian/geo/water.js'
 import {claimsModern,installModern} from '../cities/xian/modern/layout.js'
 import {drawModern} from '../cities/xian/modern/view.js'
 
@@ -13,7 +15,11 @@ const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(input('survey.bin.gz'))
 const data=new Survey(bytes,JSON.parse(input('survey.json')))
 data.readVectors(bytes)
-data.land=data.grade=plain(data)
+const area=region(gunzipSync(input('geo/region.gz')),plain(data))
+data.shore=waterways(area)
+data.grade=area.grade
+data.land=data.shore.land
+data.water=data.shore.height
 for(const [id,list] of data.walls)data.walls.set(id,list.filter(f=>!claimsModern(f)))
 const modern=installModern(data)
 assert.equal(modern.mirrors.length,8,'Jinye Road reflection volumes')
@@ -23,9 +29,13 @@ const space=new Space(surveySurface({},data))
 
 function walk(x,z,u,v){
   const n=Math.ceil(Math.hypot(u-x,v-z)/.26)
+  const actor={x,z,y:space.height(x,z)}
   for(let i=0;i<=n;i++){
-    const a=x+(u-x)*i/n,b=z+(v-z)*i/n,y=space.height(a,b)
-    assert.equal(space.move({x:a,y,z:b},0,0,.38,1.78,.2),false,'blocked at '+[a,b])
+    const a=x+(u-x)*i/n,b=z+(v-z)*i/n
+    assert.equal(space.move(actor,a-actor.x,b-actor.z,.38,1.78,.2),false,'blocked at '+[a,b])
+    const y=space.height(actor.x,actor.z)
+    assert.ok(Math.abs(y-actor.y)<.2,'step limit at '+[a,b])
+    actor.y=y
   }
 }
 
@@ -79,6 +89,23 @@ const fly=(above)=>({x:-16165,y:deck+above,z:88})
 assert.ok(Math.abs(deck-data.land(-16165,107)-73.7)<.18,'glass section')
 assert.ok(Math.abs(data.trace(fly(2.3),{x:0,y:0,z:1},40)-27.26)<.025,'exposed floor bay')
 assert.ok(Math.abs(data.trace(fly(4.51),{x:0,y:0,z:1},40)-12.1)<.24,'steel floor slab')
+// Four ramps feed the west bank of Future Eye Lake. Cross both sides
+// of the central pier and continue under the concert hall canopy.
+const lake=(u,v)=>[u-11190,v+13377]
+for(const waypoints of [
+ [[5,105],[30,105],[80,116],[127,131],[173,144],[187,149.7],[193,150],[200,150.4],[252,149],[254,155],[242,158],[231,158]],
+ [[7,112],[24,112],[33,136],[80,151],[134,165],[196,170],[208,168],[253,167],[254,154]],
+ [[73,7],[67,24],[48,18],[40,20],[42,28],[42,39],[46,42],[85,56],[135,77.7],[171,94.7],[177,97],[190,100],[220,106]],
+ [[166,255],[156,227],[151,217],[140,217],[104,218],[81,220],[69,222],[62,216],[53,201],[47,190],[44,182],[38,157],[34,135]],
+ [[35,212],[46,206],[51,202],[48,190],[42,173],[37,158],[34,135],[35,125],[30,107],[30,93],[33,82],[29,70],[31,55]]
+]){
+  for(let i=1;i<waypoints.length;i++)walk(...lake(...waypoints[i-1]),...lake(...waypoints[i]))
+}
+const pier=lake(241,158),walkway=space.height(...pier)
+assert.ok(data.shore.signed(...pier)<-20)
+assert.ok(walkway>data.water(...pier)+1)
+assert.ok(Math.abs(data.soffit(...pier,walkway)-walkway-3.86)<.01)
+assert.ok(data.inside(...lake(132,122)),'theatre wall')
 const totals=[],uniforms={}
 for(const level of [2,1,0,-1,-2]){
   const group=new Group()
@@ -98,6 +125,21 @@ for(const level of [2,1,0,-1,-2]){
     const rendered=height(x,z),physical=data.ground(x,z)
     assert.ok(Math.abs(physical-data.land(x,z)-h)<tolerance,'incorrect height at '+[x,z,physical])
     assert.ok(Math.abs(physical-rendered)<tolerance,'roof mismatch at '+[level,x,z,physical,rendered])
+  }
+  const roofPoints=[
+    [180.333,51.333,23.333],[113.333,60.333,18.667],[118.333,84,22],[109.667,109.333,19.333],
+    [116.333,150.333,21.333],[121.333,176.667,22.333],[124,206.667,21.333],[118,241.667,19.667]
+  ]
+  for(const [u,v,y] of roofPoints){
+    const [x,z]=lake(u,v),roof=data.ground(x,z)
+    assert.ok(Math.abs(roof-walkway+.82-y)<.025,'ridge height at '+[x,z])
+    assert.ok(Math.abs(height(x,z)-roof)<.12,'ridge profile at '+[x,z])
+  }
+  for(const [u,v] of [[11,105],[117,132],[241,158],[154,231]]){
+    const [x,z]=lake(u,v),floor=space.height(x,z)
+    const ray=new Raycaster(new Vector3(x,floor+1.7,z),new Vector3(0,-1,0))
+    const surface=ray.intersectObjects(group.children,false)[0]?.point.y
+    assert.ok(Math.abs(floor-surface)<.025,'promenade at '+[x,z])
   }
   skyline(-106,7027,249)
   skyline(-5229.4,5950.21,208.49,.38)

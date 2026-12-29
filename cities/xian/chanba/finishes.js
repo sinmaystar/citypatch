@@ -1,5 +1,6 @@
 import {lettering} from './signs.js'
 import {caustics} from './caustics.js'
+import {waterGarden,breeze} from './riparian-shader.js'
 import {cladding} from './culture-shader.js'
 import {spectrum} from './spectrum.js'
 import {arena,gym,pool,tower} from './grade.js'
@@ -16,7 +17,7 @@ export const M={
   concrete:paint(0xbbbab5,.24,0,.1),charcoal:paint(0x292932,.11),
   glass:paint(0x364654,.52,2,.78),champagne:paint(0xb99561,.43,0,.5),
   light:paint(0xffecd1,3.2),flood:paint(0xf4fbff,6.5),
-  lawn:paint(0x667a40,.18,3),field:paint(0xffffff,.55,4,.06),
+  cycle:paint(0x9c5646,.18,34,.17),lawn:paint(0x667a40,.18,3),field:paint(0xffffff,.55,4,.06),
   membrane:paint(0xd6d9d8,.29,5,.26),
   blade:paint(0xd9dddd,.86,6,.34),screen:paint(0xd7d8d6,.89,7,.32),
   seats:paint(0xdbaa50,.31,8,.07),riser:paint(0x826039,.31,8,.03),
@@ -123,9 +124,10 @@ export function material(uniforms){
   mat.customProgramCacheKey=()=> 'xian_chanba'
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms,{cbGrit:{value:grit},cbGrain:{value:weathering},cbSigns:{value:lettering()}})
-    s.vertexShader=varying+'attribute vec4 pigment,inlay;\n'+s.vertexShader
+    s.vertexShader=varying+'uniform float sgTime; attribute vec4 pigment,inlay;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
+        ${breeze}
         site=position; skin=normalMatrix*normal; panel=uv;
         shade=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         coat=inlay*vec4(1.,.05,1./255.,1.);
@@ -315,6 +317,7 @@ export function material(uniforms){
           tint=mix(tint,vec3(.249,.043,.031),flower);
           tint*=clamp(1.+3.2*fine+2.1*stain,.25,1.47);
         ${cladding}
+        ${waterGarden}
         }else if(id>=40.){
           tint=printSign(id-40.,panel);
           if(id>=56.&&id<=58.){

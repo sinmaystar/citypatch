@@ -1,5 +1,6 @@
 import {District} from '../tang/layout.js'
 import {pagoda} from './tower.js'
+import {waterfront} from './shore.js'
 import {bridge,suspended} from './yuanshuo.js'
 import {culture} from './culture.js'
 import {expo} from './expo.js'
@@ -51,5 +52,6 @@ export function installChanba(data){
   expo(park)
   culture(park)
   bridge(park)
+  waterfront(park)
   return data.chanba=park
 }

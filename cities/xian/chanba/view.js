@@ -4,6 +4,9 @@ import {gymnasium} from './gym.js'
 import {aquatics,booth} from './aquatics.js'
 import {trail,disc,seat,lamp,practice} from './paths.js'
 import {conservatory,pavilion} from './pavilions.js'
+import {reedBed,lotus,egret} from './marsh.js'
+import {birdHide} from './hide.js'
+import {walkway,marker} from './timbers.js'
 import {yuanshuo} from './suspension.js'
 import {academy} from './academy.js'
 import {cloudHouse,operaHouse} from './shells.js'
@@ -24,6 +27,12 @@ export function drawChanba(root,data,tile,level,uniforms){
     case 'practice':practice(f,site,data);break
     case 'greenhouse':conservatory(batch,site,root,uniforms);break
     case 'pavilion':pavilion(f);break
+    case 'egret':egret(f);break
+    case 'reed':reedBed(f,site);break
+    case 'lotus':lotus(f,site);break
+    case 'marker':marker(f,site);break
+    case 'hide':birdHide(f);break
+    case 'walkway':walkway(f,site);break
     case 'suspension':yuanshuo(f,site);break
     case 'academy':academy(f);break
     case 'cloud':cloudHouse(f);break

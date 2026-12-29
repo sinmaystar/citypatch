@@ -1,3 +1,4 @@
+import {checkLayout} from '../plugins/fishing/build.mjs'
 import {Group,Raycaster,Vector3} from 'three'
 import {drawChanba} from '../cities/xian/chanba/view.js'
 import assert from 'node:assert/strict'
@@ -270,4 +271,47 @@ for(const level of [-2,0,2]){
     }
   }
   for(const mesh of span.children)mesh.geometry.dispose()
+}
+
+const piers=[
+  ['ba-bank',[[5711,-12652],[5738,-12652]],[5739,-12652],1.571],
+  ['library',[[5581,-13112],[5603,-13112],[5617,-13108],[5631,-13108]],[5632,-13108],1.571],
+  ['aoti',[[6202,-12962],[6169,-12962],[6157,-12970],[6130,-12970]],[6129,-12970],-1.571],
+  ['cloud',[[5695,-13727],[5714,-13727],[5738,-13727]],[5739,-13727],1.571],
+  ['bridge',[[5695,-12243],[5721,-12243],[5733,-12237],[5748,-12237]],[5749,-12237],1.571]
+]
+const sites=[]
+for(const [id,points,rail,yaw] of piers){
+  const p=walk(id+' pier',points)
+  blocked(...rail,p.y)
+  walk(id+' pier return',points.toReversed(),p.y)
+  sites.push({id,name:id,x:p.x,z:p.z,yaw})
+}
+checkLayout({space,sites})
+
+walk('Wetland southern boardwalk',[
+  [5312,-17433],[5337,-17433],[5376,-17458],[5408,-17458],[5437,-17440],
+  [5472,-17440],[5509,-17465],[5542,-17465],[5587,-17441],[5627,-17441],[5659,-17455]
+])
+walk('Wetland northern boardwalk',[
+  [5336,-17767],[5350,-17764],[5389,-17764],[5417,-17739],[5443,-17705],
+  [5484,-17705],[5529,-17736],[5576,-17736],[5617,-17771],[5659,-17771],[5701,-17765],[5728,-17748]
+])
+walk('Wetland western boardwalk',[
+  [5336,-17767],[5330,-17763],[5303,-17746],[5291,-17679],[5298,-17603],[5303,-17546],[5318,-17476],[5308,-17439],[5308,-17433],[5312,-17433]
+])
+const landings=[
+  [5340,-17371.4],[5354.6,-17371.4],[5354.6,-17368.6],[5345.4,-17368.6],[5345.4,-17371.4],
+  [5354.6,-17371.4],[5354.6,-17368.6],[5345.4,-17368.6],[5345.4,-17373],[5357,-17373]
+]
+const hide=walk('Bird hide',landings)
+assert.ok(hide.y>data.grade(5350,-17370)+11.8)
+blocked(5358.55,-17373,hide.y)
+walk('Bird hide descent',landings.toReversed(),hide.y)
+for(const level of [-2,0,2]){
+  const boardwalk=cluster(5613,-13111,42,level)
+  const floor=space.ground(5628,-13108)
+  assert.ok(Math.abs(below(boardwalk,5628,422,-13108)-floor)<.031)
+  assert.ok(data.water(5628,-13108)<floor-.66)
+  for(const mesh of boardwalk.children)mesh.geometry.dispose()
 }

@@ -100,6 +100,17 @@ assert(space.land(3080,6020)>data.water(3080,6020))
 // Route through actual shared vertices. A cut-off original way can end
 // hundreds of metres before the edge of the core survey.
 const roads=new SurveyStreets(data)
+for(const [z,dir] of [[4053.375,-1],[4066.875,1]]){
+  const ways=data.ways.filter(f=>f.name==='小寨东路'&&f.pts[1]===z&&f.pts.at(-1)===z&&f.left>=-101.25&&f.right<=817)
+  assert.equal(ways.length,3)
+  let distance=0
+  for(const {pts} of ways){
+    const length=(pts.at(-2)-pts[0])*dir
+    assert(length>0,'Wrong-way carriageway by Xiaozhai')
+    distance+=length
+  }
+  assert.equal(distance,918.25)
+}
 const origin=roads.access({x:-68,z:148},true).forward.start
 const incoming=new Map()
 for(const p of roads.joints.values())for(const e of p.next){

@@ -30,6 +30,17 @@ class Xian extends Survey{
       if(f)f.h=estimated
     }
   }
+  amendFeature(f){
+    // The north carriageway reverses at the junction by the museum in
+    // this survey. Align the three straight pieces with the incoming lane.
+    if(f.name!==labels.xiaozhaiEast||f.type!==17||!(f.flags&4))return
+    const a=f.pts
+    if(f.top!==4053.375||f.bottom!==f.top||f.left< -101.25||f.right>817||a[0]>a.at(-2))return
+    for(let i=0,j=a.length-2;i<j;i+=2,j-=2){
+      const x=a[i],z=a[i+1]
+      a[i]=a[j];a[i+1]=a[j+1];a[j]=x;a[j+1]=z
+    }
+  }
   cover(x,z){
     const code=super.cover(x,z)||this.region.cover(x,z)
     return this.shore.signed(x,z)<0?5:code===5?1:code

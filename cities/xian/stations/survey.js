@@ -63,23 +63,48 @@ const parking=new Map([
 ])
 const first=f=>f.pts[0]+f.pts[1]*1048576
 
+// The road centrelines pass under the first parking deck in three
+// places. Place the piers on either side of those surveyed lanes.
+function parkingBays(west){
+  const piers=[]
+  if(west){
+    for(const x of [-401,-381,-361,-341,-321,-301,-281,-261,-241]){
+      for(const z of [-242,-219])piers.push([x,z])
+    }
+    for(const x of [-222,-202,-182,-168,-148])piers.push([x,-247])
+    piers.push([-427,-232],[-427,-217])
+  }else{
+    for(const x of [244,263,283,303,323,343,363,383,403,423,443,463]){
+      for(const z of [x>450?-220:-234,x<250?-217:-204])piers.push([x,z])
+    }
+  }
+  return piers
+}
+
 export function installParking(s){
-  s.solid(176.6,-217.7,60.4,20.6,0,31.3,0xb4ad9e,OFFICE)
+  s.garages=[]
+  s.solid(176.6,-218.5,60.4,19,0,4.72,0xb4ad9e,OFFICE)
+  s.solid(176.6,-217.7,60.4,20.6,4.72,31.3,0xb4ad9e,OFFICE)
   s.part('offices',176.6,-217.7)
   for(const f of s.data.buildings){
     const name=parking.get(first(f))
     if(!name)continue
     const ring=[]
-    let area=0,lo=-.3
+    let area=0,lo=-.3,ceiling=4.42
     for(let i=0,j=f.pts.length-2;i<f.pts.length;j=i,i+=2){
       const x=f.pts[i],z=f.pts[i+1]
       ring.push([s.across(x,z),s.along(x,z)])
-      lo=min(lo,s.data.land(x,z)-s.y-.25)
+      const base=s.data.land(x,z)-s.y
+      lo=min(lo,base-.25)
+      ceiling=max(ceiling,base+4.42)
       area+=f.pts[j]*z-f.pts[j+1]*x
     }
     if(area>0)ring.reverse()
-    s.data.obstacle(f.pts,s.y+lo,f.h-lo)
-    s.part('garage',s.across(f.x,f.z),s.along(f.x,f.z),{ring,lo,h:f.h,name})
+    const piers=parkingBays(name==='westParking')
+    for(const [x,z] of piers)ceiling=max(ceiling,s.data.land(...s.world(x,z))-s.y+4.42)
+    for(const [x,z] of piers)s.block(x,z,1.22,1.22,0,ceiling)
+    s.garages.push(s.data.obstacle(f.pts,s.y+lo,f.h-lo,ceiling-lo))
+    s.part('garage',s.across(f.x,f.z),s.along(f.x,f.z),{ring,ceiling,piers,lo,h:f.h,name})
   }
 }
 

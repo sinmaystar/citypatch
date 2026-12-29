@@ -1,6 +1,6 @@
 import {signs} from './plan.js'
 import {hipRise,tilt} from './frontage.js'
-import {STONE,GLASS,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,CLOCK,BOARD,WOOD} from './finishes.js'
+import {STONE,GLASS,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,CLOCK,BOARD,WOOD,ROOF} from './finishes.js'
 
 const {abs,round}=Math
 const bronze=0x875132,cream=0xe5cfaa,band=0xdca570
@@ -128,7 +128,7 @@ export function historic(m){
       if(m.close)bracket(m,u,161.1,5.48,1)
     }
     m.slab(sign*31,162.13,25,.44,4.06,5.54,0x1b2326,BOARD)
-    m.type('motto',sign*31,162.37,20,4.8,1.13,1,0xffbe59)
+    m.type(sign<0?'journey':'motto',sign*31,162.37,sign<0?9.9:18.4,4.8,1.13,1,0xffbe59)
     m.type(sign<0?'tickets':'arrivals',sign*59,154.56,8.5,3.37,1.64,1,0xb52719)
     if(m.detail){
       for(const x of [5.42,18.45,47.21,65.22]){
@@ -142,7 +142,7 @@ export function historic(m){
   m.slab(0,165.5,30,.64,4.55,6.63,0x202327,BOARD)
   m.type('entry',0,165.86,7.63,5.79,1.64,1,0xff6034)
   m.type('entryEn',0,165.86,3.42,4.93,.46)
-  for(const x of [-9.7,9.7])m.type('direction',x,165.86,7.49,5.58,.84,1,0xfcb962)
+  for(const x of [-9.7,9.7])m.type(x<0?'welcome':'direction',x,165.86,6.22,5.58,.84,1,0xfcb962)
   m.slab(0,154.37,4.7,.43,14.05,18.76,0x90806a)
   m.facing(0,154.6,4.48,14.16,18.64,1,0xe6e3d7,CLOCK)
   if(m.detail){
@@ -156,15 +156,22 @@ export function historic(m){
   }
 }
 
-export function annex(m,{x,z,sign}){
-  m.slab(x,z,69,1,4.75,5.34,0xb08c69)
-  const names=sign>0?['luggage','book','market','shop','noodle']:['peach','tickets','water','store','tea']
-  for(let i=0;i<5;i++){
-    const u=x+(i-2)*13
-    m.facing(u,z,12.27,.18,3.18,1,0x74818c,GLASS)
-    m.slab(u,z+.23,12.41,.7,3.18,4.61,[0x702723,0x1f464a,0x744e29][i%3],BOARD)
-    m.type(names[i],u,z+.61,6.48,3.96,1.15)
-    if(m.detail)for(let j=-2;j<=2;j++)m.slab(u+2.8*j,z+.28,1.25,.82,4.69,4.76,0xffdbb9,LIGHT)
+function roofPlant(m,side,h){
+  for(const sign of signs){
+    const x=sign*66,z=side*224
+    m.slab(x,z,5.6,34,h,h+.22,0x7d8584)
+    m.slab(sign*53,z,2.9,34,h,h+.29,0x828886)
+    for(let i=-2;i<=2;i++){
+      const v=z+6.5*i
+      m.slab(x,v,4.85,5.57,h+.21,h+.79,0x969b99,GRILLE)
+      m.flat(x,v,4.37,5.04,h+.81,0x596062,GRILLE)
+      m.flat(sign*53,v,2.46,5.9,h+.31,0xadbdbe,GLASS)
+      if(m.detail)for(const dir of signs){
+        m.slab(x+dir*1.21,v,.29,5.21,h+.77,h+.83,0xc1c4be)
+        m.slab(sign*53+dir*1.27,v,.14,6.69,h+.29,h+.45,0xaeb0a7)
+      }
+    }
+    m.slab(sign*83.75,z,.36,52,h,h+.32,0xb7b9b2)
   }
 }
 
@@ -176,6 +183,10 @@ export function terminal(m,{side,w,h,z,bay}){
   const length=w*2
   const middle=(z+side*m.site.span)*.5,d=abs(z)-m.site.span
   m.slab(0,middle,length,d,top,h,0xb6b8b4,PANEL)
+  if(!old){
+    m.flat(0,middle,length-.28,d,h+.026,0xb5b9b9,ROOF)
+    if(m.level>=0)roofPlant(m,side,h)
+  }
   m.slab(0,lip-side*3.44,length,6.88,15.8,top+.32,facade,STONE)
   if(old){
     m.slab(0,lip+side*.35,length+3,6.2,20.13,21.81,0x65462e,GRILLE)

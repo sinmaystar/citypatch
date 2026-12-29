@@ -1,5 +1,5 @@
 import {signs,ground} from './plan.js'
-import {STONE,GLASS,LIGHT,AMBER,BOARD,PANEL,SOFFIT,GRILLE,ASPHALT,WOOD,GUIDE,CAR,TYRE} from './finishes.js'
+import {STONE,GLASS,LIGHT,AMBER,BOARD,PANEL,SOFFIT,GRILLE,ASPHALT,WOOD,GUIDE,CAR,TYRE,WINDSCREEN} from './finishes.js'
 const {cos,sin,PI}=Math
 const bronze=0x67574b,ink=0x242a2e,teal=0x187172
 
@@ -37,7 +37,7 @@ export function kiosk(m,{x,z,y,side,bus}){
   m.slab(x,z,6.2,2.5,y-.095,y+2.81,0x746d5b,GLASS)
   m.slab(x,z,6.41,2.63,y+2.61,y+3.16,bus?teal:0x61332a,BOARD)
   for(const dir of signs){
-    m.type(bus?'bus':'info',x,z+dir*1.33,2.89,y+2.88,.48,dir)
+    m.type(bus?'coach':'info',x,z+dir*1.33,2.89,y+2.88,.48,dir)
     m.slab(x+dir*3,z,.16,2.6,y,y+2.75,bronze)
   }
   m.slab(x,z,6.22,2.53,y,y+.75,0x949088,PANEL)
@@ -51,29 +51,44 @@ export function kiosk(m,{x,z,y,side,bus}){
 function bus(m,x,z,y,direction,tint){
   const white=0xe1dfd7
   m.slab(x,z,11.91,2.53,y+.36,y+2.93,white,CAR)
-  m.slab(x,z,11.95,2.55,y+1.17,y+2.79,0x1e3038,CAR)
+  m.slab(x,z,11.95,2.55,y+1.17,y+2.79,0x1e3038,WINDSCREEN)
   m.slab(x,z,11.98,2.55,y+.27,y+.86,tint,CAR)
   if(!m.detail)return
   const front=x+direction*6,back=x-direction*6
   m.slab(x,z,11.99,2.58,y+2.8,y+3.03,tint,CAR)
   if(!m.close)return
   m.slab(x-.62*direction,z,6.7,1.79,y+3.03,y+3.29,0xa9a9a2,GRILLE)
-  m.facing(front,z,2.47,y+.71,y+2.79,direction*2,0x24363e,CAR)
+  m.facing(front,z,2.47,y+.71,y+2.79,direction*2,0x24363e,WINDSCREEN)
   m.facing(back,z,1.57,y+.46,y+1.09,-direction*2,0x414948,GRILLE)
   for(const side of signs){
     const sideZ=z+side*1.284
     for(let j=0;j<=7;j++)m.facing(x-5.39+j*1.54,sideZ,.091,y+1.18,y+2.8,side,ink)
     m.facing(front+direction*.01,z+side*.87,.47,y+.58,y+.74,direction*2,0xffdab3,LIGHT)
     m.facing(back,z+side*.87,.42,y+.73,y+1.16,-direction*2,0xde3924,AMBER)
-    m.type('coach',x,sideZ,1.78,y+1.03,.305,side,tint)
+    m.type('stationBus',x+direction*1.32,sideZ,1.1,y+1.026,.277,side,tint)
+    m.facing(x,z+side*1.285,11.8,y+2.4,y+2.48,side,ink)
+    m.facing(x,z+side*1.285,11.8,y+1.145,y+1.195,side,ink)
+    m.facing(x,z+side*1.285,11.8,y+.31,y+.37,side,ink)
+    m.facing(x-direction*5.34,z+side*1.285,.98,y+.45,y+1.12,side,ink,GRILLE)
+    m.facing(x-direction*4.14,z+side*1.285,1.04,y+2.42,y+2.46,side,0xabaea9)
+    m.facing(front+direction*.016,z+side*.89,.073,y+.83,y+2.7,direction*2,ink)
+    m.beam([front+direction*.027,y+.82,z+side*.19],[front+direction*.027,y+1.19,z+side*.96],.035,ink)
+    m.facing(back-direction*.002,z+side*1.03,.163,y+.48,y+1.16,-direction*2,0xf23627,AMBER)
     m.slab(front,z+side*1.44,.26,.2,y+1.95,y+2.49,ink)
     m.facing(front,z+side*1.34,.37,y+2.43,y+2.54,direction*2,ink)
   }
   for(const u of [4.74,-1.33]){
     const q=x+u*direction
     m.facing(q,z+direction*1.29,1.26,y+.26,y+2.88,direction,ink)
-    for(const sign of signs)m.facing(q+.3*sign,z+direction*1.302,.53,y+.47,y+2.72,direction,0x344853,CAR)
+    for(const sign of signs)m.facing(q+.3*sign,z+direction*1.302,.53,y+.47,y+2.72,direction,0x344853,WINDSCREEN)
+    m.facing(q,z+direction*1.319,1.24,y+1.21,y+1.47,direction,0x923429)
+    m.type(u>0?'boarding':'alight',q,z+direction*1.329,.494,y+1.347,.217,direction)
   }
+  m.facing(front+direction*.007,z,1.04,y+.46,y+.67,direction*2,ink,GRILLE)
+  m.facing(front+direction*.016,z,.45,y+.36,y+.49,direction*2,0xe4b638)
+  m.facing(back-direction*.016,z,.45,y+.36,y+.49,-direction*2,0xe4b638)
+  m.facing(back-direction*.016,z,2.2,y+2.29,y+2.8,-direction*2,ink)
+  m.type('stationBus',back-direction*.035,z,1.27,y+2.53,.36,-direction*2,0xffb548)
   m.facing(front+direction*.022,z,2.2,y+2.29,y+2.8,direction*2,ink)
   m.type('bus',front+direction*.032,z,1.72,y+2.53,.357,direction*2,0xfdb532)
 }
@@ -82,7 +97,7 @@ function taxi(m,x,z,y,direction,tint){
   const frame=0xe1dfcf,glass=0x283a44
   if(!m.detail){
     m.slab(x,z,4.61,1.84,y+.27,y+.91,tint,CAR)
-    m.slab(x-.13*direction,z,2.65,1.7,y+.88,y+1.41,glass,CAR)
+    m.slab(x-.13*direction,z,2.65,1.7,y+.88,y+1.41,glass,WINDSCREEN)
     return
   }
   const point=(u,d,h)=>[x+u*direction,y+h,z+d]
@@ -92,10 +107,14 @@ function taxi(m,x,z,y,direction,tint){
     side(point(-2.31,v*.92,.32),point(-1.99,v,.28),point(-1.99,v,.96),point(-2.31,v*.92,.87))
     side(point(-1.99,v,.28),point(1.99,v,.25),point(1.99,v,.807),point(-1.99,v,.96))
     side(point(1.99,v,.25),point(2.31,v*.88,.36),point(2.31,v*.88,.74),point(1.99,v,.807))
-    m.face(point(-1.77,v,.95),point(1.38,v,.826),point(.49,.756*s,1.44),point(-.92,.76*s,1.44),CAR,glass)
+    m.face(point(-1.77,v,.95),point(1.38,v,.826),point(.49,.756*s,1.44),point(-.92,.76*s,1.44),WINDSCREEN,glass)
     if(!m.close)continue
     m.face(point(-1.77,v,.95),point(1.38,v,.826),point(1.35,v,.887),point(-1.72,v,1.01),CAR,frame)
     m.face(point(-.23,v,.89),point(-.15,v,.89),point(-.15,.759*s,1.45),point(-.23,.759*s,1.45),CAR,ink)
+    m.beam(point(-1.77,v,.95),point(-.92,.76*s,1.44),.082,tint,CAR)
+    m.beam(point(1.38,v,.826),point(.49,.756*s,1.44),.077,frame,CAR)
+    m.beam(point(.49,.756*s,1.44),point(-.92,.76*s,1.44),.068,tint,CAR)
+    m.slab(x+direction*.86,z+1.01*s,.16,.26,y+.91,y+1.019,tint,CAR)
     m.facing(x,z+v*1.008,3.65,y+.69,y+.78,s,frame,CAR)
     m.facing(x+direction*2.325,z+s*.59,.38,y+.55,y+.699,direction*2,0xffecb4,LIGHT)
     m.facing(x-direction*2.325,z+s*.66,.37,y+.58,y+.739,-direction*2,0xf43a22,AMBER)
@@ -107,11 +126,13 @@ function taxi(m,x,z,y,direction,tint){
   side(point(-2.31,-.846,.87),point(-2.31,.846,.87),point(-1.77,.918,.95),point(-1.77,-.918,.95))
   side(point(2.31,-.807,.74),point(2.31,.807,.74),point(1.38,.918,.826),point(1.38,-.918,.826))
   for(const [a,b,c] of [[-1.77,.95,-.92],[1.38,.826,.49]]){
-    m.face(point(a,-.918,b),point(a,.918,b),point(c,.76,1.44),point(c,-.76,1.44),CAR,glass)
+    m.face(point(a,-.918,b),point(a,.918,b),point(c,.76,1.44),point(c,-.76,1.44),WINDSCREEN,glass)
   }
   m.flat(x-.21*direction,z,1.42,1.52,y+1.44,frame,CAR)
   m.slab(x+.06*direction,z,.42,.75,y+1.44,y+1.635,0x70d3b2,LIGHT)
   if(!m.close)return
+  m.type('taxiEnglish',x+direction*.06,z+.39,.32,y+1.54,.126,1,ink)
+  m.type('taxiEnglish',x+direction*.06,z-.39,.32,y+1.54,.126,-1,ink)
   m.facing(x+direction*2.33,z,.65,y+.42,y+.68,2*direction,ink,GRILLE)
   m.facing(x+direction*2.34,z,.395,y+.39,y+.501,2*direction,0x253e6b,CAR)
   m.facing(x-direction*2.33,z,.393,y+.54,y+.67,-2*direction,0x253e6b,CAR)
@@ -133,7 +154,13 @@ export function rank(m,{x,z,n,side,bus:big}){
     for(const sign of signs)for(const dir of signs){
       const c=u+sign*w*.318,s=z+dir*(d*.5+.028)
       m.facing(c,s,r*2,y+.022,y+.022+r*2,dir,0xaaa9a2,TYRE)
-      if(m.close)m.slab(c,z+dir*(d*.5-.194),r*1.37,.32,y+.049,y+r,0x191a1a)
+      if(!m.close)continue
+      const tread=(a,t)=>[c+sin(a)*r,y+.027+r*(1-cos(a)),s-dir*t]
+      for(let j=-3;j<3;j++){
+        const p=j*PI/5,q=(j+1)*PI/5
+        m.face(tread(p,.007),tread(q,.007),tread(q,.29),tread(p,.29),CAR,0x151616)
+      }
+      m.facing(c,s-dir*.29,2*r,y+.022,y+.022+2*r,-dir,0x262628,TYRE)
     }
   }
 }
@@ -164,17 +191,31 @@ export function ellipse(m,{x,z}){
   }
 }
 
-export function guidance(m,{x,z,side}){
+export function guidance(m,{x,z,side,post:b,offset}){
   const old=m.site.id==='old',d=old?42:114
   for(const sign of signs){
     const u=x+sign*(old?8.48:13.48)
-    m.flat(u,z,.52,d,.147,0xc3a168,GUIDE)
-    const a=x+sign*(old?18.56:16.25),b=z+side*(old?7:1)
-    m.post(a,b,.13,3.8,.097,bronze)
-    for(const [i,key] of ['metro','bus','taxi',old?side>0?'central':'park':'entry'].entries()){
-      const y=3.73-i*.52
-      m.slab(a,b,2.83,.15,y-.45,y,0x1b3947,BOARD)
-      for(const dir of signs)m.type(key,a,b+dir*.09,2.18,y-.22,.387,dir)
+    const at=(x,z)=>[x,ground(m.site,x,z)+.019,z]
+    const n=old&&side>0?12:1
+    for(let i=0;i<n;i++){
+      const v=z+d*(i/n-.5),t=v+d/n
+      m.face(at(u-.26,t),at(u+.26,t),at(u+.26,v),at(u-.26,v),GUIDE,0xc3a168)
+    }
+    const a=x+sign*offset,base=ground(m.site,a,b)
+    m.post(a,b,base-.04,base+4.34,.097,bronze)
+    const local=side>0?['bus','central']:['bridge','park']
+    const names=['entry','metro',...(old?local:['bus','taxi'])]
+    for(const [i,key] of names.entries()){
+      const y=base+4.27-i*.52
+      m.slab(a,b,3.12,.15,y-.45,y,0x1b3947,BOARD)
+      for(const dir of signs){
+        const along=key==='entry'||!old&&side>0&&key==='metro'
+        const toward=key==='central'||key==='park'
+        const east=key==='bus'&&old?sign:1
+        const arrow=along||toward?(along===(dir===side)?'ahead':'behind'):east===dir?'right':'left'
+        m.type(key,a+.22*dir,b+dir*.09,2.07,y-.22,.387,dir)
+        m.type(arrow,a-1.21*dir,b+dir*.09,.35,y-.22,.395,dir,0xffcf75)
+      }
     }
   }
 }

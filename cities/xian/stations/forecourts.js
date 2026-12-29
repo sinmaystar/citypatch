@@ -36,9 +36,17 @@ function rank(s,x,z,n,side,bus=true){
   }
 }
 
+function directions(s,z,side){
+  const old=s.id==='old'
+  const offset=old?18.56:16.25,post=z+side*(old?7:1)
+  for(const sign of signs)s.block(sign*offset,post,.22,.22,0,4.48)
+  s.part('guidance',0,z,{side,offset,post})
+}
+
 function jiefang(s){
   s.plaza(0,186.8,226,65.6)
-  s.plaza(-91.5,152.25,41,3.5)
+  s.plaza(-105.5,152.25,69,3.5)
+  s.plaza(-126.5,157.25,27,6.5)
   s.plaza(108,152.25,74,3.5)
   s.plaza(130,183,34,58)
   s.plaza(188,192.25,65,44.5)
@@ -67,7 +75,7 @@ function jiefang(s){
   light(s,214,186)
   light(s,-153,180)
   for(const x of [170,185,200,215,237,249])plant(s,x,x<230?158:151,4,4,7.2)
-  s.part('guidance',0,196,{side:1})
+  directions(s,196,1)
   s.plaza(144.5,134.5,6,37)
 }
 
@@ -92,7 +100,7 @@ function danfeng(s){
     for(const z of [-198,-213,-244])plant(s,x,z,9,6,7.25)
   }
   for(const x of [-10,14,133,151])s.path(x,-174,x,-284,null,4.9)
-  s.part('guidance',0,-226,{side:-1})
+  directions(s,-226,-1)
   kiosk(s,-57,-174,-1)
   kiosk(s,56,-174,-1)
 }
@@ -118,7 +126,7 @@ function express(s){
       s.path(sign*55,side*301,sign*55,side*393,null,7)
     }
     for(const z of [282,303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)
-    s.part('guidance',0,329*side,{side})
+    directions(s,329*side,side)
     for(const z of [310,348,374,398]){
       light(s,232,z*side)
       plant(s,279,z*side,9,5,8)

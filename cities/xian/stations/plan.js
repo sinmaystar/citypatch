@@ -1,4 +1,4 @@
-import {key} from '../../../src/engine/survey/data.js'
+import {key,contains,closest} from '../../../src/engine/survey/data.js'
 
 const {max,min,ceil,abs,floor}=Math
 export const platform=1.43,deck=9.3,street=.13
@@ -117,6 +117,7 @@ export function finishPlan(table,sites){
     const s=at(x,z)
     if(!s)return false
     const u=s.across(x,z),v=s.along(x,z)
+    if(s.garages?.some(f=>contains(f,x,z)||closest(f,x,z,(5+r)**2,true)))return true
     if(u>s.start-r&&u<s.end+r&&abs(v)<s.span+r)return true
     return s.floors.some(f=>abs(f.x-u)<f.w*.5+r+2&&abs(f.z-v+u*f.skew)<f.d*.5+r+2)
   }
@@ -129,6 +130,8 @@ export function finishPlan(table,sites){
     const s=at(x,z)
     if(!s||y<s.y-1)return false
     const u=abs(s.across(x,z)),v=s.along(x,z)
+    if(s.garages?.some(f=>y<f.baseY+f.bot&&contains(f,x,z)))return true
+    if(s.id==='old'&&u>71&&u<140&&v>147.5&&v<150.5&&y<s.y+3.18)return true
     if(abs(v)<s.span){
       if(u<s.half)return y<s.y+23
       const along=s.across(x,z)

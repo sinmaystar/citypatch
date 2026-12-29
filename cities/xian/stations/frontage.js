@@ -1,5 +1,5 @@
-import {signs} from './plan.js'
-import {STONE,OFFICE} from './finishes.js'
+import {signs,street} from './plan.js'
+import {STONE,OFFICE,PAVING} from './finishes.js'
 
 export const hipRise=t=>.58*t+.42*t*t
 export const tilt=u=>.095*Math.max(0,(Math.abs(u)-.86)/.14)**2
@@ -22,6 +22,26 @@ function doors(s,x,z,w,side=1){
   for(const dir of signs){
     s.block(x+dir*w*(1-fixed)*.5,z,w*fixed,.12,.05,3.38)
   }
+}
+
+// The old wings have a continuous upper storey over a recessed arcade.
+function wing(s,x,w,back,h,tint){
+  s.solid(x,(back+146.5)/2,w,146.5-back,0,4.87,tint,OFFICE)
+  s.solid(x,(back+149.5)/2,w,149.5-back,4.87,h,tint,OFFICE)
+}
+
+function shops(s,x,sign){
+  s.solid(x,147,69,1,0,4.87,0x9f9387,STONE)
+  s.solid(x,149,69,3,3.18,4.87,0xb5a18c,STONE)
+  s.floor(x,149,69,3,null,street,PAVING)
+  for(const dir of signs)s.solid(x+dir*33.44,149,2.12,3,0,3.18,0xd4be9e,STONE)
+  for(let i=-2;i<=2;i++){
+    const u=x+i*13
+    if(i!==2)s.solid(u+6.5,149,.59,3,0,3.18,0xbaa88c,STONE)
+    for(const dir of signs)s.block(u+dir*3.84,148.82,4.48,2.64,0,1.15)
+  }
+  s.part('annex',x,150.57,{sign})
+  s.path(x-31,152,x+31,152,null,4.7)
 }
 
 function historic(s){
@@ -48,16 +68,15 @@ function historic(s){
     const x=sign*105.5
     if(sign>0){
       roof(s,x,127,69.5,48,15.67,2.04)
-      s.solid(x,126,69,47,0,15.6,0xc7b69d,OFFICE)
+      wing(s,x,69,102.5,15.6,0xc7b69d)
     }else{
       // The two taller blocks to the west are separate properties.
       roof(s,-95.75,127,49.73,48,15.67,2.04)
-      s.solid(-95.75,126,49.5,47,0,15.6,0xc7b69d,OFFICE)
+      wing(s,-95.75,49.5,102.5,15.6,0xc7b69d)
       roof(s,-130.25,144.42,19.7,12.75,14.49,1.63)
-      s.solid(-130.25,143.75,19.5,11.5,0,14.42,0xb39e86,OFFICE)
+      wing(s,-130.25,19.5,138,14.42,0xb39e86)
     }
-    s.solid(x,150,69,1,0,4.9,0x9f9387,STONE)
-    s.part('annex',x,150.57,{sign})
+    shops(s,x,sign)
   }
 }
 
@@ -80,6 +99,12 @@ export function frontage(s){
         const x=sign*(i+.5)*bay
         s.block(x,z,1.67,1.16,0,6.17)
         s.block(x,z+side*5.06,old?1.8:2.14,3,0,h-4)
+      }
+    }
+    if(!old){
+      for(const sign of signs){
+        s.block(sign*66,side*224,5.6,34,h,h+.81)
+        s.block(sign*53,side*224,2.9,34,h,h+.45)
       }
     }
     if(old){

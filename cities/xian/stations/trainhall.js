@@ -171,12 +171,15 @@ export function foyer(m,{z,w,d,side}){
   }
   m.slab(0,back+side*6,20,.45,13.15,15.02,blue,BOARD)
   for(const sign of signs){
-    m.type('lounge',0,back+side*6+.24*sign,15,14.07,1.47,sign)
+    const next=side>0?'south':'northPlaza'
+    m.type(side===sign?'lounge':next,0,back+side*6+.24*sign,14.57,14.07,1.41,sign)
+    if(side!==sign)m.type('ahead',sign*8.52,back+side*6+.24*sign,1.07,14.07,1.32,sign,0xffcf75)
     m.slab(sign*8.89,back+side*6,.082,.082,15,h,iron)
     if(m.detail){
       const x=sign*11
       m.slab(x,z0-side*10,17.86,.59,3.22,4.27,blue,BOARD)
-      m.type('motto',x,z0-side*9.66,12.76,3.75,.89,side)
+      m.type(sign===side?'motto':'transfer',x,z0-side*9.66,sign===side?12.76:9.7,3.75,.89,side)
+      m.type('exit',x,z0-side*10.34,7.4,3.75,.89,-side,0x91ebc0)
       for(const u of [-6.1,6.1])m.slab(x+u,z0-side*10,.087,.087,4.27,h,iron)
     }
   }

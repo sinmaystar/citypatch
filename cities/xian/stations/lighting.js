@@ -55,6 +55,7 @@ export function lighting(table){
       for(const {type,x,z,tall,run} of parts){
         if(type==='light')fill(2,x,z,0,0,tall?22:9,tall?.68:.83)
         if(type==='planter')fill(2,x,z,6,5,3.1,.36)
+        if(type==='annex')for(let i=-2;i<=2;i++)fill(2,x+i*13,z,7.4,4,5,.78)
         if(type==='kiosk')fill(2,x,z,5,3,5.5,.46)
         if(type==='gate')fill(3,x,z,4,5,4.8,.67)
         if(type==='mast')fill(2,x,z,1,2,8,.56)

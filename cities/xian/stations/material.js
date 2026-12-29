@@ -4,7 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {lighting,irradiance} from './lighting.js'
 import {lettering,signUv} from './lettering.js'
 import {old,north} from './survey.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE} from './finishes.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF} from './finishes.js'
 
 const materials=new WeakMap()
 const fields=`
@@ -214,13 +214,18 @@ const texture=`
     vec3 pane=mix(sgAir,textureLod(railSky,coord,2.1).rgb,.88*(1.-sgOvercast));
     float bar=divisions(p/vec2(2.5,2.76),vec2(.019,.022));
     totalEmissiveRadiance+=pane*vec3(.66,.79,.89)*sgDay*(1.-.87*bar);
-    totalEmissiveRadiance+=vec3(.064,.073,.09)*lit;
+    float reflection=divisions((travel.xz-ray.xz/max(.2,ray.y)*3.)/vec2(8.2,20.),vec2(.012,.015));
+    vec3 night=vec3(.021,.032,.056)+pane*vec3(.02,.041,.079);
+    totalEmissiveRadiance+=(night+vec3(.195,.153,.112)*reflection)*(1.-.84*bar)*lit;
     tint*=.082;
   }else if(kind==${ROOF}){
     float seam=divisions(p*vec2(.084,2.3),vec2(.005,.049));
     float ridge=cos(p.y*14.451)*(1.-smoothstep(.1,.34,fwidth(p.y)));
-    float tinting=variation(floor(p*.098));
-    tint*=.86+.12*ridge+.14*tinting+grain.g*.36-.32*seam;
+    vec2 sheet=p/vec2(8.,18.);
+    float tinting=variation(floor(sheet));
+    float lip=divisions(sheet,vec2(.016,.007));
+    float stain=1.-smoothstep(.0,.18,fract(sheet.y));
+    tint*=.78+.12*ridge+.24*tinting+grain.g*.36-.32*seam-.24*lip-.097*stain;
     totalEmissiveRadiance+=sgSunTint*spec*.51;
   }else if(kind==${GARAGE}){
     vec2 panel=fract(railUv);
@@ -255,6 +260,35 @@ const texture=`
     float rim=step(r,.64)*(.57*spoke+.27)+step(r,.25)*.29;
     tint=mix(vec3(.013,.014,.017),tint,rim);
     tint*=.69+.31*smoothstep(-1.,.5,xy.y);
+  }else if(kind==${SHELF}){
+    vec2 q=railUv;
+    float edge=min(min(q.x,1.-q.x),min(q.y,1.-q.y));
+    float trim=divisions(q,vec2(.071,.075))*step(.044,edge);
+    float foil=step(.23,q.x)*step(q.x,.77)*step(.29,q.y)*step(q.y,.79);
+    float lettering=divisions(q*vec2(1.,14.),vec2(.062,.17));
+    tint=mix(tint,vec3(.83,.59,.295),.61*trim+.71*foil*(1.-lettering));
+    tint*=.65+.31*smoothstep(.0,.097,edge)+grain.b*.38;
+    totalEmissiveRadiance+=tint*vec3(.51,.412,.282)*(.28+lit);
+  }else if(kind==${WINDSCREEN}){
+    vec3 r=reflect(ray,n);
+    vec2 coord=vec2(atan(r.x,-r.z)*.159155+1.033+sgTime*.000047,
+      asin(clamp(r.y,0.,1.))*.63662);
+    vec3 sky=mix(sgAir,textureLod(railSky,coord,1.8).rgb,.82*(1.-sgOvercast));
+    vec3 hit=travel+r*24.;
+    float u=dot(hit.xz,vec2(n.z,-n.x));
+    float block=variation(vec2(floor(u/17.),7.));
+    float horizon=1.-smoothstep(.0,.78,hit.y-3.-12.*block*block);
+    vec2 cell=vec2(u*.54,hit.y*.31);
+    float panel=divisions(cell,vec2(.063,.1));
+    float window=variation(floor(cell));
+    vec3 town=mix(vec3(.081,.129,.16),vec3(.213,.179,.134),panel);
+    town*=sgDay*(.49+.68*block+.43*window);
+    town+=vec3(.49,.31,.175)*lit*(1.-panel)*step(.61,window);
+    sky*=vec3(.38,.57,.69)*(.11+.89*sgDay);
+    vec3 shine=mix(sky,town,horizon)*(.33+.27*fres);
+    float glint=1.-smoothstep(.0,.083,abs(r.y-.23));
+    tint*=.41+.48*smoothstep(-.42,.3,r.y);
+    totalEmissiveRadiance+=shine+sgAir*glint*.059+sgSunTint*spec;
   }else if(kind==${CAR}){
     vec3 r=reflect(ray,n);
     float sky=smoothstep(-.03,.15,r.y);

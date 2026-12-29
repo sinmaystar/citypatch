@@ -88,6 +88,32 @@ assert.ok(low.y-data.land(low.x,low.z)<.2)
 walk([low.x,low.z],[1524.625,-2259.625],low.y+.2)
 transfer(old,[[265.646,136.388],[265.64,145],[258,161],[145,161],[145,187],[0,187],[0,83]],9.3)
 transfer(north,[[64.927,-294.832],[64.9,-301],[0,-301],[0,-162]],9.3)
+transfer(north,[[192.29,-295.12],[192,-305],[0,-305],[0,-252]],.13)
+transfer(north,[[203.96,-375.30],[201,-370],[201,-305],[0,-305],[0,-252]],.13)
+transfer(north,[[50.99,-384.47],[45,-384],[45,-305],[0,-305],[0,-252]],.13)
+
+for(const side of [-1,1]){
+  for(let i=-2;i<=2;i++){
+    const x=side*105.5+i*13
+    transfer(old,[[x,153],[x,148.3]],.13)
+    assert.ok(data.inside(...old(x+3,149)),'arcade counter')
+  }
+}
+
+// The surveyed streets continue under both parking buildings.
+const drives=[
+  [[-159.3,-223.7],[-154.8,-274.4]],
+  [[-414.7,-255.8],[-413.7,-189.7]],
+  [[-344.3,-254.9],[-361.2,-254.4]],
+  [[254.3,-251.5],[232,-243.3]]
+]
+for(const [[x,z],[u,v]] of drives){
+  for(let i=0;i<=100;i++){
+    const [a,b]=north(x+(u-x)*i/100,z+(v-z)*i/100)
+    const foot=data.land(a,b)+.18
+    assert.ok(!data.push({x:a,z:b},foot,1.16,4.03,.23),'garage approach')
+  }
+}
 
 for(const code of ['414','203','401','1410']){
   const gates=data.metro.stops.get(code)
@@ -147,6 +173,14 @@ for(const level of [2,1,0,-1,-2]){
     }
   }
   if(level===2){
+    for(const [[x,z],[u,v]] of drives){
+      for(let i=0;i<=10;i++){
+        const [a,b]=north(x+(u-x)*i/10,z+(v-z)*i/10)
+        const start=new Vector3(a,data.land(a,b)+.19,b)
+        const ray=new Raycaster(start,new Vector3(0,1,0),0,4.03)
+        assert.equal(ray.intersectObjects(root.children,false).length,0,'deck intrudes on road')
+      }
+    }
     for(const {id,pts} of stations.tracks){
       const [a,b]=pts
       for(let i=2;i<pts.length;i+=2){

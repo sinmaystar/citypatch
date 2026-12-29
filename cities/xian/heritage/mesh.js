@@ -1,6 +1,12 @@
 import * as T from 'three'
 import {face} from './layout.js'
 
+// With flat shading a façade has no per-vertex normal to bias. Offset
+// the caster along its slope by the PCF radius plus half a texel.
+const architecturalDepth=new T.MeshDepthMaterial({
+ depthPacking:T.RGBADepthPacking,polygonOffset:true,polygonOffsetFactor:2.08,polygonOffsetUnits:1
+})
+
 // All work on one vector tile shares an indexed mesh. Vertices are local to
 // a facade until the last write, so a metre means the same on every side.
 export class Masonry{
@@ -44,6 +50,7 @@ export class Masonry{
   g.setAttribute('inlay',new T.InterleavedBufferAttribute(b,4,4,false))
   const mesh=new T.Mesh(g,material)
   mesh.name='Xi’an heritage'
+  mesh.customDepthMaterial=architecturalDepth
   mesh.castShadow=mesh.receiveShadow=this.level>=0
   return mesh
  }

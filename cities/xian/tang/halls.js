@@ -1,4 +1,5 @@
 import {P} from './material.js'
+import {redWall,marquees,loggia} from './venues.js'
 import {gallery} from './galleries.js'
 import {brackets,hip,inscription,lantern,spill,turned} from './carpentry.js'
 
@@ -125,67 +126,18 @@ function foyer(g,site){
 export function hall(batch,site){
   const {level}=batch
   const {w,d,h,name}=site
-  const a=w*.5,b=d*.5,top=h-5.8,low=top-4.25
+  const a=w*.5,b=d*.5,top=h-4.62,low=top-4.21
   const base=batch.facade(site)
-  hip(batch,site,a+.38,b+.38,low,2.46,5.67,1.14,false)
-  hip(batch,site,a-3.38,b-2.8,top,5.8,[a*.54,b-2.8],1.11)
+  hip(batch,site,a+1.32,b+1.32,low,2.22,5.74,1.22,false)
+  hip(batch,site,a-1.69,b-1.69,top,4.62,[a-1.69,b*.5],1.31)
   base.floor(-a,-b,a,b,9.8,P.dark)
   for(let i=0;i<4;i++){
     const g=batch.facade(site,i),r=g.frame.w*.5,z=g.frame.d*.5
-    const n=round((r*2-4)/5.2)
-    const lip=i===0?5.33:3.76
-    if(i===0&&level>=0){
-      for(const side of sides){
-        const width=r-7.5
-        g.wall(side*7.5,-1.6,side*r,lip,z,P.wall,[0,0,width*3,(lip+1.6)/11.4])
-        g.wall(side*(r-15),-.55,side*(r-4),3.74,z+.02,P.display,[0,0,3,1])
-        g.box(side*(r-9.5),3.72,z+.46,11.4,.19,1.23,P.ink)
-      }
-      foyer(g,site)
-    }else{
-      g.wall(-r,-1.6,r,lip,z,P.wall,[0,0,r*6,(lip+1.6)/11.4])
-      if(level>=0)g.wall(-r+3,-1.1,r-3,3.33,z+.024,P.display,[0,0,n*1.5,1])
-    }
-    g.wall(-r,lip,r,9.8,z,P.wall,[0,(lip+1.6)/11.4,r*6,1])
-    g.wall(-r+2,9.8,r-2,low,z-2,P.screen,[0,0,n,1])
-    g.wall(-r+4.9,low+.9,r-4.9,top,z-4.9,P.beam,[0,0,n,1])
-    if(level<0)continue
-    g.box(0,9.72,z,2*r,.31,.51,P.ink)
-    g.wall(-r,9.59,r,9.685,z+.275,P.light)
-    g.box(0,low-.64,z-1.79,2*r-3.6,.42,.73,P.copper)
-    g.box(0,top-1.34,z-4.48,2*r-8.7,1.02,.84,P.copper)
-    g.wall(-r+3,top-2,r-3,top-1.86,z-3.85,P.strip)
-    if(level>=1){
-      brackets(g,2*r-4.4,z-1.56,low-1.28,n,i!==2)
-      if(i!==2)brackets(g,2*r-9.4,z-4.41,top-1.51,n-1)
-      for(let j=0;j<=n;j++){
-        const x=(2*r-4.4)*(j/n-.5)
-        g.box(x,9.76,z-1.44,.45,low-10.11,.45,P.column)
-        if(level===2){
-          g.box(x,9.81,z-.21,.13,1.01,.13,P.ochre)
-          g.wall(x-.068,1,x+.068,9.42,z+.055,P.copper)
-        }
-        spill(g,x,z+.82,8.4,.57,2)
-      }
-      g.box(0,10.77,z-.21,r*2-.33,.13,.14,P.gold)
-    }
-    if(i!==2){
-      const size=i===0?2.08:1.23
-      inscription(g,name,0,i===0?6.42:5.47,z+.162,22,size,2.81)
-      if(i===0){
-        g.box(0,5.32,z+1.2,15.6,.35,3.4,P.beam)
-        if(level>0)for(const s of sides){
-          const u=s*(r-8.44)
-          g.box(u,4.76,z+.101,7.21,3.59,.22,P.ink)
-          g.wall(u-3.52,4.84,u+3.52,8.27,z+.23,P.procession)
-          g.wall(u-3.56,4.81,u+3.56,4.86,z+.231,P.ochre)
-        }
-        g.wall(-7.73,5.37,7.73,5.46,z+2.91,P.light)
-      }
-    }
-    if(level>0&&i%2){
-      for(const s of sides)g.wall(s*(r-9.5),4.49,s*(r-4.4),9.18,z+.06,P.bloom)
-    }
+    const opening=i===0&&level>=0
+    redWall(g,r,z,opening)
+    if(opening)foyer(g,site)
+    loggia(g,r,z,low,top)
+    if(level>=0)marquees(g,r,z,name)
   }
 }
 
@@ -196,7 +148,7 @@ function facade(g,w,z,h,accent){
     gallery(g,room)
     for(const s of sides)g.wall(s*room.w*.5,-2,s*w*.5,4.44,z,P.display,[0,0,max(1,round((w-room.w)/8)),1])
   }else g.wall(-w/2,-2,w/2,4.44,z,P.display,[0,0,count,1])
-  g.wall(-w/2,4.44,w/2,h,z,accent,[0,0,count,max(1,round((h-4)/3.64))])
+  g.wall(-w/2,4.44,w/2,h,z,accent,[0,0,count,max(1,round((h-4)/3.64))],[1,1,.53,.53])
   if(g.level<0)return
   g.box(0,4.31,z+.33,w,.31,.86,P.ink)
   g.wall(-w/2,4.36,w/2,4.46,z+.768,P.light)
@@ -217,7 +169,7 @@ export function shop(batch,site){
   const top=h-min(4.4,min(w,d)*.26)
   const base=batch.facade(site)
   hip(batch,site,w*.5+.74,d*.5+.83,top,h-top,min(w*.5+.74,d*.5+.83),min(1.2,w*.042))
-  const accent=name==='brocade'||name==='restaurant'||name==='market'?P.screen:P.display
+  const accent=name==='brocade'||name==='restaurant'||name==='market'?P.screen:P.loggia
   const [x,v]=batch.district.point(site,0,-.62)
   const side={...site,x,z:v,d:d-1.24}
   for(let i=0;i<4;i++){
@@ -258,8 +210,8 @@ export function wing(batch,site){
       const top=h-roof
       g.wall(-w/2,-2,w/2,top,d/2,P.wall,[0,0,w*3,1])
       if(w>10)g.wall(-w/2+1,-1,w/2-1,3.43,d/2+.05,P.display,[0,0,round(w/4.6),1])
-      if(top>10)g.wall(-w/2+.6,8.69,w/2-.6,top-1.05,d/2+.09,P.screen,[0,0,round(w/4.6),1])
-    }else g.wall(-w/2,-2,w/2,h-roof,d/2,P.display,[0,0,round(w/4.6),max(1,round(h/4)-1)])
+      if(top>10)g.wall(-w/2+.6,8.69,w/2-.6,top-1.05,d/2+.09,P.loggia,[0,0,round(w/4.6),1])
+    }else g.wall(-w/2,-2,w/2,h-roof,d/2,P.loggia,[0,0,round(w/4.6),max(1,round(h/4)-1)])
     if(batch.level>=0){
       g.wall(-w/2,h-roof-.94,w/2,h-roof,d/2+.06,P.beam)
       g.wall(-w/2,h-roof-.44,w/2,h-roof-.35,d/2+.08,P.gold)

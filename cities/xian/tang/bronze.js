@@ -1,168 +1,207 @@
-import {P} from './material.js'
-const {cos,sin,PI}=Math
+import {cast,metal as M,advance,between} from './cast.js'
+import {reliefFigure,reliefHorse} from './distant.js'
+import {palm,fan} from './guardian.js'
+import {mount,reinGrip} from './horse.js'
+import {portrait} from './portrait.js'
+import {dress,gown,sleeve,hand} from './costume.js'
 
-// Horizontal sections of a wax model. Relief follows robe folds down to
-// the hem. Sections can move sideways to shift weight onto one foot.
-function casting(batch,site,x,y,z,scale,angle,p){
-  const [a,b]=batch.district.point(site,x,z)
-  const g=batch.facade({x:a,y:site.y+y,z:b,angle:angle+site.angle})
-  const fine=batch.level===2,large=fine&&scale>=2
-  const point=([u,v,w])=>[u*scale,v*scale,w*scale]
-  function strand(path,r,material=p,end=r,n=5){
-    for(let i=1;i<path.length;i++){
-      g.rod(point(path[i-1]),point(path[i]),r*scale,material,n,scale*(i===path.length-1?end:r),false)
-    }
+const {cos,sin}=Math
+const sides=[-1,1]
+
+function trumpet(m,face,z,phase){
+  const {shell,fine,close}=m
+  const origin=[0,face-.064,z+.117]
+  const axis=[.124*sin(phase),.69+.067*cos(phase),.703]
+  const at=(d,r,k=1)=>[...advance(origin,axis,d),r,r,k]
+  const n=close?13:fine?7:5
+  if(!fine){
+    shell([at(0,.025),at(.41,.043),at(.891,.062),at(1.271,.124)],M.coat,n)
+    return d=>advance(origin,axis,d)
   }
-  function cast(rows,paint=p,n=fine?8:5,fold=0){
-    let a
-    for(let j=0;j<=n;j++){
-      const t=j*2*PI/n
-      const ring=rows.map(([v,u,w,rx,rz])=>{
-        const k=1+fold*cos(7*t-v)
-        return point([u+rx*k*sin(t),v,w+rz*k*cos(t)])
-      })
-      if(j)for(let i=1;i<rows.length;i++)g.quad(paint,a[i-1],ring[i-1],ring[i],a[i])
-      a=ring
-    }
+  shell([
+    at(0,.016),at(.012,.032),at(.025,.034),at(.056,.026),at(.21,.029),at(.51,.035),at(.71,.046),
+    at(.871,.064),at(1.03,.081),at(1.196,.101),at(1.237,.119),
+    at(1.249,.127),at(1.277,.124),at(1.28,.118)
+  ],M.bronze,n)
+  // The rolled bell has a dark throat, and casts a narrow shadow inside.
+  shell([at(1.28,.117,.84),at(1.232,.104,.55),at(1.146,.081,.19),
+    at(.988,.058,.13),at(.981,0,.07)],M.old,n)
+  for(const t of [.257,.748,1.175,1.248]){
+    const r=t<.3?.032:t<.81?.051:t<1.21?.102:.128
+    shell([at(t-.013,r),at(t,r+.006),at(t+.017,r+.004)],M.edge,n)
   }
-  function oval(x,y,z,w,h,d,paint=p,n){
-    cast([[y-h,x,z,0,0],[y-.48*h,x,z,.87*w,.87*d],
-      [y+.48*h,x,z,.87*w,.87*d],[y+h,x,z,0,0]],paint,n)
-  }
-  return {fine,large,strand,cast,oval}
+  return d=>advance(origin,axis,d)
 }
 
-function courtier(model,y,dress,role){
-  const {fine,large,cast,strand,oval}=model
-  const lady=role==='lady',horn=role==='horn',book=role==='book',ride=role==='ride'
-  const king=role==='emperor',poet=role==='poet',shift=horn?-.18:ride?.08:poet?.054:0
-  const shoulder=y+.53
-  cast([[y-.04,0,0,.176,.107],[y+.17,0,0,.15,.127],
-    [shoulder,-.007,shift,king?.285:.227,.126],[y+.608,0,shift,.096,.091]],dress)
-  const face=y+.752
-  if(large){
-    cast([[face-.143,0,shift+.059,.045,.062],[face-.092,0,shift+.049,.102,.092],
-      [face+.043,0,shift+.031,.123,.127],[face+.131,0,shift+.022,.092,.081]],P.bronze,14)
-    for(const s of [-1,1]){
-      oval(s*.118,face-.014,shift+.012,.027,.048,.029,P.bronze,6)
-      strand([[s*.021,face+.028,shift+.162],[s*.081,face+.044,shift+.128]],.013,P.patina,.007)
-      strand([[s*.024,face+.005,shift+.157],[s*.071,face+.006,shift+.137]],.009,P.ink,.004)
-      strand([[s*.006,face-.049,shift+.153],[s*.061,face-.068,shift+.126]],.013,P.patina,.007)
+function manuscript(m,y,open){
+  const {line,fine}=m
+  const pt=(x,t)=>[x,y+.44-.175*t,.314+.211*t]
+  if(open){
+    m.g.quad(M.bronze,...[pt(-.192,0),pt(.192,0),pt(.192,1),pt(-.192,1)].map(a=>m.point(...a)))
+    if(fine)for(let k=0;k<9;k++){
+      const x=.044*(k-4)
+      line([pt(x,.018),pt(x,.986)],.013,M.edge)
     }
-  }else oval(0,face,shift+.026,.116,.153,.121,P.bronze)
-  if(fine){
-    strand([[0,face-.091,shift+.105],[0,face+.01,shift+.162],[0,face+.06,shift+.108]],.022,P.bronze)
-    if(!lady&&!horn)strand([[0,face-.09,shift+.106],[0,face-.26,shift+.142]],.062,P.patina,.011)
-    cast([[y+.178,0,0,.169,.139],[y+.22,0,0,.169,.139]],P.gilding)
-    strand([[-.097,y+.583,shift+.07],[.066,y+.345,shift*.5+.117],[.104,y+.22,.111]],.014,P.gilding)
-  }
-  if(lady){
-    oval(.021,face+.125,shift-.06,.144,.121,.149,P.patina)
-    oval(-.017,face+.253,shift-.056,.085,.078,.11,P.patina)
-  }else{
-    cast([[face+.051,0,shift,.137,.147],[face+.176,0,shift-.061,.134,.09],
-      [face+.244,0,shift-.078,.082,.058],[face+.25,0,shift-.076,0,0]],P.patina)
-    if(fine&&!horn)strand([[-.26,face+.127,shift-.08],[.26,face+.127,shift-.08]],.016,P.patina)
-  }
-  for(const s of [-1,1]){
-    const a=[s*(king?.244:.187),shoulder-.026,shift-.009]
-    const b=[s*(horn?.195:king?.341:.252),y+(ride||book?.283:horn?.48:.21),shift+.128]
-    const c=horn?[s*.053,y+(s<0?.932:1.18),shift+(s<0?.308:.526)]:
-      [s*(book?.149:ride?.12:.052),y+(book?.496:ride?.272:.356),shift+(ride?.42:.247)]
-    strand([a,b],.097,dress,.131)
-    if(!poet)strand([b,c],.135,dress,.071)
-    if(fine&&!poet)oval(...c,.044,.052,.056,P.bronze,5)
-    if(poet){
-      const d=[s*.166,y+.351,shift+.321]
-      strand([b,d],.122,dress,.061)
-      strand([d,[s*.186,y+.373,shift+.352]],.055,P.bronze,.049)
-    }
-    if(king)strand([[.145*s,face+.106,shift],[.181*s,face+.048,shift-.125],[.198*s,face-.064,shift-.151]],.032,P.patina,.021)
-    if(ride)strand([[.112*s,y,.014],[.364*s,y-.298,.197],[.328*s,y-.691,.008]],.106,dress,.058)
-  }
-  if(horn){
-    const tip=[0,y+1.846,shift+1.096]
-    strand([[0,face-.033,shift+.132],tip],.048,P.bronze,.119,7)
-    strand([[0,y+1.566,shift+.855],tip],.087,P.gilding,.17,9)
-    strand([tip,[0,y+1.885,shift+1.128]],.179,P.patina,.172,9)
-  }
-  if(poet){
-    for(const s of [-1,1])strand([[s*.194,y+.347,shift+.292],[s*.194,y+.252,shift+.49]],.028,P.gilding)
-    for(let k=0;k<6;k++){
-      const v=.139+.046*k
-      strand([[-.19,y+.45-.5*v,shift+v+.137],[.19,y+.45-.5*v,shift+v+.137]],.034,P.gilding)
-    }
-  }
-  if(book)strand([[-.189,y+.56,.241],[.19,y+.56,.241]],.058,P.gilding)
+    for(const s of sides)line([pt(.192*s,0),pt(.192*s,1)],.027,M.trim)
+  }else line([[-.207,y+.517,.31],[.21,y+.517,.31]],.044,M.edge,.045,8)
 }
 
-// Static procession figures in metres before enlargement.
+// Model the trailing sleeve as two folded surfaces meeting along a seam.
+// The sleeve tapers in the air while the dancer's raised hand stays visible.
+function silk(m,at,direction,high){
+  const {point,g}=m
+  const n=m.close?14:9
+  function edge(f,u){
+    const t=high?.41:.61
+    const x=direction*(f*.51+.203*sin(f*3.951)+u*.039)
+    const y=-f*t-.219*sin(f*3.594)+u*(.16-.101*f)
+    const z=-.67*f*f+.074*cos(f*9)+.058*sin(f*7)*u
+    return point(at[0]+x,at[1]+y,at[2]+z)
+  }
+  for(let i=0;i<n;i++){
+    const a=i/n,b=(i+1)/n
+    for(const s of sides){
+      g.quad(s>0?M.bronze:M.coat,edge(a,s),edge(b,s),edge(b,0),edge(a,0),
+        undefined,[.66,.84,1,.91])
+    }
+  }
+}
+
 export function figure(batch,site,x,y,z,scale,angle,role='official'){
-  const dress=role==='lady'||role==='horn'?P.bronze:P.patina
-  const model=casting(batch,site,x,y,z,scale,angle,dress)
-  if(!model.fine&&scale<2){
-    model.cast([[0,0,0,.28,.22],[.91,0,0,.16,.13],[1.34,0,0,.29,.17],[1.58,0,0,.07,.047]],dress,4)
-    model.oval(0,1.61,0,.119,.161,.146,P.bronze,4)
-    if(role==='horn')model.strand([[0,1.56,0],[0,2.65,.96]],.039,P.gilding,.166,4)
-    return
-  }
-  model.cast([[.013,0,-.052,.278,.211],[.13,0,-.041,.292,.19],
-    [.69,0,-.03,.18,.154],[.951,0,0,.156,.122]],dress,model.fine?15:6,.071)
-  if(model.large){
-    for(let k=-3;k<=3;k++){
-      const x=k*.063
-      const z=.17-.013*k*k
-      model.strand([[x*.76,.82,.119-.008*k*k],[x,.411,z-.024],
-        [x+.018,.179,z-.016],[x,.094,z]],.016,P.patina,.028,4)
+  const dance=role==='dance',bearer=role==='bearer',lady=role==='lady'||dance||bearer
+  const king=role==='emperor',horn=role==='horn'
+  const text=role==='poet'||role==='book'
+  const phase=.871*x+1.831*z+role.length
+  const m=cast(batch,site,x,y,z,scale,angle,king)
+  const attire=dance||bearer?'lady':role
+  const turn=x>0?1:-1
+  const waist=horn?.567:.844
+  const shift=horn?-.139:bearer?.105:dance?.043+.069*sin(phase):lady?.137+.069*sin(phase):king?.041:text?.093:.04
+  const face=waist+.71
+  const cloth=horn?M.bronze:king?M.green:lady?M.coat:M.green
+  if(bearer)fan(m,phase)
+  if(!m.fine)return reliefFigure(m,waist,role,cloth,shift)
+  gown(m,waist,attire,cloth,phase)
+  dress(m,waist,shift,attire,cloth)
+  const zFace=shift+.031
+  portrait(m,0,face,zFace,horn?0:dance?turn*.52:sin(phase)*(lady?.32:.21),attire)
+  const mouth=horn?trumpet(m,face,zFace,phase):null
+  if(text)manuscript(m,waist,role==='poet')
+  for(const s of sides){
+    const high=horn&&s===1
+    const a=[s*(king?.275:lady?.181:.188),waist+.478,shift-.026]
+    let elbow=[s*(king?.413:.229),waist+.193,shift+.038]
+    let grip=[s*.073,waist+.331,shift+.232]
+    if(horn){
+      elbow=[s*(high?.269:.23),waist+(high?.544:.411),shift+(high?.239:.141)]
+      grip=mouth(high?.598:.292)
+      grip[0]+=s*.037
+    }else if(bearer){
+      grip=palm(s)
+      elbow=[s*.236,.967+s*.074,.156]
+    }else if(text){
+      grip=[s*.163,waist+(role==='poet'?.327:.509),role==='poet'?.443:.307]
+      elbow=[s*.251,waist+.223,shift+.116]
+    }else if(dance){
+      const raised=s===turn
+      elbow=[s*.343,waist+(raised?.582:.321),shift+.098]
+      grip=[s*(raised?.461:.617),waist+(raised?.673:.261),shift+.131]
+      silk(m,grip,s,raised)
+    }else if(lady){
+      elbow=[s*.209,waist+.263,shift+.124]
+      grip=[s*.047,waist+.32+.026*sin(phase)+s*.041,shift+.269]
+    }else if(king){
+      elbow=[s*.297,waist+.251,.044]
+      grip=[s*.173,waist+.157,.181]
     }
+    sleeve(m,a,elbow,grip,cloth,attire)
+    hand(m,grip,s,horn||bearer)
   }
-  courtier(model,.829,dress,role)
+}
+
+function skirt(m,s){
+  const {shell,close,line}=m
+  shell([
+    [s*.136,1.589,.021,.084,.135],
+    [s*.239,1.471,.127,.124,.177],
+    [s*.316,1.302,.171,.124,.165],
+    [s*.347,1.228,.173,.106,.119],
+    [s*.351,1.164,.102,.087,.11]
+  ],M.green,close?10:5)
+  shell([
+    [s*.358,1.227,.157,.081],[s*.364,1.117,.077,.081],
+    [s*.356,.972,-.018,.058],[s*.359,.881,.006,.054],
+    [s*.377,.851,.091,.061],[s*.39,.865,.166,.043],
+    [s*.388,.89,.196,.009]
+  ],M.old,close?9:5)
+  if(!m.fine)return
+  line([[s*.314,1.372,-.016],[s*.382,1.286,.04],
+    [s*.412,.883,.077],[s*.39,.791,.071],[s*.329,.79,.06]],.016,M.edge)
+  if(!close)return
+  for(let i=0;i<4;i++){
+    const x=.379-.009*i
+    line([[s*(x-.031),1.27+.046*i,-.071],[s*x,1.228+.054*i,.105],
+      [s*(x-.024),1.229+.047*i,.288]],.012,M.edge,.007)
+  }
+  for(const v of [1.051,1.076])line([[s*.397,v,-.034],[s*.425,v,.037],
+    [s*.397,v,.112]],.009,M.edge)
+}
+
+// Broad folds taper back over the haunches. The cloth falls to a different
+// height on either side of the saddle. A narrow rolled hem catches light.
+function mantle(m){
+  const {point,g,close,line}=m
+  const bands=close?15:7,steps=close?6:3
+  function pt(u,v){
+    const fall=v*(.247+.61*u*u)
+    const flare=.124+.287*v
+    const y=2.102-.479*v-.61*fall+.026*cos(17*u+v)
+    const z=-.099-v*.839+.491*u*u*v+.053*sin(14*u+v*1.79)
+    return [u*flare,y,z]
+  }
+  for(let j=1;j<=bands;j++){
+    const u=j*2/bands-1,v=u-2/bands
+    for(let i=0;i<steps;i++){
+      const a=i/steps,b=(i+1)/steps
+      g.quad(M.green,point(...pt(u,a)),point(...pt(v,a)),point(...pt(v,b)),point(...pt(u,b)),
+        undefined,[.91,.93,.71,.73])
+    }
+    line([pt(u,1),pt(v,1)],.012,M.edge,.012,3)
+  }
+}
+
+function mounted(m,pose){
+  const royal=m.hero,y=1.524
+  const shift=royal?.061:.109
+  dress(m,y,shift,'ride',M.green)
+  portrait(m,0,y+.71,shift+.018,royal?-.17:.296*pose,'ride')
+  if(m.fine)mantle(m)
+  for(const s of sides){
+    skirt(m,s)
+    const a=[s*.204,y+.465,shift]
+    const elbow=[s*.266,y+.237,.147]
+    const grip=reinGrip(royal,s)
+    if(royal&&s<0){
+      elbow[0]=-.31
+      elbow[1]=y+.282
+      grip[0]=-.231
+      grip[1]=y+.521
+      grip[2]=.288
+      if(m.close)m.line([[-.306,y+.344,.203],between(grip,elbow,.27),grip],.017,M.trim,.011)
+    }
+    sleeve(m,a,elbow,grip,M.bronze,'ride')
+    hand(m,grip,s)
+  }
 }
 
 export function horse(batch,site,x,y,z,scale,angle,royal=false,glaze){
-  const coat=glaze?.coat??P.patina,accent=glaze?.accent??P.bronze,tack=glaze?.tack??P.gilding
-  const model=casting(batch,site,x,y,z,scale,angle,coat)
-  const {fine,strand,oval,cast}=model
-  const cuts=fine&&royal?14:8
-  cast([[.839,0,.018,.061,.371],[.937,0,.009,.233,.704],[1.176,0,0,.309,.91],
-    [1.408,0,-.012,.278,.862],[1.522,0,.025,.113,.723],[1.541,0,0,0,.47]],
-    coat,cuts)
-  cast([[1.047,0,.596,.253,.219],[1.375,0,.642,.291,.32],[1.659,0,.797,.205,.258],
-    [1.97,0,.937,.141,.171],[2.02,0,.951,.098,.093]],coat,cuts)
-  cast([[1.588,0,1.362,.059,.077],[1.664,0,1.299,.098,.158],[1.848,0,1.091,.141,.21],
-    [1.983,0,1.063,.128,.173],[2.066,0,1.018,.076,.107],[2.074,0,1.002,0,0]],accent,cuts)
-  for(const s of [-1,1]){
-    const v=s*.19
-    const leg=s>0?.221:-.104
-    oval(v,1.212,-.553,.142,.34,.263,coat)
-    strand([[v,1.242,-.543],[v,.828,-.389],[v,.484,-.716+leg]],.139,coat,.074)
-    strand([[v,.506,-.716+leg],[v,.101,-.65+leg],[v,.023,-.579+leg]],.052,coat,.084)
-    const raised=s>0
-    const bend=[v,raised?.747:.496,raised?1.09:.52]
-    strand([[v,1.219,.635],[v,.914,.65],bend],.093,accent,.061)
-    const joint=[v,raised?.465:.093,raised?.78:.57]
-    strand([bend,joint],.048,accent)
-    strand([joint,[v,joint[1]-.087,joint[2]+.068]],.068,coat,.084)
-    strand([[s*.064,2,1.028],[s*.13,2.213,1.011]],.066,coat,.011)
-    if(fine){
-      oval(.122*s,1.916,1.123,.03,.031,.037,P.ink,6)
-      strand([[.11*s,2.023,1.041],[.145*s,1.935,.968],[.106*s,1.675,1.25],
-        [.082*s,1.689,1.399]],.016,tack)
-      strand([[.124*s,1.737,1.223],[.198*s,1.525,.788],[.107*s,1.746,.336]],.012,accent)
-      strand([[.208*s,1.504,.072],[.341*s,1.392,-.242],[.329*s,1.104,-.304],
-        [.331*s,1.122,.271]],.036,tack)
-      strand([[.299*s,1.362,.456],[.292*s,1.113,.727],[.144*s,1.073,.861]],.023,tack)
-    }
+  const m=cast(batch,site,x,y,z,scale,angle,royal)
+  const pose=royal?1:cos(.914*z+x*.3)>.12?-1:1
+  if(!m.fine){
+    reliefHorse(m,glaze)
+    if(!glaze)reliefFigure(m,1.524,'ride',M.green,.067)
+    return
   }
-  strand([[0,1.337,-.702],[.038,1.149,-.962],[.053,.586,-1.284]],.112,coat,.029)
-  if(royal&&fine){
-    for(let k=0;k<8;k++){
-      const x=(k-4)*.018
-      strand([[0,1.448+k*.068,.39+.041*k],[x,1.4+k*.065,.232+.044*k],
-        [x+.056,1.32+k*.066,.145+.043*k]],.038,accent,.009)
-      strand([[x,1.198,-.885],[2*x,.884,-1.123],[3*x,.436,-1.294]],.024,accent,.009)
-    }
-  }
-  oval(0,1.475,-.006,.256,.145,.328,accent)
-  if(!glaze)courtier(model,1.513,accent,'ride')
+  mount(m,glaze,pose)
+  if(!glaze)mounted(m,pose)
 }

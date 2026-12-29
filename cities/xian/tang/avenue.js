@@ -197,12 +197,17 @@ function sculptures(t){
     ['stele',5940.38,12,6,8],['kaiyuan',6080.38,20,18.6,15.2]
   ]){
     const site=t.add('monument',z<5290?1510.88:axis,z,{name,w,d,h})
-    t.block(site,0,0,w,d,1.17)
+    t.block(site,0,0,w,d,name==='empress'?2.28:1.17)
     t.block(site,0,0,w*.74,d*.79,h,1.17)
   }
-  const rider=t.add('rider',axis,5430.75,{w:13.3,d:31.2})
-  t.block(rider,0,0,rider.w,rider.d,2.3)
-  t.block(rider,0,0,6.4,8.4,16.5,2.3)
+  const rider=t.add('rider',axis,5430.75,{w:13.3,d:31.2,saddles:[-3.74,.845,5.36]})
+  t.block(rider,0,0,rider.w,rider.d,2.116)
+  t.block(rider,0,0,5.68,6.34,9.997,2.116)
+  t.block(rider,0,0,2.42,6.31,16.71,9.997)
+  for(const s of sides){
+    for(const v of rider.saddles)t.block(rider,s*4.381,v,1.51,4.24,6.16,2.116)
+    t.block(rider,0,s*12.71,10.36,2.07,4.61,2.116)
+  }
   const stage=t.add('stage',1510.75,5006.3,{w:14,d:9.6,y:t.data.grade(1510.75,5000)+.135})
   t.block(stage,0,3.6,stage.w,2.4,1.61)
   t.block(stage,0,3.49,7.73,1.21,8.42,1.61)
@@ -267,7 +272,7 @@ function squares(t){
 // Baked light on the stone stays visible beyond the live street lights'
 // 115 m fade. Two channels separate paper lanterns from cool stage strips.
 function stoneLight(t){
-  const lights=[],paving=[]
+  const lights=[],paving=[],feet=[]
   function row(x,a,b,r,spacing,gain,cool=false){
     const n=Math.max(1,round((b-a)/spacing))
     for(let i=0;i<n;i++)lights.push({x,z:a+(b-a)*(i+.5)/n,r,cool,gain})
@@ -275,9 +280,15 @@ function stoneLight(t){
   for(const sites of t.tiles.values())for(const p of sites){
     const {kind,x,z,w,d}=p
     if(kind==='paving')paving.push(p)
+    if(kind==='rider'||kind==='monument'||kind==='stage'||kind==='fountain'){
+      feet.push({x,z,w:w*.5,d:d*.5,fade:kind==='rider'?1.61:1.037})
+    }else if(kind==='tree')feet.push({x,z,w:1.42,d:1.608,fade:.84})
+    else if(kind==='lamp')feet.push({x,z,w:.358,d:.358,fade:.535})
+    else if(kind==='stall')feet.push({x,z,w:1.618,d:2.854,fade:.861})
+    else if(kind==='hall'||kind==='shop')feet.push({x,z,w:d*.5,d:w*.5,fade:1.301})
     if(kind==='tree'||kind==='stall'||kind==='lamp'){
       const pole=kind==='lamp'
-      lights.push({x,z,r:pole?16:9,cool:kind==='tree'&&p.seed%5===1,gain:pole?1.23:.78})
+      lights.push({x,z,r:pole?16:9,cool:pole||kind==='tree'&&p.seed%5===1,gain:pole?1.29:.78})
     }
     if(kind==='rider'||kind==='monument'||kind==='stage'||kind==='pavilion'||kind==='fountain'){
       for(const s of sides){
@@ -288,10 +299,14 @@ function stoneLight(t){
     }
     if(kind==='shop'||kind==='hall'){
       const u=x-Math.sin(p.angle)*d*.5
-      row(u,z-w*.5,z+w*.5,10,6.6,.91)
+      row(u,z-w*.5,z+w*.5,10,6.6,.936,kind==='hall')
     }
   }
-  for(const p of paving)p.lights=lights.filter(q=>Math.abs(q.x-p.x)<q.r+p.w*.5&&Math.abs(q.z-p.z)<q.r+p.d*.5)
+  for(const p of paving){
+    p.lights=lights.filter(q=>Math.abs(q.x-p.x)<q.r+p.w*.5&&Math.abs(q.z-p.z)<q.r+p.d*.5)
+    p.contact=feet.filter(q=>Math.abs(q.x-p.x)<q.w+q.fade+p.w*.5&&Math.abs(q.z-p.z)<q.d+q.fade+p.d*.5)
+      .map(q=>({...q,x:q.x-p.x,z:q.z-p.z}))
+  }
 }
 
 export function boulevard(t){

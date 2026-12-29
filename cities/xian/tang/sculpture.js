@@ -1,50 +1,13 @@
 import {board,P} from './material.js'
+import {kaiyuan} from './kaiyuan.js'
+import {steps} from './guardian.js'
+import {base} from './pedestal.js'
 import {figure,horse} from './bronze.js'
-import {inscription,lantern,turned,spill} from './carpentry.js'
+import {inscription,turned} from './carpentry.js'
 
-const {cos,sin,PI,min,max,round,ceil}=Math
+const {cos,sin,PI,max}=Math
 const sides=[-1,1]
 const tau=2*PI
-
-// Raised silk cords on low stone terraces. Subdivide the high and low
-// points of the wave so the cut edge has a silhouette when viewed sideways.
-function swags(g,r,y,z,h,count){
-  const n=count*(g.level===2?14:6)
-  const pt=(k,t)=>{
-    const a=k*tau*count/n+.3
-    const edge=.26+.78*(.5-.5*cos(a+.28))**2+.12*sin(a*2.5)
-    return [r*(2*k/n-1),y+h*(t*edge+.115*sin(a+t)),z+.23*sin(t*2)]
-  }
-  for(let k=0;k<n;k++){
-    const u=k*count/n,v=(k+1)*count/n
-    g.quad(P.fringe,pt(k,0),pt(k+1,0),pt(k+1,1),pt(k,1),[u,0,v,1])
-  }
-}
-
-function base(batch,site,h){
-  const {w,d}=site
-  const g=batch.facade(site)
-  g.box(0,-.61,0,w,h+.61,d,P.stone)
-  g.box(0,h-.17,0,w+.26,.17,d+.26,P.glow)
-  if(batch.level<0)return
-  for(let i=0;i<4;i++){
-    const f=batch.facade(site,i),r=f.frame.w*.5,z=f.frame.d*.5
-    f.wall(-r,.114,r,.247,z+.017,P.dark)
-    if(site.kind==='rider'||site.name==='empress'||site.name==='tribute'){
-      f.wall(-r-.11,h-.11,r+.11,h-.025,z+.14,P.cool)
-      swags(f,r,.297,z+.24,h*.78,ceil(r*.5))
-      swags(f,r,h+.036,z+.04,.86,ceil(r*.59))
-    }else if(batch.level>0)swags(f,r,.287,z+.07,h*.58,ceil(r*.36))
-    if(batch.level===0)continue
-    const n=ceil(r*.61)
-    for(let j=0;j<n;j++){
-      const u=r*((j+.5)*2/n-1)
-      f.rod([u,h,z-.22],[u,h+.66,z-.22],.046,P.ink,4,.046,false)
-      lantern(f,u,h+.85,z-.22,.286)
-      if(j%2===0)spill(f,u,z+.39,7.2,.79)
-    }
-  }
-}
 
 function wreath(g,x,y,z,r){
   for(let i=0;i<20;i++){
@@ -52,75 +15,6 @@ function wreath(g,x,y,z,r){
     const pt=(t,v)=>[x+v*r*cos(t),y+v*r*sin(t),z]
     g.quad(i%2?P.gilding:P.bronze,pt(a,.81),pt(a,1.02),pt(b,1.02),pt(b,.81))
     if(g.level===2)g.rod(pt(a,.99),pt(b,.99),.044*r,P.gold,4,.044*r,false)
-  }
-}
-
-function gong(g,x,y,z,r){
-  g.rod([x,y,z-.33],[x,y,z+.33],r,P.column,16)
-  g.rod([x,y,z+.329],[x,y,z+.345],r*.883,P.ivory,16)
-  wreath(g,x,y,z+.366,r*.62)
-  for(const s of sides)g.box(x+s*r*.69,y-r*1.81,z,.11,1.62*r,.14,P.copper)
-}
-
-export function rider(batch,site){
-  const g=batch.facade(site),a=site.w*.5,b=site.d*.5
-  base(batch,site,1.91)
-  g.box(0,1.91,0,a*2-1.6,.46,b*2-1.7,P.stone)
-  g.box(0,2.37,0,7.5,.41,9.8,P.glow)
-  g.box(0,2.78,0,6.4,7.34,8.4,P.glow)
-  g.box(0,10.12,0,6.77,.28,8.8,P.stone)
-  g.box(0,10.4,0,7.2,.62,9.26,P.stone)
-  if(batch.level<0)return
-  for(const i of [0,2]){
-    const f=batch.facade(site,i)
-    const letters=board('reign',.73,1)
-    for(let k=0;k<4;k++){
-      const y=8.97-1.016*k
-      f.wall(-.606,y-1.016,.606,y,4.229,letters,[k*.25,0,(k+1)*.25,1])
-    }
-    for(const s of sides){
-      const pt=(t,j)=>[s*j*1.87*sin(t),6.95+j*2.59*cos(t),4.256]
-      const n=batch.level>0?27:9
-      for(let k=0;k<n;k++){
-        const a=k*PI/n,b=a+PI/n
-        const v=.963+.079*sin(a*3)
-        f.quad(P.bronze,pt(a,v),pt(b,v),pt(b,1.05),pt(a,1.05))
-        if(batch.level===2&&k%2===0){
-          f.quad(P.gilding,pt(a,.96),pt(b,.87),pt(b+.06,.79),pt(b+.02,.93))
-          f.quad(P.gilding,pt(a,1.03),pt(b,1.19),pt(b+.06,1.22),pt(b+.01,1.08))
-        }
-      }
-    }
-    f.wall(-3.46,10.28,3.46,10.36,4.42,P.strip)
-    f.wall(-3.19,2.81,3.19,2.98,4.218,P.red)
-    for(const s of sides){
-      const rail=batch.facade(site,s>0?1:3)
-      for(const edge of [7.76,7.04]){
-        const v=i===0?1:-1
-        rail.wall(v*1.81,.17,v*14.62,.3,edge,P.cool)
-        rail.wall(v*1.81,.3,v*14.62,.45,edge,P.red)
-        for(let k=0;k<5;k++){
-          const x=v*(2.39+k*2.91)
-          rail.box(x,-.3,edge,.173,.5,.18,P.ink)
-          rail.box(x,.17,edge,.16,.11,.16,P.cool)
-          if(edge>7.5)spill(rail,x,edge,5.3,.44,1)
-        }
-      }
-    }
-  }
-  horse(batch,site,0,11.02,0,2.55,PI+.49,true)
-  if(batch.level===0)return
-  for(const s of sides){
-    for(const v of [-5.81,-.54,4.73])horse(batch,site,s*4.49,2.37,v,1.43,PI+s*.082)
-    for(const v of [-8.98,8.98])figure(batch,site,s*3.84,2.37,v,1.45,v<0?PI:0,'horn')
-  }
-  for(const j of [0,2]){
-    const f=batch.facade(site,j)
-    for(const s of sides)gong(f,s*4.72,3.89,10.78,.79)
-    for(const i of [-1.5,-.5,.5,1.5]){
-      const a=(j?PI:0)+.319*cos(i*2.4+.71)
-      figure(batch,site,i*2.216,2.37,(j?-1:1)*(12.91-.35*cos(i*3)),1.4,a,'horn')
-    }
   }
 }
 
@@ -157,96 +51,29 @@ function lotus(batch,site,g){
 
 function procession(batch,site,g){
   const lady=site.name==='empress'
-  const count=2
-  const d=site.d-4
+  const count=lady?3:2
+  const d=site.d-(lady?7.2:4)
+  const stage=lady?2.237:1.17
   if(lady){
-    figure(batch,site,0,1.17,0,2.81,PI,'lady')
-    g.rod([.62,1.17,.83],[.62,7.03,.83],.086,P.gilding)
-    turned(g,.62,7.03,.83,[[-.52,2.82],[.08,1.09],[.18,.23],[.61,.08]],P.column,16)
-    if(batch.level>0)for(let j=0;j<14;j++){
-      const a=j*tau/14
-      const x=.62+2.77*cos(a),z=.83+2.77*sin(a)
-      g.rod([x,6.46,z],[x,6.83,z],.031,P.gilding,4,.063,false)
+    figure(batch,site,0,stage,0,2.52,PI,'lady')
+    g.rod([.62,stage,.83],[.62,7.672,.83],.086,P.gilding)
+    turned(g,.62,7.672,.83,[[-.52,2.32],[-.356,2.36],[-.321,2.24],
+      [.045,1.13],[.089,.263],[.16,.137],[.492,.214],[.815,.021]],P.patina,16)
+    if(batch.level>0)for(let j=0;j<16;j++){
+      const a=j*tau/16
+      const x=.62+2.31*cos(a),z=.83+2.31*sin(a)
+      g.rod([x,7.166,z],[.62,7.715,.83],.039,P.bronze,4,.063,false)
+      g.rod([x,6.963,z],[x,7.211,z],.034,P.gilding,4,.026,false)
+      g.rod([x,7.166,z],[.62,6.18,.83],.027,P.gilding,4,.049,false)
     }
   }else horse(batch,site,0,1.17,0,2.21,PI+.24,true)
   if(batch.level===0)return
   for(const s of sides){
     for(let i=-count;i<=count;i++){
-      const z=d*.447*i/count,x=s*(site.w*.319+.46*cos(2.8*i))
+      const z=d*.447*i/count+(lady?1.2:0),x=s*(site.w*.319+.46*cos(2.8*i))
       const angle=PI-s*(.2+.37*cos(i*4))
       if(!lady&&i%2===0)horse(batch,site,x,1.17,z,1.36,angle)
-      else figure(batch,site,x,1.17,z,1.68,angle,lady?'lady':i<0?'horn':'book')
-      if(lady&&i%2===0){
-        const a=[x+s*.29,3.2,z]
-        g.rod(a,[x+s*.42,6.17,z],.046,P.gilding)
-        const f=batch.facade({x:site.x+x+s*.42,z:site.z+z,y:site.y,angle:angle+s*.67})
-        const pt=(k,t)=>{
-          const a=k*PI/11
-          const r=(.83+.131*cos(8*a))*t
-          return [r*cos(a),5.45+1.41*r*sin(a),.21*t]
-        }
-        for(let k=0;k<22;k++){
-          f.quad(P.bronze,pt(k,0),pt(k+1,0),pt(k+1,1),pt(k,1))
-          f.quad(P.gilding,pt(k,.86),pt(k+1,.86),pt(k+1,.99),pt(k,.99))
-        }
-      }
-    }
-  }
-}
-
-// A standing figure in front of a round cloud relief, dancers and
-// courtiers on a second terrace, then smaller groups on the steps below.
-function kaiyuan(batch,site){
-  const g=batch.facade(site,2)
-  g.box(0,-.51,0,20,1.42,18.6,P.stone)
-  g.box(0,.91,0,15.4,1.43,13.3,P.dark)
-  g.box(0,2.27,0,16.2,.44,14.2,P.stone)
-  g.box(0,2.71,0,8.35,3.53,7.59,P.dark)
-  g.box(0,6.24,0,9.19,.64,8.41,P.glow)
-  g.rod([0,10.89,-1.68],[0,10.89,-1.23],3.95,P.glow,24)
-  if(batch.level<0)return
-  figure(batch,site,0,6.89,-.82,3.91,PI,'emperor')
-  const pt=(k,t)=>{
-    const a=tau*k/80
-    const r=(3.92+.19*cos(16*a))*t
-    return [r*cos(a),10.89+r*sin(a),-1.16+.35*t]
-  }
-  for(let k=0;k<80;k++){
-    const a=k/5,b=(k+1)/5
-    g.quad(P.bloom,pt(k,.762),pt(k+1,.762),pt(k+1,1.03),pt(k,1.03),[a,0,b,1])
-    if(batch.level>0){
-      g.quad(P.glow,pt(k,1.03),pt(k+1,1.03),pt(k+1,1.14),pt(k,1.14))
-      g.quad(P.gold,pt(k,.72),pt(k+1,.72),pt(k+1,.762),pt(k,.762))
-    }
-  }
-  if(batch.level===0)return
-  for(let i=0;i<4;i++){
-    const f=batch.facade(site,i)
-    const z=i%2?8.13:7.14,r=i%2?7.07:8.04
-    swags(f,r,2.79,z,.82,4)
-    swags(f,r*.56,6.98,z*.59,.88,2)
-    f.wall(-r,2.41,r,2.53,z,P.gold)
-    f.wall(-r+.6,1.08,r-.6,2.14,z-.37,P.bloom,[0,0,14,1])
-    for(const s of sides){
-      lantern(f,s*(r-.61),3.65,z-.86,.45)
-      spill(f,s*r*.66,z,11,1.22)
-    }
-    const n=i%2?4:5
-    for(let k=-n;k<=n;k+=2){
-      const side=f.frame.c,front=f.frame.s
-      const u=k*1.153,v=z-1.49
-      const scale=1.61+.154*sin(k*4.08)
-      const a=i*PI*.5+.375*sin(k*3.48)
-      figure(batch,site,side*u-front*v,2.71,front*u+side*v,scale,a,k%3?'lady':'official')
-    }
-  }
-  for(const j of [0,2]){
-    const f=batch.facade(site,j)
-    f.quad(P.glow,[-3,.83,9.27],[3,.83,9.27],[2.56,2.76,7.09],[-2.56,2.76,7.09])
-    inscription(f,'kaiyuan',0,1.04,9.1,5,.88)
-    for(const s of sides)for(let i=0;i<3;i++){
-      const x=(4.66+1.67*i)*s
-      figure(batch,site,x,.91,j?-8.14:8.14,1.21,j?PI:0,i%2?'book':'official')
+      else figure(batch,site,x,stage,z,lady?1.78:1.68,angle,lady?(i%2?'lady':'bearer'):i<0?'horn':'book')
     }
   }
 }
@@ -303,7 +130,10 @@ export function monument(batch,site){
   const g=batch.facade(site)
   const {name,h,d,w}=site
   if(name==='kaiyuan')return kaiyuan(batch,site)
-  base(batch,site,1.17)
+  if(name==='empress'){
+    base(batch,{...site,d:site.d-2.67,z:site.z+1.335},2.237)
+    steps(batch,site)
+  }else base(batch,site,1.17)
   if(name==='pillar')pillar(g)
   if(batch.level<0)return
   if(name==='lotus')lotus(batch,site,g)
@@ -332,5 +162,9 @@ export function monument(batch,site){
       figure(batch,site,s*3.26,1.17,-d*.225,1.34,PI-s*.62,s>0?'book':'official')
     }
   }
-  if(batch.level>=1)for(const i of [1,3])inscription(batch.facade(site,i),name,0,.31,w*.5+.129,4.68,.68)
+  if(batch.level>=1)for(const i of [1,3]){
+    const f=batch.facade(site,i)
+    for(const k of [-1,1])f.box(k*.917,.471,w*.5-.107,.107,.443,.442,P.dark)
+    inscription(f,name,0,.31,w*.5+.129,4.68,.68)
+  }
 }

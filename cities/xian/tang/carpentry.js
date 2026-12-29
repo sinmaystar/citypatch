@@ -73,6 +73,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const rows=fine?5:level<1?1:2,columns=fine&&large?14:fine?8:level<1?2:4
   const [runX,runZ]=Array.isArray(run)?run:[run,run]
   const edge=large?.41:.24
+  const venue=site.kind==='hall'
   const palace=site.kind==='chamber'||site.garden
   const tile=palace?P.slate:quiet?P.darkTile:P.tile
   const ridge=palace?P.whiteRidge:P.gold
@@ -91,7 +92,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
       }
       if(level>=0){
         const a=pt(l,0,-edge),b=pt(r,0,-edge)
-        g.quad(palace?P.umber:P.drip,a,b,pt(r,0),pt(l,0),[a[0]*4,0,b[0]*4,1])
+        g.quad(palace||venue?P.umber:P.drip,a,b,pt(r,0),pt(l,0),[a[0]*4,0,b[0]*4,1])
         // Match the curve of the tiles. A single soffit chord through
         // the lifted corners can protrude above a smaller roof.
         for(let k=0;k<rows&&k*pitch/rows<3.78;k++){
@@ -103,6 +104,25 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
           const band=(u,h)=>[u*half,eave+kick*u**8+h,depth+.031]
           g.quad(P.red,band(l,-edge*.95),band(r,-edge*.95),band(r,-edge*.77),band(l,-edge*.77))
           g.quad(ridge,band(l,-edge*.36),band(r,-edge*.36),band(r,.021),band(l,.021))
+        }else if(venue){
+          const pt=(u,h,v)=>[u*half,eave+kick*u**8+h,depth+v]
+          const uv=[a[0]*3.93,0,b[0]*3.93,1]
+          g.quad(P.roofEnd,pt(l,-.49,.027),pt(r,-.49,.027),pt(r,-.223,.027),pt(l,-.223,.027),uv)
+          g.quad(P.roofEnd,pt(l,-.644,-.149),pt(r,-.644,-.149),pt(r,-.426,.02),pt(l,-.426,.02),uv)
+          g.quad(P.chestnut,pt(l,-.644,-.149),pt(r,-.644,-.149),pt(r,-.043,-1.96),pt(l,-.043,-1.96))
+          if(fine){
+            const offset=(u,h,d)=>[u*half,eave+kick*u**8+h,depth+d]
+            const divide=g.frame.i===2?1:4
+            for(let k=0;k<divide;k++){
+              const u=l+(r-l)*(k+.5)/divide
+              const a=offset(u,-.652,-.219),b=offset(u,-.274,-1.918)
+              const width=.097/half
+              const c=offset(u-width,-.652,-.219),d=offset(u+width,-.652,-.219)
+              g.quad(P.soffit,c,d,[b[0]+.116,b[1],b[2]],[b[0]-.116,b[1],b[2]])
+              g.quad(P.drip,c,d,[a[0]+.092,a[1]-.091,a[2]+.097],[a[0]-.092,a[1]-.091,a[2]+.097])
+            }
+            g.quad(P.light,pt(l,-.626,-.128),pt(r,-.626,-.128),pt(r,-.561,-.073),pt(l,-.561,-.073))
+          }
         }else if(fine){
           g.quad(P.strip,pt(l,0,-.058),pt(r,0,-.058),pt(r,.006),pt(l,.006))
           g.quad(P.gold,pt(l,0,.031),pt(r,0,.031),pt(r,.034,.028),pt(l,.034,.028))
@@ -114,7 +134,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
     }
   }
   if(!upper)return
-  const scale=min(1.08,max(.25,min(w,d)*.057))
+  const scale=venue?1.611:min(1.08,max(.25,min(w,d)*.057))
   const spanX=w-runX,spanZ=d-runZ
   if(max(spanX,spanZ)<.15){
     if(level>=0)turned(batch.facade(site),0,eave+rise,0,

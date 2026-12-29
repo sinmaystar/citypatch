@@ -13,7 +13,7 @@ start(async pack=>{
   const {data,reserved}=layout
   replaceFootprints(data,pack.placements,reserved)
   return {
-    data,lighting:daylight,sampling:true,space:layout.createSpace(pack.map,pack.plugins.flatMap(p=>p.sites??[])),
+    data,lighting:daylight,sampling:true,far:22000,space:layout.createSpace(pack.map,pack.plugins.flatMap(p=>p.sites??[])),
     create:(scene,light,software,touch)=>new XiAnTiles(data,scene,light.uniforms,software,touch)
   }
 })

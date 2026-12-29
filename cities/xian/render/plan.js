@@ -16,9 +16,9 @@ function level(d,ranges,last){
 
 export function plan(data,loaded,p,lightweight){
   const height=max(0,p.y-data.land(p.x,p.z))
-  const high=height>380
-  const view=high?(lightweight?3620:6500):lightweight?1800:3640
-  const ranges=high?[0,0,540,view*.56,view]:lightweight?compact:normal
+  const high=height>440
+  const view=high?(lightweight?4400:6750):lightweight?2240:3850
+  const ranges=high?[0,0,1060,1600,view]:lightweight?compact:normal
   const wanted=new Map(),jobs=[]
   function add(key,x,z,level,d,tile){
     wanted.set(key,level)
@@ -36,10 +36,7 @@ export function plan(data,loaded,p,lightweight){
     if(band< -2)continue
     const tile=data.blocks.get(id)
     const detail=data.anchors.has(id)
-    if(!detail){
-      if(band===-2&&!tile?.buildings.some(f=>f.h>(high?24:42)))continue
-      if(band===-1&&high&&!tile?.buildings.length)continue
-    }
+    if(!detail&&(band===-2||high&&band===-1))continue
     add(id,x,z,band,d+25, tile??data.tile(x,z))
   }
   const size=512,radius=lightweight?(high?14:6):(high?20:12)

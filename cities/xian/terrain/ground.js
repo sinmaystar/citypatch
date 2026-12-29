@@ -63,7 +63,9 @@ function soil(data,u){
         outgoingLight=mix(outgoingLight,worldTint,broad);
         outgoingLight=airColor(outgoingLight,xaWorld,distanceToSoil);
         #include <opaque_fragment>
-        if(built>.53)gl_FragColor.a=.125;
+        #ifndef TONE_MAPPING
+          if(built>.53)gl_FragColor.a=.125;
+        #endif
       `)
       .replace('#include <fog_fragment>','')
   }

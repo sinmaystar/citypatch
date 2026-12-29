@@ -6,6 +6,7 @@ import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
 import {outlook} from '../terrain/outlook.js'
+import {massing} from '../terrain/massing.js'
 import {drawCanopy} from '../canopy/render.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
@@ -17,6 +18,8 @@ export class XiAnTiles extends SurveyStream{
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
     outlook(scene,data,uniforms,data.software)
+    this.skyline=massing(data,uniforms,data.software)
+    scene.add(this.skyline.node)
     data.anchors=new Set(data.ramparts.tiles.keys())
     for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
@@ -39,7 +42,10 @@ export class XiAnTiles extends SurveyStream{
       drawZhonglou(root,data,tile,level,this.uniforms)
       yield
     }
-    if(tile.buildings.length)blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
+    if(level>=0&&tile.buildings.length){
+      blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
+      root.userData.mask=tile.id
+    }
     if(level>=0&&tile.ways.length){
       yield
       streets(root,data,{ways:tile.ways.filter(f=>!f.arc)},level)
@@ -49,8 +55,15 @@ export class XiAnTiles extends SurveyStream{
       drawCanopy(root,data.plants.stand(tile),level,this.uniforms)
     }
   }
-  attach(root){if(root.children.length)this.scene.add(root)}
-  drop(root){root.removeFromParent();this.discard(root)}
+  attach(root){
+    if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,true)
+    if(root.children.length)this.scene.add(root)
+  }
+  drop(root){
+    if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,false)
+    root.removeFromParent()
+    this.discard(root)
+  }
   discard(root){
     root.traverse(child=>{
       if(child.isInstancedMesh)child.dispose()

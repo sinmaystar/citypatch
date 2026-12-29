@@ -64,7 +64,10 @@ function liquid(data,u){
         color+=sgAir*edge*.027*(1.+motion.x);
         vec3 farTint=topography(wp,vec3(0.,1.,0.),motion);
         color=airColor(mix(color,farTint,smoothstep(651.,1390.,d)),wp,d);
-        gl_FragColor=vec4(color,.0625);
+        gl_FragColor=vec4(color,1.);
+        #ifndef TONE_MAPPING
+          gl_FragColor.a=.0625;
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

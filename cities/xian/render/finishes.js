@@ -82,7 +82,9 @@ function ground(uniforms,kind){
           outgoingLight+=sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
           #include <opaque_fragment>
-          gl_FragColor.a=.125;
+          #ifndef TONE_MAPPING
+            gl_FragColor.a=.125;
+          #endif
         `)
     }
     return mat

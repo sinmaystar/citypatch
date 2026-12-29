@@ -1,12 +1,46 @@
+import {Frustum,MathUtils,Matrix4,Sphere} from 'three'
 import {crowdBatch} from './batch.js'
 import {kiosks} from './stalls.js'
+import {pedestrians} from './flow.js'
+import {gear} from './props.js'
+
+const {smoothstep,clamp}=MathUtils
+
+// Do not let a shopper between the follow camera and the player take over
+// the frame. Keep the person in the street and fade just that line of sight.
+function visibility(a,p,eye){
+  const dx=eye.x-p.x,dz=eye.z-p.z
+  const t=clamp(((a.x-p.x)*dx+(a.z-p.z)*dz)/(dx*dx+dz*dz+.001),0,1)
+  const y=p.y+1.34+(eye.y-p.y-1.34)*t
+  if(y>a.y+2.12||y<a.y-.15)return 1
+  const d=(a.x-p.x-t*dx)**2+(a.z-p.z-t*dz)**2
+  return smoothstep(d,.101,.422)
+}
 
 export function streetLife(scene,data,u,compact){
-  const batch=crowdBatch(scene,compact?80:160,u)
+  const {life}=data
+  const people=pedestrians(data,compact)
+  const batch=crowdBatch(scene,people.limit+life.stalls.length,u)
   const stalls=kiosks(scene,data)
+  const accessories=gear(scene,people.limit)
+  const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()
   function update(t,camera,p){
-    stalls(p,u.sgHour.value,u.sgNight.value)
-    batch.draw(data.life.traders,t,camera.position)
+    const hour=u.sgHour.value
+    stalls(p,hour,u.sgNight.value)
+    people.update(t,p,hour,u.sgRain.value)
+    visible.length=0
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const person of life.walkers){
+      body.center.set(person.x,person.y+.93,person.z)
+      body.radius=1.48
+      if(!view.intersectsSphere(body))continue
+      person.opacity=visibility(person,p,camera.position)
+      if(person.opacity>.025)visible.push(person)
+    }
+    for(const vendor of life.traders)visible.push(vendor)
+    batch.draw(visible,t,camera.position)
+    accessories(visible)
   }
   return {update}
 }

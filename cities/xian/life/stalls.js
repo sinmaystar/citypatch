@@ -312,14 +312,9 @@ export function kiosks(scene,data){
   const {life}=data
   const views=new Map()
   return function update(p,hour,night){
-    life.traders.length=0
-    for(const stall of life.stalls){
-      const {x,z,start,end,vendor}=stall
-      const near=(x-p.x)**2+(z-p.z)**2<190**2
+    life.trading(p,hour,(stall,near,open)=>{
       if(near&&!views.has(stall))views.set(stall,kiosk(scene,stall,data))
-      const open=hour>=start&&hour<end
       views.get(stall)?.(near,open,night)
-      if(near&&open)life.traders.push(vendor)
-    }
+    })
   }
 }

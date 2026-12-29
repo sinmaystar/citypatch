@@ -5,6 +5,10 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {installLife} from '../cities/xian/life/layout.js'
+import {pedestrians} from '../cities/xian/life/flow.js'
+import {layer} from '../cities/xian/layers/crowd-actors.js'
+import {create} from '../plugins/encounters/index.js'
+import settings from '../cities/xian/plugins/encounters.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
 
@@ -65,3 +69,78 @@ for(const {id,x,y,z,yaw,vendor} of life.stalls){
   }
 }
 console.log('Xi’an kiosks, walkable approaches and counter faces')
+
+const actors=layer({data})
+const player={x:0,y:0,z:0,yaw:0}
+const ctx={
+  config:settings.config,available:true,layers:{'crowd-actors':actors},
+  focus:{},player,time:0,sound(){}
+}
+const conversations=create(ctx)
+for(const {id,x,z,yaw,start,end,vendor} of life.stalls){
+  player.x=x+Math.sin(yaw)*2.8
+  player.z=z-Math.cos(yaw)*2.8
+  player.y=space.height(player.x,player.z)
+  player.yaw=yaw+Math.PI
+  life.trading(player,start-.01)
+  assert.equal(conversations.near(),undefined)
+  life.trading(player,start)
+  const conversation=conversations.near()
+  const rule=settings.config.groups[0].rules[id]
+  assert.equal(conversation.text,rule.label)
+  conversation.fn()
+  assert.ok(conversations.ambientAnnouncement().includes(rule.lines[0]))
+  conversations.near().fn()
+  assert.ok(conversations.ambientAnnouncement().includes(rule.lines[1]))
+  assert.equal(vendor.chatUntil,rule.duration)
+  life.trading(player,end)
+  conversations.idle()
+  assert.equal(conversations.ambientAnnouncement(),undefined)
+  assert.equal(conversations.near(),undefined)
+}
+console.log('Xi’an vendors serve and talk at opening time, then close at night')
+
+const people=pedestrians(data,true)
+function travel(x,z,time,hour,rain){
+  Object.assign(player,{x,z,y:space.height(x,z)})
+  people.update(time,player,hour,rain)
+}
+travel(-377,-183,0,16,0)
+const noon=life.walkers.length
+assert.ok(noon>10&&noon<=people.limit)
+const [resident]=actors.nearby('residents',player,2.65)
+const a=resident.read()
+player.yaw=Math.atan2(a.x-player.x,player.z-a.z)
+assert.equal(a.traits.area,'market')
+const prompt=conversations.near()
+assert.equal(prompt.text,settings.config.groups[1].rules.market.label)
+prompt.fn()
+for(let i=1;i<=32;i++)people.update(i*.1,player,16,0)
+const stopped=resident.read()
+assert.equal(stopped.x,a.x)
+assert.equal(stopped.z,a.z)
+const looking=Math.atan2(player.x-stopped.x,stopped.z-player.z)
+assert.ok(Math.cos(looking-stopped.yaw)>.98)
+for(let i=33;i<=114;i++)people.update(i*.1,player,16,0)
+const moved=resident.read()
+assert.ok(Math.hypot(moved.x-a.x,moved.z-a.z)>.41)
+travel(-377,-183,12,2,0)
+assert.ok(life.walkers.length<noon)
+travel(-377,-183,13,16,.78)
+assert.ok(life.walkers.some(a=>a.umbrella))
+travel(-5214,11207,14,12,0)
+assert.ok(life.walkers.some(a=>a.role==='student'))
+assert.ok(life.walkers.some(a=>a.role==='courier'))
+assert.ok(!life.walkers.some(a=>a.umbrella))
+assert.equal(resident.respond({kind:'speak',time:14,seconds:3}),false)
+for(let i=1;i<=64;i++){
+  people.update(14+i*.12,player,12,0)
+  for(const [j,p] of life.walkers.entries()){
+    assert.equal(!!data.push({x:p.x,z:p.z},p.y,.32,1.78,.17),false)
+    for(let k=0;k<j;k++){
+      const q=life.walkers[k]
+      if(Math.abs(q.y-p.y)<1.8)assert.ok((q.x-p.x)**2+(q.z-p.z)**2>.45**2)
+    }
+  }
+}
+console.log('Xi’an pedestrians pause to reply, resume walking, carry umbrellas and avoid obstacles')

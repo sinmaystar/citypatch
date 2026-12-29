@@ -27,5 +27,16 @@ export function installLife(data){
     return stalls.some(s=>(s.x-x)**2+(s.z-z)**2<2.2**2||
       (s.x+2.8*Math.sin(s.yaw)-x)**2+(s.z-2.8*Math.cos(s.yaw)-z)**2<1.55**2)
   }
-  return data.life={stalls,reserve,walkers:[],traders:[]}
+  const traders=[]
+  function trading(p,hour,display){
+    traders.length=0
+    for(const stall of stalls){
+      const {x,z,start,end,vendor}=stall
+      const near=(x-p.x)**2+(z-p.z)**2<190**2
+      const open=hour>=start&&hour<end
+      if(near&&open)traders.push(vendor)
+      display?.(stall,near,open)
+    }
+  }
+  return data.life={stalls,reserve,walkers:[],traders,trading}
 }

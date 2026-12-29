@@ -14,11 +14,17 @@ const shirts=[0x25334c,0xbde1ef,0xe8e4da,0xfaf6f0,0x546472,0x24252d,0xb64039,0x1
 const trousers=[0x26242a,0x273647,0x153047,0x577795,0x343940,0x8e8277,0x1b1b1c,0xd8ceba]
 const shoes=[0x23242a,0xe6e1db,0xf4f3ee,0x433027,0x5a6267]
 const accents=[0xdc3643,0x365779,0xf2c045,0x3c8e7a,0xe6a98e,0x7a3727]
-function dress({style,seed,role}){
-  const rand=random(seed),pick=list=>list[Math.floor(list.length*rand())]
-  const fitted=[1,3,8,11,16,22].includes(style),courier=role==='courier',trader=role==='vendor'
+export function figure(style,seed){
+  const rand=random(seed)
+  const fitted=[1,3,8,11,16,22].includes(style)
   const rhythm=rand()*6.28
   const height=(fitted?.892:.942)+.104*rand(),width=height*(.919+.213*rand())
+  return {style,seed,fitted,rhythm,width,height}
+}
+
+function dress({style,seed,role}){
+  const rand=random(seed^17938),pick=list=>list[Math.floor(list.length*rand())]
+  const courier=role==='courier',trader=role==='vendor'
   const palette=new Float32Array(32)
   const jacket=courier?pick([0xffc321,0x1793ce]):trader?0xf4eee0:pick(shirts)
   const colors=[0xffffff,pick(skin),rand()<.072?0x6a6866:pick(hair),jacket,pick(trousers),pick(shoes),
@@ -27,7 +33,7 @@ function dress({style,seed,role}){
   palette[7]=2*rand()-1
   palette[11]=2*rand()-1
   palette[19]=+trader
-  return {style,seed,fitted,rhythm,height,width,palette,step:{},feet:[{side:-1},{side:1}]}
+  return {...figure(style,seed),palette,step:{},feet:[{side:-1},{side:1}]}
 }
 
 // Each row holds fourteen joint matrices followed by eight garment colours.

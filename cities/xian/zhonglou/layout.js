@@ -10,6 +10,9 @@ const key=(x,z)=>x+z*65536
 // department store, hotel and post office have their own diagonal axes.
 const lots=new Map([
  [-27.125,33.375,'kaiyuan',26,12,68,3*PI/4],
+ [-30.75,163.75,'fuhao',22.5],
+ [-133,177,'waimao',16.6],
+ [-32.25,237.375,'haida',22.5],
  [-210.125,36.375,'hotel',26.45,-129.375,71.1875,-2.383],
  [-8.5,-121.25,'post',21.25,17.25,-72.5,PI/4],
  [-19.5,-138.375,'north',17.9],
@@ -34,7 +37,7 @@ const lots=new Map([
 ].map(([west,north,...spec])=>[key(west,north),spec]))
 
 export function claimsZhonglou(f){
- return f.left>=-372&&f.right<115&&f.top>=-276&&f.bottom<150&&lots.has(key(f.left,f.top))
+ return f.left>=-372&&f.right<115&&f.top>=-276&&f.bottom<359&&lots.has(key(f.left,f.top))
 }
 
 function rect(data,frame,x,z,w,d,h,bottom=0){
@@ -210,7 +213,7 @@ export function installZhonglou(data){
  anchor(northPromenade(data,trees))
  function reserve(x,z){
   if(onPromenade(x,z))return true
-  if(x< -379||x>122||z< -149||z>155)return false
+  if(x< -379||x>122||z< -149||z>362)return false
   if(x>=-336&&x<=-104&&z>=-90&&z<=-15&&x+z<=-167)return true
   if(x+z>=65&&x+z<134&&abs(z-x-56)<58)return true
   for(const f of sites){

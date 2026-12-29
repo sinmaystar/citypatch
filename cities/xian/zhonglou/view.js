@@ -5,6 +5,7 @@ import {kaiyuan} from './kaiyuan.js'
 import {square} from './square.js'
 import {northShops} from './beidajie.js'
 import {paveNorth} from './northPaving.js'
+import {southShops} from './nandajie.js'
 
 const plaza=new Set(['court','lightwell','terrace','diamond','lantern'])
 export function drawZhonglou(root,data,tile,level,uniforms){
@@ -16,6 +17,7 @@ export function drawZhonglou(root,data,tile,level,uniforms){
   if(plaza.has(site.id))square(batch,site)
   else if(site.id==='promenade')paveNorth(batch,site)
   else if(northShops.has(site.id))northShops.get(site.id)(batch,glass,site,data)
+  else if(southShops.has(site.id))southShops.get(site.id)(batch,glass,site)
   else if(site.id==='kaiyuan')kaiyuan(batch,glass,site)
   else frontage(batch,glass,site)
  }

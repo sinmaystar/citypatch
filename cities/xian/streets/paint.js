@@ -5,13 +5,27 @@ export const layers=`
  varying vec4 clearPaint;
 `
 
-export const surfacePaint=`
+// Mix aggregate at two scales. Rotate the second height sample and
+// its normal back together so highlights stay on the same cracks.
+export const asphaltGrain=`
  vec2 p=xaPoint.xz;
- vec2 grainUV=mat2(.958,-.287,.287,.958)*p;
- vec3 grains=texture2D(xaFine,grainUV*.162).rgb-.501;
- float crack=texture2D(xaFine,p*.055+vec2(.48,.09)).b-.5;
- float chips=texture2D(xaChip,p*.345).b-.5;
- float wear=clamp(1.+grains.b*1.88+crack*1.17+chips*.38,.64,1.41);
+ mat2 rotate=mat2(.824,.567,-.567,.824);
+ vec3 first=texture2D(xaFine,p*.134).rgb-.5;
+ vec3 second=texture2D(xaFine,rotate*p*.192+.83).rgb-.5;
+ second.xy=second.xy*rotate;
+ float binder=texture2D(xaChip,p*.028).b;
+ float mask=smoothstep(.37,.647,binder);
+ vec3 grains=mix(first,second,mask);
+ float crack=mix(second.b,first.b,mask);
+ float chips=texture2D(xaChip,p*.358).b-.5;
+ float wear=clamp(1.+grains.b*1.08+chips*.635+.38*crack,.62,1.38);
+ wear*=mix(.955,1.048,mask);
+ vec3 bitumen=mix(vec3(1.138,1.099,1.034),vec3(1.214,1.147,1.118),mask);
+`
+
+export const surfacePaint=`
+ ${asphaltGrain}
+ diffuseColor.rgb*=bitumen;
  float width=run.z,lanes=max(1.,abs(run.w));
  float scale=width/lanes,across=run.x,dist=run.y;
  float field=across+.5*width;
@@ -23,7 +37,7 @@ export const surfacePaint=`
  float tar=texture2D(xaFine,vec2(.37*across+.004*dist,.016*dist)).b-.5;
  float shoulder=smoothstep(.11,.59,edge);
  float old=smoothstep(.12,.28,abs(track))*(1.-smoothstep(.26,.71,abs(track)));
- diffuseColor.rgb*=wear*(.86+.14*shoulder)*(1.-.17*streak*fade+.082*old+.64*tar);
+ diffuseColor.rgb*=wear*(.89+.11*shoulder)*(1.-.122*streak*fade+.052*old+.28*tar);
  float stripe=abs(abs(track)-.5*scale);
  float withoutMedian=step(-.5,run.w);
  float side=across<0.?clearPaint.x:clearPaint.y;

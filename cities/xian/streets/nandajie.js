@@ -2,7 +2,7 @@ import {key} from '../../../src/engine/survey/data.js'
 
 const {abs,min,max,floor,ceil}=Math
 const north=90,south=686
-const nose=78
+const nose=76
 
 // On Nandajie each of the four parallel one-way lines has its own bend
 // points. Measure the clear strips between their edges at the same northing.
@@ -71,8 +71,8 @@ function runs(data,tiles,section,junctions,cabinets){
   const spans=ceil((south-north)/2.96)
   const last=[]
   let before
-  for(let i=0;i<=spans;i++){
-    const z=north+(south-north)*i/spans
+  for(let i=-5;i<=spans;i++){
+    const z=north+(i<0?(north-nose)*i/5:(south-north)*i/spans)
     const after=section(z)
     if(before&&after){
       const mid=(z+before[1].z)/2
@@ -80,6 +80,7 @@ function runs(data,tiles,section,junctions,cabinets){
       if(!tiles.has(id))tiles.set(id,[])
       const open=junctions.some(([l,r])=>l<=z&&r>=before[1].z)
       for(let lane=0;lane<3;lane++){
+        if(i<=0&&lane!==1)continue
         const a=before[lane],b=after[lane]
         const w=min(a.width,b.width)
         if(w<=.01)continue

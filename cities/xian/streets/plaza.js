@@ -73,22 +73,30 @@ function parterre(soil,stones,iron,lights,y,level){
   }
 }
 
+// The pairs of chevrons flare from the islands to follow the circular
+// lane. Worn ochre bands leave the middle of each approach unpainted.
 function hatching(k,a,y,middle){
-  const years=0xd8a642
-  const inner=65.4,outer=78.45,width=4.42
-  const mark=(p,q,u,v,w=.16)=>{
+  const old=0xcea966
+  const line=(p,q,u,v,w,shade=1)=>{
     const len=Math.hypot(u-p,v-q)
+    if(len<.025)return
     const dx=w*.5*(v-q)/len,dz=w*.5*(u-p)/len
     const at=(x,z)=>toward(a,x,z+middle,y)
-    k.face(years,at(p+dx,q-dz),at(u+dx,v-dz),at(u-dx,v+dz),at(p-dx,q+dz))
+    k.face(old,at(p+dx,q-dz),at(u+dx,v-dz),at(u-dx,v+dz),at(p-dx,q+dz),shade)
   }
-  for(const dir of [-1,1]){
-    mark(inner,dir*width,outer,dir*width)
-    mark(dir<0?inner:outer,-width,dir<0?inner:outer,width)
-    for(let u=inner-2*width+1.7;u<outer;u+=2.78){
-      const p=max(inner,u),q=min(outer,u+2*width)
-      mark(p,dir*(p-u-width),q,dir*(q-u-width),.119)
+  const near=64.37,end=73.92,gap=1.14
+  for(const sign of [-1,1]){
+    line(near,1.17*sign,near-.76,13.64*sign,.163)
+    line(near-.76,13.64*sign,end,5.84*sign,.2)
+    line(near,1.17*sign,end,5.84*sign,.18)
+    for(let t=.059;t<.99;t+=gap/(end-near)){
+      const x=near+(end-near)*t
+      const l=1.17+4.67*t,r=13.64-7.8*t
+      line(x,l*sign,x-.76*(1-t),r*sign,.391,.68+.28*hash(t*124,a))
     }
+    line(near+.67,sign*.26,end-.22,sign*.624,.125)
+    line(near+.31,0,near+.67,sign*.26,.125)
+    line(end-.22,sign*.624,end+1.35,sign*.428,.125)
   }
 }
 
@@ -110,7 +118,7 @@ function approach(road,stone,i,y,level,data){
     for(let j=1;j<=count;j++){
       const d=start+(mouth.end-start)*j/count
       const b=section(d)
-      road.face(0x555557,a.inside,b.inside,b.at(0,.058),a.at(0,.058))
+      road.face(0x646263,a.inside,b.inside,b.at(0,.058),a.at(0,.058))
       if(level>0){
         road.face(white,a.at(-.53,.095),b.at(-.53,.095),b.at(-.39,.095),a.at(-.39,.095))
         stone.face(0x8f877b,a.at(0,.041),b.at(0,.041),b.at(0,.18),a.at(0,.18))
@@ -136,7 +144,7 @@ function trafficCircle(road,stone,hardware,lights,y,level,data){
   for(let i=0;i<n;i++){
     const a=tau*i/n,b=tau*(i+1)/n,m=(a+b)/2
     const distance=min(abs(sin(m)),abs(cos(m)))
-    belt(road,0x555557,a,b,inner-.028,outer,y0)
+    belt(road,0x646263,a,b,inner-.028,outer,y0)
     if(level<1)continue
     belt(road,0x28282a,a,b,inner,inner+.39,y0+.008)
     belt(road,0xc9ba84,a,b,inner+.47,inner+.59,y0+.011)

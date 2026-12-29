@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
-import {layers,surfacePaint} from '../streets/paint.js'
+import {asphaltGrain,layers,surfacePaint} from '../streets/paint.js'
 import {stairwell} from '../passage/openings.js'
 
 const cache=new WeakMap()
@@ -29,16 +29,13 @@ float xaLine(float d,float w){
 }
 `
 const asphalt=`
- vec2 p=xaPoint.xz;
- vec3 grains=texture2D(xaFine,p*.176).rgb-.501;
- float crack=texture2D(xaFine,p*.047+vec2(.48,.09)).b-.5;
- float chips=texture2D(xaChip,p*.345).b-.5;
- float wear=clamp(1.+grains.b*2.4+crack*1.52+chips*.42,.48,1.38);
+ ${asphaltGrain}
  float radial=length(p-vec2(-61.494,-.272));
  float tread=abs(fract((radial-45.87)*.281)-.5);
  float track=smoothstep(.102,.207,tread)*(1.-smoothstep(.225,.347,tread));
  float oil=(1.-smoothstep(8.1,9.1,abs(radial-54.78)))*track;
  float paint=smoothstep(.16,.5,diffuseColor.r);
+ diffuseColor.rgb*=mix(bitumen,vec3(1.),paint);
  float scar=paint*smoothstep(.058,.194,.4*chips-grains.b-crack*.65);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.128,.122,.119),.7*scar);
  diffuseColor.rgb*=wear*(1.-.12*oil)*(1.-.184*sgWet);

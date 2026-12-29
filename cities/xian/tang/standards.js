@@ -1,12 +1,18 @@
 import {paint} from '../heritage/finishes.js'
-import {P} from './material.js'
-import {lantern,spill,turned} from './carpentry.js'
+import {P,board} from './material.js'
+import {spill,turned} from './carpentry.js'
 
 const {cos,sin,PI}=Math
 const sides=[-1,1]
 const pole=paint(0x29332e,.244,8,.319)
 const bronze=paint(0x8d6b3e,.76,8,.46)
-const rubies=paint(0xad2d14,1.626,7,.19)
+const rubies=paint(0x9a1319,1.96,7,.13)
+const enamel=paint(0x451620,.68,0,.24)
+const cloud=paint(0xf4b544,1.753,12,.112)
+const lettering=board('tang',2.121)
+const white=paint(0xebf6ff,5.6,0,.246,2)
+const pink=paint(0xf32061,1.87,7,.122,22)
+const plum=paint(0xbd1247,1.46,7,.184,22)
 const lampGlass=paint(0xfff4d7,5.14,0,.099,2)
 const amber=paint(0xfaba49,2.491)
 const chalk=paint(0xb4a89c,.187,9,.118)
@@ -14,29 +20,42 @@ const bark=paint(0x563628,.123,10,.21)
 const leaf=paint(0x506b39,.31,0,.113,20)
 
 function fan(g,x){
-  const n=g.level===2?9:5
+  const n=g.level===2?8:5
   const arc=(i,r,z)=>{
     const a=(i/n-.5)*1.031
     return [x+r*sin(a),5.77+r*cos(a),z]
   }
   function band(lo,hi,z,p,count=n){
+    const u=j=>z>0?count*j/n:count*(1-j/n)
     for(let j=0;j<n;j++){
       g.quad(p,arc(j,lo,z),arc(j+1,lo,z),arc(j+1,hi,z),arc(j,hi,z),
-        [count*j/n,0,count*(j+1)/n,1])
+        [u(j),0,u(j+1),1])
     }
   }
   for(const s of sides){
     band(1.263,2.037,.074*s,rubies)
-    band(1.443,1.8,.082*s,P.bloom,7)
-    band(1.34,1.424,.089*s,amber)
-    band(1.953,2.009,.091*s,amber)
+    band(1.438,1.851,.081*s,amber)
+    band(1.465,1.824,.085*s,enamel)
+    band(1.486,1.803,.089*s,lettering,1)
+    if(g.level===2){
+      band(1.279,1.425,.089*s,cloud,8)
+      band(1.863,2.016,.091*s,cloud,9)
+    }
   }
   for(let j=0;j<n;j++){
     for(const d of [1.263,2.037])g.quad(bronze,arc(j,d,.078),arc(j,d,-.078),
       arc(j+1,d,-.078),arc(j+1,d,.078))
-    if(g.level===2){
-      const c=arc(j+.5,1.89,0)
-      g.rod([c[0],c[1],-.096],[c[0],c[1],.096],.043,amber,4,.043)
+  }
+  // Rectangular floodlights face the promenade from both rims.
+  if(g.level===2)for(const [r,marks] of [[2.039,[.124,.5,.876]],[1.082,[.251,.749]]]){
+    for(const t of marks){
+      const l=n*(t-.05),h=n*(t+.05)
+      for(const s of sides){
+        const z=.091*s
+        g.quad(pole,arc(l-.079,r,z),arc(h+.079,r,z),arc(h+.079,r+.179,z),arc(l-.079,r+.179,z))
+        g.quad(white,arc(l,r+.034,z*1.04),arc(h,r+.034,z*1.04),arc(h,r+.152,z*1.04),arc(l,r+.152,z*1.04))
+      }
+      g.quad(bronze,arc(l,r+.179,.091),arc(h,r+.179,.091),arc(h,r+.179,-.091),arc(l,r+.179,-.091))
     }
   }
   g.rod([0,6.67,0],[x*.73,6.812,0],.072,bronze,5,.058,false)
@@ -122,21 +141,24 @@ export function tree(batch,site){
   if(batch.level===0)return
   planting(g,site)
   spill(g,0,0,8.34,.81)
-  for(let i=0;i<6;i++){
-    const a=i*PI/3,c=cos(a),s=sin(a)
-    const y=2.93+.4*cos(3*a)
-    g.quad(P.strings,[.225*c,.57,.225*s],[.225*s,.57,-.225*c],
-      [.206*s,y,-.206*c],[.206*c,y,.206*s],[0,0,2,19])
+  for(let i=0;i<4;i++){
+    const a=site.seed+i*PI*.5
+    const trunk=[.207*cos(a),.793,.207*sin(a)]
+    const joint=[.198*cos(a+.48),2.456+.273*sin(a),.198*sin(a+.48)]
+    const split=[.692*cos(a+.12),3.68+.213*cos(a),.692*sin(a+.12)]
+    const tip=[1.837*cos(a+.39),5.292+.569*sin(3*a),1.837*sin(a+.39)]
+    g.rod(trunk,joint,.028,white,3,.026,false)
+    if(batch.level<2)continue
+    g.rod(joint,split,.024,white,3,.021,false)
+    g.rod(split,tip,.021,white,3,.016,false)
+    g.rod(split,[1.6*cos(a-.351),4.876,1.6*sin(a-.351)],.021,white,3,.018,false)
   }
   if(batch.level<2)return
   for(let i=0;i<8;i++){
     const a=i*PI*.25+site.seed,c=cos(a),s=sin(a),r=1.72+.53*sin(11*a)
     const x=r*c,z=r*s,y=3.016+.61*sin(a*3+4),h=y+1.354+.62*cos(a)
-    const tint=i%3===0?P.strings:P.stars
-    g.rod([0,3.119,0],[x,h,z],.011,pole,3,.009,false)
-    g.rod([x,h,z],[x,y,z],.009,pole,3,.008,false)
-    g.quad(tint,[x-.087*s,y,z+.087*c],[x+.087*s,y,z-.087*c],
-      [x+.087*s,h,z-.087*c],[x-.087*s,h,z+.087*c],[0,0,1,11])
-    if(i%3===0)lantern(g,x,y-.17,z,.215)
+    g.rod([x,h,z],[x,y,z],.008,pole,3,.007,false)
+    const tint=i%3===0?plum:pink
+    turned(g,x,y,z,[[-.213,.15],[-.012,.326],[.193,.188]],tint,6)
   }
 }

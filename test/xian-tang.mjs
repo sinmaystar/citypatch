@@ -51,6 +51,12 @@ for(const [x,z] of [[1469.96,4961.24],[1468.14,4961.24],[1471.43,4963.62]]){
   assert.ok(data.push({x,z},data.grade(x,z)+.15,.39,1.86,.17),'glass, display or pillar at '+[x,z])
 }
 walk(1510.75,4994,1510.75,5008)
+for(const s of [-1,1]){
+  const lane=1510.75+2.24*s
+  walk(lane,4999.7,lane,5005)
+  const x=1510.75+s*4.88,z=5006.3-3.824
+  assert.ok(data.push({x,z},space.height(x,z),.39,1.86,.17),'stage balustrade')
+}
 walk(1483,5003.4,1464.5,5003.4)
 walk(1483,5044,1466.4,5044)
 walk(1482,5085,1465,5085)

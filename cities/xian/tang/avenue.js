@@ -228,7 +228,8 @@ function sculptures(t){
   t.block(stage,0,3.49,7.73,1.21,8.42,1.61)
   t.block(stage,0,3.49,.71,.71,9.15,8.42)
   for(const s of sides){
-    t.block(stage,s*6.37,0,1.21,7.8,1.69)
+    t.block(stage,s*6.37,0,1.21,7.8,1.89)
+    t.block(stage,s*4.88,-3.824,4.21,.282,1.89)
     t.block(stage,s*4.8,.69,1.39,1.39,2.19)
     t.roof(stage,s*4.8,.42,4.84,7.95,6.19,4.39)
     for(const x of [3.3,6.3])t.block(stage,s*x,-2.34,.34,.34,4.4)

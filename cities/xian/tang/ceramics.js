@@ -50,8 +50,8 @@ function cup(g){
   }
 }
 
-export function ceramic(g,style){
-  if(style==='horse')horse(g.batch,g.frame.site,0,1.161,0,.507,PI*.5,true,glaze)
+export function ceramic(g,style,close=true){
+  if(style==='horse')horse(g.batch,g.frame.site,0,1.161,0,.507,PI*.5,close,glaze)
   if(style==='cup')cup(g)
   if(style==='ewer')ewer(g)
 }

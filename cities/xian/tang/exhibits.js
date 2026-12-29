@@ -14,7 +14,7 @@ const relief=paint(0xb69662,1.572,8,.696)
 const sides=[-1,1]
 
 function mirror(g){
-  const n=g.level>1?56:16
+  const n=g.level>1?40:16
   const point=(i,r,z)=>[r*cos(i),1.872+r*sin(i),z]
   for(const s of sides)g.box(s*.204,1.15,-.11,.046,.68,.07,brass)
   g.rod([0,1.872,-.091],[0,1.872,.011],.637,bronze,n)
@@ -42,7 +42,7 @@ function display(g,item){
   g.box(0,1.023,0,w-.082,.138,d-.055,linen)
   if(g.level===0)return
   if(style==='mirror')mirror(g)
-  else ceramic(g,style)
+  else ceramic(g,style,false)
   if(g.level<2)return
   const text={cup:'winecup',horse:'horse',ewer:'ewer',mirror:'mirror'}[style]
   for(const s of sides){

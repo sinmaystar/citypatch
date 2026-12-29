@@ -4,12 +4,15 @@ import {base} from './pedestal.js'
 
 const {cos,sin,PI}=Math
 const sides=[-1,1]
-const limestone=paint(0xc6b7a2,.851,9,.148,19)
-const plinth=paint(0x9c8673,.471,9,.162)
-const ochre=paint(0xa48c70,.762,0,.15)
-const relief=paint(0xb69d7f,.877,0,.156)
-const edge=paint(0xd7c5a8,.829,0,.168)
-const shade=paint(0x80674f,.531,0,.097)
+const stone=(color,light)=>paint(color,light,0,.16,37)
+const limestone=stone(0xcdbda4,.931)
+const plinth=stone(0x998877,.511)
+const ochre=stone(0xb3a18c,.711)
+const relief=stone(0xb9a388,.752)
+const edge=stone(0xd1bda1,.83)
+const shade=stone(0x7b6857,.483)
+const recess=paint(0x47323a,.216)
+const border=stone(0x99836e,.646)
 
 // Carve the robes in shallow folds rising out of the same plane as the
 // frieze. The raised edge of one sleeve crosses the other at the wrists.
@@ -37,6 +40,8 @@ function envoy(g,x,y,z,h,s,rank){
   line([.049,.762,.062],[.092,.706,.081],.024,ochre)
   line([.064,.861,.102],[.11,.852,.096],.007,shade)
   g.quad(edge,at(.082,.849,.096),at(.139,.806,.083),at(.089,.8,.105),at(.076,.81,.121))
+  const hem=(t,delta)=>at((t-.5)*.211,.094+(rank%3)*.029+delta-.047*sin(PI*t),.076)
+  for(let j=0;j<4;j++)g.quad(border,hem(j/4,0),hem((j+1)/4,0),hem((j+1)/4,.014),hem(j/4,.014))
   if(rank%3===0){
     line([-.058,.877,.057],[.13,.878,.048],.029,shade)
     line([.01,.91,.049],[.047,.989,.043],.046,ochre)
@@ -72,6 +77,12 @@ function head(g,x,z){
   for(const s of sides){
     g.beam(x+s*1.98,y+.041,x+s*2.946,y+.464,z-.131,.421,.418,relief)
     g.beam(x+s*2.946,y+.463,x+s*2.725,y+1.014,z-.131,.317,.401,ochre)
+    const curl=(a,d)=>[x+s*(2.331+(.433-a*.047+d)*cos(a)),
+      y+.371+(.464-a*.049+d)*sin(a),z+.112]
+    for(let i=0;i<19;i++){
+      const a=.447*i,b=.447*(i+1)
+      g.quad(shade,curl(a,0),curl(a,.066),curl(b,.066),curl(b,0))
+    }
     for(let i=1;i<=3;i++)envoy(g,x+s*.492*i,y+.067,z-.19,1.346-i*.129,-s,i)
     const u=x+s*.836
     g.box(u,y+.84,z-.152,.065,.711,.112,relief)
@@ -80,30 +91,48 @@ function head(g,x,z){
   }
   g.box(x,y+.073,z-.192,.975,1.736,.082,relief)
   g.box(x,y+1.785,z-.16,1.089,.091,.199,edge)
-  envoy(g,x,y,z-.14,1.73,1,3)
+  envoy(g,x,y,z-.093,1.773,1,3)
+  const fold=(j,h,k)=>{
+    const u=(j-5)/5
+    return [x+u*.671,y+h+.221*u*u,z+.067+k]
+  }
+  for(let j=0;j<10;j++){
+    for(const h of [.13,.276,.374]){
+      g.quad(relief,fold(j,h,0),fold(j+1,h,0),fold(j+1,h+.048,.034),fold(j,h+.048,.034))
+      g.quad(shade,fold(j,h,0),fold(j+1,h,0),fold(j+1,h-.017,0),fold(j,h-.017,0))
+    }
+  }
 }
 
 function frieze(g,w,z){
   const short=g.frame.i%2===0
-  const n=short?15:30
+  const n=short?17:30
   const r=w*.5-.257
   const face=z-.073
-  g.box(0,2.473,face-.128,2*r,1.817,.254,ochre)
+  if(short){
+    g.box((.851-r)/2,2.473,face-.128,r+.851,1.817,.254,ochre)
+    g.box((1.532+r)/2,2.473,face-.128,r-1.532,1.817,.254,ochre)
+    g.wall(.82,2.47,1.56,4.307,face-.104,recess)
+    for(const x of [.846,1.531])g.box(x,2.477,face-.047,.061,1.838,.189,border)
+    g.box(0,4.295,face+.021,2*r,.218,.129,limestone)
+    g.box(0,2.333,face+.021,2*r,.161,.129,limestone)
+  }else g.box(0,2.473,face-.128,2*r,1.817,.254,ochre)
   if(g.level<1)return
   for(let i=0;i<n;i++){
     const x=(2*(i+.5)/n-1)*r
     if(short&&x>-.706&&x<1.524)continue
     if(g.level===1&&i%2===0)continue
     const h=1.34+.223*sin(2.318*i)
-    const y=2.57+.158*cos(i*1.47)
+    const y=2.583+.161*cos(i*1.47)+.114*sin(i*.684)
     envoy(g,x,y,face,h,x<0?1:-1,i)
   }
   if(!short)return
-  g.box(.922,2.432,z-.136,.336,1.889,.414,shade)
-  g.box(1.162,2.423,z-.082,.134,1.916,.441,limestone)
-  g.box(0,2.671,z-.087,1.257,1.596,.273,ochre)
+  g.box(0,2.671,z-.087,1.257,1.596,.273,border)
   g.box(0,3.14,z+.062,.887,1.053,.103,relief)
-  g.wall(-.263,3.425,.263,3.958,z+.133,board('tangDynasty',.753,1))
+  g.rod([0,3.783,z+.113],[0,3.783,z+.128],.301,border,18)
+  g.rod([0,3.783,z+.128],[0,3.783,z+.137],.276,ochre,18)
+  g.wall(-.259,3.532,.259,4.034,z+.147,board('tangDynasty',.769,34))
+  for(const x of [-.55,.55])for(let i=0;i<6;i++)g.box(x,2.809+i*.075,z+.053,.181,.043,.075,relief)
   for(const s of sides)g.box(.492*s,2.96,z+.074,.061,1.253,.156,edge)
   for(let i=-4;i<=4;i++)g.box(i*.094,2.903,z+.077,.05,.22,.081,relief)
 }
@@ -112,6 +141,8 @@ export function tribute(batch,p){
   base(batch,p,1.17)
   const g=batch.facade(p),w=p.w*.74,d=p.d*.79
   g.box(0,1.17,0,w-.976,1.149,d-.872,plinth)
+  g.box(0,2.004,0,w-.698,.278,d-.523,limestone)
+  g.box(0,2.282,0,w-.377,.05,d-.362,border)
   g.box(0,2.316,0,w,.168,d,limestone)
   g.box(0,2.481,0,w-.43,1.807,d-.43,plinth)
   g.box(0,4.287,0,w+.066,.215,d+.071,limestone)

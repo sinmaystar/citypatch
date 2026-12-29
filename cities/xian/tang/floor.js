@@ -5,10 +5,8 @@ const {abs,ceil,min,max}=Math
 // Insert short spans only at monument edges and feet. Shading stays in
 // the floor mesh so seams have exactly the same grade as the walk surface.
 function spans(width,stride,contacts,key,radius){
-  const n=ceil(width/stride)
-  const line=Array.from({length:n+1},(_,i)=>width*(i/n-.5))
-  if(!contacts?.length)return line
-  for(const p of contacts){
+  const line=[-width*.5,width*.5]
+  for(const p of contacts??[]){
     const k=p[key],d=p[radius]
     for(const s of [-1,1]){
       const edge=k+d*s
@@ -19,7 +17,17 @@ function spans(width,stride,contacts,key,radius){
     }
   }
   line.sort((a,b)=>a-b)
-  return line.filter((x,i)=>i===0||x-line[i-1]>.063)
+  // Shadow edges already subdivide busy blocks. Only split a remaining
+  // gap if it exceeds the maximum grade sampling distance.
+  const grid=[line[0]]
+  for(const b of line){
+    const a=grid.at(-1)
+    if(b-a<.063)continue
+    const n=ceil((b-a)/stride)
+    for(let j=1;j<n;j++)grid.push(a+(b-a)*j/n)
+    grid.push(b)
+  }
+  return grid
 }
 
 function light(contacts,x,z){

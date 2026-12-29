@@ -254,6 +254,7 @@ const pigments=`
      float cover=abs(st.y-.513);
      power*=(1.-.96*wire)*(.57+1.24*exp(-cover*cover*18.));
      albedo*=1.-.743*wire;
+     if(finish.w>21.5)beam=vec3(1.,.61,1.23);
    }
  }else if(layer>5.5){
    float bars=max(panelEdge(st,.051),panelEdge(st*vec2(5.,9.),.047));
@@ -307,6 +308,14 @@ const pigments=`
    albedo*=.871+.176*tile+.326*fleck-.23*frame-.447*seam+.23*band+.454*pitting+.31*damp;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
    ${aisles}
+ }else if(finish.w>36.5){
+   vec2 face=vec2(southPoint.x+southPoint.z,southPoint.y);
+   float pit=texture2D(grain,face*1.92).g-.5;
+   float runoff=texture2D(grain,face*vec2(.812,.113)).b-.5;
+   float chisel=dot(surfaceFace(southPoint),vec3(.73,.63,-.34));
+   albedo*=clamp(.921+1.06*pit+.693*runoff+.42*mottled,.534,1.327);
+   beam=vec3(1.,.721,.456);
+   power*=.89+.217*chisel;
  }else if(finish.w>35.5){
    // Shallow interwoven relief on the red bronze transoms. Darken the
    // hollow behind each curl and let a narrow top edge catch the sun.

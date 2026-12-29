@@ -198,3 +198,20 @@ for(const level of [-2,0,2]){
   }
   for(const mesh of tower.children)mesh.geometry.dispose()
 }
+
+const gardenPoint=(u,v)=>[10516.078+u,-6821.738+v]
+walk('Conservatory circuit',[
+  [-24,-52],[-24,-47],[-19.5,-21.5],[-17,3.5],[-23.5,31.5],[-9,49.5],
+  [17,31.5],[30,18],[34,0],[24.5,-27],[22.5,-43],[6,-58.5],[0,-62]
+].map(a=>gardenPoint(...a)))
+blocked(...gardenPoint(-29,-34),391.555)
+
+const pavilionPoint=(u,v)=>[
+  10537.701+u*Math.cos(.914)+v*Math.sin(.914),
+  -7176.436-u*Math.sin(.914)+v*Math.cos(.914)
+]
+walk('Creative pavilion overlook',[pavilionPoint(47,0),pavilionPoint(-52,0)])
+blocked(...pavilionPoint(-52.9,0),390.185)
+for(const f of ['长安塔','西安奥体中心游泳跳水馆','创意馆','自然馆']){
+  assert.ok(data.buildings.some(b=>b.name.startsWith(f)&&scene.reserved(b)),f)
+}

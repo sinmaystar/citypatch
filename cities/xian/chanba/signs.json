@@ -12,5 +12,7 @@
   "tower": ["长安塔", "CHANG'AN TOWER"],
   "lift": ["观光电梯", "OBSERVATION LIFT"],
   "steps": ["楼梯", "STAIRS"],
-  "view": ["观景层", "OBSERVATION DECK"]
+  "view": ["观景层", "OBSERVATION DECK"],
+  "greenhouse": ["自然馆", "CONSERVATORY"],
+  "pavilion": ["创意馆", "CREATIVITY PAVILION"]
 }

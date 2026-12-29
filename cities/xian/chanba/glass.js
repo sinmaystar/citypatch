@@ -4,20 +4,22 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 
 const cache=new WeakMap()
 
-export function glazing(batch,root,uniforms){
+export function glazing(batch,root,uniforms,center=tower){
   if(!batch.used)return
-  let glass=cache.get(uniforms)
+  if(!cache.has(uniforms))cache.set(uniforms,new Map())
+  const materials=cache.get(uniforms)
+  let glass=materials.get(center)
   if(!glass){
     glass=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false})
     glass.forceSinglePass=true
     glass.customProgramCacheKey=()=> 'chanba_clear_wall'
     glass.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,uniforms)
+      Object.assign(s.uniforms,uniforms,{cbCenter:{value:new T.Vector2(center.x,center.z)}})
       s.vertexShader='varying vec3 point;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         point=position;
       `)
-      s.fragmentShader=atmosphereFields+'varying vec3 point;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      s.fragmentShader=atmosphereFields+'uniform vec2 cbCenter;varying vec3 point;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 pane=normalize(cross(dFdx(point),dFdy(point)));
         vec3 eye=normalize(cameraPosition-point);
         vec3 ray=reflect(-eye,pane);
@@ -27,17 +29,17 @@ export function glazing(batch,root,uniforms){
         outgoingLight=mix(floorColor,sky*.51,smoothstep(-.041,.081,ray.y));
         float spec=pow(max(0.,dot(ray,sgLightDir)),112.);
         outgoingLight+=spec*sgDirect*sgSunTint;
-        float outward=dot(eye.xz,normalize(point.xz-vec2(${tower.x},${tower.z})));
+        float outward=dot(eye.xz,normalize(point.xz-cbCenter));
         float exterior=smoothstep(-.27,.14,outward);
         outgoingLight=mix(outgoingLight,outgoingLight*vec3(.49,.72,.62),exterior);
         diffuseColor.a=.19+.43*exterior+.26*fresnel;
         #include <opaque_fragment>
       `)
     }
-    cache.set(uniforms,glass)
+    materials.set(center,glass)
   }
   const mesh=batch.mesh(glass)
-  mesh.name='Chang’an Tower glazing'
+  mesh.name='Chanba glazing'
   mesh.castShadow=mesh.receiveShadow=false
   root.add(mesh)
 }

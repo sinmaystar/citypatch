@@ -4,6 +4,8 @@ export const arena={x:6908,z:-12983,y:373.8}
 export const gym={x:7288,z:-12738,y:375,angle:.14}
 export const pool={x:7408.344,z:-13095.094,y:373.32,angle:.133}
 export const tower={x:10315.375,z:-6917.09375,y:394.45,angle:.668}
+export const nature={x:10516.078,z:-6821.738,y:391.38}
+export const creative={x:10537.701,z:-7176.436,y:390.01,angle:-.914}
 const {hypot}=Math
 
 // Keep competition surfaces level before blending back to the street.
@@ -16,6 +18,10 @@ export function chanbaGrade(x,z,y){
   }
   if(x>10215&&x<10416&&z> -7018&&z< -6817){
     y=blend(tower.y,y,(hypot(x-tower.x,z-tower.z)-55)/40)
+  }
+  if(x>10400&&x<10644&&z> -7280&&z< -6716){
+    if(z< -7000)y=blend(creative.y,y,(hypot(x-creative.x,z-creative.z)-67)/33)
+    else y=blend(nature.y,y,(hypot(x-nature.x,z-nature.z)-78)/27)
   }
   return y
 }

@@ -117,6 +117,19 @@ for(const level of [-2,-1,0,1,2]){
     const physical=data.trace({x,y:gate.y+1.64,z},{x:0,y:0,z:-1},5)
     assert.ok(door&&Math.abs(door.distance-physical)<.24,'Recessed door '+[u,level])
   }
+  // All three characters remain clear of the eave from the plaza and the lane.
+  if(level>=0){
+    const [x,z]=park.point(gate,0,19.498)
+    for(const back of [94.7,29.83]){
+      const [u,v]=park.point(gate,0,back)
+      const eye=space.height(u,v)+1.56
+      for(const y of [19.37,20.8,22.3]){
+        const ray=new Vector3(x-u,gate.y+y-eye,z-v),distance=ray.length()
+        const plaque=hit(u,eye,v,ray.normalize().toArray(),distance+.14)
+        assert.ok(plaque&&Math.abs(plaque.distance-distance)<.075,'Plaque blocked '+[back,y,level])
+      }
+    }
+  }
   // The two remote roof strips interpolate the curve more coarsely than the six near strips.
   const tolerance=level>0?.135:level===0?.23:.63
   for(const [u,v] of [[0,0],[4.1,12.3],[27.7,1.18],[-31.2,-16.3]]){

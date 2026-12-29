@@ -12,6 +12,9 @@ function doors(f,s){
   for(const [l,r] of s.bays)panel(l,r,low,high,l===-39?3.33:0,r===39?-3.33:0)
   for(const {x,l,r} of s.doors){
     panel(l,r,10.36)
+    // Close the underside and sloped cheeks where the lintel cuts the
+    // batter. The inner wall sits behind that edge and cannot seal it.
+    f.floor(l,19.08,r,z(10.36),10.36,M.ochre)
     f.wall(l,low,r,10.38,19.14,M.door,undefined,[.91,.91,.66,.66])
     f.wall(l,8.42,r,10.36,19.17,M.grille)
     for(const a of [l,r]){
@@ -22,14 +25,16 @@ function doors(f,s){
     f.box(x,8.26,19.44,7.93,.43,.83,M.dou)
     f.box(x,.01,19.23,.065,8.26,.15,M.bronze)
     for(const a of [-1,1]){
-      const u=x+3.94*a,v=x+2.2*a
+      const u=x+3.96*a,v=x+2.2*a
       f.beam(u,8.46,v,10,19.79,.41,1.18,M.pillar)
-      f.quad(M.ochre,[u,8.45,19.42],[u,10.39,19.42],[v,10.39,19.42],[u,8.45,19.42])
+      const corner=[u,8.46,z(8.46)],head=z(10.36)
+      f.quad(M.adobe,corner,[u,10.36,head],[v,10.36,head],corner,undefined,[.74,.69,.69,.74])
       if(level<1)continue
       f.box(x+3.74*a,.01,19.27,.28,8.29,.31,M.ochre)
       f.box(x+2*a,7.92,19.22,3.74,.21,.21,M.sandstone)
       const pin=x+.73*a
-      f.rod([pin,3.87,19.17],[pin,3.87,19.36],.32,M.bronze,10,.28)
+      f.rod([pin,3.87,19.13],[pin,3.87,19.36],.32,M.aged,10,.28)
+      f.rod([pin,3.91,19.35],[pin,3.91,19.48],.083,M.bronze,6,.072)
       if(level===2)for(let k=0;k<10;k++){
         const pt=t=>[pin+.24*cos(t*PI/5),3.68+.24*sin(t*PI/5),19.43]
         f.rod(pt(k),pt(k+1),.044,M.gold,4,.044,false)
@@ -38,30 +43,80 @@ function doors(f,s){
     f.box(x,10,19.77,4.55,.41,1.14,M.pillar)
     if(level<1)continue
     for(let j=0;j<7;j++)for(let k=0;k<10;k++){
+      if(j===3&&(k===4||k===5))continue
       const u=x+(k-4.5)*.623+(k>=5?.31:-.31),v=.84+j*1.055
       if(level===2){
-        f.rod([u,v,19.137],[u,v,19.264],.121,M.bronze,5,.045,false)
-        f.wall(u-.047,v-.047,u+.047,v+.047,19.264,M.dou)
-      }else f.wall(u-.1,v-.1,u+.1,v+.1,19.221,M.bronze)
+        f.rod([u,v,19.137],[u,v,19.264],.133,M.aged,6,.075,false)
+        f.wall(u-.068,v-.068,u+.068,v+.068,19.264,M.nail)
+      }else f.wall(u-.105,v-.105,u+.105,v+.105,19.221,M.aged)
     }
   }
   f.quad(M.iron,[37.35,low,18.44],[-37.35,low,18.44],[-34.4,10.86,18.44],[34.4,10.86,18.44])
   f.box(0,11.6,19.6,74.37,.32,.7,M.wood)
 }
 
-// Tongues of stacked timbers projecting under the eaves.
-function bracket(f,x,y,z,scale){
-  const n=f.level>1?4:2
-  for(let k=0;k<n;k++){
-    const r=k*4/n,h=y+r*.336*scale,v=z+scale*r*.65
-    f.box(x,h,v,.63*scale,.32*scale,(1.2+r*.74)*scale,M.dou)
-    f.box(x,h+.32*scale,v+(.44+r*.21)*scale,(1.26+r*.59)*scale,.28*scale,.47*scale,M.pillar)
-    if(f.level>1&&k>0){
-      for(const a of [-1,1]){
-        f.box(x+a*(.51+r*.26)*scale,h+.56*scale,v+(.45+r*.21)*scale,
-          .39*scale,.23*scale,.51*scale,M.dou)
+// Successive cantilevers meet the next purlin at its underside.
+// Keep the feet deep in the wall and the exposed tips darker beneath the cap.
+function bracket(f,x,base,top,foot,tip,width){
+  const count=f.level===1?2:width>2?4:3
+  const step=(top-base)/count
+  for(let k=0;k<count;k++){
+    const t=(k+1)/count,run=(tip-foot)*t,y=base+k*step
+    const end=foot+run,arm=width*(.21+.79*t),h=step*.42
+    f.box(x,y,foot+run*.5,.13*width,h,run+.73,M.dou)
+    f.box(x,y+h,end,arm,.33*step,.52,M.wood)
+    if(f.level===2){
+      const v=end+.257
+      f.wall(x-arm*.49,y+h,x+arm*.49,y+step*.75,v+.007,M.pillar,undefined,[.62,.62,.95,.95])
+      f.box(x,y+.027,end+.376,.094*width,h*.71,.026,M.pillar)
+    }
+    f.box(x,y+step*.74,end,.151*width,.27*step,.56,M.dou)
+    for(const a of [-1,1]){
+      const v=x+a*.39*arm
+      f.box(v,y+step*.74,end,.105*width,.27*step,.56,M.dou)
+      if(k+1<count){
+        const advance=(tip-foot)/count
+        f.box(v,y+step,end+.5*advance,.082*width,h,advance+.31,M.wood)
       }
     }
+  }
+}
+
+function shutterBay(f,x,span,z,closed){
+  const half=span*.381
+  const v=z+.071
+  const fill=closed?M.screen:f.level===2?M.shadow:M.grille
+  f.wall(x-half,15.51,x+half,19.24,v,fill,undefined,
+    closed?[.98,.98,.81,.81]:[.69,.69,.47,.47])
+  if(f.level<1)return
+  for(const side of [-1,1]){
+    f.box(x+side*(half+.057),15.29,v,.118,4.04,.213,M.pillar)
+    if(closed){
+      const a=x+side*half*.148
+      f.rod([a,17.17,v],[a,17.17,v+.086],.142,M.bronze,6,.124)
+    }
+  }
+  f.box(x,15.25,v,span-.58,.31,.31,M.pillar)
+  f.box(x,19.21,v,span-.76,.16,.29,M.wood)
+  if(closed){
+    f.box(x,15.51,v+.026,.061,3.7,.095,M.dou)
+  }else if(f.level===2)for(let i=0;i<24;i++){
+    f.box(x+half*(2*(i+.5)/24-1),15.53,v+.059,.061,3.71,.112,M.pillar)
+  }
+}
+
+function transom(f,x,span,z){
+  // Three stacked panels and a shallow Y brace between the dougong.
+  const w=span*.46
+  for(let i=0;i<3;i++){
+    const y=20.62+i*.617
+    f.wall(x-w,y,x+w,y+.62,z+.033,M.ochre,undefined,[.79,.79,.43,.43])
+    f.box(x,y,z+.105,w*2,.11,.22,M.wood)
+  }
+  f.box(x,20.64,z+.18,.139,1.79,.16,M.dou)
+  for(const side of [-1,1]){
+    f.beam(x,21.02,x+side*.66,20.73,z+.23,.12,.15,M.wood)
+    f.box(x+side*.156,21.19,z+.2,.284,.094,.21,M.pillar)
   }
 }
 
@@ -77,22 +132,22 @@ function upperHall(f,side){
   for(let i=0;i<=n;i++){
     const u=-x+i*span
     if(i<n){
-      const shutter=i>1&&i<n-2
-      f.wall(u+.46,15.58,u+span-.46,20.08,z+.036,shutter?M.screen:M.grille,undefined,shutter?[.9,.9,.58,.58]:[.61,.61,.37,.37])
-      if(f.level>0){
-        f.box(u+span/2,15.25,z+.04,span-.56,.35,.38,M.sandstone)
-        f.box(u+span/2,19.94,z+.08,span-.56,.31,.45,M.dou)
-        for(const a of [.25,.5,.75])f.box(u+span*a,15.45,z+.082,.16,4.6,.17,M.pillar)
-        if(shutter)f.box(u+span/2,17.41,z+.06,span-.56,.14,.25,M.pillar)
-      }
+      const mid=u+span*.5
+      shutterBay(f,mid,span,z,i>1&&i<n-2)
+      if(f.level>0)transom(f,mid,span,z)
     }
     if(f.level<0)continue
     if(f.level===0)f.box(u,14.85,z,.72,6,.59,M.pillar)
     else{
       f.rod([u,14.93,z],[u,20.77,z],.435,M.pillar,8,.384,false)
-      bracket(f,u,20.5,z+.26,1.02)
-      bracket(f,u,12.13,ledge+.17,.79)
-      if(i<n&&f.level===2)bracket(f,u+.5*span,21.38,z+.5,.68)
+      f.box(u,20.22,z+.16,1.18,.34,1.12,M.dou)
+      f.box(u,20.16,z+.16,.91,.12,.98,M.pillar)
+      bracket(f,u,20.48,22.38,z+.2,z+3.43,3.67)
+      if(f.level===2)for(const k of [-1,1]){
+        f.rod([u+k*.186,20.24,z+.58],[u+k*.973,22.38,z+3.21],.146,M.wood,4,.212,false)
+      }
+      const reach=front?20.21:37.62
+      bracket(f,u,11.96,13.97,reach-1.02,reach,1.84)
     }
   }
   if(f.level>0){
@@ -102,18 +157,28 @@ function upperHall(f,side){
       f.box(((i+.5)*2/(count*5)-1)*half,14.97,ledge,.056,.74,.069,M.pillar)
     }
     for(const y of [15.36,15.74])f.box(0,y,ledge,half*2,.093,.11,M.bronze)
-    f.box(0,20.5,z+.39,x*2+.86,.49,.59,M.dou)
-    f.box(0,22.38,z+3.57,x*2+3.44,.51,.66,M.wood)
-    f.box(0,22.46,z+3.93,x*2+3.46,.066,.11,M.gold)
+    f.box(0,20.29,z+.39,x*2+.86,.27,.59,M.dou)
+    f.box(0,20.54,z+.38,x*2+1.08,.085,.68,M.pillar)
+    f.box(0,22.38,z+3.57,x*2+5.49,.51,.66,M.wood)
+    f.box(0,22.72,z+1.82,x*2+4.56,.23,4.21,M.dou)
+    for(const side of [-1,1]){
+      // At each hip, consoles turn the corner and carry the rising soffit.
+      for(let j=0;j<3;j++){
+        f.box((x+.38+j*.81)*side,21.88+j*.27,z+2.15+j*.59,
+          1.45+j*.37,.34,2.9-j*.42,M.wood)
+      }
+    }
+    f.box(0,22.46,z+3.93,x*2+5.5,.066,.11,M.gold)
   }
   if(front){
-    f.box(0,19.23,z+2.45,3.27,4.09,.49,M.bronze)
+    f.box(0,18.74,z+3.92,3.27,4.09,.49,M.bronze)
     for(const k of [-1,1]){
-      f.beam(0,19.35,1.5*k,19.03,z+2.58,.19,.28,M.gold)
-      f.beam(1.5*k,19.03,1.68*k,19.57,z+2.58,.38,.27,M.gold)
+      f.box(1.21*k,20.34,z+1.85,.17,.21,3.82,M.wood)
+      f.beam(0,18.86,1.5*k,18.54,z+4.05,.19,.28,M.gold)
+      f.beam(1.5*k,18.54,1.68*k,19.08,z+4.05,.38,.27,M.gold)
     }
-    f.wall(-1.51,19.35,1.51,23.24,z+2.708,label('gate'))
-    f.box(0,23.2,z+2.47,3.57,.26,.86,M.gold)
+    f.wall(-1.51,18.86,1.51,22.75,z+4.178,label('gate'))
+    f.box(0,22.69,z+3.94,3.57,.26,.86,M.gold)
   }
 }
 
@@ -137,6 +202,28 @@ function finial(f,x,y,z,side,r){
   }
 }
 
+// Cap tiles run straight down the slope, ending at the hip instead of
+// fanning toward a single point. Each has a shallow ridge and two flanks.
+function tileRuns(f,front,edge,ridge,span,base,n){
+  const runs=front?216:112
+  for(let i=0;i<runs;i++){
+    const x=((i+.5)*2/runs-1)*edge
+    const start=Math.max(.012,(abs(x)+.11-ridge)/(edge-ridge))
+    const point=(t,dx)=>{
+      const along=x/(ridge+t*(edge-ridge))
+      return [x+dx,profile(front,along,t)+(dx?.013:.093),base+(span-base)*t]
+    }
+    for(let j=0;j<n;j++){
+      const a=Math.max(start,j/n),b=(j+1)/n
+      if(a>=b)continue
+      const head=point(a,0),foot=point(b,0)
+      for(const k of [-1,1]){
+        f.quad(M.barrel,head,foot,point(b,k*.103),point(a,k*.103))
+      }
+    }
+  }
+}
+
 function tiledRoof(f,side){
   const front=!(side%2),edge=front?eave.x:eave.z,ridge=front?eave.ridge:0
   const span=front?eave.z:eave.x,base=front?0:eave.ridge
@@ -144,6 +231,7 @@ function tiledRoof(f,side){
   const point=(u,t,drop=0)=>[
     u*(ridge+(edge-ridge)*t),profile(front,u,t)-drop,base+(span-base)*t
   ]
+  if(level===2)tileRuns(f,front,edge,ridge,span,base,n)
   for(let i=0;i<count;i++){
     const u=2*i/count-1,v=2*(i+1)/count-1
     for(let j=0;j<n;j++){
@@ -153,7 +241,14 @@ function tiledRoof(f,side){
       if(level>=0&&j>=n-2)f.quad(M.wood,point(u,a,.52),point(v,a,.52),point(v,b,.52),point(u,b,.52))
       if(!i&&level>=-1)f.rod(s,p,.29,M.dou,6,.29,false)
     }
-    f.quad(M.dou,point(u,1,.53),point(v,1,.53),point(v,1),point(u,1))
+    if(level>=1){
+      const cornice=t=>point(t,.958,.516)
+      const bearer=t=>[t*(edge-.61),22.79,span-.96]
+      f.quad(M.dou,bearer(u),bearer(v),cornice(v),cornice(u),undefined,[.43,.43,.88,.88])
+      f.quad(M.wood,point(u,1,.53),point(v,1,.53),point(v,1,.36),point(u,1,.36))
+    }
+    const fascia=level>=1?.36:.53
+    f.quad(M.dou,point(u,1,fascia),point(v,1,fascia),point(v,1),point(u,1))
     if(level>=0)f.rod(point(u,1,.31),point(v,1,.31),.064,M.rim,4,.064,false)
     if(level>=1){
       for(let k=0;k<6;k++){

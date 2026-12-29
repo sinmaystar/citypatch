@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {eave} from './roof.js'
 import {gateLight} from './lighting.js'
 import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
@@ -6,17 +7,19 @@ import signs from './signs.json' with {type:'json'}
 
 const lettering=17,labels=Object.keys(signs)
 export const M={
-  adobe:paint(0xb49370,.36,1,.017),ochre:paint(0xac8866,.46,1,.17),
-  sandstone:paint(0xcfb38f,.66,0,.24),sand:paint(0xd0b693,.18,5,.08),
+  adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xb58a5a,.39,1,.12),
+  sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xd0b693,.18,5,.08),
   soil:paint(0x9b7c57,.12,3),clay:paint(0x846545,.15,3),
   brick:paint(0x96918a,.17,2,.12),brickwork:paint(0x777671,.17,2,.08),
   stone:paint(0xb1a99d,.14,4,.11),cap:paint(0xdad2be,.29,0,.19),ash:paint(0x726c60,.13,0,.11),
   iron:paint(0x504943,.11,0,.43),bronze:paint(0x826142,.63,0,.51),
   gold:paint(0xbc8a48,1.24,0,.78),rim:paint(0xffc976,3.4,0,.45),
-  hip:paint(0xae8862,.43,6,.26),slate:paint(0x79716b,.17,6,.15),
-  pillar:paint(0xb7926c,.64,0,.24),dou:paint(0x916342,.82,0,.23),
-  door:paint(0xb29170,.32,8,.14),screen:paint(0xb1906d,.46,9,.12),
-  grille:paint(0xa68c70,.49,10,.13),wood:paint(0x896448,.24,0,.18),
+  aged:paint(0x745235,.39,0,.28),nail:paint(0xb0905a,.53,0,.47),
+  barrel:paint(0xc29963,.52,0,.31),
+  hip:paint(0x946942,.41,6,.26),slate:paint(0x79716b,.17,6,.15),
+  pillar:paint(0xbb9160,.56,0,.24),dou:paint(0x815937,.49,0,.14),
+  door:paint(0xb58b5c,.29,8,.18),screen:paint(0xbc935f,.43,9,.12),
+  grille:paint(0xac8e68,.29,10,.13),wood:paint(0x896448,.24,0,.18),
   plank:paint(0x9f805e,.23,7,.13),corten:paint(0x835e48,.26,16,.24),
   rust:paint(0x994634,.29,0,.36),steel:paint(0x575354,.31,0,.43),
   plaster:paint(0xe0d6c4,.27,0,.11),lacquer:paint(0x953b2c,.74,0,.24),
@@ -26,7 +29,7 @@ export const M={
   rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
   asphalt:paint(0x706c66,.16,0,.09),gilded:paint(0xb39254,.34,0,.56),
-  darkClay:paint(0x75593e,.39,1,.13),
+  darkClay:paint(0x7f5937,.32,1,.13),
   framing:paint(0xe5ded0,.31,15,.11),frame:paint(0x613b31,.36,0,.17),
   shingle:paint(0xb2aba0,.24,6,.11),truss:paint(0x93989a,.19,0,.33),
   paper:paint(0xe6dac4,.22,0,.07),brass:paint(0xc7ad80,.43,0,.38),
@@ -35,7 +38,7 @@ export const M={
   highlight:paint(0xd8b992,.43,4,.18)
 }
 
-const inks=labels.map((id,i)=>paint(0xffffff,id==='gate'?1.8:.93,lettering+i,.18))
+const inks=labels.map((id,i)=>paint(0xffffff,id==='gate'?1.12:.93,lettering+i,.18))
 export const label=id=>inks[labels.indexOf(id)]
 
 // Each print repeats on its own mip chain. Only real signage uses text.
@@ -82,18 +85,31 @@ function atlas(){
     rect(230-9*rng(),x,y,3+8*rng(),1.4+2*rng())
   }
   save(0,44)
-  rect(226)
-  for(let i=0;i<16;i++){
-    const y=16*i
-    rect(229+rng()*10,0,y,256,15.2)
-    for(let j=0;j<3;j++){
-      const x=rng()*256
-      line(214+rng()*14,.6,x,y+j*3+3,x+rng()*105,y+j*3+3.26)
+  // Horizontal rammed lifts with variable grain, broken seams and form ties.
+  rect(221)
+  for(let i=0;i<20;i++){
+    const y=i*12.8
+    rect(211+31*rng(),0,y,256,12.8)
+    line(156,1.3,0,y,256,y)
+    line(246,.82,0,y+1,256,y+1)
+    for(let j=0;j<32;j++){
+      const x=rng()*256,v=y+12*rng()
+      line(183+rng()*71,.52+rng(),x,v,x+rng()*96,v+1.3*rng()-.65)
     }
   }
-  line(147,.74,0,0,0,256)
-  line(177,.86,0,0,256,0)
-  save(1,19)
+  for(let i=0;i<1600;i++){
+    const x=256*rng(),y=256*rng(),r=.46+rng()*1.42
+    rect(124+115*rng(),x,y,r,.62*r)
+  }
+  for(const u of [4,251])for(let i=0;i<3;i++){
+    const a=42+i*85.3
+    rect(240,u-1.5,a-1,3.3,2.8)
+    rect(145,u-1.2,a-1.5,2.8,2.4)
+  }
+  line(138,.89,0,0,0,256)
+  line(248,.87,1,0,1,256)
+  line(144,1.48,0,0,256,0)
+  save(1,31)
   blocks(2,7,15,226,1.37,40,.5)
   rect(235)
   for(let i=0;i<790;i++){
@@ -135,23 +151,33 @@ function atlas(){
     line(198+45*rng(),.43,x,y,x+50*rng(),y+.51)
   }
   save(7,21)
-  rect(239)
-  for(let i=0;i<12;i++)rect(i===6?151:219,i*256/12,0,.81,256)
-  save(8,13)
-  rect(220)
-  for(let j=0;j<9;j++)for(let i=0;i<9;i++){
-    const x=i*32,y=j*32
-    for(const a of [1,-1]){
-      line(157,4,x,y,x+16*a,y+16)
-      line(236,2.3,x-1,y,x+16*a-1,y+16)
-      line(157,4,x,y+32,x+16*a,y+16)
-      line(236,2.3,x-1,y+32,x+16*a-1,y+16)
-    }
-    rect(252,x-4,y-4,8,8)
+  rect(227)
+  for(let i=0;i<3900;i++){
+    const x=256*rng(),y=256*rng()
+    line(204+rng()*41,.69,x,y,x+.18,y+7+34*rng())
   }
-  save(9)
-  rect(185)
-  for(let i=0;i<20;i++)rect(229,2+i*12.8,0,8.5,256)
+  for(let i=0;i<12;i++)rect(i===6?126:196,i*256/12,0,.81,256)
+  save(8,17)
+  for(const k of [-1,1]){
+    for(let i=0;i<5;i++)for(let j=0;j<7;j++){
+      const x=128+k*(19+i*22),y=30+j*32.4
+      const circle=(c,u,v,r)=>{
+        g.fillStyle=typeof c==='number'?gray(c):c
+        g.beginPath();g.arc(u,v,r,0,2*Math.PI);g.fill()
+      }
+      circle(117,x,y+2,5.3)
+      circle(188,x,y,4.72)
+      circle(252,x-1,y-1,3.47)
+      if(!i&&j===3)circle('#593823',x,y+4,8.1)
+    }
+  }
+  save(9,9)
+  rect(136)
+  for(let i=0;i<24;i++){
+    const x=i*256/24
+    rect(155,x,0,4.8,256)
+    rect(231,x+1,0,3.4,256)
+  }
   save(10)
   rect(213)
   for(let i=0;i<12;i++){
@@ -226,8 +252,8 @@ function atlas(){
     if(plaque){
       for(let j=0;j<3;j++){
         g.save()
-        g.translate(128,56+72*j)
-        g.scale(1.88,.94)
+        g.translate(128,60+68*j)
+        g.scale(1.36,.89)
         g.fillText(text[j],0,0)
         g.restore()
       }
@@ -261,7 +287,8 @@ export function material(u,gate){
   mat.onBeforeCompile=s=>{
     texture??=atlas()
     const {sgNight,sgLightDir,sgWet}=u
-    Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture}})
+    Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture},
+      gateRotation:{value:new T.Vector2(Math.cos(gate.angle),Math.sin(gate.angle))}})
     const vary='varying vec4 dmTint,dmFinish; varying vec2 dmUV; varying vec3 dmWorld;\n'
     s.vertexShader=vary+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -276,14 +303,14 @@ export function material(u,gate){
       uniform vec3 sgLightDir;
       uniform sampler2D gateLight;
       uniform vec4 gateBounds;
-      uniform vec2 gateLevels;
+      uniform vec2 gateLevels,gateRotation;
     `+s.fragmentShader.replace('#include <color_fragment>',`
       float id=floor(dmFinish.x+.5),power=dmFinish.y,gloss=dmFinish.z;
       vec2 uvp=dmUV;
       bool paving=(id==4.||id==5.||id==7.||id==12.);
       vec3 face=abs(cross(dFdx(dmWorld),dFdy(dmWorld)));
       vec2 p=face.y>max(face.x,face.z)?dmWorld.xz:face.x>face.z?dmWorld.zy:dmWorld.xy;
-      if(id==1.)uvp=p*vec2(.178,.312);
+      if(id==1.)uvp=p*vec2(.217,.37);
       if(id==2.)uvp=p*vec2(.435,.596);
       if(id==3.)uvp=p*.68;
       if(id==4.)uvp=p*.37;
@@ -301,6 +328,12 @@ export function material(u,gate){
         float grit=texture(parkPrint,vec3(p*.89,0.)).r;
         float tone=texture(parkPrint,vec3(p*.019,3.)).g;
         tint*=.57+.21*dust+.21*tone+.22*grit;
+        if(id==1.){
+          float silt=texture(parkPrint,vec3(p*vec2(.122,.93),1.)).g;
+          float streak=texture(parkPrint,vec3(p*vec2(.17,.12),16.)).g;
+          tint*=.72+.32*silt+.19*streak;
+          relief+=silt*.21+streak*.19;
+        }
         if(id==3.){
           vec2 strata=vec2(dot(dmWorld.xz,vec2(.093,.127)),dmWorld.y*.6);
           float band=texture(parkPrint,vec3(strata+vec2(0.,.069*dust),1.)).r;
@@ -310,19 +343,41 @@ export function material(u,gate){
         }
         if(id==2.)tint*=.67+.32*dust+.18*tone;
         relief+=dust*.19+grit*.21;
-        bump=id==3.?.018:id==6.?.032:paving?.008:.014;
+        bump=id==3.?.018:id==6.?.032:id==1.?.023:paving?.008:.014;
         if(paving)gloss+=sgWet*.58*smoothstep(.47,.81,tone);
       }
       vec3 lamp=vec3(1.05,.72,.48);
       vec2 local=(dmWorld.xz-gateBounds.xy)*gateBounds.zw;
+      // Approximate the visible sky from each point beneath the balcony
+      // or the curved eave. The direct sun and local lights stay separate.
+      float skylight=1.;
       if(max(abs(local.x),abs(local.y))<.5){
         float h=(dmWorld.y-gateLevels.x)*gateLevels.y;
         if(id==1.)tint*=.71+.29*smoothstep(.0,.35,h);
+        float height=dmWorld.y-gateLevels.x;
+        if(height>8.&&height<25.){
+          vec2 r=gateRotation;
+          vec2 span=abs(mat2(r.x,-r.y,r.y,r.x)*(dmWorld.xz-gateBounds.xy));
+          float lip=${eave.lip.toFixed(3)}-.50;
+          vec2 extent=vec2(${eave.x.toFixed(3)},${eave.z.toFixed(3)});
+          float camber=pow(clamp(max(span.x/extent.x,span.y/extent.y),0.,1.),4.);
+          bool low=height<14.16;
+          vec2 inside=(low?vec2(37.79,20.285):extent)-span;
+          float recess=max(0.,min(inside.x,inside.y));
+          float gap=(low?14.16:lip+.91*camber)-height;
+          float cover=recess/max(.1,length(vec2(gap,recess)));
+          skylight=1.-.71*cover*smoothstep(-.19,.21,gap);
+        }
         if(sgNight>.001){
           vec4 profile=texture2D(gateLight,local+.5);
           vec4 blend=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-max(0.,h)));
           power+=.83*dot(profile,blend);
         }
+      }
+      if(id==8.||id==9.||id==10.){
+        float jamb=smoothstep(.0,.19,min(dmUV.x,1.-dmUV.x));
+        float head=smoothstep(.0,.26,dmUV.y);
+        skylight*=mix(.53,1.,jamb*head);
       }
       diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet);
       totalEmissiveRadiance=power*lamp*tint*dmTint.a*mix(.084,1.,sgNight);
@@ -332,6 +387,9 @@ export function material(u,gate){
       vec3 bu=cross(b,normal),bv=cross(normal,a);
       float denom=max(abs(dot(a,bu)),.0000001);
       normal=normalize(normal-bump*(bu*dFdx(relief)+bv*dFdy(relief))/denom);
+    `).replace('#include <lights_fragment_end>',`
+      #include <lights_fragment_end>
+      reflectedLight.indirectDiffuse*=skylight;
     `).replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition),sun=mat3(viewMatrix)*sgLightDir;
       float spec=pow(max(0.,dot(normal,normalize(sun+eye))),19.+gloss*81.);

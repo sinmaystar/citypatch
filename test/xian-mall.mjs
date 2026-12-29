@@ -1,6 +1,9 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
+import {at} from '../cities/xian/mall/shape.js'
+import {drawMall} from '../cities/xian/mall/view.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {Space} from '../src/engine/space.js'
@@ -100,4 +103,51 @@ assert.ok(!mall.reserve(-95,4056))
 for(const [x,z] of [[-38,4036],[50,4043],[106,3930],[166,4060]]){
  close(space.land(x,z),data.grade(x,z))
 }
-console.log('Xi’an mall · street, footbridge, basement, galleries, express escalators, roof, camera')
+// Check the aisle between the showcases in every bay, including the
+// narrow returns at the ends of the two shopping wings.
+const [id,site]=mall.tiles.entries().next().value
+for(const shop of site.shops){
+ const {f,d}=shop
+ for(let v=.51;v> -d+1;v-=.43){
+  const [x,z]=at(shop,0,v)
+  const p={x,z,y:f.y}
+  assert.ok(!data.push(p,f.y,.38,1.8,.18),'aisle '+JSON.stringify({x,z,y:f.y,v}))
+  close(data.ground(x,z,f.y+.18),f.y)
+ }
+}
+
+// Compare the visible deck to the walkable one. Sampling the actual mesh
+// catches mis-triangulated atria, false ceilings and changes to the datum.
+function scene(level){
+ const root=new Group()
+ drawMall(root,data,{id},level,{})
+ root.updateMatrixWorld()
+ let triangles=0
+ for(const {geometry:g} of root.children){
+  const buffer=g.getAttribute('position').data.array
+  assert.ok(buffer.every(Number.isFinite))
+  triangles+=g.index.count/3
+ }
+ return {root,triangles}
+}
+const {root,triangles}=scene(2)
+const far=scene(-2)
+assert.ok(far.triangles>0&&far.triangles<triangles*.1)
+const ray=new Raycaster()
+function heightAt(root,x,y,z){
+ ray.set(new Vector3(x,y,z),new Vector3(0,-1,0))
+ const hit=ray.intersectObjects(root.children)[0]
+ assert.ok(hit,'missing surface at '+[x,y,z])
+ return hit.point.y
+}
+for(const [x,y,z] of [[53,lobby,4001],[8,408.5,3997],[8,413.15,3997],[32,bridge,3997],
+ [62,447.97,3982],[111,443.09,3968],[36,458.14,3998],[-25.5,bridge,4031]]){
+ close(heightAt(root,x,y+1.43,z),y,.036)
+}
+for(const y of [lobby,(lobby+443.09)/2,443.09]){
+ const x=y===lobby?76.75:y===443.09?124.1:100.5
+ close(heightAt(root,x,y+1.43,3985),y,.116)
+}
+close(heightAt(root,53,442,3993),408.5)
+close(heightAt(far.root,-16,520,4005),485.34)
+console.log('Xi’an mall · seven street entries, footbridge, basement,',site.shops.length,'bays, express, roof, camera and deck meshes')

@@ -77,11 +77,12 @@ export function fitOut(data,floors){
  for(const x of [-14,131,155])for(const z of [3971,3992,4009])column(x,z,floors[2].y,roof)
  for(const [x,z,w,d,kind] of [[50,3983,18.8,8.75,'pool'],[50,3976.1,20,3.47,'grove'],
   [40.9,3986.25,2.17,6.4,'garden'],[59,3986.25,2.17,6.4,'garden'],
-  [65.22,3973.7,5.48,5.47,'lift']]){
+  [66.05,3973.9,3.56,5.47,'lift']]){
   const y=floors[0].y,h=kind==='lift'?roof:kind==='pool'?y+.72:y+.9
   block(data,x,z,w,d,y,h)
   plant.push({x,z,w,d,y,h,kind})
  }
+ block(data,49,3981.5,22,2.21,floors[8].y-.98,floors[8].y)
  // Station wall recessed into the westernmost basement bay.
  block(data,1,3997,9.94,5.88,floors[0].y,floors[0].ceiling)
  for(const [x,z,w,d,h] of [[-19,3911,20,8,3.44],[17,3954,30,7,2.87],

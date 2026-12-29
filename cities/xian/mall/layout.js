@@ -52,6 +52,11 @@ function frontage(data,ring,top,bridge){
   const depth=link?4.35:w>7?5.32:5.68
   const [x,z]=at(f,0,depth)
   Object.assign(f,{entry,link,h,depth,low:data.land(x,z)+.075})
+  for(const s of [-1,1]){
+   const u=s*(w/2-.45)
+   solid(data,f,u,0,.9,.24,ground-.1,ground+h)
+   if(link)solid(data,f,u,0,.9,.24,bridge,bridge+3.54)
+  }
   solid(data,f,0,0,w,.36,ground+h,link?bridge:top+1.26)
   if(link){
    solid(data,f,0,0,w,.36,bridge+3.54,top+1.26)
@@ -199,9 +204,11 @@ function deck(floors,runs,doors,shape){
  }
 }
 
-function shoppers(data,floors){
+function shoppers(data,floors,runs){
  function path(f,from,to,spacing){
-  data.life.paths.push({from,to,spacing,kind:'market',open:9,close:22.5,indoor:true,y:f.y})
+  const deck={from,to,spacing,kind:'market',open:9,close:22.5,indoor:true,y:f.y,seed:15+f.i}
+  data.life.paths.push(deck)
+  return deck
  }
  for(const f of floors.slice(0,9)){
   const front=f.i<2?4000:4001
@@ -211,11 +218,23 @@ function shoppers(data,floors){
   path(f,[34,3970],[34,3999],5.35)
   path(f,[71.5,4000],[71.5,3966],6.2)
   path(f,[8.2,3971],[8.2,3995],4.81)
+  if(f.i>=2){
+   path(f,[112,4004],[29,4004],density+1.41)
+   path(f,[72.5,3965.7],[121,3965.7],density+1.91)
+   path(f,[53.8,4034],[53.8,4005],density+1.88)
+   path(f,[36.5,4026],[36.5,4001],9.41)
+  }
   if(f.i===2||f.i===3){
    path(f,[-24,4029],[4,3999],3.65)
    path(f,[51.6,4002],[51.6,4035],4.21)
    path(f,[-27,3985],[6,3985],4.27)
   }
+ }
+ for(const run of runs){
+  if(run.stairs)continue
+  const {l,r,z,a,b}=run
+  const deck=path({y:(a+b)/2,i:11+runs.indexOf(run)},[l-1.25,z],[r+1.25,z],4.65)
+  deck.height=x=>slope(run,x)
  }
  path(floors[0],[20,3986],[26,3998],3.5)
  path(floors[0],[8,3997],[31,3997],2.7)
@@ -234,13 +253,18 @@ export function installMall(data){
   f.ring=f.i<2?box(basement):ring
   slab(data,f.ring,f.holes,f.y)
  }
- data.obstacle(crown.flat(),0,ground+office.h,roof-.1)
+ // The city-wide block estimator places this untagged tower at 67.4 m.
+ // Reserving the footprint bypasses that pass. Keep the same skyline.
+ const high=roof+8*3.4
+ data.obstacle(crown.flat(),0,high,roof-.1)
+ block(data,-19.73,3966,11.93,16,high,high+3.23)
+ block(data,-19.73,3992,9.41,16,high,high+1.39)
  for(const [i,a] of floors[0].ring.entries()){
   const f=wall(a,floors[0].ring[(i+1)%4])
   solid(data,f,0,0,f.span,.35,metro-.5,ground)
  }
  const fit=fitOut(data,floors)
- const site={ring,crown,roof,high:ground+office.h,walls,doors,runs,rails,floors,...fit}
+ const site={ring,crown,roof,high,walls,doors,runs,rails,floors,...fit}
  const tiles=new Map([[data.tile(mall.x,mall.z).id,site]])
  function reserve(x,z,radius=0){
   const r=radius+1.56
@@ -248,6 +272,6 @@ export function installMall(data){
   return contains(shape,x,z)||!!closest(shape,x,z,r*r,true)||
    doors.some(f=>hypot(x-f.x,z-f.z)<f.depth+r)
  }
- if(data.life)shoppers(data,floors)
+ if(data.life)shoppers(data,floors,runs)
  return data.mall={tiles,land,reserve,surface:deck(floors,runs,doors,shape)}
 }

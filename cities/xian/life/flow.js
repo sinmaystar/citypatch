@@ -193,7 +193,8 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
   if(mate&&abs(y-mate.y)<.39&&(mate.x-x)**2+(mate.z-z)**2<2.45**2){
     facing=atan2(mate.x-x,z-mate.z)
   }
-  const photo=(a.style===1||a.style===4)&&(route.kind==='tower'||route.deck?.subject)&&a.gaze!=null&&
+  const view=((route.kind==='tower'||route.deck?.subject)&&a.gaze!=null)||(a.ordering&&deck?.spectator)
+  const photo=(a.style===1||a.style===4)&&!!view&&
     rest&&!chatting&&!a.umbrella&&facing==null
   const aimed=chatting?atan2(dx,-dz):a.ordering?a.counterYaw:
     !rest?a.heading:photo?a.gaze:route.waiting!=null?route.waiting+a.look*.72:

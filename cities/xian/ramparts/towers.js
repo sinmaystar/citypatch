@@ -288,7 +288,7 @@ function yongning(wall,span,n,top){
  block(lacquer,0,6.27,.217,span+.31,.584,.426)
  block(doors,0,8.32,.216,span+.17,.207,.44)
  block(blue,0,13.19,.196,span,.37,.352)
- studdedDoor(wall,0,.47,2.78,2.69)
+ for(const offset of [-3.5,0,3.5])studdedDoor(wall,offset*step,.47,step*.79,2.69)
  const bay=(x,w)=>{
   shutter(wall,x,w,false,true)
   shutter(wall,x,w,true,true)

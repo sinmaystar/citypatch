@@ -1,8 +1,12 @@
-import {gallery,floorAt,stairStart,stairEnd,rise} from './layout.js'
+import {gallery,floorAt,stairStart,stairEnd,rise,porticoBays,porticoLine} from './layout.js'
 import {P,paint} from './material.js'
 import {eachWall,frame,turn,plantRoom,poster,storefront,tablet,shell,lantern} from './architecture.js'
 
 const {cos,sin,PI,max,min}=Math
+const ivory=paint(0xd5cfc0,.19,1,.15)
+const frost=paint(0xc9c6bd,.21,1,.25)
+const smoke=paint(0x343c39,.28,3,.62)
+const cladding=paint(0x71665b,.16,0,.61)
 
 function ribbon(m,x,z,r,bottom,top,start,end,finish,n,tiles=1){
  const point=(a,h)=>[x+r*sin(a),h,z+r*cos(a)]
@@ -18,7 +22,7 @@ function cylinder(m,x,z,r,bottom,top,finish){
 }
 function crown(m){
  const n=m.level>=1?44:22
- cylinder(m,0,-9.1,9.08,24.42,32.8,P.sandstone)
+ cylinder(m,0,-9.1,9.08,24.42,32.8,ivory)
  cylinder(m,0,-9.1,9.21,32.72,33.03,P.granite)
  ribbon(m,0,-9.1,9.18,26.35,32.58,-.22,.22,P.mirrored,4)
  ribbon(m,0,-9.1,9.18,25.6,26.35,-.083,.083,P.mirrored,2)
@@ -55,17 +59,17 @@ function cylinderFace(m,g,dir){
  const n=m.level>0?24:12
  // Only the part outside the long diagonal projects into the street.
  const arc=1.167
- ribbon(m,x,z,r,8.15,26.63,-arc,arc,P.sandstone,n)
+ ribbon(m,x,z,r,8.15,26.63,-arc,arc,ivory,n)
  const p=(a,h)=>[x+r*sin(a),h,z+r*cos(a)]
  for(const h of [8.15,26.63])for(let i=0;i<n;i++){
   const a=(2*i/n-1)*arc,b=(2*(i+1)/n-1)*arc
   m.quad(h<9?P.dark:P.roof,p(a,h),p(b,h),[x,h,z],[x,h,z])
  }
  ribbon(m,x,z,14.1,18.85,20.38,-1.48,1.48,P.frieze,n,15)
- ribbon(m,x,z,14.14,22.08,23.51,-1.68,1.68,P.mirrored,n)
+ ribbon(m,x,z,14.14,22.08,23.51,-1.68,1.68,smoke,n,24)
  ribbon(m,x,z,14.16,23.51,23.61,-1.68,1.68,P.brass,n)
  ribbon(m,x,z,14.15,26.32,26.52,-1.52,1.52,P.lamp,n)
- ribbon(m,x,z,14.17,13.36,23.47,-.226,.226,P.mirrored,6)
+ ribbon(m,x,z,14.17,13.36,23.47,-.226,.226,P.glass,6)
  ribbon(m,x,z,14.17,8.18,8.51,-1.42,1.42,P.dark,n)
  ribbon(m,x,z,14.17,8.52,8.68,-1.42,1.42,P.strip,n)
  if(m.level<0)return
@@ -153,20 +157,89 @@ function entrance(m){
  }
  for(let i=0;i<5;i++)lantern(m,(i-2)*5.28,7.36,4.1,.792)
 }
+function southArcade(m,g){
+ const left=38.71,right=57.51,mid=(left+right)*.5
+ const w=right-left
+ const f=turn(m,mid,-2)
+ const display=g&&turn(g,mid,-2)
+ const showroom=paint(0x423431,.24,0,.21)
+ const chrome=paint(0xd3d2c9,.35,0,.84)
+ f.wall(-w/2,-1.58,w/2,12.65,.007,P.dark)
+ storefront(f,display,-4.69,.016,9.38,-.16,4.4,'skin',0x331e1a)
+ storefront(f,display,4.69,.016,9.38,-.16,4.4,'burger',0x97221b,1)
+ f.box(0,10.71,1.62,w,15.28,3.37,ivory)
+ f.box(0,4.43,1.79,w,.92,3.78,frost)
+ f.box(0,5.35,1.84,w+.14,.086,3.82,cladding)
+ f.box(0,4.38,1.78,w,.084,3.87,P.grout)
+ f.wall(-9.4,5.384,9.4,10.71,.037,P.window,[4,2,13,3])
+ for(const y of [14.24,19.48]){
+  f.wall(-w/2,y,w/2,y+1.52,3.326,smoke,[6,y<16?1:2,18,y<16?2:3])
+  f.box(0,y-.084,3.335,w+.06,.074,.22,cladding)
+  f.box(0,y+1.507,3.32,w+.09,.081,.14,P.aluminum)
+  if(m.level>0)for(let i=-5;i<=5;i++){
+   f.box(i*w/12,y,3.345,.038,1.51,.064,cladding)
+  }
+  const end=turn(f,w/2,1.68,-PI/2)
+  end.wall(-1.63,y,1.66,y+1.52,.026,smoke,[1,0,3,1])
+ }
+ for(const u of porticoBays){
+  cylinder(m,u,porticoLine,.432,-.67,10.76,P.lacquer)
+  if(m.level<1)continue
+  cylinder(m,u,porticoLine,.483,-.52,.28,P.steel)
+  cylinder(m,u,porticoLine,.462,.26,.342,P.brass)
+  for(const y of [4.2,10.45]){
+   cylinder(m,u,porticoLine,.512,y,y+.224,P.vermilion)
+   cylinder(m,u,porticoLine,.53,y+.113,y+.153,cladding)
+  }
+ }
+ f.box(0,4.487,3.697,w,.049,.062,P.strip)
+ f.box(4.663,4.465,3.762,7.51,.86,.112,P.lacquer)
+ tablet(f,'burger',4.674,4.531,3.854,6.18,.707)
+ f.box(0,10.71,1.58,w,.119,3.54,showroom)
+ f.box(0,10.84,3.334,w,.12,.111,P.aluminum)
+ f.box(0,25.89,1.686,w+.104,.211,3.76,chrome)
+ if(m.level<=0)return
+ for(const y of [5.58,6.034,6.452]){
+  const r=y>6.1?.046:.026
+  f.rod([-w/2,y,3.574],[w/2,y,3.574],r,chrome,6)
+  f.rod([w/2,y,3.574],[w/2,y,.043],r,chrome,6)
+ }
+ for(let i=-7;i<=7;i++){
+  const x=i*(w-.04)/14
+  f.box(x,5.419,3.574,.049,1.026,.057,P.aluminum)
+  if(i%2===0)f.box(x,5.41,.168,.123,5.31,.241,P.steel)
+  if(i===7)break
+  const l=x+.056,r=x+w/14-.056
+  if(display)display.wall(l,5.57,r,6.403,3.585,P.glass)
+  f.box(x+.63,6.884,.562,1.13,.074,.079,P.cream)
+ }
+ for(const z of [1.03,2.52])f.box(9.37,5.441,z,.05,1.033,.056,P.aluminum)
+ for(const y of [4.359,10.676]){
+  for(let i=-4;i<=4;i++){
+   const x=i*2.021
+   f.box(x,y-.064,1.51,1.063,.093,.249,showroom)
+   f.box(x,y-.078,1.51,.977,.031,.176,P.white)
+  }
+ }
+ for(const z of [3.17,.13]){
+  for(const y of [26.39,26.77,27.153])f.box(0,y,z,w,.057,.069,chrome)
+  for(let i=-5;i<=5;i++)f.box(i*1.84,26.05,z,.078,1.14,.088,P.aluminum)
+ }
+}
 function streetWings(batch,glass,site){
  const m=batch.facade(site)
- for(const dir of [-1,1]){
-  const width=dir===1?18.8:12.5
-  const offset=dir*(38.71+width*.5)
+ southArcade(m,glass?.facade(site))
+ {
+  const width=12.5,offset=-38.71-width*.5
   const f=turn(m,offset,-2),g=glass&&turn(glass.facade(site),offset,-2)
-  f.box(0,7.5,.48,width,12.93,1.08,P.sandstone)
+  f.box(0,7.5,.48,width,12.93,1.08,ivory)
   for(const y of [12.25,17.35]){
    f.box(0,y,1,width,1.52,.31,P.glass)
    f.box(0,y,1.16,width,.08,.12,P.brass)
   }
   f.box(0,20.41,.75,width,.18,1.09,P.strip)
   f.wall(-width/2,5.34,width/2,7.58,.02,P.glass,[0,0,7,1])
-  storefront(f,g,0,0,width,-.51,5.98,dir===1?'fashion':'tea',dir===1?0x882722:0x392820)
+  storefront(f,g,0,0,width,-.51,5.98,'tea',0x392820)
  }
  eachWall(batch,site,(f,w,i)=>{
   if(i>=28)return
@@ -179,17 +252,23 @@ function streetWings(batch,glass,site){
   const near=i<2||i>22
   for(const y of near?[7,12,17,22]:[5,15,20]){
    const h=near?1.37:1.08
-   f.wall(-w/2+.07,y,w/2-.07,y+h,.038,near?P.mirrored:P.window,[0,0,w*.52,1])
-   if(near)f.box(0,y-.06,.08,w,.091,.14,P.cream)
+   const panes=Math.max(1,Math.round(w/1.57))
+   f.wall(-w/2+.07,y,w/2-.07,y+h,.038,near?smoke:P.window,[i,y,i+panes,y+1])
+   if(near){
+    f.box(0,y-.06,.08,w,.091,.14,cladding)
+    if(m.level>0)for(let j=1;j<panes;j++){
+     f.box((j/panes-.5)*w,y,.067,.049,h,.091,P.steel)
+    }
+   }
   }
  })
 }
 export function kaiyuan(batch,glass,site){
  const m=batch.facade(site)
  if(m.level<0){
-  shell(batch,site,P.sandstone,-2,site.h,site.shell)
+  shell(batch,site,ivory,-2,site.h,site.shell)
  }else{
-  shell(batch,site,P.sandstone,12.6,site.h,[...site.f.pts.slice(0,58),...site.shell.slice(-2)])
+  shell(batch,site,ivory,12.6,site.h,[...site.f.pts.slice(0,58),...site.shell.slice(-2)])
   streetWings(batch,glass,site)
  }
  crown(m)

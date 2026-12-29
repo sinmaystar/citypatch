@@ -45,6 +45,8 @@ function rect(data,frame,x,z,w,d,h,bottom=0){
 
 export const gallery=5.55
 export const stairStart=18,stairEnd=29.25
+export const porticoBays=[40.76,45.93,51.1,56.27]
+export const porticoLine=.862
 export const floorAt=v=>max(0,-v-2)*.044
 
 export function rise(v){
@@ -109,6 +111,9 @@ function mall(data,site,trees){
  block(0,-2.12,7.4,.14,12.6,gallery)
  block(0,-8,26.5,.16,gallery+1.04,gallery)
  block(0,1.82,31,8.32,10.55,8.41)
+ for(const u of porticoBays)block(u,porticoLine,.859,.859,10.85)
+ block(48.11,-.21,18.8,3.73,5.39,4.43)
+ block(48.11,-.35,18.8,3.31,26,10.71)
  function railHeight(x,z){
   const v=frame.s*(x-site.x)-frame.c*(z-site.z)
   return y+rise(v)+1

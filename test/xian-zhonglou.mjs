@@ -88,6 +88,11 @@ for(const [x,z,a,b] of [[12.7071,65.8787,36.0416,89.2132],[9.8787,68.7071,33.213
 // Facing the street, the left flight leads to a loop around the open well.
 const local=(u,v)=>[12+Math.SQRT1_2*(v-u),68+Math.SQRT1_2*(u+v)]
 walk(...local(0,-14),...local(0,15))
+walk(...local(41,.81),...local(56,.81))
+for(const [u,v] of [[45.93,-.86],[51.1,-.86]]){
+ const [x,z]=local(u,v)
+ assert(space.move({x,y:data.land(x,z),z},0,0,.36,1.8,.18),'missing arcade column')
+}
 for(const {x,y,z} of layer.trees){
  assert.ok(layer.reserve(x,z),'reserved planting site')
  assert.ok(y>=data.land(x,z),'soil elevation')

@@ -11,11 +11,12 @@ import {cotton,cottonGate,headhouse,compound} from './mill3.js'
 import {flats,depot} from './rows.js'
 import {pipes,lines,basin} from './utility.js'
 import {parking} from './household.js'
+import {stores} from './shopfronts.js'
 import {printing} from './printing.js'
 
 const draw={paving,letters,post,railing,mill,shed,cotton,cottonGate,headhouse,compound,flats,depot,
-  pipes,lines,basin,parking,printing,shangyou,loom,table,bench,pot,art}
-const distant=new Set(['mill','shed','flats','depot','cotton','headhouse'])
+  pipes,lines,basin,parking,stores,printing,shangyou,loom,table,bench,pot,art}
+const distant=new Set(['mill','shed','flats','depot','cotton','headhouse','stores'])
 const small=new Set(['loom','table','bench','pot','art','post','parking'])
 
 function build(sites,level,uniforms){

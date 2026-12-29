@@ -6,6 +6,8 @@ import signs from './signs.json' with {type:'json'}
 import {angle,position} from './grade.js'
 
 export const P={
+  indigo:paint(0x30535e,.26,3,.25),claret:paint(0x87271e,.31,3,.34),
+  tile:paint(0xbdb29e,.24,1),porcelain:paint(0xe7e1cf,.32,23,.425),
   brick:paint(0x966351,.19,1),red:paint(0xaa6345,.2,1),clinker:paint(0x705146,.16,1),
   grey:paint(0x76756e,.17,1),smoke:paint(0x504d47,.118,1),
   plaster:paint(0xc8c0ab,.27,2),white:paint(0xe0dacd,.33,2),sand:paint(0xb4a288,.25,2),
@@ -30,10 +32,20 @@ export const P={
 }
 
 const keys=Object.keys(signs),columns=4,rows=Math.ceil(keys.length/columns)
-export function mark(g,name,x,y,z,w,h,color=P.paper){
+function glyphs(g,name,x,y,z,w,h,ink){
   const i=keys.indexOf(name),u=i%columns,v=Math.floor(i/columns)
   if(i<0)throw Error(name)
-  g.wall(x-w/2,y,x+w/2,y+h,z,{...color,layer:16},[u/columns,1-(v+1)/rows,(u+1)/columns,1-v/rows])
+  g.wall(x-w/2,y,x+w/2,y+h,z,ink,[u/columns,1-(v+1)/rows,(u+1)/columns,1-v/rows])
+}
+
+export function mark(g,name,x,y,z,w,h,color=P.paper){
+  glyphs(g,name,x,y,z,w,h,{...color,layer:16})
+}
+
+// Paint shop lettering directly onto the board. A binary stencil loses
+// fine strokes at street distance, particularly on an oblique shop front.
+export function board(g,name,x,y,z,w,h,base){
+  glyphs(g,name,x,y,z,w,h,{...base,layer:24})
 }
 
 function lettering(){
@@ -45,7 +57,7 @@ function lettering(){
   ctx.textAlign='center'
   ctx.textBaseline='middle'
   ctx.fillStyle='#fff'
-  ctx.font='bold 72px "Noto Sans CJK SC",Arial,sans-serif'
+  ctx.font='500 72px "Noto Sans CJK SC",Arial,sans-serif'
   keys.forEach((k,i)=>{
     const text=signs[k]
     ctx.save()
@@ -54,7 +66,9 @@ function lettering(){
     ctx.fillText(text,0,0)
     ctx.restore()
   })
-  return new CanvasTexture(canvas)
+  const texture=new CanvasTexture(canvas)
+  texture.anisotropy=4
+  return texture
 }
 
 const varyings=/* glsl */`
@@ -94,7 +108,12 @@ const surface=/* glsl */`
   vec3 spill=vec3(0.);
   if(kind==16.){
     float mask=texture2D(fzLetters,panel).a;
-    if(mask<.29+.12*smoothstep(.01,.036,fwidth(panel.y)))discard;
+    if(mask<.435+.06*smoothstep(.01,.036,fwidth(panel.y)))discard;
+  }else if(kind==24.){
+    float coverage=smoothstep(.063,.778,texture2D(fzLetters,panel).a);
+    paint=mix(paint*(1.+noise*.47),vec3(.924,.835,.673),coverage);
+    lit=mix(lit,.68,coverage);
+    shine*=1.-coverage;
   }else if(kind==1.){
     // Chinese common brick with a running bond and pale recessed lime joints.
     vec2 q=m/vec2(.25,.063);
@@ -165,6 +184,13 @@ const surface=/* glsl */`
     if(r<.354&&r>.341)paint=vec3(.71,.425,.154);
     paint*=.89+noise;
   }
+  if(kind==23.){
+    vec2 q=m/.303;
+    vec2 l=joint(q,vec2(.0067),max(fwidth(q),vec2(.00001)));
+    float line=max(l.x,l.y);
+    paint*=.965+.17*grain.b+.057*speck(floor(q))-.38*line;
+    height=.001*noise-.004*line;
+  }
   if(kind==22.){
     vec3 chips=texture2D(fzGrain,m*3.288).rgb-.5;
     paint*=clamp(1.+chips.g*1.89+chips.r+grain.g,.24,1.67);
@@ -200,7 +226,9 @@ const surface=/* glsl */`
       spill+=paint*vec3(.126,.15,.161)*(.22+sky)*(1.-sgNight);
     }
   }
-  float wet=indoors?0.:sgWet;
+  bool dining=all(greaterThan(work,vec3(198.04,2.72,74.3)))&&all(lessThan(work,vec3(206.04,7.36,80.13)));
+  if(dining)spill+=paint*vec3(.77,.562,.291)*(.16+sgNight);
+  float wet=indoors||dining?0.:sgWet;
   diffuseColor.rgb=paint*tint.a*(1.-wet*(pave?.31:.073));
   totalEmissiveRadiance=spill+tint.a*paint*vec3(1.,.751,.512)*lit*mix(finish.w>.5?.38:.029,1.,sgNight);
 `

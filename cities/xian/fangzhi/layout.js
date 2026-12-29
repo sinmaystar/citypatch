@@ -1,9 +1,10 @@
 import {compounds,cottonMill,additions} from './compounds.js'
+import {street,shopCorners} from './street.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {District} from '../tang/layout.js'
 import {angle,position,across} from './grade.js'
 
-const corners=[...additions,[10019.375,-892.125],[10200.75,-875.125],
+const corners=[...shopCorners,...additions,[10019.375,-892.125],[10200.75,-875.125],
   [10078,-1244.75],[10075.125,-1218.625],[10218.25,-1179.75],[10093.75,-1186.125]
 ]
 
@@ -40,6 +41,11 @@ class Works extends District{
     const s=this.site(kind,u,v,w,d,{angle:angle+turn,...props})
     this.block(s,0,0,w,d,h)
     return s
+  }
+  staffAt(s,u,v,style=7){
+    const [x,z]=this.point(s,u,v)
+    this.staff.push({x,y:s.y,z,yaw:s.angle+Math.PI,role:'vendor',
+      seed:spotSeed(x*16,z*16),style})
   }
   route(u,v,a,b,spacing=8,kind='market'){
     const from=position(u,v),to=position(a,b)
@@ -98,7 +104,7 @@ function boundary(works){
       works.tree(u+1.06+j*.64,v-.83+j*.764,1.05+.23*Math.cos(i*3.4+j),'shrub')
     }
   }
-  works.pave(162.9,-9.18,27.4,12.4,'flags')
+  works.pave(162.51,-9.18,26.62,12.4,'flags')
   works.tree(163.31,-4.83,15.11)
   works.tree(170.32,2.86,11.7)
   works.tree(176.32,8.38,14.3)
@@ -110,7 +116,8 @@ function yard(works){
   works.pave(73,57,153,120)
   works.pave(73,124,153,14)
   works.pave(165.5,64,32,134,'flags')
-  works.pave(190,29,17,64,'flags')
+  works.pave(186.53,4.12,10.06,8.24,'flags')
+  works.pave(190,34.62,17,52.76,'flags')
   works.pave(208,48,19,12,'flags')
   works.route(2,98.4,154,98.4)
   works.route(151.58,7,151.58,49.4,8.1)
@@ -160,9 +167,7 @@ function exhibits(works){
   }
   for(const [u,v,turn] of [[132.225,57.265,Math.PI],[46.125,37.575,0],[83.025,57.265,Math.PI]]){
     const desk=works.fixture('table',u,v,3.76,1.15,1.06,turn)
-    const [x,z]=works.point(desk,0,-1.24)
-    works.staff.push({x,y:desk.y,z,yaw:desk.angle+Math.PI,role:'vendor',
-      seed:spotSeed(x*16,z*16),style:turn?8:7})
+    works.staffAt(desk,0,-1.24,turn?8:7)
   }
   for(const i of [2,5,10,14,17,19,21,23]){
     const u=(i+.5)*bay
@@ -188,5 +193,6 @@ export function installFangzhi(data){
   utilities(works)
   compounds(works)
   cottonMill(works)
+  street(works)
   return data.fangzhi=works
 }

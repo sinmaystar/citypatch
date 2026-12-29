@@ -3,6 +3,7 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
 import {gridGeometry} from '../../../src/models/survey/surface.js'
+import {gridView} from './grid-view.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
@@ -163,6 +164,7 @@ export function terrain(root,data,x,z,step,u){
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
   joinBorders(g,data,n)
-  mesh(root,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)
+  const land=step<=8?gridView(root,g,n):root
+  mesh(land,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)
 }

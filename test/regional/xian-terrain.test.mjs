@@ -14,7 +14,7 @@ const uniforms={}
 for(const step of [4,8,16,32,64]){
   const root=new T.Group()
   terrain(root,data,-512,0,step,uniforms)
-  const grid=root.children[0].geometry
+  const grid=root.getObjectByName('Pavements, earth and planting beds').geometry
   const {normal,position,landUse}=grid.attributes
   const n=512/step+1
   assert.equal(position.count,n*n+4*(n-1))
@@ -23,6 +23,43 @@ for(const step of [4,8,16,32,64]){
     const i=grid.index.array[6*((n-1)**2+k)]
     const a=new T.Vector3().fromBufferAttribute(normal,i)
     assert(a.distanceTo(up)<.00001,'Vertical edge affected the top border')
+  }
+  if(step<=8){
+    const camera=new T.PerspectiveCamera(58,1.72,.094,22000)
+    const eye=new T.Vector3(),seen=new Set(),frustum=new T.Frustum()
+    const original=grid.index.array.slice()
+    const update=()=>{
+      camera.updateMatrixWorld()
+      root.traverse(o=>{if(o.isLOD)o.update(camera)})
+      frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      const count=grid.drawRange.count
+      seen.clear()
+      for(let i=0;i<count;i++)seen.add(grid.index.getX(i))
+      // Keep visible vertices through a corner turn and a vertical view.
+      for(let i=0;i<n*n;i++)if(frustum.containsPoint(eye.fromBufferAttribute(position,i))){
+        assert.ok(seen.has(i),'Lost a visible ground vertex')
+      }
+      const version=grid.index.version
+      root.traverse(o=>{if(o.isLOD)o.update(camera)})
+      assert.equal(grid.index.version,version,'Static terrain was uploaded again')
+      return count
+    }
+    camera.position.set(-256,slope(-256,256)+2,256)
+    const full=original.length
+    assert.ok(update()<full*.62,'The foot camera should omit ground behind it')
+    for(const yaw of [.71,1.22,1.57,1.62,3.21,5.41]){
+      camera.rotation.set(-.17,yaw,.02,'YXZ')
+      assert.ok(update()>0)
+    }
+    camera.position.set(-256,1750,256)
+    camera.lookAt(-256,370,256)
+    assert.equal(update(),full)
+    assert.equal(new Set(grid.index.array).size,position.count,'Missing border after ascent')
+    camera.position.set(-256,slope(-256,-23)+2,-23)
+    camera.rotation.set(0,0,0)
+    assert.equal(update(),0)
+    camera.rotation.set(0,Math.PI,0)
+    assert.ok(update()>0,'Ground missing after turning around')
   }
   grid.dispose()
 }

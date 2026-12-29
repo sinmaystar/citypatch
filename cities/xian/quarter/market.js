@@ -136,7 +136,10 @@ function counter(g,s,near=g){
     for(const a of [-.39,-.26,-.13,0,.13,.26,.39])g.box(u+a,.891,d+.022,.093,.019,.017,iron)
   }
   g.box(sign,.978,d-.073,.4,.33,.055,frame)
-  g.wall(sign-.19,1,sign+.19,1.292,d-.031,m,menu)
+  // A packed fascia contains other shops on the lower rows. The small
+  // menu always comes from the original plate for this stall's dish.
+  const card=print?paint(0xffffff,1.12,s.title+1,.07,1):m
+  g.wall(sign-.19,1,sign+.19,1.292,d-.031,card,menu)
 }
 
 export function showcase(batch,s,lights,detail){

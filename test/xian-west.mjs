@@ -5,6 +5,7 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
 import {face,position} from '../cities/xian/heritage/layout.js'
+import trades from '../cities/xian/quarter/trades.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
 
@@ -82,6 +83,14 @@ const [x,z]=position(f,center,d)
 assert.ok(data.push({x,z},height(x,z),.21,1.81,.18),'Counter has no collision')
 const ray=new Raycaster(new Vector3(x,stall.y+1.248,z),new Vector3(0,-1,0),0,.43)
 assert.ok(Math.abs(ray.intersectObjects(opaque)[0]?.point.y-stall.y-.99)<.05,'Missing steel counter')
+// Read the price card, not the full-width banner on the counter front.
+const [cardX,cardZ]=position(f,center+.743*stall.counter.half,d+.23)
+const menu=new Raycaster(new Vector3(cardX,stall.y+1.15,cardZ),
+  new Vector3(f.s,0,-f.c),0,.3)
+const card=menu.intersectObjects(scene.children)[0]
+assert.ok(card,'Missing menu')
+const plate=card.object.geometry.attributes.inlay.getX(card.face.a)
+assert.equal(trades.dishes[plate-1]?.[0],stall.name,'Menu advertises another stall')
 const [a,b]=position(f,0,1.13)
 const top=data.soffit(a,b,stall.y)
 assert.ok(top-stall.y>1.97&&top-stall.y<2.61,'Lost awning clearance')

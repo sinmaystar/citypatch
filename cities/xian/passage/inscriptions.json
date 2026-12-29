@@ -26,5 +26,9 @@
   "northstreet": ["北大街　钟楼", "North Street · Bell Tower"],
   "exit": "出口",
   "access": "地铁",
+  "metroEn": "METRO",
+  "exitEn": "EXIT",
+  "stationEn": "Metro",
+  "locationEn": "You are here",
   "line": "号线"
 }

@@ -33,7 +33,7 @@ export function wayfinding(root){
     c.fillRect(3,2,108,122)
     if(metro){
       type(words.access,56,45,91,39)
-      type('METRO',56,90,92,24)
+      type(words.metroEn,56,90,92,24)
     }else{
       c.save()
       c.translate(57,59)
@@ -61,7 +61,7 @@ export function wayfinding(root){
       type(warning?'!':'M',620,66,99,83,'#122832')
     }else{
       type(words.exit,618,43,103,45,'#122832')
-      type('EXIT',618,94,104,26,'#122832')
+      type(words.exitEn,618,94,104,26,'#122832')
     }
     c.restore()
     const rect=[(x+2)/2048,(x+w-2)/2048,1-(y+h-2)/2048,1-(y+2)/2048]

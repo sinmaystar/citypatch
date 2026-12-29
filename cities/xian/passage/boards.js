@@ -19,7 +19,7 @@ function directory(c,hall,text){
   c.fillStyle='#19363d'
   c.fillRect(0,0,w,72)
   text(words.directory,24,37,577,39,'white')
-  text('Bell Tower Pedestrian Underpass',496,37,501,25,'#e9c88c')
+  text(words.entry[1],496,37,501,25,'#e9c88c')
   c.strokeStyle='#c1c9c6'
   c.lineWidth=41
   c.beginPath()
@@ -67,10 +67,10 @@ function directory(c,hall,text){
   }
   circle(c,515,422,12,'#c62227')
   text(words.station+' C / J',542,421,408,24)
-  text('Metro',844,423,128,23)
+  text(words.stationEn,844,423,128,23)
   circle(c,515,473,11,'#e55915')
   text(words.location,542,473,234,24)
-  text('You are here',802,473,200,22)
+  text(words.locationEn,802,473,200,22)
   text('↑ '+words.northArrow,24,111,70,26)
 }
 

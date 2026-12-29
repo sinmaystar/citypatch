@@ -94,10 +94,10 @@ export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',sto
    camera:{get view(){return camera.clone(false)}},
    physics:{
     block(...args){
-      const box=space.block(...args),min=box.min.y,max=box.max.y
+      const box=space.block(...args)
       return {
        setRoof(roof){box.roof=roof},
-       setEnabled(on){box.min.y=on?min:2200;box.max.y=on?max:2201}
+       setEnabled(on){box.disabled=!on}
       }
     },
     trace:(...args)=>space.trace(...args),

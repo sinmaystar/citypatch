@@ -40,6 +40,7 @@ for(const city of process.argv.slice(2)){
  assert.equal(typeof runtime.near()?.fn,'function','Expected a boarding action at the flight site')
  step('KeyE')
  assert.equal(session.flight.active,config.home[0].name)
+ if(config.patrolOnBoarding===false)step('KeyX')
  step('KeyW')
  let bank=0,maxHeight=0,commanded=0
  for(let i=0;i<60*80&&session.flight.wave!==4;i++){

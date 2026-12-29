@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "priority": 20,
+  "config": {
+    "base": {
+      "name": "咸阳机场 05L 跑道",
+      "x": -18728.784, "y": 479.825, "z": -20421.739,
+      "yaw": 0.85296468,
+      "halfLength": 450, "halfWidth": 22.5, "centerOffset": 0
+    },
+    "home": [
+      {"x": -18728.784, "z": -20421.739, "y": 479.825, "model": "runway", "name": "红隼 05"},
+      {"x": -18676.164, "z": -20361.481, "y": 479.825, "model": "interceptor", "name": "蝠鲼 23"},
+      {"x": -18644.592, "z": -20325.326, "y": 479.825, "model": "vtol", "name": "红隼 12"}
+    ],
+    "noFieldLanding": [{"x": -1200, "z": -1500, "halfLength": 3330, "halfWidth": 1850}],
+    "flatApproach": [{"x": 0, "z": -71, "halfLength": 435, "halfWidth": 190}],
+    "airfieldCenter": {"x": 0, "z": 0},
+    "ceiling": 4300,
+    "dispatch": true,
+    "patrol": true,
+    "patrolOnBoarding": false,
+    "ordnance": false
+  },
+  "sites": [
+    {"id": "xianyang", "name": "咸阳机场 · 飞行", "x": -18727.138, "z": -20416.114, "yaw": -0.28471, "pitch": -0.12, "en": "Xianyang Airport", "label": "自由飞行 · 咸阳机场 05L 跑道", "y": 479.825, "raw": true}
+  ]
+}

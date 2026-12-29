@@ -172,7 +172,8 @@ class Flight{
   ctx.avatar.pose({position:v.p,yaw:v.yaw,face:v.yaw,pitch:0,visible:true})
   this.yaw=v.yaw;this.pitch=0;this.lastLook=ctx.time
   this.battle.reset()
-  this.battle.armed=this.patrolMode=!!ctx.config.patrol&&!v.field
+  const patrol=direct||ctx.config.patrolOnBoarding!==false
+  this.battle.armed=this.patrolMode=!!ctx.config.patrol&&patrol&&!v.field
   this.nose=false;this.message='';this.until=0
   ctx.stage.refresh()
   this.sound('door')
@@ -389,7 +390,7 @@ class Flight{
   const ahead=dir(v.yaw),side=dir(v.yaw+Math.PI/2)
   for(let d=0;d<=26;d+=2.6)for(let j=-1;j<=1;j++){
    const x=p.x+ahead.x*d+side.x*j*4,z=p.z+ahead.z*d+side.z*j*4
-   const y=ctx.terrain.ground(x,z,200)
+   const y=ctx.terrain.ground(x,z,ctx.config.ceiling??200)
    floor=Math.max(floor,y+5.5+(y>0&&ctx.config.shoreClearance?.some(zone=>this.base.inside(zone,x,z))?3.8:0)-Math.max(0,d-5)*.34)
   }
   for(const h of ctx.config.approachHazards??[]){
@@ -450,10 +451,11 @@ class Flight{
   const turn=clamp(diff*7.5,-turnRate,turnRate)
   v.yaw+=turn*dt;this.yaw=v.yaw+clamp(delta(v.yaw,this.yaw),-.71,.71)
   v.bank=ease(v.bank,clamp(turn/rate,-1,1)*.97,5.4,dt)
-  if(p.y>1500)desired=Math.min(desired,(1600-p.y)*.072)
+  const ceiling=ctx.config.ceiling??1600
+  if(p.y>ceiling-100)desired=Math.min(desired,(ceiling-p.y)*.072)
   v.tilt=ease(v.tilt,desired,5.1,dt)
   p.addScaledVector(dir(v.yaw,v.tilt),v.speed*dt)
-  p.y=Math.min(1610,p.y)
+  p.y=Math.min(ceiling+10,p.y)
   this.clearance(v,dt,true)
   v.gear=approach(v.gear,0,dt)
  }
@@ -623,7 +625,7 @@ class Flight{
   }else{
    c.position.copy(pos).addScaledVector(dir(yaw+this.boom,pitch-this.heave),-d)
    c.position.y+=d*(parked?.27:.291)
-   c.position.y=Math.max(c.position.y,ctx.terrain.ground(c.position.x,c.position.z,200)+2.1,3)
+   c.position.y=Math.max(c.position.y,ctx.terrain.ground(c.position.x,c.position.z,ctx.config.ceiling??200)+2.1,3)
    look.y+=parked?.21:-.21-1.85*Math.max(0,v.tilt)
   }
   const inside=pilotView(this,v,c,dt,instant,pos,fwd,d,look)

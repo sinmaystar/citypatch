@@ -47,6 +47,28 @@ test('title launch, every aircraft, airborne exit, long return and camera restor
  assert.deepEqual(session.flight.planes[0].position,{x:44,y:4.5,z:184})
 })
 
+test('sightseeing, explicit patrol and title sortie use the selected mountain ceiling',()=>{
+ const config={...baseConfig,ceiling:4300,patrolOnBoarding:false}
+ const session=runFlight({config,hz:30})
+ const {step,move,runtime}=session
+ step('KeyE')
+ assert.equal(session.flight.armed,false)
+ step('KeyX')
+ assert.equal(session.flight.armed,true)
+ step()
+ step('KeyX')
+ assert.equal(session.flight.armed,false)
+ const [{run}]=runtime.current.launch()
+ runtime.leave()
+ run()
+ assert.equal(session.flight.armed,true)
+ step()
+ step('KeyX')
+ move(47,'Space','ShiftLeft')
+ const {position}=session.flight
+ assert.ok(position.y>config.ceiling-12&&position.y<=config.ceiling+10)
+})
+
 test('touch controls fly and return from an alternate pad using the same entry API',()=>{
  const config={
   base:{name:'Alternate pad',x:2650,y:2,z:1300,yaw:Math.PI/2,halfLength:15,halfWidth:12,centerOffset:0},

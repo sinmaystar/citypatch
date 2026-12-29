@@ -1,0 +1,8 @@
+{
+  "config.base.name": "Xianyang Airport · Runway 05L",
+  "config.home.0.name": "Kestrel 05",
+  "config.home.1.name": "Manta 23",
+  "config.home.2.name": "Kestrel 12",
+  "sites.xianyang.name": "Xianyang Airport · Flight",
+  "sites.xianyang.label": "Free flight · Xianyang Airport 05L"
+}

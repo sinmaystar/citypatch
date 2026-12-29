@@ -239,6 +239,14 @@
     "patrol": {
       "type": "boolean"
     },
+    "patrolOnBoarding": {
+      "type": "boolean"
+    },
+    "ceiling": {
+      "type": "number",
+      "minimum": 300,
+      "maximum": 12000
+    },
     "ordnance": {
       "type": "boolean"
     }

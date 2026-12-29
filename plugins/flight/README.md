@@ -22,6 +22,7 @@ When on foot, use **Y** or the vehicle dispatch menu to call a VTOL. Wait for it
 - Create city settings for `flight`. Set `config.base` to the reference point, heading and dimensions. The runway, return path, and exit offset use this heading.
 - Add one to three `config.home` entries on flat ground. Pick `runway`, `interceptor`, or `vtol` for each model. Give each aircraft a distinct name.
 - Add a `sites` entry where a visitor can reach a cockpit on foot. Enable `dispatch` if the fleet includes a VTOL. Choose whether to enable `patrol` and `ordnance`.
+- Set `ceiling` in world metres above the map datum for a mountain region. Leave it unset for the original 1,600 m limit. Set `patrolOnBoarding` to false for sightseeing by default. Players can still start a patrol with **X** or launch a sortie from the title screen when `patrol` is enabled.
 - Use `noFieldLanding` for explicit exclusions around structures. Coordinates in these rectangles use the base frame. Local X points back along the runway. Local Z points to its left.
 - To use a detailed carrier, a reviewed local layer can provide the deck model, static collision volumes, and art handles. A land pad uses the surveyed ground directly.
 

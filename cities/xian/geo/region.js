@@ -1,4 +1,5 @@
 import {blend} from './grade.js'
+import {airfield} from '../airport/layout.js'
 const {floor,min,max,abs}=Math
 
 function elevation(bytes,rect){
@@ -70,7 +71,7 @@ export function region(bytes,plain){
     if(use)return 2
     return z>15000&&grade(x,z)>710?3:1
   }
-  return {cover,zone,bounds,grade,meta,blocks,samples:height.samples,distant:horizon.samples}
+  return {cover,zone,bounds,grade:airfield(grade),meta,blocks,samples:height.samples,distant:horizon.samples}
 }
 
 export function overview(data){

@@ -1,5 +1,6 @@
 import {contains,closest,key} from '../../../src/engine/survey/data.js'
 import {apron} from '../geo/roundabout.js'
+import {runwayArea} from '../airport/layout.js'
 
 const {min,max,abs,floor}=Math
 const bin=(x,z)=>key(floor(x/64),floor(z/64))
@@ -31,6 +32,7 @@ export function entrances(data,map,approaches){
 }
 
 export function reserved(data,x,z){
+  if(runwayArea(x,z))return true
   if(x> -161&&x<35&&abs(z)<98&&((x+61.5)**2+z*z<71*71||apron(x,z,1.28)))return true
   if(x>=-336&&x<=-100&&z>=-90&&z<=-15)return true
   if(data.zhonglou?.reserve(x,z))return true

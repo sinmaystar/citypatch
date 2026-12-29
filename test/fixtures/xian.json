@@ -5,6 +5,13 @@
     "test/regional/xian-terrain.test.mjs": {},
     "test/regional/xian-paving.test.mjs": {}
   },
+  "flight": {
+    "test/xian-flight.mjs": {
+      "plugins": [
+        "flight"
+      ]
+    }
+  },
   "contracts": {
     "test/regional/xian-streets.test.mjs": {},
     "test/regional/xian-climate.test.mjs": {}

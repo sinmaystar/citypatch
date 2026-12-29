@@ -50,6 +50,12 @@ The original archive records 800 m on a 56 × 48 m research institute footprint 
 
 航拍远景是根据道路、建筑轮廓、地表分类及水岸推导的示意图层。色彩、夜间亮度及林地分布按游戏需要估算。
 
+### Xianyang Airport
+
+`geo/airside.json` contains the four civil runway axes, four apron polygons and numbered gate points derived from the credited regional aeroway extract. Rebuild it with `python3 cities/xian/geo/airside.py INPUT_FOLDER`. The [OurAirports public domain runway list](https://github.com/davidmegginson/ourairports-data/blob/a842d5b3fb0ae15b061d5e20289322974134a499/runways.csv) supplies elevations in feet for both ends of 05L, 06L and 06R. The game converts these to metres and fits smooth profiles. The middle apron and the missing profile for 05R are estimates. The list gives 12,467 ft for 05R without coordinates. The mapped line that joins the taxiways is about 3,003 m long and sets the in-game length. Flight operations, parking and lighting are fictional. This reconstruction is unsuitable for navigation.
+
+咸阳机场按四条民航跑道及滑行道的开放地图线位制作。05R 在公开跑道表中长约 3,800 米，缺端点坐标。游戏依照有端点、能衔接滑行道的约 3,003 米线位。05R 高程、停机区、照明和飞行活动均有推定或虚构成分。请勿用于现实飞行。
+
 ### Metro and bridge grades
 
 The street entrances and railway alignments derive from the same OpenStreetMap and regional transport data credited above. Editions with rail travel include the alignments and an exporter. In these editions run `python3 metro/read_metro.py --name 钟楼 --out bell.geojson` from this archive to export selected alignments, platform centres and entrance reference points. Omit `--name` to export all of them. All editions retain the entrance structures in the street scene. In `metro/gates.json`, x and z are local metres at a gate, and yaw is a bearing in radians from north towards east. An M marks an estimated entrance. The game offsets access points for walkability. It estimates platform depths, places above-ground sections underground and simulates departures.

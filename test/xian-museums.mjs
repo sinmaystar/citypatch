@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {Group,Raycaster,Vector3} from 'three'
+import {drawMuseums} from '../cities/xian/museums/view.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
@@ -42,6 +44,7 @@ walk([[-771,2369],[-736,2369],[-736,2399.5],[-595.5,2399.5],[-595.5,east],
   [-683.375,east],[-683.375,2430],[-693,2430],[-693,2442],[-705,2442]])
 walk([[-595.5,2506],[-595.5,2399.5],[-583.25,2399.5],[-583.25,2324.625],
   [-588,2324.625],[-588,2257.25],[-542.5,2257.25]])
+walk([[centre,4053.38],[centre,4045.79],[711.25,4045.79],[711.25,4014.25],[centre,4014.25],[centre,3914]])
 walk([[610,4005.75],[782,4005.75]],1.14)
 for(const x of [681.375,717])walk([[x,4052],[x,4006]],1.13)
 walk([[699.125,3766.5],[699.125,3806]],1.13)
@@ -62,7 +65,7 @@ for(const [x,z] of [[centre,3908],[centre,4033],[-685.375,2434.625],[-653.55,243
 assert.ok(!museums.reserve(-520.44,2240.625),'existing pagoda retained')
 assert.ok(!museums.reserve(-543,2268),'existing pagoda arrival retained')
 assert.ok(space.height(-665,east)>space.height(-640,east)+2.3)
-assert.ok(space.height(centre,3922)>space.height(centre,3944)+.77)
+assert.ok(space.height(centre,3922)>space.height(centre,3954)+2.83)
 for(const {from,to,height} of museums.paths){
   assert.ok(Math.hypot(to[0]-from[0],to[1]-from[1])>=6)
   for(let i=0;i<=16;i++){
@@ -73,3 +76,68 @@ for(const {from,to,height} of museums.paths){
   }
 }
 console.log('Two museum entrances, galleries and',museums.paths.length,'visitor paths')
+
+for(const [x,z] of [[centre,4045.79],[-598,east]]){
+  const y=space.height(x,z)
+  assert.ok(!data.push({x,z},y,1.22,1.92,.17),'clear approach at '+[x,z])
+}
+
+const probes=[[centre,4045.79],[-598,east],[712.1,4043.4],[centre,3999.86],[centre,3986],[centre,3980.09],
+  [centre,3952.2],[centre,3946.34],[centre,3940.22],[centre,3936],[centre,3914],
+  [675.18,3875],[699.4,3845],[725.2,3916],[635,3955],[759,3898],
+  [-741.6,2369],[-701,2398.6],[-622.27,east],[-647.2,east],[-649.5,east],
+  [-650.6,east],[-680,east+4.2],[-701.4,east+14]]
+const roofs=[[centre,3990.19],[centre,3914.31],[centre+4.14,3927.36],
+  [639.75,3952],[758.625,3972.87],[centre,3863.38],[-673.14,east+1.26],[-703,east-3.87]]
+const sights=[
+  [[centre,3965],[centre,3932.6,5.04]],
+  [[centre,3926],[centre,3908,3.78]],
+  [[-629,east],[-653.28,east,4.18]],
+  [[-665,east],[-701.73,east,2.46]]
+]
+
+function geometry(level){
+  const group=new Group(),u={}
+  for(const id of museums.tiles.keys()){
+    const tile=data.blocks.get(id)
+    assert.ok(tile,'anchor in survey')
+    drawMuseums(group,data,tile,level,u)
+  }
+  let count=0
+  for(const {geometry:g} of group.children){
+    g.computeBoundingSphere()
+    assert.ok(Number.isFinite(g.boundingSphere.radius))
+    count+=g.index.count/3
+  }
+  const ray=(origin,direction,range)=>new Raycaster(origin,direction,0,range)
+    .intersectObjects(group.children)[0]
+  if(level>=0)for(const [x,z] of probes){
+    const y=space.height(x,z)
+    const hit=ray(new Vector3(x,y+.36,z),new Vector3(0,-1,0),.6)
+    assert.ok(hit&&Math.abs(hit.point.y-y)<.035,'drawn floor at '+[x,z,level,hit?.point.y,y])
+  }
+  if(level===2){
+    for(const [x,z] of roofs){
+      const y=data.ground(x,z)
+      const hit=ray(new Vector3(x,y+4,z),new Vector3(0,-1,0),7)
+      assert.ok(hit&&Math.abs(hit.point.y-y)<.12,'roof at '+[x,z,hit?.point.y,y])
+    }
+    for(const [[x,z],[u,v,h]] of sights){
+      const eye=new Vector3(x,space.height(x,z)+1.61,z)
+      const d=new Vector3(u,space.height(u,v)+h,v).sub(eye)
+      const range=d.length()
+      d.normalize()
+      const hit=ray(eye,d,range+3)
+      assert.ok(hit&&hit.distance>=range-3.24,'obstructed view at '+[x,z,range,hit?.distance])
+      assert.ok(data.trace(eye,d,range)>range-3.3,'obstructed camera at '+[x,z])
+    }
+  }
+  group.children.forEach(m=>m.geometry.dispose())
+  return count
+}
+
+const [far,mid,near,close]=[-2,0,1,2].map(geometry)
+assert.ok(far<mid&&mid<near&&near<close)
+walk([[centre,3953],[centre,3914]])
+walk([[-643,east],[-675,east]])
+console.log('Museum district',museums.tiles.size,'tiles, triangles by detail',[far,mid,near,close])

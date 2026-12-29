@@ -1,3 +1,5 @@
+import {drumTop} from './cover.js'
+
 // The glass vestibule projects towards the surveyed steps on the east.
 // In this building's frame local +X therefore runs north, towards the lake.
 export function cityMuseum(m){
@@ -16,13 +18,18 @@ export function cityMuseum(m){
     m.room(hall,20.625*s,0,19,60.25,6.4)
     m.room(hall,0,20.625*s,22.25,19,6.4)
   }
-  m.room(hall,0,0,22.25,22.25,14.7)
+  m.room(hall,0,0,22.25,22.25,drumTop-.76)
   m.solid('wall',hall,0,-29.83,60.25,.59,6.8,{},2)
   m.solid('wall',hall,0,-31.37,21.125,2.5,6.8,{recess:true},2)
   cityGalleries(m,hall)
 
   const square=m.court(-625,z,55,65)
   for(const s of [-1,1]){
+    for(const delta of [5.25,7.71,10.17,12.63]){
+      const u=-641.81,v=z+s*delta
+      const cone=m.add('cone',u,v,{y:square.height(u,v)})
+      m.block(cone,0,0,.39,.39,.67)
+    }
     for(let i=0;i<4;i++){
       const a=-640+11*i,b=z+s*19
       const lamp=m.add('beacon',a,b,{y:square.height(a,b)})
@@ -33,9 +40,9 @@ export function cityMuseum(m){
     }
     m.garden(-647,z+s*14.4,9,4,4.8,'scholar')
   }
-  m.route(hall,2.7,41,2.7,84,5.7,false)
-  m.route(hall,-2.7,83,-2.7,42,5.1,false)
-  m.route(hall,0,25,0,11)
+  m.route(hall,2.7,41,14.6,84,10.7,false)
+  m.route(hall,-10.82,76,-2.7,42,11.42,false)
+  m.route(hall,3.12,25,3.12,11)
   m.route(hall,10,-16,10,14)
   m.route(hall,-10,14,-10,-19)
   m.route(hall,-23,-9,22,-9)
@@ -47,6 +54,7 @@ export function cityMuseum(m){
     m.block(booth,0,0,w,d,4.3)
   }
   const west=m.add('west',-745.1,2369,{angle:Math.PI/2})
+  m.plot(west,41,26)
   m.block(west,0,0,13.6,4.2,5.7,3.78)
   for(const s of [-1,1])m.block(west,5.65*s,0,.78,2.7,4.1)
   const bank=m.court(-676,2398.9,111,5.1)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
-import {layoutSurface} from '../../cities/xian/layout.js'
+import {layoutSurface} from '../../cities/xian/bundle.mjs'
 import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 
@@ -61,5 +61,18 @@ for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
       assert(Math.abs(next-y)<.035,'Bridge discontinuity at '+[x,z,y,next])
       y=next
     }
+  }
+}
+
+const district=data.region
+assert(district.bounds.south>49000&&district.bounds.north< -32000)
+assert(data.grade(0,38000)>1100)
+assert(data.grade(28000,-7600)>1050)
+assert(data.grade(30000,-13000)>400&&data.grade(30000,-13000)<660)
+assert.equal(data.zone(-17342,-20700),13)
+for(const [x,z,dx,dz] of [[20480,0,1,0],[-20480,0,1,0],[0,16384,0,1],[0,-16384,0,1]]){
+  const y=data.grade(x,z)
+  for(const s of [-1,1]){
+    assert(Math.abs(y-data.grade(x+dx*s,z+dz*s))<.21,'A cliff at the survey boundary')
   }
 }

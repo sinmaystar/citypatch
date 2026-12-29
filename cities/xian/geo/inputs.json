@@ -1,0 +1,24 @@
+{
+  "elevations": {
+    "source": "NASA Shuttle Radar Topography Mission, SRTMGL1, one arc-second",
+    "url": "https://raw.githubusercontent.com/fafa1899/SRTM/baefbef74e73d091ef94505492ca3b84526a9aa1/SRTM-GL1/Eurasia/",
+    "sha256": {
+      "N33E108.tif": "8a059447f9310b9d4c73505aa9f150409a99e3a1a04bd3bde1d35948452a77c1",
+      "N33E109.tif": "7e05cab6d08b9e648225e672eb0ebff02e5d92f1063bd82d50a581729161aa86",
+      "N34E108.tif": "ec7beb557bf33d9d6428cf8a10df5530d59e088b397f8cad0a0d5728864b8332",
+      "N34E109.tif": "d3776699344e4e20bf230d972416cdb9c1caf2281a2983c18817c70689310f94"
+    }
+  },
+  "vectors": {
+    "source": "© OpenStreetMap contributors, Geofabrik Shaanxi and Overture Maps via Shad0w23333/xian3d, ODbL 1.0",
+    "url": "https://raw.githubusercontent.com/Shad0w23333/xian3d/ff6f9a51898eddcb337280a87924064c40b7c1a8/public/data/",
+    "sha256": {
+      "aeroway.json": "5d940d6733a9457583f8ece61f8d6d8041f639428ebcc87443695ac4c2929277",
+      "landuse.json": "3f60f8b805a7c4aed6b076b7bd9a72e1efc3690aca38a2a67ca0a11a412bba19",
+      "parks.json": "68892a207d6cfec9b559f2d7c3ada46adf25514b27fcd5cdcd8bd290093ab050",
+      "rail.json": "4d92d56df8c1584a158c4bd0d14f5bf8181397061bd8e767fa4fcae31b7bab4c",
+      "roads.json": "b5ff33e2ba79205a42a0cd2464008a596b2761af1e0b7eb8ca17cdb70d098a3f",
+      "water.json": "13c3bd578ccebabac6e238ef4ab95b3c7ea4aceb2664e9502f1666d3a7087853"
+    }
+  }
+}

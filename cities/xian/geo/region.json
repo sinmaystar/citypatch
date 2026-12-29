@@ -1,0 +1,39 @@
+{
+  "step": 32,
+  "west": -36864,
+  "north": -32768,
+  "size": 81920,
+  "zoneStep": 16,
+  "zones": [
+    "unclassified",
+    "residential",
+    "commercial",
+    "industrial",
+    "university",
+    "park",
+    "grass",
+    "forest",
+    "orchard",
+    "farmland",
+    "construction",
+    "square",
+    "cemetery",
+    "airport",
+    "water"
+  ],
+  "backdrop": {
+    "step": 256,
+    "west": -77824,
+    "north": -73728,
+    "size": 163840
+  },
+  "minM": 340.6,
+  "maxM": 2998.8,
+  "blocks": {
+    "grade": 13117442,
+    "horizon": 821762,
+    "zones": 26214400
+  },
+  "bytes": 4925134,
+  "sha256": "97fbff8b149dec6c182b886a39d6401979d44bd9529d519bb2f62dc38fa9986c"
+}

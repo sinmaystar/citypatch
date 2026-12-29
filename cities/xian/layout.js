@@ -2,6 +2,7 @@ import labels from './geo/labels.json' with {type:'json'}
 import {districtSpace} from '../../src/engine/district.js'
 import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
+import {region,overview} from './geo/region.js'
 import {plain} from './geo/grade.js'
 import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
@@ -10,12 +11,18 @@ import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 
 class Xian extends Survey{
-  constructor(bytes,description){
+  constructor(bytes,description,extra){
     super(bytes,description)
     this.grade=plain(this)
+    const area=this.region=region(extra,this.grade)
+    this.bounds=area.bounds
+    this.grade=area.grade
+    this.zone=area.zone
     this.readVectors(bytes)
     Object.assign(this.dest,labels.destinations)
   }
+  cover(x,z){return super.cover(x,z)||this.region.cover(x,z)}
+  overview(){return this.chart??=overview(this)}
   land(x,z){return this.grade(x,z)}
   roadY(f,x,z){return f.profile?bridgeLevel(this,f,x,z):super.roadY(f,x,z)}
   surface(x,z,upTo=Infinity){
@@ -41,8 +48,8 @@ function reserve(data){
   return f=>claimed.has(f)
 }
 
-export function layoutSurface(bytes,description){
-  const data=new Xian(bytes,description)
+export function layoutSurface(bytes,description,extra){
+  const data=new Xian(bytes,description,extra)
   const reserved=reserve(data)
   gates(data)
   roundabout(data)

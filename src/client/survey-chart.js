@@ -71,8 +71,9 @@ export function surveyVectors(c,data,x,z,w,h,s){
 export function surveyChart(game,rows,select){
   const root=document.querySelector('#chart'),canvas=root.querySelector('canvas')
   const data=game.map.data
-  const bg=raster(data),g=data.grid
-  const x0=g.x+g.width*4,z0=g.z+g.height*4
+  const overview=data.overview?.()??data,g=overview.grid
+  const bg=raster(overview),spanX=g.width*g.step,spanZ=g.height*g.step
+  const x0=g.x+spanX/2,z0=g.z+spanZ/2
   const nav=document.createElement('div')
   root.querySelector('.navigator')?.remove()
   nav.className='navigator'
@@ -126,14 +127,14 @@ export function surveyChart(game,rows,select){
   canvas.onpointercancel=()=>{drag=null}
   function frame(c,w,h,repaint){
     redraw=()=>repaint(focus)
-    const s=Math.min(w/(g.width*8),h/(g.height*8))*scale
-    x=clamp(x,g.x,g.x+g.width*8)
-    z=clamp(z,g.z,g.z+g.height*8)
+    const s=Math.min(w/spanX,h/spanZ)*scale
+    x=clamp(x,g.x,g.x+spanX)
+    z=clamp(z,g.z,g.z+spanZ)
     const fx=u=>(u-x)*s+w*.5,fz=v=>(v-z)*s+h*.5
     point={s,fx,fz}
     c.save()
     c.translate(fx(0),fz(0));c.scale(s,s)
-    c.drawImage(bg,g.x,g.z,g.width*8,g.height*8)
+    c.drawImage(bg,g.x,g.z,spanX,spanZ)
     surveyVectors(c,data,x-w*.5/s,z-h*.5/s,w/s,h/s,s)
     c.restore()
     const bar=[5,10,20,50,100,200,500,1000,2000,5000,10000].filter(v=>v*s<w*.24).at(-1)??5
@@ -149,7 +150,7 @@ export function surveyChart(game,rows,select){
     if(scope?.length){
       const xs=scope.map(p=>p.x),zs=scope.map(p=>p.z),{min,max}=Math
       x=(min(...xs)+max(...xs))/2;z=(min(...zs)+max(...zs))/2
-      scale=clamp(min(g.width*6/(max(...xs)-min(...xs)+180),g.height*6/(max(...zs)-min(...zs)+180)),1,512)
+      scale=clamp(min(spanX*.75/(max(...xs)-min(...xs)+180),spanZ*.75/(max(...zs)-min(...zs)+180)),1,512)
     }else if(row&&scale>1){
       x=row.x;z=row.z
     }

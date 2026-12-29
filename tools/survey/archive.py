@@ -6,7 +6,7 @@ import tempfile
 from zipfile import ZipInfo, ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 
-def archive(folder, output):
+def archive(folder, output, regional=False):
     folder = Path(folder).absolute()
     target = Path(output)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
@@ -20,8 +20,12 @@ def archive(folder, output):
                 package.writestr(info,data,compress_type=ZIP_STORED if name.endswith(".gz") else ZIP_DEFLATED)
                 listing.append(hashlib.sha256(data).hexdigest()+"  "+name)
 
-            for key in ("survey.json","survey.bin.gz","stats.json","sources/region.json",
-                        "sources/terrain.json","sources/README.md"):
+            entries = ["survey.json","survey.bin.gz","stats.json","sources/region.json",
+                       "sources/terrain.json","sources/README.md"]
+            if regional:
+                entries += ["geo/inputs.json", "geo/region.json", "geo/region.gz",
+                            "geo/labels.json", "geo/read_region.py"]
+            for key in entries:
                 source = folder / key
                 if (source.resolve() != source or not source.is_file() or
                         source.stat().st_size > (25*1024**2 if key.endswith(".gz") else 1024**2)):
@@ -36,4 +40,4 @@ def archive(folder, output):
 
 
 if __name__ == "__main__":
-    archive(sys.argv[1], sys.argv[2])
+    archive(sys.argv[1], sys.argv[2], "--regional" in sys.argv[3:])

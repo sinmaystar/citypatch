@@ -12,7 +12,8 @@ The game includes processed geographic databases derived from © [OpenStreetMap 
 | --- | --- |
 | [Singapore](cities/singapore/geo/SOURCES.md) | OSM, Mapzen terrain, Open Buildings, ESA WorldCover, Copernicus and HDB. The pack lists transformations and source links. See its [distribution manifest](cities/singapore/geo/distribution.json) for the data and readers. |
 | [Hong Kong](cities/hong-kong/sources/README.md) | OSM, Mapzen terrain, original extract and tile records. The preview includes a downloadable database and reader. |
-| [Beijing](cities/beijing/sources/README.md) and [Xi’an](cities/xian/sources/README.md) | Imported survey excerpts with their own provenance records. These cities are announced on the title page. No playable edition is shipped for them. |
+| [Xi’an](cities/xian/sources/README.md) | Playable preview. OSM, Mapzen terrain, NASA SRTM and additional OSM geography via Geofabrik and Overture Maps. Source hashes and readers accompany the download. |
+| [Beijing](cities/beijing/sources/README.md) | Imported survey excerpt with provenance records. The city is announced on the title page. No playable edition is shipped. |
 
 Contains information from the Housing & Development Board, Singapore, accessed via [data.gov.sg](https://data.gov.sg/) under the [Singapore Open Data Licence](https://data.gov.sg/open-data-licence). Use the original provider for additional rights. No provider endorses the game. The measured data, added geometry and fictional activities are unsuitable for navigation.
 

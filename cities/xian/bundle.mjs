@@ -1,5 +1,20 @@
 import {standardTemplate} from '../../tools/build/packs.mjs'
-export {layoutSurface} from './layout.js'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {execFileSync} from 'node:child_process'
+import {layoutSurface as layout} from './layout.js'
+
+export function layoutSurface(bytes,description){
+  const extra=gunzipSync(readFileSync(new URL('geo/region.gz',import.meta.url)))
+  return layout(bytes,description,extra)
+}
+
+export const archive={
+  name:'xian-Data.zip',
+  write(target){
+    execFileSync('python3',['tools/survey/archive.py','cities/xian',target,'--regional'],{stdio:'inherit'})
+  }
+}
 export const clock=true
 
 export function template(options){

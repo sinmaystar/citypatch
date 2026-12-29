@@ -164,6 +164,41 @@ for(const way of gateWays){
   assert(data.lines.get(Math.floor(way.x/64)+4096*Math.floor(way.z/64))?.includes(way))
 }
 
+// Qujiang Pool East Road crosses both legs of the old tourist monorail.
+// Check the soffit above the rail as well as the actual sliding car surface.
+for(const [north,south] of [[3677.125,3676],[3666.625,3674.5]]){
+  const road=data.ways.find(f=>f.type===17&&f.bot===2&&[north,south].includes(f.pts[0])&&[north,south].includes(f.pts.at(-2)))
+  assert(road)
+  for(const [z,first] of [[6719,3693.875],[6859,3477.125]]){
+    const rail=data.ways.find(f=>f.type===22&&f.pts[0]===first&&f.top<z&&f.bottom>z)
+    assert(rail)
+    const x=north+(south-north)*(z-6677)/230
+    const over=data.roadY(road,x,z),under=data.roadY(rail,x,z)
+    const gap=data.soffit(x,z,under)-under
+    assert.ok(over-under>5.6&&gap>=4.9,'rail at '+[x,z]+' has '+gap+' m')
+  }
+  for(let way=0;way<road.pts.length-2;way+=2){
+    const [x,z,a,b]=road.pts.slice(way,way+4)
+    const count=Math.ceil(Math.hypot(a-x,b-z))
+    let y=data.roadY(road,x,z)
+    for(let i=1;i<=count;i++){
+      const u=x+(a-x)*i/count,v=z+(b-z)*i/count
+      const at=data.roadY(road,u,v)
+      assert.ok(Math.abs(at-y)<.09,'pitch at '+[u,v])
+      assert.ok(Math.abs(space.height(u,v,y+.2)-at)<.22,'road surface at '+[u,v])
+      y=at
+    }
+  }
+}
+
+for(const [x,z] of [[3676,6897.625],[3674.5,6906.625],[3677.125,6677.375],[3666.625,6677.5]]){
+  const linked=data.ways.filter(f=>f.type<=19&&
+    f.pts.some((a,i)=>!(i%2)&&a===x&&f.pts[i+1]===z))
+  assert(linked.length>=2)
+  const y=linked.map(f=>data.roadY(f,x,z))
+  assert(Math.max(...y)-Math.min(...y)<.02,'broken abutment at '+[x,z]+' '+y)
+}
+
 // Approach each bridge from the street in both directions. The short
 // openings along the city wall once put a wheel on a 30 cm vertical step.
 for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){

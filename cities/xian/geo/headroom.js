@@ -1,4 +1,4 @@
-import {closest,key} from '../../../src/engine/survey/data.js'
+import {closest,key,index} from '../../../src/engine/survey/data.js'
 
 const {abs,max,floor,hypot}=Math
 const height=6.08
@@ -43,13 +43,48 @@ function crosses(f,point,dx,dz,others,road){
   return false
 }
 
+// A road can itself pass over an elevated railway. At Qujiang the line
+// curves back under the same span. Hold the upper layer between crossings
+// so the approach grade never creates a dip over the middle of the lake.
+function railDeck(rails,f,points,queue){
+  if(f.bot<2||f.type>19)return
+  let first=points.length,last=-1,level=0
+  const near={}
+  for(let i=0;i<points.length;i++){
+    const {x,z}=points[i]
+    const others=rails.get(key(floor(x/64),floor(z/64)))
+    if(!others)continue
+    for(const g of others){
+      if(g.bot>=f.bot)continue
+      const reach=(g.h+f.h)*.5
+      if(!closest(g,x,z,reach*reach,false,near))continue
+      const a=points[max(0,i-1)],b=points[i+1]??points[i],q=g.pts
+      const u=q[near.i]-q[near.i-2],v=q[near.i+1]-q[near.i-1]
+      const dx=b.x-a.x,dz=b.z-a.z
+      if(abs(dx*v-dz*u)<.55*hypot(dx,dz)*hypot(u,v))continue
+      first=Math.min(first,i)
+      last=i
+      level=max(level,height*(max(1,g.bot)+1))
+    }
+  }
+  for(let i=first;i<=last;i++){
+    const v=points[i]
+    if(v.rise>=level)continue
+    v.rise=level
+    v.foot=false
+    queue.push(v)
+  }
+}
+
 // The bridge tag commonly ends at the abutment. Dropping the entire
 // deck to grade in this short span leaves trucks taller than the bridge.
 // Extend the ramp out along the connected, surveyed approach instead.
 export function headroom(data,decks,extend){
-  const queue=[],near={}
+  const queue=[],near={},rails=new Map()
+  for(const {f} of decks)if(f.type===22)index(rails,f,f.h*.5+14)
   for(const {f,points} of decks){
     if(f.type>20||f.gate||f.flags&16)continue
+    railDeck(rails,f,points,queue)
     for(let j=0;j<points.length;j++){
       const v=points[j]
       if(v.rise)continue

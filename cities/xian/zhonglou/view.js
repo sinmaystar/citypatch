@@ -3,6 +3,8 @@ import {finish} from './material.js'
 import {frontage} from './frontages.js'
 import {kaiyuan} from './kaiyuan.js'
 import {square} from './square.js'
+import {northShops} from './beidajie.js'
+import {paveNorth} from './northPaving.js'
 
 const plaza=new Set(['court','lightwell','terrace','diamond','lantern'])
 export function drawZhonglou(root,data,tile,level,uniforms){
@@ -11,6 +13,8 @@ export function drawZhonglou(root,data,tile,level,uniforms){
  const batch=new Masonry(level),glass=level>0?new Masonry(level):null
  for(const site of sites){
   if(plaza.has(site.id))square(batch,site)
+  else if(site.id==='promenade')paveNorth(batch,site)
+  else if(northShops.has(site.id))northShops.get(site.id)(batch,glass,site,data)
   else if(site.id==='kaiyuan')kaiyuan(batch,glass,site)
   else frontage(batch,glass,site)
  }

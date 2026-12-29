@@ -68,6 +68,8 @@ for(const [x,z,a,b] of [[-130,-46,-145,-61],[-193,-38,-161,-38],[-155,-86,-155,-
 // The court links the ring to Drum Tower. Also check the three
 // diagonal street frontages in both directions.
 const links=[
+ [[-100.52,-214.42],[-93,-212],[-91.22,-177],[-91.22,-128],[-88,-107]],
+ [[-90.3,-273.8],[-90.3,-112.06]],
  [[-130,-46],[-145,-61],[-164,-38],[-193,-38],[-233,-38],[-240,-45],[-320,-45],[-365,-38]],
  [[-35,99],[4,60],[50,14]],
  [[-175,28],[-155,42],[-122,63],[-81,119]],
@@ -136,6 +138,7 @@ function footing(x,z,above=0,tolerance=.04){
  assert.ok(hit&&Math.abs(hit.point.y-y)<tolerance,JSON.stringify({x,y,z,meshY:hit?.point.y}))
 }
 for(const pt of [[-133,-54],[-152,-57],[-154,-76],[-171,-38],[-246,-45],[-127,68.7]])footing(...pt)
+for(let z=-272;z< -112;z+=4.25)footing(-90.3,z)
 for(const pt of [[0,-8],[1,6],[-4,17],[8,20]])footing(...local(...pt))
 for(const [u,v] of loop)footing(...local(u,v),6)
 for(const u of [-2,2])for(const v of [18.04,22.53,28.24])footing(...local(u,v),6,.18)

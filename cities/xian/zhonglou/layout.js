@@ -1,6 +1,7 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
 import {face,position} from '../heritage/layout.js'
 import {installCourt} from './court.js'
+import {northPromenade,onPromenade,walkLevel} from './northWalk.js'
 
 const {PI,abs,max,min}=Math
 const key=(x,z)=>x+z*65536
@@ -11,6 +12,10 @@ const lots=new Map([
  [-210.125,36.375,'hotel',26.45,-129.375,71.1875,-2.383],
  [-8.5,-121.25,'post',21.25,17.25,-72.5,PI/4],
  [-19.5,-138.375,'north',17.9],
+ [-174.875,-275.25,'seasons',17.25],
+ [-118.375,-173.5,'ticket',4.82],
+ [-122.875,-161.5,'bakehouse',6.46],
+ [-138,-151.75,'rooms',19.22],
  [42.5,-52.25,'east',16.4],
  [-325.5,-130.25,'wenbao',16.5],
  [-215.25,-109.375,'dumplings',15.2],
@@ -28,7 +33,7 @@ const lots=new Map([
 ].map(([west,north,...spec])=>[key(west,north),spec]))
 
 export function claimsZhonglou(f){
- return f.left>=-372&&f.right<115&&f.top>=-139&&f.bottom<150&&lots.has(key(f.left,f.top))
+ return f.left>=-372&&f.right<115&&f.top>=-276&&f.bottom<150&&lots.has(key(f.left,f.top))
 }
 
 function rect(data,frame,x,z,w,d,h,bottom=0){
@@ -181,7 +186,9 @@ export function installZhonglou(data){
  }
  const court=installCourt(data,trees)
  anchor(court)
+ anchor(northPromenade(data,trees))
  function reserve(x,z){
+  if(onPromenade(x,z))return true
   if(x< -379||x>122||z< -149||z>155)return false
   if(x>=-336&&x<=-104&&z>=-90&&z<=-15&&x+z<=-167)return true
   if(x+z>=65&&x+z<134&&abs(z-x-56)<58)return true
@@ -192,6 +199,10 @@ export function installZhonglou(data){
   return false
  }
  return data.zhonglou={tiles,trees,reserve,land:court.land,surface(x,z,upTo,y){
+  if(onPromenade(x,z)){
+   const path=walkLevel(data,x,z)
+   return path<=upTo?max(y,path):y
+  }
   if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
   if(x>=-136&&x<=-119&&z>=61&&z<=77&&porch)return porch(x,z,y)
   if(x>=-28&&x<=68&&z>=32&&z<=116&&store)return store(x,z,upTo,y)

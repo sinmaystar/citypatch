@@ -107,5 +107,9 @@
   "map.stops.lotus-gallery.name": "Qujiang Lotus Gallery",
   "map.stops.lotus-gallery.description": "Cross the stone bridge and follow the octagonal gallery over the lake.",
   "map.stops.yuejiang.name": "Yuejiang Tower",
-  "map.stops.yuejiang.description": "Climb from the south shore to the glazed horses in the hall. Follow either wooden staircase to the lake gallery."
+  "map.stops.yuejiang.description": "Climb from the south shore to the glazed horses in the hall. Follow either wooden staircase to the lake gallery.",
+  "map.stops.north-pool.name": "North Qujiang Pool",
+  "map.stops.north-pool.description": "Cross the stone bridge and follow the bank east towards Changguan.",
+  "map.stops.changguan.name": "Changguan Hall",
+  "map.stops.changguan.description": "Climb the steps from the lake to the dining room overlooking the water."
 }

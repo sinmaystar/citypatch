@@ -107,5 +107,9 @@
   "map.stops.lotus-gallery.name": "曲江池 · 荷廊",
   "map.stops.lotus-gallery.description": "过石桥，沿八角回廊绕水走一圈。",
   "map.stops.yuejiang.name": "曲江池 · 阅江楼",
-  "map.stops.yuejiang.description": "从南岸亲水台拾级登楼，进展厅看三彩马，沿木梯去二层观湖。"
+  "map.stops.yuejiang.description": "从南岸亲水台拾级登楼，进展厅看三彩马，沿木梯去二层观湖。",
+  "map.stops.north-pool.name": "曲江池北池",
+  "map.stops.north-pool.description": "从石桥西端过桥，往东走到畅观楼。",
+  "map.stops.changguan.name": "畅观楼",
+  "map.stops.changguan.description": "从北池岸边登上台阶，进厅看临窗的席面。"
 }

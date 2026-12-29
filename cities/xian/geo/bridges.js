@@ -1,4 +1,5 @@
 import {closest} from '../../../src/engine/survey/data.js'
+import {headroom} from './headroom.js'
 
 const {hypot,min,max,floor,ceil}=Math
 const vertex=(x,z)=>x+1048576*z
@@ -18,7 +19,7 @@ function fair(nodes){
   // the neighbouring ways disagree about their layer.
   const queue=[]
   for(const v of nodes){
-    if(v.end||v.edges.length<2)v.lift=0
+    if(v.end||v.edges.length<2&&!v.door)v.lift=0
     v.y=v.land+v.lift
     if(!v.lift)queue.push(v)
   }
@@ -48,13 +49,13 @@ function fair(nodes){
 
 export function bridges(data){
   const joints=new Map(),nodes=[],decks=[]
-  for(const f of data.ways){
-    if(!(f.flags&1)||f.flags&2||f.flags&32)continue
-    const stairs=f.type===20,grade=stairs?.139:.061
-    const clearance=(stairs?4.95:5.95)*min(4,max(1,f.bot))
+  function deck(f,ramp){
+    const foot=f.type===20,grade=foot?f.flags&16?.564:.193:.061
+    const clearance=ramp?0:6.08*min(4,max(1,f.bot))
     const {pts:p}=f,points=[],starts=new Uint16Array(p.length/2)
     const add=(x,z)=>{
       const v=station(data,x,z,clearance)
+      if(ramp)v.end=true
       nodes.push(v)
       return v
     }
@@ -62,8 +63,14 @@ export function bridges(data){
     for(let i=0;i<p.length;i+=2){
       const x=p[i],z=p[i+1],id=vertex(x,z)
       let v=joints.get(id)
-      if(v)v.lift=min(v.lift,clearance)
+      if(v){if(!ramp)v.lift=min(v.lift,clearance)}
       else joints.set(id,v=add(x,z))
+      if(foot){
+        // The east spur ends at the second floor of SEG, not a street ramp.
+        if(x===-25.5&&z===4031)v.door=true
+        const links=v.links??=[]
+        links.push({f,i})
+      }
       if(i){
         const a=p[i-2],b=p[i-1],n=ceil(hypot(x-a,z-b)/8)
         for(let j=1;j<n;j++){
@@ -78,7 +85,10 @@ export function bridges(data){
       points.push(v)
       prev=v
     }
-    decks.push({f,points,starts})
+    decks.push({f,points,starts,ramp})
+  }
+  for(const f of data.ways){
+    if(f.flags&1&&!(f.flags&34))deck(f,false)
   }
   for(const f of data.ways){
     if(f.flags&3)continue
@@ -88,16 +98,60 @@ export function bridges(data){
     }
   }
   fair(nodes)
-  for(const {f,points,starts} of decks){
-    const y=Float32Array.from(points,v=>v.y-v.land)
-    f.profile={y,starts}
+  const ramps=new Set()
+  headroom(data,decks,f=>{
+    if(ramps.has(f))return
+    ramps.add(f);deck(f,true)
+  })
+  for(const {f,points,starts,ramp} of decks){
+    const y=Float32Array.from(points,v=>max((v.y??v.land)-v.land,v.rise??0))
+    f.profile={y,starts,ramp}
+    if(f.type===20)landings(f,points,starts)
   }
 }
 
+function landings(f,points,starts){
+  for(let i=0;i<starts.length;i++){
+    const {links}=points[starts[i]]
+    if(links.length<2)continue
+    const arms=[]
+    for(const {f:g,i:k} of links){
+      const p=g.pts
+      for(const j of [k-2,k+2]){
+        if(j<0||j>=p.length)continue
+        const dx=p[j]-p[k],dz=p[j+1]-p[k+1],d=hypot(dx,dz)
+        if(d>.01)arms.push({dx:dx/d,dz:dz/d,width:g.h*.5,f:g,i:k})
+      }
+    }
+    if(arms.length<2||arms.length===2&&arms[0].f===arms[1].f)continue
+    const joints=f.profile.joints??=new Map()
+    joints.set(i,{x:f.pts[2*i],z:f.pts[2*i+1],arms})
+  }
+}
+
+// A fork has one floor, even inside the end caps of several paths. The
+// step through its centre continues into the closest outgoing stair.
+function landing(f,q,x,z){
+  const joints=f.profile.joints
+  if(!joints||q.d2<1e-8)return q
+  let nearest=q
+  for(let j=q.i/2-1;j<=q.i/2;j++){
+    const hub=joints.get(j)
+    if(!hub||(x-hub.x)**2+(z-hub.z)**2>7.84)continue
+    for(const {f:g,i} of hub.arms){
+      if(g===f)continue
+      const other=closest(g,x,z,nearest.d2)
+      if(other&&(other.i===i||other.i===i+2))nearest=other
+    }
+  }
+  return nearest
+}
+
 export function bridgeLevel(data,f,x,z){
-  const q=closest(f,x,z)
-  if(!q)return data.grade(x,z)+.065
-  const {y,starts}=f.profile
+  const hit=closest(f,x,z)
+  if(!hit)return data.grade(x,z)+.065
+  const q=landing(f,hit,x,z)
+  const {y,starts}=q.f.profile
   const b=q.i/2,station=starts[b-1]+(starts[b]-starts[b-1])*q.t
   const i=min(floor(station),y.length-2),u=station-i
   const lift=(1-u)*y[i]+u*y[i+1]

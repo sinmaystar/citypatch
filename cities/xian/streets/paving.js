@@ -1,11 +1,13 @@
 import * as T from 'three'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
-import {hasKerb,kerbInner,kerbOuter,kerbWidth,kerbSection,streetLift} from '../../../src/engine/survey/kerbs.js'
-import {granite,roadway} from '../render/finishes.js'
+import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
+import {granite,roadway,luminous} from '../render/finishes.js'
+import {profile} from '../geo/ribbon.js'
+import {walkway,railing,piers} from './viaduct.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
-const {min,max,abs,hypot}=Math
+const {min,max,abs}=Math
 const signs=[-1,1]
 
 class Roadbed extends CityKit{
@@ -25,34 +27,6 @@ class Roadbed extends CityKit{
     const g=node.geometry
     g.setAttribute('ribbon',new T.Float32BufferAttribute(this.lanes,4))
     g.setAttribute('gaps',new T.Uint8BufferAttribute(this.gaps,4))
-  }
-}
-
-function joint(p,k,dx,dz,step,half){
-  if(k<2||k>=p.length)return 0
-  const a=p[k]-p[k-2],b=p[k+1]-p[k-1],len=hypot(a,b)
-  const denom=len+a*dx+b*dz
-  if(denom<.001)return 0
-  const limit=.45*min(step,len/Math.ceil(len/kerbSection))/(half+kerbWidth)
-  return max(-limit,min(limit,(a*dz-b*dx)/denom))
-}
-
-// Both sides of a bend use the same perpendicular bisector. At a hairpin
-// limit the projection to stop an inside corner from turning inside out.
-function profile(data,f,part){
-  const {x,z,ux,uz,i,d,step}=part
-  const half=f.h*.5
-  const m0=joint(f.pts,i-2,ux,uz,step,half),m1=joint(f.pts,i+2,ux,uz,step,half)
-  const bridge=!!(f.flags&1)
-  const pavement=f.type===20
-  const rise=pavement?.046:streetLift+.003*(19-f.type)
-  return (along,side,lift=0)=>{
-    const m=along<.001?m0:along>d-.001?m1:0
-    const t=along+side*m
-    const a=x+ux*t-uz*side,b=z+uz*t+ux*side
-    const y=bridge?data.roadY(f,a,b)+.008:
-      pavement?data.land(a,b)+rise:data.roadY(f,a,b)+rise-.065
-    return [a,y+lift,b]
   }
 }
 
@@ -85,16 +59,12 @@ function railway(ballast,hardware,at,a,b,offset,w,level){
   }
 }
 
-function elevation(viaduct,at,a,b,w,level,foot){
+function elevation(k,at,a,b,w,level,foot){
+  const viaduct=k.deck
   for(const sign of signs){
     const side=sign*w
     viaduct.face(0x9d9b92,at(a,side,.04),at(b,side,.04),at(b,side,-.63),at(a,side,-.63))
-    if(level<1)continue
-    if(foot){
-      viaduct.rod(0x60686a,at(a,side,1.14),at(b,side,1.14),.047)
-      viaduct.rod(0x535a5c,at(a,side,.57),at(b,side,.57),.039)
-      viaduct.rod(0x5f6668,at(a,side),at(a,side,1.14),.043)
-    }else{
+    if(level>0&&!foot){
       const inside=side-sign*.231
       viaduct.face(0xa6a49a,at(a,inside),at(b,inside),at(b,inside,.69),at(a,inside,.69))
       viaduct.face(0x999991,at(a,inside,.69),at(b,inside,.69),at(b,side,.69),at(a,side,.69))
@@ -114,32 +84,39 @@ function road(data,f,part,level,k){
   const usable=marked>1&&!runway?usableLanes(data,f):abs(marked)
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69
-  const stride=detail||bridge?1:4
+  const stride=detail||bridge||f.profile?1:4
   for(let j=first;j<last;j+=stride){
     const a=j*step,b=min(j+stride,last)*step
-    if(path){
-      k.stone.face(f.flags&8?0xa5846d:0xb1a99b,at(a,-w),at(b,-w),at(b,w),at(a,w))
-    }else if(rail)railway(k.ballast,k.iron,at,a,b,offset,w,level)
+    let raised=bridge
+    if(f.profile?.ramp){
+      const [x,y,z]=at(.5*(a+b),0)
+      raised=y-data.land(x,z)>.21
+    }
+    if(path)walkway(k,f,at,a,b,w,level)
+    else if(rail)railway(k.ballast,k.iron,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
       k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable)
-      if(edged)kerb(k.stone,at,a,b,w,mask,f.x+offset)
+      if(edged&&!raised)kerb(k.stone,at,a,b,w,mask,f.x+offset)
     }
-    if(bridge)elevation(k.deck,at,a,b,w,level,path)
+    if(raised&&path&&level>0)railing(k,at,f,part,a,b,w,level>=2)
+    if(raised)elevation(k,at,a,b,w,level,path)
   }
 }
 
 export function drawPaving(root,data,tile,level,u){
-  const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new CityKit(),iron:new CityKit()}
+  const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new CityKit(),iron:new CityKit(),strip:new CityKit()}
+  piers(root,data,tile,level)
   for(const f of data.junctions.ways(tile)){
     if(f.type>22||f.flags&2||f.arc)continue
-    if(!level&&f.type>18&&f.type!==21&&!(f.flags&1))continue
+    if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile)continue
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }
   k.bed.draw(root,u)
   k.stone.put(root,'Granite kerbs and paths',false,granite(u))
   k.deck.put(root,'Bridge decks and guard rails',level>0)
+  k.strip.put(root,'Walkway lighting',false,luminous(u,1.53))
   k.ballast.put(root,'Track bed',false,granite(u))
   k.iron.put(root,'Rail heads and ties',false)
 }

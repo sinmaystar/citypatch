@@ -97,6 +97,7 @@ function generate(data,tile,approach,authored){
       if(data.shore.signed(x,z)<(soft?.22:1.36))return
       if(!freeOfWalls(data,x,z,soft?.31:origin==='survey'?1.15:2.32))return
       if(!clearOfRoads(data,x,z,soft?.46:.79))return
+      if(!soft&&!clearOfRoads(data,x,z,h*.313,data.bridges))return
       // Preserve the forecourts and the first view between monuments.
       if(z>4513&&z<4585&&abs(x-1512.7+.728*(z-4570))<5.5)return
       if(z>2227&&z<2276&&abs(x+520.5+.797*(z-2240.6))<4)return

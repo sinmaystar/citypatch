@@ -91,6 +91,42 @@ for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
   }
 }
 
+// The northeast spur ends at SEG's doorway. Each of the four paired
+// stairways must meet the loop without a railing or a raised end cap.
+const crossing=data.ways.find(f=>f.name==='小寨人行天桥')
+assert.ok(crossing)
+for(const f of [crossing,...[39550,39551,39552,39553,39555,39556,39558,39559,39564,39565,39570,39574,39594,39595,39596,39599].map(i=>data.ways[i])]){
+  const vertices=Array.from({length:f.pts.length/2},(_,i)=>[f.pts[2*i],f.pts[2*i+1]])
+  for(let pass=0;pass<2;pass++){
+    const [x,z]=vertices[0],p={x,z,y:data.roadY(f,x,z)}
+    for(let i=1;i<vertices.length;i++){
+      const [x0,z0]=vertices[i-1],[x1,z1]=vertices[i],dx=x1-x0,dz=z1-z0
+      const steps=Math.ceil(Math.hypot(dx,dz)/.17)
+      for(let k=0;k<steps;k++){
+        const old=p.y
+        assert(!space.move(p,dx/steps,dz/steps,.34,1.76,.18),'Obstructed stair at '+[p.x,p.z])
+        p.y=space.ground(p.x,p.z,old+.18)
+        assert(Math.abs(p.y-old)<.123,'Step between ways at '+[p.x,p.z])
+        assert(Math.abs(p.y-data.roadY(f,p.x,p.z))<.15,'Fell off bridge at '+[p.x,p.z])
+      }
+    }
+    vertices.reverse()
+  }
+}
+for(const x of [-101,-74]){
+  const z=4032.875,road=space.height(x,z,data.land(x,z)+.31)
+  const deck=space.height(x,z)
+  const ceiling=data.soffit(x,z,road)
+  assert(deck-road>5.68&&ceiling>road+5&&ceiling<deck)
+  const under={x,z,y:road}
+  assert(!space.move(under,0,.22,1.16,3.44,.21,'ground'))
+  const on={x,z,y:deck}
+  for(let i=0;i<9;i++)space.move(on,0,.14,.34,1.76,.18)
+  assert(on.z-z<.82,'Walked through an elevated railing')
+}
+const mall=data.ways[39590]
+assert(data.roadY(mall,-25.5,4031)-data.land(-25.5,4031)>5.75)
+
 const institute=data.buildings.find(f=>f.name==='西安公路研究院'&&f.left===-6565.125)
 assert(institute&&institute.h<50,'Unverified 800 m research building dominates the skyline')
 const district=data.region

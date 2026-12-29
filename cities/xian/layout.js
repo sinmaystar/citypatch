@@ -7,6 +7,7 @@ import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
+import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {junctions} from './streets/junctions.js'
 import {streetPlan} from './streets/fixtures.js'
@@ -62,6 +63,10 @@ class Xian extends Survey{
     if(f.type<=19||f.type===21)return Math.max(this.grade(x,z)+.065,this.water(x,z)+.75)
     return super.roadY(f,x,z)
   }
+  soffit(x,z,y){
+    const low=underside(this,x,z,y),interior=super.soffit(x,z,y)
+    return low==null?interior:Math.min(low,interior??Infinity)
+  }
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-127&&x<=4&&z>=-66&&z<=66)y=Math.max(y,plaza(x,z,this.land(x,z)))
@@ -98,6 +103,7 @@ export function layoutSurface(bytes,description,extra){
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)
+  data.supports=supports(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   function createSpace(plan,approaches=[]){

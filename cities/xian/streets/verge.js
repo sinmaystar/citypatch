@@ -50,9 +50,9 @@ export function freeOfWalls(data,x,z,r){
   return true
 }
 
-export function clearOfRoads(data,x,z,r){
+export function clearOfRoads(data,x,z,r,index=data.lines){
   for(let j=floor((z-r)/64);j<=floor((z+r)/64);j++)for(let i=floor((x-r)/64);i<=floor((x+r)/64);i++){
-    const lines=data.lines.get(key(i,j))
+    const lines=index.get(key(i,j))
     if(!lines)continue
     for(const f of lines){
       const pad=f.h*.5+r

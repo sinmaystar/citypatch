@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "gift": {"type": "integer", "minimum": 1, "maximum": 100}
+  },
+  "required": ["gift"],
+  "additionalProperties": false
+}

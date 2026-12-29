@@ -1,0 +1,189 @@
+{
+  "enabled": true,
+  "priority": 6,
+  "config": {
+    "gift": 5
+  },
+  "sites": [
+    {
+      "id": "beiyuan",
+      "name": "北院门 · 牛肉饼",
+      "x": -379.2,
+      "z": -203,
+      "yaw": -1.5707963267948966,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "07:00–23:00",
+      "menu": [
+        {
+          "id": "pie",
+          "name": "香酥牛肉饼",
+          "flavour": "饼皮一碰就掉酥，牛肉里透着花椒香。",
+          "shape": "pie",
+          "price": 4,
+          "hp": 19,
+          "hot": true
+        },
+        {
+          "id": "plum",
+          "name": "桂花酸梅汤",
+          "flavour": "乌梅的酸味过去，舌尖还留着点桂花甜。",
+          "shape": "plum",
+          "price": 2,
+          "hp": 8,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "id": "dates",
+      "name": "北院门 · 甑糕",
+      "x": -362.8,
+      "z": -346,
+      "yaw": 1.5707963267948966,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "08:00–23:00",
+      "menu": [
+        {
+          "id": "dates",
+          "name": "红枣甑糕",
+          "flavour": "枣泥浸透了糯米，一勺下去还拉着丝。",
+          "shape": "dates",
+          "price": 3,
+          "hp": 16,
+          "hot": true
+        },
+        {
+          "id": "persimmon",
+          "name": "黄桂柿子饼",
+          "flavour": "火晶柿子和面，桂花糖馅还烫嘴。",
+          "shape": "persimmon",
+          "price": 2,
+          "hp": 9,
+          "hot": true
+        }
+      ]
+    },
+    {
+      "id": "south",
+      "name": "南大街 · 肉夹馍",
+      "x": -87.2,
+      "z": 194,
+      "yaw": -1.5707963267948966,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "06:00–22:00",
+      "menu": [
+        {
+          "id": "bread",
+          "name": "腊汁肉夹馍",
+          "flavour": "白吉馍外脆里软，肉汤慢慢洇进了馍心。",
+          "shape": "bread",
+          "price": 5,
+          "hp": 23,
+          "hot": true
+        },
+        {
+          "id": "orange",
+          "name": "冰镇橙味汽水",
+          "flavour": "气泡在舌尖上跳，刚好解了肉夹馍的腻。",
+          "shape": "orange",
+          "price": 2,
+          "hp": 7,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "id": "shuyuan",
+      "name": "书院门 · 扯面",
+      "x": 41,
+      "z": 716.8,
+      "yaw": 0,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "08:00–21:00",
+      "menu": [
+        {
+          "id": "noodles",
+          "name": "油泼扯面",
+          "flavour": "宽面弹牙，葱蒜和辣子让热油一激，香得很。",
+          "shape": "noodles",
+          "price": 5,
+          "hp": 25,
+          "hot": true
+        },
+        {
+          "id": "rice-soup",
+          "name": "鸡蛋醪糟",
+          "flavour": "蛋花飘在甜酒酿上，热乎乎一碗。",
+          "shape": "rice-soup",
+          "price": 3,
+          "hp": 11,
+          "hot": true
+        }
+      ]
+    },
+    {
+      "id": "qujiang",
+      "name": "曲江 · 石榴汁",
+      "x": 1479.8,
+      "z": 4957,
+      "yaw": -1.5707963267948966,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "10:00–24:00",
+      "menu": [
+        {
+          "id": "pomegranate",
+          "name": "临潼石榴汁",
+          "flavour": "果汁刚榨好，酸甜里透着一点涩。",
+          "shape": "pomegranate",
+          "price": 4,
+          "hp": 12,
+          "hot": false
+        },
+        {
+          "id": "osmanthus",
+          "name": "桂花糕",
+          "flavour": "米糕绵软，咬到一粒桂花，满口都是香气。",
+          "shape": "osmanthus",
+          "price": 3,
+          "hp": 15,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "id": "campus",
+      "name": "大学城 · 秦镇米皮",
+      "x": -5214,
+      "z": 11199.8,
+      "yaw": 0,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "07:00–22:00",
+      "menu": [
+        {
+          "id": "rice",
+          "name": "秦镇米皮",
+          "flavour": "米皮薄亮，拌上豆芽和一勺油泼辣子。",
+          "shape": "rice",
+          "price": 4,
+          "hp": 18,
+          "hot": false
+        },
+        {
+          "id": "wheat",
+          "name": "擀面皮",
+          "flavour": "面皮厚实有嚼头，面筋吸饱了醋汁。",
+          "shape": "wheat",
+          "price": 4,
+          "hp": 18,
+          "hot": false
+        }
+      ]
+    }
+  ]
+}

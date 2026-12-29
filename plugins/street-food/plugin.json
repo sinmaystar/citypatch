@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "id": "street-food",
+  "title": "街头小吃",
+  "version": "1.0.0",
+  "textFields": ["flavour", "hours"],
+  "requires": ["save", "avatar", "camera", "stage", "sound"],
+  "layers": ["crowd-actors"],
+  "dependencies": {},
+  "conflicts": []
+}

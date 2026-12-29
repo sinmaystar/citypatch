@@ -152,5 +152,11 @@
   "map.stops.laomu-palace.name": "驪山 · 老母宮",
   "map.stops.laomu-palace.description": "穿過紅門看山間廟宇，沿石階下行至華清宮。",
   "map.stops.lishan-beacon.name": "驪山 · 烽火臺",
-  "map.stops.lishan-beacon.description": "從券門進去，沿折梯登上高臺，北望臨潼。"
+  "map.stops.lishan-beacon.description": "從券門進去，沿折梯登上高臺，北望臨潼。",
+  "map.stops.chanba-hide.name": "滻灞濕地觀鳥臺",
+  "map.stops.chanba-hide.description": "沿木梯折返登上觀鳥臺，俯瞰北面曲折的棧道。",
+  "map.stops.chanba-reeds.name": "濕地棧道",
+  "map.stops.chanba-reeds.description": "沿棧道走向灞河與渭河交匯處，留意荷花和蘆葦間的白鷺。",
+  "map.stops.ba-greenway.name": "灞河綠道",
+  "map.stops.ba-greenway.description": "沿紅色騎行道向北，從岸邊木平臺遠望長安書院。"
 }

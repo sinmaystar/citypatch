@@ -69,6 +69,38 @@
       "z": 29812,
       "yaw": -2.392,
       "habitat": "fresh"
+    },
+    {
+      "id": "academy",
+      "name": "书院东码头",
+      "x": 5631,
+      "z": -13108,
+      "yaw": 1.571,
+      "habitat": "fresh"
+    },
+    {
+      "id": "ba-east",
+      "name": "灞河东岸木台",
+      "x": 6130,
+      "z": -12970,
+      "yaw": -1.571,
+      "habitat": "fresh"
+    },
+    {
+      "id": "cloud-view",
+      "name": "长安云对岸",
+      "x": 5738,
+      "z": -13727,
+      "yaw": 1.571,
+      "habitat": "fresh"
+    },
+    {
+      "id": "yuanshuo-pier",
+      "name": "元朔桥北",
+      "x": 5748,
+      "z": -12237,
+      "yaw": 1.571,
+      "habitat": "fresh"
     }
   ]
 }

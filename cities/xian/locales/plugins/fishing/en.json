@@ -4,5 +4,9 @@
   "sites.ba-bank.name": "Ba River, west bank",
   "sites.wei-bank.name": "Wei River sandbank",
   "sites.kunming-lake.name": "Kunming Pool, west bank",
-  "sites.mountain-lake.name": "Heavenly Lake, Cuihua Mountain"
+  "sites.mountain-lake.name": "Heavenly Lake, Cuihua Mountain",
+  "sites.academy.name": "Academy east pier",
+  "sites.ba-east.name": "Ba River, east pier",
+  "sites.cloud-view.name": "Across from Chang’an Cloud",
+  "sites.yuanshuo-pier.name": "North of Yuanshuo Bridge"
 }

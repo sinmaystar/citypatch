@@ -152,5 +152,11 @@
   "map.stops.laomu-palace.name": "Mount Li · Laomu Palace",
   "map.stops.laomu-palace.description": "Cross the courtyard between the red gates. Stone steps descend to Huaqing Palace.",
   "map.stops.lishan-beacon.name": "Mount Li · Beacon Tower",
-  "map.stops.lishan-beacon.description": "Go under the arch and climb the inner stair for a view north across Lintong."
+  "map.stops.lishan-beacon.description": "Go under the arch and climb the inner stair for a view north across Lintong.",
+  "map.stops.chanba-hide.name": "Chanba wetland lookout",
+  "map.stops.chanba-hide.description": "Climb the wooden stairs for a view of the winding boardwalk to the north.",
+  "map.stops.chanba-reeds.name": "Wetland boardwalk",
+  "map.stops.chanba-reeds.description": "Follow the boardwalk towards the meeting of the Ba and Wei rivers. Look for egrets among the reeds.",
+  "map.stops.ba-greenway.name": "Ba River greenway",
+  "map.stops.ba-greenway.description": "Ride north on the red track. You can see Chang’an Academy from the wooden pier."
 }

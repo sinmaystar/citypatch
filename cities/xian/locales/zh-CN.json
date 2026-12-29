@@ -152,5 +152,11 @@
   "map.stops.laomu-palace.name": "骊山 · 老母宫",
   "map.stops.laomu-palace.description": "穿过红门看山间庙宇，沿石阶下行至华清宫。",
   "map.stops.lishan-beacon.name": "骊山 · 烽火台",
-  "map.stops.lishan-beacon.description": "从券门进去，沿折梯登上高台，北望临潼。"
+  "map.stops.lishan-beacon.description": "从券门进去，沿折梯登上高台，北望临潼。",
+  "map.stops.chanba-hide.name": "浐灞湿地观鸟台",
+  "map.stops.chanba-hide.description": "沿木梯折返登上观鸟台，俯瞰北面曲折的栈道。",
+  "map.stops.chanba-reeds.name": "湿地栈道",
+  "map.stops.chanba-reeds.description": "沿栈道走向灞河与渭河交汇处，留意荷花和芦苇间的白鹭。",
+  "map.stops.ba-greenway.name": "灞河绿道",
+  "map.stops.ba-greenway.description": "沿红色骑行道向北，从岸边木平台远望长安书院。"
 }

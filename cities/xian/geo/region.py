@@ -15,6 +15,7 @@ from axes import (FAR_X, FAR_Z, FAR_SIZE, HERE, NORTH, PROJECTION, SIZE, WEST,
                   ZONES, features, vertices)
 from routes import Book, core, routes
 from fabric import add_buildings, places
+from hydrology import hydrology
 
 
 def sources(folder, fetch):
@@ -136,6 +137,8 @@ def main():
     add_buildings(args.folder, original, ways, land, book)
     layers['routes'] = book.encode()
     meta['survey'] = dict(book.stats)
+    del original, ways, book
+    meta['water'],layers['shore'] = hydrology(args.folder)
     pack(meta, layers)
 
 

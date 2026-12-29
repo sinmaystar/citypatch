@@ -4,6 +4,7 @@ import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
 import {region,overview} from './geo/region.js'
 import {plain} from './geo/grade.js'
+import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {plaza,roundabout} from './geo/roundabout.js'
@@ -18,15 +19,25 @@ class Xian extends Survey{
     this.bounds=area.bounds
     this.grade=area.grade
     this.zone=area.zone
+    this.shore=waterways(area)
+    this.inlandWater=true
     this.readVectors(bytes)
     this.readVectors(area.blocks.routes,0)
     this.places=JSON.parse(new TextDecoder().decode(area.blocks.places))
     Object.assign(this.dest,labels.destinations)
   }
-  cover(x,z){return super.cover(x,z)||this.region.cover(x,z)}
+  cover(x,z){
+    const code=super.cover(x,z)||this.region.cover(x,z)
+    return this.shore.signed(x,z)<0?5:code===5?1:code
+  }
   overview(){return this.chart??=overview(this)}
-  land(x,z){return this.grade(x,z)}
-  roadY(f,x,z){return f.profile?bridgeLevel(this,f,x,z):super.roadY(f,x,z)}
+  water(x,z){return this.shore.height(x,z)}
+  land(x,z){return this.shore.land(x,z)}
+  roadY(f,x,z){
+    if(f.profile)return bridgeLevel(this,f,x,z)
+    if(f.type<=19||f.type===21)return Math.max(this.grade(x,z)+.065,this.water(x,z)+.75)
+    return super.roadY(f,x,z)
+  }
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-127&&x<=4&&z>=-66&&z<=66)y=Math.max(y,plaza(x,z,this.land(x,z)))
@@ -59,5 +70,6 @@ export function layoutSurface(bytes,description,extra){
   installRamparts(data)
   data.platforms=installHeritage(data)
   const surface=surveySurface({},data)
+  surface.seaFloor=surface.land
   return {...surface,reserved,createSpace:plan=>districtSpace(plan,data,surface)}
 }

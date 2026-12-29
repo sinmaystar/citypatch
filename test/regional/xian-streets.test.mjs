@@ -82,6 +82,19 @@ assert.ok(data.places.some(([x,z,kind,name])=>kind==='museum'&&name.includes('�
 assert.ok(data.buildings.some(f=>f.name==='秦兵马俑一号坑'&&f.right-f.left>185&&f.bottom-f.top>65))
 assert.ok(data.ways.some(f=>f.type===21&&f.h>=45&&f.z< -17000&&f.x< -13000))
 
+// The original coarse cover omitted both lakes near the Big Pagoda.
+// The bank, the depth used by fishing and the visible water have one datum.
+for(const [x,z] of [[3130,6110],[2354,4924],[-234,912],[5961,-12961],[748,-17600],[24332,-11548]]){
+  const top=space.map.water(x,z),bed=space.map.seaFloor(x,z)
+  assert(top>350&&top-bed>2&&top-bed<8,'Uncarved river or lake at '+[x,z])
+  assert.equal(bed,space.land(x,z))
+  assert.equal(data.cover(x,z),5)
+}
+assert.equal(data.water(3130,6110),data.water(3457,6524))
+assert(space.height(-63,1007)>data.water(-63,1007)+3,'South bridge fell to moat level')
+assert(space.height(-63,1028)>data.land(-63,1028))
+assert(space.land(3080,6020)>data.water(3080,6020))
+
 // Route through actual shared vertices. A cut-off original way can end
 // hundreds of metres before the edge of the core survey.
 const roads=new SurveyStreets(data)

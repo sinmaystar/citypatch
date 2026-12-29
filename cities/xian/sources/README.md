@@ -29,3 +29,11 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 - After extracting the data archive, run `python3 geo/read_region.py --name 兵马俑 --out pits.geojson --places places.json` to export matching geometry in WGS84 and the full place table in local metres. The same licence applies to both exports.
 
 补充建筑只读取地理轮廓和名称，楼高全部估算。保留原始主城数据，外围的部分道路与铁路无法接续。搜索位置可能是景点中心，不能当作精确出入口。
+
+### Inland waters
+
+The importer rasterises vector shores, islands and watercourses on a four-metre grid, filling gaps with the original cover outside a 16 m buffer. A signed distance field extends approximately 32 m into each bank. Each sparse 64 m patch in the `shore` block has a little-endian uint32 row-major address, 16 × 16 signed int8 quarter-metre distances (negative in water), then 4 × 4 little-endian uint16 body codes. Codes 1 and 2 are channels and moat. Other bodies index the `lakes` table from 3. The data reader reports the nearest distance and the northwestern code in its 16 m cell.
+
+Open-water elevation and depth are gameplay estimates. Each lake’s surface uses a lower quantile of local ground heights, with an allowance for the bank. Channels follow the terrain. Regional streams and reservoirs can differ substantially from present-day conditions. There are no tide, gauge or bathymetric observations. Water use in the game does not imply public access or permission to fish.
+
+地理数据提供水岸轮廓。水位、水深、护坡、部分渠道宽度及桥面净空依据地形和通行需求估计。

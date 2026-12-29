@@ -250,7 +250,7 @@ export function capabilities(map,survey,placements,courtKinds=new Set(),scene){
     'media','composite','events','navigation','physics','render','world-composite','world-viewport','world-depth'])
   if(scene?.clock)result.add('clock')
   if(survey)result.add('survey')
-  if(survey?.classes.includes(0)||!survey&&map.water)result.add('water')
+  if(survey?.classes.includes(0)||survey?.inlandWater||!survey&&map.water)result.add('water')
   if(result.has('water'))result.add('piers')
   if(survey||map.lots?.some(v=>['asphalt','street','cycleway'].includes(v.kind)))result.add('roads')
   if(placements.length)result.add('places')

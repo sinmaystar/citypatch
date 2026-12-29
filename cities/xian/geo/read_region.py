@@ -39,6 +39,26 @@ def altitude(meta, raw, x, z):
     return sum(struct.unpack_from(f"<{col+1}h", raw, row*size*2))/2
 
 
+def shore(meta, raw, x, z):
+    w = meta['water']
+    scale, n = w['step'], w['patch']
+    u = round((x-meta['west'])/scale)
+    v = round((z-meta['north'])/scale)
+    columns = meta['size']//(n*scale)
+    address = (v//n)*columns+u//n
+    width = n//4
+    stride = 4+n*n+2*width*width
+    for k in range(0,len(raw),stride):
+        if struct.unpack_from('<I',raw,k)[0]!=address:
+            continue
+        signed = struct.unpack_from('<b',raw,k+4+v%n*n+u%n)[0]/4
+        cell = v%n//4*width+u%n//4
+        code = struct.unpack_from('<H',raw,k+4+n*n+2*cell)[0]
+        return signed, ('river or channel' if code==1 else 'moat' if code==2
+                        else w['lakes'][code-3] if code>=3 else None)
+    return None, None
+
+
 def vectors(raw, name):
     # Same record and point stream as the original survey, without its rasters.
     import sys
@@ -88,3 +108,6 @@ if __name__ == '__main__':
             raise ValueError("Outside land use grid")
         pos = i+j*(meta['size']//step)
         print('Nearest regional elevation (m)', h, 'land use', meta['zones'][data['zones'][pos]])
+        d, body = shore(meta, data['shore'], x, z)
+        if d is not None:
+            print('Shore distance, negative inside (m, clipped at 31.75)',d,'near',body)

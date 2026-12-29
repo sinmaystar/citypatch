@@ -19,6 +19,8 @@ class Xian extends Survey{
     this.grade=area.grade
     this.zone=area.zone
     this.readVectors(bytes)
+    this.readVectors(area.blocks.routes,0)
+    this.places=JSON.parse(new TextDecoder().decode(area.blocks.places))
     Object.assign(this.dest,labels.destinations)
   }
   cover(x,z){return super.cover(x,z)||this.region.cover(x,z)}

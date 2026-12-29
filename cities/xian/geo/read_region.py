@@ -39,12 +39,42 @@ def altitude(meta, raw, x, z):
     return sum(struct.unpack_from(f"<{col+1}h", raw, row*size*2))/2
 
 
+def vectors(raw, name):
+    # Same record and point stream as the original survey, without its rasters.
+    import sys
+    sys.path.insert(0, str(HERE.parent if (HERE.parent/'read.py').is_file()
+                           else HERE.parents[2]/'tools/survey'))
+    import read as base
+    base.projection = json.loads((HERE.parent/'survey.json').read_text())['projection']
+    n, points = struct.unpack_from('<II', raw)
+    k = 8
+    for _ in range(n):
+        count = base.HEAD.unpack_from(raw,k)[5]
+        k += base.HEAD.size+(count-1)*base.PAIR.size
+    names, _ = json.loads(raw[k+points*base.POINT.size:].tobytes())
+    yield from base.records(raw,n,8,names,name.casefold())
+
+
 if __name__ == '__main__':
     ap = ArgumentParser(description=__doc__)
     ap.add_argument('--at', type=float, nargs=2, metavar=('LONGITUDE', 'LATITUDE'))
+    ap.add_argument('--out', type=Path, help='Export supplemental footprints and routes to new GeoJSON file')
+    ap.add_argument('--name', default='', help='Match part of the name for GeoJSON export')
+    ap.add_argument('--places', type=Path, help='Export [x metres,z metres,category,name] records to new JSON file')
     args = ap.parse_args()
     meta, data = read()
     print(json.dumps(meta, ensure_ascii=False))
+    if args.out:
+        with args.out.open('x', encoding='utf8') as out:
+            out.write('{"type":"FeatureCollection","attribution":"© OpenStreetMap contributors, ODbL 1.0. See README.md","features":[')
+            for i, row in enumerate(vectors(data['routes'], args.name)):
+                if i:
+                    out.write(',')
+                json.dump(row, out, ensure_ascii=False)
+            out.write(']}')
+    if args.places:
+        with args.places.open('xb') as out:
+            out.write(data['places'])
     if args.at:
         projection = json.loads((HERE.parent/'survey.json').read_text())['projection']
         lon, lat = args.at

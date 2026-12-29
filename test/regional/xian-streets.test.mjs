@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {layoutSurface} from '../../cities/xian/bundle.mjs'
+import {SurveyStreets} from '../../src/engine/survey/streets.js'
 import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 
@@ -22,7 +23,7 @@ for(const [x,z] of [[-70,232],[-67,643],[-113,2]]){
   const p={x,z,y:space.height(x,z)}
   assert(!space.move(p,0,.1,.34,1.8,.18),'Blocked street at '+[x,z])
 }
-for(const name of ['西安钟楼','西安鼓楼','大雁塔','小雁塔','永宁门']){
+for(const name of ['西安钟楼','西安鼓楼','大雁塔','小雁塔','永宁门','华清宫','兵马俑','咸阳机场']){
   const [x,z]=data.dest[name]
   const p=findArrival(space,name,x,z)
   assert(p&&Math.hypot(p.x-x,p.z-z)<=145,'Unreachable search result '+name)
@@ -75,4 +76,29 @@ for(const [x,z,dx,dz] of [[20480,0,1,0],[-20480,0,1,0],[0,16384,0,1],[0,-16384,0
   for(const s of [-1,1]){
     assert(Math.abs(y-data.grade(x+dx*s,z+dz*s))<.21,'A cliff at the survey boundary')
   }
+}
+
+assert.ok(data.places.some(([x,z,kind,name])=>kind==='museum'&&name.includes('兵马俑')&&x>30000&&z< -13000))
+assert.ok(data.buildings.some(f=>f.name==='秦兵马俑一号坑'&&f.right-f.left>185&&f.bottom-f.top>65))
+assert.ok(data.ways.some(f=>f.type===21&&f.h>=45&&f.z< -17000&&f.x< -13000))
+
+// Route through actual shared vertices. A cut-off original way can end
+// hundreds of metres before the edge of the core survey.
+const roads=new SurveyStreets(data)
+const origin=roads.access({x:-68,z:148},true).forward.start
+const incoming=new Map()
+for(const p of roads.joints.values())for(const e of p.next){
+  const list=incoming.get(e.end)
+  if(list)list.push(e.start)
+  else incoming.set(e.end,[e.start])
+}
+function reachable(edges){
+  const visited=new Set([origin])
+  for(const p of visited)for(const next of edges(p))visited.add(next)
+  return visited
+}
+const outward=reachable(p=>p.next.map(e=>e.end)),inbound=reachable(p=>incoming.get(p)??[])
+for(const [x,z] of [[24569,-11593],[30682,-14384],[-15149,-21797],[-5400,24012],[-27027,-7016]]){
+  const p=roads.access({x,z},true).forward
+  assert([p.start,p.end].some(u=>outward.has(u)&&inbound.has(u)), 'Disconnected road at '+[x,z])
 }

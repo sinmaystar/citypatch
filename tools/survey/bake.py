@@ -7,7 +7,7 @@ from collections import Counter
 import gzip
 import hashlib
 import json
-from math import cos, sin, ceil, hypot, floor
+from math import cos, sin, hypot
 from pathlib import Path
 import re
 import struct
@@ -21,6 +21,7 @@ from scipy.ndimage import gaussian_filter, distance_transform_cdt
 
 from extract import cache_features, features
 from terrain import terrain
+from vectors import record, sections
 
 # Way and feature codes match src/engine/survey/data.js and read.py.
 LABEL = re.compile(r"[\x00-\x1f<>]")
@@ -107,30 +108,6 @@ def way(tags):
     return code, flags, width, min(25,max(0,number(tags.get("layer"),1 if bridge else 0)))
 
 
-def sections(nodes, maximum=440):
-    # Centre-based tile culling can drop the near end of a kilometre-long way.
-    # Subdivide for rendering, preserving quantised endpoints.
-    group = [nodes[0]]
-    length = 0
-    for a,b in zip(nodes,nodes[1:]):
-        d = hypot(b[0]-a[0],b[1]-a[1])/8
-        if d <= 0:
-            continue
-        if length+d > maximum and length > 0:
-            yield group
-            group = [a]
-            length = 0
-        n = ceil(d / maximum)
-        for i in range(1,n+1):
-            group.append(b if i==n else [round(a[j]+(b[j]-a[j])*i/n) for j in (0,1)])
-            if i<n:
-                yield group
-                group = group[-1:]
-        length += d/n
-    if length:
-        yield group
-
-
 class Survey:
     def __init__(self, config):
         self.stats = Counter()
@@ -160,23 +137,15 @@ class Survey:
         return [(round((i/8-x)/s), round((j/8-z)/s)) for i,j in ring]
 
     def push(self, typ, flags, top, base, ring, name):
-        x,z = ring[0]
         if not all(self.inside(i,j) for i,j in ring):
             self.stats["outside"] += 1
             return
         if name not in self.names and len(self.names) >= 65535:
             raise ValueError("Name table full. Narrow the survey or reduce label categories.")
         idx = self.names.setdefault(name,len(self.names))
-        pack = struct.pack("<BBHHHHii",typ,flags,round(top*10),round(base*10),idx,len(ring),x,z)
-        delta = [v for a,b in zip(ring,ring[1:]) for v in (b[0]-a[0],b[1]-a[1])]
-        if max(map(abs,delta)) > 32767:
-            raise ValueError("Edge too long to quantise")
-        cx = sum(a for a,b in ring)/len(ring)/8
-        cz = sum(b for a,b in ring)/len(ring)/8
-        tile = floor(cx/256)+4096*floor(cz/256)
-        self.segments.append((tile,pack+struct.pack("<"+"h"*len(delta),*delta)))
+        self.segments.append(record(typ, flags, top, base, idx, ring))
         if typ<16 and name:
-            self.destinations.setdefault(name,[round(cx),round(cz)])
+            self.destinations.setdefault(name,[round(sum(v)/len(ring)/8) for v in zip(*ring)])
         self.stats["buildings" if typ<16 else "ways"] += 1
         self.stats[f"type{typ}"] += 1
 

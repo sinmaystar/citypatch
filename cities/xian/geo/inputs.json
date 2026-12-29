@@ -14,8 +14,11 @@
     "url": "https://raw.githubusercontent.com/Shad0w23333/xian3d/ff6f9a51898eddcb337280a87924064c40b7c1a8/public/data/",
     "sha256": {
       "aeroway.json": "5d940d6733a9457583f8ece61f8d6d8041f639428ebcc87443695ac4c2929277",
+      "buildings.bin": "9776b848dc0b4b24765269853f408d15f20c5d0f12d8dae3e42a2f93985c6513",
+      "buildings_names.json": "de47c1aa49a56b8ff049c92c8d4df56ce09b6fbb95b0068e7d4fbaea3e527e32",
       "landuse.json": "3f60f8b805a7c4aed6b076b7bd9a72e1efc3690aca38a2a67ca0a11a412bba19",
       "parks.json": "68892a207d6cfec9b559f2d7c3ada46adf25514b27fcd5cdcd8bd290093ab050",
+      "pois.json": "c6d43eb1f8a1a8f5adec443fb986409503e9731d542028b13602ef1f9c4132c3",
       "rail.json": "4d92d56df8c1584a158c4bd0d14f5bf8181397061bd8e767fa4fcae31b7bab4c",
       "roads.json": "b5ff33e2ba79205a42a0cd2464008a596b2761af1e0b7eb8ca17cdb70d098a3f",
       "water.json": "13c3bd578ccebabac6e238ef4ab95b3c7ea4aceb2664e9502f1666d3a7087853"

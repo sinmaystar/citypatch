@@ -17,3 +17,15 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 - The regional database, input hashes, corrections and a standard-library reader accompany the core download in the `geo/` folder. Run `python3 geo/read_region.py --at 109.27 34.39` after extracting the ZIP. The displayed elevation is the regional grid sample before the runtime changes to streets, riverbanks and terraces. To rebuild in the source checkout use the [survey dependencies](../../../tools/survey/requirements.txt) and `python3 cities/xian/geo/region.py INPUT_FOLDER --fetch`. Omit the fetch flag when the pinned input files are present. Neither build nor play downloads geographic data.
 
 区域扩展保留原有主城区测绘。地形覆盖平原、骊山与秦岭北麓，远景山脊只作背景。水位、地表材质和楼层推断属于游戏中的估计，无法据此精确定位住户。扩展数据库与原测绘包一起提供下载。
+
+
+### Supplemental survey vectors
+
+`geo/region.json` records the counts of added parts. The `routes` block follows the same v1 vector schema as the core, with its own name table and no leading grids. It adds these ODbL observations from the credited public extracts.
+
+- Footprints use the XBLD v2 origin and decimetre outline coordinates plus names. CityPatch discards the source’s height and appearance fields. The importer keeps valid single rings of at least 10 m² clear of core buildings, other new buildings, road centrelines and mapped water. These additional heights are estimates. The building count includes multiple parts of large structures.
+- The supplementary roads, railways, paths and civil airport runways are clipped to the outer region. Matching core nodes replace clipped endpoints only along observed lines. The matching tolerance is 2.65 m, allowing for local projection differences and rounding. Widths are mostly inferred from lane counts. Roads without a matching approach remain open-ended. Routes, particularly in the mountains, have incomplete coverage.
+- Named places supply search results and local context. The original core names take precedence, then the corrections in `geo/labels.json`. Search points can represent the centre of a venue. They do not locate an entrance or a residence.
+- After extracting the data archive, run `python3 geo/read_region.py --name 兵马俑 --out pits.geojson --places places.json` to export matching geometry in WGS84 and the full place table in local metres. The same licence applies to both exports.
+
+补充建筑只读取地理轮廓和名称，楼高全部估算。保留原始主城数据，外围的部分道路与铁路无法接续。搜索位置可能是景点中心，不能当作精确出入口。

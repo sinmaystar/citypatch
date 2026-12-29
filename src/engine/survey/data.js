@@ -60,10 +60,10 @@ export class Survey{
   this.dem=bytes.subarray(0,W*H)
   this.classes=bytes.subarray(W*H,W*H*2)
  }
- readVectors(bytes){
-  const {width:W,height:H}=this.grid
+ readVectors(bytes,offsetBytes=this.grid.width*this.grid.height*2){
+  const buildings=this.buildings.length,ways=this.ways.length
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
-  let k=W*H*2
+  let k=offsetBytes
   const n=data.getUint32(k,true),np=data.getUint32(k+4,true)
   k+=8
   if(n>1500000||np>1500000||n*18+np*9>bytes.length-k)throw Error('Invalid survey vector count')
@@ -112,10 +112,18 @@ export class Survey{
    this.points.push(p);get(p.x,p.z).points.push(p)
   }
   const [names,dest]=JSON.parse(new TextDecoder().decode(bytes.subarray(k)))
-  this.dest=dest;this.names=names
-  for(const list of [this.buildings,this.ways])for(const f of list){
-   f.name=names[f.name]
-   this.amendFeature?.(f)
+  if(this.names){
+   this.names.push(...names.slice(1))
+   for(const [name,point] of Object.entries(dest))if(!Object.hasOwn(this.dest,name))this.dest[name]=point
+  }else{
+   this.dest=dest;this.names=names
+  }
+  for(const [list,first] of [[this.buildings,buildings],[this.ways,ways]]){
+   for(let i=first;i<list.length;i++){
+    const f=list[i]
+    f.name=names[f.name]
+    this.amendFeature?.(f)
+   }
   }
  }
  tile(x,z){return this.blocks.get(tileKey(x,z))??{id:tileKey(x,z),x:floor(x/256)*256,z:floor(z/256)*256,buildings:empty,ways:empty,points:empty}}

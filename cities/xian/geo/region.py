@@ -3,7 +3,6 @@ import argparse
 import gzip
 import hashlib
 import json
-from math import asinh, atan, cos, degrees, radians, sinh, tan
 from pathlib import Path
 import struct
 from urllib.request import urlopen
@@ -12,14 +11,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, grey_opening, map_coordinates
 
-HERE = Path(__file__).resolve().parent
-SURVEY = json.loads((HERE.parent / "survey.json").read_text(encoding="utf8"))
-PROJECTION = SURVEY["projection"]
-WEST, NORTH, SIZE = -36864, -32768, 81920
-FAR_X, FAR_Z, FAR_SIZE = WEST-40960, NORTH-40960, SIZE*2
-ZONES = ["unclassified", "residential", "commercial", "industrial", "university",
-         "park", "grass", "forest", "orchard", "farmland", "construction",
-         "square", "cemetery", "airport", "water"]
+from axes import (FAR_X, FAR_Z, FAR_SIZE, HERE, NORTH, PROJECTION, SIZE, WEST,
+                  ZONES, features, vertices)
+from routes import Book, core, routes
+from fabric import add_buildings, places
 
 
 def sources(folder, fetch):
@@ -77,24 +72,6 @@ def relief(folder):
     return ground, gaussian_filter(distant, .52)
 
 
-# Invert the source's locally scaled Web Mercator coordinates before
-# applying the same metre axes as the core OSM survey.
-LONGITUDE, LATITUDE = 108.9423419, 34.2610119
-RADIUS = 6378137*cos(radians(LATITUDE))
-ORIGIN_Y = asinh(tan(radians(LATITUDE)))
-
-
-def project(x, z):
-    lon = LONGITUDE + degrees(x/RADIUS)
-    lat = degrees(atan(sinh(ORIGIN_Y-z/RADIUS)))
-    return ((lon-PROJECTION['lon'])*PROJECTION['east'],
-            (PROJECTION['lat']-lat)*PROJECTION['north'])
-
-
-def vertices(path):
-    return [project(x, z) for x, z in zip(path[::2], path[1::2])]
-
-
 def polygon(draw, shape, kind, step, off=0):
     def pixels(path):
         return [(round((x-WEST)/step)-off, round((z-NORTH)/step)-off)
@@ -104,10 +81,6 @@ def polygon(draw, shape, kind, step, off=0):
         for hole in shape.get('holes', []):
             if len(hole) >= 6:
                 draw.polygon(pixels(hole), fill=0)
-
-
-def features(folder, filename, field):
-    return json.loads((folder/(filename+'.json')).read_text(encoding='utf8'))[field]
 
 
 def zones(folder):
@@ -155,6 +128,14 @@ def main():
                 backdrop=dict(step=256, west=FAR_X, north=FAR_Z, size=FAR_SIZE),
                 minM=round(float(ground.min()), 1), maxM=round(float(ground.max()), 1))
     layers = dict(grade=delta(ground), horizon=delta(horizon), zones=land.tobytes())
+    book = Book()
+    original = list(core())
+    ways = [row for row in original if row[0]>=16]
+    routes(args.folder, ways, book)
+    layers['places'] = places(args.folder, book)
+    add_buildings(args.folder, original, ways, land, book)
+    layers['routes'] = book.encode()
+    meta['survey'] = dict(book.stats)
     pack(meta, layers)
 
 

@@ -29,11 +29,35 @@
   },
   "minM": 340.6,
   "maxM": 2998.8,
+  "survey": {
+    "ways": 30184,
+    "type16": 5283,
+    "type17": 16490,
+    "type18": 1863,
+    "crossings": 334,
+    "joined": 300,
+    "open": 34,
+    "type19": 36,
+    "type22": 5323,
+    "type20": 532,
+    "type21": 657,
+    "pois": 8944,
+    "buildings": 109260,
+    "type2": 42943,
+    "type1": 58530,
+    "type3": 1821,
+    "type4": 5966,
+    "estimated": 109260,
+    "names": 1434,
+    "destinations": 6895
+  },
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
-    "zones": 26214400
+    "zones": 26214400,
+    "places": 457595,
+    "routes": 6701042
   },
-  "bytes": 4925134,
-  "sha256": "97fbff8b149dec6c182b886a39d6401979d44bd9529d519bb2f62dc38fa9986c"
+  "bytes": 8962890,
+  "sha256": "cd0b2bae03b88dde954556a1db1ecb04e21260ea75a65957f29fbc5e465d2309"
 }

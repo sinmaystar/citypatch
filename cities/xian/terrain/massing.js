@@ -1,3 +1,4 @@
+import {roofTone,facadeTone} from '../blocks/cladding.js'
 import * as T from 'three'
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
@@ -5,13 +6,18 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {haze} from './outlook.js'
 
 const {abs,floor,sqrt,min,max,ceil,hypot}=Math
+const stride=11
+const walls=[0xbeb4ac,0xbcb2a9,0xaaa8a2,0xb1b5b3,0xb5b1ad,0xafa190,0xc5b69f]
+const roofs=[0x979991,0xada498,0x97968f,0x868c8a,0xa8a49b,0xb2aaa0]
+const rowFinish=(palette,seed)=>palette[floor(seed*palette.length)]
 
 function material(u,world){
   return new T.ShaderMaterial({
     uniforms:{...u,xaSpread:world},
     vertexShader:`
       attribute vec4 base,axis;
-      varying vec3 wp,norm;
+      attribute vec3 facade,roof;
+      varying vec3 wp,norm,coat;
       varying vec2 wall,extent;
       varying float seed,top;
       uniform float xaSpread;
@@ -27,6 +33,7 @@ function material(u,world){
         vec2 dir=normal.x*a+normal.z*b;
         norm=normalize(vec3(dir.x,normal.y,dir.y));
         top=normal.y;
+        coat=pow(mix(facade,roof,top),vec3(2.2));
         bool longSide=abs(normal.z)>.5;
         float side=longSide?position.x:position.z;
         float width=longSide?length(a):length(b);
@@ -40,7 +47,7 @@ function material(u,world){
     fragmentShader:`
       ${atmosphereFields}
       ${haze}
-      varying vec3 wp,norm;
+      varying vec3 wp,norm,coat;
       varying vec2 wall,extent;
       varying float seed,top;
 
@@ -57,8 +64,7 @@ function material(u,world){
         float shade=.82+.38*seed;
         float lit=max(.0,dot(norm,sgLightDir));
         vec3 daylight=vec3(.31,.37,.46)*sgDay+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit;
-        vec3 stone=mix(vec3(.404,.36,.313),vec3(.29,.315,.32),fract(8.61*seed));
-        vec3 shell=mix(stone,vec3(.263,.254,.241),top);
+        vec3 shell=coat*mix(.81,.88,top);
 
         // Fade to the mean open area once a pixel covers a full bay.
         // The evening horizon then stays steady as the camera turns.
@@ -134,11 +140,15 @@ function page(data,tile){
     const size=hypot(a,b),strength=sqrt(size*size*k)
     const seed=spotSeed(x,z)*2.3283064365386963e-10
     const score=max(f.h*1.41,strength*.54+f.h*.63)*(1+seed*.13)
-    rows.push([score,x,data.base(f),z,f.h,a,b,k,seed])
+    const industrial=f.type===4
+    const glass=f.type===3&&f.h>42
+    const facade=facadeTone(f,industrial?0xaab1ae:glass?0x849da7:rowFinish(walls,seed),seed)
+    const roof=roofTone(f,data.neighbourhoods?.meta.palette,industrial?0x7e94a9:rowFinish(roofs,seed))
+    rows.push([score,x,data.base(f),z,f.h,a,b,k,seed,facade,roof])
   }
   rows.sort((a,b)=>b[0]-a[0])
-  const table=new Float32Array(rows.length*9)
-  rows.forEach((row,i)=>table.set(row,9*i))
+  const table=new Float32Array(rows.length*stride)
+  rows.forEach((row,i)=>table.set(row,stride*i))
   return table
 }
 
@@ -150,14 +160,23 @@ function boxes(size){
   g.setIndex(Array.from(block.index.array).filter((_,i)=>i<18||i>=24))
   for(const name of ['base','axis'])g.setAttribute(name,
     new T.InstancedBufferAttribute(new Float32Array(size*4),4).setUsage(T.DynamicDrawUsage))
+  for(const name of ['facade','roof'])g.setAttribute(name,
+    new T.InstancedBufferAttribute(new Uint8Array(size*3),3,true).setUsage(T.DynamicDrawUsage))
   return g
+}
+
+function tint(field,slot,color){
+  const i=slot*3
+  field.array[i]=color>>>16
+  field.array[i+1]=color>>>8
+  field.array[i+2]=color
 }
 
 // A small visible set of actual districts forms the middle distance.
 // Rebuild the instance stream only when the eye or detailed coverage
 // changes. Retaining the surveyed pages also makes reversing inexpensive.
 export function massing(data,uniforms,compact){
-  const cache=new WeakMap(),covered=new Set(),locations=[]
+  const cache=new Map(),covered=new Set(),locations=[]
   const world={value:0},shade=material(uniforms,world)
   const node=new T.LOD(),mesh=new T.Mesh(boxes(8192),shade)
   mesh.name='Neighbourhood skyline'
@@ -175,21 +194,26 @@ export function massing(data,uniforms,compact){
     let count=0
     locations.length=0
     for(let j=z-n;j<=z+n;j++)for(let i=x-n;i<=x+n;i++){
-      const id=key(i,j),tile=data.blocks.get(id)
-      if(!tile?.buildings.length||covered.has(id))continue
-      const cx=tile.x+128,cz=tile.z+128
+      const id=key(i,j)
+      if(covered.has(id))continue
+      const cx=i*256+128,cz=j*256+128
+      if(!data.blocks.get(id)?.buildings.length&&!data.neighbourhoods?.has(cx,cz))continue
       const d=hypot(cx-eye.x,cz-eye.z)
       if(d>width)continue
       sphere.center.set(cx,data.grade(cx,cz)+55,cz)
       sphere.radius=272+d*.123
       if(!front.intersectsSphere(sphere))continue
       const threshold=compact?max(0,d*.0125-10):max(0,d*.0096-15.1)
-      let rows=cache.get(tile)
-      if(!rows){rows=page(data,tile);cache.set(tile,rows)}
+      let rows=cache.get(id)
+      if(!rows){
+        rows=page(data,data.neighbourhoods?data.tile(cx,cz):data.blocks.get(id))
+        cache.set(id,rows)
+        if(cache.size>4096)cache.delete(cache.keys().next().value)
+      }
       let stop=0
-      while(stop<rows.length&&rows[stop]>=threshold)stop+=9
+      while(stop<rows.length&&rows[stop]>=threshold)stop+=stride
       if(!stop)continue
-      count+=stop/9
+      count+=stop/stride
       locations.push(rows,stop)
     }
     let g=mesh.geometry
@@ -197,21 +221,23 @@ export function massing(data,uniforms,compact){
       g.dispose()
       g=mesh.geometry=boxes(2**ceil(Math.log2(count)))
     }
-    const {base,axis}=g.attributes
+    const {base,axis,facade,roof}=g.attributes
     let slot=0
     for(let i=0;i<locations.length;i+=2){
       const rows=locations[i],end=locations[i+1]
-      for(let j=0;j<end;j+=9){
+      for(let j=0;j<end;j+=stride){
         base.setXYZW(slot,rows[j+1],rows[j+2],rows[j+3],rows[j+4])
         axis.setXYZW(slot,rows[j+5],rows[j+6],rows[j+7],rows[j+8])
+        tint(facade,slot,rows[j+9])
+        tint(roof,slot,rows[j+10])
         slot++
       }
     }
     g.instanceCount=count
     mesh.visible=!!count
-    for(const field of [base,axis]){
+    for(const field of [base,axis,facade,roof]){
       field.clearUpdateRanges()
-      field.addUpdateRange(0,count*4)
+      field.addUpdateRange(0,count*field.itemSize)
       field.needsUpdate=true
     }
   }

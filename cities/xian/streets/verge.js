@@ -1,4 +1,4 @@
-import {contains,closest,key} from '../../../src/engine/survey/data.js'
+import {contains,closest,key,wallsAt} from '../../../src/engine/survey/data.js'
 import {apron} from '../geo/roundabout.js'
 import {runwayArea} from '../airport/layout.js'
 
@@ -50,7 +50,7 @@ export function reserved(data,x,z){
 }
 
 export function freeOfWalls(data,x,z,r){
-  const walls=data.walls.get(bin(x,z))
+  const walls=wallsAt(data,bin(x,z))
   if(walls)for(const f of walls){
     if(x<f.left-r||x>f.right+r||z<f.top-r||z>f.bottom+r)continue
     if(contains(f,x,z)||closest(f,x,z,r*r,true))return false

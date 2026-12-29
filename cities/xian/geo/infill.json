@@ -1,0 +1,161 @@
+{
+  "palette": [
+    [
+      82,
+      86,
+      87
+    ],
+    [
+      101,
+      103,
+      105
+    ],
+    [
+      119,
+      121,
+      122
+    ],
+    [
+      138,
+      137,
+      133
+    ],
+    [
+      155,
+      153,
+      147
+    ],
+    [
+      176,
+      174,
+      167
+    ],
+    [
+      199,
+      197,
+      187
+    ],
+    [
+      215,
+      215,
+      206
+    ],
+    [
+      108,
+      115,
+      123
+    ],
+    [
+      139,
+      150,
+      160
+    ],
+    [
+      166,
+      180,
+      185
+    ],
+    [
+      89,
+      111,
+      129
+    ],
+    [
+      80,
+      133,
+      168
+    ],
+    [
+      105,
+      157,
+      178
+    ],
+    [
+      128,
+      95,
+      84
+    ],
+    [
+      156,
+      108,
+      90
+    ],
+    [
+      182,
+      134,
+      112
+    ],
+    [
+      135,
+      122,
+      105
+    ],
+    [
+      175,
+      160,
+      138
+    ],
+    [
+      96,
+      127,
+      120
+    ]
+  ],
+  "walls": [
+    "brick",
+    "concrete",
+    "glass",
+    "metal",
+    "stone",
+    "stucco",
+    "tile",
+    "wood"
+  ],
+  "uses": [
+    null,
+    "Residential",
+    "Industrial",
+    "Commercial",
+    "Education",
+    "Medical",
+    "Government",
+    "Public"
+  ],
+  "registration": {
+    "cells": 711,
+    "matches": 33882,
+    "shifted": 30265
+  },
+  "screen": {
+    "dry": 920495,
+    "open": 919695,
+    "footprints": 761894,
+    "roads": 734225,
+    "fortification": 734196,
+    "airfield": 734196,
+    "structures": 733383,
+    "approaches": 733330,
+    "surviving": 731247
+  },
+  "tile": 256,
+  "west": -36864,
+  "north": -32768,
+  "width": 320,
+  "vertices": 3375612,
+  "original": {
+    "records": 249255,
+    "inferredHeight": 23331,
+    "use": 23319,
+    "facade": 49251,
+    "roof": 29047
+  },
+  "additional": {
+    "records": 731247,
+    "inferredHeight": 717561,
+    "use": 635355,
+    "facade": 14178,
+    "roof": 34962
+  },
+  "bytes": 10755254,
+  "sha256": "63069eb7170c28cc61bfe6436e463f8d05cc43e5f6e3712677f5cdcfc8066f2a"
+}

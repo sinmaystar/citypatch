@@ -35,10 +35,10 @@ export function plan(data,loaded,p,lightweight){
     const id=key(i,j),prev=loaded.get(id)?.level
     const band=level(hypot(d,min(600,height*.74)),ranges,prev)
     if(band< -2)continue
-    const tile=data.blocks.get(id)
     const detail=data.anchors.has(id)
     if(!detail&&(band===-2||height>ceiling&&band===-1))continue
-    add(id,x,z,band,d+25, tile??data.tile(x,z))
+    if(loaded.get(id)?.level===band)wanted.set(id,band)
+    else add(id,x,z,band,d+25,data.tile(x,z))
   }
   const size=512,radius=lightweight?(high?14:6):(high?20:12)
   const {west,east,north,south}=data.bounds

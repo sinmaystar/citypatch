@@ -23,5 +23,15 @@
       "roads.json": "b5ff33e2ba79205a42a0cd2464008a596b2761af1e0b7eb8ca17cdb70d098a3f",
       "water.json": "13c3bd578ccebabac6e238ef4ab95b3c7ea4aceb2664e9502f1666d3a7087853"
     }
+  },
+  "buildings": {
+    "source": "© OpenStreetMap contributors, Overture Maps Foundation, CBMF v2, East Asian Buildings, CNBH-10m, China Building Functional Atlas, PDLC 2021, BMAT v2 and modified Copernicus Sentinel data 2026. See sources/README.md.",
+    "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/",
+    "sha256": {
+      "xian-atlas-2026.parquet": "27685c2cb8cf43b2ca15d13d97bd90b6c558ce2cd3828588abe673bf9ad3f525",
+      "xian-survey-2026.parquet": "f35b802072033d7fef656f744efba1083211e09b4989769e4cb6fb5791577d22",
+      "xian-facade-materials.json.gz": "0d4fef038b1ceb3a96d9bbfa21827a58c0eb23eaa886aa4164b9cc2b7416a833",
+      "xian-roof-tones.json.gz": "587e80d26de670c05b1fafe1869fca332ad7a035ea5680f915a6bbe14b87f812"
+    }
   }
 }

@@ -37,10 +37,32 @@
       ]
     },
     "test/xian-blocks.mjs": {},
+    "test/xian-courtyards.mjs": {},
+    "test/xian-lintong.mjs": {},
+    "test/xian-roofs.mjs": {},
+    "test/xian-streetlights.mjs": {},
+    "test/xian-wardrobe.mjs": {},
+    "test/xian-photo.mjs": {
+      "plugins": [
+        "photography"
+      ]
+    },
+    "test/xian-infill.mjs": {},
+    "test/xian-chanba.mjs": {
+      "plugins": [
+        "fishing"
+      ]
+    },
+    "test/xian-transit.mjs": {
+      "plugins": [
+        "road-transit"
+      ]
+    },
     "test/xian-modern.mjs": {}
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {},
+    "test/xian-water.mjs": {},
     "test/xian-food.mjs": {
       "plugins": [
         "street-food"

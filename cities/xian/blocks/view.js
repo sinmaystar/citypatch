@@ -1,3 +1,4 @@
+import {clad,facadeTone} from './cladding.js'
 import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
@@ -44,7 +45,7 @@ const pick=(list,r)=>list[floor(list.length*r)]
 // at long sightlines. Keep the same floor datum on both sides of a corner.
 function envelope(shell,edge,m,skin,levels,detail,y,v,col,phase){
   const {wall,bays}=skin,{first,top,count}=levels,{w}=edge
-  const course=(l,r,b,t,lo,hi,kind,color)=>shell.panel(edge,l,r,b,t,0,kind,color,
+  const course=(l,r,b,t,lo,hi,kind,color)=>shell.panel(edge,l,r,b,t,0,clad(m,kind),color,
     phase+round(bays*r/w),hi,phase+round(bays*l/w),lo)
   const office=m.style==='office'
   if(count<8||!office&&m.style!=='tower'||detail.level<0&&(!office||count<16)){
@@ -100,7 +101,9 @@ function facade(m,edge){
   if(style==='ruin')return {wall,bays}
   if(w<1.51||end||m.height<2.53||style==='court'&&w<2.89)wall=style==='brick'||style==='court'?BAY.brick:BAY.plaster
   else if(style==='office'){
-    if(m.use==='hotel'||r<.18)wall=BAY.hotel
+    if(m.finish===3)wall=BAY.office
+    else if(m.finish===4)wall=BAY.metal
+    else if(m.use==='hotel'||r<.18)wall=BAY.hotel
     else if(r<.39)wall=BAY.ribbon
     else if(r>.66)wall=BAY.metal
   }
@@ -196,7 +199,7 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   if(front)shell.panel(edge,0,w,bottom,first,0,BAY.stone,0x49423c,bays,1,0,-1)
   else if(rounded)shell.panel(edge,0,w,bottom,first,0,m.venue?groundKind:BAY.hall,col,
     (edge.arc+w)/4.47,1,edge.arc/4.47,(bottom-base)/(first-base))
-  else shell.panel(edge,0,w,bottom,first,0,groundKind,m.style==='tower'?trim:col,phase+bays,1,phase,(bottom-base)/(first-base))
+  else shell.panel(edge,0,w,bottom,first,0,clad(m,groundKind),m.style==='tower'?trim:col,phase+bays,1,phase,(bottom-base)/(first-base))
   if(m.style==='shed')loadingBay(shell,edge,base,first,detail)
   else if(!front&&(m.venue&&w>12||['campus','office','mall','museum','dealer'].includes(m.style))){
     portal(shell,edge,base,first,detail,m.style,col)
@@ -235,7 +238,9 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const first=count===1?top:base+min(h*.58,type.step+.36)
     const levels={bottom,base,first,top,count,measured:!!(f.flags&4)}
     const row=m.style==='tower'||m.style==='slab'||m.style==='brick'
-    const color=pick(type.colors,row?m.group:m.r)
+    m.finish=f.profile>>>16&15
+    m.palette=data.neighbourhoods?.meta.palette
+    const color=facadeTone(f,pick(type.colors,row?m.group:m.r),row?m.group:m.r)
     const trim=pick(cement,row?m.group:m.r)
     roofs(shell,f,m,top+m.rise,bottom,detail,color)
     const p=f.pts

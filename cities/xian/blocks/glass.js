@@ -1,3 +1,4 @@
+import {joints,courses} from './cladding.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -45,6 +46,11 @@ const wall=`
 `
 const shading=`
   int code=int(xaCoat.w+.5);
+  int clad=0;
+  if(code>=48&&code<176){
+    clad=(code-48)/16+1;
+    code=(code-48)%16;
+  }
   vec3 base=xaCoat.rgb;
   vec2 uv=xaUV,dx=dFdx(uv),dy=dFdy(uv);
   vec3 n=normalize(xaNormal);
@@ -162,6 +168,7 @@ const shading=`
       weather=mix(weather,1.,glass*.93);
       if(uv.y<0.){base=xaCoat.rgb*.53;totalEmissiveRadiance=vec3(.0);}
     }
+    ${courses}
     if(code==${BAY.roof}||code==${BAY.tiles}||code==${BAY.steel}){
       float grain=texture2D(xaRock,xaPoint.xz*.036).b-.501;
       weather*=clamp(1.+grain*1.55,.76,1.24);
@@ -196,7 +203,7 @@ export function glazing(uniforms,{slots,titles}){
       if(coat.w>=${SIGN}.)xaUV.x=floor(uv.x*.5)+.001+.998*mod(uv.x,2.);
       xaCoat=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.w);
     `)
-    s.fragmentShader=atmosphereFields+vertex+wall+s.fragmentShader
+    s.fragmentShader=atmosphereFields+vertex+wall+joints+s.fragmentShader
       .replace('#include <color_fragment>',shading)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>

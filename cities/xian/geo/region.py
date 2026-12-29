@@ -19,9 +19,10 @@ from hydrology import hydrology
 from aerial import aerial
 
 
-def sources(folder, fetch):
+def sources(folder, fetch, layers=("elevations", "vectors")):
     inputs = json.loads((HERE / "inputs.json").read_text(encoding="utf8"))
-    for source in inputs.values():
+    for layer in layers:
+        source = inputs[layer]
         for name, digest in source['sha256'].items():
             path = folder / name
             if fetch and not path.exists():

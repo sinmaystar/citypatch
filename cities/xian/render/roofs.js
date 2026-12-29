@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {key} from '../../../src/engine/survey/data.js'
+import {key,wallsAt} from '../../../src/engine/survey/data.js'
 
 const {max,min,ceil,floor,round,abs,sqrt}=Math
 const tile=256,cell=2,width=tile/cell,extent=tile*4,size=extent/cell
@@ -45,7 +45,7 @@ function patch(data,x,z){
   }
   const seen=new Set()
   for(let b=z/64;b<z/64+4;b++)for(let a=x/64;a<x/64+4;a++){
-    for(const f of data.walls.get(key(a,b))??[]){
+    for(const f of wallsAt(data,key(a,b))??[]){
       if(seen.has(f))continue
       seen.add(f)
       building(f)

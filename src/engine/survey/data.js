@@ -41,6 +41,13 @@ export function index(map,f,pad){
  for(let i=floor((f.left-pad)/64);i<=floor((f.right+pad)/64);i++)insert(map,i,j,f)
 }
 
+// Transient obstacles stay in the mutable bins. Cities can add
+// read-only geometry from a spatially indexed survey at query time.
+export function wallsAt(data,cell){
+ const bin=data.walls.get(cell)
+ return data.additionalWalls?data.additionalWalls(cell,bin):bin
+}
+
 export class Survey{
  blocks=new Map()
  walls=new Map()
@@ -212,13 +219,13 @@ export class Survey{
   return f
  }
  inside(x,z){
-  const list=this.walls.get(binKey(x,z))
+  const list=wallsAt(this,binKey(x,z))
   if(list)for(const f of list)if(!f.platform&&f.bot<2&&contains(f,x,z))return f
   return null
  }
  ground(x,z,upTo=Infinity){
   let y=this.surface(x,z,upTo)
-  const list=this.walls.get(binKey(x,z))
+  const list=wallsAt(this,binKey(x,z))
   if(list)for(const f of list)if(contains(f,x,z)){
     const roof=f.roofY?.(x,z)??this.base(f)+f.h
     if(roof<=upTo)y=max(roof,y)
@@ -226,7 +233,7 @@ export class Survey{
   return y
  }
  soffit(x,z,y){
-  const walls=this.walls.get(binKey(x,z))
+  const walls=wallsAt(this,binKey(x,z))
   let limit=Infinity
   if(walls)for(const f of walls){
     if(!(f.bot>0)&&!f.voidDeck)continue
@@ -248,7 +255,7 @@ export class Survey{
     hit=true
    }
   }
-  const list=this.walls.get(binKey(pos.x,pos.z));if(!list)return hit
+  const list=wallsAt(this,binKey(pos.x,pos.z));if(!list)return hit
   const edge={}
   for(const f of list){
    const {x,z}=pos
@@ -284,7 +291,7 @@ export class Survey{
   const minY=min(o.y,o.y+d.y*len),maxY=max(o.y,o.y+d.y*len)
   for(let i=floor(min(o.x,x2)/64);i<=floor(max(o.x,x2)/64);i++)
   for(let j=floor(min(o.z,z2)/64);j<=floor(max(o.z,z2)/64);j++){
-   const list=this.walls.get(key(i,j))
+   const list=wallsAt(this,key(i,j))
    if(!list)continue
    for(const f of list){
     if(f.noLens||f.left>max(o.x,x2)||f.right<min(o.x,x2)||f.top>max(o.z,z2)||f.bottom<min(o.z,z2))continue

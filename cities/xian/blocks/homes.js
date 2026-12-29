@@ -1,3 +1,4 @@
+import {clad} from './cladding.js'
 import {BAY} from './atlas.js'
 import {LAMP,PAINT} from './glass.js'
 import {point} from './mesh.js'
@@ -60,7 +61,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     const ground=(l,r,door)=>{
       if(l===r)return
       const kind=door||blank?plain:lower
-      shell.panel(edge,pitch*l,pitch*r,bottom,first,0,kind,tower?baseColor:col,
+      shell.panel(edge,pitch*l,pitch*r,bottom,first,0,clad(m,kind),tower?baseColor:col,
         phase+r,1,phase+l,(bottom-base)/h)
     }
     let prev=0
@@ -91,7 +92,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   let prev=0
   function fill(r){
     if(prev===r)return
-    shell.panel(edge,pitch*prev,pitch*r,first,top,0,normal,col,phase+r,count,phase+prev,1)
+    shell.panel(edge,pitch*prev,pitch*r,first,top,0,clad(m,normal),col,phase+r,count,phase+prev,1)
   }
   for(let i=0;i<n;i++){
     const stair=doors.includes(i)||spine&&i===floor((n-1)*.5)

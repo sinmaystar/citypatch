@@ -2,6 +2,7 @@ import labels from './geo/labels.json' with {type:'json'}
 import {districtSpace} from '../../src/engine/district.js'
 import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
+import {infill} from './geo/infill.js'
 import {region,overview} from './geo/region.js'
 import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
@@ -62,6 +63,10 @@ class Xian extends Survey{
       a[i]=a[j];a[i+1]=a[j+1];a[j]=x;a[j+1]=z
     }
   }
+  tile(x,z){
+    const tile=super.tile(x,z)
+    return this.neighbourhoods?.extend(tile)??tile
+  }
   cover(x,z){
     const code=super.cover(x,z)||this.region.cover(x,z)
     return this.shore.signed(x,z)<0?5:chanbaCover(x,z)??(code===5?1:code)
@@ -115,10 +120,11 @@ function reserve(data){
   return f=>claimed.has(f)
 }
 
-export function layoutSurface(bytes,description,extra){
+export function layoutSurface(bytes,description,extra,homes){
   const data=new Xian(bytes,description,extra)
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const reserved=reserve(data)
+  const districtsByTile=homes&&infill(data,homes)
   refineBlocks(data,reserved)
   gates(data)
   roundabout(data)
@@ -143,6 +149,10 @@ export function layoutSurface(bytes,description,extra){
   installMetro(data)
   passage.foundations()
   installCourtyards(data)
+  if(districtsByTile){
+    data.neighbourhoods=districtsByTile
+    data.additionalWalls=districtsByTile.walls
+  }
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded

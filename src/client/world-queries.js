@@ -1,6 +1,6 @@
 import {Vector3} from 'three'
 import {dismountPoint,roadBlocked} from '../engine/hulls.js'
-import {key} from '../engine/survey/data.js'
+import {key,wallsAt} from '../engine/survey/data.js'
 import {xyz} from './avatar.js'
 
 const vector=value=>new Vector3().copy(value)
@@ -63,7 +63,7 @@ export function terrainTools({space,map},bounds){
       if(!site.walls||!Number.isFinite(x+z+radius))return []
       for(let i=Math.floor((x-radius)/64);i<=Math.floor((x+radius)/64);i++)
       for(let j=Math.floor((z-radius)/64);j<=Math.floor((z+radius)/64);j++){
-        for(const f of site.walls.get(key(i,j))??[])found.add(f)
+        for(const f of wallsAt(site,key(i,j))??[])found.add(f)
       }
       return [...found].map(f=>({left:f.left,right:f.right,top:f.top,bottom:f.bottom,
         height:f.h,base:site.base(f)}))

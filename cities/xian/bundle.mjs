@@ -6,7 +6,8 @@ import {layoutSurface as layout} from './layout.js'
 
 export function layoutSurface(bytes,description){
   const extra=gunzipSync(readFileSync(new URL('geo/region.gz',import.meta.url)))
-  return layout(bytes,description,extra)
+  const homes=gunzipSync(readFileSync(new URL('geo/infill.gz',import.meta.url)))
+  return layout(bytes,description,extra,homes)
 }
 
 export const archive={

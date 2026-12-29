@@ -1,3 +1,4 @@
+import {roofTone} from './cladding.js'
 import earcut from 'three/src/extras/lib/earcut.js'
 import {closest,contains} from '../../../src/engine/survey/data.js'
 import {BAY} from './atlas.js'
@@ -229,7 +230,7 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   const shed=m.style==='shed'||m.style==='cover'
   const tile=m.style==='court'||m.rise>0&&!m.plant
   const options=shed?iron:tile?tiles:deck
-  const color=options[floor(m.r*options.length)]
+  const color=roofTone(f,m.palette,options[floor(m.r*options.length)])
   if(m.rise&&!m.plant)ridge(shell,f,m,level,top,color,wall)
   else{
     cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)

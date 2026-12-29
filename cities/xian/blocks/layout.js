@@ -1,4 +1,5 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
+import {landUse,revise,neighbourhoodHeight} from './profile.js'
 import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
@@ -30,7 +31,7 @@ function site(data,f){
     u0=min(u0,u);u1=max(u1,u);v0=min(v0,v);v1=max(v1,v)
   }
 
-  const zone=data.zone(x,z)
+  const zone=landUse(f,data.zone(x,z))
   // Approximate inner face of the four long runs, in survey metres.
   const wall=min(x+2057,2169-x,z+1836+.014*x,846-.012*x-z)
   const old=wall>=0
@@ -137,7 +138,7 @@ function roof(f,m){
     m.rise=min(shed?1.55:2.72,m.width*(shed?.057:.191),m.height*.229)
     return
   }
-  if(m.height<17||m.width<12||m.r<.12||m.style==='shed')return
+  if(f.infill||m.height<17||m.width<12||m.r<.12||m.style==='shed')return
   if(m.height<30&&m.r<.62||m.old&&m.height>22.2)return
   if(!contains(f,f.x,f.z))return
   // The plant room must fit inside the footprint, including re-entrant
@@ -179,9 +180,17 @@ function installRoof(data,f,{c,s,mid,width,rise,plant,use}){
   }
 }
 
+export function fitInfill(data,f){
+  const m=site(data,f)
+  f.h=m.height=round(neighbourhoodHeight(f,m)*10)/10
+  m.style=architecture(f,f.h,m)
+  roof(f,m)
+  if(m.rise)installRoof(data,f,m)
+}
+
 export function refineBlocks(data,reserved){
   function set(f,m,match){
-    f.h=m.height=round((match??estimate(f,m))*10)/10
+    f.h=m.height=round((match??revise(f,m,estimate(f,m)))*10)/10
     m.style=architecture(f,f.h,m)
     roof(f,m)
     if(m.rise||m.use==='altar')installRoof(data,f,m)

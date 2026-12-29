@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {groundLights,relief as sky} from '../render/roofs.js'
 import {prints,transfers} from './prints.js'
 import {skinFrame} from '../../../src/models/people/arms.js'
 import {cheeks,relief} from '../../../src/models/people/expression.js'
@@ -138,7 +140,8 @@ const deform=`
   if(swatch>=16.&&palette(13).z==0.)transformed=vec3(0.);
   if((swatch==8.&&palette(8).a<.5)||(swatch==10.&&palette(10).a<.5))transformed=vec3(0.);
   transformed=(bone*vec4(transformed,1.)).xyz;
-  if(swatch==9.){
+  if(swatch==9.&&palette(13).w>=0.&&palette(13).w!=11.)transformed=bone[3].xyz;
+  else if(swatch==9.){
     mat4 left=jointAt(4.),right=jointAt(5.);
     float depth=max(0.,-position.y);
     vec3 a=left[3].xyz-bone[3].xyz,b=right[3].xyz-bone[3].xyz;
@@ -158,6 +161,20 @@ const tint=`
   if(swatch==15.||swatch==17.)dye=0;
   if(swatch==16.)dye=7;
   vColor.rgb*=palette(dye).rgb;
+  float outfit=palette(13).w;
+  if(outfit>=0.){
+    if(swatch==6.&&outfit!=1.&&outfit!=4.&&palette(10).a==0.||
+       swatch==7.&&outfit!=3.&&outfit!=11.&&outfit!=12.||
+       swatch==14.&&palette(11).w==0.)transformed=vec3(0.);
+    if(swatch==7.&&outfit==11.)vColor.rgb=color*vec3(.519,.225,.089);
+    if(swatch==7.&&outfit==3.)vColor.rgb=color*palette(6).rgb;
+    if(swatch==4.&&jointID.x>=4.&&(outfit==2.||outfit==22.||outfit==11.)){
+      vColor.rgb=color*palette(1).rgb;
+      transformed.xz*=.766;
+    }
+    if(swatch==1.&&jointID.x>=8.&&position.y>-.218&&
+      (outfit==0.||outfit==17.||outfit==23.))vColor.rgb=color*palette(3).rgb;
+  }
   rawGarment=position;
   xaPart=vec4(float(dye),jointID.x,palette(7).a,palette(4).a);
   xaDye=vec4(palette(10).rgb,palette(6).a);
@@ -224,6 +241,8 @@ export function fabric(texture,u,layer,detail,shadow,mask){
   const material=shadow?new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}):
     new T.MeshPhongMaterial({vertexColors:true,specular:0x090807,shininess:16})
   if(detail&&!shadow)material.defines={DISTRICT_PORTRAIT:1}
+  const outdoor=layer===0&&u?.xaRoof
+  if(outdoor)material.defines={...material.defines,XA_STREET:1}
   material.onBeforeCompile=shader=>{
     shader.uniforms.xaBones={value:texture}
     shader.vertexShader=rig+(shadow?'':varyings)+shader.vertexShader
@@ -236,6 +255,16 @@ export function fabric(texture,u,layer,detail,shadow,mask){
     shader.uniforms.xaTwill={value:twill()}
     shader.uniforms.xaInk={value:mask.ink??=transfers()}
     if(detail)shader.uniforms.follicles={value:complexion()}
+    if(outdoor){
+      Object.assign(shader.uniforms,u)
+      shader.fragmentShader=atmosphereFields+sky+shader.fragmentShader
+        .replace('#include <lights_fragment_begin>',`
+          vec2 xaShade=xaProjection(cameraPosition-vViewPosition*mat3(viewMatrix));
+          float xaSunVisibility=xaShade.x;
+          ${groundLights}
+        `)
+        .replace('#include <opaque_fragment>','outgoingLight*=xaShade.y;\n#include <opaque_fragment>')
+    }
     shader.fragmentShader=varyings+`
       uniform float xaNight,xaLight;
       uniform highp sampler2D xaTwill,follicles,xaInk;

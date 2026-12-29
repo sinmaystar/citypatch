@@ -66,6 +66,20 @@ assert.ok(street.children.every(mesh=>!mesh.visible))
 walkers.dispose()
 assert.equal(street.children.length,0)
 
+// A pedestrian at the far entrance is only a few pixels wide. Keep the
+// silhouette and a ground contact without a separate draw per outfit.
+const distant=crowdBatch(street,6)
+const across=[0,3,4,6,11,16].map((style,i)=>({
+  x:i,y:401,z:-92,seed:1832+i*93,style,yaw:.1,speed:1.2,phase:.27
+}))
+distant.draw(across,0,eye)
+const shown=street.children.filter(m=>m.visible)
+const colour=shown.filter(m=>!m.material.transparent)
+assert.equal(colour.reduce((n,m)=>n+m.count,0),across.length)
+assert.ok(colour.reduce((n,m)=>n+m.geometry.index.count*m.count/3,0)<350*across.length)
+assert.ok(shown.some(m=>m.material.transparent&&m.count>=across.length),'No contact across the avenue')
+distant.dispose()
+
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const layout=layoutSurface(bytes,survey)
 const {data}=layout

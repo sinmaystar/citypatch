@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {dress,garment,paletteSize,silhouette} from './wardrobe.js'
 import {fabric} from './surface.js'
+import {distantFigure} from './distant.js'
 import {pose} from './pose.js'
 import {groundContact} from './contact.js'
 
@@ -13,7 +14,7 @@ const transform=new T.Object3D()
 const stride=224+paletteSize
 
 function outfit(scene,limit,style,middle,layer,cloth,shadow){
-  const pattern=garment(style,middle)
+  const pattern=style===5?distantFigure():garment(style,middle)
   let geometry
   const end=pattern.index.count
   const casts=style!==5&&layer===0
@@ -45,7 +46,7 @@ function outfit(scene,limit,style,middle,layer,cloth,shadow){
 // A separate batch owns each scene layer, its texture and its draw limit.
 export function crowdBatch(scene,limit,u,layer=0){
   const batches=new Map(),states=new WeakMap()
-  const contact=layer===0?groundContact(scene,limit):null
+  const contact=layer===0?groundContact(scene,limit,u):null
   const rows=new Float32Array(limit*stride)
   const texture=new T.DataTexture(rows,stride/4,limit,T.RGBAFormat,T.FloatType)
   const mask={}
@@ -93,6 +94,7 @@ export function crowdBatch(scene,limit,u,layer=0){
       palette[44]=.0011*sin(t*1.9+rhythm)
       palette[45]=-.00096-.0018*(style===1||style===4?1-state.chat:0)
       palette[52]=style!==5&&(actor.umbrella||actor.grip||style===23)?1:0
+      palette[55]=state.far?actor.style:-1
       rows.set(palette,i*stride+224)
     }
     contact?.finish()

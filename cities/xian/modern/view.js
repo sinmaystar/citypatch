@@ -2,7 +2,7 @@ import {ShapeUtils,Vector2} from 'three'
 import {Shell} from '../blocks/mesh.js'
 import {at,oval,rectangle} from './plan.js'
 import {METAL,PLAQUE,PAVING,WARM} from './finishes.js'
-import {glazing} from './material.js'
+import {glazing,letterSpan} from './material.js'
 import words from './signs.json' with {type:'json'}
 
 const {ceil,hypot,round,max}=Math
@@ -60,7 +60,8 @@ class Facade extends Shell{
   }
   sign(f,key,y,w,h,color=0xfef7db,u0=0,u1=1){
     const slot=labels.indexOf(key)
-    this.panel(f,-w/2,w/2,this.site.y+y,this.site.y+y+h,0,PLAQUE,color,slot*2+u1,1,slot*2+u0)
+    const span=letterSpan(words[key]),uv=u=>slot*2+.5+(u-.5)*span
+    this.panel(f,-w/2,w/2,this.site.y+y,this.site.y+y+h,0,PLAQUE,color,uv(u1),1,uv(u0))
   }
   post({x,z,h,base}){
     const y=base+h

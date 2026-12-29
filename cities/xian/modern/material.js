@@ -5,6 +5,9 @@ import words from './signs.json' with {type:'json'}
 import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT} from './finishes.js'
 
 const materials=new WeakMap()
+// Short building numbers use a square part of the sign strip. A full
+// 512-pixel strip minified onto a two-letter plaque loses the strokes.
+export const letterSpan=text=>/^[A-C]\d+$/.test(text)?.25:1
 function lettering(){
   const canvas=document.createElement('canvas')
   canvas.width=512
@@ -16,11 +19,12 @@ function lettering(){
   for(const [i,text] of Object.values(words).entries()){
     ctx.font='bold 51px "Noto Sans CJK SC","Microsoft Yahei",sans-serif'
     ctx.setTransform(1,0,0,1,256,i*64+33)
-    ctx.scale(472/ctx.measureText(text).width,1)
+    ctx.scale(472*letterSpan(text)/ctx.measureText(text).width,1)
     ctx.fillText(text,0,0)
   }
   const map=new T.CanvasTexture(canvas)
   map.flipY=false
+  map.anisotropy=4
   return map
 }
 

@@ -1,9 +1,12 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {annex,cityGate,wing} from './gate.js'
+import {forum} from './forum.js'
 import {greenland} from './greenland.js'
 import {finance,railway,yongli,yongwei} from './jinye.js'
 import {maike} from './maike.js'
+import {petroleum} from './petroleum.js'
 import {ritz} from './ritz.js'
+import {office,service} from './software.js'
 import {Site} from './plan.js'
 import {television,museum,science} from './television.js'
 
@@ -13,6 +16,32 @@ const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-10501,4798.25,forum],
+  [-10317.25,5838.875,office('C1',12)],
+  [-10467.25,5809.875,office('C3',12)],
+  [-10388.625,5810.625,office('C2',21)],
+  [-10538.25,5851.75,office('C4',11)],
+  [-10299.625,5898.75,office('A11',6)],
+  [-10357.75,5881.375,office('A12',7)],
+  [-10483.5,5946.625,office('D',4)],
+  [-10591.625,5942.125,office('B3',11)],
+  [-10300.5,5964.25,office('A9',6,true)],
+  [-10359,5945.25,office('A10',6)],
+  [-10277.25,5968.875],
+  [-10592.25,5979.5,office('B2',11)],
+  [-10506.875,5983.25,service],
+  [-10354.25,5988.75,office('A6',5)],
+  [-10281.75,5988.5,office('A5',5)],
+  [-10490.125,6024.375,office('A8',5)],
+  [-10423.375,6023.625,office('A7',5)],
+  [-10509.75,6051,service],
+  [-10493.5,6051.875,service],
+  [-10591.5,6048,office('samsung',11)],
+  [-10354.625,6046,office('A3',5,true)],
+  [-10489.375,6046.5,office('A1',5,true)],
+  [-10423.5,6046.875,office('A2',5,true)],
+  [-10507.125,6071.25,service],
+  [-5268,5964.375,petroleum],
   [-4657.375,3960.125,ritz],
   [-5595,6963.5,annex],[-5539.75,6977.75,annex],[-5451.875,7090.375,annex],[-5433.375,7101.75,annex],
   [-5601.5,6944.125,wing],[-5439.5,6952.125,wing],[-5497.75,7020.5,cityGate],

@@ -254,6 +254,12 @@ const reflections=`
    float band=smoothstep(.46,.53,section.x+section.y*.064+offset);
    float bounce=(.41+.39*glint+.155*band)*sgDirect*sgDay;
    vec3 facade=mix(street,amber,bounce*(.28+.57*warm));
+   // A low sun catches pale roller blinds behind the tinted exterior.
+   float opposed=max(0.,dot(geoNormal,sgLightDir));
+   vec3 blinds=sgSunTint*sgDay*sgDirect*opposed*warm;
+   float curtains=.38+.52*drawn+.274*band;
+   mirror+=blinds*curtains*vec3(3.68,4.95,4.17);
+   facade+=blinds*curtains*vec3(2.33,3.78,3.45);
    float slit=smoothstep(.87,.92,abs(fract(ray.y*28.+offset)-.5)*2.);
    facade*=1.-.147*slit;
    mirror=mix(mirror,facade,relief);

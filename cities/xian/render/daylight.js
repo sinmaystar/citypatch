@@ -174,6 +174,7 @@ export function daylight(scene,renderer,map,touch,software){
   const extent=touch?40:67
   const size=touch||software?1536:3072
   const shadow=sun.shadow
+  u.xaClose={value:shadow.matrix}
   shadow.mapSize.set(size,size)
   Object.assign(shadow.camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:1,far:580})
   shadow.camera.updateProjectionMatrix()
@@ -208,7 +209,16 @@ export function daylight(scene,renderer,map,touch,software){
     fill.intensity*=1+.098*state.day-direct*(.193+.142*late)
     fill.color.lerp(skylight,direct*(.264+.62*late))
     fill.groundColor.lerp(reflected,direct*(.113+.5*late))
-    sun.intensity*=.992+direct*(.157+.935*late)
+    const beam=direct*(1-T.MathUtils.smoothstep(altitude,.17,.482))
+    const gold=beam*T.MathUtils.smoothstep(altitude,.017,.143)
+    const tint=u.sgSunTint.value
+    tint.g*=1-.137*gold
+    tint.b*=1-.617*gold
+    if(beam>0)sun.color.copy(tint)
+    sun.intensity*=.992+direct*(.157+.935*late)+3.617*gold
+    fill.intensity*=1-.123*gold
+    fill.color.r*=1-.273*gold
+    fill.groundColor.b*=1+.142*gold
   }
   map.clock={
     read:()=>date.read(state),

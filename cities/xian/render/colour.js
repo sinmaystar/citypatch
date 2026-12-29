@@ -47,7 +47,7 @@ export const colour=`
     float neutral=.028+day*(.041+.017*shade+.106*green+.074*sky);
     float clear=sgDirect*sgDay;
     float late=clear*(1.-smoothstep(.132,.557,sgSolar.y));
-    float saturation=clear*(.081+.052*shade+.09*green+.08*sky)+.124*late;
+    float saturation=clear*(.081+.052*shade+.09*green+.08*sky)+.065*late;
     rgb=max(vec3(0.),mix(rgb,vec3(l),neutral-saturation));
     rgb*=mix(vec3(1.),mix(vec3(.99,1.,1.024),vec3(1.014,1.,.986),sun),day);
     rgb=pow(rgb,vec3(1.012+.012*day+.029*clear+.029*late));
@@ -59,7 +59,7 @@ export const colour=`
       float over=peak-.67;
       float mapped=.67+.33*over/(.33+over);
       rgb*=mapped/peak;
-      rgb=mix(rgb,vec3(mapped),.24*over/(.82+over));
+      rgb=mix(rgb,vec3(mapped),(.24+late*.291)*over/(.82+over));
     }
     return rgb;
   }

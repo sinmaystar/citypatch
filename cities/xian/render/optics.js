@@ -4,6 +4,7 @@ import {depthPrelude,gather,surfaceLookup} from '../../../src/models/atmosphere/
 import {pavementFilm} from '../../../src/models/atmosphere/puddles.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {spill,lampFields} from './spill.js'
+import {districtShadow,relief} from './district-shadow.js'
 import {colour} from './colour.js'
 import {compactLighting,resolveEdges} from './compact.js'
 
@@ -41,6 +42,7 @@ const exposure=(compact,singleSample)=>`
   ${atmosphereFields}
   ${depthPrelude}
   ${colour}
+  ${compact?'':relief}
   uniform sampler2D beauty;
   uniform float roof;
   ${compact?lampFields+compactLighting:surfaceLookup}
@@ -59,6 +61,7 @@ const exposure=(compact,singleSample)=>`
     vec4 base=textureLod(beauty,coord,0.);
     vec3 color=max(vec3(.0),base.rgb);
     ${singleSample?'color=resolveEdges(color);':''}
+    ${compact?'':'color=districtLight(color,z);'}
     if(z<118.){
       vec4 ambient=incidentLight(z)*(1.-smoothstep(86.,118.,z));
       vec3 diffuse=sqrt(min(vec3(.73),color))*.775+.081;
@@ -114,11 +117,13 @@ function optics(renderer,weather,cover,software,touch){
     shadeDim:{value:new T.Vector2()},softLight:{value:shade.textures[0]},
     softDepth:{value:shade.textures[1]},grit:{value:plate('rock')},roof:cover
   }
+  const shadows=districtShadow(renderer,u,software,touch)
   const field=spill(renderer,u)
   const contact=screen(quad,u,contacts,true)
   const finish=screen(quad,u,exposure(false,!samples)),simple=screen(quad,u,exposure(true,true))
   return function paint(scene,eye){
     const full=renderer.shadowMap.enabled
+    if(full)shadows(scene,eye)
     renderer.getDrawingBufferSize(u.dims.value)
     const {x:w,y:h}=u.dims.value
     const sampleCount=full?samples:0

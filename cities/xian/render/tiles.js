@@ -1,6 +1,7 @@
 import {drawRamparts} from '../ramparts/view.js'
 import {drawRoundabout} from '../streets/plaza.js'
 import {plan} from './plan.js'
+import {castDistrict} from './district-shadow.js'
 import {litDistrict} from './spill.js'
 import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
@@ -61,7 +62,13 @@ export class XiAnTiles extends SurveyStream{
   advance(p,force=false){
     this.lamps(p)
     this.survey.metro.observe?.(this.scene,p)
-    return super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
+    const complete=super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
+    if(this.changedShadows&&!this.queue.length){
+      this.changedShadows=false
+      const state=this.outdoors.userData
+      state.shadowVersion=(state.shadowVersion??0)+1
+    }
+    return complete
   }
   *layers(job,p){
     const {tile,x,z,level}=job
@@ -100,11 +107,13 @@ export class XiAnTiles extends SurveyStream{
     }
   }
   attach(root){
+    if(castDistrict(root))this.changedShadows=true
     if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,true)
     if(root.passage)this.scene.add(root.passage)
     if(root.children.length)this.outdoors.add(root)
   }
   drop(root){
+    if(root.userData.districtCaster)this.changedShadows=true
     if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,false)
     root.removeFromParent()
     this.discard(root)

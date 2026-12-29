@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {key,index} from '../src/engine/survey/data.js'
+import * as T from 'three'
+import {castDistrict,districtShadow} from '../cities/xian/render/district-shadow.js'
 import {roofField} from '../cities/xian/render/roofs.js'
 
 const walls=new Map(),groves=new Map()
@@ -49,3 +51,70 @@ update({x:-15,z:-2})
 assert.deepEqual(sample(1,-1),[462.75,255,255])
 assert.deepEqual(sample(257,19),canopy)
 console.log('Xi’an roof heights, occlusion through gaps, crown streaming and overlap after re-centring')
+
+const scene=new T.Scene(),district=new T.Group(),tile=new T.Group()
+const eye=new T.PerspectiveCamera(),first=new T.WebGLRenderTarget(1,1)
+scene.add(district)
+district.userData.litDistrict=true
+district.add(tile)
+scene.background=new T.Color(0x12171d)
+const front=new T.Mesh(new T.BoxGeometry(),new T.MeshLambertMaterial())
+const glass=front.clone()
+glass.material=glass.material.clone()
+glass.material.transparent=true
+front.castShadow=glass.castShadow=true
+tile.add(front,glass)
+assert.ok(castDistrict(tile))
+eye.position.set(-108,433,-114)
+let target=first,captures=0,abort=false
+const renderer={
+ shadowMap:{autoUpdate:true,needsUpdate:true},
+ getRenderTarget:()=>target,
+ setRenderTarget:v=>target=v,
+ render(world,camera){
+  assert.equal(world,scene)
+  assert.ok(!world.background&&world.overrideMaterial)
+  assert.ok(target.depthTexture)
+  assert.ok(!renderer.shadowMap.autoUpdate&&!renderer.shadowMap.needsUpdate)
+  assert.ok(front.layers.test(camera.layers))
+  assert.equal(glass.layers.test(camera.layers),false)
+  if(abort)throw Error('interrupted capture')
+  captures++
+ }
+}
+const sky={sgLightDir:{value:new T.Vector3(.92,.22,-.33).normalize()},sgDirect:{value:1},sgDay:{value:1},xaHeightAGL:{value:19}}
+const darken=districtShadow(renderer,sky,true,false)
+darken(scene,eye)
+const origin=new T.Vector3(-108,414,-114).applyMatrix4(sky.xaProjectionMatrix.value)
+assert.ok(origin.length()<.002)
+eye.position.x+=3
+sky.sgLightDir.value.x+=.00001
+sky.sgLightDir.value.normalize()
+darken(scene,eye)
+assert.equal(captures,1,'one stride should retain the distant shadow')
+sky.sgDirect.value=0
+eye.position.x+=110
+darken(scene,eye)
+assert.equal(sky.xaShadowStep.value,0)
+assert.equal(captures,1,'night')
+sky.sgDirect.value=1
+darken(scene,eye)
+assert.equal(captures,2,'moved beyond coverage')
+district.userData.shadowVersion=1
+darken(scene,eye)
+assert.equal(captures,3,'new buildings')
+sky.sgLightDir.value.set(.2,.78,.5).normalize()
+abort=true
+assert.throws(()=>darken(scene,eye),/interrupted capture/)
+assert.equal(scene.background.getHex(),0x12171d)
+assert.equal(scene.overrideMaterial,null)
+assert.equal(target,first)
+assert.ok(renderer.shadowMap.autoUpdate&&renderer.shadowMap.needsUpdate)
+abort=false
+darken(scene,eye)
+assert.equal(captures,4,'restore the light after interruption')
+sky.xaHeightAGL.value=720
+eye.position.y+=701
+darken(scene,eye)
+assert.equal(captures,5,'aerial coverage')
+console.log('District depth pass, cache, new tiles, low sun, flight and renderer state')

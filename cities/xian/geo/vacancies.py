@@ -37,7 +37,7 @@ def reserved(rings):
     city = json.loads(check_output(['node', HERE/'clearance.mjs'], input=samples.tobytes()))
     parts = shapes([np.asarray(v).reshape(-1, 2) for v in city['obstacles']], True)
     points = np.asarray(city['points'])
-    return parts, sh.points(points[:, :2]), points[:, 2], city['exclude']
+    return parts, sh.points(points[:, :2]), points[:, 2], city['exclude'], city['placements']
 
 
 def shoreline(layers):
@@ -95,7 +95,7 @@ def vacancies(raw, layers, base, meta):
     src, rings = quantise(raw)
     take = terrain(rings, layers)
     stats = {'dry': int(take.sum())}
-    fixtures, stops, radii, exclusion = reserved(rings)
+    fixtures, stops, radii, exclusion, placements = reserved(rings)
     take[exclusion] = False
     stats['open'] = int(take.sum())
     # Reject intersections on the *final* grid. Leave the original
@@ -130,4 +130,4 @@ def vacancies(raw, layers, base, meta):
     take[np.where(area[a] >= area[b], b, a)] = False
     stats['surviving'] = int(take.sum())
     meta['screen'] = stats
-    return src[take], rings[take]
+    return src[take], rings[take], placements

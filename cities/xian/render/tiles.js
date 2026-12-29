@@ -15,6 +15,7 @@ import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
 import {drawPaving} from '../streets/paving.js'
 import {drawHardware} from '../streets/hardware.js'
+import {drawPlatforms} from '../kerbside/view.js'
 import {drawModern} from '../modern/view.js'
 import {drawMetro} from '../metro/entrance.js'
 import {drawPassage} from '../passage/view.js'
@@ -97,6 +98,7 @@ export class XiAnTiles extends SurveyStream{
       yield
       drawPaving(root,data,tile,level,this.uniforms)
       drawMetro(root,data,tile,level,this.uniforms)
+      drawPlatforms(root,data,tile,level,this.uniforms)
     }
     if(level>=1){
       yield

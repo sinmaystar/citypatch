@@ -14,12 +14,13 @@ from scipy.ndimage import gaussian_filter, grey_opening, map_coordinates
 from axes import (FAR_X, FAR_Z, FAR_SIZE, HERE, NORTH, PROJECTION, SIZE, WEST,
                   ZONES, features, vertices)
 from routes import Book, core, routes
+from links import supplement
 from fabric import add_buildings, places
 from hydrology import hydrology
 from aerial import aerial
 
 
-def sources(folder, fetch, layers=("elevations", "vectors")):
+def sources(folder, fetch, layers=("elevations", "vectors", "districts")):
     inputs = json.loads((HERE / "inputs.json").read_text(encoding="utf8"))
     for layer in layers:
         source = inputs[layer]
@@ -134,7 +135,8 @@ def main():
     book = Book()
     original = list(core())
     ways = [row for row in original if row[0]>=16]
-    routes(args.folder, ways, book)
+    labels = routes(args.folder, ways, book)
+    meta['districts'], layers['platforms'] = supplement(args.folder, ways, book, labels)
     layers['places'] = places(args.folder, book)
     add_buildings(args.folder, original, ways, land, book)
     layers['routes'] = book.encode()

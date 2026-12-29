@@ -18,7 +18,7 @@ def read():
         raise ValueError('Neighbourhood checksum mismatch')
     buf = memoryview(gzip.decompress(zipped))
     tag, length = struct.unpack_from('<4sI', buf)
-    if tag != b'XAI2':
+    if tag != b'XAI3':
         raise ValueError('Unknown neighbourhood survey')
     k = 8+length
     meta = json.loads(buf[8:k].tobytes())
@@ -28,7 +28,8 @@ def read():
     cells = meta['mosaic']['cells']
     sizes = dict(tiles=8*(width*width+1), bins=2*(4*width)**2,
                  addresses=cells*4, rgba=cells*4, original=base*4,
-                 additional=count*4, vertices=4*meta['vertices'], counts=count)
+                 additional=count*4, vertices=4*meta['vertices'], counts=count,
+                 stations=meta['stations']['bytes'])
     blocks = {}
     for name, size in sizes.items():
         blocks[name] = buf[k:k+size]

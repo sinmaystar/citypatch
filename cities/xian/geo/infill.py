@@ -49,7 +49,7 @@ def occupancy(rings, cells, origin):
     return grid
 
 
-def encode(meta, rings, addition, base, overview):
+def encode(meta, rings, addition, base, overview, placements):
     # Sort on the movement tile containing the mean vertex, exactly
     # as Survey.readVectors does. Do not repeat the closing coordinate.
     _, points, (start, index) = sh.to_ragged_array(rings)
@@ -76,17 +76,21 @@ def encode(meta, rings, addition, base, overview):
     meta.update(tile=CELL, west=WEST, north=NORTH, width=width, vertices=int(vertex[-1]),
                 original=describe(base), additional=describe(addition))
     mosaic = paint(meta, rings, addition, overview)
+    shelters = json.dumps(placements, separators=(',', ':')).encode()
+    kinds = np.bincount([entry[4] for entry in placements], minlength=3)
+    meta['stations'] = dict(bytes=len(shelters), poles=int(kinds[0]),
+                            boards=int(kinds[1]), covered=int(kinds[2]))
     header = json.dumps(meta, separators=(',', ':')).encode()
     header += b' ' * (-len(header) % 4)
-    raw = b''.join([struct.pack('<4sI', b'XAI2', len(header)), header, directory.tobytes(),
+    raw = b''.join([struct.pack('<4sI', b'XAI3', len(header)), header, directory.tobytes(),
                     occupied.tobytes(), mosaic,
                     base.astype('<u4').tobytes(), addition[order].astype('<u4').tobytes(),
-                    delta.astype('<i2').tobytes(), count[order].astype('u1').tobytes()])
+                    delta.astype('<i2').tobytes(), count[order].astype('u1').tobytes(), shelters])
     return gzip.compress(raw, compresslevel=9, mtime=0)
 
 
-def save(folder, meta, rings, addition, base, overview):
-    output = encode(meta, rings, addition, base, overview)
+def save(folder, meta, rings, addition, base, overview, placements):
+    output = encode(meta, rings, addition, base, overview, placements)
     facts = {**meta, 'bytes': len(output), 'sha256': hashlib.sha256(output).hexdigest()}
     (folder/'infill.gz').write_bytes(output)
     (folder/'infill.json').write_text(json.dumps(facts, indent=2)+'\n', encoding='utf8')
@@ -110,8 +114,8 @@ def compile_city(folder):
     # observation transferred from an overlapping survey footprint.
     for mask in [np.uint32(15 << 16), np.uint32(31 << 20)]:
         matched = np.where(current & mask, (matched & ~mask) | (current & mask), matched)
-    selected, rings = vacancies(raw, layers, base, meta)
-    save(HERE, meta, rings, codes[selected], matched, layers['overview'])
+    selected, rings, placements = vacancies(raw, layers, base, meta)
+    save(HERE, meta, rings, codes[selected], matched, layers['overview'], placements)
 
 
 if __name__ == '__main__':

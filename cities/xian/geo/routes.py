@@ -131,6 +131,7 @@ def paths(folder):
 def routes(folder, ways, book):
     tree, nodes = seam_index(ways)
     seen = set()
+    labels = {}
     for typ, flags, width, layer, name, path in paths(folder):
         points = vertices(path)
         if all(margin(x,z)>=0 for x,z in points):
@@ -150,8 +151,9 @@ def routes(folder, ways, book):
                 if key in seen or (typ, key[1][::-1]) in seen:
                     continue
                 seen.add(key)
-                book.add(typ, flags, width, layer, name, span)
+                labels[len(ways)] = (layer, name)
                 ways.append((typ, flags, width, np.asarray(span)*.125))
+    return labels
 
 
 class Book:
@@ -159,6 +161,7 @@ class Book:
         self.names = {'':0}
         self.dest = {}
         self.rows = []
+        self.points = []
         self.stats = Counter()
 
     def add(self, typ, flags, height, base, name, pts):
@@ -174,4 +177,5 @@ class Book:
         self.stats.update(names=len(self.names)-1, destinations=len(self.dest))
         data = b''.join(entry for _,entry in sorted(self.rows, key=lambda item:item[0]))
         table = json.dumps([list(self.names),self.dest], ensure_ascii=False, separators=(',', ':'))
-        return struct.pack('<II',len(self.rows),0)+data+table.encode()
+        points = b''.join(struct.pack('<Bii', *row) for row in self.points)
+        return struct.pack('<II',len(self.rows),len(self.points))+data+points+table.encode()

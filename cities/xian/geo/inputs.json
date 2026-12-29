@@ -24,6 +24,13 @@
       "water.json": "13c3bd578ccebabac6e238ef4ab95b3c7ea4aceb2664e9502f1666d3a7087853"
     }
   },
+  "districts": {
+    "source": "© OpenStreetMap contributors, 2026-12-19, ODbL 1.0. Xi'an regional extract via Kyrie's AI Lab.",
+    "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/",
+    "sha256": {
+      "xian-regional-20261219.osm.pbf": "5e3f23a1acd9391c6a695e603039c33cdd8bcf598305e6ae342006932a247ae3"
+    }
+  },
   "buildings": {
     "source": "© OpenStreetMap contributors, Overture Maps Foundation, CBMF v2, East Asian Buildings, CNBH-10m, China Building Functional Atlas, PDLC 2021, BMAT v2 and modified Copernicus Sentinel data 2026. See sources/README.md.",
     "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/",

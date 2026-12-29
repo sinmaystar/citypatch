@@ -20,6 +20,7 @@ import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 import {installCourtyards} from './courtyards/layout.js'
+import {installKerbside} from './kerbside/layout.js'
 import {refineBlocks} from './blocks/layout.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
@@ -156,6 +157,7 @@ export function layoutSurface(bytes,description,extra,homes){
   passage.foundations()
   installCourtyards(data)
   if(districtsByTile){
+    data.kerbside=installKerbside(data,districtsByTile.placements)
     data.neighbourhoods=districtsByTile
     data.additionalWalls=districtsByTile.walls
   }

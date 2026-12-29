@@ -81,6 +81,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', type=Path, help='Export supplemental footprints and routes to new GeoJSON file')
     ap.add_argument('--name', default='', help='Match part of the name for GeoJSON export')
     ap.add_argument('--places', type=Path, help='Export [x metres,z metres,category,name] records to new JSON file')
+    ap.add_argument('--platforms', type=Path, help='Export the observed bus platforms in WGS84')
     args = ap.parse_args()
     meta, data = read()
     print(json.dumps(meta, ensure_ascii=False))
@@ -95,6 +96,22 @@ if __name__ == '__main__':
     if args.places:
         with args.places.open('xb') as out:
             out.write(data['places'])
+    if args.platforms:
+        projection = json.loads((HERE.parent/'survey.json').read_text())['projection']
+        observed = json.loads(data['platforms'].tobytes())
+        with args.platforms.open('x', encoding='utf8') as out:
+            items = []
+            for i, (a,b,name,code,routes) in enumerate(observed):
+                lon = projection['lon'] + a/8/projection['east']
+                lat = projection['lat'] - b/8/projection['north']
+                properties = dict(index=i, name=name, shelter={0:None,1:True,-1:False}[code],
+                                  lines=routes.split())
+                if args.name.casefold() in name.casefold():
+                    items.append(dict(type='Feature', properties=properties,
+                                      geometry=dict(type='Point', coordinates=[lon,lat])))
+            json.dump(dict(type='FeatureCollection', features=items,
+                           attribution='© OpenStreetMap contributors, ODbL 1.0. See README.md'),
+                      out, ensure_ascii=False)
     if args.at:
         projection = json.loads((HERE.parent/'survey.json').read_text())['projection']
         lon, lat = args.at

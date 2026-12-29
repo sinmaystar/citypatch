@@ -121,7 +121,7 @@ const [sx,sz]=position(f,0,.857)
 const sign=new Raycaster(new Vector3(sx,stall.y+(stall.lintel+stall.h)*.5,sz),
   new Vector3(f.s,0,-f.c),0,2.28)
 assert.ok(Math.abs(sign.intersectObjects(opaque)[0]?.distance-.456)<.04,'Missing sloped fascia')
-// Walk underneath the blind from the counter. Its projecting folded
+// Look out from the counter at the overlapping blind. Its folded
 // hem extends ahead of the painted strip along the head of the kiosk.
 const [hx,hz]=position(f,.165,d+.171)
 const hem=new Raycaster(new Vector3(hx,stall.y+stall.lintel-.167,hz),
@@ -137,6 +137,33 @@ function front(z){
 const bay=front(-306),stairs=front(-303.75)
 assert.ok(bay&&stairs&&stairs.x-bay.x>1.1,'Missing projecting apartment bay')
 assert.ok(data.push({x:bay.x,z:bay.z},bay.y,.21,1.81,.18),'Bay has no collision')
+// The repair counter and the care shop each keep their work surface
+// behind the pedestrian threshold. Approach the left side of both.
+for(const [z,h] of [[-315.97,.845],[-306.04,1.155]]){
+  const store=stores.find(s=>Math.abs(s.z-z)<.15&&s.x> -1385&&s.x< -1382)
+  assert.ok(store,'Missing service shop')
+  const f=face(store,0)
+  const [x,b]=position(f,-.46,.65)
+  const probe=new Raycaster(new Vector3(x,store.y+h,b),new Vector3(f.s,0,-f.c),0,.45)
+  // Three's CPU raycaster sees the shutter even when the opening-hours
+  // shader discards it. Trace the stock behind the door track.
+  const surface=probe.intersectObjects(scene.children).find(hit=>
+    hit.object.geometry.attributes.inlay.getW(hit.face.a)!==2)
+  assert.ok(surface&&surface.distance>.315&&surface.distance<.38,'Service display outside threshold')
+}
+// Check a view through the front rain shield and the top of the load.
+const delivery=[...data.quarter.tiles.values()].flatMap(t=>t.carts??[])
+  .find(c=>Math.abs(c.z+313.94)<.15&&Math.abs(c.x+1386)<1)
+assert.ok(delivery,'Missing delivery tricycle')
+const trike=face(delivery,0)
+const [vx,vz]=position(trike,1.47,.181)
+const screen=new Raycaster(new Vector3(vx,delivery.y+1.33,vz),new Vector3(-trike.c,0,-trike.s),0,.52)
+assert.ok(screen.intersectObjects(scene.children)[0]?.object.material.transparent,'Opaque rain shield')
+const [bx,bz]=position(trike,-.246,.091)
+const load=new Raycaster(new Vector3(bx,delivery.y+1.58,bz),new Vector3(0,-1,0),0,.56)
+const lid=load.intersectObjects(scene.children)[0]?.point
+assert.ok(lid&&lid.y>delivery.y+1.18,'Missing cartons')
+assert.ok(data.push({x:bx,z:bz},lid.y-.073,.07,.21,.02),'Cartons have no collision')
 const team=[]
 const vendors=hour=>data.quarter.vendors(team,{x:-1389,z:-310,y:height(-1389,-310)},hour)
 vendors(14)

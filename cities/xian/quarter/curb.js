@@ -1,5 +1,5 @@
 import {paper} from './print.js'
-import {rainHood} from './west/stalls.js'
+import {rainHood,parcels} from './west/stalls.js'
 import {paint} from '../heritage/finishes.js'
 
 const dark=paint(0x282726,.11,0,.19)
@@ -133,7 +133,8 @@ export function cargo(batch,s,windows){
     g.box(.884,1.357,z,.026,.099,.121,housing)
     g.box(.872,1.357,z,.017,.079,.098,steel)
   }
-  if(s.seed%2||s.cab){
+  if(s.hood)parcels(g)
+  else if(s.seed%2||s.cab){
     for(let j=0;j<2;j++){
       const x=-.81+j*.601
       const h=.33+(s.seed+j)%3*.121

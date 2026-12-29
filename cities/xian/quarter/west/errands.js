@@ -72,8 +72,11 @@ export function errands(data,q,road,shops){
     const grade=[contact(-.537,-.452),contact(-.537,.452),contact(1.027,0)]
     const cart={...site,grade,y,seed:hood?315:-Math.floor(z),cab,hood,delivery:true}
     q.block(cart,0,0,1.316,.517,1.018)
-    if(hood)q.block(cart,.607,0,.616,.481,1.888,1.018)
-    else q.block(cart,.628,0,.495,cab?.535:.37,cab?1.794:1.389,1.018)
+    if(hood){
+      q.block(cart,.607,0,.616,.481,1.888,1.018)
+      q.block(cart,-.836,0,.282,.357,1.079,1.018)
+      q.block(cart,-.246,0,.282,.357,1.213,1.018)
+    }else q.block(cart,.628,0,.495,cab?.535:.37,cab?1.794:1.389,1.018)
     q.add('carts',cart)
   }
   for(let i=0;i<16;i++){

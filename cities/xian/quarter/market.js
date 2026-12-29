@@ -1,7 +1,7 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
 import {sign} from './enamel.js'
-import {service} from './west/services.js'
+import {service,hatch} from './west/services.js'
 import {paper,west} from './print.js'
 
 const {min}=Math
@@ -116,6 +116,7 @@ function display(g,s,y,near=g){
   const l=opening>0?b:-w,r=opening>0?w:b
   g.wall(l,.011,r,.69,.222,wood,[0,0,2,1])
   g.box((l+r)*.5,.7,.26,r-l,.062,.205,trim)
+  if(s.id==='damai')hatch(g,s,l,r,opening)
   if(s.work&&r-l>1.39)scrolls(g,s,opening>0?l+.924:l+.053,opening>0?r-.053:r-.924,y)
   else g.box((l+r)*.5,1.72,.259,r-l,.058,.12,trim)
 }
@@ -176,7 +177,7 @@ export function showcase(batch,s,lights,detail){
   if(closed)g.wall(-w,-.1,w,sill,.169,shutter)
   else{
     display(g,s,sill,near)
-    if(s.kind!=='house')g.wall(-w,-.11,w,sill-.051,.35,afterHours)
+    if(s.kind!=='house'||s.service)g.wall(-w,-.11,w,sill-.051,.35,afterHours)
   }
   if(s.counter)counter(g,s,near)
   if(s.shade>.32)canopy(g,s,sill,near)

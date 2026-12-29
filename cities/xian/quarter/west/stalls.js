@@ -1,5 +1,6 @@
 import {paint} from '../../heritage/finishes.js'
 import {west,paper} from '../print.js'
+import signs from './signs.json' with {type:'json'}
 
 const steel=paint(0xc2bfac,.289,0,.713)
 const zinc=paint(0x4d4c47,.171,0,.55)
@@ -94,4 +95,40 @@ export function rainHood(g,clear){
   }
   g.rod([.069,1.058,-.459],[.069,1.058,.459],.012,seams,4,.012,false)
   g.rod([.029,1.519,-.461],[.029,1.519,.461],.014,seams,4,.014,false)
+}
+
+// The rain hood shades the front of the load. Tie down four cartons
+// below the driver's sight line, with folded lids and packing labels.
+export function parcels(g){
+  const kraft=paint(0xcba581,.248,west.stucco,.103)
+  const tape=paint(0xe7bf8c,.265,0,.474)
+  const board=west.boards.get(signs.delivery)
+  const sticker=paint(0xfff9ea,.237,board.layer,.106)
+  for(let i=0;i<2;i++){
+    const x=i?-.246:-.836
+    let y=.536
+    for(let j=0;j<2;j++){
+      const h=.231+(i+j)*.067,t=y+h
+      g.box(x,y,0,.563,h,.708,kraft)
+      g.floor(x-.275,-.34,x+.275,.34,t+.002,tape)
+      g.floor(x-.279,-.003,x+.276,.004,t+.004,zinc)
+      for(const dir of [-1,1]){
+        const z=.356*dir
+        g.wall(x-.027,y,x+.027,t,.357*dir,tape)
+        g.wall(x+.147*dir,y+.062,x+.252*dir,y+.124,z,tape)
+        g.wall(x-.245*dir,t-.131,x-.058*dir,t-.066,z,sticker,board.uv)
+        for(let k=0;k<5;k++){
+          const u=x+(.154+k*.014)*dir
+          g.wall(u,y+.076,u+.006*dir,y+.111,.358*dir,zinc)
+        }
+      }
+      g.floor(x-.027,-.356,x+.027,.356,t+.007,tape)
+      y=t+.007
+    }
+  }
+  for(const side of [-1,1]){
+    const z=side*.45
+    g.box(-.53,1.036,z,1.32,.036,.037,zinc)
+    for(const x of [-1.165,-.626,-.074])g.box(x,.911,z,.032,.146,.034,zinc)
+  }
 }

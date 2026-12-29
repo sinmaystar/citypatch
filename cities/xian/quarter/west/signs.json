@@ -2,7 +2,7 @@
   "avenue": "西大街",
   "street": "大麦市街",
   "counters": {"成都采耳":"便利店","锅盔专卖":"锅盔"},
-  "bank":"银行","hotel":"酒店",
+  "bank":"银行","hotel":"酒店","delivery":"鲜果",
   "service":["成都采耳","修车"],
   "details": {
     "juice":"现榨石榴汁","yoghurt":"老酸奶","pole":"关东煮",

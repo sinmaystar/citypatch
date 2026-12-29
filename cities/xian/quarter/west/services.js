@@ -100,3 +100,52 @@ export function service(g,s,h,near){
   const sign=west.boards.get(name),r=w-.079
   near.wall(left+.037,1.437,r,1.437+(r-left)*.31,.22,paint(0xffffff,.545,sign.layer,.262),sign.uv)
 }
+
+// A serving hatch fits the same threshold as a window when a pavement
+// counter would block the shoulder. Keep everything behind the shutter.
+export function hatch(g,s,l,r,opening){
+  const {kind,seed}=s
+  if(kind==='house'||kind==='craft'||s.work||s.counter||seed%4===0)return
+  const w=Math.min(1.091,r-l-.129)
+  if(w<.772)return
+  const x=opening>0?r-w*.5-.069:l+w*.5+.069
+  const z=.256
+  g.box(x,.847,z,w,.044,.151,steel)
+  for(const u of [x-.31,x+.31])g.wall(u-.019,.717,u+.019,.848,.307,frame)
+  g.wall(x-w*.449,.813,x+w*.449,.831,.292,head)
+  if(kind==='juice'){
+    const drinks=[red,tap,ivory,cool]
+    for(let j=0;j<5;j++){
+      const u=x+(j-2)*.125,y=.891+.021*((seed+j)%3)
+      g.rod([u,.891,z],[u,y+.148,z],.038,drinks[(seed+j)%4],7,.051,false)
+      g.rod([u,y+.148,z],[u,y+.176,z],.055,ivory,7)
+      g.wall(u-.025,.941,u+.025,1.006,.306,ivory)
+      g.wall(u-.012,.955,u+.015,.979,.311,red)
+    }
+    return
+  }
+  if(kind==='steam'){
+    for(let i=0;i<2;i++){
+      const a=x-.197+i*.269,n=i?2:4
+      for(let j=0;j<n;j++){
+        const y=.891+j*.073
+        g.rod([a,y,.216],[a,y+.069,.216],.11,dune,9,.111,false)
+        g.wall(a-.058,y+.049,a+.058,y+.065,.329,tap)
+      }
+      g.rod([a,.891+n*.073,.216],[a,.943+n*.073,.216],.111,dune,9,.071)
+    }
+  }else{
+    for(let k=0;k<2;k++){
+      const u=x-.215+k*.188,n=2+(seed+k*2)%4
+      for(let j=0;j<n;j++){
+        const y=.891+j*.039
+        g.rod([u,y,z],[u,y+.062,z],.044,ivory,8,.076,j===n-1)
+        g.wall(u-.041,y+.047,u+.041,y+.056,.328,cool)
+      }
+    }
+  }
+  g.rod([x+.282,.891,z],[x+.282,1.012,z],.049,red,7,.055)
+  for(let k=0;k<5;k++){
+    g.rod([x+.282,.995,z],[x+.242+.019*k,1.126+(k%2)*.026,z],.005,tap,3,.005,false)
+  }
+}

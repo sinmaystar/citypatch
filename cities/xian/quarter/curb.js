@@ -10,6 +10,9 @@ const pale=paint(0xc6afa1,.27)
 const wood=paint(0x97642d,.31)
 const brass=paint(0xad8f58,.28,0,.63)
 const bulb=paint(0xffefce,4.37,0,.19)
+const maroon=paint(0x73211b,.15,0,.59),enamel=paint(0x9d2928,.257,0,.53)
+const blueglass=paint(0x51626b,.25,0,.71),shade=paint(0x34383b,.13,0,.62)
+const tyre=paint(0x252328,.07,0,.22),yellow=paint(0xd69728,.65)
 const {sin,cos,PI}=Math
 
 export function pit(batch,s){
@@ -23,31 +26,74 @@ export function pit(batch,s){
   if(s.seed%3===1){
     const v=.56
     g.box(.568,.015,v,.244,1.19,.263,housing)
-    g.box(.568,1.206,v,.29,.684,.383,steel)
+    g.box(.568,1.206,v,.29,.684,.383,pale)
     g.box(.568,1.901,v,.315,.046,.398,dark)
     for(let i=0;i<5;i++)g.box(.572,1.31+i*.054,.756,.153,.019,.014,housing)
+    for(const side of [-1,1]){
+      const u=.568+side*.151
+      g.box(u,1.232,v,.012,.612,.343,housing)
+      g.box(u+side*.008,1.242,v,.012,.593,.332,pale)
+      g.box(u+side*.017,1.567,v+.129,.044,.061,.018,dark)
+      g.box(u+side*.021,1.374,v-.056,.014,.081,.109,yellow)
+      g.box(u+side*.027,1.4,v-.054,.009,.026,.071,dark)
+    }
+    g.rod([.61,1.245,v+.091],[.61,.257,v+.116],.026,dark,5,.026,false)
+    g.rod([.61,.257,v+.116],[.468,.11,v+.173],.026,dark,5,.026,false)
   }else if(s.seed%4===2){
     g.rod([0,.056,0],[0,1.258,0],s.h*.023,pale,8,s.h*.019,false)
   }
   for(const v of [-.62,-.5,.5,.62])g.box(0,.026,v,1.48,.023,.046,housing)
 }
 
-function wheel(g,x,z,r){
-  g.rod([x,r,z-.041],[x,r,z+.041],r,dark,14)
+function wheel(g,x,z,r,h){
+  const y=h+r
+  g.rod([x,y,z-.041],[x,y,z+.041],r,dark,16)
   for(const side of [-1,1]){
     const v=z+side*.044
-    g.rod([x,r,v],[x,r,v+.008*side],r*.739,steel,14)
-    g.rod([x,r,v],[x,r,v+.017*side],r*.652,housing,12)
+    g.rod([x,y,v],[x,y,v+.008*side],r*.739,steel,14)
+    g.rod([x,y,v],[x,y,v+.017*side],r*.652,housing,12)
     for(let i=0;i<6;i++){
       const a=i*PI/3
-      g.rod([x,r,z+.068*side],[x+cos(a)*r*.71,r+sin(a)*r*.71,z+.069*side],.014,steel,4,.014,false)
+      g.rod([x,y,z+.068*side],[x+cos(a)*r*.71,y+sin(a)*r*.71,z+.069*side],.014,steel,4,.014,false)
     }
+  }
+}
+
+function cab(g){
+  // Sloping windscreen, sheet-metal drip rail and canvas side curtains.
+  const screen=(u,y,z)=>[1.116-(y-1.01)*.223+u,y,z]
+  g.box(.211,.785,0,.088,.971,.921,maroon)
+  g.box(.644,1.721,0,1.076,.044,.992,maroon)
+  g.box(.58,1.764,0,.934,.033,.948,enamel)
+  g.box(1.054,.521,0,.115,.433,.814,enamel)
+  g.box(1.057,.924,0,.113,.117,.847,maroon)
+  g.quad(blueglass,screen(0,1.03,-.398),screen(0,1.03,.398),screen(0,1.74,.398),screen(0,1.74,-.398))
+  g.quad(shade,screen(.004,1.516,-.398),screen(.004,1.721,-.398),screen(.004,1.721,.398),screen(.004,1.61,.398))
+  g.rod(screen(.026,1.05,-.041),screen(.026,1.243,.278),.013,tyre,5)
+  g.rod(screen(.026,1.203,.241),screen(.026,1.531,.284),.012,tyre,5)
+  g.box(1.128,.787,0,.068,.151,.256,dark)
+  g.box(1.164,.811,0,.04,.104,.198,steel)
+  for(const side of [-1,1]){
+    const z=side*.416
+    g.box(.622,.443,z,.876,.526,.049,enamel)
+    g.box(.62,.967,z,.878,.044,.046,maroon)
+    g.box(.554,.423,z,.654,.058,.064,maroon)
+    g.box(.58,.627,z,.419,.06,.067,maroon)
+    g.box(.277,.931,z,.097,.797,.081,maroon)
+    g.box(.621,1.564,z,.683,.16,.059,maroon)
+    g.box(.615,1.542,z,.662,.038,.057,enamel)
+    g.rod(screen(.019,.935,z),screen(.019,1.716,z),.051,maroon,6)
+    g.box(1.112,.727,side*.337,.066,.071,.095,yellow)
+    g.rod([1.083,1.132,z],[1.047,1.308,side*.549],.014,dark,6)
+    g.box(1.046,1.275,side*.545,.045,.126,.081,tyre)
+    g.box(1.021,1.289,side*.545,.018,.101,.074,steel)
+    g.box(.427,.863,z+side*.033,.118,.025,.034,tyre)
   }
 }
 
 export function cargo(batch,s){
   const g=batch.facade(s)
-  const p=s.seed%4?red:blue
+  const p=s.cab?enamel:s.seed%4?red:blue
   g.box(-.464,.401,0,1.465,.128,1.008,p)
   g.box(.39,.272,0,.985,.09,.409,p)
   g.box(.297,.361,0,.396,.378,.371,p)
@@ -57,27 +103,39 @@ export function cargo(batch,s){
   for(const z of [-.452,.452]){
     g.box(-.468,.495,z,1.44,.429,.051,p)
     if(g.level===2)for(const y of [.536,.887])g.box(-.464,y,z,1.53,.044,.093,p)
-    wheel(g,-.537,z,.254)
+    wheel(g,-.537,z,.254,s.grade[z<0?0:1])
   }
-  wheel(g,1.027,0,.291)
-  for(const z of [-.078,.078])g.rod([1.027,.297,z],[.793,1.153,z],.041,p)
+  wheel(g,1.027,0,.291,s.grade[2])
+  for(const z of [-.078,.078])g.rod([1.027,.291+s.grade[2],z],[.793,1.153,z],.041,p)
   g.rod([.791,1.134,-.37],[.791,1.134,.37],.028,dark)
   g.box(.923,1.001,0,.153,.092,.235,bulb)
+  if(s.cab)cab(g)
   if(g.level<2)return
-  g.rod([-.537,.267,-.469],[-.537,.267,.469],.072,steel,6)
+  g.rod([-.537,.254+s.grade[0],-.469],[-.537,.254+s.grade[1],.469],.072,steel,6)
   g.box(-1.209,.497,0,.04,.148,.312,brass)
   for(const z of [-.336,.336]){
     g.box(-1.211,.515,z,.045,.073,.135,red)
+    g.box(-1.238,.533,z,.026,.035,.093,yellow)
+    const v=Math.sign(z)*.493
+    for(const x of [-1.023,-.68,-.317,.028]){
+      g.box(x,.632,v,.233,.147,.033,p)
+      g.box(x,.632,v+.014*Math.sign(z),.18,.029,.026,maroon)
+    }
+    if(s.cab)continue
     g.rod([.79,1.13,z],[.875,1.348,z],.013,dark)
     g.box(.884,1.357,z,.026,.099,.121,housing)
     g.box(.872,1.357,z,.017,.079,.098,steel)
   }
-  if(s.seed%2){
-    for(let j=0;j<3;j++){
-      const x=-.752+j*.31
-      const y=.71+(s.seed+j)%3*.082
-      g.box(x,y,0,.536,.426,.671,j%2?wood:brass)
-      g.box(x,y+.428,0,.052,.016,.667,pale)
+  if(s.seed%2||s.cab){
+    for(let j=0;j<2;j++){
+      const x=-.81+j*.601
+      const h=.33+(s.seed+j)%3*.121
+      g.box(x,.536,0,.57,h,.688,j%2?wood:brass)
+      g.box(x,.54+h,0,.052,.016,.694,pale)
+      for(const side of [-1,1]){
+        g.box(x,.536,side*.345,.053,h,.015,pale)
+        g.box(x+.142,h+.407,.346*side,.141,.083,.012,pale)
+      }
     }
   }
 }

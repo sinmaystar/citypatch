@@ -212,6 +212,9 @@ console.log('Bell and Drum Tower visitors stay on their own level and leave afte
   assert.ok(servedAgain,'No shopper walked to the next counter and faced the trader')
   crowd.update(34,player,23.75,0)
   assert.equal(shopping().length,0,'Market lanes did not wind down')
+  Object.assign(player,{x:-1379,z:-913,y:data.land(-1379,-913)})
+  crowd.update(35,player,9,0)
+  assert.ok(counter().some(a=>a.ordering),'Unstaffed roadside market in compact mode')
 }
 console.log('The market stays open after the Drum Tower closes')
 

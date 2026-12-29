@@ -319,7 +319,8 @@ export function marketPlan(data,q){
   curbside(data,q,all)
   wires(q,sites)
   projectingSigns(q,sites)
-  browsing(data,q,sites)
+  const pitches=[...q.tiles.values()].flatMap(tile=>tile.pitches??[])
+  browsing(data,q,sites.concat(pitches))
 }
 
 function projectingSigns(q,sites){
@@ -380,15 +381,20 @@ function curbside(data,q,lanes){
         if(market&&seed%7!==0){
           const [a,b]=lane.at(t,side*6.84)
           const dish=goods[(i+(side>0?9:0))%goods.length]
-          const site={x:a,z:b,y:q.grade(x,z),angle:atan2(s,c)+(side>0?-Math.PI:0),seed,dish,title:dish,
+          const site={id,x:a,z:b,y:q.grade(x,z),angle:atan2(s,c)+(side>0?-Math.PI:0),seed,dish,title:dish,
             kind:titles.dishes[dish][3],w:1.599,counter:{d:2.09,u:0,half:1.257}}
           q.add('pitches',site)
           q.block(site,0,.989,1.252,1.063,.98)
           q.block(site,0,1.029,1.56,1.27,3.56,2.241)
           q.staff.push({x,y:site.y,z,yaw:site.angle+Math.PI,role:'vendor',style:7+seed%2,seed})
         }else if(market||seed%3===2){
-          const cart={x,z,y:q.grade(x,z),angle:atan2(s,c)+(side>0?0:Math.PI),seed}
-          q.block(cart,0,0,1.316,.492,1.14)
+          const cab=seed%5<2||id==='beiyuan'&&side>0&&seed%2===0
+          const cart={x,z,y:q.grade(x,z),angle:atan2(s,c)+(side>0?0:Math.PI),seed,cab}
+          const frame=face(cart,0)
+          const contact=(u,v)=>q.grade(...position(frame,u,v))-cart.y
+          cart.grade=[contact(-.537,-.452),contact(-.537,.452),contact(1.027,0)]
+          q.block(cart,0,0,1.316,.517,1.018)
+          q.block(cart,.628,0,.495,cab?.535:.37,cab?1.794:1.389,1.018)
           q.add('carts',cart)
         }
       }

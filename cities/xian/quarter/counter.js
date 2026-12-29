@@ -1,5 +1,6 @@
 import {paint as finish} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
+import {produce} from './produce.js'
 
 // Stock and tools are put away with the traders. Layer zero has no print.
 const paint=(color,light,layer,gloss)=>finish(color,light,layer,gloss,3)
@@ -11,6 +12,8 @@ const oak=paint(0x98552d,.52),copper=paint(0xb97533,.49,0,.65)
 const herb=paint(0x709142,.73),meal=paint(0xb15723,.42),ember=paint(0xd8460d,2.74)
 const cherry=paint(0xb12413,.67),orange=paint(0xda731a,.82)
 const cyan=paint(0x235845,.64,0,.38),blue=paint(0x314466,.81,0,.18)
+const willow=paint(0xe3b576,.594),ceramic=paint(0x50758a,.535)
+const scallion=paint(0x90ad4c,.676,0,.29),chili=paint(0xd44e1c,.82,0,.57)
 
 function disc(g,x,z,y,r,p,n=10){
   for(let i=0;i<n;i++){
@@ -22,8 +25,40 @@ function disc(g,x,z,y,r,p,n=10){
 function pot(g,x,z,y,r,h,p,food){
   g.rod([x,y,z],[x,y+h,z],r*.91,p,12,r,false)
   g.rod([x,y+h-.019,z],[x,y+h,z],r*1.047,rim,12,r*1.047,false)
+  g.rod([x,y+h-.034,z],[x,y+h-.019,z],r*1.047,iron,12,r*1.047,false)
+  g.rod([x,y+.003,z],[x,y+.023,z],r*.946,steel,12,r*.952,false)
   disc(g,x,z,y+h-.023,r*.97,food,12)
   for(const k of [-1,1])g.box(x+k*r*1.06,y+h*.56,z,r*.23,.024,r*.44,iron)
+}
+
+function bowls(g,x,z,rand){
+  for(let i=0;i<5;i++){
+    const y=.992+i*.037
+    const a=x+.008*(rand()-.5)
+    g.rod([a,y,z],[a,y+.043,z],.057,white,11,.091,false)
+    g.rod([a,y+.04,z],[a,y+.086,z],.091,white,11,.118,false)
+    g.rod([a,y+.078,z],[a,y+.087,z],.116,ceramic,11,.122,false)
+    g.rod([a,y+.087,z],[a,y+.098,z],.122,white,11,.124,false)
+    if(i===4){
+      g.rod([a,y+.028,z],[a,y+.098,z],.054,white,11,.118,false)
+      disc(g,a,z,y+.03,.069,white,11)
+    }
+  }
+}
+
+function garnish(g,u,z,rand){
+  const x=u+.131
+  for(let i=0;i<20;i++){
+    const a=rand()*6.283,r=rand()*.128
+    const h=1.081+rand()*.012
+    const b=i%2===0
+    g.box(x+(b?.322:0)+r*Math.cos(a),h,z+.091+r*Math.sin(a),.014+rand()*.022,
+      .008,.019,b?(i%4?cherry:chili):(i%3?scallion:herb))
+  }
+  for(const s of [0,.318]){
+    const a=x+s+.061
+    g.rod([a,1.083,z+.077],[a+.044,1.202,z+.185],.011,rim,5,.011,false)
+  }
 }
 
 function grill(g,u,z,w){
@@ -46,41 +81,44 @@ function basket(g,x,z,n,buns){
   const y=.991+n*.108
   for(let i=0;i<n;i++){
     const b=.991+i*.108
-    g.rod([x,b,z],[x,b+.106,z],.229,bamboo,10,.226,false)
-    g.rod([x,b+.064,z],[x,b+.083,z],.233,reed,10,.233,false)
+    g.rod([x,b,z],[x,b+.106,z],.229,i%2?willow:bamboo,14,.226,false)
+    g.rod([x,b+.085,z],[x,b+.103,z],.23,reed,14,.23,false)
+    g.rod([x,b+.001,z],[x,b+.013,z],.23,oak,14,.23,false)
+    const a=x+.116*Math.sin(i)
+    g.box(a,b+.026,z+.221,.039,.049,.019,reed)
   }
   disc(g,x,z,y-.032,.22,oak)
   if(!buns){
     g.rod([x,y,z],[x,y+.057,z],.238,reed,10,.134,false)
     disc(g,x,z,y+.058,.134,bamboo)
-    g.box(x,y+.058,z,.097,.034,.03,oak)
+    for(let j=-2;j<=2;j++)g.box(x+j*.04,y+.059,z,.014,.007,.16,reed)
+    g.box(x,y+.064,z,.097,.034,.03,oak)
     return
   }
   for(let i=0;i<7;i++){
     const t=i*Math.PI/3,a=x+(i?.143*Math.cos(t):0),b=z+(i?.143*Math.sin(t):0)
-    g.rod([a,y-.033,b],[a,y+.024,b],.066,pale,7,.035,false)
-    g.rod([a,y+.022,b],[a,y+.048,b],.038,white,7,.005,false)
+    g.rod([a,y-.033,b],[a,y+.002,b],.047,pale,8,.068,false)
+    g.rod([a,y+.002,b],[a,y+.034,b],.068,pale,8,.045,false)
+    g.rod([a,y+.033,b],[a,y+.052,b],.047,white,8,.014,false)
   }
 }
 
-function fruit(g,u,z,rand,id){
-  for(let k=0;k<3;k++){
-    const x=u+(k-1)*.458,color=[orange,cherry,herb][k]
-    g.box(x,.998,z,.431,.041,.57,reed)
-    for(const side of [-1,1]){
-      g.box(x,1.032,z+side*.278,.44,.092,.018,cyan)
-      g.box(x+side*.209,1.032,z,.022,.091,.556,cyan)
-    }
-    for(let j=0;j<3;j++)for(let i=0;i<3;i++){
-      const a=x+.123*(i-1)+.032*(rand()-.5),b=z+.15*(j-1)+.02*(rand()-.5)
-      const y=1.094+.073*Number(i===1&&j===1)
-      if(id==='cake')g.rod([a,y-.051,b],[a,y+.018,b],.059,i%2?reed:bamboo,6)
-      else {
-        g.rod([a,y-.059,b],[a,y+.009,b],.043,color,6,.067,false)
-        g.rod([a,y+.009,b],[a,y+.06,b],.067,color,6,.018,false)
-      }
-    }
+function skillet(g,x,z){
+  g.rod([x,.996,z],[x,1.083,z],.288,steel,16,.294,false)
+  g.rod([x,1.081,z],[x,1.139,z],.303,iron,16,.331,false)
+  g.rod([x,1.137,z],[x,1.156,z],.337,steel,16,.336,false)
+  disc(g,x,z,1.123,.319,rubber,16)
+  for(let i=0;i<17;i++){
+    const t=i*(i<6?1.047:Math.PI*2/11),r=i<6?.122:.235
+    const a=x+r*Math.cos(t),b=z+r*Math.sin(t)
+    g.rod([a,1.124,b],[a,1.149,b],.052,copper,7,.054,false)
+    g.rod([a,1.149,b],[a,1.189,b],.058,pale,7,.037,false)
+    g.rod([a,1.189,b],[a,1.208,b],.038,i%3?pale:willow,7,.014)
+    if(i%4===0)g.box(a,1.203,b,.026,.004,.012,scallion)
   }
+  g.box(x-.01,1.143,z,.107,.011,.067,rim)
+  g.rod([x-.056,1.148,z],[x-.214,1.288,z-.111],.012,steel,5)
+  g.rod([x-.214,1.288,z-.111],[x-.313,1.367,z-.168],.026,oak,6)
 }
 
 function press(g,x,z){
@@ -131,9 +169,10 @@ export function goods(batch,s){
   const z=d-.416,k=s.kind,rand=random(s.seed)
   if(k==='grill')grill(g,u,z,w)
   else if(k==='steam'){
-    basket(g,u-.297,z,2,true)
-    basket(g,u+.223,z,4,false)
-  }else if(k==='fruit'||k==='juice'||k==='cake')fruit(g,u,z,rand,k)
+    if(s.dish===14)skillet(g,u-.322,z)
+    else basket(g,u-.297,z,2,true)
+    basket(g,u+.287,z,3+s.seed%3,false)
+  }else if(k==='fruit'||k==='juice'||k==='cake')produce(g,u,z,rand,s)
   else if(k==='tea'||k==='craft')rack(g,u,z,w,k)
   else{
     pot(g,u-.366,z,.995,.277,.283,steel,k==='soup'?meal:reed)
@@ -142,11 +181,9 @@ export function goods(batch,s){
     g.rod([x-.149,1.48,z-.086],[x-.25,1.624,z-.148],.023,iron,6,.029,false)
     pot(g,u+.155,z+.087,.994,.153,.11,white,herb)
     pot(g,u+.46,z+.087,.994,.131,.11,white,cherry)
-    for(let i=0;i<5;i++){
-      const y=.994+i*.053
-      g.rod([u+.313,y,z-.225],[u+.313,y+.095,z-.225],.045,white,8,.123,false)
-    }
+    bowls(g,u+.313,z-.214,rand)
+    garnish(g,u,z,rand)
   }
   if(k==='juice'&&w>1.086)press(g,u-.965,z)
-  if(w>1.04)tools(g,u+w-.301,z-.189)
+  if(w>1.04)tools(g,u+w-.146,z-.189)
 }

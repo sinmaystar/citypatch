@@ -10,12 +10,14 @@ import {finish} from '../heritage/finishes.js'
 import {material} from './print.js'
 import {dining} from './dining.js'
 import {goods} from './counter.js'
+import {cooking} from './steam.js'
 import {pit,cargo,hardware,drain} from './curb.js'
 import {pitch,showcase,cable,cloth} from './market.js'
 
 // Utensils, food and fine wiring share a short draw distance. Keep the
 // steel counter and its collision at street level beyond the trays.
 function closeDetail(root,sites,u,street,lights){
+  cooking(root,sites,u)
   const cells=new Map()
   function batch(x,z){
     const i=Math.floor(x/49),j=Math.floor(z/49),id=i+j*512

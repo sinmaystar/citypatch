@@ -449,8 +449,8 @@ export function material(u){
   mat.customProgramCacheKey=()=> 'xian_quarter'
   mat.onBeforeCompile=s=>{
     printsTexture??=prints()
-    const {sgNight,sgWet,sgLightDir,sgHour}=u
-    Object.assign(s.uniforms,{sgNight,sgWet,sgLightDir,sgHour,stamp:{value:printsTexture}})
+    const {sgNight,sgWet,sgLightDir,sgHour,sgAir}=u
+    Object.assign(s.uniforms,{sgNight,sgWet,sgLightDir,sgHour,sgAir,stamp:{value:printsTexture}})
     const varyings='varying vec4 tint,coat; varying vec2 coords;\n'
     s.vertexShader=varyings+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -461,7 +461,7 @@ export function material(u){
     s.fragmentShader=varyings+`
       uniform highp sampler2DArray stamp;
       uniform float sgNight,sgWet,sgHour;
-      uniform vec3 sgLightDir;
+      uniform vec3 sgLightDir,sgAir;
     `+s.fragmentShader.replace('#include <color_fragment>',`
       bool selling=sgHour>=${text.opening.toFixed(1)}&&sgHour<${text.closing.toFixed(1)};
       bool shutters=coat.w>1.5&&coat.w<2.5;
@@ -487,6 +487,17 @@ export function material(u){
       vec3 light=mat3(viewMatrix)*sgLightDir;
       float spec=pow(max(0.,dot(normal,normalize(eye+light))),35.+78.*brushed);
       float rim=pow(max(0.,1.-dot(eye,normal)),3.6);
+      if(brushed>.79&&coat.x<.5){
+        vec3 r=transformDirectionByInverseViewMatrix(reflect(-eye,normal),viewMatrix);
+        float horizon=smoothstep(-.23,.45,r.y);
+        float glow=pow(max(.0,1.-abs(r.y-.37)),15.);
+        float lane=.5+.5*cos(r.x*17.+r.z*4.);
+        vec3 sky=sgAir*(1.-sgNight*.45)+vec3(.043,.028,.017);
+        vec3 canopy=mix(vec3(.088,.069,.057),sky,horizon);
+        vec3 strip=vec3(1.,.88,.74)*glow*(.61+.43*lane);
+        float edge=1.-smoothstep(.0,.032,min(abs(coords.y),abs(coords.y+1.)));
+        outgoingLight=outgoingLight*.523+.627*canopy+.38*strip+edge*.043;
+      }
       outgoingLight+=(brushed+.18*sgWet)*(.92*spec+.18*rim)*vec3(.91,.89,.82)*(1.-.86*sgNight);
       #include <opaque_fragment>
     `)

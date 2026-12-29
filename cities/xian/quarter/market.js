@@ -93,7 +93,7 @@ function display(g,s,y,near=g){
   g.box(0,-.09,.209,w*2,.18,.14,paint(0x5b5751,.23))
   g.wall(a,.071,b,y-.42,.203,paint(0x805d43,.62,paper.window+2,.71))
   g.box(b-opening*.137,.92,.294,.033,.49,.056,steel)
-  if(w>1.54){
+  if(w>1.54&&!s.counter){
     const mid=b+opening*.458
     g.wall(mid-.333,1.18,mid+.333,1.976,.324,paint(0xffffff,.7,dish+1,.06),menu)
     g.box(mid-.04,2.02,.317,.68,.023,.062,lamp)
@@ -118,7 +118,19 @@ function counter(g,s,near=g){
     g.box(a,-.09,d-.12,.113,.21,.132,iron)
     g.box(a,-.09,d-.72,.113,.21,.132,iron)
   }
-  const sign=u+.65*w
+  const sign=u+.743*w
+  for(const x of [u-w+.024,u+w-.024]){
+    g.box(x,.076,d+.019,.056,.825,.038,steel)
+    g.box(x,.071,d-.807,.056,.804,.056,iron)
+  }
+  g.box(u,.84,d-.011,2*w,.031,.069,iron)
+  g.box(u,.973,d+.01,2*w,.035,.055,steel)
+  if(s.kind==='steam'||s.kind==='noodle'||s.kind==='grill'||s.kind==='soup'){
+    const z=d-.79
+    g.box(u,1.005,z,2*w-.08,.081,.058,steel)
+    g.box(u,1.086,z,2*w-.08,.027,.075,iron)
+    for(const a of [-.39,-.26,-.13,0,.13,.26,.39])g.box(u+a,.891,d+.022,.093,.019,.017,iron)
+  }
   g.box(sign,.978,d-.073,.4,.33,.055,frame)
   g.wall(sign-.19,1,sign+.19,1.292,d-.031,m,menu)
 }

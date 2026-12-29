@@ -42,6 +42,21 @@ walk([-474.25,-408.5,-473,-391.75,-474.25,-284,-474.875,-254.25,-471,-164,-404,-
 walk([-375,-260,-419.125,-261.125,-446.25,-256.625,-454.75,-254.625,-474.875,-254.25,-474.25,-284,-556.5,-287.25,-791,-299.25])
 for(const [x,z] of [[-379.2,-203],[-362.8,-346]])walk([x,z-2,x,z+2],.47)
 
+const cargo=[...data.quarter.tiles.values()].flatMap(tile=>tile.carts??[])
+assert.ok(cargo.some(s=>s.cab)&&cargo.some(s=>!s.cab))
+for(const cart of cargo){
+  const frame=face(cart,0)
+  for(const [i,[u,v]] of [[-.537,-.452],[-.537,.452],[1.027,0]].entries()){
+    const [x,z]=position(frame,u,v)
+    const floor=data.surface(x,z,cart.y+.195)
+    assert.ok(Math.abs(cart.y+cart.grade[i]-floor)<.014,'Wheel contact at '+[x,z])
+  }
+  if(cart.cab){
+    const [x,z]=position(frame,.58,0)
+    assert.ok(data.push({x,z},cart.y+1.593,.12,.2,.03),'Camera entered a closed cab')
+  }
+}
+
 walk([-378.1,-181.34,-384.69,-181.44,-394.12,-181.71])
 for(const side of [-1,1]){
   walk([-391,-181.62,-391,-181.62+side*1.83,-393.62,-181.71+side*1.83])

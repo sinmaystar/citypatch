@@ -305,10 +305,10 @@ const fragmentShader=`
       base*=1.+chips.b*1.49+grain*1.37;
     }else if(layer==13.){
       float edge=abs(st.x-.5);
-      vec2 uv=vec2((edge-.184)/.28,st.y);
+      vec2 uv=vec2((edge-.184)/.282,st.y);
       vec3 paint=texture2D(scroll,uv).rgb;
-      float stripe=smoothstep(.159,.162,edge)*(1.-smoothstep(.48,.483,edge));
-      float band=smoothstep(.182,.185,edge)*(1.-smoothstep(.462,.465,edge));
+      float stripe=smoothstep(.159,.162,edge)*(1.-smoothstep(.489,.495,edge));
+      float band=smoothstep(.182,.185,edge)*(1.-smoothstep(.463,.467,edge));
       base=mix(base,vec3(.469,.307,.046),stripe);
       base=mix(base,paint,band);
       float rib=joint(st.y*93.,.13);

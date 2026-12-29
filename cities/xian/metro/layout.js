@@ -1,0 +1,33 @@
+import entries from './gates.json' with {type:'json'}
+import {kerbHeight} from '../../../src/engine/survey/kerbs.js'
+
+const {sin,cos}=Math
+export function offset({x,z,yaw},u,v){
+  return [x+cos(yaw)*u+sin(yaw)*v,z+sin(yaw)*u-cos(yaw)*v]
+}
+
+export function installMetro(data){
+  const tiles=new Map(),stops=new Map()
+  const gates=entries.map(({x,z,yaw,...details})=>{
+    const y=kerbHeight(data,x,z,Infinity,data.surface(x,z))
+    const gate={x,y,z,yaw,...details}
+    const corners=(r,a,b)=>[...offset(gate,-r,a),...offset(gate,r,a),...offset(gate,r,b),...offset(gate,-r,b)]
+    const [cx,cz]=offset(gate,0,6)
+    const floor=gate.base=data.surface(cx,cz)
+    const wall=data.obstacle(corners(2.26,4.7,9.1),floor-.5,4.09)
+    wall.metro=true
+    for(const s of [-1,1]){
+      const a=s*2.12,b=s*2.26
+      data.obstacle([...offset(gate,a,2.85),...offset(gate,b,2.85),
+        ...offset(gate,b,4.7),...offset(gate,a,4.7)],floor-.5,3.84).metro=true
+    }
+    data.obstacle(corners(2.29,2.68,4.72),floor,3.59,2.53).metro=true
+    const key=data.tile(x,z).id
+    if(!tiles.has(key))tiles.set(key,[])
+    tiles.get(key).push(gate)
+    if(!stops.has(gate.code))stops.set(gate.code,[])
+    stops.get(gate.code).push(gate)
+    return gate
+  })
+  return data.metro={tiles,stops,gates}
+}

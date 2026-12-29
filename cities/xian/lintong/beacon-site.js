@@ -20,8 +20,8 @@ export function beacon(h){
   area.deck(t,0,0,13.74,13.74,t.y)
   const approach=area.steps(t,0,-7.44,3.37,3,.38,rise,PI,t.y)
   approach.palace=true
-  const [x,z]=area.point(t,4.95,-8.727)
-  t.board={x,z,w:1.71,d:.429,y:h.origin.y,angle:PI-.889}
+  const [x,z]=area.point(t,-4.95,-8.727)
+  t.board={x,z,w:1.71,d:.429,y:h.origin.y,angle:PI+.889}
   area.block(t.board,0,0,1.74,.46,2.48)
   for(const j of sides){
     area.block(t,j*1.78,-7.44,.199,1.14,.061,-plinth)

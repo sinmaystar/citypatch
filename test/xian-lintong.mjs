@@ -152,7 +152,7 @@ const tower=[
 ].map(([x,z])=>[24896+x,-10483+z])
 walk([lake(115.3,99.39),...lower,...upper,...tower])
 assert.ok(scene.stairs(visitor([24896,-10490.44])))
-barrier([24898,-10491.727],[24900.95,-10491.727])
+barrier([24894,-10491.727],[24891.05,-10491.727])
 assert.ok(scene.enclosed(visitor(lower[14])))
 assert.ok(!scene.enclosed(visitor(lower[13])))
 assert.ok(space.height(...lower[14])>space.height(...lower[0])+100)

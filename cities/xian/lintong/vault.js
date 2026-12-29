@@ -148,7 +148,10 @@ function gables(batch,site){
       if(g.level<0)continue
       if(inside&&l>=-20&&r<=20){
         g.quad(P.glazing,[l,8.4,97.39],[r,8.4,97.39],[r,b-.47,97.39],[l,a-.47,97.39])
-        for(let i=0;i<4;i++)g.beam(l,10.6+i*2.06,r,10.6+i*2.06,97.48,.139,.163,P.portal)
+        for(let i=0;i<4;i++){
+          const y=10.6+i*2.06
+          if(y<Math.min(a,b)-.62)g.beam(l,y,r,y,97.48,.139,.163,P.portal)
+        }
         if(g.level>0){
           const x=(l+r)*.5
           g.box(x,8.4,97.48,.061,(a+b)*.5-8.89,.071,P.steel)

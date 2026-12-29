@@ -7,10 +7,12 @@ const copy={
   'zh-CN':['天气','阵雨','复原','继续漫游','当地时间（SGT）','时间流速'],
   'zh-TW':['天氣','陣雨','還原','繼續漫遊','當地時間（SGT）','時間流速']
 }
+const monthLabel={en:'Sunlight in','zh-CN':'日照月份','zh-TW':'日照月份'}
 
 async function drive(ui){
   const {p,report,locale,mobile,action,show,hide,click,press,snap}=ui
-  const [title,showers,reset,resume,slider,pace]=copy[locale]
+  const [title,showers,reset,resume,standard,pace]=copy[locale]
+  const monthly=report.city==='xian',slider=monthly?standard.replace('SGT','CST'):standard
   async function panel(){
     if(mobile){
       await click('#map')
@@ -22,6 +24,8 @@ async function drive(ui){
     assert.equal(await p.locator('#sundial').getAttribute('aria-label'),slider)
     const scale=p.locator('#weatherbox').getByRole('combobox',{name:pace,exact:true})
     assert.equal(await scale.count(),1,'Missing accessible time scale name in '+locale)
+    const selector=p.locator('#weatherbox').getByRole('combobox',{name:monthLabel[locale],exact:true})
+    assert.equal(await selector.count(),Number(monthly))
     assert.equal(await p.locator('#revert').innerText(),reset)
     assert.equal(await p.locator('#accept').innerText(),resume)
     const overflow=await p.locator('#weatherbox').evaluate(panel=>{
@@ -41,6 +45,7 @@ async function drive(ui){
   await panel()
   const initial=await time()
   await snap('opened')
+  if(monthly)return daylight(ui,panel,initial)
   await click('#weatherbox [data-hour="19.32"]')
   assert.equal(await time(),'19:19')
   await snap('twilight')
@@ -76,9 +81,63 @@ async function drive(ui){
   report.effects.climate={record,initial,title,showers}
 }
 
-export default {city:'singapore',editions:[{city:'singapore'}],entries:{
+async function daylight(ui,panel,initial){
+  const {p,report,action,show,hide,click,snap}=ui
+  const choose=value=>action('select lighting month '+value,()=>p.locator('#sunmonth').selectOption(String(value)))
+  const time=()=>p.locator('#now').innerText()
+  const jump=n=>click('#weatherbox .hour-jumps [data-hour]:nth-child('+n+')')
+  assert.equal(await p.locator('#sunmonth').inputValue(),'9')
+  await choose(12)
+  assert.equal(await time(),initial)
+  await jump(4)
+  assert.equal(await time(),'17:21')
+  await snap('december')
+  await click('#revert')
+  assert.equal(await time(),initial)
+  assert.equal(await p.locator('#sunmonth').inputValue(),'9')
+  await jump(4)
+  assert.equal(await time(),'18:30')
+  await choose(6)
+  await click('[data-sky="clear"]')
+  await action('pause local time',()=>p.locator('#pace').selectOption('0'))
+  await jump(4)
+  assert.equal(await time(),'19:42')
+  await snap('june')
+  await click('#accept')
+  await hide('#weatherbox')
+  await show('#walk')
+  await snap('sunset')
+  const record=await saved(p,'xian','climate')
+  assert.deepEqual(record,{month:6,hour:19.7,rate:0,mode:'clear'})
+  assert.deepEqual(await saved(p,'singapore','climate'),{})
+  await action('reload local sunlight',()=>p.reload({waitUntil:'domcontentloaded'}))
+  await p.locator('#city:enabled').waitFor({timeout:155000})
+  await enter(ui)
+  await panel()
+  assert.equal(await p.locator('#sunmonth').inputValue(),'6')
+  assert.equal(await p.locator('#pace').inputValue(),'0')
+  assert.equal(await time(),'19:42')
+  await show('[data-sky="clear"][aria-pressed="true"]')
+  await snap('restored')
+  for(const [n,expected] of [[2,'12:45'],[3,'17:02'],[5,'20:18']]){
+    await jump(n)
+    assert.equal(await time(),expected)
+  }
+  await jump(1)
+  assert.equal(await time(),'05:53')
+  await click('#accept')
+  await hide('#weatherbox')
+  await show('#walk')
+  await snap('sunrise')
+  report.effects.climate={record,initial}
+}
+
+export default {city:'singapore',editions:[{city:'singapore'},{city:'xian'}],entries:{
   english:{locale:'en',drive},
   compact:{locale:'en',mobile:true,viewport:{width:320,height:568},drive},
   simplified:{locale:'zh-CN',mobile:true,drive},
-  traditional:{locale:'zh-TW',drive}
+  traditional:{locale:'zh-TW',drive},
+  'xian-sun':{city:'xian',locale:'zh-CN',drive},
+  'xian-touch':{city:'xian',locale:'zh-TW',mobile:true,drive},
+  'xian-compact':{city:'xian',locale:'en',mobile:true,viewport:{width:320,height:568},drive}
 }}

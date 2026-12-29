@@ -53,3 +53,12 @@
  #weatherbox .clock-options label span{display:block}
  #weatherbox .clock-options label{justify-content:space-between;flex:1}
 }
+#weatherbox .clock-options:has(.solar-month){flex-wrap:wrap}
+#weatherbox .clock-options:has(.solar-month) div{flex:1 0 100%}
+#weatherbox .clock-options:has(.solar-month) button{flex:1;justify-content:center}
+#weatherbox .clock-options:has(.solar-month) label{flex:0 1 auto;gap:6px}
+#weatherbox .clock-options:has(.solar-month) label span{display:block}
+@media(max-width:390px){
+ #weatherbox .clock-options:has(.solar-month) label span{display:none}
+ #weatherbox .clock-options:has(.solar-month) label:nth-last-child(2) span{display:block}
+}

@@ -6,7 +6,7 @@ import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
 import {roofField} from './roofs.js'
-import {season} from './climate.js'
+import {calendar} from './climate.js'
 import {streetLife} from '../life/view.js'
 import {railTraffic} from '../trains/view.js'
 
@@ -148,7 +148,8 @@ export function daylight(scene,renderer,map,touch,software){
   const sun=new T.DirectionalLight(),fill=new T.HemisphereLight()
   scene.fog=new T.FogExp2(0xc4d1dc,.00032)
   scene.add(sun,sun.target,fill)
-  const state=map.weather=weather(scene,fill,sun,season)
+  const date=calendar()
+  const state=map.weather=weather(scene,fill,sun,date)
   const u=state.uniforms
   u.airMass={value:cloudField()}
   u.skyTime=u.sgTime
@@ -192,7 +193,7 @@ export function daylight(scene,renderer,map,touch,software){
     u.sgAir.value.lerp(dusty,.78*warm).lerp(horizon,.59*late).lerp(steel,.81*residual*(1-state.cover))
     u.sgZenith.value.lerp(steel,.66*warm)
     scene.fog.color.copy(u.sgAir.value)
-    const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)
+    const morning=state.hour<12?Math.exp(-.5*((altitude-.055)/.154)**2):0
     const height=Math.max(0,local.y)
     const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning+.000096*late)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
@@ -204,8 +205,13 @@ export function daylight(scene,renderer,map,touch,software){
     sun.intensity*=.992+.357*late
   }
   map.clock={
-    read:state.read,
-    write(patch){state.set(patch);illuminate(previous);return true}
+    read:()=>date.read(state),
+    write(patch){
+      date.select(patch.month)
+      state.set(patch)
+      illuminate(previous)
+      return true
+    }
   }
   function update(t,camera,p){
     previous=t

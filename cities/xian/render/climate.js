@@ -1,10 +1,11 @@
 import {solarPosition,wrapHour} from '../../../src/models/atmosphere/solar.js'
 import {blend} from '../geo/grade.js'
+import {Vector3} from 'three'
 
 // Autumn equinox week, China Standard Time. The presets are local civil
 // hours. Solar noon is later than 12:00 this far west of the zone meridian.
-export function solar(hour,out){
-  return solarPosition(hour,out,262,34.261,108.943,8)
+export function solar(hour,out,day=262){
+  return solarPosition(hour,out,day,34.261,108.943,8)
 }
 
 export function skyMotion(minutes,mode){
@@ -23,3 +24,45 @@ export function skyMotion(minutes,mode){
 }
 
 export const season={solar,skyMotion,startHour:16.25,twilightEnd:19.25,active:true}
+
+// A lighting study uses the 19th of each month. The four weather presets
+// stay independent, so a pair of photographs can share time and cloud cover.
+const months=Array.from({length:12},(_,i)=>i+1)
+const ordinal=months.map(m=>1+(Date.UTC(2025,m-1,19)-Date.UTC(2025,0,1))/86400000)
+const schedules=new Map()
+function moments(month){
+  if(!schedules.has(month)){
+    const target=new Vector3()
+    const at=hour=>solar(hour,target,ordinal[month-1])
+    function solve(left,right,before){
+      for(let i=0;i<16;i++){
+        const hour=(left+right)*.5
+        if(before(at(hour)))left=hour
+        else right=hour
+      }
+      return Math.round(30*(left+right))/60
+    }
+    const noon=solve(11,14,p=>p.x>0)
+    const morning=solve(4,noon,p=>p.y<.054)
+    const sunset=solve(noon,22,p=>p.y>.038)
+    const dusk=solve(noon,22,p=>p.y>-.074)
+    const day=Math.round(60*(noon+(sunset-noon)*.616))/60
+    schedules.set(month,{morning,noon,day,sunset,dusk})
+  }
+  return schedules.get(month)
+}
+
+export function calendar(){
+  let month=9
+  return {
+    ...season,
+    solar:(hour,out)=>solar(hour,out,ordinal[month-1]),
+    select:value=>{if(months.includes(value))month=value},
+    get month(){return month},
+    read(state){
+      const at=state.read()
+      const twilight=at.hour>12&&at.altitude<0&&at.altitude> -6
+      return {...at,months,month,twilight,moments:month===9?undefined:moments(month)}
+    }
+  }
+}

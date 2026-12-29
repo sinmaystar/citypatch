@@ -585,6 +585,14 @@ test('weather reads do not grant jumps and only the clock owner can preview chan
   unrelated.dispose()
   const handle=runtime.menus[0].mount()
   assert.equal(sky.rate,3)
+  assert.equal(api.clock.set({month:6}),false)
+  sky.months=[6,9,12]
+  assert(api.clock.set({month:6}))
+  for(const month of [0,1,9.05,'9',13,undefined]){
+    assert.equal(api.clock.set({month,hour:7}),false)
+  }
+  assert.equal(sky.month,6)
+  assert(Object.isFrozen(api.clock.read().months))
   for(const bad of [{mode:'unknown'},{hour:-1},{hour:24},{rate:NaN},{rate:11},{other:true},{hour:12,mode:'invalid'}]){
     assert.equal(api.clock.set(bad),false)
   }

@@ -66,9 +66,10 @@ function clock(source,focus,id){
     set(patch){
       if(!focus.owns&&!focus.menuOpen&&!focus.settingUp)throw Error('Time control requires foreground or menu ownership')
       if(!patch||typeof patch!=='object'||!Object.keys(patch).length)return false
-      const {rates,modes}=source.read()
+      const {rates,modes,months}=source.read()
       const valid={
         hour:v=>Number.isFinite(v)&&v>=0&&v<24,
+        month:v=>Number.isInteger(v)&&v>=1&&v<=12&&Array.isArray(months)&&months.includes(v),
         rate:v=>Number.isFinite(v)&&rates.includes(v),
         mode:v=>typeof v==='string'&&modes.includes(v)
       }

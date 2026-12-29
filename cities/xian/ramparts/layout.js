@@ -94,8 +94,12 @@ function surveySide(points,config){
 }
 
 function masonry(data){
- const tiles=new Map(),floors=new Map()
+ const tiles=new Map(),floors=new Map(),courts=[]
  function place(center,piece){
+  if(piece.kind==='yard'){
+   const [a,,b]=piece.points
+   courts.push({left:min(a[0],b[0]),right:max(a[0],b[0]),top:min(a[2],b[2]),bottom:max(a[2],b[2])})
+  }
   const id=key(floor(center[0]/256),floor(center[2]/256))
   if(!tiles.has(id))tiles.set(id,[])
   tiles.get(id).push(piece)
@@ -190,7 +194,11 @@ function masonry(data){
   base(x,6.27,2.315,1.2)
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,square}
+ function reserve(x,z){
+  for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
+  return false
+ }
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,square,reserve}
 }
 
 export function installRamparts(data){
@@ -211,7 +219,7 @@ export function installRamparts(data){
  const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
- return data.ramparts={tiles:kit.tiles,surface:kit.surface}
+ return data.ramparts={tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
 function corner(kit,x,y,z,sx,sz,side){

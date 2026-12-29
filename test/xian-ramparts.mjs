@@ -166,6 +166,9 @@ const scene=layoutSurface(bytes,JSON.parse(city('survey.json')))
 const world=scene.createSpace(JSON.parse(city('map.json')))
 const {data}=scene
 verifyWalks(data,world,data.surface.bind(data))
+for(const tree of data.plants.trunks(-39,-1864,42)){
+ assert.ok(!data.ramparts.reserve(tree.x,tree.z),'tree growing from the paved north barbican')
+}
 
 // Follow the surveyed turns on both approaches, far enough to cross the
 // first bridge joint. A straight extension can run into trees on the verge.

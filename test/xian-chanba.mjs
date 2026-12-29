@@ -148,6 +148,15 @@ for(const level of [-2,0,2]){
     assert.ok(Math.abs(below(halls,x,380,z)-373.422)<.003)
     const [a,b]=poolPoint(43.5)
     assert.ok(Math.abs(below(halls,a,389,b)-383.422)<.03)
+    const [cx,cz]=poolPoint(7.14)
+    const eye=new Vector3(cx,375.23,cz)
+    for(const side of [-1,1])for(const offset of [-10.5,0,10.5])for(const h of [12.76,18.64]){
+      const [tx,tz]=poolPoint(78,21*side+offset)
+      const target=new Vector3(tx,373.32+h,tz)
+      const ray=new Raycaster(eye,target.clone().sub(eye).normalize())
+      const first=ray.intersectObject(halls)[0]
+      assert.ok(first&&first.point.distanceTo(target)<.02,'Screen blocked at level '+level)
+    }
     const [u,v]=gymPoint(7,2)
     assert.ok(Math.abs(below(halls,u,382,v)-375.022)<.003)
     for(const [start,end,y] of [[gymPoint(-104,0),gymPoint(0,0),376.7],[poolPoint(-99),poolPoint(27),375.1]]){

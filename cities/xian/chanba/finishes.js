@@ -227,13 +227,13 @@ export function material(uniforms){
           float w=max(joint(panel.x,.03),joint(panel.y,.03));
           if(w<.07)discard;
           tint*=.8+.2*w;
-        }else if(id==10.){
+        }else if(id==10.||id==36.){
           vec2 q=panel*2.-1.;
           light=1.23;
           float dots=max(joint(panel.x*80.,.1),joint(panel.y*45.,.12));
           tint=mix(vec3(.026,.102,.34),vec3(.501,.058,.082),smoothstep(-.5,.5,q.x));
           vec2 word=vec2(panel.x,q.y*1.1+.5);
-          float mask=printSign(0.,word).r;
+          float mask=printSign(id==36.?3.:0.,word).r;
           tint=mix(tint,vec3(1.),mask);
           lamp=vec3(.92,.99,1.);
           if(abs(q.y)>.78)tint=mix(tint,vec3(.96,.56,.15),.42);

@@ -4,6 +4,9 @@ import {sign} from './signs.js'
 import {deck,water,board,basins,lane,starters} from './pool.js'
 
 const {PI,sin,cos,abs,ceil}=Math
+const aquaticsScreen=paint(0x354454,.83,36,.36)
+const porcelain=paint(0xabc9d9,.49,18,.22)
+const navy=paint(0x19577c,.32,18,.16)
 const red=paint(0xe94434,.96,19),blue=paint(0x3261a2,.83,19)
 const green=paint(0x26ab75,.83,19),yellow=paint(0xebc248,.91,19)
 
@@ -69,10 +72,34 @@ function roundPanes(w){return ceil(2*w/1.72)}
 function roof(f){
   f.floor(-87,-62,87,62,30.13,M.membrane,[0,0,29,23])
   f.floor(-80.5,-55.5,80.5,55.5,25.8,M.slate)
-  for(const z of [-52,-40,40,52]){
-    f.box(0,30.04,z,158,.78,3.2,M.edge)
-    if(f.level<0)continue
-    for(let i=-8;i<=8;i++)f.box(i*9,30.82,z,5.49,.18,2.46,M.glass)
+  for(const end of [-1,1]){
+    f.box(end*84.53,30.09,0,.71,.39,121,M.white)
+    for(const side of [-1,1]){
+      f.box(end*42.47,30.09,side*60.64,83.43,.55,.59,M.white)
+      const x=end*65.22,z=side*28
+      f.box(x,30.06,z,15.21,.33,37.72,M.slate)
+      for(let i=0;i<6;i++){
+        const u=x+3.57*(i%3-1),v=z+7.73*(i<3?1:-1)
+        f.box(u,30.36,v,2.91,1.66,8.45,M.alu)
+        if(f.level<0)continue
+        f.box(u,31.96,v,2.99,.146,8.53,M.white)
+        for(const w of [-2.02,2.02]){
+          f.rod([u,32.1,v+w],[u,32.23,v+w],1.04,M.steel,9)
+          if(f.level>0){
+            f.box(u,32.196,v+w,.16,.084,2.06,M.alu)
+            f.box(u,32.197,v+w,2.06,.084,.16,M.alu)
+          }
+        }
+      }
+      if(f.level<0)continue
+      f.box(end*52,30.27,z,.82,.48,33.7,M.alu)
+      f.box(end*51.74,30.76,side*11.5,26,.52,.72,M.alu)
+      for(let i=0;i<6;i++){
+        const u=end*(4.1+i*8.25)
+        f.box(u,30.07,side*52.16,4.71,.42,2.32,M.alu)
+        f.box(u,30.47,side*52.16,4.4,.052,1.91,M.steel)
+      }
+    }
   }
   if(f.level<0)return
   for(let x=-75;x<=75;x+=10){
@@ -162,10 +189,34 @@ function diving(f){
   f.box(46.5,board-.57,0,9,.57,4.2,M.white)
   f.box(50,deck,0,2,board-.57-deck,4.2,M.alu)
   f.floor(42,-1.88,51,1.88,board+.014,blue)
+  const face=f.batch.facade(f.frame.site,1)
+  face.wall(-2.1,deck,2.1,board-.57,-48.977,porcelain,[0,0,4.2,9.4])
+  face.box(0,.18,-48.901,3.17,8.12,.16,navy)
+  face.wall(-1.47,7.14,1.47,7.884,-48.809,sign('ten'))
+  face.box(0,board-.6,-41.962,4.19,.271,.11,navy)
+  for(const v of [-1.73,1.73]){
+    face.box(v,.16,-48.911,.094,8.37,.16,M.stainless)
+    face.box(v,board-1.081,-47.67,.54,.52,2.73,M.alu)
+    face.box(v,board-1.48,-48.01,.54,.42,1.98,M.alu)
+    face.box(v,board-.601,-44.18,.047,.066,4.71,M.light)
+  }
+  if(f.level>0)for(let j=-3;j<=3;j++){
+    const x=j*.324
+    face.box(x,.23,-48.798,.074,6.29+.35*cos(j*1.9),.057,porcelain)
+  }
   for(const sign of [-1,1]){
     f.box(49,deck,sign*6.7,4.4,6.1-deck,2.9,M.white)
     f.box(44,5.61,sign*6.7,5.6,.46,2.5,M.alu)
     f.floor(41.2,sign*6.7-1.14,48,sign*6.7+1.14,6.12,blue)
+    face.wall(sign*6.7-1.38,.18,sign*6.7+1.38,5.6,-46.772,porcelain,[0,0,2.76,5.44])
+    face.box(sign*6.7,5.61,-41.191,2.49,.204,.058,navy)
+    for(const v of [-1.051,1.051]){
+      face.box(sign*6.7+v,.19,-46.746,.25,5.39,.081,navy)
+      for(let j=0;j<4;j++){
+        f.box(43.4+j*1.47,6.05,sign*6.7+v,.061,.95,.066,M.stainless)
+      }
+      f.box(45.61,6.94,sign*6.7+v,4.45,.072,.078,M.steel)
+    }
     const z=sign*2
     f.wall(43,board,51,board+.15,z,M.alu)
     f.quad(M.alu,[51,deck,z],[69,deck,z],[51,board,z],[51,deck,z])
@@ -203,6 +254,16 @@ function apron(f){
   }
 }
 
+function display(f,x,y,w,h,screen){
+  f.box(x,y-.24,78.29,w+.48,h+.48,.53,M.steel)
+  f.wall(x+w/2,y,x-w/2,y+h,78,screen)
+  for(const side of [-1,1]){
+    const u=x+side*w*.42
+    f.box(u,y+h,78.32,.23,25.8-y-h,.23,M.steel)
+    f.box(u,y-.28,78.25,2.71,.084,.53,M.light)
+  }
+}
+
 export function aquatics(batch,site){
   const f=batch.facade(site)
   roof(f)
@@ -211,10 +272,13 @@ export function aquatics(batch,site){
     const side=batch.facade(site,i)
     facade(side,i%2?62:87,i%2?87:62)
     if(f.level<0)continue
-    if(i%2){
-      side.wall(13.08,7.2,-13.08,19.39,78,M.panel)
-      side.box(0,7,78.29,26.5,12.57,.51,M.steel)
-    }else stands(side)
+    if(i===3){
+      // The diving platform stands on the finish line's sightline.
+      // Hang a screen on either side to keep both captions in view.
+      display(side,21,10.12,24,11.1,M.panel)
+      display(side,-21,10.12,24,11.1,aquaticsScreen)
+    }else if(i===1)display(side,0,7.2,26.16,12.19,M.panel)
+    else stands(side)
   }
   if(f.level>=0){racing(f);diving(f)}
 }

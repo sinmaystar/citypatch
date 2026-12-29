@@ -12,7 +12,7 @@ import {railTraffic} from '../trains/view.js'
 function skyDome(scene,skyMap,u){
   const sky=new T.Mesh(new T.SphereGeometry(2400,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
-    uniforms:{...u,airMass:{value:cloudField()},skyMap:{value:skyMap}},
+    uniforms:{...u,skyMap:{value:skyMap}},
     vertexShader:`varying vec3 viewRay;
       void main(){
         viewRay=position;
@@ -77,6 +77,7 @@ export function daylight(scene,renderer,map,touch,software){
   scene.add(sun,sun.target,fill)
   const state=map.weather=weather(scene,fill,sun,season)
   const u=state.uniforms
+  u.airMass={value:cloudField()}
   u.skyTime=u.sgTime
   u.compact={value:software}
   u.xaHeightAGL={value:0}
@@ -86,8 +87,8 @@ export function daylight(scene,renderer,map,touch,software){
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
   const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
-  renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.038
+  renderer.toneMapping=T.LinearToneMapping
+  renderer.toneMappingExposure=1
   renderer.shadowMap.enabled=!software
   renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true
@@ -109,10 +110,11 @@ export function daylight(scene,renderer,map,touch,software){
     state.update(t,local)
     const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)
     const height=Math.max(0,local.y)
-    const density=(.000226+.000082*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)
+    const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
     fill.intensity+=.348*state.night
-    sun.intensity*=1.035
+    fill.intensity*=1+.098*state.day
+    sun.intensity*=.944
   }
   map.clock={
     read:state.read,

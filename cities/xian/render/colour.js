@@ -1,0 +1,61 @@
+// The survey is roughly 400 m above sea level. The low, dusty layer is
+// measured from the plain so it fades on a climb into the Qinling.
+export const colour=`
+  uniform sampler2D airMass;
+  vec3 streetscape(vec3 colour, float z) {
+    vec3 ray=mat3(world)*beam(coord);
+    vec3 eye=world[3].xyz;
+    vec3 p=eye+z*ray;
+    float range=length(ray)*z;
+    float sunlit=sgDay*sgDirect;
+    float l=dot(colour,vec3(.2126,.7152,.0722));
+    if(z<clip.y*.994){
+      if(sunlit>.01 && z<1900.){
+        vec2 cloud=p.xz+sgLightDir.xz*max(0.,1175.-p.y)/max(sgLightDir.y,.21);
+        vec2 uv=(cloud+sgTime*vec2(-5.636,2.86))*.00026415;
+        float density=.69*texture2D(airMass,uv).r+.31*texture2D(airMass,uv*1.84-.127).r;
+        float shade=smoothstep(.49,.68,density)*sunlit*(1.-smoothstep(760.,1900.,z));
+        colour*=1.-vec3(.214,.193,.169)*shade*(1.-smoothstep(.4,1.6,l));
+      }
+      // Most materials already include quadratic long-distance fog.
+      // Only add the first part of the path here. Skip the sky dome.
+      float density=range*sgHaze;
+      float low=exp(-max(0.,(eye.y+p.y)*.5-420.)*.0027);
+      float film=low*exp(-density*density)*(1.-exp(-density*1.22));
+      float forward=smoothstep(.3,.97,dot(normalize(ray),sgSolar));
+      vec3 haze=sgAir*vec3(.879,.859,.835)+.12*forward*sunlit*sgSunTint;
+      float close=smoothstep(6.,144.,range);
+      colour=mix(colour,haze,film*close*(.44+.56*sgDay)*(1.-.54*sgRain));
+    }else{
+      float day=sgDay*(1.-sgDusk)*(1.-sgOvercast);
+      colour=mix(colour,sgAir,.137*day*(1.-smoothstep(.41,.95,l)));
+    }
+    return colour;
+  }
+
+  vec3 printColour(vec3 light){
+    vec3 weight=vec3(.2126,.7152,.0722);
+    vec3 rgb=max(vec3(0.),light);
+    float l=dot(rgb,weight);
+    float day=sgDay*(1.-sgDusk*.78);
+    float shade=1.-smoothstep(.017,.259,l);
+    float sky=smoothstep(.011,.15,rgb.b-rgb.r);
+    float sun=smoothstep(.1,.56,l);
+    float green=smoothstep(.005,.11,rgb.g-.5*(rgb.r+rgb.b));
+    float neutral=.036+day*(.064+.039*shade+.101*green+.082*sky);
+    rgb=mix(rgb,vec3(l),neutral);
+    rgb*=mix(vec3(1.),mix(vec3(.99,1.,1.024),vec3(1.014,1.,.986),sun),day);
+    rgb=pow(rgb,vec3(1.012+.012*day));
+    rgb+=vec3(.0037,.0041,.00495)*exp(-14.*l)*(.46+.54*sgDay);
+    // Reserve a curved shoulder for sky, stone railings and gilding.
+    // Compress by the brightest channel before losing colour to glare.
+    float peak=max(max(rgb.r,rgb.g),rgb.b);
+    if(peak>.67){
+      float over=peak-.67;
+      float mapped=.67+.33*over/(.33+over);
+      rgb*=mapped/peak;
+      rgb=mix(rgb,vec3(mapped),.24*over/(.82+over));
+    }
+    return rgb;
+  }
+`

@@ -4,6 +4,7 @@ import {depthPrelude,gather,surfaceLookup} from '../../../src/models/atmosphere/
 import {pavementFilm} from '../../../src/models/atmosphere/puddles.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {spill,lampFields} from './spill.js'
+import {colour} from './colour.js'
 
 const vertex=`
   varying vec2 coord;
@@ -39,6 +40,7 @@ const exposure=`
   ${atmosphereFields}
   ${depthPrelude}
   ${surfaceLookup}
+  ${colour}
   uniform sampler2D beauty;
   uniform float roof;
   float rainCeiling(vec2 point){
@@ -67,14 +69,14 @@ const exposure=`
       vec3 n=mat3(world)*eyeNormal(coord,eye);
       color=wetSurface(color,p,n,ray,z);
     }
+    color=streetscape(color,z);
     vec3 halo=diffuser(2.)*.47+diffuser(3.6)*.31+diffuser(5.1)*.22;
     color+=halo*(.042+sgNight*.235+sgRain*.069);
     float warm=smoothstep(-.07,.03,sgSolar.y)*(1.-smoothstep(.03,.33,sgSolar.y));
     color*=mix(vec3(1.),vec3(1.038,.992,.957),warm*(1.-sgOvercast));
     float lens=dot(coord-.5,coord-.5);
-    color*=1.-.094*lens;
-    gl_FragColor=vec4(color,1.);
-    #include <tonemapping_fragment>
+    color*=1.025-.218*lens;
+    gl_FragColor=vec4(printColour(color),1.);
     #include <colorspace_fragment>
   }
 `
@@ -95,7 +97,7 @@ function optics(renderer,weather,cover,software,touch){
   const camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
   const gl=renderer.getContext()
-  const samples=software||touch?0:Math.min(4,...[gl.RGBA16F,gl.DEPTH_COMPONENT24].map(
+  const samples=touch?0:Math.min(software?2:4,...[gl.RGBA16F,gl.DEPTH_COMPONENT24].map(
     format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)[0]??0))
   const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:depth,samples})
   target.texture.generateMipmaps=true

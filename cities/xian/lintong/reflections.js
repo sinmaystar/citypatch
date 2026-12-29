@@ -1,3 +1,4 @@
+import {stillWater} from '../render/water.js'
 import {ShaderMaterial,DoubleSide} from 'three'
 import {Masonry} from '../heritage/mesh.js'
 import {edge} from './spring.js'
@@ -94,6 +95,9 @@ const fragmentShader=`
     float shadow=1.-smoothstep(.733,1.97,abs(abs(p.x+4.)-1.69));
     colour*=1.-shadow*.29;
     gl_FragColor=vec4(air(colour),1.);
+    #ifndef TONE_MAPPING
+      gl_FragColor.a=${stillWater};
+    #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

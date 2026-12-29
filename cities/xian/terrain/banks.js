@@ -1,3 +1,4 @@
+import {openWater} from '../render/water.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -76,7 +77,7 @@ function liquid(data,u,nearTheatre,id,bank){
         color=airColor(mix(color,farTint,smoothstep(651.,1390.,d)),wp,d);
         gl_FragColor=vec4(color,1.);
         #ifndef TONE_MAPPING
-          gl_FragColor.a=.0625;
+          gl_FragColor.a=${openWater};
         #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

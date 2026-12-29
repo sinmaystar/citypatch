@@ -5,6 +5,7 @@ import {pavementFilm} from '../../../src/models/atmosphere/puddles.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {spill,lampFields} from './spill.js'
 import {districtShadow,relief} from './district-shadow.js'
+import {waterFilm} from './water.js'
 import {colour} from './colour.js'
 import {compactLighting,resolveEdges} from './compact.js'
 
@@ -51,6 +52,7 @@ const exposure=(compact,singleSample)=>`
     return mix(roof,-10.,smoothstep(3.,9.,length(point-world[3].xz)));
   }
   ${pavementFilm}
+  ${waterFilm}
   vec3 diffuser(float level){
     vec3 hot=textureLod(beauty,coord,level).rgb;
     float luminance=dot(hot,vec3(.216,.683,.101));
@@ -75,6 +77,7 @@ const exposure=(compact,singleSample)=>`
       vec3 n=mat3(world)*eyeNormal(coord,eye);
       color=wetSurface(color,p,n,ray,z);
     }
+    if(z<338.&&surfaceWater(base.a))color=reflectedBank(color,z,base.a);
     color=streetscape(color,z);
     vec3 halo=diffuser(2.)*.47+diffuser(3.6)*.31+diffuser(5.1)*.22;
     color+=halo*(.042+sgNight*.235+sgRain*.069);

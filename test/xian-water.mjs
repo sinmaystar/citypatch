@@ -1,0 +1,120 @@
+// A geometric check independent of shoreline silhouettes. Reflect two
+// moving targets in a flat pool and sample their virtual world positions.
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {launch} from './launch.mjs'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+
+const out='test/output/xian-water/'
+mkdirSync(out,{recursive:true})
+const rock='data:image/jpeg;base64,'+readFileSync('art/surfaces/rock.jpg').toString('base64')
+const bundle=await build({
+  stdin:{contents:`
+    export * as T from 'three'
+    export * from './cities/xian/render/water.js'
+    export {plate,ready} from './src/models/materials/stone.js'
+    export {depthPrelude} from './src/models/atmosphere/depth.js'
+    export {pavementFilm} from './src/models/atmosphere/puddles.js'
+    export {atmosphereFields} from './src/models/atmosphere/weather.js'
+  `,resolveDir:process.cwd()},
+  bundle:true,write:false,format:'iife',globalName:'basin',target:'es2022',
+  define:{__SURFACES__:JSON.stringify({rock})}
+})
+
+async function inspect(){
+  const {T,plate,ready,waterFilm,openWater,stillWater,depthPrelude,pavementFilm,atmosphereFields}=globalThis.basin
+  const w=448,h=248
+  const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true})
+  renderer.setSize(w,h)
+  const camera=new T.PerspectiveCamera(36,w/h,.094,22000)
+  camera.position.set(0,2,0)
+  const scene=new T.Scene(),pass=new T.Scene()
+  const ortho=new T.OrthographicCamera()
+  const depth=new T.DepthTexture(w,h,T.UnsignedIntType)
+  const target=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthTexture:depth})
+  target.texture.minFilter=T.LinearMipmapLinearFilter
+  target.texture.generateMipmaps=true
+  const surface={value:stillWater}
+  const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.ShaderMaterial({
+    uniforms:{surface},
+    fragmentShader:'uniform float surface;void main(){gl_FragColor=vec4(.02,.04,.02,surface);}'
+  }))
+  floor.rotation.x=-Math.PI/2
+  scene.add(floor)
+  const bodies=[]
+  for(const sign of [-1,1]){
+    const box=new T.Mesh(new T.BoxGeometry(3.5,3,.4),new T.MeshBasicMaterial({
+      color:sign<0?0xff0000:0x0000ff
+    }))
+    box.position.set(3*sign,1.5,-18.2)
+    scene.add(box)
+    bodies.push(box)
+  }
+  const uniforms={
+    world:{value:camera.matrixWorld},depth:{value:depth},beauty:{value:target.texture},
+    dims:{value:new T.Vector2(w,h)},clip:{value:new T.Vector2(camera.near,camera.far)},
+    focal:{value:camera.projectionMatrix.elements[5]*h/2},sgTime:{value:3},sgRain:{value:0},grit:{value:plate('rock')}
+  }
+  await ready()
+  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms,
+    vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:`
+      ${atmosphereFields}
+      ${depthPrelude}
+      uniform sampler2D beauty;
+      float rainCeiling(vec2 ground){return -10.;}
+      ${pavementFilm}
+      ${waterFilm}
+      void main(){
+        vec4 sampleAt=texture2D(beauty,coord);
+        vec3 rgb=sampleAt.rgb;
+        if(surfaceWater(sampleAt.a))rgb=reflectedBank(rgb,zAt(coord),sampleAt.a);
+        gl_FragColor=vec4(rgb,1.);
+      }
+    `
+  })))
+  const gl=renderer.getContext(),images={},samples={}
+  function render(id){
+    renderer.setRenderTarget(target)
+    renderer.render(scene,camera)
+    renderer.setRenderTarget(null)
+    renderer.render(pass,ortho)
+    images[id]=renderer.domElement.toDataURL()
+    samples[id]=bodies.map(mesh=>{
+      const p=mesh.position.clone()
+      p.y*=-1
+      p.project(camera)
+      const pixel=new Uint8Array(4*81)
+      gl.readPixels(Math.floor((1+p.x)*w/2)-4,Math.floor((1+p.y)*h/2)-4,9,9,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+      const mean=c=>pixel.reduce((s,k,i)=>s+(i%4===c?k:0),0)/81
+      return [mean(0),mean(2)]
+    })
+  }
+  render('lake')
+  for(const box of bodies)box.position.x*=-1
+  render('moving')
+  camera.position.x=.94
+  camera.rotation.set(-.041,.113,.078)
+  surface.value=openWater
+  render('bank')
+  surface.value=.125
+  render('stone')
+  return {samples,images,error:gl.getError()}
+}
+const browser=await launch()
+try{
+  const page=await browser.newPage(),errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  await page.addScriptTag({content:bundle.outputFiles[0].text})
+  const {samples,images,error}=await page.evaluate(inspect)
+  for(const [id,url] of Object.entries(images))writeFileSync(out+id+'.png',Buffer.from(url.split(',')[1],'base64'))
+  assert.deepEqual(errors,[])
+  assert.equal(error,0)
+  console.log('Surface samples',samples)
+  for(const [name,[[red,other],[other2,blue]]] of Object.entries(samples)){
+    if(name==='stone')assert.ok(Math.max(red,blue)<8,'dry paving reflected an object')
+    else assert.ok(red>other+49&&blue>other2+49,'missing reflection in '+name)
+  }
+}finally{await browser.close()}

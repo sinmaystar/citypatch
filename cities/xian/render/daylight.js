@@ -112,6 +112,11 @@ function skyDome(scene,skyMap,u){
         sky=mix(sky,dry,high*(.28+.318*aerosol)*(1.-.75*cover));
         sky=afterglow(sky,d,photo,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
+        // Bright low cloud, distinct from the dark rain shelf. Keep the
+        // cloud field and its motion visible through the sunlit underside.
+        float stratus=sgOvercast*(1.-sgRain)*smoothstep(.039,.364,sgSolar.y);
+        vec3 scatter=vec3(.314,.287,.228)+sky*vec3(1.19,1.063,.848);
+        sky+=scatter*stratus*(1.-.575*smoothstep(.147,.759,h));
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>
@@ -145,9 +150,11 @@ function reflectedSky(scene,image){
 }
 
 export function daylight(scene,renderer,map,touch,software){
-  // Road shaders compile after World.load has awaited the surface library.
+  // A streamed material can be seen on its first draw. Join every
+  // surface promise before World.load waits for the texture library.
   plate('asphalt')
   plate('rock')
+  plate('wood')
   const skyMap=plate('sky')
   skyMap.colorSpace=T.SRGBColorSpace
   const sun=new T.DirectionalLight(),fill=new T.HemisphereLight()

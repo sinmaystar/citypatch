@@ -31,5 +31,17 @@
   "map.stops.tv-tower.name": "Shaanxi TV Tower",
   "map.stops.tv-tower.description": "Cross the plaza and follow Chang’an South Road to the Natural History Museum.",
   "map.stops.maike.name": "Maike Centre",
-  "map.stops.maike.description": "Walk under the bronze canopy and look up at the skybridge between the towers."
+  "map.stops.maike.description": "Walk under the bronze canopy and look up at the skybridge between the towers.",
+  "map.stops.underpass.name": "Bell Tower underpass",
+  "map.stops.underpass.description": "Descend the stairs on the east side of South Street. Follow signs to the tower or the metro.",
+  "map.stops.theatre.name": "Xi’an Grand Theatre",
+  "map.stops.theatre.description": "Walk from the concert hall veranda along the lake to see the lights on the water.",
+  "map.stops.software.name": "Software New Town",
+  "map.stops.software.description": "Follow the walk between the research buildings to the edge of the campus.",
+  "map.stops.silk.name": "Silk Road International Tower",
+  "map.stops.silk.description": "Look up at the tower under construction near Fengdong Avenue.",
+  "map.stops.gate-of-city.name": "City Gate",
+  "map.stops.gate-of-city.description": "Look across the plaza at the curved office wings beside Tangyan Road.",
+  "map.stops.greenland.name": "Greenland Centre",
+  "map.stops.greenland.description": "Look up at the two sloping crowns from Zhangba 2nd Road."
 }

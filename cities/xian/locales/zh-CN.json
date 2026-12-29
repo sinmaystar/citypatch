@@ -31,5 +31,17 @@
   "map.stops.tv-tower.name": "陕西广播电视塔",
   "map.stops.tv-tower.description": "走过塔下广场，沿长安南路到陕西自然博物馆。",
   "map.stops.maike.name": "迈科中心",
-  "map.stops.maike.description": "从铜色雨棚下穿过，在两座高楼间抬头看连廊。"
+  "map.stops.maike.description": "从铜色雨棚下穿过，在两座高楼间抬头看连廊。",
+  "map.stops.underpass.name": "钟楼地下通道",
+  "map.stops.underpass.description": "沿南大街东侧的楼梯下行，按指示牌前往钟楼或地铁站。",
+  "map.stops.theatre.name": "西安大剧院",
+  "map.stops.theatre.description": "从未来之瞳湖畔的音乐厅廊下出发，沿水岸看夜景。",
+  "map.stops.software.name": "软件新城",
+  "map.stops.software.description": "沿研发基地办公楼间的步道走到园区外的街边。",
+  "map.stops.silk.name": "中国国际丝路中心大厦",
+  "map.stops.silk.description": "在沣东大道旁，抬头看施工中的塔楼。",
+  "map.stops.gate-of-city.name": "都市之门",
+  "map.stops.gate-of-city.description": "从唐延路看弧形办公楼群围合的广场。",
+  "map.stops.greenland.name": "绿地中心",
+  "map.stops.greenland.description": "从丈八二路看两座斜顶写字楼。"
 }

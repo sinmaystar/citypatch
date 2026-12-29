@@ -31,5 +31,17 @@
   "map.stops.tv-tower.name": "陝西廣播電視塔",
   "map.stops.tv-tower.description": "走過塔下廣場，沿長安南路到陝西自然博物館。",
   "map.stops.maike.name": "邁科中心",
-  "map.stops.maike.description": "從銅色雨棚下穿過，在兩座高樓間抬頭看連廊。"
+  "map.stops.maike.description": "從銅色雨棚下穿過，在兩座高樓間抬頭看連廊。",
+  "map.stops.underpass.name": "鐘樓地下通道",
+  "map.stops.underpass.description": "沿南大街東側的樓梯下行，按指示牌前往鐘樓或地鐵站。",
+  "map.stops.theatre.name": "西安大劇院",
+  "map.stops.theatre.description": "從未來之瞳湖畔的音樂廳廊下出發，沿水岸看夜景。",
+  "map.stops.software.name": "軟體新城",
+  "map.stops.software.description": "沿研發基地辦公樓間的步道走到園區外的街邊。",
+  "map.stops.silk.name": "中國國際絲路中心大廈",
+  "map.stops.silk.description": "在灃東大道旁，抬頭看施工中的塔樓。",
+  "map.stops.gate-of-city.name": "都市之門",
+  "map.stops.gate-of-city.description": "從唐延路看弧形辦公樓群圍合的廣場。",
+  "map.stops.greenland.name": "綠地中心",
+  "map.stops.greenland.description": "從丈八二路看兩座斜頂辦公樓。"
 }

@@ -25,11 +25,16 @@ export const blockVertex=`
 `
 export const blockWorld=`
   vec4 blockPosition=vec4(position,1.);
+  vec3 blockNormal=normal;
+  #ifdef USE_BATCHING
+    blockPosition=batchingMatrix*blockPosition;
+    blockNormal=mat3(batchingMatrix)*normal;
+  #endif
   #ifdef USE_INSTANCING
     blockPosition=instanceMatrix*blockPosition;
   #endif
   worldBlock=(modelMatrix*blockPosition).xyz;
-  facadeShade=shadeFromNeighbours(worldBlock,normalize(mat3(modelMatrix)*normal));
+  facadeShade=shadeFromNeighbours(worldBlock,normalize(mat3(modelMatrix)*blockNormal));
 `
 export const blockFragment=`
  ${atmosphereFields}

@@ -19,7 +19,13 @@ function material(){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   m.onBeforeCompile=shader=>{
     shader.vertexShader='attribute vec4 bay; varying vec4 wall; varying vec3 facadePoint;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nwall=bay;facadePoint=position;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        wall=bay;
+        vec4 point=vec4(position,1.);
+        #ifdef USE_BATCHING
+          point=batchingMatrix*point;
+        #endif
+        facadePoint=(modelMatrix*point).xyz;`)
     shader.fragmentShader=faceCode+shader.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
      if(wall.w>0.){
@@ -53,19 +59,43 @@ function material(){
   }
   return m
 }
-const facade=material()
+export const blockFacade=material()
+
+export function blockStyle(f,level=2){
+  const seed=hash(f.x,f.z,83)
+  const campus=f.type===4||f.type===5
+  const curtain=!campus&&(f.h>120||f.type===3&&f.h>32)
+  const palette=curtain?towers:walls
+  return {seed,campus,curtain,shopLevel:level>0&&!f.bot&&f.h>=6&&!campus?level:0,
+    color:palette[Math.floor(seed*palette.length)],roofColor:0xa7aaa5,
+    material:curtain?'glass':f.type===4?'metal':'stone',bayWidth:curtain?1.68:2.96,
+    floors:Math.max(1,Math.round((f.h-f.bot)/(curtain?3.83:3.12))),
+    windows:campus||f.h-f.bot<2.6?0:curtain?2:1}
+}
+
+// Keep each bay in the original street coordinates, even when the wall
+// is split into several narrow strips. Both ends are local to the edge.
+export function shopFront(style,edge,left,right,visit){
+  if(!style.shopLevel||edge.width<1.95)return
+  visit(0x9b958c,edge.width*.5,edge.width+.16,3.035,3.245,.67)
+  if(style.shopLevel<2||edge.width<3.7)return
+  const w=edge.width/edge.bays
+  for(let i=Math.floor(left/w);i<edge.bays&&i*w<=right;i++){
+    const mid=(i+.5)*w
+    visit(0x384851,mid,w-.175,.18,2.96,.16)
+    visit(0x989890,mid,.076,0,3,.218)
+    if(i%2===1&&!style.curtain)visit(style.seed>.57?0x3c625f:0x96624b,mid,w-.05,2.66,2.96,.86)
+  }
+}
 
 export function blocks(root,data,features,level,sky){
   const skin=new CityKit(),trim=new CityKit(),bay=[]
   for(const f of features){
     if(level===-2&&f.h<(sky?24:48))continue
-    const seed=hash(f.x,f.z,83),p=f.pts
-    const campus=f.type===4||f.type===5
-    const curtain=!campus&&(f.h>120||f.type===3&&f.h>32)
-    const palette=curtain?towers:walls,color=palette[Math.floor(seed*palette.length)]
+    const style=blockStyle(f,level)
+    const {seed,color,floors:floor,bayWidth,windows:kind}=style,p=f.pts
     const base=data.base(f),top=base+f.h
     const low=f.posts?top-.23:f.bot?base+f.bot:Math.min(data.land(f.x,f.z)-1.7,base-8)
-    const floor=Math.max(1,Math.round((f.h-f.bot)/(curtain?3.83:3.12)))
     const h=(f.h-f.bot)/floor
     const roof=earcut(p,undefined,2)
     for(let j=0;j<roof.length;j+=3){
@@ -83,28 +113,22 @@ export function blocks(root,data,features,level,sky){
     for(let j=0,k=p.length-2;j<p.length;k=j,j+=2){
       const x=p[k],z=p[k+1],u=p[j],v=p[j+1],w=Math.hypot(u-x,v-z)
       if(w<.005)continue
-      const n=Math.max(1,Math.round(w/(curtain?1.68:2.96)))
-      const windows=w<1.46||campus||f.h-f.bot<2.6?0:curtain?2:1
+      const n=Math.max(1,Math.round(w/bayWidth))
+      const windows=w<1.46?0:kind
       const a=(low-(base+f.bot))/h
       skin.face(color,[x,low,z],[u,low,v],[u,top,v],[x,top,z])
       bay.push(0,a,seed,windows,n,a,seed,windows,n,floor,seed,windows,0,floor,seed,windows)
       if(level<1||w<1.95)continue
       const midX=(x+u)*.5,midZ=(v+z)*.5,yaw=Math.atan2(v-z,u-x)
       trim.box(0x979b95,midX,top-.04,midZ,w+.16,.24,.42,yaw)
-      if(f.bot||f.h<6||campus)continue
-      trim.box(0x9b958c,midX,base+3.14,midZ,w+.16,.21,.67,yaw)
-      if(level<2||w<3.7)continue
-      for(let i=0;i<n;i++){
-        const q=(i+.5)/n,cx=x+(u-x)*q,cz=z+(v-z)*q
-        trim.box(0x384851,cx,base+1.57,cz,w/n-.175,2.78,.16,yaw)
-        trim.box(0x989890,cx,base+1.5,cz,.076,3,.218,yaw)
-        if(i%2===1&&!curtain){
-          trim.box(seed>.57?0x3c625f:0x96624b,cx,base+2.81,cz,w/n-.05,.3,.86,yaw)
-        }
-      }
+      if(!style.shopLevel)continue
+      shopFront(style,{width:w,bays:n},0,w,(tint,mid,width,bottom,ceiling,depth)=>{
+        const q=mid/w
+        trim.box(tint,x+(u-x)*q,base+(bottom+ceiling)*.5,z+(v-z)*q,width,ceiling-bottom,depth,yaw)
+      })
     }
   }
-  const block=skin.put(root,'Street walls and roofs',level>=0,facade)
+  const block=skin.put(root,'Street walls and roofs',level>=0,blockFacade)
   block?.geometry.setAttribute('bay',new T.Float32BufferAttribute(bay,4))
   trim.put(root,'Roof copings and shop entrances',level>0)
 }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {buildingLayer} from '../../src/models/survey/building-layer.js'
 import {blocks as drawBlocks} from '../../src/models/survey/blocks.js'
 import {Group,Vector3} from 'three'
 import {SurveyStream} from '../../src/engine/survey/stream.js'
@@ -143,4 +144,72 @@ test('a descent budgets evictions and never installs an unfinished or superseded
   scene.advance(p.setY(20))
   assert(scene.visible.size<before)
   assert.equal(scene.visible.get('ground0').level,8)
+})
+
+test('a hit during a level change replaces only the resident buildings and rejects stale work',t=>{
+  const scene=city(t,{compact:true})
+  const dirty=new Set(),fixtures=new Set()
+  const streets={attach:root=>fixtures.add(root),drop:root=>fixtures.delete(root)}
+  const p=new Vector3(128,0,128)
+  scene.survey.destruction={dirty,streets}
+  scene.advance(p)
+  const original=scene.visible.get(0)
+  assert.ok(fixtures.has(original))
+  const layers=scene.layers.bind(scene)
+  let breached=false
+  scene.layers=function*(job,p){
+    const version=breached
+    yield* layers(job,p)
+    job.root.breached=version
+  }
+  scene.rebuild=(root,tile)=>{
+    assert.equal(tile.id,0)
+    root.breached=breached
+  }
+  scene.cost=3
+  scene.advance(p.setY(400))
+  for(let i=0;i<100&&scene.queue.at(-1)?.key!==0;i++)scene.advance(p)
+  assert.equal(scene.queue.at(-1).key,0)
+  if(!scene.queue.at(-1).root)scene.advance(p)
+  const partial=scene.queue.at(-1).root
+  assert.ok(partial)
+  assert.equal(fixtures.has(partial),false)
+  breached=true
+  dirty.add(0)
+  scene.advance(p)
+  assert.ok(scene.discarded.includes(partial))
+  assert.equal(original.breached,true)
+  assert.equal(scene.visible.get(0),original)
+  scene.cost=0
+  scene.advance(p)
+  assert.equal(scene.visible.get(0).breached,true)
+  assert.equal(fixtures.has(original),false)
+  assert.equal(fixtures.has(scene.visible.get(0)),true)
+})
+
+test('a tile redraw removes the original wall from the draw batch and preserves the street',t=>{
+  const scene=city(t)
+  const data=scene.survey,tile=data.blocks.get(0),hidden=new Set()
+  data.destruction={structures:{hides:f=>hidden.has(f)}}
+  const root=new Group(),road=new Group()
+  root.add(road)
+  const draw=()=>buildingLayer(root,data,tile,0,false,drawBlocks)
+  const roofs=()=>{
+    const levels=new Set()
+    root.traverse(m=>{
+      if(!m.geometry)return
+      const p=m.geometry.attributes.position
+      for(let i=0;i<p.count;i++)if(p.getY(i)>0)levels.add(p.getY(i))
+    })
+    return [...levels].sort()
+  }
+  draw()
+  assert.deepEqual(roofs(),[32,55])
+  hidden.add(tile.buildings[0])
+  draw()
+  assert.deepEqual(roofs(),[32])
+  hidden.add(tile.buildings[1])
+  draw()
+  assert.deepEqual(roofs(),[])
+  assert.equal(road.parent,root)
 })

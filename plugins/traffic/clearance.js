@@ -52,6 +52,18 @@ function sweep(v){
    }
    gap0=max(gap0,abs((q.x-v.p.x)*v.rx+(q.z-v.p.z)*v.rz)+side*v.length*.5)
  }
+ // The sweep already bounds every pose, including the outside of a bend.
+ // Damage elsewhere in the city should not trigger per-wheel tests here.
+ const {laneBlocked,laneHazards}=v.road
+ v.roadGap=Infinity
+ if(laneBlocked&&(!laneHazards||laneHazards(a.left,a.top,a.right,a.bottom))){
+   for(let i=0;i<n;i++){
+     const q=s[i]
+     if(!laneBlocked(i?q.e.f:v.f,q,v.width,v.length,v.height))continue
+     v.roadGap=i?s[i-1].d:0
+     break
+   }
+ }
  v.curveSpeed=sqrt(curve)
  a.n=n;a.wing=gap0+v.width*.5+.13;a.bend=drift;a.straight=gap0<.063
  // A bus dwelling or a car held at a signal cannot enter the next

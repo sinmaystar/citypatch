@@ -76,3 +76,32 @@ test('nested blasts are processed in order with a frame budget and are cleared o
   world.step(.02)
   assert.equal(events.length,16)
 })
+
+test('only a committed scenery strike applies range falloff, using a snapshot of the hit',()=>{
+  const impacts=[]
+  const world=damageWorld(clear,event=>impacts.push(event))
+  const position=V(1,2,-115),direction=V(0,0,-1)
+  world.trace(V(1,2,0),direction,115)
+  world.alert({kind:'bullet',position,radius:20})
+  assert.equal(impacts.length,0)
+  world.strike({kind:'bullet',damage:22,position,direction,distance:115})
+  world.strike({kind:'bullet',damage:0,position,direction,distance:3})
+  position.z=0;direction.y=8
+  assert.equal(impacts.length,1)
+  assert.equal(impacts[0].damage,22*.48)
+  assert.equal(impacts[0].blast,false)
+  assert.equal(impacts[0].position.z,-115)
+  assert.deepEqual(impacts[0].direction,V(0,0,-1))
+})
+
+test('a blast opens cover only for subsequent blasts, including chained impacts',()=>{
+  let wall=true
+  const world=damageWorld((p,d,n)=>wall?Math.min(.5,n):n,blast=>{
+    if(blast.kind!=='shell')return
+    wall=false
+    world.blast({...blast,kind:'collapse'})
+  })
+  const {hits}=actors(world,V(2,0,0))
+  world.blast({kind:'shell',damage:120,position:V(0,.8,0),radius:9})
+  assert.deepEqual(hits.map(hit=>hit.kind),['collapse'])
+})

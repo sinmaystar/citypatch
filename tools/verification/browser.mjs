@@ -11,6 +11,7 @@ import {digest,json} from '../build/site.mjs'
 import {identify,folder,fresh,write} from './session.mjs'
 
 const desktop={width:1440,height:810}, phone={width:393,height:852}
+const mesaStart=process.platform==='linux'&&process.env.CITYPATCH_SOFTWARE==='mesa'?480000:undefined
 const stamp=()=>new Date().toISOString()
 const opened=new Set()
 export async function closeBrowsers(){
@@ -59,7 +60,7 @@ function watch(page,origin,report){
 // Additional tabs share storage and cache, but not the first tab's WebGL
 // context or Playwright defaults. Inspect each canvas before its first input.
 export async function waitForWorld(page,city){
-  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
+  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:mesaStart??155000})
   assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
   assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
   const {canvas,software}=await identifyDisplay(page)
@@ -155,7 +156,8 @@ export async function journey(run,browser,feature,entry,drive,options,attempt){
   const click=selector=>action(mobile?'tap':'click',()=>mobile?tap(p,selector):p.locator(selector).click(),selector)
   const press=key=>action('press '+key,()=>p.keyboard.press(key))
   const fill=(selector,value)=>action('fill '+value,()=>p.locator(selector).fill(value),selector)
-  const show=selector=>p.locator(selector).waitFor({state:'visible'})
+  // Reloading a city recreates its WebGL context, including shader compilation.
+  const show=selector=>p.locator(selector).waitFor({state:'visible',timeout:selector==='#city:enabled'?mesaStart:undefined})
   const hide=selector=>p.locator(selector).waitFor({state:'hidden'})
   const snap=async (label,{check=true}={})=>{
     assert.match(label,/^[a-z0-9-]+$/)

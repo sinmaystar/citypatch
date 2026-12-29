@@ -281,6 +281,37 @@ test('bomb traverses the world and emits scoped ground damage only after impact'
  assert.ok(hits[0].damage>100)
 })
 
+test('holding drop follows a single impact and releasing it restores the chase view',()=>{
+ for(const hz of [30,60]){
+  const session=runFlight({hz,touch:hz===30})
+  const {step,move,camera,effects}=session
+  step('KeyE')
+  move(4,'KeyW')
+  step('KeyX')
+  const forward=()=>camera.getWorldDirection(V())
+  move(.1,'KeyG')
+  assert(forward().y>-.3,'a tap leaves the horizon in view')
+  move(1.42,'KeyG')
+  const blasts=effects.filter(e=>e[0]==='blast')
+  assert.equal(blasts.length,1)
+  const impact=V().copy(blasts[0][1].position).sub(camera.position)
+  assert(impact.length()<46&&forward().dot(impact.normalize())>.96,'the blast is in frame')
+  assert(forward().y<-.45)
+  move(2,'KeyG')
+  assert(forward().y<-.45,'holding keeps the site in view after the initial smoke clears')
+  assert.equal(effects.filter(e=>e[0]==='blast').length,1,'holding never repeats the drop')
+  move(.55)
+  assert(forward().y>-.3&&camera.position.distanceTo(session.flight.position)<23)
+  move(.73,'KeyB')
+  assert(forward().y<-.36)
+  step('KeyB','KeyX')
+  assert(!session.flight.armed)
+  assert(forward().y>-.3,'ceasefire cancels tracking')
+  move(3,'KeyB')
+  assert.equal(effects.filter(e=>e[0]==='blast').length,1)
+ }
+})
+
 test('boarding, switching and leaving keep hands and boots anchored without exposing the avatar to the airframe',()=>{
  const session=runFlight({articulated:true})
  const {hero,scene,runtime}=session

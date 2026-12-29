@@ -114,7 +114,10 @@ export function updateRounds(b,v,dt){
      }else if(hit)b.strike(hit,scaledDamage('cannon',14,travel),r.p)
      else if(blocked){
        if(r.p.y<ctx.water.level(r.p.x,r.p.z)+.21)ctx.stage.burst(r.p,0xcaf3ff,5,3,'water')
-       else ctx.stage.burst(r.p,0xf6b96a,4,3,ctx.physics.impact(r.p).kind)
+       else{
+         ctx.stage.burst(r.p,0xf6b96a,4,3,ctx.physics.impact(r.p).kind)
+         ctx.physics.damage?.strike?.({kind:'cannon',damage:14,force:4,position:r.p,direction:r.d,distance:travel})
+       }
      }
      b.rounds.splice(i,1)
    }

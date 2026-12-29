@@ -106,6 +106,7 @@ export function roadBlocked(space,v,step,h){
   const {x,y,z}=v.p,w=halfWidth(v),l=halfLength(v)
   const c=Math.cos(v.yaw),s=Math.sin(v.yaw),ca=Math.abs(c),sa=Math.abs(s)
   const dx=w*ca+l*sa,dz=w*sa+l*ca
+  if(space.map.data?.destruction?.solids.blocksHull(v.p,w,l,c,s,dx,dz,step,h))return true
   if(space.map.push){
    const padding=.143
    for(const side of [-1,1])for(const end of [-1,-.5,0,.5,1]){

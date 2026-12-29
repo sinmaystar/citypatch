@@ -294,7 +294,7 @@ export class Squadron{
   for(const f of this.foes)if(alive(f))this.ai(f,v,dt);else for(const l of f.lines)if(l.mesh.visible)l.tick(ctx,f.p.clone(),0)
   if(v.mode!=='fly')return
   if(ctx.config.ordnance&&(tap('KeyG')||tap('KeyB'))&&this.bombs.release(v))this.hint(msg('payloadReleased'),.711)
-  this.bombs.update(dt)
+  this.bombs.update(dt,held('KeyG')||held('KeyB'))
   if(this.delay>0&&(this.delay-=dt)<=0)this.spawn(v,++this.wave)
   for(const k of ['fire','cool','flare','stall','queue','pending'])this[k]=Math.max(0,this[k]-dt)
   if(this.fire<=0)this.gunTemp=Math.max(0,this.gunTemp-dt*(this.stall?.655:.47))

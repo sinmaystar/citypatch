@@ -54,7 +54,7 @@ function reach(parts){
   return radii.get(parts)
 }
 
-export function damageWorld(cover){
+export function damageWorld(cover,scenery){
   const owners=new Set(),ids=new WeakMap(),struck=new WeakMap()
   const pending=[]
   let sequence=0,time=0,budget=8,draining=false,pedestrians
@@ -103,14 +103,21 @@ export function damageWorld(cover){
     return contact
   }
 
+  function strike({kind,position,direction,distance,damage,force=0}){
+    if(!scenery||!(damage>0)||!Number.isFinite(distance)||distance<0)return false
+    return scenery({kind,position:V().copy(position),direction:V().copy(direction).normalize(),distance,
+      damage:scaledDamage(kind,damage,distance),force,blast:false})===true
+  }
+
   function explode(blast){
-    const {kind,position:origin,radius,damage,force}=blast
-    alert({kind,position:origin,radius:radius*3})
+    const {kind,radius,damage,force}=blast
+    alert({kind,position:blast.position,radius:radius*3})
     const box=new Box3(),delta=V(),nearest=V(),point=V()
     const seen=new Set()
     for(const owner of owners){
       owner.onBlast?.(blast)
       owner.each?.((actor,foot,yaw,parts)=>{
+        const origin=blast.sourceAt?.(foot)??blast.position
         if(seen.has(actor)||delta.subVectors(origin,foot).lengthSq()>(radius+reach(parts))**2)return
         seen.add(actor)
         const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -134,6 +141,8 @@ export function damageWorld(cover){
           direction:direction.normalize(),blast:true})
       })
     }
+    // Every actor sees the same cover. Only the next blast can pass through a new opening.
+    scenery?.({...blast,blast:true})
   }
   function drain(){
     if(draining)return
@@ -145,9 +154,9 @@ export function damageWorld(cover){
       }
     }finally{draining=false}
   }
-  function blast({kind,position,radius,damage,selfDamage,force=13}){
+  function blast({kind,position,radius,damage,selfDamage,force=13,sourceAt}){
     if(!(radius>0&&damage>0))return
-    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force})
+    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force,sourceAt})
     drain()
   }
 
@@ -182,7 +191,7 @@ export function damageWorld(cover){
       alert({kind:'collision',position:point,radius:18})
     }
   }
-  return {register,trace,blast,alert,ram,
+  return {register,trace,strike,blast,alert,ram,
     step(dt){time+=dt;pedestrians=null;budget=8;drain()},
     clear(){pending.length=0;pedestrians=null}}
 }

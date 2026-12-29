@@ -3,11 +3,28 @@
 // replacement is never drawn and cannot displace its previous level.
 import {Vector3} from 'three'
 const {floor,hypot,max,min,sqrt}=Math
+const compactStreet=228,fullStreet=780,replanDistance=46
+
+// Long buildings belong to just one tile. A player can reach a projecting
+// end before moving far enough to request that tile's street detail.
+export function reachesBeyondStreetDetail(survey,f){
+  const x=floor(f.x/256)*256+128,z=floor(f.z/256)*256+128
+  const dx=max(x-f.left,f.right-x),dz=max(z-f.top,f.bottom-z)
+  const radius=survey.software||survey.compact?compactStreet:fullStreet
+  return dx*dx+dz*dz>=(radius-replanDistance)**2
+}
 
 // Walking on a high ridge still needs kerbs and the full terrain mesh.
 function altitudeBand(survey,p){
  const height=p.y<=380?0:p.y-max(0,survey.land(p.x,p.z))
  return height>=660?2:height>380?1:0
+}
+
+export function surveyView(survey,p){
+  const compact=survey.software||survey.compact
+  const climb=min(1,max(0,(p.y-120)/260))
+  const view=compact?1500+1950*climb:4600+2100*climb
+  return {compact,climb,view,blocks:compact?870:2220,threshold:p.y>380?24:48}
 }
 
 export class SurveyStream{
@@ -41,9 +58,7 @@ export class SurveyStream{
   }
   // Reduce distant survey detail for mobile and CPU rendering. Keep the detailed
   // near ground, landing zones, named buildings and all map/collision data.
-  const compact=survey.software||survey.compact
-  const climb=min(1,max(0,(p.y-120)/260))
-  const view=compact?1500+1950*climb:4600+2100*climb
+  const {compact,climb,view,blocks,threshold}=surveyView(survey,p)
   const cx=floor(p.x/256),cz=floor(p.z/256)
   const tiles=Math.ceil(view/256)+1
   for(let j=cz-tiles;j<=cz+tiles;j++)for(let i=cx-tiles;i<=cx+tiles;i++){
@@ -56,9 +71,9 @@ export class SurveyStream{
      t=survey.tile(i*256,j*256)
     }
     const level=compact
-      ?d<228&&near?1:d<462?0:d<870?-1:-2
-      :d<340&&near?2:d<780&&band<2?1:d<1480?0:d<2220?-1:-2
-    if(level===-2&&!t.buildings.some(f=>f.h>(sky?24:48)))continue
+      ?d<compactStreet&&near?1:d<462?0:d<blocks?-1:-2
+      :d<340&&near?2:d<fullStreet&&band<2?1:d<1480?0:d<blocks?-1:-2
+    if(level===-2&&!t.buildings.some(f=>f.h>threshold))continue
     if(level===-1&&!t.buildings.length)continue
     add(t.id,t.x,t.z,d,level,t)
   }
@@ -93,12 +108,26 @@ export class SurveyStream{
  }
  advance(p,force=false){
   const start=performance.now()
+  const {dirty,streets}=this.survey.destruction??{}
+  if(dirty?.size){
+    // A yielded job can already contain the old wall. Restart that job only.
+    const pending=this.queue.at(-1)
+    if(pending?.root&&dirty.has(pending.key)){
+      this.discard(pending.root)
+      pending.root=pending.layers=undefined
+    }
+    for(const id of dirty){
+      const resident=this.tiles.get(id)
+      if(resident)this.rebuild(resident.root,this.survey.blocks.get(id),resident.level,resident.skyline)
+    }
+    dirty.clear()
+  }
   const travel=hypot(this.anchor.x-p.x,this.anchor.z-p.z)
   const band=altitudeBand(this.survey,p)
   const elapsed=start-this.plannedAt
   const changed=band!==this.band||(p.y>380)!==(this.anchor.y>380)||Math.abs(p.y-this.anchor.y)>80
   force=force||travel>640
-  if(force||travel>46||changed||this.ahead&&elapsed>2000){
+  if(force||travel>replanDistance||changed||this.ahead&&elapsed>2000){
     // Project up to two seconds of fast movement, capped at one terrain tile.
     const speed=force?0:travel*1000/max(1,elapsed)
     this.schedule(p,min(512,max(0,speed-40)*2),band)
@@ -107,7 +136,9 @@ export class SurveyStream{
   // A descent retires much of the horizon. Leave time for nearby arrivals.
   while(this.retiring.length){
     const id=this.retiring.pop()
-    this.drop(this.tiles.get(id).root)
+    const root=this.tiles.get(id).root
+    streets?.drop(root)
+    this.drop(root)
     this.tiles.delete(id)
     if(!force&&performance.now()-start>.5)break
   }
@@ -125,7 +156,11 @@ export class SurveyStream{
     this.queue.pop()
     const {root}=job
     const prev=this.tiles.get(key)
-    if(prev)this.drop(prev.root)
+    if(prev){
+      streets?.drop(prev.root)
+      this.drop(prev.root)
+    }
+    streets?.attach(root)
     this.attach(root,x,z)
     this.tiles.set(key,{root,level,skyline:job.skyline})
     this.profile?.(tile?'block':'surface',level,x,z,performance.now()-timing,root.children.length)

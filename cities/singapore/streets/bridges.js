@@ -1,6 +1,7 @@
 // Mitered survey cross sections shared by curving girders, edge drains
 // and parapets. Even two-point ways can have a varying deck elevation.
 import {cadence} from './kit.js'
+import {streetBox,streetRod} from '../../../src/engine/destruction/street-parts.js'
 const {atan2,min,max,abs,ceil,hypot,sin,cos,PI}=Math
 const zinc=0xb0b8b5,brushed=0x7c8f90,alloy=0xd0d0c3,granite=0xb5ada1,ivory=0xdfded1
 const grey=0x6b7272,gold=0xb19a72,blue=0x1f353a
@@ -174,20 +175,44 @@ function jubilee(kit,sg,f,level){
  }
 }
 
-export function viaduct(kit,labels,sg,f,level){
+function viaductRail(kit,fixtures,A,B,lip,near){
+ const a=A(lip,.388),b=B(lip,.388),dx=a[0]-b[0],dz=a[2]-b[2]
+ const len=hypot(dx,dz)
+ if(len<.03)return
+ const x=(a[0]+b[0])*.5,y=(a[1]+b[1])*.5,z=(a[2]+b[2])*.5
+ if(fixtures?.near&&!fixtures.near(x,z,len*.5+1))return
+ const bars=[.622,.952].map(h=>[B(lip,h),A(lip,h),h>.8?.053:.031])
+ const posts=[[a[0],a[1]+.262,a[2]]]
+ if(near)posts.push([x,y+.262,z])
+ function draw(target){
+   for(const [from,to,r] of bars)target.rod(brushed,from,to,r,r,near?5:4)
+   for(const p of posts)target.box(brushed,...p,.077,.729,.092)
+ }
+ if(fixtures){
+   fixtures.add({kind:'rail',x,y,z,height:len*.5+1,heel:.083,normal:[-dz/len,dx/len],
+     parts:[...bars.map(([from,to,r])=>streetRod(from,to,r)),
+       ...posts.map(p=>streetBox(...p,.077,.729,.092))],draw})
+ }else if(near)draw(kit)
+ else{
+   for(const h of [.622,.952])kit.face(brushed,B(lip,h),A(lip,h),A(lip,h+.074),B(lip,h+.074))
+   kit.box(brushed,...posts[0],.077,.729,.092)
+ }
+}
+
+export function viaduct(kit,labels,sg,f,level,fixtures){
  // A closed OSM outline is an area, not two overlapping pier decks. One
  // centre path opens the shore ends of the second Marina South berth.
  if(f.flags&32&&abs(f.x+2057.48)<2&&abs(f.z-504.52)<2&&f.pts.length===10){
    const a=f.pts
    f={...f,h:7.92,pts:[(a[0]+a[6])*.5,(a[1]+a[7])*.5,(a[2]+a[4])*.5,(a[3]+a[5])*.5]}
  }
- if(f.name==='Cavenagh Bridge')return cavenagh(kit,labels,sg,f,level)
- if(f.name==='Jubilee Bridge')return jubilee(kit,sg,f,level)
+ if(f.name==='Cavenagh Bridge')return kit&&cavenagh(kit,labels,sg,f,level)
+ if(f.name==='Jubilee Bridge')return kit&&jubilee(kit,sg,f,level)
  const w=f.h*.5,rail=f.type===22,depth=rail?1.08:w<2?.48:.833
  const near=level===2
  deck(sg,f,level?5.86:13.4,(p,q)=>{
    if(!q)return
-   kit.face(0x666b66,q(-1,-depth),q(1,-depth),p(1,-depth),p(-1,-depth))
+   kit?.face(0x666b66,q(-1,-depth),q(1,-depth),p(1,-depth),p(-1,-depth))
    for(const s of [-1,1]){
      let A=p,B=q
      // Western side passage into The Helix from the Bayfront footway.
@@ -200,10 +225,12 @@ export function viaduct(kit,labels,sg,f,level){
          const u=(t-Z)/(z-Z)
          const end=(x,y)=>{const a=q(x,y),b=p(x,y);return a.map((v,i)=>v+(b[i]-v)*u)}
          if(abs(z-mid)<1.751)A=end;else B=end
-         kit.rod(brushed,end(.807,.352),end(.807,.966),.044,.044,5)
+         kit?.rod(brushed,end(.807,.352),end(.807,.966),.044,.044,5)
        }
      }
      const lip=s*(1-.193/w)
+     if(level&&!rail)viaductRail(kit,fixtures,A,B,lip,near)
+     if(!kit)continue
      const rim=(c,u,h,v,H)=>kit.face(c,B(u,h),A(u,h),A(v,H),B(v,H))
      if(A!==p||B!==q){kit.face(0x93998f,q(s,-depth),p(s,-depth),p(s,0),q(s,0));rim(0x93998f,s,0,s,.295)}
      else rim(0x93998f,s,-depth,s,.295)
@@ -211,18 +238,10 @@ export function viaduct(kit,labels,sg,f,level){
      if(level){
        rim(0xc9c7bc,s,.388,lip,.388)
        rim(0xadafa6,lip,.388,lip,-.046)
-       if(rail)continue
-       for(const h of [.622,.952]){
-         if(near)kit.rod(brushed,B(lip,h),A(lip,h),h>.8?.053:.031,h>.8?.053:.031,5)
-         else rim(brushed,lip,h,lip,h+.074)
-       }
-       for(let j=0;j<(near?2:1);j++){
-         const [x,y,z]=A(lip,0),[X,Y,Z]=B(lip,0)
-         kit.box(brushed,j?(x+X)*.5:x,(j?(y+Y)*.5:y)+.65,j?(z+Z)*.5:z,.077,.729,.092)
-       }
      }
    }
  })
+ if(!kit)return
  cadence(f,w<2?15.5:28,(x,z,ux,uz)=>{
    // Anderson and Esplanade have multiple parallel OSM ways for a
    // single span. Free the central river channels between the piers.

@@ -53,6 +53,7 @@ function car(buses,goods,id,kind,seed,rank,selected){
 function vacancy(v,vehicles,player,pedestrians,nearby,reset){
  const p=v.p
  if(v.blocked||inJunction(v)||p.y<.1||v.inside(p.x,p.z))return false
+ if(v.road.laneBlocked?.(v.f,{x:p.x,y:p.y,z:p.z,fx:v.fx,fz:v.fz},v.width,v.length,v.height))return false
  const dd=dist2(p,player)
  if(dd<(reset?6.9:56)**2||dd>410**2)return false
  if(!reset&&dd<136**2&&(p.x-player.x)*sin(player.yaw)-(p.z-player.z)*cos(player.yaw)>-4)return false
@@ -213,7 +214,7 @@ function step(v,road,dt,now){
  const top=min(bus?15:24,road.postedSpeed(v.f)||Infinity,(speedFor(road,v.f)||9)*v.scale)
  const corner=1/(1+abs(v.curve)**1.46*(bus?2.148:1.839))
  const stop=v.halt
- let gap=min(v.control,v.junction??Infinity,v.end?v.end-v.arc-v.length*.5-.7:Infinity)
+ let gap=min(v.control,v.junction??Infinity,v.roadGap??Infinity,v.end?v.end-v.arc-v.length*.5-.7:Infinity)
  if(stop)gap=min(gap,stop.s-v.arc)
  const desired=v.hold>0?0:min(v.driverLimit??Infinity,v.queueSpeed??Infinity,v.curveSpeed??Infinity,signalSpeed(bus,min(v.lightGap,v.keepClear??Infinity)),top*(.214+.786*corner)*min(power,.52+.48*grip),v.obstacle,sqrt(max(0,gap)*(bus?4.35:6.47)),max(0,gap)*1.97)
  const accel=clamp((desired-v.speed)*3.73,(bus?-5.94:-8.51)*max(.36,grip),(bus?1.786:2.993)*power)
@@ -228,7 +229,7 @@ function step(v,road,dt,now){
     v.backing+=d;v.speed=0;v.accel=0
     if(v.backing<=0){v.hold=.768;v.backing=v.reverseSpeed=0}
  }else if(v.speed>3.7)v.gridlock=0
- const line=min(v.lightGap??Infinity,v.keepClear??Infinity)
+ const line=min(v.lightGap??Infinity,v.keepClear??Infinity,v.roadGap??Infinity)
  if(d>max(0,line)){
    d=max(0,line);v.speed=v.accel=0
  }
@@ -237,6 +238,7 @@ function step(v,road,dt,now){
  if(isFinite(v.keepClear))v.keepClear-=d
  if(isFinite(v.control))v.control-=d
  if(isFinite(v.junction))v.junction-=d
+ if(isFinite(v.roadGap))v.roadGap-=d
  v.brake=v.speed<.53||v.accel<-.684
  v.wait=v.speed<.235?v.wait+dt:0
  v.doors+=clamp((bus&&(v.atStop&&v.hold>.535||v.halt&&v.halt.s-v.arc<.707)&&v.speed<.15?1:0)-v.doors,-dt*1.993,dt*1.616)

@@ -17,13 +17,18 @@ import {riverTile} from './river.js'
 import {quays} from './quays.js'
 import * as T from 'three'
 import {surveyNormals,surveyBounds} from '../../../src/models/structures/buffer.js'
-import {CityKit,mesh,occupied} from './kit.js'
+import {CityKit,mesh} from './kit.js'
+import {streetFixtureLayer} from '../../../src/models/destruction/streets.js'
+import {streetBox,streetRod} from '../../../src/engine/destruction/street-parts.js'
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 
 const {sin,cos,atan2,min,max,hypot,abs,PI}=Math
 const tin=0x869599,iron=0x445457,pale=0xc7c9bc,white=0xe3e0d1,gold=0xe5af37,steel=0x576a69,ash=0x313c3c
 const seconds={value:0}
 export function signalTime(t){seconds.value=t}
 
+const streetStone=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+const streetDepth=new T.MeshDepthMaterial({side:T.DoubleSide,depthPacking:T.RGBADepthPacking})
 const lens=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 lens.onBeforeCompile=shader=>{
   shader.uniforms.clock=seconds
@@ -125,29 +130,33 @@ class Labels{
   }
 }
 
-function lamp(kit,x,y,z,ux,uz,high,near){
- const {box,p,post}=frame(kit,x,y,z,ux,uz),h=high?11.9:8.7
- post(tin,0,-.51,h,0,.118,.061,near?7:4)
+const lampHeight=high=>high?11.9:8.7
+const lampArm=high=>high?3.34:2.08
+function lamp(kit,x,y,z,ux,uz,high,near,fallen=false){
+ const {box,p,post}=frame(kit,x,y,z,ux,uz),h=lampHeight(high)
+ post(tin,0,fallen?.028:-.51,h,0,.118,.061,near?7:4)
  if(near){
-   post(steel,0,-.08,.52,0,.161,.135)
+   post(steel,0,fallen?.028:-.08,.52,0,.161,.135)
    post(white,0,.7,.81,0,.118)
    box(iron,.074,1,0,.105,.59,.063)
    post(tin,0,h-.66,h-.48,0,.085)
  }
- const l=high?3.34:2.08
+ const l=lampArm(high)
  kit.rod(tin,p(0,h-.73),p(.37*l,h+.18),.069,.052,5)
  kit.rod(tin,p(.37*l,h+.18),p(l,h+.45),.052,.046,5)
  box(steel,l,h+.43,0,.88,.126,.37)
- if(near)box(white,l+.08,h+.337,0,.61,.072,.313)
+ if(near)box(fallen?0x9b9d8b:white,l+.08,h+.337,0,.61,.072,.313)
 }
 
-function streetSign(kit,labels,f,x,y,z,ux,uz){
+const nameWidth=name=>max(1.6,min(3.65,1.01+.113*name.length))
+function streetSign(kit,labels,f,x,y,z,ux,uz,fallen=false){
  const {p,box,post}=frame(kit,x,y,z,ux,uz)
- const w=max(1.6,min(3.65,1.01+.113*f.name.length)),h=.435
- post(tin,0,-.334,2.401,0,.051,.048,9)
+ const w=nameWidth(f.name),h=.435
+ post(tin,0,fallen?.016:-.334,2.401,0,.051,.048,9)
  post(iron,0,2.247,2.448,0,.066,.056,9)
  post(steel,0,.052,.324,0,.08,.062,8)
- box(iron,0,2.61,0,w+.017,h+.017,.103)
+ box(fallen?0x135940:iron,0,2.61,0,w+.017,h+.017,.103)
+ if(!labels)return
  for(const side of [-1,1]){
    const edge=side*.056,l=side*w/2
    labels.label(f.name,0,p(l,2.61-h*.5,edge),p(-l,2.61-h*.5,edge),p(-l,2.61+h*.5,edge),p(l,2.61+h*.5,edge))
@@ -218,10 +227,13 @@ function busStop(kit,labels,q,paving){
 
 // A shallow barrel and a projecting metal visor. At street level the
 // signalling face is visible, but the inactive back stays fully opaque.
-function signal(kit,lights,labels,q,site,major){
+const signalHeight=(site,major)=>major?6.636:site.walkOnly?3.128:4.083
+const signalSweep=q=>min(5.83,max(3.56,q.width*.641))
+const dark={face(){},label(){}}
+function signal(kit,lights,labels,q,site,major,fallen=false){
  const {x,y,z,ux,uz,side}=site
  const {p,box,post}=frame(kit,x,y+.071,z,ux,uz)
- const h=major?6.636:site.walkOnly?3.128:4.083,out=-side
+ const h=signalHeight(site,major),out=-side
  // A cast plinth, bolted flange and alternating bands without an
  // intersecting inner tube. Keep sleeves flush on every bearing.
  box(0x797e7a,0,.075,0,.359,.112,.359)
@@ -230,14 +242,14 @@ function signal(kit,lights,labels,q,site,major){
    post(0x8d9289,a,.147,.166,b,.019,.019)
    post(steel,a,.166,.175,b,.019,.001)
  }
- post(iron,0,-.09,.279,0,.13,.119,10)
+ post(iron,0,fallen?-.058:-.09,.279,0,.13,.119,10)
  post(0x222a2c,0,.279,.304,0,.119,.103,10)
  const cuts=[.304,.537,.794,1.052,1.31,1.545]
  for(let i=0;i<5;i++)post(i%2?0x252e30:0xe4b43d,0,cuts[i],cuts[i+1],0,.101-.002*i,.099-.002*i,10)
  post(steel,0,1.545,1.587,0,.101,.101,10)
  post(tin,0,1.587,h-.59,0,.091,.059,10)
  if(!major)post(iron,0,h-.59,h-.565,0,.062,.001,10)
- const sweep=min(5.83,max(3.56,q.width*.641))
+ const sweep=signalSweep(q)
  if(major){
     let a=p(0,h-.597)
     for(let i=1;i<=5;i++){
@@ -268,7 +280,8 @@ function signal(kit,lights,labels,q,site,major){
      for(let i=1;i<=12;i++){
        const ang=i*PI/6,c=cos(ang)*r,s=sin(ang)*r
        const b=p(dx+c,cy+s,-.098),rim=p(dx+c,cy+s,-.054)
-       lights.face(color,p(dx,cy,-.099),a,b)
+       if(fallen)kit.face(0x191e1c,p(dx,cy,-.099),a,b)
+       else lights.face(color,p(dx,cy,-.099),a,b)
        kit.face(0x202728,back,a,b,rim)
        if(i<=6){
          const u=ang-PI/6
@@ -286,6 +299,7 @@ function signal(kit,lights,labels,q,site,major){
  const face=frame(kit,x+out*.174*ux,y,z+out*.174*uz,uz*out,-ux*out)
  face.box(0x151b1a,0,2.147,.017,.315,.581,.171)
  pushbutton(kit,lights,labels,q,site,frame)
+ if(fallen)return
  digits(lights,q,face)
  for(const go of [0,1]){
    const Y=go?2.019:2.284
@@ -319,35 +333,132 @@ function signal(kit,lights,labels,q,site,major){
  }
 }
 
+function lampFixture(layer,q,near,show){
+ const {x,y,z,ux,uz,high}=q
+ const h=lampHeight(high),l=lampArm(high),yaw=atan2(uz,ux)
+ if(layer.near&&!layer.near(x,z,h+1))return
+ const {p}=frame(null,x,y,z,ux,uz)
+ layer.add({kind:'lamp',x,y,z,height:h+1,heel:.2,show,
+   parts:[
+     streetRod(p(0,.028),p(0,h*.48),.11),
+     streetRod(p(0,h*.48),p(0,h),.078),
+     streetRod(p(0,h-.73),p(.37*l,h+.18),.06),
+     streetRod(p(.37*l,h+.18),p(l,h+.45),.049),
+     streetBox(...p(l,h+.403),.88,.182,.37,yaw)
+   ],
+   draw:(kit,details,fallen)=>lamp(kit,x,y,z,ux,uz,high,near,fallen)
+ })
+}
+
+function signFixture(layer,q,show){
+ const {f,x,y,z,ux,uz}=q
+ if(layer.near&&!layer.near(x,z,3.5))return
+ layer.add({kind:'sign',x,y,z,height:3.5,heel:.1,show,
+   parts:[
+     streetRod([x,y+.016,z],[x,y+2.42,z],.05),
+     streetBox(x,y+2.61,z,nameWidth(f.name)+.017,.452,.113,atan2(uz,ux))
+   ],
+   draw:(kit,details,fallen)=>streetSign(kit,details?.labels,f,x,y,z,ux,uz,fallen)
+ })
+}
+
+function signalFixture(layer,q,site,major,show){
+ const {x,y,z,ux,uz,side}=site
+ const h=signalHeight(site,major),out=-side,sweep=signalSweep(q),yaw=atan2(uz,ux)
+ if(layer.near&&!layer.near(x,z,h+(major?sweep:1)))return
+ const {p}=frame(null,x,y+.071,z,ux,uz)
+ const parts=[
+   streetBox(...p(0,.075),.359,.112,.359,yaw),
+   streetRod(p(0,-.055),p(0,1.587),.101),
+   streetRod(p(0,1.587),p(0,h-.565),.076)
+ ]
+ const head=(d,y,r)=>parts.push(streetBox(...p(d,y,.012),r*3.57,r*8.37,.37,yaw))
+ if(!site.walkOnly)head(.214*out,2.981,.113)
+ if(major){
+   let a=p(0,h-.597)
+   for(let i=1;i<=5;i++){
+     const t=PI*.1*i
+     const b=p(out*.748*(1-cos(t)),h-.597+.748*sin(t))
+     parts.push(streetRod(a,b,.063));a=b
+   }
+   parts.push(streetRod(a,p((sweep+.327)*out,h+.151),.058))
+   head(sweep*out,h-.565,.151)
+ }
+ if(q.mark!==4){
+   parts.push(streetBox(x+out*.157*ux,y+2.147,z+out*.157*uz,.315,.581,.171,yaw-PI*.5))
+ }
+ layer.add({kind:'signal',x,y,z,height:h+(major?sweep:1),heel:.245,show,parts,
+   draw:(kit,details,fallen)=>signal(kit,details?.lights??dark,details?.labels??dark,q,site,major,fallen)
+ })
+}
+
+function skipWay(f){
+ return f.flags&2||f.civic||f.joinDeck||ferryQuay(f)||f.type===22&&/^(East West Line|North South Line)/.test(f.name)
+}
+
+const genericBridge=f=>f.flags&1&&f.name!=='The Helix'&&f.name!=='OCBC Skyway'
+
+function streetFixtures(layer,layout,local){
+ for(const q of layout.lamps)lampFixture(layer,q,local,q.f.type!==18||local)
+ for(const q of layout.signs)signFixture(layer,q,local)
+ for(const q of layout.signals.list){
+   signalFixture(layer,q,q.primary,q.width>4.5,local)
+   if(q.secondary)signalFixture(layer,q,q.secondary,false,local)
+ }
+}
+
+export function singaporeStreetFixtures(sg,tile,layer){
+ for(const f of tile.ways){
+   if(!genericBridge(f)||skipWay(f)||naturePath(sg,f)||f.name==='Bedok Jetty')continue
+   viaduct(null,null,sg,f,sg.software||sg.compact?1:2,layer)
+ }
+ streetFixtures(layer,streetLayout(sg,tile),true)
+}
+
 export function infrastructure(root,sg,tile,level,paving,streetBeds){
- const kit=new CityKit(),bulbs=new CityKit(),labels=new Labels()
+ const kit=new CityKit(),bulbs=new CityKit(),labels=new Labels(),curbSpans=[]
  scottsTile(kit,sg,tile,level)
  parkingTile(sg,tile,level,paving,kit,labels)
  const near=level===2
+ const fixtures=level&&sg.destruction?.streets&&streetFixtureLayer(root,tile,'Singapore • street fixtures',near,()=>{
+   const lights=new CityKit(),labels=new Labels()
+   return {lights,labels,put(group){
+     lights.put(group,'Singapore • crossing signals',false,lens)
+     labels.put(group)
+   }}
+ })
+ const localFixtures=near||!!(fixtures&&(sg.software||sg.compact))
  for(const f of tile.ways){
-   if(f.flags&2||f.civic||f.joinDeck||ferryQuay(f)||f.type===22&&/^(East West Line|North South Line)/.test(f.name))continue
+   if(skipWay(f))continue
    if(naturePath(sg,f)&&level)continue
    if(f.name==='Bedok Jetty'){bedokPier(kit,sg,f,labels,level);continue}
-   if(f.flags&1){if(f.name!=='The Helix'&&f.name!=='OCBC Skyway')viaduct(kit,labels,sg,f,level);continue}
+   if(f.flags&1){if(genericBridge(f))viaduct(kit,labels,sg,f,level,fixtures);continue}
    if(!level||f.type>18||f.h<4)continue
-   if(near&&!expressway(f))kerbs(kit,sg,f,paving)
+   if(near&&!expressway(f)){
+     const start=kit.p.length/3
+     kerbs(kit,sg,f,paving)
+     curbSpans.push([start,kit.p.length/3])
+   }
  }
  const layout=level&&streetLayout(sg,tile)
- if(level)for(const q of layout.lamps){
-   if(!near&&q.f.type===18)continue
-   lamp(kit,q.x,q.y,q.z,q.ux,q.uz,q.high,near)
+ if(fixtures)streetFixtures(fixtures,layout,localFixtures)
+ else if(level){
+   for(const q of layout.lamps)if(near||q.f.type!==18)lamp(kit,q.x,q.y,q.z,q.ux,q.uz,q.high,near)
+   if(near)for(const q of layout.signs)streetSign(kit,labels,q.f,q.x,q.y,q.z,q.ux,q.uz)
  }
  if(near){
    streetBeds?.(kit,sg,tile)
-   for(const q of layout.signs)streetSign(kit,labels,q.f,q.x,q.y,q.z,q.ux,q.uz)
    for(const q of layout.stops)busStop(kit,labels,q,paving)
-   for(const q of layout.signals.list){
+ }
+ if(near)for(const q of layout.signals.list){
+   if(!fixtures){
      signal(kit,bulbs,labels,q,q.primary,q.width>4.5)
      if(q.secondary)signal(kit,bulbs,labels,q,q.secondary,false)
-     roadPrint(paving,sg,q,true)
    }
-   for(const q of zebraSites(sg,tile))roadPrint(paving,sg,q,false)
+   roadPrint(paving,sg,q,true)
  }
+ if(near)for(const q of zebraSites(sg,tile))roadPrint(paving,sg,q,false)
+ if(fixtures)fixtures.finish()
  t1Labels(sg,tile,labels)
  trailFurniture(kit,labels,root,sg,tile,level)
  quays(kit,labels,root,sg,tile,level)
@@ -355,6 +466,14 @@ export function infrastructure(root,sg,tile,level,paving,streetBeds){
  padang(kit,root,sg,tile,level)
  riverTile(root,sg,tile,level,kit,labels)
  if(tile.z>5160&&tile.z<5800)kusuTile(root,labels,sg,tile,level)
- kit.put(root,'Singapore • footpaths, lamp posts and bridges',near)
+ if(curbSpans.length){
+   const mesh=kit.put(root,'Singapore • footpaths, lamp posts and bridges',near,asphaltMaterial(streetStone,sg,'tagged'))
+   if(mesh){
+     const atGrade=new Uint8Array(kit.p.length/3)
+     for(const [start,end] of curbSpans)atGrade.fill(1,start,end)
+     mesh.geometry.setAttribute('asphaltGrade',new T.BufferAttribute(atGrade,1))
+     mesh.customDepthMaterial=asphaltMaterial(streetDepth,sg,'tagged')
+   }
+ }else kit.put(root,'Singapore • footpaths, lamp posts and bridges',near)
  bulbs.put(root,'Singapore • crossing signals',false,lens);labels.put(root)
 }

@@ -568,12 +568,16 @@ class Flight{
   return [msg(v.mode==='park'?'keysPark':'keysFlight'),...optional].filter(Boolean).join(' · ')
  }
 
+ get dropLabel(){
+  if(this.dropView)return msg(this.dropView.landed?'impactView':'followingBomb')
+ }
+
  status(){
   const v=this.active
   if(!v)return ''
   const modes={park:msg('standby'),launch:msg('takeoff'),fly:msg('flying'),landing:msg('verticalLanding'),home:msg('autopilot')}
   const heading=Math.round((v.yaw*180/Math.PI%360+360)%360)%360
-  const view=this.nose?msg('cockpitView'):msg('externalView')
+  const view=this.nose?msg('cockpitView'):this.dropLabel??msg('externalView')
   const detail=this.transfer?msg('boarding'):this.until>this.ctx.time?this.message:''
   const destination=v.mode==='fly'&&!this.battle.armed&&this.ctx.navigation.waypoint?.name
   return [v.name,modes[v.mode],this.battle.armed?msg('airPatrol'):msg('freeFlight'),
@@ -654,7 +658,7 @@ class Flight{
     c.rotateX(-.235*Math.sin(Math.PI*k))
    }
   }
-  c.rotateZ(-v.bank*(.21+.46*inside))
+  c.rotateZ(-v.bank*(.21+.46*inside)*(1-(this.dropView?.blend??0)))
   const fov=nose?71:parked?53:57+Math.min(18,v.speed*.21)+(v.boost?5:0)
   c.fov=instant?fov:ease(c.fov,fov,9,dt)
   c.near=inside<.15&&!this.transfer?clamp((c.position.y-3)*.034,.56,4):.34;c.updateProjectionMatrix();c.updateMatrixWorld(true)

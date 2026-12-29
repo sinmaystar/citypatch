@@ -273,14 +273,15 @@ export function fire(sim){
     sim.ctx.stage.tracer(a,b,scope?0x87ffff:0xffde70,scope?.039:.021)
     if(a===muzzle)sim.ctx.stage.burst(a,0xff8c19,4,1.3,'flash')
   }
+  const distance=shoulder.distanceTo(b)
   if(!target&&!worldHit&&landed){
    const {kind,normal}=sim.ctx.physics.impact?.(b)||{kind:b.y<=.13?'water':'stone'}
    const sea=kind==='water'
-   if(normal&&kind!=='stone')sim.effects?.dent?.(b,normal,kind,scope)
+   const handled=!sea&&world?.strike?.({...shot,position:b,direction:V().subVectors(b,a),distance})
+   if(!handled&&normal&&kind!=='stone')sim.effects?.dent?.(b,normal,kind,scope)
    sim.ctx.stage.burst(b,sea?0x92faff:kind==='metal'?0xffcd65:0xff965a,scope?10:5,2.8,kind)
    sim.ctx.sound(sea?'surface':kind==='metal'?'armor':kind==='wood'?'wood':'grit',b)
   }
-  const distance=shoulder.distanceTo(b)
   if(worldHit){
     const result=worldHit.hit({...shot,distance})
     if(result){

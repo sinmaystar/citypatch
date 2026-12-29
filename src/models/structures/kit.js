@@ -27,9 +27,9 @@ export class CityKit{
   p=[];c=[];ix=[]
   face(color,a,b,c,d,shade=1){
     const n=this.p.length/3
-    this.p.push(...a,...b,...c)
+    this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2])
     this.ix.push(n,n+1,n+2)
-    if(d){this.p.push(...d);this.ix.push(n,n+2,n+3)}
+    if(d){this.p.push(d[0],d[1],d[2]);this.ix.push(n,n+2,n+3)}
     const v=rgb(color),r=v.r*shade,g=v.g*shade,u=v.b*shade
     const m=d?4:3
     for(let j=0;j<m;j++)this.c.push(r,g,u)

@@ -38,6 +38,13 @@ export function streetLayout(sg,tile){
  if(exists)return exists
  const stops=[],signs=[],lamps=[],posts=[],names=new Set()
  const post=(x,y,z,radius,height)=>posts.push({x,y,z,radius,height,masonry:true})
+ // Keep the original foot clearance. Shots use the narrower pole and its
+ // overhead hardware, and a fallen post no longer occupies this cylinder.
+ const upright=(kind,x,y,z,radius,height)=>posts.push({
+   x,y,z,radius,height,masonry:true,
+   get noLens(){return !!sg.destruction?.streets},
+   get disabled(){return sg.destruction?.streets?.isDown(tile,kind,this)}
+ })
  for(const pt of tile.points){
    if(pt.type!==24)continue
    const q=sg.road(pt.x,pt.z,23)
@@ -71,7 +78,7 @@ export function streetLayout(sg,tile){
    }
  }
  const signals=signalSites(sg,tile)
- for(const q of signals.posts)post(q.x,q.y,q.z,.111,3.42)
+ for(const q of signals.posts)upright('signal',q.x,q.y,q.z,.111,3.42)
  for(const f of tile.ways){
    if(f.flags&3||f.type>18||f.h<4)continue
    const high=expressway(f)
@@ -85,13 +92,13 @@ export function streetLayout(sg,tile){
       if(Y<.19||sg.parking?.inside(X,Z)||sg.scotts?.clear(X,Z,1.46)||sg.clearT4?.(X,Z)||protectedSite(sg,X,Z)||sg.inside(X,Z)||occupied(sg,X,Z,.218,false,f))return
       if(stops.some(q=>withinStop(q,X,Z,.94))||signals.posts.some(q=>(q.x-X)**2+(q.z-Z)**2<20.44))return
       lamps.push({f,x:X,y:Y,z:Z,ux:u*side,uz:v*side,high})
-      post(X,Y,Z,.132,high?11.93:8.728)
+      upright('lamp',X,Y,Z,.132,high?11.93:8.728)
       if(!f.name||names.has(f.name)||high)return
       const A=X+v*2.7,B=Z-u*2.7,H=sg.land(A,B)
       if(H<.18||sg.parking?.inside(A,B)||protectedSite(sg,A,B)||sg.inside(A,B)||occupied(sg,A,B,.19,false))return
       if(stops.some(q=>withinStop(q,A,B,1.7))||signals.posts.some(q=>(q.x-A)**2+(q.z-B)**2<7.32))return
       signs.push({f,x:A,y:H,z:B,ux:u,uz:v})
-      post(A,H,B,.072,3.019)
+      upright('sign',A,H,B,.072,3.019)
       names.add(f.name)
    },.37)
  }

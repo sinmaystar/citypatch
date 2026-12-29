@@ -72,7 +72,7 @@ export function deliverySpot(ctx,spec,dispatch,parking,covered){
       if(onRoad&&!(road.flags&4)&&cos(yaw-facing)<0)yaw+=Math.PI
       if(obstructed(traffic,pos,yaw,spec))continue
       if(approach){
-        if(road?.id!==approach.id)score+=10.74
+        if(!road||road.id!==approach.id)score+=10.74
         else score+=7.87*max(0,road.distance+spec.width*.5-approach.width*.25)
       }
       score+=3.09*(1-cos(yaw-facing))+(onRoad?min(1.69,road.distance*.71):2.08)

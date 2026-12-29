@@ -1,0 +1,284 @@
+import {Group,Vector3} from 'three'
+import {blastScale} from '../../engine/damage.js'
+import {key} from '../../engine/survey/data.js'
+import {closestBoxPoint} from '../../engine/destruction/solids.js'
+import {advanceStreetFall,streetFall,streetSettlement,streetSolids} from '../../engine/destruction/street-parts.js'
+import {CityKit} from '../structures/kit.js'
+
+const durability={lamp:68,sign:36,signal:112,rail:94}
+const tileFixtures=Symbol('street fixtures')
+
+function keyOf(tile,kind,x,y,z){
+ return `${tile.id}:${kind}:${Math.round(x*128)},${Math.round(y*128)},${Math.round(z*128)}`
+}
+
+function fixtureAt(tile,{kind,x,y,z,parts,draw,height,heel,normal,show=true},layer){
+ const id=keyOf(tile,kind,x,y,z)
+ return {id,kind,origin:new Vector3(x,y,z),parts,draw,height,heel,normal,show,layer}
+}
+
+// A way belongs to its centroid tile. Look up long bridges by the line
+// bins at the impact as well as the tiles that own nearby point features.
+function unmountedFixtures(data,mounted,position,radius,visit){
+ if(!data?.destructionStreetFixtures)return
+ const {x,z}=position
+ const reach=radius+48,tiles=new Set()
+ const add=id=>{
+   if(mounted.has(id))return
+   const tile=data.blocks.get(id)
+   if(tile)tiles.add(tile)
+ }
+ for(let i=Math.floor((x-reach)/64);i<=Math.floor((x+reach)/64);i++){
+   for(let j=Math.floor((z-reach)/64);j<=Math.floor((z+reach)/64);j++){
+     add(key(Math.floor(i/4),Math.floor(j/4)))
+     for(const f of data.lines.get(key(i,j))??[])add(key(Math.floor(f.x/256),Math.floor(f.z/256)))
+   }
+ }
+ const near=(a,b,height)=>(a-x)**2+(b-z)**2<=(radius+height)**2
+ for(const tile of tiles){
+   const seen=new Set()
+   data.destructionStreetFixtures(tile,{near,add(spec){
+     if(!near(spec.x,spec.z,spec.height))return
+     const fixture=fixtureAt(tile,spec)
+     if(seen.has(fixture.id))return
+     seen.add(fixture.id)
+     visit(fixture)
+   }})
+ }
+}
+
+export function streetFixtureLayer(root,tile,name,cast=false,supplement){
+ const layer={id:tile.id,name,cast,supplement,fixtures:new Map(),group:new Group(),batch:null,
+   left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity}
+ layer.group.name=name
+ return {
+   add(spec){
+     const fixture=fixtureAt(tile,spec,layer)
+     if(layer.fixtures.has(fixture.id))return
+     layer.fixtures.set(fixture.id,fixture)
+     const {x,z,height}=spec
+     layer.left=Math.min(layer.left,x-height);layer.right=Math.max(layer.right,x+height)
+     layer.top=Math.min(layer.top,z-height);layer.bottom=Math.max(layer.bottom,z+height)
+   },
+   finish(){
+     if(!layer.fixtures.size)return
+     root.userData[tileFixtures]=layer
+     root.add(layer.group)
+   }
+ }
+}
+
+function release(object){
+ if(!object)return
+ object.removeFromParent()
+ object.traverse(child=>child.geometry?.dispose())
+}
+
+function placeVertices(kit,index,origin,position,turn){
+ const v=new Vector3()
+ for(let i=index;i<kit.p.length;i+=3){
+   v.fromArray(kit.p,i).sub(origin)
+   if(turn)v.applyQuaternion(turn).add(position)
+   v.toArray(kit.p,i)
+ }
+}
+
+function paint(layer,states,moving){
+ const batch=new Group(),kit=new CityKit()
+ const details=layer.supplement?.()
+ for(const fixture of layer.fixtures.values()){
+   const state=states.get(fixture.id)
+   if(moving.has(state)||(!fixture.show&&!state?.pose))continue
+   const first=kit.p.length
+   fixture.draw(kit,state?.pose?undefined:details,!!state?.pose)
+   if(state?.pose)placeVertices(kit,first,fixture.origin,state.pose.position,state.pose.turn)
+ }
+ kit.put(batch,layer.name,layer.cast)
+ details?.put(batch)
+ release(layer.batch)
+ layer.batch=batch
+ layer.group.add(batch)
+}
+
+export function streets({data,space,solids,emit}){
+ const mounted=new Map()
+ const live=new Map()
+ const states=new Map()
+ const moving=new Set()
+ const grounded=new Set()
+ const dirty=new Set()
+ const surface=(x,z,upTo)=>space.map.surface(x,z,upTo)
+ let lightVersion=0
+
+ function placeMesh(fixture,state){
+   if(!state.mesh){
+     const kit=new CityKit()
+     fixture.draw(kit,undefined,true)
+     placeVertices(kit,0,fixture.origin)
+     state.mesh=kit.put(fixture.layer.group,`Falling street ${fixture.kind}`,fixture.layer.cast)
+   }
+   state.mesh?.position.copy(state.pose.position)
+   state.mesh?.quaternion.copy(state.pose.turn)
+ }
+
+ function register(fixture,pose){
+   fixture.pieces=streetSolids(fixture,pose)
+   solids.set(fixture,fixture.pieces)
+ }
+
+ function attach(root){
+   const layer=root.userData[tileFixtures]
+   if(!layer||mounted.get(layer.id)===layer)return
+   mounted.set(layer.id,layer)
+   for(const fixture of layer.fixtures.values()){
+     const state=states.get(fixture.id)
+     if(!fixture.show&&!state?.pose)continue
+     live.set(fixture.id,fixture)
+     if(state?.pose&&!moving.has(state)){
+       const support=streetSettlement(fixture,state.pose,surface)
+       if(support)state.pose.position.y-=support.gap
+       grounded.add(fixture)
+     }
+     register(fixture,state?.pose)
+     if(moving.has(state))placeMesh(fixture,state)
+   }
+   paint(layer,states,moving)
+ }
+
+ function drop(root){
+   const layer=root.userData[tileFixtures]
+   if(!layer||mounted.get(layer.id)!==layer)return
+   mounted.delete(layer.id)
+   dirty.delete(layer)
+   for(const fixture of layer.fixtures.values()){
+     if(live.get(fixture.id)!==fixture)continue
+     live.delete(fixture.id)
+     grounded.delete(fixture)
+     solids.set(fixture,[])
+     const state=states.get(fixture.id)
+     if(state?.mesh){
+       release(state.mesh)
+       state.mesh=undefined
+     }
+   }
+   release(layer.batch)
+   layer.batch=null
+ }
+
+ function repaint(){
+   for(const layer of dirty)paint(layer,states,moving)
+   dirty.clear()
+ }
+
+ function strike(fixture,{damage,force=0,position,direction}){
+   let state=states.get(fixture.id)
+   if(state?.pose||!(damage>0))return
+   if(!state){
+     state={damage:0}
+     states.set(fixture.id,state)
+   }
+   state.damage+=damage
+   if(state.damage<durability[fixture.kind])return
+   state.pose=streetFall(fixture,direction,force,surface)
+   state.fixture=fixture
+   moving.add(state)
+   if(fixture.kind==='lamp')lightVersion++
+   emit(fixture.kind==='sign'?'metal':'creak',position,.7,direction)
+   if(!fixture.layer)return
+   live.set(fixture.id,fixture)
+   placeMesh(fixture,state)
+   register(fixture,state.pose)
+   dirty.add(fixture.layer)
+ }
+
+ function impact(event){
+   const {owner,position,direction}=event
+   if(!owner||live.get(owner.id)!==owner)return false
+   emit('metal',position,.42,direction)
+   strike(owner,event)
+   repaint()
+   return true
+ }
+
+ // Exclude the target surface itself from the cover ray.
+ function traceBeforeContact(origin,direction,distance){
+   const before=Math.max(0,distance-.023)
+   const hit=space.trace(origin,direction,before)
+   return hit>=before-.002?distance:hit
+ }
+
+ function explode({position,radius,damage,force=0}){
+   const eligible=[]
+   const near=new Vector3()
+   function consider(fixture){
+     const {id,origin,height}=fixture
+     if(states.get(id)?.pose||origin.distanceToSquared(position)>(radius+height)**2)return
+     let nearest=radius*radius,point,scale
+     for(const piece of fixture.pieces??streetSolids(fixture)){
+       closestBoxPoint(position,piece,near)
+       const d=near.distanceToSquared(position)
+       if(d>=nearest)continue
+       const exposure=blastScale(traceBeforeContact,position,near,radius)
+       if(!exposure)continue
+       point=near.clone();scale=exposure;nearest=d
+     }
+     if(!point)return
+     const direction=point.clone().sub(position)
+     if(direction.lengthSq()<.0025)direction.subVectors(origin,position)
+     eligible.push([fixture,{position:point,direction:direction.normalize(),damage:damage*scale,force:force*scale}])
+   }
+   const {x,z}=position
+   for(const layer of mounted.values()){
+     if(x<layer.left-radius||x>layer.right+radius||z<layer.top-radius||z>layer.bottom+radius)continue
+     for(const fixture of layer.fixtures.values())consider(fixture)
+   }
+   unmountedFixtures(data,mounted,position,radius,consider)
+   for(const [fixture,event] of eligible)strike(fixture,event)
+   repaint()
+ }
+
+ function undercut(x,z,reach){
+   for(const fixture of grounded){
+     const {origin,height}=fixture
+     if((x-origin.x)**2+(z-origin.z)**2>(reach+height)**2)continue
+     const state=states.get(fixture.id)
+     const support=streetSettlement(fixture,state.pose,surface)
+     if(!support)continue
+     grounded.delete(fixture)
+     state.fixture=fixture
+     state.pose=support.fall
+     moving.add(state)
+     dirty.add(fixture.layer)
+   }
+ }
+
+ function step(dt){
+   for(const state of moving){
+     const source=state.fixture
+     const fixture=live.get(source.id)
+     const settled=advanceStreetFall(source,state.pose,Math.min(dt,.045),surface)
+     if(fixture){
+       register(fixture,state.pose)
+       if(!settled)placeMesh(fixture,state)
+     }
+     if(!settled)continue
+     moving.delete(state)
+     state.pose={position:state.pose.position,turn:state.pose.turn}
+     state.fixture=undefined
+     if(fixture){
+       grounded.add(fixture)
+       release(state.mesh)
+       state.mesh=undefined
+       dirty.add(fixture.layer)
+       emit('metal',state.pose.position,fixture.kind==='sign'?.42:.9)
+     }
+   }
+   repaint()
+ }
+
+ return {
+   attach,drop,impact,explode,step,undercut,
+   isDown:(tile,kind,{x,y,z})=>!!states.get(keyOf(tile,kind,x,y,z))?.pose,
+   get lightVersion(){return lightVersion}
+ }
+}

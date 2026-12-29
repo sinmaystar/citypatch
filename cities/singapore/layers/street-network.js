@@ -1,5 +1,6 @@
 // The road survey and static prop kit used by buses, taxis and street actors.
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import {atGrade,gradeClearance} from '../../../src/engine/destruction/asphalt.js'
 import {directions} from '../art/sg-street-fleet/routes.js'
 import {ferryGuest} from '../people/people.js'
 import {lighting,roadWeather} from '../driving/auto-finish.js'
@@ -48,6 +49,23 @@ export function layer(survey){
   const services=catalog(survey)
   const read=roadObservations()
   const {sourceWay}=read
+  function roadY(way,x,z){
+    const f=sourceWay(way),grade=survey.roadY(f,x,z)
+    if(!atGrade(f))return grade
+    return survey.destruction?.asphalt.elevation(x,z,grade)??grade
+  }
+  function laneBlocked(way,pose,width,length,height){
+    const {x,z,fx,fz}=pose
+    const {solids,asphalt}=survey.destruction
+    const w=width*.5,l=length*.5
+    if(solids.hasBarriers&&solids.blocksHull(pose,w,l,-fz,fx,
+      w*Math.abs(fz)+l*Math.abs(fx),w*Math.abs(fx)+l*Math.abs(fz),.25,height))return true
+    if(!asphalt.revision)return false
+    if(!atGrade(sourceWay(way)))return false
+    const a=x+fx*l*.67,b=z+fz*l*.67,rx=-fz*w*.8,rz=fx*w*.8
+    return asphalt.depression(x,z)>gradeClearance||asphalt.depression(a+rx,b+rz)>gradeClearance||
+      asphalt.depression(a-rx,b-rz)>gradeClearance
+  }
   let topology
   return freeze({
     services,
@@ -63,11 +81,19 @@ export function layer(survey){
       const {f,x:X,y,z:Z,d,d2,i,t,yaw}=hit
       return freeze({f:read.way(f),x:X,y,z:Z,d,d2,i,t,yaw})
     },
-    roadY:(way,x,z)=>survey.roadY(sourceWay(way),x,z),
+    roadY,
+    get laneBlocked(){
+      const world=survey.destruction
+      return world&&(world.solids.hasBarriers||world.asphalt.revision)?laneBlocked:undefined
+    },
+    laneHazards(left,top,right,bottom){
+      const world=survey.destruction
+      return !!world&&(world.solids.barriersIn(left,top,right,bottom)||world.asphalt.deepCutsIn(left,top,right,bottom))
+    },
     signals:(x,z)=>read.signals(signalSites(survey,survey.tile(x,z)).list),
     stopPoints:(x,z)=>read.stopPoints(survey.tile(x,z).points),
     platforms:(x,z)=>read.platforms(streetLayout(survey,survey.tile(x,z)).stops),
-    treesNear:(x,z,radius)=>survey.streetTrees?.some(tree=>(x-tree.x)**2+(z-tree.z)**2<(tree.radius+radius)**2),
+    treesNear:(x,z,radius)=>survey.treesNear(x,z,radius),
     kerb(position,way){
       const hit=survey.t1Crescent?.kerb(position,sourceWay(way))
       if(hit)return freeze(hit)

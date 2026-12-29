@@ -37,10 +37,10 @@ function testRange(){
   water:()=>0,cover:()=>0,inside:()=>null,occluded:(x,y,z)=>y<land(x,z)}
 }
 
-export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',storage=memory(),map=testRange(),
+export function runFlight({hz=60,config=baseConfig,layers,city='test-flight',storage=memory(),map=testRange(),scenery,
   spawn=start,touch=false,sites=[flightSite],articulated=false}={}){
  const space=new Space(map),dt=1/hz
- const damage=damageWorld((...args)=>space.trace(...args))
+ const damage=damageWorld((...args)=>space.trace(...args),scenery)
  if(map.cover(0,184)===0&&config.base.x===0&&!layers){
   for(const [x,z,w,d] of [[0,184,140,24],[18,203.5,80,15],[-35,201,26,10]])space.block(x,z,w/2,d/2,-2,4.5)
  }

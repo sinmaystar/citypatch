@@ -33,13 +33,17 @@ export class Footprint {
   }
 
   intersects(x,z,w,l,c,s){
-    const dx=x-this.x,dz=z-this.z
-    const ca=Math.abs(c*this.c+s*this.s),sa=Math.abs(c*this.s-s*this.c)
-    return Math.abs(dx*this.c+dz*this.s)<this.hx+w*ca+l*sa &&
-      Math.abs(dz*this.c-dx*this.s)<this.hz+l*ca+w*sa &&
-      Math.abs(dx*c+dz*s)<w+this.hx*ca+this.hz*sa &&
-      Math.abs(dz*c-dx*s)<l+this.hz*ca+this.hx*sa
+    return intersectsHull(this,x,z,w,l,c,s)
   }
+}
+
+export function intersectsHull(box,x,z,w,l,c,s){
+  const dx=x-box.x,dz=z-box.z
+  const ca=Math.abs(c*box.c+s*box.s),sa=Math.abs(c*box.s-s*box.c)
+  return Math.abs(dx*box.c+dz*box.s)<box.hx+w*ca+l*sa &&
+    Math.abs(dz*box.c-dx*box.s)<box.hz+l*ca+w*sa &&
+    Math.abs(dx*c+dz*s)<w+box.hx*ca+box.hz*sa &&
+    Math.abs(dz*c-dx*s)<l+box.hz*ca+box.hx*sa
 }
 
 export function transformPoint(placement,point){

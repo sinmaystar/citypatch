@@ -47,6 +47,7 @@
     }
   },
   "landmarks": {
+    "test/regional/singapore-destruction.test.mjs": {},
     "test/sg-build-basin.mjs": {},
     "test/sg-build-curb.mjs": {},
     "test/sg-build-helix.mjs": {},
@@ -92,6 +93,7 @@
     }
   },
   "mobility": {
+    "test/regional/singapore-crater.test.mjs": {"plugins": ["driving"]},
     "test/sg-build-escalator.mjs": {
       "plugins": [
         "lifts"

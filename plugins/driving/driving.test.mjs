@@ -290,6 +290,26 @@ test('dispatch finds a parking footprint clear of a flight of steps',t=>{
   assert.equal(Math.max(...levels)-Math.min(...levels),0)
 })
 
+test('dispatch can search beyond an unnumbered survey road when a crater covers the near bays',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const height=(x,z)=>Math.min(0,Math.hypot(x-2.7,z)*.32-3.18)
+  const city=environment('Crater',{height})
+  t.after(()=>city.api.dispose())
+  city.player.y=height(2.7,0)
+  let offRoad=false
+  city.ctx.roads.nearest=(x,z,radius)=>{
+    const distance=Math.abs(x-2.7)
+    if(distance>radius){offRoad=true;return}
+    return {distance,width:8,flags:0,yaw:0}
+  }
+  city.api.actions()[0].run()
+  assert(offRoad)
+  const {position}=city.bodies.get('delivery')
+  assert.equal(height(position.x,position.z),0)
+})
+
 test('a delivered car can pull away past a parked scooter',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})

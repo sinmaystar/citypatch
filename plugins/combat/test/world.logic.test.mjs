@@ -15,7 +15,8 @@ function street(t){
   const fixture=range({point:V(0,3.5,0)})
   t.after(fixture.dispose)
   const {ctx,space}=fixture
-  const world=ctx.physics.damage=damageWorld((...args)=>space.trace(...args))
+  const surfaces=[]
+  const world=ctx.physics.damage=damageWorld((...args)=>space.trace(...args),hit=>surfaces.push(hit))
   const actors=[],alarms=[]
   world.register({
     each(visit){for(const actor of actors)visit(actor,actor.foot,0,body)},
@@ -27,7 +28,7 @@ function street(t){
     actors.push(actor)
     return actor
   }
-  return {...fixture,place,alarms}
+  return {...fixture,place,alarms,surfaces}
 }
 
 test('Carbine and rifle hit the nearest city target and a miss still raises an alarm',t=>{
@@ -203,5 +204,55 @@ test('Armour-piercing upgrades boost player blasts once without increasing self-
     assert.equal(impactLog[0].dmg,Math.ceil(damage))
     assert.equal(pilot.hp,hp)
     rounds.dispose()
+  }
+})
+
+
+test('a falling floor hits the player and a guard beneath it outside the street shock radius',t=>{
+  const {sim,ctx,pilot,impactLog}=street(t)
+  const rounds=new Rounds(sim)
+  t.after(()=>rounds.dispose())
+  ctx.physics.damage.register({onBlast:blast=>rounds.applyBlast(blast)})
+  spawn(sim,'gunner',V(0,3.5,-5))
+  spawn(sim,'gunner',V(12,3.5,-5))
+  ctx.physics.damage.blast({kind:'collapse',position:V(0,4.5,-24),radius:8,damage:66,
+    sourceAt:foot=>foot.x<4?V(foot.x,foot.y+1.24,foot.z-.2):undefined})
+  assert(pilot.hp<80)
+  assert.equal(impactLog.length,1)
+  assert(impactLog[0].dmg>60)
+})
+
+test('fixed dents only appear on metal that does not manage its own damage',t=>{
+  for(const handled of [true,false]){
+    const {sim,camera,space,ctx}=street(t)
+    let dents=0
+    ctx.physics.damage=damageWorld((...args)=>space.trace(...args),()=>handled)
+    sim.effects.dent=()=>dents++
+    sim.weapon.aim=true
+    camera.position.set(0,5.148,.08)
+    camera.lookAt(0,5.148,-10)
+    space.block(0,-9,3,.1,3.5,8,'metal')
+    fire(sim)
+    assert.equal(dents,handled?0:1)
+  }
+})
+
+test('the visible wall gets the resolved round only when it stops the shot',t=>{
+  for(const [selected,kind] of [[0,'bullet'],[1,'rifle']]){
+    const {sim,camera,space,surfaces,place}=street(t)
+    Object.assign(sim.weapon,{selected,aim:true,scope:selected===1})
+    camera.position.set(0,5.148,.08)
+    camera.lookAt(0,5.148,-10)
+    const target=place(0,-14)
+    const wall=space.block(0,-9,3,.1,3.5,8)
+    fire(sim)
+    assert.equal(target.hits.length,0)
+    assert.deepEqual(surfaces.map(hit=>hit.kind),[kind])
+    assert.ok(Math.abs(surfaces[0].position.z+8.9)<.001)
+    wall.disabled=true
+    sim.weapon.cool=0
+    fire(sim)
+    assert.equal(target.hits.length,1)
+    assert.equal(surfaces.length,1)
   }
 })

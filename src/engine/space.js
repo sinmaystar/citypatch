@@ -65,6 +65,8 @@ export class Space {
  // Identify the struck face after barrel and reticle rays have resolved.
  impact(p){
    if(p.y<=this.map.water(p.x,p.z)+.13)return {kind:'water'}
+   const contact=this.map.data?.destruction?.solids.contact(p)
+   if(contact)return {kind:contact.solid.material??'stone',normal:contact.normal}
    const boxes=this.cells.get(Math.floor(p.x/10)*65536+Math.floor(p.z/10))||[]
    let cut=.004,hit
    for(const box of boxes){
@@ -152,6 +154,7 @@ export class Space {
     }
    }
    if(ground){
+    length=this.map.data?.destruction?.asphalt?.trace?.(o,d,length)??length
     const step=length<12?.23:.92
     const blocked=a=>this.map.occluded(o.x+d.x*a,o.y+d.y*a,o.z+d.z*a)
     let clear=0

@@ -33,6 +33,33 @@ test('road actors share physics without leaking mutable poses',()=>{
   assert.deepEqual(traffic.bodies(player.x,player.z,400),[])
 })
 
+test('a newly blocked lane stops approaching vehicles and leaves the next lane open',()=>{
+  const {traffic,context,step}=roadFixture()
+  const road=context.layers['street-network']
+  const cars=()=>traffic.bodies(0,0,400)
+  const start=cars().filter(v=>v.position.z>0).sort((a,b)=>a.position.z-b.position.z)[0]
+  assert(start)
+  const observe=()=>cars().find(v=>v.id===start.id)
+  const side=Math.sign(start.position.x),edge=start.position.z-17
+  road.laneBlocked=(way,p,width,length)=>side*p.x>0&&p.z-length*.5<edge&&p.z+length*.5>edge-5
+  road.laneHazards=(left,top,right,bottom)=>(side>0?right>0:left<0)&&top<edge&&bottom>edge-5
+  const free=cars().find(v=>side*v.position.x<0&&v.position.z>edge)
+  assert(free)
+  for(let i=0;i<720;i++)step()
+  assert(cars().find(v=>v.id===free.id).position.z<edge-5)
+  const stopped=observe()
+  assert(stopped.position.z-start.length*.5>=edge)
+  assert(stopped.position.z<edge+6)
+  assert.equal(stopped.speed,0)
+  // A city with only the per-pose query must keep this car stopped too.
+  road.laneHazards=undefined
+  for(let i=0;i<60;i++)step()
+  assert.equal(observe().speed,0)
+  road.laneBlocked=undefined
+  for(let i=0;i<240;i++)step()
+  assert(observe().position.z<edge-5)
+})
+
 test('hail, ride and alight via the public focus lifecycle',()=>{
   const rig=roadFixture(),{traffic,player,context,step,events}=rig
   const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)

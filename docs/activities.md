@@ -84,7 +84,11 @@ Plugins with `physics` share `ctx.physics.damage`. A target owner calls `registe
 
 Clip the shot to scenery with `ctx.physics.trace` and any nearer objective first. Pass the remaining range and a unit direction to `damage.trace(origin,direction,range,padding)`. A contact has a point in `position`, a normal, a part, a distance and an opaque ID for deduplicating a swing. Call its single-use `hit({kind,damage,force,distance})` only for the winning contact. Supply the total distance for a projectile that has crossed several frames. The owner handles `receive(actor,event)` and owns health and presentation. See [fleet damage](../src/gameplay/driving/damage.js) for an example.
 
+When scenery stops a direct shot, call `damage.strike({kind,position,direction,distance,damage,force})` once at the final contact. Pass the total range travelled. The dispatcher applies the same distance falloff as for actors. A `true` result means the surface handles its own marks. Skip static decals there so they cannot hang in the air when the surface moves. Keep sight and camera traces read-only. Explosive rounds use the blast alone.
+
 Use `damage.blast({kind,position,radius,damage,force})` for an explosion. It checks cover and distance once per exposed target and defers bursts beyond eight per simulation step. Reserve `onBlast` for targets with their own geometry that are absent from `each`. Use `damage.alert({kind,position,radius})` for threats such as a missed shot. Owners can listen with `alarm` independently of taking damage.
+
+In an `onBlast` handler, use `blast.sourceAt?.(foot) ?? blast.position` before testing range and cover for each target. Most events have a single origin. A collapsing building can place the impact just above an occupant even when the street beyond the wall is out of range. The dispatcher does this for actors listed by `each`.
 
 ### Vehicle contacts
 

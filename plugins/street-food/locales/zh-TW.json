@@ -26,7 +26,7 @@
   "try": "金幣不夠，先嚐一口吧。",
   "failed": "未儲存，未扣款。請重試或重新載入遊戲。",
   "earned": "試吃蓋章 · 獲得 {coins} 金幣",
-  "paid": "已享用 · 支付 {price} 金幣",
+  "paid": "已取餐 · 支付 {price} 金幣",
   "healed": "恢復 {hp} 生命值",
   "history": "已點過 {orders} 份",
   "position": "{selected} / {total}"

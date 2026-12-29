@@ -26,7 +26,7 @@
   "try": "Short of coins. Try a sample first.",
   "failed": "Couldn’t save. No charge. Retry or reload.",
   "earned": "Stamp collected · Earned {coins} coins",
-  "paid": "Meal finished · Paid {price} coins",
+  "paid": "Served · Paid {price} coins",
   "healed": "Restored {hp} HP",
   "history": "Orders here · {orders}",
   "position": "{selected} / {total}"

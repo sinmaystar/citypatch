@@ -95,7 +95,7 @@ export const bearing=`
     vec3 sun=sgSunTint*sgDirect*max(0.,dot(n,sgLightDir))*1.02;
     vec3 color=plan.rgb*(shade*(.78+.22*visibility)+sun*visibility)*(1.-.31*sgWet);
     color*=mix(vec3(1.),vec3(.68,.778,.933),wooded*(.39+.61*upland));
-    vec3 lanterns=vec3(.638,.301,.085)*plan.a+vec3(.11,.094,.071)*plan.a*plan.a;
+    vec3 lanterns=vec3(.481,.298,.168)*plan.a+vec3(.121,.148,.17)*plan.a*plan.a;
     return color+lanterns*sgNight*(.66+.47*grain.x);
   }
 `

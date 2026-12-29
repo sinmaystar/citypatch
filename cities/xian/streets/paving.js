@@ -10,6 +10,7 @@ import {nearby as airfield} from '../airport/layout.js'
 import {guideLines,groundEquipment} from '../airport/apron.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
+import {lampRow} from './lamp-rows.js'
 import {drawNandajie} from './median.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
@@ -19,11 +20,14 @@ const signs=[-1,1]
 class Roadbed extends CityKit{
   lanes=[]
   gaps=[]
-  band(tint,p,q,r,s,a,b,w,lanes,bits,usable){
+  lights=[]
+  band(tint,p,q,r,s,a,b,w,lanes,bits,usable,row){
     this.face(tint,p,q,r,s)
     const l=+!(bits&leftGap),u=+!(bits&rightGap),c=+!(bits&unpainted)
     for(let i=0;i<4;i++){
-      this.lanes.push(i<2?-w:w,i===1||i===2?b:a,w*2,lanes)
+      const along=i===1||i===2?b:a
+      this.lanes.push(i<2?-w:w,along,w*2,lanes)
+      this.lights.push(row?(along-row.phase)/row.step:0,row?.strength??0)
       this.gaps.push(l,u,c,usable)
     }
   }
@@ -33,6 +37,7 @@ class Roadbed extends CityKit{
     const g=node.geometry
     g.setAttribute('ribbon',new T.Float32BufferAttribute(this.lanes,4))
     g.setAttribute('gaps',new T.Uint8BufferAttribute(this.gaps,4))
+    g.setAttribute('lampRow',new T.Float32BufferAttribute(this.lights,2))
   }
 }
 
@@ -91,6 +96,7 @@ function road(data,f,part,level,k){
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69
   const stride=detail||bridge||f.profile?1:4
+  const row=lampRow(f,part.x,part.z)
   for(let j=first;j<last;j+=stride){
     const a=j*step,b=min(j+stride,last)*step
     let raised=bridge
@@ -102,7 +108,7 @@ function road(data,f,part,level,k){
     else if(rail)railway(k.ballast,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
-      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable)
+      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable,row)
       if(edged&&!raised)kerb(k.stone,at,a,b,w,mask,f.x+offset)
     }
     if(raised&&path&&level>0)railing(k,at,f,part,a,b,w,level>=2)

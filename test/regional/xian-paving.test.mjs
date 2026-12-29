@@ -58,11 +58,14 @@ assert(top(-64.38,153)>400.14)
 assert(edge(-79.75,126)>400.14,'Overpass must not open a kerb below it')
 assert(data.junctions.ways({x:-256,z:0}).has(avenue))
 for(const mesh of root.children){
-  const {position,ribbon,gaps}=mesh.geometry.attributes
+  const {position,ribbon,gaps,lampRow}=mesh.geometry.attributes
   assert(Array.from(position.array).every(Number.isFinite))
   if(ribbon){
     assert.equal(ribbon.count,position.count)
     assert.equal(gaps.count,position.count)
+    assert.equal(lampRow.count,position.count)
+    assert.ok(lampRow.array.every(Number.isFinite))
+    assert.ok(lampRow.array.some((n,i)=>i%2===1&&n>.7),'Missing avenue lights')
   }
 }
 console.log('Shared carriageway openings, upper deck clearance and continuous road sections')

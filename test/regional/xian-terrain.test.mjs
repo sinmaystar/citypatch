@@ -192,6 +192,15 @@ for(const covered of [false,true,false]){
     assert.equal(channel(-10,-10,2),70,'Roof projects over the adjacent tile')
     assert.equal(channel(10,-26,2),70)
     assert.equal(channel(10,-10,2),0,'Do not fill the courtyard')
+    assert.equal(channel(10,-26,3),0,'Roof painted as a street light')
+    const lamps=Array.from({length:64},(_,i)=>channel(386+i*4,2,3))
+    assert.ok(Math.min(...lamps)>0&&Math.max(...lamps)>2*Math.min(...lamps))
+    for(let i=1;i<lamps.length;i++){
+      // The civic interval is 27.5 m. Crossing x=512 must keep its phase.
+      if(lamps[i]>96&&lamps[i-1]<=96&&i+7<lamps.length){
+        assert.ok(Math.max(lamps[i+6],lamps[i+7])>85,'Interrupted street lights')
+      }
+    }
   }
   centre()
   const revision=map.version

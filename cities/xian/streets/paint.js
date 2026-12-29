@@ -3,6 +3,7 @@
 export const layers=`
  varying vec4 run;
  varying vec4 clearPaint;
+ varying vec2 litRow;
 `
 
 // Mix aggregate at two scales. Rotate the second height sample and
@@ -62,4 +63,17 @@ export const surfacePaint=`
  diffuseColor.rgb=mix(diffuseColor.rgb,ink,paint*(.96-.68*scar));
  diffuseColor.rgb*=1.-.237*sgWet;
  totalEmissiveRadiance+=sgNight*diffuseColor.rgb*vec3(.086,.069,.061);
+ // Beyond the footprint lights, retain their spacing on both sides
+ // of the carriageway. Integrate the pools when they become subpixel.
+ float litSpan=length(cameraPosition-xaPoint);
+ float turn=abs(fract(litRow.x+.5)-.5);
+ float pool=max(0.,1.-2.7*turn);
+ float repeatWidth=fwidth(litRow.x);
+ float wet=sgWet*.29;
+ float bright=mix(pool*pool,.247,smoothstep(.123,.79,repeatWidth));
+ float verge=1.-smoothstep(0.,width*.61,edge);
+ float core=bright*(.37+.63*verge);
+ vec3 glow=mix(vec3(.96,.748,.582),vec3(1.,.586,.246),smoothstep(.88,.98,litRow.y));
+ glow*=.042+.226*core+.021*verge;
+ totalEmissiveRadiance+=sgNight*litRow.y*glow*smoothstep(71.,205.,litSpan)*(1.+wet);
 `

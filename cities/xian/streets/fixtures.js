@@ -1,9 +1,9 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {reserved,freeOfWalls,clearOfRoads,sections} from './verge.js'
+import {lampRow,oldTown} from './lamp-rows.js'
 
 const {floor,ceil,sin,cos,hypot,min,max,abs,atan2}=Math
-const oldTown=(x,z)=>x> -2060&&x<2170&&z> -1850&&z<856
 function occupied(data,x,z,r){
   if(data.plants.protectedSite(x,z)||reserved(data,x,z)||data.shore.signed(x,z)<1.25)return true
   if(!freeOfWalls(data,x,z,r+.55)||!clearOfRoads(data,x,z,r+.1))return true
@@ -44,13 +44,11 @@ function equipment(data,tile){
     props.push(p);posts.push(p)
   }
   sections(data,tile,18,(f,x,z,u,v,length,offset)=>{
-    if(f.type>=19||f.h<4) return
-    const civic=f.type===17&&oldTown(x,z)
+    const row=lampRow(f,x,z)
+    if(!row)return
+    const {civic,step,phase}=row
     const highway=f.type===16
     const small=f.type===18
-    const step=highway?43.35:civic?27.5:small?36.5:32.8
-    const seed=spotSeed(f.pts[0]*8,f.pts[1]*8)
-    const phase=2+(seed%1343)/91
     const start=ceil((offset-phase)/step)
     const w=f.h*.5
     for(let i=start,t=i*step+phase-offset;t<length;i++,t+=step){

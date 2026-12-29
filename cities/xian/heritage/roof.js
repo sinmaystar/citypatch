@@ -2,8 +2,8 @@ import {lightKind,M,paint} from './finishes.js'
 
 const green=paint(0x466d51,1.46,3,.42,lightKind.roof)
 const grey=paint(0x625f55,.44,3,.29)
-const tileCap=paint(0x93a471,2.07,0,.46,lightKind.ridge)
-const hip=paint(0xc8b764,2.46,0,.57,lightKind.ridge)
+const tileCap=paint(0x55794e,2.07,0,.29,lightKind.ridge)
+const hip=paint(0x587451,2.46,0,.38,lightKind.ridge)
 
 function crest(g,a,b,r,p){
  g.rod(a,b,r,p,g.level>=1?6:4,r,false)
@@ -86,6 +86,16 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    const y=eave+rise*(.32*t+.68*t*t)+kick*Math.pow(u,8)*(1-t)*(1-t)
    return [u*(span-run*t),y+dy,edge-run*t]
   }
+  // Slope of the curved roof at a fixed station along a row of tiles.
+  // Both faces of a roll converge to this normal beyond pixel resolution.
+  const slope=(u,t)=>{
+   const dx=8*kick*u**7*(1-t)**2/(span-run*t)
+   const dz=(rise*(.32+1.36*t)-2*kick*u**8*(1-t))/run+dx*u
+   const length=Math.hypot(dx,1,dz)
+   return [-dx/length,1/length,dz/length]
+  }
+  const rolls=Math.round(span*2/.224),pitch=rolls/(16*span)
+  const tile=glazed?pitch:.57
   for(let j=0;j<cols;j++){
    const a=j*2/cols-1,b=(j+1)*2/cols-1
    for(let k=0;k<rows;k++){
@@ -93,7 +103,8 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
     const A=point(a,t),B=point(b,t),C=point(b,s),D=point(a,s)
     const u=t*run*.5,v=s*run*.5
     const shade=[1-.18*t,1-.18*t,1-.18*s,1-.18*s]
-    g.quad(skin,A,B,C,D,[A[0]*.57,u,B[0]*.57,u,C[0]*.57,v,D[0]*.57,v],shade)
+    g.quad(skin,A,B,C,D,[A[0]*tile,u,B[0]*tile,u,C[0]*tile,v,D[0]*tile,v],shade,
+     glazed?[slope(a,t),slope(b,t),slope(b,s),slope(a,s)]:null)
     if((large||level===2)&&(k<3||run<6)){
      g.quad(M.soffit,point(a,t,-thickness),point(b,t,-thickness),
       point(b,s,-thickness),point(a,s,-thickness),undefined,[.9,.9,.63,.63])
@@ -114,7 +125,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    }
   }
   if(details){
-   const n=Math.round(span*2/.224)
+   const n=rolls
    for(let k=0;k<n;k++){
     const u=(k+.5)/n*2-1
     const [x,y,z]=point(u,0)
@@ -127,8 +138,12 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
      const at=(t,dx,h)=>point((x+dx)/(span-run*t),t,h)
      for(let j=0;j<rows&&j/rows<end;j+=run>7?1:2){
       const t=j/rows,v=Math.min(end,(j+(run>7?1:2))/rows)
+      const a=slope(x/(span-run*t),t),b=slope(x/(span-run*v),v)
+      const light=[1-.18*t,1-.18*t,1-.18*v,1-.18*v]
       for(const side of [-.063,.063]){
-       g.quad(cap,at(t,side,-.02),at(t,0,.078),at(v,0,.078),at(v,side,-.02),[0,.1,1,.88])
+       const outer=(x+side)*tile,axis=x*tile,lo=t*run*.5,hi=v*run*.5
+       g.quad(skin,at(t,side,-.02),at(t,0,.078),at(v,0,.078),at(v,side,-.02),
+        [outer,lo,axis,lo,axis,hi,outer,hi],light,[a,a,b,b])
       }
      }
     }

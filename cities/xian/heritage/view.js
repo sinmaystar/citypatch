@@ -3,6 +3,7 @@ import {pilgrim} from './pilgrim.js'
 import {hall} from './halls.js'
 import {pagoda} from './pagodas.js'
 import {tower} from './towers.js'
+import {celebration} from './festival.js'
 import {Masonry} from './mesh.js'
 import {finish} from './finishes.js'
 import {terrace} from './terraces.js'
@@ -30,6 +31,7 @@ export function drawHeritage(root,data,tile,level,uniforms){
  let batch
  for(const site of data.heritage){
   if(Math.floor(site.x/256)*256!==tile.x||Math.floor(site.z/256)*256!==tile.z)continue
+  if(site.id==='bell'&&level>=1&&uniforms.xaMonth)root.add(celebration(site,uniforms))
   if(site.arch&&level===2){
    root.add(siteDetail(landmark(site,2,uniforms),landmark(site,1,uniforms),uniforms.xaRaster,.123))
    gallery(root,site)

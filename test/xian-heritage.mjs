@@ -80,7 +80,8 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
   const tile=data.tile(x,z)
   const root=new Group()
   const raster={value:328}
-  drawHeritage(root,data,tile,level,{xaRaster:raster})
+  const month={value:9}
+  drawHeritage(root,data,tile,level,{xaRaster:raster,xaMonth:month})
   const surfaces=()=>{
    const active=[]
    root.traverseVisible(o=>{if(o.isMesh)active.push(o)})
@@ -113,6 +114,16 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
    assert.equal(inspect(camera),close,'Do not simplify an entrance at walking distance')
   }
   const visible=surfaces()
+  const eye=new PerspectiveCamera()
+  eye.position.set(x,data.land(x,z)+2,z+25)
+  eye.updateMatrixWorld()
+  for(const [m,add] of [[10,2],[2,1],[9,0]]){
+   month.value=m
+   root.traverse(o=>{if(o.isLOD)o.update(eye)})
+   const extra=h===36&&level>=1?add:0
+   assert.equal(surfaces().length,visible.length+extra,'Seasonal decoration by tower and month')
+   assert.ok(visible.every(shell=>surfaces().includes(shell)),'Keep the tower when decorations switch')
+  }
   const box=new Box3().setFromObject(root)
   const ground=data.land(x,z)
   assert.ok(Math.abs(box.max.y-ground-h)<.02,'Tower height drift on LOD '+level)

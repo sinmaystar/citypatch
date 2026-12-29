@@ -109,8 +109,14 @@ function skyDome(scene,skyMap,u){
         sky=mix(sky,vec3(1.31,.823,.392),path*.645);
         float clear=sgDirect*sgDay*(1.-sgOvercast);
         float high=smoothstep(.025,.374,h)*clear*(1.-smoothstep(.51,.99,facing));
-        vec3 dry=vec3(.119,.386,.72)*(.457+.543*sgDay);
-        sky=mix(sky,dry,high*(.28+.318*aerosol)*(1.-.75*cover));
+        vec3 dry=vec3(.166,.388,.733)*(.457+.543*sgDay);
+        sky=mix(sky,dry,high*(.28+.318*aerosol)*(1.-.73*cover));
+        // At a shallow angle the sky behind the observer is cooler than
+        // the haze around the sun. Leave the solar halo and rain shelf alone.
+        float back=1.-smoothstep(.38,.887,facing);
+        vec3 belt=mix(vec3(.451,.591,.796),vec3(.261,.464,.919),smoothstep(.05,.563,h));
+        float dryAir=aerosol*back*clear*smoothstep(.019,.098,sgSolar.y);
+        sky=mix(sky,belt,dryAir*(.683+.151*cover));
         sky=afterglow(sky,d,photo,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
         // Bright low cloud, distinct from the dark rain shelf. Keep the
@@ -166,6 +172,7 @@ export function daylight(scene,renderer,map,touch,software){
   const u=state.uniforms
   u.airMass={value:cloudField()}
   u.skyTime=u.sgTime
+  u.xaMonth={value:date.month}
   u.xaSeason={value:new T.Vector3()}
   growthPhase(u.xaSeason.value,date.month)
   u.compact={value:software}
@@ -224,11 +231,11 @@ export function daylight(scene,renderer,map,touch,software){
     const beam=direct*(1-T.MathUtils.smoothstep(altitude,.17,.482))
     const gold=beam*T.MathUtils.smoothstep(altitude,.017,.143)
     const tint=u.sgSunTint.value
-    tint.g*=1-.137*gold
-    tint.b*=1-.617*gold
+    tint.g*=1-.059*gold
+    tint.b*=1-.735*gold
     if(beam>0)sun.color.copy(tint)
-    sun.intensity*=.992+direct*(.157+.935*late)+3.617*gold
-    fill.intensity*=1-.123*gold
+    sun.intensity*=.992+direct*(.143+.46*late)+1.28*gold
+    fill.intensity*=1-.212*gold
     fill.color.r*=1-.273*gold
     fill.groundColor.b*=1+.142*gold
   }
@@ -236,6 +243,7 @@ export function daylight(scene,renderer,map,touch,software){
     read:()=>date.read(state),
     write(patch){
       date.select(patch.month)
+      u.xaMonth.value=date.month
       growthPhase(u.xaSeason.value,date.month)
       state.set(patch)
       illuminate(previous)

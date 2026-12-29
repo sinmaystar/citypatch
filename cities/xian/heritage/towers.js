@@ -1,6 +1,7 @@
 import {woodwork} from './carpentry.js'
 import {posts} from './layout.js'
 import {lightKind,M,paint,scroll,tablet} from './finishes.js'
+import {brackets} from './dougong.js'
 import {roof} from './roof.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
@@ -9,9 +10,9 @@ const redSilk=paint(0xffded1,1.54,7,.09,lightKind.screen)
 const cinnabar=paint(0x942816,1.14,3,.2)
 const pine=paint(0xb0d2c8,1.13,8,.21)
 const pineBar=paint(0x334f40,.87,3,.23)
-const whitewash=paint(0xe9ceb3,1.73,3,.03)
-const casework=paint(0x73311f,.83,3,.11)
-const lowerScreen=paint(0xb9a396,.59,7,.09)
+const whitewash=paint(0xffefd6,1.49,3,.03,lightKind.plaster)
+const casework=paint(0xa5291d,1.18,3,.19)
+const lowerScreen=M.shutter
 const urn=paint(0xf3c662,1.81,3,.89,lightKind.copper)
 const ridgeline=paint(0x746340,1.13,3,.57)
 const cypress=paint(0x363628,2.3,3)
@@ -67,7 +68,8 @@ export function column(g,x,y,z,h,r){
 }
 
 // Each stack carries a cross-arm on the projecting lever below it.
-function bracket(g,x,y,z,s){
+function bracket(g,x,y,z,s,waist=false){
+ if(g.frame.site.id==='bell')return brackets(g,x,y,z,s,waist)
  if(g.level===1){
   g.quad(M.soffit,[x-.12,y,z+.15],[x+.12,y,z+.15],[x+.43,y+s,z+.82],[x-.43,y+s,z+.82])
   for(let i=0;i<3;i++){
@@ -117,7 +119,8 @@ function gallery(g,y,upper){
  const {opening}=g.frame.site.rooms
  const edge=w-2.3
  const paintwork=drum?M.lime:upper?cinnabar:whitewash
- const panel=(a,b)=>g.wall(a,y,b,y+h,front,paintwork,[a*.2,0,b*.2,1.5],[1,1,.45,.45])
+ const wash=paintwork===whitewash
+ const panel=(a,b)=>g.wall(a,y,b,y+h,front,paintwork,[a*.2,0,b*.2,1.5],wash?[1,1,.78,.78]:[1,1,.54,.54])
  if(g.level<0){
   panel(-edge,edge)
   g.wall(-edge,y+h,edge,y+(upper?5.31:8.65),front,M.walnut)
@@ -147,7 +150,11 @@ function gallery(g,y,upper){
    }
   }
  }
- g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,M.soffit,[-w,0,w,1],[.55,.55,.21,.21])
+ g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,drum?M.soffit:M.walnut,[-w,0,w,1],[.55,.55,.21,.21])
+ if(!drum&&g.level>0){
+  g.wall(-span,y+h+.56,span,y+h+1.28,z-.074,M.shutter,[0,.11,span*1.51,.94],[.43,.43,.19,.19])
+  g.wall(-span-.5,y+h+1.27,span+.5,y+h+1.48,z+.22,M.azure,[0,0,12,1],[.8,.8,.72,.72])
+ }
  if(g.level<0){
   g.wall(-front*.62,y,front*.62,y+h,front+.03,screen,[-w/2,0,w/2,3])
   for(const x of locations)g.wall(x-.21,y,x+.21,y+h,z,M.lacquer)
@@ -175,7 +182,7 @@ function gallery(g,y,upper){
    }
    if(g.level>0){
     g.box(x,y+h-.03,z-1.15,.24,.31,2.62,M.walnut)
-    g.wall(left,y+h,x,y+h+.54,z+.238,upper?M.brocade:M.beam,[0,0,drum?2:1,1])
+    g.wall(left,y+h,x,y+h+.54,z+.238,upper?M.brocade:drum?M.beam:M.azure,[0,0,drum?2:1,1])
     if(drum&&k>1&&k<locations.length-1){
      lantern(g,mid,y+h-.65,z+.28,upper?.355:.386)
     }
@@ -216,7 +223,8 @@ function waist(g,y,h,inset,top){
  const {w,d}=posts(g.frame)
  const r=w-inset,z=d-inset
  const drum=g.frame.site.id==='drum'
- g.wall(-r,y,r,y+h,z,M.brocade,[0,0,r*.57,2],[.97,.97,.25,.25])
+ const count=Math.round(r*1.32)
+ g.wall(-r,y,r,y+h,z,drum?M.brocade:M.frieze,[0,0,drum?r*.57:count/2,drum?2:1],[.97,.97,.25,.25])
  if(top){
   g.wall(-r,y+h,r,y+h+1.15,z,M.soffit,[0,0,r*.4,1],[.68,.68,.34,.34])
   g.box(0,y+h-.08,z+.78,r*2+2.42,.54,.41,M.walnut)
@@ -226,8 +234,7 @@ function waist(g,y,h,inset,top){
   g.box(0,y+h*.5,z,2*r+.18,.123,.13,M.walnut)
   g.box(0,y+h-.94,z,2*r+.26,.16,.25,M.walnut)
   if(g.level>0){
-   const n=Math.round(r*1.32)
-   for(let i=0;i<=n;i++)bracket(g,(i/n*2-1)*r,y+h-1,z+.056,1.08)
+   for(let i=0;i<=count;i++)bracket(g,(i/count*2-1)*r,y+h-1,z+.056,1.08,true)
    g.box(r,y,z,.2,h,.2,M.red)
   }
  }
@@ -329,12 +336,13 @@ export function tower(batch,site){
   gallery(g,y,false)
   waist(g,y+6.17,2.87,1.71,false)
   gallery(g,y+9.01,true)
-  waist(g,y+13.56,3.73,1.98,true)
+  waist(g,y+(bell?13.3:13.56),bell?3.02:3.73,1.98,true)
  }
- roof(batch,site,{w:w+2.64,d:d+2.64,eave:y+5.47,rise:1.27,run:4.55,kick:.77,glazed:bell})
- roof(batch,site,{w:w+1.59,d:d+1.59,eave:y+13.09,rise:1.14,run:3.78,kick:.67,glazed:bell})
+ const lower=bell?3.09:2.64,upper=bell?2.04:1.59
+ roof(batch,site,{w:w+lower,d:d+lower,eave:y+5.47,rise:1.27,run:lower+1.91,kick:.77,glazed:bell})
+ roof(batch,site,{w:w+upper,d:d+upper,eave:y+(bell?12.81:13.09),rise:bell?1.38:1.14,run:upper+2.19,kick:.67,glazed:bell})
  if(bell){
-  roof(batch,site,{w:11.46,d:11.46,eave:26.04,rise:6.46,run:10.89,kick:1.33,glazed:true})
+  roof(batch,site,{w:11.46,d:11.46,eave:25.07,rise:7.43,run:10.89,kick:1.33,glazed:true})
   finial(batch,site)
  }else roof(batch,site,{w:w+1.32,d:d+1.32,eave:y+17.64,rise:2.28,run:4.44,kick:1.4,peak:32.18})
  woodwork(batch,site)

@@ -16,7 +16,7 @@ export function lamps(data,socket){
     points.push(x,y,z)
     light.push(tint.r*k,tint.g*k,tint.b*k)
     direction.push(dx,dz)
-    socket?.(x,z,y,h>1?'approach':h>.35?c===blue?'taxi':'edge':'stud')
+    if(h<2)socket?.(x,z,y,h>1?'approach':h>.35?c===blue?'taxi':'edge':'stud')
   }
   for(const f of strips){
     const {length,width,point}=f
@@ -64,6 +64,17 @@ export function lamps(data,socket){
         }
       }
       next-=d
+    }
+  }
+  if(data.airport){
+    for(const dock of data.airport.docks){
+      for(const s of [-1,1])bulb(...dock.at(9.59,5.59+s*1.08),20.45,0xffefd6,1.84)
+    }
+    for(const hall of data.airport.halls){
+      for(const v of hall.doors)for(let i=-2;i<=2;i++)bulb(...frame.point(hall.r+7.04,v+i*2.82),4.49,0xffddab,1.08)
+    }
+    for(const tile of data.airport.tiles.values())for(const {props} of tile.walks){
+      for(const [x,z] of props)bulb(...frame.point(x,z),4.66,0xffeacc,.94)
     }
   }
   return {points,light,direction}

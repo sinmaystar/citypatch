@@ -1,0 +1,23 @@
+{
+  "title": "离港航班    Departures",
+  "local": "西安   XI’AN",
+  "columns": ["时间 Time", "航班 Flight", "目的地 Destination", "值机 Check-in", "登机口 Gate", "状态 Status"],
+  "boarding": "正在登机",
+  "closing": "停止值机",
+  "checkin": "正在值机",
+  "later": "计划",
+  "cities": [
+    ["北京首都", "Beijing Capital"],
+    ["深圳宝安", "Shenzhen"],
+    ["杭州萧山", "Hangzhou"],
+    ["上海虹桥", "Shanghai Hongqiao"],
+    ["昆明长水", "Kunming"],
+    ["海口美兰", "Haikou"],
+    ["广州白云", "Guangzhou"],
+    ["重庆江北", "Chongqing"],
+    ["厦门高崎", "Xiamen"],
+    ["成都天府", "Chengdu"],
+    ["南京禄口", "Nanjing"],
+    ["长沙黄花", "Changsha"]
+  ]
+}

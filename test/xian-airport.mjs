@@ -8,6 +8,8 @@ import map from '../cities/xian/map.json' with {type:'json'}
 import {claimsAirport,point,floor,canopy} from '../cities/xian/airport/terminals.js'
 import {frame} from '../cities/xian/airport/layout.js'
 import {drawAirport} from '../cities/xian/airport/view.js'
+import {claimsTransfer} from '../cities/xian/airport/transfer.js'
+import {departures} from '../cities/xian/airport/departures.js'
 
 const layout=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),description)
 const space=layout.createSpace(map)
@@ -39,7 +41,14 @@ function walk(path){
 }
 
 assert.equal(data.buildings.filter(claimsAirport).length,4)
+assert.equal(data.buildings.filter(claimsTransfer).length,5)
 assert.equal(airport.halls.length,2)
+const last=departures(1439),after=departures(0)
+assert.equal(last[0].at,'00:10')
+assert.equal(after[0].at,'00:20')
+for(const key of ['flight','at','city','desk','gate'])assert.deepEqual(last[1][key],after[0][key])
+assert.equal(departures(1)[0].status,'boarding')
+assert.equal(departures(1)[2].status,'checkin')
 for(const [code,ref,path] of [
   ['1401','B',[[1290,1554],[1280,1543],[1111,1543]]],
   ['1402','',[[4058,1493],[3930,1493]]]
@@ -55,15 +64,25 @@ for(const room of airport.halls){
     walk([point(r+3.24,v),point(back+1.4,v)])
     assert(!data.push(Object.fromEntries(['x','z'].map((k,i)=>[k,point(corridor,v)[i]])),floor,.4,1.84,.19))
   }
-  for(const {x,z} of [...room.seats,...room.islands,...room.columns]){
+  for(const {x,z} of [...room.seats,...room.islands,...room.columns,...room.bollards]){
     assert(data.inside(...point(x,z)))
   }
 }
+for(const gate of airport.docks){
+  assert(data.inside(...gate.at(gate.stop-2.05,0)))
+  assert(data.inside(...gate.at(9,5.59)))
+}
+assert(airport.docks.some(d=>d.jet))
+console.log('Boarding bridges',airport.docks.length,'airliners',airport.docks.filter(d=>d.jet).length)
 
 for(const level of [-2,-1,0,1,2]){
   const root=new Group(),u={}
   let triangles=0
-  for(const id of airport.tiles.keys())drawAirport(root,data,{id},level,u)
+  for(const id of airport.tiles.keys()){
+    const tile=new Group()
+    drawAirport(tile,data,{id},level,u)
+    if(tile.children.length)root.add(...tile.children)
+  }
   for(const m of root.children){
     const g=m.geometry
     triangles+=g.index.count/3

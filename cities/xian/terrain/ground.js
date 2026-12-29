@@ -48,7 +48,7 @@ function soil(data,u,portal,field){
         float granite=clamp(1.+1.58*stone.b+1.07*deep.b,.49,1.37)*mix(1.,block,edgeDetail);
         float stain=clamp(1.+.48*mineral+.32*deep.b,.84,1.13);
         diffuseColor.rgb*=mix(grass,granite*stain,built);
-        ${field?'float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built);':''}
+        ${field?'vec3 pools;float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built,pools);totalEmissiveRadiance+=pools*sgNight;':''}
         diffuseColor.rgb*=1.-.21*damp;
         vec2 bump=mix(.73*fine.xy+.42*deep.xy,stone.xy*.35,built);
       `)

@@ -35,6 +35,16 @@ function airside(data){
   // estimated pavement west of the forecourt and inside the loops.
   fill([[3008,680],[4270,680],[4270,1163],[3936,1163],[3936,1918],[4200,1918],
     [4200,2345],[3045,2345],[3045,1535],[3008,1350]].map(p=>frame.point(...p)),'#ff0')
+  for(const ring of [
+    [[979,1117],[1454,1117],[1454,1396],[1497,1444],[1497,1690],
+      [1374,1690],[1374,1816],[1145,1881],[980,1847],[947,1624],[968,1358]],
+    [[3899,1264],[4303,1264],[4366,1362],[4366,1623],
+      [4222,1623],[4178,1829],[3931,1829],[3899,1747]]
+  ])fill(ring.map(p=>frame.point(...p)),'#ff0')
+  for(const dock of data.airport.docks){
+    const at=dock.at
+    fill([at(-8,-23),at(83,-23),at(83,23),at(-8,23)],'#ff0')
+  }
   const taxiways=new Map()
   for(const f of data.ways){
     if(f.type!==21||f.h>35||!nearby(f.x,f.z))continue
@@ -49,6 +59,24 @@ function airside(data){
   for(const [w,path] of taxiways){
     c.lineWidth=w
     c.stroke(path)
+  }
+  // Use the upper half of the boundary channel for light falloff over
+  // concrete. Store each pool once, including at the flight scale.
+  function pool(x,z,r){
+    const g=c.createRadialGradient(x,z,0,x,z,r)
+    g.addColorStop(0,'#87ff00')
+    g.addColorStop(.45,'#b6ff00c8')
+    g.addColorStop(1,'#ffff0000')
+    c.fillStyle=g
+    c.fillRect(x-r,z-r,r*2,r*2)
+  }
+  for(const d of data.airport.docks)pool(...d.at(35,4.6),62)
+  for(const h of data.airport.halls){
+    for(let z=h.t+6;z<h.b;z+=21)pool(...frame.point(h.r+4,z),42)
+    for(const v of h.doors)pool(...frame.point(h.r+19,v),45)
+  }
+  for(const tile of data.airport.tiles.values())for(const {l,r,v} of tile.walks){
+    for(let x=l;x<r;x+=17)pool(...frame.point(x,v),33)
   }
   return tex
 }
@@ -142,7 +170,7 @@ export const apronInk=`
     bed=mix(bed,colour,1.-smoothstep(-aa,aa,edge));
     built=max(built,shoulder);
   }
-  float xaField(vec2 world,vec3 noise,inout vec3 tint,inout float built){
+  float xaField(vec2 world,vec3 noise,inout vec3 tint,inout float built,out vec3 light){
     vec2 delta=world-vec2(${num(frame.x)},${num(frame.z)});
     vec2 uv=mat2(${num(frame.dx)},${num(-frame.dz)},${num(frame.dz)},${num(frame.dx)})*delta;
     vec3 mask=texture2D(airfieldMap,(uv+vec2(2048.,384.))/vec2(7680.,3840.)).rgb;
@@ -157,7 +185,9 @@ export const apronInk=`
     float seam=smoothstep(.481,.497,max(grid.x,grid.y))*(1.-smoothstep(.066,.43,aa));
     bed=mix(verge*(1.+1.32*noise.x+noise.y),bed*(1.+noise.x+.67*noise.y-.22*seam),paved);
     ${rows}
-    float coverage=smoothstep(.04,.97,mask.r);
+    float coverage=smoothstep(.04,.51,mask.r);
+    float pool=max(0.,1.-mask.r)*smoothstep(.68,.98,mask.g);
+    light=bed*vec3(.92,.757,.622)*(pool*1.62+.034*paved);
     tint=mix(tint,bed,coverage);
     built=mix(built,paved,coverage);
     return coverage;

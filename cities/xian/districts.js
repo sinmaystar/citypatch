@@ -1,11 +1,12 @@
 import {key} from '../../src/engine/survey/data.js'
 import {installQuarter,claimsQuarter} from './quarter/layout.js'
 import {installAirport,claimsAirport} from './airport/terminals.js'
+import {claimsTransfer} from './airport/transfer.js'
 import {installTang,claimsTang} from './tang/layout.js'
 
 const {floor}=Math
 export function claimsDistrict(f){
-  return claimsQuarter(f)||claimsAirport(f)||claimsTang(f)
+  return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)
 }
 
 // A district owns the physical site even when none of its meshes are

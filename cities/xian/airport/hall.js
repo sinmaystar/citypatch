@@ -1,5 +1,5 @@
 import {canopy} from './terminals.js'
-import {GLASS,ROOF,TIMBER,LIT,GLAZE,TILE,METAL,SCREEN} from './material.js'
+import {GLASS,ROOF,TIMBER,LIT,GLAZE,TILE,METAL,SCREEN,MONITOR,CONCOURSE,CLADDING} from './material.js'
 
 const {ceil,sin,PI}=Math
 const pearl=0xcbc9bf,alloy=0xc3c5c0,ivory=0xe6dbc7,graphite=0x33393f
@@ -116,13 +116,15 @@ function curtain(m,h){
   m.cube(METAL,alloy,r+.35,5.57,.5*(t+b),1.9,.759,span)
   for(const sign of [-1,1]){
     const v=(t+b)*.5+span*.296*sign
-    m.cube(METAL,graphite,r+1.974,12.2,v,.73,8.22,43.87)
-    m.label('t'+id,r+2.37,12.71,v,41,7.37,0xffefe0)
+    const low=id===5?16.94:10.08
+    m.cube(METAL,graphite,r+1.974,low,v,.73,8.22,43.87)
+    m.label('t'+id,r+2.37,low+.51,v,41,7.37,0xffefe0)
   }
   const z=(t+b)*.5
-  m.cube(METAL,0x32454d,r+2.65,13.68,z,.796,10.14,82.57)
-  m.label('airport',r+3.11,16.76,z,77.43,6.4)
-  m.label('airportEn',r+3.11,14.1,z,66.6,2.23,ice)
+  const base=id===5?17.27:10.07
+  m.cube(CLADDING,0x32454d,r+2.65,base,z,.796,9.74,82.57)
+  m.label('airport',r+3.11,base+2.79,z,77.43,6.4)
+  m.label('airportEn',r+3.11,base+.36,z,66.6,2.23,ice)
   if(!hi)return
   for(const [j,z] of h.doors.entries()){
     const w=id===5?14.7:11.3
@@ -161,7 +163,7 @@ function counter(m,f,i,h){
       const u=l+(i+.5)*w/n
       m.cube(0,0x2b343a,u,1.021,v,.103,2.46,.103)
       m.cube(0,0x282a2b,u,2.342,v,2.43,.96,.163)
-      m.cube(SCREEN,0x23528f,u,2.405,v+s*.083,2.28,.842,.053)
+      m.cube(MONITOR,0x23528f,u,2.405,v+s*.083,2.28,.842,.053)
       m.cube(0,0x14181a,u,1.031,v+s*.91,.55,.363,.095)
     }
   }
@@ -188,13 +190,19 @@ function seats(m,{x,z,w,d}){
 
 function arrivals(m,h){
   const {r,t,b,back}=h
-  m.wall(METAL,0x695843,back,b,back,t,0,10.71)
+  m.wall(CLADDING,0x94735c,back,b,back,t,0,10.71)
+  for(const y of [1.04,7.81,9.87]){
+    m.cube(METAL,graphite,back+.095,y,(t+b)/2,.219,.26,b-t)
+    m.cube(LIT,amber,back+.204,y+.18,(t+b)/2,.052,.064,b-t)
+  }
+  m.label('welcome',back+.242,7.93,(t+b)/2,21.74,1.89,amber)
   for(const v of h.doors){
     m.wall(GLASS,0x6f8894,back+.13,v+9,back+.13,v-9,0,5.61)
     m.cube(0,0x253546,back+.27,5.05,v,.43,2.29,18)
     m.label('security',back+.513,5.22,v,15.5,1.76,0xffe387)
-    m.cube(0,0x151d27,r-25,5.83,v,.67,5.9,12.26)
-    m.wall(SCREEN,0x1c4361,r-24.63,v+5.91,r-24.63,v-5.91,6.07,11.46,1,1)
+    m.cube(0,0x151d27,r-25,5.83,v,.67,6.29,12.26)
+    m.cube(LIT,ice,r-25,5.82,v,.38,.11,11.78)
+    m.wall(SCREEN,0x1c4361,r-24.63,v+5.91,r-24.63,v-5.91,6.07,11.92,1,1)
     m.label('ground',r-25.36,7.63,v,11.01,1.26,0xffe3a8,-1)
     for(const s of [-1,1])m.beam(0x847d75,[r-25,11.7,v+s*4.9],[r-25,canopy(h,r-25,v)-1.48,v+s*4.9],.067)
   }
@@ -207,7 +215,7 @@ export function hall(m,h){
   curtain(m,h)
   if(m.level<0)return
   const {r,t,b,back}=h
-  m.slab(TILE,0xb9b2a6,back,t,r+.86,b,0)
+  m.slab(h.id===5?CONCOURSE:TILE,0xb9b2a6,back,t,r+.86,b,0)
   supports(m,h)
   if(m.level>0)arrivals(m,h)
 }

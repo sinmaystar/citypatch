@@ -36,6 +36,35 @@ export function stand(m,d){
     m.quad(0,c,p(x+w,y,v+a),p(x+w,y,v-a),p(x+w,y+h,v-a),p(x+w,y+h,v+a))
   }
   const {stop}=d
+  const cyan=0xc1c7c2
+  if(near){
+    m.beam(0x797f81,p(9,-.145,5.59),p(9,20.75,5.59),.29,.168,METAL,6)
+    m.beam(0x596366,p(9,20.36,3.84),p(9,20.36,7.36),.21,.21,METAL,4)
+    for(let j=-1;j<=1;j++){
+      const v=5.59+j*1.11
+      cabin(8.8,20.11,v,.76,.75,.444,black)
+      m.quad(LIT,0xffe5bd,p(9.57,20.22,v-.37),p(9.57,20.22,v+.37),
+        p(9.57,20.78,v+.37),p(9.57,20.78,v-.37))
+    }
+    const base=-.048
+    const stripe=(x0,z0,x1,z1,w,c,y=base)=>{
+      const k=w/Math.hypot(x1-x0,z1-z0)
+      const a=(z1-z0)*k,b=(x0-x1)*k
+      m.quad(0,c,p(x0-a,y,z0-b),p(x1-a,y,z1-b),p(x1+a,y,z1+b),p(x0+a,y,z0+b))
+    }
+    stripe(7,-.39,stop,-.39,.149,0xc09930)
+    stripe(7,.39,stop,.39,.149,0xc09930)
+    if(d.jet){
+      for(const s of [-1,1]){
+        stripe(24,6.6*s,42,20*s,.104,0xb74731)
+        stripe(42,20*s,71,20*s,.104,0xb74731)
+        for(let x=39;x<=69;x+=3.5)stripe(x,19*s,x+2.06,19*s,.102,cyan)
+      }
+      stripe(27,0,86,0,.185,0x675a2f)
+      stripe(27,0,86,0,.079,0xd1a844,base+.009)
+      for(const x of [36.8,39.6,42.4])stripe(x,-1.6,x,1.6,.106,0xd1962e,base+.01)
+    }
+  }
   cabin(-.34,4.79,0,stop+.34,3.16,1.524,0x999e9f)
   if(near){
     for(const s of [-1,1]){

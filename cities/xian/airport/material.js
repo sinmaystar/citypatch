@@ -2,10 +2,13 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {haze} from '../terrain/outlook.js'
+import {display} from './departures.js'
+import {shade} from './shade.js'
 import legends from './legends.json' with {type:'json'}
 
 const materials=new WeakMap()
 export const LIT=1,GLASS=2,ROOF=3,TIMBER=4,GLAZE=5,TEXT=6,TILE=7,METAL=8,SCREEN=9,CABIN=10
+export const MONITOR=11,CONCOURSE=12,CLADDING=13,APRON=14
 export const keys=Object.keys(legends)
 
 function text(){
@@ -34,7 +37,7 @@ const channels=`
   varying vec3 location;
 `
 const fragment=`
-  uniform sampler2D terminalText,terminalGrain;
+  uniform sampler2D terminalText,terminalGrain,departing,stationAO;
   float pane(float coord,float halfWidth){
     float w=max(.002,fwidth(coord)*.61);
     return (1.-smoothstep(halfWidth-w,halfWidth+w,abs(fract(coord+.5)-.5)))*min(1.,halfWidth/w);
@@ -51,6 +54,7 @@ const paint=`
   float daylight=sgDay*.81+.19;
   vec3 glow=vec3(0.);
   float metal=.0;
+  float contact=1.;
   float dist=distance(cameraPosition,location);
   vec2 grain=texture2D(terminalGrain,location.xz*.153+location.y*.11).rb-.5;
   if(kind==${LIT}.){
@@ -64,8 +68,9 @@ const paint=`
     float room=seed(floor(grid*vec2(.25,.5)));
     float rail=max(f,blinds*.76);
     albedo*=.48+cell*.25;
-    float light=step(.139,room)*(.067+.294*room);
-    glow=mix(vec3(.81,.69,.435),vec3(.486,.676,.832),step(.9,room))*light*(.078+.922*sgNight);
+    float light=.147+.071*room+.013*cell;
+    light*=.87+.13*cos(q.y*.82);
+    glow=mix(vec3(.81,.69,.435),vec3(.486,.676,.832),(.04+.47*room*room))*light*(.078+.922*sgNight);
     glow*=1.-rail;
     glow+=vec3(.87,.63,.35)*pane(grid.y*.5-.87,.025)*(.046+.42*sgNight);
     metal=.47*(1.-rail);
@@ -76,6 +81,7 @@ const paint=`
     float patina=seed(floor(q*vec2(.31,.128)));
     albedo*=clamp(1.+grain.x*.78-.22*seam+.078*patina-.29*rib,.57,1.6);
     metal=.172+.14*sgWet;
+    glow=vec3(.043,.034,.024)*(.57+.43*rib)*sgNight;
   }else if(kind==${TIMBER}.){
     albedo*=.97+.12*grain.x-.43*pane(q.y*4.14,.085)-.19*pane(q.x/4.,.006);
     glow=vec3(.89,.554,.246)*(.026+.193*sgNight);
@@ -88,24 +94,44 @@ const paint=`
     float alpha=texture2D(terminalText,vec2(fract(q.x),(id+1.-q.y)/${keys.length}.)).a;
     if(alpha<.322)discard;
     glow=albedo*(.579+.88*sgNight);
-  }else if(kind==${TILE}.){
+  }else if(kind==${TILE}.||kind==${CONCOURSE}.){
+    vec2 uvAO=kind==${TILE}.?q/vec2(59.86,348.):q/vec2(112.86,517.)+vec2(1.,0.);
+    contact=.17+.83*texture2D(stationAO,uvAO*vec2(.5,1.)).r;
     vec2 uv=q/1.062;
     float grout=max(pane(uv.x,.006),pane(uv.y,.006));
     float stripe=pane(uv.x*.125,.048);
     float stain=seed(floor(uv));
     albedo*=.91+.108*stain-.47*grout-.58*stripe+.28*grain.x;
-    metal=.033;
-    glow=vec3(.086,.064,.043)*(.779+.45*sgNight);
-    glow+=vec3(.156,.111,.052)*exp(-9.*abs(fract(q.x/12.)-.5))*(.5+.5*sgNight);
+    metal=.077;
+    float glint=abs(fract((q.y+.11*grain.x+.35*grain.y)/8.13)-.5);
+    float strip=exp(-glint*19.)*(1.-smoothstep(12.,73.,dist));
+    float panel=exp(-8.*abs(fract(q.x/12.)-.5));
+    glow=vec3(.067,.059,.051)*(.59+.54*sgNight);
+    glow+=vec3(.119,.097,.068)*(panel*.59+strip*.83)*(.42+.58*sgNight);
   }else if(kind==${METAL}.){
     albedo*=1.+.34*grain.x;
+    glow=albedo*vec3(.137,.107,.083)*sgNight;
     metal=.21;
+  }else if(kind==${CLADDING}.){
+    float panel=pane(q.x*.43,.009);
+    float reveal=pane(q.y*.85,.017);
+    float baffle=pane(q.x*7.,.091);
+    albedo*=(1.-.36*panel-.31*reveal-.26*baffle)*(.77+.23*seed(floor(q*.43)));
+    glow=albedo*vec3(.54,.38,.22)*sgNight;
+    metal=.068;
+  }else if(kind==${APRON}.){
+    float joint=max(pane(q.x,.013),pane(q.y,.013));
+    float tile=seed(floor(q));
+    albedo*=.94+.107*tile-.55*joint+.43*grain.r;
+    glow=albedo*vec3(.28,.243,.215)*sgNight;
+    metal=.06+sgWet*.115;
   }else if(kind==${SCREEN}.){
-    float bay=floor(q.y*24.);
-    float glyph=seed(vec2(floor(q.x*53.),bay));
-    float space=smoothstep(.06,.27,fract(q.y*24.))*(1.-smoothstep(.79,.98,fract(q.y*24.)));
-    vec3 ink=q.x<.74?vec3(.66,.72,.79):bay<12.?vec3(.28,.91,.54):vec3(.89,.542,.198);
-    glow=ink*space*step(.361,glyph)*(.374+.438*sgNight)*clamp(.5+dist*.024,.52,1.);
+    glow=texture2D(departing,vec2(q.x,1.-q.y)).rgb;
+    glow*=glow*(.93+.21*sgNight);
+    albedo*=.02;
+  }else if(kind==${MONITOR}.){
+    glow=albedo*vec3(.77,.88,1.08);
+    glow+=vec3(.71,.8,.89)*step(.82,q.y);
   }else if(kind==${CABIN}.){
     float oval=length(vec2((fract(q.x/.808)-.5)*3.68,(q.y-.5)*1.17));
     float window=1.-smoothstep(.42,.51,oval);
@@ -125,18 +151,23 @@ const finish=`
   reflected+=glare*sgDirect*sgSunTint;
   float fresnel=.59+.41*pow(1.-abs(dot(viewDir,normal)),4.);
   outgoingLight+=metal*fresnel*reflected;
-  if(kind==${TILE}.)outgoingLight*=.81;
+  if(kind==${TILE}.||kind==${CONCOURSE}.)outgoingLight*=.89*contact;
   outgoingLight=airColor(outgoingLight,location,dist);
   #include <opaque_fragment>
 `
 
-export function terminalFinish(u){
+export function terminalFinish(u,halls){
   if(materials.has(u))return materials.get(u)
   const material=new T.MeshLambertMaterial({side:T.DoubleSide})
   material.customProgramCacheKey=()=> 'xian-air-terminal'
-  let ink
+  let ink,board,mask
+  material.onBeforeRender=()=>{
+    board??=display()
+    board.update(u.sgHour.value)
+  }
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u,{terminalGrain:{value:plate('rock')},terminalText:{value:ink??=text()}})
+    Object.assign(s.uniforms,u,{terminalGrain:{value:plate('rock')},terminalText:{value:ink??=text()},
+      departing:{value:(board??=display()).texture},stationAO:{value:mask??=shade(halls)}})
     s.vertexShader='attribute vec4 coat;\n'+channels+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       finish=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.w);

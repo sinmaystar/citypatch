@@ -1,4 +1,5 @@
 import field from '../geo/airside.json' with {type:'json'}
+import {transport} from './transfer.js'
 import {frame,nearby} from './layout.js'
 
 const {sin,cos,PI,hypot,abs,max}=Math
@@ -53,6 +54,16 @@ function concourse(data,airport,id,box){
     block(data,x,z,w,d,0,h)
     parts.push({x,z,w,d,h})
   }
+  hall.bollards=[]
+  hall.kerb=big?4.22:5.68
+  for(const v of doors){
+    for(let j=-5;j<=5;j++){
+      if(!j)continue
+      obstacle(hall.bollards,r+hall.kerb-.59,v+j*1.76,.214,.214,.74)
+    }
+    block(data,r+2.64,v,8.3,2*span+4.37,4.24,5.69)
+    for(const s of [-1,1])block(data,r,v+s*(span+.31),3.88,.133,0,5.56)
+  }
   const bands=big?16:12
   for(let j=0;j<=bands;j++){
     const v=t+(b-t)*j/bands
@@ -96,6 +107,7 @@ function docks(data,add){
       const ring=rectangle(x-w/2,z-d/2,x+w/2,z+d/2).map(p=>uv(...p))
       slab(data,ring,low,top)
     }
+    box(9,5.59,.54,.54,0,20.64)
     box(stop/2-.17,0,stop+.34,3.048,4.79,7.95)
     box(stop,0,1.95,3.56,4.66,8.17)
     box(stop-2.05,0,1.19,1.19,0,4.86)
@@ -120,7 +132,7 @@ export function installAirport(data){
   const tiles=new Map(),halls=[],paths=[]
   function add(u,v,kind,item){
     const {id}=data.tile(...point(u,v))
-    if(!tiles.has(id))tiles.set(id,{wings:[],halls:[],docks:[]})
+    if(!tiles.has(id))tiles.set(id,{wings:[],halls:[],docks:[],walks:[],hubs:[],beds:[]})
     tiles.get(id)[kind].push(item)
   }
   function facade(ring,y,h,id){
@@ -135,7 +147,12 @@ export function installAirport(data){
     return halls.find(h=>u>=h.back&&u<=h.r&&v>=h.t&&v<=h.b)
   }
   function surface(x,z,upTo,y){
-    return floor<=upTo&&y<floor&&test(x,z)?max(floor,y):y
+    if(!nearby(x,z))return y
+    if(data.zone(x,z)===13){
+      const tarmac=data.land(x,z)+.065
+      if(tarmac<=upTo)y=max(y,tarmac)
+    }
+    return floor<=upTo&&y<floor&&test(x,z)?floor:y
   }
   function indoors({x,y,z}){
     return y>floor-.35&&y<floor+21&&!!test(x,z)
@@ -157,6 +174,7 @@ export function installAirport(data){
     halls.push(room)
     add(room.r-28,(room.t+room.b)*.5,'halls',room)
   }
+  transport(data,airport,add,block,floor)
   airport.docks=docks(data,add)
   return data.airport=airport
 }

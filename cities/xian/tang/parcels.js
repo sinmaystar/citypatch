@@ -76,6 +76,8 @@ const originals=new Set([
   [3499.75,7084.375],[3485,7085.25],
   // Changguan restaurant and north wharf
   [3470.625,6324.875],[3341.625,6385.5],
+  // Vanzhong International and hotel
+  [3706.375,7179],
 ].map(([x,z])=>corner(x,z)))
 
 export function claimsTang(f){

@@ -234,6 +234,40 @@ function northPool(){
   }
 }
 
+const lobby=[...district.tiles.values()].flat().find(p=>p.kind==='atrium')
+const room=(x,z)=>district.point(lobby,x,z)
+function vanzhong(){
+  for(const f of district.trees){
+    const dx=f.x-lobby.x,dz=f.z-lobby.z
+    const u=dx*Math.cos(lobby.angle)+dz*Math.sin(lobby.angle)
+    const v=dz*Math.cos(lobby.angle)-dx*Math.sin(lobby.angle)
+    assert.ok(Math.abs(u)>lobby.r||v>0||v< -lobby.d,'tree inside the hotel')
+  }
+  const hotel=data.buildings.filter(f=>f.pts[0]===3706.375&&f.pts[1]===7179)
+  assert.equal(hotel.length,1)
+  for(const tile of data.blocks.values())assert.ok(!tile.buildings.includes(hotel[0]))
+  for(const walls of data.walls.values())assert.ok(!walls.includes(hotel[0]))
+  assert.equal(district.towers.length,4)
+  const entry=[[3685.72,6999.595],room(0,51),room(0,16.277),room(0,-27.1)]
+  route(entry)
+  route(entry.slice().reverse())
+  for(const x of [-2.9,2.9])route([room(x,15.875),room(x,-27.152)])
+  route([room(-20,-17.97),room(20,-17.97)])
+  route([[3760.125,6933.5],room(0,-17.97)])
+  for(const [x,z] of [room(0,-13),[3760.125,6933.5]]){
+    const y=space.height(x,z)
+    assert.ok(Math.abs(y-lobby.y)<.001)
+    assert.ok(district.indoors({x,y,z}))
+    assert.ok(Math.abs(data.soffit(x,z,y)-y-17)<.001)
+    assert.ok(data.ground(x,z)>y+17)
+  }
+  const [x,z]=room(0,9)
+  assert.ok(!district.indoors({x,y:space.height(x,z),z}))
+  for(const [x,z] of [[3777.375,7033.875],[3674.23,6999.79],[3749.93,6888.91],[3773.12,7202]]){
+    assert.ok(!data.push({x,z},space.height(x,z),.46,1.86,.18),'street clearance at '+[x,z])
+  }
+}
+
 function actors(){
   const position=(x,z)=>({x,z,y:space.height(x,z)})
   for(const [x,z] of [[1476,5502.25],[1468,5044],[1550,5835],[2401,5205],[2725.625,5048],
@@ -280,7 +314,8 @@ const probes=[[2401,5126.87],[2401,5145],[2401,5173.78],[2401,5202.7],[2401,5236
   [3463.125,7014.251],[3463.125,7028.01],[3463.125,7037.89],[3463.125,7044.17],
   [3411.969,7072.219],[3385.531,7058.969],[3491.563,7078.75],[3555.188,7064.688],
   [3452.625,6334.25],[3452.625,6347.53],[3452.625,6320.3],[3354.063,6398.219],
-  [3338.035,6398.219],[3370.091,6398.219],[3494.317,6435.176],[3250.75,6355]]
+  [3338.035,6398.219],[3370.091,6398.219],[3494.317,6435.176],[3250.75,6355],[3760.125,6933.5],
+  room(0,0),room(0,16.25),room(-3.853,15.82),room(3.853,15.82),room(0,-8.42),room(0,-17.97),room(0,-27.1),room(-17,-17.97),room(17,-17.97)]
 const tiles=[]
 for(const [id,sites] of district.tiles){
   if(!sites.some(p=>p.x>1900))continue
@@ -319,6 +354,13 @@ function meshes(level){
     const hit=ray.intersectObjects(root.children)[0]
     assert.ok(hit&&Math.abs(hit.point.y-y)<.04,'floor at '+[level,x,z,y,hit?.point.y])
   }
+  for(const [x,z] of [[3799.011,6911.57],[3796.65,6921.47],[3740.11,6919.38],[3727.33,7103.16],
+    [3761.61,7152.26],[3822.07,7131.73],[3817.21,7032.15]]){
+    const y=data.ground(x,z)
+    const ray=new Raycaster(new Vector3(x,y+.046,z),down,0,.1)
+    const got=ray.intersectObjects(root.children)
+    assert.ok(got.some(hit=>Math.abs(hit.point.y-y)<.017),'roof at '+[level,x,z,y])
+  }
   for(const mesh of root.children)mesh.geometry.dispose()
   root.clear()
   return count
@@ -335,6 +377,10 @@ function water(id,point){
     const {x,z:cell,w:level,y:north}=result.uniforms.tgAtlas.value
     const offset=(a,b)=>4*(Math.floor((a-x)/cell)+width*Math.floor((b-north)/cell))
     assert.ok(Math.abs(level-point[1])<.01)
+    const hotel=offset(3800,6912)
+    assert.ok(bytes[hotel]>147,'missing hotel in lake')
+    const nose=offset(3720,6916)
+    assert.ok(bytes[nose]>54&&bytes[nose]<bytes[hotel]-41,'hotel wedge')
     const grove=offset(3250.945,6757.48)
     assert.ok(bytes[grove+2]>7,'missing planted willow in reflection')
     assert.equal(bytes[grove+1],0)
@@ -360,6 +406,7 @@ westInlet()
 yuejiang()
 southTerrace()
 northPool()
+vanzhong()
 actors()
 assert.equal(besideTang([0,0,0,256,0,256]),0)
 water(1,[2400,428.564,5037])
@@ -375,4 +422,5 @@ westInlet()
 yuejiang()
 southTerrace()
 northPool()
+vanzhong()
 console.log('Lake walks',tiles.length,'tiles,',probes.length,'floor probes, triangles by level',tris)

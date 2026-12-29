@@ -1,3 +1,4 @@
+import {ribbons} from './ribbons.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {DataTexture,NearestFilter,Vector4} from 'three'
 import {contains} from '../../../src/engine/survey/data.js'
@@ -18,7 +19,8 @@ function mass(data,bytes,level,plot){
     for(let i=l;i<=r;i++){
       if(!contains(plot,left+i*size,z))continue
       const k=j*stride+i*4
-      bytes[k]=min(255,max(bytes[k],v))
+      const peak=plot.roofY?round((plot.roofY(left+i*size,z)-level)*1.5):v
+      bytes[k]=min(255,max(bytes[k],peak))
     }
   }
 }
@@ -76,6 +78,7 @@ export function shoreAtlas(t){
     if(!data.blocks.has(tile.id))continue
     if(data.plants)for(const p of data.plants.stand(tile))crown(bytes,level,p)
   }
+  for(const tower of t.towers)mass(data,bytes,level,tower)
   distances(bytes)
   const texture=new DataTexture(bytes,width,height)
   texture.magFilter=texture.minFilter=NearestFilter
@@ -87,6 +90,7 @@ export function shoreAtlas(t){
 }
 
 export const horizon=`
+  ${ribbons}
   uniform sampler2D tgShore,tgSky;
   uniform vec4 tgAtlas;
 
@@ -158,6 +162,15 @@ export const horizon=`
       float warm=step(.326,tgGrain(floor(world*.064)));
       vec3 lamps=mix(vec3(.258,.357,.426),vec3(.668,.363,.171),warm)*bulbs;
       vec3 night=vec3(.005,.007,.011)+lamps*(.38+shimmer*.41);
+      vec2 location=world+tgAtlas.xy;
+      if(location.x>3705.&&location.x<3860.&&location.y>6894.&&location.y<7180.){
+        vec3 p=vec3(location.x,tgAtlas.w+y,location.y);
+        float rise=location.y<6970.?(p.y-486.25)/3.185:(p.y-485.23)/4.2;
+        float stripe=1.-smoothstep(.044,.336,abs(fract(rise+.5)-.5));
+        float power=.591*stripe+.161;
+        night+=facadeHue(p)*power*(.54+.456*shimmer)*smoothstep(-.36,1.,rise);
+        wall=mix(sky*.426,wall,.36);
+      }
       reflected=mix(night,wall,day);
     }
     reflected=mix(reflected,sgAir,air*mist);

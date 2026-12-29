@@ -1,3 +1,7 @@
+import {stoneLantern,herbal} from './planters.js'
+import {atrium} from './atrium.js'
+import {vanzhong} from './prism.js'
+import {foldedGlass} from './glass.js'
 import {changguan} from './changguan.js'
 import {courtseat} from './courtseat.js'
 import {inlet,inletTablet} from './archaeology.js'
@@ -31,7 +35,8 @@ import {mirror} from './mirrors.js'
 import {lotus} from './lotus.js'
 import {floating,fan} from './afloat.js'
 
-const draw={changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
+const draw={vanzhong,atrium,stoneLantern,herbal,changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,
+  rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
   paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 
@@ -43,7 +48,13 @@ export function drawTang(root,data,tile,level,u){
   batch.district=data.tang
   batch.crowns=new StreetLights()
   batch.lights=root.userData.emitters??=[]
+  if(sites.some(s=>s.kind==='vanzhong'||s.kind==='atrium'))batch.towers=new Masonry(level)
   for(const site of sites)draw[site.kind](batch,site)
+  if(batch.towers?.used){
+    const mesh=batch.towers.mesh(foldedGlass(u))
+    mesh.name='Xi’an Vanzhong International'
+    root.add(mesh)
+  }
   if(!batch.used)return
   const mesh=batch.mesh(tangFinish(u))
   mesh.name='Xi’an Tang district'

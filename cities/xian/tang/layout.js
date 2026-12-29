@@ -1,3 +1,4 @@
+import {vanzhong} from './vanzhong.js'
 import {northPool} from './northpool.js'
 import {southBank} from './yuesite.js'
 import {westBank} from './westbank.js'
@@ -108,5 +109,6 @@ export function installTang(data){
   westBank(district)
   southBank(district)
   northPool(district)
+  vanzhong(district)
   return data.tang=district
 }

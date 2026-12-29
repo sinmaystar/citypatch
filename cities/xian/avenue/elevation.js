@@ -1,3 +1,4 @@
+import {display} from './display.js'
 import {P,paint} from '../zhonglou/material.js'
 import {displayLight,storefront,tablet,turn} from '../zhonglou/architecture.js'
 
@@ -159,7 +160,7 @@ export function shops(m,panes,entries,h,seed){
     const serial=seed+j
     if(corporate.has(name))lobby(m,g,x,w,bottom,h,name,serial)
     else{
-      storefront(m,g,x,.019,w,bottom-.07,h-bottom+.07,name,shades[serial%shades.length],serial)
+      storefront(m,g,x,.019,w,bottom-.07,h-bottom+.07,name,shades[serial%shades.length],serial,display)
       if(m.level>1&&h>4&&w>5&&serial%3===2)blade(m,x-w*.37,2.48,name)
     }
   })

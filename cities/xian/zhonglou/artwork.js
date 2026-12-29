@@ -2,6 +2,7 @@ import * as T from 'three'
 import {paint} from '../heritage/finishes.js'
 import signs from './signs.json' with {type:'json'}
 import {campaigns} from './posters.js'
+import {drawWrappers} from '../avenue/wrappers.js'
 
 const campaign=new Set(['spring','blossom','season','perfume','fashionWeek'])
 const letters=Object.keys(signs).filter(id=>!campaign.has(id))
@@ -10,6 +11,8 @@ const letters=Object.keys(signs).filter(id=>!campaign.has(id))
 export const firstLayer=8
 const firstSign=23
 const firstPrint=firstSign+letters.length
+const packaging=firstPrint+8
+export const wrapper=paint(0xffffff,1.21,packaging,.323,2)
 let prints
 export async function preparePrints(url){
  const page=new Image()
@@ -29,13 +32,13 @@ export function sign(id,rgb=0xffedc9,light=2.7){
  return {...paint(rgb,light,layer,.2),aspect}
 }
 
-// The last eight layers hold the studio's local city photographs.
+// Keep the studio's eight city photographs together after the signs.
 export function lettering(){
  const w=512,h=160
  const canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
  const g=canvas.getContext('2d',{willReadFrequently:true})
- const n=firstPrint+8-firstLayer,bytes=new Uint8Array(n*w*h*4)
+ const n=packaging+1-firstLayer,bytes=new Uint8Array(n*w*h*4)
  function store(i){
   bytes.set(g.getImageData(0,0,w,h).data,(i-firstLayer)*w*h*4)
   g.clearRect(0,0,w,h)
@@ -275,6 +278,8 @@ export function lettering(){
   }else rect('#564736')
   store(firstPrint+k)
  }
+ drawWrappers(g)
+ store(packaging)
  const tex=new T.DataArrayTexture(bytes,w,h,n)
  tex.colorSpace=T.SRGBColorSpace
  tex.wrapS=tex.wrapT=T.RepeatWrapping

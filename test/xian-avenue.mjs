@@ -103,6 +103,21 @@ for(const [name,x,z,dir] of [
   assert.ok(!data.inside(visible-dir*.62,z),name+' blocks the pavement')
 }
 
+// A perfume bottle stands behind the glass on both lit shelves. At
+// the cap the front recedes and the sightline to its side opens up.
+for(const z of [426.397,432.716]){
+  const eye=data.grade(-37.25,430.61)
+  function depth(h,dz){
+    const ray=new Raycaster(new Vector3(-39,eye+h,z+dz),new Vector3(1,0,0),0,3)
+    const [pane,object]=ray.intersectObjects(near,false)
+    assert.ok(pane&&object)
+    return object.distance-pane.distance
+  }
+  const body=depth(1.72,0),cap=depth(1.96,0)
+  assert.ok(body>.06&&body<.17&&cap>body)
+  assert.ok(depth(1.72,.09)<.17&&depth(1.96,.09)>.25)
+}
+
 // The west pavilion and the opposite store both stand clear of the
 // tree canopy. A blank 15 m high box fails even if it retains a shop name.
 for(const [x,z,min] of [[-98.04,238.55,32],[-23.24,407.83,30],[-111.64,466.92,28]]){

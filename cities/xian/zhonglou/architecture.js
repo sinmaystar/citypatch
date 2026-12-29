@@ -128,7 +128,7 @@ export function displayLight(m,x,v,w,base,id){
  }
 }
 
-export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
+export function storefront(m,g,x,v,w,base,h,id,tone,index=0,display){
  const l=x-w/2,r=x+w/2,b=base+h
  const lip=max(.74,h*.227)
  const soffit=b-lip
@@ -159,6 +159,7 @@ export function storefront(m,g,x,v,w,base,h,id,tone,index=0){
    m.wall(a,base+.42,c,soffit-.23,v+.078,poster(id))
   }else if(m.level>=2&&(i+index)%3===0){
    const mid=(a+c)/2
+   if(display?.(m,mid,v,base,width,id,index+i))continue
    m.box(mid,base+.25,v+.195,width-.15,.58,.295,cabinets[(index+i)%5])
    for(let j=0;j<3;j++){
     const y=base+.85+.61*j

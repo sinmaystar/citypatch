@@ -69,13 +69,7 @@ export function installLookout(data,frame,block,gallery){
   }
   // The higher service penthouses stand outside the route to the view.
   box(-1.91,1.91,37,39.02,h,h+3.84)
-  box(26.5,41.5,40.4,49.6,h,h+3.34)
-  box(7,17,26.85,33.15,h,h+2.01)
   data.obstacle([41,54.5,105,54.5,105,111.5,41,111.5],y,30.47,h)
-  for(let i=-1;i<=1;i++){
-    const u=73+17*i
-    data.obstacle([u-7.15,75.855,u+7.15,75.855,u+7.15,82.145,u-7.15,82.145],y,32.37,30.46)
-  }
   deck(39.6,57.48,-1.26,8.24,h,h+.054)
   rail(39.6,57.48,-1.18,-1.18,h+.054)
   rail(39.6,39.6,-1.18,8.22,h+.054)

@@ -3,6 +3,7 @@ import {face,position} from '../heritage/layout.js'
 import {installCourt} from './court.js'
 import {northPromenade,onPromenade,walkLevel} from './northWalk.js'
 import {installStores} from './retail.js'
+import {installRoofs} from './roofs.js'
 import {commercial,fitCommercial} from './north-blocks.js'
 import {installLookout} from './lookout.js'
 
@@ -200,6 +201,8 @@ export function installZhonglou(data){
   if(!claimsZhonglou(f))continue
   const [id,h,x=f.x,z=f.z,angle=0]=lots.get(key(f.left,f.top))
   const site={id,x,z,angle,f,h,y:data.land(x,z)+.13}
+  site.tiledEaves=id==='arcade'||id==='kiosk'||id==='cafe'||id==='fuhao'
+  if(id==='cafe')site.eaveBase=h-.96
   sites.push(f)
   anchor(site)
   if(id==='kaiyuan')store=mall(data,site,trees)
@@ -212,11 +215,12 @@ export function installZhonglou(data){
    rect(data,m,-368.5-x,-33.26-z,5.8,13.2,4.05,3.17)
    for(const px of [-370.5,-366.8])for(const pz of [-28.7,-35.8])rect(data,m,px-x,pz-z,.26,.26,3.72)
   }else{
-   data.obstacle(f.pts,site.y,h)
+   data.obstacle(f.pts,site.y,site.eaveBase??h)
    fitCommercial(data,site,rect)
    if(id==='post')for(const x of [-9.72,9.72])rect(data,face(site,0),x,1.74,.57,.57,1.35)
    if(id==='hotel')porch=portico(data,site)
   }
+  installRoofs(data,site,rect)
  }
  const court=installCourt(data,trees)
  anchor(court)

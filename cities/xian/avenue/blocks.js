@@ -32,8 +32,8 @@ function pavilion(m,x,z,w,h,rise){
       f.box(small*j*.211,h+5,small*.5,.23,2.48,.32,oak)
     }
   }
-  drumRoof(m,x,h+3.42,z,w,w,2.04,1.45)
-  drumRoof(m,x,h+7.41,z,small,small,3.45,1.631)
+  drumRoof(m,{x,z,w,d:w,base:h+3.42,rise:2.04,eave:1.45})
+  drumRoof(m,{x,z,w:small,d:small,base:h+7.41,rise:3.45,eave:1.631})
   if(m.level<0)return
   m.rod([x,h+rise-.74,z],[x,h+rise+.81,z],.183,bronze,7,.087)
   m.rod([x,h+rise+.74,z],[x,h+rise+1.03,z],.182,P.brass,7,.073)
@@ -44,9 +44,9 @@ function rooftops(batch,site){
   plantDeck(batch,site)
   for(const [kind,x,z,w,d,rise] of site.roofs??[]){
     const m=frame(batch,x,site.y,z)
-    if(kind==='hip')drumRoof(m,0,site.h,0,w,d,rise,.91)
+    if(kind==='hip')drumRoof(m,{w,d,rise,base:site.h,eave:.91})
     else if(kind==='pavilion')pavilion(m,0,0,w,site.h,rise)
-    else plantRoom(m,0,0,site.h,w,d,rise)
+    else plantRoom(m,{w,d,rise,base:site.h})
   }
 }
 

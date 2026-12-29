@@ -22,7 +22,7 @@ export const P={
  sconce:paint(0xd6b78f,.72,1,0,5),lamp:paint(0xffdc95,5.8,0,0,2),strip:paint(0xffbf6e,3.8,0,0,2),
  white:paint(0xfff5d9,3.9,0,0,2),red:paint(0xff3522,3,0,0,2),
  paving:paint(0xafa89d,.13,4),tile:paint(0x7c7873,.1,5),
- slate:paint(0x444340,.12,5),marble:paint(0xe4cfb2,.69,6,.42,3),
+ slate:paint(0x524f4b,.12,5,.222),marble:paint(0xe4cfb2,.69,6,.42,3),
  brick:paint(0x817974,.14,7),walnut:paint(0x562b1b,.25,7),
  enamel:paint(0x255553,.26,0,.7),roof:paint(0x7d7971,.12,4),
  mirrored:paint(0x2a8385,.1,2,.58),glass:paint(0x203639,.06,2,.59),
@@ -125,9 +125,17 @@ const pigment=`
   }
   if(!room)dye*=1.-.137*sgWet;
  }else if(abs(kind-5.)<.5){
-  float line=fract(uv.x);
-  float fade=1.-smoothstep(.08,.68,fwidth(uv.x));
-  dye*=1.+(.38*cos(line*6.283)-.34*joinery(uv,.036))*fade+.88*grain.b;
+  float fade=1.-smoothstep(.15,1.19,fwidth(uv.x));
+  float run=fract(uv.x+.5)-.5;
+  float cap=1.-smoothstep(.143,.246,abs(run));
+  float seam=joinery(uv+vec2(.5,.13*floor(uv.x+.5)),.063);
+  float rib=sin(run*12.94);
+  float glaze=randCell(floor(uv+vec2(.5,.0)));
+  float soot=texture2D(shopRock,shopPos.xz*vec2(.106,.048)).b-.5;
+  float sheen=.24+.33*sgDirect+.44*sgWet;
+  float patina=.803+.24*glaze+(.16+sheen*rib)*cap-.54*seam;
+  dye*=max(.24,mix(.97,patina,fade)+.77*grain.b+1.28*soot);
+  metal+=cap*fade*sheen*.38;
  }else if(glazing){
   if(suite){
    vec2 bay=fract(uv);

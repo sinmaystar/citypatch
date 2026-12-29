@@ -1,6 +1,6 @@
 import {position} from '../heritage/layout.js'
 import {P,paint} from './material.js'
-import {eachWall,frame,lantern,plantRoom,shell,storefront,tablet} from './architecture.js'
+import {eachWall,lantern,shell,storefront,tablet} from './architecture.js'
 import {walkLevel} from './northWalk.js'
 import {boutiques} from './boutiques.js'
 
@@ -154,9 +154,6 @@ function hotel(batch,glass,site,data){
       if(w>12)roomBays(m,4.64,1,.31,true)
     }
   })
-  const g=frame(batch,-135,site.y,-230)
-  plantRoom(g,-16,11,h,17,7.1,2.33)
-  plantRoom(g,16,-32,h,8.8,8.4,2.58)
 }
 
 function glassFrame(glass,m){

@@ -1,4 +1,4 @@
-import {eachWall,frame,plantRoom,shell,storefront,tablet} from './architecture.js'
+import {eachWall,frame,shell,storefront,tablet} from './architecture.js'
 import {P,paint} from './material.js'
 import {shopHeight} from './north-blocks.js'
 
@@ -179,6 +179,4 @@ export function commercialFront(batch,glass,site,data){
     else offices(m,w,i,site)
     if(site.commercial.front.includes(i))shops(m,glass,site,i,data)
   })
-  const roof=frame(batch,0,site.y,0)
-  for(const [x,z,w,d,h] of site.commercial.plant)plantRoom(roof,x,z,site.h,w,d,h)
 }

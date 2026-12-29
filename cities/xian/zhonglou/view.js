@@ -2,6 +2,7 @@ import {Group} from 'three'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
 import {finish} from './material.js'
+import {rooftops} from './architecture.js'
 import {frontage} from './frontages.js'
 import {kaiyuan} from './kaiyuan.js'
 import {square} from './square.js'
@@ -24,6 +25,7 @@ function street(root,data,sites,level,uniforms,lights){
   else if(southShops.has(site.id))southShops.get(site.id)(batch,glass,site)
   else if(site.id==='kaiyuan')kaiyuan(batch,glass,site)
   else frontage(batch,glass,site)
+  rooftops(batch,site)
  }
  for(const mesh of [batch,glass]){
   if(!mesh?.used)continue

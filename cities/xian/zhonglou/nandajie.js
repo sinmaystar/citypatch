@@ -1,5 +1,5 @@
 import {P,paint} from './material.js'
-import {eachWall,frame,turn,drumRoof,plantRoom,shell,storefront,tablet} from './architecture.js'
+import {eachWall,frame,turn,shell,storefront,tablet} from './architecture.js'
 
 const {min,max,round}=Math
 const ceramic=paint(0xd1c7b8,.21,1)
@@ -80,11 +80,7 @@ function nameplate(m,id,x,y,width,night){
 // the store's red colonnade when looking south from the Bell Tower.
 function fuhao(batch,panes,site){
   shell(batch,site,ceramic)
-  const roof=frame(batch,-11.37,site.y,193.1)
-  drumRoof(roof,0,site.h,0,37.31,53.74,3.15,1.42)
   if(batch.level<0)return
-  plantRoom(roof,1,25.22,0,12.73,6.74,1.76)
-  plantRoom(roof,10,24.58,-14,4.5,6.2,1.53)
   const street=new Map([
     [0,['jewelry','clothing','crystal','gold']],
     [1,['goods','tea','drinks']],[14,['jade','phone','herb','clothing']]
@@ -116,12 +112,15 @@ function fuhao(batch,panes,site){
 
 function waimao(batch,panes,site){
   shell(batch,site,dove)
-  const roof=frame(batch,-112.85,site.y,198.9)
-  drumRoof(roof,-9.33,site.h,11.12,16.6,18.32,3.65,1.83)
-  drumRoof(roof,-9.33,site.h+3.61,11.12,9.14,9.14,2.77,1.46)
+  const lantern=frame(batch,-122.18,site.y,210.02)
+  lantern.box(0,site.h,0,8.71,3.77,8.71,P.walnut)
+  if(batch.level>=0)for(let i=0;i<4;i++){
+    const s=turn(lantern,0,0,i*Math.PI/2)
+    s.wall(-4.2,site.h+1.67,4.2,site.h+3.51,4.368,P.window,[i,0,i+8,1])
+    s.box(0,site.h+3.227,4.412,8.66,.176,.204,P.wood)
+    for(let j=-4;j<=4;j++)s.box(j*1.045,site.h+1.71,4.39,.122,1.68,.19,P.wood)
+  }
   if(batch.level<0)return
-  plantRoom(roof,-1,site.h,-11.7,17.33,7.4,2.64)
-  plantRoom(roof,11.61,site.h,1.67,6.42,12.2,2.43)
   const street=new Map([[4,['crystal','gem','clothing','fashion','jewelry']],[7,['bakery','drinks','cotton']],[5,['camera']]])
   eachWall(batch,site,(m,w,i)=>{
     if(!street.has(i))return rear(m,site.h,i)
@@ -150,11 +149,7 @@ function waimao(batch,panes,site){
 
 function haida(batch,panes,site){
   shell(batch,site,surface)
-  const roof=frame(batch,.42,site.y,284.8)
-  drumRoof(roof,-19.32,site.h,-34.4,23.03,22.12,3.41,1.73)
   if(batch.level<0)return
-  plantRoom(roof,9,site.h,-5,11.02,27.66,4.26)
-  plantRoom(roof,-8,site.h,7.6,8.36,18.11,2.24)
   const names=new Map([
     [0,['beauty','clothing','cotton','jade','salon','goods']],
     [1,['groceries']],[24,['lamb','soup','camera','milk','coffee','groceries','plum']],

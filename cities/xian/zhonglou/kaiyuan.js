@@ -2,7 +2,7 @@ import {gallery,floorAt,stairStart,stairEnd,rise,porticoBays,porticoLine} from '
 import {P,paint} from './material.js'
 import {stairHall} from './stair-hall.js'
 import {viewingDeck} from './viewing-deck.js'
-import {eachWall,frame,turn,plantRoom,poster,storefront,tablet,shell,lantern} from './architecture.js'
+import {eachWall,frame,turn,poster,storefront,tablet,shell,lantern} from './architecture.js'
 
 const {cos,sin,PI,max,min}=Math
 const ivory=paint(0xd5cfc0,.19,1,.15)
@@ -277,9 +277,6 @@ export function kaiyuan(batch,glass,site){
  roof.box(0,site.h+4.12,0,64.62,.35,57.53,P.ash)
  for(const dir of [-1,1])roof.wall(-32*dir,26.82,32*dir,29.27,28.54*dir,P.mirrored,[0,0,24,1])
  if(m.level<0)return
- for(let i=-1;i<=1;i++)plantRoom(roof,17*i,-4,30.46,14.3,6.29,1.91)
- plantRoom(m,34,-45,site.h,15,9.2,3.34)
- plantRoom(m,12,-30,site.h,10,6.3,2.01)
  approach(m,site)
  atrium(m,glass?.facade(site),site)
  stairHall(m,glass?.facade(site),site)

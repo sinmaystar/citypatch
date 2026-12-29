@@ -31,10 +31,7 @@ export function fitCommercial(data,site,rect){
   const block=blocks[site.id]
   if(!block)return
   site.commercial=block
-  const {h,y,f:{pts}}=site
-  for(const [x,z,w,d,rise] of block.plant){
-    rect(data,face(site,0),x-site.x,z-site.z,w,d,h+rise+.16,h)
-  }
+  const {y,f:{pts}}=site
   for(const edge of block.front){
     const i=edge*2,j=(i+2)%pts.length
     const x=pts[i],z=pts[i+1],dx=pts[j]-x,dz=pts[j+1]-z

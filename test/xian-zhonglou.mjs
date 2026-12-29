@@ -192,6 +192,26 @@ for(const level of [2,1,0,-1,-2]){
  totals.push(total)
 }
 assert.ok(totals.at(-1)<totals[0])
+// A landing can touch the ridge, tiles, an overhanging corner or a fan.
+// Cast from above both storeys so a missing collision cannot hide the mesh.
+for(const [x,z,tolerance=.047] of [
+ [-11.37,193.1],[-24.6,183.1],[-31.13,201.09,.16],
+ [-122.18,210.02],[-127.79,216.12,.16],[-112.9,187.2],[-101.24,200.57],
+ [9.42,279.8],[-18.9,250.4],[-151,-219],[73,79],[-137,-294],[-115,-361],
+ [.12,-303],[-4,-181],[-324.09,-89.18,.16],[-213.46,-88.93,.16]
+]){
+ const ray=new Raycaster(new Vector3(x,511,z),new Vector3(0,-1,0),0,120)
+ const height=ray.intersectObjects(near,false)[0]?.point.y
+ const floor=space.ground(x,z,511)
+ assert.ok(Math.abs(height-floor)<tolerance,JSON.stringify({x,z,height,floor}))
+}
+for(const [x,z,dir] of [[-100,-312,-1],[-98,-349,-1],[-19,-209,1],[-17,-289,1]]){
+ const y=data.land(x,z)+1.51
+ const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dir,0,0),0,9)
+ const pane=ray.intersectObjects(near,false)[0]?.point
+ assert.ok(pane&&data.inside(pane.x+dir*.46,z),'Missing solid on the shop window at '+[x,z])
+ assert.ok(!data.inside(x,z),'Footway blocked at '+[x,z])
+}
 // A smooth stair collider may differ from a visible tread by one riser.
 function footing(x,z,above=0,tolerance=.04){
  const y=space.height(x,z,data.land(x,z)+above+.32)

@@ -1,5 +1,6 @@
 import {ShapeUtils,Vector2} from 'three'
 import {position} from '../heritage/layout.js'
+import {fanPlan,tileLift} from './roofs.js'
 import {P,paint} from './material.js'
 import {sign} from './artwork.js'
 
@@ -47,10 +48,11 @@ export function shell(batch,site,mat,base=-2,top=site.h,pts=site.f.pts){
    wall(gap.start,gap.head,gap.end,top)
    wall(gap.end,base,w,top)
   }else wall(0,base,w,top)
-  if(m.level>=0&&w>=.6&&i!==site.openParapet)m.box(0,top-.15,0,w+.17,.6,.31,P.granite)
+  if(m.level>=0&&w>=.6&&i!==site.openParapet&&!site.tiledEaves)m.box(0,top-.15,0,w+.17,.6,.31,P.granite)
  },pts)
 }
-export function plantRoom(m,x,z,y,w,d,h){
+export function plantRoom(m,{w,d,base:y,rise:h,fans=fanPlan(w,d)}){
+ const x=0,z=0
  if(m.level< -1)return
  m.box(x,y,z,w,h,d,P.ash)
  m.box(x,y+h,z,w+.34,.16,d+.35,P.dark)
@@ -63,12 +65,10 @@ export function plantRoom(m,x,z,y,w,d,h){
    s.wall(-half+.31,y+j,half-.31,y+j+.08,.13,P.aluminum)
   }
  }
- const n=max(1,floor(w/2.4))
- for(let i=0;i<n;i++){
-  const u=x+((i+.5)/n-.5)*w
-  const r=min(d*.33,w*.41/n)
+ for(const {x:u,r} of fans){
   const v=y+h+.16
   m.rod([u,v,z],[u,v+.32,z],r,P.aluminum,10,r,false)
+  m.rod([u,v+.303,z],[u,v+.33,z],r,P.aluminum,10)
   m.rod([u,v+.31,z],[u,v+.34,z],r*.92,P.steel,10)
   if(m.level<1)continue
   for(let k=0;k<6;k++){
@@ -189,7 +189,27 @@ export function storefront(m,g,x,v,w,base,h,id,tone,index=0,display){
  }
 }
 
-export function drumRoof(m,x,y,z,w,d,height,overhang=1.35){
+const fired=paint(0x504e4a,.104,0,.427)
+const drip=paint(0x605e58,.116,0,.315)
+const bead=paint(0x94856e,.21,0,.37)
+const moduleWidth=.281
+
+function eaveTiles(f,half,run,y,height,inset){
+ const n=floor(half/moduleWidth)
+ const row=Math.min(.544,inset*.6)
+ for(let j=-n;j<=n;j++){
+  const x=j*moduleWidth
+  if(half-Math.abs(x)<.22)continue
+  const dy=y+tileLift(height,x/half,0)
+  const length=Math.min(row,half-Math.abs(x)-.12)
+  const rear=y+tileLift(height,x/(half-length),length/inset)
+  f.rod([x,rear+.043,run-length],[x,dy+.034,run+.099],.065,j%4?fired:drip,6,.081,false)
+  f.rod([x,dy+.034,run+.073],[x,dy+.034,run+.137],.086,drip,7)
+  if(j%5===0)f.rod([x,dy+.034,run+.137],[x,dy+.034,run+.161],.04,bead,7)
+ }
+}
+
+export function drumRoof(m,{x=0,z=0,base:y,w,d,rise:height,eave:overhang}){
  const lip=y+.25
  m.box(x,y-.16,z,w,.56,d,P.wood)
  for(let side=0;side<4;side++){
@@ -197,9 +217,9 @@ export function drumRoof(m,x,y,z,w,d,height,overhang=1.35){
   const f=turn(m,x,z,side*PI/2)
   const half=(dir?w:d)/2+overhang,run=(dir?d:w)/2+overhang
   const ridge=max(0,half-run),inset=min(half,run)
+  if(m.level>=2)eaveTiles(f,half,run,y,height,inset)
   const segments=m.level>0?10:4
-  const point=(u,t)=>[u*(half-inset*t),lip+height*(.37*t+.63*t*t)+
-   .68*u**8*(1-t)**2,run-inset*t]
+  const point=(u,t)=>[u*(half-inset*t),y+tileLift(height,u,t),run-inset*t]
   for(let i=0;i<segments;i++){
    const a=i*2/segments-1,b=a+2/segments
    const p=point(a,0),q=point(b,0)
@@ -207,11 +227,18 @@ export function drumRoof(m,x,y,z,w,d,height,overhang=1.35){
    if(m.level>=0)f.beam(p[0],p[1]-.21,q[0],q[1]-.21,run+.12,.036,.065,P.strip)
    for(let j=0;j<3;j++){
     const c=j/3,e=c+1/3
+    const lower=(half-inset*c)/moduleWidth,upper=(half-inset*e)/moduleWidth
     f.quad(P.slate,point(a,c),point(b,c),point(b,e),point(a,e),
-     [a*half*3,c*inset*3,b*half*3,c*inset*3,b*half*3,e*inset*3,a*half*3,e*inset*3])
+     [a*lower,c*inset*3,b*lower,c*inset*3,b*upper,e*inset*3,a*upper,e*inset*3])
    }
   }
   for(let j=0;j<4;j++)f.rod(point(1,j/4),point(1,(j+1)/4),.16,P.steel,6,.15,false)
+  if(w===d&&side===0)f.rod([0,lip+height-.108,0],[0,lip+height+.137,0],.261,fired,10,.157)
   if(ridge>0&&side<2)f.box(0,lip+height-.09,0,ridge*2+.59,.35,.55,P.steel)
  }
+}
+
+export function rooftops(batch,site){
+ if(site.hips)for(const roof of site.hips)drumRoof(batch.facade(roof.frame.site),roof)
+ if(site.rooms&&batch.level>=-1)for(const room of site.rooms)plantRoom(batch.facade(room.frame.site),room)
 }

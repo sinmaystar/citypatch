@@ -1,6 +1,6 @@
 import {suites,pilasters} from './hotel.js'
 import {P,paint} from './material.js'
-import {eachWall,frame,shell,plantRoom,storefront,tablet,drumRoof,lantern} from './architecture.js'
+import {eachWall,frame,shell,storefront,tablet,lantern} from './architecture.js'
 
 const {PI,round,max,min}=Math
 const rail=paint(0x614b35,.12,0,.38)
@@ -160,9 +160,6 @@ function hotel(batch,glass,site){
   veranda(m,w,h-3.25,2.94,round(w/4))
  })
  const m=batch.facade(site)
- plantRoom(m,-24,-15,h,12,5.5,1.86)
- plantRoom(m,25,-14,h,8.8,4.4,2.44)
- plantRoom(m,2,-17,h,7,3.9,2)
  for(const dir of [-1,1]){
   m.box(36*dir,h,-11.4,9.8,2.4,7.65,P.ash)
   m.wall(36*dir-4.86,h+.24,36*dir+4.86,h+2.15,-7.54,P.window,[0,0,5,1])
@@ -260,8 +257,6 @@ function postOffice(batch,glass,site){
   m.box(x,.935,2.04,.33,.06,.055,P.shadow)
   tablet(m,'post',x,.65,2.057,.426,.116,0xf8db79,.81)
  }
- plantRoom(m,-21,-16,h,12,5,1.72)
- plantRoom(m,24,-17,h,7,5.1,1.2)
  for(const x of [-34,34]){
   m.box(x,h,-11,7.4,2.12,8.31,P.ash)
   m.wall(x-3.5,h+.47,x+3.5,h+1.82,-6.824,P.window,[0,0,6,1])
@@ -291,7 +286,7 @@ function shops(batch,glass,site){
  const modern=east||north
  const classic=id==='wenbao'||id==='dumplings'
  const mat=modern?P.ivory:classic?P.brick:P.ash
- shell(batch,site,mat,-2,id==='cafe'?h-.96:h)
+ shell(batch,site,mat,-2,site.eaveBase??h)
  if(batch.level< -1)return
  eachWall(batch,site,(m,w,i)=>{
   if(w<4.3)return
@@ -350,7 +345,6 @@ function shops(batch,glass,site){
      }
     }
    })
-   drumRoof(m,0,h-.35,-6,w-.4,12,3.13,2.12)
    return
   }
   const frontage={cafe:[2,4,1],tea:[0],juice:[1],arcade:[4,7,8],kiosk:[0,1],ginwa:[0,1,2]}[id]
@@ -360,10 +354,7 @@ function shops(batch,glass,site){
   band(m,h-.57,.47,.32,1.72,P.wood)
   band(m,h-.57,.09,1.21,.09,P.strip)
  })
- const m=frame(batch,site.x,site.y,site.z,0)
- if(east||north)plantRoom(m,0,0,h,7.06,4.8,1.86)
  if(site.id==='arcade'){
-  drumRoof(m,8,5.48,2,23,12.31,2.31,1.23)
   const cover=frame(batch,-368.5,site.y,-33.26)
   for(const x of [-2,1.7])for(const z of [-2.54,4.56]){
    cover.rod([x,-.6,z],[x,3.61,z],.132,P.aluminum,8)
@@ -376,8 +367,6 @@ function shops(batch,glass,site){
    cover.box(x,y(x)-.085,.06,.087,.11,13.1,P.aluminum)
   }
  }
- if(site.id==='cafe')drumRoof(m,-2,5.91,.02,20.6,9.5,2.02,1.67)
- if(site.id==='kiosk')drumRoof(m,0,site.h-.46,0,site.f.right-site.f.left,site.f.bottom-site.f.top,1.33,.92)
 }
 
 export function frontage(batch,glass,site){

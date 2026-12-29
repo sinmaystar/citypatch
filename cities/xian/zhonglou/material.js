@@ -2,6 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {paint} from '../heritage/finishes.js'
+import {obstructions} from '../render/roofs.js'
 import {stairwell} from '../passage/openings.js'
 import {firstLayer,lettering} from './artwork.js'
 import {retailFields,shopFields,insideLight,polishedFloor} from './shopLight.js'
@@ -42,6 +43,7 @@ varying vec2 shopUV;
 varying vec4 shopPaint,shopProps;
 `
 const fragments=`
+${obstructions}
 ${shopFields}
 uniform highp sampler2DArray shopLetters;
 uniform sampler2D shopRock,shopSky;
@@ -136,8 +138,8 @@ const pigment=`
    float side=min(bay.x,1.-bay.x);
    float cloth=1.-smoothstep(gather-.041,gather+.026,side+.037*bay.y-.013*sin(uv.y*8.));
    float lampOn=smoothstep(.544,.861,people);
-   float blind=.18+.71*cloth+.15*fold;
-   dye=mix(dye*.47,vec3(.247,.211,.151),blind*.76);
+   float blind=.074+.87*cloth+.164*fold*cloth;
+   dye=mix(dye*.22,vec3(.253,.213,.159),blind*(.51+.36*draw));
    float glow=exp(-15.*abs(bay.x-.51)-7.*abs(bay.y-.37));
    dye+=night*lampOn*(.28+.11*fold+.37*glow)*(.721+.227*slant);
    power*=.14+3.03*lampOn;
@@ -230,17 +232,37 @@ const reflections=`
   masonry+=night*(.21+.66*exp(-ledge*2.))*vec3(1.,.539,.126);
   mirror=mix(mirror,masonry,.86*silhouette);
   if(suite){
-   vec2 pane=fract(uv);
-   float offset=(randCell(floor(uv))-.5)*.072;
+   vec2 section=fract(uv);
+   vec2 id=floor(uv);
+   float drawn=randCell(id*.8731);
+   float paneIndex=randCell(vec2(floor(uv.x*4.),id.y));
+   float offset=(randCell(id)-.5)*.079;
+   float distanceToPane=length(shopPos-cameraPosition);
+   float relief=0.;
+   if(distanceToPane<179.&&sgDay>.02){
+    for(int i=0;i<10;i++){
+     float d=float(i);
+     vec3 at=shopPos+ray*(5.+d*6.44+d*d*1.319);
+     vec4 top=textureLod(xaRoof,xaRoofUV(at),.21);
+     relief=max(relief,xaBlock(top,at.y,2.4));
+    }
+    relief*=sgDay*(1.-smoothstep(124.,179.,distanceToPane));
+   }
    float glint=smoothstep(.23,.95,abs(dot(geoNormal,sgLightDir)));
    float warm=1.-smoothstep(.149,.557,sgSolar.y);
    vec3 amber=mix(vec3(.324,.282,.194),vec3(.79,.455,.177),warm);
-   float band=smoothstep(.46,.53,pane.x+pane.y*.064+offset);
-   float opposite=1.-smoothstep(.027,.069,ray.y-.021*band);
-   mirror=mix(mirror,amber,opposite*sgDirect*sgDay*(.173+.55*glint)*(.61+.26*band));
-   mirror*=vec3(1.,.947,.814)*(.93+.14*pane.y+offset);
+   float band=smoothstep(.46,.53,section.x+section.y*.064+offset);
+   float bounce=(.41+.39*glint+.155*band)*sgDirect*sgDay;
+   vec3 facade=mix(street,amber,bounce*(.28+.57*warm));
+   float slit=smoothstep(.87,.92,abs(fract(ray.y*28.+offset)-.5)*2.);
+   facade*=1.-.147*slit;
+   mirror=mix(mirror,facade,relief);
+   mirror*=vec3(1.,.947,.814)*(.57+.2*section.y+.21*paneIndex+offset);
+   mirror*=.37+.69*drawn;
+   outgoingLight*=1.-.397*sgDay;
+
   }
-  outgoingLight+=mirror*(rim*.4+metal*(suite?.701:.46))*occlusion;
+  outgoingLight+=mirror*(rim*.4+metal*(suite?.673:.46))*occlusion;
  }
  if(room&&abs(kind-6.)<.5){
   vec2 d=shopPos.xz-vec2(12.,68.);

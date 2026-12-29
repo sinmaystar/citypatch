@@ -119,7 +119,7 @@ export function roofField(data,u){
   return update
 }
 
-export const relief=`
+export const obstructions=`
   uniform sampler2D xaRoof;
   uniform vec2 xaRoofCentre;
   float xaBlock(vec4 sampleRoof,float altitude,float softness){
@@ -127,10 +127,16 @@ export const relief=`
     return sampleRoof.a*smoothstep(altitude-.14*softness,altitude+softness,height);
   }
 
+  vec2 xaRoofUV(vec3 p){
+    return (p.xz-xaRoofCentre)*(1./${extent}.)+.5;
+  }
+`
+
+export const relief=obstructions+`
   vec2 xaProjection(vec3 p){
     float dist=length(cameraPosition-p);
     if(dist>302.)return vec2(1.);
-    vec2 centre=(p.xz-xaRoofCentre)*(1./${extent}.)+.5;
+    vec2 centre=xaRoofUV(p);
     float influence=1.-smoothstep(196.,302.,dist);
     float ao=xaBlock(textureLod(xaRoof,centre,1.64),p.y+1.,4.);
     float beam=0.;

@@ -343,19 +343,25 @@ export function finish(uniforms){
      float pool=.5+.5*cos(uv.x*.8);
      float height=clamp(-xaUV.y*.47,0.,1.);
      if(power>1.){
-      float low=exp(-3.82*height);
-      float uplight=.56+.44*pool+.68*pool*pool*low;
-      power*=(.235+1.48*low)*mix(uplight,.894,smoothstep(.34,.89,height));
-      lampColor=mix(vec3(1.24,.676,.422),vec3(.585,.526,.639),smoothstep(.04,.92,height));
+      float low=exp(-2.64*height);
+      float uplight=.834+.131*pool+.321*pool*pool*low;
+      float cornice=smoothstep(.85,.994,height);
+      power*=(.297+1.923*low+.268*cornice)*mix(uplight,.918,smoothstep(.325,.84,height));
+      lampColor=mix(vec3(1.393,.592,.077),vec3(.886,.611,.367),smoothstep(.047,.93,height));
+      lampColor+=vec3(.137,.109,.075)*cornice;
      }else power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
      tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
     }
    }
    if(lamp>3.5&&lamp<4.5){
     float bay=fract((xaUV.x*4.-5.)/5.5+.5)-.5;
-    float spotGain=exp(-11.*bay*bay);
-    lampColor=vec3(1.,.598,.319);
-    power*=(.058+.561*spotGain)*(.21+.89*smoothstep(.46,1.,xaTint.a));
+    float spotGain=exp(-6.8*bay*bay);
+    float threshold=smoothstep(.25,.915,xaTint.a);
+    float bayLight=.36+.317*spotGain;
+    float stone=texture(xaPrint,vec3(xaUV*vec2(.5,.751),3.)).r;
+    tint*=.82+.276*stone;
+    lampColor=mix(vec3(1.,.482,.173),vec3(1.315,.701,.284),threshold);
+    power*=bayLight*(.86+.46*threshold);
    }
    if(lamp>4.5)lampColor=vec3(1.,.932,.71);
    if(abs(lamp-${lightKind.roof}.)<.5){

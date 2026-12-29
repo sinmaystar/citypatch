@@ -165,6 +165,20 @@ function masonry(data){
   place([x,y,z],{kind:'lantern',x,y,z,dir})
   data.obstacle([x-.25,z-.25,x+.25,z-.25,x+.25,z+.25,x-.25,z+.25],y,5.21)
  }
+ function square(x0,x1,z,w,pairs){
+  const roofY=(x,z)=>data.land(x,z)+.108
+  const left=min(x0,x1),right=max(x0,x1),top=z-w,bottom=z+w
+  const pts=[left,top,right,top,right,bottom,left,bottom]
+  index(floors,{left,right,top,bottom,pts,roofY},0)
+  const blocks=[]
+  for(const t of pairs)for(const side of [-1,1]){
+   const x=x0+Math.sign(x1-x0)*t,v=z+side*6.55
+   const y=roofY(x,v)
+   blocks.push([x,y,v])
+   data.obstacle([x-.17,v-.17,x+.17,v-.17,x+.17,v+.17,x-.17,v+.17],y,.61)
+  }
+  place([(x0+x1)*.5,0,z],{kind:'forecourt',x0,x1,z,w,blocks,roofY})
+ }
  function guide(x,y,z,face,arrow){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
   data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
@@ -176,7 +190,7 @@ function masonry(data){
   base(x,6.27,2.315,1.2)
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern}
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,square}
 }
 
 export function installRamparts(data){
@@ -296,7 +310,7 @@ function curtain(kit,run,grade,houses){
 function gateCourt(kit,run,y,grade){
  const {side,gate,court,face,pos,sign,horizontal}=run
  const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
- const south=side==='S',axis=south?-63:c
+ const south=side==='S',north=side==='N',axis=south?-63:c
  const p=(u,v,h=y)=>pos(u,front+v,h)
  const edge=(a,b,style='inner')=>kit.edge(a,b,style,s)
  function over(left,right,v,u,style='inner'){
@@ -317,16 +331,32 @@ function gateCourt(kit,run,y,grade){
  portal(a,b,c,-width,10,name)
  over(b,a,-width,c)
  edge(p(a,0),p(a,10),'outer');edge(p(b,10),p(b,0),'outer')
- edge(p(a+11,10),p(ramp[0],10))
- over(ramp[1],stair[0],10,c,'flags')
- edge(p(stair[1],10),p(b-11,10))
- kit.tower(p(c,-6.8),side,'gatehouse',south?40:38,12,22)
- for(const [left,right,kind,v] of [[...ramp,'ramp',stop-5],[...stair,'stairs',37.5]]){
-  const [x,,z]=p((left+right)/2,v)
-  const low=grade(x,z)+.1
-  const l=p(left,v,low),r=p(right,v,low)
-  kit.slab([l,p(left,10),p(right,10),r],kind)
-  edge(p(left,10),l,'cheek');edge(r,p(right,10),'cheek')
+ if(north){
+  // The north gatehouse was lost in 1911. The surviving sightline from
+  // the wall runs across the open court to the rear of the archers' tower.
+  over(a+11,b-11,10,c,'flags')
+  for(const dir of [-1,1]){
+   const foot=c+dir*11.7,flank=dir<0?a+11:b-11
+   const [x,,z]=p(foot,stop-3)
+   const low=grade(x,z)+.103
+   const v=stop-5.62,w=stop-.31
+   const l=p(foot,v,low),r=p(foot,w,low)
+   kit.slab([l,p(flank,v),p(flank,w),r],'stairs')
+   kit.edge(l,p(flank,v),'cheek',dir)
+   kit.edge(r,p(flank,w),'cheek',-dir)
+  }
+ }else{
+  edge(p(a+11,10),p(ramp[0],10))
+  over(ramp[1],stair[0],10,c,'flags')
+  edge(p(stair[1],10),p(b-11,10))
+  kit.tower(p(c,-6.8),side,'gatehouse',south?40:38,12,22)
+  for(const [left,right,kind,v] of [[...ramp,'ramp',stop-5],[...stair,'stairs',37.5]]){
+   const [x,,z]=p((left+right)/2,v)
+   const low=grade(x,z)+.1
+   const l=p(left,v,low),r=p(right,v,low)
+   kit.slab([l,p(left,10),p(right,10),r],kind)
+   edge(p(left,10),l,'cheek');edge(r,p(right,10),'cheek')
+  }
  }
  function yard(v,w){
   const points=[p(a+11,v),p(b-11,v),p(b-11,w),p(a+11,w)]
@@ -336,13 +366,17 @@ function gateCourt(kit,run,y,grade){
  if(!south){
   slab(a,a+11,10,stop);slab(b-11,b,10,stop)
   edge(p(a,10),p(a,end),'outer');edge(p(b,end),p(b,10),'outer')
-  edge(p(a+11,stop),p(a+11,10));edge(p(b-11,10),p(b-11,stop))
+  const returnEnd=north?stop-5.62:stop
+  edge(p(a+11,returnEnd),p(a+11,10));edge(p(b-11,10),p(b-11,returnEnd))
   portal(a,b,axis,stop,end)
-  over(b-11,a+11,stop,axis)
+  over(b-11,a+11,stop,axis,north?'flags':'inner')
   over(a,b,end,axis,'outer')
-  kit.tower(p(axis,arrow+.5),side,'archers',51,13.5,20.4)
+  kit.tower(p(axis,arrow+.5),side,'archers',north?52.9:51,13.5,north?19.2:20.4)
   if(side==='E')kit.tower(p(51,arrow+.5),side,'lookout',9.6,8.6,7.24)
   if(side==='W'){
+   const inside=p(c,-width)[0],outside=p(c,end)[0]
+   kit.square(inside-.18,-1984.5,c,27.8,[28.6,50.9])
+   kit.square(outside+.18,-2157.5,c,14.2,[21.2])
    kit.tower(p(-32,arrow+.5),side,'lookout',11.3,7.8,7.24)
    kit.tower(p(41,arrow+.5),side,'lookout',9.2,7.8,7.24)
    for(const dir of [-1,1]){

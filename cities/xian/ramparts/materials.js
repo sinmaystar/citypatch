@@ -73,7 +73,23 @@ function material(uniforms){
    uniform float sgNight,sgWet;
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
-  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   vec3 planeNormal=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+   vec2 brickST=vec2(abs(planeNormal.x)>abs(planeNormal.z)?site.z:site.x,site.y);
+   if(abs(planeNormal.y)>.61)brickST=site.xz;
+   if(abs(coat.x-6.)<.5||abs(coat.x-1.)<.5){
+    // Centimetre-deep lime joints. Reduce the relief as a course
+    // approaches pixel size, keeping the colour visible farther away.
+    float depth=texture2D(relief,brickST/vec2(3.16,2.4)).r;
+    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+    vec3 u=cross(dy,normal),v=cross(normal,dx);
+    float det=dot(dx,u);
+    float gain=.024*(1.-smoothstep(.038,.158,length(fwidth(brickST))));
+    vec3 slope=(dFdx(depth)*u+dFdy(depth)*v)*gain*sign(det)/max(1.e-10,abs(det));
+    normal=normalize(normal-slope*min(1.,.52/max(.001,length(slope))));
+   }
+  `).replace('#include <opaque_fragment>',`
    float style=floor(coat.x+.5);
    float light=coat.y;
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
@@ -81,14 +97,17 @@ function material(uniforms){
    vec3 warm=vec3(1.,.455,.137);
    float grain=1.;
    float gloss=0.;
-   if(style>.5&&style<6.5){
-    vec2 st=vec2(abs(n.x)>abs(n.z)+.002?site.z:site.x,site.y);
-    bool floorStone=style==2.;
+   if((style>.5&&style<6.5)||style==16.){
+    vec2 st=brickST;
+    bool floorStone=style==2.||style==16.;
     bool tile=style==3.||style==4.;
-    if(abs(n.y)>.61)st=site.xz;
     if(tile)st=style==3.?site.xz:site.zx;
     vec2 pitch=floorStone?vec2(4.08,2.8):tile?vec2(3.1,2.9):vec2(3.16,2.4);
     if(style==5.)pitch=vec2(7.2,4.4);
+    if(style==16.){
+     st=site.zx;
+     pitch=vec2(9.6,6.6);
+    }
     vec4 pattern=texture2D(relief,st/pitch);
     float stain=texture2D(relief,st*vec2(.044,.022)).a;
     if(tile){
@@ -106,9 +125,14 @@ function material(uniforms){
     outgoingLight*=grain;
     if(style==6.){
      float damp=texture2D(relief,st*vec2(.073,.011)).a;
-     float soot=smoothstep(.62,.86,damp+.11*pattern.a);
-     float edge=(1.-smoothstep(.0,.09,coat.z))+.56*smoothstep(.48,.70,coat.z);
-     outgoingLight*=1.-.19*edge-.21*soot;
+     float leak=texture2D(relief,st*vec2(.31,.027)+vec2(.016*pattern.a,.07)).a;
+     float flow=smoothstep(.47,.73,.58*damp+.31*leak+.11*pattern.a);
+     float soot=flow*(.56+.44*(1.-smoothstep(.17,.62,coat.z)));
+     float edge=(1.-smoothstep(.0,.09,coat.z))+.58*smoothstep(.44,.69,coat.z);
+     float salt=smoothstep(.55,.677,.42*pattern.a+.34*pattern.r+.24*stain-.16*flow);
+     vec3 mineral=mix(vec3(.988,.991,1.023),vec3(1.067,.999,.933),smoothstep(.37,.65,stain));
+     outgoingLight*=mineral*(.93+.19*salt-.224*edge-.347*soot);
+     outgoingLight+=diffuseColor.rgb*salt*.026*(1.-sgNight);
      float fan=pow(.5+.5*cos(.48*st.x+.27),1.85);
      light+=fan*(.38+.86*coat.z);
     }
@@ -207,15 +231,18 @@ function signs(uniforms){
  ctx.textAlign='center';ctx.textBaseline='middle'
  ctx.fillStyle='#121724'
  ctx.fillRect(0,0,canvas.width,canvas.height)
- ctx.font='bold 96px KaiTi, "Noto Serif CJK SC", serif'
  for(const [i,label] of titles.entries()){
   const y=i*128
+  const letters=Array.from(label)
+  const pitch=min(115,443/letters.length)
+  ctx.font='bold '+min(96,pitch*.925)+'px KaiTi, "Noto Serif CJK SC", serif'
   ctx.strokeStyle='#af8845';ctx.lineWidth=3
   ctx.strokeRect(9,y+6,494,116)
   ctx.strokeRect(15,y+11,482,106)
-  for(const [j,c] of Array.from(label).entries()){
-   ctx.fillStyle='#655039';ctx.fillText(c,143+j*115,y+63)
-   ctx.fillStyle='#f4d98c';ctx.fillText(c,141+j*115,y+60)
+  for(const [j,c] of letters.entries()){
+   const x=256+(j-.5*(letters.length-1))*pitch
+   ctx.fillStyle='#655039';ctx.fillText(c,x+2,y+63)
+   ctx.fillStyle='#f4d98c';ctx.fillText(c,x,y+60)
   }
  }
  const map=new T.CanvasTexture(canvas)

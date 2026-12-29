@@ -92,7 +92,7 @@ function verifyWalks(data,world,surface,isolated=false){
  // Enter each of the other barbicans from outside. Ascend the cart ramp,
  // cross the gatehouse apron and return to the court on the steps.
  for(const circuit of [
-  [[-39,-1920],[-39,-1888],[-61,-1888],[-61,-1836],[-12,-1836],[-12,-1874]],
+  [[-39,-1920],[-39,-1887],[-76,-1887],[-76,-1827],[3,-1827],[3,-1887],[-39,-1887],[-39,-1874]],
   [[2266,13],[2227,13],[2227,-9],[2176,-9],[2176,39],[2214,39]],
   [[-2140,2],[-2110,2],[-2110,-23],[-2060,-23],[-2060,32],[-2098,32]]
  ]){
@@ -122,6 +122,7 @@ function verifyWalks(data,world,surface,isolated=false){
   for(const x of [-256,0])for(const z of [768,1024])drawRamparts(root,data,{x,z},level,uniforms)
   if(level===2)for(const x of [-2304,-2048])for(const z of [-256,0])
    drawRamparts(root,data,{x,z},level,uniforms)
+  if(level===2)for(const x of [-256,0])drawRamparts(root,data,{x,z:-2048},level,uniforms)
   const opaque=root.children.filter(m=>!m.material.transparent)
   for(const mesh of opaque){
    const {attributes}=mesh.geometry
@@ -139,7 +140,18 @@ function verifyWalks(data,world,surface,isolated=false){
    const deck=ray(x,y+1.1,z,0,-1,0,2)
    assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
   }
-  if(level===2)assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
+  if(level===2){
+   assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
+   for(const [x,z] of [[-1999,2],[-2023,16],[-2150,4]]){
+    const y=surface(x,z)
+    assert.ok(Math.abs(ray(x,y+1,z,0,-1,0,2)?.y-y)<.03,'missing forecourt paving at '+[x,z])
+   }
+   const y=surface(-39,-1826)
+   assert.equal(ray(-39,y+.82,-1826,0,1,0,26),undefined,'lost gatehouse blocks north wall')
+   assert.ok(!world.move({x:-39,z:-1826,y},0,0,...foot),'lost gatehouse has collision')
+   const rear=ray(-39,y+7,-1826,0,0,-1,90)
+   assert.ok(rear?.z<-1888&&rear.z>-1902,'expected view to north archers’ gallery')
+  }
   assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
   assert.equal(ray(-63,surface(-63,1028)+1.8,1028,0,0,-1,104),undefined)
   assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)

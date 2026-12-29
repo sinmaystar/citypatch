@@ -1,5 +1,6 @@
 import {paint} from './materials.js'
 import {roof} from './roofs.js'
+import names from './inscriptions.json' with {type:'json'}
 
 const {atan2,round,min,max}=Math
 const brick=paint(0x968f86,1,.56),limestone=paint(0x9a9894,5,.36)
@@ -169,13 +170,68 @@ function gallery(frame,w,d,lo,hi,tier){
  }
 }
 
-function battery(frame,w,d,h,outer){
+function northGallery(wall,w,top){
+ const {k,panel,block,q}=wall
+ const wood=paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
+ const span=w-.69,n=13,step=span/n
+ const left=-span/2,right=span/2
+ for(const y of [4.23,8.94,top]){
+  cornice(wall,span,y,n,.54,true)
+  if(y===top)continue
+  const canopy=(u,depth)=>q(u,y+.65-.431*depth+.094*(1-depth)**2+.513*(u/right)**8,depth)
+  const count=k.near?26:8
+  for(let j=0;j<count;j++){
+   const a=left-.93+(span+1.86)*j/count,b=a+(span+1.86)/count
+   const l=canopy(a,1.63),r=canopy(b,1.63)
+   k.face(tiles,canopy(a,0),canopy(b,0),r,l)
+   k.rod(bracket,l,r,.113)
+   k.rod(wood,canopy(a,1.47),canopy(b,1.47),.123)
+  }
+  if(k.fine)for(let i=0;i<=245;i++){
+   const u=left-.89+(span+1.78)*i/245
+   k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.076,4)
+  }
+ }
+ for(let i=0;i<=n;i++){
+  const x=left+i*step
+  block(wood,x,1.82,.208,.32,3.62,.458)
+  if(i===n)continue
+  const u=x+step*.5
+  if(i===6)studdedDoor(wall,u,.36,2.89,2.85)
+  for(const [y,h] of [[5.06,2.65],[9.88,2.88]]){
+   panel(wood,x-.061,x+step+.061,y-.13,y+h+.139,.101)
+   panel(glass,x+.163,x+step-.163,y,y+h,.114)
+   if(!k.near)continue
+   for(let j=-2;j<=2;j++){
+    const m=u+(step-.52)*j/5
+    panel(wood,m-.047,m+.047,y,y+h,.15)
+    for(const a of [y+.16,y+h-.16]){
+     panel(rust,m-.287,m+.286,a-.047,a+.047,.156)
+     panel(inlay,m-.101,m+.101,a-.061,a+.061,.168)
+    }
+   }
+   for(const side of [-1,1]){
+    const a=u+side*(step-.51)*.5
+    panel(wood,a-.064,a+.064,y,y+h,.148)
+   }
+  }
+ }
+ const a=2.16,b=5.58
+ block(wood,0,b+.63,.267,4.58,1.57,.404)
+ k.title(names.first,q(a,b,.5),q(-a,b,.5),q(-a,b+1.28,.5),q(a,b+1.28,.5))
+}
+
+function battery(frame,w,d,h,outer,north){
  const {k,box}=frame
  const rows=outer?2:4,top=h-(outer?3.32:5.22)
  box(brick,0,top*.5,0,w,top,d)
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
+  if(north&&!end&&s<0){
+   northGallery(wall,w,top)
+   continue
+  }
   const {block,panel,q}=wall
   const count=end?3:outer?6:12,spacing=width/(count+.476)
   cornice(wall,width,top,count,.37)
@@ -239,7 +295,7 @@ export function tower(k,{center,side,role,w,d,h}){
  }
  if(role==='booth')return booth(frame,w,d)
  if(role==='archers'||role==='outerGate'){
-  battery(frame,w,d,h,role==='outerGate')
+  battery(frame,w,d,h,role==='outerGate',side==='N')
   return
  }
  const lookout=role==='lookout',sentry=role==='sentry',gate=role==='gatehouse'

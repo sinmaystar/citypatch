@@ -16,6 +16,7 @@ import {drawModern} from '../modern/view.js'
 import {drawMetro} from '../metro/entrance.js'
 import {drawPassage} from '../passage/view.js'
 import {drawMall} from '../mall/view.js'
+import {drawQuarter} from '../quarter/view.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -32,6 +33,7 @@ export class XiAnTiles extends SurveyStream{
     for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
     for(const id of data.modern.tiles.keys())data.anchors.add(id)
     for(const id of data.mall.tiles.keys())data.anchors.add(id)
+    for(const id of data.quarter.tiles.keys())data.anchors.add(id)
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
@@ -57,6 +59,7 @@ export class XiAnTiles extends SurveyStream{
       drawZhonglou(root,data,tile,level,this.uniforms)
       drawModern(root,data,tile,level,this.uniforms)
       drawMall(root,data,tile,level,this.uniforms)
+      drawQuarter(root,data,tile,level,this.uniforms)
       yield
     }
     if(level>=0&&tile.buildings.length){

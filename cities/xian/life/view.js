@@ -31,15 +31,19 @@ export function streetLife(scene,data,u,compact){
     visible.length=0
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const underground=data.passage?.sealed(camera.position)
     for(const person of life.walkers){
+      if(underground&&person.y>data.passage.roof)continue
       body.center.set(person.x,person.y+.93,person.z)
       body.radius=1.48
       if(!view.intersectsSphere(body))continue
       person.opacity=visibility(person,p,camera.position)
       if(person.opacity>.025)visible.push(person)
     }
-    for(const vendor of life.traders)visible.push(vendor)
-    data.quarter?.vendors(visible,p,hour)
+    if(!underground){
+      for(const vendor of life.traders)visible.push(vendor)
+      data.quarter?.vendors(visible,p,hour)
+    }
     batch.draw(visible,t,camera.position)
     accessories(visible)
   }

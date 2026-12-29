@@ -162,6 +162,18 @@ for(const {id,x,z,y,deck} of data.heritage.filter(s=>s.id==='bell'||s.id==='drum
 }
 console.log('Bell and Drum Tower visitors stay on their own level and leave after closing')
 
+{
+  const crowd=pedestrians(data,true)
+  const lanes=new Set(data.quarter.paths)
+  const shopping=()=>life.walkers.filter(a=>lanes.has(a.route.deck))
+  Object.assign(player,{x:-372,z:-325,y:data.land(-372,-325)})
+  crowd.update(0,player,22,0)
+  assert.ok(shopping().length>=6,'Night market closed with the tower')
+  crowd.update(1,player,23.75,0)
+  assert.equal(shopping().length,0,'Market lanes did not wind down')
+}
+console.log('The market stays open after the Drum Tower closes')
+
 for(const compact of [true,false]){
   const service=pedestrians(data,compact)
   Object.assign(player,{x:-24,z:107,y:data.land(-24,107)+26})

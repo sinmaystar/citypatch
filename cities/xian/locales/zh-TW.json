@@ -45,5 +45,13 @@
   "map.stops.greenland.name": "綠地中心",
   "map.stops.greenland.description": "從丈八二路看兩座斜頂辦公樓。",
   "map.stops.saga.name": "賽格國際購物中心",
-  "map.stops.saga.description": "從小寨東路進門，穿過首層櫃檯去看中庭瀑布。"
+  "map.stops.saga.description": "從小寨東路進門，穿過首層櫃檯去看中庭瀑布。",
+  "map.stops.beiyuan.name": "北院門",
+  "map.stops.beiyuan.description": "穿過鼓樓向北走，沿街找甑糕和酸梅湯。",
+  "map.stops.xiyangshi.name": "西羊市",
+  "map.stops.xiyangshi.description": "牌樓下向西是市集，往北可去大皮院。",
+  "map.stops.mosque.name": "化覺巷清真大寺",
+  "map.stops.mosque.description": "沿東西軸線穿過庭院，留意木牌坊和省心樓。",
+  "map.stops.sajin.name": "灑金橋",
+  "map.stops.sajin.description": "從蓮湖路向南進巷，看看早餐攤和街坊鋪面。"
 }

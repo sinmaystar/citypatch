@@ -193,8 +193,9 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   if(!separate)return
   if(lit)gallery(shell,edge,levels,detail,skin,m)
 
-  const front=storefront(shell,data,edge,f,m,base,first,detail,letters)
-  if(front)shopfront(detail.emitters,edge,base,m.old)
+  const custom=data.quarter?.front(f,edge.end)
+  const front=custom||storefront(shell,data,edge,f,m,base,first,detail,letters)
+  if(front&&!custom)shopfront(detail.emitters,edge,base,m.old)
   const groundKind=front?BAY.stone:m.venue?BAY[m.venue]:m.style==='tower'&&!skin.end?BAY.lane:
     m.style==='office'||m.style==='mall'||m.style==='dealer'?BAY.hall:m.style==='court'?BAY.timber:
     m.style==='lane'&&m.r<.36?BAY.shutter:wall

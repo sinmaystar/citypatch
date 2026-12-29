@@ -21,6 +21,7 @@
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
     "test/xian-passage.mjs": {},
+    "test/xian-quarter.mjs": {},
     "test/xian-mall.mjs": {},
     "test/xian-lifts.mjs": {
       "plugins": [

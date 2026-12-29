@@ -9,7 +9,8 @@
   },
   "heritage": {
     "test/xian-heritage.mjs": {},
-    "test/xian-ramparts.mjs": {}
+    "test/xian-ramparts.mjs": {},
+    "test/xian-zhonglou.mjs": {}
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {}

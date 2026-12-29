@@ -11,6 +11,7 @@ import {plaza,roundabout} from './geo/roundabout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
+import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -48,7 +49,11 @@ class Xian extends Survey{
   }
   overview(){return this.chart??=overview(this)}
   water(x,z){return this.shore.height(x,z)}
-  land(x,z){return this.shore.land(x,z)}
+  land(x,z){
+    const y=this.shore.land(x,z)
+    if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)
+    return y
+  }
   roadY(f,x,z){
     if(f.profile)return bridgeLevel(this,f,x,z)
     if(f.type<=19||f.type===21)return Math.max(this.grade(x,z)+.065,this.water(x,z)+.75)
@@ -59,6 +64,7 @@ class Xian extends Survey{
     if(x>=-127&&x<=4&&z>=-66&&z<=66)y=Math.max(y,plaza(x,z,this.land(x,z)))
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
+    if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
     return y
   }
 }
@@ -66,7 +72,7 @@ class Xian extends Survey{
 function reserve(data){
   // Preserve source geometry for data inspection, remove replaced
   // footprints from both the collision bins and the render stream.
-  const claimed=new Set(data.buildings.filter(f=>claimsRamparts(f)||claimsHeritage(f)))
+  const claimed=new Set(data.buildings.filter(f=>claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -85,6 +91,7 @@ export function layoutSurface(bytes,description,extra){
   bridges(data)
   installRamparts(data)
   data.platforms=installHeritage(data)
+  installZhonglou(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   function createSpace(plan,approaches=[]){

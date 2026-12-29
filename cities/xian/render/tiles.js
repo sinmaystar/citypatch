@@ -7,6 +7,7 @@ import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
 import {outlook} from '../terrain/outlook.js'
 import {drawCanopy} from '../canopy/render.js'
+import {drawZhonglou} from '../zhonglou/view.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
 import {streets} from '../../../src/models/survey/streets.js'
 
@@ -17,6 +18,7 @@ export class XiAnTiles extends SurveyStream{
     data.software=software||touch
     outlook(scene,data,uniforms,data.software)
     data.anchors=new Set(data.ramparts.tiles.keys())
+    for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
@@ -34,6 +36,7 @@ export class XiAnTiles extends SurveyStream{
       drawHeritage(root,data,tile,level,this.uniforms)
       drawRamparts(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
+      drawZhonglou(root,data,tile,level,this.uniforms)
       yield
     }
     if(tile.buildings.length)blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)

@@ -1,0 +1,12 @@
+{
+  "stadium": ["西安奥体中心", "XI’AN OLYMPIC SPORTS CENTER"],
+  "field": ["体育场", "STADIUM"],
+  "arena": ["体育馆", "GYMNASIUM"],
+  "pool": ["游泳跳水馆", "AQUATICS CENTER"],
+  "east": ["东看台", "EAST STAND"],
+  "south": ["南看台", "SOUTH STAND"],
+  "west": ["西看台", "WEST STAND"],
+  "north": ["北看台", "NORTH STAND"],
+  "gate": ["H", "8"],
+  "seating": ["XI’AN", ""]
+}

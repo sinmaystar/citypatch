@@ -14,7 +14,21 @@ export function beacon(h){
   h.wall(-12.36,-20.85,8.02,0,true)
   h.wall(5.32,-20.85,22.07,0,true)
   for(const j of sides)h.wall(j*16.33,0,41.8,PI/2,true)
-  const t=h.add('beacon',0,0,12.66,12.66)
+  const rise=.148,plinth=3*rise
+  const t=h.add('beacon',0,0,12.66,12.66,h.origin.y+plinth)
+  t.plinth=plinth
+  area.deck(t,0,0,13.74,13.74,t.y)
+  const approach=area.steps(t,0,-7.44,3.37,3,.38,rise,PI,t.y)
+  approach.palace=true
+  const [x,z]=area.point(t,4.95,-8.727)
+  t.board={x,z,w:1.71,d:.429,y:h.origin.y,angle:PI-.889}
+  area.block(t.board,0,0,1.74,.46,2.48)
+  for(const j of sides){
+    area.block(t,j*1.78,-7.44,.199,1.14,.061,-plinth)
+    h.plant(j*9.14,-5.08,j>0?11.67:9.58,'pine')
+    h.plant(j*10.79,-4.37,j>0?6.86:6.32,'scholar')
+    area.block(t,j*9.74,-4.87,3.09,2.53,.055,-plinth)
+  }
   for(const j of sides){
     area.block(t,j*5.59,0,1.48,12.66,deck+1.22)
     area.block(t,j*3.057,-5.59,3.68,1.48,deck+1.22)

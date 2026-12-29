@@ -70,7 +70,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const {level}=batch
   const large=w+d>28
   const fine=!quiet&&level===2&&w+d>14
-  const rows=fine?3:level<1?1:2,columns=fine?8:level<1?2:4
+  const rows=fine?5:level<1?1:2,columns=fine&&large?14:fine?8:level<1?2:4
   const [runX,runZ]=Array.isArray(run)?run:[run,run]
   const edge=large?.41:.24
   const palace=site.kind==='chamber'||site.garden
@@ -137,7 +137,7 @@ export function brackets(g,w,z,y,n,large=false,clear=0){
   g.wall(-w/2,y-.66,w/2,y-.29,z+.348,P.bloom,[0,0,n*8,1])
   for(let i=0;i<=n;i++){
     const x=(i/n-.5)*w
-    const wood=large?P.copper:P.beam
+    const wood=g.frame.site.palace?P.umber:large?P.copper:P.beam
     g.box(x,y-.36,z,.74,.5,.81,wood)
     g.box(x,y+.14,z+.07,1.68,.3,1.32,wood)
     if(large){
@@ -147,7 +147,7 @@ export function brackets(g,w,z,y,n,large=false,clear=0){
         g.beam(x+s*.15,y+.15,x+s*1.34,y+.99,z-.04,.25,.37,P.copper)
       }
     }
-    if(i<n){
+    if(i<n&&!g.frame.site.palace){
       const u=x+gap*.5
       if(Math.abs(u)<clear)continue
       g.rod([u,y-.49,z+.291],[u,y-.23,z+1.27],.047,P.ochre,4,.036,false)

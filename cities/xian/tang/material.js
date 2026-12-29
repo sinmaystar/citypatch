@@ -6,25 +6,25 @@ import words from './boards.json' with {type:'json'}
 const granite=1,roof=2,lintel=3,ribs=4,window=5,grille=6,silk=7,metal=8
 const brick=9,timber=10,ceiling=11,petals=12,waves=13,basin=14,festoons=15,sign=16
 export const P={
-  slate:paint(0x2e3845,.23,roof,.63),whiteRidge:paint(0xbadbea,1.79,0,.05,2),
-  umber:paint(0x492320,.78,timber,.16),chestnut:paint(0x702a1f,.98,timber,.23),
+  slate:paint(0x36404d,.147,roof,.63),whiteRidge:paint(0xb1c1c8,1.36,0,.05,2),
+  umber:paint(0x502d29,.31,timber,.16),chestnut:paint(0x693029,.36,timber,.23),
   flag:paint(0xaaa7a4,.1,granite,.33),ink:paint(0x34231c,.25,timber),
   tile:paint(0x625e5a,1.02,roof,.51),darkTile:paint(0x515453,.27,roof,.5),
   drip:paint(0xd1ae7d,2.4,lintel,.2),wall:paint(0xa71921,1.89,ribs,.13),
-  display:paint(0xfff1da,.91,window,.4),screen:paint(0xfbdca7,1.18,grille,.2),
+  display:paint(0xfff1da,.91,window,.4),screen:paint(0xe4d5be,.89,grille,.2),
   lantern:paint(0xf32c10,2.89,silk,.1),pearl:paint(0xffeca8,3.27,silk,.08),
   bronze:paint(0x735335,1.42,metal,.57),patina:paint(0x5f543e,1.25,metal,.55),
-  gilding:paint(0xd49541,1.63,metal,.72),stone:paint(0xccc0aa,.5,brick,.14),
-  glow:paint(0xd4bbaa,1.29,brick,.2),dark:paint(0x69574e,.28,brick,.14),
-  column:paint(0xa63020,1.57,timber,.41),beam:paint(0x71311f,1.05,timber,.21),
-  copper:paint(0xb26634,1.42,timber,.21),green:paint(0x28594e,.78,timber,.14),
-  soffit:paint(0x99542f,1.26,ceiling,.1),bloom:paint(0xffbc67,1.62,petals,.2),
+  gilding:paint(0xd49541,1.63,metal,.72),stone:paint(0xb5afa4,.21,brick,.14),
+  glow:paint(0xbeafa1,.63,brick,.2),dark:paint(0x69574e,.28,brick,.14),
+  column:paint(0xa63020,1.57,timber,.41),beam:paint(0x77362c,.61,timber,.21),
+  copper:paint(0xaa673b,.83,timber,.21),green:paint(0x28594e,.78,timber,.14),
+  soffit:paint(0x8e4936,.77,ceiling,.1),bloom:paint(0xffbc67,1.62,petals,.2),
   fringe:paint(0xec192b,2.34,waves,.22),pool:paint(0x367e83,.67,basin,.66),
   spray:paint(0x9ad9ef,1.38,0,.39,3),spines:paint(0xe8d2ac,.81,0,.14,4),
   procession:paint(0xffd47b,2.41,0,.11,5),peony:paint(0xd73732,1.05,0,.12,6),
   strings:paint(0xfbc372,4.5,festoons),stars:paint(0xffe3ba,5.5,festoons),
   ivory:paint(0xf2dcb0,.97),ochre:paint(0xc7984b,1.02),gold:paint(0xfbc65f,2.3,0,.54),
-  cool:paint(0xd6eef8,3,0,0,2),light:paint(0xffd496,3.27),strip:paint(0xffc15f,3.86),red:paint(0xe12b1b,2.62),
+  cool:paint(0xd6eef8,3,0,0,2),light:paint(0xffd496,3.27),strip:paint(0xffc15f,3.86),red:paint(0xc53229,2.33),
   jade:paint(0x2d514b,.24),glass:paint(0x29373c,.36,0,.75),
   leaf:paint(0x4f6e35,.32),edge:paint(0x25312b,.14),black:paint(0x1e100b,.07)
 }
@@ -143,8 +143,15 @@ const pigments=`
    albedo*=1.-.44*rim-.21*square;
    power*=.88+.17*cos(6.283*cell.x);
  }else if(layer>9.5){
-   float stripe=sin((uv.x+mottled*.018)*55.);
-   albedo*=.94+.082*stripe+.47*mottled;
+   vec2 board=uv*vec2(1.,.148);
+   float knot=texture2D(grain,board*.48).b-.5;
+   float stripe=sin((board.x+.067*knot+mottled*.011)*106.);
+   albedo*=.94+.048*stripe+.42*mottled+.59*knot;
+   if(finish.w>15.5){
+     float wash=smoothstep(.051,.86,st.y);
+     power*=.39+1.71*wash;
+     beam=vec3(1.,.25,.137);
+   }
  }else if(layer>8.5){
    vec2 brick=uv/vec2(1.13,.58);
    brick.x+=.5*floor(brick.y);
@@ -152,10 +159,14 @@ const pigments=`
    albedo*=.89+.154*noiseCell(floor(brick))+.56*mottled-.205*seam;
    beam=vec3(1.,.47,.23);
    if(finish.w>8.5){
-     float wash=pow(1.-cell.y,1.42)*(.36+.64*cos(st.x*6.283)*cos(st.x*6.283));
-     albedo*=.91+wash*.28;
-     beam=vec3(1.,.37,.14);
-     power*=.62+wash*.67;
+     float dx=abs(fract(st.x+.5)-.5);
+     float cone=dx/(.075+.21*(1.-st.y));
+     float wash=exp(-cone*cone)*(.23+1.62*st.y);
+     float soffit=1.-smoothstep(.01,.153,1.-st.y);
+     float shade=(1.-smoothstep(.032,.17,dx))*smoothstep(.91,.978,st.y);
+     albedo*=.91+wash*.28*sgNight;
+     beam=mix(vec3(.81,.32,.43),vec3(1.,.715,.328),min(1.,wash));
+     power*=(.19+wash+soffit*.86)*(1.-.71*shade)*sgNight;
      vec2 q=uv*vec2(.341,.34);
      q.y-=.121*sgTime;
      q.x+=.113*sin(q.y*1.1+sgTime*.57);
@@ -220,6 +231,24 @@ const pigments=`
    float tile=noiseCell(floor(block));
    albedo*=.89+.18*tile+.63*fleck-.29*frame-.285*seam+.26*band;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+ }else if(finish.w>16.5){
+   float bay=floor(st.x);
+   float tone=noiseCell(vec2(bay,1.13));
+   float along=abs(cell.x-.5);
+   float reveal=smoothstep(.108,.274,along);
+   float cool=step(.592,tone);
+   float post=smoothstep(.398,.48,along);
+   float high=smoothstep(.63,.87,st.y);
+   float rail=max(line(st.y*2.,.035),line(st.x*4.,.038));
+   float pane=max(.31,1.-rail*.64);
+   vec3 wood=vec3(.084,.021,.014)*(.85+mottled);
+   vec3 plaster=vec3(.59,.537,.451)*(.9+mottled*.41);
+   albedo=mix(plaster,wood,post);
+   albedo=mix(albedo,vec3(.176,.157,.141)*pane,(1.-reveal)*(1.-cool));
+   beam=mix(vec3(1.,.587,.177),vec3(.497,.761,.881),max(reveal,cool));
+   power*=(.124+.42*tone+.39*high)*(.31+.67*cool+3.16*(1.-reveal))*(1.-post);
+   power*=mix(pane,1.,max(reveal,cool));
+   albedo*=.71-.42*high+.13*st.y;
  }else if(finish.w>14.5){
    vec2 q=2.*st-1.;
    vec2 p=vec2(southPoint.x+southPoint.z*.47,southPoint.y+southPoint.z*.81);
@@ -357,7 +386,7 @@ const pigments=`
    beam=vec3(.79,1.,1.01);
  }
  diffuseColor.rgb=albedo*dye.a*(1.-.23*sgWet);
- totalEmissiveRadiance=power*albedo*beam*dye.a*(.071+.929*sgNight);
+ totalEmissiveRadiance=power*albedo*beam*dye.a*(.012+.988*sgNight);
  if(finish.w>14.5&&finish.w<15.5)totalEmissiveRadiance+=albedo*dye.a*(1.-sgNight)*.196;
 `
 

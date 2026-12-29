@@ -1,4 +1,5 @@
 import {DataTexture,LinearFilter,Vector2,Vector4} from 'three'
+import {palaceLight} from './basin.js'
 import {pond} from './pond.js'
 import {lampColors} from './shades.js'
 
@@ -52,7 +53,13 @@ export function tangReflection(t,id){
   for(const sites of t.tiles.values())for(const p of sites){
     if(p.x<x||p.z<z||p.x>a||p.z>b)continue
     if(p.kind==='floating')lanterns.push(p)
-    if(p.kind==='lotus')lanterns.push({x:p.x,z:p.z,r:p.central?3.6:1.67,hue:4,tall:1})
+    if(p.kind==='lotus'){
+      if(p.central){
+        axes.push(new Vector2(1,0))
+        footprints.push(new Vector4(p.x,p.z,4.11,4.11))
+        heights.push(new Vector4(p.y,22.89,18.79,-1))
+      }else lanterns.push({x:p.x,z:p.z,r:1.67,hue:4,tall:1})
+    }
     if(p.kind==='fan')lanterns.push({x:p.x,z:p.z+3.15,r:3.58,hue:p.phase%2?2:1,tall:.89})
     if(p.kind==='walkway'&&p.raised&&!p.stone){
       lanterns.push({x:p.x,z:p.z,r:1.79,hue:p.roof?0:4,tall:.43})
@@ -63,7 +70,7 @@ export function tangReflection(t,id){
     if(!p.reflect)continue
     axes.push(new Vector2(Math.cos(p.angle),Math.sin(p.angle)))
     footprints.push(new Vector4(p.x,p.z,p.w*.5,p.d*.5))
-    heights.push(new Vector4(p.y,p.h,p.canopy,p.tower||p.palace?3:p.double?2:1))
+    heights.push(new Vector4(p.y,p.h,p.canopy,p.palace?4:p.tower?3:p.double?2:1))
   }
   if(!footprints.length)return null
   const n=footprints.length
@@ -79,7 +86,7 @@ export function tangReflection(t,id){
     uniform vec4 tgWater;
     ${lanterns.length?'uniform sampler2D tgLights;':''}
 
-    ${id===1?pond:''}
+    ${id===1?pond+palaceLight:''}
     vec3 lakeReflection(vec3 color,vec3 water,vec3 eye,vec2 motion){
       ${id===1?'color=gardenPond(color,water.xz,motion,eye);':''}
       float mip=clamp(log2(38.*length(fwidth(water.xz))+.1),1.5,4.8);
@@ -88,10 +95,10 @@ export function tangReflection(t,id){
       vec2 flow=water.xz*vec2(.078,.036)+sgTime*vec2(.021,-.018);
       vec2 noise=textureLod(xaCurrent,flow,mip).rb-.5;
       vec2 ripples=noise*.87+motion.yx*(.74+.36*sgRain);
-      float shimmer=clamp(.51+2.64*ripples.y,.017,.98);
+      float shimmer=clamp(.81+1.89*ripples.y,.097,1.02);
       color+=sgNight*vec3(.0012,.0038,.011)*(.53+shimmer);
-      vec3 ray=reflect(-eye,normalize(vec3(.067*ripples.x,1.,.065*ripples.y)));
-      ray.xz+=.119*ripples.yx;
+      vec3 ray=reflect(-eye,normalize(vec3(.065*ripples.x,1.,.046*ripples.y)));
+      ray.xz+=(.084+.059*sgRain)*ripples.yx;
 
       ${lanterns.length?`
         vec2 stepUV=ray.xz*tgWater.zw;
@@ -111,7 +118,7 @@ export function tangReflection(t,id){
         color+=tall*tall*sgNight*shimmer*.71;
       `:''}
       if(ray.y<-.027)return color;
-      float hit=648.,eave=0.,h=0.,towers=0.,panel=0.,roof=0.;
+      float hit=648.,eave=0.,h=0.,towers=0.,panel=0.,roof=0.,halfSpan=0.;
       for(int i=0;i<${n};++i){
         vec4 plot=tgPlots[i];
         vec2 axis=tgAxes[i];
@@ -128,14 +135,23 @@ export function tangReflection(t,id){
         float y=water.y+dist*ray.y-hall.x;
         vec2 p=dist*dir-offset;
         float u=seek.x>seek.y?p.y:p.x;
+        ${id===1?`
+          if(hall.w<0.){
+            float farSide=min(exitAt.x,exitAt.y);
+            dist=(dist+farSide)*.5;
+            y=water.y+dist*ray.y-hall.x;
+            u=dot(offset,vec2(-dir.y,dir.x));
+          }
+        `:''}
         float edge=abs(u)/(seek.x>seek.y?plot.w:plot.z);
-        float height=hall.y*(1.-.287*smoothstep(.41,1.,edge));
+        float height=hall.w<0.?hall.y:hall.y*(1.-.287*smoothstep(.41,1.,edge));
         if(y>height)continue;
         hit=dist;
         eave=hall.z;
         h=y;
         towers=hall.w;
         panel=u;
+        halfSpan=seek.x>seek.y?plot.w:plot.z;
         roof=hall.y;
       }
       if(hit>=648.)return color;
@@ -156,7 +172,14 @@ export function tangReflection(t,id){
       float spot=.49+.36*sin(panel*.93)+.1*cos(panel*2.4);
       tower=mix(tower,vec3(.34,.054,.017)*spot*(.47+.56*sgNight),foundation);
       tower+=sgNight*(edgeLight*vec3(.422,.631,.81)+vec3(.98,.154,.046)*crest);
-      float fresnel=.17+.61*pow(max(0.,1.-eye.y),2.31);
+      ${id===1?`
+        if(towers>3.5)tower=palaceImage(h,panel,halfSpan,shimmer);
+        if(towers<0.){
+          vec3 lantern=lotusImage(panel,h,halfSpan,shimmer);
+          tower=max(color,lantern);
+        }
+      `:''}
+      float fresnel=.14+.72*pow(max(0.,1.-eye.y),2.31);
       return mix(color,tower,weight*fresnel*shimmer*intensity);
     }
   `

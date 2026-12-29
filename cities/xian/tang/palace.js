@@ -98,14 +98,14 @@ export function ziyun(t){
     for(const v of [5199,5218.5]){
       const projection=v===5199
       const guards=[[0,0],[2,0],[s===1?3:1,0],[s===1?1:3,4]]
-      chamber(t,u,v,11,11,terrace,8.41,projection?'terrace':'',{
-        reflect:projection,guards,margin:2.04,canopy:4.24
+      chamber(t,u,v,11,11,terrace,10.11,projection?'terrace':'',{
+        reflect:projection,guards,margin:2.04,canopy:5.78
       })
     }
     const from=x+26.625*s,to=u-5.5*s
     const nodes=Array.from({length:9},(_,i)=>{
       const q=i/8
-      return [from+q*(to-from),5199,terrace+2.83*q*(1-q)]
+      return [from+q*(to-from),5199,terrace+4.34*q*(1-q)]
     })
     walkline(t,nodes,3.79,{stone:true})
     const axis=(from+to)*.5
@@ -122,7 +122,11 @@ export function ziyun(t){
 
 function imperialCourt(t){
   const north=[],south=[],shelf=[]
-  t.plot({x:2401,z:5131},39,16)
+  // The ceremonial apron between the staircase and the water is open.
+  t.plot({x:2401,z:5156},119,67)
+  chamber(t,2401,5128.51,88.3,5.63,430.17,0,'',{
+    landing:true,base:427.74,guards:[[2,0],[1,0],[3,0]]
+  })
   for(const s of sides){
     const x=2401+s*31.4375
     const y=t.data.land(x,5304.375)+.135
@@ -139,18 +143,18 @@ function imperialCourt(t){
     for(const z of [5266,5276,5286])south.push([2401+s*12.54,z])
   }
   let prev
-  for(const x of [2357.63,2379.14,2396.67,2417.84,2440.5]){
+  for(const x of [2357.63,2381.55,2396.67,2417.84,2440.5]){
     const z=5134
-    const central=x===2379.14
-    const width=central?5.84:.76
+    const central=x===2381.55
+    const width=central?7.91:.76
     const p=t.add('lotus',x,z,{central,y:t.data.land(x,z)+.097})
-    t.block(p,0,0,width,width,central?14.91:6.7)
-    if(prev)prev.next={d:p.x-prev.x,high:p.y+(central?11.36:5.51)}
+    t.block(p,0,0,width,width,central?22.89:8.36)
+    if(prev)prev.next={d:p.x-prev.x,high:p.y+(central?13.73:7.03)}
     prev=p
     north.push([x,z,false,true])
   }
-  const watch=court(t,2401,5140.93,101.13,19.62,north)
-  watch([2353,5138.47],[2447,5138.47],7.25)
+  const watch=court(t,2401,5143.82,101.13,25.38,north)
+  watch([2353,5139.63],[2447,5139.63],7.25)
   watch([2354,5145.11],[2449,5145.11],9)
   const entry=court(t,2401,5173.62,90.33,32.996,shelf)
   entry([2359,5159],[2443,5159])

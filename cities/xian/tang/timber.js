@@ -4,8 +4,13 @@ import {brackets,hip,inscription,lantern,spill} from './carpentry.js'
 
 const {ceil,max,min,round}=Math
 const sides=[-1,1]
-const loam=paint(0xca653f,1.31,9,.15,9)
-const lacquer=paint(0x782e20,.86,10,.32)
+const loam=paint(0xb3593d,1.94,9,.12,9)
+const limewash=paint(0xe5ccb7,1.32,0,.17,17)
+const blackwood=paint(0x501d18,.28,10,.17)
+const marble=paint(0xb2b0ae,.073,9,.19)
+const litStone=paint(0xb5c8cf,1.41,0,.12,2)
+const litBeam=paint(0xa74a37,2.03,10,.08,16)
+const lacquer=paint(0x743023,.41,10,.32)
 const limestone=paint(0xe1dccc,.71,9,.22)
 const rib=paint(0xcea15d,1.12,3,.25)
 
@@ -23,9 +28,9 @@ export function rail(g,l,r,z,y,stone=true){
     return
   }
   g.box((l+r)*.5,y+.94,z,width,.118,.134,bright)
-  if(stone)g.wall(l,y+.96,r,y+1.044,z+.071,P.whiteRidge)
+  if(stone)g.wall(l,y+.957,r,y+1.073,z+.071,litStone)
   g.box((l+r)*.5,y+.28,z,width,.106,.126,bright)
-  g.wall(l,y+.064,r,y+.14,z+.091,stone?P.cool:P.strip)
+  g.wall(l,y+.063,r,y+.193,z+.091,stone?P.cool:P.strip)
   for(let i=0;i<=n;i++){
     const x=l+width*i/n
     if(g.level<2){
@@ -50,9 +55,9 @@ export function stair(batch,p){
     return
   }
   for(const {edge,end,y} of treads){
-    g.floor(-r,edge,r,end,y,P.stone)
-    g.wall(-r,y-step,r,y,edge,P.stone)
-    if(batch.level>=1)g.wall(-r,y-.036,r,y,edge-.004,P.glow)
+    g.floor(-r,edge,r,end,y,marble,undefined,[1,1,.68,.68])
+    g.wall(-r,y-step,r,y,edge,marble,undefined,[.52,.52,.91,.91])
+    if(batch.level>=1&&end-edge>.83)g.wall(-r,y-.036,r,y,edge-.004,P.dark)
   }
   for(const s of sides){
     const x=s*(r-.16),u=x+s*.26
@@ -72,18 +77,20 @@ export function stair(batch,p){
     }
     for(let i=0;i<treads.length;i++){
       const tread=treads[i],z=tread.edge
-      g.quad(P.stone,[u,-2.73,z],[u,-2.73,tread.end],[u,tread.y+.07,tread.end],[u,tread.y+.07,z])
+      const k=(v)=>v*.157
+      g.quad(loam,[u,-2.73,z],[u,-2.73,tread.end],[u,tread.y+.07,tread.end],[u,tread.y+.07,z],
+        [k(z),0,k(tread.end),1],[.216,.216,.93,.93])
       g.floor(x-.23,z,x+.23,tread.end,tread.y+.063,P.glow)
       const at=(h,dx=0)=>point(i,h,dx)
       const next=(h,dx=0)=>point(i+1,h,dx)
       if(i<treads.length-1){
-        g.quad(P.cool,at(.154),next(.154),next(.226),at(.226))
-        g.quad(limestone,at(.916),next(.916),next(1.024),at(1.024))
+        g.quad(P.cool,at(.154),next(.154),next(.309),at(.309))
+        g.quad(litStone,at(.904),next(.904),next(1.044),at(1.044))
         g.quad(limestone,at(1.024,-.077),next(1.024,-.077),next(1.024,.077),at(1.024,.077))
       }
       if(batch.level===1)continue
       if(i%4===0||i===treads.length-1){
-        g.box(x,tread.y,z,.184,1.21,.19,limestone)
+        g.box(x,tread.y,z,.184,1.21,.19,litStone)
         g.box(x,tread.y+1.18,z,.229,.143,.236,P.glow)
         if(i%12===0)spill(g,x,z,7,.64,1)
       }
@@ -102,7 +109,7 @@ function platform(batch,p){
     const tall=bottom< -5
     const s=tall?.58:.1
     g.quad(tall?loam:P.dark,[-r-s,bottom,z+s],[r+s,bottom,z+s],
-      [r,-.36,z],[-r,-.36,z],[0,0,r*.5,1],[.41,.46,.97,.95])
+      [r,-.36,z],[-r,-.36,z],[0,0,max(1,round(r*.37)),1],[.39,.43,.96,.95])
     if(batch.level<=0){
       g.wall(-r,-.46,r,0,z,P.stone)
       continue
@@ -114,7 +121,7 @@ function platform(batch,p){
       const n=max(1,round(r*.329))
       for(let j=0;j<n;j++){
         const x=r*((j+.5)*2/n-1)
-        g.box(x,bottom,z+.37,.94,-bottom-.35,.57,loam)
+        g.box(x,bottom,z+.37,.94,-bottom-.35,.57,P.beam)
         g.box(x,-1.01,z+.43,1.41,.23,.78,P.ochre)
         g.box(x,-1.331,z+.43,1.09,.32,.64,P.beam)
       }
@@ -123,6 +130,28 @@ function platform(batch,p){
 }
 
 function panels(g,l,r,z,y,h,n){
+  if(g.frame.site.palace){
+    g.wall(l,y,r,y+h,z,limewash,[0,0,n,1])
+    if(g.level<1)return
+    for(let k=0;k<=n;k++){
+      const x=l+k*(r-l)/n
+      g.box(x,y,z,.21,h,.31,blackwood)
+      if(k<n){
+        const u=x+.5*(r-l)/n
+        g.wall(u-.091,y,u+.091,y+h,z+.087,P.umber)
+        g.wall(x+.12,y+.62,x+.31,y+h-1.17,z+.072,P.umber)
+      }
+      if(g.level===2){
+        g.box(x,y+h-1.03,z,.46,.21,.47,P.beam)
+        g.box(x,y+.11,z,.336,.642,.31,P.umber)
+      }
+    }
+    g.wall(l,y+.186,r,y+.426,z+.03,blackwood)
+    g.wall(l,y+h-.893,r,y+h-.69,z+.03,P.beam)
+    g.wall(l,y+h-1.136,r,y+h-1.068,z+.037,P.umber)
+    g.wall(l,y+.92,r,y+1.13,z+.038,P.umber)
+    return
+  }
   g.wall(l,y,r,y+h,z,lacquer,[0,0,n,1])
   if(g.level<0)return
   const d=(r-l)/n
@@ -145,7 +174,7 @@ function hall(batch,p){
   if(batch.level>=0){
     g.floor(-w*.5+.44,-d*.5+.44,w*.5-.44,d*.5-.44,y-.01,P.soffit,[0,0,w*.44,d*.44])
     for(const [x,z] of p.posts){
-      const r=p.palace?.296:.204
+      const r=p.palace?.244:.184
       g.rod([x,0,z],[x,y+.26,z],r,P.chestnut,batch.level===2?8:4,r*.91,false)
       if(batch.level<2)continue
       g.box(x,0,z,r*2.6,.165,r*2.6,P.stone)
@@ -175,6 +204,10 @@ function hall(batch,p){
     const n=max(2,round(len*.475))
     brackets(f,len*2,b-margin,y-.19,n,p.palace&&i%2===0,p.name&&i%2===0?2.37:0)
     f.wall(-len,y-.36,len,y-.217,b-margin+.479,P.red)
+    if(p.palace){
+      f.wall(-len,y+.05,len,y+.73,b-margin-.41,litBeam)
+      f.wall(-len,y+.69,len,y+.846,b-margin-.397,P.red)
+    }
     if(p.name&&i%2===0)inscription(f,p.name,0,y-1.36,b-margin+.89,2*len-.3,p.palace?1.26:.73)
   }
   if(batch.level>0&&p.core?.[2]){
@@ -202,7 +235,8 @@ export function upper(batch,p,w,d,bottom,eave){
     if(batch.level<0)continue
     rail(f,-a+.16,a-.16,b-.16,bottom,false)
     f.wall(-a,bottom-.24,a,bottom-.14,b+.013,P.red)
-    f.wall(-a,eave-.72,a,eave-.644,b-.511,P.light)
+    f.wall(-a,eave-.72,a,eave-.644,b-.511,p.palace?P.red:P.light)
+    if(p.palace)f.wall(-a,eave-1.31,a,eave-.42,b-1.32,litBeam)
     brackets(f,2*a-1.27,b-.81,eave-.93,n)
     for(let j=0;j<=n;j++){
       const x=(2*a-1.6)*(j/n-.5)
@@ -217,12 +251,12 @@ function ziyun(batch,p){
   upper(batch,p,43.68,23.23,10.29,17.61)
   hip(batch,p,23.66,13.47,17.81,3.19,4.19,1.12,false)
   const g=batch.facade(p)
-  g.box(0,20.22,0,39.11,2.79,18.83,lacquer)
+  g.box(0,20.22,0,39.11,2.79,18.83,litBeam)
   for(let i=0;i<4;i++){
     const f=batch.facade(p,i)
     const a=i%2?9.415:19.55,b=i%2?19.55:9.415
-    f.wall(-a,21.349,a,21.463,b+.06,P.red)
-    f.wall(-a,22.06,a,22.25,b+.06,P.red)
+    f.wall(-a,21.349,a,21.523,b+.06,P.red)
+    f.wall(-a,22.06,a,22.31,b+.06,P.red)
     if(batch.level>0)brackets(f,2*a,b+.24,22.36,max(4,round(a*.51)),i===2)
   }
   hip(batch,p,21.12,11.01,23,5.63,[10.6,11.01],1.21)

@@ -30,13 +30,18 @@ export function walkway(batch,p){
   if(level<0&&!roof)return
   for(const s of sides){
     const x=s*(r-.12)
-    strip(s*r,0,s*r,raised?-.39:-.26,raised?P.stone:P.dark)
+    if(!p.stone)strip(s*r,0,s*r,raised?-.39:-.26,raised?P.stone:P.dark)
     if(raised&&level>=0){
-      strip(s*r,-.16,s*r,-.078,P.light)
+      if(!p.stone)strip(s*r,-.216,s*r,-.068,P.light)
+      if(p.stone){
+        strip(s*r,0,s*r,-.98,P.stone)
+        strip(s*r*1.006,-.74,s*r*1.006,-.56,P.light)
+        strip(s*r*1.006,-.42,s*r*1.006,-.261,P.cool)
+      }
       if(!p.stone&&bay%2===0)g.box(x,-7,a(x,0)[2],.31,6.86,.31,P.dark)
     }
     if(railing&&level>=0){
-      moulding(x,.968,.123,.122,stone)
+      moulding(x,.968,.123,.122,p.stone?P.whiteRidge:stone)
       if(level===2){
         strip(x,.46,x,.57,stone)
         strip(x,.21,x,.29,stone)

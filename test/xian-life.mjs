@@ -268,6 +268,23 @@ for(const compact of [true,false]){
 }
 console.log('Visitors remain visible from across the five traffic lanes at both detail settings')
 
+// The transit layer adds and removes colliders after the map is built.
+{
+  const bell=data.heritage.find(h=>h.id==='bell')
+  const p={x:bell.x,y:bell.y+bell.deck+9,z:bell.z+9}
+  function queue(){
+    const street=pedestrians(data,true)
+    street.update(0,p,17.49,0)
+    return [...life.walkers,...street.distant]
+  }
+  const {x,y,z}=queue().find(a=>a.route.waiting!=null)
+  const seat=space.block(x,z,.245,1.25,y,y+.49,'metal',.53)
+  const occupied=()=>queue().some(a=>Math.abs(y-a.y)<1.7&&seat.rotated.covers(a.x,a.z,.32))
+  assert.equal(occupied(),false,'A passenger walked into the new bench')
+  space.removeBlocks(new Set([seat]))
+  assert.equal(occupied(),true,'Removed shelter still blocks the queue')
+}
+
 for(const compact of [true,false]){
   const city=pedestrians(data,compact)
   const everyone=()=>[...life.walkers,...city.distant]

@@ -21,18 +21,37 @@ function streetClear(data,x,z,r){
   return true
 }
 
+// Space adds the active shelter panels, seats and other fixtures after
+// the survey is loaded. Read the same 10 m cells used by foot movement.
+function obstructed(data,x,y,z,r){
+  const {fixturesAt}=data.life
+  if(fixturesAt){
+    for(let i=floor((x-r)/10);i<=floor((x+r)/10);i++)
+    for(let j=floor((z-r)/10);j<=floor((z+r)/10);j++){
+      const cell=fixturesAt(i*65536+j)
+      if(!cell)continue
+      for(const box of cell){
+        if(box.disabled||box.min.y>=y+1.86||(box.roof?box.roof(x,z):box.max.y)<=y+.17)continue
+        if(box.rotated?box.rotated.covers(x,z,r):
+          x>box.min.x-r&&x<box.max.x+r&&z>box.min.z-r&&z<box.max.z+r)return true
+      }
+    }
+  }
+  return data.push({x,z},y,r,1.86,.17)
+}
+
 function pavement(data,x,z,route,r){
   if(route.deck){
     const y=route.deck.height?.(x,z)??route.deck.y
     const floor=data.surface(x,z,y+.19)
-    if(abs(floor-y)>.17||data.push({x,z},floor,r,1.86,.17))return
+    if(abs(floor-y)>.17||obstructed(data,x,floor,z,r))return
     return floor
   }
   const wall=route.kind==='parapet'
   const ground=data.land(x,z)
   const y=data.surface(x,z,ground+(wall?12.7:.32))
   if(wall?y<ground+8:y<data.water(x,z)+.42||!streetClear(data,x,z,r))return
-  if(data.push({x,z},y,r,1.86,.17))return
+  if(obstructed(data,x,y,z,r))return
   return y
 }
 

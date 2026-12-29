@@ -5,17 +5,27 @@ import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {paintedBays} from './painting.js'
+import {reliefs} from './reliefs.js'
 
 const {PI,cos,sin}=Math
 const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
-const layerCount=beamLayer+3
+const storyLayer=beamLayer+3
+const layerCount=storyLayer+16
+export function carving(g,id,a,b,y,h,z){
+ const story=g.frame.i*16+id
+ const u=(story&1)*.5,v=(story&2)*.25
+ const p=paint(0xffeecb,1.32,storyLayer+(story>>2),.43,lightKind.carving)
+ g.wall(a,y,b,y+h,z,p,[u+.004,-v-.496,u+.496,-v-.004])
+ for(const x of [a,b])g.box(x,y,z,.024,h+.022,.026,M.walnut)
+ for(const lift of [y,y+h])g.box((a+b)*.5,lift,z,b-a+.026,.036,.033,M.lacquer)
+}
 export function scroll(g,i,x,y,z){
  const chars=couplets[i]
  const gold=i===1||i===2
@@ -311,6 +321,7 @@ function prints(){
   store(cedarLayer+1+i,14)
  }
  paintedBays(g,store,beamLayer,random)
+ reliefs(g,store,storyLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -447,7 +458,8 @@ export function finish(uniforms){
    }
    if(art.a<.36)discard;
    if(abs(lamp-${lightKind.banner}.)<.5)lampColor=vec3(.482,.293,.186);
-   float relief=dot(art.rgb,vec3(.3,.55,.15))+bedding.x;
+   bool carved=abs(lamp-${lightKind.carving}.)<.5;
+   float relief=carved?art.a:dot(art.rgb,vec3(.3,.55,.15))+bedding.x;
    if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655)*(1.-smoothstep(.017,.064,fwidth(xaUV.x)));
    vec3 luminous=tint+.13*vec3(dot(tint,vec3(.3,.55,.15)));
    if(lamp<.5&&layer<9.5){
@@ -472,7 +484,7 @@ export function finish(uniforms){
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=statue?.003:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
+   float depth=carved?.037:statue?.003:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;

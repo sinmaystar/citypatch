@@ -75,6 +75,7 @@ console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, wall
 
 const {Box3,Group,Raycaster,Vector3,PerspectiveCamera,OrthographicCamera}=await import('three')
 const {drawHeritage}=await import('../cities/xian/heritage/view.js')
+const {lightKind}=await import('../cities/xian/heritage/finishes.js')
 for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
  for(const level of [2,1,0,-1,-2]){
   const tile=data.tile(x,z)
@@ -117,6 +118,18 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
    assert.equal(inspect(camera),close,'Do not simplify an entrance at walking distance')
   }
   const visible=surfaces()
+  if(h===36&&level===2){
+   const stories=new Set()
+   for(const {geometry} of visible){
+    const {inlay,uv}=geometry.attributes
+    for(let i=0;i<inlay.count;i+=4){
+     if((inlay.getW(i)&127)!==lightKind.carving)continue
+     const left=uv.getX(i)>.5?1:0,lower=uv.getY(i)<-.5?2:0
+     stories.add(4*inlay.getX(i)+left+lower)
+    }
+   }
+   assert.equal(stories.size,64,'Inner doors and fixed side panels must not share reliefs')
+  }
   const eye=new PerspectiveCamera()
   eye.position.set(x,data.land(x,z)+2,z+25)
   eye.updateMatrixWorld()

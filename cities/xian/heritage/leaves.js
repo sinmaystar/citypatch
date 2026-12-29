@@ -1,10 +1,27 @@
 import {DynamicDrawUsage,LOD} from 'three'
 import {Masonry} from './mesh.js'
-import {M,paint,lightKind,finish} from './finishes.js'
+import {M,paint,lightKind,finish,carving} from './finishes.js'
 import {position,posts} from './layout.js'
 
 const trim=paint(0xa52e1c,1.23,3,.21)
 const upperScreen=paint(0xffded1,1.54,7,.09,lightKind.screen)
+const brass=paint(0xb58247,1.21,0,.78)
+const edge=paint(0x5d331f,.736,0,.42)
+const pin=paint(0xe4b76e,1.731,0,.69)
+
+export function pull(g,x,y,z,side=1){
+  const at=d=>z+d*side
+  const disc=(start,end,r,n,m,s=r)=>g.rod([x,y,at(start)],[x,y,at(end)],r,m,n,s)
+  disc(0,.014,.084,10,edge)
+  disc(.014,.021,.077,10,brass,.072)
+  disc(.021,.043,.043,8,edge,.028)
+  disc(.036,.058,.028,8,pin,.021)
+  const loop=i=>{
+    const t=Math.PI*i*.2
+    return [x+.056*Math.sin(t),y-.058+.058*Math.cos(t),at(.046+.009*Math.cos(t))]
+  }
+  for(let j=0;j<10;j++)g.rod(loop(j),loop(j+1),.0089,j===5?pin:brass,5,.0089,false)
+}
 
 function leaf(g,sign,front,y,h,upper){
   const w=g.frame.site.rooms.opening-.014,d=w/2
@@ -15,21 +32,17 @@ function leaf(g,sign,front,y,h,upper){
     const v=front+side*.056
     for(let k=0;k<2;k++){
       const x=sign*(.006+(k+.5)*d),a=x-d/2+.069,b=x+d/2-.069
-      g.wall(a,y+h*.251,b,y+h*.918,v,upper?upperScreen:M.shutter,[0,0,.887,h*.697],[.862,.83,.66,.581])
+      g.wall(a,y+h*.251,b,y+h*.918,v,upper?upperScreen:M.shutter,[0,0,1.45,h*1.133],[.862,.83,.66,.581])
       if(!detailed)continue
       for(const u of [a,b])g.box(u,y+h*.245,v,.029,h*.684,.038,M.walnut)
-      g.wall(a,y+.132,b,y+h*.209,v,M.brocade)
+      if(side>0)carving(g,(upper?12:4)+(sign===1?2+k:1-k),a,b,y+.118,h*.216-.118,v+.009)
+      else g.wall(a,y+.132,b,y+h*.209,v,M.brocade)
       g.box(x,y+h*.229,v,d-.01,.079,.052,M.lacquer)
       g.box(x,y+h*.918,v,d-.009,.103,.05,M.lacquer)
     }
     const u=.119*sign,t=y+(upper?.92:1.094)
-    g.box(u,t-.12,v,.136,.211,.052,M.bronze)
-    if(detailed){
-      const z=v+.051*side
-      g.rod([u,t,v],[u,t,z],.035,M.gilt,8)
-      const ring=k=>[u+.053*Math.sin(Math.PI*k*.25),t-.06+.063*Math.cos(Math.PI*k*.25),z]
-      for(let k=0;k<8;k++)g.rod(ring(k),ring(k+1),.011,M.bronze,5,.011,false)
-    }
+    if(detailed)pull(g,u,t,v,side)
+    else g.box(u,t-.078,v,.129,.136,.049,M.bronze)
   }
 }
 

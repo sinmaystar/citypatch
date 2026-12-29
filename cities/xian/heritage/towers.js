@@ -1,7 +1,8 @@
 import {woodwork} from './carpentry.js'
 import {posts} from './layout.js'
-import {lightKind,M,paint,scroll,tablet} from './finishes.js'
+import {lightKind,M,paint,scroll,tablet,carving} from './finishes.js'
 import {brackets} from './dougong.js'
+import {pull} from './leaves.js'
 import {roof} from './roof.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
@@ -41,17 +42,18 @@ function levelDoor(g,x,z,y,w,h,level,screen){
  g.wall(x-w/2,y,x+w/2,y+h,z,screen===lowerScreen?casework:M.red,undefined,[.71,.71,.34,.34])
  for(let i=0;i<n;i++){
   const d=w/n,a=x-w/2+i*d
-  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,screen,[0,0,d*1.25,h*.63],[.78,1,.56,.34])
+  const carved=screen===lowerScreen
+  const uv=carved?[0,0,d*2.23,h*1.18]:[0,0,d*1.25,h*.63]
+  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,screen,uv,[.78,1,.56,.34])
   if(level===2){
    g.box(a+.015,y,z+.04,.092,h,.114,screen===lowerScreen?casework:vermilion)
    for(const sign of [-1,1]){
     const u=a+d/2+sign*(d*.5-.076)
     g.wall(u-.012,y+h*.265,u+.012,y+h*.938,z+.067,darkGold)
    }
-   g.wall(a+.072,y+.157,a+d-.072,y+h*.229,z+.063,M.brocade)
-   if(i===1||i===2){
-    g.box(a+d*.49,y+.96,z+.12,.093,.14,.051,M.bronze)
-   }
+   if(carved)carving(g,(x<0?0:8)+i,a+.072,a+d-.072,y+.13,h*.214-.13,z+.065)
+   else g.wall(a+.072,y+.157,a+d-.072,y+h*.229,z+.063,M.brocade)
+   if(i===1||i===2)pull(g,a+d*.49,y+(h>3?1.08:.892),z+.045)
   }
  }
  if(level>0)g.box(x,y+h*.24,z+.055,w,.094,.085,M.lacquer)

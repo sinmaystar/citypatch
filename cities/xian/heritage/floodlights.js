@@ -28,6 +28,7 @@ export const towerLight=/* glsl */`
     if(lamp>9.5&&lamp<10.5)return light*vec3(.892,1.31,.581);
     if(lamp>10.5&&lamp<11.5)return light*vec3(.426,.373,.138);
     if(lamp>11.5&&lamp<12.5)return light*vec3(1.71,1.561,.017);
+    if(lamp>14.5)return light*vec3(1.21,.809,.474);
     if(lamp>13.5)return light*vec3(1.,1.04,.81);
     if(lamp>12.5||lamp>6.5&&lamp<7.5)return light;
     float turn=dot(normal,normalize(vec3(.46,-.91,.33)));

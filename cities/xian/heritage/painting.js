@@ -123,7 +123,7 @@ export function paintedBays(g,store,start,seed){
   store(start+i,34)
  }
  // Interlocking diagonal laths and flower pins on the shutters.
- band('#341413',0,0,256,256)
+ band('#582017',0,0,256,256)
  for(const x of [-256,0,256])for(const y of [-256,0,256]){
   g.save()
   g.translate(x,y)
@@ -134,10 +134,18 @@ export function paintedBays(g,store,start,seed){
     g.lineTo(cx,cy+42.67)
     g.lineTo(cx+43,cy)
    }
-   stroke('#180f0e',9,rod)
-   stroke('#882717',6,rod)
-   stroke('#c36b37',1.23,rod)
-   petals(cx,cy,9,8,'#ae5b2e')
+   stroke('#250e07',14,rod)
+   stroke('#7a2815',9,rod)
+   stroke('#b75e2a',1.31,rod)
+   const tie=()=>{
+    g.moveTo(cx-21.3,cy-21.3)
+    g.lineTo(cx+21.3,cy+21.3)
+    g.moveTo(cx+21.3,cy-21.3)
+    g.lineTo(cx-21.3,cy+21.3)
+   }
+   stroke('#381408',5.5,tie)
+   stroke('#ab5125',2.4,tie)
+   petals(cx,cy,6,8,'#a4512a')
   }
   g.restore()
  }

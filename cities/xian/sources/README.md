@@ -23,7 +23,7 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 
 Contains modified Copernicus Sentinel data 2025. The six [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) scenes from 16 June (48SYC, 48SYD, 49SBT, 49SBU, 49SCT and 49SCU) cover the plain and the surrounding ridges. The regional importer uses the [rectified observations](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/src/xian) via Kyrie’s AI Lab. Field boundaries derived from 2024 and 2025 data are credited to Taylor Geospatial, [Fields of The World Global Data 2nd Edition](https://source.coop/ftw/global-data-2e), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The importer projects field outlines onto the survey grid and combines land use, slope, visible-band colour ratios, brightness and local contrast. The resulting 16 surface classes approximate summer cover. A dark area can represent relief shadow or dense canopy. The game supplies its own colours, parcel patterns, tree placements and seasonal change. It cannot identify a farm’s crop or claim a particular garden exists.
+The importer projects field outlines onto the survey grid and combines land use, slope, visible-band colour ratios, brightness and local contrast. The resulting 16 surface classes approximate summer cover. Five value bands per class guide the flight overview. A dark area can represent relief shadow or dense canopy. The game supplies its own colours, parcel patterns, tree placements and seasonal change. It cannot identify a farm’s crop or claim a particular garden exists.
 
 The `biomes` block stores two row-major grids, west to east and north to south. Each byte holds two 4-bit classes with the lower nibble first. The first grid uses 32 m cells, followed by a 128 m grid for the distant scenery. See `biomes.classes` in `geo/region.json` and query the detailed grid with `python3 geo/read_region.py --at 108.943 34.261`.
 
@@ -63,6 +63,8 @@ In a full source checkout, rebuild the regional layer and [metro entrances](../m
 
 新增轮廓来自多期公开地理数据。原始图层、投影、匹配、筛选和再发布许可见本节。记录数包括建筑分部。原楼高标签优先，推算高度、年份不同的街景材质类别和十米分辨率屋顶色系均存在误差。无法由此确定每栋楼的门牌、入口或内部结构。运行 `python3 geo/read_infill.py` 查看统计量和提取方法。
 
+Unverified footprints in a narrow reservation between opposing one-way roads are excluded from both outer buildings and infill. The filter measures headings, the offsets of the footprint centroid and the gap after subtracting road widths. This keeps West Street open at Qiaozikou. It could also remove a real kiosk on a centre island. The importer records this count for regional outlines under `survey.dividers`.
+
 ### Inland waters
 
 The importer rasterises vector shores, islands and watercourses on a four-metre grid, filling gaps with the original cover outside a 16 m buffer. A signed distance field extends approximately 32 m into each bank. Each sparse 64 m patch in the `shore` block has a little-endian uint32 row-major address, 16 × 16 signed int8 quarter-metre distances (negative in water), then 4 × 4 little-endian uint16 body codes. Codes 1 and 2 are channels and moat. Other bodies index the `lakes` table from 3. The data reader reports the nearest distance and the northwestern code in its 16 m cell.
@@ -84,6 +86,8 @@ For untagged residential buildings, `blocks/rows.js` searches for similarly orie
 ### Flight overview
 
 `geo/aerial.py` rasterises the credited building, transport, land-use and shoreline observations over the same 81,920 m square as the regional grade. The `overview` block contains 2,560 × 2,560 row-major cells, west to east and north to south. Each cell contains three bytes of estimated sRGB colour and one byte for relative artificial light. The colours represent land use. This raster contains no satellite photographs or measured illumination.
+
+Above street level a local 4 m grid refines that overview using the same street polylines and buildings as the ground view. The renderer streams 512 m squares around the camera. Its road shoulders, projected shadows and roof edges are approximations. The grid does not change ground access or collision geometry.
 
 航拍远景是根据道路、建筑轮廓、地表分类及水岸推导的示意图层。色彩、夜间亮度及林地分布按游戏需要估算。
 
@@ -115,9 +119,13 @@ Run `python3 cities/xian/geo/passage.py` in a full source checkout with Shapely 
 
 The local centres and axes use the original survey. The [architectural description](https://github.com/MarshalW/my-jupyter-notebook/blob/b787fa711f5b32d7836b33adc057c31b5f17657b/llm/llama_index/tree-index/data/钟鼓楼.txt) places the winding stair in the southeast of the Bell Tower and the timber stair on the west of the Drum Tower. Both have two occupied levels. The Bell Tower has a 35.5 m square masonry platform, 8.6 m high, a 36 m crown, an open colonnade, painted ceiling coffers and exposed corner beams upstairs. The [west elevation](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/z10.jpg), [oblique view](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/p3.jpg) and [night detail](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183607.png) inform the masonry joints, drain, column boards and lacquer. Photographs served as references only.
 
-Both towers use four inferred flights of twelve steps. Heights above the lower deck, stair widths, timber joints and furniture are estimates. The paired texts include original lines and reconstructions of partially legible characters. The gates stand open for play, including a central passage under the Bell Tower. The same access may be closed in the real city.
+Both towers use four inferred flights of twelve steps. Heights above the lower deck, stair widths, timber joints and furniture are estimates. The paired texts include original lines and reconstructions of partially legible characters. The Bell Tower’s doors open as the player approaches either gallery. The game keeps the central passage open. The same access may be closed in the real city.
+
+The description identifies 64 carved scenes. The game uses original interpretations of six named subjects and imagined landscape and figure compositions for the remaining panels. Their positions are conjectural. The [night view from the northwest](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/122019.webp) and a [close view of the doors](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183607.png) informed the lighting. Exposure, season and fixtures can differ.
 
 钟楼一层东南角、鼓楼一层西侧可登楼。每座楼的四跑木梯、楼板高程、彩画与陈设按建筑描述和照片推算。楹联部分文字为创作补配。游戏保留钟楼四面券洞通行，门扇、围挡及参观范围和实景有差别。
+
+钟楼门扇的 64 幅木刻取材于六个有文字记录的题材，包括木兰从军、嫦娥奔月、西厢听琴、伯乐相马、柳毅传书、八仙过海。其余 58 幅为原创山水和人物，构图、排序及所在门扇均为推演。
 
 ### Xi’an and Xi’an North railway stations
 

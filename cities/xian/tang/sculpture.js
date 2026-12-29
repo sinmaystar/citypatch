@@ -2,7 +2,8 @@ import {board,P} from './material.js'
 import {kaiyuan} from './kaiyuan.js'
 import {steps} from './guardian.js'
 import {base} from './pedestal.js'
-import {figure,horse} from './bronze.js'
+import {tribute} from './tribute.js'
+import {figure} from './bronze.js'
 import {inscription,turned} from './carpentry.js'
 
 const {cos,sin,PI,max}=Math
@@ -50,30 +51,24 @@ function lotus(batch,site,g){
 }
 
 function procession(batch,site,g){
-  const lady=site.name==='empress'
-  const count=lady?3:2
-  const d=site.d-(lady?7.2:4)
-  const stage=lady?2.237:1.17
-  if(lady){
-    figure(batch,site,0,stage,0,2.52,PI,'lady')
-    g.rod([.62,stage,.83],[.62,7.672,.83],.086,P.gilding)
-    turned(g,.62,7.672,.83,[[-.52,2.32],[-.356,2.36],[-.321,2.24],
-      [.045,1.13],[.089,.263],[.16,.137],[.492,.214],[.815,.021]],P.patina,16)
-    if(batch.level>0)for(let j=0;j<16;j++){
-      const a=j*tau/16
-      const x=.62+2.31*cos(a),z=.83+2.31*sin(a)
-      g.rod([x,7.166,z],[.62,7.715,.83],.039,P.bronze,4,.063,false)
-      g.rod([x,6.963,z],[x,7.211,z],.034,P.gilding,4,.026,false)
-      g.rod([x,7.166,z],[.62,6.18,.83],.027,P.gilding,4,.049,false)
-    }
-  }else horse(batch,site,0,1.17,0,2.21,PI+.24,true)
+  const d=site.d-7.2,stage=2.237
+  figure(batch,site,0,stage,0,2.52,PI,'lady')
+  g.rod([.62,stage,.83],[.62,7.672,.83],.086,P.gilding)
+  turned(g,.62,7.672,.83,[[-.52,2.32],[-.356,2.36],[-.321,2.24],
+    [.045,1.13],[.089,.263],[.16,.137],[.492,.214],[.815,.021]],P.patina,16)
+  if(batch.level>0)for(let j=0;j<16;j++){
+    const a=j*tau/16
+    const x=.62+2.31*cos(a),z=.83+2.31*sin(a)
+    g.rod([x,7.166,z],[.62,7.715,.83],.039,P.bronze,4,.063,false)
+    g.rod([x,6.963,z],[x,7.211,z],.034,P.gilding,4,.026,false)
+    g.rod([x,7.166,z],[.62,6.18,.83],.027,P.gilding,4,.049,false)
+  }
   if(batch.level===0)return
   for(const s of sides){
-    for(let i=-count;i<=count;i++){
-      const z=d*.447*i/count+(lady?1.2:0),x=s*(site.w*.319+.46*cos(2.8*i))
+    for(let i=-3;i<=3;i++){
+      const z=d*.447*i/3+1.2,x=s*(site.w*.319+.46*cos(2.8*i))
       const angle=PI-s*(.2+.37*cos(i*4))
-      if(!lady&&i%2===0)horse(batch,site,x,1.17,z,1.36,angle)
-      else figure(batch,site,x,stage,z,lady?1.78:1.68,angle,lady?(i%2?'lady':'bearer'):i<0?'horn':'book')
+      figure(batch,site,x,stage,z,1.78,angle,i%2?'lady':'bearer')
     }
   }
 }
@@ -130,6 +125,7 @@ export function monument(batch,site){
   const g=batch.facade(site)
   const {name,h,d,w}=site
   if(name==='kaiyuan')return kaiyuan(batch,site)
+  if(name==='tribute')return tribute(batch,site)
   if(name==='empress'){
     base(batch,{...site,d:site.d-2.67,z:site.z+1.335},2.237)
     steps(batch,site)
@@ -137,7 +133,7 @@ export function monument(batch,site){
   if(name==='pillar')pillar(g)
   if(batch.level<0)return
   if(name==='lotus')lotus(batch,site,g)
-  else if(name==='tribute'||name==='empress')procession(batch,site,g)
+  else if(name==='empress')procession(batch,site,g)
   else if(name==='stele'){
     g.box(0,1.17,0,w-.95,5.1,2.32,P.stone)
     g.box(0,6.27,0,w-.45,.38,2.63,P.glow)

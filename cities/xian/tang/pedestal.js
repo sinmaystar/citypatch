@@ -101,6 +101,7 @@ export function base(batch,site,h){
   const high=site.kind==='rider'
   const festival=high||site.name==='empress'||site.name==='tribute'
   if(batch.level<0)return ashlar(batch,site,w,d,-.69,h)
+  const waves=festival&&site.name!=='tribute'
   const step=high?.991:site.name==='empress'?1.167:.526
   ashlar(batch,site,w+.061,d+.061,-.69,.094,sill,.038)
   tier(batch,site,w,d,.094,step)
@@ -113,8 +114,10 @@ export function base(batch,site,h){
     if(festival)for(let i=0;i<4;i++){
       const g=batch.facade(site,i)
       const r=g.frame.w*.5-.13,z=g.frame.d*.5+.168
-      g.wall(-r,step-.387,r,step-.271,z,P.fringe,[0,0,8,1])
-      g.wall(-r,step-.174,r,step-.122,z,P.strip)
+      if(waves){
+        g.wall(-r,step-.387,r,step-.271,z,P.fringe,[0,0,8,1])
+        g.wall(-r,step-.174,r,step-.122,z,P.strip)
+      }
       for(let k=0;k<4;k++){
         const x=(k-1.5)*r*.5
         g.box(x,high?1.523:h,z-.681,.37,.64,.374,k%2?peach:silk)
@@ -126,7 +129,7 @@ export function base(batch,site,h){
     const g=batch.facade(site,i),a=g.frame.w*.5,b=g.frame.d*.5
     const z=b-(i%2?.331:.3835)
     const r=a-(i%2?.3835:.331)
-    if(festival){
+    if(waves){
       swags(g,a-.153,.158,b+.096,step-.207,max(3,ceil(a*.691)))
       swags(g,r-.109,step+.046,z+.163,high?.937:site.name==='empress'?1.132:.613,max(3,ceil(r*.68)))
     }

@@ -125,6 +125,20 @@ function checkDraw(level){
     const hit=ray.intersectObjects(group.children)[0]
     assert.ok(hit&&Math.abs(hit.point.y-y)<.035,'drawn floor at '+[x,z,level,hit?.point.y,y])
   }
+  const eye=(x,y,z,dx,dy,dz,max)=>{
+    const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,max)
+    return ray.intersectObjects(group.children)[0]
+  }
+  if(level>=0){
+    const y=data.grade(1510.1875,5719.25)+.135
+    const crown=eye(1511.61,y+8.5,5710.9,0,-1,0,1.5)
+    assert.ok(crown&&crown.distance>.79&&crown.distance<.99,'arch above the envoy relief')
+    const h=space.height(1470.64,4966)+1.62
+    assert.ok(!eye(1470.64,h,4966,-1,0,0,4),'open sightline through the museum doors')
+    const pane=eye(1470.64,h,4960.27,-1,0,0,.89)
+    assert.ok(pane&&pane.distance>.58,'display window in front of the exhibit')
+    if(level===2)assert.ok(pane.object.material.transparent,'view into the display')
+  }
   group.children.forEach(m=>m.geometry.dispose())
   group.clear()
   return count

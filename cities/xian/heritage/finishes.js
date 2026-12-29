@@ -8,6 +8,7 @@ export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
+const cedarLayer=16+messages.length
 export function tablet(text){
  const index=messages.indexOf(inscriptions[text]||text)
  return paint(0xffffff,1.7,16+index,.14)
@@ -31,7 +32,8 @@ export const M={
  gilt:paint(0xf0be59,2.25,0,.95),bronze:paint(0xb58942,2,3,.6),
  ink:paint(0x241915,.28),lamp:paint(0xffd789,5.8,0,.05),
  flame:paint(0xd62d14,1.55,0,.32),amber:paint(0xffc464,4.65),
- void:paint(0x1c1411,.15),glass:paint(0x354143,.46,0,.36)
+ void:paint(0x1c1411,.15),glass:paint(0x354143,.46,0,.36),
+ cedar:paint(0x77964c,.23,cedarLayer),cypress:paint(0x5e7c4d,.23,cedarLayer)
 }
 
 // Small repeatable prints. Separate array layers preserve the right mip
@@ -40,7 +42,7 @@ function prints(){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=size
  const g=canvas.getContext('2d',{willReadFrequently:true})
- const bytes=new Uint8Array(size*size*4*(16+messages.length))
+ const bytes=new Uint8Array(size*size*4*(cedarLayer+1))
  let seed=273
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>8)/16777216
  const gray=v=>'rgb('+v+','+v+','+v+')'
@@ -264,7 +266,14 @@ function prints(){
   g.restore()
   store(i+16,10)
  }
- const texture=new T.DataArrayTexture(bytes,256,256,16+messages.length)
+ rect('#687263')
+ for(let i=0;i<2680;i++){
+  const x=random()*266-5,y=random()*271-5
+  const t=random()*2-1,w=1+random()*2,h=3+random()*8
+  line(gray(128+124*random()),w,x,y,x+t*h,y-h)
+ }
+ store(cedarLayer,39)
+ const texture=new T.DataArrayTexture(bytes,256,256,cedarLayer+1)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
  texture.minFilter=T.LinearMipmapLinearFilter
@@ -287,6 +296,7 @@ export function finish(uniforms){
   Object.assign(shader.uniforms,{sgNight,sgLightDir,sgWet,xaPrint:{value:patterns}})
   const varyings=`
    varying vec3 xaWorld;
+   varying vec3 xaNormal;
    varying vec2 xaUV;
    varying vec4 xaTint;
    varying vec4 xaFinish;
@@ -297,6 +307,7 @@ export function finish(uniforms){
   `+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    xaWorld=position;
+   xaNormal=normalMatrix*normal;
    xaUV=vec2(uv.x,-uv.y);
    xaTint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
    xaFinish=inlay*vec4(1.,.05,.00392157,1.);
@@ -357,13 +368,21 @@ export function finish(uniforms){
    if(lamp>2.5&&lamp<3.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
+   if(dot(xaNormal,xaNormal)>.36)normal=normalize(mix(normal,xaNormal,.91));
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=(layer>.5&&layer<4.5)?.018:.001;
+   float depth=lamp>5.5?.003:(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
+   if(lamp>5.5){
+    vec3 lower=mat3(viewMatrix)*normalize(vec3(-.57,-.48,.82));
+    float contour=pow(max(0.,dot(normal,normalize(lower+normalize(vViewPosition)))),17.);
+    float beam=max(0.,dot(lower,normal));
+    outgoingLight=mix(outgoingLight,
+      outgoingLight*(.21+beam*2.03)+contour*gloss*vec3(.43,.296,.113),sgNight);
+   }
    vec3 eye=normalize(vViewPosition);
    float shininess=16.+gloss*90.;
    float spec=pow(max(0.,dot(normal,normalize(sun+eye))),shininess);

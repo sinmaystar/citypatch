@@ -98,3 +98,16 @@ for(const gate of data.heritage.filter(s=>s.gate)){
  }
 }
 console.log('Temple entrances: pedestrian routes and rendered gates')
+
+walk('Xuanzang plaza',[[1512.75,4841],[1521,4841],[1521,4825],[1504.2,4825],[1504.2,4841],[1512.75,4841],[1512.75,4835]],0)
+assert.ok(data.inside(1512.75,4832.875),'Stone pedestal missing')
+for(const level of [2,1,0,-1,-2]){
+ const x=1512.75,z=4832.875,y=data.land(x,z)
+ const root=new Group()
+ drawHeritage(root,data,data.tile(x,z),level,{})
+ const head=new Raycaster(new Vector3(x,y+6.53,z+4),new Vector3(0,0,-1),0,5)
+ assert.ok(head.intersectObject(root).length,'Statue missing at level '+level)
+ const shoes=new Raycaster(new Vector3(x,y+1.62,z+4),new Vector3(0,0,-1),0,5)
+ assert.ok(shoes.intersectObject(root).length,'Pedestal missing at level '+level)
+}
+console.log('South plaza: clear approach, perimeter route and intact statue')

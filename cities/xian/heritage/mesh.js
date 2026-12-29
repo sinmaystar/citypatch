@@ -15,6 +15,11 @@ export class Masonry{
    attrs.set(this.attrs)
    finish.set(this.finish)
   }
+  if(this.normals){
+   const normals=new Int8Array(points*3)
+   normals.set(this.normals)
+   this.normals=normals
+  }
   this.attrs=attrs
   this.finish=finish
  }
@@ -32,6 +37,7 @@ export class Masonry{
   }
   const g=new T.BufferGeometry()
   g.setIndex(new T.BufferAttribute(ix,1))
+  if(this.normals)g.setAttribute('normal',new T.BufferAttribute(this.normals.slice(0,count*3),3,true))
   g.setAttribute('position',new T.InterleavedBufferAttribute(a,3,0))
   g.setAttribute('uv',new T.InterleavedBufferAttribute(a,2,3))
   g.setAttribute('pigment',new T.InterleavedBufferAttribute(b,4,0,true))
@@ -50,7 +56,7 @@ class Facade{
   this.frame=frame
   this.level=batch.level
  }
- quad(p,a,b,c,d,uv=unit,shade){
+ quad(p,a,b,c,d,uv=unit,shade,normals){
   const batch=this.batch
   const {site,c:cos,s:sin}=this.frame
   if(batch.used*5===batch.attrs.length)batch.allocate(batch.used*2)
@@ -71,6 +77,15 @@ class Facade{
    finish[k++]=p.light
    finish[k++]=p.gloss
    finish[k++]=p.lamp
+  }
+  if(normals){
+   batch.normals??=new Int8Array(batch.attrs.length/5*3)
+   let i=batch.used*3
+   for(const [x,y,z] of normals){
+    batch.normals[i++]=(cos*x-sin*z)*127
+    batch.normals[i++]=y*127
+    batch.normals[i++]=(sin*x+cos*z)*127
+   }
   }
   batch.used+=4
  }

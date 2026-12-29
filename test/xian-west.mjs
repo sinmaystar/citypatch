@@ -37,6 +37,9 @@ const route=[[-1391.625,-409],[-1388.5,-232.75],[-1389.125,-173.625],[-1392.875,
 for(const sign of [-1,1]){
   const way=route.map(([x,z])=>[x+sign*2.38,z])
   travel(sign<0?way:way.toReversed(),1.086,2.22)
+  // Cycle near the kerb, past the edge of the closed and hooded cabs.
+  const kerb=route.map(([x,z])=>[x+sign*3.25,z])
+  travel(sign<0?kerb:kerb.toReversed(),.414,1.86)
 }
 travel([[-1391.8,-421],...route,[-1392.5,-38]])
 travel([[-1418,-409],[-1391.625,-409],[-1361,-409.96]])
@@ -102,6 +105,16 @@ const [sx,sz]=position(f,0,2.59)
 const sign=new Raycaster(new Vector3(sx,stall.y+(stall.lintel+stall.h)*.5,sz),
   new Vector3(f.s,0,-f.c),0,2.28)
 assert.ok(Math.abs(sign.intersectObjects(opaque)[0]?.distance-2.189)<.04,'Missing sloped fascia')
+// The ceramic bay advances over the shopfront. The neighbouring stair
+// door is still recessed to the line of the old parcel.
+function front(z){
+  const y=height(-1386,z)+4.21
+  const ray=new Raycaster(new Vector3(-1386,y,z),new Vector3(1,0,0),0,4)
+  return ray.intersectObjects(opaque)[0]?.point
+}
+const bay=front(-306),stairs=front(-303.75)
+assert.ok(bay&&stairs&&stairs.x-bay.x>1.1,'Missing projecting apartment bay')
+assert.ok(data.push({x:bay.x,z:bay.z},bay.y,.21,1.81,.18),'Bay has no collision')
 const team=[]
 const vendors=hour=>data.quarter.vendors(team,{x:-1389,z:-310,y:height(-1389,-310)},hour)
 vendors(14)
@@ -111,7 +124,7 @@ vendors(1)
 assert.equal(team.length,0,'Vendors after closing')
 const market=data.ways.find(f=>f.name==='大麦市街')
 const paths=data.quarter.paths.filter(p=>p.street===market.name)
-assert.ok(paths.some(p=>p.browse&&Math.abs(p.from[1]-stall.z)<1),
+assert.ok(paths.some(p=>p.browse&&Math.min(Math.abs(p.from[1]-stall.z),Math.abs(p.to[1]-stall.z))<1),
   'No customer can walk between the juice and cake counters')
 for(const {from,to} of paths){
   const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/.25)

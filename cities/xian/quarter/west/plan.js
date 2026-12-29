@@ -76,13 +76,16 @@ function frontage(data,q,road,home,edge,names){
   const b=edge*2,a=(b||pts.length)-2
   const dx=pts[b]-pts[a],dz=pts[b+1]-pts[a+1]
   const angle=atan2(dz,dx),length=hypot(dx,dz)
-  const w=length/(names.length*2)-.044
+  const span=length/names.length
+  const depth=home.bay?.depth??0,w=(home.bay?.width??span)*.5-.044
+  const gap=home.bay?span-home.bay.width:0
   const endClear=i=>Math.sqrt(closest(road,pts[i],pts[i+1]).d2)
   const clear=min(endClear(a),endClear(b))
-  const reach=min(2.13,clear-3.82)
+  const reach=min(2.13,clear-depth-3.82)
   for(const [j,name] of names.entries()){
     const t=(j+.5)/names.length
-    const x=pts[a]+t*dx,z=pts[a+1]+t*dz
+    const x=pts[a]+t*dx-(dx*gap*.5+dz*depth)/length
+    const z=pts[a+1]+t*dz+(dx*depth-dz*gap*.5)/length
     const seed=spotSeed(x*8,z*8),dish=menus.get(name)
     const kind=trades.dishes[dish][3],work=trades.dishes[dish][5]
     const y=data.grade(x,z)+.091
@@ -91,6 +94,11 @@ function frontage(data,q,road,home,edge,names){
     const extension=home.marquee?(j===0?1.75:1.098):.89+.136*(seed%9)
     const shade=min(reach,extension)
     const s={x,y,z,w,h,angle,seed,name,dish,kind,work,title:dish,lintel,shade,id:'damai'}
+    if(home.bay){
+      s.bay={depth,gap}
+      q.block(s,0,-depth*.5,w,depth*.5,home.y+home.h-y)
+      q.block(s,w+gap*.5,.081-depth,gap*.5,.096,h)
+    }
     if(j===home.pole)s.terminal=true
     if(signs.service.includes(name))s.service=true
     const frame=face(s,0)

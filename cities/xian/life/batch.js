@@ -3,6 +3,7 @@ import {walkMesh} from '../../../src/models/people/model.js'
 import {skinFrame} from '../../../src/models/people/arms.js'
 import {random} from '../../../src/engine/sampling.js'
 import {pose} from './pose.js'
+import {groundContact} from './contact.js'
 
 const {sin,cos,min,hypot}=Math
 const {smoothstep}=T.MathUtils
@@ -137,10 +138,12 @@ function outfit(scene,limit,style,middle,layer,cloth,shadow){
 // A separate batch owns each scene layer, its texture and its draw limit.
 export function crowdBatch(scene,limit,u,layer=0){
   const batches=new Map(),states=new WeakMap()
+  const contact=layer===0?groundContact(scene,limit):null
   const rows=new Float32Array(limit*256)
   const texture=new T.DataTexture(rows,64,limit,T.RGBAFormat,T.FloatType)
   const clothes=[false,true].map(detail=>[fabric(texture,u,layer,detail,false),fabric(texture,u,layer,detail,true)])
   function draw(actors,t,eye){
+    contact?.start()
     for(const mesh of batches.values())mesh.count=0
     const count=min(actors.length,limit)
     for(let i=0;i<count;i++){
@@ -169,11 +172,13 @@ export function crowdBatch(scene,limit,u,layer=0){
       mesh.setMatrixAt(index,transform.matrix)
       mesh.geometry.attributes.rigRow.setX(index,i)
       pose(actor,state,t,rows,i*256)
+      contact?.shadePerson(actor,state,distance)
       palette[3]=1-smoothstep(Math.abs((t*(.237+.04*sin(seed))+rhythm)%1-.5),.001,.023)
       palette[15]=chatUntil>t?.36+.24*sin(20*t+rhythm)+.17*cos(27*t):0
       palette[31]=actor.opacity??1
       rows.set(palette,i*256+224)
     }
+    contact?.finish()
     if(count)texture.needsUpdate=true
     for(const mesh of batches.values()){
       mesh.visible=!!mesh.count
@@ -184,6 +189,7 @@ export function crowdBatch(scene,limit,u,layer=0){
     }
   }
   function dispose(){
+    contact?.dispose()
     for(const mesh of batches.values()){
       mesh.removeFromParent()
       mesh.geometry.dispose()

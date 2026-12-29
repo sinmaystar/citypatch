@@ -45,6 +45,26 @@ passengers.dispose()
 assert.equal(street.children.length,0)
 console.log('Xi’an standing and seated passengers, layers and departure')
 
+const walkers=crowdBatch(street,5)
+const slope=z=>401+.08*z
+const walkerOnSlope={x:0,y:401,z:0,yaw:.45,seed:3,style:0,role:'commuter',speed:1.3,floorAt:(_,z)=>slope(z)}
+for(let i=0;i<31;i++){
+  walkerOnSlope.phase=i/31
+  walkers.draw([walkerOnSlope],i/30,eye)
+  const shade=street.children.find(mesh=>mesh.visible&&mesh.material.transparent)
+  assert.equal(shade.count,3)
+  for(let j=1;j<3;j++){
+    const m=new Matrix4()
+    shade.getMatrixAt(j,m)
+    const [x,y,z]=new Vector3().setFromMatrixPosition(m).toArray()
+    assert.ok(Math.hypot(x,z)<.8&&Math.abs(y-slope(z)-.026)<.002,'contact missed inclined ground')
+    assert.ok(shade.instanceColor.getX(j)>=0&&shade.instanceColor.getX(j)<=1)
+  }
+}
+walkers.draw([],2,eye)
+assert.ok(street.children.every(mesh=>!mesh.visible))
+walkers.dispose()
+assert.equal(street.children.length,0)
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const layout=layoutSurface(bytes,survey)

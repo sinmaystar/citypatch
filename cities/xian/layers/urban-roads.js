@@ -30,6 +30,12 @@ export function layer({data}){
     cell,
     way(id){const f=data.ways[id];if(street(f))return observe(f)},
     roadY:(way,x,z)=>data.roadY(sources.get(way),x,z),
+    obstructed(x,z,h){
+      const wall=data.inside(x,z)
+      if(!wall)return false
+      const floor=data.land(x,z),base=data.base(wall)
+      return base<floor+h&&base+wall.h>floor+.13
+    },
     signal:(x,z)=>signals.has(vertex(x,z)),signalPhase
   })
 }

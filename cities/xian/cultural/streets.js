@@ -1,0 +1,187 @@
+import {face,position} from '../heritage/layout.js'
+import {random,spotSeed} from '../../../src/engine/sampling.js'
+import words from './words.json' with {type:'json'}
+
+const {PI,hypot,ceil,atan2,round}=Math
+
+const shops=new Set([
+  -336.875,-354.125,-340.375,-310.5,-236.375,-243.625
+])
+export function streetLot({left:l,right:r,top:t,bottom:b}){
+  if(l>0){
+    return l===40.625&&t===691.375||
+      l>=54&&r<291&&t>675&&t<715&&b>=704&&b<=715.25||
+      l>=28&&r<289&&t>=726&&t<=734&&b<=812
+  }
+  return shops.has(l)&&t>=522&&t<735&&b>540&&b<=748
+}
+
+function row(q,x0,z0,x1,z1,depth,index,bar=false){
+  const angle=atan2(z1-z0,x1-x0),length=hypot(x1-x0,z1-z0)
+  const rand=random(spotSeed(x0,z0))
+  const count=round(length/(bar?7.1:5.75))
+  let u=0
+  for(let j=0;j<count;j++){
+    const v=(j+1+(j===count-1?0:.32*(rand()-.5)))/count
+    const m=(u+v)/2,w=(v-u)*length/2,d=depth/2
+    const fx=x0+(x1-x0)*m,fz=z0+(z1-z0)*m
+    const x=fx+Math.sin(angle)*d,z=fz-Math.cos(angle)*d
+    const seed=spotSeed(x*16,z*16)
+    const s=q.site('shop',x,z,w,d,angle)
+    s.y=q.land(fx,fz)+.236
+    const names=bar?words.cafes:words.trades
+    const name=(index+j)%names.length
+    const bay=Math.min(5.05,depth-.43)
+    const h=(bar?6.89:6.46)+rand()*.47
+    const shut=seed%7===3
+    const sign=seed%2?1:-1
+    const counter=shut?0:sign*w*.61
+    const awning=seed%5===1
+    Object.assign(s,{seed,name,bay,h,shut,counter,awning,bar})
+    const gap=shut?0:bay
+    q.solid(s,0,-gap/2,w,d-gap/2,h)
+    if(!shut){
+      q.level(s,0,d-bay/2,w,bay/2)
+      q.ceiling(s,w,d,h,3.01)
+      for(const side of [-1,1])q.solid(s,(w-.137)*side,d-bay/2,.137,bay/2,3.11)
+      q.solid(s,counter,d-.45,w*.265,.413,.91)
+      q.solid(s,0,d-bay+.21,w-.18,.21,2.23)
+      if(seed%3!==1){
+        const [a,b]=position(face(s,0),counter,d-1.42)
+        q.staff.push({x:a,y:s.y,z:b,yaw:s.angle+PI,role:'vendor',style:7+(seed>>5&1),seed,
+          start:bar?12:8.5,end:bar?24:20.5})
+      }
+    }
+    u=v
+  }
+}
+
+function arch(q,x,z,angle,gate){
+  const wide=gate==='academyStreet'
+  const posts=wide?[-5.67,-3.58,3.58,5.67]:[-4.86,-2.53,2.53,4.86]
+  const s=q.site('arch',x,z,posts[3],.97,angle)
+  s.gate=gate
+  s.posts=posts
+  s.clearance=wide?4.68:3.22
+  for(const u of posts)q.solid(s,u,0,.36,.565,s.clearance+.76)
+  q.solid(s,0,0,s.w+.45,.68,wide?9.6:6.4,s.clearance)
+}
+
+function lane(q,x,z,u,v,w,finish='lane'){
+  q.paving((x+u)/2,(z+v)/2,hypot(u-x,v-z)/2,w,atan2(v-z,u-x),finish)
+}
+
+function treeLine(q,x,z,u,v,seed,step=14.7){
+  const n=ceil(hypot(u-x,v-z)/step)
+  const rand=random(seed)
+  for(let i=0;i<n;i++){
+    const t=(i+.5+.17*(rand()-.5))/n
+    const a=x+(u-x)*t,b=z+(v-z)*t
+    const kind=seed%3===1?'ginkgo':'scholar'
+    q.tree(a,b,7.8+rand()*3.9,kind)
+    q.site('pit',a,b,.69,.69,atan2(v-z,u-x))
+  }
+}
+
+function post(q,x,z,angle,label){
+  const s=q.site(label?'sign':'lamp',x,z,.13,.13,angle)
+  s.label=label
+  q.solid(s,0,0,.092,.092,3.31)
+}
+
+function shuyuan(q){
+  lane(q,17,719.85,174,719.75,6.94)
+  lane(q,174,719.75,290.8,722.23,6.93)
+  q.paving(43.4,699,12.3,14.6,0,'brick')
+  arch(q,20.4,719.88,PI/2,'academyStreet')
+  const pagoda=q.site('pagoda',43.45,694.2,2.91,2.91)
+  q.solid(pagoda,0,0,2.67,2.58,19.7)
+  q.solid(pagoda,0,0,1.1,1.1,23,19.7)
+  for(const x of [34,51])for(const z of [690.1,703.4])q.tree(x,z,10.8,'pine')
+  q.path([34,720],[34,696],'temple',6.5,7,20.5)
+  q.path([147,722],[220,723],'market',6,7,22.5)
+  q.path([225,719],[288,720],'market',6.3,7.5,22)
+  q.path([224,730],[224,774],'market',6.5,8,21.5)
+  // Leave the north/south alleys and the existing noodle counter clear.
+  row(q,-25,712.4,16,712.45,12.8,0)
+  row(q,54.3,713.92,138.3,713.96,8.18,7)
+  row(q,141.42,713.85,157.48,713.8,8.91,22)
+  row(q,188.31,714.03,290.5,716.1,10.67,25)
+  row(q,98.4,726.41,26.4,726.58,9.71,43)
+  row(q,160.49,726.57,103.22,726.62,11.27,56)
+  row(q,221.14,727.6,160.75,726.57,14.4,66)
+  row(q,287.8,729.25,227.31,728.13,6.17,76)
+  for(const [x,z,w,d,h] of [
+    [51.1,772.08,20.4,35.72,14.9],
+    [204.38,761.6,16.6,19.47,12.4],[80.32,746.8,4.29,10.15,7.1],
+    [151.48,747.75,8.26,9.8,6.94]
+  ]){
+    const s=q.site('annex',x,z,w,d)
+    s.h=h
+    q.solid(s,0,0,w,d,h)
+  }
+  treeLine(q,43,724.03,97,724.02,2)
+  treeLine(q,57,716.09,132,716.12,3)
+  treeLine(q,106,724.08,156,724.04,2)
+  treeLine(q,181,715.97,284,718.11,4)
+  treeLine(q,188,724.25,219,725.02,8)
+  treeLine(q,232,725.32,282,726.81,8)
+  for(const x of [46,84.5,121,151,209,248,279]){
+    const z=x<=174?719.75:719.75+(x-174)*.021
+    const sign=x===84.5||x===151||x===248?-1:1
+    post(q,x,z+sign*3.47,sign>0?PI:0)
+  }
+  post(q,32,715.23,0,'shuyuan')
+  post(q,288.9,726.25,PI,'anju')
+}
+
+function west(q){
+  // Preserve both bends of Xiangzimiao Street for traffic. The cafes face
+  // the asphalt, with a setback for the walkway on the inside of the bend.
+  row(q,-237.5,717.1,-190.2,712,14.3,0,true)
+  row(q,-166,710.05,-143.8,710.08,11.8,7,true)
+  row(q,-133.8,710.08,-99,710.08,11.8,10,true)
+  row(q,-198.2,730.55,-241,735.3,12.48,15,true)
+  row(q,-329,713.17,-254,716.65,5.4,21,true)
+  row(q,-337.35,631.77,-340.03,696,4.73,32,true)
+  row(q,-331.93,544.74,-334.86,601.63,4.24,41,true)
+  row(q,-345.66,620.6,-342.4,548.47,5.73,49,true)
+  lane(q,-241.2,718.97,-184,712.84,1.41,'brick')
+  lane(q,-168,711.51,-98,711.56,1.75,'brick')
+  lane(q,-242,733.3,-198.6,728.41,1.38,'brick')
+  lane(q,-328,714.96,-252.7,718.64,1.96,'brick')
+  lane(q,-342.5,545,-345.23,621,2.16,'brick')
+  treeLine(q,-164,711.42,-147,711.42,4,13)
+  treeLine(q,-133,711.4,-101,711.4,4,13)
+  treeLine(q,-237,718,-192,713.03,5,13)
+  treeLine(q,-340.57,552,-343.39,618,7,14)
+  q.path([-333,716.2],[-255,719.79],'market',6.25,12,24)
+  q.path([-231,719.6],[-185,714.4],'street',7.1,7,23)
+  arch(q,-251.94,724.12,PI/2+.155,'defu')
+  post(q,-234.5,732.8,PI,'xiangzi')
+  post(q,-329.2,722.84,PI,'defu')
+  for(const [x,z] of [[-120,712.2],[-152,711.7],[-198.6,714.8],[-221.42,717.17],[-265,717.59],[-301,715.31],[-345,590.9],[-343.2,560.8]])post(q,x,z,0)
+}
+
+function wallWalk(q){
+  for(const [x,z,u,v] of [[310.5,790.79,358,790.92],[363,780.83,406,795.62],[410,797.28,431,804.33]]){
+    lane(q,x,z,u,v,1.67,'brick')
+    treeLine(q,x,z,u,v,2,13.4)
+  }
+  lane(q,290.5,728,291.5,774.3,1.63,'brick')
+  treeLine(q,290,728,291,773,3,12.5)
+  post(q,291.8,777.1,0,'sanxue')
+  post(q,381,787,0,'sanxue')
+  post(q,360,811.8,0,'east')
+  post(q,-201,817.31,0,'west')
+  for(const x of [92,162,206,377])post(q,x,814.38-.01*(x-108),0)
+  for(const x of [-284,-153])post(q,x,816.72,0)
+  q.path([306,790.8],[353.76,790.8],'temple',8.53,7,19)
+  q.path([364,791.41],[412,808.19],'temple',7,7,19)
+}
+
+export function oldTown(q){
+  shuyuan(q)
+  west(q)
+  wallWalk(q)
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state} from '../../tools/verification/places.mjs'
+import {watchdog} from '../../tools/verification/pacing.mjs'
 import {saved} from '../../tools/verification/progress.mjs'
 
 const words={
@@ -87,7 +88,7 @@ async function lengths(ui){
 }
 
 async function clearStatus(p,pattern){
-  await p.locator('#play-status').filter({hasText:pattern}).waitFor({state:'hidden'})
+  await p.locator('#play-status').filter({hasText:pattern}).waitFor({state:'hidden',timeout:watchdog(p,60000)})
 }
 
 async function freeSwim(ui,city,entry){

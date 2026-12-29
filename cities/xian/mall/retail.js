@@ -1,4 +1,4 @@
-import {frame} from '../zhonglou/architecture.js'
+import {frame,turn} from '../zhonglou/architecture.js'
 import {M,room,light} from './material.js'
 import {brand,poster,write} from './art.js'
 
@@ -76,7 +76,7 @@ function food(m,x,z,w){
 
 function display(m,x,z,w,d,h,shop,rear,seed){
  const i=shop.f.i
- const dining=i>=7
+ const {dining}=shop
  shade(m,x,z,w,d)
  if(i>=3&&i<=5){
   hanging(m,x,z,w-.143,fabric[seed%fabric.length])
@@ -125,11 +125,116 @@ function display(m,x,z,w,d,h,shop,rear,seed){
  }
 }
 
+function kitchen(m,shop,board,end){
+ const {d,w,seed,booths}=shop,l=w/2
+ const base=seed%2?M.teak:M.lacquer
+ const height=shop.f.ceiling-shop.f.y
+ const plate=poster(12,1.95)
+ m.wall(-l,.09,l,3.731,end+.017,base)
+ m.wall(-l+.16,1.023,l-.16,2.363,end+.042,M.edge)
+ m.wall(-l+.31,1.16,l-.31,2.245,end+.051,stock[1],[0,0,round(w*4),3])
+ m.wall(-l+.33,2.315,l-.33,2.35,end+.091,M.cove)
+ m.wall(-l+.11,2.43,l-.11,3.525,end+.089,M.board)
+ for(let i=0;i<4;i++){
+  const x=w*(i-1.5)*.235
+  const a=(i+seed)%4
+  m.wall(x-w*.115,2.484,x+w*.115,3.448,end+.119,plate,[0,a*.25,1,a*.25+.25])
+ }
+ m.wall(-1.93,1.82,1.93,2.286,end+.113,board)
+ write(m,'counter',0,1.909,end+.13,2.768,.318)
+ m.floor(-l,end,l,end+.249,1.074,M.ivory)
+ m.wall(-l,.089,l,1.067,end+.164,base)
+ m.wall(-l,.813,l,1.068,end+.182,M.steel)
+ m.wall(-l,.113,l,.19,end+.182,glow)
+ for(const s of [-1,1]){
+  const u=s*(l-.128)
+  const n=Math.max(1,round((d-2.59)*.212))
+  for(let i=0;i<n;i++){
+   const v=-2.04-i*(d-3.22)/n,a=v-(d-3.22)/n
+   m.quad(base,[u,.132,a],[u,.132,v],[u,3.455,v],[u,3.455,a])
+   m.quad(poster(13,1.24),[u-s*.024,1.08,a+.141],[u-s*.024,1.08,v-.141],
+    [u-s*.024,3.03,v-.141],[u-s*.024,3.03,a+.141])
+   m.quad(glow,[u-s*.043,3.114,a+.098],[u-s*.043,3.114,v-.098],
+    [u-s*.043,3.154,v-.098],[u-s*.043,3.154,a+.098])
+  }
+  if(booths)for(const t of [.32,.78]){
+   const x=s*w*.387,v=-d*t
+   shade(m,x,v,2.18,2.13)
+   const back=seed%2?leather:velvet
+   for(const q of [-1,1]){
+    m.box(x,0,v+q*.761,2.166,.48,.588,back)
+    m.box(x,.43,v+q*.958,2.166,.754,.19,back)
+    m.wall(x-1.084,1.118,x+1.084,1.158,v+q*.958+.098,M.brass)
+   }
+   m.box(x,.012,v,.36,.708,.596,M.edge)
+   m.box(x,.699,v,1.958,.086,.931,M.teak)
+   m.wall(x-.886,.789,x+.886,.917,v-.143,flasks[0],[0,0,8,1])
+   m.floor(x-.673,v-.27,x-.293,v+.26,.791,M.ivory)
+   m.floor(x+.293,v-.27,x+.673,v+.26,.791,M.ivory)
+  }
+ }
+ for(const z of [-2.31,-d*.51,-d+1.31]){
+  m.box(0,height-.316,z,w,.316,.298,base)
+  m.floor(-l+.136,z-.037,l-.136,z+.036,height-.322,M.cove)
+ }
+}
+
+function salon(m,shop,board,end,name,signWidth){
+ const {f,w,d,grocery,seed}=shop,l=w/2
+ const i=f.i
+ const print=[8,10,8,9,9,9,11,8,8][i]
+ const color=poster(print,i===1?1.912:1.446)
+ const shelves=grocery?stock[1]:color
+ function scale(length){return round(length/(grocery?.184:2.23))}
+ const rows=grocery?5:1
+ m.wall(-l+.25,.26,l-.25,2.5,end+.05,shelves,[0,0,scale(w),rows])
+ m.wall(-l+.25,2.5,l-.25,2.55,end+.079,M.cove)
+ m.wall(-l+.27,2.62,l-.27,3.35,end+.041,board)
+ write(m,name,0,2.83,end+.065,signWidth*.74,.337)
+ for(const s of [-1,1]){
+  const r=s*(l-.181)
+  m.quad(shelves,[r,.47,end+.34],[r,.47,-1.49],[r,2.48,-1.49],[r,2.48,end+.34],
+   [0,0,scale(d-2.2),rows])
+  const x=s*w*.31
+  m.floor(x-.037,end+.211,x+.037,-1.56,f.ceiling-f.y-.041,M.cove)
+  m.wall(x-.056,0,x+.056,2.628,end+.072,M.champagne)
+  if(d>7){
+   const a=seed%2?M.teak:M.board
+   m.wall(x-.952,2.586,x+.952,2.765,end+.026,a)
+   m.quad(M.cove,[r,.31,end+.34],[r,.31,-1.53],[r,.347,-1.53],[r,.347,end+.34])
+  }
+ }
+}
+
+// End faces also address the cross-aisles and the bridge landing.
+function endWindow(m,shop,side,name,print){
+ const {w,d,seed,dining}=shop
+ const face=turn(m,side*w*.5,-d/2,-side*PI/2)
+ const l=d/2-.21,t=seed%2?M.teak:M.column
+ face.wall(-l,.125,l,3.139,.012,t)
+ face.wall(-l,.188,l,.274,.041,M.steel)
+ face.wall(-l,3.047,l,3.119,.045,M.white)
+ if(d<7){
+  face.wall(-l+.28,.41,l-.28,2.88,.048,poster(dining?13:print))
+  return
+ }
+ for(const s of [-1,1]){
+  const x=s*d*.308
+  face.wall(x-.994,.319,x+.994,2.923,.036,M.edge)
+  face.wall(x-.937,.382,x+.937,2.849,.046,poster(s>0?print:dining?12:13))
+ }
+ const panel=d*.157
+ face.wall(-panel,.4,panel,2.79,.034,M.board)
+ face.wall(-panel,.739,panel,.772,.053,M.amber)
+ face.wall(-panel,2.459,panel,2.49,.053,M.amber)
+ write(face,name,0,1.42,.053,panel*1.643,.39)
+}
+
 function stall(batch,clear,shop){
  const {x,z,w,d,f,angle,seed}=shop
  const m=frame(batch,x,f.y,z,angle),g=frame(clear,x,f.y,z,angle)
  const h=f.ceiling-f.y,i=f.i,l=w/2
- const dining=i>=7
+ const {dining}=shop
  const tone=panel[(seed*5+i)%panel.length]
  const dark=tone===M.ivory||tone===M.column
  const trim=seed%2?M.brass:M.steel
@@ -138,21 +243,17 @@ function stall(batch,clear,shop){
  const print=[seed%2?5:4,2,1,3,3,4,6,5,seed%2?4:5][i]
  const signWidth=min(w*.429,name.length*.538+.68)
  const printWidth=min(w*.171,1.884)
- const entrance=2.741+seed%3*.156
+ const {entrance}=shop
  const end=-d+.57
  // The back and sides enclose the entire bay, including the corner
  // behind the freestanding displays.
  m.wall(-l,0,l,h,end,tone)
- m.wall(-l+.25,.26,l-.25,2.5,end+.05,stock[seed%2],[0,0,round(w/.167),5])
- m.wall(-l+.25,2.5,l-.25,2.55,end+.079,M.cove)
- m.wall(-l+.27,2.62,l-.27,3.35,end+.041,board)
- write(m,name,0,2.83,end+.065,signWidth*.74,.337)
+ for(const side of shop.ends)endWindow(m,shop,side,name,print)
+ if(dining)kitchen(m,shop,board,end)
+ else salon(m,shop,board,end,name,signWidth)
  for(const s of [-1,1]){
   const u=s*(l-.07)
   m.quad(tone,[u,0,end-.57],[u,0,.006],[u,h,.006],[u,h,end-.57])
-  const r=u-s*.111
-  m.quad(stock[(seed+i)%2],[r,.47,end+.34],[r,.47,-1.49],[r,2.48,-1.49],[r,2.48,end+.34],
-   [0,0,round(d*.74/.19),4])
   m.wall(u-.134,0,u+.134,h,.045,trim)
   const a=s*w*.19,b=s*(l-.15)
   g.wall(a,.058,b,entrance,.014,M.glass)
@@ -211,8 +312,9 @@ function diamond(m,g){
  gem(m,0,1.128,0,1.337)
 }
 
-function islands(batch,clear,site){
+function islands(batch,clear,site,f){
  for(const {x,z,y,w,d,i,kind} of site.islands){
+  if(i!==f.i)continue
   const m=frame(batch,x,y,z)
   shade(m,0,0,w,d)
   if(kind==='bench'){
@@ -240,7 +342,7 @@ function islands(batch,clear,site){
  }
 }
 
-export function retail(batch,clear,site){
- islands(batch,clear,site)
- for(const shop of site.shops)stall(batch,clear,shop)
+export function retail(batch,clear,site,f){
+ islands(batch,clear,site,f)
+ for(const shop of site.shops)if(shop.f===f)stall(batch,clear,shop)
 }

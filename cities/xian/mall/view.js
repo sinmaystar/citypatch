@@ -2,6 +2,7 @@ import {ShapeUtils,Vector2} from 'three'
 import {Masonry} from '../heritage/mesh.js'
 import {frame,side} from '../zhonglou/architecture.js'
 import {M,material} from './material.js'
+import {limitFloors} from './visibility.js'
 import {parking} from './parking.js'
 import {retail} from './retail.js'
 import {garden} from './garden.js'
@@ -44,11 +45,12 @@ export function drawMall(root,data,tile,level,uniforms){
  }
  function add(batch,section,clear=false){
   if(!batch.used)return
-  const obj=batch.mesh(material(uniforms,clear))
+  const obj=batch.mesh(material(uniforms,clear,data.mall))
   obj.name='Xiaozhai SAGA / '+section
   obj.castShadow=section==='shell'&&level>=0
   obj.receiveShadow=section==='shell'&&level>=0
   root.add(obj)
+  return obj
  }
  add(exterior,'shell')
  if(level===2){
@@ -59,9 +61,13 @@ export function drawMall(root,data,tile,level,uniforms){
   add(rain,'cascade',true)
   add(inside,'gallery')
   const shops=new Masonry(level)
-  retail(shops,glazing,site)
-  parking(shops,site)
-  add(shops,'stores')
+  const starts=[0]
+  for(const f of site.floors){
+   if(f.i<9)retail(shops,glazing,site,f)
+   else parking(shops,site,f)
+   starts.push(shops.used*1.5)
+  }
+  limitFloors(add(shops,'stores'),site.floors,starts)
  }
  add(glazing,'glass',true)
 }

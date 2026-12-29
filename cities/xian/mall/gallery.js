@@ -3,7 +3,7 @@ import {paint} from '../heritage/finishes.js'
 import {write,directory} from './art.js'
 import {concourse} from './concourse.js'
 import {M} from './material.js'
-import {east} from './layout.js'
+import words from './inscriptions.json' with {type:'json'}
 
 const {abs,PI,ceil,round}=Math
 
@@ -25,11 +25,15 @@ function balustrade(batch,clear,f){
 function escalator(m,g,f){
  const {a,b,l,r,z,w,start,end,stairs}=f
  const moving=!stairs,run=end-start,rise=b-a
- const n=ceil(abs(rise)/(moving?.181:.155))
+ const n=f.count??ceil(abs(rise)/(moving?.181:.155))
  const dx=run/n,dy=rise/n,k=w/2
  const front=z+k-.133,back=z-k+.133
- const direction=f.hole===east&&z>3986?-1:1
- const mark=color=>({...paint(color,0,19,0,1),light:128+round(dx*direction*360),gloss:128+round(dy*direction*610)})
+ const speed=f.speed??0
+ const direction=Math.sign(speed)
+ // For moving treads the three finish bytes encode displacement per
+ // step and signed-belt timing. All treads of a flight share a phase.
+ const mark=color=>({...paint(color,0,19,0,round(100*abs(speed)/dx)),
+  light:128+round(dx*direction*360),gloss:128+round(dy*direction*610)})
  const plate=moving?mark(0x48484a):M.base
  const toe=moving?mark(0xdcb349):M.champagne
  const bounds=[start,end,start,end]
@@ -80,11 +84,11 @@ function escalator(m,g,f){
  }
 }
 
-function bracket(m,x,z,y,h,w,id){
+function bracket(m,x,z,y,h,w,id,reverse=id){
  m.box(x,y,z,w,h,.128,M.board)
  for(const s of [-1,1])m.box(x+s*w*.385,y+h,z,.041,.694,.041,M.steel)
  write(m,id,x,y+h*.221,z+.074,w*.85,h*.56)
- write(m,id,x,y+h*.221,z-.074,-w*.85,h*.56)
+ write(m,reverse,x,y+h*.221,z-.074,-w*.85,h*.56)
 }
 
 function columns(m,site){
@@ -103,6 +107,42 @@ function columns(m,site){
  }
 }
 
+function entry(batch,lift,f){
+ const m=frame(batch,lift.door,f.y,lift.z,-PI/2)
+ const h=f.ceiling-f.y
+ m.box(0,0,-.151,lift.d,h,.308,M.column)
+ m.wall(-2.68,.011,2.68,.153,.011,M.steel)
+ for(const s of [-1,1]){
+  const u=s*1.32
+  m.box(u,0,.012,1.978,2.73,.101,M.steel)
+  m.wall(u-.876,.036,u+.876,2.641,.069,M.dark)
+  for(const t of [-1,1]){
+   m.wall(u+.014*t,.083,u+.81*t,2.557,.077,M.champagne)
+   m.wall(u+.029*t,.114,u+.038*t,2.53,.083,M.steel)
+   m.wall(u+.563*t,.083,u+.643*t,2.557,.084,M.steel)
+   m.wall(u+.599*t,.083,u+.611*t,2.557,.089,M.amber)
+  }
+  m.box(u,.005,.116,1.85,.039,.238,M.steel)
+  m.wall(u-.871,2.586,u+.871,2.633,.08,M.cove)
+  m.wall(u-.453,2.853,u+.453,3.316,.039,M.board)
+  write(m,words.floor[f.i],u,2.939,.047,.474,.294,0xffb043,3.71)
+  m.box(s*2.516,.012,.045,.093,h-.023,.103,M.champagne)
+ }
+ m.box(0,.768,.061,.466,1.632,.121,M.steel)
+ m.wall(-.188,.832,.188,2.316,.13,M.board)
+ write(m,'atriumLift',0,2.092,.142,.344,.116)
+ write(m,words.floor[f.i],0,1.726,.142,.226,.176)
+ for(const s of [-1,1]){
+  const y=1.274+.14*s
+  m.wall(-.107,y-.104,.107,y+.106,.146,M.steel)
+  m.wall(-.091,y-.091,.091,y+.089,.154,M.dark)
+  const lamp=f.i===0&&s<0||f.i===8&&s>0?M.base:M.amber
+  for(const t of [-1,1])m.beam(t*.063,y-.033*s,0,y+.035*s,.168,.017,.014,lamp)
+ }
+ m.box(0,h-.384,.058,lift.d,.312,.185,M.edge)
+ m.wall(-2.679,h-.241,2.679,h-.19,.167,M.cove)
+}
+
 function platform(m,g,site){
  const y=site.floors[8].y
  m.box(62,y-.79,3983,4,.79,26,M.ivory)
@@ -117,6 +157,7 @@ function platform(m,g,site){
  }
  const lift=site.plant.find(p=>p.kind==='lift')
  const {x,z,w,d,h}=lift
+ for(const f of site.floors.slice(0,9))entry(m.batch,lift,f)
  for(let side=0;side<4;side++){
   const span=side%2?d:w
   const face=frame(m.batch,x,0,z,side*PI/2),pane=frame(g.batch,x,0,z,side*PI/2)
@@ -136,7 +177,7 @@ function platform(m,g,site){
  }
  for(const s of [-1,1]){
   const u=z+s*1.32
-  const panel=c=>({...c,layer:32,light:s>0?31:0})
+  const panel=c=>({...c,layer:39,light:s>0?31:0})
   for(const t of [-1,1]){
    m.box(x+t*1.266,lift.y,u,.136,h-lift.y,.196,M.steel)
    m.box(x+t*1.296,lift.y,u+.189,.061,h-lift.y,.064,M.edge)
@@ -166,24 +207,24 @@ function wayfinding(batch,m,site){
    for(const x of [37.2,68.8]){
     const p=frame(batch,x,y,3995.3)
     p.box(0,1.82,.394,.93,.84,.27,M.board)
-    write(p,['B2','B1','1F','2F','3F','4F','5F','6F','7F'][i],0,2.016,.534,.603,.44)
+    write(p,words.floor[i],0,2.016,.534,.603,.44)
    }
   }
   if(i>1){
    bracket(m,148,3998.42,ceiling-1.19,.56,3.9,'stair')
-   if(i<9)bracket(m,53,4014,ceiling-1.26,.59,5.57,'atrium')
+   if(i<9)bracket(m,53,4014,ceiling-1.26,.59,5.57,'atrium','back')
   }
  }
  bracket(m,21,3995.71,site.floors[2].ceiling-1.26,.57,4.84,'metroWay')
  bracket(m,21,3995.71,site.floors[1].ceiling-1.26,.57,4.84,'metroWay')
- bracket(m,22,3994.91,site.floors[0].ceiling-1.26,.57,6.46,'toMetro')
- for(const [x,i,a,id] of [[74,2,-PI/2,'express'],[127,7,PI/2,'return']]){
+ bracket(m,22,3994.91,site.floors[0].ceiling-1.26,.57,6.46,'toMetro','toMetroReverse')
+ for(const [x,i,a,id] of [[74,2,PI/2,'express'],[127,7,-PI/2,'return']]){
   const s=frame(batch,x,site.floors[i].ceiling,3986.33,a)
-  bracket(s,0,0,-1.27,.639,5.32,id)
+  bracket(s,0,0,-1.27,.639,5.32,id,i===2?'atrium':'upperWay')
  }
  for(const i of [2,3]){
   const s=frame(batch,-12,site.floors[i].ceiling,4017,.762)
-  bracket(s,0,0,-1.27,.632,5.65,'junction')
+  bracket(s,0,0,-1.27,.632,5.65,'junction',i===3?'bridge':'back')
  }
 }
 

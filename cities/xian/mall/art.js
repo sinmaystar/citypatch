@@ -28,11 +28,14 @@ export function poster(i,light=1.3){return paint(0xffffff,light,posterStart+i,0,
 function texture(bytes,w,h,count,letters=false){
  const map=new T.DataArrayTexture(bytes,w,h,count)
  if(letters)map.format=T.RedFormat
- else map.colorSpace=T.SRGBColorSpace
+ else{
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapS=T.RepeatWrapping
+ }
  map.generateMipmaps=true
  map.minFilter=T.LinearMipmapLinearFilter
  map.magFilter=T.LinearFilter
- map.anisotropy=4
+ map.anisotropy=2
  map.needsUpdate=true
  return map
 }
@@ -72,7 +75,7 @@ export function signs(){
 // Original lightbox artwork. Each design gets independent mip levels to
 // keep its outline clean at the shallow angles on Xiaozhai East Road.
 export function prints(){
- const w=384,h=512,n=8,g=canvas(w,h)
+ const w=384,h=512,n=14,g=canvas(w,h)
  const bytes=new Uint8Array(w*h*n*4)
  function store(i){
   bytes.set(g.getImageData(0,0,w,h).data,i*w*h*4)
@@ -123,13 +126,13 @@ export function prints(){
  oval(192,256,133,133,fade(55,150,320,384,'#fff7d9','#f7c38b','#d65151'))
  oval(192,256,127,127,'#be1534')
  type(g,words.campaign,192,229,199,47,'#ffefb5',1)
- type(g,'S A G A',192,283,124,22,'#fff0cd',2)
+ type(g,words.art.campaign,192,283,124,22,'#fff0cd',2)
  type(g,words.campaignSub,192,322,121,14,'#fff0cd')
  store(0)
 
  rect(0,0,w,h,fade(0,0,w,h,'#52232d','#ed9875','#ffdfc2','#bf5939'))
  for(let i=0;i<7;i++)flower(15+354*(i%2),204+i*48,53+15*sin(i*17))
- title('PERLE','E A U   D E   P A R F U M','#4a1727')
+ title(words.art.perfume,words.art.fragrance,'#4a1727')
  oval(190,435,136,24,'#44150759')
  const gold=fade(142,0,244,0,'#643926','#ffc781','#fff9db','#d29b54','#5a2413')
  rect(160,163,64,68,gold)
@@ -141,11 +144,11 @@ export function prints(){
  oval(154,261,56,9,'#fffaedab',-.52)
  rect(136,289,112,68,'#fff1d3')
  type(g,words.fragrance,192,314,65,19,'#3e2323',1)
- type(g,'PERLE',192,342,32,7,'#3e2323',2)
+ type(g,words.art.perfume,192,342,32,7,'#3e2323',2)
  store(1)
 
  rect(0,0,w,h,fade(0,0,w,h,'#0a151e','#426174','#040811'))
- title('NORTH','A U T O M A T I C','#eed2a2')
+ title(words.art.watch,words.art.automatic,'#eed2a2')
  g.save();g.translate(192,337);g.rotate(.32)
  rect(-68,-186,136,420,fade(-68,0,68,0,'#100f0c','#88756e','#493e34','#100f0c'))
  for(let i=0;i<9;i++)rect(-66,-182+47*i,132,3,'#1b1711')
@@ -158,7 +161,7 @@ export function prints(){
   rect(bold?-2:-1,89+(bold?0:13),bold?4:2,bold?19:6,'#e6c9a0')
   g.rotate(PI/30)
  }
- type(g,'N O R T H',0,-46,69,11,'#fff4dd',2)
+ type(g,words.art.dial,0,-46,69,11,'#fff4dd',2)
  poly('#e2bd7d',-4,5,3,-5,80,-62)
  poly('#fff2c0',-3,5,4,-3,-65,-46)
  oval(0,0,7,7,'#fff2d6')
@@ -166,7 +169,7 @@ export function prints(){
  store(2)
 
  rect(0,0,w,h,fade(0,0,w,h,'#f9ecdc','#e4ae78','#bd673d'))
- title(words.coats,'A U T U M N   /   W I N T E R','#421714')
+ title(words.coats,words.art.coats,'#421714')
  poly('#5a3028',87,203,163,171,221,171,292,205,366,439,304,461,276,349,298,511,79,511,105,346,68,458,17,435)
  poly('#b36537',87,203,169,169,192,317,192,502,79,502,105,304,59,452,6,432)
  poly('#90502e',226,169,294,203,370,432,312,450,271,302,298,502,190,502,190,317)
@@ -186,11 +189,11 @@ export function prints(){
    poly('rgb('+[86-i*10,140-i*12,127-i*9]+')',j*15-44,520,j*15,y,j*15+98,520)
   }
  }
- title(words.sport,'F I N D   Y O U R   T R A I L','#154139')
+ title(words.sport,words.art.sport,'#154139')
  store(4)
 
  rect(0,0,w,h,fade(0,0,w,h,'#200907','#971c10','#b63219'))
- title(words.noodles,'X I A O Z H A I    ·    X I ’ A N','#f9dfa9')
+ title(words.noodles,words.art.street,'#f9dfa9')
  oval(192,344,176,158,'#62180c')
  oval(192,329,182,163,'#fcf3dc')
  oval(192,329,162,146,'#9c431a')
@@ -208,7 +211,7 @@ export function prints(){
  store(5)
 
  rect(0,0,w,h,fade(0,0,w,h,'#0b061b','#162a53','#189ba5'))
- title('PIXEL','C A P T U R E   L I G H T','#eefaff')
+ title(words.art.phone,words.art.capture,'#eefaff')
  for(let i=0;i<3;i++){
   g.save();g.translate(75+i*104,245+66*i);g.rotate(-.42)
   const c=['#3555ab','#3d3552','#e8c069'][i]
@@ -246,5 +249,100 @@ export function prints(){
   }
  }
  store(7)
+ function bottle(x,y,size,index){
+  const base=['#ab5240','#e1c4a3','#392728','#d18e82','#fdd196'][index%5]
+  const top=y-size
+  rect(x-9,top,18,size,fade(x-9,top,x+9,top,base,'#f8dbbc',base,'#231717'))
+  rect(x-5,top-9,10,9,fade(x-5,0,x+4,0,'#815d31','#ffedb2','#967456'))
+  rect(x-7,top+size*.38,14,11,'#fae9da')
+  rect(x-4,top+size*.52,8,1,'#3b302b')
+ }
+ function rack(y){
+  rect(0,y,w,18,fade(0,y,0,y+18,'#ffc575','#fff3d1','#a86d44','#311c13'))
+ }
+ rect(0,0,w,h,'#4c2923')
+ for(let i=0;i<6;i++){
+  const y=85+i*85
+  rect(0,y-86,w,86,fade(0,y-86,0,y,'#ffe7b5','#995f4c','#492621','#ac8270'))
+  for(let j=0;j<16;j++)bottle(j*24+13,y-13,39+12*cos(i*12+Math.floor(j/4)*31),i+Math.floor(j/4))
+  rack(y-15)
+ }
+ store(8)
+
+ rect(0,0,w,h,fade(0,0,0,h,'#693927','#b69f89','#2a201b','#8d6951'))
+ for(let i=0;i<2;i++){
+  const y=256*i
+  rack(y);rect(0,y+39,w,5,gold)
+  for(let j=0;j<12;j++){
+   const x=j*32
+   const col=['#bb7844','#cfc5b7','#5b727f','#eee6d8','#3d2d33','#ad5549'][i*3+Math.floor(j/4)]
+   poly('#281c15',x,y+73,x+35,y+42,x+55,y+73)
+   rect(x+34,y+38,3,15,'#cbb894')
+   poly(fade(x,0,x+43,0,'#211814',col,'#402f2a',col),x,y+68,x+33,y+54,
+    x+52,y+72,x+68,y+200,x+39,y+197,x+45,y+230,x+2,y+227)
+   poly('#251c1866',x+33,y+58,x+19,y+126,x+9,y+75)
+  }
+ }
+ rack(493)
+ store(9)
+
+ rect(0,0,w,h,fade(0,0,w,h,'#0e2027','#293438','#1d1212'))
+ for(let i=0;i<3;i++){
+  const y=40+163*i
+  for(let j=0;j<3;j++){
+   const x=j*128+64
+   poly(fade(x-53,0,x+54,0,'#8e806e','#eee6d7','#c5b9a1'),x-25,y,x+25,y,x+54,y+39,x+34,y+103,x-34,y+103,x-54,y+39)
+   g.beginPath();g.ellipse(x,y+3,29,61,0,0,PI)
+   g.strokeStyle='#a1712f';g.lineWidth=3;g.stroke()
+   oval(x,y+64,6,10,'#845324')
+   oval(x,y+62,5,8,j%2?'#186644':'#9b251f')
+   rect(x-42,y+103,84,6,gold)
+  }
+  rack(y+119)
+ }
+ store(10)
+
+ rect(0,0,w,h,'#e4ded2')
+ for(let i=0;i<4;i++){
+  const y=i*128
+  rect(0,y,w,103,fade(0,y,0,y+113,'#646062','#edeae6','#868184'))
+  for(let j=0;j<5;j++){
+   const x=j*76+12
+   rect(x,y+18,47,86,'#0e0d14')
+   rect(x+4,y+22,39,76,fade(x+4,y+22,x+39,y+98,'#080824',i%2?'#267388':'#da807e','#74cfe3'))
+   rect(x+18,y+22,14,4,'#100f1b')
+  }
+  rack(y+109)
+ }
+ store(11)
+
+ rect(0,0,w,h,'#2e130a')
+ for(let i=0;i<4;i++){
+  const y=i*128
+  rect(2,y+5,w-4,118,fade(0,0,w,0,'#63190c','#ae3a17','#c56025'))
+  rect(9,y+11,w-18,1,'#e9ad68');rect(9,y+116,w-18,1,'#e9ad68')
+  const x=82
+  oval(x,y+65,58,48,'#f9dfb7');oval(x,y+64,49,39,i%2?'#e9b476':'#a04f1b')
+  for(let j=0;j<30;j++){
+   const u=x+34*cos(j)*cos(j*49),v=y+61+27*sin(j*9)
+   oval(u,v,j<15?13:4,j<15?7:4,j<15?'#ffe2ac':j%2?'#548233':'#b12816',j*17)
+  }
+  type(g,[words.dumpling,words.noodle,words.paomo,words.drinks][i],246,y+57,149,39,'#ffedc9',1)
+  type(g,words.art.menu,246,y+93,114,13,'#dda05f',2)
+ }
+ store(12)
+
+ rect(0,0,w,h,fade(0,0,0,h,'#efe2ca','#faeacb','#c49f6a'))
+ oval(225,134,51,51,'#c9593c')
+ for(let i=0;i<15;i++){
+  const y=201+i*22
+  for(let j=0;j<64;j++){
+   const t=y+54*cos(i*4.23+j*.117)+19*sin(i*8.5+j*.63)
+   poly('rgba('+[139-i*8,152-i*9,135-i*8,.81]+')',j*6-39,h,j*6,t,j*6+45,h)
+  }
+ }
+ type(g,words.hills,89,101,108,49,'#554132',1)
+ rect(69,151,46,12,'#b83928')
+ store(13)
  return texture(bytes,w,h,n)
 }

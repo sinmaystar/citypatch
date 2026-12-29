@@ -59,7 +59,7 @@ const fields=`
   vec3 sky=mix(sgAir,sgZenith,smoothstep(.03,.68,r.y));
   sky=mix(sky,cloud,.68*sgDay*(1.-sgOvercast));
   float street=cell(vec2(floor(uv.x*66.),1.));
-  float height=.135+.47*street-scenePoint.y*.002+.821;
+  float height=.135+.47*street-(scenePoint.y+cameraPosition.y)*.002+.821;
   vec2 wall=vec2(uv.x*571.,(r.y-height)*36.);
   float pane=step(.13,fract(wall.x))*step(.33,fract(wall.y));
   vec3 city=vec3(.082,.077,.075)*(.84+1.3*street-.74*pane)*sgDay;
@@ -73,9 +73,9 @@ const shade=`
  int k=int(coating.x+.5);
  vec3 albedo=stain.rgb;
  vec2 uv=faceUV;
- vec3 p=scenePoint;
- vec3 n=normalize(cross(dFdx(p),dFdy(p)));
- vec3 look=normalize(p-cameraPosition);
+ vec3 p=scenePoint+cameraPosition;
+ vec3 n=normalize(cross(dFdx(scenePoint),dFdy(scenePoint)));
+ vec3 look=normalize(scenePoint);
  float horizon=pow(1.-clamp(abs(dot(n,look)),0.,1.),3.);
  float metal=coating.z;
  float light=coating.y;
@@ -85,16 +85,20 @@ const shade=`
  bool room=abs(coating.w-1.)<.1;
  bool bright=coating.w>1.5;
  bool roof=abs(n.y)>.7;
- vec2 mapPoint=roof?p.xz:vec2(p.x*n.z-p.z*n.x,p.y);
- vec3 grain=texture2D(sagaRock,mapPoint*.24).rgb-.5;
- float mineral=texture2D(sagaRock,mapPoint*vec2(.057,.107)).b-.5;
+ vec2 mapPoint=roof?p.xz:vec2(p.x*n.z-(p.z-3983.)*n.x,p.y);
+ float mineral=0.;
+ float grain=0.;
+ if((k>=2&&k<=5)||k==8||k==16||k==17){
+  grain=texture2D(sagaRock,mapPoint*.24).b-.5;
+  mineral=texture2D(sagaRock,mapPoint*vec2(.057,.107)).b-.5;
+ }
  vec3 extra=vec3(0.);
  float power=1.;
  if(k>=${signStart}){
   float ink=texture(sagaType,vec3(uv.x,1.-uv.y,float(k-${signStart}))).r;
   if(ink<.35)discard;
   albedo*=smoothstep(.26,.74,ink);
- }else if(k==32){
+ }else if(k==39){
   if(bright){
    light=2.4;
   }else if(metal>.5&&metal<.57){
@@ -122,7 +126,7 @@ const shade=`
   float tone=cell(floor(tile));
   float joint=seam(tile,.0054);
   float lip=seam(tile,.011);
-  albedo*=clamp(1.+1.05*grain.b+mineral*1.48,.71,1.23)*(.86+.17*tone+.12*lip-.51*joint);
+  albedo*=clamp(1.+1.05*grain+mineral*1.48,.71,1.23)*(.86+.17*tone+.12*lip-.51*joint);
   if(k==2){
    float cone=pow(.5+.5*cos(1.75*mapPoint.x),2.);
    light*=.68+1.17*cone+.45*pow(clamp(1.-uv.y,0.,1.),3.);
@@ -135,7 +139,7 @@ const shade=`
   float border=1.-smoothstep(.46,.468,max(abs(grid.x),abs(grid.y)));
   float field=mix(.65,1.,border);
   float line=seam(tile*.1666667,.0034);
-  vec3 veining=vec3(.96,.93,.88)*(grain.b*.69+mineral*1.07);
+  vec3 veining=vec3(.96,.93,.88)*(grain*.69+mineral*1.07);
   albedo*=clamp(vec3(.922+.102*intensity)+veining,.72,1.09)*(1.-joint*.39);
   if(k!=17){
    albedo*=field+.38*line;
@@ -172,7 +176,7 @@ const shade=`
   float ridge=max(cove.x,cove.y);
   float recessed=band(ridge-.448,.014);
   float inset=band(ridge-.427,.0048);
-  float grainWash=grain.b*.28;
+  float grainWash=grain*.28;
   albedo*=.77+grainWash+.17*pool-.64*recessed-.34*seam(lamps,.006);
   extra+=indoor*vec3(1.,.84,.63)*(4.5*stop+.26*pool+1.37*inset);
  }else if(k==6||k==7){
@@ -308,32 +312,42 @@ const finish=`
 const cache=new WeakMap()
 let typeMap,posters
 
-export function material(uniforms,clear){
+export function material(uniforms,clear,mall){
  let pair=cache.get(uniforms)
  if(!pair)cache.set(uniforms,pair=new Map())
  if(pair.has(clear))return pair.get(clear)
  const m=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,transparent:clear,depthWrite:!clear})
+ const sagaLift={value:-1},sagaDrive={value:0}
+ m.onBeforeRender=()=>{
+  sagaLift.value=mall?.carY??-1
+  sagaDrive.value=mall?.powered?1:0
+ }
  m.forceSinglePass=true
  m.customProgramCacheKey=()=>clear?'saga-glass':'saga-solid'
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,uniforms,{
+   sagaLift,sagaDrive,
    sagaRock:{value:plate('rock')},sagaSky:{value:plate('sky')},
    sagaType:{value:typeMap??=signs()},sagaPoster:{value:posters??=prints()}
   })
-  s.vertexShader='uniform float sgTime; attribute vec4 pigment,inlay;\n'+varyings+s.vertexShader.replace('#include <begin_vertex>',`
+  s.vertexShader='uniform float sgTime,sagaLift,sagaDrive; attribute vec4 pigment,inlay;\n'+varyings+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   if(abs(inlay.x-19.)<.5){
+   bool tread=abs(inlay.x-19.)<.5;
+   if(tread&&sagaDrive>.5){
     vec2 stepSize=(inlay.yz-128.)/vec2(360.,610.);
-    transformed.xy+=stepSize*(fract(sgTime*1.51)-.5);
+    transformed.xy+=stepSize*(fract(sgTime*(inlay.w*.01))-.5);
    }
-   if(abs(inlay.x-32.)<.5){
+   if(abs(inlay.x-39.)<.5){
     float tick=mod(sgTime+inlay.y,62.);
     float journey=min(tick,62.-tick);
-    transformed.y+=34.53*smoothstep(1.7,29.,journey);
+    float lift=34.53*smoothstep(1.7,29.,journey);
+    if(inlay.y>.5&&sagaLift>=0.)lift=sagaLift-408.5;
+    transformed.y+=lift;
    }
-   scenePoint=transformed;faceUV=uv;
+   scenePoint=transformed-cameraPosition;faceUV=uv;
    stain=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
    coating=inlay*vec4(1.,.05,.00392157,1.);
+   if(tread)coating.w=1.;
   `)
   s.fragmentShader=atmosphereFields+varyings+fields+s.fragmentShader
    .replace('#include <color_fragment>',shade)

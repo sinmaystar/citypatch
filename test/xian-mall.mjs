@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
-import {Group,Raycaster,Vector3} from 'three'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {at} from '../cities/xian/mall/shape.js'
 import {drawMall} from '../cities/xian/mall/view.js'
 import {Survey} from '../src/engine/survey/data.js'
@@ -98,14 +98,25 @@ assert.ok(space.move({x:33.85,y:lobby,z:4021.62},0,0,.38,1.8,.18))
 assert.ok(space.move({x:36.5,y:lobby,z:4028.19},0,.3,.38,1.8,.18))
 close(space.trace(eye,{x:0,y:1,z:0},20),bridge-.52-eye.y)
 close(space.trace({...eye,z:3989},{x:0,y:-1,z:0},20),eye.y-408.5)
+const shopEye=new Vector3(36.5,lobby+1.57,4012)
+const roofRay=space.cameraClearance(shopEye,new Vector3(0,1,0),5)
+assert.ok(roofRay>.8&&roofRay<1.44)
+const streetEye=new Vector3(53,lobby+1.57,4038)
+close(space.cameraClearance(streetEye,new Vector3(0,1,0),8),3.74-.18-1.57-.18)
 assert.ok(mall.reserve(53,4039)&&mall.reserve(61,3956))
 assert.ok(!mall.reserve(-95,4056))
 for(const [x,z] of [[-38,4036],[50,4043],[106,3930],[166,4060]]){
  close(space.land(x,z),data.grade(x,z))
 }
+const [id,site]=mall.tiles.entries().next().value
+for(const {y} of site.floors.slice(0,9)){
+ thereAndBack(y,[[71.5,3967],[71.5,3973.9],[69.5,3973.9]],y)
+ const p={x:69.5,y:y+1.56,z:3973.9}
+ const door=space.trace(p,{x:-1,y:0,z:0},4)
+ assert.ok(door>1.21&&door<1.6,'observation lift at '+y)
+}
 // Check the aisle between the showcases in every bay, including the
 // narrow returns at the ends of the two shopping wings.
-const [id,site]=mall.tiles.entries().next().value
 for(const shop of site.shops){
  const {f,d}=shop
  for(let v=.51;v> -d+1;v-=.43){
@@ -150,4 +161,27 @@ for(const y of [lobby,(lobby+443.09)/2,443.09]){
 }
 close(heightAt(root,53,442,3993),408.5)
 close(heightAt(far.root,-16,520,4005),485.34)
+// The display mesh may omit sales floors hidden by solid slabs. A shop
+// window, a view across the court and the top of the straight escalator
+// must hit the same surfaces before and after that optimization.
+function visible(camera){
+ return [[0,0],[-.38,-.19],[.37,.16]].map(([x,y])=>{
+  ray.setFromCamera({x,y},camera)
+  return ray.intersectObjects(root.children).find(h=>!h.object.material.transparent)?.distance
+ })
+}
+for(const [from,to] of [
+ [[36.5,419.5,4004],[36.5,419.5,4028]],[[53,419.5,3997],[53,414.77,3962.7]],
+ [[71,419.5,3985],[126,444.65,3985]],[[62,449.53,3982],[46,410.06,3989]],
+ [[46,410.06,3989],[61,449.53,3982]]
+]){
+ const camera=new PerspectiveCamera(57,1.6,.09,500)
+ camera.position.set(...from)
+ camera.lookAt(...to)
+ camera.updateMatrixWorld()
+ for(const m of root.children)m.geometry.setDrawRange(0,Infinity)
+ const full=visible(camera)
+ for(const m of root.children)m.onBeforeRender(null,null,camera)
+ assert.deepEqual(visible(camera),full)
+}
 console.log('Xi’an mall · seven street entries, footbridge, basement,',site.shops.length,'bays, express, roof, camera and deck meshes')

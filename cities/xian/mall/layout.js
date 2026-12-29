@@ -1,6 +1,6 @@
 import {at,block,solid} from './shape.js'
 import {contains,closest} from '../../../src/engine/survey/data.js'
-import {fitOut} from './stores.js'
+import {fitOut,liftCourt} from './stores.js'
 
 const {min,max,abs,cos,sin,atan2,hypot,ceil}=Math
 
@@ -57,8 +57,13 @@ function frontage(data,ring,top,bridge){
    solid(data,f,u,0,.9,.24,ground-.1,ground+h)
    if(link)solid(data,f,u,0,.9,.24,bridge,bridge+3.54)
   }
+  const canopy=link?.8:3.58
+  solid(data,f,0,canopy/2,w+.7,canopy+.13,ground+h-.18,ground+h+.14)
+  solid(data,f,0,canopy-.1,w+.25,.2,ground+h+.12,ground+h+1.03)
   solid(data,f,0,0,w,.36,ground+h,link?bridge:top+1.26)
   if(link){
+   solid(data,f,0,.55,w+.7,1.23,bridge+3.36,bridge+3.68)
+   solid(data,f,0,1,w+.25,.2,bridge+3.66,bridge+4.57)
    solid(data,f,0,0,w,.36,bridge+3.54,top+1.26)
    solid(data,f,0,.167,w,.61,bridge-.49,bridge)
   }
@@ -162,6 +167,11 @@ function circulation(data,floors){
  for(const {y,holes,i} of floors)for(const hole of holes){
   const [l,t,r,b]=hole
   for(const x of [l,r]){
+   if(hole===court&&x===r&&i<9){
+    const {z,d}=liftCourt
+    side(y,x,t,b,[[z-d/2,z+d/2]])
+    continue
+   }
    const doors=runs.filter(f=>f.hole===hole&&(x===l?f.a:f.b)===y).sort((a,b)=>a.z-b.z)
    side(y,x,t,b,doors.map(f=>[f.z-f.w*.5,f.z+f.w*.5]))
   }

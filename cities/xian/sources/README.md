@@ -73,3 +73,11 @@ Bridges use the horizontal survey geometry. A nominal deck rise of 6.08 m at roa
 Run `python3 cities/xian/geo/passage.py` in a full source checkout with Shapely 2 to derive the file. The ten numbers on the passage plans identify steps within the game. They do not match official street exit numbers. In the game, metro entrances C and J connect to this hall. For each interior entrance, `metro/gates.json` records the approach level as y in metres.
 
 钟楼地下通道平面来自同一批开放地图测绘线。八处楼梯沿用已有线位，西侧广场和西北两处连接段为推定。通道宽度、净高、装修、地铁接驳位置及示意图编号仅用于游戏，不能用于现实导航。
+
+### Xi’an and Xi’an North railway stations
+
+See [Xi’an from Jiefangmen](https://github.com/Piasy/LoveStory/blob/7ef5249458c81d5fc3b8b5db16f044b3ba445848/img/45.jpg) for the tall windows and roof of the south front. The entrance piers, façade louvers and projecting roof tubes take their proportions from [a Xi’an North entrance](https://github.com/mimiaomc/mimiaomc/blob/01e98a0238481bdf97eccbbd1dc0411f90fcd71a/西安北站.jpg). The main plans, public roads and station track alignments in `stations` and `trains/path.js` follow the OpenStreetMap extract credited above. Cross sections of the track fans set the width of the yards. Where streets pass through the footprint of a car park the game puts the deck above the road.
+
+The waiting halls, shops, stair layouts, forecourt furniture, overhead wiring and internal displays are approximations for exploration. People can walk to the existing metro entrances. The two surface trains perform local movements entirely inside the yards. No passenger timetable, ticketing or intercity service is simulated. For rolling-stock dimensions we checked published CR400AF and CR200J1-A specifications from China-EMU via the [model index](https://github.com/luhangyu508/railway-atlas/blob/44d9e06be6c16be33a3dc048e845cd47aa807c03/data/model-parameters/index.json). The [front three-quarter view](https://github.com/woniu101/rail-atlas/blob/8089b9496442e3aadda3262b5ea1a279a324ea30/public/images/cr400af-photo.jpg) informed the proportions of the windscreen and red trim. The meshes and finishes are original. The measurements are approximate, particularly the cab profiles, suspension and traction equipment.
+
+西安站和西安北站按底图车站轮廓、股道和道路制作。广场、站房细部、站台、停车楼架空层、车体和车内布局有推定成分。两组列车只在站区内往返、减速和停车。长途车票及城际载客暂未模拟。地铁乘车由独立活动提供。

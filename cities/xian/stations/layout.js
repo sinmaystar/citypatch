@@ -1,5 +1,6 @@
 import {old,north,footbridge,installParking} from './survey.js'
 import {Station,finishPlan} from './plan.js'
+import {railwayYard} from './yard.js'
 import {railway} from './railway.js'
 import {halls} from './halls.js'
 import {frontage} from './frontage.js'
@@ -19,5 +20,6 @@ export function installStations(data){
     table.tracks.push({id:s.id,pts:s.pts})
     return s
   })
+  table.yards=sites.map(railwayYard)
   return data.stations=finishPlan(table,sites)
 }

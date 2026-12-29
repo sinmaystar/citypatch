@@ -1,3 +1,5 @@
+import {catenary,support} from './yard.js'
+import {Wires} from './contact.js'
 import {Fabric} from './mesh.js'
 import {garage,offices} from './parking.js'
 import {finish} from './material.js'
@@ -46,7 +48,7 @@ const exterior={garage,offices,plaza,mast,historic,annex,hipped,doors,daming:ter
 const interior={
   lantern:hallLanterns,
   railbed:(m,{x,z,width})=>m.flat(x,z,width,m.site.span*2,.028,0x57544f,ASPHALT),
-  floor,island,gate,wire,stair:stairs,board,seats,pillar,stall,service,check,
+  floor,island,gate,wire,catenary,support,stair:stairs,board,seats,pillar,stall,service,check,
   planter,light,kiosk,rank,arcade,ellipse,guidance,
   apron:(m,{x})=>m.slab(x,0,22,m.site.span*2,13.2,13.9,0xbec2bd,SOFFIT),
   pier:(m,{x,z})=>m.post(x,z,platform,deck-.93,.54,0xa5a5a1,PANEL),
@@ -57,10 +59,12 @@ export function drawStations(root,data,tile,level,u){
   const batch=data.stations.tiles.get(tile.id)
   if(!batch)return
   const m=new Fabric(batch.site,level)
+  m.wires=new Wires(batch.site)
   for(const part of batch.parts){
     const draw=exterior[part.type]??(level>=0&&interior[part.type])
     if(draw)draw(m,part)
   }
+  m.wires.put(root,u)
   if(!m.indices.length)return
   m.put(root,finish(u,data.stations),level)
   root.children.at(-1).name='Xi’an railway stations'

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
 import {granite,roadway,luminous} from '../render/finishes.js'
+import {Ballast} from '../trains/bed.js'
 import {profile} from '../geo/ribbon.js'
 import {walkway,railing,piers} from './viaduct.js'
 import {cutTile} from '../passage/openings.js'
@@ -46,17 +47,17 @@ function kerb(stone,at,a,b,w,open,seed){
   }
 }
 
-function railway(ballast,hardware,at,a,b,offset,w,level){
-  ballast.face(0x7a7265,at(a,-w),at(b,-w),at(b,w),at(a,w))
+function railway(ballast,at,a,b,offset,w,level){
+  ballast.strip(0,0x6a615a,at(a,-w),at(b,-w),at(b,w),at(a,w))
   if(level<1)return
   for(const sign of signs){
     const x=sign*.7175
-    hardware.face(0x817c72,at(a,x-.046,.153),at(b,x-.046,.153),at(b,x+.046,.153),at(a,x+.046,.153))
-    hardware.face(0x50443b,at(a,x,.14),at(b,x,.14),at(b,x),at(a,x))
+    ballast.strip(1,0x887e70,at(a,x-.046,.153),at(b,x-.046,.153),at(b,x+.046,.153),at(a,x+.046,.153))
+    ballast.strip(2,0x503c32,at(a,x,.153),at(b,x,.153),at(b,x),at(a,x))
   }
   if(level===2){
     for(let t=Math.ceil((offset+a)/.67)*.67-offset;t<b;t+=.67){
-      hardware.face(0x918778,at(t-.091,-1.15,.075),at(t+.091,-1.15,.075),
+      ballast.strip(3,0x847964,at(t-.091,-1.15,.075),at(t+.091,-1.15,.075),
         at(t+.091,1.15,.075),at(t-.091,1.15,.075))
     }
   }
@@ -96,7 +97,7 @@ function road(data,f,part,level,k){
       raised=y-data.land(x,z)>.21
     }
     if(path)walkway(k,f,at,a,b,w,level)
-    else if(rail)railway(k.ballast,k.iron,at,a,b,offset,w,level)
+    else if(rail)railway(k.ballast,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
       k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable)
@@ -108,7 +109,7 @@ function road(data,f,part,level,k){
 }
 
 export function drawPaving(root,data,tile,level,u){
-  const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new CityKit(),iron:new CityKit(),strip:new CityKit()}
+  const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new Ballast(),iron:new CityKit(),strip:new CityKit()}
   piers(root,data,tile,level)
   if(data.airfield&&airfield(tile.x,tile.z))groundEquipment(root,data,tile,level,u,k)
   for(const f of data.junctions.ways(tile)){
@@ -126,6 +127,6 @@ export function drawPaving(root,data,tile,level,u){
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))
   k.deck.put(root,'Bridge decks and guard rails',level>0)
   k.strip.put(root,'Walkway lighting',false,luminous(u,1.53))
-  k.ballast.put(root,'Track bed',false,granite(u))
-  k.iron.put(root,'Rail heads and ties',false)
+  k.ballast.draw(root,u)
+  k.iron.put(root,'Stair nosings',false)
 }

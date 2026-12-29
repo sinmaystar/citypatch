@@ -131,7 +131,7 @@ export function wire(m,{z}){
   for(const [a,b] of spans){
     const point=(x,h)=>[x,h,z+slope*x]
     const h=5.81
-    m.beam(point(a,h),point(b,h),.032,iron)
+    m.wires.span(point(a,h),point(b,h),.032)
     if(!m.close)continue
     const count=Math.ceil((b-a)/55)
     const high=id==='old'?6.54:7.03
@@ -139,9 +139,9 @@ export function wire(m,{z}){
       const x=a+(b-a)*i/count,u=a+(b-a)*(i+1)/count
       const mid=(x+u)/2
       const p=point(mid,high-.39)
-      m.beam(point(x,high),p,.033,iron)
-      m.beam(p,point(u,high),.033,iron)
-      m.beam(point(x,h),point(x,high),.034,iron)
+      m.wires.span(point(x,high),p,.033)
+      m.wires.span(p,point(u,high),.033)
+      m.wires.span(point(x,h),point(x,high),.034)
     }
   }
 }

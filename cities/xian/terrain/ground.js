@@ -121,18 +121,20 @@ export function terrain(root,data,x,z,step,u){
   const p=new Float32Array(size*3),colors=new Float32Array(size*3)
   const usage=new Uint8Array((size+(n-1)*4)*2)
   const indices=[],coast=new Float32Array(size)
+  const yard=data.stations?.yards.find(y=>y.intersects(x,z))
   let wet=false,field=false
   for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){
     const a=x+k*step,b=z+j*step
     const h=data.land(a,b),d=data.shore.signed(a,b)
     const code=data.cover(a,b),zone=data.zone(a,b)
     if(zone===13)field=true
-    const tint=rgb(groundColor(code,zone,a,b,h))
+    const ballast=yard?.covers(a,b)
+    const tint=rgb(ballast?0x655e53:groundColor(code,zone,a,b,h))
     const shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     const o=3*i
     p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
-    usage[i*2]=tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?255:0
+    usage[i*2]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?255:0
     usage[i*2+1]=255*(1-max(0,min(1,d*.166)))
     coast[i]=d
     if(d<0)wet=true

@@ -114,6 +114,7 @@ export function finishPlan(table,sites){
     return s.y+s.surface(s.across(x,z),s.along(x,z),upTo-s.y,y-s.y)
   }
   function reserve(x,z,r=0){
+    for(const yard of table.yards)if(yard.covers(x,z,r+4))return true
     const s=at(x,z)
     if(!s)return false
     const u=s.across(x,z),v=s.along(x,z)

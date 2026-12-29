@@ -7,6 +7,7 @@ import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
 import {season} from './climate.js'
 import {streetLife} from '../life/view.js'
+import {railTraffic} from '../trains/view.js'
 
 function skyDome(scene,skyMap,u){
   const sky=new T.Mesh(new T.SphereGeometry(2400,48,24),new T.ShaderMaterial({
@@ -81,6 +82,7 @@ export function daylight(scene,renderer,map,touch,software){
   u.xaHeightAGL={value:0}
   u.xaTreeLimit={value:software||touch?1060:1990}
   const residents=streetLife(scene,map.data,u,software||touch)
+  const trains=railTraffic(scene,map.data,u)
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
   const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
@@ -123,6 +125,7 @@ export function daylight(scene,renderer,map,touch,software){
     local.y-=ground
     u.xaHeightAGL.value=Math.max(0,local.y)
     illuminate(t)
+    trains(t,p)
     residents.update(t,camera,p)
     sky.position.copy(camera.position)
     const anchor=sun.target.position.copy(p)

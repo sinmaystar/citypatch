@@ -2,31 +2,15 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Vector3} from 'three'
-import {Survey} from '../src/engine/survey/data.js'
-import {Space} from '../src/engine/space.js'
-import {surveySurface} from '../src/engine/survey/surface.js'
-import {plain} from '../cities/xian/geo/grade.js'
-import {region} from '../cities/xian/geo/region.js'
-import {waterways} from '../cities/xian/geo/water.js'
-import {installLife} from '../cities/xian/life/layout.js'
-import {claimsTang,installTang} from '../cities/xian/tang/layout.js'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import description from '../cities/xian/survey.json' with {type:'json'}
+import plan from '../cities/xian/map.json' with {type:'json'}
 import {drawTang} from '../cities/xian/tang/view.js'
 
-const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
-const bytes=gunzipSync(input('survey.bin.gz'))
-const data=new Survey(bytes,JSON.parse(input('survey.json')))
-data.readVectors(bytes)
-const area=region(gunzipSync(input('geo/region.gz')),plain(data))
-data.shore=waterways(area)
-data.grade=area.grade
-data.land=data.shore.land
-data.water=data.shore.height
-for(const [id,walls] of data.walls)data.walls.set(id,walls.filter(f=>!claimsTang(f)))
-const district=installTang(data)
-const base=data.surface.bind(data)
-data.surface=(x,z,top=Infinity)=>district.surface(x,z,top,base(x,z,top))
-installLife(data)
-const space=new Space(surveySurface({},data))
+const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
+const scene=layoutSurface(bytes,description)
+const space=scene.createSpace(plan)
+const {data}=scene,district=data.tang
 
 function walk(x,z,u,v,radius=.38){
   const n=Math.ceil(Math.hypot(u-x,v-z)/.236)

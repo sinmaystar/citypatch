@@ -19,6 +19,7 @@ import {drawMall} from '../mall/view.js'
 import {drawQuarter} from '../quarter/view.js'
 import {landingLights} from '../airport/lights.js'
 import {drawAirport} from '../airport/view.js'
+import {drawTang} from '../tang/view.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -32,12 +33,18 @@ export class XiAnTiles extends SurveyStream{
     this.outdoors.add(this.skyline.node)
     scene.add(this.outdoors)
     data.passage.observe=eye=>{this.outdoors.visible=!data.passage.sealed(eye)}
-    data.anchors=new Set(data.ramparts.tiles.keys())
-    for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
-    for(const id of data.modern.tiles.keys())data.anchors.add(id)
-    for(const id of data.mall.tiles.keys())data.anchors.add(id)
-    for(const id of data.quarter.tiles.keys())data.anchors.add(id)
-    for(const id of data.airport.tiles.keys())data.anchors.add(id)
+    this.layersByTile=new Map()
+    data.anchors=new Set()
+    for(const [area,draw] of [
+      [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
+      [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang]
+    ]){
+      for(const id of area.tiles.keys()){
+        data.anchors.add(id)
+        if(!this.layersByTile.has(id))this.layersByTile.set(id,[])
+        this.layersByTile.get(id).push(draw)
+      }
+    }
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
@@ -55,17 +62,13 @@ export class XiAnTiles extends SurveyStream{
     }
     if(data.anchors.has(tile.id)){
       drawHeritage(root,data,tile,level,this.uniforms)
-      drawRamparts(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
       if(tile.id===data.tile(-60,-1).id){
         root.passage=new Group()
         drawPassage(root.passage,data,level,this.uniforms)
       }
-      drawZhonglou(root,data,tile,level,this.uniforms)
-      drawModern(root,data,tile,level,this.uniforms)
-      drawMall(root,data,tile,level,this.uniforms)
-      drawQuarter(root,data,tile,level,this.uniforms)
-      drawAirport(root,data,tile,level,this.uniforms)
+      const draw=this.layersByTile.get(tile.id)
+      if(draw)for(const layer of draw)layer(root,data,tile,level,this.uniforms)
       yield
     }
     if(level>=0&&tile.buildings.length){

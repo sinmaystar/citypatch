@@ -55,5 +55,11 @@
   "map.stops.sajin.name": "Sajinqiao",
   "map.stops.sajin.description": "Head south from Lianhu Road past breakfast stalls and small shops.",
   "map.stops.terminal-five.name": "Xianyang Airport T5",
-  "map.stops.terminal-five.description": "Walk under the vaulted roof to the check-in desks. The metro entrance is northeast of the doors."
+  "map.stops.terminal-five.description": "Walk under the vaulted roof to the check-in desks. The metro entrance is northeast of the doors.",
+  "map.stops.tang.name": "Great Tang All Day Mall",
+  "map.stops.tang.description": "Walk south through the lantern gates. Stop by the theatre foyer and gallery on the way to Zhenguan Square.",
+  "map.stops.zhenguan.name": "Zhenguan Square",
+  "map.stops.zhenguan.description": "Pass the bronze horsemen for a stroll through the market.",
+  "map.stops.kaiyuan-square.name": "Kaiyuan Square",
+  "map.stops.kaiyuan-square.description": "Walk by the colonnade to Yannan Third Road and look north along the promenade towards the pagoda."
 }

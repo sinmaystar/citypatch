@@ -22,9 +22,8 @@ import {installMetro} from './metro/layout.js'
 import {installLife} from './life/layout.js'
 import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
-import {claimsQuarter,installQuarter} from './quarter/layout.js'
+import {claimsDistrict,districts} from './districts.js'
 import {airfieldFixtures} from './airport/equipment.js'
-import {claimsAirport,installAirport} from './airport/terminals.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -86,8 +85,7 @@ class Xian extends Survey{
     if(this.modern)y=this.modern.surface(x,z,upTo,y)
     if(this.passage)y=this.passage.surface(x,z,upTo,y)
     if(this.mall)y=this.mall.surface(x,z,upTo,y)
-    if(this.quarter)y=this.quarter.surface(x,z,upTo,y)
-    if(this.airport)y=this.airport.surface(x,z,upTo,y)
+    if(this.districts)y=this.districts.surface(x,z,upTo,y)
     return y
   }
 }
@@ -97,7 +95,7 @@ function reserve(data){
   // footprints from both the collision bins and the render stream.
   const claimed=new Set(data.buildings.filter(f=>
     claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
-    claimsMall(f)||claimsQuarter(f)||claimsAirport(f)))
+    claimsMall(f)||claimsDistrict(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -123,10 +121,9 @@ export function layoutSurface(bytes,description,extra){
   installZhonglou(data)
   installModern(data)
   const passage=installPassage(data)
-  const quarter=installQuarter(data)
-  const airport=installAirport(data)
+  const sites=data.districts=districts(data)
   installLife(data)
-  data.life.paths.push(...passage.paths,...quarter.paths,...airport.paths)
+  data.life.paths.push(...passage.paths,...sites.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
   data.supports=supports(data)
@@ -135,8 +132,8 @@ export function layoutSurface(bytes,description,extra){
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded
-  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||airport.indoors(p)
-  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)
+  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)
+  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)

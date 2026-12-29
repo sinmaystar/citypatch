@@ -20,7 +20,7 @@ function visibility(a,p,eye){
 export function streetLife(scene,data,u,compact){
   const {life}=data
   const people=pedestrians(data,compact)
-  const batch=crowdBatch(scene,people.limit+life.stalls.length+(data.quarter?.vendorLimit??0),u)
+  const batch=crowdBatch(scene,people.limit+life.stalls.length+(data.districts?.vendorLimit??0),u)
   const stalls=kiosks(scene,data)
   const accessories=gear(scene,people.limit)
   const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()
@@ -42,7 +42,7 @@ export function streetLife(scene,data,u,compact){
     }
     if(!underground){
       for(const vendor of life.traders)visible.push(vendor)
-      data.quarter?.vendors(visible,p,hour)
+      data.districts?.vendors(visible,p,hour)
     }
     batch.draw(visible,t,camera.position)
     accessories(visible)

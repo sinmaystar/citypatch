@@ -1,0 +1,46 @@
+import {key} from '../../src/engine/survey/data.js'
+import {installQuarter,claimsQuarter} from './quarter/layout.js'
+import {installAirport,claimsAirport} from './airport/terminals.js'
+import {installTang,claimsTang} from './tang/layout.js'
+
+const {floor}=Math
+export function claimsDistrict(f){
+  return claimsQuarter(f)||claimsAirport(f)||claimsTang(f)
+}
+
+// A district owns the physical site even when none of its meshes are
+// loaded. Expand the tile index by one cell to include crossing paths,
+// canopies and adjoining plots. Keep reservations on the full plan.
+export function districts(data){
+  const areas=[installQuarter(data),installAirport(data),installTang(data)]
+  const neighbors=new Map()
+  for(const area of areas){
+    for(const id of area.tiles.keys())for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const cell=id+key(i,j)
+      if(!neighbors.has(cell))neighbors.set(cell,[])
+      const list=neighbors.get(cell)
+      if(!list.includes(area))list.push(area)
+    }
+  }
+  function surface(x,z,upTo,y){
+    const list=neighbors.get(key(floor(x/256),floor(z/256)))
+    if(list)for(const a of list)y=a.surface(x,z,upTo,y)
+    return y
+  }
+  function reserve(x,z){
+    for(const area of areas)if(area.reserve(x,z))return true
+    return false
+  }
+  const staffed=areas.filter(a=>a.vendors)
+  return {
+    surface,reserve,
+    trees:areas.flatMap(a=>a.trees??[]),
+    paths:areas.flatMap(a=>a.paths??[]),
+    indoors:p=>areas.some(a=>a.indoors?.(p)),
+    stairs:p=>areas.some(a=>a.stairs?.(p)),
+    vendorLimit:staffed.reduce((n,a)=>n+a.vendorLimit,0),
+    vendors(visible,p,hour){
+      for(const a of staffed)a.vendors(visible,p,hour)
+    }
+  }
+}

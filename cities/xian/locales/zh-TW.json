@@ -55,5 +55,11 @@
   "map.stops.sajin.name": "灑金橋",
   "map.stops.sajin.description": "從蓮湖路向南進巷，看看早餐攤和街坊鋪面。",
   "map.stops.terminal-five.name": "咸陽機場五號航廈",
-  "map.stops.terminal-five.description": "走進弧頂下的報到大廳。出門向東北，沿樓前通道走到地鐵口。"
+  "map.stops.terminal-five.description": "走進弧頂下的報到大廳。出門向東北，沿樓前通道走到地鐵口。",
+  "map.stops.tang.name": "大唐不夜城",
+  "map.stops.tang.description": "穿過燈門，沿雕塑水景走向貞觀廣場，兩側可進劇院前廳和畫廊。",
+  "map.stops.zhenguan.name": "貞觀廣場",
+  "map.stops.zhenguan.description": "繞過騎馬銅像，沿著市集往南走。",
+  "map.stops.kaiyuan-square.name": "開元廣場",
+  "map.stops.kaiyuan-square.description": "從長廊走到雁南三路，沿步行街向北回望大雁塔。"
 }

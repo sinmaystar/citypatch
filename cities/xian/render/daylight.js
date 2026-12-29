@@ -4,6 +4,7 @@ import {weather} from '../../../src/models/atmosphere/weather.js'
 import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
+import {pipeline} from './optics.js'
 import {season} from './climate.js'
 import {streetLife} from '../life/view.js'
 
@@ -148,5 +149,6 @@ export function daylight(scene,renderer,map,touch,software){
     })
     for(const m of materials)m.needsUpdate=true
   }
-  return {uniforms:u,update,detail,environment:()=>reflectedSky(scene,skyMap.image)}
+  const paint=pipeline(renderer,u,cover,software,touch)
+  return {uniforms:u,update,detail,paint,environment:()=>reflectedSky(scene,skyMap.image)}
 }

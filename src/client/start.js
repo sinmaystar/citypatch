@@ -21,15 +21,19 @@ async function boot(makeSurvey){
   g.hud=new SurveyHUD(hud)
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   const resolution=software&&survey?.sampling?{native:false,resize}:null
+  g.events={resize}
   function resize(){
-    const ratio=Math.min(devicePixelRatio,Math.sqrt((touch?1600000:3900000)/(innerWidth*innerHeight)),2)
+    const economy=survey?.sampling&&!software&&!g.save.quality
+    const pixels=economy?1100000:touch?1600000:3900000
+    const ratio=Math.min(devicePixelRatio,Math.sqrt(pixels/(innerWidth*innerHeight)),economy?1:2)
     renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software&&!resolution?.native))
     renderer.setSize(innerWidth,innerHeight,false)
     g.camera.aspect=innerWidth/innerHeight
     g.hud.resize()
-    if(resolution&&g.terrain){
-      g.light.detail?.(resolution.native)
-      g.terrain.detail?.(resolution.native)
+    if(survey?.sampling){
+      const high=resolution?.native??g.save.quality
+      g.light.detail?.(high)
+      g.terrain?.detail?.(high)
     }
     if(g.places&&!g.active){
       if(!$('#title').hidden)welcome()
@@ -39,7 +43,7 @@ async function boot(makeSurvey){
   function welcome(){
     g.present(0)
     g.hero.visible=false
-    renderer.render(g.scene,g.camera)
+    g.paint()
   }
   resize()
   await g.load()
@@ -49,7 +53,7 @@ async function boot(makeSurvey){
     tick(dt){g.tick(dt,input);input.taps.clear();input.dx=input.dy=0},
     render(){g.present(1/60);ui.draw()}
   })
-  const ui=controls(g,loop,input,{preferences:{resolution}})
+  const ui=controls(g,loop,input,{preferences:{resolution,detail:!!survey?.sampling&&!software}})
   window.addEventListener('pagehide',event=>{g.plugins.flush();if(!event.persisted){ui.dispose();g.plugins.dispose()}})
   window.addEventListener('resize',resize)
   loop.start()

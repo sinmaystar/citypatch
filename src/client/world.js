@@ -128,12 +128,16 @@ export class World extends Player{
     cam.updateMatrixWorld()
     this.plugins.ambientEye(cam,dt)
   }
+  paint(){
+    if(this.light.paint)this.light.paint(this.scene,this.camera)
+    else this.renderer.render(this.scene,this.camera)
+  }
   present(dt){
     if(!dt)this.positionCamera(0)
     this.terrain?.advance(this.p)
     this.light.update(this.t,this.camera,this.p)
     this.foliage.observer.value.copy(this.camera.position)
     this.foliage.wind.value=this.t
-    this.presentFrame(()=>this.renderer.render(this.scene,this.camera))
+    this.presentFrame(()=>this.paint())
   }
 }

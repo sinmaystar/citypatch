@@ -7,7 +7,7 @@ const programs=new WeakMap()
 function materials(u){
   if(programs.has(u))return programs.get(u)
   const heads=new T.ShaderMaterial({
-    vertexColors:true,uniforms:{sgTime:u.sgTime,sgNight:u.sgNight},
+    side:T.DoubleSide,vertexColors:true,uniforms:{sgTime:u.sgTime,sgNight:u.sgNight},
     vertexShader:`
       attribute vec2 phase;
       uniform float sgTime,sgNight;
@@ -45,7 +45,7 @@ function materials(u){
       void main(){
         float r=dot(walk,walk);
         float power=sgNight*(1.-smoothstep(.03,1.,r))/(1.+r*6.);
-        gl_FragColor=vec4(tint,power*(.077+sgWet*.035));
+        gl_FragColor=vec4(tint,power*(.139+sgWet*.053));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

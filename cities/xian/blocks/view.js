@@ -1,3 +1,4 @@
+import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
 import {BAY} from './atlas.js'
 import {glazing,LAMP,PAINT,TITLE} from './glass.js'
@@ -193,6 +194,7 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   if(lit)gallery(shell,edge,levels,detail,skin,m)
 
   const front=storefront(shell,data,edge,f,m,base,first,detail,letters)
+  if(front)shopfront(detail.emitters,edge,base,m.old)
   const groundKind=front?BAY.stone:m.venue?BAY[m.venue]:m.style==='tower'&&!skin.end?BAY.lane:
     m.style==='office'||m.style==='mall'||m.style==='dealer'?BAY.hall:m.style==='court'?BAY.timber:
     m.style==='lane'&&m.r<.36?BAY.shutter:wall
@@ -220,7 +222,7 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const letters=signs(data)
     cache.set(uniforms,state={letters,material:glazing(uniforms,letters)})
   }
-  const shell=new Shell(),detail={level,close:level===2,compact:!!uniforms.compact?.value}
+  const shell=new Shell(),detail={level,close:level===2,compact:!!uniforms.compact?.value,emitters:root.userData.emitters??=[]}
   for(const f of tile.buildings){
     if(level===-2&&f.h<24)continue
     const m=design(data,f),type=styles[m.style]

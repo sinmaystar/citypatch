@@ -1,6 +1,7 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {luminous,bitumen} from '../render/finishes.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
+import {lantern as lightFootprint} from '../render/spill.js'
 import {StreetLights} from './lighting.js'
 
 const {min,max,cos,sin,floor,PI}=Math
@@ -146,6 +147,7 @@ export function drawHardware(root,data,tile,level,u){
       signal(k,d,close)
       continue
     }
+    lightFootprint(root,d)
     const warm=d.kind==='lantern'
     const p=warm?lantern(k,d,close):standard(k,d,close)
     const reach=warm?2.66:0

@@ -71,6 +71,10 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
   const trace=(u,v)=>new Raycaster(new Vector3(u,ground+1.66,v),new Vector3(0,0,-1),0,54).intersectObject(root)
   assert.equal(trace(x,z+25).length,0,'A rendered surface seals the arch')
   assert.ok(trace(x+7,z+25).length>0,'No masonry by the arch')
+  if(h===36){
+   const northMouth=new Raycaster(new Vector3(x,ground+1.6,z-19),new Vector3(1,0,0),0,4)
+   assert.equal(northMouth.intersectObject(root).length,1,'Overlapping stair cap in north vault')
+  }
  }
 }
 console.log('Bell and drum towers: rendered tunnel clearances and skyline at every level')

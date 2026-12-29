@@ -74,6 +74,7 @@ function stairs(batch,site){
    }
   }
   for(const [x,h] of [[start,low],[end,high]]){
+   if(site.id==='bell'&&Math.abs(x)===site.arch)continue
    if(h>0)g.quad(M.brick,[x,-1,inner],[x,-1,outer],[x,h,outer],[x,h,inner],masonry(inner,-1,outer,h))
   }
  }

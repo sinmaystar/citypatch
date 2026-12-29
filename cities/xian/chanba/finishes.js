@@ -17,8 +17,8 @@ export const M={
   concrete:paint(0xbbbab5,.24,0,.1),charcoal:paint(0x292932,.11),
   glass:paint(0x364654,.52,2,.78),champagne:paint(0xb99561,.43,0,.5),
   light:paint(0xffecd1,3.2),flood:paint(0xf4fbff,6.5),
-  cycle:paint(0x9c5646,.18,34,.17),lawn:paint(0x667a40,.18,3),field:paint(0xffffff,.55,4,.06),
-  membrane:paint(0xd6d9d8,.29,5,.26),
+  cycle:paint(0x9c5646,.18,34,.17),lawn:paint(0x4b602e,.17,3),field:paint(0xffffff,.55,4,.06),
+  membrane:paint(0xbfc6c1,.26,5,.24),
   blade:paint(0xd9dddd,.86,6,.34),screen:paint(0xd7d8d6,.89,7,.32),
   seats:paint(0xdbaa50,.31,8,.07),riser:paint(0x826039,.31,8,.03),
   nets:paint(0xf8f8f1,.55,9),panel:paint(0x354454,.83,10,.36),
@@ -28,6 +28,7 @@ export const M={
   roof:paint(0x8e989e,.18,24,.48),stripe:paint(0xcbcecd,4.42,25,.56),
   rafter:paint(0xb1bcc2,1.18,26,.36),shutter:paint(0x484e51,.36,27,.21),
   hedge:paint(0x618237,.18,28),practice:paint(0x638448,.27,22,0,2),rose:paint(0xb7b4af,.31,20,.09,3),splash:paint(0x507d93,.19,21,0,3),
+  procession:paint(0xb5afa6,.18,37,.14,2),
   track:paint(0x8a5046,.19,1),path:paint(0xd9c29e,.16,1),wood:paint(0x935839,.17),
   water:paint(0xffffff,.93,17,.47),tile:paint(0xd2d4d1,.72,18,.12),
   rope:paint(0xffffff,.77,19,.28),silver:paint(0xe7e9ea,.82,16,.46),door:paint(0x4b5458,.4,11,.25),gold:paint(0xf0ab32,.52,0,.18)
@@ -184,24 +185,27 @@ export function material(uniforms){
           tint*=1.-.53*seam;
           light*=.37+.69*hashStone(floor(panel));
         }else if(id==3.){
-          tint*=clamp(.99+1.57*fine+1.96*stain,.31,1.63);
+          vec2 grass=texture2D(cbGrit,p*.012).rg-.5;
+          tint+=vec3(.054,.032,.009)*(grass.r+.57*sin(p.y*.37+p.x*.117));
+          tint*=clamp(.98+1.19*fine+1.51*stain+.88*grass.g,.35,1.46);
         }else if(id==4.){
           tint=turf(panel,fine+.64*stain);
           lamp=vec3(.91,.96,1.);
         }else if(id==5.){
           float seam=max(joint(panel.x*7.,.011),joint(panel.y*4.,.004));
-          tint*=1.-.18*seam+.037*grain.b+.06*stain;
+          float hue=.93+.104*hashStone(floor(panel*vec2(.93,1.6)));
+          tint*=hue-.26*seam+.082*grain.b+.13*stain;
         }else if(id==6.||id==7.){
           float blade=panel.y*20.;
           float jointMask=joint(panel.x*14.,.01);
           float end=abs(2.*fract(blade)-1.);
-          float slot=smoothstep(.73,.92,end)*(1.-smoothstep(.08,.55,fwidth(blade)));
+          float slot=smoothstep(.73,.92,end)*(1.-smoothstep(.18,.85,fwidth(blade)));
           vec3 pearl=mix(vec3(.82,.855,1.),vec3(.82,1.,.87),smoothstep(.35,.83,panel.y));
           float sheen=sin(15.7*panel.y+1.93*cos(6.283*panel.x));
           float bias=.88+.105*fract(blade);
           float lip=.68+.32*smoothstep(.018,.38,abs(sin(3.14159*panel.x)));
           tint*=pearl*(bias+.056*sheen-.16*jointMask-.24*slot)*lip;
-          if(id==7.)tint*=.86-.25*slot;
+          if(id==7.)tint*=.935-.37*slot;
           float exterior=smoothstep(-.13,.18,dot(normalize(cameraPosition-site).xz,normalize(stadiumPoint.xz)));
           tint*=mix(.39,1.,exterior);
           float wave=cos(.8976*panel.x+2.63*panel.y+.14*sgTime);
@@ -246,7 +250,9 @@ export function material(uniforms){
           float stepMask=joint(panel.x*48.,.09);
           tint*=.96-.23*stepMask-.14*joint(panel.x*3.,.012);
         }else if(id==13.){
-          tint*=.945+.45*fine+.28*stain;
+          float proximity=1.-smoothstep(33.,118.,length(cameraPosition-site));
+          float riser=step(face.y,max(face.x,face.z));
+          tint*=.95+.45*fine+.28*stain-.17*riser*proximity;
         }else if(id==14.){
           vec2 slat=panel*vec2(4.71,.586);
           slat.y+=floor(slat.x)*.173;
@@ -274,22 +280,28 @@ export function material(uniforms){
           lamp=vec3(.91,.97,1.);
         }else if(id==20.){
           float r=length(panel),a=atan(panel.y,panel.x);
-          float wave=cos(12.*a)*1.08;
-          float ring=min(abs(r-34.+wave),abs(r-44.+wave));
-          float edge=min(ring,min(abs(r-22.),abs(r-53.)));
-          float line=1.-smoothstep(.91,1.22,edge);
-          float center=1.-smoothstep(12.6,13.,r);
+          float wave=cos(12.*a)*1.85+.29*cos(24.*a);
+          float ring=min(abs(r-33.8+wave),abs(r-43.4+wave));
+          float edge=min(ring,min(abs(r-22.4),abs(r-54.2)));
+          float line=1.-smoothstep(1.12,1.46,edge);
+          float center=1.-smoothstep(12.35,12.61,r);
           vec2 paving=vec2(r*.94,a*17.1887);
-          tint=mix(vec3(.345),vec3(.694,.697,.685),max(line,center));
-          tint*=.96+.39*fine+.35*stain-.29*max(joint(paving.x,.008),joint(paving.y,.004));
+          vec2 tile=floor(paving);
+          float stone=hashStone(tile);
+          vec3 field=mix(vec3(.229,.222,.199),vec3(.41,.384,.36),.29+.37*stone);
+          vec3 inset=mix(vec3(.706,.691,.646),vec3(.766,.711,.579),center);
+          tint=mix(field,inset,max(line,center));
+          float frame=max(joint(paving.x,.013),joint(paving.y,.009));
+          tint*=clamp(.94+.48*fine+.39*stain+.09*stone-.39*frame,.45,1.45);
           gloss+=sgWet*.49;
           light+=.22*line;
         }else if(id==21.){
-          vec2 q=vec2(panel.x,abs(panel.y));
-          float r=length(q-vec2(.0,4.6));
-          tint=mix(tint,vec3(.054,.196,.201),smoothstep(.05,.4,cos(r*1.5)));
-          tint=mix(tint,vec3(.121,.234,.112),1.-smoothstep(3.,3.2,r));
-          tint*=.94+.58*fine;
+          vec2 q=panel+vec2(.81,-.62)*sin(panel.y*.24);
+          float d=length(q);
+          vec3 c=mix(vec3(.027,.105,.139),vec3(.055,.175,.249),smoothstep(.08,.17,cos(.61*d)));
+          c=mix(c,vec3(.087,.184,.073),1.-smoothstep(4.7,4.79,d));
+          c=mix(c,vec3(.031,.104,.12),smoothstep(18.81,18.93,d));
+          tint=c*clamp(.96+1.08*fine+.46*stain,.62,1.36);
         }else if(id==22.){
           vec2 q=abs(panel);
           float line=abs(max(q.x-25.,q.y-17.));
@@ -318,6 +330,18 @@ export function material(uniforms){
           tint*=clamp(1.+3.2*fine+2.1*stain,.25,1.47);
         ${cladding}
         ${waterGarden}
+        }else if(id==37.){
+          vec2 tile=panel*vec2(.84,1.68);
+          float tone=hashStone(floor(tile));
+          float seam=max(joint(tile.x,.008),joint(tile.y,.009));
+          float line=abs(fract(tile.x*.5)-.5);
+          float u=clamp(fwidth(tile.x)*.24,.003,.23);
+          float band=(1.-smoothstep(.082-u,.082+u,line))*(1.-smoothstep(.061,.23,u));
+          float paver=smoothstep(.6,.65,fract(tile.y*.05));
+          tint=mix(vec3(.364,.331,.303),vec3(.491,.459,.407),.42*tone+.31*paver);
+          tint=mix(tint,vec3(.652,.617,.569),band);
+          tint*=clamp(.93+.096*tone+.59*fine+.39*stain-.42*seam,.42,1.46);
+          gloss+=sgWet*.53;
         }else if(id>=40.){
           tint=printSign(id-40.,panel);
           if(id>=56.&&id<=58.){
@@ -348,7 +372,7 @@ export function material(uniforms){
           float t=smoothstep(34.,138.,length(vViewPosition));
           normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.,1.,0.),t));
         }
-        if(id==1.||id==3.||id==4.)normal=normalize(normal+mat3(viewMatrix)*vec3(grain.x,0.,grain.y)*.43);
+        if(id==1.||id==3.||id==4.||id==37.)normal=normalize(normal+mat3(viewMatrix)*vec3(grain.x,0.,grain.y)*.43);
       `).replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         reflectedLight.directDiffuse*=roof.x;

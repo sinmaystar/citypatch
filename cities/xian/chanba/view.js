@@ -2,9 +2,10 @@ import {Masonry} from '../heritage/mesh.js'
 import {material,M} from './finishes.js'
 import {gymnasium} from './gym.js'
 import {aquatics,booth} from './aquatics.js'
-import {trail,disc,seat,lamp,practice} from './paths.js'
+import {trail,disc,seat,lamp,practice,waypost} from './paths.js'
 import {conservatory,pavilion} from './pavilions.js'
 import {reedBed,lotus,egret} from './marsh.js'
+import {curvedBench} from './terraces.js'
 import {birdHide} from './hide.js'
 import {walkway,marker} from './timbers.js'
 import {yuanshuo} from './suspension.js'
@@ -21,9 +22,11 @@ export function drawChanba(root,data,tile,level,uniforms){
     const f=batch.facade(site)
     switch(site.kind){
     case 'trail':trail(f,site);break
+    case 'crescent':curvedBench(f,site);break
     case 'disc':disc(f,site);break
     case 'seat':seat(f,site);break
     case 'lamp':lamp(f,site);break
+    case 'waypost':waypost(f,site);break
     case 'practice':practice(f,site,data);break
     case 'greenhouse':conservatory(batch,site,root,uniforms);break
     case 'pavilion':pavilion(f);break

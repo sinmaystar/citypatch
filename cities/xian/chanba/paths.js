@@ -1,5 +1,6 @@
 import {M} from './finishes.js'
 import {tau} from './parks.js'
+import {sign} from './signs.js'
 
 const {sin,cos,ceil}=Math
 
@@ -10,12 +11,17 @@ export function trail(f,s){
     return [x-s.x,height(x,z)-s.y,z-s.z]
   }
   const r=width*.5,w=f.level<0?r:r-edge
-  const surface={...M[finish],lamp:finish==='lawn'?0:1}
+  const greenway=finish==='greenway'
+  const surface={...M[greenway?'stone':finish],lamp:finish==='lawn'?0:finish==='procession'?2:1}
   const n=ceil(width/(f.level<0?17:6))
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
     const strip=(x,z,p)=>f.quad(p,pos(a,x),pos(b,x),pos(b,z),pos(a,z),[a.l,x,b.l,z])
-    for(let j=0;j<n;j++)strip((2*j/n-1)*w,(2*(j+1)/n-1)*w,surface)
+    if(greenway){
+      strip(-w,-4.37,M.edge)
+      f.quad(M.cycle,pos(a,-4.37),pos(b,-4.37),pos(b,.05),pos(a,.05),[a.l,-2.21,b.l,2.21])
+      strip(.05,w,surface)
+    }else for(let j=0;j<n;j++)strip((2*j/n-1)*w,(2*(j+1)/n-1)*w,surface)
     if(f.level>=0&&edge>0){
       strip(-r,-w,M.edge);strip(w,r,M.edge)
     }
@@ -104,4 +110,23 @@ export function practice(f,s,data){
     f.rod([x,top,-2.5],[x,top,2.5],.066,M.white,6,.066,false)
     f.quad(M.nets,[x,top,-2.5],[x,top,2.5],ground(x+side*1.8,2.5),ground(x+side*1.8,-2.5),[0,0,37,25])
   }
+}
+
+export function waypost(f,site){
+  f.box(0,-.32,0,1.94,.66,.72,M.steel)
+  f.box(0,.34,0,1.78,3.86,.41,M.stone)
+  f.box(0,4.2,0,1.86,.098,.47,M.champagne)
+  if(f.level<0)return
+  f.wall(-.79,3.61,.79,4.01,.216,sign('stadium'))
+  f.wall(-.79,2.26,.79,2.66,.216,sign('field'))
+  f.wall(-.79,1.81,.79,2.21,.216,sign(site.label))
+  f.box(0,3.472,.21,1.58,.042,.03,M.champagne)
+  f.box(0,4.16,.226,1.66,.036,.074,M.light)
+  for(const t of [-1,1]){
+    f.beam(0,3.28,.193*t,3.082,.227,.075,.051,M.charcoal)
+  }
+  f.box(0,2.81,.227,.076,.52,.051,M.charcoal)
+  f.wall(.79,2.26,-.79,2.66,-.216,sign('stadium'))
+  f.box(0,.59,0,1.88,.59,.51,M.slate)
+  f.box(0,.94,0,1.89,.061,.52,M.light)
 }

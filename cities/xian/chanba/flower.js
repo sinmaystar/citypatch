@@ -31,11 +31,12 @@ function normalAt(t,s,point){
 }
 
 function sheet(f,t,u,a,b){
-  const strips=f.level>=0?20:4
+  const strips=f.level>=2?20:f.level>=0?9:4
   const na=normalAt(t,.5,louvre),nb=normalAt(u,.5,louvre)
   for(let i=0;i<strips;i++){
     const h=i/strips
-    const gap=strips===4?0:.0035+.0087*sin(PI*h)**5+.0057*(1-h)**5
+    const vent=.025*Math.exp(-((h-.45)**2)/.0021)
+    const gap=strips<20?0:.0035+.0087*sin(PI*h)**5+.0057*(1-h)**5+vent
     const top=i===strips-1?1:(i+1)/strips-gap,bottom=h
     const p=louvre(a,bottom),q=louvre(b,bottom)
     f.quad(strips===20?M.blade:M.screen,p,q,louvre(b,top),louvre(a,top),

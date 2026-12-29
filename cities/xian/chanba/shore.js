@@ -4,12 +4,12 @@ import {
   walkway,westPier,libraryPier,eastPier,cloudPier,bridgePier,marshWalk,northWalk
 } from './boardwalk.js'
 
-const {PI,sin,cos,hypot,floor}=Math
+const {PI,sin,cos,hypot,atan2}=Math
 const east=[
   [6184,-14000],[6178,-13898],[6181,-13720],[6192,-13532],
   [6206,-13463],[6199,-13300],[6191,-13112],[6193,-13008],
   [6185,-12935],[6174,-12820],[6208,-12741],[6202,-12646],
-  [6186,-12542],[6175,-12414],[6155,-12358],[6150,-12229],
+  [6172,-12542],[6174,-12514],[6197,-12504],[6198,-12472],[6175,-12414],[6177,-12339],[6146,-12295],[6150,-12229],
   [6174,-12131],[6170,-12006]
 ]
 
@@ -20,26 +20,17 @@ function marker(park,x,z,angle,lake=false){
 }
 
 function promenade(park){
-  for(let i=0;i<east.length-1;i++){
-    const [x,z]=east[i],[a,b]=east[i+1],d=hypot(a-x,b-z)
-    const n=floor(d/24)
-    for(let j=0;j<n;j++){
-      const t=(j+.5)/n,w=x+(a-x)*t,u=z+(b-z)*t
-      if(j%3===1)seat(park,w-5.8,u,-PI/2)
-      else lamp(park,w+6.11,u,PI/2,5.77)
-      plant(park,w+8.9,u,'scholar',7.5+cos(w))
-      if(j%2===0)plant(park,w-10,u,'willow',8.85+.91*sin(u))
-    }
-  }
+  const stations=[]
   for(let i=0;i<east.length-1;i+=3){
     const line=east.slice(i,i+4)
-    trail(park,line,9.67,'stone',{curve:2})
-    const walk=line.map(([x,z])=>[x-2.3,z])
-    for(let j=1;j<walk.length;j++)park.paths.push({
-      from:walk[j-1],to:walk[j],height:(x,z)=>park.data.land(x,z)+.137,
-      spacing:18,kind:'park',open:5.5,close:22.5
-    })
-    trail(park,line.map(([x,z])=>[x+2.16,z]),4.43,'cycle',{curve:2,offset:.165})
+    const {points}=trail(park,line,9.67,'greenway',{curve:2,offset:.164})
+    const prev=stations.at(-1)
+    if(prev){
+      const p=points[0],d=hypot(prev.dx+p.dx,prev.dz+p.dz)
+      prev.dx=p.dx=(prev.dx+p.dx)/d
+      prev.dz=p.dz=(prev.dz+p.dz)/d
+    }
+    stations.push(...points.slice(prev?1:0))
   }
   const meadow=['plane','poplar','shrub','shrub','grass','scholar']
   for(const [x,z,r] of [[6238,-13678,17],[6243,-13813,22],[6255,-13279,25],
@@ -56,12 +47,35 @@ function promenade(park){
   trail(park,[[6181,-13722],[6220,-13730],[6252,-13712],[6284,-13722]],6.6,'path',{curve:2,spacing:21})
   trail(park,[[6191,-13114],[6251,-13093],[6301,-13116],[6400,-13023]],7.8,'path',{curve:2,spacing:22})
   trail(park,[[6193,-13010],[6255,-13035],[6326,-12952],[6405,-12990]],5.2,'path',{curve:2})
-  trail(park,[[6202,-12962],[6288,-12979],[6301,-13036],[6356,-13051],[6405,-12998]],7.4,'stone',{curve:2,spacing:21})
+  trail(park,[[6178,-12962],[6202,-12962],[6288,-12979],[6301,-13036],[6356,-13051],[6405,-12998]],7.4,'stone',{curve:2,spacing:21})
   trail(park,[[6178,-12431],[6221,-12433]],5.4,'path')
   trail(park,[[5695,-13727],[5660,-13705],[5644,-13643]],5,'stone',{curve:1})
   trail(park,[[5581,-13112],[5578,-13098],[5550,-13082]],6,'stone',{curve:1})
   trail(park,[[5711,-12652],[5689,-12659]],4.9,'stone')
   trail(park,[[5695,-12243],[5689,-12218],[5658,-12207]],5.3,'stone',{curve:2})
+  const side=(p,v)=>[p.x+p.dx*v,p.z+p.dz*v]
+  let dist=0,step=0
+  for(let j=1;j<stations.length;j++){
+    const a=stations[j-1],b=stations[j]
+    dist+=hypot(b.x-a.x,b.z-a.z)
+    if(dist<21)continue
+    const angle=atan2(-b.dx,b.dz)
+    const [x,z]=side(b,6.28),[u,v]=side(b,-6.11)
+    if(!park.reserve(x,z,.92)&&step%3===1)seat(park,x,z,angle-PI)
+    if(!park.reserve(u,v,.82)&&step%3!==1)lamp(park,u,v,angle,5.77)
+    const tree=side(b,-8.9),willow=side(b,10)
+    if(!park.reserve(...tree,2.43))plant(park,...tree,'scholar',7.5+cos(u))
+    if(step%2===0&&!park.reserve(...willow,2.42))plant(park,...willow,'willow',8.85+.91*sin(z))
+    step++
+    dist=0
+  }
+  for(let j=0;j<stations.length-1;j+=7){
+    const a=stations[j],b=stations[Math.min(j+7,stations.length-1)]
+    park.paths.push({
+      from:side(a,2.39),to:side(b,2.39),height:(x,z)=>park.data.land(x,z)+.164,
+      spacing:15,kind:'park',open:5.5,close:22.5
+    })
+  }
 }
 
 function platforms(park){
@@ -72,7 +86,7 @@ function platforms(park){
     disc(park,x,z,8.84,'edge',.147)
     disc(park,x,z,7.81,'stone',.16)
     for(const side of [-1,1]){
-      seat(park,x,z+side*5,side>0?PI:0,3.1)
+      seat(park,x+4.25*sign,z+side*6.21,side>0?PI:0,3.1)
       lamp(park,x-3.7*sign,z+side*5,sign*PI/2,5.2)
       plant(park,x+5*sign,z+side*8.34,'willow',8.97)
     }
@@ -136,22 +150,23 @@ function marsh(park){
   walkway(park,northWalk,4.8,{spacing:23})
   walkway(park,[[5330,-17763],[5303,-17746,.32],[5291,-17679,.92],[5298,-17603,1.4],
     [5303,-17546,1.73],[5318,-17476,.89],[5308,-17439]],3.56)
-  trail(park,[[5336,-17767],[5341,-17797]],4.21,'path')
-  trail(park,[[5269,-17444],[5291,-17448],[5312,-17433],[5341,-17387],[5350,-17370]],5.7,'path',{curve:1,spacing:22})
-  trail(park,[[5350,-17370],[5361,-17319],[5327,-17242],[5323,-17172],[5341,-17107],[5373,-17018]],4.2,'path',{curve:2})
-  trail(park,[[5728,-17748],[5698,-17677],[5690,-17531],[5659,-17455]],6,'path',{curve:2,spacing:25})
-  trail(park,[[5659,-17455],[5656,-17324],[5601,-17172],[5552,-17029],[5392,-16996]],5,'path',{curve:2})
+  trail(park,[[5336,-17767],[5332,-17772],[5341,-17797]],4.21,'path')
+  trail(park,[[5269,-17444],[5291,-17448],[5305,-17433],[5312,-17433]],5.7,'path')
+  trail(park,[[5308,-17433],[5303,-17419],[5334,-17389],[5334,-17371.4]],5.7,'path',{curve:1,spacing:22})
+  trail(park,[[5334,-17371.4],[5334,-17349],[5361,-17319],[5327,-17242],[5323,-17172],[5341,-17107],[5373,-17018]],4.2,'path',{curve:2})
+  trail(park,[[5728,-17748],[5738,-17742],[5698,-17677],[5690,-17531],[5673,-17464],[5659,-17455]],6,'path',{curve:2,spacing:25})
+  trail(park,[[5659,-17455],[5673,-17453],[5656,-17324],[5601,-17172],[5552,-17029],[5392,-16996]],5,'path',{curve:2})
   for(const [x,z] of [[5312,-17433],[5336,-17767],[5728,-17748],[5659,-17455]]){
-    marker(park,x-3.6,z+4.77,PI,true)
+    marker(park,x-1.4,z+5.73,PI,true)
     disc(park,x,z,7.83,'edge',.144)
-    seat(park,x+4.12,z-5,0)
-    lamp(park,x+6.36,z-4.74,PI/2,4.2)
+    seat(park,x+2.11,z-6.1,0)
+    lamp(park,x+4.68,z-5.93,PI/2,4.2)
   }
 }
 
 export function waterfront(park){
-  promenade(park)
   platforms(park)
+  promenade(park)
   marsh(park)
   hideaway(park)
   parkLife(park)

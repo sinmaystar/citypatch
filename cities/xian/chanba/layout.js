@@ -7,6 +7,7 @@ import {expo} from './expo.js'
 import {garden} from './garden.js'
 import {stadium} from './stadium.js'
 import {sports} from './sports.js'
+import {groves} from './groves.js'
 import {campus} from './campus.js'
 import {pool} from './grade.js'
 import {aquatics,depth,water} from './pool.js'
@@ -53,5 +54,6 @@ export function installChanba(data){
   culture(park)
   bridge(park)
   waterfront(park)
+  groves(park)
   return data.chanba=park
 }

@@ -76,7 +76,7 @@ export function walkway(park,line,width,{cap=false,spacing=0}={}){
 
 export const westPier=[[5711,-12652],[5739,-12652,.21]]
 export const libraryPier=[[5581,-13112],[5603,-13112,.49],[5617,-13108,.78],[5632,-13108,.78]]
-export const eastPier=[[6202,-12962],[6169,-12962,.41],[6157,-12970,.66],[6129,-12970,.66]]
+export const eastPier=[[6178,-12962],[6169,-12962,.41],[6157,-12970,.66],[6129,-12970,.66]]
 export const cloudPier=[[5695,-13727],[5714,-13727,.34],[5739,-13727,.55]]
 export const bridgePier=[[5695,-12243],[5721,-12243,.46],[5733,-12237,.58],[5749,-12237,.58]]
 export const marshWalk=[

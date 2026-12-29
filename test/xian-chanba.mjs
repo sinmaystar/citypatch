@@ -17,6 +17,11 @@ for(const f of data.buildings.filter(claimsChanba)){
   assert.ok(!data.tile(f.x,f.z).buildings.includes(f))
 }
 
+for(const [u,v] of [[7540.25,-12606.75],[7572.625,-12737.875],[6718.75,-12551.5]]){
+  const b=data.buildings.find(f=>f.pts[0]===u&&f.pts[1]===v)
+  assert.ok(b&&!scene.reserved(b)&&data.tile(b.x,b.z).buildings.includes(b),'Neighbouring tower')
+}
+
 function walk(label,points,y){
   const [[x,z]]=points,p={x,z,y:y??space.height(x,z)}
   for(const [a,b] of points.slice(1)){
@@ -310,7 +315,7 @@ walk('Wetland western boardwalk',[
   [5336,-17767],[5330,-17763],[5303,-17746],[5291,-17679],[5298,-17603],[5303,-17546],[5318,-17476],[5308,-17439],[5308,-17433],[5312,-17433]
 ])
 const landings=[
-  [5340,-17371.4],[5354.6,-17371.4],[5354.6,-17368.6],[5345.4,-17368.6],[5345.4,-17371.4],
+  [5324,-17371.4],[5340,-17371.4],[5354.6,-17371.4],[5354.6,-17368.6],[5345.4,-17368.6],[5345.4,-17371.4],
   [5354.6,-17371.4],[5354.6,-17368.6],[5345.4,-17368.6],[5345.4,-17373],[5357,-17373]
 ]
 const hide=walk('Bird hide',landings)
@@ -323,4 +328,30 @@ for(const level of [-2,0,2]){
   assert.ok(Math.abs(below(boardwalk,5628,422,-13108)-floor)<.031)
   assert.ok(data.water(5628,-13108)<floor-.66)
   for(const mesh of boardwalk.children)mesh.geometry.dispose()
+}
+
+const trails=[...data.chanba.tiles.values()].flat().filter(p=>
+  p.kind==='trail'&&p.finish!=='lawn'&&p.z< -12050)
+const station=data.metro.stops.get('1414').find(g=>g.ref==='A1')
+const walkIn=trails.find(p=>Math.hypot(p.points[0].x-station.x,p.points[0].z-station.z)<.32)
+const arrival=walk('Olympic Sports Centre A1 to south stand',[
+  [station.x,station.z],...walkIn.points.map(p=>[p.x,p.z]),stadium(0,119)
+],station.y)
+assert.ok(Math.abs(arrival.y-382.14)<.02)
+walk('Aoti Avenue to medallion',[[7752,-12930],[7710,-12912],[7633,-12892],[7548,-12901],[7205,-12942]])
+
+// A path can meet a lamp, tree trunk, barrier or bridge support far from
+// any of the tested arrivals. Sample the centre and both greenway lanes.
+for(const trail of trails){
+  const offsets=trail.finish==='greenway'?[-3.22,-1.11,0,1.31,3.19]:[0]
+  for(let i=1;i<trail.points.length;i++){
+    const a=trail.points[i-1],b=trail.points[i]
+    const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.32)
+    for(const v of offsets)for(let j=0;j<n;j++){
+      const t=j/n
+      const x=(a.x+v*a.dx)*(1-t)+(b.x+v*b.dx)*t
+      const z=(a.z+v*a.dz)*(1-t)+(b.z+v*b.dz)*t
+      if(data.push({x,z},trail.height(x,z),.37,1.82,.34))assert.fail('Path blocked at '+[x,z])
+    }
+  }
 }

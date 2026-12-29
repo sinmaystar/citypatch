@@ -11,7 +11,7 @@ export function steps(f,s){
       const a=22-44*i/n,b=22-44*(i+1)/n
       const y=apron+(deck-apron)*i/n,h=apron+(deck-apron)*(i+1)/n
       f.floor(b,-w,a,w,h,i%16?M.tread:M.stone)
-      f.quad(i%16?M.slate:M.alu,[a,y,-w],[a,y,w],[a,h,w],[a,h,-w])
+      f.quad(i%16?M.tread:M.alu,[a,y,-w],[a,y,w],[a,h,w],[a,h,-w])
       if(i%16===0)f.floor(a-.11,-w,a,w,h+.011,M.alu)
     }
   }else{

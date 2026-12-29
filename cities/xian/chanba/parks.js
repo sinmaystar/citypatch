@@ -60,6 +60,7 @@ export function trail(park,line,width,finish='stone',options={}){
     }
     const base={x:(x+a)*.5,z:(z+b)*.5,angle}
     park.plot(base,d+.4,width+.27,height)
+    if(finish==='greenway')park.plot(base,d+6,width+.84,null)
     if(spacing&&d>1.1)park.walk([x,z],[a,b],height,spacing)
     length+=d
   }
@@ -72,7 +73,7 @@ export function trail(park,line,width,finish='stone',options={}){
     p.dx=(prev.z-next.z)/d;p.dz=(next.x-prev.x)/d
     x+=p.x;z+=p.z
   }
-  park.add('trail',x/points.length,z/points.length,{width,edge,points,finish,height})
+  return park.add('trail',x/points.length,z/points.length,{width,edge,points,finish,height})
 }
 
 // A shallow concentric overlay follows local grade rather than a fixed

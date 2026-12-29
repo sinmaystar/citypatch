@@ -30,6 +30,10 @@ def label(name):
 def core():
     raw = gzip.decompress((HERE.parent/'survey.bin.gz').read_bytes())
     k = 2*SURVEY['grid']['width']*SURVEY['grid']['height']
+    return vectors(raw, k)
+
+
+def vectors(raw, k=0):
     n = struct.unpack_from('<I', raw, k)[0]
     k += 8
     for _ in range(n):

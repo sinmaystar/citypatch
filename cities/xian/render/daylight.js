@@ -73,6 +73,8 @@ export function daylight(scene,renderer,map,touch,software){
   const u=state.uniforms
   u.skyTime=u.sgTime
   u.compact={value:software}
+  u.xaHeightAGL={value:0}
+  u.xaTreeLimit={value:software||touch?1060:1990}
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
   const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
@@ -113,6 +115,7 @@ export function daylight(scene,renderer,map,touch,software){
     const ground=map.land(p.x,p.z)
     local.copy(p)
     local.y-=ground
+    u.xaHeightAGL.value=Math.max(0,local.y)
     illuminate(t)
     sky.position.copy(camera.position)
     const anchor=sun.target.position.copy(p)

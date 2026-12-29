@@ -8,14 +8,15 @@ import {textures,overlap,coverage} from './material.js'
 export function distantMaterial(u,ranges){
   return coverage(new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...u,ranges,atlas:{value:textures().crowns}},
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),xaHeightAGL:{value:0},xaTreeLimit:{value:1990},
+      ...u,ranges,atlas:{value:textures().crowns}},
     vertexShader:`
       #include <fog_pars_vertex>
       attribute vec4 location,shape;
       attribute vec3 tint;
       uniform vec3 sgLightDir;
       uniform vec2 ranges;
-      uniform float sgDay,sgDirect,sgWet,sgNight;
+      uniform float sgDay,sgDirect,sgWet,sgNight,xaHeightAGL,xaTreeLimit;
       varying vec4 canopy;
       varying vec3 light;
       void main(){
@@ -33,6 +34,8 @@ export function distantMaterial(u,ranges){
         canopy.xy=(vec2(abs(shape.w)-1.,2.-row)+uv)/vec2(${trees.length}.,3.);
         canopy.z=visible;
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
+        canopy.w*=1.-smoothstep(xaTreeLimit*.48,xaTreeLimit,range);
+        canopy.w*=1.-smoothstep(176.,440.,xaHeightAGL);
         float x=position.x;
         if(!top)x*=min(1.29,1./max(.01,facing));
         vec2 side=rotation*(top?vec2(x,1.-2.*position.y):row<.5?vec2(x,0.):vec2(0.,-x));
@@ -46,6 +49,7 @@ export function distantMaterial(u,ranges){
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
         light=tint*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
+        light*=1.-.26*smoothstep(160.,739.,range);
       }
     `,
     fragmentShader:`

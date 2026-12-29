@@ -4,23 +4,24 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
 import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {river} from './banks.js'
+import {atlas,haze,bearing} from './outlook.js'
 
 const {max,min,floor}=Math
 const materials=new WeakMap()
 
 const point='varying vec3 xaWorld; varying vec2 xaZone;'
-function soil(u){
+function soil(data,u){
   if(materials.has(u))return materials.get(u)
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   material.customProgramCacheKey=()=> 'xa-soil'
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u,{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
+    Object.assign(s.uniforms,u,atlas(data),{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
     s.vertexShader=point+' attribute vec2 landUse;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=atmosphereFields+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -56,9 +57,15 @@ function soil(u){
         float shine=pow(max(0.,dot(normal,normalize(mat3(viewMatrix)*sgLightDir+eye))),67.);
         float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
         outgoingLight+=damp*built*(sgAir*rime*.091+sgDirect*sgSunTint*shine*.126);
+        float distanceToSoil=distance(cameraPosition,xaWorld);
+        float broad=smoothstep(398.,1460.,distanceToSoil);
+        vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b));
+        outgoingLight=mix(outgoingLight,worldTint,broad);
+        outgoingLight=airColor(outgoingLight,xaWorld,distanceToSoil);
         #include <opaque_fragment>
         if(built>.53)gl_FragColor.a=.125;
       `)
+      .replace('#include <fog_fragment>','')
   }
   materials.set(u,material)
   return material
@@ -80,6 +87,23 @@ function groundColor(code,zone,x,z,h){
   if(zone===11)return 0xb0a99a
   if(zone===4)return 0xa5a28e
   return 0xa6a199
+}
+
+// The vertical seams lie below grade. They must not turn the normals
+// on the top rim towards the horizon, even at a change of resolution.
+export function joinBorders(g,data,n){
+  const {position,normal,landUse}=g.attributes
+  const indices=g.index.array
+  const first=(n-1)**2*6
+  for(let k=0;k<4*(n-1);k++){
+    const i=indices[first+6*k],x=position.getX(i),z=position.getZ(i)
+    const a=data.land(x-5,z)-data.land(x+5,z)
+    const b=data.land(x,z-5)-data.land(x,z+5)
+    const d=Math.hypot(a,10,b)
+    normal.setXYZ(i,a/d,10/d,b/d)
+    normal.setXYZ(n*n+k,a/d,10/d,b/d)
+    landUse.copyAt(n*n+k,landUse,i)
+  }
 }
 
 export function terrain(root,data,x,z,step,u){
@@ -105,6 +129,7 @@ export function terrain(root,data,x,z,step,u){
   }
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
-  mesh(root,'Pavements, earth and planting beds',g,soil(u),false,step<=8)
+  joinBorders(g,data,n)
+  mesh(root,'Pavements, earth and planting beds',g,soil(data,u),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)
 }

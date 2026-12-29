@@ -73,6 +73,15 @@ assert(data.grade(0,38000)>1100)
 assert(data.grade(28000,-7600)>1050)
 assert(data.grade(30000,-13000)>400&&data.grade(30000,-13000)<660)
 assert.equal(data.zone(-17342,-20700),13)
+const {meta,blocks}=district
+const acrossAtlas=meta.size/meta.overview.step
+assert.equal(blocks.overview.byteLength,acrossAtlas*acrossAtlas*4)
+const colours=new Set()
+for(let x=-1840;x<=1880;x+=32)for(let z=-1616;z<=692;z+=32){
+  const k=Math.floor((x-meta.west)/32)+acrossAtlas*Math.floor((z-meta.north)/32)
+  colours.add(blocks.overview[k*4])
+}
+assert(colours.size>48,'The wall ring hides the old town from the air')
 for(const [x,z,dx,dz] of [[20480,0,1,0],[-20480,0,1,0],[0,16384,0,1],[0,-16384,0,1]]){
   const y=data.grade(x,z)
   for(const s of [-1,1]){

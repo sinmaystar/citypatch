@@ -1488,14 +1488,19 @@
       ]
     ]
   },
+  "overview": {
+    "step": 32,
+    "encoding": "sRGB+emission"
+  },
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
     "zones": 26214400,
     "places": 457595,
     "routes": 6701042,
-    "shore": 18599816
+    "shore": 18599816,
+    "overview": 26214400
   },
-  "bytes": 11864378,
-  "sha256": "5412a80a6d90ac6aa662c219580ba2c2efe2859c84050e2aa1bdefbeb491c615"
+  "bytes": 14381086,
+  "sha256": "b823f799fd06c44c15ec7b20eb85856e8b078f6a990938c7f499cf8064a2eb20"
 }

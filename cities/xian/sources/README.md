@@ -41,3 +41,9 @@ Open-water elevation and depth are gameplay estimates. Each lake’s surface use
 ### Height corrections
 
 The original archive records 800 m on a single 56 × 48 m research institute footprint at −6537, 4950. This would put the industrial block more than twice as high as the tallest other tagged structure in the survey. The game substitutes six estimated 3.6 m storeys in keeping with the adjacent office blocks. The correction in `geo/labels.json` matches the name, first vertex and original height together. It is not an independently verified measurement.
+
+### Flight overview
+
+`geo/aerial.py` rasterises the credited building, transport, land-use and shoreline observations over the same 81,920 m square as the regional grade. The `overview` block contains 2,560 × 2,560 row-major cells, west to east and north to south. Each cell contains three bytes of estimated sRGB colour and one byte for relative artificial light. The colours represent land use. This raster contains no satellite photographs or measured illumination.
+
+航拍远景是根据道路、建筑轮廓、地表分类及水岸推导的示意图层。色彩、夜间亮度及林地分布按游戏需要估算。

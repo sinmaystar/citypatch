@@ -16,6 +16,7 @@ from axes import (FAR_X, FAR_Z, FAR_SIZE, HERE, NORTH, PROJECTION, SIZE, WEST,
 from routes import Book, core, routes
 from fabric import add_buildings, places
 from hydrology import hydrology
+from aerial import aerial
 
 
 def sources(folder, fetch):
@@ -139,6 +140,7 @@ def main():
     meta['survey'] = dict(book.stats)
     del original, ways, book
     meta['water'],layers['shore'] = hydrology(args.folder)
+    meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'])
     pack(meta, layers)
 
 

@@ -1,0 +1,171 @@
+import * as T from 'three'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {plate} from '../../../src/models/materials/stone.js'
+
+const {abs}=Math
+const degrees=new WeakMap()
+function elevation(samples){
+  const side=Math.sqrt(samples.length)
+  const map=new T.DataTexture(samples,side,side,T.RedIntegerFormat,T.UnsignedShortType)
+  map.internalFormat='R16UI'
+  map.needsUpdate=true
+  return map
+}
+
+export function atlas(data){
+  const {meta,blocks}=data.region
+  if(degrees.has(data))return degrees.get(data)
+  const side=meta.size/meta.overview.step
+  const map=new T.DataTexture(blocks.overview,side,side,T.RGBAFormat)
+  map.colorSpace=T.SRGBColorSpace
+  map.magFilter=T.LinearFilter
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.generateMipmaps=true
+  map.needsUpdate=true
+  const u={xaPlan:{value:map},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
+  degrees.set(data,u)
+  return u
+}
+
+export const haze=`
+  // The aerosol layer is deep on the plain. Peaks and high viewpoints
+  // can see over it. The same curve reaches from the near to the far mesh.
+  float clearAir(vec3 p,float d){
+    float above=max(0.,max(cameraPosition.y,p.y)-470.);
+    float air=1.-exp(-above*.00084);
+    float damp=sgOvercast+sgRain*1.45;
+    float layer=d*sgHaze*(.88-.2*air);
+    float plain=(1.-exp(-layer*layer))*(.86-.46*air);
+    float veil=exp(-max(0.,d-1880.)*(.000039+.00014*damp+.000011*sgNight)*(1.-.49*air));
+    return (1.-plain)*veil;
+  }
+  vec3 airColor(vec3 color,vec3 p,float d){
+    float clear=clearAir(p,d);
+    vec3 blue=mix(sgAir,sgZenith,.104*sgDay*(1.-sgOvercast));
+    return mix(mix(sgAir,blue,smoothstep(4000.,17600.,d)),color,clear);
+  }
+`
+
+export const bearing=`
+  uniform vec3 xaArea;
+  uniform sampler2D xaPlan;
+  vec3 topography(vec3 p,vec3 n,vec2 grain){
+    vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
+    vec4 plan=texture2D(xaPlan,uv);
+    float rim=smoothstep(0.,.025,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+    vec3 scrub=mix(vec3(.234,.238,.116),vec3(.05,.094,.052),smoothstep(445.,760.,p.y));
+    plan=mix(vec4(scrub,0.),plan,rim);
+    float stone=smoothstep(.37,.66,1.-n.y+grain.x*.18);
+    plan.rgb=mix(plan.rgb,vec3(.138,.127,.117),stone*.91);
+    plan.rgb*=clamp(1.+grain.x*1.83+grain.y*1.12,.49,1.59);
+    vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
+    vec3 sun=sgSunTint*sgDirect*max(0.,dot(n,sgLightDir))*1.02;
+    vec3 color=plan.rgb*(shade+sun)*(1.-.31*sgWet);
+    vec3 lanterns=vec3(.638,.301,.085)*plan.a+vec3(.11,.094,.071)*plan.a*plan.a;
+    return color+lanterns*sgNight*(.66+.47*grain.x);
+  }
+`
+
+// Concentric square rings share coordinates at each resolution change.
+// The edge vector is nonzero only at an odd vertex on a fine outer rim.
+// Interpolate those vertices down to the chord of the coarser neighbour.
+export function mountains(compact){
+  const points=[],seams=[],indices=[]
+  function annulus(step,radius,voidRadius){
+    const n=radius/step,m=voidRadius/step,w=n*2+1,start=points.length/3
+    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
+      points.push(i*step,step,j*step)
+      const x=abs(j)===n&&i%2!==0?step:0
+      const z=abs(i)===n&&j%2!==0?step:0
+      seams.push(x,z)
+    }
+    // Painter order from outside in. The usual camera depth buffer is
+    // reserved for the streets and stops well before the mountain ridges.
+    function square(i,j){
+      const k=start+i+n+(j+n)*w
+      indices.push(k,k+w,k+1,k+1,k+w,k+w+1)
+    }
+    for(let r=n;r>m;r--)for(let i=-r;i<r;i++){
+      square(i,-r);square(i,r-1)
+      if(i>-r&&i<r-1){square(-r,i);square(r-1,i)}
+    }
+  }
+  annulus(1024,86016,40960)
+  annulus(512,40960,20480)
+  annulus(256,20480,10240)
+  annulus(128,10240,compact?1024:5120)
+  if(!compact)annulus(64,5120,1024)
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geometry.setAttribute('edge',new T.Float32BufferAttribute(seams,2))
+  geometry.setIndex(indices)
+  return geometry
+}
+
+export function outlook(scene,data,u,compact){
+  const {samples,distant,meta}=data.region
+  const relief=new T.ShaderMaterial({
+    depthTest:false,depthWrite:false,
+    uniforms:{...u,...atlas(data),xaHeight:{value:elevation(samples)},xaDistance:{value:elevation(distant)},
+      xaOrigin:{value:new T.Vector2(meta.backdrop.west,meta.backdrop.north)},xaNoise:{value:plate('rock')}},
+    vertexShader:`
+      attribute vec2 edge;
+      uniform highp usampler2D xaHeight,xaDistance;
+      uniform vec3 xaArea;
+      uniform vec2 xaOrigin;
+      varying vec3 wp,normalWorld;
+      float heightOf(vec2 p){
+        vec2 local=p-xaArea.xy;
+        vec2 cut=min(local,vec2(xaArea.z)-local);
+        float e=min(cut.x,cut.y);
+        if(e>=1024.)return .5*float(texelFetch(xaHeight,ivec2(local/32.),0).r);
+        vec2 uv=(p-xaOrigin)/256.;
+        ivec2 cell=ivec2(clamp(floor(uv),vec2(0.),vec2(639.)));
+        vec2 f=clamp(uv-vec2(cell),vec2(0.),vec2(1.));
+        float nw=float(texelFetch(xaDistance,cell,0).r);
+        float ne=float(texelFetch(xaDistance,cell+ivec2(1,0),0).r);
+        float sw=float(texelFetch(xaDistance,cell+ivec2(0,1),0).r);
+        float se=float(texelFetch(xaDistance,cell+ivec2(1),0).r);
+        float farY=mix(mix(nw,ne,f.x),mix(sw,se,f.x),f.y)*.5;
+        if(e<=0.)return farY;
+        float highY=.5*float(texelFetch(xaHeight,ivec2(local/32.),0).r);
+        return mix(farY,highY,smoothstep(.0,1024.,e));
+      }
+      void main(){
+        vec2 center=floor(cameraPosition.xz/1024.+.5)*1024.;
+        vec2 p=center+position.xz;
+        float h=heightOf(p);
+        vec2 stride=vec2(position.y,0.);
+        vec2 delta=vec2(heightOf(p-stride.xy)-heightOf(p+stride.xy),heightOf(p-stride.yx)-heightOf(p+stride.yx));
+        normalWorld=normalize(vec3(delta.x,2.*position.y,delta.y));
+        if(dot(edge,edge)>0.)h=.5*(heightOf(p-edge)+heightOf(p+edge));
+        vec2 span=p-cameraPosition.xz;
+        float curve=max(0.,dot(span,span)-64000000.)/12742000.;
+        wp=vec3(p.x,h-curve-1.,p.y);
+        vec4 projected=projectionMatrix*viewMatrix*vec4(wp,1.);
+        gl_Position=projected.xyww;
+      }`,
+    fragmentShader:`
+      ${atmosphereFields}
+      ${haze}
+      ${bearing}
+      uniform sampler2D xaNoise;
+      varying vec3 wp,normalWorld;
+      void main(){
+        vec2 grain=texture2D(xaNoise,wp.xz*.00018).bg-.5;
+        grain+=.63*(texture2D(xaNoise,wp.zx*.00079).br-.5);
+        vec3 n=normalize(normalWorld+vec3(grain.x,0.,grain.y)*.23);
+        vec3 color=topography(wp,n,grain);
+        float d=distance(wp,cameraPosition);
+        color=airColor(color,wp,d);
+        gl_FragColor=vec4(mix(color,sgAir,smoothstep(62600.,84500.,d)),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  })
+  const distantRidges=new T.Mesh(mountains(compact),relief)
+  distantRidges.renderOrder=-7
+  distantRidges.frustumCulled=false
+  distantRidges.name='Qinling, Lishan and the Guanzhong plain'
+  scene.add(distantRidges)
+}

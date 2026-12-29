@@ -3,13 +3,14 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh} from '../../../src/models/structures/kit.js'
 import {surveyBounds} from '../../../src/models/structures/buffer.js'
+import {atlas,haze,bearing} from './outlook.js'
 
 const materials=new WeakMap()
 
-function liquid(u){
+function liquid(data,u){
   if(materials.has(u))return materials.get(u)
   const material=new T.ShaderMaterial({
-    uniforms:{...u,xaCurrent:{value:plate('rock')}},
+    uniforms:{...u,...atlas(data),xaCurrent:{value:plate('rock')}},
     vertexShader:`
       attribute float depthToBed;
       varying float bed;
@@ -22,6 +23,8 @@ function liquid(u){
     `,
     fragmentShader:`
       ${atmosphereFields}
+      ${haze}
+      ${bearing}
       varying float bed;
       varying vec3 wp;
       uniform sampler2D xaCurrent;
@@ -38,6 +41,7 @@ function liquid(u){
       void main(){
         vec3 ray=cameraPosition-wp;
         float d=length(ray);
+        if(d>1420.)discard;
         vec3 eye=normalize(ray);
         vec2 motion=flow(wp.xz);
         vec3 normal=normalize(vec3(motion.x,.674,motion.y));
@@ -58,7 +62,8 @@ function liquid(u){
         vec3 color=mix(fill*(.79+humus*.33),sky*.43,fresnel);
         color+=sgSunTint*sgDirect*ripple*(.078+.96*band);
         color+=sgAir*edge*.027*(1.+motion.x);
-        color=mix(sgAir,color,exp(-pow(sgHaze*d,2.)));
+        vec3 farTint=topography(wp,vec3(0.,1.,0.),motion);
+        color=airColor(mix(color,farTint,smoothstep(651.,1390.,d)),wp,d);
         gl_FragColor=vec4(color,.0625);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -96,5 +101,5 @@ export function river(root,data,n,coords,shore,u){
   g.setAttribute('depthToBed',new T.Float32BufferAttribute(bed,1))
   g.setIndex(indices)
   surveyBounds(g)
-  mesh(root,'Pool and river surface',g,liquid(u),false,false)
+  mesh(root,'Pool and river surface',g,liquid(data,u),false,false)
 }

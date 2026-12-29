@@ -5,6 +5,7 @@ import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
+import {outlook} from '../terrain/outlook.js'
 import {drawCanopy} from '../canopy/render.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
 import {streets} from '../../../src/models/survey/streets.js'
@@ -14,6 +15,7 @@ export class XiAnTiles extends SurveyStream{
     super(data)
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
+    outlook(scene,data,uniforms,data.software)
     data.anchors=new Set(data.ramparts.tiles.keys())
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }

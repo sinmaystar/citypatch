@@ -14,13 +14,14 @@ function elevation(bytes,rect){
       heights[k]=half
     }
   }
-  return (x,z)=>{
+  function elevationAt(x,z){
     const u=max(0,min((x-west)/step,last)),v=max(0,min((z-north)/step,last))
     const i=min(floor(u),last-1),j=min(floor(v),last-1),a=u-i,b=v-j,k=j*w+i
     const l=heights[k]+a*(heights[k+1]-heights[k])
     const r=heights[k+w]+a*(heights[k+w+1]-heights[k+w])
     return .5*(l+b*(r-l))
   }
+  return Object.assign(elevationAt,{samples:heights})
 }
 
 function decode(bytes){
@@ -69,7 +70,7 @@ export function region(bytes,plain){
     if(use)return 2
     return z>15000&&grade(x,z)>710?3:1
   }
-  return {cover,zone,bounds,grade,meta,blocks}
+  return {cover,zone,bounds,grade,meta,blocks,samples:height.samples,distant:horizon.samples}
 }
 
 export function overview(data){

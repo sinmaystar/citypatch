@@ -1,9 +1,11 @@
 import {carSpec} from '../../src/models/vehicles/fleet/cars.js'
 
+export const fleetCapacity=touch=>touch?178:242
+export const radius=860,ceiling=1300
 export const cars=['altis','e6','camry','seal','dolphin','model3','rav4','noah'].map(carSpec)
 export const bus={
   id:'bus',length:10.5,width:2.5,height:3.25,track:2.04,frontZ:-2.96,rearZ:2.47,
-  radius:.486,tailX:1.07,tailZ:5.24,headX:.94,headY:.71,headZ:-5.24
+  radius:.486,tailX:1.07,tailY:.65,tailZ:5.24,headX:.94,headY:.71,headZ:-5.24
 }
 
 const finishes=[
@@ -14,15 +16,19 @@ const finishes=[
 ]
 export function vehicle(id,rng,line){
   const taxi=!line&&rng()<.2
-  const model=line?bus:taxi?cars[1]:cars[Math.floor(rng()*cars.length)]
   const yellow=taxi&&id%3===0
-  const paint=taxi?(yellow?0x04744f:0x00987e):finishes[Math.floor(rng()*finishes.length)]
+  const model=line?bus:taxi?cars[yellow?0:1]:cars[Math.floor(rng()*cars.length)]
+  const paint=taxi?(yellow?0x109056:0x0a957d):finishes[Math.floor(rng()*finishes.length)]
   const {width,length,height}=model
   return {
     id:'street-'+id,kind:line?'bus':taxi?'taxi':model.kind,model,paint,yellow,width,length,
-    height:height+(taxi?.18:0),line,path:line?.path??[],i:0,s:0,
+    height:height+(taxi?.18:0),line,path:line?.path??[],i:0,s:0,end:null,
+    leg:null,rank:0,f:null,frontWay:null,rearWay:null,fx:0,fz:0,rx:0,rz:0,
     p:{},front:{},rear:{},ahead:{},yaw:0,roll:0,pitch:0,spin:0,steer:0,
     speed:0,scale:.82+.28*rng(),plate:id%11,brake:false,wait:0,hold:0,
-    doors:0,served:null,next:null,depart:0
+    red:Infinity,bend:0,joining:false,reverse:0,born:null,retiring:null,
+    trace:null,x0:0,x1:0,z0:0,z1:0,
+    reaction:id%13*.012,pace:Infinity,scan:true,distant:false,
+    doors:0,doorSound:false,served:null,next:null,depart:0
   }
 }

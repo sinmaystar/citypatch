@@ -323,3 +323,58 @@ test('a short median connector between opposite turns never doubles back',()=>{
     assert(v.fx*fx+v.fz*fz>.993,'Heading changed by over seven degrees in 25 cm')
   }
 })
+
+test('a distant queue survives a whole red and starts moving without a gap',()=>{
+  const avenue={...f,oneWay:true,points:[-100,0,0,0,320,0]}
+  const map={...road,way:()=>avenue,signal:x=>x===0,signalPhase:(_x,_z,_yaw,t)=>t<21?'red':'green'}
+  const {ctx}=setup()
+  ctx.player={x:0,y:10,z:-440}
+  const flow=traffic(ctx,map,[],2)
+  const path=busRoute(map,{...line,ways:[[1]],stops:[]},[]).path
+  const lead=vehicle(11,()=>.55),rear=vehicle(12,()=>.11)
+  for(const car of [lead,rear]){
+    car.path=path
+    car.s=car===lead?78:61
+    car.end=380
+    car.speed=8
+    locate(map,car)
+    flow.vehicles.push(car)
+  }
+  let before=lead.p.x
+  for(let i=0;i<28*20;i++){
+    ctx.time+=.05
+    flow.step(.05)
+    assert.ok(!overlap(lead,rear))
+    assert.ok(lead.p.x-before<.85)
+    if(ctx.time<21)assert.ok(lead.p.x+lead.length/2<=-4+.01)
+    before=lead.p.x
+  }
+  const through=flow.bodies(0,0,120)
+  assert.equal(through.length,2)
+  assert.ok(through.every(v=>v.position.x>2&&v.speed>4))
+})
+
+test('a through taxi clears the swinging tail of a right-turning bus',()=>{
+  const west={...f,oneWay:true,width:10.7,lanes:3,points:[100,0,0,0,-100,0]}
+  const north={...west,points:[0,0,2,-16,3,-80,3,-100]}
+  const map={...road,way:i=>i?north:west}
+  const turn=busRoute(map,{ways:[[0,0,1],[1]],stops:[]},[])
+  const {ctx}=setup()
+  ctx.player={x:0,z:12,y:10}
+  const flow=traffic(ctx,map,[],2)
+  const coach=vehicle(2,()=>.4,turn),taxi=vehicle(542,()=>.17)
+  coach.s=86;coach.speed=7.8;coach.end=160
+  taxi.s=79;taxi.speed=5.2;taxi.end=180
+  taxi.path=[{s:0,x:100,z:0,f:west},{s:200,x:-100,z:0,f:west}]
+  for(const v of [coach,taxi]){
+    locate(map,v)
+    flow.vehicles.push(v)
+  }
+  for(let frame=0;frame<20*15;frame++){
+    ctx.time+=.05
+    flow.step(.05,coach)
+    assert(!overlap(coach,taxi))
+    assert(!(taxi.reverse>0))
+  }
+  assert(coach.p.z< -20&&taxi.p.x< -20)
+})

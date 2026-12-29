@@ -38,27 +38,68 @@ class Body extends CityKit{
 
 export function taxi(body,m,yellow=false){
   const k=new Body(),y=m.roofY,z=m.roofZ
-  k.box(ink,0,y-.012,z,.72,.056,.246)
-  k.box(0xf1f8e4,0,y+.074,z,.65,.163,.205)
+  k.box(ink,0,y-.009,z,.659,.055,.249)
+  k.box(0xc6d8be,0,y+.015,z,.673,.032,.232)
+  k.box(0xf1f8e4,0,y+.089,z,.656,.128,.202)
+  k.box(0xdfeadd,0,y+.154,z,.61,.021,.186)
   for(const side of [-1,1]){
     const v=z+side*.104,x=side*.3
     k.sign(2,[-x,y+.018,v],[x,y+.018,v],[x,y+.143,v],[-x,y+.143,v])
     k.box(0x03dd86,side*.331,y+.092,z,.014,.074,.168)
-    const u=side*(m.doorX+.008)
+    const u=side*(m.doorX-.019)
     k.sign(3,[u,m.doorY-.07,m.doorZ+side*.36],[u,m.doorY-.07,m.doorZ-side*.36],
       [u,m.doorY+.09,m.doorZ-side*.36],[u,m.doorY+.09,m.doorZ+side*.36])
   }
   const pod=k.geometry()
   pod.setAttribute('door',new T.Int8BufferAttribute(new Int8Array(pod.attributes.position.count),1))
   const g=mergeGeometries([body,pod])
-  const {position,treatment,color}=g.attributes
-  const top=rgb(yellow?0xffc849:0xf1f6f2)
-  for(let i=0;i<position.count;i++){
-    if(treatment.getX(i)!==1||position.getY(i)<.82)continue
-    treatment.setX(i,0)
-    color.setXYZ(i,color.getX(i)*top.r,color.getY(i)*top.g,color.getZ(i)*top.b)
+  // The free paint channel selects a continuous stripe in local metres.
+  // A vertex cut would move the stripe when the door changes detail.
+  const {treatment}=g.attributes
+  for(let i=0;i<treatment.count;i++){
+    if(treatment.getX(i)===1)treatment.setY(i,yellow?-1:-2)
   }
   return g
+}
+
+// A unit car fits the actual model's width, height and length at draw
+// time. Keep the rake of the glass and the estate's longer roof visible
+// from above. At this scale the wheel wells read as one dark sill.
+export function distantCar(estate,cab){
+  const k=new Body()
+  const nose=-.5,front=-.277,back=estate?.416:.327,tail=.5
+  const belt=estate?.616:.651
+  const points=(x,y,z)=>[[-x,y,z],[x,y,z]]
+  const a=points(.441,.154,nose),b=points(.457,.502,nose)
+  const c=points(.489,belt,front),d=points(.383,.975,-.087)
+  const e=points(.386,1,estate?.331:.156),f=points(.482,belt+.038,back)
+  const g=points(.456,.606,tail),h=points(.441,.152,tail)
+  function coat(p,q,colour=0xffffff,shade=1){
+    k.light=colour===0xffffff?1:0
+    k.face(colour,p[0],p[1],q[1],q[0],shade)
+  }
+  coat(a,b,0xffffff,.82);coat(b,c)
+  coat(c,d,glass);coat(d,e);coat(e,f,glass)
+  coat(f,g);coat(g,h,0xffffff,.73)
+  for(const i of [0,1]){
+    const x=i?.5:-.5
+    const left=[x,.117,front],right=[x,.117,back]
+    k.face(0xffffff,a[i],b[i],c[i],left,.79)
+    k.face(0xffffff,left,c[i],f[i],right,.76)
+    k.face(0xffffff,right,f[i],g[i],h[i],.74)
+    k.face(glass,c[i],d[i],e[i],f[i])
+    k.face(rubber,[x,0,front],left,right,[x,0,back])
+    for(const side of [-1,1]){
+      const z=.502*side,y=side<0?.426:.547
+      k.face(side<0?white:red,[x*.44,y-.049,z],[x*.854,y-.049,z],
+        [x*.854,y+.049,z],[x*.44,y+.049,z])
+    }
+  }
+  if(cab){
+    k.light=0
+    k.box(0xf1f8e4,0,1.04,.072,.345,.09,.061)
+  }
+  return k.geometry()
 }
 
 function wheel(k,side,z,front,detail){

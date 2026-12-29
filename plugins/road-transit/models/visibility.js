@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {ceiling,radius} from '../vehicles.js'
 
 // Camera, rider and vehicle poses all refer to the same presentation tick.
 // Frustum tests apply to drawing only. Off-screen drivers keep moving.
 export function fleetView(){
   const volume=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
-  let near,mid,cabin,shadow,side,other,mounted,passenger
+  let near,mid,far,cabin,shadow,side,other,mounted,passenger
   function begin(ctx,observer,ride,night){
     const camera=ctx.camera.view
     camera.updateMatrixWorld()
@@ -16,12 +17,13 @@ export function fleetView(){
     // The software canvas is often much smaller than the CSS viewport.
     const scale=Math.min(1,Math.min(width,height)/720)*(ctx.stage.quality?1:.83)
     near=(7+20*scale)**2;mid=(15+78*scale)**2;cabin=(32+65*scale)**2
+    far=(90+85*scale)**2
     shadow=(64+81*scale)**2
     side=night>.025?12:5
   }
   function level(v,d){
     if(v===passenger)return 1
-    if(d>370**2)return -1
+    if(d>ceiling**2)return -1
     sphere.center.copy(v.p)
     sphere.center.y+=v.height*.5
     sphere.radius=v.length*.62+side
@@ -32,5 +34,13 @@ export function fleetView(){
     }
     return v.line?+(d<cabin):d<near?2:d<mid?1:0
   }
-  return {begin,level,contact:d=>d<shadow}
+  function coverage(v,range,d,time){
+    const {smoothstep}=T.MathUtils
+    const edge=1-smoothstep(range,(radius-118)**2,radius**2)
+    const altitude=1-smoothstep(d,(ceiling-250)**2,ceiling**2)
+    const appearing=v.born==null?1:smoothstep(time-v.born,0,.62)
+    const leaving=v.retiring==null?0:smoothstep(time-v.retiring,0,.7)
+    return edge*altitude*appearing*(1-leaving)
+  }
+  return {begin,level,coverage,distant:d=>d>far,contact:d=>d<shadow}
 }

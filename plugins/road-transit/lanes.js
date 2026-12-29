@@ -38,34 +38,38 @@ function segment(f,i,j){
 // A cell is read once while the player stays in a neighbourhood. At a
 // junction use shared survey vertices, not nearest roads on other decks.
 export function roadGraph(map){
-  const cells=new Map()
-  function cell(i,j){
-    const key=i+4096*j
-    if(cells.has(key))return cells.get(key)
-    const list=[],nodes=new Map()
-    function add(e){
-      if(!e.length)return
-      list.push(e)
-      const k=vertex(e.x,e.z)
-      if(!nodes.has(k))nodes.set(k,[])
-      nodes.get(k).push(e)
-    }
-    for(const f of map.cell(i,j)){
-      if(!f.oneWay&&f.width<5.1)continue
+  const cells=new Map(),segments=new Map()
+  function legs(f){
+    if(segments.has(f))return segments.get(f)
+    const list=[]
+    if(f.oneWay||f.width>=5.1){
       for(let n=2;n<f.points.length;n+=2){
-        add(segment(f,n-2,n))
-        if(!f.oneWay)add(segment(f,n,n-2))
+        const e=segment(f,n-2,n)
+        if(!e.length)continue
+        list.push(e)
+        if(!f.oneWay)list.push(segment(f,n,n-2))
       }
     }
-    const index={list,nodes}
-    if(cells.size>900)cells.clear()
-    cells.set(key,index)
-    return index
+    if(segments.size>4096)segments.clear()
+    segments.set(f,list)
+    return list
   }
 
   function branches(last){
-    const {X,Z}=last
-    const edges=cell(floor(X/64),floor(Z/64)).nodes.get(vertex(X,Z))??[]
+    const {X,Z}=last,i=floor(X/64),j=floor(Z/64)
+    const key=i+4096*j
+    let nodes=cells.get(key)
+    if(!nodes){
+      nodes=new Map()
+      for(const f of map.cell(i,j))for(const e of legs(f)){
+        const k=vertex(e.x,e.z)
+        if(!nodes.has(k))nodes.set(k,[])
+        nodes.get(k).push(e)
+      }
+      if(cells.size>900)cells.clear()
+      cells.set(key,nodes)
+    }
+    const edges=nodes.get(vertex(X,Z))??[]
     return edges.filter(e=>last.fx*e.fx+last.fz*e.fz>-.42)
   }
 
@@ -103,23 +107,26 @@ export function roadGraph(map){
     return choice
   }
 
-  function seeds(p,radius,rng){
+  function seeds(p,radius,rng,altitude=0){
     const candidates=[],seen=new Set()
+    // Streets that pass the observer stay visible for several blocks.
+    // At altitude the surrounding street grid comes into view too.
+    const weight=3/(1+max(0,altitude-30)/120)
     for(let i=floor((p.x-radius)/64);i<=floor((p.x+radius)/64);i++)
     for(let j=floor((p.z-radius)/64);j<=floor((p.z+radius)/64);j++){
-      const {list}=cell(i,j)
-      for(const e of list){
-        if(seen.has(e.f))continue
-        seen.add(e.f)
-        const f=e.f
-        const spacing=f.ring?42:f.type===18?135:57
-        for(const leg of list){
-          if(leg.f!==f)continue
+      for(const f of map.cell(i,j)){
+        if(seen.has(f))continue
+        seen.add(f)
+        const spacing=f.ring?42:f.type===18?114:37
+        for(const leg of legs(f)){
+          const across=abs((leg.x-p.x)*leg.fz-(leg.z-p.z)*leg.fx)
           for(let rank=0;rank<count(f);rank++){
             for(let s=spacing*rng();s<leg.length;s+=spacing){
               const x=leg.x+leg.fx*s,z=leg.z+leg.fz*s
               const d=hypot(x-p.x,z-p.z)
-              if(d<radius)candidates.push({leg,s,rank,d,score:d*(.7+.6*rng())})
+              if(d>=radius)continue
+              const score=(d+weight*across)*(.42+.94*rng())
+              candidates.push({leg,s,rank,d,score})
             }
           }
         }
@@ -308,7 +315,7 @@ export function sample(path,s,i=0,out={}){
   return out
 }
 
-export function locate(map,v){
+export function locate(map,v,distant=false){
   const {path,s,p,model}=v
   const {frontZ,rearZ,track}=model
   const centre=sample(path,s,v.i,p)
@@ -320,6 +327,11 @@ export function locate(map,v){
   v.yaw=atan2(dx,-dz)
   v.i=centre.i;v.f=centre.f;v.frontWay=a.f;v.rearWay=b.f
   p.x=p.x*.5+.25*(a.x+b.x);p.z=p.z*.5+.25*(a.z+b.z)
+  if(distant&&!centre.f.bridge&&!a.f.bridge&&!b.f.bridge){
+    p.y=map.roadY(v.f,p.x,p.z)+.009
+    v.roll=v.pitch=0
+    return
+  }
   const u=v.rx*track*.5,w=v.rz*track*.5
   const fl=map.roadY(a.f,a.x-u,a.z-w),fr=map.roadY(a.f,a.x+u,a.z+w)
   const bl=map.roadY(b.f,b.x-u,b.z-w),br=map.roadY(b.f,b.x+u,b.z+w)

@@ -1,12 +1,11 @@
 import {random} from '../../src/engine/sampling.js'
 import {distance2,locate,nearest,roadGraph,sample} from './lanes.js'
-import {vehicle} from './vehicles.js'
+import {ceiling,radius,vehicle} from './vehicles.js'
 
 const {abs,min,max,sqrt,sin,cos,atan2}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
 const limit=v=>v.f.ring?8:v.f.type===16?19:v.line?11:v.f.type===17?13:8
 const bin=(x,z)=>Math.floor(x/32)+4096*Math.floor(z/32)
-const around=[-4097,-4096,-4095,-1,0,1,4095,4096,4097]
 
 function obstacle(position,width,length,height,yaw=0,speed=0){
   const fx=sin(yaw),fz=-cos(yaw)
@@ -35,17 +34,19 @@ export function overlap(a,b,pad=0){
 function lookAhead(v){
   const n=v.line?4:2.55
   const trace=v.trace??=[]
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
   v.joining=false
   for(let i=0;i<10;i++){
     const q=trace[i]??={}
     sample(v.path,v.s+n*i,v.i,q)
+    x0=min(x0,q.x);x1=max(x1,q.x);z0=min(z0,q.z);z1=max(z1,q.z)
     if(!v.f.ring&&q.f.ring&&i*n<23)v.joining=true
   }
+  v.x0=x0;v.x1=x1;v.z0=z0;v.z1=z1
 }
 
 function separation(v,b){
   const x=b.p.x-v.p.x,z=b.p.z-v.p.z
-  if(abs(x)>32||abs(z)>32||abs(v.p.y-b.p.y)>2.15)return Infinity
   const d=x*v.fx+z*v.fz,u=x*v.rx+z*v.rz
   const c=b.fx*v.fx+b.fz*v.fz,s=b.fx*v.rx+b.fz*v.rz
   const merging=v.joining&&b.f?.ring&&c>.25
@@ -58,14 +59,17 @@ function separation(v,b){
   if(!merging&&d<0&&(!b.id||c>.45||abs(s)<.3))return Infinity
   const gap=d-.5*(v.length+b.length*abs(c)+b.width*abs(s))
   const room=(v.width+b.width*abs(c)+b.length*abs(s))*.5
-  const ahead=sample(v.path,v.s+d,v.i,v.ahead)
-  const across=(b.p.x-ahead.x)*v.rx+(b.p.z-ahead.z)*v.rz
-  if(d>0&&(!b.id||c>.88||abs(u)<1.6)&&abs(across)<room+.12&&abs(u)<room+1.2){
-    const pace=max(0,c*b.speed)
-    return min(sqrt(max(0,pace*pace+6*(gap-1.9))),max(0,(gap-1.12)*.89+pace*.52))
+  if(d>0&&(!b.id||c>.88||abs(u)<1.6)&&abs(u)<room+1.2){
+    const ahead=sample(v.path,v.s+d,v.i,v.ahead)
+    const across=(b.p.x-ahead.x)*v.rx+(b.p.z-ahead.z)*v.rz
+    if(abs(across)<room+.12){
+      const pace=max(0,c*b.speed)
+      return min(sqrt(max(0,pace*pace+6*(gap-1.9))),max(0,(gap-1.12)*.89+pace*.52))
+    }
   }
   if(!b.id||abs(u)>25||!merging&&c>.98&&abs(v.bend)<.04&&abs(b.bend)<.04)return Infinity
   const touch=(v.width+b.width)*.5+.77
+  if(v.x0>b.x1+touch||b.x0>v.x1+touch||v.z0>b.z1+touch||b.z0>v.z1+touch)return Infinity
   const n=v.line?4:2.55,m=b.line?4:2.55
   // Pick the same conflict point for both drivers, even on a curved
   // approach. Compare the distances of both front bumpers to that point.
@@ -94,7 +98,7 @@ function separation(v,b){
 // across the following bumper. Leave braking room before the taper.
 function follow(v,b){
   const pace=separation(v,b)
-  if(!b.id||pace<=.2||abs(v.p.y-b.p.y)>2.15)return pace
+  if(!b.id||pace<=.2)return pace
   const x=b.p.x-v.p.x,z=b.p.z-v.p.z
   if(abs(x)>18||abs(z)>18)return pace
   const c=b.fx*v.fx+b.fz*v.fz
@@ -127,6 +131,7 @@ function desired(map,v,time){
   v.red=Infinity
   for(let i=v.i+1;i<v.path.length;i++){
     const q=v.path[i]
+    if(q.s-v.s>90)break
     if(!q.signal)continue
     const d=q.s-v.s-v.length*.5-q.signal.stop
     if(d>52)break
@@ -143,7 +148,7 @@ function desired(map,v,time){
 
 export function traffic(ctx,map,lines,capacity){
   const graph=roadGraph(map),rng=random(68157)
-  const traffic=[],bins=new Map()
+  const traffic=[],bins=new Map(),close=[]
   let serial=0,origin,refresh=0,lastImpact=-1
   const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
     const {id,kind,p,yaw,speed,width,length,height,model:m}=v
@@ -207,7 +212,7 @@ export function traffic(ctx,map,lines,capacity){
     return list
   }
 
-  function replenish(p,reset,others){
+  function replenish(p,reset,others,altitude){
     for(const line of lines){
       const q=nearest(line.path,p)
       if(q.d>270)continue
@@ -219,15 +224,17 @@ export function traffic(ctx,map,lines,capacity){
         if(v){dock(v,stop);v.depart=12;v.doors=1}
       }else if(!traffic.some(v=>v.line===line&&abs(v.s-s)<412))coach(line,s,others)
     }
-    const seeds=graph.seeds(p,305,rng)
+    if(traffic.length>=capacity)return
+    const seeds=graph.seeds(p,radius-48,rng,altitude)
     for(const seed of seeds){
       if(traffic.length>=capacity)break
       if(seed.d<(reset?9:147))continue
       const v=vehicle(++serial,rng)
       if(!graph.start(v,seed,rng)||v.end!=null)continue
-      locate(map,v)
+      locate(map,v,seed.d>140)
       if(!clear(v,traffic)||!clear(v,others))continue
       v.speed=min(desired(map,v,ctx.time),limit(v)*(.45+rng()*.41))
+      if(!reset)v.born=ctx.time
       traffic.push(v)
     }
   }
@@ -245,21 +252,28 @@ export function traffic(ctx,map,lines,capacity){
       v.doors=clamp(v.doors+(v.depart>.65?1:-1)*dt*1.8,0,1)
       if(v.depart<=0)v.served=null
     }else graph.extend(v,rng)
-    const binId=bin(v.p.x,v.p.z)
+    const reach=v.scan?32:13
+    const x0=Math.floor((v.p.x-reach)/32),x1=Math.floor((v.p.x+reach)/32)
+    const z0=Math.floor((v.p.z-reach)/32),z1=Math.floor((v.p.z+reach)/32)
     let target=desired(map,v,ctx.time)
-    const close=[]
-    for(const offset of around){
-      const row=bins.get(binId+offset)
+    if(v.scan)v.pace=Infinity
+    close.length=0
+    for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+      const row=bins.get(i+4096*j)
       if(!row)continue
       for(const b of row)if(b!==v){
+        const x=b.p.x-v.p.x,z=b.p.z-v.p.z
+        if(abs(x)>32||abs(z)>32)continue
+        if(x*x+z*z<13**2)close.push(b)
+        if(!v.scan||abs(v.p.y-b.p.y)>2.15)continue
         const safe=follow(v,b)
         // At a stopped merge a car can be waiting for a bumper already
         // behind its own. Inch past it only while the swept body is clear.
         const creep=b.id&&v.wait>2.6&&b.wait>1.1&&b.speed<.3&&abs(v.fx*b.fz-v.fz*b.fx)>.25
-        target=min(target,creep?max(safe,.78):safe)
-        if(distance2(v.p,b.p)<13**2)close.push(b)
+        v.pace=min(v.pace,creep?max(safe,.78):safe)
       }
     }
+    target=min(v.pace,target)
     const prev=v.s
     const speed=v.speed+clamp(target-v.speed,-dt*(v.line?4:6),dt*(v.line?1.89:2.87))
     v.brake=target<v.speed-.3||speed<.25
@@ -271,18 +285,27 @@ export function traffic(ctx,map,lines,capacity){
       v.s=max(v.path[0].s,v.s-dt*.95)
     }else v.s+=min(max(0,gap),v.speed*dt)
     if(v.s!==prev){
-      locate(map,v)
-      const conflict=close.find(b=>overlap(v,b,.08))
+      locate(map,v,v.distant)
+      let conflict,normal
+      for(const b of close){
+        normal=overlap(v,b,.08)
+        if(normal){conflict=b;break}
+      }
       if(conflict||obstructed(v)){
         // A trailer corner sweeping across a taper can pin two stopped
         // vehicles. Let the rear driver open the gap at walking speed.
         if(conflict?.id&&v.wait>1&&conflict.wait>1){
           const x=conflict.p.x-v.p.x,z=conflict.p.z-v.p.z
           const rear=x*v.fx+z*v.fz>0?v:conflict
-          if(!rear.served&&rear.hold<=0){rear.reverse=1.55;rear.hold=2.4}
+          const sign=rear===v?1:-1
+          // Beside a turning bus the way out can be forwards. Backing
+          // into its tail would keep both drivers pinned indefinitely.
+          if(!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<-.08){
+            rear.reverse=1.55;rear.hold=2.4
+          }
         }
         v.s=prev;v.speed=0;v.brake=true
-        locate(map,v)
+        locate(map,v,v.distant)
       }
     }
     if(v.next&&v.next.s-v.s<.08)dock(v,v.next)
@@ -293,22 +316,50 @@ export function traffic(ctx,map,lines,capacity){
   function step(dt,rider){
     const p=ctx.player,others=obstacles(p,rider)
     const reset=!origin||distance2(origin,p)>360**2
-    if(reset||refresh<=0||distance2(origin,p)>64**2){
-      origin=p;refresh=2.6
+    bins.clear()
+    close.length=0
+    if(reset||refresh<=0||distance2(origin,p)>64**2||abs(p.y-origin.y)>96){
+      origin={x:p.x,y:p.y,z:p.z};refresh=2.6
+      const altitude=p.y-ctx.terrain.land(p.x,p.z)
+      if(altitude>ceiling&&!rider){
+        traffic.length=0
+        return
+      }
       for(let i=traffic.length-1;i>=0;i--){
         const v=traffic[i],d=distance2(v.p,p)
-        if(v!==rider&&(d>345**2||v.wait>15&&d>102**2))traffic.splice(i,1)
+        if(v===rider)continue
+        if(d>radius**2)traffic.splice(i,1)
+        // A normal red lasts 19 s. Allow another phase for a long
+        // queue before retiring stranded cars out of walking range.
+        else if(v.wait>42&&d>180**2&&v.retiring==null)v.retiring=ctx.time
       }
-      if(p.y-ctx.terrain.land(p.x,p.z)<330)replenish(p,reset,others)
+      replenish(p,reset||!traffic.length,others,altitude)
     }
     refresh-=dt
-    bins.clear()
-    for(const v of [...traffic,...others]){
+    if(!traffic.length)return
+    for(let i=traffic.length-1;i>=0;i--){
+      const v=traffic[i]
+      if(v.retiring==null)continue
+      if(v===rider||distance2(v.p,p)<134**2)v.retiring=null
+      else if(ctx.time-v.retiring>.7)traffic.splice(i,1)
+    }
+    for(const list of [traffic,others])for(const v of list){
       const k=bin(v.p.x,v.p.z)
       if(!bins.has(k))bins.set(k,[])
       bins.get(k).push(v)
     }
-    for(const v of traffic)lookAhead(v)
+    // Only the driver's prediction of other traffic is staggered.
+    // Every step still checks lights, walls and moving body contacts.
+    for(const v of traffic){
+      const d=distance2(v.p,p)+(v.p.y-p.y)**2
+      v.distant=!v.line&&d>140**2
+      v.scan=!v.trace||!!v.line||d<34**2||v.reaction<=0
+      if(v.scan){
+        if(v.trace)v.reaction=v.distant?.164:.082
+        lookAhead(v)
+      }
+      v.reaction-=dt
+    }
     for(const v of traffic)advance(v,dt)
   }
 
@@ -339,6 +390,8 @@ export function traffic(ctx,map,lines,capacity){
   }
   function reset(keep){
     traffic.length=0
+    bins.clear()
+    close.length=0
     if(keep)traffic.push(keep)
     origin=null
   }

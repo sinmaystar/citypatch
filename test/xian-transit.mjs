@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {PerspectiveCamera} from 'three'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import survey from '../cities/xian/survey.json' with {type:'json'}
+import settings from '../cities/xian/plugins/road-transit.json' with {type:'json'}
+import {layer} from '../cities/xian/layers/urban-roads.js'
+import {pedestrians} from '../cities/xian/life/flow.js'
+import {create} from '../plugins/road-transit/index.js'
+import {overlap} from '../plugins/road-transit/flow.js'
+import {fleetView} from '../plugins/road-transit/models/visibility.js'
+
+const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
+const {data}=layoutSurface(bytes,survey)
+const roads=layer({data})
+
+function body(v){
+  const fx=Math.sin(v.yaw),fz=-Math.cos(v.yaw)
+  return {...v,p:v.position,fx,fz,rx:-fz,rz:fx}
+}
+
+function watch(player,touch){
+  const camera=new PerspectiveCamera(45,16/9,.1,3200)
+  camera.position.set(player.x,player.y+1.57,player.z)
+  camera.lookAt(-62,415,240)
+  const view=fleetView()
+  const walkers=pedestrians(data,touch)
+  const ctx={
+    ...settings,layers:{'urban-roads':roads},player,touch,time:0,available:true,
+    stage:{resolution:{width:960,height:540},quality:true},camera:{view:camera},
+    vehicles:{nearby:()=>[]},physics:{bystanders:()=>data.life.walkers},
+    terrain:{land:(x,z)=>data.land(x,z),inside(x,z){
+      const f=data.inside(x,z)
+      if(f)return {base:data.base(f),h:f.h}
+    }},
+    save:{read:()=>({})},sound(){}
+  }
+  const plugin=create(ctx)
+  walkers.update(0,player,16,0)
+  plugin.beforeRender()
+  view.begin(ctx,player,null,0)
+  const positions=new Map(),counts=[]
+  for(let frame=0;frame<180;frame++){
+    ctx.time+=.05
+    walkers.update(ctx.time,player,16,0)
+    plugin.idle(.05)
+    const cars=plugin.bodies(player.x,player.z,900)
+    const avenue=[0,0,0]
+    for(const v of cars){
+      const {x,y,z}=v.position
+      const last=positions.get(v.id)
+      if(last)assert.ok(Math.hypot(x-last.x,z-last.z)<1.15,'Car jumped between frames')
+      positions.set(v.id,v.position)
+      if(z<85||z>690||x< -80||x> -42)continue
+      assert.ok(Math.abs(y-data.grade(x,z))<.22,'Car left the carriageway')
+      const d=(x-player.x)**2+(y-player.y)**2+(z-player.z)**2
+      if(v.speed>1&&view.level(body(v),d)>=0)avenue[z<160?0:z<340?1:2]++
+    }
+    counts.push(avenue)
+    if(frame%5===0){
+      const fleet=cars.map(body).sort((a,b)=>a.p.x-b.p.x)
+      for(const [i,a] of fleet.entries()){
+        for(let j=i+1;j<fleet.length&&fleet[j].p.x-a.p.x<12;j++){
+          assert.ok(!overlap(a,fleet[j]),'Two cars occupy the same space')
+        }
+      }
+    }
+  }
+  const mean=counts[0].map((_,i)=>counts.reduce((n,row)=>n+row[i],0)/counts.length)
+  assert.ok(mean[0]>1&&mean[1]>3&&mean[2]>3,'Moving traffic stops halfway down South Street')
+  console.log(touch?'Touch':'Desktop',player.y,'m, moving traffic along South Street',mean.map(n=>n.toFixed(1)))
+  plugin.reset()
+  assert.equal(plugin.bodies(player.x,player.z,900).length,0)
+  plugin.dispose()
+}
+
+for(const touch of [false,true])watch({x:-60.2,y:431.506,z:7.63},touch)
+watch({x:-102,y:790,z:-89},false)

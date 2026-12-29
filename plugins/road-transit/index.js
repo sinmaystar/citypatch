@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {inflate} from '../../src/engine/archive.js'
 import {readCars} from '../../src/models/vehicles/fleet/cars.js'
-import {cars} from './vehicles.js'
+import {cars,fleetCapacity} from './vehicles.js'
 import {traffic} from './flow.js'
 import {fleet} from './models/fleet.js'
 import {busRoute,distance2} from './lanes.js'
@@ -26,7 +26,7 @@ export function create(ctx,models){
   const platforms=lines.flatMap(line=>line.stops.slice(0,-1).map(stop=>({line,stop})))
   const destinations=platforms.map(({stop:{site}})=>({...site,site:site.id,
     id:'plugin-road-transit:'+site.id,shortLabel:site.label,minScale:.09}))
-  const capacity=ctx.touch?59:82
+  const capacity=fleetCapacity(ctx.touch)
   const flow=traffic(ctx,map,lines,capacity)
   const scene=models&&fleet(ctx,map,lines,models,capacity)
   const stations=models&&shelters(ctx,lines)

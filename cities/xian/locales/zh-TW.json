@@ -121,5 +121,7 @@
   "map.stops.terracotta-entrance.name": "兵馬俑博物館正門",
   "map.stops.terracotta-entrance.description": "繞過草坪和館名碑，登上臺階，穿過展廊進入一號坑。",
   "map.stops.w-hotel.name": "西安 W 飯店",
-  "map.stops.w-hotel.description": "從曲江池東南岸穿過庭院，沿折面玻璃進入大廳。"
+  "map.stops.w-hotel.description": "從曲江池東南岸穿過庭院，沿折面玻璃進入大廳。",
+  "map.stops.south-plaza.name": "南門廣場",
+  "map.stops.south-plaza.description": "從南往北把吊橋、門匾和箭樓放進同一個取景框。正中通道通往護城河。"
 }

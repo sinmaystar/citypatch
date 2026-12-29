@@ -109,3 +109,7 @@ The eight prints inside the photo studio come from original in-engine views of t
 ## Interpreted street furniture
 
 The arched covers at the two South Street stairs use the profiles visible in [Daugilas’s 2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) as a reference. Their heights, frames and signs are estimates. The photo is not included. The [residential court placements](../courtyards/README.md) also infer furniture from clear spaces in this survey. Neither the furniture nor the parked vehicles are observations of individual homes.
+
+### South Gate Square
+
+The [aerial view](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/night4.png) shows a straight paved path between lawns, widening at the subway stairs. The [view north from the plaza](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/121508.webp) informed the canopy, turnstiles and sightline through the entrance. The widths, paving courses, lamp spacing and equipment are estimates. The two subway exits and the outer gate retain their map positions.

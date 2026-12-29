@@ -1,6 +1,7 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {Stonework} from './materials.js'
 import {drawbridge,margin,paving,monument,directionSign,streetLantern,courtStandard} from './walls.js'
+import {plaza} from './esplanade.js'
 import {arrival} from './entry.js'
 import {tower} from './towers.js'
 import {forecourt} from './square.js'
@@ -12,6 +13,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
  const k=new Stonework(level)
  for(const piece of pieces){
   switch(piece.kind){
+   case 'esplanade':plaza(k,piece);break
    case 'entry':arrival(k,data,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break

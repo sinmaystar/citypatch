@@ -89,7 +89,7 @@ function verifyWalks(data,world,surface,isolated=false){
   const p={x,y:surface(x,1032.156),z:1032.156}
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
  }
- travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
+ travel([[-63,1174],[-62.729,1066.81],[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
  for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
   travel([[x,z],[u,v]],foot,under)
  // A repeated stride can reach either side of this east ramp join within

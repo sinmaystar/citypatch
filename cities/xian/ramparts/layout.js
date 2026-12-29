@@ -1,5 +1,6 @@
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
+import {esplanade,onAxis} from './esplanade.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
 import plaques from './inscriptions.json' with {type:'json'}
@@ -193,8 +194,9 @@ function masonry(data){
   place([(x0+x1)*.5,0,z],{kind:'forecourt',x0,x1,z,w,blocks,roofY})
  }
  function southEntrance(){
+  esplanade(data,floors,place)
   const z=1032.156
-  const y=x=>data.land(x,z)
+  const y=x=>surface(x,z)
   function fixture(x,w,d,h){
    const a=w/2,b=d/2,base=y(x)
    data.obstacle([x-a,z-b,x+a,z-b,x+a,z+b,x-a,z+b],base-.06,h+.06)
@@ -230,7 +232,7 @@ function masonry(data){
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
  function reserve(x,z){
-  if(x>=-81&&x<=-47&&z>=1028&&z<=1042)return true
+  if(onAxis(x,z))return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }

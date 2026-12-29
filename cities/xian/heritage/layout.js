@@ -1,0 +1,206 @@
+import halls from './halls.json' with {type:'json'}
+
+// East/south metres in the Xi'an survey. Half-spans describe the masonry,
+// not the outline of the roof. Side order is south, west, north, east.
+const towers=[
+ {id:'bell',x:-60.625,z:-1.3125,angle:-.0127,w:17.75,d:17.75,deck:8.6,h:36,
+  arch:3,spring:2.45,entry:2,colX:10.25,colZ:10.25},
+ {id:'drum',x:-384.375,z:-84.5,angle:-.003,w:26.3,d:19,deck:7.7,h:34,
+  arch:3,spring:2.52,entry:3,colX:18.3,colZ:10.45},
+ {id:'great',x:1512.6875,z:4570.65625,angle:.003,w:22.85,d:23.4,deck:4.2,h:64.517,
+  // Tier floor, half-span at foot and height to underside of brick eaves.
+  tiers:[[4.2,12.75,7.38],[14.8,11.57,5.38],[23.42,10.41,4.96],[31.52,9.32,4.62],
+   [39.15,8.24,4.34],[46.4,7.18,4.05],[53.22,6.13,3.72]]},
+ {id:'little',x:-520.4375,z:2240.625,angle:-.008,w:11.69,d:11.69,deck:3.2,h:43.94,
+  tiers:[[3.2,5.69,7.42],[12.24,5.30,1.29],[15.2,5.18,1.24],[18.1,5.03,1.18],
+   [20.93,4.87,1.12],[23.69,4.67,1.07],[26.38,4.45,1.01],[28.99,4.22,.98],
+   [31.53,3.96,.93],[33.99,3.68,.89],[36.35,3.38,.84],[38.59,3.08,.79],[40.69,2.76,.75]]}
+]
+
+// W/N corner of the original ring, ridge height, inscription and entrance.
+// Include the small pavilions flanking the stairs. Leave ticket booths intact.
+const corner=(x,z)=>x+z*524288
+const hallByCorner=new Map(halls.map(row=>[corner(row[0],row[1]),row]))
+
+const primary=new Set([
+ corner(-80.5,-21.25),corner(-70.75,-12),
+ corner(-407.5,-101),corner(-421.375,-103.625),
+ corner(1499.25,4557.375),corner(-526.125,2233.75)
+])
+
+export function claimsHeritage(f){
+ if(f.left< -555||f.right>1570||f.top< -104||f.top>4760)return false
+ if(primary.has(corner(f.left,f.top)))return true
+ if(f.flags&2&&Math.abs(f.x-1512.6875)<1&&Math.abs(f.z-4570.65625)<3)return true
+ return hallByCorner.has(corner(f.left,f.top))
+}
+
+export function face(site,i){
+ const angle=site.angle+i*Math.PI/2
+ return {site,i,c:Math.cos(angle),s:Math.sin(angle),w:i%2?site.d:site.w,d:i%2?site.w:site.d}
+}
+export function position({site,c,s},u,v){
+ return [site.x+c*u-s*v,site.z+s*u+c*v]
+}
+function obstacle(data,frame,x,z,w,d,top,bottom=0){
+ const pts=[...position(frame,x-w,z-d),...position(frame,x+w,z-d),
+  ...position(frame,x+w,z+d),...position(frame,x-w,z+d)]
+ return data.obstacle(pts,frame.site.y,top,bottom)
+}
+
+export function posts({site,i}){
+ const w=i%2?site.colZ:site.colX,d=i%2?site.colX:site.colZ
+ const n=7
+ const step=(w*2-4.6)/(n-2)
+ const row=[-w]
+ for(let k=1;k<n;k++)row.push(-w+2.3+step*(k-1))
+ row.push(w)
+ return {w,d,row}
+}
+
+// u follows the stair run, v is its centreline. Landings use equal heights.
+function flight(data,site,i,start,end,v,depth,low,high,n){
+ const frame=face(site,i),x=(start+end)/2,w=Math.abs(end-start)/2
+ const slab=obstacle(data,frame,x,v,w,depth/2,high)
+ const top=u=>low+(high-low)*Math.max(1,Math.min(n,Math.ceil((u-start)*n/(end-start))))/n
+ if(high>low){
+  slab.roofY=(x,z)=>site.y+top((x-site.x)*frame.c+(z-site.z)*frame.s)
+  // A full-height camera prism would hide the player on the lower treads.
+  slab.noLens=true
+ }
+ site.stairs.push({frame,start,end,v,depth,low,high,n,top})
+}
+
+function balustrades(data,site){
+ const {deck,arch,entry,landing,stairs}=site
+ const pieces=[]
+ const span=(side,start,end,v,low,high=low)=>{
+  const frame=face(site,side)
+  const x=(start+end)/2,w=Math.abs(end-start)/2
+  const height=site.id==='drum'&&low===deck&&high===deck?.72:1
+  const rail=obstacle(data,frame,x,v,w,.1,Math.max(low,high)+height,Math.min(low,high))
+  if(high!==low){
+   rail.roofY=(x,z)=>site.y+height+low+(high-low)*(((x-site.x)*frame.c+(z-site.z)*frame.s-start)/(end-start))
+   rail.noLens=true
+  }
+  pieces.push({frame,start,end,v,low,high,height})
+ }
+ for(let i=0;i<4;i++){
+  const {w,d}=face(site,i)
+  const gap=arch?(i===entry?arch:0):i%2?0:stairs[0].depth/2
+  if(gap){
+   span(i,-w+.18,-gap,d-.18,deck)
+   span(i,gap,w-.18,d-.18,deck)
+  }else span(i,-w+.18,w-.18,d-.18,deck)
+ }
+ if(landing)span(entry,-arch,arch,landing.d+2.64,deck)
+ for(const {frame,start,end,v,depth,low,high} of stairs){
+  if(low===high){
+   const sign=Math.sign(end)
+   span(entry,start,end,v+depth/2-.08,low)
+   span((entry-sign+4)%4,-sign*(v-depth/2),-sign*(v+depth/2),Math.abs(end)-.08,low)
+  }else if(arch){
+   span(entry,start,end,v+depth/2-.08,low,high)
+  }else{
+   for(const sign of [-1,1])span(frame.i,start,end,v+sign*(depth/2-.08),low,high)
+  }
+ }
+ return pieces
+}
+
+function installTower(data,site){
+ const base=site.base
+ const {w,d,deck,h,arch,entry}=site
+ if(arch){
+  const drum=site.id==='drum'
+  const dx=(w-arch)/2,dz=drum?d:(d-arch)/2
+  for(const sign of [-1,1]){
+   if(drum)obstacle(data,base,sign*(arch+dx),0,dx,dz,deck)
+   else for(const side of [-1,1])obstacle(data,base,sign*(arch+dx),side*(arch+dz),dx,dz,deck)
+  }
+  const ceiling=site.spring+arch
+  obstacle(data,base,0,0,w,d,deck,ceiling)
+  const front=face(site,entry),edge=front.d
+  const r=drum?12.4:13.65
+  for(const sign of [-1,1]){
+   flight(data,site,entry,sign*3.4,sign*r,edge+4.05,2.7,0,4.08,23)
+   flight(data,site,entry,sign*r,sign*(r+2.55),edge+2.7,5.4,4.08,4.08,1)
+   flight(data,site,entry,sign*r,sign*arch,edge+1.35,2.7,4.08,deck,25)
+  }
+  obstacle(data,front,0,edge+1.35,arch,1.35,deck,drum?0:ceiling)
+  site.landing=front
+  obstacle(data,base,0,0,site.colX-2.3,site.colZ-2.3,26.7,deck)
+  obstacle(data,base,0,0,site.colX,site.colZ,16.1,deck+4.15)
+  obstacle(data,base,0,0,drum?11:.9,1,h,26)
+  for(let i=0;i<4;i++){
+   const side=face(site,i),{d,row}=posts(side)
+   for(const u of row.slice(1))obstacle(data,side,u,d,.215,.215,deck+4.2,deck)
+  }
+  if(drum){
+   for(const sign of [-1,1]){
+    obstacle(data,base,0,13.15*sign,15.5,.55,deck+2.2,deck)
+    for(const x of [-12.3,12.3])obstacle(data,base,x,0,.85,1.8,deck+3.45,deck)
+   }
+  }else obstacle(data,base,-14.1,-14.1,1.9,1,deck+3.6,deck)
+ }else{
+  obstacle(data,base,0,0,w,d,deck)
+  for(const [i,[y,r]] of site.tiers.entries()){
+   obstacle(data,base,0,0,r,r,site.tiers[i+1]?.[0]??h,y)
+  }
+  const great=site.id==='great',length=great?6.6:4.75
+  // North/south approaches run along local X of the east and west faces.
+  for(const s of [-1,1])flight(data,site,1,s*(d+length),s*d,0,great?6.6:3.2,0,deck,great?24:19)
+ }
+}
+
+function temple(data,f,[,,h,sign,gate]){
+ const x=(f.left+f.right)/2,z=(f.top+f.bottom)/2
+ const width=(f.right-f.left)/2,depth=(f.bottom-f.top)/2
+ const side=depth>width,angle=side?(x<1513?-1:1)*Math.PI/2:0
+ const w=Math.max(width,depth),d=Math.min(width,depth)
+ const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate}
+ const frame=face(site,0),a=w*.79,b=d*.71
+ if(gate){
+  for(const s of [-1,1])obstacle(data,frame,s*(a+1.55)/2,0,(a-1.55)/2,b,h*.57)
+  obstacle(data,frame,0,0,w,d,h,.58*h)
+ }else obstacle(data,frame,0,0,a,b,h)
+ return site
+}
+
+function terrace(site,x,z,maxY,y){
+ if(Math.abs(x-site.x)>35||Math.abs(z-site.z)>35)return y
+ const dx=x-site.x,dz=z-site.z
+ const along=f=>dx*f.c+dz*f.s
+ const across=f=>dz*f.c-dx*f.s
+ const a=site.base,b=site.landing
+ if(site.y+site.deck<=maxY&&(
+   Math.abs(along(a))<=site.w&&Math.abs(across(a))<=site.d||
+   b&&Math.abs(along(b))<=site.arch&&across(b)>=b.d&&across(b)<=b.d+2.7
+ ))return Math.max(y,site.y+site.deck)
+ for(const {frame,start,end,v,depth,top} of site.stairs){
+  const u=along(frame)
+  if((u-start)*(u-end)>0||Math.abs(across(frame)-v)>depth/2)continue
+  const step=site.y+top(u)
+  if(step<=maxY)y=Math.max(y,step)
+ }
+ return y
+}
+
+export function installHeritage(data){
+ const platforms=towers.map(def=>{
+  const site={...def,y:data.land(def.x,def.z),stairs:[]}
+  site.base=face(site,0)
+  installTower(data,site)
+  site.rails=balustrades(data,site)
+  return site
+ })
+ data.heritage=[...platforms]
+ for(const f of data.buildings){
+  const row=hallByCorner.get(corner(f.left,f.top))
+  if(row)data.heritage.push(temple(data,f,row))
+ }
+ return {surface(x,z,maxY,y){
+  for(const site of platforms)y=terrace(site,x,z,maxY,y)
+  return y
+ }}
+}

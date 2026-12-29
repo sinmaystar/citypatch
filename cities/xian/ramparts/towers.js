@@ -261,7 +261,7 @@ function northGallery(wall,w,top){
 
 function battery(frame,w,d,h,outer,north){
  const {k,box}=frame
- const rows=outer?2:4,top=h-(outer?3.32:5.22)
+ const rows=outer?2:4,top=h-(outer?4.314:5.22)
  box(brick,0,top*.5,0,w,top,d)
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
@@ -295,7 +295,7 @@ function battery(frame,w,d,h,outer,north){
    }
   }
  }
- roof(frame,w+3.6,d+3.7,top,outer?2.65:4.28,outer?.87:1.09,true)
+ roof(frame,w+3.6,d+3.7,top,outer?3.64:4.28,outer?.94:1.09,true)
 }
 
 function booth(frame,w,d){

@@ -162,6 +162,12 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(rear?.z<-1888&&rear.z>-1902,'expected view to north archers’ gallery')
    // Check the headroom in the middle and near both haunches. The
    // survey collision must follow the vault, including the camera arc.
+   for(const [x,z] of [[-63,971],[-64.75,971],[-61.25,971],[-63,973.32]]){
+    const base=data.land(x,z)
+    const soffit=ray(x,base+1.6,z,0,1,0,12)
+    assert.ok(soffit?.y>base+4.1,'blocked outer gate')
+    assert.ok(Math.abs(data.soffit(x,z,base)-soffit.y)<.29,'southern arch clearance '+[x,z])
+   }
    for(const x of [-41.46,-39,-36.54]){
     const start=data.land(x,-1896)+2
     const ceiling=ray(x,start,-1896,0,1,0,15)
@@ -173,6 +179,11 @@ function verifyWalks(data,world,surface,isolated=false){
   assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
   assert.equal(ray(-63,surface(-63,1028)+1.8,1028,0,0,-1,104),undefined)
   assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)
+  for(const x of [-65.66,-60.34]){
+   const y=data.land(-63,971)+2
+   assert.ok(ray(x,y,982,0,0,-1,8),'gap in bridge portal')
+   assert.ok(ray(x,y,942,0,0,1,5.5),'gap behind bridge portal')
+  }
   assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
   assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
  }

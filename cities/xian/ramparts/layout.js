@@ -112,11 +112,20 @@ function masonry(data){
   const axis=abs(b[0]-a[0])>abs(b[2]-a[2])?0:2
   const slope=(b[1]-a[1])/(b[axis]-a[axis])
   const top=max(a[1],b[1]),base=min(a[1],b[1])-height
-  const bot=arch?.transom?4.28:arch?5.2:kind==='bridge'?height-1.1:0
+  const bot=arch?5.2:kind==='bridge'?height-1.1:0
   // Survey.trace intersects each prism at its highest corner. Subdivide
   // steep flights so the camera can follow the ascent from street level.
   const profile=arch?.profile
   const n=profile?24:ceil(abs(a[1]-b[1])/.32)||1
+  if(arch?.transom){
+   const span=hypot(c[0]-b[0],c[2]-b[2])
+   const front=t=>between(points[3],a,t/span)
+   const back=t=>between(c,b,t/span)
+   // Only the wooden lintel limits headroom here. The passage behind
+   // it follows the curve of the brick barrel vault.
+   data.obstacle(footprint([front(1.826),back(1.826),back(2.066),front(2.066)]),
+    base,top-base,height+profile.bar)
+  }
   const [,,right,left]=points
   const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
   for(let i=0;i<n;i++){
@@ -136,8 +145,9 @@ function masonry(data){
   const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz)
   if(len<.05)return
   const nx=-side*dz/len,nz=side*dx/len
-  const wide=style==='outer'?.68:style==='rail'?.28:.46
-  const high=style==='outer'?1.34:1.04
+  const outer=style==='outer'||style==='parade'
+  const wide=outer?.68:style==='rail'?.28:.46
+  const high=outer?1.34:1.04
   const offset=p=>[p[0]-wide*nx,p[1],p[2]-wide*nz]
   const n=ceil(abs(a[1]-b[1])/.32)||1
   const roofY=(x,z)=>high+a[1]+(b[1]-a[1])*((x-a[0])*dx+(z-a[2])*dz)/(len*len)
@@ -166,7 +176,7 @@ function masonry(data){
   return y
  }
  function post(x,y,z){
-  data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,12)
+  data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,15.322)
   data.obstacle([x-.166,z+12.31,x+.166,z+12.31,x+.166,z+14.54,x-.166,z+14.54],y,2.13)
  }
  function lantern(x,y,z,dir){
@@ -358,10 +368,11 @@ function gateCourt(kit,run,y,grade){
  const {side,gate,court,face,pos,sign,horizontal}=run
  const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
  const south=side==='S',north=side==='N',axis=south?-63:c
+ const gateRadius=2.295
  const p=(u,v,h=y)=>pos(u,front+v,h)
  const edge=(a,b,style='inner')=>kit.edge(a,b,style,s)
- function over(left,right,v,u,style='inner'){
-  const half=left<right?3:-3
+ function over(left,right,v,u,style='inner',radius=3){
+  const half=left<right?radius:-radius
   const l=p(u-half,v),r=p(u+half,v)
   edge(p(left,v),l,style)
   kit.edge(l,r,style,s,true)
@@ -371,10 +382,13 @@ function gateCourt(kit,run,y,grade){
  const end=court.out-front,arrow=south?62.8:end-9,stop=arrow-9
  const ramp=[a+16.5,a+24.5],stair=[b-24.5,b-16.5]
  const portal=(a,b,c,v,w,name,transom=false)=>{
-  slab(a,c-3,v,w)
-  const profile=north&&v>0?{sill:-6.13,rise:3.32}:null
-  slab(c-3,c+3,v,w,{name,court:true,transom,profile})
-  slab(c+3,b,v,w)
+  const radius=transom?gateRadius:3
+  const [x,,z]=p(c,w)
+  const ground=grade(x,z)-y
+  const profile=transom?{sill:ground+3.48,rise:2.177,bar:ground+4.48}:north&&v>0?{sill:-6.13,rise:3.32}:null
+  slab(a,c-radius,v,w)
+  slab(c-radius,c+radius,v,w,{name,court:true,transom,profile})
+  slab(c+radius,b,v,w)
  }
  portal(a,b,c,-width,10,name)
  over(b,a,-width,c)
@@ -464,7 +478,7 @@ function gateCourt(kit,run,y,grade){
  edge(p(a+11,end-16),p(a+11,turn));edge(p(b-11,turn),p(b-11,end-16))
  slab(a+11,b-11,stop,outer)
  edge(p(b-11,stop),p(a+11,stop));edge(p(a+11,outer),p(b-11,outer))
- kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,20.4)
+ kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,21.41)
  yard(outer,end-16)
  const z=front+outer+1.5
  kit.screen(axis,z,grade(axis,z))
@@ -474,20 +488,20 @@ function gateCourt(kit,run,y,grade){
  }
  kit.guide(-104,grade(-104,899),899,-1,-1)
  kit.guide(-17,grade(-17,894),894,-1,1)
- over(b-11,a+11,end-16,axis)
+ over(b-11,a+11,end-16,axis,'inner',gateRadius)
  edge(p(a,end-16),p(a,end),'outer');edge(p(b,end),p(b,end-16),'outer')
  const far=end+13
  slab(a,axis-22,end-16,end);slab(axis+23,b,end-16,end)
- edge(p(a,end),p(axis-22,end),'outer');edge(p(axis+23,end),p(b,end),'outer')
+ edge(p(a,end),p(axis-22,end),'parade');edge(p(axis+23,end),p(b,end),'parade')
  for(const dir of [-1,1]){
   const l=axis+dir*(dir<0?22:23),r=axis+dir*10
   kit.slab([p(l,end-16),p(r,end-16),p(r,far),p(l,end)])
-  if(dir<0)edge(p(l,end),p(r,far),'outer')
-  else edge(p(r,far),p(l,end),'outer')
+  if(dir<0)edge(p(l,end),p(r,far),'parade')
+  else edge(p(r,far),p(l,end),'parade')
  }
  portal(axis-10,axis+10,axis,end-16,far,null,true)
- over(axis-10,axis+10,far,axis)
- kit.tower(p(axis,end+6.5),side,'outerGate',19,9.6,10.8)
+ over(axis-10,axis+10,far,axis,'inner',gateRadius)
+ kit.tower(p(axis,end+6.5),side,'outerGate',19.4,9.6,12.16)
 }
 
 function approach(kit,grade){

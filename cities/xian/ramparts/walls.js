@@ -96,7 +96,7 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
  const p=(u,h,v=0)=>[a[0]+dx*u+nx*v,a[1]+dy*u+h,a[2]+dz*u+nz*v]
  const yaw=atan2(dz,dx)
  if(style==='rail'){balustrade(k,p,len,yaw);return}
- const outer=style==='outer',h=outer?1.21:1
+ const outer=style==='outer'||style==='parade',h=outer?1.21:1
  const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1))
  if(!opening){
   strip(brick,-17,.025,0)
@@ -119,6 +119,10 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
    strip(top,h,h,.049,-wide-.037)
    k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
   }
+ }
+ if(style==='parade'&&k.level>=0){
+  const n=ceil(len/6.25)
+  for(let i=0;i<n;i++)standard(k,p,(i+.5)*len/n)
  }
  if(style==='flags'&&k.near&&len>8){
   const n=round(len/11.5)
@@ -143,15 +147,14 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
    k.face(stone,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.79),p(u-w/2,h+.79))
   }
  }
- if(k.near&&len>8){
+ if(style!=='parade'&&k.near&&len>8){
   const poles=max(1,round(len/15))
   for(let i=0;i<poles;i++)standard(k,p,(i+.43)*len/poles)
  }
 }
 
-function transom(k,q,r,sill,rise,z){
+function transom(k,q,r,sill,rise,z,low){
  const teak=paint(0x462c28,11,.39),trim=paint(0x4a4141,9,.41)
- const low=-7.68
  const point=(x,y,d=0)=>q(x,y,z+d)
  const bound=x=>sill+rise*Math.sqrt(max(0,1-(x/r)**2))
  const n=k.fine?26:10
@@ -166,14 +169,15 @@ function transom(k,q,r,sill,rise,z){
  const strip=(color,l,r,y,h,d)=>k.face(color,point(l,y,d),point(r,y,d),point(r,h,d),point(l,h,d))
  strip(trim,-r,r,low,low+.099,.022)
  strip(iron,-.033,.033,low,bound(0),.037)
- for(let j=0;j<3;j++)for(let i=-7;i<7;i++){
-  const x=(i+.5)*.414,y=low+.32+j*.577
+ for(let j=0;j<2;j++)for(let i=-5;i<5;i++){
+  const x=(i+.5)*.37,y=low+.22+j*.41
+  if(Math.abs(x)>r-.1)continue
   if(y+.078>bound(x))continue
   k.rod(honey,point(x,y),point(x,y,.076),.069,.031,6)
  }
  for(const s of [-1,1]){
   const x=s*.282
-  const rim=i=>point(x+.118*cos(i*PI*.2),low+1.198+.164*sin(i*PI*.2),.095)
+  const rim=i=>point(x+.118*cos(i*PI*.2),low+.439+.164*sin(i*PI*.2),.095)
   for(let i=0;i<10;i++)k.rod(honey,rim(i),rim(i+1),.023,.022,4)
   strip(iron,1.3*s,1.65*s,low-.193,low,.031)
  }
@@ -191,13 +195,14 @@ function vault(k,data,{points,arch}){
  const sill=arch.profile?.sill??(arch.court?-8.16:-6.88),rise=arch.profile?.rise??min(3.24,r*.78)
  const count=k.fine?24:k.near?12:6
  const frontFace=arch.transom?depth-1.28:depth
+ const inset=arch.transom?arch.profile.bar+4.41:0
  if(arch.transom){
   for(const u of [-r,r]){
-   k.face(brick,q(u,-15,frontFace),q(u,-15,depth),q(u,-2.49,depth),q(u,-2.49,frontFace))
+   k.face(brick,q(u,-15,frontFace),q(u,-15,depth),q(u,inset,depth),q(u,inset,frontFace))
   }
-  k.face(mortar,q(-r,-2.49,frontFace),q(r,-2.49,frontFace),q(r,-2.49,depth),q(-r,-2.49,depth))
-  k.face(brick,q(-r,-2.49,depth),q(r,-2.49,depth),q(r,0,depth),q(-r,0,depth))
-  transom(k,q,r,sill,rise,frontFace-.546)
+  k.face(mortar,q(-r,inset,frontFace),q(r,inset,frontFace),q(r,inset,depth),q(-r,inset,depth))
+  k.face(brick,q(-r,inset,depth),q(r,inset,depth),q(r,0,depth),q(-r,0,depth))
+  transom(k,q,r,sill,rise,frontFace-.546,arch.profile.bar)
  }
  const dark=paint(0x534f49,17,.054),plinth=paint(0x837f79,18,.18)
  const falloff=[0,1,1,0]
@@ -219,7 +224,7 @@ function vault(k,data,{points,arch}){
   k.face(dark,pt(A,0),pt(B,0),pt(B,frontFace),pt(A,frontFace),.75)
   for(const front of [0,frontFace]){
    const ext=front===0?-1:1
-   const cap=arch.transom&&front>0?-2.49:0
+   const cap=front>0?inset:0
    k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front))
    if(!k.near)continue
    const outer=front+ext*.037
@@ -352,14 +357,17 @@ export function paving(k,data,piece){
  if(arch)vault(k,data,piece)
 }
 
-function chain(k,p,u){
+function chain(k,p,u,base){
  const n=k.fine?94:9
- const at=t=>p(u,10.73-10.191*t-.44*sin(t*PI),.351+14*t)
+ const side=Math.sign(u)
+ const top=p(u,10.73)[1],foot=base(u,.539)[1],fall=top-foot
+ const at=t=>p(u+side*(.303-.273*t),10.73-fall*t-.44*sin(t*PI),.385+14*t)
  for(let i=0;i<n;i++){
-  if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.052,.052);continue}
+  if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.069,.071,5);continue}
   const t=(i+.5)/n,s=i%2===0?-1:1
   const [x,y,z]=at(t)
-  const pitch=atan2(-10.191-.44*PI*cos(PI*t),14)
+  const slope=fall+.44*PI*cos(PI*t)
+  const pitch=atan2(-slope,14)
   const link=j=>{
    const a=j*PI/3
    return [[.142,.071,.019],[.142,.071,-.019],[.092,.027,0]].map(([r,w,v])=>{
@@ -377,12 +385,31 @@ function chain(k,p,u){
  const end=at(1)
  k.box(iron,-63+u,end[1]-.209,994.35,.289,.484,.323)
  k.box(iron,-63+u,end[1]-.448,994.35,.415,.095,.47)
+ if(!k.near)return
+ const sleeve=paint(0x555458,9,.24),rim=paint(0x25272b,9,.15)
+ const axle=(r,h,z)=>p(u+side*r,h,z)
+ k.rod(iron,axle(.075,10.59,.342),axle(.558,10.59,.342),.165,.165,9)
+ for(const a of [.146,.428]){
+  k.rod(rim,axle(a,10.59,.342),axle(a+.098,10.59,.342),.324,.324,12)
+  k.rod(sleeve,axle(a+.037,10.59,.342),axle(a+.065,10.59,.342),.341,.341,12)
+ }
+ const stay=s=>p(u-side*(1.613-s*1.57),10.77-3.829*s,.428+s*.121)
+ k.rod(iron,stay(0),stay(1),.041,.041,6)
+ k.rod(sleeve,stay(.647),stay(.779),.079,.083,8)
+ k.rod(rim,stay(.627),stay(.649),.111,.095,7)
+ k.rod(rim,stay(.779),stay(.8),.095,.111,7)
+ k.rod(iron,p(u,6.86),stay(1),.16,.091,9)
+ for(const t of [-1,1]){
+  k.box(rim,...base(u+t*.166,.381,14.31),.061,.58,.436)
+  k.rod(sleeve,base(u+t*.151,.52,14.31),base(u+t*.269,.52,14.31),.087,.084,7)
+ }
 }
 
 export function drawbridge(k,y,name){
- const p=(u,h,z=0)=>[-63+u,y+h,980+z]
+ const foot=(u,h,z=0)=>[-63+u,y+h,980+z]
+ const p=(u,h,z=0)=>foot(u,h+1.19,z)
  const grey=paint(0x46474e,9,.44)
- k.glow(p(0,.13,1),-4.4,.271,.133,.037)
+ k.glow(foot(0,.13,1),-4.4,.271,.133,.037)
  for(const [h,w] of [[7.71,14],[10.72,15.8]]){
   k.box(grey,...p(0,h),w,.61,.63)
   k.box(iron,...p(0,h+.26),w+.26,.086,.739)
@@ -396,16 +423,18 @@ export function drawbridge(k,y,name){
  k.title(name,p(-3.34,8.22,.203),p(3.34,8.22,.203),p(3.34,10.21,.203),p(-3.34,10.21,.203))
  for(const dir of [-1,1]){
   const u=dir*5
-  if(k.level<0){k.rod(grey,p(u,-.3),p(u,13.6),.54,.41,4);continue}
-  k.glow(p(u,1.41,.711),1.93)
-  k.rod(grey,p(u,-.3),p(u,12.45),.454,.368,12)
-  for(const h of [1.8,7.68,10.75,12.21])k.rod(iron,p(u,h-.19),p(u,h+.13),.515,.53,12)
-  k.rod(base,p(u,-.25),p(u,1.84),.653,.558,8)
+  if(k.level<0){k.rod(grey,foot(u,-.3),p(u,13.6),.54,.41,4);continue}
+  k.glow(foot(u,1.41,.711),1.93)
+  k.rod(grey,foot(u,-.3),p(u,12.45),.454,.368,12)
+  for(const h of [.61,7.68,10.75,12.21])k.rod(iron,p(u,h-.19),p(u,h+.13),.515,.53,12)
+  k.rod(base,foot(u,-.25),foot(u,1.84),.653,.558,8)
   k.rod(grey,p(u,12.45),p(u,13.77),.331,.026,8)
   k.rod(iron,p(u,12.45),p(u,12.67),.564,.519,9)
   for(let j=0;j<6;j++)k.rod(grey,p(u,12.37+j*.18),p(u,12.46+j*.18),.413-j*.046,.432-j*.044,6)
-  k.rod(iron,p(u,8.13),p(u-dir*1.61,10.58),.103)
-  chain(k,p,u)
+  k.rod(iron,p(u,13.029),p(u,13.32),.278,.345,10)
+  k.rod(grey,p(u,13.32),p(u,13.73),.349,.16,10)
+  k.rod(iron,p(u,13.73),p(u,14.123),.136,.012,8)
+  chain(k,p,u,foot)
   if(k.fine){
    k.box(honey,...p(dir*3.949,9.237,.201),.639,1.874,.073)
    k.box(grey,...p(dir*3.949,9.237,.24),.532,1.775,.041)
@@ -417,8 +446,8 @@ export function drawbridge(k,y,name){
      k.rod(grey,p(u+s*.762,h-.71),p(u+s*1.113,h-.71),.12,.094)
     }
    }
-   k.rod(mortar,p(u,1.682),p(u,1.745),.629,.618,8)
-   k.rod(iron,p(u,.13),p(u,.261),.73,.714,8)
+   k.rod(mortar,foot(u,1.682),foot(u,1.745),.629,.618,8)
+   k.rod(iron,foot(u,.13),foot(u,.261),.73,.714,8)
   }
  }
 }

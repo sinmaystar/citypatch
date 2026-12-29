@@ -109,7 +109,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
     k.face(brackets,lower(L,.13),lower(R,.13),lower(R,.161),lower(L,.161))
    }
   }
-  if(k.fine&&crown&&!end&&(frame.role==='archers'||frame.role==='gatehouse')){
+  if(k.fine&&crown&&!end&&(frame.role==='archers'||frame.role==='gatehouse'||frame.role==='outerGate')){
    panTiles(k,q,len,hip,run,rows,at)
   }else if(k.fine){
    const tiles=ceil(len/.306)

@@ -1,5 +1,17 @@
 {
   "map.spawn.name": "Bell Tower Roundabout",
   "title": "Xi’an",
-  "description": "Walk the city wall and explore the streets leading out from the Bell Tower."
+  "description": "Walk the city wall and explore the streets leading out from the Bell Tower.",
+  "map.stops.bell.name": "Bell Tower",
+  "map.stops.bell.description": "Look across the roundabout, then follow West Street to the square.",
+  "map.stops.drum.name": "Drum Tower",
+  "map.stops.drum.description": "Walk north under the arch towards Beiyuanmen.",
+  "map.stops.south-street.name": "South Street",
+  "map.stops.south-street.description": "Follow the avenue south towards Yongning Gate.",
+  "map.stops.yongning.name": "Yongning Gate",
+  "map.stops.yongning.description": "Look north across the moat to the gatehouse and barbican.",
+  "map.stops.dayan.name": "Giant Wild Goose Pagoda",
+  "map.stops.dayan.description": "Look south towards the seven brick storeys at Da Ci’en Temple.",
+  "map.stops.xiaoyan.name": "Small Wild Goose Pagoda",
+  "map.stops.xiaoyan.description": "See the closely spaced brick eaves at Jianfu Temple."
 }

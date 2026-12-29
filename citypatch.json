@@ -8,6 +8,7 @@
     "cities/singapore"
   ],
   "scenery": [
-    "cities/singapore/bundle.mjs"
+    "cities/singapore/bundle.mjs",
+    "cities/xian/bundle.mjs"
   ]
 }

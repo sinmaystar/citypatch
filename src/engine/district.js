@@ -56,9 +56,9 @@ function furniture(space,items){
   }
 }
 
-export function districtSpace(plan,survey){
+export function districtSpace(plan,survey,surface){
   const map={courts:[],plants:[],furnishings:[],blocks:[],lots:[],stops:[],
-    ...plan,...(survey?surveySurface(plan,survey):quayWater(plan))}
+    ...plan,...(surface??(survey?surveySurface(plan,survey):quayWater(plan)))}
   const space=new Space(map)
   map.courts=courts(map.courts,space)
   if(survey){survey.courts=map.courts;openShelters(survey)}

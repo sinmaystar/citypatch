@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "priority": -2,
+  "config": {"platePrefix": "XA"},
+  "vehicles": [
+    {"id": 2, "kind": "car", "fleet": "ioniq5", "x": -70.3, "z": 139, "yaw": 3.13}
+  ]
+}

@@ -1,5 +1,17 @@
 {
   "map.spawn.name": "钟楼环岛",
   "title": "西安",
-  "description": "沿城墙走一圈，看看钟楼四方的街巷。"
+  "description": "沿城墙走一圈，看看钟楼四方的街巷。",
+  "map.stops.bell.name": "钟楼环岛",
+  "map.stops.bell.description": "从西南角看钟楼，沿西大街走到钟鼓楼广场。",
+  "map.stops.drum.name": "鼓楼南广场",
+  "map.stops.drum.description": "穿过鼓楼券洞，往北走进北院门。",
+  "map.stops.south-street.name": "南大街",
+  "map.stops.south-street.description": "沿南大街向南去永宁门。",
+  "map.stops.yongning.name": "永宁门",
+  "map.stops.yongning.description": "从南门外向北看城楼和瓮城。",
+  "map.stops.dayan.name": "大雁塔",
+  "map.stops.dayan.description": "大慈恩寺的七层砖塔，登临雁塔中轴。",
+  "map.stops.xiaoyan.name": "小雁塔",
+  "map.stops.xiaoyan.description": "在荐福寺看密檐砖塔。"
 }

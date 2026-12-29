@@ -61,13 +61,13 @@ export function packPage(html,pack,{packs,models,surveys,privateMode},output){
   return html.replace('</head>',()=>head+'</head>').replace('<!--navigation-->',()=>inline('src/client/early.js'))
 }
 
-export async function standardTemplate({pack,output,test,profile}){
+export async function standardTemplate({pack,output,test,profile},{entry='src/client/main.js',owner}={}){
   const textures={}
   for(const name of surfaceNames(pack,['sky','asphalt','rock','wood'])){
     const bytes=readFileSync('art/surfaces/'+name+'.jpg')
     textures[name]=output?'/'+output.asset(name+'.jpg',bytes):'data:image/jpeg;base64,'+bytes.toString('base64')
   }
-  const js=await bundle({pack,output,id:pack.city.id,entry:'src/client/main.js',test,profile,define:{__SURFACES__:textures}})
+  const js=await bundle({pack,output,id:pack.city.id,entry,owner,test,profile,define:{__SURFACES__:textures}})
   return readFileSync('src/client/page.html','utf8')
     .replace('/*CSS*/',()=>readFileSync('src/client/style.css','utf8'))
     .replace('</head>',()=>js.links+'\n</head>')

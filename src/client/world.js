@@ -26,20 +26,20 @@ export class World extends Player{
     const scene=this.scene=new T.Scene()
     this.camera=new T.PerspectiveCamera(59,1,.049,1750)
     this.survey=survey
-    this.space=districtSpace(pack.map,survey?.data)
+    this.space=survey?.space??districtSpace(pack.map,survey?.data)
     this.space.vehicles=this.vehicles
     this.map=this.space.map
     if(survey)this.guidance=surveyGuidance(survey.data)
     this.hero=makeActor()
     scene.add(this.hero)
-    this.light=daylight(scene,renderer,this.map,touch,software)
+    this.light=(survey?.lighting??daylight)(scene,renderer,this.map,touch,software)
     this.fx=new Effects(scene)
   }
   async load(){
     const {scene,map,light}=this
     if(this.survey){
       this.terrain=this.survey.create(scene,light,this.software,this.touch)
-      this.camera.far=this.software?4300:9700
+      this.camera.far=this.survey.far??(this.software?4300:9700)
       this.camera.near=.094
     }else{
       landscape(scene,map)

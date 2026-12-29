@@ -173,10 +173,12 @@ function gallery(frame,w,d,lo,hi,tier){
 // The rear of the archers’ tower has a continuous band of fretwork
 // below a shorter tier of vertical shutters. Keep the long horizontals
 // through the LOD change even after the individual keys disappear.
-function shutter({k,panel,block},u,step,upper){
- const rail=paint(0x493e35,8,.214),edge=paint(0x655447,11,.241)
+function shutter({k,panel,block},u,step,upper,south=false){
+ const rail=paint(south?0x956749:0x493e35,8,.214)
+ const edge=paint(south?0xc4a27b:0x655447,11,.241)
  const beam=paint(0x403633,8,.256)
- const height=upper?1.51:1.818,mid=upper?11.12:6.43
+ const height=south?1.48:upper?1.51:1.818
+ const mid=south?(upper?11.94:7.44):(upper?11.12:6.43)
  const a=u-step*.5,b=u+step*.5,l=a+.149,r=b-.149
  const y=mid-height*.5,h=mid+height*.5
  panel(beam,a,b,y-.61,h+.33,.101)
@@ -219,12 +221,13 @@ function shutter({k,panel,block},u,step,upper){
  }
 }
 
-function northGallery(wall,w,top){
+function rearGallery(wall,w,top,south){
  const {k,block,q}=wall
- const wood=paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
- const span=w-.69,n=13,step=span/n
+ const wood=south?posts:paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
+ const span=w-.69,n=south?12:13,step=span/n
  const left=-span/2,right=span/2
- for(const y of [4.23,8.94,top]){
+ const eaves=south?[4.58,10.36,top]:[4.23,8.94,top]
+ for(const y of eaves){
   cornice(wall,span,y,n,.54,true)
   k.shadow(q(left,y-1.351,.314),q(right,y-1.351,.314),
    q(right,y-2.503,.314),q(left,y-2.503,.314),.511)
@@ -238,13 +241,26 @@ function northGallery(wall,w,top){
    k.rod(tiles,l,r,.113)
    k.rod(wood,canopy(a,1.47),canopy(b,1.47),.154)
   }
-  if(k.fine)for(let i=0;i<=245;i++){
-   const u=left-.89+(span+1.78)*i/245
-   k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.082,5)
-   const [x,h,z]=canopy(u,1.65)
-   k.rod(i%3===0?limestone:tiles,[x,h,z],[x,h-.012,z+.109],.081,.073,6)
+  if(!k.fine)continue
+  const courses=south?196:245
+  for(let i=0;i<=courses;i++){
+   const u=left-.89+(span+1.78)*i/courses
+   if(south){
+    const lip=canopy(u,1.77),a=canopy(u-.079,1.69),b=canopy(u+.079,1.69)
+    lip[1]+=.093
+    const peak=canopy(u,.05)
+    peak[1]+=.071
+    k.face(tiles,canopy(u-.069,.05),peak,lip,a)
+    k.face(limestone,peak,canopy(u+.069,.05),b,lip,.59)
+    k.face(tiles,a,b,lip)
+   }else{
+    k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.082,5)
+    const [x,h,z]=canopy(u,1.65)
+    k.rod(i%3===0?limestone:tiles,[x,h,z],[x,h-.012,z+.109],.081,.073,6)
+   }
   }
  }
+ if(south)return yongning(wall,span,n,top)
  for(let i=0;i<=n;i++){
   const x=left+i*step
   block(wood,x,1.82,.208,.32,3.62,.458)
@@ -259,15 +275,52 @@ function northGallery(wall,w,top){
  k.title(names.first,q(a,b,.5),q(-a,b,.5),q(-a,b+1.28,.5),q(a,b+1.28,.5))
 }
 
-function battery(frame,w,d,h,outer,north){
+// Seen across the court from the south gatehouse. The two centre bays
+// divide into three, directly over the door. The rear has no name board.
+function yongning(wall,span,n,top){
+ const {k,block,panel}=wall
+ const step=span/n,half=span/2
+ const lacquer=paint(0x8f3e34,11,.473)
+ const azure=paint(0x274b78,8,.741)
+ panel(doors,-half,half,4.62,top-1.34,.024)
+ panel(azure,-half,half,12.96,top-1.34,.172)
+ panel(screen,-half,half,5.21,6.23,.087)
+ block(lacquer,0,6.27,.217,span+.31,.584,.426)
+ block(doors,0,8.32,.216,span+.17,.207,.44)
+ block(blue,0,13.19,.196,span,.37,.352)
+ studdedDoor(wall,0,.47,2.78,2.69)
+ const bay=(x,w)=>{
+  shutter(wall,x,w,false,true)
+  shutter(wall,x,w,true,true)
+  block(lacquer,x-w/2,7.68,.236,.24,2.31,.35)
+  block(lacquer,x-w/2,11.91,.236,.219,1.84,.316)
+  if(!k.near)return
+  const r=w*.463
+  panel(inlay,x-r,x+r,13.29,13.36,.39)
+  panel(bracket,x-r,x+r,13.47,14.56,.219)
+  panel(azure,x-r+.13,x+r-.13,13.58,14.45,.233)
+  panel(trim,x-.176,x+.176,13.94,14.054,.267)
+ }
+ for(let i=0;i<=n;i++){
+  const u=i*step-half
+  if(i!==n/2)block(lacquer,u,1.923,.211,.341,2.936,.414)
+  if(i===n||i===n/2||i===n/2-1)continue
+  bay(u+step/2,step)
+ }
+ for(let i=-1;i<=1;i++)bay(i*step*2/3,step*2/3)
+ block(lacquer,half,7.68,.236,.24,2.31,.35)
+ block(lacquer,half,11.91,.236,.219,1.84,.316)
+}
+
+function battery(frame,w,d,h,outer,side){
  const {k,box}=frame
  const rows=outer?2:4,top=h-(outer?4.314:5.22)
  box(brick,0,top*.5,0,w,top,d)
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
-  if(north&&!end&&s<0){
-   northGallery(wall,w,top)
+  if(!end&&s<0&&(side==='N'||side==='S'&&!outer)){
+   rearGallery(wall,w,top,side==='S')
    continue
   }
   const {block,panel,q}=wall
@@ -333,7 +386,7 @@ export function tower(k,{center,side,role,w,d,h}){
  }
  if(role==='booth')return booth(frame,w,d)
  if(role==='archers'||role==='outerGate'){
-  battery(frame,w,d,h,role==='outerGate',side==='N')
+  battery(frame,w,d,h,role==='outerGate',side)
   return
  }
  const lookout=role==='lookout',sentry=role==='sentry',gate=role==='gatehouse'

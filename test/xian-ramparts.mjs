@@ -149,6 +149,17 @@ function verifyWalks(data,world,surface,isolated=false){
    const deck=ray(x,y+1.1,z,0,-1,0,2)
    assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
   }
+  if(level>=0){
+   // Across the Yongning court two gallery eaves project over the rear
+   // path. Over the outer brick face only the crown roof projects.
+   const y=surface(-63,910)
+   const canopy=(z,above)=>ray(-57.62,y+above,z,0,1,0,17)?.y-y
+   const low=canopy(901.81,1.1),high=canopy(901.81,6.8)
+   assert.ok(low>4.1&&low<5.4,'missing gallery roof above the timber doors')
+   assert.ok(high>9.7&&high<11.2,'missing eaves above the lattice')
+   const front=canopy(917.91,1.1)
+   assert.ok(front>15&&front<17,'gallery on the arrow slit face')
+  }
   if(level===2){
    assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
    for(const [x,z] of [[-1999,2],[-2023,16],[-2150,4]]){

@@ -122,7 +122,7 @@ function skyDome(scene,skyMap,u){
         // Bright low cloud, distinct from the dark rain shelf. Keep the
         // cloud field and its motion visible through the sunlit underside.
         float stratus=sgOvercast*(1.-sgRain)*smoothstep(.039,.364,sgSolar.y);
-        vec3 scatter=vec3(.314,.287,.228)+sky*vec3(1.19,1.063,.848);
+        vec3 scatter=vec3(.315,.28,.268)+sky*vec3(1.21,1.046,.953);
         sky+=scatter*stratus*(1.-.575*smoothstep(.147,.759,h));
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
@@ -208,6 +208,7 @@ export function daylight(scene,renderer,map,touch,software){
   const dusty=new T.Color(0xafaeb3),steel=new T.Color(0x397eb4)
   const horizon=new T.Color(0xffe1b8)
   const skylight=new T.Color(0x84b4f5),reflected=new T.Color(0xa399a0)
+  const stratus=new T.Color(0xfcfaff),courtyard=new T.Color(0xcbc1c8)
   let previous=0
   function illuminate(t){
     state.update(t,local)
@@ -229,6 +230,13 @@ export function daylight(scene,renderer,map,touch,software){
     fill.intensity*=1+.098*state.day-direct*(.193+.142*late)
     fill.color.lerp(skylight,direct*(.264+.62*late))
     fill.groundColor.lerp(reflected,direct*(.113+.5*late))
+    // Broad daylight under the winter cloud deck. The sky already has
+    // a bright underside. Return part of it to roofs and north façades.
+    const soft=T.MathUtils.smoothstep(state.cover,.12,.91)*T.MathUtils.smoothstep(altitude,.03,.368)
+    const diffuse=.79*soft*(1-.735*state.rain)
+    fill.intensity*=1+diffuse
+    fill.color.lerp(stratus,diffuse*.61)
+    fill.groundColor.lerp(courtyard,diffuse*.565)
     const beam=direct*(1-T.MathUtils.smoothstep(altitude,.17,.482))
     const gold=beam*T.MathUtils.smoothstep(altitude,.017,.143)
     const tint=u.sgSunTint.value

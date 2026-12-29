@@ -8,7 +8,7 @@ import {soilClass,dye,tillage} from './habitat.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
-import {groundLights,relief} from '../render/roofs.js'
+import {cloudReflection,groundLights,relief} from '../render/roofs.js'
 import {apronInk,airportInk} from '../airport/pavement.js'
 
 const {max,min,floor}=Math
@@ -29,6 +29,7 @@ function soil(data,u,portal,field){
         xaWorld=position;xaZone=landUse;
       `)
     s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+tillage+s.fragmentShader
+      .replace('#include <common>','#include <common>\n'+cloudReflection)
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -85,6 +86,7 @@ function soil(data,u,portal,field){
         float shine=pow(max(0.,dot(normal,normalize(mat3(viewMatrix)*sgLightDir+eye))),67.);
         float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
         outgoingLight*=xaShade.y;
+        outgoingLight=pavingUnderCloud(outgoingLight,normal,max(0.,dot(normal,eye)),xaShade.y*built);
         outgoingLight+=damp*built*(sgAir*rime*.091+xaSunVisibility*sgDirect*sgSunTint*shine*.126);
         float distanceToSoil=distance(cameraPosition,xaWorld);
         float broad=smoothstep(398.,1460.-436.*xaFrame.w,distanceToSoil);

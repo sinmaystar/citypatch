@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {asphaltGrain,layers,surfacePaint} from '../streets/paint.js'
-import {relief,groundLights} from './roofs.js'
+import {relief,groundLights,cloudReflection} from './roofs.js'
 import {stairwell} from '../passage/openings.js'
 
 const cache=new WeakMap()
@@ -77,6 +77,7 @@ function ground(uniforms,kind){
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;':''))
       s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
+        .replace('#include <common>','#include <common>\n'+cloudReflection)
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
         .replace('#include <lights_fragment_begin>',`
           vec2 xaShade=xaProjection(xaPoint);
@@ -93,6 +94,7 @@ function ground(uniforms,kind){
           float incidence=max(0.,dot(normal,eye));
           float spec=pow(max(0.,dot(normal,normalize(eye+light))),28.+88.*sgWet);
           outgoingLight*=xaShade.y;
+          outgoingLight=pavingUnderCloud(outgoingLight,normal,incidence,xaShade.y);
           float duskDust=sgDay*sgDirect*(1.-smoothstep(.148,.51,sgSolar.y));
           // The broad warm lobe on dry aggregate vanishes in shade.
           // The tighter wet highlight below it tracks surface normals.

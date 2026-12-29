@@ -1,6 +1,18 @@
 import * as T from 'three'
 import {key,wallsAt} from '../../../src/engine/survey/data.js'
 
+export const cloudReflection=`
+  vec3 pavingUnderCloud(vec3 base,vec3 n,float gaze,float openness){
+    float sky=smoothstep(.12,.91,sgOvercast)*smoothstep(.03,.368,sgSolar.y);
+    float amount=sky*(1.-.94*sgRain)*(1.-.81*sgWet)*openness;
+    float glint=smoothstep(.17,.919,1.-gaze);
+    float facing=smoothstep(.6,.942,inverseTransformDirection(n,viewMatrix).y);
+    vec3 spread=vec3(.988,.966,1.051);
+    vec3 bounce=(base*.312+vec3(.012+.042*glint))*spread;
+    return base+bounce*(amount*facing);
+  }
+`
+
 const {max,min,ceil,floor,round,abs,sqrt}=Math
 const tile=256,cell=2,width=tile/cell,extent=tile*4,size=extent/cell
 const compare=(a,b)=>a-b

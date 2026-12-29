@@ -38,7 +38,7 @@ const memory=()=>{
  return {getItem:id=>values.get(id)??null,setItem:(id,data)=>values.set(id,data)}
 }
 
-function session({config=cityConfig,art,storage=memory(),city='bay',aspect,volatile=false,translate=t}={}){
+function session({config=cityConfig,art,storage=memory(),city='bay',aspect,volatile=false,translate=t,elevation=2}={}){
  const camera=view(-3049.251,4.218,-2180.914,-3055.726,10.34,-2185.11,aspect)
  const player={x:-3049.251,y:2.568,z:-2180.914,yaw:0,pitch:0,low:0,grounded:true}
  const saved=pluginSave(city,'photography',{storage,earned:n=>{coins+=n},
@@ -74,7 +74,7 @@ function session({config=cityConfig,art,storage=memory(),city='bay',aspect,volat
    avatar:{pose(patch){visible=patch.visible??visible;Object.assign(player,patch)},walk(){moves++}},
    camera:{view:camera,cut(){},hideAvatar(){visible=false}},
    physics:{trace:(_from,_ray,length)=>length,clearance:(_from,_ray,length)=>length},
-   terrain:{surface:()=>2},
+   terrain:{surface:()=>elevation,land:()=>elevation},
    'world-depth':{sample:()=>{
      const distances=meter.distances??[meter.blocked?.5:meter.distance]
      return {columns:1,rows:distances.length,distances}
@@ -363,6 +363,22 @@ test('city configuration rejects repeated subjects and undeclared observation or
  assert.throws(()=>check({config:{landmarks:[vortex]},layers:new Set()}),/undeclared observation profile skytrain/)
  assert.throws(()=>check({config:{portraits:[{id:'pair'}]},layers:new Set()}),/photo-art scenery layer/)
  assert.doesNotThrow(()=>check({config:cityConfig,layers:new Set()}))
+})
+
+test('a high plain keeps the street in frame while an elevated seat retains depth precision',()=>{
+ for(const [seated,height] of [[false,414],[true,414],[true,1414]]){
+   const s=session({config:{},elevation:414})
+   s.player.seated=seated
+   s.player.y=height
+   if(seated)s.platform={role:'ride',speed:0,eyeHeight:1.67}
+   s.press('KeyC')
+   assert.equal(s.api.eye(s.camera,0),true)
+   if(!seated){
+     const kerb=new Vector3(s.player.x,height,s.player.z-3.1).project(s.camera)
+     assert.ok(kerb.z>=-1&&kerb.z<=1,'a nearby kerb is clipped')
+   }
+   assert.equal(s.camera.near,height>1000?12:.35)
+ }
 })
 
 for(const role of ['ride','deck']){

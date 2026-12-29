@@ -207,7 +207,8 @@ export function create(ctx){
    camera.lookAt(back.copy(camera.position).add(forward))
    const fov=viewfinder.zoom?23:63.5+17.5*(1-smoothstep(camera.aspect,.53,1.37))
    camera.fov+=(fov-camera.fov)*smoothing
-   camera.near=clamp((camera.position.y-180)*.017,.35,12)
+   const clearance=seatView?camera.position.y-ctx.terrain.land(p.x,p.z):0
+   camera.near=clamp((clearance-180)*.017,.35,12)
    camera.updateProjectionMatrix()
    camera.updateMatrixWorld(true)
    ctx.camera.hideAvatar()

@@ -3,14 +3,16 @@ import {P,paint} from './material.js'
 const {abs}=Math
 const oilBronze=paint(0x594531,.24,0,.62)
 const frame=paint(0x342e29,.12,0,.25)
-const clear=paint(0x5f5e53,.35,3,.69,6)
-const shaded=paint(0x535452,.29,3,.58,6)
+const clear=paint(0x71614d,.35,3,.76,6)
+const shaded=paint(0x51453c,.29,3,.49,6)
 const corona=paint(0xecd6a5,.77,1,.16)
 const wash=paint(0xddc4a5,.34,1,.1,5)
 const lower=paint(0x93846f,.16,1,.12)
 const ivory=paint(0xdccfb9,.26,1,.09)
 const sill=paint(0xb9aa94,.18,1,.11)
 const cap=paint(0xd7cdb9,.29,1)
+const trim=paint(0xffd399,3.53)
+const cove=paint(0xffdb96,4.61)
 
 export function pilasters(m,w,columns){
   if(m.level<0)return
@@ -28,7 +30,7 @@ export function pilasters(m,w,columns){
     }
   }
   m.box(0,5.423,.44,w+.19,.224,1.23,ivory)
-  m.box(0,5.447,1.064,w+.117,.047,.065,P.strip)
+  m.box(0,5.447,1.064,w+.117,.047,.065,trim)
 }
 
 // The four long runs are grouped into rooms. A continuous spandrel
@@ -48,26 +50,26 @@ export function suites(m,w,bottom,edge,centre){
       const x=bay*pitch
       const left=x-pitch*.5+(jambs.includes(i)?.44:.04)
       const right=x+pitch*.5-(jambs.includes(i+1)?.44:.04)
-      const top=y+2.574
+      const top=y+2.495
       const v=abs(bay)<offset-.5?.176:.085
       const u=lane+i
       const pane=(i+2*j+edge)%7===1?shaded:clear
-      m.wall(left-.05,y+.46,right+.05,top+.066,v-.021,P.shadow)
-      m.wall(left,y+.527,right,top,v,pane,[u,j,u+1,j+1],[.96,.96,.73,.73])
+      m.wall(left-.05,y+.629,right+.05,top+.061,v-.021,P.shadow)
+      m.wall(left,y+.674,right,top,v,pane,[u,j,u+1,j+1],[.96,.96,.89,.89])
       if(m.level<1)continue
       const panes=right-left>2.8?4:3
       for(let k=1;k<panes;k++){
         const post=left+(right-left)*k/panes
-        m.wall(post-.027,y+.497,post+.027,top,v+.059,frame)
+        m.wall(post-.035,y+.649,post+.035,top,v+.059,frame)
       }
-      m.wall(left,y+1.01,right,y+1.062,v+.048,oilBronze)
+      m.wall(left,y+1.12,right,y+1.175,v+.048,oilBronze)
       for(const a of [left,right]){
-        m.quad(sill,[a,y+.47,v],[a,y+.47,.375],[a,top,.375],[a,top,v])
+        m.quad(sill,[a,y+.623,v],[a,y+.623,.375],[a,top,.375],[a,top,v])
       }
       if(m.level<2)continue
       m.floor(left,v,right,.346,top,P.shadow)
       m.wall(left,top-.054,right,top,.213,frame)
-      m.wall(left,y+.486,right,y+.531,.242,frame)
+      m.wall(left,y+.612,right,y+.678,.242,frame)
     }
   }
   for(const j of jambs){
@@ -78,21 +80,21 @@ export function suites(m,w,bottom,edge,centre){
   }
   for(let j=0;j<=6;j++){
     const y=bottom+story*j
-    const top=j===6?.148:.5
-    const glow=j===0||j===6?P.lamp:P.strip
-    m.wall(-width,y-.296,width,y+top,.245,ivory)
+    const top=j===6?.148:.628
+    const glow=j===0||j===6?cove:trim
+    m.wall(-width,y-.357,width,y+top,.245,ivory)
     if(m.level<0)continue
-    m.box(0,y-.302,.246,w+.034,.123,.558,lower)
+    m.box(0,y-.371,.246,w+.034,.123,.558,lower)
     m.box(0,y+top-.123,.253,w+.08,.12,.564,sill)
-    m.wall(-width,y-.147,width,y-.108,.273,glow)
+    m.wall(-width,y-.181,width,y-.137,.273,glow)
     if(m.level<1)continue
     m.box(0,y+top,.266,w+.119,.044,.61,cap)
-    if(j>0)m.floor(-width,.043,width,.44,y-.327,frame)
+    if(j>0)m.floor(-width,.043,width,.44,y-.379,frame)
     if(j===6)continue
     for(let i=1;i<count;i++){
       if(jambs.includes(i))continue
       const x=pitch*(i-count*.5)
-      m.wall(x-.046,y+.485,x+.046,y+2.62,.222,oilBronze)
+      m.wall(x-.046,y+.614,x+.046,y+2.536,.222,oilBronze)
     }
   }
 }

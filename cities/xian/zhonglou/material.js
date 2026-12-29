@@ -250,25 +250,33 @@ const reflections=`
     }
     relief*=sgDay*(1.-smoothstep(124.,179.,distanceToPane));
    }
-   float glint=smoothstep(.23,.95,abs(dot(geoNormal,sgLightDir)));
-   float warm=1.-smoothstep(.149,.557,sgSolar.y);
-   vec3 amber=mix(vec3(.324,.282,.194),vec3(.79,.455,.177),warm);
-   float band=smoothstep(.46,.53,section.x+section.y*.064+offset);
-   float bounce=(.41+.39*glint+.155*band)*sgDirect*sgDay;
-   vec3 facade=mix(street,amber,bounce*(.28+.57*warm));
-   // A low sun catches pale roller blinds behind the tinted exterior.
-   float opposed=max(0.,dot(geoNormal,sgLightDir));
-   vec3 blinds=sgSunTint*sgDay*sgDirect*opposed*warm;
-   float curtains=.38+.52*drawn+.274*band;
-   mirror+=blinds*curtains*vec3(3.68,4.95,4.17);
-   facade+=blinds*curtains*vec3(2.33,3.78,3.45);
-   float slit=smoothstep(.87,.92,abs(fract(ray.y*28.+offset)-.5)*2.);
-   facade*=1.-.147*slit;
+   // The part of the hotel in shade still sees sunlit stone across
+   // the avenue. The opposite facade reflects most strongly when the
+   // sightline out of the glass points away from the low sun.
+   float backlight=max(0.,-dot(ray,sgSolar));
+   float warmth=1.-smoothstep(.145,.604,sgSolar.y);
+   float warmSun=sgDay*sgDirect*warmth;
+   float across=max(0.,-dot(geoNormal,sgSolar));
+   float band=smoothstep(.42,.56,section.x+section.y*.087+offset);
+   float bounce=warmSun*(.46*across+.54*backlight);
+   vec3 stone=mix(vec3(.25,.223,.197),vec3(.713,.475,.215),warmth);
+   vec3 facade=mix(street,stone,sgDirect*sgDay*(.17+.27*warmth)*(.3+.7*backlight));
+   // Transoms across the street reflect as broken strips through the
+   // bronze. Fade detail once several floors fit inside a pixel.
+   float line=ray.y*29.+offset;
+   float slit=smoothstep(.812,.919,abs(fract(line)-.5)*2.);
+   facade*=1.-.207*slit*(1.-smoothstep(.11,.61,fwidth(line)));
    mirror=mix(mirror,facade,relief);
-   mirror*=vec3(1.,.947,.814)*(.57+.2*section.y+.21*paneIndex+offset);
-   mirror*=.37+.69*drawn;
+   float panes=.27+.64*drawn+.27*band+.26*paneIndex+offset;
+   mirror*=vec3(1.,.936,.793)*(.74+.15*section.y+.11*paneIndex)*panes;
+   float fabric=.21+.52*drawn+.27*band;
+   // Downward reflections see shaded pavement and shop awnings.
+   float exposed=smoothstep(-.124,.033,ray.y+.044*offset);
+   float returnLight=bounce*(.25+.75*relief)*(.58+.42*section.y);
+   mirror+=vec3(1.08,.738,.211)*returnLight*panes*(.09+.96*exposed);
+   float opposed=max(0.,dot(geoNormal,sgSolar));
+   mirror+=sgSunTint*warmSun*opposed*fabric*vec3(1.64,2.07,1.61);
    outgoingLight*=1.-.397*sgDay;
-
   }
   outgoingLight+=mirror*(rim*.4+metal*(suite?.673:.46))*occlusion;
  }

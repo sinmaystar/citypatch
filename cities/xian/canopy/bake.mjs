@@ -26,5 +26,6 @@ try{
     })
   }
   await bake('leaves','brush','Procedurally drawn leaflets, flowers, seed heads and sprays for eight plants.')
+  await bake('crowns','crowns','Two side views and an overhead view of each procedural tree in model.js.')
   writeFileSync(folder+'MEDIA.json',JSON.stringify(records,null,2)+'\n')
 }finally{await browser.close()}

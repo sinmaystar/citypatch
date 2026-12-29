@@ -1,0 +1,132 @@
+import * as T from 'three'
+import {plate} from '../../../src/models/materials/stone.js'
+import {crownDither,meshBand} from '../../../src/models/plants/lod.js'
+import leavesURL from './leaves.webp'
+import barkURL from '../../../art/sg-flora/bark.jpg'
+
+export const close=39,middle=116,overlap=16
+let maps
+export function textures(){
+  if(!maps){
+    const loader=new T.TextureLoader()
+    const pending=[]
+    function load(url){
+      let texture
+      pending.push(new Promise((ready,fail)=>{texture=loader.load(url,ready,undefined,fail)}))
+      texture.colorSpace=T.SRGBColorSpace
+      texture.anisotropy=4
+      return texture
+    }
+    const leaves=load(leavesURL),bark=load(barkURL)
+    bark.wrapS=bark.wrapT=T.RepeatWrapping
+    maps={leaves,bark,ready:Promise.all(pending)}
+  }
+  return maps
+}
+
+const vertex=/* glsl */`
+  #include <begin_vertex>
+  vec3 root=instanceMatrix[3].xyz;
+  float range=distance(root,eye);
+  float mid=smoothstep(${close-meshBand},${close+meshBand},range);
+  float far=smoothstep(${middle-overlap}.,${middle+overlap}.,range);
+  band=first>0.?vec2(mid,1.):vec2(far,mid);
+  vec3 branch=(instanceMatrix*vec4(position,1.)).xyz;
+  float seed=dot(root.xz,vec2(.632,1.428));
+  float rise=smoothstep(1.2,9.8,position.y);
+  transformed.xz+=rise*(vec2(sin(seed),cos(seed*1.2))*.49+.09*position.xz*sin(seed+position.y*.6));
+  transformed.y+=rise*.072*dot(position.xz,vec2(sin(seed*.5),cos(seed*.37)));
+  float phase=dot(branch.xz,vec2(.238,.391));
+  float wave=sin(skyTime*1.56-phase)+.38*sin(skyTime*2.94-2.56*phase);
+  float gust=1.+sgRain*1.19;
+  float wind=(.044*rise+growth.y)*wave*gust;
+  transformed.x+=wind;transformed.z+=.52*wind;
+  transformed.y+=growth.y*.37*sin(skyTime*4.12-phase*7.73+position.y);
+  blade=vec3(growth.x,growth.z,position.y);
+`
+
+const map=/* glsl */`
+  float relief=0.;
+  if(blade.y>.5){
+    vec4 sprig=texture2D(map,vMapUv,-.28);
+    vec3 leaf=sprig.rgb*min(2.6,1./(.19+.81*sprig.a));
+    diffuseColor.rgb*=leaf*(1.-.18*sgWet);
+    vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+    float angle=abs(dot(face,normalize(vViewPosition)));
+    diffuseColor.a*=sprig.a*smoothstep(.035,.29,angle);
+  }else{
+    vec2 uvBark=vMapUv;
+    vec3 bark=texture2D(rind,uvBark).rgb;
+    float grit=texture2D(rind,uvBark*vec2(2.76,1.65)).g;
+    float crust=texture2D(stone,uvBark*.522).b;
+    relief=bark.g+.26*grit;
+    bark=mix(bark,vec3(bark.g),.36)*(.99+1.5*grit);
+    if(blade.y<-.5){
+      float pigment=texture2D(stone,uvBark*.24).b+.13*grit;
+      vec3 light=mix(vec3(.27,.246,.157),vec3(.61,.556,.412),smoothstep(.53,.559,pigment));
+      bark=mix(.76*bark+.085,light,smoothstep(.42,.46,pigment))*(.79+.85*relief);
+      relief*=.34;
+    }else{
+      float mint=smoothstep(.607,.67,crust+.19*grit);
+      bark=mix(bark,vec3(.28,.31,.226),.36*mint);
+    }
+    diffuseColor.rgb*=bark*(1.-sgWet*(.44-.4*relief));
+  }
+  diffuseColor.rgb*=blade.x;
+`
+
+const normal=/* glsl */`
+  #include <normal_fragment_begin>
+  if(blade.y>.5)normal=normalize(vNormal);
+  else {
+    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+    vec3 u=cross(dy,normal),v=cross(normal,dx);
+    float det=dot(dx,u);
+    float gain=.018*(1.-smoothstep(.018,.096,length(dx)+length(dy)));
+    vec3 slope=dFdx(relief)*u+dFdy(relief)*v;
+    slope*=gain*sign(det)/max(1.e-9,abs(det));
+    normal=normalize(normal-slope*min(1.,.57/max(.001,length(slope))));
+  }
+`
+const lighting=/* glsl */`
+  if(blade.y>.5){
+    vec3 sun=mat3(viewMatrix)*sgLightDir;
+    vec3 eyeDir=normalize(vViewPosition);
+    float through=max(0.,-dot(normal,sun));
+    float rim=pow(max(0.,-dot(eyeDir,sun)),7.);
+    float dew=pow(max(0.,dot(normal,normalize(eyeDir+sun))),21.);
+    outgoingLight+=sgDay*diffuseColor.rgb*.064;
+    outgoingLight+=sgDirect*sgDay*(vec3(1.17,.99,.47)*diffuseColor.rgb*(.27*through+.21*rim)
+      +vec3(.91,1.,.86)*dew*(.007+.054*sgWet));
+  }
+  outgoingLight+=sgNight*vec3(.104,.051,.019)*diffuseColor.rgb*(1.-smoothstep(2.,8.,blade.z));
+  #include <opaque_fragment>
+`
+
+export function materials(u,eye,near){
+  const {leaves,bark}=textures()
+  const options={map:leaves,side:T.DoubleSide,alphaTest:.278}
+  const material=new T.MeshLambertMaterial({...options,alphaToCoverage:true})
+  const depth=new T.MeshDepthMaterial({...options,depthPacking:T.RGBADepthPacking})
+  for(const target of [material,depth]){
+    const shadow=target===depth
+    target.customProgramCacheKey=()=>shadow?'xian-tree-shadow':'xian-tree'
+    target.onBeforeCompile=s=>{
+      Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:plate('rock')??bark},eye,first:{value:near?1:0}})
+      const shared='varying vec3 blade; varying vec2 band;\n'
+      s.vertexShader=shared+'uniform vec3 eye; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
+        s.vertexShader.replace('#include <begin_vertex>',vertex)
+      s.fragmentShader=shared+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
+        s.fragmentShader.replace('#include <map_fragment>',shadow?
+          'if(blade.y>.5)diffuseColor.a*=texture2D(map,vMapUv).a;':map)
+        .replace('#include <alphatest_fragment>',`
+          #include <alphatest_fragment>
+          float pixel=treePixel();
+          if(pixel<band.x||pixel>=band.y)discard;
+        `)
+      if(!shadow)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',normal)
+        .replace('#include <opaque_fragment>',lighting)
+    }
+  }
+  return {material,depth}
+}

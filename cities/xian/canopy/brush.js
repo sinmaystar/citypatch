@@ -3,12 +3,12 @@ import {random,tau} from '../../../src/engine/sampling.js'
 const {cos,sin,floor}=Math
 const step=([x,y],a,d)=>[x+sin(a)*d,y-cos(a)*d]
 const blades={
-  scholar:[90,121,45],
+  scholar:[101,129,54],
   plane:[113,132,52],
   ginkgo:[143,158,47],
   willow:[127,151,75],
-  pine:[66,102,63],
-  poplar:[99,132,60],
+  pine:[84,109,63],
+  poplar:[104,129,65],
   shrub:[69,112,42],
   grass:[152,158,65]
 }
@@ -35,7 +35,7 @@ export function paint(){
       const shape=shapes[kind]??ovate
       c.save()
       c.translate(...p);c.rotate(a);c.scale(w,len)
-      const k=light*(.62+r()*.7)
+      const k=light*(.62+r()*.65)
       const fill=c.createLinearGradient(-.74,1,.62,0)
       fill.addColorStop(0,rgb(green,k*.71))
       fill.addColorStop(.53,rgb(green,k*.96))
@@ -57,7 +57,7 @@ export function paint(){
     const hanging=kind==='willow'&&alt
     function stem(p,a,d,light){
       let q=p
-      const n=kind==='pine'?24:plume?6:kind==='willow'?13:4
+      const n=kind==='pine'?24:plume?5:kind==='willow'?13:4
       const turn=(r()-.5)*1.01
       for(let i=0;i<n;i++){
         a+=turn/n
@@ -86,7 +86,7 @@ export function paint(){
       }
       if(kind==='scholar'){
         leaf(q,a,12,6,light)
-        if(alt&&r()<.22)for(let i=0;i<11;i++){
+        if(alt&&r()<.10)for(let i=0;i<11;i++){
           const tip=step(q,a+.52*(r()-.5),3.6)
           stroke(q,tip,1.1,twig())
           dot(tip,1.8+1.3*r(),rgb([225,210,154],.9+.3*r()));q=tip
@@ -133,14 +133,14 @@ export function paint(){
       let p=[320,630]
       const light=(alt?.91:.85)+r()*.38
       for(let j=0;j<6;j++){
-        const a=yaw*(1.27-.12*j)+.34*(r()-.5)
+        const a=yaw*(j===0?.12:j===1?.86:1.38-.12*j)+.3*(r()-.5)
         const end=step(p,a,(63+21*r())*(1-.41*Math.abs(yaw)))
-        stroke(p,end,6.1-.886*j,twig())
+        stroke(p,end,4.7-.68*j,twig())
         if(j>0)for(const s of [-1,1]){
           const b=(.68*a+s*(.39+.55*r()))*(j===1?.68:1)
-          const reach=(85+r()*57)*(1-.49*Math.abs(yaw))
+          const reach=(87+r()*56)*(1-.47*Math.abs(yaw))
           if(plume){
-            const mid=step(p,b,reach*.67)
+            const mid=step(p,b,reach*.56)
             stroke(p,mid,2.7,twig())
             for(let l=-1;l<=1;l++)stem(mid,.69*b+l*.77,58+r()*33,light)
           }else stem(p,b,reach,light)

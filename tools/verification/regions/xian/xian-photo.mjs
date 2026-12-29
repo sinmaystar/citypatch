@@ -46,6 +46,19 @@ function shoot(id){
     await click(spot)
     await hide('.cityBook')
     await snap('approach')
+    if(await p.locator('#world').getAttribute('data-rasterizer')==='software'){
+      if(mobile)await click('#map')
+      else await press('m')
+      await click('#atlas [data-menu="settings"]')
+      const native='#settings [data-opt="native"]'
+      await show(native)
+      if(await p.locator(native).getAttribute('aria-pressed')==='false')await click(native)
+      await show(native+'[aria-pressed="true"]')
+      await click('#settings header button')
+      await hide('#settings')
+    }
+    assert.deepEqual(await p.locator('#world').evaluate(c=>[c.width,c.height]),
+      [report.viewport.width,report.viewport.height])
     await control('c','KeyC')
     await state(p,title+' / '+ready,45000)
     await snap('finder')

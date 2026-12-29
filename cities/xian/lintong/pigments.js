@@ -8,7 +8,7 @@ import {coping,stage} from './lakefront.js'
 import {atlas} from './inscriptions.js'
 
 export const C={
-  coping:paint(0xc4b8a8,.27,23,.084),
+  coping:paint(0xc8bca8,.27,23,.084),
   promenade:paint(0xdccdb3,.24,22,.11),rampart:paint(0x837767,.16,18,.14),
   paving:paint(0xb7b4a9,.21,1,.16),lane:paint(0x928f86,.19,1,.13),
   floor:paint(0x948b7e,.38,1,.28),jamb:paint(0x6e6a65,.26,1,.14),
@@ -18,11 +18,11 @@ export const C={
   limestone:paint(0xdacbb9,.76,16),ash:paint(0x999790,.47,4),
   block:paint(0xa89985,.81,16),rail:paint(0xbfbcb5,.36,4,.24),
   ruin:paint(0xcdbcaa,.81,16),slab:paint(0xb5a493,.83,16),sand:paint(0xd4ad88,.77,16),
-  roof:paint(0x76736d,.071,5,.25),charcoal:paint(0x6b6b6b,.06,5,.26),
+  roof:paint(0x76736d,.071,5,.25),charcoal:paint(0x62615f,.06,5,.26),
   silver:paint(0x90897c,.09,5,.27),
-  leaf:paint(0x8c9c83,.179,5,.37),tile:paint(0x686865,.154,6,.25),
+  leaf:paint(0x95a688,.179,5,.37),tile:paint(0x686865,.154,6,.25),
   hip:paint(0x8a877c,.217,6,.26),drip:paint(0x4c4a43,.22,6,.26),
-  rim:paint(0xa69a83,.348,6,.37),green:paint(0x76876b,.28,6,.28),
+  rim:paint(0xa69a83,.348,6,.37),green:paint(0x7b926e,.28,6,.28),
   roundel:paint(0x96a38a,.29,24,.32),
   teak:paint(0x723725,.46,7,.28),red:paint(0x923d2a,.813,7,.38),
   column:paint(0x983e31,.61,7,.35),railRed:paint(0x90392b,.51,7,.27),
@@ -38,7 +38,7 @@ export const C={
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
   well:paint(0x35362a,.04,3,.13),
-  bank:paint(0xc0a581,.211,20,.13),apron:paint(0xcbbd6f,.31,21,.27),
+  bank:paint(0xd6bea0,.271,20,.13),apron:paint(0xd6c571,.31,21,.27),
   runway:paint(0x646e4d,.53,13,.33),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),cabin:paint(0x344344,.087,25,.56),
@@ -123,7 +123,7 @@ export function vertexAt(fields='',location='position',map='uv'){
       // one sample. The axis is the 3D tangent of this cable span.
       vec3 view=here-cameraPosition;
       vec3 tangent=vec3(abs(uv.x),uv.y,sqrt(max(0.,1.-uv.x*uv.x)));
-      float size=clamp(.000724*length(view),.023,.461);
+      float size=clamp(.000613*length(view),.023,.423);
       vec3 across=cross(tangent,view);
       here+=across*(sign(uv.x)*size/max(.001,length(across)));
     }
@@ -342,7 +342,7 @@ const fragmentShader=`
       base*=.911+.271*(wear-.5)+dust.r*.856+chips.b*1.05-.717*seam;
     }else if(layer==20.){
       // Irregular fieldstones bedded in pale lime mortar.
-      vec2 grid=q/vec2(.418,.323)+vec2(chips.b,dust.b)*.362;
+      vec2 grid=q/vec2(.361,.263)+vec2(chips.b,dust.b)*.784;
       vec2 cell=floor(grid);
       float first=9.,second=9.,tone=0.;
       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
@@ -357,11 +357,11 @@ const fragmentShader=`
           tone=s;
         }
       }
-      float mortar=1.-smoothstep(.025,.119,second-first);
+      float mortar=1.-smoothstep(.034,.168,second-first);
       float stains=texture2D(rock,q*vec2(.53,.071)).b;
-      float low=1.-smoothstep(-.371,.527,p.y+.793*(stains-.5));
-      base*=mix(.481+.817*tone,1.39,mortar)+1.14*dust.b+1.29*chips.b;
-      base*=mix(vec3(1.),vec3(.36,.403,.332),low);
+      float low=1.-smoothstep(-.487,.289,p.y+.793*(stains-.5));
+      base*=mix(.392+1.015*tone,1.59,mortar)+1.413*dust.b+1.53*chips.b;
+      base*=mix(vec3(1.),vec3(.289,.334,.277),low);
       n=normalize(n+vec3(chips.x,chips.y,0.)*.865);
     }else if(layer==21.){
       vec2 uv=fract(st)-.5;
@@ -379,13 +379,13 @@ const fragmentShader=`
       float seam=max(joint(cell.x,.004),joint(cell.y+.5,.005));
       float cut=texture2D(rock,p.xz*2.46).b-.5;
       float wear=noise(floor(cell));
-      base*=.956+.086*wear+chips.g*.857+cut*.66-.59*seam;
+      base*=.943+.091*wear+chips.g*1.06+cut*.928-.63*seam;
       float edge=${(stage.start-coping.depth).toFixed(3)}-p.z;
-      soft=.281+.719*smoothstep(-.034,.196,edge+chips.g*.164);
+      soft=.119+.881*smoothstep(.07,.237,edge+chips.g*.241);
     }else if(layer==23.){
       float grit=texture2D(rock,q*2.12).g-.5;
       float stain=texture2D(rock,q*vec2(.742,7.3)).b-.5;
-      base*=.98+grit*1.51+chips.b*1.29+dust.r*1.73+stain*.739;
+      base*=.98+grit*1.74+chips.b*1.42+dust.r*1.57+stain*1.163;
       n=normalize(n+vec3(chips.g,grit,stain)*.395);
     }else if(layer==24.){
       vec2 uv=st-.5;
@@ -414,7 +414,8 @@ const fragmentShader=`
     float scatter=cloud*(.11+.86*up*up);
     float ceramic=step(4.5,layer)*step(layer,6.5);
     float openAir=.46+.54*smoothstep(.45,.92,soft);
-    float pale=layer==1.||layer==4.||layer==18.?.234:.22;
+    float pale=layer==1.||layer==18.?.234:.22;
+    if(layer==4.||layer==20.)pale=.571;
     if(layer==13.)pale=.436;
     vec3 skylight=sky*(1.-.16*sgOvercast);
     skylight+=vec3(1.057,1.,.946)*scatter*(pale+.36*ceramic)*openAir;
@@ -432,7 +433,7 @@ const fragmentShader=`
       vec3 scene=mix(vec3(.057,.081,.053)*sgDay,sgAir,smoothstep(-.13,.263,height));
       colour+=scene*.184;
     }
-    if(layer==19.)colour=mix(colour,sgAir,.79*smoothstep(24.,228.,dist));
+    if(layer==19.)colour=mix(colour,sgAir,.911*smoothstep(24.,228.,dist));
     gl_FragColor=vec4(air(colour),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

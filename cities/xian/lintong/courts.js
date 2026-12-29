@@ -79,7 +79,7 @@ function drainage(g){
     if(x>=right)break
     const u=Math.max(left,x+.029),v=min(right,x+pitch-.029)
     if(x>left)for(const z of [a,b])g.wall(x-.029,-.079,x+.029,0,z,C.dark)
-    g.floor(u,a-.003,v,b+.003,0,C.promenade)
+    g.floor(u,a-.006,v,b+.006,0,C.promenade)
     for(const t of [u,v])g.quad(C.grey,[t,0,a],[t,0,b],[t,-.081,b],[t,-.081,a])
   }
 }
@@ -89,10 +89,10 @@ function kerb(g){
   const n=22,span=(right-left)/n
   const a=back-depth,c=(left+right)/2
   g.box(c,0,a+depth*.56,right-left,.069,depth*.75,C.dark)
-  g.box(c,.008,a+.091,right-left,.013,.039,C.iron)
+  g.box(c,.008,a+.017,right-left,.013,.039,C.iron)
   for(let j=0;j<n;j++){
     const l=left+j*span+.005,r=l+span-.009
-    g.box((l+r)/2,.054,a+depth/2,r-l,height-.071,depth,C.coping)
+    g.box((l+r)/2,.06,a+depth/2,r-l,height-.077,depth,C.coping)
     g.floor(l,a+.024,r,back,height,C.coping)
     g.quad(C.coping,[l,height-.017,a],[r,height-.017,a],[r,height,a+.024],[l,height,a+.024])
     for(const x of [l,r])g.quad(C.coping,[x,height-.017,a],[x,height-.017,back],[x,height,back],[x,height,a+.024])

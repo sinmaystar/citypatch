@@ -18,7 +18,7 @@ const fragmentShader=`
     vec3 sky=mix(sgAir,sgZenith,h);
     float altitude=.17+.25*smoothstep(-.52,.7,view.z);
     float forest=1.-smoothstep(altitude-.08,altitude+.08,view.y);
-    vec3 leaves=vec3(.027,.032,.014)*(.11+.89*sgDay);
+    vec3 leaves=vec3(.018,.021,.009)*(.11+.89*sgDay);
     return mix(sky*.57,leaves,forest);
   }
   vec3 swatch(float x,float y,float halfWidth,float base,float high){
@@ -121,9 +121,9 @@ const fragmentShader=`
     vec2 n=texture2D(rock,p.xz*vec2(.43,.78)-drift*2.+m*.267).rg-.5;
     vec3 normal=normalize(vec3(m.x+n.x,.93,m.y+n.y)*vec3(.133,1.,.097)*(1.+sgRain*vec3(2.4,0.,2.4)));
     vec3 r=reflect(-eye,normal);
-    vec3 green=vec3(.019,.028,.012)*(.091+.91*sgDay);
+    vec3 green=vec3(.013,.018,.008)*(.091+.91*sgDay);
     vec3 image=reflectView(p,r);
-    float reflection=.167+.62*pow(1.-max(dot(normal,eye),0.),2.48);
+    float reflection=.124+.54*pow(1.-max(dot(normal,eye),0.),2.48);
     vec3 colour=mix(green,image,reflection);
     vec3 sun=frame(sgLightDir);
     float glint=pow(max(0.,dot(normal,normalize(eye+sun))),643.);

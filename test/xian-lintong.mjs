@@ -83,8 +83,8 @@ function palace(...points){walk(points.map(([u,v])=>lake(u,v)))}
 // The water stage ends in the lake. Follow either transverse arm, then
 // use the matching side stair to reach the raised stone revetment.
 palace([-4,-77],[-4,-32.3],[-4,18.81])
-for(const u of [-5.98,-2.02])palace([u,-35],[u,-34.37],[u,-32.55],[u,-17.76])
-for(const u of [-6.26,-1.74]){
+for(const u of [-5.75,-2.25])palace([u,-35],[u,-34.54],[u,-32.55],[u,-17.76])
+for(const u of [-6.02,-1.98]){
   const bank=lake(u,-29)
   assert.ok(space.height(...bank)<data.water(...bank),'water outside the stage')
 }
@@ -205,12 +205,12 @@ function rendered(level){
     }
     // A walker can step across the coping and each narrow drainage slot.
     // Shoe-width samples on both rims must still land on actual stone.
-    for(const [u,v] of [[-4,-32.81],[-5.98,-30],[-2.02,-30],[-4.13,-34.37],[-3.87,-34.37],[-14,-20.4]]){
+    for(const [u,v] of [[-4,-32.81],[-5.75,-30],[-2.25,-30],[-4.13,-34.54],[-3.87,-34.54],[-14,-20.4]]){
       const [x,z]=lake(u,v),y=space.height(x,z)
       const hit=cast(new Vector3(x,y+.28,z),down,.55,palaces)
       assert.ok(hit&&Math.abs(hit.point.y-y)<.018,'stage edge at '+[u,v,y,hit?.point.y])
     }
-    const [dx,dz]=lake(-4,-34.37),dy=space.height(dx,dz)
+    const [dx,dz]=lake(-4,-34.54),dy=space.height(dx,dz)
     const recess=cast(new Vector3(dx,dy+.14,dz),down,.4,palaces)
     assert.ok(recess&&recess.point.y<dy-.046,'drain lies below paving')
     const [wx,wz]=lake(-28.71,22.23),bank=space.height(...lake(-31,22.23))

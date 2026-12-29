@@ -6,10 +6,10 @@ export const landing={
   centre:-4,spacing:15.54,pavilions:34.32,rail:30.14,lion:9.29,standard:7.32
 }
 export const stage={
-  start:-32.04,mid:landing.centre,half:2.12,end:19.39,
+  start:-32.04,mid:landing.centre,half:1.886,end:19.39,
   aprons:[[-18.65,3.72],[17.8,3.18]]
 }
-export const coping={depth:1.074,height:.178,drain:-34.37,slotLength:.458,pitch:.824}
+export const coping={depth:1.164,height:.184,drain:-34.54,slotLength:.519,pitch:.824}
 export const lights=[[5.24,-5.49],[5.81,-10.25],[15,-7]]
 export const dragon={u:-27.4,v:22.23,w:4.62,d:1.28,h:2.18}
 export const gallery={u:-36.96,v:26.43,w:8.52,d:8.16,eave:5.24,rise:2.42}

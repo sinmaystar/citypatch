@@ -32,7 +32,7 @@ export function entrances(data,map,approaches){
 }
 
 export function reserved(data,x,z){
-  if(runwayArea(x,z))return true
+  if(runwayArea(x,z)||data.avenue?.between(x,z))return true
   if(x> -161&&x<35&&abs(z)<98&&((x+61.5)**2+z*z<71*71||apron(x,z,1.28)))return true
   if(x>=-336&&x<=-100&&z>=-90&&z<=-15)return true
   if(data.zhonglou?.reserve(x,z))return true

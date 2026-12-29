@@ -137,6 +137,7 @@ function routes(data,p,radius,hour){
 }
 
 function streetClear(data,x,z,r){
+  if(data.avenue?.between(x,z))return false
   if(data.passage?.stairAt(x,z,r+.14))return false
   if(x> -161&&x<35&&abs(z)<98&&(range(x,z)<circle.outer+r+.17||apron(x,z,r+.21)))return false
   for(const f of data.lines.get(key(floor(x/64),floor(z/64)))??[]){

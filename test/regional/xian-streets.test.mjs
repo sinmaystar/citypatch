@@ -59,6 +59,40 @@ for(const x of [-79.71,-73.07,-72.16]){
   assert(space.height(x,136)>data.land(x,136)+.14,'Lost raised edge at South Street')
   assert(space.height(x,153.25)<data.land(x,153.25)+.08,'Kerb across access road')
 }
+// Walk across the median at the marked crossings. Keep a clear bus-width
+// corridor in each carriageway and confirm that the rail is a physical edge.
+for(const z of [224.03,364.03,372.3,431.45]){
+  const p={x:-78,y:space.height(-78,z),z}
+  for(let i=0;i<162;i++){
+    assert.ok(!space.move(p,.2,0,.32,1.75,.22),'Closed crossing '+[p.x,z])
+    p.y=space.height(p.x,z,p.y+.225)
+  }
+}
+const avenue=[...data.avenue.tiles.values()].flat()
+const rails=avenue.filter(a=>a.rail)
+assert.ok(rails.length>145)
+for(const {a,b} of rails){
+  const x=(a.x+b.x)/2,z=(a.z+b.z)/2
+  assert.ok(!data.crossings.at(x,z,1.56))
+  assert.ok(data.inside(x,z),'Missing median rail '+[x,z])
+}
+for(const z of [0,256,512]){
+  const trees=data.plants.stand(data.tile(-64,z))
+  assert.ok(!trees.some(t=>data.avenue.between(t.x,t.z)),'Tree blocks the view of Yongning Gate')
+}
+const corridors=data.ways.filter(f=>(f.type===17||f.type===18)&&f.flags===4&&f.top<686&&f.bottom>90&&
+  f.left< -47&&f.right> -78&&f.bottom-f.top>180)
+assert.equal(corridors.length,8)
+for(const {pts,h} of corridors)for(let i=2;i<pts.length;i+=2){
+  const [a,b,x,z]=pts.slice(i-2,i+2)
+  const start=Math.max(90,Math.min(b,z)),end=Math.min(686,Math.max(b,z))
+  if(end<start||z===b)continue
+  for(let v=start;v<end;v+=.85)for(const side of [-1,1]){
+    const u=a+(v-b)*(x-a)/(z-b)+side*h*.25
+    const y=space.height(u,v)
+    assert.ok(!data.push({x:u,z:v},y,1.22,3.2,.18),'Nandajie vehicle lane obstructed '+[u,v])
+  }
+}
 const {x,z}=data.project(108.94234,34.26101)
 assert(Math.hypot(x+60.625,z+1.3125)<1)
 assert(data.land(x,z)>390&&data.land(x,z)<430)

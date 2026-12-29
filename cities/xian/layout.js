@@ -9,6 +9,7 @@ import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
+import {claimsNandajie,installNandajie} from './streets/nandajie.js'
 import {junctions} from './streets/junctions.js'
 import {crossingPlan} from './streets/landings.js'
 import {streetPlan} from './streets/fixtures.js'
@@ -81,6 +82,7 @@ class Xian extends Survey{
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-159&&x<=33&&z>=-96&&z<=91)y=Math.max(y,plaza(x,z,this.land(x,z)))
+    if(this.avenue)y=this.avenue.surface(x,z,y,upTo)
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
@@ -97,7 +99,7 @@ function reserve(data){
   // footprints from both the collision bins and the render stream.
   const claimed=new Set(data.buildings.filter(f=>
     claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
-    claimsMall(f)||claimsDistrict(f)))
+    claimsMall(f)||claimsDistrict(f)||claimsNandajie(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -110,6 +112,7 @@ function reserve(data){
 
 export function layoutSurface(bytes,description,extra){
   const data=new Xian(bytes,description,extra)
+  const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const reserved=reserve(data)
   refineBlocks(data,reserved)
   gates(data)
@@ -118,6 +121,7 @@ export function layoutSurface(bytes,description,extra){
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
   data.crossings=crossingPlan(data)
+  data.avenue=installNandajie(data,cabinets)
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)

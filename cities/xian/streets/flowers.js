@@ -45,9 +45,10 @@ function groundcover(){
 
 export function blossoms(uniforms){
   if(finishes.has(uniforms))return finishes.get(uniforms)
-  const petals=groundcover()
+  let petals
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   m.onBeforeCompile=s=>{
+    petals??=groundcover()
     Object.assign(s.uniforms,{petals:{value:petals},chip:{value:plate('rock')},
       sgNight:uniforms.sgNight,sgWet:uniforms.sgWet})
     s.vertexShader='varying vec3 spot;\n'+s.vertexShader.replace('#include <begin_vertex>',

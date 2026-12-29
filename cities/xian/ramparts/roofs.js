@@ -10,6 +10,39 @@ const gold=paint(0xb78f46,0,.93)
 const teal=paint(0x27525b,0,.55)
 const brackets=paint(0x263d49,0,.62)
 const timber=paint(0x78362a,8,.57)
+const roll=paint(0x535c5e,0,.147)
+const lip=paint(0x666966,0,.196)
+const fired=paint(0x454f54,0,.137)
+
+// Keep courses parallel up the slope. At either end each course stops
+// at the hip instead of converging on the middle of the ridge.
+function panTiles(k,profile,span,hip,run,rows,at){
+ const count=ceil(span/.237),width=span/count
+ const up=([x,y,z],lift)=>[x,y+lift,z]
+ for(let j=0;j<count;j++){
+  const center=(j+.5)*width-span*.5,across=abs(center)+.082
+  const limit=across<span*.5-hip*run?1:max(0,(span*.5-across)/run)
+  const tile=(u,t,over=0)=>profile((center+u)/(span*.5-min(t,hip)*run),t,over)
+  const clay=j%7===2?fired:j%13===0?lip:roll
+  const section=t=>{
+   const edge=t===0?.083:0
+   const p=(u,v)=>up(tile(u,t,edge),v)
+   return [p(-.08,.004),p(-.037,.072),p(.026,.084),p(.082,.006)]
+  }
+  let last=section(0)
+  const l=tile(-width*.506,0,.014),r=tile(width*.506,0,.014)
+  k.face(fired,l,r,up(r,-.136),up(l,-.136))
+  k.rod(clay,up(tile(0,0,.069),-.004),up(tile(0,0,.128),-.004),.084,.089,8)
+  k.rod(lip,up(tile(0,0,.123),-.004),up(tile(0,0,.136),-.004),.058,.039,7)
+  for(let i=1;i<=rows;i++){
+   const end=min(limit,at(i/rows))
+   const next=section(end)
+   for(let d=0;d<3;d++)k.face(clay,last[d],last[d+1],next[d+1],next[d],d===0?.76:1)
+   if(limit===end)break
+   last=next
+  }
+ }
+}
 
 function ornament({p,k},x,y,side){
  const s=side
@@ -76,7 +109,9 @@ export function roof(frame,w,d,y,rise,sweep,crown){
     k.face(brackets,lower(L,.13),lower(R,.13),lower(R,.161),lower(L,.161))
    }
   }
-  if(k.fine){
+  if(k.fine&&crown&&!end&&(frame.role==='archers'||frame.role==='gatehouse')){
+   panTiles(k,q,len,hip,run,rows,at)
+  }else if(k.fine){
    const tiles=ceil(len/.306)
    for(let j=0;j<tiles;j++){
     const t=2*(j+.5)/tiles-1,v=.135/len

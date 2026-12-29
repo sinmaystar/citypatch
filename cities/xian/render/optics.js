@@ -5,6 +5,7 @@ import {pavementFilm} from '../../../src/models/atmosphere/puddles.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {spill,lampFields} from './spill.js'
 import {colour} from './colour.js'
+import {compactLighting} from './compact.js'
 
 const vertex=`
   varying vec2 coord;
@@ -36,13 +37,13 @@ const contacts=`
   }
 `
 
-const exposure=`
+const exposure=compact=>`
   ${atmosphereFields}
   ${depthPrelude}
-  ${surfaceLookup}
   ${colour}
   uniform sampler2D beauty;
   uniform float roof;
+  ${compact?lampFields+compactLighting:surfaceLookup}
   float rainCeiling(vec2 point){
     return mix(roof,-10.,smoothstep(3.,9.,length(point-world[3].xz)));
   }
@@ -56,6 +57,7 @@ const exposure=`
     float z=zAt(coord);
     vec4 base=textureLod(beauty,coord,0.);
     vec3 color=max(vec3(.0),base.rgb);
+    ${compact?'color=resolveEdges(color);':''}
     if(z<118.){
       vec4 ambient=incidentLight(z);
       vec3 diffuse=sqrt(min(vec3(.73),color))*.775+.081;
@@ -112,31 +114,40 @@ function optics(renderer,weather,cover,software,touch){
     softDepth:{value:shade.textures[1]},grit:{value:plate('rock')},roof:cover
   }
   const field=spill(renderer,u)
-  const contact=screen(quad,u,contacts,true),finish=screen(quad,u,exposure)
+  const contact=screen(quad,u,contacts,true)
+  const finish=screen(quad,u,exposure(false)),simple=screen(quad,u,exposure(true))
   return function paint(scene,eye){
+    const full=renderer.shadowMap.enabled
     renderer.getDrawingBufferSize(u.dims.value)
     const {x:w,y:h}=u.dims.value
+    const sampleCount=full?samples:0
+    if(target.samples!==sampleCount){
+      target.dispose()
+      target.samples=sampleCount
+    }
     target.setSize(w,h)
     u.clip.value.set(eye.near,eye.far)
     u.focal.value=h*.5*eye.projectionMatrix.elements[5]
     renderer.setRenderTarget(target)
     renderer.render(scene,eye)
     u.world.value.copy(eye.matrixWorld)
-    field(scene,eye)
-    const a=Math.ceil(w*.5),b=Math.ceil(h*.5)
-    u.shadeDim.value.set(a,b)
-    shade.setSize(a,b)
-    renderer.setRenderTarget(shade)
-    renderer.render(contact,camera)
+    if(u.sgNight.value>.002)field(scene,eye)
+    if(full){
+      const a=Math.ceil(w*.5),b=Math.ceil(h*.5)
+      u.shadeDim.value.set(a,b)
+      shade.setSize(a,b)
+      renderer.setRenderTarget(shade)
+      renderer.render(contact,camera)
+    }else shade.setSize(1,1)
     renderer.setRenderTarget(null)
-    renderer.render(finish,camera)
+    renderer.render(full?finish:simple,camera)
   }
 }
 
 export function pipeline(renderer,weather,cover,software,touch){
   let render
   return function paint(scene,eye){
-    if(!renderer.shadowMap.enabled||renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float')){
+    if(renderer.getRenderTarget()||!renderer.extensions.has('EXT_color_buffer_float')){
       renderer.render(scene,eye)
       return
     }

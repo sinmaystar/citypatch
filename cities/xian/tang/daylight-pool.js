@@ -3,7 +3,7 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields,skyCurve} from '../../../src/models/atmosphere/weather.js'
 import {stillWater} from '../render/water.js'
 import {haze} from '../terrain/outlook.js'
-import {axis,first,interval} from './dayan.js'
+import {axis,first,interval,lampOffset,firstLamp} from './dayan.js'
 import {pressure,programme} from './programme.js'
 
 const fields=`
@@ -55,9 +55,9 @@ const fields=`
     dark+=vec3(1.13,.077,.026)*spark*sgNight;
     dark+=vec3(.218,.117,.019)*exp(-1.116*abs(h-1.71))*sgNight;
     image=mix(image,dark,mask);
-    float k=(27.608*sign(r.x)-x)/r.x;
+    float k=(${lampOffset}*sign(r.x)-x)/r.x;
     vec3 a=p+r*k;
-    float line=(a.z-${first+3.33})/pitch;
+    float line=(a.z-${firstLamp})/pitch;
     if(line<-.041||line>8.041)return image;
     float d=abs(fract(line+.5)-.5)*pitch;
     float y=a.y-p.y-(a.z-p.z)*.01031;

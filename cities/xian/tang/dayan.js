@@ -6,6 +6,8 @@ export const axis=1512.375
 export const first=4134.375
 export const interval=28.25
 export const margin=26.325
+export const lampOffset=27.608
+export const firstLamp=first+3.33
 const bank=34.625
 const broad=52.416
 const last=4386.125
@@ -85,7 +87,7 @@ function promenade(t,ground,front){
     for(let i=0;i<9;i++){
       const z=first+i*interval
       band(margin,bank,z,min(z+interval,last))
-      const p=t.add('squareLamp',line(27.608),z+3.33,{side})
+      const p=t.add('squareLamp',line(lampOffset),firstLamp+i*interval,{side})
       t.block(p,0,0,.851,.851,6.531)
       lamps.push({x:p.x,z:p.z,r:10.73,gain:.81})
       spectators(t,side,z,ground)

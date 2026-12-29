@@ -24,6 +24,20 @@ export const glass=`
   float grille=line(interior.y-.86,.016);
   power*=(.11+.78*gold+.37*floorGlow+grille*1.19)*(1.-.83*frame);
   beam=vec3(.997,.755,.539);
+  if(gloss>.64){
+    float slot=smoothstep(.17,.32,abs(fract(interior.x)-.5));
+    float blind=smoothstep(.46,.68,fract(interior.y)+.163*bay)*slot;
+    float slat=line(interior.y*18.,.098);
+    float trim=max(line(st.y*2.-.475,.012),line(st.x*6.,.013));
+    float openPane=(1.-.738*trim)*(1.-.923*frame);
+    albedo*=1.-.36*trim;
+    albedo+=openPane*blind*vec3(.143,.124,.089)*(.82-.62*slat);
+    power*=1.+.674*blind*gold;
+    float rise=clamp(-sight.y+(bay-.5)*.037,0.,1.);
+    vec3 air=mix(skyEdge,skyTop,smoothstep(.01,.67,rise));
+    float angle=.061+.231*sheen+.041*sgWet;
+    skyLight=air*angle*openPane*smoothstep(.012,.21,rise);
+  }
 `
 
 export const fascia=`

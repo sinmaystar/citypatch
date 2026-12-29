@@ -1,3 +1,4 @@
+import {firstLamp,interval} from './dayan.js'
 import {faceDirection} from '../render/face.js'
 import {lobbyStone} from './lobbystone.js'
 import {DoubleSide,MeshBasicMaterial,MeshLambertMaterial} from 'three'
@@ -145,7 +146,45 @@ const facade=`
 `
 
 // At street level the display is modelled on the other side of the pane.
-// Blend only the reflected sky and distant buildings over that geometry.
+// Mirror an approximation of the surrounding light over that geometry.
+const courtImage=`
+  // Trace the reflected ray to the facing shop row or, on the open
+  // side, to the lamp line. Each pane stores the setback and local y.
+  vec3 courtShine(vec3 sky,vec3 r){
+    float depth=prismPanel.x;
+    vec2 hit=vec2(prismPoint.z,prismPanel.y)+r.zy*(depth/max(.046,abs(r.x)));
+    float blur=.064+min(.63,length(fwidth(hit))*.47);
+    float floorGlow=1.-smoothstep(-blur,blur,hit.y);
+    vec3 pavement=vec3(.151,.147,.138)*sgDay+vec3(.109,.064,.036)*sgNight;
+    if(depth<20.){
+      vec2 q=vec2(hit.x*.223,hit.y);
+      float pier=joint(q.x,.055,fwidth(q.x));
+      float lintel=1.-smoothstep(.042,.1+blur,abs(q.y-4.21));
+      float lattice=joint(q.x*3.,.026,fwidth(q.x)*3.);
+      float pane=(1.-lattice)*(1.-pier)*(1.-smoothstep(2.84,3.26,q.y));
+      float eave=1.-smoothstep(5.4-blur,5.4+blur,q.y);
+      vec3 facade=mix(vec3(.193,.061,.032),vec3(.067,.092,.121),pane);
+      facade*=.381+.57*sgDay;
+      facade+=vec3(.97,.522,.171)*sgNight*(.248*pane+2.17*lintel);
+      sky=mix(sky,facade,eave);
+    }else{
+      vec2 p=vec2(mod(hit.x-${firstLamp}+${interval/2},${interval})-${interval/2},hit.y-5.42);
+      vec2 edge=abs(p)-vec2(.376,.71);
+      float lamp=1.-smoothstep(-blur,blur,max(edge.x,edge.y));
+      float lengthwise=smoothstep(4130.,4135.,hit.x)*(1.-smoothstep(4368.,4389.,hit.x));
+      vec3 leaves=textureLod(prismRock,hit*.081,1.97).rgb-.5;
+      vec3 rowShade=textureLod(prismRock,hit*.023,2.38).rgb-.5;
+      float height=hit.y+21.*leaves.b+16.*rowShade.g;
+      float row=1.-smoothstep(5.4-blur,10.8+blur,height);
+      sky=mix(sky,vec3(.043,.077,.044)*sgDay,.714*row);
+      sky+=vec3(1.,.633,.201)*lengthwise*sgNight*(3.32*lamp+.284/(.41+dot(p,p)));
+    }
+    return mix(sky,pavement,floorGlow);
+  }
+`
+// Interpolate camera-relative positions to avoid losing precision on
+// adjacent fragments when a window fills the frame.
+const eyeRay='varying vec3 windowRay;\n'
 const windows=new WeakMap()
 export function windowGlass(u){
   if(windows.has(u))return windows.get(u)
@@ -153,18 +192,23 @@ export function windowGlass(u){
   mat.forceSinglePass=true
   mat.customProgramCacheKey=()=> 'xian-qujiang-windows'
   mat.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u,{prismSky:{value:plate('sky')}})
-    s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>',`
+    Object.assign(s.uniforms,u,{prismSky:{value:plate('sky')},prismRock:{value:plate('rock')}})
+    s.vertexShader=varying+eyeRay+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       prismPoint=position;
+      prismPanel=uv;
+      windowRay=position-cameraPosition;
     `)
-    s.fragmentShader=atmosphereFields+varying+optics+s.fragmentShader.replace('#include <color_fragment>',`
-      vec3 n=surfaceFace(prismPoint);
-      vec3 ray=normalize(prismPoint-cameraPosition);
+    s.fragmentShader=atmosphereFields+varying+eyeRay+optics+courtImage+s.fragmentShader.replace('#include <color_fragment>',`
+      vec3 ray=normalize(windowRay);
+      vec3 n=surfaceFace(windowRay);
+      if(prismPanel.x>1.5)n=vec3(-sign(ray.x),0.,0.);
       float grazing=pow(1.-clamp(dot(n,-ray),.0,1.),4.);
       vec3 ambient=skyPanel(n,ray,2.24);
+      if(prismPanel.x>1.5)ambient=courtShine(ambient,reflect(ray,n));
       diffuseColor.rgb=ambient*vec3(.73,.92,.931)+vec3(.005,.017,.019);
       diffuseColor.a=.149+.663*grazing+.051*sgWet;
+      if(prismPanel.x>1.5)diffuseColor.a+=.105*(1.-grazing);
     `)
   }
   windows.set(u,mat)

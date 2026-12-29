@@ -51,7 +51,8 @@ export function windows(g,a,b,z,n){
   g.floor(a,rear,b,z-.163,.896,calf)
   g.floor(a,rear,b,z,2.893,P.ink)
   g.wall(a,2.817,b,2.877,z-.342,led)
-  panes.wall(a,.581,b,2.901,z,P.glass)
+  const setback=g.frame.i===0?g.frame.site.setback:0
+  panes.wall(a,.581,b,2.901,z,P.glass,setback?[setback,.581,setback,2.901]:undefined)
   const first=Math.abs(Math.round(g.frame.site.x+g.frame.site.z+a))
   for(let i=0;i<=n;i++){
     const l=a+i*width

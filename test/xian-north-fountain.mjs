@@ -53,6 +53,28 @@ function circuit(){
 }
 circuit()
 
+// A street, a cross passage through the front shops, then the narrow
+// inner court. Check both banks and the two ends of each block.
+for(const side of [-1,1]){
+  const x=u=>side<0?u:2*north-u
+  for(const z of [4150,4178.25,4206.5]){
+    const a=x(1463.75),b=x(1478)
+    walk(a,z-7.125,b,z-7.125)
+    walk(b,z-7.125,b,z+7.125)
+    walk(b,z+7.125,a,z+7.125)
+    walk(a,z+7.125,a,z-7.125)
+  }
+  for(const [a,z,b] of [[4154,4174.125,4191],[4335,4351.625,4371]]){
+    walk(x(1414),z,x(1397.83),z)
+    walk(x(1397.83),a,x(1397.83),b)
+    const point={x:x(1404.37),z,y:space.height(x(1404.37),z)}
+    assert.ok(data.tang.indoors(point))
+    assert.ok(data.soffit(point.x,z,point.y)>point.y+3.48)
+    assert.ok(!data.tang.indoors({...point,x:x(1397.83)}))
+    assert.ok(data.inside(x(1384),z),'rear wing')
+  }
+}
+
 for(const z of [4143,4197,4335]){
   const p={x:1485.965,z,y:space.height(1485.965,z)}
   assert.ok(space.move(p,.32,0,.39,1.8,.2),'pool edge at '+z)
@@ -62,7 +84,7 @@ for(const z of [4143,4197,4335]){
 // the inner one clear of the lamp plinths on both sides of the pool.
 for(const {from,to} of data.tang.paths){
   const [x,z]=from
-  if(x>1446&&x<1578&&z>4124&&z<4429)walk(...from,...to)
+  if(x>1368&&x<1656&&z>4124&&z<4429)walk(...from,...to)
 }
 
 const audience=pedestrians(data,true)
@@ -140,11 +162,30 @@ for(const level of [-2,0,1,2]){
     assert.ok(Number.isFinite(g.boundingSphere.radius))
     count+=g.index.count/3
   }
-  const probes=[[1483.5,4140.28],[1541.375,4251],[1512,4161.69],[1511,4391],[1457.62,4411]]
+  const probes=[[1463.75,4150],[1561,4178.25],[1483.5,4140.28],[1541.375,4251],[1512,4161.69],[1511,4391],[1457.62,4411]]
   for(const [x,z,y] of [...samples,...probes.map(([x,z])=>[x,z,space.height(x,z)])]){
     const ray=new Raycaster(new Vector3(x,y+.089,z),new Vector3(0,-1,0),0,.13)
     const hit=ray.intersectObjects(group.children)[0]
     assert.ok(hit&&Math.abs(hit.point.y-y)<.034,'visible water or stone at '+[x,z,level])
+  }
+  for(const side of [-1,1]){
+    const x=u=>side<0?u:2*north-u
+    const z=4137.6875
+    const y=space.height(x(1411),z)
+    const ray=new Raycaster(new Vector3(x(1411),y+1.71,z),new Vector3(side,0,0),0,4)
+    const walls=ray.intersectObjects(group.children)
+    assert.ok(walls[0]?.distance>1.74,'preserve the approach outside the shop')
+    if(level===2){
+      assert.ok(walls[0].object.material.transparent,'outer display glazing')
+      assert.ok(walls.some(m=>!m.object.material.transparent&&m.distance>walls[0].distance+.56),
+        'recessed display visible through the pane')
+    }
+    const up=new Raycaster(new Vector3(x(1404.37),y+1.71,4174.125),new Vector3(0,1,0),0,7)
+    const entry=up.intersectObjects(group.children)[0]
+    assert.ok(entry&&entry.distance>1.8,'ceiling above the court passage')
+    const roof=new Raycaster(new Vector3(x(1396),y+28,4141.56),new Vector3(0,-1,0),0,10)
+    const ridge=roof.intersectObjects(group.children)[0]
+    assert.ok(ridge&&ridge.distance>1,'crown over the corner wing')
   }
   assert.ok(level>0?jets===countPipes:jets>=100&&jets<countPipes)
   assert.equal(lights,61)

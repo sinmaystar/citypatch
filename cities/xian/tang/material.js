@@ -100,7 +100,7 @@ const fields=`
  uniform highp sampler2DArray letters;
  uniform sampler2D grain;
  uniform float sgNight,sgWet,sgTime;
- uniform vec3 sgLightDir;
+ uniform vec3 sgLightDir,skyEdge,skyTop;
  float noiseCell(vec2 p){
    return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
  }
@@ -118,6 +118,7 @@ const fields=`
 
 const pigments=`
  float layer=finish.x,gloss=finish.z;
+ vec3 skyLight=vec3(0.);
  vec3 albedo=dye.rgb,beam=vec3(1.,.58,.23);
  float power=finish.y;
  vec2 st=panel;
@@ -545,7 +546,7 @@ const pigments=`
    beam=vec3(.79,1.,1.01);
  }
  diffuseColor.rgb=albedo*dye.a*(1.-.23*sgWet);
- totalEmissiveRadiance=power*albedo*beam*dye.a*(.012+.988*sgNight);
+ totalEmissiveRadiance=power*albedo*beam*dye.a*(.012+.988*sgNight)+skyLight;
  if(abs(layer-8.)<.5)totalEmissiveRadiance=vec3(0.);
  if(finish.w>14.5&&finish.w<15.5)totalEmissiveRadiance+=albedo*dye.a*(1.-sgNight)*.196;
 `
@@ -580,7 +581,8 @@ export function tangFinish(u){
   mat.customProgramCacheKey=()=> 'xian-tang'
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{grain:{value:plate('rock')},letters:{value:letterAtlas()},
-      sgNight:u.sgNight,sgWet:u.sgWet,sgLightDir:u.sgLightDir,sgTime:u.skyTime})
+      sgNight:u.sgNight,sgWet:u.sgWet,sgLightDir:u.sgLightDir,sgTime:u.skyTime,
+      skyEdge:u.sgAir,skyTop:u.sgZenith})
     s.vertexShader=varyings+`
       attribute vec4 pigment;
       attribute vec4 inlay;

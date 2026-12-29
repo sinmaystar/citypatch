@@ -7,6 +7,7 @@ import {contains,index,key} from '../../../src/engine/survey/data.js'
 import {rectangle,at,frame} from '../modern/plan.js'
 import {island} from './island.js'
 import {furong} from './furong.js'
+import {northCourts} from './northcourt.js'
 import {northSquare} from './dayan.js'
 import {boulevard} from './avenue.js'
 
@@ -107,6 +108,7 @@ export function installTang(data){
   const district=new District(data)
   boulevard(district)
   district.water=northSquare(district)
+  northCourts(district)
   furong(district)
   island(district)
   westBank(district)

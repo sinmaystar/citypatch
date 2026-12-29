@@ -59,8 +59,8 @@ function watch(page,origin,report){
 // Additional tabs share storage and cache, but not the first tab's WebGL
 // context or Playwright defaults. Inspect each canvas before its first input.
 export async function waitForWorld(page,city){
-  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
   await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
+  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
   assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
   const {canvas,software}=await identifyDisplay(page)
   await page.locator('#city:enabled').click({trial:true})
@@ -141,8 +141,9 @@ export async function journey(run,browser,feature,entry,drive,options,attempt){
     assert.match(label,/^[a-z0-9-]+$/)
     const name=String(report.frames.length+1).padStart(2,'0')+'-'+label
     const path=join(root,name)
-    const bytes=await p.screenshot({path:path+'.png',timeout:watchdog(p,30000)})
-    const aria=await p.locator('body').ariaSnapshot({timeout:watchdog(p,10000)})
+    const timeout=watchdog(p,30000)
+    const bytes=await p.screenshot({path:path+'.png',timeout})
+    const aria=await p.locator('body').ariaSnapshot({timeout})
     writeFileSync(path+'.aria.txt',aria+'\n')
     const frame={name,at:stamp(),url:p.url(),language:await p.locator('html').getAttribute('lang'),after:report.actions.length,...imageStats(bytes),sha256:digest(bytes),ariaSha256:digest(aria+'\n')}
     report.frames.push(frame)

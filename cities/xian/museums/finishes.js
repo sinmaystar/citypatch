@@ -12,7 +12,7 @@ export const P={
   tiles:paint(0x565451,.71,3,.22),tin:paint(0x777b76,.61,3,.37),
   eave:paint(0xcfb384,1.11,4,.18),screen:paint(0xc4b59d,.93,5,.16),
   soffit:paint(0x685e4e,.59,6,.14),turquoise:paint(0x254537,.75,7,.78),
-  windows:paint(0x463a34,.81,7,.73),water:paint(0x333925,.18,8,.25),
+  windows:paint(0x463a34,.81,7,.73),water:paint(0x323a28,.14,8,.25),
   verdigris:paint(0x706643,.82,9,.55,1),brass:paint(0xdfaa51,1.16,9,.82,1),
   silver:paint(0xb9afa3,.94,9,.92,1),jade:paint(0x397563,1,10,.68,1),
   ochre:paint(0xc98334,1.18,10,.66,1),clay:paint(0xb59881,.92,10,.17,1),
@@ -183,7 +183,7 @@ const surface=`
     light*=1.-.72*grate;
   }else if(kind>3.5){
     float square=max(abs(fract(uv.x)-.5),1.56*abs(fract(uv.y)-.5));
-    pigment*=.184+.61*(1.-smoothstep(.28,.385,square));
+    pigment*=.176+.57*(1.-smoothstep(.28,.385,square));
   }else if(kind>2.5){
     float roll=rule(uv.x,.215);
     float seam=rule(uv.y,.025);
@@ -264,7 +264,7 @@ const sheen=`
     if(abs(kind-8.)<.5){
       vec2 wave=texture2D(grain,point.xz*vec2(.58,1.317)+museumTime*vec2(.057,.121)).rg-.5;
       vec3 ray=reflect(normalize(point-cameraPosition),normalize(vec3(wave.x*.23,1.,wave.y*.352)));
-      vec3 reflection=skyRadiance(ray)*vec3(.69,.748,.682);
+      vec3 reflection=skyRadiance(ray)*vec3(.475,.507,.421);
       if(ray.z<-.011){
         vec2 gate=vec2(uv.x,0.)+ray.xy*((-31.93-uv.y)/ray.z);
         vec3 ambient=mix(vec3(.92,.64,.381),sgAir*.625+.17*sgSunTint,sgDay);
@@ -283,7 +283,9 @@ const sheen=`
           reflection=mix(ambient*.35,vec3(.67,.416,.119)*ambient,ink);
         }
       }
-      outgoingLight=mix(outgoingLight,reflection,.108+rim*.309);
+      float blur=clamp(.144+.357*rim+.042*wave.t,.1,.66);
+      outgoingLight=mix(outgoingLight,reflection,blur);
+      outgoingLight+=.018*sgDay*vec3(.77,.68,.39)*max(0.,wave.x*3.);
     }
   }
   #include <opaque_fragment>

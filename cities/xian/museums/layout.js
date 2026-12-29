@@ -68,7 +68,9 @@ class Museums extends District{
   }
   steps(site,u,v,width,count,run,side=0){
     const d=run*count
-    const step=this.piece('steps',site,u,v,{w:width,d,count},side)
+    const lit=site.kind==='rotunda'
+    const posts=ceil(d/1.27),postHeight=lit?1.943:.99
+    const step=this.piece('steps',site,u,v,{w:width,d,count,lit,posts,postHeight},side)
     const {x,z,angle,y}=step
     const a=sin(angle),b=cos(angle)
     const [x0,z0]=this.point(step,0,d*.5)
@@ -82,6 +84,11 @@ class Museums extends District{
       const rail=this.block(step,s*(width*.5-.11),0,.22,d,.91,-4)
       rail.noLens=true
       rail.roofY=(x,z)=>slab.roofY(x,z)+.91
+      if(lit)for(let i=0;i<=posts;i++){
+        const t=i/posts,base={...step,y:y-t*count*rise}
+        const lamp=this.block(base,s*(width*.5-.142),(t-.5)*d,.56,.56,postHeight+.343,postHeight-.238)
+        lamp.noLens=true
+      }
     }
   }
   stairs(p){
@@ -93,10 +100,11 @@ class Museums extends District{
   garden(x,z,w,d,h,kind){
     const bed=this.add('garden',x,z,{w,d,y:atGround(this.data,x,z)})
     this.block(bed,0,0,w,d,.56)
-    const n=Math.ceil(w/1.18)
+    const axis=w>=d,n=ceil(max(w,d)/1.06)
     for(let i=0;i<n;i++){
-      const a=x+((i+.5)/n-.5)*w
-      this.trees.push({x:a,z:z+.41*sin(a*2),kind:'shrub',h:.91+.28*sin(i*3.7),y:bed.y+.37})
+      const t=(i+.5)/n-.5
+      const a=x+(axis?t*w:.35*sin(z+i)),b=z+(axis?.34*sin(x+i):t*d)
+      this.trees.push({x:a,z:b,kind:'shrub',h:1.17+.27*sin(i*3.7),y:bed.y+.37})
     }
     if(kind)this.trees.push({x,z,h,kind,y:bed.y+.37})
   }

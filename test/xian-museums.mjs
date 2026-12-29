@@ -75,7 +75,17 @@ for(const {from,to,height} of museums.paths){
     assert.ok(!data.push({x,z},y,.42,1.86,.17),'visitor path at '+[x,z])
   }
 }
-console.log('Two museum entrances, galleries and',museums.paths.length,'visitor paths')
+// Loop each plinth with a walking radius and a little room to turn.
+let cases=0
+for(const parts of museums.tiles.values())for(const fixture of parts){
+  if(fixture.kind!=='display'&&fixture.kind!=='lion')continue
+  const a=fixture.w*.5+.71,b=fixture.d*.5+.71
+  const loop=[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]]
+  walk(loop.map(([u,v])=>museums.point(fixture,u,v)),.4)
+  cases++
+}
+assert.ok(cases>30)
+console.log('Two museum entrances,',cases,'display circuits and',museums.paths.length,'visitor paths')
 
 for(const [x,z] of [[centre,4045.79],[-598,east]]){
   const y=space.height(x,z)
@@ -87,7 +97,7 @@ const probes=[[centre,4045.79],[-598,east],[712.1,4043.4],[centre,3999.86],[cent
   [675.18,3875],[699.4,3845],[725.2,3916],[635,3955],[759,3898],
   [-741.6,2369],[-701,2398.6],[-622.27,east],[-647.2,east],[-649.5,east],
   [-650.6,east],[-680,east+4.2],[-701.4,east+14]]
-const roofs=[[centre,3990.19],[centre,3914.31],[centre+4.14,3927.36],
+const roofs=[[centre,4033],[centre,4026.55],[611.34,4043],[centre,3990.19],[centre,3914.31],[centre+4.14,3927.36],
   [639.75,3952],[758.625,3972.87],[centre,3863.38],[-673.14,east+1.26],[-703,east-3.87]]
 const sights=[
   [[centre,3965],[centre,3932.6,5.04]],

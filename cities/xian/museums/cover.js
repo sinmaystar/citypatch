@@ -6,6 +6,24 @@ export function roofHeight(roof,u,t){
   return roof.eave+roof.rise*t*(.49+.51*t)+roof.kick*u**8*(1-t)**2
 }
 
+export const ridgeProfile=[[-.44,0,.43],[-.015,.41,.51],[.048,.81,.454],[-.08,1.17,.37],
+    [-.275,1.308,.296],[-.584,1.372,.21],[-.792,1.314,.064]]
+
+// The upturned end folds back over the ridge. Find the highest crossing
+// of either edge of its profile at this distance from the ridge end.
+function ridgeTop(x){
+  let y=x<0?.45:0
+  for(let i=1;i<ridgeProfile.length;i++){
+    const [u,a,w]=ridgeProfile[i-1],[v,b,d]=ridgeProfile[i]
+    for(const s of [-1,1]){
+      const left=u+w*s,right=v+d*s
+      if((x-left)*(x-right)>0)continue
+      y=max(y,a+(b-a)*(x-left)/(right-left))
+    }
+  }
+  return y
+}
+
 function pitch(m,site,w,d,eave,rise,run,kick,finish='tiles',edge=.3){
   const [dx,dz]=Array.isArray(run)?run:[run,run]
   const scale=min(1.45,max(.27,min(w,d)*.091))
@@ -14,8 +32,21 @@ function pitch(m,site,w,d,eave,rise,run,kick,finish='tiles',edge=.3){
   const u=w-dx,v=d-dz
   function top(p,q){
     const a=min(w,abs((p-x)*c+(q-z)*s)),b=min(d,abs((q-z)*c-(p-x)*s))
-    if(min(u,v)<.04&&a<=u+.2*scale&&b<=v+.2*scale){
-      return y+eave+rise+scale*(max(u,v)<.08?1.76:.45)
+    if(min(u,v)<.04){
+      const length=max(u,v),along=(u>v?a:b)-length,across=u>v?b:a
+      if(length<.08){
+        const r=hypot(a,b)/scale
+        if(r<.49)return y+eave+rise+scale*(r<.18?1.68:r<.42?1.01:.27)
+      }else{
+        const t=along/scale
+        if(across<.248*scale&&t>-.86&&t<.51){
+          return y+eave+rise+scale*ridgeTop(t)
+        }
+        if(across<.275*scale&&abs(t)<.166){
+          return y+eave+rise+scale*(.67+Math.sqrt(.166**2-t*t))
+        }
+        if(t<=0&&across<.2*scale)return y+eave+rise+scale*.45
+      }
     }
     const tx=(w-a)/dx,tz=(d-b)/dz
     const t=min(tx,tz,1)
@@ -41,7 +72,7 @@ function dome(m,site){
   const {x,z,y}=site
   const ring=(r,h,bottom)=>{
     const pts=[]
-    for(let i=0;i<48;i++)pts.push(x+r*cos(i*PI/24),z+r*sin(i*PI/24))
+    for(let i=0;i<64;i++)pts.push(x+r*cos(i*PI/32),z+r*sin(i*PI/32))
     return m.data.obstacle(pts,y,h,bottom)
   }
   ring(12.45,drumTop-.84,13.35)
@@ -55,8 +86,10 @@ function dome(m,site){
       return y+drumTop+v+(h-v)*(p-d)/(p-r)
     }
   }
-  ring(.571,spireBase+3.49,spireBase-.03)
-  ring(.178,spireBase+5.31,spireBase+3.48)
+  ring(.704,spireBase+.701,spireBase-.03)
+  ring(.418,spireBase+1.65,spireBase+.7)
+  ring(.294,spireBase+3.47,spireBase+1.65)
+  ring(.122,spireBase+5.31,spireBase+3.47)
 }
 
 export function cover(m,site){

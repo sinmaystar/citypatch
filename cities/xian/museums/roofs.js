@@ -1,5 +1,5 @@
 import {turned} from '../tang/carpentry.js'
-import {roofHeight} from './cover.js'
+import {roofHeight,ridgeProfile} from './cover.js'
 import {P} from './finishes.js'
 
 const {abs,min,max,round}=Math
@@ -42,7 +42,8 @@ export function roof(batch,site){
     }
     if(level>=0&&!small)for(let j=0;j<rows;j++){
       const radius=max(.075,edge*.54)
-      g.rod(point(1,j/rows,.06),point(1,(j+1)/rows,.06),radius,P.rolled,6,radius,false)
+      const start=max(j/rows,radius/min(side,pitch))
+      g.rod(point(1,start,.06),point(1,(j+1)/rows,.06),radius,P.rolled,6,radius,false)
     }
   }
   if(!upper)return
@@ -63,22 +64,25 @@ export function roof(batch,site){
 }
 
 function ridgeEnd(g,x,y,s){
-  const sections=[[-.44,0,.43],[-.015,.41,.51],[.048,.81,.454],[-.08,1.17,.37],
-    [-.275,1.308,.296],[-.584,1.372,.21],[-.792,1.314,.064]]
   const point=(i,side,front)=>{
-    const [a,b,w]=sections[i]
+    const [a,b,w]=ridgeProfile[i]
     return [x+s*(a+w*side),y+b*s,s*front*.245]
   }
-  for(let i=1;i<sections.length;i++){
+  for(let i=1;i<ridgeProfile.length;i++){
     for(const sign of [-1,1]){
       const a=point(i-1,1,sign),b=point(i-1,-1,sign)
       const l=point(i,1,sign),r=point(i,-1,sign)
       g.quad(P.rolled,a,b,r,l)
       g.quad(P.rolled,point(i-1,sign,-1),point(i-1,sign,1),point(i,sign,1),point(i,sign,-1))
-      if(g.level===2)g.rod(a,l,.037*s,P.ash,5,.037*s,false)
+      if(g.level===2){
+        const inset=p=>[p[0]-.049*s,p[1]-.041*s,p[2]+sign*s*.012]
+        g.quad(P.ash,a,l,inset(l),inset(a))
+      }
     }
   }
-  if(g.level===2)g.rod([x,y+.67*s,.239*s],[x,y+.67*s,.275*s],.166*s,P.joint,10)
+  if(g.level===2)for(const k of [-1,1]){
+    g.rod([x,y+.67*s,k*.239*s],[x,y+.67*s,k*.275*s],.166*s,P.joint,10)
+  }
 }
 
 export function brackets(g,x,y,z,s=1){

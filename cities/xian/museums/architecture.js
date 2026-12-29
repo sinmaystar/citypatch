@@ -38,14 +38,14 @@ export function floor(batch,site){
 export function steps(batch,site){
   const g=batch.facade(site)
   const {w,d,count,rise}=site,r=w*.5,len=d/count
-  const limestone=count===16
+  const {lit,posts,postHeight}=site
   for(let i=0;i<count;i++){
     const v=-d/2+i*len,y=-i*rise
     g.floor(-r,v,r,v+len,y,P.granite)
     g.wall(-r,y-rise,r,y,v+len,P.plinth)
     if(batch.level>=1){
       g.floor(-r,v+len-.047,r,v+len,y+.006,P.alabaster)
-      if(limestone){
+      if(lit){
         g.floor(-1.9,v,1.9,v+len,y+.012,P.alabaster)
         g.floor(-1.74,v,1.74,v+len,y+.017,P.stone)
       }
@@ -53,21 +53,26 @@ export function steps(batch,site){
   }
   for(const s of sides){
     const side=batch.facade(site,s)
-    side.beam(-s*d/2,-count*rise-1.35,s*d/2,-1.35,r,1.42,.27,P.stone)
+    side.beam(-s*d/2,-1.35,s*d/2,-count*rise-1.35,r,1.42,.27,P.stone)
     const x=s*(r-.142)
     const rail=(t,dY)=>[x,-t*count*rise+dY,(t-.5)*d]
     const a=rail(0,.16),b=rail(1,.16)
     g.rod(a,b,.25,P.stone,6)
     g.rod(rail(0,.915),rail(1,.915),.1,P.alabaster,8)
     if(batch.level<1)continue
-    const n=ceil(d/1.27)
+    const n=posts
     for(let i=0;i<=n;i++){
       const t=i/n,[x,y,z]=rail(t,.072)
-      const h=limestone?1.49:.99
+      const h=postHeight
       g.box(x,y-.15,z,.3,h,.31,P.alabaster)
+      if(lit){
+        g.box(x,y+.15,z,.425,.12,.426,P.plinth)
+        g.box(x,y+.274,z,.356,h-.57,.356,P.stone)
+        g.box(x,y+h-.31,z,.418,.15,.419,P.plinth)
+      }
       g.box(x,y+h-.16,z,.38,.14,.38,P.plinth)
-      if(limestone){
-        g.box(x,y+h-.012,z,.32,.22,.32,P.lamp)
+      if(lit){
+        g.box(x,y+h-.012,z,.39,.22,.39,P.lamp)
         g.box(x,y+h+.196,z,.56,.075,.56,P.stone)
       }
     }
@@ -142,10 +147,18 @@ export function gate(batch,site){
   }
   if(city){
     const width=16.65
-    g.box(0,4.18,.25,width,.941,.12,P.red)
-    lettering(g,'city',0,4.237,.327,width-.32,.822,P.foil)
-    g.box(0,4.12,.25,width+.03,.051,.119,P.copper)
-    for(const s of sides)g.box(4.85*s,.14,.17,.27,h-.2,.48,P.turquoise)
+    g.box(0,4.18,.486,width,.941,.12,P.red)
+    lettering(g,'city',0,4.237,.567,width-.32,.822,P.foil)
+    g.box(0,4.12,.486,width+.03,.051,.119,P.copper)
+    for(const s of sides){
+      g.box(4.85*s,.14,.17,.27,h-.2,.48,P.turquoise)
+      g.box((gap*.5+.14)*s,.043,.26,.15,3.2,.49,P.bronze)
+      if(batch.level===2)for(const x of [3.28,6.47,9.58]){
+        g.box(x*s,.856,.197,.034,1.17,.102,P.steel)
+        g.box(x*s,.914,.23,.137,.063,.081,P.steel)
+        g.box(x*s,1.93,.23,.137,.063,.081,P.steel)
+      }
+    }
   }
   g.box(0,3.26,0,gap,.04,.24,P.light)
   if(batch.level===2){
@@ -162,6 +175,10 @@ export function entry(batch,site){
   for(const i of [0,2]){
     const side=batch.facade(site,i)
     side.box(0,6.46,7.41,23.74,.43,.83,P.joint)
+    side.box(0,6.36,7.83,23.82,.146,.267,P.stone)
+    side.box(0,6.529,7.84,23.83,.167,.154,P.bronze)
+    side.box(0,6.719,7.84,23.86,.072,.169,P.plinth)
+    side.box(0,7.94,8.72,27.18,.15,1.87,P.joint)
     side.box(0,6.34,7.41,23.79,.121,1.04,P.granite)
     side.box(0,7.9,8.72,27.1,.31,1.35,P.plinth)
     side.box(0,8.18,9.23,27.46,.17,1.471,P.stone)
@@ -169,11 +186,22 @@ export function entry(batch,site){
     for(const s of sides)for(const x of [2.35,6.92,10.57]){
       brackets(side,x*s,6.53,7.52,1.24)
       side.box(x*s,6.22,7.41,1.03,.24,1.13,P.stone)
+      side.box(x*s,7.72,8.35,1.83,.199,1.89,P.stone)
+      side.box(x*s,7.541,8.53,1.16,.176,1.01,P.plinth)
+      side.box(x*s,6.923,7.9,.36,.693,.84,P.joint)
+      if(batch.level===2){
+        for(const k of sides){
+          side.box(x*s+.842*k,7.3,8.195,.521,.176,.619,P.stone)
+          side.box(x*s+.842*k,7.47,8.29,.31,.185,.793,P.plinth)
+        }
+      }
       side.box(x*s,6.19,7.41,.79,.115,.82,P.joint)
     }
     if(batch.level===2)for(let k=-35;k<=35;k++){
       const x=k*.37
-      side.box(x,8.123+.29*(x/13)**8,10.26,.163,.169,2.23,P.soffit)
+      const y=8.123+.29*(x/13)**8
+      side.box(x,y,10.26,.163,.169,2.23,P.soffit)
+      side.wall(x-.072,y+.013,x+.072,y+.156,11.382,P.stone)
     }
   }
 }
@@ -198,7 +226,7 @@ export function hall(batch,site){
   for(const i of [0,1,2,3]){
     const face=batch.facade(site,i)
     const w=i%2?35.92:76.87
-    face.box(0,6.1,i%2?35.62:17.01,w,7.21,i%2?5.64:1.96,P.stone)
+    face.box(0,6.1,i%2?35.62:17.01,w,7.21,i%2?5.616:1.96,P.stone)
   }
   g.box(0,6.29,20.9,66.3,.91,6.21,P.soffit)
   if(batch.level<0)return
@@ -269,6 +297,25 @@ export function link(batch,site){
   }
 }
 
+function transom(g){
+  g.box(0,10.38,24.46,21.02,1.334,.31,P.plinth)
+  g.wall(-10.276,10.49,10.276,11.59,24.643,P.turquoise,[0,0,14,1])
+  for(const y of [10.401,11.521]){
+    g.box(0,y,24.819,21.452,.132,.46,P.joint)
+    g.box(0,y+.036,25.018,21.324,.046,.09,P.alabaster)
+  }
+  if(g.level<1)return
+  for(let k=-11;k<=11;k++){
+    const x=k*.873
+    for(const s of sides){
+      g.beam(x,10.532,x+s*.436,11.013,24.772,.052,.086,P.copper)
+      g.beam(x,11.476,x+s*.436,11.013,24.772,.052,.086,P.copper)
+    }
+    g.box(x,10.881,24.775,.239,.247,.135,P.bronze)
+    g.box(x,10.927,24.864,.14,.146,.039,P.stone)
+  }
+}
+
 export function rotunda(batch,site){
   const g=batch.facade(site)
   g.box(0,6.69,31.16,28.1,.426,6.86,P.soffit)
@@ -316,11 +363,18 @@ export function rotunda(batch,site){
   turned(g,0,15.74,0,[[0,12.55],[.116,12.55]],P.bronze,n)
   for(const i of [0,1,2,3]){
     const face=batch.facade(site,i)
+    if(i===0)transom(face)
     face.box(0,8.71,24.14,48.38,1.42,.51,P.stone)
     face.box(0,10.09,24.28,48.69,.139,.936,P.joint)
     face.box(0,10.24,24.13,32.36,1.53,.51,P.stone)
     face.box(0,11.87,24.44,48.89,.15,.982,P.plinth)
     face.box(0,12.27,24.68,49.54,.27,.61,P.plinth)
+    face.box(0,12.43,25.13,50.85,.117,.84,P.joint)
+    if(batch.level>=1)for(let j=-12;j<=12;j++){
+      const x=j*1.939
+      face.box(x,11.783,24.38,.483,.271,.891,P.plinth)
+      face.box(x,12.049,24.63,1.275,.161,.846,P.stone)
+    }
     for(const s of sides)for(const v of [16.21,20.06,23.96])face.box(s*v,10.18,24,.431,1.74,.831,P.stone)
     for(const s of sides){
       face.wall(s*16.25,10.19,s*23.76,11.86,23.18,P.turquoise,[0,0,4,1])

@@ -137,14 +137,28 @@ function street(m,hall){
     m.block(ticket,0,0,15.25,7.55,4.47)
     m.block(ticket,s*4.38,-10.72,7.63,14.07,4.47)
     const row=m.add('shelter',s<0?614.94:758.125,4043.06,{w:s<0?117.375:66.75})
-    m.block(row,0,0,row.w,3.12,3.72,2.96)
+    row.height=x=>m.data.grade(x,row.z)+.138
+    m.block(row,0,0,row.w,3.16,3.32,2.96).roofY=x=>row.height(x)+3.32
     for(let i=0;i<Math.floor(row.w/5);i++){
       const u=2.5+i*5-row.w*.5
       m.block(row,u,-1.02,.18,.18,3.1)
     }
     for(const u of [49,77])m.garden(x+s*u,4016,8,5,10.5,'ginkgo')
     const horse=m.add('winged',x+s*61,4018,{angle:s*Math.PI/2})
-    m.block(horse,0,0,1.4,3.5,3.1)
+    m.block(horse,0,0,1.48,3.52,.34)
+    m.block(horse,0,0,1.02,2.83,.71)
+    m.block(horse,0,-.16,1.172,2.442,2.356,.71).roofY=(x,z)=>{
+      const r=((z-horse.z)/.586)**2+((s*(x-horse.x)-.16)/1.221)**2
+      return horse.y+(r>1?.71:1.68+.676*Math.sqrt(1-r))
+    }
+    for(const k of [-1,1]){
+      m.block(horse,.491*k,.34,.284,1.113,2.92,1.47).roofY=x=>{
+        const v=s*(horse.x-x)
+        return horse.y+2.14+.69*(.85-v)
+      }
+    }
+    m.block(horse,0,.942,.71,1.006,3.03,1.32)
+    m.block(horse,0,1.58,.436,.731,2.72,2.12)
     for(const a of [-1,1])m.garden(x+s*61,4018+a*3.6,8.6,1.6)
     m.garden(x+s*18.6,3998,6.4,3.5,10.3,'pine')
     for(const z of [4012,4023]){
@@ -156,7 +170,15 @@ function street(m,hall){
   m.court(x,4045.675,30.5,2.55,true)
   const pool=m.add('pool',x,4033.8,{w:20,d:21.2})
   m.plot(pool,20,21.2)
-  m.block(pool,0,0,20,21.2,.31)
+  m.block(pool,0,0,20,21.2,.288).roofY=(u,v)=>{
+    if(Math.abs(u-x)>8.56)return pool.y+.288
+    if(Math.abs(v-pool.z)>9.93)return pool.y+.248
+    return pool.y-.344
+  }
+  m.block(pool,0,-7.53,14.5,4.8,.21)
+  m.block(pool,0,-7.4,10.27,3.45,.47)
+  m.block(pool,0,-7.25,6.93,1.54,.63)
+  m.block(pool,0,-3.62,5.36,1.38,.364)
   m.block(pool,0,-7.25,6.53,.97,1.89)
   for(const s of [-1,1])for(let i=-9;i<=9;i++)m.trees.push({x:x+s*9.35,z:4033.8+i,h:.745,y:pool.y+.29,kind:'shrub'})
   m.block(pool,0,-8.52,.21,.21,15.6)

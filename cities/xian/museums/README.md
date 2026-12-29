@@ -15,7 +15,7 @@ The façades, heights, roof profiles, stair counts, planted courts and stonework
 
 The exhibits, cases, lion, murals, signs and floor inlays are original geometry and procedural materials. The layout is a selection of recognisable forms from Shaanxi and Xi’an. Object dimensions and the places where objects appear are illustrative. The game makes no claim that a particular artefact is currently on display. The Chang’an map simplifies individual wards to preserve legibility from eye level.
 
-The installation, collision and floor queries run without a renderer. `cover.js` supplies the roof profiles for both collision and drawing. `view.js` batches masonry and room fixtures by tile, with a separate pass for the case glass and contact shadows. Only the nearest detail level includes gallery contents. Run `node test/xian-museums.mjs` to check both approaches in the complete city, sight lines, visitor paths and agreement between the rendered meshes and the playable surface.
+The installation, collision and floor queries run without a renderer. `cover.js` supplies the roof profiles for both collision and drawing. `view.js` batches masonry and room fixtures by tile, with a separate pass for the case glass and contact shadows. Only the nearest detail level includes gallery contents. Run `node test/xian-museums.mjs` to check both approaches in the complete city, circuits of all 33 cases and the lion, sight lines, visitor paths and agreement between the rendered meshes and the playable surface.
 
 ## References
 

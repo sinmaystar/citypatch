@@ -155,8 +155,8 @@ export function west(batch,site){
 }
 
 export function shelter(batch,site){
-  const g=batch.facade(site),{w,x,y,z}=site
-  const n=floor(w/5),top=u=>batch.data.grade(x+u,z)+.138-y
+  const g=batch.facade(site),{w,x,y}=site
+  const n=floor(w/5),top=u=>site.height(x+u)-y
   for(let i=0;i<n;i++){
     const u=2.5+i*5-w/2,v=top(u)
     g.box(u,v-.27,-1.02,.124,3.56,.124,P.steel)

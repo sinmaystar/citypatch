@@ -33,12 +33,18 @@ export function cityMuseum(m){
     for(let i=0;i<4;i++){
       const a=-640+11*i,b=z+s*19
       const lamp=m.add('beacon',a,b,{y:square.height(a,b)})
-      m.block(lamp,0,0,.52,.52,3.1)
+      m.block(lamp,0,0,.52,.52,2.91)
+      m.block(lamp,0,0,.88,.88,3.06,2.91)
     }
     for(const q of [-646,-626,-606]){
       m.garden(q,z+s*26,14,5,7.7,s===1?'ginkgo':'pine')
     }
-    m.garden(-647,z+s*14.4,9,4,4.8,'scholar')
+    m.garden(-647,z+s*14.37,9,4.11,4.8,'scholar')
+    m.garden(-649.6,z+s*19.91,4.5,6.8,5.62,'ginkgo')
+    for(let i=0;i<9;i++){
+      const u=-643.11-i*.296,v=z+s*(13.74+i*1.09)
+      m.trees.push({x:u,z:v,kind:'shrub',h:1.433+.18*Math.cos(i*2.71)})
+    }
   }
   m.route(hall,2.7,41,14.6,84,10.7,false)
   m.route(hall,-10.82,76,-2.7,42,11.42,false)
@@ -78,7 +84,7 @@ function cityGalleries(m,hall){
     m.solid('bench',hall,s*6.9,13.6,4.3,.73,.51)
     m.solid('bench',hall,s*5.6,-13.6,4.3,.73,.51,{},2)
   }
-  m.display(hall,16,11.7,'cavalry',6,2.2)
+  m.display(hall,16.375,11.7,'cavalry',5.44,2.2)
   m.display(hall,24,5,'tiles',3.8,1.1,1)
   m.display(hall,18,-2,'tripod',2.3,2.3)
   m.display(hall,19,-16.3,'horse',3,1.5,2)

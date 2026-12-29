@@ -119,7 +119,7 @@ export default {city:'singapore',editions:[{city:'singapore'},{city:'hong-kong'}
   'aoti-en':{city:'xian',locale:'en',drive:lengths},
   'aoti-zh-cn':{city:'xian',locale:'zh-CN',drive:lengths},
   'aoti-zh-tw':{city:'xian',locale:'zh-TW',mobile:true,drive:lengths},
-  'bahe':{city:'xian',locale:'zh-CN',drive:ui=>freeSwim(ui,'xian','bahe-bank')},
+  'bahe':{city:'xian',locale:'zh-CN',drive:ui=>freeSwim(ui,'xian','stop-bahe-bank')},
   english:{locale:'en',drive:lengths},
   simplified:{drive:lengths},
   traditional:{locale:'zh-TW',mobile:true,drive:lengths},

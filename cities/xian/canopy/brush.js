@@ -35,7 +35,7 @@ export function paint(){
       const shape=shapes[kind]??ovate
       c.save()
       c.translate(...p);c.rotate(a);c.scale(w,len)
-      const k=light*(.62+r()*.65)
+      const k=light*(.58+r()*.72)
       const fill=c.createLinearGradient(-.74,1,.62,0)
       fill.addColorStop(0,rgb(green,k*.71))
       fill.addColorStop(.53,rgb(green,k*.96))
@@ -86,7 +86,7 @@ export function paint(){
       }
       if(kind==='scholar'){
         leaf(q,a,12,6,light)
-        if(alt&&r()<.10)for(let i=0;i<11;i++){
+        if(alt&&r()<.09)for(let i=0;i<11;i++){
           const tip=step(q,a+.52*(r()-.5),3.6)
           stroke(q,tip,1.1,twig())
           dot(tip,1.8+1.3*r(),rgb([225,210,154],.9+.3*r()));q=tip
@@ -127,17 +127,18 @@ export function paint(){
       }
       return
     }
-    const count=plume?13:kind==='willow'?8:kind==='ginkgo'?10:9
+    const count=kind==='willow'?8:alt?(plume?6:5):(plume?13:9)
     for(let i=0;i<count;i++){
       const yaw=(i%2?1:-1)*(i/count)*.94+.24*(r()-.5)
       let p=[320,630]
-      const light=(alt?.91:.85)+r()*.38
+      const light=(alt?.93:.84)+r()*.37
       for(let j=0;j<6;j++){
         const a=yaw*(j===0?.12:j===1?.86:1.38-.12*j)+.3*(r()-.5)
         const end=step(p,a,(63+21*r())*(1-.41*Math.abs(yaw)))
         stroke(p,end,4.7-.68*j,twig())
         if(j>0)for(const s of [-1,1]){
           const b=(.68*a+s*(.39+.55*r()))*(j===1?.68:1)
+          if(alt&&j>2&&r()<.23)continue
           const reach=(87+r()*56)*(1-.47*Math.abs(yaw))
           if(plume){
             const mid=step(p,b,reach*.56)

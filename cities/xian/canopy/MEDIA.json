@@ -1,7 +1,7 @@
 [
   {
     "file": "leaves.webp",
-    "sha256": "1c396d51b6bcff144f764ae8fccaf204653883b2773ae19022abba20a7da7e38",
+    "sha256": "b9fd9e6204bc3c02bb6d0a88471b0af8154eeda43548b4efa0ba0246278dc442",
     "source": "cities/xian/canopy/brush.js",
     "credit": "CityPatch contributors",
     "rights": "Original project material.",
@@ -9,7 +9,7 @@
   },
   {
     "file": "crowns.webp",
-    "sha256": "25cee097f3a4a22d967b99bd2a8896155534331b5ae0a9d6d756690d16bde03b",
+    "sha256": "f2de63429fd266c9d061cff5042b5cb7b7a3031ff4607bde1d2371d33393f0e8",
     "source": "cities/xian/canopy/crowns.js",
     "credit": "CityPatch contributors",
     "rights": "Original project material.",

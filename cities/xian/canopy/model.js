@@ -42,6 +42,11 @@ class Plant{
   wood(points,radii,sides,base=false){
     if(this.near&&sides>=5&&points.length>=3){
       const path=[points[0]],width=[radii[0]]
+      if(!base){
+        width[0]*=.65
+        path.push(between(points[0],points[1],.21))
+        width.push(radii[0]*1.03)
+      }
       for(let i=1;i<points.length;i++){
         const a=points[max(0,i-2)],b=points[i-1],c=points[i],d=points[min(points.length-1,i+1)]
         const joint=b.map((v,k)=>(v+c[k])*.5625-(a[k]+d[k])*.0625)
@@ -66,7 +71,7 @@ class Plant{
         const ridge=foot*(.5+.5*cos(5*t+.77*sin(3*t)+p[1]*1.6))**2
         const size=radii[i]*(1+(.26+.41*foot)*ridge+.071*cos(3*t-d*1.23)+.034*sin(5*t+d*.92))
         const tone=(.95-.28*foot)*(.69+.31*min(1,max(0,p[1])*.96))
-        this.put([p[0]+nx*size,p[1]+ny*size,p[2]+nz*size],unit(nx,ny+.35*foot+.34*ridge,nz),j/sides,d*.53,
+        this.put([p[0]+nx*size,p[1]+ny*size,p[2]+nz*size],unit(nx,ny+.35*foot+.34*ridge,nz),j/sides,d*min(3.2,max(.53,.112/radii[0]))+.13*points[0][1],
           tone,0,this.kind==='plane'?-1:0)
         if(i&&j)this.join(sides+1)
       }
@@ -74,20 +79,27 @@ class Plant{
   }
   // Fold each spray around its midrib and curl it out of the twig. Normals
   // describe the outer canopy, independent of which side faces the viewer.
-  spray(p,a,d,h,w,roll,lux,variant,arch=.24){
+  spray(p,a,d,h,w,roll,lux,variant,arch=.24,coverage=1){
     const {cell,spread}=this.info
     const tile=cell+variant,whip=tile===7
+    const base=whip?.032:.024
     const cx=cos(a),cz=sin(a),ca=cos(roll),sa=sin(roll)
     const cols=this.near&&!whip?2:1,rows=this.near?(whip?3:2):1
-    const curl=this.near?arch:0
+    const curl=this.near?arch*(whip?1:.58):0
+    // Use every terminal to set the height, even where the middle mesh
+    // substitutes a smaller set of broader sprays.
     this.height=max(this.height,p[1]+.91*h+abs(sa)*w*.16)
+    if(!this.near){
+      if(!coverage)return
+      d*=coverage;w*=coverage;h*=coverage
+    }
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const u=i/cols,v=j/rows,t=(u-.5)*2
       const rib=sin(PI*v)
       const fold=curl*(.77*v+.51*abs(t))*t*t
-      const side=t*.5*w*ca+fold*sa
-      const reach=d*v+curl*rib*(whip?1.21:.26*t)
-      const y=p[1]+h*v+t*.5*w*sa-fold*ca+curl*rib*(1-.36*t)
+      const side=t*.5*w*ca+fold*sa+curl*rib*.41
+      const reach=d*v+curl*rib*(whip?1.21:.43*t)-curl*.22*t*t*v
+      const y=p[1]+h*v+t*.5*w*sa-fold*ca+curl*rib*(1-.53*t)
       const x=p[0]+cx*reach-cz*side,z=p[2]+cz*reach+cx*side
       const nx=.7*x/spread+.51*cx-.86*t*cz
       const ny=.17+.64*v+.21*t*sa+.33*(y*.2-1)
@@ -95,7 +107,7 @@ class Plant{
       const edge=min(1,hypot(x,z)/spread)
       const light=lux*(.33+.74*v+.18*t*sa)*(.46+.044*max(0,y)+.33*edge)
       const wind=(whip?.22*v*v:.067*v)
-      this.put([x,y,z],unit(nx,ny,nz),(tile%4+.007+.986*u)/4,(3-floor(tile/4)+.014+.98*v)/4,
+      this.put([x,y,z],unit(nx,ny,nz),(tile%4+.007+.986*u)/4,(3-floor(tile/4)+base+(.994-base)*v)/4,
         light,wind,1)
       if(i&&j)this.join(cols+1)
     }
@@ -116,6 +128,8 @@ class Plant{
 // above the street, with some low sprays reaching back beneath the crown.
 function broad(m){
   const {near,branch:r,leaf:f,info:{stem:R}}=m
+  // Each terminal carries two sprays, angled away from its parent twig.
+  const sprayAngle=[.69,1.72-.63,-1.44+.58,-.65,2.87,1.72+.67,-1.44-.54,-2.54]
   const plane=m.kind==='plane',willow=m.kind==='willow'
   const lean=willow?.43:plane?.08:m.kind==='veteran'?-.13:.16,base=willow?2.18:plane?3.23:2.72
   const path=[[0,-.47,0],[0,.03,0],[.02,.43,-.01],[.03,1.19,.038],
@@ -134,16 +148,34 @@ function broad(m){
     const D=at(O,a,length,rise)
     const radius=R*(.51+.19*r())
     if(near)m.wood([O,A,B,C,D],[1,.95,.73,.59,.32].map(v=>v*radius),9)
-    else m.wood([O,B,D],[radius,.77*radius,.38*radius],4)
+    else m.wood([O,B,C,D],[radius,.77*radius,.58*radius,.38*radius],4)
+    if(near&&!willow){
+      const sprout=random(81321+i*43)
+      for(let j=0;j<3;j++){
+        const start=[B,C,A][j]
+        if(j===2&&i%2===1)continue
+        const yaw=a+1.21*(j===0?-1:1)+sprout()*.63
+        const elbow=at(start,yaw+.23,.21+.35*sprout(),.29+.31*sprout())
+        const end=at(elbow,yaw,.29+.26*sprout(),.18+.32*sprout())
+        m.wood([start,elbow,end],[.03,.019,.003],4)
+        for(let k=0;k<4;k++){
+          const dir=yaw+k*2.4+.4*sprout()
+          const q=k===3?elbow:end
+          const small=at(q,dir,.26+.28*sprout(),.15+.33*sprout())
+          m.wood([q,small],[.012,.002],3)
+          m.spray(small,dir,.59+.31*sprout(),-.21+.44*sprout(),.98,
+            sprout()*1.31-.55,.77+.16*sprout(),1,.17)
+        }
+      }
+    }
     for(let j=0;j<4;j++){
       const p=[D,C,B,D][j],b=a+[.23,-.96,1.46,-1.37][j]+r()*.6-.27
       const ext=(.75+.91*r())*(top?.8:1)
       const up=top?.74+.69*r():.64+1.53*r()
-      const E=at(p,b-.31,ext*.36,up*.29)
-      const F=at(p,b+.17,ext*.71,up*.58)
+      const E=at(p,b-.23,ext*.38,up*.33)
+      const F=at(p,b+.11,ext*.71,up*.62)
       const G=at(p,b,ext,up)
-      if(near)m.wood([p,E,F,G],[.057,.042,.032,.012],5)
-      else m.wood([p,G],[.061,.018],3)
+      m.wood([p,E,F,G],[.055,.043,.029,.014],near?5:3)
       for(let k=0;k<4;k++){
         const q=[E,F,G,G][k],c=b+[-1.06,1.15,.05,-1.7][k]+r()*.62
         const reach=.41+.61*r(),lift=.24+r()*.84-(k===0?.64:0)
@@ -156,23 +188,23 @@ function broad(m){
         if(near){
           m.wood([H,K],[.012,.002],3)
           m.wood([H,L],[.013,.003],3)
-        }else if(k>0)m.wood([q,I],[.023,.004],3)
+        }else m.wood([q,I],[.024,.004],3)
         const points=[I,K,L,I,H,K,L,q]
-        const scale=(near?.84:1.14)*(plane?.94:1)*(willow?.93:1)
+        const scale=.82*(plane?.91:1)*(willow?.93:1)
         for(let l=0;l<points.length;l++){
-          const d=c+l*2.39+f()*.89
+          const d=c+sprayAngle[l]+(f()-.5)*1.32
           const run=scale*(.66+.77*f())
           const dy=scale*((l%3===1?-.73:-.18)+1.08*f())
           const w=(1.67+.66*f())*scale
-          const roll=(f()-.5)*2.43,lux=gain*(.81+.39*f())
-          const alt=!willow&&f()<.15?1:0
-          if(near||l<4)m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.34)
+          const roll=(f()-.5)*2.13,lux=gain*(.81+.39*f())
+          const alt=!willow&&f()<.51?1:0
+          m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.35,l<4?1.27:0)
         }
         if(willow&&k!==0){
           const drop=min(I[1]-.56,2.26+3.95*r())
-          for(let l=0;l<(near?3:1);l++){
+          for(let l=0;l<3;l++){
             m.spray(l===2?H:I,c+l*1.57,.23+.44*f(),-drop*(.68+.39*f()),
-              near?1.19+f()*.58:2.29,.35*f()-.17,gain,1,.28)
+              (1.19+f()*.58)*(near?1:1.53),.35*f()-.17,gain,1,.28,l?0:1)
           }
         }
       }
@@ -202,8 +234,7 @@ function upright(m){
     const B=at(p,a+.15,d*.67,rise*.65-.14)
     const C=at(p,a,d,rise)
     const size=R*(.36-.22*t)
-    if(near)m.wood([p,A,B,C],[size,.79*size,.53*size,.006],6)
-    else m.wood([p,C],[size,.014],3)
+    m.wood([p,A,B,C],[size,.79*size,.53*size,.006],near?6:3)
     for(let j=0;j<4;j++){
       const q=[A,B,C,C][j],b=a+[-1.02,1.11,.35,-.94][j]+.49*r()
       const length=(.3+.52*r())*taper
@@ -211,15 +242,15 @@ function upright(m){
       const D=at(q,b+.24,length*.7,lift*.37)
       const E=at(q,b,length,lift)
       if(near)m.wood([q,D,E],[.019,.012,.002],3)
+      else m.wood([q,E],[.024,.005],3)
       const brightness=.82+.39*r()
-      const scale=(poplar?.69:1)*(.97-.37*t)
+      const s=(poplar?.69:1)*(.97-.37*t)
       for(let k=0;k<5;k++){
-        const s=scale*(near?1:1.26)
         const h=pine?-.45+.57*f():.21+.92*f()
         const run=pine?.74+.73*f():.37+.69*f()
         const dir=b+k*2.41+f()*.55,w=(1.13+.8*f())*s,roll=(f()-.5)*(pine?1.06:2.19)
         const lux=brightness*(.83+f()*.36),alt=f()<.5?0:1
-        if(near||k<2)m.spray(k%2===1?D:E,dir,run*s,h*s,w,roll,lux,alt,.22*s)
+        m.spray(k%2===1?D:E,dir,run*s,h*s,w,roll,lux,alt,.22*s,k<3?(poplar?1.18:1.12):0)
       }
     }
   }

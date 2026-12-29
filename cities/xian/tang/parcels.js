@@ -52,6 +52,11 @@ const originals=new Set([
   // Lake islands, shore huts and east wing
   [2322.5,5046],[2280.75,5050.375],[2464.875,5057.625],[2309.625,5160.125],[2485.125,5165.25],
   [2461,5173.75],[2479,5188.875],[2471.625,5203.125],[2492.125,5216.25],
+  // Imperial west entrance and courtyard
+  [2078.25,5352.75],
+  // Dragon boat, tea courtyard and lake pavilions
+  [2190.75,4960.375],[2129.125,5019],[2172.375,5029.125],[2108.75,5048.125],[2130.25,5115.375],
+  [2056.5,5130.5],
 ].map(([x,z])=>corner(x,z)))
 
 export function claimsTang(f){

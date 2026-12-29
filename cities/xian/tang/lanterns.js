@@ -7,7 +7,7 @@ const sides=[-1,1]
 export function paving(batch,site){
   const g=batch.facade(site)
   const {w,d,x,z,height,lights}=site
-  const stride=batch.level<0?26:batch.level<1?13:batch.level===1?6.55:3.35
+  const stride=site.stride??(batch.level<0?26:batch.level<1?13:batch.level===1?6.55:3.35)
   const n=ceil(w/stride),m=ceil(d/stride)
   const vertex=(i,j)=>{
     const a=w*(i/n-.5),b=d*(j/m-.5)

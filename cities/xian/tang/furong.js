@@ -1,3 +1,4 @@
+import {westGarden} from './west.js'
 import {court} from './terraces.js'
 import {chamber,ziyun} from './palace.js'
 import {walkline} from './walks.js'
@@ -103,6 +104,7 @@ export function furong(t){
   islands(t)
   eastWing(t)
   caixia(t)
+  westGarden(t)
   paperLights(t)
 }
 

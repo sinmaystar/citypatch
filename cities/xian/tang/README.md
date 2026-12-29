@@ -45,6 +45,22 @@ A [second waterfront photograph](https://github.com/RZY631/Xi-an-Travel-Tips-Web
 
 The walk and railing share their mitred joints. Deck height at a sloped turn follows the same two triangles the player sees. Surface heights, rain shelter, stairs and collision depend on the placement plan and persist when a tile unloads. Water reflections use the selected halls’ dimensions and a small light map generated from actual lantern positions. They approximate the skyline and omit passing people and vehicles.
 
+### West gate, Longfang and the tea garden
+
+| Survey anchor | X, Z metres | Walk or view |
+| --- | --- | --- |
+| Imperial Garden Gate | 2097, 5303 | Enter the U-shaped courtyard, then walk through one of three passages under the gatehouse. |
+| Furong Bridge and Silver Bridge Falls | 2201, 5304 and 2264, 5303 | Cross the broad humpback bridge. Stay on the bank to watch the falls, or reach the upper bridge from either end. |
+| Nine-Bend Bridge | 2201, 5174 | The first long run looks north to Longfang. Follow the bends to an island and the fish pond. |
+| Fish pond | 2241, 5187 | Walk through the pavilion and look down from the north rail. |
+| Longfang | 2148, 5116 | Board from the west gangplank and walk forward through the open cabin to the drum at the bow. |
+| Lu Yu Tea House | 2126, 5028 | Enter under the south sign or through either moon door. Reach the courtyard, curved gallery, lake jetty and Reed Pavilion. |
+| Reed Pavilion | 2195, 4956 | The bridge approaches from the west. A path on the bank leads back to the tea garden. |
+
+The west approach takes its shape from the gate footprint. A [visitor account](https://github.com/xxy1103/spots/blob/5ec111c39bf5793fdeda8993c7713c3e50ded560/data/scenic_spots/spot_269/all_reviews.json) describes a two-storey gate, three stepped levels at either side, a bridge and an artificial waterfall. The arch count, grading, service yard connections, cascade dimensions and lighting are estimates. The viewing ledge at the fish pond and nine turns from the west bank to the marked point are inferred from the shape of the islands and available water. They are playable paths, not surveyed bridge outlines. The fish are an animated detail under the water surface. They do not add another fishing site.
+
+The boat follows the position, dimensions and angle of the long, thin island footprint beside the Longfang label. Its open cabin, seating, stationary hull, dragon carving and boarding arrangement are original interpretations. A [2024 visit note](https://github.com/kaiguang/fgjhsq-com/blob/3e9c825e23e727a06fabaf8cf4398baa2d26799f/poems/2024-05-07-2/index.md) identifies Lu Yu Tea House among the park’s pavilions. The survey gives a large stepped footprint with a curved corner, a smaller square footprint inside it and a pavilion on the water. The layout of the rooms, tea service, gallery and screens is inferred. The wall inscription is the opening line of Lu Yu’s public-domain *Classic of Tea*. The tables and boat are scenery.
+
 ## Verification
 
 Run `node test/xian-tang.mjs` and `node test/xian-tang-lakes.mjs` in the integrated checkout. Each builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.

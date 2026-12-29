@@ -72,7 +72,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const rows=fine?3:level<1?1:2,columns=fine?8:level<1?2:4
   const [runX,runZ]=Array.isArray(run)?run:[run,run]
   const edge=large?.41:.24
-  const palace=site.kind==='chamber'
+  const palace=site.kind==='chamber'||site.garden
   const tile=palace?P.slate:quiet?P.darkTile:P.tile
   const ridge=palace?P.whiteRidge:P.gold
   for(let i=0;i<4;i++){
@@ -91,9 +91,13 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
       if(level>=0){
         const a=pt(l,0,-edge),b=pt(r,0,-edge)
         g.quad(palace?P.umber:P.drip,a,b,pt(r,0),pt(l,0),[a[0]*4,0,b[0]*4,1])
-        const t=min(1,5/pitch)
-        g.quad(palace?P.chestnut:P.soffit,a,b,pt(r,t,-edge),pt(l,t,-edge),[a[0],0,b[0],t*pitch],
-          [1,1,.42,.42])
+        // Match the curve of the tiles. A single soffit chord through
+        // the lifted corners can protrude above a smaller roof.
+        for(let k=0;k<rows&&k*pitch/rows<3.78;k++){
+          const t=k/rows,v=(k+1)/rows
+          g.quad(palace?P.chestnut:P.soffit,pt(l,t,-edge),pt(r,t,-edge),pt(r,v,-edge),pt(l,v,-edge),
+            [a[0],t*pitch,b[0],v*pitch],k?[.42,.42,.36,.36]:[1,1,.42,.42])
+        }
         if(palace){
           const band=(u,h)=>[u*half,eave+kick*u**8+h,depth+.031]
           g.quad(P.red,band(l,-edge*.95),band(r,-edge*.95),band(r,-edge*.77),band(l,-edge*.77))
@@ -125,7 +129,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   }
 }
 
-export function brackets(g,w,z,y,n,large=false){
+export function brackets(g,w,z,y,n,large=false,clear=0){
   const gap=w/n
   g.box(0,y-.7,z,w,.48,.68,P.beam)
   if(g.level<2)return
@@ -144,6 +148,7 @@ export function brackets(g,w,z,y,n,large=false){
     }
     if(i<n){
       const u=x+gap*.5
+      if(Math.abs(u)<clear)continue
       g.rod([u,y-.49,z+.291],[u,y-.23,z+1.27],.047,P.ochre,4,.036,false)
       g.rod([u,y-.23,z+1.27],[u,y-.68,z+1.27],.029,P.ink,3,.023,false)
       lantern(g,u,y-.85,z+1.27,large?.57:.28)

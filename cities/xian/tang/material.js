@@ -220,6 +220,54 @@ const pigments=`
    float tile=noiseCell(floor(block));
    albedo*=.89+.18*tile+.63*fleck-.29*frame-.285*seam+.26*band;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+ }else if(finish.w>12.5){
+   vec2 p=vec2(abs(st.x),st.y);
+   float band=step(.061,p.x)*step(p.x,.939)*step(.126,p.y)*step(p.y,.903);
+   vec3 wash=mix(vec3(.091,.117,.081),albedo,band);
+   vec2 aspect=p*vec2(1.,1.921);
+   float seal=step(.768,p.x)*step(p.x,.816)*step(.207,p.y)*step(p.y,.264);
+   float sun=1.-smoothstep(.066,.068,length(aspect-vec2(.65,1.492)));
+   wash=mix(wash,vec3(.64,.076,.031),max(seal,sun));
+   float ink=0.;
+   for(int j=0;j<4;j++){
+     float a=float(j);
+     float x=p.x*6.+3.71*a+sign(st.x)*1.823;
+     float hill=.53-.105*a+.094*cos(x)+.063*sin(1.917*x)+.04*sin(x*3.71)+.055*mottled;
+     float depth=p.y-hill;
+     float weight=(1.-smoothstep(-.01,.01,depth))*smoothstep(-.19,.0,depth);
+     ink+=weight*(.28+.119*a);
+   }
+   albedo=mix(wash,vec3(.027,.047,.048),band*min(.92,ink))*(1.+mottled*.45);
+   power*=.98;
+ }else if(finish.w>11.5){
+   float tick=line(st.x*14.,.086);
+   float border=panelEdge(st,.024);
+   float bands=panelEdge(st,.014);
+   albedo*=.93-.05*tick-.58*border+.11*bands+.35*mottled;
+   power*=.81-.53*border;
+ }else if(finish.w>10.5){
+   float board=floor(st.x);
+   float tint=noiseCell(vec2(board,1.));
+   float seam=line(st.x,.026);
+   albedo*=.88+.19*tint-.51*seam+.051*cos(132.*st.x+sin(st.y*6.+tint*9.))+.38*mottled;
+   power*=1.-seam*.53;
+ }else if(finish.w>9.5){
+   float z=southPoint.z;
+   float time=sgTime*1.27;
+   float splash=step(1.,st.y);
+   float along=st.y-time;
+   float drift=z+.007*sin(15.*z+along*31.);
+   vec2 flow=vec2(drift*.26,along*.217);
+   float streak=texture2D(grain,flow).b-.5;
+   float jet=texture2D(grain,vec2(southPoint.x*.32+drift*.64,along*.74)).b-.5;
+   float edge=smoothstep(.71,1.,st.y);
+   float stem=sin(z*31.+sin(z*11.+1.2)+sin(along*19.)*.8);
+   float air=streak*2.37+jet*1.93+stem*.217;
+   float gaps=smoothstep(.81,.996,abs(st.x))*(1.-splash);
+   if(air<-.64+gaps*.58+splash*.49+step(2.,st.y)*.13)discard;
+   albedo*=clamp(.839+.023*stem+air+.14*edge,.42,1.52);
+   power*=.42+.42*edge+.14*jet;
+   beam=mix(vec3(.121,.483,.756),vec3(.31,.76,1.07),.41+.37*sin(z*.47+sgTime*.36)+.13*stem);
  }else if(finish.w>7.5){
    float jet=texture2D(grain,vec2(southPoint.x*.41,st.y*1.6-sgTime*.9)).g;
    float pulse=sin(st.y*37.-sgTime*13.);

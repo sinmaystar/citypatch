@@ -1,4 +1,5 @@
-import {DataTexture,LinearFilter,Vector4} from 'three'
+import {DataTexture,LinearFilter,Vector2,Vector4} from 'three'
+import {pond} from './pond.js'
 import {lampColors} from './shades.js'
 
 const areas=[
@@ -47,7 +48,7 @@ export function tangReflection(t,id){
   const area=areas[id-1]
   if(!area||!t)return null
   const [x,z,a,b]=area
-  const footprints=[],heights=[],lanterns=[]
+  const footprints=[],heights=[],lanterns=[],axes=[]
   for(const sites of t.tiles.values())for(const p of sites){
     if(p.x<x||p.z<z||p.x>a||p.z>b)continue
     if(p.kind==='floating')lanterns.push(p)
@@ -56,26 +57,31 @@ export function tangReflection(t,id){
     if(p.kind==='walkway'&&p.raised&&!p.stone){
       lanterns.push({x:p.x,z:p.z,r:1.79,hue:p.roof?0:4,tall:.43})
     }
-    if(p.kind!=='chamber'||!p.reflect)continue
-    const sideways=Math.abs(Math.sin(p.angle))>.7
-    const w=(sideways?p.d:p.w)*.5,d=(sideways?p.w:p.d)*.5
-    footprints.push(new Vector4(p.x,p.z,w,d))
+    if(p.kind==='cascade'){
+      for(let k=-4;k<=4;k++)lanterns.push({x:p.x-8,z:p.z+3.66*k,r:2.3,hue:5,tall:.81})
+    }
+    if(!p.reflect)continue
+    axes.push(new Vector2(Math.cos(p.angle),Math.sin(p.angle)))
+    footprints.push(new Vector4(p.x,p.z,p.w*.5,p.d*.5))
     heights.push(new Vector4(p.y,p.h,p.canopy,p.tower||p.palace?3:p.double?2:1))
   }
   if(!footprints.length)return null
   const n=footprints.length
   const uniforms={
-    tgPlots:{value:footprints},tgGables:{value:heights},
+    tgPlots:{value:footprints},tgAxes:{value:axes},tgGables:{value:heights},
     tgWater:{value:new Vector4(x,z,1/(a-x),1/(b-z))}
   }
   if(lanterns.length)uniforms.tgLights={value:glints(area,lanterns)}
   const code=`
+    uniform vec2 tgAxes[${n}];
     uniform vec4 tgPlots[${n}];
     uniform vec4 tgGables[${n}];
     uniform vec4 tgWater;
     ${lanterns.length?'uniform sampler2D tgLights;':''}
 
+    ${id===1?pond:''}
     vec3 lakeReflection(vec3 color,vec3 water,vec3 eye,vec2 motion){
+      ${id===1?'color=gardenPond(color,water.xz,motion,eye);':''}
       float mip=clamp(log2(38.*length(fwidth(water.xz))+.1),1.5,4.8);
       vec2 point=(water.xz-tgWater.xy)*tgWater.zw;
       if(min(point.x,point.y)<0.||max(point.x,point.y)>1.||eye.y>.91)return color;
@@ -105,11 +111,14 @@ export function tangReflection(t,id){
         color+=tall*tall*sgNight*shimmer*.71;
       `:''}
       if(ray.y<-.027)return color;
-      vec2 inv=sign(ray.xz)/max(abs(ray.xz),vec2(.0001));
       float hit=648.,eave=0.,h=0.,towers=0.,panel=0.,roof=0.;
       for(int i=0;i<${n};++i){
         vec4 plot=tgPlots[i];
-        vec2 offset=plot.xy-water.xz;
+        vec2 axis=tgAxes[i];
+        mat2 local=mat2(axis.x,-axis.y,axis.y,axis.x);
+        vec2 dir=local*ray.xz;
+        vec2 inv=sign(dir)/max(abs(dir),vec2(.0001));
+        vec2 offset=local*(plot.xy-water.xz);
         vec2 s=(offset-plot.zw)*inv;
         vec2 e=(offset+plot.zw)*inv;
         vec2 seek=min(s,e),exitAt=max(s,e);
@@ -117,7 +126,7 @@ export function tangReflection(t,id){
         if(dist<=.0||dist>=hit||dist>min(exitAt.x,exitAt.y))continue;
         vec4 hall=tgGables[i];
         float y=water.y+dist*ray.y-hall.x;
-        vec2 p=dist*ray.xz-offset;
+        vec2 p=dist*dir-offset;
         float u=seek.x>seek.y?p.y:p.x;
         float edge=abs(u)/(seek.x>seek.y?plot.w:plot.z);
         float height=hall.y*(1.-.287*smoothstep(.41,1.,edge));

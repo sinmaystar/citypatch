@@ -9,7 +9,7 @@ const lacquer=paint(0x782e20,.86,10,.32)
 const limestone=paint(0xe1dccc,.71,9,.22)
 const rib=paint(0xcea15d,1.12,3,.25)
 
-function rail(g,l,r,z,y,stone=true){
+export function rail(g,l,r,z,y,stone=true){
   const bright=stone?limestone:lacquer
   const n=ceil((r-l)/2.14)
   const width=r-l
@@ -177,15 +177,20 @@ function hall(batch,p){
     f.wall(-len,y-.36,len,y-.217,b-margin+.479,P.red)
     if(p.name&&i%2===0)inscription(f,p.name,0,y-1.36,b-margin+.89,2*len-.3,p.palace?1.26:.73)
   }
-  if(batch.level>0&&p.core?.[2])for(const s of sides)for(let i=-2;i<=2;i++){
-    const x=s*2.55,z=3.5*i
-    g.box(x,y-1.29,z,.041,1.29,.043,P.copper)
-    lantern(g,x,y-1.64,z,.48,i%2!==0)
-    spill(g,x,z,8.18,.68)
+  if(batch.level>0&&p.core?.[2]){
+    const n=min(2,Math.floor((d*.5-1.06)/3.5))
+    const offset=min(2.55,p.core[2]*.31)
+    const size=p.canopy<4.4?.321:.48
+    for(const s of sides)for(let i=-n;i<=n;i++){
+      const x=s*offset,z=3.5*i
+      g.box(x,y-1.29,z,.041,1.29,.043,P.copper)
+      lantern(g,x,y-1.29-size*.68,z,size,i%2!==0)
+      spill(g,x,z,8.18,.68)
+    }
   }
 }
 
-function upper(batch,p,w,d,bottom,eave){
+export function upper(batch,p,w,d,bottom,eave){
   const g=batch.facade(p)
   g.box(0,bottom-.28,0,w,.28,d,P.beam)
   g.box(0,eave-.32,0,w+.52,.37,d+.52,P.soffit)

@@ -1,3 +1,6 @@
+import {salon} from './salon.js'
+import {pad} from './pads.js'
+import {barge} from './dragon.js'
 import {Masonry} from '../heritage/mesh.js'
 import {tangFinish} from './material.js'
 import {hall,shop,wing,stall} from './halls.js'
@@ -6,11 +9,14 @@ import {fountain,festoon,portal} from './festival.js'
 import {monument,rider} from './sculpture.js'
 import {walkway} from './walkview.js'
 import {gardenLamp,chamber,stair} from './timber.js'
+import {gatehouse,flowerBed,standard,arches} from './gatehouse.js'
+import {cascade} from './cascade.js'
 import {mirror} from './mirrors.js'
 import {lotus} from './lotus.js'
 import {floating,fan} from './afloat.js'
 
-const draw={mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
+const draw={salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
+  mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
   paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 
 export function drawTang(root,data,tile,level,u){

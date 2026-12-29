@@ -14,12 +14,8 @@ const rib=paint(0x534c44,.32,paper.eave,.34)
 const title=[.007,-.217,.993,-.008],flag=[.007,-.993,.312,-.232],label=[.327,-.476,.989,-.232],menu=[.327,-.99,.989,-.497]
 
 function sign(g,s,near=g){
-  const {w,h,seed,post}=s
-  const r=seed%100/100
-  const x=post?.a??(seed%2?1:-1)*(w-.16)
-  const y=post?2.9+.68*r:2.62+.34*r
-  const l=post?1.88+.791*r:min(1.65,h-y+.86)
-  const a=post?post.v:.21,b=a+(post?1.01+.38*r:.61+.16*r)
+  const {seed,post}=s
+  const {x,y,l,a,b}=s.flag
   const dark=seed%5===2?red:seed%2?iron:frame
   const small=paint(0xffffff,1.86,s.title+1,.13,1)
   if(post){
@@ -73,6 +69,38 @@ function canopy(g,s,y,near=g){
   g.box(0,end-.12,shade-.18,w*1.65,.047,.062,seed%2?lamp:tube)
 }
 
+function scrolls(g,s,l,r,y){
+  const {work,seed}=s
+  const n=Math.max(1,Math.floor((r-l)/.92))
+  const step=(r-l)/n,w=min(step*.454,.531)
+  const z=.314,t=min(y-.181,2.427)
+  const colors=work==='batik'?[0x9fc1ff,0xffe2da,0xd1eee1]:[0xfff5ef,0xfed49e,0xffedd7]
+  const batten=paint(0x865028,.52)
+  for(let i=0;i<n;i++){
+    const p=paint(colors[(i+seed)%3],.92,paper[work],.14)
+    const x=l+step*(i+.5)
+    const b=t-min(t-.81,work==='batik'?1.59:2.58*w)
+    g.box(x,t,z,w*2+.076,.036,.049,batten)
+    g.box(x,b-.029,z,w*2+.076,.029,.049,batten)
+    const one=work==='opera'||work==='cutout'&&(i+seed)%2
+    const u=i%2*.5,v=(i>>1)%2*.5
+    const uv=one?[u+.006,v+.006,u+.494,v+.494]:[.004,.004,.996,.996]
+    if(work!=='batik')g.wall(x-w,b,x+w,t,z,p,uv)
+    else for(let j=0;j<6;j++){
+      const a=x-w+j*w/3
+      const pt=(k,y)=>[a+k*w/3,y,z+((k+j)%2?-.034:.028)]
+      g.quad(p,pt(0,b),pt(1,b),pt(1,t),pt(0,t),[j/6,0,(j+1)/6,1])
+    }
+    for(const side of [-1,1]){
+      const u=x+side*w*.822
+      g.box(u,t+.014,.266,.037,.033,.158,iron)
+      if(!((i+seed)%2))continue
+      g.rod([u,b-.03,z],[u,b-.091,z],.013,batten,4,.016,false)
+      g.rod([u,b-.091,z],[u,b-.193,z],.014,red,6,.045,false)
+    }
+  }
+}
+
 function display(g,s,y,near=g){
   const {w,kind,seed,dish}=s
   const slats=kind==='craft'||kind==='tea'
@@ -98,7 +126,8 @@ function display(g,s,y,near=g){
   const l=opening>0?b:-w,r=opening>0?w:b
   g.wall(l,.011,r,.69,.222,wood,[0,0,2,1])
   g.box((l+r)*.5,.7,.26,r-l,.062,.205,trim)
-  g.box((l+r)*.5,1.72,.259,r-l,.058,.12,trim)
+  if(s.work&&r-l>1.39)scrolls(g,s,opening>0?l+.924:l+.053,opening>0?r-.053:r-.924,y)
+  else g.box((l+r)*.5,1.72,.259,r-l,.058,.12,trim)
 }
 
 function counter(g,s,near=g){
@@ -138,7 +167,7 @@ export function showcase(batch,s,lights,detail){
   }
   if(s.counter)counter(g,s,near)
   if(s.shade>.32)canopy(g,s,sill,near)
-  if(s.post||broad&&seed%3!==1&&h>3.35)sign(g,s,near)
+  if(s.flag)sign(g,s,near)
   if(g.level===2){
     if(s.counter&&s.shade>1.02){
       const {d,u,half}=s.counter
@@ -254,4 +283,36 @@ export function pitch(batch,s,lights){
     g.box(0,1.487,1.614,2.491,.041,.782,steel)
   }
   lights.push({x:s.x,y:s.y,z:s.z,r:5.152,k:2,gain:.698})
+}
+
+export function cloth(batch,s){
+  const g=batch.facade(s)
+  const {seed,ties,w}=s
+  const fabric=paint(canvas[(seed>>>4)%canvas.length],.24,paper.canvas,.092)
+  const stripe=paint(0xdfc9aa,.42,paper.canvas,.13)
+  const point=(a,b,drop=0)=>{
+    const back=ties[0]+(ties[2]-ties[0])*a,front=ties[1]+(ties[3]-ties[1])*a
+    const sag=.284*Math.sin(b*Math.PI)+.116*Math.sin(a*Math.PI)
+    return [w*(a*2-1),3.072-sag-drop,b*(front+back)-back]
+  }
+  const count=g.level===2?10:4
+  for(let i=0;i<count;i++){
+    const a=i/count,b=(i+1)/count
+    for(let j=0;j<4;j++){
+      const f=j*.25,t=f+.25
+      const tint=seed%3&&i%3===2?stripe:fabric
+      g.quad(tint,point(a,f),point(b,f),point(b,t),point(a,t),[a,f,b,t],[1,.92,.87,.97])
+      if(i>0)continue
+      for(const u of [0,1]){
+        g.rod(point(u,f),point(u,t),.024,iron,4,.024,false)
+        g.quad(fabric,point(u,f),point(u,t),point(u,t,.122),point(u,f,.122))
+      }
+    }
+  }
+  if(g.level<2)return
+  for(const u of [0,1])for(const v of [0,1]){
+    const [x,y,z]=point(u,v)
+    g.box(x,y-.077,z,.079,.155,.39,frame)
+    g.rod([x,y,z],[x,y+.119,z+.134*(v?-1:1)],.018,iron,4,.018,false)
+  }
 }

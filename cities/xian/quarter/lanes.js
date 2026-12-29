@@ -229,17 +229,23 @@ function trade(shops){
     if(best){best.dish=dish;best.title=dishes.length+i}
   }
   const used=shops.filter(s=>s.dish!=null)
+  const crafts=dishes.flatMap((d,i)=>d[3]==='craft'?[i]:[])
+  const lane=[...crafts,23,27,29,32]
   for(const s of shops){
     const {seed,id}=s
     if(s.dish==null){
-      const range=id==='lane'||id==='huajue'?[24,9]:id==='beiyuan'||id==='yang'?[0,28]:[0,dishes.length]
+      const passage=id==='lane'&&s.x> -475&&s.z< -247&&s.z> -267
+      const range=passage?[0,lane.length]:id==='lane'||id==='huajue'?[24,9]:id==='beiyuan'||id==='yang'?[0,28]:[0,36]
       const adjacent=used.filter(a=>abs(s.x-a.x)<14&&abs(s.z-a.z)<14)
       let i=0
-      do s.dish=s.title=range[0]+(seed+i++)%range[1]
-      while(i<range[1]&&adjacent.some(a=>a.dish===s.dish))
+      do{
+        const n=range[0]+(seed+i++)%range[1]
+        s.dish=s.title=passage?lane[n]:n
+      }while(i<range[1]&&adjacent.some(a=>a.dish===s.dish))
       used.push(s)
     }
     s.kind=dishes[s.dish][3]
+    s.work=dishes[s.dish][5]
   }
 }
 
@@ -294,6 +300,7 @@ function fixtures(data,q,lanes,sites){
     site.shade=min(id==='lane'?.54:1.94,.31+Math.max(0,free*.87),site.counter?1.73:.63+seed%11*.11)
     if(abs(site.x+360)<4.87&&abs(site.z+346)<3.46)site.shade=min(site.shade,.61)
     site.lintel=max(2.64,min(site.h+.177,3.8+seed%7*.063)-min(1.08,max(.59,w*.315)))
+    if(id==='lane')q.block(site,0,.153,w,.153,site.lintel)
     if(site.shade>.32)q.block(site,0,site.shade*.5,w,site.shade*.5,site.lintel+.05,max(2.02,site.lintel-.65))
     q.add('shops',site)
   }
@@ -305,9 +312,25 @@ export function marketPlan(data,q){
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)
+  cloths(data,q,all)
   streetlamps(data,q,all)
   curbside(data,q,all)
   wires(q,sites)
+  projectingSigns(q,sites)
+}
+
+function projectingSigns(q,sites){
+  for(const site of sites){
+    const {id,w,h,seed,post}=site
+    if(!post&&(!['beiyuan','yang','sajin'].includes(id)||seed%3===1||h<=3.35))continue
+    const r=seed%100/100
+    const x=post?.a??(seed%2?1:-1)*(w-.16)
+    const y=post?2.9+.68*r:2.62+.34*r
+    const l=post?1.88+.791*r:min(1.65,h-y+.86)
+    const a=post?post.v:.21,b=a+(post?1.01+.38*r:.61+.16*r)
+    site.flag={x,y,l,a,b}
+    q.block(site,x,(a+b)/2+.08,.075,(b-a)/2+.015,y+l+.13,y)
+  }
 }
 
 function wires(q,sites){
@@ -390,6 +413,32 @@ function streetlamps(data,q,lanes){
       q.add('lamps',lamp)
       q.block(lamp,0,0,.126,.132,5.581)
       q.block(lamp,0,0,.84,.204,5.281,4.379)
+    }
+  }
+}
+
+// Tie cloth over the narrow craft lane only where four masonry fixings
+// exist. A gap in the row of houses leaves that stretch open to the sky.
+function cloths(data,q,lanes){
+  for(const lane of lanes){
+    if(lane.id!=='lane'||lane.c>-.91)continue
+    const step=6.78
+    for(let t=3.72;t<lane.length-1.91;t+=step){
+      const [x,z]=lane.at(t,0)
+      const seed=spotSeed(x*32,z*32),w=min(2.81,lane.length-t-.16,1.98+.081*(seed%11))
+      const y=q.grade(x,z),ties=[]
+      for(const u of [-w,w])for(const side of [-1,1]){
+        for(let v=1.365;v<2.156;v+=.082){
+          const f=data.inside(...lane.at(t+u,v*side))
+          if(!f?.type||data.base(f)+f.h<y+3.01)continue
+          ties.push(v)
+          break
+        }
+      }
+      if(ties.length!==4)continue
+      const s={x,y,z,seed,w,ties,angle:atan2(lane.s,lane.c)}
+      q.add('cloths',s)
+      q.block(s,0,0,w,max(...ties),3.134,2.661)
     }
   }
 }

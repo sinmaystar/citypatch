@@ -19,7 +19,8 @@ export function tablet(name){
 const base=layer+labels.length
 export const paper={
   window:base,carving:base+3,shutter:base+4,brick:base+5,canvas:base+6,
-  eave:base+7,diamond:base+8,sill:base+9,coffer:base+10,rug:base+11,plank:base+12,brews:base+13,pastry:base+14,kitchen:base+15,steam:base+16,store:base+17,street:base+18
+  eave:base+7,diamond:base+8,sill:base+9,coffer:base+10,rug:base+11,plank:base+12,brews:base+13,pastry:base+14,kitchen:base+15,steam:base+16,store:base+17,
+  cutout:base+18,batik:base+19,fan:base+20,opera:base+21,seal:base+22,street:base+23
 }
 
 function prints(){
@@ -132,6 +133,11 @@ function prints(){
         mark(n,'#34281d',122,y,Math.min(n.length*27,121),24,false)
         if(!j)mark(price+text.yuan,'#9a2314',247,y,49,21)
       }
+    }else if(kind==='craft'){
+      const dye=k%2?'#942616':'#254439'
+      frame(dye,116,171,190,134,8,1.67)
+      mark(dish,dye,139,185,141,38)
+      for(const x of [146,211,276])star(x,263,x===211?31:17,dye,tint)
     }else mark(dish,'#333231',127,206,165,48)
     store(i+1)
   }
@@ -359,6 +365,81 @@ function prints(){
     for(const x of [27,194])line('#f4f9ff0f',37,x,0,x-123,320)
     store(mode,24)
   }
+  const ivory='#eee1bd',vermillion='#a92b14',indigo='#1f3e56'
+  rect(ivory)
+  frame(vermillion,6,6,308,308,9,4)
+  frame(vermillion,14,13,292,294,6,2)
+  for(const x of [86,234])for(const y of [88,232]){
+    disc(vermillion,x,y,65)
+    disc(ivory,x,y,60)
+    for(let i=0;i<12;i++){
+      const a=PI*i/6
+      const u=x+cos(a)*51,v=y+sin(a)*51
+      line(vermillion,6,x,y,u,v)
+      disc(vermillion,u,v,14)
+      disc(ivory,u,v,9)
+      disc(vermillion,u,v,5)
+    }
+    star(x,y,43,vermillion,ivory)
+  }
+  for(const x of [14,160,306])for(const y of [14,160,306])star(x,y,12,vermillion,ivory)
+  store(paper.cutout,22)
+  rect('#d8bf93')
+  for(let i=0;i<280;i++)rect('#98643a1f',rand()*320,rand()*320,2,rand()*71)
+  for(let i=0;i<2;i++){
+    const x=160,y=i*150+85
+    frame(vermillion,x-67,y-67,134,134,11,6)
+    if(i)rect(vermillion,x-62,y-62,124,124)
+    mark(text.seal[i],i?ivory:vermillion,x-61,y-61,122,122)
+  }
+  for(let i=0;i<1500;i++)rect('#e7bf957c',rand()*320,rand()*320,2,2)
+  store(paper.seal,35)
+  rect(indigo)
+  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
+    const x=i*80+40,y=j*54+25
+    line(ivory,2,x-40,y,x,y+27,x+40,y,x,y-27,x-40,y)
+    star(x,y,20,ivory,indigo)
+    for(const a of [-1,1])for(const b of [-1,1])disc(ivory,x+33*a,y+21*b,4)
+  }
+  for(let i=0;i<220;i++)disc('#fbfee865',rand()*320,rand()*320,1.6)
+  store(paper.batik,31)
+  rect('#281f16')
+  for(let i=0;i<2;i++){
+    const y=135+i*151
+    for(let k=0;k<27;k++){
+      const a=(k-13)*.088
+      const point=r=>[160+sin(a)*r,y-cos(a)*r*.85]
+      line('#c09052',3,...point(-11),...point(130))
+      line(k%2?ivory:i?vermillion:indigo,9,...point(66),...point(124))
+      line('#422d18a1',1.8,...point(72),...point(131))
+      disc('#f6d780',...point(116),2.7)
+    }
+    disc('#d39955',160,y,6)
+    line(vermillion,4,160,y,174,y+20)
+  }
+  store(paper.fan,16)
+  const ink='#211811'
+  rect(ink)
+  for(const x of [82,238])for(const y of [84,235]){
+    const color=x<160?y<160?vermillion:ivory:y<160?indigo:'#ae7d22'
+    disc('#cdac6a',x,y,66,74)
+    disc(ink,x,y,62,70)
+    disc(color,x,y,55,65)
+    disc(ink,x,y-38,18,23)
+    star(x,y-40,13,ivory,ink)
+    for(const a of [-1,1]){
+      line(ink,15,x+51*a,y-26,x+13*a,y-7,x+6*a,y+12,x+19*a,y+19,x+32*a,y+43)
+      disc(ink,x+25*a,y+1,19,11)
+      disc(ivory,x+26*a,y+1,11,5)
+      disc(ink,x+24*a,y+1,4)
+      line(ivory,2,x+46*a,y+8,x+30*a,y+21,x+43*a,y+29)
+      line(ivory,3,x+17*a,y-15,x+38*a,y-25,x+32*a,y-38)
+    }
+    disc(ink,x,y+34,22,10)
+    disc(vermillion,x,y+32,16,6)
+    disc(ivory,x,y+31,13,2)
+  }
+  store(paper.opera,19)
   for(const [i,key] of Object.keys(text.streets).entries()){
     rect(key==='beiyuan'||key==='sajin'?'#235541':'#193862')
     frame('#e7eee8',7,9,306,302,7,7)

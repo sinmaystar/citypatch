@@ -69,6 +69,12 @@ scene.updateMatrixWorld(true)
 const upward=(x,z)=>new Raycaster(new Vector3(x,space.height(x,z)+1.6,z),new Vector3(0,1,0),0,20)
 const tea=upward(-391,-181.63).intersectObject(scene)[0]?.point.y
 assert.ok(tea-space.height(-391,-181.63)>3.1&&tea-space.height(-391,-181.63)<3.63,'Missing tea room ceiling')
+for(const [x,z] of [[-403.05,-260.67],[-436.17,-258.3],[-458.47,-254.55]]){
+  const height=upward(x,z).intersectObject(scene)[0]?.point.y
+  const floor=data.surface(x,z)
+  assert.ok(height-floor>2.48&&height-floor<3.12,'Missing overhead cloth at '+[x,z])
+  assert.ok(Math.abs(data.soffit(x,z,floor)-height)<.05,'Cloth does not match physical clearance')
+}
 const top=upward(-379.2,-414.45).intersectObject(scene)[0]?.point.y
 const ground=data.surface(-379.2,-414.45)
 assert.ok(top-ground>3.42&&top-ground<4.4,'Missing Xiyangshi gate over the street')

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {layers,surfacePaint} from '../streets/paint.js'
 
 const cache=new WeakMap()
 function cached(uniforms,key,create){
@@ -44,6 +45,8 @@ const asphalt=`
 `
 const stone=`
  vec2 p=xaPoint.xz;
+ vec3 wall=abs(cross(dFdx(xaPoint),dFdy(xaPoint)));
+ if(wall.y<max(wall.x,wall.z))p=vec2(wall.x>wall.z?xaPoint.z:xaPoint.x,xaPoint.y);
  vec3 grains=texture2D(xaChip,p*.372).rgb-.501;
  float fleck=texture2D(xaFine,p*.37).b-.5;
  vec2 blocks=p*vec2(1./1.18,1./.59);
@@ -61,15 +64,18 @@ const stone=`
 
 function ground(uniforms,kind){
   return cached(uniforms,kind,()=>{
+    const road=kind==='street'
+    const finish=road?surfacePaint:kind==='stone'?stone:asphalt
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
       polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:-.8})
     mat.customProgramCacheKey=()=>kind
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,uniforms,{xaFine:{value:plate('asphalt')},xaChip:{value:plate('rock')}})
-      s.vertexShader=vertex+s.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nxaPoint=position;')
-      s.fragmentShader=atmosphereFields+surface+s.fragmentShader
-        .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='stone'?stone:asphalt))
+      const attr=road?layers+'attribute vec4 ribbon; attribute vec3 gaps;\n':''
+      s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;':''))
+      s.fragmentShader=(road?layers:'')+atmosphereFields+surface+s.fragmentShader
+        .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
           normal=normalize(normal+mat3(viewMatrix)*vec3(grains.x,0.,grains.y)*.625);
@@ -93,6 +99,7 @@ function ground(uniforms,kind){
 
 export const bitumen=u=>ground(u,'asphalt')
 export const granite=u=>ground(u,'stone')
+export const roadway=u=>ground(u,'street')
 
 export function luminous(u,strength=1.6){
   return cached(u,'lamp'+strength,()=>{

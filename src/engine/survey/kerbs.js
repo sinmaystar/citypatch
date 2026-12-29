@@ -40,6 +40,7 @@ export function kerbHeight(data,x,z,upTo,base){
       if(across<0||across>kerbWidth)continue
       if(data.land(a,b)<-.5&&data.land(c,d)<-.5)continue
       const side=Math.sign(signed)
+      if(data.openKerb?.(way,i,along/len,side))continue
       const lip=topOfStrip(data,a,b,dx/len,dz/len,len,along,side*half,side*pad,across)
       if(lip<=upTo)y=max(y,lip)
     }

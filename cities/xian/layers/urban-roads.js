@@ -2,11 +2,8 @@ import {key} from '../../../src/engine/survey/data.js'
 import {laneCount,signalPhase} from '../transit/signals.js'
 
 const empty=Object.freeze([])
-const vertex=(x,z)=>x+1048576*z
 
 export function layer({data}){
-  const signals=new Set()
-  for(const p of data.points)if(p.type===25)signals.add(vertex(p.x,p.z))
   const observations=new WeakMap(),sources=new WeakMap()
   function observe(f){
     if(observations.has(f))return observations.get(f)
@@ -36,6 +33,6 @@ export function layer({data}){
       const floor=data.land(x,z),base=data.base(wall)
       return base<floor+h&&base+wall.h>floor+.13
     },
-    signal:(x,z)=>signals.has(vertex(x,z)),signalPhase
+    signal:data.junctions.signal,signalPhase
   })
 }

@@ -11,6 +11,10 @@ const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+for(const x of [-79.71,-73.07,-72.16]){
+  assert(space.height(x,136)>data.land(x,136)+.14,'Lost raised edge at South Street')
+  assert(space.height(x,153.25)<data.land(x,153.25)+.08,'Kerb across access road')
+}
 const {x,z}=data.project(108.94234,34.26101)
 assert(Math.hypot(x+60.625,z+1.3125)<1)
 assert(data.land(x,z)>390&&data.land(x,z)<430)

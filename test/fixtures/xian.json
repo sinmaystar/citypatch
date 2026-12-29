@@ -2,7 +2,8 @@
   "streets": {
     "test/regional/xian-streets.test.mjs": {},
     "test/regional/xian-climate.test.mjs": {},
-    "test/regional/xian-terrain.test.mjs": {}
+    "test/regional/xian-terrain.test.mjs": {},
+    "test/regional/xian-paving.test.mjs": {}
   },
   "contracts": {
     "test/regional/xian-streets.test.mjs": {},

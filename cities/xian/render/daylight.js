@@ -64,6 +64,9 @@ function reflectedSky(scene,image){
 }
 
 export function daylight(scene,renderer,map,touch,software){
+  // Road shaders compile after World.load has awaited the surface library.
+  plate('asphalt')
+  plate('rock')
   const skyMap=plate('sky')
   skyMap.colorSpace=T.SRGBColorSpace
   const sun=new T.DirectionalLight(),fill=new T.HemisphereLight()

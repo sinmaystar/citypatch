@@ -8,6 +8,7 @@ import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {plaza,roundabout} from './geo/roundabout.js'
+import {junctions} from './streets/junctions.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
@@ -89,6 +90,8 @@ export function layoutSurface(bytes,description,extra){
   gates(data)
   roundabout(data)
   bridges(data)
+  data.junctions=junctions(data)
+  data.openKerb=data.junctions.open
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)

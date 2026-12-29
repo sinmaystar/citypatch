@@ -10,7 +10,7 @@ import {massing} from '../terrain/massing.js'
 import {drawCanopy} from '../canopy/render.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
-import {streets} from '../../../src/models/survey/streets.js'
+import {drawPaving} from '../streets/paving.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -46,9 +46,9 @@ export class XiAnTiles extends SurveyStream{
       blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
       root.userData.mask=tile.id
     }
-    if(level>=0&&tile.ways.length){
+    if(level>=0){
       yield
-      streets(root,data,{ways:tile.ways.filter(f=>!f.arc)},level)
+      drawPaving(root,data,tile,level,this.uniforms)
     }
     if(level>=-1){
       yield

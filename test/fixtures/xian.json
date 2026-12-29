@@ -18,6 +18,11 @@
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {},
+    "test/xian-food.mjs": {
+      "plugins": [
+        "street-food"
+      ]
+    },
     "test/xian-metro.mjs": {
       "plugins": [
         "rail"

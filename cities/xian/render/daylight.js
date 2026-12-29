@@ -1,3 +1,4 @@
+import {growthPhase} from '../canopy/year.js'
 import {treeRadius,compactRadius} from '../canopy/horizon.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -165,6 +166,8 @@ export function daylight(scene,renderer,map,touch,software){
   const u=state.uniforms
   u.airMass={value:cloudField()}
   u.skyTime=u.sgTime
+  u.xaSeason={value:new T.Vector3()}
+  growthPhase(u.xaSeason.value,date.month)
   u.compact={value:software}
   u.xaHeightAGL={value:0}
   u.xaRaster={value:renderer.domElement.height}
@@ -233,6 +236,7 @@ export function daylight(scene,renderer,map,touch,software){
     read:()=>date.read(state),
     write(patch){
       date.select(patch.month)
+      growthPhase(u.xaSeason.value,date.month)
       state.set(patch)
       illuminate(previous)
       return true

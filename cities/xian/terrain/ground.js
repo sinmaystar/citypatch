@@ -13,7 +13,7 @@ import {apronInk,airportInk} from '../airport/pavement.js'
 const {max,min,floor}=Math
 const plain=new WeakMap(),cut=new WeakMap(),apron=new WeakMap()
 
-const point='varying vec3 xaWorld; varying vec2 xaZone;'
+const point='varying vec3 xaWorld; varying vec3 xaZone;'
 function soil(data,u,portal,field){
   const materials=portal?cut:field?apron:plain
   if(materials.has(u))return materials.get(u)
@@ -22,12 +22,12 @@ function soil(data,u,portal,field){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u,atlas(data),{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
     if(field)Object.assign(s.uniforms,airportInk(data))
-    s.vertexShader=point+' attribute vec2 landUse;\n'+s.vertexShader
+    s.vertexShader=point+' attribute vec3 landUse;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform vec3 xaSeason; uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -89,6 +89,21 @@ function soil(data,u,portal,field){
         ${field?'broad*=1.-coverage*(1.-smoothstep(6950.,9600.,distanceToSoil));':''}
         vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b));
         outgoingLight=mix(outgoingLight,worldTint,broad);
+        float grove=xaZone.z*(1.-built)*(1.-broad);
+        if(grove>.001){
+          // In a forest the visible patches through the branches are
+          // leaf litter and shadow. Mottle them over several tree widths
+          // rather than relying on the turf pattern of the open parks.
+          vec3 organic=texture2D(xaSoil,p*vec2(.012,.016)).rgb-.5;
+          float gap=smoothstep(-.16,.16,.71*organic.b+.59*deep.b-.66*mineral);
+          float dapple=clamp(.45+2.61*organic.x+1.15*deep.g,.0,1.);
+          float stand=clamp((.78-.41*gap)+.212*dapple,.25,.95);
+          float remote=smoothstep(32.,143.,distanceToSoil);
+          vec3 earth=vec3(.69,.48,.35)+vec3(.44,.343,.332)*gap;
+          vec3 mulch=mix(earth,vec3(.48,.403,.369)+vec3(.399,.327,.323)*dapple,remote);
+          mulch*=vec3(1.+.53*xaSeason.x,.98-.13*xaSeason.y+.14*xaSeason.z,.918);
+          outgoingLight*=mix(vec3(1.),mulch,grove*stand);
+        }
         outgoingLight=airColor(outgoingLight,xaWorld,distanceToSoil);
         #include <opaque_fragment>
         #ifndef TONE_MAPPING
@@ -139,7 +154,7 @@ export function joinBorders(g,data,n){
 export function terrain(root,data,x,z,step,u){
   const n=512/step+1,size=n*n
   const p=new Float32Array(size*3),colors=new Float32Array(size*3)
-  const usage=new Uint8Array((size+(n-1)*4)*2)
+  const usage=new Uint8Array((size+(n-1)*4)*3)
   const indices=[],coast=new Float32Array(size)
   const yard=data.stations?.yards.find(y=>y.intersects(x,z))
   let wet=false,field=false
@@ -155,14 +170,17 @@ export function terrain(root,data,x,z,step,u){
     p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
     const concrete=zone===3||zone===13
-    usage[i*2]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0
-    usage[i*2+1]=255*(1-max(0,min(1,d*.166)))
+    usage[i*3]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0
+    usage[i*3+1]=255*(1-max(0,min(1,d*.166)))
+    const slope=h>562&&(b>14000||a>21700)
+    const grove=slope?min(1,(h-562)/118):0
+    usage[i*3+2]=zone===7||code===3?255:255*grove
     coast[i]=d
     if(d<0)wet=true
     if(k<n-1&&j<n-1)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
   }
   const g=gridGeometry(p,colors,indices,n,step)
-  g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
+  g.setAttribute('landUse',new T.BufferAttribute(usage,3,true))
   joinBorders(g,data,n)
   const land=step<=8?gridView(root,g,n):root
   mesh(land,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)

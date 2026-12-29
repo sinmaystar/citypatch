@@ -1,3 +1,4 @@
+import {leafYear} from './year.js'
 import {treeRadius,flightRadius,ceiling} from './horizon.js'
 import * as T from 'three'
 import {crownDither} from '../../../src/models/plants/lod.js'
@@ -13,6 +14,7 @@ export function distantMaterial(u,ranges){
       ...u,ranges,atlas:{value:textures().crowns}},
     vertexShader:`
       #include <fog_pars_vertex>
+      ${leafYear}
       attribute vec4 location,shape;
       attribute vec3 tint;
       uniform vec3 sgLightDir;
@@ -53,6 +55,8 @@ export function distantMaterial(u,ranges){
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
         light=tint*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
+        float kind=max(0.,abs(shape.w)-2.);
+        light*=foliage(kind,location.xyz);
         light*=1.-.35*smoothstep(104.,513.,range);
       }
     `,

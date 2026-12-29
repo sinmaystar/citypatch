@@ -13,6 +13,7 @@ const bundle=await build({
     export * as T from 'three'
     export {drawCanopy,canopyReady} from './cities/xian/canopy/render.js'
     export {weather} from './src/models/atmosphere/weather.js'
+    export {growthPhase} from './cities/xian/canopy/year.js'
     export {season} from './cities/xian/render/climate.js'
   `,resolveDir:process.cwd()},
   bundle:true,write:false,format:'iife',globalName:'canopy',target:'es2022',
@@ -38,6 +39,7 @@ async function inspect(){
   const state=weather(scene,fill,sun,season)
   const uniforms=state.uniforms
   uniforms.skyTime=uniforms.sgTime
+  uniforms.xaSeason={value:new T.Vector3()}
   const compact={...uniforms,compact:{value:true}}
   await canopyReady()
 
@@ -99,6 +101,22 @@ async function inspect(){
       silhouettes[name]=both/either
     }
   }
+  const turn={}
+  for(const kind of ['ginkgo','pine']){
+    load([plant(kind)])
+    for(const d of [17,60,150]){
+      const name=kind+'-nov-'+d
+      const sample=month=>{
+        globalThis.canopy.growthPhase(uniforms.xaSeason.value,month)
+        const pixels=frame(name+'-'+month,d)
+        let sum=0,count=0
+        for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]){sum+=pixels[i];count++}
+        return sum/count
+      }
+      turn[name]=sample(11)/sample(7)
+    }
+  }
+  uniforms.xaSeason.value.set(0,0,0)
   load([plant('scholar')])
   const day=frame('day',17),wind=frame('wind',17,.88)
   frame('dusk',17,0,18.38);frame('night',17,0,22)
@@ -117,7 +135,7 @@ async function inspect(){
   const altitude={value:0},overhead=[]
   load([plant('scholar')],0,{...uniforms,xaHeightAGL:altitude})
   const atlas=root.getObjectByName('Xi’an • distant canopy').material.uniforms.atlas.value.image
-  const sheet=document.createElement('canvas')
+  const sheet=globalThis.document.createElement('canvas')
   sheet.width=atlas.width
   sheet.height=atlas.height
   const ctx=sheet.getContext('2d')
@@ -201,7 +219,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,probes,trials,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -217,6 +235,10 @@ try{
   writeFileSync(folder+'result.json',JSON.stringify({...result,errors,browser:browser.version()},null,2))
   assert.deepEqual(errors,[])
   assert.equal(result.error,0)
+  for(const [name,gain] of Object.entries(result.turn)){
+    if(name.startsWith('pine'))assert.ok(Math.abs(gain-1)<.025,name+' should stay green')
+    else assert.ok(gain>1.26,name+' did not turn gold: '+gain)
+  }
   assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')
   assert.ok(result.overhead.every(n=>n>3000),'Trees vanished during a low flight')
   assert.ok(result.fringeRatio>.76&&result.fringeRatio<1.18,'Pale or dark halo baked around the crowns')

@@ -1,3 +1,4 @@
+import {leafYear} from './year.js'
 import * as T from 'three'
 import {plate,ready as surfacesReady} from '../../../src/models/materials/stone.js'
 import {crownDither,meshBand} from '../../../src/models/plants/lod.js'
@@ -133,8 +134,15 @@ export function materials(u,eye,ranges,near){
     target.onBeforeCompile=s=>{
       Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec3 blade; varying vec2 band;\n'
-      s.vertexShader=shared+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
+      s.vertexShader=shared+leafYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex)
+      if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
+        #include <color_vertex>
+        if(growth.z>.5){
+          float kind=floor(uv.x*2.)+2.*(3.-floor(uv.y*4.));
+          vColor.rgb*=foliage(kind,instanceMatrix[3].xyz);
+        }
+      `)
       s.fragmentShader=shared+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
         s.fragmentShader.replace('#include <map_fragment>',shadow?
           'if(blade.y>.5)diffuseColor.a*=step(.79,texture2D(map,vMapUv).a);':map)

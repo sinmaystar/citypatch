@@ -92,3 +92,18 @@ test('editor validation covers all map shapes without city-specific rules',()=>{
   }
   assert(!validate({spawn:{x:0,z:0},unexpected:true}))
 })
+
+test('a regional survey can list more stops without relaxing individual entries or district limits',()=>{
+  const schema=file=>JSON.parse(readFileSync('schema/'+file,'utf8'))
+  const ajv=new Ajv({strict:true})
+  ajv.addSchema(schema('map.schema.json'),'map.schema.json')
+  const survey=ajv.compile(schema('survey-map.schema.json'))
+  const local=ajv.getSchema('map.schema.json#/properties/stops')
+  const spawn={x:0,z:0,yaw:0,pitch:0,name:'Central'}
+  const stops=Array.from({length:96},(_,i)=>({...spawn,x:i*200,id:'site-'+i,description:'Entrance'}))
+  assert.ok(local(stops.slice(0,36)))
+  assert.ok(!local(stops.slice(0,37)))
+  assert.ok(survey({spawn,stops}),ajv.errorsText(survey.errors))
+  assert.ok(!survey({spawn,stops:[...stops,stops[0]]}))
+  assert.ok(!survey({spawn,stops:[{...stops[0],name:'<b>gate</b>'}]}))
+})

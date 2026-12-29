@@ -57,7 +57,9 @@
       "$ref": "map.schema.json#/properties/courts"
     },
     "stops": {
-      "$ref": "map.schema.json#/properties/stops"
+      "type": "array",
+      "items": {"$ref": "map.schema.json#/properties/stops/items"},
+      "maxItems": 96
     }
   },
   "required": [

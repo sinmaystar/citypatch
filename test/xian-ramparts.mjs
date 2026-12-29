@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {Group,Raycaster,Vector3} from 'three'
 import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
+import {drawRamparts} from '../cities/xian/ramparts/view.js'
 
 const city=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(city('survey.bin.gz'))
@@ -68,8 +70,10 @@ for(const x of south)travel([[x,788],[x,870]],car,under)
 for(const x of north)travel([[x,-1790],[x,-1870]],car,under)
 for(const z of west)travel([[-2030,z],[-2080,z]],car,under)
 for(const z of east)travel([[2150,z],[2190,z]],car,under)
-travel([[-63,1032],[-63,969],[-62,910],[-61,821]],foot)
-const climb=travel([[-63,1000],[-63,930],[-62,897],[-97,897],[-97,842]],foot)
+travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
+for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
+ travel([[x,z],[u,v]],foot,under)
+const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
 assert.ok(climb.p.y-data.land(-97,842)>11)
 const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
 assert.ok(descent.p.y-data.land(-62,890)<.2)
@@ -82,4 +86,33 @@ assert.ok(data.soffit(-63,971,arch)>arch+4,'low arch')
 assert.ok(world.move({x:-167,z:848,y:surface(-167,841)},0,0,...cycle),'no parapet at deck height')
 assert.ok(world.move({x:-167,z:848,y:data.land(-167,847)},0,0,...foot),'no wall at street height')
 assert.ok(!world.move({x:-166,z:840.5,y:surface(-166,840.5)},0,0,...cycle))
+// Raycast the actual streamed meshes separately. An uncut decorative face
+// across a portal would be invisible to the movement checks.
+const uniforms={}
+for(const level of [-2,0,2]){
+ const root=new Group()
+ for(const x of [-256,0])for(const z of [768,1024])drawRamparts(root,data,{x,z},level,uniforms)
+ const opaque=root.children.filter(m=>!m.material.transparent)
+ for(const mesh of opaque){
+  const {attributes}=mesh.geometry
+  for(const a of Object.values(attributes)){
+   assert.equal(a.count,attributes.position.count)
+   assert.ok(a.array.every(Number.isFinite))
+  }
+ }
+ function ray(x,y,z,dx,dy,dz,len){
+  const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,len)
+  return ray.intersectObjects(opaque)[0]?.point
+ }
+ for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874]]){
+  const y=surface(x,z)
+  const deck=ray(x,y+1.1,z,0,-1,0,2)
+  assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
+ }
+ assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
+ assert.equal(ray(-63,data.land(-63,985)+2,1028,0,0,-1,104),undefined)
+ assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)
+ assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
+ assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
+}
 console.log('Xi’an City Wall',Math.round(loop.distance),'m cycle loop,',south.length+north.length+east.length+west.length,'road crossings, south bridge and climb')

@@ -1,0 +1,21 @@
+import {key} from '../../../src/engine/survey/data.js'
+import {Stonework} from './materials.js'
+import {drawbridge,margin,paving,monument} from './walls.js'
+import {tower} from './towers.js'
+import names from './inscriptions.json' with {type:'json'}
+
+export function drawRamparts(root,data,tile,level,uniforms){
+ const pieces=data.ramparts.tiles.get(key(tile.x/256,tile.z/256))
+ if(!pieces)return
+ const k=new Stonework(level)
+ for(const piece of pieces){
+  switch(piece.kind){
+   case 'screen':monument(k,piece);break
+   case 'edge':margin(k,piece);break
+   case 'tower':tower(k,piece);break
+   case 'drawbridge':drawbridge(k,piece.y,names.S);break
+   default:paving(k,data,piece)
+  }
+ }
+ k.mount(root,uniforms)
+}

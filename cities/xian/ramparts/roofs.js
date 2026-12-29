@@ -1,0 +1,125 @@
+import {paint} from './materials.js'
+const {abs,min,max,ceil,cos,sin,PI}=Math
+const tile=paint(0x374a48,0,.22)
+const honey=paint(0x8d6c44,0,1.19)
+const beam=paint(0x4b251d,0,.41)
+const rim=paint(0x627068,0,.4)
+const ridge=paint(0x586562,0,.36)
+const lamp=paint(0xb59259,0,-2.28)
+const gold=paint(0xb78f46,0,.93)
+const teal=paint(0x27525b,0,.55)
+const brackets=paint(0x263d49,0,.62)
+const timber=paint(0x78362a,0,.57)
+
+function ornament({p,k},x,y,side){
+ const s=side
+ const a=(u,v,z=0)=>p(x+s*u,y+v,z)
+ k.rod(ridge,a(-.07,.05),a(.41,.74),.35,.186,7)
+ k.rod(tile,a(.41,.74),a(.242,1.079),.199,.026,6)
+ k.rod(tile,a(.32,.51),a(.72,.94),.193,.042,6)
+ k.rod(ridge,a(.045,.19),a(-.53,.39),.234,.115,6)
+ k.rod(tile,a(-.53,.39),a(-.57,.572),.115,.026,6)
+ if(k.fine){
+  for(const v of [-1,1]){
+   k.rod(gold,a(-.124,.35,v*.17),a(-.134,.35,v*.216),.046)
+   k.rod(rim,a(-.047,.027,v*.195),a(.31,.45,v*.177),.064,.031)
+  }
+ }
+}
+
+// A broken hip meets the triangular gable of the top roof. Lower roofs
+// terminate against the upper gallery. Pitch steepens towards the ridge
+// and turns upwards only at the corners of the eaves.
+export function roof(frame,w,d,y,rise,sweep,crown){
+ const {k,p,box,horizontal}=frame
+ const a=w/2,b=d/2
+ const run=crown?b:min(3.02,b-.38)
+ const hip=crown?.56:1
+ const tileX=paint(0x515959,horizontal?3:4,.14)
+ const tileZ=paint(0x515959,horizontal?4:3,.14)
+ const rows=k.fine?4:2
+ const count=k.fine?10:k.near?6:4
+ const peak=t=>y+rise*(.41*t+.59*t*t)
+ const cut=t=>min(t,hip)*run
+ const point=(u,t,s,end=false,offset=0)=>{
+  const h=peak(t)+sweep*abs(u)**5*(1-t)**3
+  if(end)return p(s*(a-cut(t)+offset),h,u*(b-t*run))
+  return p(u*(a-cut(t)),h,s*(b-t*run+offset))
+ }
+ const lower=([x,h,z],v)=>[x,h-v,z]
+ const at=t=>crown?t<.5?2*t*hip:hip+2*(t-.5)*(1-hip):t
+ for(const s of [-1,1])for(const end of [false,true]){
+  const q=(u,t,offset=0)=>point(u,t,s,end,offset)
+  const columns=end?count:count+2,len=end?d:w
+  for(let i=0;i<columns;i++){
+   const u=2*i/columns-1,v=2*(i+1)/columns-1
+   const steps=end&&crown?max(1,Math.floor(rows/2)):rows
+   for(let j=0;j<steps;j++){
+    const r=end&&crown?hip*j/steps:at(j/steps),t=end&&crown?hip*(j+1)/steps:at((j+1)/steps)
+    k.face(end?tileZ:tileX,q(u,r),q(v,r),q(v,t),q(u,t))
+   }
+   const l=q(u,0),r=q(v,0)
+   k.face(tile,l,r,lower(r,.19),lower(l,.19))
+   k.face(k.level<0?lamp:timber,lower(l,.19),lower(r,.19),lower(r,.34),lower(l,.34))
+   if(k.level<0)continue
+   k.face(lamp,lower(l,.34),lower(r,.34),lower(r,.405),lower(l,.405))
+   const inside=x=>end?p(s*(a-2.17),y-.225,x*(b-2.17)):p(x*(a-2.17),y-.225,s*(b-2.17))
+   k.face(beam,lower(l,.405),lower(r,.405),inside(v),inside(u))
+   if(k.near){
+    const L=q(u,0,.013),R=q(v,0,.013)
+    k.face(rim,lower(L,-.04),lower(R,-.04),lower(R,.017),lower(L,.017))
+    if(i%2===0)k.glow(lower(l,.39),1.25,.218,.096,.021)
+    k.face(brackets,lower(L,.13),lower(R,.13),lower(R,.161),lower(L,.161))
+   }
+  }
+  if(k.fine){
+   const tiles=ceil(len/.306)
+   for(let j=0;j<tiles;j++){
+    const t=2*(j+.5)/tiles-1,v=.135/len
+    const l=lower(q(t-v,0,.046),-.051),r=lower(q(t+v,0,.046),-.051)
+    k.face(j%2?gold:rim,l,r,lower(r,.187),lower(l,.187))
+    k.face(ridge,l,r,lower(q(t+v,.07),-.057),lower(q(t-v,.07),-.057))
+   }
+  }
+ }
+ for(const s of [-1,1])for(const e of [-1,1]){
+  const q=t=>point(s,t,e)
+  const steps=k.near?4:1
+  for(let j=0;j<steps;j++)k.rod(ridge,q(hip*j/steps),q(hip*(j+1)/steps),.111,.118,5)
+  const finial=p(s*(a+.348),y+sweep+.532,e*(b+.364))
+  k.rod(tile,q(0),finial,.148,.067,5)
+  if(k.near){
+   k.rod(rim,finial,p(s*(a+.36),y+sweep+.79,e*(b+.318)),.082,.024,5)
+   const n=k.fine?4:1
+   for(let j=0;j<n;j++){
+    const t=.072+.054*j,l=q(t),r=q(t+.028)
+    k.rod(rim,l,lower(r,-.207),.102,.081)
+    k.rod(tile,lower(r,-.207),lower(l,-.33),.068,.04)
+   }
+  }
+ }
+ if(!crown)return
+ const r=a-cut(1)
+ const z=b*(1-hip),foot=peak(hip)
+ for(const s of [-1,1]){
+  const L=point(-1,hip,s,true),R=point(1,hip,s,true),tip=point(s,1,1)
+  k.face(timber,L,R,tip)
+  k.rod(ridge,L,tip,.125,.14,5)
+  k.rod(ridge,R,tip,.125,.14,5)
+  if(k.near){
+   k.face(beam,p(s*(r+.032),foot,-z*.72),p(s*(r+.032),foot,z*.72),p(s*(r+.032),peak(1)-.53,0))
+   k.rod(teal,L,R,.117,.12,5)
+   k.rod(beam,tip,p(s*r,foot,0),.139)
+   ornament(frame,s*r,peak(1)+.24,s)
+  }
+ }
+ box(tile,0,peak(1)+.14,0,2*r+.54,.36,.395)
+ box(ridge,0,peak(1)+.345,0,2*r+.76,.112,.49)
+ if(k.near){
+  box(honey,0,peak(1)+.28,0,2*r+.78,.044,.498)
+  for(const s of [-1,1]){
+   const end=r-.388
+   for(let i=0;i<4;i++)k.rod(tile,p(s*end,peak(1)+.19,0),p(s*(end+.37*cos(i*PI/9)),peak(1)+.19+.31*sin(i*PI/9),0),.069)
+  }
+ }
+}

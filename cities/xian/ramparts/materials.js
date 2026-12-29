@@ -1,0 +1,267 @@
+import * as T from 'three'
+import {CityKit,random,mesh} from '../../../src/models/structures/kit.js'
+import plaques from './inscriptions.json' with {type:'json'}
+
+const {min,max,abs,floor,sin,cos,PI}=Math
+const worldMaterials=new WeakMap()
+
+// The channels hold the relief of fired bricks, larger paving slabs,
+// overlapping tile rolls and broad weathering. All four repeat seamlessly.
+function masonryMap(){
+ const n=512,bytes=new Uint8Array(n*n*4),rng=random(1368)
+ const field=Float32Array.from({length:256*256},rng)
+ function noise(x,y,w){
+  const mask=w-1,a=floor(x),b=floor(y),u=x-a,v=y-b
+  const i=a&mask,j=(a+1)&mask,k=(b&mask)*256,l=((b+1)&mask)*256
+  return (1-v)*((1-u)*field[i+k]+u*field[j+k])+v*((1-u)*field[i+l]+u*field[j+l])
+ }
+ function course(x,y,rows,stone,warp){
+  const b=floor(y*rows),u=8*x+(b%2)*.5,a=floor(u),v=y*rows-b
+  const tone=field[b*256+(a%8)]
+  const dx=(.5-abs(u-a-.5))*64,dz=(.5-abs(v-.5))*n/rows
+  const dist=min(dx,dz)+warp
+  const joint=stone?.28:.395
+  const fill=.66+.306*tone
+  if(dist<1)return joint
+  if(dist<2.1)return (v>.5&&dz<dx||u-a>.5&&dx<dz)?fill+.16:fill-.23
+  return fill
+ }
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const x=(i+.5)/n,y=(j+.5)/n,k=(j*n+i)*4
+  const low=noise(x*8,y*8,8),mid=noise(x*32,y*32,32),coarse=noise(x*128,y*128,128)
+  const grit=.19*(rng()-.5)+.19*(coarse-.5)+.12*(mid-.5)
+  const warp=.8*(mid-.5)+1.75*grit
+  const roll=cos(PI*32*x),rib=.6+.245*roll+.13*sin(PI*32*x)
+  const tile=(y*8)%1<.055?.38:(y*8)%1<.077?1.08:.93
+  bytes[k]=min(255,max(0,255*(course(x,y,20,false,warp)+grit)))
+  bytes[k+1]=min(255,max(0,255*(course(x,y,11,true,warp)+grit*.72)))
+  bytes[k+2]=min(255,max(0,255*(rib*tile+grit*.33)))
+  bytes[k+3]=255*(.55*low+.23*mid+.14*coarse+.08*rng())
+ }
+ const tex=new T.DataTexture(bytes,n,n)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.magFilter=T.LinearFilter
+ tex.minFilter=T.LinearMipmapLinearFilter
+ tex.anisotropy=4
+ tex.generateMipmaps=true
+ tex.needsUpdate=true
+ return tex
+}
+
+function material(uniforms){
+ const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const relief=masonryMap()
+ m.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{relief:{value:relief},sgNight:uniforms.sgNight,sgWet:uniforms.sgWet,
+   sgLightDir:uniforms.sgLightDir,skyTime:uniforms.skyTime})
+  shader.vertexShader=`
+   attribute vec3 finish;
+   varying vec3 site,coat;
+   uniform float skyTime;
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   site=position;
+   coat=finish;
+   if(finish.x==7.){
+    float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
+    transformed.xz+=normal.xz*(.114*finish.z*ripple);
+    transformed.y+=.061*finish.z*sin(.65*position.z+4.3*skyTime);
+   }
+  `)
+  shader.fragmentShader=`
+   varying vec3 site,coat;
+   uniform float sgNight,sgWet;
+   uniform vec3 sgLightDir;
+   uniform sampler2D relief;
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float style=floor(coat.x+.5);
+   float light=coat.y;
+   vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+   vec3 eye=normalize(cameraPosition-site);
+   vec3 warm=vec3(1.,.455,.137);
+   float grain=1.;
+   float gloss=0.;
+   if(style>.5&&style<6.5){
+    vec2 st=vec2(abs(n.x)>abs(n.z)+.002?site.z:site.x,site.y);
+    bool floorStone=style==2.;
+    bool tile=style==3.||style==4.;
+    if(floorStone)st=site.xz;
+    if(tile)st=style==3.?site.xz:site.zx;
+    vec2 pitch=floorStone?vec2(4.08,2.8):tile?vec2(3.1,2.9):vec2(3.16,2.4);
+    if(style==5.)pitch=vec2(7.2,4.4);
+    vec4 pattern=texture2D(relief,st/pitch);
+    float stain=texture2D(relief,st*vec2(.044,.022)).a;
+    if(tile){
+     grain=.38+pattern.b*1.11;
+     gloss=.14;
+    }else{
+     grain=(floorStone?pattern.g:pattern.r)*1.212;
+     gloss=floorStone?.047:.01;
+    }
+    grain*=.62+.49*stain+.24*pattern.a;
+    if(floorStone){
+     grain*=.89+.21*texture2D(relief,st*vec2(.136,.071)).a;
+     light*=.69+.82*stain;
+    }
+    outgoingLight*=grain;
+    if(style==6.){
+     float damp=texture2D(relief,st*vec2(.073,.011)).a;
+     float soot=smoothstep(.62,.86,damp+.11*pattern.a);
+     float edge=(1.-smoothstep(.0,.09,coat.z))+.56*smoothstep(.48,.70,coat.z);
+     outgoingLight*=1.-.19*edge-.21*soot;
+     float fan=pow(.5+.5*cos(.48*st.x+.27),1.85);
+     light+=fan*(.38+.86*coat.z);
+    }
+    float wet=sgWet*(.29+.71*abs(n.y));
+    float sun=max(0.,dot(n,normalize(eye+sgLightDir)));
+    outgoingLight*=1.-.21*wet;
+    outgoingLight+=vec3(1.,.938,.865)*(gloss+.46*wet)*pow(sun,46.)*grain*(1.-sgNight);
+    outgoingLight+=wet*pow(1.-abs(dot(eye,n)),3.)*vec3(.15,.185,.205)*(1.-.85*sgNight);
+   }
+   if(style==8.){
+    float oak=texture2D(relief,site.xz*vec2(.121,1.59)).a;
+    outgoingLight*=.41+.95*oak;
+   }
+   if(light>0.)outgoingLight+=sgNight*light*grain*warm*(diffuseColor.rgb*.89+.038);
+   if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);
+   #include <opaque_fragment>
+  `)
+ }
+ return m
+}
+
+// Screen-facing aureoles and horizontal pools share a draw call. Their
+// extent is in metres and the depth buffer hides occluded lights.
+function glowMaterial(uniforms){
+ return new T.ShaderMaterial({
+  uniforms:{night:uniforms.sgNight},transparent:true,blending:T.AdditiveBlending,
+  side:T.DoubleSide,forceSinglePass:true,depthWrite:false,
+  vertexShader:`attribute vec3 shape;
+   attribute vec3 tint;
+   varying vec3 color;
+   varying vec2 delta;
+   void main(){
+    delta=shape.xy;
+    color=tint;
+    vec3 p=position;
+    if(shape.z<0.)p.xz-=shape.xy*shape.z;
+    vec4 eye=modelViewMatrix*vec4(p,1.);
+    if(shape.z>0.)eye.xyz+=vec3(shape.xy*shape.z,.137);
+    gl_Position=projectionMatrix*eye;
+   }`,
+  fragmentShader:`uniform float night;
+   varying vec3 color;
+   varying vec2 delta;
+   void main(){
+    float w=max(0.,1.-dot(delta,delta));
+    gl_FragColor=vec4(color,night*w*w*w);
+   }`
+ })
+}
+
+const titles=Object.values(plaques).slice(1)
+function signs(uniforms){
+ const canvas=document.createElement('canvas')
+ canvas.width=512;canvas.height=128*titles.length
+ const ctx=canvas.getContext('2d')
+ ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.fillStyle='#121724'
+ ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.font='bold 96px KaiTi, "Noto Serif CJK SC", serif'
+ for(const [i,label] of titles.entries()){
+  const y=i*128
+  ctx.strokeStyle='#af8845';ctx.lineWidth=3
+  ctx.strokeRect(9,y+6,494,116)
+  ctx.strokeRect(15,y+11,482,106)
+  for(const [j,c] of Array.from(label).entries()){
+   ctx.fillStyle='#655039';ctx.fillText(c,143+j*115,y+63)
+   ctx.fillStyle='#f4d98c';ctx.fillText(c,141+j*115,y+60)
+  }
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide,map})
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.sgNight=uniforms.sgNight
+  shader.fragmentShader='uniform float sgNight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   outgoingLight+=sgNight*diffuseColor.rgb*vec3(1.24,.69,.31);
+   #include <opaque_fragment>
+  `)
+ }
+ return mat
+}
+
+export const paint=(color,style=0,glow=0)=>({color,style,glow})
+export class Stonework extends CityKit{
+ finish=[]
+ labels=[]
+ lights=[]
+ shape=[]
+ tint=[]
+ shadows=[]
+ shade=[]
+ constructor(level){
+  super()
+  this.level=level
+  this.fine=level>=2
+  this.near=level>=1
+ }
+ face(tone,a,b,c,d,shade=1,freedom=null){
+  const t=typeof tone==='number'?null:tone
+  super.face(t?.color??tone,a,b,c,d,shade)
+  const style=t?.style??0,glow=t?.glow??0
+  for(let j=0;j<(d?4:3);j++)this.finish.push(style,glow,freedom?freedom[j]:+(j<2))
+ }
+ glow(p,radius,r=.35,g=.13,b=.027){
+  if(!this.near)return
+  for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+   this.lights.push(...p);this.shape.push(x,y,radius);this.tint.push(r,g,b)
+  }
+ }
+ title(label,a,b,c,d){
+  if(this.level>=0&&label)this.labels.push({label,a,b,c,d})
+ }
+ shadow(a,b,c,d,alpha=.48){
+  if(!this.near)return
+  this.shadows.push(...a,...b,...c,...a,...c,...d)
+  for(const value of [alpha,alpha,0,alpha,0,0])this.shade.push(0,0,0,value)
+ }
+ mount(root,uniforms){
+  if(!this.p.length)return
+  let shared=worldMaterials.get(uniforms)
+  if(!shared){
+   shared={wall:material(uniforms),glow:glowMaterial(uniforms),
+    shade:new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,vertexColors:true,depthWrite:false})}
+   worldMaterials.set(uniforms,shared)
+  }
+  const main=this.put(root,'Xi’an fortifications',this.fine,shared.wall)
+  main.geometry.setAttribute('finish',new T.Float32BufferAttribute(this.finish,3))
+  if(this.shadows.length){
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(this.shadows,3))
+   g.setAttribute('color',new T.Float32BufferAttribute(this.shade,4))
+   mesh(root,'Rampart occlusion',g,shared.shade,false,false)
+  }
+  if(this.lights.length){
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(this.lights,3))
+   g.setAttribute('shape',new T.Float32BufferAttribute(this.shape,3))
+   g.setAttribute('tint',new T.Float32BufferAttribute(this.tint,3))
+   mesh(root,'Lantern pools',g,shared.glow,false,false)
+  }
+  if(this.labels.length&&typeof document!=='undefined'){
+   const points=[],uv=[]
+   for(const {label,a,b,c,d} of this.labels){
+    const i=titles.indexOf(label),v=1-(i+1)/titles.length,w=1-i/titles.length
+    points.push(...a,...b,...c,...a,...c,...d)
+    uv.push(0,v,1,v,1,w,0,v,1,w,0,w)
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   g.computeVertexNormals()
+   mesh(root,'Gate inscriptions',g,shared.signs??=signs(uniforms))
+  }
+ }
+}

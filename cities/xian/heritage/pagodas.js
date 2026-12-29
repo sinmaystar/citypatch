@@ -2,7 +2,7 @@ import {M,paint} from './finishes.js'
 
 const {sin,cos,PI,abs,max,min}=Math
 const shadedBrick=paint(0x957c65,.54,2,.05,2)
-const litGlass=paint(0x594437,11.1,0,.38,3)
+const litGlass=paint(0x927550,10.43,0,.38,3)
 const litLedge=paint(shadedBrick.rgb,1.38,2,.05,2)
 const litCoping=paint(M.coping.rgb,.94,1,.06)
 const floodlight=paint(0x392e26,.33,3,.13)
@@ -222,7 +222,7 @@ export function pagoda(batch,site){
  for(let k=0;k<site.tiers.length;k++){
   // The upper courses catch the floodlights above the temple roofs.
   // The day colour of the loess brick stays the same from base to crown.
-  const body=great?paint(M.loess.rgb,2.18+min(4,k)*.457,2,.03,2):M.ash
+  const body=great?paint(M.loess.rgb,1.837+min(4,k)*.276,2,.03,2):M.ash
   const [y,r,h]=site.tiers[k],taper=great?.31:k===0?.24:.04
   const tier={y,r,h,taper,body,great,k}
   const next=site.tiers[k+1]||(great?[57.85,6.84]:[42.75,2.51])

@@ -54,6 +54,24 @@ const evening=`
     vec3 ice=mix(vec3(.76,.83,.927),vec3(.757,.546,.337),sgDusk);
     return mix(sky,ice,.119*lens*thin);
   }
+
+  vec3 afterglow(vec3 sky,vec3 ray,vec3 photo,float cover){
+    float civil=smoothstep(-.188,-.084,sgSolar.y)*(1.-smoothstep(-.037,.025,sgSolar.y));
+    float strength=civil*(1.-sgOvercast);
+    if(strength<.002)return sky;
+    float altitude=max(0.,ray.y);
+    float facing=max(0.,dot(sgSolar,ray));
+    float high=smoothstep(-.155,-.031,sgSolar.y);
+    vec3 horizon=mix(vec3(.026,.078,.157),vec3(.138,.278,.417),high);
+    vec3 zenith=mix(vec3(.004,.022,.06),vec3(.034,.129,.268),high);
+    vec3 clear=mix(zenith,horizon,exp(-altitude*5.1));
+    float cloud=dot(photo,vec3(.34,.51,.15));
+    vec3 shade=clear*vec3(.783,.664,.663)+vec3(.067,.057,.061)*cloud;
+    vec3 blue=mix(clear,shade,cover);
+    float aureole=exp(-7.89*(1.-facing)-10.4*altitude);
+    blue+=vec3(.615,.196,.068)*high*aureole;
+    return mix(sky,blue,strength*(.983-.482*pow(facing,8.)));
+  }
 `
 
 function skyDome(scene,skyMap,u){
@@ -87,8 +105,7 @@ function skyDome(scene,skyMap,u){
         float facing=clamp(.49+.51*dot(d,sgSolar),0.,1.);
         float path=exp(-h*6.7)*aerosol*(.345+.655*facing);
         sky=mix(sky,vec3(1.31,.823,.392),path*.645);
-        float blue=smoothstep(-.131,-.071,sgSolar.y)*(1.-smoothstep(-.04,.028,sgSolar.y));
-        sky=mix(sky,sgAir*.786,.41*blue*(1.-sgOvercast)*exp(-h*4.4));
+        sky=afterglow(sky,d,photo,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
@@ -171,8 +188,8 @@ export function daylight(scene,renderer,map,touch,software){
     const warm=u.sgDusk.value*(1-state.cover)*state.day
     const altitude=u.sgSolar.value.y
     const late=state.day*(1-state.cover)*(1-T.MathUtils.smoothstep(altitude,.092,.54))
-    const residual=T.MathUtils.smoothstep(altitude,-.128,-.012)*(1-T.MathUtils.smoothstep(altitude,-.018,.055))
-    u.sgAir.value.lerp(dusty,.78*warm).lerp(horizon,.59*late).lerp(steel,.46*residual*(1-state.cover))
+    const residual=T.MathUtils.smoothstep(altitude,-.177,-.047)*(1-T.MathUtils.smoothstep(altitude,-.019,.043))
+    u.sgAir.value.lerp(dusty,.78*warm).lerp(horizon,.59*late).lerp(steel,.81*residual*(1-state.cover))
     u.sgZenith.value.lerp(steel,.66*warm)
     scene.fog.color.copy(u.sgAir.value)
     const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)

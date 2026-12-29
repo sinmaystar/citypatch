@@ -34,24 +34,36 @@ function soil(data,u,portal,field){
         vec3 fine=texture2D(xaSoil,p*.51).rgb-.5;
         vec3 deep=texture2D(xaSoil,p*.085+fine.xy*.073).rgb-.5;
         float mineral=texture2D(xaSoil,p*.009).b-.5;
-        float edgeDetail=1.-smoothstep(.034,.214,length(fwidth(p)));
-        float built=smoothstep(.48,.66,xaZone.x+.54*deep.b+.31*fine.b);
+        vec2 sampleWidth=fwidth(p);
+        float built=smoothstep(.39,.653,xaZone.x+.54*deep.b+.31*fine.b);
         float damp=clamp(.68*xaZone.y+sgWet,0.,1.);
         float grass=clamp(1.+1.51*fine.b+1.73*deep.b+.89*mineral,.26,1.91);
         vec3 stone=texture2D(xaPaver,p*.188).rgb-.5;
-        vec2 grid=vec2(p.x/.69,p.y/.35);
-        grid.x+=.5*floor(grid.y);
-        vec2 gap=abs(fract(grid)-.5);
-        float mortar=smoothstep(.469,.5,max(gap.y,gap.x));
+        float flags=smoothstep(.812,.982,xaZone.x);
+        vec2 size=mix(vec2(4.8),vec2(.92,.46),step(.884,xaZone.x));
+        vec2 grid=p/size;
+        grid.x+=.5*floor(grid.y)*step(.884,xaZone.x);
         vec2 cell=floor(grid);
-        float unitTone=fract(52.982*.1*fract(dot(cell,vec2(.0671106,.0058372))));
-        float block=1.+.084*(unitTone-.5)-.23*mortar;
-        float granite=clamp(1.+1.58*stone.b+1.07*deep.b,.49,1.37)*mix(1.,block,edgeDetail);
-        float stain=clamp(1.+.48*mineral+.32*deep.b,.84,1.13);
-        diffuseColor.rgb*=mix(grass,granite*stain,built);
+        vec3 seed=fract(cell.xyx*vec3(.3013,.1113,.1765));
+        seed+=dot(seed,seed.zyx+21.81);
+        float tone=fract((seed.x+seed.y)*seed.z)-.5;
+        vec2 gap=(.5-abs(fract(grid)-.5))*size;
+        vec2 footprint=max(sampleWidth,vec2(.003));
+        vec2 bevel=(gap+fine.z*.011)/footprint;
+        vec2 seam=1.-smoothstep(.006/footprint-.5,.006/footprint+.5,bevel);
+        seam*=min(vec2(1.),.018/footprint);
+        float joint=max(seam.x,seam.y);
+        float focus=1.-smoothstep(.05,.33,max(sampleWidth.x,sampleWidth.y));
+        float plank=1.+focus*(.241*tone-.528*joint);
+        float granite=clamp(1.+fine.b*.91+stone.b*.24+deep.b*.57,.724,1.298);
+        float yard=clamp(1.+stone.b*1.38+deep.b*1.27,.49,1.42);
+        float stain=clamp(1.+.419*mineral+.282*deep.b,.864,1.124);
+        diffuseColor.rgb*=mix(grass,mix(yard,granite,flags)*stain*plank,built);
+        diffuseColor.rgb*=1.+vec3(.055,.012,-.063)*tone*focus*flags;
         ${field?'vec3 pools;float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built,pools);totalEmissiveRadiance+=pools*sgNight;':''}
         diffuseColor.rgb*=1.-.21*damp;
-        vec2 bump=mix(.73*fine.xy+.42*deep.xy,stone.xy*.35,built);
+        vec2 lip=sign(fract(grid)-.5)*seam;
+        vec2 bump=mix(.73*fine.xy+.42*deep.xy,mix(stone.xy*.35,.149*fine.xy,flags)+lip*.165,built);
       `)
       .replace('#include <lights_fragment_begin>',`
         vec2 xaShade=xaProjection(xaWorld);
@@ -141,7 +153,8 @@ export function terrain(root,data,x,z,step,u){
     const o=3*i
     p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
-    usage[i*2]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?255:0
+    const concrete=zone===3||zone===13
+    usage[i*2]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0
     usage[i*2+1]=255*(1-max(0,min(1,d*.166)))
     coast[i]=d
     if(d<0)wet=true

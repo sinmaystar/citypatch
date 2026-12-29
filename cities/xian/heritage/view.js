@@ -5,6 +5,18 @@ import {tower} from './towers.js'
 import {Masonry} from './mesh.js'
 import {finish} from './finishes.js'
 import {terrace} from './terraces.js'
+import {face,position} from './layout.js'
+
+function gallery(root,site){
+ const lights=root.userData.emitters??=[]
+ for(let side=0;side<4;side++){
+  const frame=face(site,side),count=Math.round(frame.w*2/5)
+  for(let i=0;i<count;i++){
+   const [x,z]=position(frame,frame.w*((2*i+1)/count-1),frame.d-3.2)
+   lights.push({x,y:site.y+site.deck,z,k:0,r:6.6,gain:.69})
+  }
+ }
+}
 
 export function drawHeritage(root,data,tile,level,uniforms){
  let batch
@@ -15,7 +27,10 @@ export function drawHeritage(root,data,tile,level,uniforms){
   else if(site.id==='pilgrim')pilgrim(batch,site)
   else{
    terrace(batch,site)
-   if(site.arch)tower(batch,site)
+   if(site.arch){
+    tower(batch,site)
+    if(level>=1)gallery(root,site)
+   }
    else pagoda(batch,site)
   }
  }

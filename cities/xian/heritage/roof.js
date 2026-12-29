@@ -1,8 +1,9 @@
-import {M,paint} from './finishes.js'
+import {lightKind,M,paint} from './finishes.js'
 
-const green=paint(0x47623c,1.07,3,.42)
+const green=paint(0x466d51,1.46,3,.42,lightKind.roof)
 const grey=paint(0x625f55,.44,3,.29)
-const tileCap=paint(0x829f78,1.73,0,.46)
+const tileCap=paint(0x93a471,2.07,0,.46,lightKind.ridge)
+const hip=paint(0xc8b764,2.46,0,.57,lightKind.ridge)
 
 function crest(g,a,b,r,p){
  g.rod(a,b,r,p,g.level>=1?6:4,r,false)
@@ -110,7 +111,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    const t=j/rows,u=(j+1)/rows
    crest(g,point(1,t,.09),point(1,u,.09),.184,cap)
    if(details){
-    crest(g,point(1,t,.24),point(1,u,.24),.058,glazed?tileCap:grey)
+    crest(g,point(1,t,.24),point(1,u,.24),glazed?.098:.058,glazed?hip:grey)
     crest(g,point(1,t,.47),point(1,u,.47),.008,M.metal)
     crest(g,point(1,t,.2),point(1,t,.47),.012,M.metal)
    }

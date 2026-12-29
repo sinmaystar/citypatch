@@ -7,6 +7,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 export function tablet(text){
@@ -19,7 +20,7 @@ export const M={
  loess:paint(0xd6b991,1.5,2,.03,2),ash:paint(0xc1b8ab,.78,2,.035,2),
  coping:paint(0xa59686,.6,1,.06),stone:paint(0xc7bba7,.82,3,.11),
  marble:paint(0xe6dbc2,1.23,3,.12),walk:paint(0xa59785,.39,11,.12),
- emerald:paint(0x477958,.92,4,.55),slate:paint(0x726e68,.13,4,.21),
+ emerald:paint(0x356456,1.28,4,.55,lightKind.roof),slate:paint(0x726e68,.13,4,.21),
  beam:paint(0xffffff,3.25,5,.19),brocade:paint(0xd9caa8,2.37,6,.12),
  screen:paint(0xffe9cf,1.46,7,.09),fret:paint(0xded2a6,1.7,8,.2),
  drip:paint(0xffffff,2.22,9,.16),teeth:paint(0xc8b098,.87,10),
@@ -31,7 +32,7 @@ export const M={
  jade:paint(0x436e54,1.1,0,.46),metal:paint(0x6f5738,.61,3,.7),
  gilt:paint(0xf0be59,2.25,0,.95),bronze:paint(0xb58942,2,3,.6),
  ink:paint(0x241915,.28),lamp:paint(0xffd789,5.8,0,.05),
- flame:paint(0xd62d14,1.55,0,.32),amber:paint(0xffc464,4.65),
+ flame:paint(0xe51f15,3.85,0,.32,lightKind.silk),amber:paint(0xffc464,4.65),
  void:paint(0x1c1411,.15),glass:paint(0x354143,.46,0,.36),
  cedar:paint(0x77964c,.23,cedarLayer),cypress:paint(0x5e7c4d,.23,cedarLayer)
 }
@@ -322,6 +323,7 @@ export function finish(uniforms){
    float gloss=xaFinish.z;
    float power=xaFinish.y;
    float lamp=xaFinish.w;
+   bool statue=abs(lamp-${lightKind.statue}.)<.5;
    if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
    if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
    if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
@@ -341,28 +343,44 @@ export function finish(uniforms){
      float pool=.5+.5*cos(uv.x*.8);
      float height=clamp(-xaUV.y*.47,0.,1.);
      if(power>1.){
-      float gradient=1.1-height*.8;
-      power*=gradient*(.55+.98*pool)+.58*(1.-smoothstep(.15,.76,height));
-      lampColor=vec3(1.58,.675,.037);
+      float low=exp(-3.82*height);
+      float uplight=.56+.44*pool+.68*pool*pool*low;
+      power*=(.235+1.48*low)*mix(uplight,.894,smoothstep(.34,.89,height));
+      lampColor=mix(vec3(1.24,.676,.422),vec3(.585,.526,.639),smoothstep(.04,.92,height));
      }else power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
      tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
     }
    }
    if(lamp>3.5&&lamp<4.5){
-    lampColor=vec3(1.,.595,.094);
-    power*=.46+.61*smoothstep(.46,1.,xaTint.a);
+    float bay=fract((xaUV.x*4.-5.)/5.5+.5)-.5;
+    float spotGain=exp(-11.*bay*bay);
+    lampColor=vec3(1.,.598,.319);
+    power*=(.058+.561*spotGain)*(.21+.89*smoothstep(.46,1.,xaTint.a));
    }
    if(lamp>4.5)lampColor=vec3(1.,.932,.71);
+   if(abs(lamp-${lightKind.roof}.)<.5){
+    lampColor=vec3(1.01,.87,.48);
+    power*=.71+.3*xaTint.a*xaTint.a;
+   }
+   if(abs(lamp-${lightKind.ridge}.)<.5)lampColor=vec3(1.53,1.044,.449);
    diffuseColor.rgb=tint*xaTint.a*(1.-.25*sgWet);
    if(art.a<.36)discard;
    float relief=dot(art.rgb,vec3(.3,.55,.15));
-   if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655);
+   if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655)*(1.-smoothstep(.017,.064,fwidth(xaUV.x)));
    vec3 luminous=tint+.13*vec3(dot(tint,vec3(.3,.55,.15)));
    if(lamp<.5&&layer<9.5){
     float red=smoothstep(.11,.48,tint.r-1.8*tint.g);
-    luminous+=red*tint.r*vec3(-.25,.3,.2);
+    luminous+=red*tint.r*vec3(.122,-.053,-.039);
    }
    if(lamp<.5&&layer<14.5)luminous+=.06*vec3(1.,.7,.13)*tint.g;
+   if(abs(lamp-${lightKind.silk}.)<.5){
+    float rib=.5+.5*cos(xaUV.x*100.531);
+    float fine=1.-smoothstep(.009,.036,fwidth(xaUV.x));
+    luminous=(tint*vec3(1.,.41,.35)+vec3(.134,.009,.002))*(.816+fine*(.22-.68*pow(rib,4.)));
+   }
+   if(abs(lamp-${lightKind.screen}.)<.5){
+    luminous=vec3(.76,.005,.006)*(.276+art.r)+tint*vec3(.87,.423,.192);
+   }
    totalEmissiveRadiance=power*sgNight*lampColor*luminous*mix(.1,1.,xaTint.a);
    totalEmissiveRadiance+=(1.-sgNight)*min(power,2.)*.089*tint;
    if(lamp>2.5&&lamp<3.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
@@ -372,11 +390,11 @@ export function finish(uniforms){
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=lamp>5.5?.003:(layer>.5&&layer<4.5)?.018:.001;
+   float depth=statue?.003:(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
-   if(lamp>5.5){
+   if(statue){
     vec3 lower=mat3(viewMatrix)*normalize(vec3(-.57,-.48,.82));
     float contour=pow(max(0.,dot(normal,normalize(lower+normalize(vViewPosition)))),17.);
     float beam=max(0.,dot(lower,normal));

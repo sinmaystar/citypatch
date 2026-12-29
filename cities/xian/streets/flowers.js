@@ -69,7 +69,9 @@ export function blossoms(uniforms){
       vec3 bloom=diffuseColor.rgb*(.61+dotting.g*.735);
       vec3 tint=mix(bush,bloom,flower*raised);
       diffuseColor.rgb=tint*max(.26,1.+cluster*1.6+erode*1.2)*(1.-sgWet*.19);
-      totalEmissiveRadiance=sgNight*diffuseColor.rgb*vec3(.186,.093,.046);
+      float radius=length(spot.xz-vec2(-61.494,-.272));
+      float uplight=.22+.7*exp(-.245*abs(radius-42.8))+.5*exp(-.18*abs(radius-20.));
+      totalEmissiveRadiance=sgNight*diffuseColor.rgb*uplight*vec3(.761,.552,.462);
     `)
   }
   finishes.set(uniforms,m)

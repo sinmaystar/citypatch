@@ -1,9 +1,17 @@
 import {posts} from './layout.js'
-import {M,paint,tablet} from './finishes.js'
+import {lightKind,M,paint,tablet} from './finishes.js'
 import {roof} from './roof.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
 const vermilion=paint(0x972817,1.41,0,.28)
+const redSilk=paint(0xffded1,1.54,7,.09,lightKind.screen)
+const cinnabar=paint(0x942816,1.14,3,.2)
+const pine=paint(0xb0d2c8,1.13,8,.21)
+const pineBar=paint(0x334f40,.87,3,.23)
+const whitewash=paint(0xe9ceb3,1.73,3,.03)
+const casework=paint(0x73311f,.83,3,.11)
+const lowerScreen=paint(0xb9a396,.59,7,.09)
+const urn=paint(0xe5b552,1.43,3,.87)
 const ridgeline=paint(0x746340,1.13,3,.57)
 const cypress=paint(0x363628,2.3,3)
 
@@ -26,14 +34,18 @@ export function lantern(g,x,y,z,r,drop=.73){
  ring(-.63,.41,-.56,.49,M.gilt)
 }
 
-function levelDoor(g,x,z,y,w,h,level){
+function levelDoor(g,x,z,y,w,h,level,screen){
  const n=level===2?4:2
- g.wall(x-w/2,y,x+w/2,y+h,z,M.red,undefined,[.71,.71,.34,.34])
+ g.wall(x-w/2,y,x+w/2,y+h,z,screen===lowerScreen?casework:M.red,undefined,[.71,.71,.34,.34])
  for(let i=0;i<n;i++){
   const d=w/n,a=x-w/2+i*d
-  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,M.screen,[0,0,d*1.25,h*.63],[.78,1,.56,.34])
+  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,screen,[0,0,d*1.25,h*.63],[.78,1,.56,.34])
   if(level===2){
-   g.box(a+.015,y,z+.04,.092,h,.114,vermilion)
+   g.box(a+.015,y,z+.04,.092,h,.114,screen===lowerScreen?casework:vermilion)
+   for(const sign of [-1,1]){
+    const u=a+d/2+sign*(d*.5-.076)
+    g.wall(u-.012,y+h*.265,u+.012,y+h*.938,z+.067,darkGold)
+   }
    g.wall(a+.072,y+.157,a+d-.072,y+h*.229,z+.063,M.brocade)
    if(i===1||i===2){
     g.box(a+d*.49,y+.96,z+.12,.093,.14,.051,M.bronze)
@@ -91,20 +103,21 @@ function gallery(g,y,upper){
  const front=d-2.3
  const h=upper?2.32:3.49
  const drum=g.frame.site.id==='drum'
+ const screen=drum?M.screen:upper?redSilk:lowerScreen
  const locations=row.map((u,i)=>Math.abs(u)===w?Math.sign(u)*span:u)
- g.wall(-w+2.3,y,w-2.3,y+h+.35,front,M.lime,[-w*.2,0,w*.2,1.5],[1,1,.45,.45])
+ g.wall(-w+2.3,y,w-2.3,y+h+.35,front,drum?M.lime:upper?cinnabar:whitewash,[-w*.2,0,w*.2,1.5],[1,1,.45,.45])
  g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,M.soffit,[-w,0,w,1],[.55,.55,.21,.21])
  if(g.level<0){
-  g.wall(-front*.62,y,front*.62,y+h,front+.03,M.screen,[-w/2,0,w/2,3])
+  g.wall(-front*.62,y,front*.62,y+h,front+.03,screen,[-w/2,0,w/2,3])
   for(const x of locations)g.wall(x-.21,y,x+.21,y+h,z,M.lacquer)
  }
  if(upper){
   g.box(0,y-.31,z,span*2+.37,.34,.43,M.bronze)
   g.wall(-span-.15,y-.298,span+.15,y,z+.223,M.scroll,[0,0,span*.7,1])
-  g.wall(-span,y,span,y+.91,z+.075,M.fret,[0,0,span*1.33,1])
+  g.wall(-span,y,span,y+.91,z+.075,drum?M.fret:pine,[0,0,span*1.33,1])
   if(g.level===2)for(let i=0;i<2*span/.23;i++){
    const x=i*.23-span
-   g.wall(x-.016,y+.1,x+.016,y+.86,z+.094,ridgeline)
+   g.wall(x-.016,y+.1,x+.016,y+.86,z+.094,drum?ridgeline:pineBar)
   }
   g.box(0,y+.85,z+.075,2*span,.108,.12,M.red)
   g.box(0,y+.045,z+.075,2*span,.1,.125,M.red)
@@ -114,12 +127,12 @@ function gallery(g,y,upper){
    const x=locations[k],left=locations[k-1],mid=(x+left)/2
    column(g,x,y,z,h,upper?.143:.216)
    if(k>1&&k<locations.length-1&&(upper||k>2&&k<locations.length-2)){
-    levelDoor(g,mid,front+.06,y,x-left-.09,h,g.level)
+    levelDoor(g,mid,front+.06,y,x-left-.09,h,g.level,screen)
    }
    if(g.level>0){
     g.box(x,y+h-.03,z-1.15,.24,.31,2.62,M.walnut)
     g.wall(left,y+h,x,y+h+.54,z+.238,upper?M.brocade:M.beam,[0,0,drum?2:1,1])
-    if(k>1&&k<locations.length-1){
+    if(drum&&k>1&&k<locations.length-1){
      lantern(g,mid,y+h-.65,z+.28,upper?.355:.386)
     }
     if(!upper&&k>=2&&k<=5){
@@ -133,7 +146,7 @@ function gallery(g,y,upper){
     }
    }
   }
-  if(g.level>0)lantern(g,span+1.55,y+h+.48,z+1.55,.53,2.12)
+  if(drum&&g.level>0)lantern(g,span+1.55,y+h+.48,z+1.55,.53,2.12)
  }
  g.box(0,y+h,z,2*span+.42,.55,.463,M.walnut)
  if(g.frame.i===0)g.floor(-span-.35,-z-.35,span+.35,z+.35,y+h+.54,M.soffit,[-w*.15,-d*.15,w*.15,d*.15])
@@ -247,14 +260,14 @@ function finial(batch,site){
   for(let i=0;i<16;i++){
    const a=i*Math.PI/8,u=Math.cos(a),v=Math.sin(a)
    g.rod([u*.88,32.7,v*.88],[u*.704,33.44,v*.704],.037,M.bronze,5,.038,false)
-   g.rod([u*.624,34.06,v*.624],[u*.721,35.48,v*.721],.017,M.gilt,4,.014,false)
+   g.rod([u*.598,34.06,v*.598],[u*.742,35.48,v*.742],.017,M.gilt,4,.014,false)
   }
  }
  const tiers=[[32.18,1.14],[32.52,.99],[32.72,.91],[33.02,.81],[33.29,.72],[33.46,.69],
-  [33.56,.79],[33.75,.87],[33.91,.77],[34.06,.62],[35.46,.718],[35.69,.617],[35.88,.38],[36,.026]]
+  [33.56,.79],[33.75,.87],[33.91,.77],[34.06,.58],[35.46,.738],[35.64,.792],[35.78,.676],[35.93,.352],[36,.026]]
  for(let j=1;j<tiers.length;j++){
   const [y,r]=tiers[j-1],[h,s]=tiers[j]
-  g.rod([0,y,0],[0,h,0],r,j>=10?M.gilt:j%2?M.jade:M.metal,batch.level>1?24:batch.level>0?10:6,s,false)
+  g.rod([0,y,0],[0,h,0],r,j>=9?urn:j%2?M.jade:M.metal,batch.level>1?24:batch.level>0?10:6,s,false)
  }
 }
 

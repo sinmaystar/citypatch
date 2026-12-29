@@ -14,7 +14,7 @@ const belt=(k,c,a,b,r,u,h,y=h)=>{
 
 function parterre(soil,stones,iron,lights,y,level){
   const n=level>=2?320:level===1?184:96
-  const colors=[0xc12b39,0xf6bd28,0xd73630,0xffcc31,0xae2635]
+  const colors=[0x922a4f,0xf8d36c,0xac243c,0xfaca48,0x9c2242]
   const shade=[0x474738,0x4d5347,0x41453d,0x52524b]
   const stair=-PI/2
   function profile(angle){
@@ -152,6 +152,13 @@ export function drawRoundabout(root,data,tile,level,u){
   const road=new CityKit(),stone=new CityKit(),soil=new CityKit(),iron=new CityKit(),lights=new CityKit()
   trafficCircle(road,stone,iron,lights,y,level)
   parterre(soil,stone,iron,lights,y,level)
+  if(level>=1){
+    const emitters=root.userData.emitters??=[]
+    for(let i=0;i<40;i++){
+      const [x,,z]=segment((i+.25)*tau/40,43.36,y)
+      emitters.push({x,z,y,r:11.6,k:0,gain:.67})
+    }
+  }
   road.put(root,'Bell Tower roundabout',false,bitumen(u))
   stone.put(root,'Island paving',false,granite(u))
   soil.put(root,'Seasonal flower beds',true,blossoms(u))

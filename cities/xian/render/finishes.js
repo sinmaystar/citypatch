@@ -41,7 +41,9 @@ const asphalt=`
  float scar=paint*smoothstep(.058,.194,.4*chips-grains.b-crack*.65);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.128,.122,.119),.7*scar);
  diffuseColor.rgb*=wear*(1.-.12*oil)*(1.-.184*sgWet);
- totalEmissiveRadiance+=sgNight*diffuseColor.rgb*vec3(.077,.059,.041);
+ float flood=1.-smoothstep(8.6,21.,abs(radial-54.78));
+ vec3 ambient=vec3(.105,.092,.084)+vec3(.131,.14,.171)*flood;
+ totalEmissiveRadiance+=sgNight*diffuseColor.rgb*(ambient+paint*.085);
 `
 const stone=`
  vec2 p=xaPoint.xz;

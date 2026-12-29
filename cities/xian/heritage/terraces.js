@@ -7,6 +7,8 @@ const tunnel=paint(0x978976,3.31,1,.015,4)
 const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
 const shaded=paint(0xbab7af,1.43,1,.09,1)
 const handrail=paint(0xe6dbc2,1.07,3,.12,5)
+const alabaster=paint(0xe2ded4,.89,3,.18,5)
+const medallion=paint(0x948672,.48,3,.17)
 
 // The crossing vaults end at the diagonal where both cylinders have the
 // same elevation. Their openings stay clear through the extended landing.
@@ -88,7 +90,7 @@ function railings(batch,site){
   const n=Math.max(1,Math.round(length/1.83))
   const slope=low!==high
   const parapet=height<1
-  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:handrail
+  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:id==='bell'?alabaster:handrail
   if(g.level<0){
    g.quad(p,[start,low,v],[end,high,v],[end,high+height*.76,v],[start,low+height*.76,v])
    continue
@@ -105,7 +107,17 @@ function railings(batch,site){
    if(g.level===2){
     g.box(x,y+.8,v,.255,.068,.255,p)
     g.box(x,y+.86,v,.24,.205,.24,p)
-    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,stoneTrim)
+    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,id==='bell'?medallion:stoneTrim)
+    if(id==='bell'){
+     g.rod([x,y+.958,v+.122],[x,y+.958,v+.147],.055,stoneTrim,8,.047)
+     if(k<n){
+      const a=x+(end-start)*.11/n,b=x+(end-start)*.89/n,h=(high-low)/n
+      for(const t of [.105,.325]){
+       const u=y+t+h*.11,w=y+t+h*.89,z=v+.087
+       g.quad(medallion,[a,u,z],[b,w,z],[b,w+.032,z],[a,u+.032,z])
+      }
+     }
+    }
     if(k<n)g.box(x+(end-start)*.5/n,y+.44+(high-low)*.5/n,v,.114,.295,.14,p)
    }
   }

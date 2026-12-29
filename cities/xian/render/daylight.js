@@ -109,7 +109,7 @@ export function daylight(scene,renderer,map,touch,software){
     const height=Math.max(0,local.y)
     const density=(.000226+.000082*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
-    fill.intensity+=.102*state.night
+    fill.intensity+=.348*state.night
     sun.intensity*=1.035
   }
   map.clock={

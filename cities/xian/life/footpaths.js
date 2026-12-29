@@ -1,7 +1,8 @@
 import {key} from '../../../src/engine/survey/data.js'
+import {location} from '../kerbside/layout.js'
 import {random,spotSeed} from '../../../src/engine/sampling.js'
 
-const {sin,cos,atan2,hypot,floor,min,max,PI}=Math
+const {sin,cos,atan2,hypot,floor,min,max}=Math
 
 // The road survey omits the paths people take across squares and forecourts.
 // Each row follows one side of a known pedestrian space. The last two fields
@@ -152,7 +153,7 @@ export function routes(data,p,radius,hour,extent){
       if(!near&&(!outdoors||range>extent*extent))continue
       const seed=spotSeed(a*16+(deck?.seed??0)*739,b*16)
       const promenade=!deck&&kind==='tower'
-      const width=promenade&&len>37&&spacing>3 ? 2.83 : promenade||social ? .81 : 0
+      const width=waiting!=null ? .134 : promenade&&len>37&&spacing>3 ? 2.83 : promenade||social ? .81 : 0
       const shift=width*((seed%397)/198-1)
       const lane=width?{...route,x:x-shift*dz,z:z+shift*dx}:route
       // Stops and short, busy approaches get first choice. Vary the
@@ -169,8 +170,7 @@ export function routes(data,p,radius,hour,extent){
   }
   for(const path of paths)line(...path)
   for(const [x,z,a,b,spacing] of promenades)line(x,z,a,b,spacing,'tower','',0,null,true)
-  // Approaches stay clear at the ticket gates. The projected survey
-  // gives bus stops as points and the carriageway gives their heading.
+  // Approaches stay clear at the ticket gates.
   if(extent)for(let x=floor((p.x-extent)/256);x<=floor((p.x+extent)/256);x++)
   for(let z=floor((p.z-extent)/256);z<=floor((p.z+extent)/256);z++){
     const tile=data.tile(x*256,z*256)
@@ -181,19 +181,16 @@ export function routes(data,p,radius,hour,extent){
         line(a-8*s,b+8*c,a+13*s,b-13*c,4,'centre','',0,null,true)
       }
     }
-    for(const stop of tile.points){
-      if(stop.type!==24)continue
-      const road=data.road(stop.x,stop.z,22)
-      if(!road||road.f.flags&3||road.f.type>18)continue
-      const c=cos(road.yaw),s=sin(road.yaw)
-      const side=(stop.x-road.x)*c+(stop.z-road.z)*s<0?-1:1
-      const facing=road.yaw-side*PI*.5
-      // One short line at the boarding edge and a wider one threading
-      // past the seats. Only usable gaps between the panels are filled.
-      for(const [back,half] of [[1.34,5.16],[2.83,8]]){
-        const d=side*(road.f.h*.5+back),a=road.x+d*c,b=road.z+d*s
-        line(a-half*s,b+half*c,a+half*s,b-half*c,2.54,'centre',road.f.name,0,null,true,facing)
-      }
+    // The measured point can lie inside the lane. Stand just inside
+    // the kerb, facing away from the installed cabinet towards the bus.
+    for(const stop of data.kerbside?.tiles.get(tile.id)??[]){
+      const facing=atan2(-stop.s,-stop.c)
+      const queue=(v,half,spacing)=>line(...location(stop,-half,v),...location(stop,half,v),
+        spacing,'centre',stop.name,0,null,false,facing)
+      if(stop.kind===2){
+        queue(-1.43,5.29,2.27)
+        queue(-.632,7.51,2.97)
+      }else queue(-.687,6.29,2.38)
     }
   }
   const streets=max(radius,min(extent,233))

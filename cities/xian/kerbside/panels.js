@@ -1,3 +1,4 @@
+import {poster} from './almanac.js'
 import * as T from 'three'
 import {CityKit} from '../../../src/models/structures/kit.js'
 import text from './inscriptions.json' with {type:'json'}
@@ -44,7 +45,7 @@ function civicPanel(c,p,hue){
   badge(c,32,33,53)
   print(c,text.service,116,26,100,21,cream)
   print(c,text.sub,115,46,102,9,cream)
-  print(c,p.name||text.shuttle,289,34,225,34,'white',700)
+  print(c,p.lines&&p.name?p.name:text.shuttle,289,34,225,34,'white',700)
   const refs=p.lines.split(' ').filter(Boolean)
   const n=refs.length
   if(n){
@@ -62,70 +63,11 @@ function civicPanel(c,p,hue){
       print(c,number,x,y,w*.88,h*.63,red,700)
     }
   }else{
-    print(c,p.name||text.shuttle,205,129,357,44,dark,700)
+    if(p.name)print(c,p.name,205,129,357,44,dark,700)
     print(c,text.queue,205,192,338,24,red)
   }
   print(c,text.accessible,205,242,368,18,dark)
   print(c,text.boarding,205,295,360,22,cream)
-}
-
-// Two-colour landscape posters built from paper silhouettes. The subject
-// changes from Qinling ridges to the park, river and walled-city districts.
-function poster(c,p){
-  const hill=p.z>9320,river=p.x>6190,lake=p.z>3200
-  const name=hill?text.wild:river?text.sky:lake?text.lake:text.city
-  c.save()
-  c.translate(420,0)
-  const base=hill?'#dee4db':river?'#e5dfb7':lake?'#e8c7bd':'#ebd5b2'
-  c.fillStyle=base;c.fillRect(0,0,412,row)
-  c.fillStyle=river?'#d0783a':'#c15034'
-  c.beginPath();c.arc(286,76,35,0,2*Math.PI);c.fill()
-  const phase=p.index%14
-  for(let i=0;i<3;i++){
-    c.fillStyle=['#99adad','#62858d','#305561'][i]
-    c.beginPath()
-    c.moveTo(0,320)
-    for(let x=0;x<=412;x+=4){
-      const y=131+i*44+(hill?1.31:.72)*(17*Math.sin(x*.043+i+phase)
-        +10*Math.sin(x*.085-3*i)+19*Math.sin(x*.017+phase)+3*Math.cos(x*.25+phase*2))
-      c.lineTo(x,y)
-    }
-    c.lineTo(412,320);c.fill()
-  }
-  if(!hill&&!river){
-    const mid=239
-    c.fillStyle='#223641'
-    c.fillRect(0,245,412,75)
-    c.fillRect(mid-57,202,114,45)
-    for(let k=0;k<3;k++){
-      const half=62-6*k,feet=201-23*k,ridge=feet-(k===2?36:17)
-      c.fillRect(mid-half*.63,feet-5,half*1.26,22)
-      c.beginPath()
-      c.moveTo(mid,feet+9)
-      for(const side of [-1,1]){
-        c.lineTo(mid+side*half,feet)
-        c.lineTo(mid+side*half*1.05,feet-7)
-        c.quadraticCurveTo(mid+side*half*.68,feet+4,mid,ridge)
-      }
-      c.fill()
-      for(let j=-2;j<=2;j++){
-        c.fillStyle='#e8b173';c.fillRect(mid+j*half*.228-3,feet+9,6,6)
-      }
-      c.fillStyle='#223641'
-    }
-    c.fillRect(mid-1,103,2,23)
-  }
-  if(lake||river){
-    for(let y=268;y<309;y+=4){
-      const start=228+43*Math.cos(y*14)
-      c.fillStyle='#b2bfab'
-      c.fillRect(start,y,47+27*Math.sin(y),1)
-    }
-  }
-  for(let i=0;i<name.length;i++)print(c,name[i],54,37+i*35,33,32,dark,500)
-  c.fillStyle=red
-  c.fillRect(46,48+name.length*35,16,15)
-  c.restore()
 }
 
 function pole(c,p){

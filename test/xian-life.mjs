@@ -277,7 +277,19 @@ console.log('Visitors remain visible from across the five traffic lanes at both 
     street.update(0,p,17.49,rain)
     return [...life.walkers,...street.distant]
   }
-  const {x,y,z}=queue().find(a=>a.route.waiting!=null)
+  const passengers=queue().filter(a=>a.route.waiting!=null)
+  const platforms=Array.from(data.kerbside.tiles.values()).flat()
+  assert.ok(passengers.length)
+  for(const {x,z,route} of passengers){
+    const found=platforms.some(stop=>{
+      if(stop.name!==route.street)return false
+      const a=x-stop.x,b=z-stop.z
+      const u=stop.c*a+stop.s*b,v=stop.s*a-stop.c*b
+      return Math.abs(u)<7.6&&v<-.46&&v> -1.61&&Math.cos(route.waiting-Math.atan2(-stop.s,-stop.c))>.999
+    })
+    assert.ok(found,'Wait on the street side of the actual stop and face the road')
+  }
+  const [{x,y,z}]=passengers
   const seat=space.block(x,z,.245,1.25,y,y+.49,'metal',.53)
   const occupied=()=>queue().some(a=>Math.abs(y-a.y)<1.7&&seat.rotated.covers(a.x,a.z,.32))
   assert.equal(occupied(),false,'A passenger walked into the new bench')

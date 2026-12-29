@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE} from './finishes.js'
 
 const materials=new WeakMap()
 function lettering(){
@@ -15,7 +15,9 @@ function lettering(){
   ctx.fillStyle='#fff'
   for(const [i,text] of Object.values(words).entries()){
     ctx.font='bold 51px "Noto Sans CJK SC","Microsoft Yahei",sans-serif'
-    ctx.fillText(text,256,i*64+33,497)
+    ctx.setTransform(1,0,0,1,256,i*64+33)
+    ctx.scale(472/ctx.measureText(text).width,1)
+    ctx.fillText(text,0,0)
   }
   const map=new T.CanvasTexture(canvas)
   map.flipY=false
@@ -46,7 +48,7 @@ const optics=`
     vec2 uv=vec2(atan(r.x,-r.z)*.15915494+1.033+sgTime*.000047,asin(clamp(r.y,.0,1.))*.63662);
     vec3 sky=textureLod(glassSky,uv,2.65).rgb;
     vec3 air=mix(sgAir,sgZenith,smoothstep(.0,.63,r.y));
-    sky=mix(air,sky,.76*sgDay*(1.-sgOvercast));
+    sky=mix(air*(.31+.69*sgDay),sky,.63*sgDay*(1.-sgOvercast));
     float sun=pow(clamp(dot(normalize(r),sgSolar),.0,1.),470.);
     sky+=sgSunTint*sgDirect*sun*2.4;
     vec3 hit=wallPoint+r*(69./max(.16,dot(n,r)));
@@ -126,6 +128,17 @@ const shade=`
       grain+=chip.g*1.12;
       totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
     }
+  }else if(code==${MEDIA}){
+    float d=sin(.67*wallPoint.y+.45*dot(wallPoint,axis)-sgTime*.56);
+    float pulse=cos(.74*wallPoint.y-.58*dot(wallPoint,axis)+sgTime*.27);
+    vec3 ribbon=mix(vec3(.024,.183,.24),vec3(.85,.12,.065),smoothstep(-.69,.43,d));
+    ribbon=mix(ribbon,vec3(1.,.47,.19),smoothstep(.04,.17,pulse)*smoothstep(.31,.47,d));
+    float pixels=step(.18,fract(wallPoint.y*18.));
+    totalEmissiveRadiance+=ribbon*(.64+.46*sgNight)*mix(.88,pixels,1.-smoothstep(1.3,7.,range));
+    hue*=.086;
+  }else if(code==${OPAQUE}){
+    totalEmissiveRadiance+=mix(vec3(.046,.057,.063),vec3(.052,.032,.017),sgNight);
+    hue*=.64;
   }else if(code==${LOUVRE}){
     hue*=.46+.54*seam(p.y*4.5,.17,max(.06,.45*fwidth(p.y*4.5)));
   }else if(code>=${WARM}&&code<=${BEACON}){
@@ -160,16 +173,16 @@ const shade=`
     if(hotel)pattern=step(.7,roll);
     if(hall)pattern=.7+.25*roll;
     if(code==${PRISM})pattern=0.;
-    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.21,.74,suite));
+    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.09,.64,suite));
     if(hotel||hall)lamp=vec3(1.,.601,.251);
     float blind=step(.78,roll)*smoothstep(.39,.63,pane.y);
     float ceiling=1.-smoothstep(.0,.06,abs(pane.y-.88-dot(ray,axis)*.14));
-    float interior=(1.-spandrel)*(.31+.37*roll+.91*ceiling-blind*.27);
+    float interior=(1.-spandrel)*(.103+.237*roll+.96*ceiling-blind*.063);
     if(hall){
       float silhouette=step(.71,stagger(vec2(floor(uv.x*1.3),18.)))*step(pane.y,.51);
       interior*=.38+.55*ceiling+.14*sin(2.4*p.x)-.19*silhouette;
     }
-    vec3 lights=lamp*mix(.125*working,pattern*interior,focus);
+    vec3 lights=lamp*mix(.063*working,pattern*interior,focus);
     if(code==${CABIN})lights=vec3(.86,1.1,1.39);
     if(hotel)lights+=frameColor*bars*vec3(.18,.21,.51);
     vec3 shine=refl*(.51+.64*fresnel+wet)*(.89+.18*roll)*(1.-spandrel*.31);

@@ -1,4 +1,5 @@
 import {key} from '../../../src/engine/survey/data.js'
+import {maike} from './maike.js'
 import {Site} from './plan.js'
 import {television,museum,science} from './television.js'
 
@@ -7,6 +8,7 @@ const corner=(x,z)=>x+z*65536
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-6161.5,7361.625,maike],[-6214.5,7308.375],[-6187.875,7458.75],
   [-133,7037.5,television],[-122.875,7036.875],
   [-119.125,6856.625,science],[-124.5,6831.25],
   [-151.375,7165.375,museum]
@@ -17,7 +19,7 @@ export function claimsModern(f){
 }
 
 export function installModern(data){
-  const tiles=new Map(),trees=[],squares=new Map()
+  const tiles=new Map(),trees=[],squares=new Map(),mirrors=[]
   const nearby=(x,z)=>squares.get(key(floor(x/256),floor(z/256)))
   function reserve(x,z){
     const plots=nearby(x,z)
@@ -37,6 +39,7 @@ export function installModern(data){
     if(!tiles.has(id))tiles.set(id,[])
     tiles.get(id).push(site)
     trees.push(...site.trees)
+    mirrors.push(...site.mirrors)
     for(const yard of site.yards){
       const {x,z,w,d,c,s}=yard
       const r=(abs(c*w)+abs(s*d))/2,t=(abs(s*w)+abs(c*d))/2
@@ -53,5 +56,5 @@ export function installModern(data){
     const top=data.land(x,z)+.1
     return top<=upTo?max(top,y):y
   }
-  return data.modern={tiles,trees,reserve,surface}
+  return data.modern={tiles,trees,reserve,surface,mirrors}
 }

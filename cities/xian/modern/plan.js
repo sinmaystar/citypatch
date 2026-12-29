@@ -1,7 +1,7 @@
 import {METAL} from './finishes.js'
 // World X/Z, heights above a common local datum. Rings run from west
 // to east on the south facade. A left normal in X/Z faces the street.
-const {sin,cos,PI,hypot,min,max,round}=Math
+const {sin,cos,PI,hypot,min,max,round,atan2}=Math
 
 export function frame(x,z,a=0){
   return {x,z,c:cos(a),s:sin(a)}
@@ -9,6 +9,11 @@ export function frame(x,z,a=0){
 
 export function at({x,z,c,s},u,v){
   return [x+c*u-s*v,z+s*u+c*v]
+}
+
+export function front([x,z],[u,v],depth=.13,t=.5){
+  const a=atan2(v-z,u-x)
+  return frame(x+t*(u-x)-sin(a)*depth,z+t*(v-z)+cos(a)*depth,a)
 }
 
 export function rectangle(x,z,w,d,a=0){
@@ -60,6 +65,10 @@ export class Site{
   trees=[]
   pools=[]
   posts=[]
+  mirrors=[]
+  reflect(x,z,w,d,h){
+    this.mirrors.push({x,z,w,d,top:this.y+h})
+  }
   constructor(data,x,z){
     this.data=data
     this.x=x

@@ -32,6 +32,15 @@ assert.ok(data.inside(-106,7027),'TV tower base')
 assert.ok(!data.inside(-102,7164),'museum courtyard')
 walk(-106,7060,-106,7179)
 walk(-77,7008,-77,7043)
+// The two towers straddle a public court. The tall cadastral envelope
+// formerly filled this space all the way to the pavement.
+const local=(u,v)=>[-6155+u*Math.cos(2.6)-v*Math.sin(2.6),7397+u*Math.sin(2.6)+v*Math.cos(2.6)]
+walk(...local(0,58),...local(0,-39))
+walk(...local(-4.24,56),...local(-4.24,27))
+assert.ok(data.inside(...local(-2.92,46.5)),'canopy support')
+assert.ok(!data.inside(-6155,7397),'open square below bridge')
+const clear=data.land(-6155,7397)
+assert.ok(Math.abs(data.soffit(-6155,7397,clear)-clear-100)<.25,'bridge soffit')
 const totals=[],uniforms={}
 for(const level of [2,1,0,-1,-2]){
   const group=new Group()
@@ -54,7 +63,10 @@ for(const level of [2,1,0,-1,-2]){
   }
   skyline(-106,7027,249)
   skyline(-102.1,6853.6,45)
-  if(level>=0)for(const [x,z] of [[-106,7064],[-77,7033]]){
+  skyline(-6155,7397,110,.25)
+  skyline(-6133,7384,216,.26)
+  skyline(-6172,7423,155.4,.35)
+  if(level>=0)for(const [x,z] of [[-106,7064],[-77,7033],[-6155,7397],local(-4.24,38)]){
     assert.ok(Math.abs(height(x,z,1)-space.height(x,z))<.04,'uneven path '+[x,z])
   }
   totals.push(triangles)

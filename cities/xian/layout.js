@@ -10,6 +10,7 @@ import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {junctions} from './streets/junctions.js'
+import {crossingPlan} from './streets/landings.js'
 import {streetPlan} from './streets/fixtures.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
@@ -105,6 +106,7 @@ export function layoutSurface(bytes,description,extra){
   bridges(data)
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
+  data.crossings=crossingPlan(data)
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)

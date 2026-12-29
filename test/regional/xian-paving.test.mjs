@@ -4,6 +4,8 @@ import {Survey,index} from '../../src/engine/survey/data.js'
 import {kerbHeight} from '../../src/engine/survey/kerbs.js'
 import {drawPaving} from '../../cities/xian/streets/paving.js'
 import {junctions,spans} from '../../cities/xian/streets/junctions.js'
+import {crossingPlan} from '../../cities/xian/streets/landings.js'
+import {entrances} from '../../cities/xian/streets/verge.js'
 
 const data=Object.create(Survey.prototype)
 Object.assign(data,{lines:new Map(),ways:[],points:[],land:()=>400,water:()=>0})
@@ -64,3 +66,26 @@ for(const mesh of root.children){
   }
 }
 console.log('Shared carriageway openings, upper deck clearance and continuous road sections')
+
+// The near bank of this zebra is in the previous tile. Keep both
+// carriageways accessible and leave the median free of parked furniture.
+data.blocks=new Map()
+data.places=[]
+data.points=[{type:26,x:259,z:371}]
+data.blocks.set(4097,{...data.tile(259,371),points:data.points})
+street([259,429,259,320],7.5)
+street([248,320,248,429],7.5)
+data.junctions=junctions(data)
+data.crossings=crossingPlan(data)
+data.openKerb=data.junctions.open
+const use=entrances(data,{spawn:{x:0,z:0},stops:[]},[])
+const landing=data.crossings.at(263,371)
+assert.equal(landing.surfaces.length,2)
+for(const x of [243,248,253.5,259,264]){
+  assert(use(x,371),'Unprotected crossing at '+x)
+  assert(!use(x,380))
+}
+for(const x of [244.12,251.87,255.12,262.87]){
+  assert(edge(x,371)<400.08)
+  assert(edge(x,380)>400.14)
+}

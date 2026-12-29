@@ -1,6 +1,5 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
-import {approaches,walkways} from './crossings.js'
 import {reserved,freeOfWalls,clearOfRoads,sections} from './verge.js'
 
 const {floor,ceil,sin,cos,hypot,min,max,abs,atan2}=Math
@@ -15,7 +14,7 @@ function occupied(data,x,z,r){
 }
 
 function equipment(data,tile){
-  const lights=approaches(data,tile),stripes=walkways(data,tile,lights)
+  const {lights,stripes}=data.crossings.get(tile)
   const props=[],posts=[]
   const inside=(x,z)=>x>=tile.x&&z>=tile.z&&x<tile.x+256&&z<tile.z+256
   function place(p,minGap){

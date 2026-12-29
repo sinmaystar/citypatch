@@ -11,7 +11,7 @@ const inside=(tile,x,z)=>x>=tile.x&&z>=tile.z&&x<tile.x+256&&z<tile.z+256
 function setback(data,f,x,z,ux,uz){
   let d=data.junctions.signal(x,z)?4:0
   for(const cross of local(data,x,z)){
-    if(cross===f||cross.type>=18||cross.flags&3||cross.arc)continue
+    if(cross===f||cross.type>18||cross.type===18&&f.type===18||cross.flags&3||cross.arc)continue
     const p=cross.pts
     for(let i=0;i<p.length;i+=2){
       if(p[i]!==x||p[i+1]!==z)continue

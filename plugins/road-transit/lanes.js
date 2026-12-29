@@ -163,7 +163,7 @@ function signal(map,e,path){
   let stop=map.signal(X,Z)?4:0
   if(f.type<=18){
     for(const street of map.cell(floor(X/64),floor(Z/64))){
-      if(street===f||street.ring||street.type>=18||street.bridge)continue
+      if(street===f||street.ring||street.type>18||street.type===18&&f.type===18||street.bridge)continue
       const p=street.points
       for(let i=0;i<p.length;i+=2){
         if(p[i]!==X||p[i+1]!==Z)continue

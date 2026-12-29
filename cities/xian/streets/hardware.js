@@ -109,15 +109,21 @@ function paint(k,data,q){
   const n=laneCount(f),width=f.h/n
   const available=q.divided?usableLanes(data,f):n*.5
   const left=stop?half-available*width:-half
-  if(!stop||q.span>=stop+.4){
-    const end=stop?-.43-stop:-1.87
-    if(stop)mark(left+.12,half-.12,end,end+.374)
-    const start=stop?-stop+.31:-1.43
-    const count=max(1,floor((half-left-.14)/.907))
-    const pitch=(half-left-.21)/count
-    for(let i=0;i<count;i++){
-      const r=left+.11+(i+.5)*pitch
-      mark(r-.227,r+.227,start,start+(stop?2.88:3.1))
+  if(q.crossing){
+    if(stop)mark(left+.12,half-.12,-.43-stop,-.056-stop)
+    const c=q.crossing
+    for(const {from,to,f:floorWay} of c.surfaces){
+      const count=max(1,floor((to-from-.14)/.907))
+      const pitch=(to-from-.21)/count
+      const start=(to+from)*.5-(count-1)*pitch*.5
+      const edge=(r,s)=>{
+        const a=c.x-r*uz+s*ux,b=c.z+r*ux+s*uz
+        return [a,data.roadY(floorWay,a,b)+.032,b]
+      }
+      for(let i=0;i<count;i++){
+        const r=start+i*pitch,l=r-.227,u=r+.227
+        k.face(snow,edge(l,-c.depth),edge(u,-c.depth),edge(u,c.depth),edge(l,c.depth))
+      }
     }
   }
   if(!stop||q.span<stop+10.3||width<2.55)return

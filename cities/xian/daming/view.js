@@ -1,7 +1,9 @@
+import {drawGlass} from './glass.js'
 import {Masonry} from '../heritage/mesh.js'
-import {M,material,label} from './finishes.js'
+import {M,material,label,cutoutDepth} from './finishes.js'
 import {gate} from './gate.js'
-import {outline,earth,viewer,model,gallery} from './exhibits.js'
+import {outline,earth,viewer,gallery} from './exhibits.js'
+import {model,modelGate,overlook} from './miniatures.js'
 
 const {ceil,min,max,cos,sin}=Math
 
@@ -74,7 +76,8 @@ function slab(f,s){
 
 function staircase(f,s){
   const {w,d,rise,n}=s
-  const tread=s.finish==='brick'?M.stone:M[s.finish],edge=s.finish==='brick'?M.ash:M.wood
+  const tread=s.finish==='brick'?M.stone:M[s.finish]
+  const edge=s.finish==='sandstone'?M.adobe:s.finish==='plank'?M.wood:M.ash
   if(f.level>=0){
     for(let j=0;j<n;j++){
       const z=d-j*2*d/n,y=(j+1)*rise/n
@@ -111,6 +114,11 @@ function barrier(f,s){
 
 function railing(f,s){
   if(s.finish==='gilded')return barrier(f,s)
+  if(s.finish==='parapet'){
+    f.beam(-s.w,-.054,s.w,s.rise-.054,0,.854,.29,M.adobe)
+    f.beam(-s.w,.8,s.w,s.rise+.8,0,.125,.38,M.sandstone)
+    return
+  }
   if(s.finish==='folding'){
     const {w,rise}=s,n=ceil(w*2/.56)
     for(const h of [.17,.88])f.beam(-w,h,w,h+rise,0,.042,.062,M.steel)
@@ -138,6 +146,29 @@ function railing(f,s){
   }
 }
 
+function sedges(f,s){
+  const n=s.wet?11:5,h=s.wet?.93:.49
+  for(let i=0;i<n;i++){
+    const x=s.w*(1-(i+.5)*2/n),z=s.d*sin(i*4.17+s.x)
+    const height=h*(.78+.32*cos(s.z+i*3.61))
+    if(i%2===0){
+      f.quad(M.reed,[x-.61,-.18,z-.37],[x+.61,-.18,z+.37],
+        [x+.67,height,z+.37],[x-.55,height,z-.37])
+    }
+    if(f.level<2)continue
+    for(let j=0;j<5;j++){
+      const a=j*2.341+i,u=cos(a),v=sin(a),w=.024
+      const length=height*(1+.25*cos(s.x+j)),tip=length*(.37-.32*sin(a*2))
+      f.quad(s.wet?M.rush:M.straw,[x-v*w,-.21,z+u*w],[x+v*w,-.21,z-u*w],
+        [x+v*w*.29+tip*u,length,z-u*w*.29+tip*v],[x-v*w*.29+tip*u,length,z+u*w*.29+tip*v])
+    }
+    if(s.wet&&i%3===0){
+      f.rod([x,-.16,z],[x+.06,height,z],.014,M.rush,4,.012,false)
+      f.rod([x+.06,height,z],[x+.08,height+.186,z],.027,M.corten,5,.024,false)
+    }
+  }
+}
+
 function furniture(f,s){
   const {w,d}=s
   switch(s.kind){
@@ -150,11 +181,17 @@ function furniture(f,s){
       f.box(0,2.35,0,2*w+.09,.12,d*2+.09,M.bronze)
       f.wall(-w+.13,1.26,w-.13,2.13,d+.007,label(s.inscription))
       f.box(0,1.05,d,2*w-.21,.044,.049,M.gold)
-      for(let i=0;i<5;i++)f.box(-.09,.94-i*.061,d+.005,1.66*w-.27*sin(i),.014,.017,M.sandstone)
+      f.wall(-w+.2,.41,w-.2,.86,d+.012,label(s.inscription==='park'?'museum':'park'))
+      for(const k of [-1,1])for(const y of [.27,2.23]){
+        f.rod([k*(w-.11),y,d],[k*(w-.11),y,d+.022],.028,M.brass,6,.024)
+      }
       break
     case 'marker':
       f.box(0,-.28,0,2*w,1.1,2*d,M.ash)
-      f.quad(M.cap,[-w,.81,d],[w,.81,d],[w,1.04,-d],[-w,1.04,-d])
+      for(const k of [-1,1])f.quad(M.ash,[w*k,.82,d],[w*k,.82,-d],
+        [w*k,1.04,-d],[w*k,.82,d])
+      f.wall(w,.82,-w,1.04,-d,M.ash)
+      f.quad(M.cap,[-w,.82,d],[w,.82,d],[w,1.04,-d],[-w,1.04,-d])
       f.wall(-min(w*.92,1.88),.19,min(w*.92,1.88),.74,d+.01,label(s.inscription))
       break
     case 'lamp':
@@ -184,8 +221,11 @@ function draw(batch,s,park){
     case 'outline':return outline(f,s)
     case 'rail':if(level>=0)railing(f,s);break
     case 'gallery':return gallery(f,s)
+    case 'sedges':if(level>0)sedges(f,s);break
     case 'viewer':if(level>=0)viewer(f,s);break
     case 'model':if(level>=0)model(f,s);break
+    case 'modelGate':if(level>=0)modelGate(f,s);break
+    case 'overlook':return overlook(f,s)
     case 'rampart':
       f.box(0,-1.4,0,2*s.w,s.h+1.4,2*s.d,M.adobe)
       if(level>=0){
@@ -203,9 +243,19 @@ export function drawDaming(root,data,tile,level,u){
   const items=data.daming.tiles.get(tile.id)
   if(!items)return
   const batch=new Masonry(level)
-  for(const s of items)draw(batch,s,data.daming)
+  for(const s of items){
+    draw(batch,s,data.daming)
+    if(level>0&&s.kind==='lamp'){
+      const lamps=root.userData.emitters??=[]
+      lamps.push({x:s.x,z:s.z,y:s.y,r:7.8,k:0,gain:.64})
+    }
+  }
   if(!batch.used)return
-  const mesh=batch.mesh(material(u))
+  const mesh=batch.mesh(material(u,data.daming.gate))
   mesh.name='Daming Palace National Heritage Park'
+  if(level>=0&&items.some(s=>s.kind==='earth'||s.kind==='sedges'||s.finish==='gilded')){
+    mesh.customDepthMaterial=cutoutDepth()
+  }
   root.add(mesh)
+  if(level>0)drawGlass(root,items,level,u)
 }

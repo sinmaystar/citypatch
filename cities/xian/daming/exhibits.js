@@ -56,126 +56,163 @@ export function outline(f,s){
 
 export function earth(f,s){
   const {w,d,h}=s
-  const n=f.level>0?min(37,ceil(w)):f.level===0?5:1
-  const m=f.level>0?min(19,ceil(d)):f.level===0?4:1
+  const n=f.level>0?min(41,ceil(w*1.34)):f.level===0?5:1
+  const m=f.level>0?min(27,ceil(d*1.34)):f.level===0?4:1
   const inset=min(1.22,w*.23,d*.26)
-  const top=(u,v)=>[u*(w-inset),h+.094*sin(6.17*u+5.6*v)+.087*cos(11*u-13*v),v*(d-inset)]
+  // The four banks share the same section at a corner. Each course
+  // retreats a little further, leaving an uneven shoulder below the turf.
+  const section=(u,v)=>{
+    const phase=11*u-13*v+s.x
+    const a=sin(phase)*.13,b=cos(phase*4.1)*.069,c=sin(6*u+5*v)*.137
+    const at=(r,y)=>[u*(w-inset*r),y,v*(d-inset*r)]
+    return [at(0,-1.14),at(.14,.48+b),at(.42+a,.49*h+b+c),
+      at(.71+b,.83*h+a+c),at(1+a+b,h+b+c)]
+  }
   for(const k of sides){
     for(const axis of [0,1]){
       const count=axis?m:n
-      const base=t=>axis?[w*k,-1.14,t*d]:[w*t,-1.14,d*k]
-      const cut=t=>axis?top(k,t):top(t,k)
-      const mid=t=>{
-        const a=base(t)
-        a[axis?0:2]-=k*inset*.54
-        a[1]=.43*h+.097*sin(t*31)+sin(t*11)*.27
-        a[axis?0:2]+=k*(.052*sin(t*35)+.163*cos(t*7))
-        return a
-      }
-      for(let i=0;i<count;i++){
-        const u=2*i/count-1,v=(i+1)*2/count-1,a=cut(u),b=cut(v)
-        f.quad(M.clay,base(u),base(v),mid(v),mid(u),undefined,[.51,.51,.91,.95])
-        f.quad(M.soil,mid(u),mid(v),b,a)
-        if(f.level>0){
-          const band=(t,dy)=>{
-            const q=base(t)
-            q[1]=.17+dy+.12*sin(t*7)
-            q[axis?0:2]-=k*inset*.14
-            return q
-          }
-          f.quad(M.brickwork,base(u),base(v),band(v,.39),band(u,.39))
+      const edge=t=>axis?section(k,t):section(t,k)
+      let a=edge(-1)
+      for(let i=1;i<=count;i++){
+        const b=edge(2*i/count-1)
+        if(f.level>=0){
+          f.quad(M.brickwork,a[0],b[0],b[1],a[1],undefined,[.54,.54,.82,.82])
+          f.quad(M.clay,a[1],b[1],b[2],a[2])
+          f.quad(M.soil,a[2],b[2],b[3],a[3])
+          f.quad(M.loess,a[3],b[3],b[4],a[4])
+        }else f.quad(M.clay,a[0],b[0],b[4],a[4])
+        f.quad(M.grass,a[4],b[4],[0,h,0],[0,h,0])
+        if(f.level>0&&i%3!==1){
+          const [x,y,z]=a[4],r=.56+.34*cos(i)
+          f.quad(M.reed,[x-r,y-.18,z-r*.46],[x+r,y-.18,z+r*.46],
+            [x+r,y+r*.66,z+r*.46],[x-r,y+r*.66,z-r*.46])
         }
-        f.quad(M.grass,a,b,[0,h,0],[0,h,0])
-        if(f.level<1||i%3===1)continue
-        const x=a[0],z=a[2],y=a[1],r=.51+.41*cos(i)
-        f.quad(M.reed,[x-r,y-.22,z-r*.46],[x+r,y-.22,z+r*.46],
-          [x+r,y+r*.72,z+r*.46],[x-r,y+r*.72,z-r*.46])
-        if(i%3===0)f.box(x*.99,y-.27,z*.99,.64,.35,.6,M.clay)
+        a=b
       }
     }
   }
 }
 
-// The viewing window has a thin etched elevation within a real open frame.
-// Its opening still shows the earthwork and distant apartment blocks.
+// The image in the viewing glass is a small, flat elevation. Open panes
+// reveal the actual earthwork behind it from any point on the footpath.
+function elevation(f,tower){
+  const center=tower?2.069:1.551,scale=tower?.48:1
+  const pane=(l,a,r,b,m,d=0)=>f.wall(l*scale,center+a*scale,r*scale,center+b*scale,d,m)
+  const edge=(a,b,c,d,m)=>f.beam(a*scale,center+b*scale,c*scale,center+d*scale,.006,.012*scale,.005,m)
+  if(tower)for(const k of sides){
+    const rail=[[.63,-1.11],[.25,-.81],[.56,-.56],[.26,-.3],[.52,0]]
+    for(let j=1;j<rail.length;j++){
+      const [a,b]=rail[j-1],[c,d]=rail[j]
+      for(const rise of [0,.046])edge(a*k,b+rise,c*k,d+rise,M.iron)
+      for(const t of [.25,.5,.75])pane(k*(a+t*(c-a))-.006,b+t*(d-b),
+        k*(a+t*(c-a))+.006,b+t*(d-b)+.043,M.iron)
+      pane(k*c-.095,d-.012,k*c+.086,d+.012,M.iron)
+    }
+  }
+  pane(-.76,0,.76,.049,tower?M.frame:M.cap)
+  const bays=tower?4:10
+  for(let i=0;i<=bays;i++){
+    const x=1.31*(i/bays-.5)
+    pane(x-.014,.04,x+.014,.292,M.rust,.009)
+    if(i===bays)continue
+    pane(x+.014,.049,x+1.31/bays-.014,.25,M.framing,-.003)
+  }
+  pane(-.55,.31,.55,.441,M.framing,-.003)
+  for(const y of [.252,.441]){
+    const a=y>.4?.56:.86
+    pane(-a,y,a,y+.012,M.lacquer,.007)
+    const roof=(x,h)=>[x*scale,center+h*scale,.005]
+    f.quad(M.slate,roof(-a,y+.012),roof(a,y+.012),roof(a-.221,y+.092),roof(-a+.221,y+.092))
+    for(const k of sides){
+      edge(k*(a-.23),y+.093,k*(a-.2),y+.14,M.iron)
+      edge(k*(a-.061),y+.022,k*a,y+.04,M.frame)
+    }
+  }
+}
+
+function plate(f,x,z){
+  f.box(x,1.12,z,.501,.422,.019,M.paper)
+  for(const k of sides){
+    f.wall(x+.14*k-.047,1.18,x+.14*k+.047,1.26,z+.011,M.ash)
+    f.wall(x+.159*k-.005,1.26,x+.159*k+.005,1.42,z+.011,M.frame)
+  }
+  f.wall(x-.131,1.31,x+.131,1.371,z+.011,M.corten)
+  f.wall(x-.11,1.41,x+.11,1.448,z+.011,M.frame)
+  f.wall(x-.021,1.148,x+.021,1.31,z+.011,M.sandstone)
+}
+
 export function viewer(f,s){
-  const {w,d}=s
-  f.box(-1.91,-.22,0,1,3.17,d*2,M.corten)
-  for(const k of sides){
-    const a=k*1.41,b=k*1.26
-    f.quad(M.ochre,[a,.64,d],[b,.74,-d],[b,2.65,-d],[a,2.79,d])
-    if(k<0)continue
-    f.quad(M.sandstone,[a,.64,d],[-a,.64,d],[-b,.74,-d],[b,.74,-d])
-    f.quad(M.ochre,[a,2.79,d],[-a,2.79,d],[-b,2.65,-d],[b,2.65,-d])
-  }
-  f.box(1.91,-.22,0,1,3.17,d*2,M.ochre)
-  f.box(0,-.22,0,2.84,.86,d*2,M.ochre)
-  f.box(0,2.79,0,2.84,.16,d*2,M.ochre)
-  f.wall(-w+.14,2.07,-1.54,2.43,d+.013,label(s.inscription))
-  for(const k of sides){
-    const x=k*1.94
-    f.box(x,1.28,d+.014,.7,.56,.026,M.chalk)
-    for(let i=0;i<6;i++)f.box(x+.04*sin(i),1.36-i*.047,d+.032,.56-.097*cos(i),.01,.014,M.bronze)
-    for(let i=0;i<3;i++)f.box(x-.18+.18*i,1.4,d+.03,.066,.09+.049*cos(i),.016,M.iron)
-  }
+  const {w,d,opening,tower}=s
+  const a=opening,b=a-.117
+  const left=-w+.5,right=w-(w-a)*.5
+  f.box(left,-.22,0,1,3.17,d*2,M.corten)
+  f.box(right,-.22,0,w-a,3.17,d*2,M.ochre)
+  f.box(0,-.22,0,2*a,.86,d*2,M.ochre)
+  f.box(0,2.79,0,2*a,.16,d*2,M.ochre)
+  for(const k of sides)f.quad(M.ochre,[a*k,.64,d],[b*k,.74,-d],[b*k,2.65,-d],[a*k,2.79,d])
+  f.quad(M.sandstone,[a,.64,d],[-a,.64,d],[-b,.74,-d],[b,.74,-d])
+  f.quad(M.ochre,[a,2.79,d],[-a,2.79,d],[-b,2.65,-d],[b,2.65,-d])
   if(f.level<1)return
-  f.wall(-.76,1.55,.76,1.61,0,M.cap)
-  f.wall(-.73,1.61,.73,1.81,-.008,M.screen)
-  f.wall(-.59,1.81,.59,1.97,-.006,M.screen)
-  for(let i=-5;i<=5;i++)f.wall(.13*i-.014,1.61,.13*i+.014,1.97,.002,M.rust)
-  for(const y of [1.81,1.96]){
-    const a=y>1.9?.67:.81
-    f.wall(-a,y,a,y+.019,0,M.lacquer)
-    f.quad(M.slate,[-a,y+.019,0],[a,y+.019,0],[a-.22,y+.089,0],[-a+.22,y+.089,0])
-    f.wall(-a+.21,y+.089,a-.21,y+.096,0,M.iron)
-    for(const k of sides)f.beam(k*(a-.22),y+.086,k*(a-.21),y+.134,0,.012,.009,M.iron)
+  f.wall(left-.32,1.94,left+.32,2.19,d+.013,label(s.inscription))
+  if(tower)plate(f,left,d+.022)
+  else{
+    plate(f,right,d+.022)
+    f.wall(right-.341,1.794,right+.341,1.962,d+.015,label('park'))
+    for(const k of sides)for(const j of sides){
+      const x=left+.179*k,y=1.47+.147*j
+      f.box(x,y-.136,d+.017,.331,.266,.018,M.bronze)
+      f.wall(x-.145,y-.124,x+.145,y+.107,d+.031,M.paper)
+      for(let i=0;i<4;i++){
+        const z=d+.037
+        f.wall(x-.128,y-.098+i*.047,x+.074+.051*sin(i+k*3+j),y-.089+i*.047,z,M.steel)
+      }
+      f.wall(x-.128,y+.079,x+.046,y+.097,d+.037,M.bronze)
+    }
   }
-}
-
-function smallHall(f,x,z,w,d,h,y){
-  f.box(x,y,z,2*w,.65*h,2*d,M.plaster)
-  const u=w+.35,v=d+.36,a=h*.62+y,b=y+h,r=max(.22,w-d*.72)
+  f.box(left,2.29,d+.002,.42,.018,.024,M.brass)
   for(const k of sides){
-    f.quad(M.slate,[x-u,a,z+k*v],[x+u,a,z+k*v],[x+r,b,z],[x-r,b,z])
-    f.quad(M.slate,[x+k*u,a,z-v],[x+k*u,a,z+v],[x+k*r,b,z],[x+k*r,b,z])
-    f.wall(x-k*w,y,x+k*w,a,z+k*(d+.004),M.screen)
-    if(f.level<1)continue
-    f.box(x,a-.081,z+k*d,2*w,.089,.12,M.lacquer)
-    for(let j=-2;j<=2;j++)f.box(x+j*w/2,y,z+k*d,.065,h*.65,.086,M.lacquer)
+    const x=left+k*.111
+    f.box(x,2.3,d+.008,.018,.123,.019,M.brass)
+    f.beam(left,2.509,left+.236*k,2.403,d+.008,.028,.019,M.brass)
+    f.box(left+.21*k,1.742,d+.01,.027,.028,.022,M.brass)
   }
-  if(f.level>0)f.box(x,b,z,r*2+.1,.084,.11,M.wood)
-}
-
-export function model(f,s){
-  const {w,d,h}=s
-  f.box(0,-.47,0,2*w,.47,2*d,M.grass)
-  smallHall(f,0,-1.8,2.94,1.14,h,0)
-  if(f.level<1)return
-  for(const k of sides){
-    f.box(k*(w-.11),0,0,.22,.41,d*2,M.plaster)
-    f.box(0,0,k*(d-.12),2*w,.41,.24,M.plaster)
-    f.box(k*(w-.11),.41,0,.32,.066,d*2,M.slate)
-    f.box(0,.41,k*(d-.12),2*w,.066,.33,M.slate)
-  }
-  if(f.level===2)smallHall(f,0,2.23,1.66,.71,.75,0)
+  f.quad(label('park'),[-.307,.658,d-.039],[.307,.658,d-.039],
+    [.307,.722,-d+.119],[-.307,.722,-d+.119])
+  elevation(f,tower)
 }
 
 export function gallery(f,s){
-  const {w,d}=s
-  f.box(0,3.77,0,w*2+.97,.47,d*2+.99,M.ash)
-  f.box(0,4.24,0,w*2+.67,.17,d*2+.7,M.grass)
+  const {w,d,skylight}=s
+  function roof(x,z,width,depth){
+    f.box(x,3.77,z,width,.47,depth,M.ash)
+    f.box(x,4.24,z,width-.06,.17,depth-.06,M.grass)
+  }
+  if(f.level<1)roof(0,0,w*2+.97,d*2+.99)
+  else{
+    for(const k of sides){
+      roof(0,k*(d+2.94)*.5,w*2+.94,d-1.96)
+      roof(k*(w-.81),0,2.58,4.9)
+      f.box(0,4.15,k*2.41,2*skylight+.21,.35,.13,M.steel)
+      f.box(k*skylight,4.15,0,.131,.35,4.88,M.steel)
+    }
+    for(let i=-1;i<=1;i++)f.box(0,4.176,i*1.22,skylight*2,.271,.13,M.steel)
+    const count=ceil(skylight*2/1.85)
+    for(let i=0;i<count;i++)f.box(skylight*(2*i/count-1),4.15,0,.117,.292,4.91,M.iron)
+  }
   for(const k of sides){
     f.box(k*(w-.18),-.73,0,.36,4.72,2*d,M.ochre)
     for(const j of sides){
       const x=k*(w*.5+1.2),z=j*(d-.21)
       f.box(x,-.72,z,w-2.4,1.59,.42,M.ochre)
-      f.box(x,.87,z,w-2.4,2.2,.38,M.glass)
+      if(f.level<1)f.box(x,.87,z,w-2.4,2.2,.38,M.glass)
+      else f.box(x,2.58,z,w-2.4,.093,.26,M.steel)
       f.box(x,3.07,z,w-2.4,.71,.42,M.ochre)
       if(f.level<0)continue
       const n=ceil((w-2.4)/1.85)
       for(let i=0;i<=n;i++)f.box(k*(2.4+i*(w-2.4)/n),.87,z,.12,2.2,.45,M.iron)
     }
-    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.13),label('exhibit'))
+    f.box(0,3.04,k*d,4.86,.738,.26,M.bronze)
+    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.136),label('drain'))
     if(f.level<0)continue
     const x=k*(w*.5+.4),width=w-4.8
     f.box(x,-.42,0,width,.52,4,M.clay)
@@ -193,7 +230,7 @@ export function gallery(f,s){
       }
       f.wall(x-j*.76,.51,x+j*.76,.82,j*2.013,label('drain'))
     }
-    f.box(x,3.65,0,width,.115,.18,M.warm)
+    f.box(x,3.65,k*2.57,width,.115,.18,M.warm)
     f.box(x,3.65,k*(d-.76),width,.115,.18,M.warm)
   }
 }

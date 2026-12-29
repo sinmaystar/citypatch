@@ -60,8 +60,16 @@ for(const side of [-1,1]){
 }
 walk('West bridge',[[1499,-2890],[1499,-2955]])
 walk('East bridge',[[1536,-2890],[1536,-2955]])
+walk('Rear path along Hanyuan',[[1383,-3161.55],[1498.875,-3160.5],[1531.875,-3160.625],
+  [1588.875,-3160.25],[1606.25,-3176.75],[1611.375,-3180.375],[1618.5,-3181.125]])
+walk('Drain viewing platform',[[1482.6,-3167.7],[1482.6,-3171.78]],true)
+walk('Chongmingmen Avenue',[[1836.5,-3128.5],[1836.75,-3058.875]])
+walk('Miniature courts',[[1759.125,-3273.5],[1759,-3297.875],[1759,-3316.25],
+  [1774,-3316.375],[1778.5,-3316.25],[1781.875,-3298.25],[1782.375,-3222.375]])
+walk('Upper walkway',[[1678.75,-3228.43],[1777.25,-3228.43]])
+walk('Beneath the walkway',[[1738,-3221.25],[1738,-3261.5]])
 
-for(const [x,z] of [[1522.75,-2326.8],[1517,-2995],[1511,-3568],[1434,-3905],[1468,-3877]]){
+for(const [x,z] of [[1522.75,-2326.8],[1522.75,-2337],[1512.3,-3383.36],[1517,-2995],[1511,-3568],[1434,-3905],[1468,-3877]]){
   const p={x,z,y:space.height(x,z)}
   assert.equal(space.move(p,0,0,.44,1.93,.18),false,'Blocked arrival '+[x,z])
   assert.equal(park.indoors(p),false)
@@ -73,6 +81,11 @@ for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],[1512,-3452],[1512,-3388.4],[1
 
 const gate=[...park.tiles.values()].flat().find(s=>s.kind==='gate')
 assert.ok(gate)
+for(const {side,end} of gate.wings){
+  const at=(u,v)=>park.point(gate,side*u,v)
+  const top=walk('Wall walk '+side,[at(end+1.33,-9.64),at(50,-9.64),at(50,0),at(end-3,0)])
+  assert.ok(Math.abs(top.y-gate.y-9.13)<.02)
+}
 assert.ok(park.indoors({x:1557,z:-2421,y:gate.y}))
 assert.ok(!park.indoors({x:1557,z:-2421,y:gate.y+31}))
 assert.ok(data.soffit(1557,-2421,gate.y)-gate.y>9)
@@ -104,9 +117,17 @@ for(const level of [-2,-1,0,1,2]){
     const physical=data.trace({x,y:gate.y+1.64,z},{x:0,y:0,z:-1},5)
     assert.ok(door&&Math.abs(door.distance-physical)<.24,'Recessed door '+[u,level])
   }
+  // The two remote roof strips interpolate the curve more coarsely than the six near strips.
+  const tolerance=level>0?.135:level===0?.23:.63
+  for(const [u,v] of [[0,0],[4.1,12.3],[27.7,1.18],[-31.2,-16.3]]){
+    const [x,z]=park.point(gate,u,v),y=space.ground(x,z,gate.y+34)
+    const roof=hit(x,gate.y+34,z,[0,-1,0],15)
+    assert.ok(roof&&Math.abs(roof.point.y-y)<tolerance,'Roof contact '+[u,v,level,roof?.point.y,y])
+  }
   if(level>=0){
     for(const [x,z,flight] of [[1459.75,-3069.1,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1511.2,-3631,false],
+      [1738,-3228.43,false],[1482.6,-3171.78,false],
       [1434,-3885.43,true],[1434,-3905,false]]){
       const y=park.surface(x,z,Infinity,-Infinity)
       assert.ok(Number.isFinite(y))

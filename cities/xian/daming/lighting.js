@@ -1,0 +1,42 @@
+import * as T from 'three'
+
+// A small local volume for the fixed uplights and museum track lights.
+// Each channel measures irradiance at another height above the gate floor.
+// Street lamps instead contribute to the city's near-field lighting pass.
+const width=256,depth=96,layer=4.35
+const {min,max,round,hypot,cos,sin}=Math
+
+export function gateLight(s){
+  const field=new Uint8Array(width*depth*4)
+  const c=cos(s.angle),r=sin(s.angle)
+  for(const {u,v,h,track} of s.fixtures){
+    const x=u*c-v*r+width*.5,z=u*r+v*c+depth*.5
+    const aim=track?Math.sign(v)*4.16:-Math.sign(v)*2.71
+    const dx=-r*aim,dz=c*aim,dy=track?-6.2:5.81
+    const length=hypot(dx,dy,dz)
+    const radius=track?11:15.8
+    for(let i=max(0,round(x-radius));i<min(width,x+radius);i++){
+      for(let j=max(0,round(z-radius));j<min(depth,z+radius);j++){
+        const a=i+.5-x,b=j+.5-z
+        for(let k=0;k<4;k++){
+          const y=k*layer-h,d=hypot(a,y,b)
+          if(d>=radius||d<.09)continue
+          const cosine=max(0,(a*dx+b*dz+y*dy)/(d*length))
+          const spread=track?.83:.49
+          const cone=max(0,1-(1-cosine)/spread)
+          const gain=(track?.63:.99)*cone**2*(1-(d/radius)**2)**2
+          const at=(j*width+i)*4+k
+          field[at]=min(255,field[at]+round(gain*255))
+        }
+      }
+    }
+  }
+  const map=new T.DataTexture(field,width,depth)
+  map.minFilter=map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  return {
+    gateLight:{value:map},
+    gateBounds:{value:new T.Vector4(s.x,s.z,1/width,1/depth)},
+    gateLevels:{value:new T.Vector2(s.y,1/layer)}
+  }
+}

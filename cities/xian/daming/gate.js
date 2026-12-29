@@ -1,3 +1,4 @@
+import {eave,profile} from './roof.js'
 import {M,label} from './finishes.js'
 
 const {abs,cos,sin,PI,ceil}=Math
@@ -22,7 +23,7 @@ function doors(f,s){
     f.box(x,.01,19.23,.065,8.26,.15,M.bronze)
     for(const a of [-1,1]){
       const u=x+3.94*a,v=x+2.2*a
-      f.beam(u,8.46,v,10,19.79,.41,1.18,M.sandstone)
+      f.beam(u,8.46,v,10,19.79,.41,1.18,M.pillar)
       f.quad(M.ochre,[u,8.45,19.42],[u,10.39,19.42],[v,10.39,19.42],[u,8.45,19.42])
       if(level<1)continue
       f.box(x+3.74*a,.01,19.27,.28,8.29,.31,M.ochre)
@@ -34,7 +35,7 @@ function doors(f,s){
         f.rod(pt(k),pt(k+1),.044,M.gold,4,.044,false)
       }
     }
-    f.box(x,10,19.77,4.55,.41,1.14,M.sandstone)
+    f.box(x,10,19.77,4.55,.41,1.14,M.pillar)
     if(level<1)continue
     for(let j=0;j<7;j++)for(let k=0;k<10;k++){
       const u=x+(k-4.5)*.623+(k>=5?.31:-.31),v=.84+j*1.055
@@ -67,75 +68,82 @@ function bracket(f,x,y,z,scale){
 function upperHall(f,side){
   const front=!(side%2),z=front?15.32:33.26,x=front?33.26:15.32
   const n=front?11:5,span=2*x/n,ledge=z+3.52
-  f.wall(-x,13.78,x,22.4,z,M.ochre,undefined,[.86,.86,.42,.42])
-  f.box(0,13.31,z+.85,x*2+6.05,.74,5.74,M.pillar)
+  f.wall(-x,14.73,x,23.35,z,M.ochre,undefined,[.86,.86,.42,.42])
+  f.box(0,14.26,z+.85,x*2+6.05,.74,5.74,M.pillar)
   if(f.level< -1)return
-  for(const [h,tint] of [[13.75,M.dou],[14.09,M.gold],[19.43,M.pillar],[21.26,M.bronze]]){
+  for(const [h,tint] of [[14.7,M.dou],[15.04,M.gold],[20.38,M.pillar],[22.21,M.bronze]]){
     f.box(0,h,z+(h>18?.12:3.29),2*x+(h>18?.52:7.12),.22,.82,tint)
   }
   for(let i=0;i<=n;i++){
     const u=-x+i*span
     if(i<n){
       const shutter=i>1&&i<n-2
-      f.wall(u+.46,14.63,u+span-.46,19.13,z+.036,shutter?M.screen:M.grille,undefined,[.88,.88,.48,.48])
+      f.wall(u+.46,15.58,u+span-.46,20.08,z+.036,shutter?M.screen:M.grille,undefined,shutter?[.9,.9,.58,.58]:[.61,.61,.37,.37])
       if(f.level>0){
-        f.box(u+span/2,14.3,z+.04,span-.56,.35,.38,M.sandstone)
-        f.box(u+span/2,18.99,z+.08,span-.56,.31,.45,M.dou)
-        for(const a of [.25,.5,.75])f.box(u+span*a,14.5,z+.082,.16,4.6,.17,M.pillar)
-        if(shutter)f.box(u+span/2,16.46,z+.06,span-.56,.14,.25,M.pillar)
+        f.box(u+span/2,15.25,z+.04,span-.56,.35,.38,M.sandstone)
+        f.box(u+span/2,19.94,z+.08,span-.56,.31,.45,M.dou)
+        for(const a of [.25,.5,.75])f.box(u+span*a,15.45,z+.082,.16,4.6,.17,M.pillar)
+        if(shutter)f.box(u+span/2,17.41,z+.06,span-.56,.14,.25,M.pillar)
       }
     }
     if(f.level<0)continue
-    if(f.level===0)f.box(u,13.9,z,.72,6,.59,M.pillar)
+    if(f.level===0)f.box(u,14.85,z,.72,6,.59,M.pillar)
     else{
-      f.rod([u,13.98,z],[u,19.82,z],.435,M.pillar,8,.384,false)
-      bracket(f,u,19.55,z+.26,1.02)
-      bracket(f,u,11.58,ledge-.93,.56)
-      if(i<n&&f.level===2)bracket(f,u+.5*span,20.43,z+.5,.68)
+      f.rod([u,14.93,z],[u,20.77,z],.435,M.pillar,8,.384,false)
+      bracket(f,u,20.5,z+.26,1.02)
+      bracket(f,u,12.13,ledge+.17,.79)
+      if(i<n&&f.level===2)bracket(f,u+.5*span,21.38,z+.5,.68)
     }
   }
   if(f.level>0){
     const half=x+3.37,count=ceil(half*2/3.31)
-    for(let i=0;i<=count;i++)f.box((i*2/count-1)*half,14,ledge,.14,.93,.14,M.bronze)
-    for(const y of [14.41,14.79])f.box(0,y,ledge,half*2,.093,.11,M.bronze)
-    f.box(0,19.55,z+.39,x*2+.86,.49,.59,M.dou)
-    f.box(0,21.43,z+3.57,x*2+3.44,.51,.66,M.wood)
-    f.box(0,21.51,z+3.93,x*2+3.46,.066,.11,M.gold)
+    for(let i=0;i<=count;i++)f.box((i*2/count-1)*half,14.95,ledge,.14,.93,.14,M.bronze)
+    if(f.level>1)for(let i=0;i<count*5;i++){
+      f.box(((i+.5)*2/(count*5)-1)*half,14.97,ledge,.056,.74,.069,M.pillar)
+    }
+    for(const y of [15.36,15.74])f.box(0,y,ledge,half*2,.093,.11,M.bronze)
+    f.box(0,20.5,z+.39,x*2+.86,.49,.59,M.dou)
+    f.box(0,22.38,z+3.57,x*2+3.44,.51,.66,M.wood)
+    f.box(0,22.46,z+3.93,x*2+3.46,.066,.11,M.gold)
   }
   if(front){
-    f.box(0,18.28,z+2.45,3.27,4.09,.49,M.bronze)
+    f.box(0,19.23,z+2.45,3.27,4.09,.49,M.bronze)
     for(const k of [-1,1]){
-      f.beam(0,18.4,1.5*k,18.08,z+2.58,.19,.28,M.gold)
-      f.beam(1.5*k,18.08,1.68*k,18.62,z+2.58,.38,.27,M.gold)
+      f.beam(0,19.35,1.5*k,19.03,z+2.58,.19,.28,M.gold)
+      f.beam(1.5*k,19.03,1.68*k,19.57,z+2.58,.38,.27,M.gold)
     }
-    f.wall(-1.51,18.4,1.51,22.29,z+2.708,label('gate'))
-    f.box(0,22.25,z+2.47,3.57,.26,.86,M.gold)
+    f.wall(-1.51,19.35,1.51,23.24,z+2.708,label('gate'))
+    f.box(0,23.2,z+2.47,3.57,.26,.86,M.gold)
   }
 }
 
 function finial(f,x,y,z,side,r){
   const outline=[[0,0],[0,1.38],[-.2,1.72],[-.68,1.88],[-1.23,1.76],
-    [-1.74,1.41],[-1.14,1.56],[-.75,1.32],[-.78,.85],[-1.12,.55],[-1.9,.24],[-1.94,0]]
+    [-1.74,1.41],[-1.14,1.56],[-.98,1.27],[-1.13,.89],[-1.46,.53],[-1.9,.24],[-1.94,0]]
   const at=([u,v],d)=>[x+u*r*side,y+v*r,z+r*d]
+  for(const t of [-.26,.26]){
+    const a=at(outline[0],t),b=at([-.56,.49],t)
+    f.quad(M.bronze,a,at([-.56,1.51],t),b,a)
+    f.quad(M.bronze,a,b,at(outline.at(-1),t),a)
+  }
   for(let i=1;i<outline.length;i++){
     const a=outline[i-1],b=outline[i]
     f.quad(M.dou,at(a,-.26),at(b,-.26),at(b,.26),at(a,.26))
     for(const t of [-.26,.26]){
-      const c=at([-.38,i>6?.49:1.51],t)
+      const c=at([-.56,i>6?.49:1.51],t)
       f.quad(M.bronze,c,at(a,t),at(b,t),c)
+      if(i===7)f.quad(M.bronze,c,at([-.56,1.51],t),at(a,t),c)
     }
   }
 }
 
 function tiledRoof(f,side){
-  const front=!(side%2),edge=front?38.85:19.92,ridge=front?15.61:0
-  const span=front?19.92:38.85,base=front?0:15.61
+  const front=!(side%2),edge=front?eave.x:eave.z,ridge=front?eave.ridge:0
+  const span=front?eave.z:eave.x,base=front?0:eave.ridge
   const level=f.level,count=level===2?20:level===1?12:level===0?8:4,n=level>=1?6:level===0?4:2
-  const point=(u,t,drop=0)=>{
-    const camber=front?abs(u)**4:1-(1-abs(u)**4)*t
-    return [u*(ridge+(edge-ridge)*t),22.49+7.27*Math.max(0,1-t)**1.54+camber*(.37+t*.77)-drop,
-      base+(span-base)*t]
-  }
+  const point=(u,t,drop=0)=>[
+    u*(ridge+(edge-ridge)*t),profile(front,u,t)-drop,base+(span-base)*t
+  ]
   for(let i=0;i<count;i++){
     const u=2*i/count-1,v=2*(i+1)/count-1
     for(let j=0;j<n;j++){
@@ -174,10 +182,14 @@ export function gate(batch,s){
     f.quad(M.darkClay,[k*37.3,-.62,l],[k*37.3,-.62,r],[k*37.3,2.5,r],[k*37.3,2.5,l])
     f.quad(M.darkClay,[k*37.3,2.5,l],[k*37.3,2.5,r],[k*34,11.78,r],[k*34,11.78,l])
   }
-  for(const {span,end,side} of s.wings){
+  for(const {span,end,side,landing,banners} of s.wings){
     const u=(end+39)*side/2
-    f.box(u-1.47*side,6.25,-2.2,span+2.94,2.85,16.4,M.adobe)
-    f.box(u-1.47*side,8.85,-2.2,span+2.94,.28,16.88,M.sandstone)
+    const lintel=side*(landing+36.06)*.5
+    f.box(u-1.47*side,6.25,-.8,span+2.94,2.85,13.61,M.adobe)
+    f.box(u-1.47*side,8.85,-.8,span+2.94,.28,13.84,M.sandstone)
+    f.box(lintel,6.25,-9.64,landing-36.06,2.85,4.08,M.adobe)
+    f.box(lintel,8.85,-9.64,landing-36.06,.28,4.21,M.sandstone)
+    if(level>=0)for(const x of banners)banner(f,x)
     const n=ceil(span/2.64)
     if(level>=-1)for(let i=0;i<n;i++){
       const x=side*(39+span*(i+.5)/n)
@@ -186,20 +198,29 @@ export function gate(batch,s){
     }
     if(level>=0){
       const a=side*53.75
-      f.wall(a+4,6.58,a-4,8.23,-10.42,label('museum'))
+      f.wall(a+4,6.58,a-4,8.23,-11.69,label('museum'))
       f.box(a,6.19,-10.75,10.8,.34,2.74,M.bronze)
       f.box(a,6.11,-11.74,9.8,.085,.17,M.warm)
       portal(f,a,side)
-      f.box(u,-.53,-2.2,span,.53,16.4,M.museum)
+      f.box(u,-.53,-.8,span,.53,13.6,M.museum)
+      f.box(side*(39+landing)*.5,-.53,-9.64,landing-39,.53,4.08,M.museum)
     }
   }
   f.box(0,10.85,0,71.47,1.15,39.1,M.ochre)
   f.box(0,12,0,73.8,1.54,38.9,M.darkClay)
-  f.box(0,13.15,0,74.9,.39,39.97,M.sandstone)
-  f.box(0,21.37,0,68.4,1.08,32.7,M.wood)
-  f.box(0,29.67,0,31.7,.72,.72,M.bronze)
+  f.box(0,13.15,0,74.9,1.34,39.97,M.darkClay)
+  if(level>=-1){
+    f.box(0,13.97,0,75.27,.19,40.32,M.dou)
+    f.box(0,14.16,0,75.58,.23,40.57,M.pillar)
+    f.box(0,14.39,0,75.17,.087,40.11,M.bronze)
+  }
+  if(level>0)for(const side of [-1,1]){
+    for(let i=-11;i<=11;i++)f.box(i*3.02,13.52,20.12*side,1.47,.24,.39,M.wood)
+  }
+  f.box(0,22.32,0,68.4,1.08,32.7,M.wood)
+  f.box(0,eave.crest-.72,0,31.7,.72,.72,M.bronze)
   for(const k of [-1,1]){
-    finial(f,15.85*k,29.95,0,k,1.39)
+    finial(f,15.85*k,eave.crest-.44,0,k,1.39)
     for(const [lo,hi] of [[-21.08,-6.8],[2.4,21.08]]){
       f.quad(M.adobe,[k*39,-.62,hi],[k*39,-.62,lo],[k*35.67,11.78,lo*.93],[k*35.67,11.78,hi*.93])
     }
@@ -216,15 +237,35 @@ export function gate(batch,s){
   if(level>=0){
     f.box(0,-.71,0,78,.71,42,M.museum)
     gateMuseum(f,s)
+    if(level>0)for(const {u,v,h,track} of s.fixtures){
+      if(track)continue
+      f.box(u,h-.034,v,.85,.047,.27,M.bronze)
+      f.box(u,h+.012,v,.71,.011,.137,M.warm)
+    }
+  }
+}
+
+function banner(f,x){
+  const z=-5.51
+  f.rod([x,9.13,z],[x,16.28,z],.067,M.bronze,5,.048,false)
+  if(f.level<1)return
+  f.rod([x,16.28,z],[x,16.42,z],.093,M.gold,5,.014,false)
+  const edge=(u,v)=>[x-u*1.38,15.99-v*(1.93-.69*u)-.21*u,z+.28*u*sin(x+5*u)]
+  for(let j=0;j<4;j++){
+    const a=j*.25,b=a+.25
+    f.quad(M.rust,edge(a,1),edge(b,1),edge(b,0),edge(a,0),[a,0,b,1])
+    f.quad(M.gilded,edge(a,0),edge(b,0),edge(b,-.08),edge(a,-.08))
+    f.quad(M.gilded,edge(a,1.08),edge(b,1.08),edge(b,1),edge(a,1))
   }
 }
 
 function portal(f,x,side){
-  f.box(x,3.98,-10,8.53,2.25,.31,M.glass)
+  if(f.level===0)f.box(x,3.98,-10,8.53,2.25,.31,M.glass)
+  else for(let i=-3;i<=3;i++)f.box(x+1.055*i,3.98,-10,.08,2.25,.163,M.bronze)
   f.box(x,3.66,-10,8.53,.33,.59,M.bronze)
   f.box(x,3.53,-10.16,6.07,.12,.32,M.warm)
   for(const k of [-1,1]){
-    f.box(x+3.39*k,0,-10,1.66,3.71,.32,M.glass)
+    if(f.level===0)f.box(x+3.39*k,0,-10,1.66,3.71,.32,M.glass)
     for(const u of [4.18,2.64])f.box(x+u*k,0,-10,.18,6.13,.39,M.bronze)
     f.box(x+3.39*k,.12,-10,1.66,.39,.39,M.bronze)
     f.box(x+3.39*k,1.22,-10,1.66,.14,.36,M.gold)
@@ -293,14 +334,15 @@ function gateMuseum(f,s){
   for(const {x} of s.doors){
     f.floor(x-2.78,-11.25,x+2.78,11.25,.079,M.stone)
     if(f.level<1)continue
-    for(const a of [-1,1]){
-      f.box(x,7.25,11*a,8.3,.25,.42,M.iron)
-      f.box(x,7.17,11*a,7.6,.11,.14,M.warm)
-      f.box(x,7.6,11*a,.071,3.25,.076,M.iron)
-      f.wall(x+2*a,3.35,x-2*a,4.11,18.37*a,label(x?'cross':'passage'))
-    }
+    for(const a of [-1,1])f.wall(x+2*a,3.35,x-2*a,4.11,18.37*a,label(x?'cross':'passage'))
   }
   if(f.level<1)return
+  for(const {u,v,h,track} of s.fixtures){
+    if(!track)continue
+    f.box(u,h+.08,v,8.3,.25,.42,M.iron)
+    f.box(u,h,v,7.6,.11,.14,M.warm)
+    f.box(u,h+.31,v,.071,10.54-h,.076,M.iron)
+  }
   for(let i=-5;i<=5;i++){
     const x=i*6.43
     f.box(x,9.38,0,.39,1.46,38,M.iron)

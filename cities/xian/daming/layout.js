@@ -41,24 +41,32 @@ class Park extends District{
     this.plot(s,w,d,()=>y)
     return s
   }
-  flight(x,south,north,width,from,to,finish='brick'){
-    if(to<from)return this.flight(x,north,south,width,to,from,finish)
-    const length=abs(north-south)
+  flight(x,start,end,width,from,to,finish='brick'){
+    return this.run([x,start],[x,end],width,from,to,finish)
+  }
+  run(low,high,width,from,to,finish){
+    if(to<from)return this.run(high,low,width,to,from,finish)
+    const [x,z]=low,[u,v]=high,dx=u-x,dz=v-z,length=hypot(dx,dz)
     const rise=to-from,n=max(1,ceil(rise/.152))
-    const s=this.site('stair',x,(south+north)*.5,width,length,
-      {y:from,rise,n,finish,angle:north<south?0:Math.PI})
-    const height=(_,z)=>from+rise*min(n,max(0,ceil((z-south)*n/(north-south))))/n
+    const s=this.site('stair',(x+u)/2,(z+v)/2,width,length,
+      {y:from,rise,n,finish,angle:atan2(dx,-dz)})
+    const height=(a,b)=>{
+      const t=((a-x)*dx+(b-z)*dz)/(length*length)
+      return from+rise*min(n,max(0,ceil(t*n)))/n
+    }
     const f=this.block(s,0,0,width,length,rise)
     f.platform=f.noLens=true
     f.roofY=height
     this.plot(s,width,length,height)
     return s
   }
-  rail(x,z,u,v,y,finish='stone',rise=0){
+  rail(x,z,u,v,y,finish='stone',rise=0,clearance=0){
     const width=hypot(u-x,v-z)
     const s=this.site('rail',(x+u)/2,(z+v)/2,width,.16,{angle:atan2(v-z,u-x),y,rise,finish})
-    const f=this.block(s,0,0,width,.16,1.12+rise)
-    if(rise)f.roofY=(a,b)=>y+1.12+rise*((a-x)*(u-x)+(b-z)*(v-z))/(width*width)
+    const base=clearance?{...s,y:y-clearance}:s
+    const height=finish==='parapet'?.925:1.12
+    const f=this.block(base,0,0,width,.16,clearance+height+rise,clearance)
+    if(rise)f.roofY=(a,b)=>y+height+rise*((a-x)*(u-x)+(b-z)*(v-z))/(width*width)
   }
   object(kind,x,z,w,d,h,options={}){
     const s=this.site(kind,x,z,w,d,options)

@@ -5,15 +5,29 @@ const {sin,cos,PI}=Math
 function museum(p){
   // Low exhibition pavilions behind the paired stair exits.
   for(const [x,z,w,d] of [[1470,-3175,48.8,21.2],[1585.5,-3192,13.6,33.5]]){
-    const g=p.site('gallery',x,z,w,d)
-    p.plot(g,w,d)
-    p.roof(g,0,0,w,d,4.24,3.77)
+    const corners=[]
+    for(const a of sides)for(const b of sides)corners.push(p.data.land(x+a*w*.5,z+b*d*.5))
+    const y=Math.max(...corners)+.08
+    const g=p.site('gallery',x,z,w,d,{y,skylight:w/2-2.1})
+    p.slab(x,z,w,d,y,1.25,'museum')
+    p.roof(g,0,0,w,d,4.41,3.77)
     for(const sign of sides){
       p.block(g,sign*(g.w-.18),0,.36,d,4)
       for(const j of sides)p.block(g,sign*(g.w*.5+1.2),j*(g.d-.21),g.w-2.4,.42,4)
-      p.block(g,sign*(g.w*.5+.4),0,g.w-4.8,4,1.12)
+      const exit=z+sign*g.d,foot=exit+sign*2.61
+      p.flight(x,foot,exit,4.74,p.data.land(x,foot)+.105,y,'stone')
+      const u=x+sign*(g.w*.5+.4)
+      p.block(g,u-x,0,g.w-4.8,4,1.216)
+      if(g.w<15)continue
+      const deck=y+.88,v=z+3.15
+      p.slab(u,v,14,2.12,deck,.88,'museum')
+      p.flight(u,z+6.55,z+4.21,4,y,deck,'stone')
+      p.rail(u-6.94,z+2.16,u+6.94,z+2.16,deck,'iron')
+      for(const k of sides){
+        p.rail(u+k*6.94,z+2.16,u+k*6.94,z+4.16,deck,'iron')
+        p.rail(u+k*6.94,z+4.16,u+k*2.06,z+4.16,deck,'iron')
+      }
     }
-    p.pave(x,z,w,d,'museum')
     p.visitors([x,z+g.d-1],[x,z-g.d+1],5.4)
   }
   p.pave(1490,-3191,50,5,'stone')
@@ -22,7 +36,7 @@ function museum(p){
   for(const side of sides){
     for(let i=0;i<11;i++){
       const v=-3186-i*13
-      if(v< -3190&&v> -3216)continue
+      if(i===0||v< -3190&&v> -3216)continue
       p.tree(1515+side*(43+cos(i)),v,9+2.4*sin(i),'pine')
       p.tree(1515+side*(52+sin(i)),v-5,8+cos(i),'scholar')
       if(i%3===1)p.object('lamp',1515+side*6,v,.32,.32,5.5)
@@ -30,19 +44,55 @@ function museum(p){
   }
 }
 
+// The small palace city has separate groups around the model pond. Keep
+// the winding footpaths, including the spur ending at x=1759, open.
 function miniature(p){
-  // Model courtyards border the real footpaths around the small east pond.
   p.object('sign',1686,-3293,3.4,.25,2.36,{inscription:'model'})
-  for(const [x,z,n,m] of [[1709,-3263,5,5],[1766,-3263,5,5],[1685,-3336,2,4],
-    [1742,-3306,3,1],[1738,-3370,2,2],[1712,-3380,2,1],[1781,-3365,2,3]]){
+  const groups=[
+    [1707,-3263,5,4],[1749,-3263,1,4],[1770,-3263,2,4],
+    [1792,-3263,1,4],[1682,-3336,2,4],[1741,-3306,3,1],
+    [1737,-3370,2,2],[1712,-3380,2,1],[1788,-3365,2,3]
+  ]
+  for(const [x,z,n,m] of groups){
     for(let i=0;i<n;i++)for(let j=0;j<m;j++){
       const u=x+(i-(n-1)*.5)*10,v=z+(j-(m-1)*.5)*11.5
-      const h=i===2&&j===2?2.25:.84+.29*cos(i+j*2)
-      p.object('model',u,v,9,10,h,{h,y:p.data.land(u,v)+.17})
+      const court=(i+j*3+x)%7
+      const h=court===2?1.85:.95+.21*cos(i+j*2)
+      p.object('model',u,v,8.7,9.8,h,{h,y:p.data.land(u,v)+.17,court})
+      if(court%3!==2)continue
+      for(const k of sides)p.tree(u+k*3.41,v+2.53,1.26+.45*cos(i+k),'shrub')
     }
   }
+  for(const x of [1703,1754]){
+    p.object('modelGate',x,-3235,10.2,2.26,2.23)
+    p.pave(x,-3232.46,13.6,2.68,'stone')
+  }
+  p.pave(1738,-3264,5.8,62,'stone')
   p.visitors([1688,-3297.6],[1779,-3297.6])
-  p.visitors([1738,-3295],[1738,-3227],7)
+  p.visitors([1738,-3295],[1738,-3235],7)
+  overlook(p)
+}
+
+// The visitor walkway stands on columns. Leave both paths underneath it
+// traversable, including directly beneath its side rails.
+function overlook(p){
+  const x=1728,z=-3228.43,base=p.data.land(x,z),rise=3.22,y=base+rise
+  const s=p.site('overlook',x,z,78,3.2,{y:base,rise,legs:[]})
+  p.plot(s,101,7)
+  p.plot(s,78,3.2,()=>y)
+  p.roof(s,0,0,78,3.2,rise,rise-.32)
+  for(const k of sides){
+    const a=x+39*k,b=a+8.87*k,foot=p.data.land(b,z)+.13
+    p.run([b,z],[a,z],3.2,foot,y,'stone')
+    p.rail(x-39,z+k*1.54,x+39,z+k*1.54,y,'iron',0,rise)
+    for(const j of sides)p.rail(b,z+j*1.54,a,z+j*1.54,foot,'iron',y-foot)
+  }
+  for(let i=-5;i<=5;i++)for(const k of sides){
+    const u=i*7.56,v=k*1.15
+    p.block(s,u,v,.22,.22,rise-.3)
+    s.legs.push([u,v])
+  }
+  p.visitors([1690,z],[1766,z],9)
 }
 
 function grasses(p,x,z,width,depth,count){
@@ -51,6 +101,7 @@ function grasses(p,x,z,width,depth,count){
     for(let j=0;j<6;j++){
       const u=a+sin(j*2+1)*.61+j*.51,v=b+cos(j)*.57
       p.tree(u,v,.47+.26*sin(i*3+j),'grass')
+      if(j===3)p.site('sedges',u,v,3.1,1.65,{y:p.data.land(u,v),angle:sin(i*2.42)})
     }
   }
 }
@@ -63,8 +114,10 @@ function remains(p,x,z,w,d,h,inscription){
 }
 
 function viewingFrame(p,x,z,inscription,angle=0){
-  p.pave(x,z+2.1,7.3,5.8,'stone',.174)
-  p.object('viewer',x,z,4.82,.42,2.95,{angle,inscription})
+  const tower=inscription==='wangxian',opening=tower?.862:1.41
+  const width=2*(1+opening)
+  p.pave(x-sin(angle)*2.1,z+cos(angle)*2.1,width+2.52,5.8,'stone',.174,angle)
+  p.object('viewer',x,z,width,.54,2.95,{angle,inscription,tower,opening})
 }
 
 function zichen(p){
@@ -72,7 +125,7 @@ function zichen(p){
   const s=p.slab(x,z,53.4,34.8,y,.34,'plank',{stage:true})
   p.plot(s,127,85)
   for(let i=0;i<16;i++){
-    const v=z-31+i*4.1,u=x-41+5*sin(i)
+    const v=z-27+i*4.1,u=x-41+5*sin(i)
     p.tree(u,v,12.6+4.34*cos(i*.79),i%2?'poplar':'scholar')
     p.tree(u-8,v-4,10.73+1.73*sin(i),'plane')
   }
@@ -125,7 +178,9 @@ function linde(p){
 export function courts(p){
   museum(p)
   miniature(p)
-  remains(p,1833,-3094,55.3,58,4.2)
+  // The historic avenue still cuts between these two banks.
+  remains(p,1819.55,-3094,27.6,58,4.2)
+  remains(p,1850.47,-3094,21.22,58,4.2)
   remains(p,1176,-3442,29.8,50.1,3.35,'guangshun')
   remains(p,1839.5,-3448,33,54.3,3.16,'chongming')
   for(const [a,b,z] of [[1199,1318,-3442],[1323,1327,-3442],[1332,1341,-3442],
@@ -196,7 +251,21 @@ export function lakeside(p){
   }
   p.visitors([1425,-3905],[1443,-3905],6)
   p.object('sign',1439,-3876,2.8,.3,2.36,{inscription:'taiye'})
+  const {shore}=p.data
   for(const x of [1382,1403,1416,1448,1478,1502,1519]){
-    p.tree(x,-3872+4*sin(x),9+sin(x),'willow')
+    const z=-3872+4*sin(x)
+    if(shore.signed(x,z)>1.36)p.tree(x,z,9+sin(x),'willow')
+  }
+  // Clumps emerge from the shallow margin. Use the same signed water
+  // boundary as the swimmer, leaving the timber landing entirely open.
+  for(let i=0;i<47;i++){
+    const x=1340+4.86*i
+    if(Math.abs(x-1434)<13||i%7>4)continue
+    for(let z=-3867;z> -3920;z-=1.5){
+      const distance=shore.signed(x,z)
+      if(distance>-.38||distance< -2.16)continue
+      p.site('sedges',x,z,4.83,1.74,{y:shore.level(x,z),angle:.42*sin(i),wet:true})
+      break
+    }
   }
 }

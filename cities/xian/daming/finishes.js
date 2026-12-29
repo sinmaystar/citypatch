@@ -1,32 +1,38 @@
 import * as T from 'three'
+import {gateLight} from './lighting.js'
 import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=15,labels=Object.keys(signs)
+const lettering=17,labels=Object.keys(signs)
 export const M={
-  adobe:paint(0xb49370,.79,1,.017,1),ochre:paint(0xac8866,.46,1,.17),
+  adobe:paint(0xb49370,.36,1,.017),ochre:paint(0xac8866,.46,1,.17),
   sandstone:paint(0xcfb38f,.66,0,.24),sand:paint(0xd0b693,.18,5,.08),
   soil:paint(0x9b7c57,.12,3),clay:paint(0x846545,.15,3),
-  brick:paint(0x96918a,.17,2,.12),brickwork:paint(0x777671,.31,2,.08,1),
+  brick:paint(0x96918a,.17,2,.12),brickwork:paint(0x777671,.17,2,.08),
   stone:paint(0xb1a99d,.14,4,.11),cap:paint(0xdad2be,.29,0,.19),ash:paint(0x726c60,.13,0,.11),
   iron:paint(0x504943,.11,0,.43),bronze:paint(0x826142,.63,0,.51),
   gold:paint(0xbc8a48,1.24,0,.78),rim:paint(0xffc976,3.4,0,.45),
   hip:paint(0xae8862,.43,6,.26),slate:paint(0x79716b,.17,6,.15),
   pillar:paint(0xb7926c,.64,0,.24),dou:paint(0x916342,.82,0,.23),
-  door:paint(0xb29170,.52,8,.14),screen:paint(0xb1906d,.46,9,.12),
+  door:paint(0xb29170,.32,8,.14),screen:paint(0xb1906d,.46,9,.12),
   grille:paint(0xa68c70,.49,10,.13),wood:paint(0x896448,.24,0,.18),
-  plank:paint(0x9f805e,.23,7,.13),corten:paint(0x96644e,.26,0,.26),
+  plank:paint(0x9f805e,.23,7,.13),corten:paint(0x835e48,.26,16,.24),
   rust:paint(0x994634,.29,0,.36),steel:paint(0x575354,.31,0,.43),
   plaster:paint(0xe0d6c4,.27,0,.11),lacquer:paint(0x953b2c,.74,0,.24),
   shadow:paint(0x362c25,.08),glass:paint(0x445059,.16,10,.67),
   warm:paint(0xffe1ab,4.4,0),museum:paint(0x706556,.32,4,.31),
   tile:paint(0x8d8471,.56,11,.07),grass:paint(0x79844b,.08,12),
+  rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
   asphalt:paint(0x706c66,.16,0,.09),gilded:paint(0xb39254,.34,0,.56),
   darkClay:paint(0x75593e,.39,1,.13),
+  framing:paint(0xe5ded0,.31,15,.11),frame:paint(0x613b31,.36,0,.17),
+  shingle:paint(0xb2aba0,.24,6,.11),truss:paint(0x93989a,.19,0,.33),
+  paper:paint(0xe6dac4,.22,0,.07),brass:paint(0xc7ad80,.43,0,.38),
+  loess:paint(0xa78b61,.13,3),
   inset:paint(0xaf8949,.33,14,.48),
-  highlight:paint(0xd8b992,.69,4,.18,2)
+  highlight:paint(0xd8b992,.43,4,.18)
 }
 
 const inks=labels.map((id,i)=>paint(0xffffff,id==='gate'?1.8:.93,lettering+i,.18))
@@ -98,7 +104,17 @@ function atlas(){
     const y=26*i+6
     line(206,1.25,0,y,256,y+4*rng())
   }
-  save(3,38)
+  for(let k=0;k<41;k++){
+    let x=rng()*256,y=rng()*256
+    for(let i=0;i<7;i++){
+      const u=x+7*rng()-3.5,v=y+rng()*6
+      line(159,.87,x,y,u,v)
+      line(237,.87,x+1.2,y,u+1.2,v)
+      x=u
+      y=v
+    }
+  }
+  save(3,32)
   blocks(4,4,6,233,1.12,27,.5)
   blocks(5,2,2,239,.93,41,0)
   rect(168)
@@ -176,6 +192,27 @@ function atlas(){
   }
   rect(225,0,86,256,7)
   save(14)
+  rect('#f6f4ed')
+  rect('#75493b',0,0,256,21)
+  for(let i=0;i<3;i++){
+    const x=i*256/3
+    rect('#633e35',x,0,7,256)
+    rect('#7c4c39',x+6,0,4,256)
+    rect('#9f755d',x+10,46,74,190)
+    rect('#543d37',x+14,51,66,166)
+    for(let a=0;a<5;a++)rect('#825847',x+15+13*a,52,4,165)
+    for(const y of [113,166,211])rect('#75493b',x+13,y,69,7)
+    rect('#b8a398',x+10,24,2,18)
+  }
+  rect('#704138',0,42,256,7)
+  rect('#45322b',0,236,256,6)
+  save(15,17)
+  rect(219)
+  for(let i=0;i<790;i++){
+    const x=rng()*256,y=rng()*256
+    line(194+rng()*41,.81,x,y,x+.34,y+rng()*142)
+  }
+  save(16,17)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
     rect(plaque?'#b98a43':'#594733')
@@ -216,14 +253,15 @@ function atlas(){
 
 const cache=new WeakMap()
 let texture
-export function material(u){
+export function material(u,gate){
   if(cache.has(u))return cache.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide})
+  const illumination=gateLight(gate)
   mat.customProgramCacheKey=()=> 'xian_daming'
   mat.onBeforeCompile=s=>{
     texture??=atlas()
     const {sgNight,sgLightDir,sgWet}=u
-    Object.assign(s.uniforms,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture}})
+    Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture}})
     const vary='varying vec4 dmTint,dmFinish; varying vec2 dmUV; varying vec3 dmWorld;\n'
     s.vertexShader=vary+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -236,6 +274,9 @@ export function material(u){
       uniform highp sampler2DArray parkPrint;
       uniform float sgNight,sgWet;
       uniform vec3 sgLightDir;
+      uniform sampler2D gateLight;
+      uniform vec4 gateBounds;
+      uniform vec2 gateLevels;
     `+s.fragmentShader.replace('#include <color_fragment>',`
       float id=floor(dmFinish.x+.5),power=dmFinish.y,gloss=dmFinish.z;
       vec2 uvp=dmUV;
@@ -249,6 +290,7 @@ export function material(u){
       if(id==5.)uvp=p*.15;
       if(id==7.)uvp=p*.52;
       if(id==12.)uvp=p*.51;
+      if(id==16.)uvp=p*.56;
       vec4 print=texture(parkPrint,vec3(uvp,id));
       if(print.a<.35)discard;
       vec3 tint=dmTint.rgb*print.rgb;
@@ -259,25 +301,28 @@ export function material(u){
         float grit=texture(parkPrint,vec3(p*.89,0.)).r;
         float tone=texture(parkPrint,vec3(p*.019,3.)).g;
         tint*=.57+.21*dust+.21*tone+.22*grit;
-        if(id==3.)tint*=.65+.31*dust+.29*grit;
+        if(id==3.){
+          vec2 strata=vec2(dot(dmWorld.xz,vec2(.093,.127)),dmWorld.y*.6);
+          float band=texture(parkPrint,vec3(strata+vec2(0.,.069*dust),1.)).r;
+          float seep=texture(parkPrint,vec3(strata*vec2(2.,.29),3.)).g;
+          tint*=.13+.4*dust+.24*grit+.29*band+.29*seep;
+          relief+=band*.36+seep*.27;
+        }
         if(id==2.)tint*=.67+.32*dust+.18*tone;
         relief+=dust*.19+grit*.21;
         bump=id==3.?.018:id==6.?.032:paving?.008:.014;
         if(paving)gloss+=sgWet*.58*smoothstep(.47,.81,tone);
       }
-      if(id==1.){
-        float low=smoothstep(405.,406.54,dmWorld.y);
-        tint*=.71+.29*low;
-      }
       vec3 lamp=vec3(1.05,.72,.48);
-      if(abs(dmFinish.w-1.)<.5){
-        float spot=.5+.5*cos((dmWorld.x-1522.4)*.545415);
-        float height=smoothstep(405.,416.,dmWorld.y);
-        power*=.31+.46*spot*spot+.37*(1.-height);
-        lamp=vec3(1.26,.68,.26);
-      }
-      if(abs(dmFinish.w-2.)<.5){
-        power*=.45+1.31*pow(max(0.,sin(uvp.x*2.18)),4.);
+      vec2 local=(dmWorld.xz-gateBounds.xy)*gateBounds.zw;
+      if(max(abs(local.x),abs(local.y))<.5){
+        float h=(dmWorld.y-gateLevels.x)*gateLevels.y;
+        if(id==1.)tint*=.71+.29*smoothstep(.0,.35,h);
+        if(sgNight>.001){
+          vec4 profile=texture2D(gateLight,local+.5);
+          vec4 blend=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-max(0.,h)));
+          power+=.83*dot(profile,blend);
+        }
       }
       diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet);
       totalEmissiveRadiance=power*lamp*tint*dmTint.a*mix(.084,1.,sgNight);
@@ -297,4 +342,25 @@ export function material(u){
   }
   cache.set(u,mat)
   return mat
+}
+
+let maskedDepth
+export function cutoutDepth(){
+  if(maskedDepth)return maskedDepth
+  const mat=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  mat.customProgramCacheKey=()=> 'xian_daming_cutouts'
+  mat.onBeforeCompile=s=>{
+    texture??=atlas()
+    s.uniforms.parkPrint={value:texture}
+    const varying='varying vec3 dmMask;\n'
+    s.vertexShader=varying+'attribute vec4 inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      dmMask=vec3(uv.x,1.-uv.y,inlay.x);
+    `)
+    s.fragmentShader=varying+'uniform highp sampler2DArray parkPrint;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`
+      #include <alphatest_fragment>
+      if(dmMask.z>12.5&&dmMask.z<14.5&&texture(parkPrint,dmMask).a<.35)discard;
+    `)
+  }
+  return maskedDepth=mat
 }

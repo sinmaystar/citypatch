@@ -1,3 +1,5 @@
+import {eave,roofHeight} from './roof.js'
+
 const sides=[-1,1]
 
 const {sin,cos}=Math
@@ -5,13 +7,21 @@ export function forecourt(p){
   const x=1522.375,z=-2421.5,y=p.data.land(x,z)+.37
   const bay=11.52
   const s=p.site('gate',x,z,78,42,{angle:.00415,y,piers:[],cases:[],walls:[],wings:[],doors:[],bays:[]})
+  p.gate=s
+  s.fixtures=[]
+  function uplight(u,v){
+    const [a,b]=p.point(s,u,v)
+    s.fixtures.push({u,v,h:p.data.land(a,b)+.136-y})
+  }
   function wall(u,v,w,d,h){
     p.block(s,u,v,w,d,h)
     s.walls.push({u,v,w,d,h})
   }
   p.plot(s,217,43)
   p.plot(s,78,41,()=>y)
-  p.roof(s,0,0,78,42,30.4,10.85)
+  const shell=p.block(s,0,0,eave.x*2,eave.z*2,eave.crest,10.85)
+  shell.roofY=roofHeight(s)
+  p.shelter(shell)
   // The shut leaves sit 1.86 m behind the face of the abutments.
   // Keep their recesses open right up to the studs.
   for(let i=-2;i<=2;i++){
@@ -22,7 +32,10 @@ export function forecourt(p){
     for(const k of sides)p.block(s,u,k*18.79,r-l,.7,10.85)
   }
   for(const [l,r] of s.bays){
-    for(const k of sides)p.block(s,(l+r)/2,k*19.72,r-l,2.56,11.7)
+    for(const k of sides){
+      p.block(s,(l+r)/2,k*19.72,r-l,2.56,11.7)
+      uplight((l+r)/2,k*23.08)
+    }
   }
   // Five passages survive between the eroded piers. Keep the viewing
   // loop outside the dig and a cross-aisle open through the galleries.
@@ -35,17 +48,42 @@ export function forecourt(p){
     wall(38.15*side,-13.5,1.7,13.4,11.7)
     wall(38.15*side,10.45,1.7,16.1,11.7)
     const end=side<0?109.5:104.25,span=end-39
-    const [wx,wz]=p.point(s,side*(39+span/2),-2.2)
+    const top=9.13,landing=58.36,ramp=-9.64,banners=[51.2*side]
+    for(let u=43;u<end-1;u+=12){
+      uplight(u*side,8.75)
+      if(u!==55)uplight(u*side,-14.15)
+    }
+    for(const {x} of s.doors)s.fixtures.push({u:x,v:11*side,h:7.17,track:true})
+    s.wings.push({side,end,span,landing,banners})
+    const [wx,wz]=p.point(s,side*(39+span/2),-.8)
     const wing={x:wx,z:wz,y,angle:s.angle}
-    s.wings.push({side,end,span})
-    p.plot(wing,span,16.4,()=>y)
-    p.roof(wing,0,0,span,16.4,9.1,6.25)
-    wall(side*(39+span/2),4.5,span,3,8.9)
-    wall(side*44.25,-8.9,10.5,3,8.9)
-    wall(side*44.25,-5.05,10.5,4.7,8.9)
-    wall(side*67.2,-6.55,18.4,7.7,8.9)
-    wall(side*77,-2.2,1.2,16.4,8.9)
-    wall(side*(end+77.6)/2,-2.2,end-77.6,16.4,8.9)
+    p.plot(wing,span,13.6,()=>y)
+    p.roof(wing,0,0,span,13.6,top,6.25)
+    const [lx0,lz0]=p.point(s,side*(39+landing)*.5,ramp)
+    const lintel={x:lx0,z:lz0,y,angle:s.angle}
+    p.plot(lintel,landing-39,4.08,()=>y)
+    p.roof(lintel,0,0,landing-39,4.08,top,6.25)
+    wall(side*(38+span/2),4.5,span+2,3,6.25)
+    wall(side*43.25,-8.9,12.5,3,6.25)
+    wall(side*43.25,-5.05,12.5,4.7,6.25)
+    wall(side*67.2,-5.15,18.4,4.9,6.25)
+    wall(side*77,-.8,1.2,13.6,6.25)
+    wall(side*(end+77.6)/2,-.8,end-77.6,13.6,6.25)
+
+    // The long stair on the park side meets the gallery roof. Keep
+    // the courtyard door underneath its upper landing open to visitors.
+    const start=p.point(s,side*end,ramp),finish=p.point(s,side*landing,ramp)
+    const foot=p.data.land(...start)+.12
+    p.run(start,finish,4.08,foot,y+top,'sandstone')
+    const at=(u,v)=>p.point(s,u*side,v)
+    p.rail(...at(end,-11.62),...at(landing,-11.62),foot,'parapet',y+top-foot)
+    p.rail(...at(landing,-11.62),...at(39,-11.62),y+top,'parapet',0,top)
+    p.rail(...at(landing,-7.61),...at(end,-7.61),y+top,'parapet',0,top)
+    p.rail(...at(end,-7.61),...at(end,5.57),y+top,'parapet',0,top)
+    p.rail(...at(39,-11.62),...at(39,5.57),y+top,'iron',0,top)
+    p.block(s,side*(39+span/2),5.53,span,.84,top+1.05,top)
+    for(let u=62.8;u<end-1.5;u+=5.8)banners.push(u*side)
+    for(const u of banners)p.block(s,u,-5.51,.14,.14,top+7.29,top)
     for(const u of [62,70]){
       s.cases.push([side*u,1.88])
       p.block(s,side*u,1.88,4.4,1.2,1.53)
@@ -91,11 +129,12 @@ export function forecourt(p){
     p.visitors([a,-2450],[1522+side*22,-2450],7.7)
     p.object('sign',a+side*4,-2417,3.6,.38,2.7,{inscription:'park'})
     p.object('sign',1522+side*62,-2439,4.25,.3,2.4,{inscription:'museum',angle:Math.PI})
-    for(const d of [28,47,84,105]){
-      const a=x+side*d,b=-2464-10*sin(d*.67)
-      p.tree(a,b,5.7+1.2*sin(d),'scholar',p.data.land(a,b)+.12)
-      p.site('grate',a,b,2.8,2.8)
-    }
+  }
+  for(const [offset,b,h] of [[81,-2481,15.18],[63,-2467,8.94],[58,-2466,7.18],
+    [-11,-2459,8.37],[-16,-2460,9.11],[-20,-2461,8.35],[-43,-2462,6.53],[-52,-2467,6.42]]){
+    const a=x+offset
+    p.tree(a,b,h,'scholar',p.data.land(a,b)+.12)
+    p.site('grate',a,b,2.8,2.8)
   }
 
   // The Imperial Way reaches the north ticket line before the service
@@ -104,7 +143,7 @@ export function forecourt(p){
   for(const side of sides){
     for(const x of [1517+side*19,1517+side*83])p.visitors([x,-2491],[x,-2885],15,7,22)
     for(let i=0;i<15;i++){
-      const a=1517+139*side,b=-2470-i*30
+      const a=1517+136*side,b=-2470-i*30
       p.object('lamp',a,b,.32,.32,5.5)
       for(let j=0;j<4;j++){
         const v=b-7*j
@@ -151,12 +190,12 @@ export function hanyuan(p){
   p.visitors([x-36,-3141],[x+36,-3141])
   for(const side of sides){
     const u=x+side*56.5,v=x+side*16.5
-    const foot=p.data.land(u,-3054.5)+.13,rear=p.data.land(v,-3160.5)+.1
+    const foot=p.data.land(u,-3054.5)+.13,rear=p.data.land(v,-3158.62)+.1
     p.flight(u,-3054.5,-3094.7,7.9,foot,lower)
-    p.flight(v,-3160.5,-3144.75,6.6,rear,y)
+    p.flight(v,-3158.62,-3144.75,6.6,rear,y)
     for(const a of sides){
       p.rail(u+a*3.91,-3054.5,u+a*3.91,-3094.7,foot,'stone',lower-foot)
-      p.rail(v+a*3.2,-3160.5,v+a*3.2,-3144.75,rear,'stone',y-rear)
+      p.rail(v+a*3.2,-3158.62,v+a*3.2,-3144.75,rear,'stone',y-rear)
     }
     const a=x+side*46
     for(const [start,end,from,to] of [[-3063,-3071,p.data.land(a,-3063)+.12,y-7.4],
@@ -188,7 +227,7 @@ export function hanyuan(p){
       const v=-2979-i*8,a=x+side*(105+sin(i)*6)
       p.tree(a,v,9+cos(i)*1.66,i%3?'plane':'pine')
       if(i<9)p.tree(x+side*76,v,1.1,'shrub')
-      if(i>9)p.tree(x+side*(93+4*cos(i)),v-41,11.1+3.52*sin(i),'scholar')
+      if(i>9&&i<20)p.tree(x+side*(93+4*cos(i)),v-41,11.1+3.52*sin(i),'scholar')
       if(i<10)p.tree(x+side*(24+4*i),-3158+sin(i),11.8+2.78*cos(i),'pine')
     }
   }

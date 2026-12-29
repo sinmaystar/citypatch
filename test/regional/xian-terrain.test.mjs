@@ -3,14 +3,27 @@ import * as T from 'three'
 import {terrain} from '../../cities/xian/terrain/ground.js'
 import {mountains,ridgeView} from '../../cities/xian/terrain/outlook.js'
 import {outline,massing} from '../../cities/xian/terrain/massing.js'
+import {basin,soilClass} from '../../cities/xian/terrain/habitat.js'
 
 const slope=(x,z)=>.016*x-.037*z+394
 const data={
-  region:{meta:{west:0,north:0,size:64,overview:{step:32}},blocks:{overview:new Uint8Array(16)}},
+  region:{
+    meta:{west:0,north:0,size:64,overview:{step:32},biomes:{step:32,backdrop:64},backdrop:{size:128}},
+    blocks:{overview:new Uint8Array(16),biomes:new Uint8Array([0x76,0x67,0x01,0x81])},
+    biome:x=>x< -256?7:6
+  },
   land:slope,grade:slope,shore:{signed:()=>31},cover:()=>1,zone:()=>5
 }
 const up=new T.Vector3(-.016,1,.037).normalize()
 const uniforms={}
+const far=basin(data.region)
+assert.equal(far[3],255)
+assert.equal(far[7],0,'Unknown coverage must let the backdrop through')
+assert.deepEqual(far.slice(0,4),far.slice(8,12))
+assert.ok(far[0]<far[1]&&far[12]>far[13],'Tree cover and dry field are distinct')
+assert.equal(soilClass(data,-291,0,1,9),7)
+assert.equal(soilClass(data,-291,0,1,7),2,'Retain a known wood')
+assert.equal(soilClass(data,-291,0,1,13),0,'Keep the apron clear')
 for(const step of [4,8,16,32,64]){
   const root=new T.Group()
   terrain(root,data,-512,0,step,uniforms)
@@ -19,6 +32,7 @@ for(const step of [4,8,16,32,64]){
   const n=512/step+1
   assert.equal(position.count,n*n+4*(n-1))
   assert.equal(position.count,landUse.count)
+  assert.equal(landUse.itemSize,4)
   for(let k=0;k<4*(n-1);k++){
     const i=grid.index.array[6*((n-1)**2+k)]
     const a=new T.Vector3().fromBufferAttribute(normal,i)

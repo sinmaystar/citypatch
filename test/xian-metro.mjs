@@ -40,6 +40,7 @@ function enter(q,exit){
 function inspectStreet(q){
   for(const p of q.gates){
     const tag=q.code+' exit '+p.ref
+    assert(hypot(p.x-q.x,p.z-q.z)<500,tag+' too far from its platform')
     assert.equal(network.entry(p)?.code,q.code,tag)
     assert.equal(network.entry({...p,y:p.y+5}),undefined,tag)
     assert(abs(space.ground(p.x,p.z,p.y+.3)-p.y)<.03,tag+' height')

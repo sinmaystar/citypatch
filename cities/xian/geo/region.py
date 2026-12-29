@@ -18,9 +18,10 @@ from links import supplement
 from fabric import add_buildings, places
 from hydrology import hydrology
 from aerial import aerial
+from biomes import landcover
 
 
-def sources(folder, fetch, layers=("elevations", "vectors", "districts")):
+def sources(folder, fetch, layers=("elevations", "vectors", "districts", "habitats")):
     inputs = json.loads((HERE / "inputs.json").read_text(encoding="utf8"))
     for layer in layers:
         source = inputs[layer]
@@ -143,7 +144,10 @@ def main():
     meta['survey'] = dict(book.stats)
     del original, ways, book
     meta['water'],layers['shore'] = hydrology(args.folder)
-    meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'])
+    ground = np.rint(ground*2)*.5
+    horizon = np.rint(horizon*2)*.5
+    meta['biomes'],layers['biomes'],cover = landcover(args.folder, ground, horizon, land)
+    meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'], cover)
     pack(meta, layers)
 
 

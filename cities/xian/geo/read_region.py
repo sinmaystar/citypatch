@@ -125,6 +125,12 @@ if __name__ == '__main__':
             raise ValueError("Outside land use grid")
         pos = i+j*(meta['size']//step)
         print('Nearest regional elevation (m)', h, 'land use', meta['zones'][data['zones'][pos]])
+        if 'biomes' in meta:
+            grid = meta['biomes']
+            cell = grid['step']
+            index = int((x-meta['west'])//cell) + int((z-meta['north'])//cell)*(meta['size']//cell)
+            code = (data['biomes'][index//2] >> (4*(index % 2))) & 15
+            print('Inferred surface cover', grid['classes'][code])
         d, body = shore(meta, data['shore'], x, z)
         if d is not None:
             print('Shore distance, negative inside (m, clipped at 31.75)',d,'near',body)

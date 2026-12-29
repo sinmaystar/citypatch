@@ -40,5 +40,13 @@
       "xian-facade-materials.json.gz": "0d4fef038b1ceb3a96d9bbfa21827a58c0eb23eaa886aa4164b9cc2b7416a833",
       "xian-roof-tones.json.gz": "587e80d26de670c05b1fafe1869fca332ad7a035ea5680f915a6bbe14b87f812"
     }
+  },
+  "habitats": {
+    "source": "Contains modified Copernicus Sentinel data 2025. Field boundaries from Fields of The World Global Data 2nd Edition via Kyrie's AI Lab under CC BY 4.0.",
+    "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/",
+    "sha256": {
+      "src/xian/horizon-ortho.jpg": "0c713f9849986e130999df62ec435bc26f6796bddd69b7d8953d7f999629eb92",
+      "src/xian/cover.json.gz": "af68458de88da41d3f406f32bf99cd60d63f436349b7a113fb04e9d0ad1c2409"
+    }
   }
 }

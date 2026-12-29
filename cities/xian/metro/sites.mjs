@@ -2,7 +2,9 @@
 // index as the player. Do not move a road, building, bus stop or landing.
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {layoutSurface} from '../bundle.mjs'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {layoutSurface} from '../layout.js'
 import {reserved,freeOfWalls} from '../streets/verge.js'
 import {closest,index,key} from '../../../src/engine/survey/data.js'
 import survey from '../survey.json' with {type:'json'}
@@ -11,7 +13,11 @@ import network from './alignments.json' with {type:'json'}
 
 const {abs,sin,cos,hypot,floor,round,PI}=Math
 const raw=file=>readFileSync(new URL('../'+file,import.meta.url))
-const {data}=layoutSurface(gunzipSync(raw('survey.bin.gz')),survey)
+if(!process.argv[2])throw Error('Specify the regional survey input folder')
+const script=fileURLToPath(new URL('entrances.py',import.meta.url))
+const extra=JSON.parse(execFileSync('python3',[script,process.argv[2]]))
+// Entrance footprints must be known before packing extra housing and shelters.
+const {data}=layoutSurface(gunzipSync(raw('survey.bin.gz')),survey,gunzipSync(raw('geo/region.gz')))
 for(const [id,items] of data.walls)if(items.some(f=>f.metro))data.walls.set(id,items.filter(f=>!f.metro))
 // A freestanding survey roof only gains supporting columns in districtSpace.
 // Keep the approach and the new roof clear of its entire footprint.
@@ -23,16 +29,18 @@ for(const file of readdirSync(new URL('../plugins/',import.meta.url))){
 }
 
 const byName=new Map()
-for(const [x,z,kind,name] of data.places){
-  if(kind!=='subway_entrance')continue
+function locate(x,z,name){
   const match=name.match(/^(.+?)-?([A-Z]\d?)[口区]$/)
-  if(!match)continue
+  if(!match)return
   const [,label,ref]=match
   const title=label.replace(/站$/,'').replaceAll('(','（').replaceAll(')','）')
   const station=({'机场西':'机场西（T1、T2、T3）','建筑科技大学':'建筑科技大学·李家村'})[title]??title
   if(!byName.has(station))byName.set(station,[])
-  byName.get(station).push({x,z,ref})
+  const items=byName.get(station)
+  if(!items.some(p=>p.ref===ref))items.push({x,z,ref})
 }
+for(const [x,z,kind,name] of data.places)if(kind==='subway_entrance')locate(x,z,name)
+for(const [x,z,name] of extra)locate(x,z,name)
 
 const interchanges=new Map()
 for(const line of network.lines)for(const stop of line.stations){
@@ -91,10 +99,29 @@ function choose(point,range){
   }
 }
 
+// Plaza plans and walking approaches at the stations, arch and airport
+// hold space for their exits. Keep the surveyed fit at these interfaces.
+const forecourts=[
+  ['203','B',-862.46,-13243.34,-1.8264],
+  ['401','C',-737.21,-13282.4,1.2856],
+  ['1410','D',-750.68,-13363.53,0.5526],
+  ['1410','A',-899.91,-13323.46,2.8372],
+  ['213','B',-100.5,-216.34,0.0094],
+  ['214','A1',-91.87,1147.25,2.3435],
+  ['214','D1',-40.37,1147.38,3.914],
+  ['214','B',-103.62,1288.75,-3.1323],
+  ['414','C',1650.88,-1964.75,-1.636],
+  ['1401','C1',-17159.9,-19962.56,-0.7116],
+  ['1401','B',-17085.5,-19792.75,3.1416],
+  ['1402','',-15042.59,-21628.56,-2.297],
+]
 const connections=[...data.passage.rails,...data.mall.gates]
 for(const [name,peers] of interchanges){
   const indoor=connections.filter(site=>peers.some(p=>p.code===site.code))
-  const exits=(byName.get(name)??[]).filter(e=>!indoor.some(g=>g.ref===e.ref))
+  // Some source labels are attached to an entrance a station or two away.
+  // Test all platforms at an interchange, including the staggered north exits.
+  const exits=(byName.get(name)??[]).filter(e=>!indoor.some(g=>g.ref===e.ref)&&
+    peers.some(p=>hypot(e.x-p.x,e.z-p.z)<450))
   const options=exits.flatMap(source=>{
     const spot=choose(source,17)
     return spot?[{...spot,ref:source.ref,source}]:[]
@@ -105,10 +132,16 @@ for(const [name,peers] of interchanges){
     gates.push({...gate,code:stop.code,name,english:stop.english,
       lines:[route,...peers.map(q=>q.line).filter(v=>v!==route)].map(v=>v.number)})
   }
+  for(const [code,ref,x,z,yaw] of forecourts){
+    const station=peers.find(p=>p.code===code)
+    if(station)accept(station,{ref,x,z,yaw})
+  }
+  const unused=p=>!gates.some(g=>g.name===name&&g.ref===p.ref)&&available(p.x,p.z,p.yaw)
   for(const stop of peers){
-    const sorted=options.filter(p=>available(p.x,p.z,p.yaw))
+    if(gates.some(g=>g.code===stop.code))continue
+    const sorted=options.filter(unused)
       .sort((a,b)=>hypot(a.x-stop.x,a.z-stop.z)-hypot(b.x-stop.x,b.z-stop.z))
-    const first={'214':'A1','213':'B','217':'B'}[stop.code]
+    const first=stop.code==='217'?'B':null
     const selected=sorted.find(p=>p.ref===first)??sorted[0]
     if(selected){accept(stop,selected);continue}
     const source=exits.find(e=>!gates.some(g=>g.name===name&&g.ref===e.ref))??stop
@@ -117,7 +150,7 @@ for(const [name,peers] of interchanges){
     console.log('Adapted',stop.code,name,source.ref??'-',gate,round(hypot(gate.x-source.x,gate.z-source.z)))
     accept(stop,{...gate,ref:source.ref??''})
   }
-  for(const site of options)if(available(site.x,site.z,site.yaw)){
+  for(const site of options)if(unused(site)){
     const {x,z}=site
     const choice=[...peers].sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))
     accept(choice[0],site)

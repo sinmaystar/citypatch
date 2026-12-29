@@ -8,7 +8,7 @@ import osmium
 import shapely as sh
 from scipy.spatial import cKDTree
 
-from axes import NORTH, PROJECTION, SIZE, WEST
+from axes import HERE, NORTH, PROJECTION, SIZE, WEST
 from join import connect
 from routes import OUTER, label, sections
 
@@ -53,6 +53,12 @@ def profile(tag):
 
 
 def read_network(folder):
+    # The airport supplies its own concourse floors, service drives and
+    # elevated walks. New centre lines there would cut away their buildings.
+    field = sh.Polygon(json.loads((HERE/'airside.json').read_text())['boundary'])
+    sh.prepare(field)
+    surface = sh.difference(OUTER, field)
+    sh.prepare(surface)
     data = osmium.FileProcessor(folder/FILE).with_locations()
     data.with_filter(osmium.filter.KeyFilter('highway','natural','route'))
     platforms, routes, points, ways = {}, {}, [], []
@@ -70,7 +76,7 @@ def read_network(folder):
                 continue
             if kind=='bus_stop':
                 platforms[f.id]=(x,z,dict(f.tags))
-            if abs(x)<20480 and abs(z)<16384:
+            if (abs(x)<20480 and abs(z)<16384) or sh.contains_xy(field,x,z):
                 continue
             code = POINT.get(kind)
             if not code and f.tags.get('natural')=='tree':
@@ -90,9 +96,10 @@ def read_network(folder):
             continue
         typ, flags, width, layer, name, reverse = profile(tag)
         line = sh.LineString(p[::-1] if reverse else p)
-        if not line.intersects(OUTER):
+        clip = OUTER if typ<=17 else surface
+        if not clip.intersects(line):
             continue
-        parts = [line] if OUTER.contains(line) else sh.get_parts(line.intersection(OUTER))
+        parts = [line] if clip.contains(line) else sh.get_parts(line.intersection(clip))
         for way in parts:
             if way.geom_type=='LineString' and way.length>=.65:
                 ways.append(((typ, flags, width, layer, name),sh.get_coordinates(way)))

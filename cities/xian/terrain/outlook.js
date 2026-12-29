@@ -1,3 +1,4 @@
+import {basin} from './habitat.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -17,15 +18,22 @@ export function atlas(data){
   if(degrees.has(data))return degrees.get(data)
   const side=meta.size/meta.overview.step
   const pixels=data.neighbourhoods?.aerial(blocks.overview)??blocks.overview
+  const basinSize=meta.backdrop.size/meta.biomes.backdrop
+  const map=landscape(pixels,side)
+  const far=landscape(basin(data.region),basinSize)
+  const u={xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
+  degrees.set(data,u)
+  return u
+}
+
+function landscape(pixels,side){
   const map=new T.DataTexture(pixels,side,side,T.RGBAFormat)
   map.colorSpace=T.SRGBColorSpace
   map.magFilter=T.LinearFilter
   map.minFilter=T.LinearMipmapLinearFilter
   map.generateMipmaps=true
   map.needsUpdate=true
-  const u={xaPlan:{value:map},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
-  degrees.set(data,u)
-  return u
+  return map
 }
 
 export const haze=`
@@ -48,20 +56,37 @@ export const haze=`
 `
 
 export const bearing=`
-  uniform vec3 xaArea;
-  uniform sampler2D xaPlan;
+  uniform vec3 xaArea,xaSeason;
+  uniform sampler2D xaPlan,xaBasin;
   vec3 topography(vec3 p,vec3 n,vec2 grain){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
     vec4 plan=texture2D(xaPlan,uv);
     float rim=smoothstep(0.,.025,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
     vec3 scrub=mix(vec3(.234,.238,.116),vec3(.05,.094,.052),smoothstep(445.,760.,p.y));
-    plan=mix(vec4(scrub,0.),plan,rim);
+    if(rim<1.){
+      vec4 basin=texture2D(xaBasin,uv*.5+.25);
+      plan=mix(vec4(basin.rgb+scrub*(1.-basin.a),0.),plan,rim);
+    }
+    // Roofs and lit carriageways stay neutral through the year. Colour
+    // changes reach the high deciduous slopes first and fade at treeline.
+    float wooded=smoothstep(.009,.051,plan.g-plan.r);
+    float upland=smoothstep(510.,1440.,p.y);
+    float alpine=smoothstep(1800.,3150.,p.y);
+    float fall=min(1.,xaSeason.x*(.82+.62*upland)*(1.+grain.y));
+    vec3 leaf=mix(vec3(.935,.994,1.091),vec3(2.09,1.021,.708),fall);
+    leaf=mix(leaf,vec3(1.088,.827,.824),xaSeason.y);
+    leaf*=mix(vec3(1.),vec3(1.058,1.158,.967),xaSeason.z);
+    float stubble=smoothstep(.03,.08,min(plan.r,plan.g)-plan.b)*(1.-wooded);
+    vec3 crop=vec3(1.+.107*xaSeason.y,1.+.128*xaSeason.z,1.-.16*xaSeason.x);
+    plan.rgb*=mix(vec3(1.),leaf,wooded*(1.-.63*alpine));
+    plan.rgb*=mix(vec3(1.),crop,stubble);
     float stone=smoothstep(.37,.66,1.-n.y+grain.x*.18);
     plan.rgb=mix(plan.rgb,vec3(.138,.127,.117),stone*.91);
     plan.rgb*=clamp(1.+grain.x*1.83+grain.y*1.12,.49,1.59);
     vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
     vec3 sun=sgSunTint*sgDirect*max(0.,dot(n,sgLightDir))*1.02;
     vec3 color=plan.rgb*(shade+sun)*(1.-.31*sgWet);
+    color*=mix(vec3(1.),vec3(.68,.778,.933),wooded*(.39+.61*upland));
     vec3 lanterns=vec3(.638,.301,.085)*plan.a+vec3(.11,.094,.071)*plan.a*plan.a;
     return color+lanterns*sgNight*(.66+.47*grain.x);
   }

@@ -9,17 +9,26 @@ from axes import HERE, WEST, NORTH, SIZE, SURVEY
 from routes import core, vectors
 
 
-def aerial(ground, land, routes, shore):
+def aerial(ground, land, routes, shore, cover):
     # Codes 0–14 follow the database zones. 15–20 are the overprint of
     # roofs, service routes, avenues, motorways, taxiways and railways.
     palette = [
-        (144, 144, 89, 0), (139, 137, 123, 13), (154, 152, 142, 31),
+        (125, 124, 94, 0), (137, 135, 127, 13), (154, 152, 142, 31),
         (147, 142, 127, 10), (109, 121, 92, 12), (83, 109, 67, 2),
         (114, 138, 71, 1), (59, 85, 60, 0), (92, 116, 62, 0),
         (156, 150, 94, 0), (165, 152, 125, 2), (167, 157, 144, 32),
         (79, 103, 63, 0), (142, 143, 122, 9), (61, 87, 85, 0),
         (167, 162, 153, 48), (96, 95, 90, 36), (87, 85, 82, 162),
         (102, 101, 99, 226), (128, 128, 124, 201), (97, 89, 83, 9),
+    ]
+    # Colour by observed land-cover class. Shelter belts, grain stubble,
+    # orchards and loess terraces have quite different aerial signatures.
+    role = len(palette)
+    palette += [
+        (124, 125, 103, 0), (46, 69, 56, 0), (57, 80, 58, 0), (71, 94, 67, 0),
+        (84, 101, 68, 0), (95, 109, 65, 0), (112, 123, 79, 0), (128, 127, 85, 0),
+        (147, 137, 106, 0), (158, 136, 106, 0), (164, 139, 106, 0), (170, 153, 133, 0),
+        (112, 111, 105, 1), (139, 137, 132, 8), (167, 166, 162, 5), (113, 106, 97, 0),
     ]
     step, fine = 32, 8
     small = SIZE//step
@@ -34,6 +43,13 @@ def aerial(ground, land, routes, shore):
     rect = view[j:j+h,i:i+w]
     fallback = np.array([0, 5, 1, 7, 10, 14, 13], dtype='u1')
     np.copyto(rect, fallback[mask], where=rect==0)
+    for i in range(4):
+        for j in range(4):
+            lot = view[i::4,j::4]
+            plant = ((lot==5)|(lot==6)|(lot==7)|(lot==8)|(lot==9)|(lot==12))
+            apply = ((lot==0)|(plant & ((cover<11)|(cover==15))))
+            apply |= (lot<=4) & (cover<=3)
+            np.copyto(lot, cover+role, where=apply & (cover!=0))
     # The sparse shoreline has priority over the original broad classes.
     cells = np.frombuffer(shore, dtype=[('address','<u4'),('distance','i1',(16,16)),('ids','<u2',16)])
     cols = SIZE//64

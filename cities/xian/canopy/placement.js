@@ -42,7 +42,9 @@ function grove(data,tile,plant,inside){
   const central=tile.x+128,south=tile.z+128
   const high=data.grade(central,south)
   const cover=data.cover(central,south)
-  const n=cover===3||high>725?31:cover===1?24:19
+  const region=data.region
+  const dense=cover===1&&region&&[1,2].includes(region.biome(central,south))
+  const n=cover===3||high>725||dense?31:cover===1?24:19
   const step=256/n
   const scatter=random(spotSeed(tile.x+993,tile.z+724))
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -53,12 +55,16 @@ function grove(data,tile,plant,inside){
     const edge=data.shore.signed(x,z)
     const y=data.grade(x,z)
     const mountains=y>780&&z>14000||y>743&&x>21700
-    const wood=code===3||district===7||mountains
     const quiet=code===1&&district===0
+    const belt=quiet||mountains?region?.biome(x,z)??0:0
+    const coppice=belt===1||belt===2
+    const wood=code===3||district===7||mountains||coppice
+    const field=belt>=4&&belt<=10||district===9
+    const scarcity=belt===15?.124:belt>=11?.018:field?.023:belt===3?.52:.155
     const old=x> -2040&&x<2060&&z> -1840&&z<875
     const bank=edge<12.5
-    const density=mountains&&y>2830?.54:wood?.984:bank?.69:district===5?.465:district===6?.297:
-      district===4?.225:district===9?.026:district===1?.182:quiet?.155:old?.048:code===2?.089:.043
+    const density=mountains&&belt===15?.116:mountains&&y>2830?.54:wood?.984:bank?.69:district===5?.465:district===6?.297:
+      district===4?.225:district===9?.026:district===1?.182:quiet?scarcity:old?.048:code===2?.089:.043
     if(test>density)continue
     const kind=mountains?k<min(.86,.24+(y-780)*.00038)?'pine':k<.87?'scholar':'poplar':
       bank?k<.7?'willow':k<.85?'poplar':'plane':district===8?'scholar':
@@ -73,6 +79,8 @@ function grove(data,tile,plant,inside){
     const x=tile.x+scatter()*256,z=tile.z+scatter()*256
     const cover=data.cover(x,z),shore=data.shore.signed(x,z)
     if(cover===5||cover===6||cover===2&&shore>9||data.zone(x,z)===9)continue
+    const belt=cover===1&&data.zone(x,z)===0?region?.biome(x,z)??0:0
+    if(belt>=4&&shore>9)continue
     const kind=shore<4||scatter()<.69?'grass':'shrub'
     const scale=kind==='grass'?(shore<4?.68:.35):1.14
     const a=scatter()*Math.PI*2,u=Math.cos(a),v=Math.sin(a)

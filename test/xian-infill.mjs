@@ -17,6 +17,18 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.sha256)
 assert.throws(()=>infill({buildings:[]},gunzipSync(bytes)),/Incompatible/)
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),survey)
 const {data}=layout
+const {biomes}=data.region.meta
+const {biome}=data.region
+const bounds=data.region.meta
+assert.equal(biomes.cells.reduce((a,b)=>a+b),(bounds.size/biomes.step)**2)
+assert.equal(biome(bounds.west-1,0),0)
+assert.equal(biome(bounds.west+bounds.size,0),0)
+assert.equal(biome(0,bounds.north+bounds.size),0)
+const counts=biomes.classes.map(()=>0)
+for(let z=bounds.north;z<bounds.north+bounds.size;z+=biomes.step){
+  for(let x=bounds.west;x<bounds.west+bounds.size;x+=biomes.step)counts[biome(x,z)]++
+}
+assert.deepEqual(counts,biomes.cells,'One entry per observed 32 m cell')
 const {west,north,width,tile:size,additional,original}=data.neighbourhoods.meta
 assert.equal(data.buildings.length,original.records)
 assert.equal(data.buildings.filter(f=>f.profile>>>16&15).length,original.facade)

@@ -19,6 +19,16 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 区域扩展保留原有主城区测绘。地形覆盖平原、骊山与秦岭北麓，远景山脊只作背景。水位、地表材质和楼层推断属于游戏中的估计，无法据此精确定位住户。扩展数据库与原测绘包一起提供下载。
 
 
+### Surface cover
+
+Contains modified Copernicus Sentinel data 2025. The six [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) scenes from 16 June (48SYC, 48SYD, 49SBT, 49SBU, 49SCT and 49SCU) cover the plain and the surrounding ridges. The regional importer uses the [rectified observations](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/src/xian) via Kyrie’s AI Lab. Field boundaries derived from 2024 and 2025 data are credited to Taylor Geospatial, [Fields of The World Global Data 2nd Edition](https://source.coop/ftw/global-data-2e), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The importer projects field outlines onto the survey grid and combines land use, slope, visible-band colour ratios, brightness and local contrast. The resulting 16 surface classes approximate summer cover. A dark area can represent relief shadow or dense canopy. The game supplies its own colours, parcel patterns, tree placements and seasonal change. It cannot identify a farm’s crop or claim a particular garden exists.
+
+The `biomes` block stores two row-major grids, west to east and north to south. Each byte holds two 4-bit classes with the lower nibble first. The first grid uses 32 m cells, followed by a 128 m grid for the distant scenery. See `biomes.classes` in `geo/region.json` and query the detailed grid with `python3 geo/read_region.py --at 108.943 34.261`.
+
+地表分类融合 2025 年 6 月的卫星观测、地势、地块轮廓和用地数据。近地分辨率为 32 米。地表色彩、田垄、树种和四季变化由游戏生成，不能据此判断真实作物或逐树位置。机场的补充支路和人行道截到场界，场内优先采用已分层的航站楼与连廊。
+
 ### Supplemental survey vectors
 
 `geo/region.json` records the counts of added parts. The `routes` block follows the same v1 vector schema as the core, with its own name table and no leading grids. It adds these ODbL observations from the credited public extracts.
@@ -49,7 +59,7 @@ The flight map blends new roof colours and night illumination into 32 m cells, w
 
 Read the counts with `python3 geo/read_infill.py`. Export additional rings intersecting a local window with `python3 geo/read_infill.py --at 24440 -11395 --radius 750 --out lintong.geojson`. Use `--original 1200` for a zero-based profile in building order, core then regional. Heights in this file are estimates from the named upstream model. A missing value stays null. The game separately fits floor counts, parapets and roof forms. It prioritises authored landmarks, tagged heights and row spacing. The material colours, seams and maintenance state are visual approximations.
 
-In a full source checkout, rebuild the regional layer first. Run `python3 cities/xian/geo/infill.py /path/to/input-folder --fetch` with the project Node runtime, dependencies and Python packages for the regional importer plus PyArrow. Omit `--fetch` for local inputs. The neighbourhood file uses a little-endian XAI3 header, per-tile building and vertex offsets, per-bin coverage, roof and yard mosaic, original and additional profile words, local vertex deltas, ring lengths and bus stop placements. The standalone reader needs only the Python standard library.
+In a full source checkout, rebuild the regional layer and [metro entrances](../metro/README.md) first. Run `python3 cities/xian/geo/infill.py /path/to/input-folder --fetch` with the project Node runtime, dependencies and Python packages for the regional importer plus PyArrow. Omit `--fetch` for local inputs. The neighbourhood file uses a little-endian XAI3 header, per-tile building and vertex offsets, per-bin coverage, roof and yard mosaic, original and additional profile words, local vertex deltas, ring lengths and bus stop placements. The standalone reader needs only the Python standard library.
 
 新增轮廓来自多期公开地理数据。原始图层、投影、匹配、筛选和再发布许可见本节。记录数包括建筑分部。原楼高标签优先，推算高度、年份不同的街景材质类别和十米分辨率屋顶色系均存在误差。无法由此确定每栋楼的门牌、入口或内部结构。运行 `python3 geo/read_infill.py` 查看统计量和提取方法。
 

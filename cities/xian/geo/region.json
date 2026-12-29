@@ -30,13 +30,13 @@
   "minM": 340.6,
   "maxM": 2998.8,
   "districts": {
-    "addedJunctions": 4705,
-    "rejoinedVertices": 7658,
-    "sections": 28400,
-    "lengthMetres": 7816415,
+    "addedJunctions": 4677,
+    "rejoinedVertices": 7611,
+    "sections": 28177,
+    "lengthMetres": 7787943,
     "type24": 521,
-    "type25": 479,
-    "type26": 1768,
+    "type25": 478,
+    "type26": 1763,
     "type28": 7,
     "platforms": 4740
   },
@@ -44,23 +44,23 @@
     "crossings": 334,
     "joined": 300,
     "open": 34,
-    "ways": 58584,
+    "ways": 58361,
     "type16": 5779,
     "type17": 18046,
-    "type18": 23297,
-    "type19": 3170,
+    "type18": 23272,
+    "type19": 2999,
     "type22": 5323,
-    "type20": 2312,
+    "type20": 2285,
     "type21": 657,
     "pois": 8944,
-    "buildings": 108470,
-    "type2": 42467,
-    "type1": 58241,
+    "buildings": 108477,
+    "type2": 42473,
+    "type1": 58242,
     "type3": 1813,
     "type4": 5949,
-    "estimated": 108470,
-    "names": 1674,
-    "destinations": 6863
+    "estimated": 108477,
+    "names": 1671,
+    "destinations": 6864
   },
   "water": {
     "step": 4,
@@ -1499,6 +1499,47 @@
       ]
     ]
   },
+  "biomes": {
+    "step": 32,
+    "backdrop": 128,
+    "classes": [
+      "uncertain",
+      "mature canopy",
+      "woodlot",
+      "scrub",
+      "allotment",
+      "leaf crop",
+      "pasture",
+      "standing grain",
+      "stubble",
+      "dry earth",
+      "loess",
+      "new cut",
+      "grey yard",
+      "built mosaic",
+      "light roof",
+      "stony slope"
+    ],
+    "plots": 1084,
+    "cells": [
+      65506,
+      1662211,
+      402296,
+      350254,
+      190619,
+      131879,
+      287593,
+      769264,
+      515611,
+      952942,
+      257702,
+      125932,
+      298632,
+      337966,
+      200767,
+      4426
+    ]
+  },
   "overview": {
     "step": 32,
     "encoding": "sRGB+emission"
@@ -1509,10 +1550,11 @@
     "zones": 26214400,
     "platforms": 200675,
     "places": 457595,
-    "routes": 7660330,
+    "routes": 7652034,
     "shore": 18599816,
+    "biomes": 4096000,
     "overview": 26214400
   },
-  "bytes": 15396171,
-  "sha256": "123220c3946a02c9d4f1de2623fb1bd0a45505b68020e00f0f8533f6df65425b"
+  "bytes": 18487159,
+  "sha256": "1ab4d8c5f8f274d7bd5e22f23c8f8578a6a67ce038ab60e5db0b4656af7b7e24"
 }

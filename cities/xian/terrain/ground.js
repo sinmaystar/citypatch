@@ -4,6 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
 import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {gridView} from './grid-view.js'
+import {soilClass,dye,tillage} from './habitat.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
@@ -13,7 +14,7 @@ import {apronInk,airportInk} from '../airport/pavement.js'
 const {max,min,floor}=Math
 const plain=new WeakMap(),cut=new WeakMap(),apron=new WeakMap()
 
-const point='varying vec3 xaWorld; varying vec3 xaZone;'
+const point='varying vec3 xaWorld; varying vec4 xaZone;'
 function soil(data,u,portal,field){
   const materials=portal?cut:field?apron:plain
   if(materials.has(u))return materials.get(u)
@@ -22,12 +23,12 @@ function soil(data,u,portal,field){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u,atlas(data),{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
     if(field)Object.assign(s.uniforms,airportInk(data))
-    s.vertexShader=point+' attribute vec3 landUse;\n'+s.vertexShader
+    s.vertexShader=point+' attribute vec4 landUse;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform vec3 xaSeason; uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+tillage+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -62,9 +63,10 @@ function soil(data,u,portal,field){
         diffuseColor.rgb*=mix(grass,mix(yard,granite,flags)*stain*plank,built);
         diffuseColor.rgb*=1.+vec3(.055,.012,-.063)*tone*focus*flags;
         ${field?'vec3 pools;float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built,pools);totalEmissiveRadiance+=pools*sgNight;':''}
+        float rows=cropRows(p,sampleWidth,xaZone.w*(1.-built),deep.b+mineral,diffuseColor.rgb);
         diffuseColor.rgb*=1.-.21*damp;
         vec2 lip=sign(fract(grid)-.5)*seam;
-        vec2 bump=mix(.73*fine.xy+.42*deep.xy,mix(stone.xy*.35,.149*fine.xy,flags)+lip*.165,built);
+        vec2 bump=mix(.73*fine.xy+.42*deep.xy+rows,mix(stone.xy*.35,.149*fine.xy,flags)+lip*.165,built);
       `)
       .replace('#include <lights_fragment_begin>',`
         vec2 xaShade=xaProjection(xaWorld);
@@ -154,7 +156,7 @@ export function joinBorders(g,data,n){
 export function terrain(root,data,x,z,step,u){
   const n=512/step+1,size=n*n
   const p=new Float32Array(size*3),colors=new Float32Array(size*3)
-  const usage=new Uint8Array((size+(n-1)*4)*3)
+  const usage=new Uint8Array((size+(n-1)*4)*4)
   const indices=[],coast=new Float32Array(size)
   const yard=data.stations?.yards.find(y=>y.intersects(x,z))
   let wet=false,field=false
@@ -164,23 +166,26 @@ export function terrain(root,data,x,z,step,u){
     const code=data.cover(a,b),zone=data.zone(a,b)
     if(zone===13)field=true
     const ballast=yard?.covers(a,b)
-    const tint=rgb(ballast?0x655e53:groundColor(code,zone,a,b,h))
+    const cover=ballast?0:soilClass(data,a,b,code,zone)
+    const till=(code===1||zone===9)&&cover>=4&&cover<=9&&(zone===9||zone===0)
+    const tint=rgb(ballast?0x655e53:cover?dye(cover):groundColor(code,zone,a,b,h))
     const shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     const o=3*i
     p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
     const concrete=zone===3||zone===13
-    usage[i*3]=!ballast&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0
-    usage[i*3+1]=255*(1-max(0,min(1,d*.166)))
+    usage[i*4]=!ballast&&!till&&(cover===0||cover>=12&&cover<=14)&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0
+    usage[i*4+1]=255*(1-max(0,min(1,d*.166)))
     const slope=h>562&&(b>14000||a>21700)
     const grove=slope?min(1,(h-562)/118):0
-    usage[i*3+2]=zone===7||code===3?255:255*grove
+    usage[i*4+2]=zone===7||code===3||cover>0&&cover<=2?255:255*grove
+    usage[i*4+3]=till?255:0
     coast[i]=d
     if(d<0)wet=true
     if(k<n-1&&j<n-1)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
   }
   const g=gridGeometry(p,colors,indices,n,step)
-  g.setAttribute('landUse',new T.BufferAttribute(usage,3,true))
+  g.setAttribute('landUse',new T.BufferAttribute(usage,4,true))
   joinBorders(g,data,n)
   const land=step<=8?gridView(root,g,n):root
   mesh(land,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)

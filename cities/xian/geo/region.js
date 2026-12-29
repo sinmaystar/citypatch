@@ -49,6 +49,16 @@ export function region(bytes,plain){
   const east=west+size,south=north+size
   const bounds={west:west+48,north:north+48,east:east-48,south:south-48}
   if(width*width!==blocks.zones.length)throw Error('Bad land-use grid')
+  const spacing=meta.biomes.step
+  const facet=size/spacing
+  if((facet*facet+(meta.backdrop.size/meta.biomes.backdrop)**2)/2!==blocks.biomes.length){
+    throw Error('Bad land-cover grid')
+  }
+  function biome(x,z){
+    if(x<west||x>=east||z<north||z>=south)return 0
+    const i=floor((x-west)/spacing)+floor((z-north)/spacing)*facet
+    return blocks.biomes[i>>1]>>(4*(i&1))&15
+  }
   function zone(x,z){
     if(x<west||x>=east||z<north||z>=south)return 0
     const col=floor((x-west)/zoneStep),row=floor((z-north)/zoneStep)
@@ -71,7 +81,7 @@ export function region(bytes,plain){
     if(use)return 2
     return z>15000&&grade(x,z)>710?3:1
   }
-  return {cover,zone,bounds,grade:airfield(grade),meta,blocks,samples:height.samples,distant:horizon.samples}
+  return {cover,biome,zone,bounds,grade:airfield(grade),meta,blocks,samples:height.samples,distant:horizon.samples}
 }
 
 export function overview(data){

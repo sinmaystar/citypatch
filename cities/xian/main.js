@@ -5,14 +5,15 @@ import {inflate} from '../../src/engine/archive.js'
 import {replaceFootprints} from '../../src/engine/survey/surface.js'
 import {layoutSurface} from './layout.js'
 import {XiAnTiles} from './render/tiles.js'
+import {canopyReady} from './canopy/render.js'
 
 start(async pack=>{
-  const [core,extra]=await Promise.all([inflate(pack.survey.url),inflate(source)])
+  const [core,extra]=await Promise.all([inflate(pack.survey.url),inflate(source),canopyReady()])
   const layout=layoutSurface(new Uint8Array(core),pack.survey,new Uint8Array(extra))
   const {data,reserved}=layout
   replaceFootprints(data,pack.placements,reserved)
   return {
-    data,lighting:daylight,sampling:true,space:layout.createSpace(pack.map),
+    data,lighting:daylight,sampling:true,space:layout.createSpace(pack.map,pack.plugins.flatMap(p=>p.sites??[])),
     create:(scene,light,software,touch)=>new XiAnTiles(data,scene,light.uniforms,software,touch)
   }
 })

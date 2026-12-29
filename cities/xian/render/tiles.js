@@ -5,6 +5,7 @@ import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
+import {drawCanopy} from '../canopy/render.js'
 import {blocks} from '../../../src/models/survey/blocks.js'
 import {streets} from '../../../src/models/survey/streets.js'
 
@@ -37,6 +38,10 @@ export class XiAnTiles extends SurveyStream{
     if(level>=0&&tile.ways.length){
       yield
       streets(root,data,{ways:tile.ways.filter(f=>!f.arc)},level)
+    }
+    if(level>=-1){
+      yield
+      drawCanopy(root,data.plants.stand(tile),level,this.uniforms)
     }
   }
   attach(root){if(root.children.length)this.scene.add(root)}

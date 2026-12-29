@@ -10,6 +10,7 @@ import {bridges,bridgeLevel} from './geo/bridges.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
+import {groves} from './canopy/placement.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -86,5 +87,11 @@ export function layoutSurface(bytes,description,extra){
   data.platforms=installHeritage(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
-  return {...surface,reserved,createSpace:plan=>districtSpace(plan,data,surface)}
+  function createSpace(plan,approaches=[]){
+    const space=districtSpace(plan,data,surface)
+    data.plants=groves(data,plan,approaches)
+    data.trunks=data.plants.trunks
+    return space
+  }
+  return {...surface,reserved,createSpace}
 }

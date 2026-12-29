@@ -128,7 +128,8 @@ export function checkPack(pack,models,scene,bytes){
       assert(p.x>west&&p.x<east&&p.z>north&&p.z<south,'Outside district bounds: '+(p.name||p.kind))
     }
   }
-  const space=checkLayout(surface,sites,district,survey,custom)
+  const approaches=pack.plugins.flatMap(p=>p.sites??[])
+  const space=checkLayout(surface,sites,district,survey,custom,approaches)
   checkPluginLayout(pack,space)
   return pack
 }

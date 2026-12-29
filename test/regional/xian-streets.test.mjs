@@ -97,6 +97,24 @@ assert(space.height(-63,1007)>data.water(-63,1007)+3,'South bridge fell to moat 
 assert(space.height(-63,1028)>data.land(-63,1028))
 assert(space.land(3080,6020)>data.water(3080,6020))
 
+const park=data.plants.stand(data.tile(5388,29952))
+assert(park.filter(p=>p.kind==='pine').length>100)
+const main=data.plants.stand(data.tile(-77,139))
+const trunk=main.find(p=>p.origin==='avenue'&&p.radius>0&&p.z>85)
+assert(trunk)
+const foot={x:trunk.x,z:trunk.z,y:trunk.y}
+assert(space.move(foot,0,0,.36,1.79,.18),'A visible trunk is passable')
+const eye={x:trunk.x-1,y:trunk.y+1.48,z:trunk.z}
+const hit=data.trace(eye,{x:1,y:0,z:0},2)
+assert(Math.abs(hit-1+trunk.radius)<.001,'Tree and camera disagree')
+for(const spot of map.stops){
+  for(const p of data.trunks(spot.x,spot.z,1)){
+    assert(Math.hypot(p.x-spot.x,p.z-spot.z)>1+p.radius,'Tree blocks '+spot.id)
+  }
+}
+const across=park.find(p=>p.x<5379&&p.radius)
+assert(across&&data.trunks(5375.95,across.z,3.15).includes(across),'Missing trunk across tile seam')
+
 // Route through actual shared vertices. A cut-off original way can end
 // hundreds of metres before the edge of the core survey.
 const roads=new SurveyStreets(data)

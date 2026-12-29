@@ -10,5 +10,8 @@
   "heritage": {
     "test/xian-heritage.mjs": {},
     "test/xian-ramparts.mjs": {}
+  },
+  "diagnostics": {
+    "test/xian-canopy.mjs": {}
   }
 }

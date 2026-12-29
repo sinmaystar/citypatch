@@ -88,7 +88,6 @@ function put(mesh,{p,tint,angle,width}){
 // Compact the two pools only after a move. The extra two metres at each
 // edge keep every branch in both pools throughout the shader transition.
 function localPlants(root,records,world){
-  const {x:close,y:middle}=world.ranges.value
   const stand=new T.LOD(),groups=new Map()
   for(const record of records){
     if(!groups.has(record.kind))groups.set(record.kind,[])
@@ -101,13 +100,20 @@ function localPlants(root,records,world){
     pools.push({list,near,mid})
   }
   const last=new T.Vector3(1e6,0,1e6)
-  const frustum=world.compact?new T.Frustum():null
+  const frustum=new T.Frustum()
   const lens=new T.Matrix4(),clip=new T.Matrix4(),sphere=new T.Sphere()
   const direction=new T.Quaternion(),rotation=new T.Quaternion()
+  let previous
   stand.update=camera=>{
+    const compact=world.mode.value
+    if(previous!==compact){
+      world.ranges.value.set(compact?23:39,compact?66:116)
+      last.setScalar(1e6);previous=compact
+    }
+    const {x:close,y:middle}=world.ranges.value
     const eye=world.eye.value.setFromMatrixPosition(camera.matrixWorld)
     const nearby=eye.distanceToSquared(last)<refresh*refresh
-    if(frustum){
+    if(compact){
       // Only the software tier can omit trees outside the view. In the
       // shadow pass those trees may still shade the street ahead.
       rotation.setFromRotationMatrix(camera.matrixWorld)
@@ -121,7 +127,7 @@ function localPlants(root,records,world){
       for(const record of list){
         const d=eye.distanceToSquared(record.p)
         if(d>(middle+overlap+refresh)**2)continue
-        if(frustum){
+        if(compact){
           sphere.center.copy(record.p);sphere.center.y+=record.p.h*.5
           // Pad the crown for the two metres and ~7 degrees between updates.
           sphere.radius=Math.max(record.p.h,record.width*12)+refresh+.14*Math.sqrt(d)
@@ -151,7 +157,7 @@ export function drawCanopy(root,plants,level,uniforms){
     const eye={value:new T.Vector3()}
     const compact=uniforms.compact?.value
     const ranges={value:compact?new T.Vector2(23,66):new T.Vector2(39,116)}
-    worlds.set(uniforms,{eye,ranges,compact,near:materials(uniforms,eye,ranges,true),mid:materials(uniforms,eye,ranges,false),
+    worlds.set(uniforms,{eye,ranges,mode:uniforms.compact??{value:false},near:materials(uniforms,eye,ranges,true),mid:materials(uniforms,eye,ranges,false),
       distant:distantMaterial(uniforms,ranges),shade:groundShade(ranges)})
   }
   const world=worlds.get(uniforms),records=plants.map(appearance)

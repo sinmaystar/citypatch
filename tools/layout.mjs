@@ -36,7 +36,7 @@ export function checkRoute({solids,zones,route},placement=origin,neighbours=[],i
   }
 }
 
-export function checkLayout(map,sites,district=true,survey,custom){
+export function checkLayout(map,sites,district=true,survey,custom,approaches=[]){
   const wallOwners=new Map()
   let space
   if(district||survey){
@@ -44,7 +44,7 @@ export function checkLayout(map,sites,district=true,survey,custom){
       const {west,east,north,south}=survey?.bounds??map.bounds
       requireClear(site.x>west&&site.x<east&&site.z>north&&site.z<south,'Outside district bounds: '+site.id)
     }
-    space=custom?.createSpace?.(map)??(custom?new Space(custom):districtSpace(map,survey))
+    space=custom?.createSpace?.(map,approaches)??(custom?new Space(custom):districtSpace(map,survey))
     for(const args of map.volumes??[])space.block(...args)
     const ground=(x,z)=>space.ground(x,z,space.height(x,z)+.28)
     for(const site of sites){

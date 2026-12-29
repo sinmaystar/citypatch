@@ -238,7 +238,8 @@ export class Survey{
  }
  push(pos,y,r,h,step){
   let hit=this.bankWalk?.push(pos,y,r,h,step)??false
-  if(this.streetTrees)for(const tree of this.streetTrees){
+  const trunks=this.trunks?.(pos.x,pos.z,r)??this.streetTrees
+  if(trunks)for(const tree of trunks){
    const dx=pos.x-tree.x,dz=pos.z-tree.z,limit=r+tree.radius
    if(abs(dx)>=limit||abs(dz)>=limit||y+h<tree.y||y+step>tree.y+tree.height)continue
    const d=sqrt(dx*dx+dz*dz)
@@ -270,7 +271,8 @@ export class Survey{
  // from vertical walls, including almost-parallel shots along façades.
  trace(o,d,len){
   const dd=d.x*d.x+d.z*d.z
-  if(dd>1e-8&&this.streetTrees)for(const tree of this.streetTrees){
+  const trunks=dd>1e-8&&(this.trunks?.(o.x,o.z,0,o.x+d.x*len,o.z+d.z*len)??this.streetTrees)
+  if(trunks)for(const tree of trunks){
    const x=o.x-tree.x,z=o.z-tree.z,s=x*d.x+z*d.z
    if(s>=0||-s>dd*len+tree.radius)continue
    const disc=s*s-dd*(x*x+z*z-tree.radius*tree.radius)

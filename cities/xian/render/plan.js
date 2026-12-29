@@ -1,8 +1,8 @@
 import {key} from '../../../src/engine/survey/data.js'
 
 const {abs,floor,hypot,min,max,ceil}=Math
-const compact=[275,478,782,1250,1800]
-const normal=[368,748,1390,2180,3640]
+const compact=[344,478,782,1250,1800]
+const normal=[414,748,1390,2180,3640]
 
 function level(d,ranges,last){
   for(let i=0;i<ranges.length;i++){
@@ -37,9 +37,8 @@ export function plan(data,loaded,p,lightweight){
     const tile=data.blocks.get(id)
     const detail=data.anchors.has(id)
     if(!detail){
-      if(!tile&&band<0)continue
-      if(band===-2&&!tile.buildings.some(f=>f.h>(high?24:42)))continue
-      if(band===-1&&!tile.buildings.length)continue
+      if(band===-2&&!tile?.buildings.some(f=>f.h>(high?24:42)))continue
+      if(band===-1&&high&&!tile?.buildings.length)continue
     }
     add(id,x,z,band,d+25, tile??data.tile(x,z))
   }

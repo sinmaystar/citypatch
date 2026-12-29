@@ -130,5 +130,9 @@
   "map.stops.changan-tower.name": "Chang’an Tower",
   "map.stops.changan-tower.description": "Enter from the steps and take the lift or stairs to see the Expo park lakes.",
   "map.stops.hanyao-bridge.name": "Hanyao Road",
-  "map.stops.hanyao-bridge.description": "Cross the east shore of Qujiang Pool and walk through the courtyard to the hotel."
+  "map.stops.hanyao-bridge.description": "Cross the east shore of Qujiang Pool and walk through the courtyard to the hotel.",
+  "map.stops.huaqing.name": "Nine Dragons Lake",
+  "map.stops.huaqing.description": "Follow the lakeside path to the stone steps facing Longyin Pavilion at the foot of Mount Li.",
+  "map.stops.royal-baths.name": "Tang Imperial Baths",
+  "map.stops.royal-baths.description": "Enter the hall to see the flower-shaped Haitang bath. Cross the courtyard and climb the steps to the upper baths."
 }

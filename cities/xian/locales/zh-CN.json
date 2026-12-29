@@ -130,5 +130,9 @@
   "map.stops.changan-tower.name": "世博园长安塔",
   "map.stops.changan-tower.description": "沿塔前石阶走进门厅，乘电梯或逐层登楼看湖景。",
   "map.stops.hanyao-bridge.name": "寒窑路",
-  "map.stops.hanyao-bridge.description": "沿路跨过曲江池东岸，穿过庭院往酒店大堂走。"
+  "map.stops.hanyao-bridge.description": "沿路跨过曲江池东岸，穿过庭院往酒店大堂走。",
+  "map.stops.huaqing.name": "华清宫 · 九龙湖",
+  "map.stops.huaqing.description": "沿湖岸走到石阶前，望向骊山脚下的龙吟榭。",
+  "map.stops.royal-baths.name": "唐华清宫御汤遗址",
+  "map.stops.royal-baths.description": "进殿看海棠汤，穿过庭院登上石阶，参观星辰汤和尚食汤。"
 }

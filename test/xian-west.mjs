@@ -136,6 +136,10 @@ function canopyAt(v){
 }
 const ridge=canopyAt(.691),valance=canopyAt(d-.04)
 assert.ok(ridge>stall.y+stall.h&&ridge-valance>.75,'Flat or obstructed juice stand awning')
+// The utility pole still fits behind the cake stall. It rises above
+// the awning and carries the low lamp across the queue.
+const pole=front(-309.53,4.88)
+assert.ok(pole&&pole.x< -1383.8,'Missing pole behind the cake counter')
 // The ceramic bay advances over the shopfront. The neighbouring stair
 // door is still recessed to the line of the old parcel.
 function front(z,h=4.21){
@@ -187,10 +191,19 @@ const paths=data.quarter.paths.filter(p=>p.street===market.name)
 assert.ok(paths.some(p=>p.browse&&Math.min(Math.abs(p.from[1]-stall.z),Math.abs(p.to[1]-stall.z))<1),
   'No customer can walk between the juice and cake counters')
 function offRoad(x,z,r){
-  const edge=Math.max(lane+1.086,cycle+.414)
+  const edge=Math.max(lane+1.086,cycle+.414,2.992+.837)
   assert.ok(closest(market,x,z).d2>(edge+r)**2,'Customer entered traffic at '+[x,z])
 }
-for(const {from,to} of paths){
+for(const {from,to,waiting} of paths){
+  if(waiting!=null){
+    const x=(from[0]+to[0])/2,z=(from[1]+to[1])/2
+    const nearby=stores.some(s=>{
+      if(!s.counter||Math.cos(s.angle-waiting)<.85)return false
+      const [u,v]=position(face(s,0),s.counter.u,s.counter.d)
+      return Math.hypot(x-u,z-v)<4.5
+    })
+    assert.ok(nearby,'Queue faces away from the stalls at '+[x,z])
+  }
   const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/.25)
   for(let j=0;j<=n;j++){
     const x=from[0]+(to[0]-from[0])*j/n,z=from[1]+(to[1]-from[1])*j/n
@@ -216,6 +229,39 @@ for(const rain of [0,.78]){
   }
   assert.ok(active,'No moving shoppers')
 }
+
+// Stand in the northbound riding line beside the queue. A rider
+// steering around the player still needs its full stopping radius.
+const crowd=pedestrians(data,true)
+const visitor={x:-1388.225,z:-310.75}
+visitor.y=height(visitor.x,visitor.z)
+const {walkers,riders}=data.life
+const local=a=>paths.includes(a.route.deck)
+const near=a=>local(a)&&Math.abs(a.z-visitor.z)<30
+let passed=false
+for(let i=0;i<=160;i++){
+  const t=i*.125
+  crowd.update(t,visitor,13.45)
+  const customers=walkers.filter(near)
+  if(i===24){
+    const pair=walkers.find(a=>local(a)&&a.partner&&walkers.some(b=>b.seed===a.partner))
+    assert.ok(pair,'No companions on the wider forecourts')
+    const waiting=customers.filter(a=>a.route.waiting!=null&&a.wait>t)
+    assert.ok(waiting.length>=3&&waiting.some(a=>Math.abs(a.z-stall.z)<4),'No queue near the juice stall')
+    assert.ok(waiting.every(a=>Math.cos(a.yaw-a.route.waiting)>.87),'Customers face away from the counter')
+  }
+  for(const rider of riders){
+    if(Math.abs(rider.z-visitor.z)>7)continue
+    for(const a of customers){
+      const gap=Math.hypot(a.x-rider.x,a.z-rider.z)-a.r-rider.r
+      assert.ok(gap>=0,'Rider and waiting customer overlap at '+[a.x,a.z])
+      if(gap<.5)passed=true
+    }
+  }
+}
+assert.ok(passed,'No close pass by the queue')
+crowd.update(20.125,visitor,1)
+assert.ok(!walkers.some(local),'Customers still waiting after closing')
 
 // A recessed stairwell interrupts the upper range above a continuous
 // retail gallery. Trace the front walls at both heights from West Street.

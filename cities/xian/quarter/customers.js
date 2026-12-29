@@ -5,7 +5,7 @@ const {abs,hypot,ceil}=Math
 
 // A route ends at the customer side of each serving ledge. Pair actual
 // counters only when a pedestrian can walk the line between them.
-export function browsing(data,q,shops,height=q.grade,street){
+export function browsing(data,q,shops,height=q.grade,street,gap=.606){
   const seeds=new Set(q.staff.map(p=>p.seed))
   const counters=[]
   function clear(x,z,y){
@@ -17,7 +17,7 @@ export function browsing(data,q,shops,height=q.grade,street){
     const {d,u}=site.counter
     const frame=face(site,0)
     const shift=site.marquee?(site.juice?-.287:.72):(site.seed%8-3.5)*.114
-    const [x,z]=position(frame,u+shift,d+.606)
+    const [x,z]=position(frame,u+shift,d+gap)
     const y=height(x,z)
     if(clear(x,z,y))counters.push({site,x,z,y})
   }

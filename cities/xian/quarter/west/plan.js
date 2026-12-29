@@ -36,7 +36,7 @@ export function claimsWest(f){
 const menus=new Map(trades.dishes.map(([name],i)=>[name,i]))
 for(const [name,dish] of Object.entries(signs.counters))menus.set(name,menus.get(dish))
 
-// From the road centre allow 4.18 m to a walker's centre, .45 m
+// From the road centre allow 4.27 m to a walker's centre, .45 m
 // shoulder clearance and .334 m of threshold, plus a margin on bends.
 const setback=5.08
 function marketRing(road,f){
@@ -88,7 +88,8 @@ function frontage(data,q,road,home,edge,names){
   const gap=home.bay?span-home.bay.width:0
   const endClear=i=>Math.sqrt(closest(road,pts[i],pts[i+1]).d2)
   const clear=min(endClear(a),endClear(b))
-  const reach=min(2.13,clear-depth-4.67)
+  // Keep a .53 m ordering distance in front of the 4.27 m footpath.
+  const reach=min(2.13,clear-depth-4.81)
   for(const [j,name] of names.entries()){
     const t=(j+.5)/names.length
     const x=pts[a]+t*dx-(dx*gap*.5+dz*depth)/length
@@ -197,7 +198,10 @@ function poles(data,q,homes,road){
     for(const s of stores){
       if(!s.terminal&&previous&&s.z-previous.z<19)continue
       const edge=s.counter?.u<0?1:-1
-      const u=edge*(s.w-(s.terminal?.814:.145)),v=s.terminal?1.063:s.shade-.2
+      const u=edge*(s.w-(s.terminal?.814:.145))
+      // Keep the streetlamp behind the serving table when the counter
+      // moves back. Its 84 cm depth and the pole foot both need room.
+      const v=s.terminal&&s.counter?s.counter.d-1.045:s.shade-.2
       if(v<.79)continue
       const [x,z]=position(face(s,0),u,v)
       if(closest(road,x,z,4.82**2)||!freeOfWalls(data,x,z,.185))continue

@@ -18,7 +18,8 @@ const title=[.007,-.217,.993,-.008],label=[.327,-.476,.989,-.232],menu=[.327,-.9
 function canopy(g,s,y,near=g){
   const {w,shade,seed}=s
   const cap=!s.marquee&&seed%6===2
-  const fabric=cap?rib:paint(s.marquee?0xfee5dc:canvas[(seed>>>7)%canvas.length],.28,paper.canvas,.05)
+  const tint=s.juice?0xcfc0bd:s.marquee?0xfee5dc:canvas[(seed>>>7)%canvas.length]
+  const fabric=cap?rib:paint(tint,.28,paper.canvas,.05)
   const height=cap?.22:.23+seed%11*.018
   // The two canvas blinds are fixed above their original signs. The
   // lower drink and cake lightboxes hang from the counter frames.

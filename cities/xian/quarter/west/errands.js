@@ -2,13 +2,14 @@ import {face,position} from '../../heritage/layout.js'
 import {closest} from '../../../../src/engine/survey/data.js'
 import {freeOfWalls} from '../../streets/verge.js'
 import {browsing} from '../customers.js'
+import trades from '../trades.json' with {type:'json'}
 import signs from './signs.json' with {type:'json'}
 
 // Deliveries along the two rows, specified by northing and side.
 // Lay the three wheels back on the actual road surface independently.
 const stops=[
   [-399,1,6.81],[-386,1,6.45],[-371,1,6.19],
-  [-313.94,1,4.28,'hood'],[-304.8,1,4.27,'cab'],[-248,-1,5.97],
+  [-313.94,1,4.45,'hood'],[-304.1,1,4.45,'cab'],[-248,-1,5.97],
   [-221,-1,6.53,'cab'],[-194.5,1,6.03],[-182,-1,5.944]
 ]
 function kerb(road,z,side,d){
@@ -23,12 +24,13 @@ function kerb(road,z,side,d){
 // tricycle, doorway or step, keeping the side streets free at both ends.
 function shoppers(data,q,road,height){
   const clear=(x,z,y)=>!data.push({x,z},y,.445,1.83,.176)
-  function run(name,x,z,u,v,spacing){
+  function run(name,x,z,u,v,spacing,social=false,waiting){
     const n=Math.ceil(Math.hypot(u-x,v-z)/.29)
     let from,to,last
     const finish=()=>{
-      if(!from||!to||Math.hypot(to[0]-from[0],to[1]-from[1])<6.9)return
-      q.paths.push({from,to,height,spacing,kind:'market',street:name,open:6.65,close:23.26})
+      if(!from||!to||Math.hypot(to[0]-from[0],to[1]-from[1])<6)return
+      const open=waiting==null?6.65:trades.opening,close=waiting==null?23.26:trades.closing
+      q.paths.push({from,to,height,spacing,social,waiting,kind:'market',street:name,open,close})
     }
     for(let j=0;j<=n;j++){
       const a=x+(u-x)*j/n,b=z+(v-z)*j/n
@@ -47,13 +49,23 @@ function shoppers(data,q,road,height){
   // All offsets exceed the sweep of the two traffic lanes, including
   // the rider's body width. The southern avenue has separate pavements.
   for(const [z,v,side,d] of [
-    [-403,-364,1,7.67],[-400,-364,-1,4.18],[-357,-301,-1,4.18],
-    [-352,-316,1,4.18],[-302,-268,1,4.18],[-296,-265,-1,4.18],
-    [-264,-238,1,4.18],[-259,-237,-1,4.18],[-227,-204,-1,7.55],
-    [-227,-208,1,5.48],[-203,-178,1,4.18],[-199,-177,-1,5.95]
+    [-346,-328,-1,5.37],[-403,-364,1,7.67],[-400,-364,-1,4.27],[-357,-301,-1,4.27],
+    [-352,-316,1,4.27],[-302,-268,1,4.27],[-296,-265,-1,4.27],
+    [-264,-238,1,4.27],[-259,-237,-1,4.27],[-227,-204,-1,7.55],
+    [-227,-208,1,5.48],[-203,-178,1,4.27],[-199,-177,-1,5.95]
   ]){
-    const spacing=d>5?4.2:5.83
-    run(signs.street,kerb(road,z,side,d).x,z,kerb(road,v,side,d).x,v,spacing)
+    const broad=d>5
+    run(signs.street,kerb(road,z,side,d).x,z,kerb(road,v,side,d).x,v,broad?3.27:4.72,broad)
+  }
+  // The juice and cake counters share a narrow waiting line between
+  // parked cabs. Wider aprons have room for companions to stand abreast.
+  for(const [z,v,side,d] of [
+    [-404,-388,1,9.46],[-384,-367,1,7.55],
+    [-312.14,-306.02,1,4.298],[-300,-285,1,4.304],[-283,-272,1,4.55],
+    [-285,-271,-1,4.303],[-243,-235,-1,5.21]
+  ]){
+    const x=kerb(road,z,side,d).x,u=kerb(road,v,side,d).x
+    run(signs.street,x,z,u,v,d>5?1.87:1.28,true,side*Math.PI*.5)
   }
   run(signs.avenue,-1647,21.5,-1747,21.5,9.6)
   run(signs.avenue,-1780,28,-1924,28,11.7)
@@ -85,16 +97,17 @@ export function errands(data,q,road,shops){
       q.add('drains',{...site,y:ground(site.x,site.z)+.009})
     }
   }
-  // Keep the rider's outer edge (3.25 m plus a 41.4 cm radius) clear,
-  // including when customers step aside to pass each other in the rain.
-  const canStand=(x,z,r)=>!closest(road,x,z,(3.25+.414+r)**2)
+  // The market rider can swing out to 2.992 m. Allow the full .837 m
+  // stopping radius, plus 3 cm on the bend, before the customer's body.
+  const edge=3.86,gap=.53
+  const canStand=(x,z,r)=>!closest(road,x,z,(edge+r)**2)
   const first=q.paths.length
   const stalls=shops.filter(s=>{
     if(!s.counter)return false
     const {u,d}=s.counter
-    return canStand(...position(face(s,0),u,d+.606),.375)
+    return canStand(...position(face(s,0),u,d+gap),.375)
   })
-  browsing(data,q,stalls,ground,signs.street)
+  browsing(data,q,stalls,ground,signs.street,gap)
   shoppers(data,q,road,ground)
   for(let i=first;i<q.paths.length;i++){
     if(q.paths[i].street===signs.street)q.paths[i].canStand=canStand

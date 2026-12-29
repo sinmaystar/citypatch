@@ -119,7 +119,12 @@ export function installPassage(data){
       }
     }
   }
-  const tracks=survey.tracks.flatMap(pts=>pts.slice(1).map((p,i)=>frame(pts[i],p)))
+  const tracks=survey.tracks.flatMap(pts=>pts.slice(1).map((p,i)=>{
+    // The survey ends at the back wall. Stop the guide strip and the
+    // pedestrian route at the face of the ticket barriers.
+    const gate=rails.find(g=>hypot(g.line.along(...p)-g.line.len,g.line.across(...p))<.01)
+    return frame(pts[i],gate?gate.line.point(7.14,0):p)
+  }))
   const paths=tracks.filter(f=>f.len>14).flatMap(f=>[-1.05,1.22].map(offset=>({
     from:f.point(.7,offset),to:f.point(f.len-.7,offset),y:base,
     open:6,close:23.5,kind:'centre',spacing:offset>0?8.75:10.23,indoor:true,seed:4

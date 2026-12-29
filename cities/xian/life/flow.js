@@ -195,16 +195,31 @@ function spawn(data,point,hour,wet,player,vehicles,t){
   for(const a of data.life.walkers){
     if(abs(a.y-y)<1.8&&(a.x-x)**2+(a.z-z)**2<(a.r+r+.488)**2)return
   }
-  const dir=rand()<.5?1:-1
+  const dir=route.deck?.belt?Math.sign(route.deck.belt.speed):rand()<.5?1:-1
   const heading=route.yaw+(dir<0?PI:0)
   if(pavement(data,x+dir*route.dx*1.17,z+dir*route.dz*1.17,route,r)===undefined)return
   const {height,width}=figure(style,seed)
   const pace=delivery?3.75+rand()*1.9:role==='runner'?2.25+rand()*.87:
     role==='visitor'||role==='shopper'?.755+rand()*.412:1.086+rand()*.529
-  const pause=!delivery&&role!=='runner'&&rand()<.247
+  const pause=!route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
   return {x,y,z,at,seed,heading,yaw:heading,role,street:route.street,style,height,width,
     r,route,dir,pace,threshold,speed:pause?0:pace,phase:rand(),wait:pause?t+1+rand()*5:0,stall:0,
     dry:rand()<.849,look:rand()-.5,step:{},offset:0}
+}
+
+function connect(a,deck){
+  const next=deck.next()
+  // Carry the same shopper around the return. They turn before stepping
+  // on the next lane, so the gap never has to be hidden with a teleport.
+  const target=next.belt?.speed<0?next.from:next.to
+  const len=hypot(target[0]-a.x,target[1]-a.z)
+  if(len<.28)return
+  const dx=(target[0]-a.x)/len,dz=(target[1]-a.z)/len
+  const yaw=atan2(dx,-dz)
+  a.route={x:a.x,z:a.z,dx,dz,len,deck:next,yaw,kind:next.kind,street:''}
+  a.heading=yaw
+  a.dir=1
+  a.stall=a.speed=a.offset=a.at=0
 }
 
 function motion(data,a,t,dt,player,vehicles,wet){
@@ -213,6 +228,9 @@ function motion(data,a,t,dt,player,vehicles,wet){
   const chatting=t<a.chatUntil
   const rest=t<a.wait
   const delivery=a.role==='courier'
+  const {deck}=route
+  const lane=deck?.belt
+  a.carried=!!(lane&&deck.powered()&&x>lane.start&&x<lane.end)
   a.umbrella=wet&&a.dry&&!delivery&&!route.deck?.indoor
   let pace=a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
@@ -236,8 +254,13 @@ function motion(data,a,t,dt,player,vehicles,wet){
   const turnBy=turn(a.yaw,aimed)
   a.yaw+=max(-dt*3.88,min(dt*3.88,turnBy))
   if(chatting||rest||abs(turnBy)>1)pace=0
-  const speed=chatting?0:a.speed+max(-dt*7,min(dt*3,pace-a.speed))
+  const speed=a.carried?abs(lane.speed):chatting?0:a.speed+max(-dt*7,min(dt*3,pace-a.speed))
   const at=a.at+dir*speed*dt
+  if(deck?.next&&(dir>0?at>=route.len-.054:at<=.054)){
+    connect(a,deck)
+    return
+  }
+  if(deck?.next)shift=0
   let offset=a.offset+max(-dt*1.42,min(dt*1.42,shift-a.offset))
   let nextX,nextY,nextZ
   for(let i=0;i<2;i++){
@@ -248,7 +271,8 @@ function motion(data,a,t,dt,player,vehicles,wet){
     offset=a.offset
     nextY=undefined
   }
-  const edge=at<.26||at>route.len-.26||nextY===undefined||data.life.reserve(nextX,nextZ)
+  const margin=deck?.next?0:.26
+  const edge=at<margin||at>route.len-margin||nextY===undefined||data.life.reserve(nextX,nextZ)
   let occupied=false
   if(!edge){
     for(const b of data.life.walkers){
@@ -257,7 +281,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
       if((b.x-nextX)**2+(b.z-nextZ)**2<d*d){occupied=true;break}
     }
   }
-  if(!chatting&&!rest&&abs(turnBy)<1&&(edge||occupied||pace===0)){
+  if(!deck?.next&&!chatting&&!rest&&abs(turnBy)<1&&(edge||occupied||pace===0)){
     a.stall+=dt
     if(a.stall>(edge?.165:.631+(seed%7)*.102)){
       a.dir=-dir
@@ -266,15 +290,15 @@ function motion(data,a,t,dt,player,vehicles,wet){
       a.stall=0
     }
   }else a.stall=0
-  if(edge||occupied||chatting||rest){a.speed=0;return}
+  if(edge||occupied||!a.carried&&(chatting||rest)){a.speed=0;return}
   a.speed=speed
   a.at=at
   a.x=nextX
   a.z=nextZ
   a.y=nextY
   a.offset=offset
-  if(!delivery)a.phase=(a.phase+dt*gait(a.step,speed,0,a.width,true).hz)%1
-  if(!delivery&&t>a.wait+6&&sin(t*.169+seed)>.9992)a.wait=t+1.24+1.82*abs(a.look)
+  if(!delivery&&!a.carried)a.phase=(a.phase+dt*gait(a.step,speed,0,a.width,true).hz)%1
+  if(!delivery&&!deck?.next&&t>a.wait+6&&sin(t*.169+seed)>.9992)a.wait=t+1.24+1.82*abs(a.look)
 }
 
 export function pedestrians(data,compact){

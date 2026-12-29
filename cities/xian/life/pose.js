@@ -74,7 +74,7 @@ export function pose(person,state,t,rows,start){
   const {height,width,rhythm,feet}=state
   const {role,style}=person
   const seated=role==='seated',bike=role==='courier',chat=person.chatUntil>t
-  const step=gait(state.step,person.speed??0,0,width,true)
+  const step=gait(state.step,person.carried?0:person.speed??0,0,width,true)
   const wave=(person.phase??0)*2*PI
   const walk=-step.pulse*cos(wave-.38)
   const breath=sin(t*2.37+rhythm)

@@ -16,6 +16,7 @@
     "test/xian-blocks.mjs": {}
   },
   "diagnostics": {
-    "test/xian-canopy.mjs": {}
+    "test/xian-canopy.mjs": {},
+    "test/xian-life.mjs": {}
   }
 }

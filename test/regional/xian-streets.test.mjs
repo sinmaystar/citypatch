@@ -5,12 +5,34 @@ import {layoutSurface} from '../../cities/xian/bundle.mjs'
 import {SurveyStreets} from '../../src/engine/survey/streets.js'
 import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
+import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 
 const read=file=>readFileSync('cities/xian/'+file)
 const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+for(const [i,nominal,usable] of [[35309,2,1],[35318,3,2],[39682,3,2],[39684,3,2]]){
+  const f=data.ways[i]
+  assert.equal(laneCount(f),nominal)
+  assert.equal(usableLanes(data,f),usable)
+}
+const junction=data.furniture.get(data.tile(-101,4053))
+const mainArms=junction.lights.filter(a=>a.f.type===17&&Math.hypot(a.x+87,a.z-4060)<20)
+assert.equal(mainArms.length,4,'A divided crossing must have exactly four main approaches')
+for(const a of mainArms){
+  const head=junction.posts.find(p=>p.kind==='signal'&&p.a===a)
+  assert(head,'Missing signal at Xiaozhai')
+  const p={x:head.x,y:head.y,z:head.z}
+  assert(data.push(p,p.y,.33,1.75,.2),'Signal pole has no collision')
+  for(const [t,colour] of [[.45,'green'],[14.5,'amber'],[17.5,'red'],[35.5,'red']]){
+    assert.equal(signalPhase(a.x,a.z,a.yaw,36+t-a.phaseOffset),colour)
+  }
+}
+for(let t=0;t<72;t+=.25){
+  const active=mainArms.filter(a=>signalPhase(a.x,a.z,a.yaw,t)==='green')
+  assert(active.every(b=>Math.abs(b.ux*active[0].uz-b.uz*active[0].ux)<.2),'Cross traffic got a green light')
+}
 for(const x of [-79.71,-73.07,-72.16]){
   assert(space.height(x,136)>data.land(x,136)+.14,'Lost raised edge at South Street')
   assert(space.height(x,153.25)<data.land(x,153.25)+.08,'Kerb across access road')

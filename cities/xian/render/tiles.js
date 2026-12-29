@@ -11,6 +11,7 @@ import {drawCanopy} from '../canopy/render.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
 import {drawPaving} from '../streets/paving.js'
+import {drawHardware} from '../streets/hardware.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -49,6 +50,10 @@ export class XiAnTiles extends SurveyStream{
     if(level>=0){
       yield
       drawPaving(root,data,tile,level,this.uniforms)
+    }
+    if(level>=1){
+      yield
+      drawHardware(root,data,tile,level,this.uniforms)
     }
     if(level>=-1){
       yield

@@ -9,6 +9,7 @@ import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {junctions} from './streets/junctions.js'
+import {streetPlan} from './streets/fixtures.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
@@ -102,7 +103,8 @@ export function layoutSurface(bytes,description,extra){
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)
     data.plants=groves(data,plan,approaches)
-    data.trunks=data.plants.trunks
+    data.furniture=streetPlan(data)
+    data.trunks=data.furniture.posts
     return space
   }
   return {...surface,reserved,createSpace}

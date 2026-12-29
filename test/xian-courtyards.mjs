@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {Survey,index} from '../src/engine/survey/data.js'
+import {placement,outline,installSite} from '../cities/xian/courtyards/sites.js'
+import {installCourtyards} from '../cities/xian/courtyards/layout.js'
+import sites from '../cities/xian/courtyards/sites.json' with {type:'json'}
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 
 function survey(){
@@ -80,3 +83,58 @@ for(const compact of [false,true]){
   assert.equal(data.inside(f.x,f.top-.3),null)
 }
 console.log('Xi’an fittings enter and leave the view without a tile reload')
+
+for(const compact of [false,true]){
+  const data=survey()
+  const f=block(data,3326,6176,79)
+  const e={x:f.left,z:f.bottom,c:1,s:0}
+  data.districts={trees:[]}
+  const items=['garden','rack','car','booth'].map((kind,i)=>placement(data,e,396+i*1190,kind))
+  const courts=installCourtyards(data)
+  assert.equal(courts.size,0,'A fixture with unrelated source walls should stay empty')
+  for(const item of items){
+    const {x,z,h,kind}=item
+    installSite(data,item,outline(item))
+    assert.ok(data.inside(x,z))
+    assert.equal(data.ground(x,z),410+h)
+    assert.ok(data.push({x,z},410,.32,1.75,.26))
+    assert.equal(data.inside(x,f.bottom+1.03),null)
+    assert.equal(data.inside(x,z+2.08),null)
+    if(kind==='rack')assert.equal(data.soffit(x,z,410),412.29)
+  }
+  assert.equal(data.districts.trees.length,1)
+  courts.set(f,items)
+  assert.equal(installCourtyards(data),courts)
+  const root=new Group()
+  drawBlocks(root,data,data,2,{compact:{value:compact}})
+  root.updateMatrixWorld(true)
+  visible(root,f.x,f.bottom+7)
+  for(const item of items){
+    const {x,z,h,kind}=item
+    const roof=hit(root,x,420,z,0,-1,0)
+    assert.ok(roof&&Math.abs(roof.y-(410+h))<.14,kind+' surface should meet the installed height')
+    assert.ok(hit(root,x,410+h*.5,z+2.4,0,0,-1)?.z>=z-1.1,kind+' visible from the court')
+  }
+}
+console.log('Xi’an garden, charging shelter, car and guard booth occupy their marked spaces')
+
+const source=sites.find(row=>row[3]===-1&&row[4]<4800&&row[5]==='car')
+const [building,x8,z8,,cm,,lift]=source
+for(const state of ['retained','replaced','unrelated']){
+  const data=survey()
+  const x=x8/8+(state==='unrelated'?.125:0),z=z8/8
+  const f={x:x+26,z:z-6,pts:[x,z,x,z-12,x+52,z-12,x+52,z]}
+  data.buildings[building]=f
+  data.tile=()=>({buildings:state==='replaced'?[]:[f]})
+  data.districts={trees:[]}
+  const courts=installCourtyards(data)
+  if(state==='retained'){
+    const place=courts.get(f).find(p=>p.kind==='car'&&Math.abs(p.x-x-cm*.01)<.001)
+    assert.ok(place&&data.inside(place.x,z+3.86))
+    assert.ok(lift>=2&&Math.abs(place.y-410-lift*.01)<.001)
+  }else{
+    assert.equal(courts.size,0)
+    assert.equal(data.walls.size,0)
+  }
+}
+console.log('Xi’an court anchors track the actual surveyed edge and skip replacement buildings')

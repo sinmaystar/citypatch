@@ -3,30 +3,13 @@ import {LAMP,PAINT} from './glass.js'
 import {point} from './mesh.js'
 import {fitHomes} from './fittings.js'
 import {seed} from './layout.js'
+import {frontage} from './bays.js'
 
-const {abs,min,max,round,floor}=Math
+const {min,floor}=Math
 const frames=[0xb4aea0,0x746e64,0xa99d8d,0x797973,0xccbdac,0x858884,0x9c948c,0xb4aca2]
 const masonry=[0x958879,0x8a7873,0xb7a48f,0x857269,0x999d9c,0xa89e92,0xab8e7e,0x8c8984]
 const lids=[0x96a8a4,0xa8aaa5,0x924e46,0x55767b,0x96968c,0x637576]
 const pick=(a,r)=>a[floor(a.length*r)]
-
-// A staircase faces the access lane. On the sunward long wall, living
-// rooms and enclosed balconies take its place. The long eave may face
-// either way in the source ring, so choose the sunny side in world space.
-export function frontage(m,edge){
-  const {c,s,w}=edge
-  const tower=m.style==='tower',lane=m.style==='lane'
-  const main=abs(c*m.c+s*m.s)>.71
-  const end=!main&&m.length>m.width*1.53
-  const sunny=abs(c)>.36?c>0:s>0
-  const n=max(1,round(w/(tower?3.53:lane?3.22:3.38)))
-  const pitch=w/n
-  const access=!end&&w>=(lane?4.8:tower?11.6:8.6)&&(!sunny||lane&&m.height<10||m.r>.77&&w>18)
-  const wings=access?min(5,max(1,round(w/(tower?31:20)))):0
-  const doors=[]
-  for(let j=0;j<wings;j++)doors.push(floor(n*(j+.5)/wings))
-  return {n,pitch,tower,lane,end,sunny,doors}
-}
 
 // A projection is closed on all visible sides, including its soffit.
 function stack(shell,edge,l,r,y,h,d,kind,col,phase,count,side){

@@ -1,3 +1,4 @@
+import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
 import {BAY} from './atlas.js'
@@ -5,11 +6,12 @@ import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
 import {localFittings} from './local.js'
+import {edgeOf} from './bays.js'
 import {residential} from './homes.js'
 import {roofs} from './roofs.js'
 import {storefront,cabin,eaves,loadingBay,portal,gallery} from './fronts.js'
 
-const {floor,round,min,max,hypot,abs}=Math
+const {floor,round,min,max,abs}=Math
 const cache=new WeakMap()
 const old=[0xb6a699,0xc7b4a2,0xb3aea3,0xd5cbbd,0xbcb8b0,0xbea68e,0xa79d90,0xc5b5aa]
 const stone=[0xe4d5be,0xdcd9d0,0xc4bdb1,0xd3c7ba,0xc1c2ba,0xe3d7c7]
@@ -217,6 +219,8 @@ export function drawBlocks(root,data,tile,level,uniforms){
   if(detail.close)detail.local=localFittings(root,state.material,detail.compact)
   for(const f of tile.buildings){
     if(level===-2&&f.h<24)continue
+    const items=detail.close&&data.courtyards?.get(f)
+    if(items)drawCourtyard(shell,detail,items)
     const m=design(data,f),type=styles[m.style]
     if(!f.name&&!f.bot&&f.h<5.8&&f.type!==5&&!m.old&&!m.promenade&&m.area<59&&!state.letters.byBuilding.has(f)){
       const street=data.road(f.x,f.z,21)
@@ -245,10 +249,9 @@ export function drawBlocks(root,data,tile,level,uniforms){
     }
     let frontage,score=6.2,arc=0
     for(let j=0,i=p.length-2;j<p.length;i=j,j+=2){
-      const a=m.reverse?j:i,b=m.reverse?i:j
-      const x=p[a],z=p[a+1],dx=p[b]-x,dz=p[b+1]-z,w=hypot(dx,dz)
-      if(w<.01)continue
-      const edge={x,z,c:dx/w,s:dz/w,w,end:j}
+      const edge=edgeOf(p,m.reverse,i,j)
+      if(!edge)continue
+      const {w}=edge
       if(m.promenade){edge.arc=m.reverse?-arc-w:arc;arc+=w}
       drawWall(shell,data,edge,f,m,levels,detail,state.letters,color,trim)
       if(title!==undefined&&w>6.2){

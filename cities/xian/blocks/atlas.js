@@ -12,7 +12,7 @@ const kinds=[
 ]
 const singles=[
   'plaster','brick','stone','roof','tiles','steel','fan','vent','shutter','sunshade',
-  'parking','earth','collector','extract','estate','board','post','steelDoor'
+  'parking','earth','collector','extract','estate','board','post','steelDoor','wheel','guard','bay','stand'
 ]
 export const BAY=Object.fromEntries([...kinds,...singles].map((k,i)=>[k,i]))
 export const varied=kinds.length
@@ -214,6 +214,59 @@ function finish(kind,t){
       rect(0,y,256,1.64,'#75472d39')
       streaks(random()*217,y,39,24)
     }
+  }else if(kind==='bay'||kind==='stand'){
+    const car=kind==='bay'
+    rect(0,0,256,256,car?'#aba9a0':'#9c9a91')
+    for(let j=0;j<4;j++){
+      const h=j*64
+      for(let i=0;i<9;i++){
+        const x=i*32+(j%2)*16-32
+        rect(x,h,31,63,'#eff1ef12')
+        rect(x,h,1,64,'#27222133')
+      }
+      rect(0,h,256,2,'#27222133')
+    }
+    if(car){
+      frame(128,128,243,236,'#e5e5d8',4)
+      for(let i=0;i<22;i++)oval(128,128,127-i*2.1,104-i*1.1,'#15141614')
+      for(const x of [57,198])for(const y of [44,212])oval(x,y,23,18,'#151416a9')
+    }else{
+      for(let i=0;i<5;i++)rect(6+i*60,14,3,215,'#e4ca8a')
+      for(let j=0;j<4;j++)for(let i=0;i<14;i++)oval(38+60*j,128,36-i*1.46,119-i*3,'#11131714')
+    }
+    for(let i=0;i<120;i++)rect(random()*256,random()*256,random()*1.7,random()*3,'#312f2c29')
+  }else if(kind==='guard'){
+    ramp(0,0,256,256,'#1a2228','#6b665a',false,true)
+    ramp(22,35,143,95,'#6a6860','#353d40',false,true)
+    for(let i=0;i<3;i++)rect(29+i*41,43,36,78,'#b4aa8d',true)
+    for(let j=0;j<6;j++){
+      const h=45+j*12
+      rect(169,h,84,9,'#b8beb9',true)
+      shadow(169,h+9,84,8,0)
+    }
+    ramp(0,166,256,90,'#706253','#3b3733',false,true)
+    rect(37,107,64,72,'#212931',false)
+    frame(69,143,61,69,'#454c50',2)
+    rect(62,177,13,16,'#181c1e',false)
+    rect(43,193,52,5,'#15181c',false)
+    for(let i=0;i<7;i++)rect(145,188+i*4,44+random()*8,4,i%2?'#b0ac9d':'#dfd9cb',true)
+    ramp(197,131,21,76,'#a7b6b2','#425451',true,true)
+    rect(198,127,19,9,'#242928',false)
+    rect(0,222,256,34,'#30292591',false)
+    shadow(0,0,256,35)
+  }else if(kind==='wheel'){
+    rect(0,0,256,256,'#17191c')
+    oval(128,128,113,113,'#25282b')
+    oval(128,128,85,85,'#abaeb1')
+    oval(128,128,78,78,'#363b3e')
+    for(let i=0;i<10;i++){
+      g.save();g.translate(128,128);g.rotate(i*Math.PI*.2)
+      ramp(11,-6,71,12,'#e7e6e2','#898989')
+      oval(20,-8,4,4,'#151612')
+      g.restore()
+    }
+    oval(128,128,22,22,'#b3babd')
+    oval(128,128,11,11,'#46494d')
   }else hardware(kind,t)
 }
 

@@ -1,6 +1,7 @@
 import {drawRamparts} from '../ramparts/view.js'
 import {drawRoundabout} from '../streets/plaza.js'
 import {plan} from './plan.js'
+import {litDistrict} from './spill.js'
 import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
@@ -30,7 +31,7 @@ export class XiAnTiles extends SurveyStream{
     super(data)
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
-    this.outdoors=new Group()
+    this.outdoors=litDistrict()
     this.lamps=landingLights(this.outdoors,data,uniforms)
     outlook(this.outdoors,data,uniforms,data.software)
     this.skyline=massing(data,uniforms,data.software)

@@ -1,7 +1,26 @@
 import * as T from 'three'
 
-const {sin,cos,floor,ceil,hypot,abs,min,max}=Math
+const {sin,cos,floor,ceil,abs,min,max}=Math
 const size=256,half=size*.5
+
+export function litDistrict(){
+  const group=new T.Group()
+  group.userData.litDistrict=true
+  return group
+}
+
+// A complete tile is immutable until the stream replaces it. Some
+// long buildings light a street beyond the tile owning their footprint.
+function reach(items){
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+  for(const {x,z,r} of items){
+    left=min(left,x-r)
+    right=max(right,x+r)
+    top=min(top,z-r)
+    bottom=max(bottom,z+r)
+  }
+  return {left:left-half,right:right+half,top:top-half,bottom:bottom+half}
+}
 
 export function lantern(root,d){
   const warm=d.kind==='lantern',reach=warm?2.66:d.height>10?3.41:2.07
@@ -28,6 +47,7 @@ export function spill(renderer,u){
   const anchor=new T.Vector3(Infinity,0,Infinity)
   u.irradiance={value:tex}
   u.irradianceOrigin={value:anchor}
+  const bounds=new WeakMap()
   let previous=[]
   function source({x,y,z,r,k,gain}){
     x-=anchor.x;z-=anchor.z
@@ -51,10 +71,17 @@ export function spill(renderer,u){
     const p=camera.position
     const x=16*Math.round(p.x/16),z=16*Math.round(p.z/16)
     const sets=[]
-    for(const node of scene.children){
+    function collect(node){
       const items=node.userData.emitters
-      if(!items?.length||hypot(x-items[0].x,z-items[0].z)>620)continue
-      sets.push(items)
+      if(!node.visible||!items?.length)return
+      if(!bounds.has(items))bounds.set(items,reach(items))
+      const b=bounds.get(items)
+      if(x>=b.left&&x<=b.right&&z>=b.top&&z<=b.bottom)sets.push(items)
+    }
+    for(const node of scene.children){
+      if(!node.visible)continue
+      if(node.userData.litDistrict)for(const tile of node.children)collect(tile)
+      else collect(node)
     }
     if(x===anchor.x&&z===anchor.z&&sets.length===previous.length&&sets.every((q,i)=>q===previous[i]))return
     anchor.set(x,Math.floor(p.y),z)

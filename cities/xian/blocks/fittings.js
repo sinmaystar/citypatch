@@ -148,7 +148,7 @@ export function fitHomes(shell,item){
       continue
     }
     const {d,kind}=stack
-    if(kind===BAY.stairs||kind===BAY.apartment)continue
+    if(kind===BAY.stairs||kind===BAY.utility)continue
     if(!compact)for(const x of [u-pitch*.5+.048,u+pitch*.5-.048]){
       shell.band(e,x-.045,x+.045,first,top,d-.004,d+.062,0xa9a598,true)
     }

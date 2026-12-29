@@ -44,7 +44,7 @@ function window(t,x,y,w,h,panes,modern,variant){
   const pitch=w/panes
   rect(x-5,y-4,w+10,h+9,'#afa79d')
   ramp(x-3,y-3,w+6,h+6,'#282626','#77716b')
-  ramp(x,y,w,h,'#55646a','#22262a',false,true)
+  ramp(x,y,w,h,modern?'#75828a':'#607079',modern?'#373b42':'#282b2e',false,true)
   rect(x+11,y,w*.28,h,'#1e242843')
   if(variant===3||variant===7){
     const width=x+w*.57
@@ -54,7 +54,7 @@ function window(t,x,y,w,h,panes,modern,variant){
   }
   if(variant===2||variant===5){
     const v=h*(.55+random()*.4)
-    rect(x,y,w,v,tint+'bc')
+    rect(x,y,w,v,tint+'d6')
     for(let i=1;i<v;i+=3.9)rect(x,y+i,w,1.07,'#363d445f')
     rect(x,y+v-3,w,3,'#3438348b')
   }else{
@@ -159,14 +159,22 @@ export function paintHome(kind,variant,t){
     rect(0,97,256,1.61,'#584b3936')
     rect(0,195,256,1.61,'#584b3936')
     rect(124,0,1.41,97,'#51463840')
-    rect(12,0,33,256,'#817b77')
-    for(let y=8;y<250;y+=5.5){
-      rect(15,y,27,2.8,'#393939')
-      rect(15,y+2.8,27,1,'#bbb9af')
+    const louvre=variant>=4
+    if(louvre){
+      rect(12,0,33,256,'#9a9691')
+      for(let y=8;y<250;y+=5.5){
+        rect(15,y,27,2.8,'#454544')
+        rect(15,y+2.8,27,1,'#bbb9af')
+      }
+    }else{
+      rect(34,22,188,199,'#dfdbd6')
+      rect(40,27,176,184,'#ece8e1')
+      shadow(35,220,186,15)
     }
-    window(t,71,38,154,150,3,true,variant)
-    ledge(61,191,174,8,'#e3e1d8')
-    streaks(70,200,154,56)
+    const x=louvre?71:47,w=louvre?154:162
+    window(t,x,38,w,150,3,true,variant)
+    ledge(x-9,191,w+18,8,'#e3e1d8')
+    streaks(x,200,w,56)
     return
   }
   const brick=kind==='barred',utility=kind==='utility'

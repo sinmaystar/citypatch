@@ -233,11 +233,11 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const h=top-base
     const count=max(1,round(h/type.step))
     const first=count===1?top:base+min(h*.58,type.step+.36)
-    const levels={bottom,base,first,top,count}
+    const levels={bottom,base,first,top,count,measured:!!(f.flags&4)}
     const row=m.style==='tower'||m.style==='slab'||m.style==='brick'
     const color=pick(type.colors,row?m.group:m.r)
     const trim=pick(cement,row?m.group:m.r)
-    roofs(shell,f,m,top+m.rise,bottom,level,detail.compact,color)
+    roofs(shell,f,m,top+m.rise,bottom,detail,color)
     const p=f.pts
     const title=level>=0?state.letters.titles.get(f.name):undefined
     if(m.promenade&&level>=1){

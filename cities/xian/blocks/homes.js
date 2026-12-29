@@ -49,7 +49,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const brick=m.style==='brick',q=m.group
   const trim=pick(frames,q),baseColor=pick(masonry,q)
   const plain=brick?BAY.brick:BAY.plaster
-  const service=!sunny&&!brick&&m.r<.36
+  const service=!sunny&&!brick&&!tower&&m.r<.36
   const blank=w<2.14||end&&(w<4.6||!tower&&w<8.7||!tower&&m.r<.35)
   const wall=blank?plain:end||service?BAY.utility:brick?BAY.barred:tower?BAY.apartment:BAY.lane
   const h=first-base
@@ -85,7 +85,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const cadence=tower?q>.42?3:4:lane?4:m.r>.29?3:4
   const face=tower?BAY.loggia:BAY.enclosed
   const project=sunny&&!end&&(broad||tower&&w>3.22&&m.r<.66)
-  const normal=end?plain:wall
+  const normal=end?(tower&&w>9&&n>=3?BAY.utility:plain):wall
   const roomColor=brick?0xe8e4d9:q>.74?0xded9ce:col
   const depth=tower?.73+q*.35:lane?.56+m.r*.19:.75+m.r*.33
   let prev=0
@@ -100,7 +100,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     if(!stair&&!bay&&!serviceBay)continue
     fill(i)
     const d=stair?tower?.425:.231:serviceBay?.46:depth
-    const kind=stair?BAY.stairs:serviceBay?BAY.apartment:face
+    const kind=stair?BAY.stairs:serviceBay?BAY.utility:face
     if(stacks)stacks[i]={d,kind}
     stack(shell,edge,i*pitch,(i+1)*pitch,first,top,d,kind,
       stair||serviceBay?trim:roomColor,phase+i,count,serviceBay?baseColor:trim)
@@ -108,7 +108,15 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   }
   fill(n)
   if(detail.close&&w>6){
-    shell.panel(edge,0,w,top-(tower?.48:.21),top,.044,PAINT,trim)
+    const parapet=m.plant||!levels.measured&&!m.rise&&count>2
+    const rim=parapet?top+(tower?.238:.176):top
+    shell.panel(edge,0,w,top-(tower?.48:.21),rim,.044,PAINT,trim)
+    if(parapet){
+      const a=point(edge,0,rim,.044),b=point(edge,w,rim,.044)
+      const c=point(edge,w,rim,-.24),d=point(edge,0,rim,-.24)
+      shell.face(a,b,c,d,PAINT,0xbfbab0)
+      shell.face(point(edge,w,top,-.24),point(edge,0,top,-.24),d,c,PAINT,0x787972)
+    }
     if(!front)shell.panel(edge,0,w,base-.51,base+.31,.024,BAY.stone,baseColor,n,.47)
   }
 }

@@ -78,7 +78,8 @@ const shading=`
     totalEmissiveRadiance+=sgNight*power*(text*ink*1.12+.29*base);
     relief=.09;
   }else if(code==${LAMP}){
-    totalEmissiveRadiance+=base*sgNight*1.57;
+    float power=mix(1.57,.18,smoothstep(119.,476.,length(xaPoint-cameraPosition)));
+    totalEmissiveRadiance+=base*sgNight*power;
     relief=.0;
   }else if(code==${PAINTWORK}||code==${WINDSCREEN}){
     float pane=code==${WINDSCREEN}?1.:0.;
@@ -96,9 +97,13 @@ const shading=`
     float roll=sampleBay(id);
     float variation=sampleBay(id+vec2(17.126,20.785));
     float row=sampleBay(vec2(floor(uv.x*.045),id.y+8.4));
+    float column=sampleBay(vec2(id.x,3.43));
     float layer=code<${varied}?float(code*4)+floor(roll*4.):float(code+${3*varied});
     if(code>=${BAY.retail}&&code<${varied})layer=float(code*4)+mod(id.x,4.);
     layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
+    if(code==${BAY.apartment}){
+      layer=float(code*8)+floor(roll*4.)+step(.72,column)*4.;
+    }
     vec4 paint=textureGrad(xaBays,vec3(uv.x,-uv.y,layer),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));
     float glass=paint.a;
@@ -126,7 +131,10 @@ const shading=`
       float temperature=mix(variation,sampleBay(suite+vec2(2.,17.9)),office*.74);
       vec3 color=mix(vec3(1.,.54,.233),vec3(.68,.855,1.),smoothstep(.55-.33*office,.96-.33*office,temperature));
       if(home){
-        if(code==${BAY.stairs})level=.58;
+        if(code==${BAY.stairs}){
+          float landing=smoothstep(.58,.72,bright);
+          level=.031+mix(.139,landing*.38,clear);
+        }
         float warm=sampleBay(id+vec2(1.49,32.3));
         vec3 tint=mix(vec3(.72,.84,1.),vec3(1.,.81,.62),warm);
         base=mix(base,paint.rgb*tint*(.72+variation*.46),glass*.83);
@@ -134,16 +142,19 @@ const shading=`
       }
       float litLevel=level*(.35+.81*roll)*sgNight;
       vec3 room=vec3(.08)+paint.rgb*1.76;
+      if(home){
+        float through=clamp(.42+paint.b*2.4,.48,1.);
+        room*=through*mix(1.,.64+.45*fract(uv.y),clear);
+      }
       totalEmissiveRadiance+=glass*litLevel*color*room*(.96+shop*.96);
       totalEmissiveRadiance+=shop*base*(.104+.164*sgNight);
       vec3 reflection=reflectedCity(ray,n,uv.y,office,roll);
       vec3 filterColor=mix(vec3(1.),mix(vec3(.21),xaCoat.rgb,.79),office*.61);
       if(home){
-        float daylight=.55+.46*roll;
-        reflection*=vec3(.87,.89,.83)*daylight;
+        float daylight=.68+.49*variation;
+        reflection*=vec3(.93,.93,.9)*daylight;
       }
       totalEmissiveRadiance+=filterColor*glass*reflection*(1.-shop*.21+.16*sgWet)*fade;
-      float column=sampleBay(vec2(id.x,3.43));
       base*=fade*(1.+(variation-.5)*(home?.107:.227)*clear+(column-.5)*.067);
       base*=1.-.25*(1.-smoothstep(.0,.15,uv.y));
       base*=mix(1.,.89+(roll-.5)*.45*clear,glass);

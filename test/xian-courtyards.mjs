@@ -138,3 +138,24 @@ for(const state of ['retained','replaced','unrelated']){
   }
 }
 console.log('Xi’an court anchors track the actual surveyed edge and skip replacement buildings')
+
+for(const height of [16,76]){
+  const data=survey(),root=new Group()
+  const f=block(data,996,2147,height)
+  f.flags=0
+  drawBlocks(root,data,data,2,{compact:{value:false}})
+  root.updateMatrixWorld(true)
+  visible(root,f.x,f.z)
+  const deck=410+height
+  const roof=(dx,dz)=>hit(root,f.x+dx,deck+10,f.z+dz,0,-1,0)?.y
+  assert.ok(Math.abs(roof(-18,2)-deck)<.003)
+  if(height<17){
+    assert.ok(roof(5.4,-.49)>deck+.38,'Collector missing from the usable part of the deck')
+    assert.ok(Math.abs(roof(0,-.49)-deck)<.003,'Leave a passage between the collectors')
+  }else{
+    assert.ok(roof(0,1)>deck+3,'Missing mechanical penthouse')
+    assert.ok(roof(-18,6.91)>deck+.18,'Missing coping on the flat section')
+  }
+  assert.equal(roof(0,8.5),undefined,'Roof should stop at the facade')
+}
+console.log('Xi’an deck setbacks and clearances around the roof plant and collectors')

@@ -103,13 +103,15 @@ function plant(shell,f,m,top,level,compact){
   const {w,d}=m.plant
   const frame={x:f.x,z:f.z,c:m.c,s:m.s}
   const tall=f.h>32
+  const home=m.style==='tower'||m.style==='slab'||m.style==='brick'
+  const masonry=home&&m.group>.58?0xbeb6a7:0xb8b5ac
   if(compact||level<2){
     const y=top-m.rise
     const a=point(frame,-w,y,d),b=point(frame,w,y,d)
     const c=point(frame,w,y,-d),e=point(frame,-w,y,-d)
     const p=point(frame,-w,top,d),q=point(frame,w,top,d)
     const r=point(frame,w,top,-d),s=point(frame,-w,top,-d)
-    shell.face(a,b,q,p,BAY.vent,0xb8b5ac)
+    shell.face(a,b,q,p,home?BAY.plaster:BAY.vent,masonry)
     shell.face(b,c,r,q,PAINT,0xb8b5ac)
     shell.face(c,e,s,r,PAINT,0xb8b5ac)
     shell.face(e,a,p,s,PAINT,0xb8b5ac)
@@ -117,8 +119,24 @@ function plant(shell,f,m,top,level,compact){
     return
   }
   const h=top-.16
-  shell.box(frame,-w,w,top-m.rise,h,-d,d,0xb8b5ac,BAY.vent)
-  shell.box(frame,-w,w,h,top,-d,d,0xb7b2a7)
+  const base=top-m.rise
+  shell.box(frame,-w,w,base,h,-d,d,masonry,home?BAY.plaster:BAY.vent)
+  const overhang=home?.109:0
+  shell.box(frame,-w-overhang,w+overhang,h,top,-d-overhang,d+overhang,0xb7b2a7)
+  if(home){
+    const back={x:f.x,z:f.z,c:-m.c,s:-m.s}
+    for(const side of [frame,back]){
+      shell.panel(side,-w,w,base,base+.263,d+.012,PAINT,0x75746c)
+      const u=w*.59
+      const span=min(w*.23,1.27)
+      shell.panel(side,u-span,u+span,base+.47,h-.33,d+.016,BAY.vent,0x76746e)
+    }
+    if(m.rise>2.5){
+      const u=-w*.565
+      shell.panel(frame,u-.64,u+.64,base,base+2.232,d+.036,BAY.shutter,0x6e7774)
+      shell.band(frame,u-.83,u+.83,base+2.224,base+2.359,d,d+.59,0x787971,true)
+    }
+  }
   if(tall||m.style==='mall'){
     const count=min(7,max(2,floor(w/1.46)))
     for(let i=0;i<count;i++){
@@ -133,15 +151,59 @@ function plant(shell,f,m,top,level,compact){
   }
 }
 
-function solar(shell,f,m,y){
-  if(m.r<.34||m.area<63||!contains(f,f.x,f.z)||closest(f,f.x,f.z,2.1**2,true))return
-  const frame={x:f.x,z:f.z,c:1,s:0}
+function collector(shell,frame,y){
   const l=point(frame,-1.1,y+.06,.72),r=point(frame,1.1,y+.06,.72)
   const a=point(frame,-1.1,y+.376,-.43),b=point(frame,1.1,y+.376,-.43)
   shell.face(l,r,b,a,BAY.collector,0xc7cdd4)
   shell.face(a,b,r,l,PAINT,0x555b5d)
-  shell.box(frame,-1.148,1.148,y+.276,y+.48,-.59,-.378,0xbeccc9)
-  for(const x of [-.89,.89])shell.band(frame,x-.045,x+.045,y,y+.29,-.52,-.447,0x737a7d,true)
+  const left=point(frame,-1.138,y+.386,-.493),right=point(frame,1.138,y+.386,-.493)
+  let prev
+  for(let i=0;i<=6;i++){
+    const t=i*Math.PI/3
+    const h=y+.386+.128*Math.sin(t),d=-.493+.128*Math.cos(t)
+    const l=point(frame,-1.138,h,d),r=point(frame,1.138,h,d)
+    if(prev){
+      const [p,q]=prev
+      shell.face(p,q,r,l,PAINT,0xc6cecc)
+      shell.face(left,p,l,null,PAINT,0x627982)
+      shell.face(right,r,q,null,PAINT,0x627982)
+    }
+    prev=[l,r]
+  }
+  for(const x of [-.89,.89]){
+    shell.band(frame,x-.045,x+.045,y,y+.29,-.52,-.447,0x737a7d,true)
+  }
+}
+
+function solar(shell,f,m,y){
+  if(!contains(f,f.x,f.z)||closest(f,f.x,f.z,2.1**2,true))return
+  const n=m.length<17||m.r<.62?1:m.length<29?2:4
+  for(let i=0;i<n;i++){
+    const u=(i-(n-1)*.5)*3.57
+    const frame={x:f.x+u*m.c,z:f.z+u*m.s,c:1,s:0}
+    if(u&&(!contains(f,frame.x,frame.z)||closest(f,frame.x,frame.z,1.87**2,true)))continue
+    collector(shell,frame,y)
+  }
+}
+
+// Keep small roof vents below the step height. On an L-shaped deck
+// a candidate near the shorter wing can fall outside the footprint.
+function deckFittings(shell,{f,m,y}){
+  if(m.r>=.34)solar(shell,f,m,y)
+  const n=min(4,max(1,floor(m.length/15)))
+  const v=max(2.24,m.width*.278)
+  for(let i=0;i<n;i++){
+    const u=((i+.5)/n-.5)*m.length
+    const {c,s}=m
+    const x=f.x+c*u-s*v,z=f.z+s*u+c*v
+    if(!contains(f,x,z)||closest(f,x,z,1.24**2,true))continue
+    const e={x,z,c,s}
+    const w=i%2?.466:.724
+    shell.box(e,-w,w,y,y+.157,-.462,.462,0x85837b,BAY.vent)
+    shell.box(e,-w-.054,w+.054,y+.157,y+.22,-.517,.517,0xb7b5af)
+    shell.face(point(e,-.367,y+.228,.367),point(e,.367,y+.228,.367),
+      point(e,.367,y+.228,-.367),point(e,-.367,y+.228,-.367),BAY.extract,0xa6a59e)
+  }
 }
 
 function terrace(shell,f,m,top,wall){
@@ -161,7 +223,8 @@ function terrace(shell,f,m,top,wall){
   }
 }
 
-export function roofs(shell,f,m,top,bottom,level,compact,wall){
+export function roofs(shell,f,m,top,bottom,detail,wall){
+  const {level,compact}=detail
   if(m.style==='ruin')return terrace(shell,f,m,top,wall)
   const shed=m.style==='shed'||m.style==='cover'
   const tile=m.style==='court'||m.rise>0&&!m.plant
@@ -171,7 +234,10 @@ export function roofs(shell,f,m,top,bottom,level,compact,wall){
   else{
     cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
     if(m.plant)plant(shell,f,m,top,level,compact)
-    else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&['lane','brick','slab'].includes(m.style))solar(shell,f,m,top)
+    else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
+        ['lane','brick','slab'].includes(m.style)){
+      detail.local(f.x,top,f.z,deckFittings,{f,m,y:top})
+    }
   }
   if(f.bot||f.type===5)cap(shell,f,m,bottom,PAINT,0x99958d,true)
   if(level>=0&&f.posts)for(const post of f.posts){

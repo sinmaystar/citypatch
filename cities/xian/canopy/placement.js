@@ -90,7 +90,7 @@ function generate(data,tile,approach,authored){
   const items=[],cells=new Map(),spacing=new Map()
   const {x:left,z:top}=tile
   const inside=(x,z)=>x>=left&&z>=top&&x<left+256&&z<top+256
-  function plant(x,z,kind,h,gap,origin,y){
+  function plant(x,z,kind,h,gap,origin,y,design){
     const soft=!radius[kind]
     if(origin!=='designed'){
       if(approach(x,z)||reserved(data,x,z))return
@@ -110,6 +110,10 @@ function generate(data,tile,approach,authored){
     y??=data.land(x,z)
     const r=(radius[kind]??0)*h
     const p={x,z,y,kind,h,seed:spotSeed(x*64,z*64),origin,radius:r,height:h*.59}
+    if(design){
+      p.width=design.width
+      p.tint=design.tint
+    }
     p.dx=(data.land(x+1,z)-data.land(x-1,z))*.5
     p.dz=(data.land(x,z+1)-data.land(x,z-1))*.5
     items.push(p)
@@ -120,7 +124,7 @@ function generate(data,tile,approach,authored){
     trunks.push(p)
     cells.set(id,trunks)
   }
-  for(const p of authored)plant(p.x,p.z,p.kind,p.h,0,'designed',p.y)
+  for(const p of authored)plant(p.x,p.z,p.kind,p.h,0,'designed',p.y,p)
   for(const p of tile.points)if(p.type===28){
     const nearWater=data.shore.signed(p.x,p.z)<10
     const kind=nearWater?'willow':spotSeed(p.x,p.z)%3?'scholar':'plane'

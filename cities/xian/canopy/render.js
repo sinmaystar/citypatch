@@ -45,6 +45,7 @@ function appearance(p){
   const kind=p.kind==='scholar'&&r()<.41?'veteran':p.kind
   const autumn=r()-.5
   const tint=[brightness*(1+autumn*(kind==='ginkgo'?.81:.52)),brightness,brightness*(1.1-.52*autumn)]
+  if(p.tint)for(let i=0;i<3;i++)tint[i]*=p.tint[i]
   const width=(p.width??1)*(.91+.17*r())*p.h*.1
   return {p,kind,tint,width,angle:r()*tau}
 }

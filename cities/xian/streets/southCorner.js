@@ -30,12 +30,26 @@ function rail(data,side){
   return posts
 }
 
+// Four tubs follow each curve as far as the first skylight. The red
+// broadleaf and compact evergreens alternate on opposite sides.
+const east=[
+  [62.18,3.67,'scholar',2.69,.79],
+  [66.28,3.47,'plane',2.27,.89,true],
+  [70.66,3.19,'pine',3.27,.94],
+  [76.12,3.46,'pine',3.12,1.14]
+]
+const west=[
+  [60.19,3.73,'scholar',3.63,.83],
+  [65.3,3.44,'pine',3.06,1.17],
+  [71.21,3.16,'plane',2.38,.92,true],
+  [77.13,3.59,'pine',3.55,.97]
+]
+
 export function southCorner(data){
   const fences=[],planters=[]
   for(const side of [-1,1]){
     fences.push(rail(data,side))
-    // The branches leave a gap alongside each underpass skylight.
-    for(const [d,offset] of [[54.88,4.45],[58.76,3.86],[63.61,3.45],[69.68,3.1],[76.03,3.04],[82.27,3.02]]){
+    for(const [d,offset,kind,h,width,rust] of side<0?east:west){
       const [x,z]=at(side,d,offset)
       const y=data.grade(x,z)
       const r=.779+.047*cos(d)
@@ -46,7 +60,7 @@ export function southCorner(data){
       }
       data.obstacle(pts,y-.075,.78)
       planters.push({x,y,z,r})
-      data.zhonglou.trees.push({x,z,y:y+.682,h:3.31+.637*sin(x*3.638),kind:d<60?'scholar':'pine'})
+      data.zhonglou.trees.push({x,z,y:y+.682,kind,h,width,tint:rust?[1.94,.374,.6]:null})
     }
   }
   return {fences,planters}

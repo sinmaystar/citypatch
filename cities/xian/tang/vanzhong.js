@@ -41,7 +41,7 @@ function tower(t,block,x,z,y,points,n,triangles,shared){
   const planes=faces.map(plane)
   const h=Math.max(...points.map(v=>v[2]))
   const crown=block===0?.77:0
-  const body=t.data.obstacle(ring.flat(),y,h+crown,block===0?17:0)
+  const body=t.data.obstacle(ring.flat(),y,h+crown,block===0?17:block===3?5.05:0)
   body.roofY=(x,z)=>{
     if(crown&&(x-points[9][0])**2+(z-points[9][1])**2<=7.39**2)return p.y+h+crown
     for(const surface of planes){
@@ -50,7 +50,7 @@ function tower(t,block,x,z,y,points,n,triangles,shared){
     }
     return p.y+h
   }
-  if(block===0)t.shelter(body)
+  if(body.bot>0)t.shelter(body)
   t.towers.push(body)
   return p
 }
@@ -60,8 +60,9 @@ export function vanzhong(t){
   const p=tower(t,0,3765,6933,458.24,hotel,8,'BCJ CDJ DEJ EFJ FGJ GIJ GHI HAI ABJ AJI',[2])
   tower(t,1,3731,7131,463.11,west,9,'ABJ BCJ CDJ DEJ EKJ EFK FGK GHK HIK IAK AJK',[2])
   tower(t,2,3816,7122,463.11,east,8,'ABC ACI CDI DEI EJI EFJ FGJ GHI GIJ HAI',[4,7])
-  tower(t,3,3818,7023,461.18,shops,shops.length,'',[0,6])
+  const row=tower(t,3,3818,7023,461.18,shops,shops.length,'',[0,6])
   atrium(t,p)
+  arcade(t,row)
   foyer(t)
 }
 
@@ -78,6 +79,12 @@ function atrium(t,hotel){
   p.door=door
   for(const s of [-1,1])t.block(p,s*(r+door)*.5,-.19,r-door,.427,17)
   t.block(p,0,-.19,door*2,.427,17,5.418)
+  p.screen=[[door+.276,.319,5.39],[8.811,.811,5.39],[11.627,.513,5.356],[13.212,.143,4.622]]
+  for(const s of [-1,1]){
+    const front=p.screen.map(([u,v])=>t.point(p,s*u,v))
+    front.push(t.point(p,s*p.screen.at(-1)[0],0),t.point(p,s*p.screen[0][0],0))
+    t.data.obstacle(front.flat(),p.y,5.39,-.413)
+  }
   p.desks=[-11.82,0,11.82]
   for(const x of p.desks)t.block(p,x,-29.83,6.75,1.314,1.187)
   p.seats=[]
@@ -85,7 +92,9 @@ function atrium(t,hotel){
     p.seats.push([s*14.2,v,s])
     t.block(p,s*14.2,v,6.411,1.492,.89)
   }
-  ramp(t,p)
+  ramp(t,p,16.277)
+  t.roof(p,0,2.122,22.91,4.244,5.89,5.418)
+  for(const s of [-1,1])t.block(p,s*9.311,3.759,.486,.486,5.492,-3.7)
   t.walk(t.point(p,0,-27),t.point(p,0,-2),()=>p.y,10.527,'park')
   t.walk(t.point(p,-15,-17.98),t.point(p,15,-17.98),()=>p.y,11.23,'park')
 }
@@ -98,8 +107,8 @@ function centre(t,p,u,v){
 // The courtyard falls across the building as well as towards the road.
 // Match both ends of the sill to the court so the ramp cannot leave an
 // open seam on the left or disappear under the paving on the right.
-function ramp(t,p){
-  const r=p.door,d=16.277
+function ramp(t,p,d){
+  const r=p.door
   const entry={...p,...centre(t,p,0,d*.5)}
   const left=t.data.land(...t.point(p,-r,d))+.148
   const right=t.data.land(...t.point(p,r,d))+.148
@@ -111,10 +120,40 @@ function ramp(t,p){
   const deck=t.block(p,0,d*.5,2*r,d,0,-4.23)
   deck.platform=true
   deck.roofY=grade
-  t.roof(p,0,2.122,22.91,4.244,5.89,5.418)
   for(const s of [-1,1]){
     const rail=t.block(p,s*(r+.198),d*.5,.398,d,1.107,-2.41)
     rail.roofY=(x,z)=>grade(x,z)+1.016
-    t.block(p,s*9.311,3.759,.486,.486,5.492,-3.7)
   }
+}
+
+// The west face of the east podium is a little over 69 m long. A pair
+// of ramped doors lets visitors enter the display gallery at either end.
+function arcade(t,row){
+  const angle=Math.atan2(68.375,12),r=23.728,d=14.112
+  const p=t.add('arcade',3790.25,7023.9375,{angle,r,d,y:460.51,ceiling:5.72})
+  const room=[[r,0],[r,-d],[-r,-d],[-r,0]].map(([u,v])=>t.point(p,u,v))
+  const wall=[...row.ring]
+  wall.splice(10,0,...room)
+  t.data.obstacle(wall.flat(),p.y,p.ceiling)
+  t.block(p,0,-d*.5,2*r,d,0,-5.16).platform=true
+  t.plot({...p,...centre(t,p,0,-d*.5)},2*r,d,()=>p.y)
+  const door=3.168
+  p.entries=[]
+  let left=-r
+  for(const [u,depth] of [[-9.017,14.673],[7.562,14.399]]){
+    const entry={...centre(t,p,u,0),u,y:p.y,angle,door}
+    ramp(t,entry,depth)
+    p.entries.push(entry)
+    t.block(p,(left+u-door)*.5,-.173,u-door-left,.38,p.ceiling)
+    t.block(p,u,-.173,door*2,.38,p.ceiling,3.981)
+    left=u+door
+  }
+  t.block(p,(left+r)*.5,-.173,r-left,.38,p.ceiling)
+  p.cases=[-17.03,-5.78,5.52,16.91]
+  for(const x of p.cases){
+    t.block(p,x,-12.811,9.71,1.971,3.678)
+    t.block(p,x,-8.989,5.371,1.311,1.376)
+  }
+  for(const s of [-1,1])t.block(p,s*19.128,-3.981,3.886,1.359,.898)
+  t.walk(t.point(p,-20,-6.187),t.point(p,20,-6.187),()=>p.y,9.687,'park')
 }

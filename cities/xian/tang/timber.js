@@ -1,3 +1,4 @@
+import {eastFlight} from './eastwalk.js'
 import {indoorFlight} from './upstairs.js'
 import {paint} from '../heritage/finishes.js'
 import {P} from './material.js'
@@ -56,6 +57,7 @@ export function rail(g,l,r,z,y,stone=true){
 }
 
 export function stair(batch,p){
+  if(p.span)return eastFlight(batch,p)
   const g=batch.facade(p)
   const {w,rise,treads,d,step}=p
   const r=w*.5

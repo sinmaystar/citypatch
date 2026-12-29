@@ -146,8 +146,7 @@ function westInlet(){
 
 // Carry the actor's current floor through each turn. Querying without
 // the height limit would teleport a visitor onto the gallery overhead.
-function throughTower(points){
-  const x0=3463.125,z0=7077.25
+function underDeck(points,x0=0,z0=0,r=.38){
   const p={x:x0+points[0][0],z:z0+points[0][1]}
   p.y=space.height(p.x,p.z)
   for(let j=1;j<points.length;j++){
@@ -155,10 +154,11 @@ function throughTower(points){
     const n=Math.ceil(Math.hypot(a-u,b-v)/.217)
     for(let i=0;i<=n;i++){
       const x=x0+u+(a-u)*i/n,z=z0+v+(b-v)*i/n
-      assert.equal(space.move(p,x-p.x,z-p.z,.38,1.78,.2),false,'tower obstruction at '+[x,z])
+      assert.equal(space.move(p,x-p.x,z-p.z,r,1.78,.2),false,'obstruction at '+[x,z])
       const y=space.height(x,z,p.y+.2)
-      assert.ok(Math.abs(y-p.y)<.2,'tower step at '+[x,z,p.y,y])
+      assert.ok(Math.abs(y-p.y)<.2,'step at '+[x,z,p.y,y])
       p.y=y
+      assert.ok(y>data.water(x,z)+.08,'wet deck at '+[x,z])
       const above=data.soffit(x,z,y)
       assert.ok(above==null||above>y+1.78,'low beam at '+[x,z,y])
     }
@@ -167,6 +167,7 @@ function throughTower(points){
 }
 
 function yuejiang(){
+  const throughTower=points=>underDeck(points,3463.125,7077.25)
   for(const s of [-1,1]){
     const path=[[0,39.731],[0,21],[0,10.31],[10.3*s,10.31],[10.3*s,-10.21],
       [0,-10.21],[0,-13.21],[11.7*s,-13.21],[14.945*s,-13.21],[14.945*s,13.423],
@@ -236,12 +237,25 @@ function northPool(){
 
 const lobby=[...district.tiles.values()].flat().find(p=>p.kind==='atrium')
 const room=(x,z)=>district.point(lobby,x,z)
+const arcade=[...district.tiles.values()].flat().find(p=>p.kind==='arcade')
+const gallery=(x,z)=>district.point(arcade,x,z)
 function vanzhong(){
   for(const f of district.trees){
     const dx=f.x-lobby.x,dz=f.z-lobby.z
     const u=dx*Math.cos(lobby.angle)+dz*Math.sin(lobby.angle)
     const v=dz*Math.cos(lobby.angle)-dx*Math.sin(lobby.angle)
     assert.ok(Math.abs(u)>lobby.r||v>0||v< -lobby.d,'tree inside the hotel')
+  }
+  const display=[gallery(-9.017,15.01),gallery(-9.017,-6.187),gallery(7.562,-6.187),[3777.375,7033.875]]
+  route(display)
+  route(display.slice().reverse())
+  route([gallery(-21.7,-6.21),gallery(21.7,-6.21)])
+  route([gallery(-21.7,-10.63),gallery(21.7,-10.63)])
+  route([[3738.317,7031.12],[3764.944,7031.12],[3777.375,7033.875]])
+  for(const x of [-21,-9.017,0,7.562,21]){
+    const [u,v]=gallery(x,-6.187),p={x:u,z:v,y:space.height(u,v)}
+    assert.ok(district.indoors(p))
+    assert.ok(Math.abs(data.soffit(u,v,p.y)-p.y-5.72)<.01)
   }
   const hotel=data.buildings.filter(f=>f.pts[0]===3706.375&&f.pts[1]===7179)
   assert.equal(hotel.length,1)
@@ -269,6 +283,32 @@ function vanzhong(){
   }
 }
 
+function hanyao(){
+  const gate=data.metro.stops.get('834').find(q=>q.ref==='B2')
+  assert.ok(gate)
+  const x=3686.68
+  const path=[[gate.x,gate.z],[x,gate.z],[x,6899.11],[3685.604,6902.33],[3685.604,6999.595],
+    [3741.112,6999.595],room(0,0),room(0,-27.12)]
+  for(const r of [.38,.49]){
+    underDeck(path,0,0,r)
+    underDeck(path.slice().reverse(),0,0,r)
+  }
+  for(const s of [-.817,.817]){
+    const a=x+s
+    underDeck([[a,6689.06],[a,6899.11],[3685.604+s,6902.33],[3685.604+s,6942]])
+  }
+  // Two streets and a disused elevated line (crossed twice) run below.
+  // The final approach passes underneath a vehicle ramp before the court.
+  for(const [z,start,type] of [[6704,3644.875,18],[6875,3824.625,18],[6719.75,3693.875,22],[6859,3477.125,22]]){
+    const way=data.ways.find(f=>f.type===type&&f.pts[0]===start&&f.top<z&&f.bottom>z)
+    const y=data.roadY(way,x,z)
+    assert.ok(data.soffit(x,z,y)>y+5,'bridge clearance at '+[x,z])
+    assert.ok(!data.push({x,z},y,.48,2.31,.18))
+  }
+  const y=space.height(3685.604,6904.133,454)
+  assert.ok(data.soffit(3685.604,6904.133,y)>y+5)
+}
+
 function actors(){
   const position=(x,z)=>({x,z,y:space.height(x,z)})
   for(const [x,z] of [[1476,5502.25],[1468,5044],[1550,5835],[2401,5205],[2725.625,5048],
@@ -284,7 +324,8 @@ function actors(){
     [2111.4,4933.66],[2254.06,4902.47],[3414.9375,6608.375],[3261.8125,6716.8125]]){
     assert.ok(!district.indoors(position(x,z)),'phantom canopy at '+[x,z])
   }
-  for(const [x,z] of [[1510.75,5000.6],[2401,5179],[2369.56,5241],[3473.425,7077.25],[3452.825,7077.25]]){
+  for(const [x,z] of [[1510.75,5000.6],[2401,5179],[2369.56,5241],[3473.425,7077.25],[3452.825,7077.25],
+    [3686.68,6691.811],[3686.68,6712.918],[3686.68,6884.143]]){
     const p=position(x,z)
     assert.ok(district.stairs(p),'missing stairs at '+[x,z])
     assert.ok(!district.stairs({...p,y:p.y+16}))
@@ -316,6 +357,10 @@ const probes=[[2401,5126.87],[2401,5145],[2401,5173.78],[2401,5202.7],[2401,5236
   [3411.969,7072.219],[3385.531,7058.969],[3491.563,7078.75],[3555.188,7064.688],
   [3452.625,6334.25],[3452.625,6347.53],[3452.625,6320.3],[3354.063,6398.219],
   [3338.035,6398.219],[3370.091,6398.219],[3494.317,6435.176],[3250.75,6355],[3760.125,6933.5],
+  [3686.68,6691.811],[3686.68,6704.115],[3686.68,6712.918],[3686.68,6726.682],
+  [3686.68,6801.144],[3686.68,6873.631],[3686.68,6884.143],[3685.604,6904.133,454],
+  gallery(-9.017,0),gallery(-9.017,6.1),gallery(7.562,12.3),gallery(7.562,0),
+  gallery(21.71,-6.187),gallery(-21.71,-6.187),gallery(0,-6.187),gallery(15,-10.63),
   room(0,0),room(0,16.25),room(-3.853,15.82),room(3.853,15.82),room(0,-8.42),room(0,-17.97),room(0,-27.1),room(-17,-17.97),room(17,-17.97)]
 const tiles=[]
 for(const [id,sites] of district.tiles){
@@ -408,6 +453,7 @@ yuejiang()
 southTerrace()
 northPool()
 vanzhong()
+hanyao()
 actors()
 assert.equal(besideTang([0,0,0,256,0,256]),0)
 water(1,[2400,428.564,5037])
@@ -424,4 +470,5 @@ yuejiang()
 southTerrace()
 northPool()
 vanzhong()
+hanyao()
 console.log('Lake walks',tiles.length,'tiles,',probes.length,'floor probes, triangles by level',tris)

@@ -10,7 +10,7 @@ const white=paint(0xe7dabe,1.171,0,.573)
 const brushed=paint(0x726b66,.541,0,.64)
 const sides=[-1,1]
 
-export function porte(g,p){
+export function incline(g,p){
   const {d,height}=p.ramp
   const y=(x,z)=>height(x,z)-p.y
   const r=p.door,n=8
@@ -41,6 +41,13 @@ export function porte(g,p){
     const x=s*(r+.193),a=y(x,d)
     g.box(x,a-.091,d,.391,.349,.178,kerb)
     if(g.level>=0)g.rod([x,a+.23,d],[x,a+.974,d],.064,dusky,5)
+  }
+}
+
+export function porte(g,p){
+  const r=p.door
+  incline(g,p)
+  for(const s of sides){
     const u=s*9.311
     g.box(u,-3.31,3.759,.459,8.736,.458,brushed)
     g.box(u,-3.31,4.005,.233,8.739,.037,copper)

@@ -50,7 +50,7 @@ function facet(g,p,f){
   if(g.level<0)return
   for(const [a,b] of [[f[0],f[1]],[f[1],f[2]],[f[2],f[0]]]){
     if(p.points.indexOf(a)>p.points.indexOf(b))continue
-    g.rod(local(p,a),local(p,b),.177,rib,5)
+    g.rod(local(p,a),local(p,b),.177,rib,5,.177,false)
   }
 }
 
@@ -64,7 +64,7 @@ function facade(g,p,i,a,b){
   const at=(t,y,off=0)=>[x+c*t-sign*s*off,y,z+s*t+sign*c*off]
   const lobby=p.block===0&&i===4
   const shared=p.shared.includes(i)
-  const base=shared?22.12+461.18-p.y:lobby?17:-9.12
+  const base=shared?22.12+461.18-p.y:lobby?17:p.block===3&&i===9?5.05:-9.12
   if(base>=max(h,k)||shared&&(p.block===1||p.block===2&&i===7))return
   const podium=p.block===3
   const isHotel=p.block===0
@@ -96,6 +96,6 @@ function facade(g,p,i,a,b){
     const y=min(terrace,h+(k-h)*j/bays)
     if(y<base+.2)continue
     const t=d*j/bays
-    g.rod(at(t,base,.028),at(t,y,.028),.082,rib,4)
+    g.rod(at(t,base,.028),at(t,y,.028),.082,rib,4,.082,false)
   }
 }

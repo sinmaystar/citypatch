@@ -2,7 +2,7 @@ import {lobbyStone} from './lobbystone.js'
 import {DoubleSide,MeshLambertMaterial} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
-import {ribbons} from './ribbons.js'
+import {ribbons,threshold} from './ribbons.js'
 
 const cache=new WeakMap()
 const varying=`
@@ -121,8 +121,22 @@ const facade=`
     float led=1.-smoothstep(.093,.127,abs(fract(st.x*1.7)-.5));
     float weight=mix(.86,1.-led*.37,1.-smoothstep(.18,.64,fine.x));
     spec=sgNight*facadeHue(p)*weight*.954;
-  }else{
+  }else if(code<8.5){
     tileStone(st,ray,hue,spec);
+  }else if(code<9.5){
+    hue*=.23;
+    spec=entryScreen(st,fine);
+  }else{
+    hue*=.15;
+    vec3 bounce=reflect(ray,n);
+    float sparkle=pow(abs(dot(bounce,normalize(vec3(.13,.74,-.59)))),74.);
+    float slope=.5+.5*sin(st.x+sgTime*.173);
+    vec3 hueA=mix(vec3(.314,.423,.702),vec3(.649,.327,.431),slope);
+    vec3 glow=mix(hueA,vec3(.872,.544,.264),.5+.45*sin(st.x*1.362+sgTime*.128));
+    float value=.112+.301*grazing+.211*st.y+.183*abs(bounce.y)+.424*pow(st.y,3.);
+    spec=glow*value*(.84+.67*sgNight)+vec3(1.,.863,.719)*sparkle;
+    spec+=vec3(.31,.286,.251)*(.17+.408*st.y)*smoothstep(.16,.8,bounce.y);
+
   }
   totalEmissiveRadiance+=spec;
   diffuseColor.rgb=hue;
@@ -144,7 +158,7 @@ export function foldedGlass(u){
       prismKind=inlay.x;
       prismPaint=pow(pigment.rgb,vec3(2.2));
     `)
-    s.fragmentShader=atmosphereFields+varying+ribbons+optics+lobbyStone+
+    s.fragmentShader=atmosphereFields+varying+ribbons+optics+lobbyStone+threshold+
       s.fragmentShader.replace('#include <color_fragment>',facade)
   }
   cache.set(u,mat)

@@ -125,6 +125,14 @@ I compared the parcel against the aerial overview linked above, using the shore,
 
 The model assigns the north building to the hotel. Both office heights, the exact divisions of the podium, the folds in each roof, details of the LED patterns, the entrance side and the internal arrangement are estimates. The white disc represents a roof platform. The canopy, glass petals, metalwork and simple lettering are original scenery. The placement plan interpolates roof heights on the same triangles used to render the slopes. The lake samples these heights and the same slow light pattern as the facades.
 
+Across the garden, the west side of the podium has two ramps to the same gallery. Approach from (3777.38, 7033.88). Turn left in the gallery, pass the cases of ceramics and silk and return to the garden by the second door. These displays and their lighting are original scenery. The shops are suggested by the documented commercial use of the lower floors. Their tenants, merchandise and floor plans have not been verified.
+
+### Hanyao station walk
+
+Leave Line 8 at Hanyao B2 (3689.80, 6688.38). Walk three metres west, then turn south. The sign and stairs are just south of the exit. Two flights rise to a walk along the east parapet. Follow it south to the garden, descend and keep to the left of the road bridge. The path bends around a pier and passes beneath the high ramp before reaching the open courtyard.
+
+The survey fixes the station exit, two carriageways, two lower parallel shore roads, former elevated line and approach ramp. It leaves a gap in the walking route. The pedestrian plate, supports, staircases, paving and signs are a playable interpretation of a connection here. I could not establish whether a separate walkway exists in this form. Its height follows the road deck, and the width and stair pitches allow a continuous passage above both crossings of the old guideway. Nothing runs on the former line.
+
 ### Reflections
 
 The Qujiang Lake water material builds a 544 × 576 texture once from nearby building footprints, elevations and canopy positions. The four-metre cells hold roof heights, crown heights and two distance fields. The reflected ray samples these fields up to fifteen times, skipping empty water and low trees it has already cleared. This keeps the silhouette stable when a building or tree mesh changes detail or leaves the active tiles.

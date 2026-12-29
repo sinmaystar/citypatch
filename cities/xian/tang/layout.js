@@ -1,3 +1,4 @@
+import {hanyao} from './hanyao.js'
 import {vanzhong} from './vanzhong.js'
 import {northPool} from './northpool.js'
 import {southBank} from './yuesite.js'
@@ -55,7 +56,7 @@ export class District{
   stairs({x,y,z}){
     const list=this.plots.get(cell(x,z))
     if(list)for(const p of list){
-      if(!p.steps)continue
+      if(!p.steps||!p.height)continue
       const a=x-p.x,b=z-p.z
       if(abs(a*p.c+b*p.s)<=p.rx&&abs(b*p.c-a*p.s)<=p.rz&&abs(y-p.height(x,z))<.58)return true
     }
@@ -110,5 +111,6 @@ export function installTang(data){
   southBank(district)
   northPool(district)
   vanzhong(district)
+  hanyao(district)
   return data.tang=district
 }

@@ -260,6 +260,12 @@ const pigments=`
  }else if(layer>1.5){
    float roll=line(st.x,.17),seam=line(st.y,.032);
    float wetTile=.51+.49*sin(st.x*6.283);
+   if(finish.w>28.5){
+     wetTile=mix(wetTile,.512,smoothstep(.194,.893,fwidth(st.x)));
+     float n=texture2D(grain,southPoint.xz*.067).g-.5;
+     albedo*=.971+n*.713;
+     gloss*=.827+.176*wetTile;
+   }
    albedo*=.76+.32*roll+.27*wetTile-.24*seam+.416*mottled;
    albedo*=.856+.241*noiseCell(floor(st*vec2(.16,.37)));
    beam=vec3(1.62,.77,.156);

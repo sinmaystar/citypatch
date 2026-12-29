@@ -40,4 +40,27 @@ export const galleryImage=`
     lit+=lamp*column*.189*(1.-smoothstep(4.31,5.08,h))*(1.-foundation);
     tower=shade+lit*sgNight;
   }
+
+  if(towers==5.){
+    float tier2=step(7.21,h),tier3=step(15.49,h);
+    float above=h-tier2*7.21-tier3*8.28;
+    float pitch=4.793-.861*tier2-.911*tier3;
+    float bay=abs(fract(panel/pitch)-.5);
+    float crest=5.89-1.54*tier3;
+    float post=smoothstep(.373,.472,bay);
+    float frame=max(smoothstep(.78,1.04,above)*(1.-smoothstep(3.71,4.11,above)),tier3*.71);
+    float lattice=.7+.186*cos(panel*6.3);
+    float ledge=smoothstep(.07,.31,above)*(1.-smoothstep(.88,1.12,above));
+    vec3 top=vec3(.019,.023,.028);
+    vec3 frameWood=mix(vec3(.152,.044,.027),vec3(.34,.232,.137),frame*lattice*(1.-post));
+    vec3 red=vec3(.916,.147,.038);
+    vec3 lamp=vec3(1.,.411,.082);
+    vec3 shade=mix(frameWood,top,smoothstep(crest-.48,crest,above));
+    float rim=exp(-19.*pow(abs(above-crest+.161),2.));
+    float pearl=exp(-bay*bay*103.-5.1*pow(abs(above-3.31),2.));
+    vec3 lit=mix(red,lamp,tier2)*pearl*(1.-tier3)*1.386;
+    lit+=lamp*(rim*.731+frame*(1.-post)*lattice*.421+ledge*.173+post*.124);
+    vec3 wall=shade+lit*sgNight;
+    tower=mix(wall,color*.81+vec3(.023,.011,.007)*step(-3.,h),foundation);
+  }
 `

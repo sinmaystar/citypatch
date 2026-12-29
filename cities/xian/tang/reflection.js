@@ -86,7 +86,7 @@ export function tangReflection(t,id){
     if(!p.reflect)continue
     axes.push(new Vector2(Math.cos(p.angle),Math.sin(p.angle)))
     footprints.push(new Vector4(p.x,p.z,p.w*.5,p.d*.5))
-    heights.push(new Vector4(p.y,p.h,p.canopy,p.kind==='helang'?-1:p.palace?4:p.tower?3:p.double?2:1))
+    heights.push(new Vector4(p.y,p.h,p.canopy,p.kind==='yuejiang'?5:p.kind==='helang'?-1:p.palace?4:p.tower?3:p.double?2:1))
   }
   if(!footprints.length)return null
   const n=footprints.length
@@ -164,6 +164,13 @@ export function tangReflection(t,id){
         `:diagonal}
         float edge=abs(u)/(seek.x>seek.y?plot.w:plot.z);
         float height=hall.w<0.?hall.y:hall.y*(1.-.287*smoothstep(.41,1.,edge));
+        ${id===2?`
+          if(hall.w==5.){
+            float span=1.-.134*step(7.21,y)-.161*step(15.49,y)-.399*smoothstep(19.84,24.53,y);
+            if(edge>span)continue;
+            height=hall.y;
+          }
+        `:''}
         if(y>height)continue;
         hit=dist;
         eave=hall.z;

@@ -69,6 +69,8 @@ const originals=new Set([
   [2301.625,4879.75],[2246.25,4882.5],[2238.125,4883.375],[2218.875,4884.25],[2229.125,4885.875],
   // Qujiang Lake octagonal gallery and south landing
   [3398.125,6615.625],[3492.375,6730.125],[3214.875,6847.125],
+  // Yuejiang tower
+  [3443.125,7095.5],
 ].map(([x,z])=>corner(x,z)))
 
 export function claimsTang(f){

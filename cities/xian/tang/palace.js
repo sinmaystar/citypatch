@@ -34,9 +34,9 @@ function balustrade(t,p,face,gap){
 
 // The deck and stair surfaces exist independently of the current mesh.
 // A rising stair has two longer treads for resting at one-third points.
-function stair(t,x,from,to,width,top){
+export function stair(t,x,from,to,width,top,options={}){
   const angle=from>to?PI:0
-  const y=t.data.surface(x,from)+.018
+  const y=options.base??t.data.surface(x,from)+.018
   const d=Math.abs(to-from),rise=top-y
   const n=ceil(rise/.158),step=rise/n
   const treads=[],depth=(d-2.4)/n
@@ -47,7 +47,7 @@ function stair(t,x,from,to,width,top){
     treads.push({edge,end,y:i*step})
     edge=end
   }
-  const p=t.add('stair',x,(from+to)*.5,{y,angle,d,w:width,rise,step,treads})
+  const p=t.add('stair',x,(from+to)*.5,{y,angle,d,w:width,rise,step,treads,...options})
   function height(x,z){
     const v=(z-p.z)*(angle?-1:1)
     return y+(treads.find(t=>t.end>=v)?.y??rise)

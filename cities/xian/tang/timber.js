@@ -1,3 +1,4 @@
+import {indoorFlight} from './upstairs.js'
 import {paint} from '../heritage/finishes.js'
 import {P} from './material.js'
 import {brackets,hip,inscription,lantern,spill} from './carpentry.js'
@@ -14,8 +15,11 @@ const lacquer=paint(0x743023,.41,10,.32)
 const limestone=paint(0xe1dccc,.71,9,.22)
 const rib=paint(0xcea15d,1.12,3,.25)
 
+const foundation=paint(0x8f8679,.351,9,.193)
+const capstone=paint(0xc9b39a,.516,9,.163)
 const footlight=paint(0xd79e5d,1.186)
 export function rail(g,l,r,z,y,stone=true){
+  const warm=g.frame.site.ashlar
   const bright=stone?limestone:lacquer
   const n=ceil((r-l)/2.14)
   const width=r-l
@@ -29,12 +33,12 @@ export function rail(g,l,r,z,y,stone=true){
     return
   }
   g.box((l+r)*.5,y+.94,z,width,.118,.134,bright)
-  if(stone)g.wall(l,y+.957,r,y+1.073,z+.071,litStone)
+  if(stone)g.wall(l,y+.957,r,y+1.073,z+.071,warm?capstone:litStone)
   g.box((l+r)*.5,y+.28,z,width,.106,.126,bright)
   if(g.frame.site.kind==='helang'){
     g.box((l+r)*.5,y+.067,z,width,.127,.107,P.chestnut)
     g.wall(l,y+.111,r,y+.157,z+.058,footlight)
-  }else g.wall(l,y+.063,r,y+.193,z+.091,stone?P.cool:P.strip)
+  }else g.wall(l,y+.063,r,y+.193,z+.091,warm?capstone:stone?P.cool:P.strip)
   for(let i=0;i<=n;i++){
     const x=l+width*i/n
     if(g.level<2){
@@ -54,10 +58,12 @@ export function stair(batch,p){
   const g=batch.facade(p)
   const {w,rise,treads,d,step}=p
   const r=w*.5
+  const edge=p.ashlar?capstone:litStone
   if(batch.level<0){
     g.quad(P.stone,[-r,0,-d*.5],[r,0,-d*.5],[r,rise,d*.5],[-r,rise,d*.5])
     return
   }
+  if(p.indoor)return indoorFlight(g,p)
   for(const {edge,end,y} of treads){
     g.floor(-r,edge,r,end,y,marble,undefined,[1,1,.68,.68])
     g.wall(-r,y-step,r,y,edge,marble,undefined,[.52,.52,.91,.91])
@@ -73,7 +79,7 @@ export function stair(batch,p){
       for(let i=0;i<treads.length-1;i+=4){
         const k=Math.min(i+4,treads.length-1)
         g.quad(P.stone,point(i,0,0),point(k,0,0),point(k,1.03,0),point(i,1.03,0))
-        g.quad(P.whiteRidge,point(i,.92,.06),point(k,.92,.06),point(k,1.03,.06),point(i,1.03,.06))
+        g.quad(p.ashlar?edge:P.whiteRidge,point(i,.92,.06),point(k,.92,.06),point(k,1.03,.06),point(i,1.03,.06))
         const a=point(i,0,0),b=point(k,0,0)
         g.quad(P.dark,[x,-2.73,a[2]],[x,-2.73,b[2]],b,a)
       }
@@ -82,21 +88,21 @@ export function stair(batch,p){
     for(let i=0;i<treads.length;i++){
       const tread=treads[i],z=tread.edge
       const k=(v)=>v*.157
-      g.quad(loam,[u,-2.73,z],[u,-2.73,tread.end],[u,tread.y+.07,tread.end],[u,tread.y+.07,z],
+      g.quad(p.ashlar?foundation:loam,[u,-2.73,z],[u,-2.73,tread.end],[u,tread.y+.07,tread.end],[u,tread.y+.07,z],
         [k(z),0,k(tread.end),1],[.216,.216,.93,.93])
       g.floor(x-.23,z,x+.23,tread.end,tread.y+.063,P.glow)
       const at=(h,dx=0)=>point(i,h,dx)
       const next=(h,dx=0)=>point(i+1,h,dx)
       if(i<treads.length-1){
-        g.quad(P.cool,at(.154),next(.154),next(.309),at(.309))
-        g.quad(litStone,at(.904),next(.904),next(1.044),at(1.044))
+        g.quad(p.ashlar?footlight:P.cool,at(.154),next(.154),next(.309),at(.309))
+        g.quad(edge,at(.904),next(.904),next(1.044),at(1.044))
         g.quad(limestone,at(1.024,-.077),next(1.024,-.077),next(1.024,.077),at(1.024,.077))
       }
       if(batch.level===1)continue
       if(i%4===0||i===treads.length-1){
-        g.box(x,tread.y,z,.184,1.21,.19,litStone)
+        g.box(x,tread.y,z,.184,1.21,.19,edge)
         g.box(x,tread.y+1.18,z,.229,.143,.236,P.glow)
-        if(i%12===0)spill(g,x,z,7,.64,1)
+        if(i%12===0)spill(g,x,z,7,.64,p.ashlar?0:1)
       }
     }
   }
@@ -112,14 +118,14 @@ function platform(batch,p){
     const r=g.frame.w*.5,z=g.frame.d*.5
     const tall=bottom< -5
     const s=tall?.58:.1
-    g.quad(tall?loam:P.dark,[-r-s,bottom,z+s],[r+s,bottom,z+s],
+    g.quad(p.ashlar?foundation:tall?loam:P.dark,[-r-s,bottom,z+s],[r+s,bottom,z+s],
       [r,-.36,z],[-r,-.36,z],[0,0,max(1,round(r*.37)),1],[.39,.43,.96,.95])
     if(batch.level<=0){
       g.wall(-r,-.46,r,0,z,P.stone)
       continue
     }
     g.box(0,-.46,z-.12,r*2+.16,.46,.47,P.stone)
-    g.wall(-r,-.42,r,-.317,z+.137,P.cool)
+    g.wall(-r,-.42,r,-.317,z+.137,p.ashlar?footlight:P.cool)
     g.wall(-r,-.25,r,-.118,z+.15,rib,[0,0,r*4,1])
     if(tall&&i%2&&batch.level>0){
       const n=max(1,round(r*.329))

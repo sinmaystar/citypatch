@@ -1,3 +1,4 @@
+import {southBank} from './yuesite.js'
 import {westBank} from './westbank.js'
 import {contains,index,key} from '../../../src/engine/survey/data.js'
 import {rectangle,at,frame} from '../modern/plan.js'
@@ -104,5 +105,6 @@ export function installTang(data){
   furong(district)
   island(district)
   westBank(district)
+  southBank(district)
   return data.tang=district
 }

@@ -144,6 +144,45 @@ function westInlet(){
   route([[3266.22,6728.36],[3257.41,6705.31]])
 }
 
+// Carry the actor's current floor through each turn. Querying without
+// the height limit would teleport a visitor onto the gallery overhead.
+function throughTower(points){
+  const x0=3463.125,z0=7077.25
+  const p={x:x0+points[0][0],z:z0+points[0][1]}
+  p.y=space.height(p.x,p.z)
+  for(let j=1;j<points.length;j++){
+    const [u,v]=points[j-1],[a,b]=points[j]
+    const n=Math.ceil(Math.hypot(a-u,b-v)/.217)
+    for(let i=0;i<=n;i++){
+      const x=x0+u+(a-u)*i/n,z=z0+v+(b-v)*i/n
+      assert.equal(space.move(p,x-p.x,z-p.z,.38,1.78,.2),false,'tower obstruction at '+[x,z])
+      const y=space.height(x,z,p.y+.2)
+      assert.ok(Math.abs(y-p.y)<.2,'tower step at '+[x,z,p.y,y])
+      p.y=y
+      const above=data.soffit(x,z,y)
+      assert.ok(above==null||above>y+1.78,'low beam at '+[x,z,y])
+    }
+  }
+  assert.ok(Math.abs(p.y-space.height(p.x,p.z))<.001)
+}
+
+function yuejiang(){
+  for(const s of [-1,1]){
+    const path=[[0,39.731],[0,21],[0,10.31],[10.3*s,10.31],[10.3*s,-10.21],
+      [0,-10.21],[0,-13.21],[11.7*s,-13.21],[14.945*s,-13.21],[14.945*s,13.423],
+      [0,13.423],[0,7.61],[-6.783*s,7.61],[-6.783*s,-7.61],[-6.783*s,-10.23],
+      [-10.3*s,-10.23],[-10.3*s,10.362],[0,10.362],[0,-33]]
+    throughTower(path)
+    throughTower(path.slice().reverse())
+  }
+  throughTower([[0,39.731],[0,-32]])
+  const x=3463.125,z=7068.25,y=space.height(x,z)
+  const lower=space.height(x,z,y-.3)
+  assert.ok(Math.abs(y-lower-7.23)<.01)
+  assert.ok(district.indoors({x,y,z})&&district.indoors({x,y:lower,z}))
+  route([[3441.5,7116.5],[3491.375,7117.375],[3516.75,7110.875],[3556.75,7094.625],[3589.125,7067.625]])
+}
+
 function actors(){
   const position=(x,z)=>({x,z,y:space.height(x,z)})
   for(const [x,z] of [[1476,5502.25],[1468,5044],[1550,5835],[2401,5205],[2725.625,5048],
@@ -159,7 +198,7 @@ function actors(){
     [2111.4,4933.66],[2254.06,4902.47],[3414.9375,6608.375],[3261.8125,6716.8125]]){
     assert.ok(!district.indoors(position(x,z)),'phantom canopy at '+[x,z])
   }
-  for(const [x,z] of [[1510.75,5000.6],[2401,5179],[2369.56,5241]]){
+  for(const [x,z] of [[1510.75,5000.6],[2401,5179],[2369.56,5241],[3473.425,7077.25],[3452.825,7077.25]]){
     const p=position(x,z)
     assert.ok(district.stairs(p),'missing stairs at '+[x,z])
     assert.ok(!district.stairs({...p,y:p.y+16}))
@@ -184,7 +223,9 @@ const probes=[[2401,5126.87],[2401,5145],[2401,5173.78],[2401,5202.7],[2401,5236
   [2165.1875,4778.125],[2183.8,4846.75],[2149.94,4873.75],[2121.69,4896.79],
   [2132.415,4886],[2254.06,4886.32],[2308.32,4882.94],[2308.32,4899.16],
   [3222.75,6847.125],[3261.8125,6716.8125],[3427.854,6608.375],[3414.9375,6595.459],
-  [3402.021,6608.375],[3414.9375,6621.29],[3506.6875,6719.875],[3532.25,6622]]
+  [3402.021,6608.375],[3414.9375,6621.29],[3506.6875,6719.875],[3532.25,6622],
+  [3463.125,7077.25],[3463.125,7068.25,455],[3463.125,7068.25],[3463.125,7063.99],
+  [3452.825,7077.25],[3473.425,7077.25],[3463.125,7052.21],[3463.125,7099.47]]
 const tiles=[]
 for(const [id,sites] of district.tiles){
   if(!sites.some(p=>p.x>1900))continue
@@ -211,8 +252,8 @@ function meshes(level){
     count+=g.index.count/3
   }
   const down=new Vector3(0,-1,0)
-  if(level>=0)for(const [x,z] of probes){
-    const y=space.height(x,z)
+  if(level>=0)for(const [x,z,limit] of probes){
+    const y=space.height(x,z,limit)
     const ray=new Raycaster(new Vector3(x,y+.19,z),down,0,.38)
     const hit=ray.intersectObjects(root.children)[0]
     assert.ok(hit&&Math.abs(hit.point.y-y)<.04,'floor at '+[level,x,z,y,hit?.point.y])
@@ -255,6 +296,7 @@ westernBank()
 northernBank()
 island()
 westInlet()
+yuejiang()
 actors()
 assert.equal(besideTang([0,0,0,256,0,256]),0)
 water(1,[2400,428.564,5037])
@@ -267,4 +309,5 @@ westernBank()
 northernBank()
 island()
 westInlet()
+yuejiang()
 console.log('Lake walks',tiles.length,'tiles,',probes.length,'floor probes, triangles by level',tris)

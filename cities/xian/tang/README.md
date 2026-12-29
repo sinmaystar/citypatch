@@ -95,11 +95,17 @@ The bundled survey gives the octagonal footprint, its path and island approach, 
 
 The [aerial overview](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/qujiang/qujiangchi_z16.jpg) shows a dark wooded island between the gallery and the short eastern bridge, a straight landing to its south, and an oblique west-shore jetty with a wider head. The west jetty location and angle are estimates based on the relative positions of these three features. A [2020 evening account](https://www.sohu.com/a/436652703_189881) describes the bridges, pavilions and light on the lake. Individual plants, moorings, roof profiles, colours, fixtures, columns and internal details are interpretations. The same octagon controls the roof hips, the walkable ring, shelter from rain and the clipping planes of the reflected facade.
 
+### Yuejiang Tower
+
+From the former south guideway approach take the path through (3463.13, 7116.88). Face north across the forecourt. The paired stairways start just inside, about ten metres either side of the hall's axis. Either reaches the upper gallery, 7.23 metres above the main floor. Go through the north doorway to see the island framed by the handrails, then take the opposite stairway back to the exhibits.
+
+The survey names 阅江楼 and gives an approximately 40 × 37 m plan on a terrace above the south bank. The [evening account](https://www.sohu.com/a/436652703_189881) gives its height as nearly 28 m and describes the night reflection. The model rises about 28 m above the local centre grade. The three stages of eaves, colours, ornaments, gallery, stair flights and exhibits are a design interpretation. The made-up exhibition uses original procedural vessels and horses, without representing specific holdings. The two short inscriptions quote Du Fu's public-domain *Qujiang* poems.
+
 ### Reflections
 
 The Qujiang Lake water material builds a 544 × 576 texture once from nearby building footprints, elevations and canopy positions. The four-metre cells hold roof heights, crown heights and two distance fields. The reflected ray samples these fields up to fifteen times, skipping empty water and low trees it has already cleared. This keeps the silhouette stable when a building or tree mesh changes detail or leaves the active tiles.
 
-The panorama uses the sky’s azimuth and cloud drift. Weather controls the haze, tint and roughness. Distant windows, seed variation and crown shapes are approximate. A narrow silhouette can be missed at a grazing angle. The water does not mirror pedestrians or render a second scene. Near the island, a separate intersection against the surveyed octagon and its modelled height replaces the coarse silhouette.
+The panorama uses the sky’s azimuth and cloud drift. Weather controls the haze, tint and roughness. Distant windows, seed variation and crown shapes are approximate. A narrow silhouette can be missed at a grazing angle. The water does not mirror pedestrians or render a second scene. Near the island, a separate intersection against the surveyed octagon and its modelled height replaces the coarse silhouette. The tower reflection uses a stepped profile with three pitches of columns and bands of light at the modelled eave heights.
 
 ## Verification
 

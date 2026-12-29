@@ -1,6 +1,6 @@
 import {spill,turned} from '../tang/carpentry.js'
 import {P,lettering} from './finishes.js'
-import {carve} from './carving.js'
+import {crest,stone,marker} from './basin.js'
 import {brackets} from './roofs.js'
 
 const {sin,ceil,floor}=Math
@@ -74,17 +74,49 @@ export function lantern(batch,site){
   spill(g,0,0,4.91,.88)
 }
 
+function boulder(g,line){
+  const n=g.level===2?16:6
+  let previous
+  for(const [i,section] of stone.entries()){
+    const [x,,c,r]=section
+    const row=[]
+    for(let j=0;j<=n;j++){
+      const u=sin(Math.PI*(j/n-.5))
+      const z=c+r*u
+      const ripple=.011*sin(x*27+z*13)+.009*sin(x*39-z*31)
+      const notch=Math.exp(-((x-1.89)**2)*19)*Math.max(0,u-.65)
+      row.push([x,line+crest(section,z)+ripple,z+ripple-.36*notch])
+      if(i&&j){
+        const face=[previous[j],row[j],row[j-1],previous[j-1]]
+        g.quad(P.limestone,...face,face.flatMap(([u,v])=>[u,v-line]))
+      }
+    }
+    previous=row
+  }
+}
+
+function railing(g,rail){
+  const v=10.32
+  g.box(0,rail-.054,v,17.72,.054,.068,P.enamel)
+  if(g.level<1)return
+  g.box(0,rail-.278,v,17.72,.036,.054,P.enamel)
+  for(let i=-6;i<=6;i++){
+    const u=i*1.46
+    g.box(u,.238,v,.076,rail-.216,.076,P.enamel)
+    g.box(u,.247,v,.143,.065,.143,P.bronze)
+    g.box(u,rail+.012,v,.089,.025,.089,P.foil)
+  }
+}
+
 export function pool(batch,site){
-  const g=batch.facade(site),{w,d}=site
-  // The shore grid records the reflecting pool as a depression. Rebuild
-  // the coping and the higher ornamental water line at its surveyed rim.
-  g.box(0,-2.36,0,w,1.99,d,P.joint)
-  g.floor(-w/2,-d/2,w/2,d/2,-.344,P.water,[-w/2,d/2,w/2,-d/2])
+  const g=batch.facade(site),{w,d,bed,line,rail}=site
+  g.box(0,-2.36,0,w,2.36+bed,d,P.joint)
+  g.floor(-w/2,-d/2,w/2,d/2,line,P.water,[-w/2,d/2,w/2,-d/2])
   for(const s of sides){
     g.box(s*(w/2-.7),-1.36,0,1.4,1.56,d,P.plinth)
     g.box(s*(w/2-.7),.17,0,1.48,.118,d,P.stone)
-    g.box(0,-1.35,s*(d/2-.33),w-2.8,1.51,.67,P.plinth)
-    g.box(0,.12,s*(d/2-.33),w-2.75,.128,.7,P.stone)
+    g.box(0,-1.35,s*10.25,w-2.8,1.51,.67,P.plinth)
+    g.box(0,.12,s*10.25,w-2.75,.128,.7,P.stone)
     if(batch.level>=1){
       const n=ceil(d/.75)
       for(let i=0;i<n;i++){
@@ -93,12 +125,15 @@ export function pool(batch,site){
       }
     }
   }
-  g.box(0,-.4,-7.53,14.5,.61,4.8,P.plinth)
+  g.box(0,.246,-10.25,17.72,.42,.58,P.leaf)
+  railing(g,rail)
+  if(batch.level>=0)boulder(g,line)
+  g.box(0,bed,-7.53,14.5,.21-bed,4.8,P.plinth)
   g.box(0,.21,-7.4,10.27,.26,3.45,P.joint)
-  g.box(0,.47,-7.25,6.93,.16,1.54,P.plinth)
-  g.box(0,.63,-7.25,6.53,1.26,.97,P.plinth)
-  lettering(g,'history',.022,.838,-6.754,5.81,.756,P.bronze)
-  lettering(g,'history',0,.87,-6.737,5.81,.756,P.foil)
+  g.box(0,.47,-7.25,marker.w+.47,.16,1.54,P.plinth)
+  g.box(0,.63,-7.25,marker.w,1.26,.97,P.stone)
+  lettering(g,'history',.021,.897,-6.754,marker.label,marker.h,P.bronze)
+  lettering(g,'history',0,.927,-6.737,marker.label,marker.h,P.gilt)
   g.rod([0,.42,-8.52],[0,15.37,-8.52],.084,P.steel,8,.059)
   if(batch.level<1)return
   turned(g,0,15.36,-8.52,[[0,.105],[.12,.16],[.236,.03]],P.foil)
@@ -107,9 +142,6 @@ export function pool(batch,site){
     const a=i/n,b=(i+1)/n
     g.wall(a*2.32,13.59,b*2.32,15.14,-8.52,P.cloth,[a,0,b,1])
   }
-  carve(g,[[-.78,0,-3.62,2.72,.63],[-.152,.126,-3.61,2.723,.724],
-    [.119,.024,-3.62,2.671,.671],[.32,.069,-3.655,1.923,.382],
-    [.368,.413,-3.598,1.184,.189],[.404,.519,-3.603,0,0]],P.alabaster,13)
   for(const s of sides){
     g.box(s*4.29,.42,-5.86,.38,.096,.29,P.lamp)
     spill(g,s*4.3,-5.67,6.3,.74)

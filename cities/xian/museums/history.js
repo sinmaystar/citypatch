@@ -1,3 +1,5 @@
+import {basin} from './basin.js'
+
 const axis=699.1875
 
 export function historyMuseum(m){
@@ -5,17 +7,18 @@ export function historyMuseum(m){
   const hall=m.add('hall',axis,3914.3125,{y:floor})
   m.plot(hall,167,193)
   m.floor(hall,0,0,76.875,35.875)
-  m.room(hall,0,0,76.875,35.875,13.2)
+  m.room(hall,0,0,66.2,35.875,13.2)
   m.floor(hall,0,21.125,66.25,6.375,'granite')
   m.block(hall,0,21.125,66.25,6.375,7.69,6.23)
   m.steps(hall,0,28.8125,26.6,20,.45)
   m.gate(hall,0,17.9,61.2,6.3,5.72)
   m.solid('wall',hall,0,-17.68,41,.52,13.25,{},2)
   for(const s of [-1,1]){
-    m.solid('wall',hall,s*34.52,17.68,7.84,.52,13.25)
+    m.room(hall,s*35.765,0,5.34,35.875,6.34)
+    m.solid('wall',hall,s*34.52,17.68,7.84,.52,6.71)
     m.solid('rail',hall,s*23.21,24.17,19.84,.26,.96)
     m.solid('rail',hall,s*32.98,21.12,6.34,.26,.96,{},-s)
-    m.solid('wall',hall,s*33.72,-17.68,9.44,.52,13.25,{},2)
+    m.solid('wall',hall,s*33.72,-17.68,9.44,.52,6.71,{},2)
     m.block(hall,s*24.75,-17.68,8.5,.5,13.25,5.6)
     for(const u of [3.4,10.2,17,23.8,30.6])m.solid('pillar',hall,s*u,21.93,.78,.78,6.62)
     for(const v of [-12,12])m.solid('pillar',hall,s*19.44,v,.84,.84,13.2)
@@ -37,18 +40,18 @@ export function historyMuseum(m){
 function wing(m,hall,s){
   const a=m.piece('wing',hall,59.4375*s,0,{s})
   m.floor(a,0,0,42,143.125,'slate')
-  m.room(a,0,0,42,143.125,7.2)
-  m.solid('wall',a,s*20.7,0,101.75,.6,7.8,{},-s)
-  m.block(a,-s*20.7,0,35.875,.6,7.8,5.9)
+  m.room(a,0,0,42,143.125,6.21)
+  m.solid('wall',a,s*20.7,0,101.75,.6,6.54,{},-s)
+  m.block(a,-s*20.7,0,35.875,.6,6.54,5.9)
   for(const k of [-1,1]){
     const side=k>0?0:2
-    m.solid('wall',a,0,k*71.28,33.3,.64,13.9,{},side)
-    m.solid('wall',a,0,k*73,26.45,3.24,13.9,{},side)
+    m.solid('wall',a,0,k*71.28,33.3,.64,9.77,{},side)
+    m.solid('wall',a,0,k*73,26.45,3.24,9.77,{},side)
     for(const edge of [-1,1]){
-      m.solid('wall',a,16.39*edge,k*61.16,20.78,.58,13.9,{},-edge)
-      m.solid('wall',a,18.64*edge,k*50.75,4.72,.64,7.8,{},side)
+      m.solid('wall',a,16.39*edge,k*61.16,20.78,.58,9.77,{},-edge)
+      m.solid('wall',a,18.64*edge,k*50.75,4.72,.64,6.54,{},side)
     }
-    m.solid('wall',a,-s*20.7,k*29.85,41.94,.6,7.8,{},s)
+    m.solid('wall',a,-s*20.7,k*29.85,41.94,.6,6.54,{},s)
     m.solid('screen',a,0,14.4*k,23,.87,5.6,{name:s===1?k===1?'tang':'silk':k===1?'qin':'zhou'},k===1?2:0)
     m.solid('screen',a,5*s,44*k,19.28,.87,5.6,{name:s===1?'treasures':'bronzes'},k===1?2:0)
     m.solid('bench',a,-3*s,35*k,4,.8,.55)
@@ -103,7 +106,7 @@ function mainCourt(m,hall){
   }
   for(const s of [-1,1]){
     m.solid('wall',gate,s*13.14,0,17.875,.59,7.71,{},-s)
-    m.solid('link',gate,s*22.37,-.95,17.875,10.75,4.93)
+    m.solid('link',gate,s*22.37,-.95,17.875,10.75,4.93,{name:s<0?'gallery':'treasures'})
     m.solid('link',gate,s*28.06,-13.5,6.36,15.4,4.93)
     m.solid('link',gate,s*34.88,-16.6,7.23,11.5,4.93)
     m.solid('link',gate,s*36.6,-40.05,3.67,35.8,4.93)
@@ -160,7 +163,7 @@ function street(m,hall){
     m.block(horse,0,.942,.71,1.006,3.03,1.32)
     m.block(horse,0,1.58,.436,.731,2.72,2.12)
     for(const a of [-1,1])m.garden(x+s*61,4018+a*3.6,8.6,1.6)
-    m.garden(x+s*18.6,3998,6.4,3.5,10.3,'pine')
+    m.garden(x+s*18.6,3998,6.4,3.5,s<0?14.56:12.47,'pine')
     for(const z of [4012,4023]){
       const a=m.add('lantern',x+s*9.7,z)
       m.block(a,0,0,.87,.87,2.48)
@@ -168,18 +171,5 @@ function street(m,hall){
     m.route(hall,s*12,129,s*12,96,5.14,false)
   }
   m.court(x,4045.675,30.5,2.55,true)
-  const pool=m.add('pool',x,4033.8,{w:20,d:21.2})
-  m.plot(pool,20,21.2)
-  m.block(pool,0,0,20,21.2,.288).roofY=(u,v)=>{
-    if(Math.abs(u-x)>8.56)return pool.y+.288
-    if(Math.abs(v-pool.z)>9.93)return pool.y+.248
-    return pool.y-.344
-  }
-  m.block(pool,0,-7.53,14.5,4.8,.21)
-  m.block(pool,0,-7.4,10.27,3.45,.47)
-  m.block(pool,0,-7.25,6.93,1.54,.63)
-  m.block(pool,0,-3.62,5.36,1.38,.364)
-  m.block(pool,0,-7.25,6.53,.97,1.89)
-  for(const s of [-1,1])for(let i=-9;i<=9;i++)m.trees.push({x:x+s*9.35,z:4033.8+i,h:.745,y:pool.y+.29,kind:'shrub'})
-  m.block(pool,0,-8.52,.21,.21,15.6)
+  basin(m,x)
 }

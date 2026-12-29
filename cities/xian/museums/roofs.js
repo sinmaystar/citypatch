@@ -102,20 +102,20 @@ export function brackets(g,x,y,z,s=1){
   block(0,1.01,2.81,.22,1.46,P.alabaster)
 }
 
-export function ribbon(g,w,z,y,bays=round(w/2.2)){
-  g.wall(-w/2,y,w/2,y+1.97,z,P.windows,[0,0,bays,1])
+export function ribbon(g,w,z,y,bays=round(w/2.2),height=1.97){
+  g.wall(-w/2,y,w/2,y+height,z,P.windows,[0,0,bays,1])
   g.box(0,y-.24,z,w+.12,.24,.95,P.plinth)
-  g.box(0,y+1.95,z,w+.43,.29,1.34,P.stone)
+  g.box(0,y+height-.02,z,w+.43,.29,1.34,P.stone)
   if(g.level<1)return
   for(let i=0;i<=bays;i++){
     const x=w*(i/bays-.5)
-    g.box(x,y,z+.02,.14,2,.21,P.bronze)
+    g.box(x,y,z+.02,.14,height+.03,.21,P.bronze)
     if(i<bays&&g.level===2){
       const u=x+.5*w/bays
-      g.box(u,y,z+.03,.056,2,.11,P.copper)
+      g.box(u,y,z+.03,.056,height+.03,.11,P.copper)
     }
   }
-  if(g.level===2)g.wall(-w/2,y+1.81,w/2,y+1.86,z+.1,P.linear)
+  if(g.level===2)g.wall(-w/2,y+height-.16,w/2,y+height-.11,z+.1,P.linear)
 }
 
 export function spire(g,y,size,length){

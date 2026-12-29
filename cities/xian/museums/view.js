@@ -5,9 +5,10 @@ import * as gardens from './gardens.js'
 import {lion,winged} from './carving.js'
 import * as galleries from './galleries.js'
 import {roof} from './roofs.js'
+import {gate} from './entrance.js'
 import {display} from './exhibits.js'
 
-const draw={...architecture,...gardens,...galleries,lion,winged,display,roof}
+const draw={...architecture,...gardens,...galleries,lion,winged,display,roof,gate}
 const interior=new Set(['display','lion','counter','screen','panorama','bench','capital'])
 const fixtures=new Set(['display','lion','counter','screen','panorama','bench','pillar'])
 
@@ -38,8 +39,8 @@ export function drawMuseums(root,data,tile,level,u){
   mesh.name='Xi’an museums'
   root.add(mesh)
   if(batch.glass?.used){
-    const panel=batch.glass.mesh(glazing)
-    panel.name='Xi’an museum cases'
+    const panel=batch.glass.mesh(glazing(u))
+    panel.name='Xi’an museum glass'
     panel.castShadow=panel.receiveShadow=false
     root.add(panel)
   }

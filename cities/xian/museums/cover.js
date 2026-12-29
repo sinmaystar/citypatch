@@ -99,15 +99,15 @@ export function cover(m,site){
       pitch(m,site,15.7,11.69,8.64,6.25,[10.72,11.69],1.02,'tiles',.395)
       break
     case 'hall':
-      pitch(m,site,37.18,19.92,14.26,9.12,[19.44,19.92],1.04,'tiles',.46)
+      pitch(m,site,37.18,22.95,14.26,7.91,[19.44,22.95],1.29,'tiles',.46)
       pitch(m,site,39.34,25.02,7.09,2.69,[6.3,6.73],.93,'tiles',.4)
       break
     case 'wing':
-      pitch(m,site,23.33,58.61,7.78,5.56,[23.33,13],.62)
+      pitch(m,site,23.33,58.61,6.57,3.93,[23.33,13],.62)
       for(const k of [-1,1]){
         const tower={...site,z:z+k*58.56}
-        pitch(m,tower,21.14,19.38,14.07,5.27,[15.76,19.38],1.17,'tiles',.43)
-        pitch(m,tower,21.96,19.57,8.3,2.46,[5.8,5.23],.79)
+        pitch(m,tower,21.14,19.38,10.14,4.61,[15.76,19.38],1.17,'tiles',.43)
+        pitch(m,tower,21.96,19.57,6.63,1.33,[5.8,5.23],.79)
       }
       break
     case 'treasury':

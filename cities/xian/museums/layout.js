@@ -30,6 +30,14 @@ const tallCases={warrior:2.86,archer:2.48,pagoda:3.36,stele:2.97,chimes:2.93}
 class Museums extends District{
   rooms=[]
   flights=[]
+  water(x,z){
+    const p=this.pool
+    if(Math.abs(x-p.x)<8.56&&Math.abs(z-p.z)<9.9)return p.y+p.line
+  }
+  surface(x,z,upTo,y){
+    if(this.water(x,z)!=null)return this.pool.y+this.pool.bed
+    return super.surface(x,z,upTo,y)
+  }
   // Pieces are in metres from the building centre. Positive local Z points
   // out of the front door. Y is the finished floor at each entrance.
   piece(kind,site,u,v,options={},side=0){
@@ -62,8 +70,11 @@ class Museums extends District{
     this.rooms.push(ceiling)
   }
   gate(site,u,v,w,h,gap,side=0){
-    const door=this.piece('gate',site,u,v,{w,h,gap},side)
-    for(const s of [-1,1])this.block(door,s*(w+gap)*.25,0,(w-gap)*.5,.3,h)
+    const door=this.piece('gate',site,u,v,{w,h,gap,building:site.kind,front:v>0},side)
+    for(const s of [-1,1]){
+      this.block(door,s*(w+gap)*.25,0,(w-gap)*.5,.3,h)
+      this.block(door,s*(gap*.5+.57),-1.34,.398,.637,1.07)
+    }
     this.block(door,0,0,gap,.3,h,3.32)
   }
   steps(site,u,v,width,count,run,side=0){

@@ -92,12 +92,36 @@ for(const [x,z] of [[centre,4045.79],[-598,east]]){
   assert.ok(!data.push({x,z},y,1.22,1.92,.17),'clear approach at '+[x,z])
 }
 
+// Use the player's full step here. A shorter test walker would stop on
+// the stone coping itself and miss a gap in the railing or hedge.
+function approachPool(x,z,dx,dz){
+  const p=position(x,z),start=p.y
+  let stopped=false
+  for(let i=0;i<32;i++){
+    stopped=space.move(p,dx,dz,.34,1.77,.45,'pedestrian')
+    p.y=space.ground(p.x,p.z,p.y+.47)
+    assert.ok(Math.abs(p.y-start)<.22,'drop into pool at '+[p.x,p.z])
+    if(stopped)break
+  }
+  assert.ok(stopped,'missing pool edge at '+[x,z])
+}
+for(let i=-8;i<=8;i++){
+  approachPool(centre+i,4045.79,0,-.12)
+  approachPool(centre+i,4022,0,.12)
+  approachPool(centre-11.3,4033.8+i,.12,0)
+  approachPool(centre+11.3,4033.8+i,-.12,0)
+}
+for(const z of [4033,4042,4043.63]){
+  const line=data.water(centre,z)
+  assert.ok(space.ground(centre,z)<line-.32,'water entry at '+z)
+  assert.equal(space.impact(new Vector3(centre,line,z)).kind,'water')
+}
 const probes=[[centre,4045.79],[-598,east],[712.1,4043.4],[centre,3999.86],[centre,3986],[centre,3980.09],
   [centre,3952.2],[centre,3946.34],[centre,3940.22],[centre,3936],[centre,3914],
   [675.18,3875],[699.4,3845],[725.2,3916],[635,3955],[759,3898],
   [-741.6,2369],[-701,2398.6],[-622.27,east],[-647.2,east],[-649.5,east],
   [-650.6,east],[-680,east+4.2],[-701.4,east+14]]
-const roofs=[[centre,4033],[centre,4026.55],[611.34,4043],[centre,3990.19],[centre,3914.31],[centre+4.14,3927.36],
+const roofs=[[centre,4033],[centre,4043.63],[centre,4044.12],[centre,4030.18],[centre,4026.55],[611.34,4043],[centre,3990.19],[centre,3914.31],[centre+4.14,3927.36],
   [639.75,3952],[758.625,3972.87],[centre,3863.38],[-673.14,east+1.26],[-703,east-3.87]]
 const sights=[
   [[centre,3965],[centre,3932.6,5.04]],
@@ -128,9 +152,24 @@ function geometry(level){
   }
   if(level===2){
     for(const [x,z] of roofs){
-      const y=data.ground(x,z)
+      const y=Math.max(data.water(x,z),data.ground(x,z))
       const hit=ray(new Vector3(x,y+4,z),new Vector3(0,-1,0),7)
       assert.ok(hit&&Math.abs(hit.point.y-y)<.12,'roof at '+[x,z,hit?.point.y,y])
+    }
+    for(const parts of museums.tiles.values())for(const gate of parts){
+      if(gate.kind!=='gate')continue
+      for(const side of [-1,1]){
+        const direction=new Vector3(Math.sin(gate.angle),0,-Math.cos(gate.angle))
+        const x=gate.x-.8*direction.x,z=gate.z-.8*direction.z
+        const a=new Vector3(x,gate.y+1.61,z)
+        a.x+=Math.cos(gate.angle)*side*.74
+        a.z+=Math.sin(gate.angle)*side*.74
+        assert.ok(!ray(a,direction,1.6),'opening at '+[a.x,a.z])
+        const [u,v]=museums.point(gate,side*(gate.gap*.5+.86),.8)
+        const pane=ray(new Vector3(u,a.y,v),direction,1.6)
+        assert.ok(pane&&pane.distance>.51&&pane.distance<1,'glazed bay at '+[u,v])
+        assert.ok(space.move(position(u,v),direction.x*.61,direction.z*.61,.34,1.77,.45,'pedestrian'))
+      }
     }
     for(const [[x,z],[u,v,h]] of sights){
       const eye=new Vector3(x,space.height(x,z)+1.61,z)

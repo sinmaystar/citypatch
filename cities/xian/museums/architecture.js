@@ -1,9 +1,10 @@
 import {capProfile,drumTop,spireBase} from './cover.js'
-import {turned,spill} from '../tang/carpentry.js'
-import {P,lettering} from './finishes.js'
+import {turned} from '../tang/carpentry.js'
+import {poster} from './posters.js'
+import {P} from './finishes.js'
 import {brackets,coffer,facadeBands,ribbon,spire} from './roofs.js'
 
-const {PI,sin,cos,abs,max,round,ceil}=Math
+const {PI,sin,cos,abs,max,ceil}=Math
 const sides=[-1,1]
 
 export function court(batch,site){
@@ -102,67 +103,13 @@ export function wall(batch,site){
 export function pillar(batch,site){
   const g=batch.facade(site),{w,h}=site,r=w/2
   const n=batch.level>1?12:7
-  g.rod([0,0,0],[0,h,0],r,P.stone,n,r*.93,false)
+  g.rod([0,0,0],[0,h,0],r,P.shaft,n,r*.93,false)
   if(batch.level<1)return
   turned(g,0,0,0,[[0,r*1.41],[.14,r*1.41],[.24,r*1.14],[.27,r*1.07]],P.plinth,n)
   g.box(0,h-.4,0,w*1.84,.46,w*1.84,P.stone)
   if(batch.level===2){
     turned(g,0,0,0,[[.145,r*1.19],[.19,r*1.245],[.22,r*1.18],[.335,r]],P.alabaster,n)
     g.box(0,h-.62,0,w*1.24,.23,w*1.24,P.joint)
-  }
-}
-
-export function gate(batch,site){
-  const {w,h,gap}=site,g=batch.facade(site)
-  const r=w*.5,a=gap*.5,city=site.x<0
-  const panes=city?P.turquoise:P.windows
-  const frame=city?P.steel:P.copper
-  const bays=round((r-a)/(w>30?2.25:1.19))
-  for(const s of sides){
-    const p=s*a,q=s*r
-    g.wall(p,0,q,3.32,.01,panes,[0,0,bays,1])
-    if(batch.level<0)continue
-    for(let i=0;i<=bays;i++){
-      const x=p+(q-p)*i/bays
-      g.box(x,0,0,i?.075:.18,3.32,.28,frame)
-    }
-    g.box(p,0,0,.24,3.42,.38,frame)
-    if(batch.level===2)g.box((p+q)*.5,1.28,.12,r-a,.067,.045,P.foil)
-  }
-  if(w>30)for(const s of sides)g.wall(s*a,1.27,s*r,1.415,.15,P.red)
-  g.wall(-r,3.32,r,h,0,panes,[0,0,bays*2+3,city?2:1])
-  g.box(0,3.28,0,w,.19,.31,frame)
-  g.box(0,h-.34,0,w,.35,.61,P.plinth)
-  if(batch.level<0)return
-  for(let i=0;i<=2*bays+3;i++){
-    const x=-r+i*w/(2*bays+3)
-    g.box(x,3.32,0,.081,h-3.32,.24,frame)
-  }
-  if(!city&&w<25){
-    g.wall(-r,5.1,r,h-.32,.158,P.screen,[0,0,w*6,7])
-    for(const s of sides){
-      g.box(s*2.715,.1,0,.32,h-.15,.65,P.stone)
-      g.box(s*6.92,.1,0,.32,h-.15,.65,P.stone)
-    }
-  }
-  if(city){
-    const width=16.65
-    g.box(0,4.18,.486,width,.941,.12,P.red)
-    lettering(g,'city',0,4.237,.567,width-.32,.822,P.foil)
-    g.box(0,4.12,.486,width+.03,.051,.119,P.copper)
-    for(const s of sides){
-      g.box(4.85*s,.14,.17,.27,h-.2,.48,P.turquoise)
-      g.box((gap*.5+.14)*s,.043,.26,.15,3.2,.49,P.bronze)
-      if(batch.level===2)for(const x of [3.28,6.47,9.58]){
-        g.box(x*s,.856,.197,.034,1.17,.102,P.steel)
-        g.box(x*s,.914,.23,.137,.063,.081,P.steel)
-        g.box(x*s,1.93,.23,.137,.063,.081,P.steel)
-      }
-    }
-  }
-  g.box(0,3.26,0,gap,.04,.24,P.light)
-  if(batch.level===2){
-    for(const s of sides)spill(g,s*(a+.32),.3,7.5,.78)
   }
 }
 
@@ -220,51 +167,75 @@ export function rail(batch,site){
   }
 }
 
+function upperStorey(face,w){
+  const end=w/2
+  face.box(0,9.64,18.11,w,.33,.58,P.joint)
+  face.box(0,9.97,18.23,w,.21,.57,P.stone)
+  face.wall(-end,10.18,end,13.3,18.01,P.recess)
+  face.box(0,11.77,18.06,w,.27,.41,P.plinth)
+  face.box(0,12.38,18.07,w,.27,.48,P.stone)
+  face.box(0,12.82,18.41,w,.38,1.32,P.joint)
+  face.box(0,13.16,19.16,w+.41,.52,2.1,P.soffit)
+  face.box(0,13.66,20.23,w+.73,.31,1.96,P.plinth)
+  for(const s of sides)for(const x of [3.4,10.2,17,23.8,30.6]){
+    face.box(s*x,9.76,18.12,.621,3.07,.67,P.stone)
+    brackets(face,x*s,12.03,18.493,1.19)
+    face.box(s*x,12.85,19.21,1.27,.38,2.54,P.plinth)
+    face.box(s*x,13.23,20.18,1.86,.36,1.86,P.stone)
+    if(face.level===2)for(const u of [-.7,0,.7]){
+      face.box(s*x+u,13.52,20.76,.217,.319,2.55,P.joint)
+    }
+  }
+}
+
 export function hall(batch,site){
   const g=batch.facade(site)
-  g.box(0,13.24,0,65.7,1.23,32.81,P.stone)
+  g.box(0,13.24,0,66.2,1.23,36.48,P.stone)
   for(const i of [0,1,2,3]){
     const face=batch.facade(site,i)
-    const w=i%2?35.92:76.87
-    face.box(0,6.1,i%2?35.62:17.01,w,7.21,i%2?5.616:1.96,P.stone)
+    if(i%2){
+      face.box(0,6.29,35.76,35.87,.51,5.34,P.soffit)
+      face.box(0,6.1,32.43,36.48,7.21,1.34,P.stone)
+    }else{
+      face.box(0,6.1,17.01,66.2,7.21,1.96,P.stone)
+      if(batch.level>=0)upperStorey(face,66.2)
+    }
   }
   g.box(0,6.29,20.9,66.3,.91,6.21,P.soffit)
   if(batch.level<0)return
+  g.box(0,5.42,21.93,62.14,.34,.932,P.joint)
+  g.box(0,5.76,21.93,62.52,.23,1.54,P.stone)
   for(const i of [0,2]){
     const face=batch.facade(site,i)
-    face.box(0,10.16,17.91,67.33,.31,.42,P.plinth)
-    face.box(0,12.42,18.07,67.88,.31,.45,P.stone)
     for(const s of sides)for(const x of [3.4,10.2,17,23.8,30.6]){
-      face.box(s*x,9.3,17.98,.64,3.07,.62,P.stone)
-      brackets(face,x*s,12.24,18.14,1.17)
       brackets(face,x*s,5.35,i===0?21.93:17.73,1.04)
     }
   }
-  coffer(g,76.85,35.85,13.19)
+  coffer(g,66.2,35.85,13.19)
 }
 
 export function wing(batch,site){
   const g=batch.facade(site)
-  g.box(0,7.2,0,41.96,.51,102.1,P.stone)
+  g.box(0,6.12,0,41.96,.51,102.1,P.stone)
   for(const k of sides){
     const tower={...site,z:site.z+k*58.56}
-    g.box(0,7.22,58.56*k,33.28,6.58,30.05,P.stone)
+    g.box(0,6.18,58.56*k,33.28,3.86,30.05,P.stone)
     if(batch.level<0)continue
     for(const i of [0,1,2,3]){
       const face=batch.facade(tower,i)
       const w=i%2?29.83:32.85,d=i%2?16.68:16.14
-      ribbon(face,w,d,11.02)
-      facadeBands(face,w,d+.04,10.67,13.53)
+      ribbon(face,w,d,8.09,Math.round(w/2.2),1.48)
+      facadeBands(face,w,d+.04,7.84,9.91)
     }
     const end=batch.facade(site,k>0?0:2)
-    facadeBands(end,26.9,74.7,.5,7.4)
+    facadeBands(end,26.9,74.7,.5,6.28)
     for(let i=-3;i<=3;i++){
-      end.wall(i*3.79-1.54,1.4,i*3.79+1.54,6.88,74.677,P.screen,[0,0,17,28])
+      end.wall(i*3.79-1.54,1.4,i*3.79+1.54,5.72,74.677,P.screen,[0,0,17,28])
     }
     const side=batch.facade(site,k)
-    facadeBands(side,101.4,21.02,.33,7.11)
+    facadeBands(side,101.4,21.02,.33,6.24)
   }
-  if(batch.level>=1)coffer(g,41.8,142.9,7.18)
+  if(batch.level>=1)coffer(g,41.8,142.9,6.19)
 }
 
 export function treasury(batch,site){
@@ -289,10 +260,7 @@ export function link(batch,site){
   for(const i of [0,2]){
     const front=batch.facade(site,i)
     front.wall(-w*.48,.58,w*.48,h-.43,d/2+.012,P.screen,[0,0,94,25])
-    front.box(0,1.06,d/2+.275,12.46,2.66,.13,P.red)
-    front.wall(-6.1,1.15,6.1,3.63,d/2+.35,P.velvet)
-    const name=site.x<699?'gallery':'treasures'
-    lettering(front,name,0,1.98,d/2+.366,9.35,1.06,P.foil)
+    if(i===0)poster(front,site)
     facadeBands(front,w,d/2,.26,h-.18)
   }
 }

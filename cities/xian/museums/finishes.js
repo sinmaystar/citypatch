@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
+import {reflection} from './reflection.js'
 import {paint} from '../heritage/finishes.js'
 import texts from './legends.json' with {type:'json'}
 
@@ -8,11 +9,16 @@ export const P={
   alabaster:paint(0xcabdac,.72,1,.18),stone:paint(0xbeb19f,.57,1,.13),
   plinth:paint(0x9b9287,.5,1,.24),joint:paint(0x756d61,.27,1),
   granite:paint(0xc1b8ab,.22,2,.25),edge:paint(0x756d62,.32,2,.22),
+  shaft:paint(0xcbbc9e,.76,16,.18),limestone:paint(0xd1b794,.44,17,.24),
+  recess:paint(0x918878,.51,19,.073),grille:paint(0x806f5c,.62,5,.11),
+  gilt:paint(0xebad48,1.41,0,.746),
+  label:paint(0xe9d7ba,1.21,0,.11),inkBoard:paint(0x613329,.97,18,.08),
+  poster:paint(0x9c2f24,1.11,18,.16),overhang:paint(0x100c09,0,2),
   turf:paint(0x687337,.13,15,.09),orange:paint(0xe25122,.41),
   tiles:paint(0x565451,.71,3,.22),tin:paint(0x777b76,.61,3,.37),
   eave:paint(0xcfb384,1.11,4,.18),screen:paint(0xc4b59d,.93,5,.16),
   soffit:paint(0x685e4e,.59,6,.14),turquoise:paint(0x254537,.75,7,.78),
-  windows:paint(0x463a34,.81,7,.73),water:paint(0x323a28,.14,8,.25),
+  windows:paint(0x463a34,.81,7,.73),water:paint(0x34321c,.14,8,.19),
   verdigris:paint(0x706643,.82,9,.55,1),brass:paint(0xdfaa51,1.16,9,.82,1),
   silver:paint(0xb9afa3,.94,9,.92,1),jade:paint(0x397563,1,10,.68,1),
   ochre:paint(0xc98334,1.18,10,.66,1),clay:paint(0xb59881,.92,10,.17,1),
@@ -29,14 +35,14 @@ export const P={
   ash:paint(0x645d55,.28),black:paint(0x211f1c,.22),leaf:paint(0x384822,.32),
   lamp:paint(0xffe1ab,4.56,0,.08,2),linear:paint(0xffce7d,2.74,0,.11,2),
   light:paint(0xfff1d8,2.4,0,.03,1),fleck:paint(0xf0d8a8,1.62,0,.23,1),
-  red:paint(0x932922,1.13),foil:paint(0xb99662,1.38,0,.66),
+  enamel:paint(0x27665f,.65,0,.48),red:paint(0x932922,1.13),foil:paint(0xb99662,1.38,0,.66),
   rolled:paint(0x3a3835,.54,3,.31)
 }
 
 export function letters(name,colour){
   const slot=labels.indexOf(name)
   if(slot<0)throw Error('Unknown museum inscription '+name)
-  return {...colour,layer:16+slot}
+  return {...colour,layer:64+slot}
 }
 
 export function lettering(g,name,x,y,z,w,h,colour=P.brass){
@@ -109,10 +115,43 @@ const surface=`
   vec2 uv=panel;
   vec3 grit=texture2D(grain,face*.427).rgb-.5;
   float relief=grit.g*.003;
-  if(kind>15.5){
-    float ink=texture(inscriptions,vec3(uv.x,1.-uv.y,kind-16.)).r;
+  if(kind>63.5){
+    float ink=texture(inscriptions,vec3(uv.x,1.-uv.y,kind-64.)).r;
     if(ink<.244)discard;
     pigment*=mix(.57,1.,ink);
+  }else if(kind>18.5){
+    float shadow=.19+.69*(1.-smoothstep(.06,.95,uv.y));
+    float lip=smoothstep(0.,.13,uv.y);
+    float joint=rule(uv.y*3.698,.009);
+    pigment*=shadow*(.732+.27*lip)*(.932+.96*grit.b-.48*joint);
+    relief=.0061*grit.b-.006*joint;
+  }else if(kind>17.5){
+    float fibres=texture2D(grain,face*vec2(.283,3.32)).r-.5;
+    float red=.755+.33*smoothstep(0.,1.,uv.y);
+    float edge=1.-smoothstep(.33,.51,abs(uv.x-.5));
+    pigment*=red*(.849+.213*edge+.67*fibres+.59*grit.r);
+    light*=.95+.137*cos(face.x*2.27);
+    relief=.00046*fibres;
+  }else if(kind>16.5){
+    float waterline=1.-smoothstep(.011,.163,uv.y);
+    vec2 bedding=vec2(uv.x+point.z*.39,uv.y+.067*sin(uv.x*3.61)+.11*grit.b);
+    float layer=texture2D(grain,bedding*vec2(.24,2.34)).b-.5;
+    float seam=abs(fract(bedding.y*3.28+.27*layer+.18*sin(uv.x*1.34))-.5);
+    float flute=1.-smoothstep(.003,.031+fwidth(seam),seam);
+    float speck=texture2D(grain,face*3.28).r-.5;
+    pigment*=.955+layer*.91+grit.b*.79+speck*.732-.337*flute;
+    pigment*=mix(vec3(1.06,1.,.953),vec3(.749,.452,.253),smoothstep(.013,.143,layer+.727*speck));
+    pigment*=1.-.541*waterline;
+    gloss+=waterline*.52;
+    relief=.026*layer+.011*grit.b+.0026*speck-.005*flute;
+  }else if(kind>15.5){
+    float rim=smoothstep(.544,.931,uv.y);
+    float dust=texture2D(grain,face*vec2(.91,.27)).b-.5;
+    float strip=rule(uv.y*5.82,.004);
+    pigment*=.947+.69*grit.b+.878*dust-.291*strip;
+    pigment*=1.-.524*rim-.361*(1.-smoothstep(.01,.149,uv.y));
+    light*=.73+.32*cos(uv.x*6.283);
+    relief=.009*grit.b-.004*strip;
   }else if(kind>14.5){
     float mottling=texture2D(grain,face*.141).b-.5;
     vec3 blades=texture2D(grain,face*3.31).rgb-.5;
@@ -262,30 +301,7 @@ const sheen=`
       outgoingLight+=reflectedLight*(.053+.47*rim)*tint*(1.-.82*edge);
     }
     if(abs(kind-8.)<.5){
-      vec2 wave=texture2D(grain,point.xz*vec2(.58,1.317)+museumTime*vec2(.057,.121)).rg-.5;
-      vec3 ray=reflect(normalize(point-cameraPosition),normalize(vec3(wave.x*.23,1.,wave.y*.352)));
-      vec3 reflection=skyRadiance(ray)*vec3(.475,.507,.421);
-      if(ray.z<-.011){
-        vec2 gate=vec2(uv.x,0.)+ray.xy*((-31.93-uv.y)/ray.z);
-        vec3 ambient=mix(vec3(.92,.64,.381),sgAir*.625+.17*sgSunTint,sgDay);
-        if(gate.y<9.1&&abs(gate.x)<15.7){
-          float post=1.-smoothstep(.21,.43,abs(mod(gate.x,4.4)-2.2));
-          float lintel=step(.71,gate.y)*step(gate.y,1.1)+step(7.71,gate.y);
-          reflection=mix(vec3(.027,.036,.033),ambient*.51,max(lintel,post));
-        }else if(gate.y<15.4-.274*abs(gate.x)&&abs(gate.x)<15.7){
-          reflection=vec3(.052,.05,.045);
-        }
-        vec2 marker=vec2(uv.x,0.)+ray.xy*((-6.765-uv.y)/ray.z);
-        if(marker.y<1.&&uv.y> -5.)reflection=ambient*.227;
-        if(marker.y>.9&&marker.y<2.23&&abs(marker.x)<3.27&&uv.y> -6.76){
-          vec2 label=vec2(.5+marker.x/5.81,1.-(marker.y-1.214)/.756);
-          float ink=texture(inscriptions,vec3(clamp(label,0.,1.),0.)).r;
-          reflection=mix(ambient*.35,vec3(.67,.416,.119)*ambient,ink);
-        }
-      }
-      float blur=clamp(.144+.357*rim+.042*wave.t,.1,.66);
-      outgoingLight=mix(outgoingLight,reflection,blur);
-      outgoingLight+=.018*sgDay*vec3(.77,.68,.39)*max(0.,wave.x*3.);
+      outgoingLight=poolLight(uv,normalize(point-cameraPosition),rim,outgoingLight,${labels.indexOf('history')}.);
     }
   }
   #include <opaque_fragment>
@@ -322,7 +338,7 @@ export function museumFinish(u){
       dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
       finish=inlay*vec4(1.,.05,.00392157,1.);
     `)
-    shader.fragmentShader=shared+fields+shader.fragmentShader
+    shader.fragmentShader=shared+fields+reflection+shader.fragmentShader
       .replace('#include <color_fragment>',surface)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
@@ -339,39 +355,61 @@ export function museumFinish(u){
   return mat
 }
 
-// One transparent pass for the glass and the soft penumbra below a plinth.
-export const glazing=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`
-    attribute vec4 inlay;
-    varying vec3 point;
-    varying vec2 panel;
-    varying float shadow;
-    void main(){
-      point=position;
-      panel=uv;
-      shadow=step(inlay.x,1.);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }
-  `,
-  fragmentShader:`
-    varying vec3 point;
-    varying vec2 panel;
-    varying float shadow;
-    void main(){
-      vec3 face=normalize(cross(dFdx(point),dFdy(point)));
-      vec3 eye=normalize(cameraPosition-point);
-      vec3 ray=reflect(-eye,face);
-      float rim=pow(clamp(1.-dot(face,eye),0.,1.),3.);
-      vec2 ceiling=point.xz+ray.xz*6.7/max(.12,ray.y);
-      vec2 d=abs(fract(ceiling*.184)-.5);
-      float lamp=1.-smoothstep(.014,.086,length(d*vec2(1.7,.58)));
-      float streak=.87+.13*cos(point.y*4.17+ray.x*7.);
-      float opacity=.037+.286*rim+.124*lamp*smoothstep(.12,.38,ray.y);
-      gl_FragColor=vec4(vec3(.55,.71,.76)*streak,opacity);
-      if(shadow>.5)gl_FragColor=vec4(.018,.009,.004,.49*panel.y*panel.y);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `
-})
+// One transparent pass for display cases, entrance glazing and the
+// local occlusion below overhangs, columns and plinths.
+const panes=new WeakMap()
+export function glazing(u){
+  if(panes.has(u))return panes.get(u)
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{night:u.sgNight,day:u.sgDay,air:u.sgAir,zenith:u.sgZenith},
+    vertexShader:`
+      attribute vec4 inlay;
+      varying vec3 point;
+      varying vec2 panel;
+      varying float kind;
+      void main(){
+        point=position;
+        panel=uv;
+        kind=inlay.x;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      varying vec3 point;
+      varying vec2 panel;
+      varying float kind;
+      uniform float night,day;
+      uniform vec3 air,zenith;
+      void main(){
+        vec3 face=normalize(cross(dFdx(point),dFdy(point)));
+        vec3 eye=normalize(cameraPosition-point);
+        vec3 ray=reflect(-eye,face);
+        float rim=pow(clamp(1.-dot(face,eye),0.,1.),3.);
+        if(kind<2.5){
+          float edge=kind<1. ? .49:.618*(1.-smoothstep(.346,.51,abs(panel.x-.5)));
+          gl_FragColor=vec4(.018,.009,.004,edge*panel.y*panel.y);
+        }else if(kind<8.){
+          vec3 sky=mix(air,zenith,smoothstep(.0,.86,ray.y));
+          vec3 earth=mix(vec3(.119,.109,.082),vec3(.076,.111,.063),smoothstep(-.58,.01,ray.y));
+          float line=smoothstep(.019,.129,ray.y);
+          vec3 tint=mix(earth,sky,line)*vec3(.589,.762,.689);
+          vec3 warm=vec3(.156,.088,.057)*(.21+.79*panel.y);
+          float opacity=.241+.341*rim+.134*panel.y;
+          gl_FragColor=vec4(tint*day+warm*night,opacity);
+        }else{
+          vec2 ceiling=point.xz+ray.xz*6.7/max(.12,ray.y);
+          vec2 d=abs(fract(ceiling*.184)-.5);
+          float lamp=1.-smoothstep(.014,.086,length(d*vec2(1.7,.58)));
+          float streak=.87+.13*cos(point.y*4.17+ray.x*7.);
+          float opacity=.037+.286*rim+.124*lamp*smoothstep(.12,.38,ray.y);
+          gl_FragColor=vec4(vec3(.55,.71,.76)*streak,opacity);
+        }
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  })
+  panes.set(u,material)
+  return material
+}

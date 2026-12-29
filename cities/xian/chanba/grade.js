@@ -29,7 +29,18 @@ export function chanbaGrade(x,z,y){
 // The regional survey marks the venue parcel as hardscape, including
 // its broad gardens and practice grounds between the two diagonal roads.
 export function chanbaCover(x,z){
-  if(x<6600||x>7555||z< -13330||z> -12530)return
+  if(z< -14010||z> -12210||x<5280||x>7555)return
+  if(x<6600){
+    if(x>5450&&x<5650&&z> -13185&&z< -13033)return 1
+    if(x>6000&&x<6312&&(z> -13859&&z< -13630||z> -12518&&z< -12317))return 1
+    if(x<5660&&z> -13314&&z< -12848)return x>5565||x>5541&&z< -13229?3:1
+    if(x>5597&&x<6230)return 3
+    if(x>=6230&&x<6504){
+      if(x<6279&&z< -13470||x>6470&&z< -13650)return 3
+      return 1
+    }
+    return
+  }
   const v=z-.124*(x-6600)
   if(v< -13308||v> -12671)return
   if(x<6634||v< -13272||v> -12695)return 3

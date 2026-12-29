@@ -1,5 +1,6 @@
 import {lettering} from './signs.js'
 import {caustics} from './caustics.js'
+import {cladding} from './culture-shader.js'
 import {spectrum} from './spectrum.js'
 import {arena,gym,pool,tower} from './grade.js'
 import * as T from 'three'
@@ -85,7 +86,7 @@ const ground=`
 const finish=`
   vec3 printSign(float n,vec2 p){
     vec2 cell=vec2(mod(n,2.),floor(n*.5));
-    return texture2D(cbSigns,(cell+clamp(vec2(p.x,1.-p.y),.031,.969))*vec2(.5,.125)).rgb;
+    return texture2D(cbSigns,(cell+clamp(vec2(p.x,1.-p.y),.031,.969))*vec2(.5,.0625)).rgb;
   }
   vec2 sunInArena(vec3 q){
     float r=length(q.xz/vec2(154.,164.));
@@ -313,8 +314,14 @@ export function material(uniforms){
           float flower=smoothstep(.28,.32,diamond);
           tint=mix(tint,vec3(.249,.043,.031),flower);
           tint*=clamp(1.+3.2*fine+2.1*stain,.25,1.47);
+        ${cladding}
         }else if(id>=40.){
           tint=printSign(id-40.,panel);
+          if(id>=56.&&id<=58.){
+            if(tint.r<.26)discard;
+            tint*=mix(vec3(.39,.46,.49),vec3(.89,.91,.93),smoothstep(.4,.72,panel.y));
+            gloss=.84;
+          }
           tint*=tint;
         }
         if(length(stadiumPoint.xz)<193.&&stadiumPoint.y<10.){
@@ -349,7 +356,7 @@ export function material(uniforms){
         float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
         vec3 reflected=reflect(-eye,normal)*mat3(viewMatrix);
         vec3 sky=mix(sgAir,sgZenith,smoothstep(.0,.92,reflected.y));
-        if(id==2.){
+        if(id==2.||id==31.){
           float visible=smoothstep(-.13,.12,reflected.y);
           outgoingLight+=sky*(.12+.53*rime)*visible;
         }

@@ -215,3 +215,29 @@ blocked(...pavilionPoint(-52.9,0),390.185)
 for(const f of ['长安塔','西安奥体中心游泳跳水馆','创意馆','自然馆']){
   assert.ok(data.buildings.some(b=>b.name.startsWith(f)&&scene.reserved(b)),f)
 }
+
+walk('Academy east to west arcade',[[5528,-13101],[5344,-13101]])
+walk('Academy reading court',[
+  [5430,-13274],[5430,-13254],[5446,-13243],[5434,-13207],[5425,-13171],[5418,-13096],[5417,-13027],[5413,-12935]
+])
+walk('Cloud gallery crossing',[[6291,-13723],[6508,-13723]])
+walk('Concert hall forecourt',[[6299,-12430],[6357,-12430],[6382,-12432]])
+blocked(5499,-13118,371.45)
+blocked(6357,-13681,370.75)
+blocked(6323,-12440.2,373.29)
+
+for(const name of ['长安书院','长安云','长安乐']){
+  assert.ok(data.buildings.some(f=>f.name.startsWith(name)&&scene.reserved(f)))
+}
+for(const level of [-2,0,2]){
+  const library=cluster(5431,-13107,35,level)
+  const h=below(library,5419,490,-13101)
+  const top=below(library,5523,490,-13243)
+  assert.ok(h>397&&h<401&&top>h+8,'Curled roof at level '+level)
+  const cloud=cluster(6419,-13690,35,level)
+  assert.ok(below(cloud,6377,490,-13723)>416,'Skybridge at level '+level)
+  assert.ok(below(cloud,6377,402,-13723)<371,'Clear below the bridge at level '+level)
+  const opera=cluster(6397,-12443,35,level)
+  assert.ok(below(opera,6337,490,-12355)>400,'Concert shell at level '+level)
+  for(const root of [library,cloud,opera])for(const mesh of root.children)mesh.geometry.dispose()
+}

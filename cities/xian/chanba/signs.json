@@ -14,5 +14,8 @@
   "steps": ["楼梯", "STAIRS"],
   "view": ["观景层", "OBSERVATION DECK"],
   "greenhouse": ["自然馆", "CONSERVATORY"],
-  "pavilion": ["创意馆", "CREATIVITY PAVILION"]
+  "pavilion": ["创意馆", "CREATIVITY PAVILION"],
+  "cloud": ["长安云", "CHANG'AN CLOUD"],
+  "opera": ["长安乐", "CHANG'AN YUE"],
+  "academy": ["長安書院", "CHANGAN ACADEMY"]
 }

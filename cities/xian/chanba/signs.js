@@ -9,7 +9,7 @@ let ink
 export function lettering(){
   if(ink)return ink
   const canvas=document.createElement('canvas')
-  canvas.width=1024;canvas.height=1024
+  canvas.width=1024;canvas.height=2048
   const c=canvas.getContext('2d')
   c.textAlign='center'
   c.textBaseline='middle'

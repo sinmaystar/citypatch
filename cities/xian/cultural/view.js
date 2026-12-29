@@ -1,3 +1,6 @@
+import {academyArt,academyGate} from './academy.js'
+import {tricycle,display} from './market.js'
+import {contacts} from './shade.js'
 import {furnish} from './objects.js'
 import {sculpture} from './figures.js'
 import {stone} from './stone.js'
@@ -17,7 +20,10 @@ function draw(batch,s,data){
     case 'tablet':case 'turtle':case 'filial':case 'huabiao':case 'pool':if(level>=1||s.kind==='pool'||s.kind==='filial')stone(batch,s);break
     case 'well':case 'rock':case 'censer':case 'desk':if(level>=1)furnish(batch,s);break
     case 'bell':case 'horse':case 'backdrop':case 'buddha':case 'altar':if(level>=1)sculpture(batch,s);break
-    case 'arch':return arch(batch,s)
+    case 'cycle':if(level>=1)tricycle(batch,s);break
+    case 'cart':case 'easel':case 'tea':if(level>=1)display(batch,s);break
+    case 'lion':case 'founder':case 'bollard':case 'marker':if(level>=1)academyArt(batch,s);break
+    case 'arch':return s.gate==='academy'?academyGate(batch,s):arch(batch,s)
     case 'pagoda':return pagoda(batch,s)
     case 'shop':return shop(batch,s)
     case 'annex':return annex(batch,s)
@@ -70,6 +76,7 @@ function cell(root,items,level,data,u,x,z){
 export function drawCultural(root,data,tile,level,u){
   const sites=data.cultural?.tiles.get(tile.id)
   if(!sites)return
+  if(level===2)contacts(root,data,sites)
   const lights=root.userData.emitters??=[]
   const groups=new Map(),size=level===2?64:256
   for(const s of sites){

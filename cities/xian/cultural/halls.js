@@ -1,3 +1,4 @@
+import {upperRoom} from './academy.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {plaque,layers as L,columnText} from './prints.js'
@@ -75,11 +76,11 @@ function nameBoard(g,s,i,modern){
   const y=modern?h-2.16:h-(gate?1.32:1.46),z=d+.069
   g.box(0,y-.067,z,width+.13,height+.139,.19,modern?M.dark:M.bronze)
   plaque(g,s.sign,0,y,z+.108,width,height)
-  if(!(s.tao||sign==='academy')||g.level===0||i)return
+  if(!s.tao||g.level===0||i)return
   for(const a of sides){
     const x=a*(s.gap+.662)
     g.box(x,.39,d-.074,.368,2.66,.11,M.latch)
-    columnText(g,(s.tao?2:6)+(a<0?1:0),x,.436,d-.008,.317,2.57)
+    columnText(g,a<0?3:2,x,.436,d-.008,.317,2.57)
   }
 }
 
@@ -168,7 +169,7 @@ export function hall(batch,s){
     if(level>=0){
       for(const x of row){
         if(modern)f.box(x,0,col,.391,h,.431,M.stone)
-        else baluster(f,x,col,h-.39,.158,gate||s.tao?M.cedar:open?M.beam:M.vermilion)
+        else baluster(f,x,col,h-.39,.158,style==='faculty'?M.limestone:gate||s.tao?M.cedar:open?M.beam:M.vermilion)
       }
       if(!modern){
         f.wall(-w,h-.564,w,h-.271,d+.06,gate||chamber?M.polychrome:M.wood,[0,0,max(2,round(w*.64)),1])
@@ -181,9 +182,10 @@ export function hall(batch,s){
   if(level>=0){
     ceiling(g,s)
     if(style==='study'&&level>0)lecture(g,s)
+    if(style==='faculty'&&level>0)upperRoom(batch,s)
   }
   if(modern)newWing(batch,s)
-  else roof(batch,s,w+.764,d+.811,h+.16,min(3.51,d*.485+.47),gate?.51:.23)
+  else roof(batch,s,w+.764,d+.811,h+.16,min(3.51,d*.485+.47),gate?.51:style==='faculty'?.88:.23)
 }
 
 function tent(batch,s){

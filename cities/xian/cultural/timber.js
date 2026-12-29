@@ -168,7 +168,7 @@ function wenmiao(batch,s){
     for(const i of [0,2]){
       const f=batch.facade(inset(s,a*5.78,0),i)
       f.wall(-w,-.076,w,3.454,.231,M.dark,[0,0,3.1,1.43])
-      f.wall(-w+.31,.619,w-.31,3.179,.238,paint(0x99342a,.54,layers.brick,.071),[-.5,.61,1.582,-1.477,2.45,-.61,.371,1.489])
+      f.wall(-w+.31,.619,w-.31,3.179,.238,paint(0x94433d,.47,layers.brick,.042),[-.5,.61,1.582,-1.477,2.45,-.61,.371,1.489])
       f.wall(-w,3.332,w,3.521,.331,M.drip,[0,0,w*1.339,1])
       f.box(0,.58,.259,w*2-.482,.087,.138,M.slab)
       f.box(0,3.175,.259,w*2-.482,.087,.138,M.slab)
@@ -207,16 +207,79 @@ function stoneArch(batch,s){
     plaque(g,s.gate,0,y+.244,.351,2.78,.949)
   }
 }
+function craftArch(batch,s){
+  const g=batch.facade(s)
+  const q=s.clearance
+  const gold=M.latch
+  const blue=paint(0x255385,.967,layers.mottle,.24)
+  const colors=paint(0xbccaff,1.12,layers.beam,.38)
+  for(const x of s.posts){
+    g.box(x,-.211,0,1.018,1.151,1.228,M.stone)
+    g.box(x,.882,0,1.062,.103,1.269,M.pale)
+    g.box(x,.981,0,.918,.387,1.011,M.stone)
+    g.box(x,1.368,0,.81,.109,.908,M.pale)
+    g.rod([x,1.401,0],[x,7.181,0],.338,M.beam,12,.294,false)
+    if(batch.level>=0){
+      for(const y of [1.527,4.112,4.828,5.991])band(g,x,0,y,[.364,.074,.364],gold)
+      for(const a of sides)g.rod([x,.317,a*.856],[x,1.277,a*.342],.221,M.stone,8,.144,false)
+    }
+  }
+  for(const a of sides){
+    const wing=inset(s,a*3.814,0)
+    roof(batch,wing,1.687,1.315,7.106,.677,.459)
+    g.box(a*3.764,5.031,0,1.953,1.967,.671,blue)
+    g.box(a*3.764,6.597,0,2.31,.277,1.189,M.deep)
+    g.box(a*2.327,5.022,0,.718,3.287,.64,M.cedar)
+  }
+  g.box(0,q,0,8.741,1.283,.969,blue)
+  g.box(0,q+1.174,0,5.639,3.373,.98,M.deep)
+  g.box(0,8.261,0,5.93,.391,1.389,M.wood)
+  roof(batch,s,3.425,1.376,8.882,.921,.531)
+  for(const i of [0,2]){
+    const f=batch.facade(s,i)
+    const strip=(w,y,h,z,n,p)=>{
+      f.wall(-w,y,w,y+h,z,p,[0,0,n,1])
+      f.box(0,y-.047,z,w*2+.142,.064,.072,gold)
+    }
+    strip(4.413,q+.067,.648,.538,5,colors)
+    strip(4.472,q+.747,.479,.563,7,M.polychrome)
+    strip(2.871,5.389,.583,.612,3,colors)
+    strip(2.913,7.959,.548,.57,4,M.polychrome)
+    for(const a of sides){
+      const x=a*3.58
+      f.wall(x-.276,.277,x+.276,.801,.632,M.relief)
+      f.box(x,1.469,.362,.513,2.714,.11,M.deep)
+      columnText(f,a>0?0:1,x,1.517,.43,.462,2.618,1.841)
+      f.box(a*2.481,5.161,.639,.427,2.989,.231,M.beam)
+      f.wall(a*.196+2.469*a,5.599,2.275*a,7.991,.775,colors,[0,0,1,3])
+      f.wall(a*2.768,5.428,a*4.694,6.453,.367,M.polychrome,[0,0,2,2])
+      if(batch.level>0){
+        for(let j=0;j<3;j++)dougong(f,a*(2.974+j*.827),6.421,.66,.844,true)
+        for(let j=0;j<4;j++)dougong(f,a*(.423+j*.713),8.189,.693,.862,true)
+        for(let j=0;j<4;j++)f.box(a*(1.781+j*.164),5.651,.736,.073,2.288,.093,gold)
+        f.beam(x,q-.096,a*4.223,q+.496,.178,.137,.155,M.cedar)
+      }
+    }
+    f.box(0,5.786,.868,3.534,2.346,.251,M.wood)
+    f.box(0,5.847,1.041,3.416,2.197,.159,gold)
+    plaque(f,'academyStreet',0,5.962,1.14,3.217,1.982,2.23)
+    if(batch.level>0)for(const a of sides){
+      f.box(a*1.666,5.807,1.097,.092,2.282,.083,M.cedar)
+      f.box(0,6.886+1.109*a,1.101,3.511,.082,.096,M.cedar)
+    }
+  }
+}
+
 export function arch(batch,s){
   if(s.gate==='star')return wenmiao(batch,s)
   if(s.gate==='defu')return stoneArch(batch,s)
-  const main=s.gate==='academyStreet'
-  const stone=!main,y=s.clearance
+  if(s.gate==='academyStreet')return craftArch(batch,s)
+  const y=s.clearance
   const g=batch.facade(s),span=s.w,mid=s.posts[2]
   for(const x of s.posts){
     const outer=abs(x)>4.1
     const h=y+(outer?1.23:2.94)
-    baluster(g,x,0,h,outer?.206:.269,stone?M.stone:M.deep)
+    baluster(g,x,0,h,outer?.206:.269,M.stone)
     g.box(x,-.16,0,outer?.59:.78,.91,1.06,M.stone)
     if(batch.level>0)for(const sign of sides){
       g.rod([x,.34,sign*.8],[x,1.54,sign*.27],.165,M.stone,6,.112,false)
@@ -224,10 +287,10 @@ export function arch(batch,s){
   }
   const rim=y+1.74
   roof(batch,s,span+.84,1.24,rim,.75,.54)
-  roof(batch,s,main?3.79:3.16,1.66,rim+1.71,1.1,.62)
-  g.box(0,y,0,span*2+.89,.27,.53,stone?M.stone:M.wood)
-  g.box(0,y+.265,0,span*2+.27,1.16,.38,stone?M.pale:M.jade)
-  g.box(0,rim-.11,0,5.55,1.71,1.12,stone?M.stone:M.deep)
+  roof(batch,s,3.16,1.66,rim+1.71,1.1,.62)
+  g.box(0,y,0,span*2+.89,.27,.53,M.stone)
+  g.box(0,y+.265,0,span*2+.27,1.16,.38,M.pale)
+  g.box(0,rim-.11,0,5.55,1.71,1.12,M.stone)
   g.box(0,rim+1.6,0,6.01,.15,1.43,M.polychrome)
   for(const i of [0,2]){
     const f=batch.facade(s,i)
@@ -240,13 +303,10 @@ export function arch(batch,s){
       for(const side of sides){
         f.beam(side*(mid-1.04),y-.02,side*mid,y-1.27,.06,.208,.28,M.jade)
         f.beam(side*(mid-.68),y,side*mid,y-.77,.118,.168,.14,M.polychrome)
-        if(main){
-          f.box(side*mid,.94,.32,.52,3.41,.154,M.latch)
-          columnText(f,side>0?0:1,side*mid,1.001,.404,.462,3.28,1.68)
-        }
+
       }
     }
-    const z=main?1.33:1.28
+    const z=1.28
     f.box(0,y+1.017,z,3.39,1.78,.17,M.latch)
     plaque(f,s.gate,0,y+1.087,z+.1,3.28,1.627,2.17)
   }

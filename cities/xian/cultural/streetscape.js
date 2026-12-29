@@ -70,7 +70,7 @@ export function lanternPost(batch,s){
   if(labelled){
     g.box(0,top-.46,0,1.671,.648,.117,M.wood)
     for(const a of sides)g.beam(0,top-.71,a*.35,top-.43,0,.062,.091,M.deep)
-    for(const i of [0,2])roadName(batch.facade(s,i),s.label,1.58,.57,.068,top-.418)
+    for(const i of [0,2])roadName(batch.facade(s,i),s.streetKey,1.58,.57,.068,top-.418)
   }else{
     for(const a of sides){
       g.beam(0,top-.39,a*.76,top-.137,0,.101,.096,M.bronze)

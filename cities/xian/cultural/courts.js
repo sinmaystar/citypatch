@@ -31,7 +31,7 @@ function hall(q,x,z,w,d,sign,style='gallery',angle=0,h=4.4){
   const steps=through?sides:[1]
   Object.assign(s,{h,style,sign,row,col,front,through,gap,steps})
   q.level(s,0,0,w,d)
-  q.ceiling(s,w+.39,d+.56,h+(style==='modern'?2.63:min(3.8,.51*d+.67)),h-.62)
+  q.ceiling(s,w+.39,d+.56,h+(style==='modern'?2.63:min(3.8,.51*d+.67)),style==='faculty'?3.04:h-.62)
   for(const a of sides){
     for(const u of row)q.solid(s,u,col*a,.16,.16,h)
     if(open)continue
@@ -78,10 +78,42 @@ function grove(q,x,z,h,kind='pine',r=1.67){
   }
 }
 
+function forecourt(q,x){
+  const arch=q.site('arch',x,696.61,5.92,.569)
+  arch.gate='academy'
+  arch.posts=[-5.411,-2.491,2.491,5.411]
+  for(const u of arch.posts)q.solid(arch,u,0,.276,.387,Math.abs(u)<4?6.37:5.08)
+  q.solid(arch,0,0,2.491,.315,5.371,3.915)
+  for(const a of sides){
+    q.solid(arch,a*3.951,0,1.46,.297,4.361,3.145)
+    const side=hall(q,x+a*10.27,699.914,7.142,3.164,null,'faculty',a*PI/2,7.16)
+    hall(q,x+a*10.77,710.248,3.23,3.114,null,'faculty',0,7.26)
+    for(let j=0;j<3;j++){
+      const screen=marker(q,side,'tablet',(j-1)*4.74,-1.66,.81,.259,2.37)
+      screen.verse=5+j
+    }
+    const lion=q.site('lion',x+a*4.617,708.08,.628,.711)
+    lion.side=a
+    q.solid(lion,0,0,.628,.711,2.56)
+    for(const z of [698.241,704.193]){
+      grove(q,x+a*5.19,z,3.19,'scholar',.86)
+    }
+    for(let i=0;i<5;i++)q.tree(x+4.41*a,699.56+i*1.192,.819,'shrub',.17)
+    for(let j=0;j<3;j++){
+      const bollard=q.site('bollard',x+(1.92+j*1.42)*a,711.616,.063,.063)
+      q.solid(bollard,0,0,.069,.069,.724)
+    }
+  }
+  const founder=q.site('founder',x+3.957,702.062,.462,.629,-.408)
+  q.solid(founder,0,0,.47,.656,2.681)
+  const board=q.site('marker',x-4.371,702.179,1.266,.218,.224)
+  q.solid(board,0,0,1.266,.23,1.564)
+}
+
 function academy(q){
   const x=172.79
   q.paving(x,659.6,13.38,53.92,0,'brick')
-  hall(q,x,710.49,7.03,3.21,'academy','gate',0,4.19)
+  forecourt(q,x)
   hall(q,x,690.22,6.01,2.47,'learning','gate',0,4)
   const lecture=hall(q,x,656.26,10.24,5.45,'lecture','study',0,4.89)
   marker(q,lecture,'desk',0,-2.37,1.48,.42,.89)
@@ -89,13 +121,11 @@ function academy(q){
     for(const k of [0,1,2])for(const v of [-.35,1.83]){
       marker(q,lecture,'desk',a*(2.38+k*2.65),v,1.02,.43,.79)
     }
-    hall(q,x+a*10.35,699.96,6.52,3.12,null,'study',a*PI/2,3.64)
     hall(q,x+a*11.6,675.09,10.35,2.5,null,'cloister',a*PI/2,3.87)
     hall(q,x+a*11.62,633.18,14.5,2.31,null,'cloister',a*PI/2,3.81)
-    wall(q,x+7*a,713.25,x+15.46*a,713.25,2.86)
     wall(q,x+14.08*a,713.25,x+14.08*a,609.4)
     wall(q,x+5.94*a,690.13,x+14.08*a,690.13)
-    for(const [z,h] of [[701.69,8.1],[684.47,11.7],[668.36,9.8],[621.15,12.8],[637.37,8.7]]){
+    for(const [z,h] of [[684.47,11.7],[668.36,9.8],[621.15,12.8],[637.37,8.7]]){
       grove(q,x+a*5.4,z,h,z<650?'pine':'scholar',1.32)
     }
     for(let i=0;i<4;i++){
@@ -272,7 +302,7 @@ function beilin(q){
       const t=marker(q,wing,'tablet',i*1.91,-1.31,.62,.34,2.38)
       t.verse=(i+5)%5
     }
-    for(const z of [545,519])grove(q,axis+(z===519?5.68:11.12)*a,z,9.52,'pine',1.41)
+    for(const z of [545,519])grove(q,axis+(z===519?4.66:11.12)*a,z,9.52,'pine',1.41)
   }
   for(const [i,[x,z,w,d,sign]] of [
     [axis,553.1,8.21,3.36,'second'],[axis,530.4,10.08,5.63,'third'],[axis,505.84,8.3,4.48,'fourth'],

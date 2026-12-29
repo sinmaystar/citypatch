@@ -17,7 +17,8 @@ const roadBase=gateBase+ceil(gates.length/2)
 const boardBase=roadBase+ceil(roads.length/2)
 const sideBase=boardBase+ceil(signs.length/4)
 const sideTexts=[...text.vertical,...new Set(signs.map(x=>x[1]))]
-const total=sideBase+ceil(sideTexts.length/6)
+layers.upper=sideBase+ceil(sideTexts.length/6)
+const total=layers.upper+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -356,13 +357,14 @@ export function prints(){
     const modern=['north','tower','horse','bell','standing','sitting'].includes(key)
     const goldLeaf=modern?white:key==='screen'?'#2b2721':gold
     const name=modern?text.gates[key]:[...text.gates[key]].reverse().join('')
-    const bg=key==='wenmiao'?'#716b5c':key==='screen'?'#d7c6a8':i===0||key==='filial'?'#10306d':modern?'#38302c':'#202221'
+    const bg=key==='wenmiao'?'#716b5c':key==='screen'?'#d7c6a8':i===0?'#174aa0':key==='filial'?'#10306d':modern?'#38302c':'#202221'
     rect(bg,0,v,256,128)
     frame(goldLeaf,3,5,v+6,246,116)
     frame(goldLeaf,1.1,11,v+11,234,106)
     for(const x of [17,239])for(const y of [17,111])blossom(x,y+v,6,goldLeaf,bg)
-    letters(name,'#170d08',22.3,v+24.9,216,89)
-    letters(name,goldLeaf,20,v+21,216,89)
+    const span=key==='wenmiao'?121:216
+    letters(name,'#170d08',130.3-span/2,v+24.9,span,89)
+    letters(name,goldLeaf,128-span/2,v+21,span,89)
     if(i%2===1||i===gates.length-1)store(gateBase+(i>>1),16)
   }
   for(const [i,key] of roads.entries()){
@@ -381,7 +383,7 @@ export function prints(){
     if(i%2===1||i===roads.length-1)store(roadBase+(i>>1))
   }
   for(const [i,[label]] of signs.entries()){
-    const [bg,fg]=palette[(i*7+floor(i/9))%palette.length]
+    const [bg,fg]=i===7?['#202425','#be8e40']:palette[(i*7+floor(i/9))%palette.length]
     const v=i%4*64
     const wide=min(197,label.length*53)
     rect(bg,0,v,256,64)
@@ -395,12 +397,36 @@ export function prints(){
   }
   for(const [i,label] of sideTexts.entries()){
     const x=(i%6)*256/6,h=min(213,label.length*46)
-    const [bg,fg]=i<8?['#102e4c',gold]:i%3?[white,ink]:['#922a18',pale]
+    const [bg,fg]=label===text.trades[7][1]?[white,ink]:i<8?['#102e4c',gold]:i%3?[white,ink]:['#922a18',pale]
     rect(bg,x,0,42.78,256)
     frame(fg,1,x+2.9,7,36.9,242)
     vertical(label,fg,x+4.33,128-h/2,34,h)
     if(i%6===5||i===sideTexts.length-1)store(sideBase+floor(i/6),18)
   }
+  const sky=g.createLinearGradient(0,0,32,256)
+  sky.addColorStop(0,'#607274')
+  sky.addColorStop(.403,'#263236')
+  sky.addColorStop(1,'#13181b')
+  rect(sky)
+  for(let i=0;i<16;i++){
+    rect('#cec3ad20',i*16,0,rand()*6+2,256)
+    const h=rand()*47+13
+    rect('#c9e1df0e',i*16,256-h,16,h)
+  }
+  for(const a of [-1,1]){
+    g.save();g.translate(128,0);g.scale(a,1)
+    for(const [c,w] of [['#191412',13],['#593526',8],['#987256',1.3]]){
+      frame(c,w,2,2,124,252)
+      line(c,w,63,256,63,87,31,69,3,85)
+      line(c,w,62,87,92,69,123,85)
+      line(c,w,2,61,125,61)
+      line(c,w,5,173,124,173)
+      line(c,w,2,193,125,193)
+      line(c,w,9,4,9,41,31,41,31,19,95,19,95,41,117,41,117,4)
+    }
+    g.restore()
+  }
+  store(layers.upper,24)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

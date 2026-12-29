@@ -58,7 +58,7 @@ for(const [x,z] of [[20.4,716.3],[43.45,694.2],[472.6,586.84],[498.61,691.49],[-
   const y=space.height(x,z)
   assert.ok(data.push({x,z},y,.35,1.82,.34),'Missing obstacle '+[x,z])
 }
-assert.ok(layer.stairs({x:172.79,z:713.91}))
+assert.ok(layer.stairs({x:172.79,z:692.93}))
 assert.ok(!layer.stairs({x:172.79,z:719.91}))
 const entry={x:41,z:716.8,y:space.height(41,716.8)}
 assert.equal(space.move(entry,0,0,.44,1.93,.18),false)

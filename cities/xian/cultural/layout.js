@@ -49,15 +49,21 @@ export function installCultural(data){
     Object.assign(s,{pattern,lift})
     const pts=corners(s,0,0,w,d)
     const xs=pts.filter((_,i)=>!(i%2)),zs=pts.filter((_,i)=>i%2)
+    const lane=pattern==='lane'?face(s,0):null
     index(floors,{pts,left:Math.min(...xs),right:Math.max(...xs),
-      top:Math.min(...zs),bottom:Math.max(...zs),lift},0)
+      top:Math.min(...zs),bottom:Math.max(...zs),lift,lane},0)
   }
   function surface(x,z,upTo,y){
     if(x< -388||x>570||z<385||z>826)return y
     const list=floors.get(bin(x,z))
     if(list)for(const f of list){
       if(!contains(f,x,z))continue
-      const top=f.lift?land(x,z)+f.lift:f.baseY+f.h
+      let top=f.lift?land(x,z)+f.lift:f.baseY+f.h
+      if(f.lane){
+        const {site,c,s}=f.lane
+        const u=Math.abs((z-site.z)*c-(x-site.x)*s)
+        if(u>=3.827&&u<=6.635)top+=.053
+      }
       if(top>y&&top<=upTo)y=top
     }
     return y

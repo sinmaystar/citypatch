@@ -1,7 +1,7 @@
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
-import {layers as L,trade,board,plaque,columnText} from './prints.js'
+import {layers as L,trade,board,plaque} from './prints.js'
 import {sides,lantern,band,inset} from './timber.js'
 
 const {PI,cos,sin,round,min,max}=Math
@@ -12,8 +12,78 @@ const jade=paint(0x638c71,.77,L.mottle,.43)
 const ceramic=paint(0xf7e8c5,.79,L.mottle,.51)
 const colours=[M.cedar,jade,M.wall,M.latch,M.brown,M.ink,M.pine,M.bronze]
 const edge=[.79,.79,.38,.38]
+const pots=new Set([8,11,24,28,30,31,36,44,48,50,57,58,59,63,74,79])
+const stamps=new Set([3,9,16,38,51,52,69,75,77,85])
+const pens=new Set([0,6,12,15,17,23,40,42,56,60,72,82,83])
+
+function yongning(batch,s){
+  const g=batch.facade(s),{w,d,h}=s
+  g.box(0,-.942,0,2*w,h+.942,2*d,M.dark)
+  g.box(0,h-.466,0,w*2+1.04,.492,2*d+1.049,M.cap)
+  g.box(0,h,0,w*2-3.77,1.313,2*d-3.779,M.slab)
+  if(batch.level<0)return
+  for(let i=0;i<4;i++){
+    const f=batch.facade(s,i)
+    const span=i%2?d:w,z=i%2?w:d
+    const n=round(span/2.436),pitch=span*2/n
+    f.wall(-span,-.69,span,h-.439,z+.018,M.brick,[0,0,span*1.05,h*.482])
+    f.box(0,-.66,z+.077,2*span,.997,.324,M.limestone)
+    for(let j=0;j<n;j++){
+      const a=j*pitch-span,b=a+pitch
+      const x=(a+b)/2
+      const l=a+.234,r=b-.234
+      f.box(a+.024,.21,z+.027,.451,h-.702,.533,M.dark)
+      f.wall(a-.186,.22,a+.237,h-.461,z+.301,M.brick,[0,0,.214,h*.47])
+      f.wall(l,.332,r,3.729,z+.145,M.glass)
+      if(batch.level>=1){
+        f.box(x,3.217,z+.126,pitch-.227,.636,.288,M.deep)
+        f.wall(l,3.298,r,3.762,z+.28,M.fret,[0,0,3,1])
+        if(j%4===1){
+          f.wall(x-1.107,.327,x+1.107,3.046,z+.221,M.door,[0,0,3,1])
+          lantern(f,a+.773,3.092,z+.58,.241)
+        }else{
+          f.wall(l+.088,.558,r-.088,2.874,z+.168,paint(0xf3d5a1,1.13,j%2?L.shelf:L.books,.14,1),[0,0,2,1])
+        }
+        for(const k of [-1,0,1])f.box(x+k*pitch*.246,.33,z+.182,.084,2.917,.121,M.deep)
+      }
+      for(const [k,base] of [4.35,7.635,10.937].entries()){
+        const top=base+2.361
+        f.wall(l,base+.141,r,top,z+.075,k===1?M.glass:paint(0xd4c7b6,.62,L.upper,.31,3),[0,0,2,1])
+        f.box(x,base+.063,z+.172,pitch-.352,.213,.311,M.limestone)
+        f.box(x,top,z+.165,pitch-.318,.241,.261,M.deep)
+        if(batch.level>=1)for(const sign of sides){
+          f.box(x+sign*pitch*.169,base+.128,z+.116,.091,2.279,.19,M.deep)
+        }
+        if(k===1&&batch.level>=1){
+          f.wall(l,base+.151,r,base+.991,z+.495,M.fret,[0,0,2,1])
+          f.box(x,base+.983,z+.491,pitch,.078,.124,M.wood)
+        }
+      }
+    }
+    const awning=(height,breadth)=>{
+      f.box(0,height-.126,z+.104,2*span+.721,.329,breadth,M.deep)
+      f.quad(M.roof,[-span-.613,height+.084,z+breadth],[span+.613,height+.084,z+breadth],
+        [span,height+.714,z],[-span,height+.714,z],[0,0,span*1.4,.796])
+      f.wall(-span-.613,height-.084,span+.613,height+.089,z+breadth,M.drip,[0,0,span*2.64,1])
+    }
+    awning(3.866,.977)
+    awning(13.979,1.291)
+    if(batch.level<1)continue
+    const board=i===1?-d+10.747:0
+    f.box(board,3.751,z+1.036,5.219,1.494,.263,M.bronze)
+    plaque(f,'annex',board,3.817,z+1.183,5.09,1.358)
+    for(const a of sides){
+      const x=a*(span-.036)
+      f.box(x,0,z+.313,.652,13.987,.364,M.limestone)
+      f.wall(x-.292,.369,x+.292,13.69,z+.511,M.brick,[0,0,.229,5.718])
+      f.box(x,.273,z+.341,.681,.421,.502,M.slab)
+      for(const base of [4.749,7.868,11.053])f.wall(x-.247,base,x+.247,base+.504,z+.524,M.relief)
+    }
+  }
+}
 
 export function annex(batch,s){
+  if(s.h>14)return yongning(batch,s)
   const {w,d,h}=s
   const g=batch.facade(s)
   g.box(0,-1.12,0,w*2,h+1.12,d*2,M.dark)
@@ -32,9 +102,85 @@ export function annex(batch,s){
       }
       f.box(0,base+2.91,z+.1,width*2,.19,.43,M.deep)
     }
-    if(s.h>14){
-      f.box(0,4.81,z+.28,7.1,1.84,.53,M.brown)
-      plaque(f,'annex',0,4.89,z+.564,6.89,1.65)
+  }
+}
+
+function endWall(batch,s,pier){
+  const {d,w,h,edge}=s
+  const f=batch.facade(s,edge)
+  f.wall(-d,-.35,d,h+.264,w+.01,pier,[0,0,d*.937,h*.438],[.67,.72,.92,.94])
+  f.box(0,.014,w+.036,d*2,.43,.147,M.slab)
+  f.box(0,3.294,w+.028,d*2,.131,.166,M.dark)
+  f.box(0,h+.176,w+.038,d*2,.113,.186,M.dark)
+  const span=Math.min(d*.65,2.841)
+  if(batch.level===0)return
+  const color=paint(0xe8d6bb,.64,L.mottle)
+  f.box(0,.81,w+.04,2*span+.232,2.201,.136,M.deep)
+  f.box(0,.897,w+.109,2*span+.087,2.028,.077,color)
+  f.wall(-span,.946,span,2.86,w+.158,paint(0xe6ddbd,.78,L.ink+(s.name%3),.103,1))
+  f.box(0,3.026,w+.196,2*span+.691,.121,.5,M.wood)
+  f.beam(-span-.48,3.133,span+.48,3.133,w+.279,.25,.574,M.roof,[-span*.654,0,span*.654,.23])
+  f.wall(-span-.483,3.061,span+.483,3.214,w+.571,M.drip,[0,0,span*1.86,1])
+  for(const a of sides){
+    const x=a*(span+.013)
+    f.box(x,.879,w+.127,.105,2.114,.141,M.wood)
+    f.box(x,2.498,w+.151,.155,.649,.201,M.deep)
+    f.box(x,2.864,w+.256,.273,.147,.394,M.deep)
+    f.rod([x,2.539,w+.241],[x,3.068,w+.523],.061,M.wood,6,.041,false)
+    const u=a*d*.51
+    f.box(u,4.121,w+.048,1.619,1.232,.154,M.dark)
+    f.wall(u-.776,4.143,u+.776,5.301,w+.133,M.window,[0,0,2,1])
+    f.box(u,4.064,w+.117,1.77,.076,.261,M.stone)
+  }
+  if(s.bar)lantern(f,0,2.66,w+.449,.211,M.lamp)
+}
+
+function cables(g,s){
+  const {w,d,h}=s
+  const p=paint(0x2b2a2a,.093,0,.19)
+  const x=w-.174
+  const strands=s.paper?4:2
+  for(let k=0;k<strands;k++){
+    let previous
+    for(let j=0;j<=9;j++){
+      const u=j/9
+      const at=[(u*2-1)*w,h-.594+.077*k-.437*u*(1-u),d+.198+.038*k]
+      if(previous)g.rod(previous,at,.011,p,3,.011,false)
+      previous=at
+    }
+  }
+  if(!s.paper&&s.seed%3)return
+  for(let j=0;j<15;j++){
+    const point=i=>[x+.119*cos(i*.63),h-.792+.244*sin(i*.63)-i*.027,d+.241+i*.008]
+    g.rod(point(j),point(j+1),.017,p,4,.017,false)
+  }
+  g.box(x,3.216,d+.212,.193,.323,.152,M.pale)
+  g.box(x,3.309,d+.294,.149,.081,.013,M.steel)
+}
+
+function paperHouse(g,s){
+  const {w,d}=s
+  const wood=paint(0x714c43,.53,L.grain,.184)
+  g.box(.613,0,d-.092,.321,3.019,.28,wood)
+  g.box(.613,1.456,d+.083,.347,1.371,.119,M.deep)
+  trade(g,s,.613,1.481,d+.153,.304,1.32)
+  const x=w-.56,z=d-.073
+  g.box(x,.906,z-.056,.533,1.821,.303,M.deep)
+  g.wall(x-.234,.939,x+.234,2.689,z+.102,paint(0xffffff,.93,L.shelfBar,.213,1))
+  for(let i=0;i<6;i++){
+    const y=.952+i*.283
+    g.box(x,y,z+.109,.49,.017,.091,M.steel)
+    for(const a of sides)band(g,x+.096*a,z+.14,y+.019,[.041,.067,.069,.074,.024,.03,.026],i%2?jade:ceramic,6)
+  }
+  {
+    const u=.673-w
+    g.box(u,.013,d-.708,.456,2.989,.109,wood)
+    g.box(u,.016,d-.631,.514,.855,.262,M.beam)
+    for(let j=0;j<3;j++){
+      const p=paint(0xffffff,.732,L.ink+(j+1)%4,.132,1)
+      const y=.971+j*.566
+      g.box(u,y,d-.627,.412,.524,.056,M.wood)
+      g.wall(u-.173,y+.021,u+.173,y+.501,d-.59,p)
     }
   }
 }
@@ -82,9 +228,10 @@ function balcony(g,s,wood){
   const {w,d,h,seed,bar}=s
   const n=round((2*w-.44)/.913),width=(2*w-.44)/n
   const balcony=d+.229,z=d-.74
-  const light=paint(0xffe9c8,bar?1.47:.49,L.window,.26,bar?2:1)
+  const light=paint(0xffe9c8,bar?1.47:.49,bar&&seed%3?L.window:L.upper,.32,3)
   g.wall(-w+.2,3.39,w-.2,h-.1,z,light,[0,0,n,1],edge)
   g.box(0,h-.43,z+.13,2*w-.43,.201,.211,wood)
+  g.box(0,h-.912,z+.029,2*w-.43,.081,.071,wood)
   g.box(0,3.24,z+.376,2*w-.34,.249,1.25,wood)
   g.wall(-w+.214,3.46,w-.214,4.27,balcony,M.fret,[0,0,n/2,1])
   g.box(0,4.24,balcony,2*w-.31,.091,.115,wood)
@@ -101,7 +248,7 @@ function balcony(g,s,wood){
       g.box(x,h-1.195,balcony,.114,.135,.12,M.cafe)
     }
   }
-  if(seed%6===2){
+  if(seed%6===2||s.name===8){
     const x=w-1.02
     g.box(x,4.28,d-.01,1.04,.57,.42,M.pale)
     g.wall(x-.45,4.31,x+.44,4.8,d+.207,M.grate,[0,0,1,.56])
@@ -114,12 +261,13 @@ function rack(g,s){
   const {w,d,bay,bar,name}=s
   const rear=d-bay,tiles=max(2,round(w/1.14))
   const art=paint(0xffffff,bar?1.6:1.26,bar?L.shelfBar:name%2?L.shelf:L.books,.14,bar?2:1)
+  g.wall(.244-w,.019,w-.244,3.081,rear+.012,M.brick,[0,0,w*.962,1.317],edge)
   g.box(0,.12,rear+.23,w*2-.51,2.22,.43,M.brown)
   g.wall(-w+.316,.22,w-.316,2.25,rear+.462,art,[0,0,tiles,1])
   for(const side of sides){
-    const f=g.batch.facade(inset(s,side*(w-.21),d-bay*.5,side*PI/2))
-    f.wall(-bay*.5,.07,bay*.5,3.06,.016,M.wall,[0,0,1,1],[.58,.57,.31,.33])
-    const p=paint(0xffffff,.84,bar?L.bar:L.ink+(s.name+(side>0?1:0))%4,.061,bar?2:1)
+    const f=g.batch.facade(inset(s,side*(w-.247),d-bay*.5,side*PI/2))
+    f.wall(-bay*.5,0,bay*.5,3.06,.016,M.brick,[0,0,bay*.512,1.318],[.71,.67,.51,.43])
+    const p=paint(0xe2daca,.74,bar?L.bar:L.ink+(s.name+(side>0?1:0))%4,.061,bar?2:1)
     f.box(0,.71,.071,1.22,1.43,.09,M.wood)
     f.wall(-.58,.74,.58,2.11,.123,p)
   }
@@ -151,6 +299,7 @@ export function shop(batch,s){
     g.box(0,-.29,d-bay/2,2*w,h+.29,bay,timber)
     return
   }
+  if(s.edge)endWall(batch,s,pier)
   g.wall(w,-.43,-w,h,-d-.007,pier,[0,0,w*.86,h*.44])
   g.wall(w-.25,3.77,.25-w,h-.6,-d-.015,M.window,[0,0,w*1.8,1])
   g.floor(-w+.02,rear,w-.02,d,0,bar?M.wood:M.walk,[0,0,2,1.7],[.96,.96,.459,.459])
@@ -159,7 +308,7 @@ export function shop(batch,s){
   g.floor(-w,d,w,rear,3.002,M.brown,[0,0,2,3])
   g.wall(-w,3.31,w,h,d-.77,M.brown)
   balcony(g,s,timber)
-  const signWidth=min(w*1.32,(bar?3.03:2.74)+(name%4)*.157)
+  const signWidth=s.paper?2.15:min(w*1.32,(bar?3.03:2.74)+(name%4)*.157)
   g.box(0,3.49,d+.381,signWidth+.128,.938,.15,M.bronze)
   board(g,s,0,3.528,d+.467,signWidth,.857)
   if(shut||level===0){
@@ -177,15 +326,18 @@ export function shop(batch,s){
   if(level===0)return
   const side=seed%2?1:-1
   const x=side*(w-.25)
-  g.box(x,.965,d+.17,.386,1.43,.117,M.deep)
-  trade(g,s,x,.998,d+.233,.339,1.361)
+  if(s.paper)paperHouse(g,s)
+  else{
+    g.box(x,.965,d+.17,.386,1.43,.117,M.deep)
+    trade(g,s,x,.998,d+.233,.339,1.361)
+  }
   if(s.awning)canopy(g,s)
   if(bar||seed%6===4)lantern(g,-side*(w-.64),2.515,d+.51,bar?.296:.25,bar?M.lamp:M.lantern)
   if(!bar&&seed%4!==1&&!shut){
     const turn=inset(s,-side*(w-.082),d+.575,PI/2)
     const panel=batch.facade(turn)
     panel.box(0,2.03,0,.587,.926,.06,timber)
-    for(const i of [0,2])columnText(batch.facade(turn,i),16+name%13,0,2.059,.035,.509,.846)
+    for(const i of [0,2])trade(batch.facade(turn,i),s,0,2.059,.035,.509,.846)
     panel.box(0,2.97,0,.823,.058,.07,M.steel)
   }
 }
@@ -253,11 +405,16 @@ function paper(g,x,z){
 
 function grass(g,x,y,z,rand){
   g.box(x,y,z,.421,.174,.264,M.brown)
-  for(let j=0;j<14;j++){
+  for(let j=0;j<22;j++){
     const a=2*PI*rand(),c=cos(a),d=sin(a),h=.23+rand()*.32
-    const u=x+c*.214,v=z+d*.153
-    const p=paint(j%3?0x60662f:0x8a893a,.184,L.mottle)
-    g.quad(p,[x,y+.12,z],[u,y+h,v],[u+.13*c,y+h-.125,v+.069*d],[x+.061,y+.12,z])
+    const u=x+c*.181,v=z+d*.124
+    const p=paint(j%4?j%2?0x444b22:0x566f2c:0x9b843a,.184,L.mottle)
+    const next=[u+.131*c,y+h-.194,v+.116*d]
+    g.quad(p,[x,y+.12,z],[u,y+h,v],next,[x+.038,y+.12,z])
+    const leaf=(w,drop)=>g.quad(p,[u,y+h,v],[u+.063,y+h-.05,v+.034],
+      [u+w,y+h-drop,v+.115],[u-.022,y+h-.093,v+.041])
+    leaf(.032,.213)
+    if(j%3===1)leaf(-.012,.452)
   }
 }
 
@@ -270,15 +427,19 @@ export function shopDetail(batch,s){
     const a=(j*2/n-1)*(w-.15)
     g.box(a,h-.253,d+.439,.091,.083,.39,M.beam)
   }
-  for(const a of sides)if(rand()>.49)grass(g,a*(w-.7),3.444,d+.11,rand)
+  for(const a of sides)if(rand()>.49||s.paper){
+    grass(g,a*(w-.785),3.691,d+.244,rand)
+    if(s.paper)grass(g,a*(w-1.128),3.658,d+.219,rand)
+  }
+  cables(g,s)
   const x0=w-.177
   g.rod([x0,h-.51,d+.13],[x0,2.74,d+.13],.022,M.steel,5,.022,false)
   g.box(x0,3.48,d+.153,.135,.305,.097,M.stone)
   if(s.shut)return
   const z=d-.433
-  if(bar||[1,7].includes(name%9)&&name!==7)vessels(g,x,z,bar,rand)
-  else if([2,3].includes(name%9))seals(g,x,z,rand)
-  else if([0,5].includes(name%9))brushes(g,s,x,z)
+  if(bar||pots.has(name))vessels(g,x,z,bar,rand)
+  else if(stamps.has(name))seals(g,x,z,rand)
+  else if(pens.has(name))brushes(g,s,x,z)
   else paper(g,x,z)
   const hanging=x+Math.sign(x)*.14
   if(!bar)scroll(g,hanging,1.27,d-1.875,.69,1.47,L.ink+name%8)

@@ -1,0 +1,276 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {CityKit,rgb,tau} from '../../../src/models/structures/kit.js'
+import {walkMesh} from '../../../src/models/people/model.js'
+import {bus} from '../vehicles.js'
+
+const {cos,sin}=Math
+const glass=0x203941,silver=0xa3adaf,red=0xce1d19,white=0xf1fcff,amber=0xe88425
+const ink=0x172228,trim=0x1e343e,blue=0x0a5984,cream=0xf3f3ed,teal=0x00a0a1
+const pole=0xffae13,rubber=0x15191d,floor=0x6a7878,cabin=0xede8d6
+const treatments=new Map([[glass,2],[silver,3],[red,4],[white,5],[amber,6],[cabin,14]])
+const fixed=[0,0,0,0]
+
+// Attributes are the shared fleet finish contract. Pivot W selects the
+// axle or sliding panel. Treatment 7 samples a row of the print sheet.
+class Body extends CityKit{
+  trim=[];axes=[];pivot=fixed
+  face(colour,a,b,c,d,k){
+    super.face(colour,a,b,c,d,k)
+    for(let i=0;i<(d?4:3);i++){
+      this.trim.push(treatments.get(colour)??this.light??0,0,0)
+      this.axes.push(...this.pivot)
+    }
+  }
+  sign(row,a,b,c,d){
+    this.face(0xffffff,a,b,c,d)
+    this.trim.splice(-12,12,7,0,row+.01,7,1,row+.01,7,1,row+.99,7,0,row+.99)
+  }
+  geometry(){
+    const g=new T.BufferGeometry()
+    for(const [name,values,n] of [['position',this.p,3],['color',this.c,3],['treatment',this.trim,3],['pivot',this.axes,4]]){
+      g.setAttribute(name,new T.Float32BufferAttribute(values,n))
+    }
+    g.setIndex(this.ix);g.computeVertexNormals()
+    return g
+  }
+}
+
+export function taxi(body,m){
+  const k=new Body(),y=m.roofY,z=m.roofZ
+  k.box(ink,0,y-.012,z,.72,.056,.246)
+  k.box(0xf1f8e4,0,y+.074,z,.65,.163,.205)
+  for(const side of [-1,1]){
+    const v=z+side*.104,x=side*.3
+    k.sign(2,[-x,y+.018,v],[x,y+.018,v],[x,y+.143,v],[-x,y+.143,v])
+    k.box(0x03dd86,side*.331,y+.092,z,.014,.074,.168)
+    const u=side*(m.doorX+.008)
+    k.sign(3,[u,m.doorY-.07,m.doorZ+side*.36],[u,m.doorY-.07,m.doorZ-side*.36],
+      [u,m.doorY+.09,m.doorZ-side*.36],[u,m.doorY+.09,m.doorZ+side*.36])
+  }
+  const pod=k.geometry()
+  pod.setAttribute('door',new T.Int8BufferAttribute(new Int8Array(pod.attributes.position.count),1))
+  const g=mergeGeometries([body,pod])
+  const {position,treatment}=g.attributes
+  for(let i=0;i<position.count;i++){
+    if(treatment.getX(i)===1&&position.getY(i)>.82)treatment.setX(i,0)
+  }
+  return g
+}
+
+function wheel(k,side,z,front,detail){
+  const x=side*bus.track*.5
+  k.pivot=[x,bus.radius,z,front?2:1]
+  const n=detail?26:10
+  const hub=(r,d=0,c=0)=>[x+d*side,bus.radius+r*cos(c),z+r*sin(c)]
+  for(let j=0;j<n;j++){
+    const a=j*tau/n,b=a+tau/n
+    const band=(color,r,l,s,t)=>k.face(color,hub(r,l,a),hub(r,l,b),hub(s,t,b),hub(s,t,a))
+    band(rubber,.478,-.149,.478,.149)
+    band(0x25282c,.478,.149,.391,.173)
+    band(ink,.391,.173,.304,.173)
+    band(silver,.31,.176,.265,.174)
+    band(0x505b60,.265,.17,.232,.155)
+    band(0x9ea8ae,.232,.155,0,.155)
+    if(detail&&j%2===0)k.rod(ink,hub(.206,.155,a),hub(.206,.159,a),.026,.027,6)
+  }
+  k.rod(silver,hub(0,.154),hub(0,.186),.129,.113,14)
+  k.rod(0x76848b,hub(0,.184),hub(0,.187),.113,0,14)
+  k.pivot=fixed
+}
+
+function seated(k,x,y,z,shirt,driver=false){
+  const g=walkMesh(driver?3:5,true)
+  const {position:p,color,swatch,jointID}=g.attributes
+  const palette=[0xffffff,0xcf946d,0x282322,shirt,0x25333e,0x181b1d,0x665248,0x199797].map(rgb)
+  const start=k.p.length/3
+  for(let i=0;i<p.count;i++){
+    const j=jointID.getX(i),s=j%2?1:-1
+    let a=p.getX(i),b=p.getY(i),c=p.getZ(i)
+    if(j===1){b+=.697;c-=.022}
+    if(j>=2&&j<=7){
+      a+=s*.084
+      if(j<4)[b,c]=[-c,b]
+      else{c-=.418;if(j>=6)b-=.393}
+    }
+    if(j>=8){
+      a+=s*.173;b+=.47
+      if(j>=10){[b,c]=[.205-c,b-.47];c-=driver?.17:0}
+      else if(driver)c+=(b-.47)*.58
+    }
+    const dye=palette[swatch.getX(i)]
+    k.p.push(x+a,y+b,z+c)
+    k.c.push(dye.r*color.getX(i),dye.g*color.getY(i),dye.b*color.getZ(i))
+    k.trim.push(0,0,0);k.axes.push(...fixed)
+  }
+  for(const i of g.index.array)k.ix.push(start+i)
+}
+
+function cabinFit(k){
+  k.light=14
+  k.box(floor,0,.363,.1,1.69,.09,10)
+  for(const side of [-1,1]){
+    for(const [a,b] of [[-4.93,-3.5],[-2.42,1.93],[3.01,5]]){
+      k.box(floor,side*1.023,.363,(a+b)/2,.361,.09,b-a)
+    }
+    for(const z of [bus.frontZ,bus.rearZ]){
+      k.box(trim,side*1.022,.994,z,.329,.054,1.131)
+      k.box(ink,side*.831,.716,z,.033,.605,1.131)
+    }
+  }
+  k.box(cabin,0,2.75,0,2.41,.032,10.06)
+  for(const side of [-1,1]){
+    k.box(white,side*.67,2.71,0,.115,.025,9.5)
+    k.box(0x393f44,side*.96,2.717,0,.21,.026,9.5)
+    k.rod(pole,[side*.47,2.29,-3.5],[side*.47,2.29,4.7],.022)
+    for(let j=0;j<15;j++){
+      const z=j*.5-2.83,x=side*.47
+      if(j%4===0){k.rod(pole,[x,.408,z],[x,2.74,z],.024);continue}
+      k.rod(ink,[x,2.29,z],[x,2.145,z],.017)
+      for(const sign of [-1,1]){
+        k.rod(pole,[x,2.145,z],[x,2.03,z+.075*sign],.012)
+      }
+      k.rod(pole,[x,2.03,z-.075],[x,2.03,z+.075],.014)
+    }
+    for(const z of [-2.35,-1.51,-.67,.17,1.01,1.85,2.69,3.53,4.37]){
+      if(side>0&&z<.9&&z>-.78)continue
+      for(const u of [.577,.998]){
+        const x=u*side,h=z>1.45||z< -2?.29:0
+        k.box(0x1b6c90,x,.871+h,z,.387,.126,.426)
+        k.box(0x126a8c,x,1.182+h,z+.201,.391,.604,.076)
+        k.box(0x3085a1,x,1.189+h,z+.152,.323,.483,.027)
+        k.rod(silver,[x,.4,z],[x,.832+h,z],.049)
+        k.rod(silver,[x-.109,1.507+h,z+.2],[x+.109,1.507+h,z+.2],.015)
+        if(u>.8&&(z===3.53||z===1.01||z===.17&&side<0)){
+          seated(k,x,.982+h,z,side<0?0xce6842:0x9392bf)
+        }
+      }
+    }
+  }
+  k.box(ink,-.65,.96,-3.96,.53,.21,.53)
+  k.box(ink,-.65,1.35,-3.72,.47,.716,.106)
+  k.box(trim,-.62,1,-4.82,1.12,.634,.66)
+  k.box(ink,-.63,1.314,-4.717,.846,.098,.447)
+  k.box(0x586770,-.635,1.371,-4.779,.786,.068,.25)
+  k.box(trim,-.657,1.412,-4.847,.715,.046,.248)
+  for(const x of [-.812,-.494]){
+    k.rod(0x8da9ad,[x,1.346,-4.496],[x,1.346,-4.491],.068,.068,14)
+    k.rod(ink,[x,1.346,-4.489],[x,1.346,-4.481],.056,.056,14)
+    k.rod(red,[x,1.346,-4.472],[x-.034,1.378,-4.472],.006)
+  }
+  k.rod(ink,[-.65,1,-4.7],[-.65,1.39,-4.41],.032)
+  for(let j=0;j<16;j++){
+    const rim=a=>[-.65+.193*cos(a),1.425+.12*sin(a),-4.412-.146*sin(a)]
+    k.rod(ink,rim(j*tau/16),rim((j+1)*tau/16),.017)
+  }
+  seated(k,-.65,1.098,-3.957,0x8cc7e7,true)
+  k.rod(pole,[.235,.418,-3.52],[.235,2.75,-3.52],.028)
+  k.box(ink,.22,1.31,-3.654,.289,.272,.148)
+  k.box(0x3ab5ac,.22,1.31,-3.73,.208,.129,.01)
+  k.box(amber,.22,1.21,-3.73,.159,.038,.012)
+  for(const side of [-1,1])k.box(0x77868f,side*.71,1.15,4.989,1,.89,.21)
+}
+
+const doors=[-4.05,.02]
+function passengerSide(k,g){
+  for(const z of doors){
+    k.box(amber,1.142,.426,z,.217,.033,1.22)
+    for(const dir of [-1,1]){
+      const u=z+dir*.289
+      k.pivot=g.pivot=[0,0,dir,-1]
+      k.box(ink,1.235,.623,u,.037,.442,.566)
+      for(const end of [-1,1])k.box(ink,1.233,1.439,u+end*.26,.05,2.157,.044)
+      k.box(ink,1.233,2.454,u,.049,.103,.56)
+      k.box(ink,1.233,1.211,u,.051,.047,.56)
+      k.rod(pole,[1.175,1.035,u],[1.175,1.65,u],.015)
+      g.box(glass,1.221,1.618,u,.008,1.592,.47)
+      k.pivot=g.pivot=fixed
+    }
+  }
+}
+
+export function coach(detail){
+  const k=new Body(),g=detail?new Body():k
+  const pigment=0xd9e6dc
+  k.box(ink,0,.368,.03,1.73,.337,10.125)
+  k.box(teal,0,2.848,0,2.427,.184,10.16)
+  k.box(0xd6dfde,0,3.031,.5,1.702,.211,5.11)
+  k.box(ink,0,3.147,.46,1.284,.038,3.169)
+  for(let j=0;j<13;j++)k.box(silver,0,3.17,-1+j*.245,1.292,.015,.036)
+  for(const side of [-1,1]){
+    const x=side*1.215
+    k.box(teal,x,2.757,0,.063,.277,10.056)
+    k.box(ink,x,2.547,0,.063,.149,10.056)
+    k.box(cream,x,2.778,0,.071,.052,9.946)
+    for(const z of [-4.996,-3.45,-1.916,-.595,.641,2.185,3.758,4.995]){
+      k.box(trim,x,1.893,z,.067,1.24,.093)
+    }
+    const panels=side===1?[[-5,-4.635],[-3.465,-.57],[.61,5]]:[[-5,5]]
+    for(const [a,b] of panels){
+      const mid=(a+b)*.5,l=b-a
+      g.box(glass,side*1.218,1.912,mid,.008,1.204,l)
+      k.box(ink,x,1.272,mid,.068,.139,l)
+      k.box(pigment,x,1.105,mid,.066,.199,l)
+      k.box(teal,x,.967,mid,.067,.087,l)
+      k.box(blue,x,.899,mid,.068,.051,l)
+      k.box(ink,x,2.251,mid,.07,.024,l)
+      const strips=[[a,bus.frontZ-.548],[bus.frontZ+.548,bus.rearZ-.552],[bus.rearZ+.552,b]]
+      for(const [low,high] of strips){
+        const l=Math.min(b,high)-Math.max(a,low)
+        if(l<=0)continue
+        const z=Math.max(a,low)+l/2
+        k.box(teal,x,.56,z,.061,.66,l)
+        k.box(blue,x,.31,z,.068,.16,l)
+      }
+    }
+    for(const z of [bus.frontZ,bus.rearZ]){
+      wheel(k,side,z,z<0,detail)
+      k.box(ink,side*.766,.764,z,.187,.702,1.198)
+      for(let j=0;j<12;j++){
+        const u=j*Math.PI/12,v=(j+1)*Math.PI/12
+        const point=(angle,r)=>[side*1.252,.452+sin(angle)*r,z+cos(angle)*r]
+        k.face(ink,point(u,.508),point(v,.508),point(v,.554),point(u,.554))
+        k.face(teal,point(u,.554),point(v,.554),[side*1.246,1.04,z+cos(v)*.554],[side*1.246,1.04,z+cos(u)*.554])
+      }
+    }
+    const s=side*1.253
+    k.sign(4,[s,.584,-1.426+side*.823],[s,.584,-1.426-side*.823],
+      [s,.841,-1.426-side*.823],[s,.841,-1.426+side*.823])
+    for(const z of [-3.58,.89,4.72])k.box(amber,side*1.254,.497,z,.012,.061,.145)
+    for(let j=0;j<7;j++)k.box(trim,side*1.25,.494+j*.05,4.201,.012,.019,1.15)
+    k.rod(ink,[x,2.491,-4.842],[side*1.456,2.386,-5.09],.041)
+    k.box(ink,side*1.454,2.121,-5.108,.196,.566,.141)
+    k.box(silver,side*1.454,2.119,-5.036,.169,.494,.022)
+    for(const dir of [-1,1]){
+      const a=1.07*side,b=1.244*side,y=dir*5.224,z=dir*5.005
+      const edge=(c,h,H)=>k.face(c,[a,h,y],[b,h,z],[b,H,z],[a,H,y])
+      edge(teal,.25,.998);edge(ink,.998,2.701);edge(teal,2.701,2.886)
+    }
+  }
+  passengerSide(k,g)
+  for(const side of [-1,1]){
+    const z=side*5.161
+    k.box(teal,0,.572,z,2.147,.674,.116)
+    k.box(blue,0,.291,z+side*.054,2.141,.098,.023)
+    k.box(ink,0,.995,z,2.15,.203,.123)
+    k.box(ink,0,2.565,z,2.15,.483,.124)
+    k.box(teal,0,2.844,z,2.14,.104,.126)
+    k.sign(31,[-side,2.368,side*5.23],[side,2.368,side*5.23],[side,2.732,side*5.23],[-side,2.732,side*5.23])
+    k.sign(0,[-side*.252,.393,side*5.23],[side*.252,.393,side*5.23],[side*.252,.538,side*5.23],[-side*.252,.538,side*5.23])
+    for(const dir of [-1,1]){
+      k.box(ink,dir*.87,.655,side*5.22,.344,.348,.042)
+      k.box(amber,dir*.974,.758,side*5.246,.094,.085,.012)
+      k.box(side<0?white:red,dir*.824,.654,side*5.246,.219,.088,.012)
+      k.box(side<0?white:red,dir*.869,.526,side*5.247,.26,.031,.012)
+    }
+    for(let j=0;j<4;j++)k.box(trim,0,.67+j*.063,side*5.228,1.098,.025,.019)
+  }
+  g.box(glass,0,1.707,-5.188,2.146,.028+1.235,.012)
+  g.box(glass,0,1.704,5.18,2.144,1.25,.012)
+  for(const x of [-.695,.296]){
+    k.rod(ink,[x+.447,1.01,-5.232],[x,1.159,-5.232],.011)
+    k.rod(ink,[x-.216,1.128,-5.231],[x+.269,1.198,-5.231],.014)
+  }
+  if(detail)cabinFit(k)
+  return {solid:k.geometry(),glass:detail?g.geometry():null}
+}

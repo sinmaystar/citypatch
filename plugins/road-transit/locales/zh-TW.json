@@ -1,0 +1,29 @@
+{
+  "title": "市區公車",
+  "boarded": "已搭乘 {number} 路 · 下一站 {stop}",
+  "blocked": "下車處被擋住了，請稍後再試。",
+  "arrival": "已到站 · {stop}",
+  "unsaved": "已到站 · {stop} · 行程未能儲存",
+  "getOff": "下車 · {stop}",
+  "express": "直達{stop}下車",
+  "board": "搭 {number} 路 · 開往{stop}",
+  "cancel": "取消等候 {number} 路",
+  "wait": "等候 {number} 路",
+  "approaching": "{number} 路正在駛來",
+  "busy": "車道壅塞，請稍後再試。",
+  "atStop": "{number} 路已進站",
+  "next": "{number} 路 · 下一站 {stop} · {speed} km/h",
+  "requested": "{number} 路 · 已按鈴 · {stop}下車 · {speed} km/h",
+  "controls": "F 下車鈴   空白鍵 換座   E 下車或直達",
+  "undo": "取消按鈴",
+  "bell": "下車鈴",
+  "forward": "前排",
+  "window": "靠窗",
+  "exit": "下車",
+  "skip": "直達下車",
+  "trips": {
+    "other": "公車 {count} 次"
+  },
+  "display": "下一站  {stop}",
+  "dwell": "{number} 路 · 本站 {stop}"
+}

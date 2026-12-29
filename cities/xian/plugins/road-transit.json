@@ -1,0 +1,65 @@
+{
+  "enabled": true,
+  "sites": [
+    {"id":"qiaozikou-east","name":"611 路 · 桥梓口（东行）","label":"桥梓口","x":-1247.3,"z":10.5,"y":411.306,"heading":1.568,"yaw":-0.782,"pitch":-0.08,"radius":4.5},
+    {"id":"guangji-east","name":"611 路 · 广济街（东行）","label":"广济街","x":-598,"z":26,"y":411.492,"heading":1.6364,"yaw":-0.714,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-west-east","name":"611 路 · 钟楼西（东行）","label":"钟楼西","x":-238,"z":30,"y":413.378,"heading":1.5447,"yaw":-0.805,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-east-east","name":"611 路 · 钟楼东（东行）","label":"钟楼东","x":282.875,"z":3.25,"y":413.873,"heading":1.5464,"yaw":-0.804,"pitch":-0.08,"radius":4.5},
+    {"id":"duanlu-east","name":"611 路 · 端履门（东行）","label":"端履门","x":745,"z":0.9,"y":412.597,"heading":1.5552,"yaw":-0.795,"pitch":-0.08,"radius":4.5},
+    {"id":"dacha-east","name":"611 路 · 大差市（东行）","label":"大差市","x":1261,"z":7,"y":413.074,"heading":1.6105,"yaw":-0.74,"pitch":-0.08,"radius":4.5},
+    {"id":"dacha-west","name":"611 路 · 大差市（西行）","label":"大差市","x":1246,"z":-21,"y":412.87,"heading":-1.553,"yaw":-3.903,"pitch":-0.08,"radius":4.5},
+    {"id":"duanlu-west","name":"611 路 · 端履门（西行）","label":"端履门","x":800.75,"z":-37.75,"y":412.35,"heading":-1.5612,"yaw":-3.911,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-east-west","name":"611 路 · 钟楼东（西行）","label":"钟楼东","x":92,"z":-19,"y":413.971,"heading":-1.5981,"yaw":-3.948,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-west-west","name":"611 路 · 钟楼西（西行）","label":"钟楼西","x":-329.5,"z":-5,"y":412.581,"heading":-1.5673,"yaw":-3.917,"pitch":-0.08,"radius":4.5},
+    {"id":"guangji-west","name":"611 路 · 广济街（西行）","label":"广济街","x":-693,"z":-15,"y":411.199,"heading":-1.5126,"yaw":-3.863,"pitch":-0.08,"radius":4.5},
+    {"id":"qiaozikou-west","name":"611 路 · 桥梓口（西行）","label":"桥梓口","x":-1248,"z":-26,"y":411.124,"heading":-1.5667,"yaw":-3.917,"pitch":-0.08,"radius":4.5},
+    {"id":"beidajie-south","name":"雁塔游览线 Y1 · 北大街（去程）","label":"北大街","x":-61.396,"z":-1068.473,"y":407.56,"heading":-3.1248,"yaw":-5.475,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-north-south","name":"雁塔游览线 Y1 · 钟楼北（去程）","label":"钟楼北","x":-81.861,"z":-248.237,"y":411.17,"heading":-3.1312,"yaw":-5.481,"pitch":-0.08,"radius":4.5},
+    {"id":"south-st-south","name":"雁塔游览线 Y1 · 南大街（去程）","label":"南大街","x":-81.605,"z":194.625,"y":415.623,"heading":3.1416,"yaw":0.792,"pitch":-0.08,"radius":4.5},
+    {"id":"gate-south","name":"雁塔游览线 Y1 · 永宁门内（去程）","label":"永宁门内","x":-81.143,"z":655.999,"y":413.955,"heading":3.1406,"yaw":0.791,"pitch":-0.08,"radius":4.5},
+    {"id":"yongning-south","name":"雁塔游览线 Y1 · 永宁门南（去程）","label":"永宁门南","x":-96.477,"z":1372.046,"y":409.31,"heading":-3.1379,"yaw":-5.488,"pitch":-0.08,"radius":4.5},
+    {"id":"nanshao-south","name":"雁塔游览线 Y1 · 南稍门（去程）","label":"南稍门","x":-95.855,"z":1961.373,"y":411.453,"heading":-3.1399,"yaw":-5.49,"pitch":-0.08,"radius":4.5},
+    {"id":"stadium-south","name":"雁塔游览线 Y1 · 省体育场（去程）","label":"省体育场","x":-104.356,"z":2632.983,"y":416.581,"heading":-3.1367,"yaw":-5.487,"pitch":-0.08,"radius":4.5},
+    {"id":"flyover-south","name":"雁塔游览线 Y1 · 长安立交（去程）","label":"长安立交","x":-105.601,"z":2944.462,"y":417.989,"heading":3.1239,"yaw":0.774,"pitch":-0.08,"radius":4.5},
+    {"id":"xiaozhai-south","name":"雁塔游览线 Y1 · 小寨（去程）","label":"小寨","x":52,"z":4074.255,"y":417.806,"heading":1.5708,"yaw":-0.779,"pitch":-0.08,"radius":4.5},
+    {"id":"museum-south","name":"雁塔游览线 Y1 · 陕西历史博物馆（去程）","label":"陕西历史博物馆","x":687.5,"z":4074.255,"y":419.696,"heading":1.5708,"yaw":-0.779,"pitch":-0.08,"radius":4.5},
+    {"id":"pagoda-south","name":"雁塔游览线 Y1 · 大雁塔北广场（去程）","label":"大雁塔北广场","x":1342.002,"z":4076.735,"y":422.732,"heading":1.5765,"yaw":-0.774,"pitch":-0.08,"radius":4.5},
+    {"id":"pagoda-north","name":"雁塔游览线 Y1 · 大雁塔北广场（返程）","label":"大雁塔北广场","x":1327.5,"z":4052.345,"y":422.47,"heading":-1.5708,"yaw":-3.921,"pitch":-0.08,"radius":4.5},
+    {"id":"museum-north","name":"雁塔游览线 Y1 · 陕西历史博物馆（返程）","label":"陕西历史博物馆","x":777.375,"z":4045.995,"y":420.033,"heading":-1.5708,"yaw":-3.921,"pitch":-0.08,"radius":4.5},
+    {"id":"xiaozhai-north","name":"雁塔游览线 Y1 · 小寨（返程）","label":"小寨","x":51.375,"z":4045.995,"y":417.637,"heading":-1.5708,"yaw":-3.921,"pitch":-0.08,"radius":4.5},
+    {"id":"flyover-north","name":"雁塔游览线 Y1 · 长安立交（返程）","label":"长安立交","x":-56.149,"z":2993.908,"y":418.353,"heading":0.0151,"yaw":-2.335,"pitch":-0.08,"radius":4.5},
+    {"id":"stadium-north","name":"雁塔游览线 Y1 · 省体育场（返程）","label":"省体育场","x":-48.183,"z":2378.013,"y":414.828,"heading":0.0074,"yaw":-2.343,"pitch":-0.08,"radius":4.5},
+    {"id":"nanshao-north","name":"雁塔游览线 Y1 · 南稍门（返程）","label":"南稍门","x":-46.392,"z":1867.985,"y":411.262,"heading":0.0049,"yaw":-2.345,"pitch":-0.08,"radius":4.5},
+    {"id":"yongning-north","name":"雁塔游览线 Y1 · 永宁门南（返程）","label":"永宁门南","x":-42.675,"z":1271.748,"y":408.794,"heading":-0.0017,"yaw":-2.352,"pitch":-0.08,"radius":4.5},
+    {"id":"gate-north","name":"雁塔游览线 Y1 · 永宁门内（返程）","label":"永宁门内","x":-43.487,"z":655.997,"y":414.002,"heading":0.0013,"yaw":-2.349,"pitch":-0.08,"radius":4.5},
+    {"id":"south-st-north","name":"雁塔游览线 Y1 · 南大街（返程）","label":"南大街","x":-42.77,"z":182.006,"y":415.719,"heading":0.0016,"yaw":-2.348,"pitch":-0.08,"radius":4.5},
+    {"id":"bell-north-north","name":"雁塔游览线 Y1 · 钟楼北（返程）","label":"钟楼北","x":-34.535,"z":-211.499,"y":411.541,"heading":0.0112,"yaw":-2.339,"pitch":-0.08,"radius":4.5},
+    {"id":"beidajie-north","name":"雁塔游览线 Y1 · 北大街（返程）","label":"北大街","x":-33.008,"z":-1063.768,"y":407.503,"heading":0.0171,"yaw":-2.333,"pitch":-0.08,"radius":4.5}
+  ],
+  "config": {
+    "prefix": "陕A",
+    "name": "西安公交",
+    "lines": [
+      {
+        "id": "east", "number": "611",
+        "ways": [[30535],[30555],[30564],[30592],[30577,6],[30578],[30580],[30581],[30598],[29923],[29941],[29948,4],[30653],[30666]],
+        "stops": ["qiaozikou-east","guangji-east","bell-west-east","bell-east-east","duanlu-east","dacha-east"]
+      },
+      {
+        "id": "west", "number": "611",
+        "ways": [[29958],[29942,0,4],[29940],[29922],[29916,5],[29884],[29850],[29852],[29853],[29841,0,3],[29834],[29822],[29800],[29796]],
+        "stops": ["dacha-west","duanlu-west","bell-east-west","bell-west-west","guangji-west","qiaozikou-west"]
+      },
+      {
+        "id": "south", "number": "Y1",
+        "ways": [[26884],[27578],[27562],[28229,0,4],[28746],[29250],[29854,1],[29847],[29853],[30579],[30578],[30575,0,2],[30591],[31813],[31792,8],[32782],[32790],[32792],[32789],[32788],[33625],[33626,0,5],[34126,0,1],[34133],[34785],[35312],[35958],[36519],[37511],[38003],[38011],[38010],[38009],[38508,4],[39544],[39545],[40145,0,1],[39617],[39631],[39657],[39691],[39701]],
+        "stops": ["beidajie-south","bell-north-south","south-st-south","gate-south","yongning-south","nanshao-south","stadium-south","flyover-south","xiaozhai-south","museum-south","pagoda-south"]
+      },
+      {
+        "id": "north", "number": "Y1",
+        "ways": [[39714],[39690],[39681],[39686],[39632],[39619,0,5],[39543],[38507],[37986],[38001],[37505,0,2],[37512],[37513],[36520],[35959],[35313],[34134],[33620,7],[33628],[32819],[32817],[32821],[32820],[31798],[31814],[31812],[30590],[30593],[30581],[29851],[29850],[29842],[29860],[28744],[28233],[27566],[26885]],
+        "stops": ["pagoda-north","museum-north","xiaozhai-north","flyover-north","stadium-north","nanshao-north","yongning-north","gate-north","south-st-north","bell-north-north","beidajie-north"]
+      }
+    ]
+  }
+}

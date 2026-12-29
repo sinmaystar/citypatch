@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {busRoute,laneOffset,roadGraph,locate,sample} from './lanes.js'
+import {traffic,overlap} from './flow.js'
+import {create} from './index.js'
+import {vehicle,cars} from './vehicles.js'
+import {coach,taxi} from './models/coach.js'
+import {inflate} from '../../src/engine/archive.js'
+import {readCars} from '../../src/models/vehicles/fleet/cars.js'
+import {assets,check} from './build.mjs'
+
+const f={type:17,points:[-100,0,0,0,100,0,240,0],width:14.4,oneWay:false,lanes:4}
+const sites=[0,100,200].map((x,i)=>({id:'station'+i,label:'Platform '+i,name:'Stop '+i,x,y:10,z:9,heading:Math.PI/2,yaw:-.78,radius:4.5}))
+const line={id:'out',number:'12',ways:[[1]],stops:sites.map(s=>s.id)}
+const config={prefix:'A',name:'Bus',lines:[line]}
+const road={
+  way:id=>id===1?f:undefined,
+  cell:()=>[],
+  roadY:()=>10,
+  signal:()=>false,
+  signalPhase:()=>'green'
+}
+
+test('both directions keep right and follow the deck ahead of the rear axle',()=>{
+  const ramp={...f,bridge:true}
+  const map={...road,cell:()=>[ramp],roadY:(e,x)=>e===ramp?30+x*.05:0}
+  assert.equal(laneOffset(f,0),5.4)
+  const graph=roadGraph(map)
+  for(const sign of [-1,1]){
+    const rng=()=>.36
+    const v=vehicle(17,rng)
+    const seed=graph.seeds({x:0,z:0},115,rng).find(q=>q.leg.fx===sign&&q.rank===0)
+    graph.start(v,seed,rng)
+    locate(map,v)
+    assert.equal(v.p.z*sign,5.4)
+    assert(Math.abs(v.p.y-30-v.p.x*.05)<.05)
+    assert(v.pitch*sign>0)
+  }
+  const east=roadGraph({...road,cell:()=>[{...ramp,oneWay:true}]})
+  assert(east.seeds({x:0,z:0},100,()=>.7).every(q=>q.leg.fx>0))
+})
+
+test('reject bad platform data and invalid survey references',()=>{
+  check({config,sites})
+  assert.throws(()=>check({config,sites:sites.slice(1)}))
+  assert.throws(()=>busRoute(road,{...line,ways:[[7]]},sites))
+  assert.throws(()=>busRoute(road,{...line,ways:[[1,1,42]]},sites))
+  assert.throws(()=>busRoute(road,{...line,ways:[[1,2,1]]},sites))
+  assert.throws(()=>busRoute(road,line,sites.map(site=>({...site,z:2}))))
+  assert.throws(()=>busRoute(road,{...line,stops:[...line.stops].reverse()},sites))
+  assert.throws(()=>busRoute(road,line,sites.map(site=>({...site,z:42}))))
+})
+
+function setup(map=road){
+  let active=false,plugin
+  const events=[]
+  const ctx={
+    sites,config,layers:{'urban-roads':map},player:{x:0,y:10,z:9,yaw:0,pitch:0},time:0,
+    terrain:{land:()=>10,ground:()=>10,inside:()=>false},
+    vehicles:{nearby:()=>[]},physics:{bystanders:()=>[],move:()=>false,hullBlocked:()=>false},
+    t:(key,args={})=>key+' '+Object.values(args).join(' '),
+    avatar:{settle(){},pose(p){Object.assign(ctx.player,p.position,{yaw:p.yaw,pitch:p.pitch,visible:p.visible})},checkpoint(){}},
+    focus:{
+      start(v){active=plugin.enter(v)!==false},
+      end(reason='leave'){if(plugin.exit(reason)!==false)active=false}
+    },
+    stage:{refresh(){}},camera:{cut(){}},
+    events:{emit:(name,value)=>events.push({name,...value})},
+    notify(){},sound(){},
+    save:{read:()=>({}),write:()=>true},
+    get available(){return !active}
+  }
+  plugin=create(ctx)
+  plugin.beforeRender()
+  const action=()=>plugin.near().fn()
+  function run(seconds,tap){
+    for(let i=0;i<seconds*30;i++){
+      ctx.time+=1/30
+      if(active)plugin.update(1/30,{taps:new Set(i?[]:[tap])})
+      else plugin.idle(1/30)
+    }
+  }
+  return {ctx,plugin,events,run,action}
+}
+
+test('the next-stop bell follows a real bus to the next kerb, then releases focus',()=>{
+  const {ctx,plugin,events,run,action}=setup()
+  assert.match(plugin.near().text,/board 12 Platform 2/)
+  action()
+  assert.equal(ctx.player.visible,false)
+  run(3,'KeyF')
+  assert.match(plugin.status(),/requested 12 Platform 1/)
+  assert(ctx.player.x>0&&ctx.player.x<30)
+  assert.equal(events.length,0)
+  run(19)
+  assert.equal(ctx.available,true)
+  assert.equal(ctx.player.x,100)
+  assert.equal(ctx.player.z,9)
+  assert.equal(ctx.player.visible,true)
+  assert.deepEqual(plugin.record(),{rides:1,route:'out',from:'station0',to:'station1',metres:100})
+  assert.deepEqual(events,[{name:'travel.ride',mode:'bus',metres:100,station:'station1'}])
+  assert.deepEqual(plugin.buttons,{})
+})
+
+test('express waits for a safe landing and interrupted trips earn no credit',()=>{
+  const {ctx,plugin,events,run,action}=setup()
+  action();run(2)
+  assert.match(plugin.near().text,/express Platform 1/)
+  ctx.physics.move=()=>true
+  action()
+  assert.equal(ctx.available,false)
+  assert.equal(events.length,0)
+  ctx.physics.move=()=>false
+  action()
+  assert.equal(ctx.available,true)
+  assert.equal(ctx.player.x,100)
+  assert.equal(events.length,1)
+  action()
+  ctx.focus.end('travel')
+  assert.equal(plugin.record().rides,1)
+})
+
+test('a pedestrian can stop a bus and a high bridge or boat does not interfere',()=>{
+  const {ctx,plugin,run}=setup()
+  const bus=plugin.bodies(0,0,12)[0]
+  const pedestrian={type:'pedestrian',width:.68,height:1.8,length:.68,speed:1.6,yaw:0,position:bus.position}
+  assert.equal(plugin.contact({...pedestrian,position:{...bus.position,y:18}}),undefined)
+  assert.equal(plugin.contact({...pedestrian,type:'vehicle',waterborne:true}),undefined)
+  const hit=plugin.contact(pedestrian)
+  assert(Math.abs(hit.position.z-bus.position.z)>bus.width/2)
+  ctx.player={x:30,z:5.4,y:10}
+  run(24)
+  const q=plugin.bodies(30,5,30).find(v=>v.id===bus.id)
+  assert(q&&q.speed<.2&&q.position.x+q.length/2<30)
+  ctx.player.z=10
+  run(3)
+  assert(plugin.bodies(30,5,40).find(v=>v.id===bus.id).speed>3)
+})
+
+test('the fleet archive supports both taxis and private cars at all three distances',async()=>{
+  const data=assets({asset:(_name,bytes)=>bytes})
+  const models=readCars(await inflate(data.fleet),cars)
+  for(const lod of [0,1,2]){
+    const body=models.roadCar('e6',lod)
+    const cab=taxi(body,cars[1])
+    cab.computeBoundingBox()
+    assert(cab.boundingBox.max.y>body.boundingBox.max.y+.1)
+    assert(cab.index.count>body.index.count)
+  }
+  const bus=coach(true)
+  bus.solid.computeBoundingBox()
+  assert(bus.solid.boundingBox.max.y>3)
+  assert(bus.glass.index.count>0)
+})
+
+test('red holds the front bumper, then green lets the same rider continue',()=>{
+  const avenue={...f,points:[-100,0,0,0,51,0,100,0,240,0]}
+  let phase='red'
+  const map={...road,way:()=>avenue,signal:x=>x===51,signalPhase:()=>phase}
+  const {ctx,plugin,run,action}=setup(map)
+  action();run(20,'KeyF')
+  const coach=plugin.bodies(51,5.4,24)[0]
+  assert(coach.position.x+coach.length/2<51)
+  assert(coach.position.x>35&&coach.speed<.1)
+  assert.equal(ctx.available,false)
+  phase='green';run(14)
+  assert.equal(ctx.player.x,100)
+  assert.equal(ctx.available,true)
+})
+
+test('an obstructed platform holds the coach and preserves the requested stop',()=>{
+  const {ctx,plugin,run,action}=setup()
+  action();ctx.physics.move=()=>true
+  run(26,'KeyF')
+  assert.equal(ctx.available,false)
+  assert.match(plugin.near().text,/getOff Platform 1/)
+  assert.equal(plugin.record().rides,0)
+  ctx.physics.move=()=>false
+  action()
+  assert.equal(ctx.player.x,100)
+  assert.equal(plugin.record().rides,1)
+})
+
+test('a right turn follows the road corner without swinging left into the adjacent lane',()=>{
+  const a={...f,points:[-100,0,0,0],oneWay:true}
+  const b={...a,points:[0,0,0,100]}
+  const service=busRoute({...road,way:i=>i?a:b},{...line,ways:[[1],[0]],stops:[]},[])
+  let before=sample(service.path,0)
+  for(let s=.5;s<service.path.at(-1).s;s+=.5){
+    const p=sample(service.path,s)
+    assert(p.x>=before.x-.001&&p.z>=before.z-.001)
+    assert(p.x<=-5.39&&p.z>=5.39)
+    assert(p.x>=-7.4||p.z<=7.4)
+    before=p
+  }
+})
+
+test('two loaded approaches cross the junction without overlapping or stopping indefinitely',()=>{
+  const east={...f,points:[-120,0,0,0,120,0]}
+  const south={...f,points:[0,-120,0,0,0,120]}
+  const map={...road,way:i=>i?east:south,signal:()=>true,
+    signalPhase:(x,z,yaw,time)=>(Math.abs(Math.sin(yaw))>.5)===(time%24<12)?'green':'red'}
+  const stops=[{id:'west',x:-62,z:9},{id:'east',x:70,z:9},{id:'north',x:-9,z:-62},{id:'south',x:-9,z:70}]
+  const routes=[[1,'west','east'],[0,'north','south']].map(([i,a,b])=>
+    busRoute(map,{...line,ways:[[i]],stops:[a,b]},stops))
+  const {ctx}=setup()
+  ctx.player={x:360,y:10,z:0}
+  const flow=traffic(ctx,map,routes,8)
+  const coaches=routes.map(l=>flow.dispatch(l,l.stops[0]))
+  ctx.player={x:27,y:10,z:38}
+  for(let i=0;i<50*20;i++){
+    ctx.time+=.05
+    flow.step(.05)
+    assert(!overlap(...coaches))
+  }
+  for(const coach of coaches)assert(coach.s>=coach.line.stops.at(-1).s-.1)
+})

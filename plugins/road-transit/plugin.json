@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "road-transit",
+  "title": "市区公交",
+  "version": "1.0.0",
+  "requires": ["assets", "avatar", "camera", "events", "physics", "save", "sound", "stage", "terrain", "vehicles", "weather"],
+  "layers": ["urban-roads"],
+  "dependencies": {},
+  "conflicts": ["traffic"]
+}

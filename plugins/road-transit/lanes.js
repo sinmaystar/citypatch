@@ -1,0 +1,297 @@
+const {abs,atan2,ceil,floor,hypot,max,min}=Math
+const vertex=(x,z)=>x+1048576*z
+const count=f=>f.oneWay?f.lanes:f.lanes/2
+export const distance2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
+
+// Rank zero is the lane against the right kerb in either direction.
+export function laneOffset(f,rank){
+  return f.width*(.5-(min(rank,count(f)-1)+.5)/f.lanes)
+}
+
+// Service roads sometimes run underneath a protruding facade. Leave a
+// shoulder only on those ways and carry it through the junction taper.
+const shoulder=new WeakMap()
+function kerb(map,f){
+  if(!map.obstructed||f.bridge||!f.oneWay||f.lanes<2)return 0
+  if(shoulder.has(f))return shoulder.get(f)
+  const probe=laneOffset(f,0)+1.49
+  let margin=0
+  for(let i=2;i<f.points.length&&!margin;i+=2){
+    const e=segment(f,i-2,i)
+    for(let d=0;d<e.length;d+=4){
+      if(map.obstructed(e.x+e.fx*d-e.fz*probe,e.z+e.fz*d+e.fx*probe,3.25)){
+        margin=.72
+        break
+      }
+    }
+  }
+  shoulder.set(f,margin)
+  return margin
+}
+
+function segment(f,i,j){
+  const p=f.points,x=p[i],z=p[i+1],X=p[j],Z=p[j+1]
+  const length=hypot(X-x,Z-z)
+  return {f,x,z,X,Z,length,fx:(X-x)/length,fz:(Z-z)/length}
+}
+
+// A cell is read once while the player stays in a neighbourhood. At a
+// junction use shared survey vertices, not nearest roads on other decks.
+export function roadGraph(map){
+  const cells=new Map()
+  function cell(i,j){
+    const key=i+4096*j
+    if(cells.has(key))return cells.get(key)
+    const list=[],nodes=new Map()
+    function add(e){
+      if(!e.length)return
+      list.push(e)
+      const k=vertex(e.x,e.z)
+      if(!nodes.has(k))nodes.set(k,[])
+      nodes.get(k).push(e)
+    }
+    for(const f of map.cell(i,j)){
+      if(!f.oneWay&&f.width<5.1)continue
+      for(let n=2;n<f.points.length;n+=2){
+        add(segment(f,n-2,n))
+        if(!f.oneWay)add(segment(f,n,n-2))
+      }
+    }
+    const index={list,nodes}
+    if(cells.size>900)cells.clear()
+    cells.set(key,index)
+    return index
+  }
+
+  function branches(last){
+    const {X,Z}=last
+    const edges=cell(floor(X/64),floor(Z/64)).nodes.get(vertex(X,Z))??[]
+    return edges.filter(e=>last.fx*e.fx+last.fz*e.fz>-.42)
+  }
+
+  // Avoid sending a queue down a street with no legal onward turn. Keep
+  // the search local even on long, sparsely connected mountain roads.
+  function through(e,distance=0,depth=0){
+    if(e.through!==undefined)return e.through
+    if(distance>=550||depth>=32)return true
+    const options=branches(e)
+    if(options.length>1)return e.through=true
+    if(!options.length)return e.through=false
+    const open=through(options[0],distance+e.length,depth+1)
+    if(!open||!depth)e.through=open
+    return open
+  }
+
+  function next(last,rank,rng){
+    const {f}=last
+    const junction=branches(last)
+    let choice,weight=0
+    for(const e of junction){
+      const align=last.fx*e.fx+last.fz*e.fz
+      if(!through(e))continue
+      const turn=last.fx*e.fz-last.fz*e.fx
+      if(f.ring&&!e.f.ring&&rank>=count(e.f))continue
+      let score=1+max(0,align)*2
+      if(f===e.f||f.name&&f.name===e.f.name)score*=3
+      if(align<-.33)score*=.04
+      if(f.type<18&&e.f.type===18)score*=.14
+      if(f.ring&&!e.f.ring)score=11
+      if(abs(turn)>.6&&(turn>0?rank!==0:rank!==count(f)-1))score*=.0001
+      weight+=score
+      if(rng()*weight<score)choice=e
+    }
+    return choice
+  }
+
+  function seeds(p,radius,rng){
+    const candidates=[],seen=new Set()
+    for(let i=floor((p.x-radius)/64);i<=floor((p.x+radius)/64);i++)
+    for(let j=floor((p.z-radius)/64);j<=floor((p.z+radius)/64);j++){
+      const {list}=cell(i,j)
+      for(const e of list){
+        if(seen.has(e.f))continue
+        seen.add(e.f)
+        const f=e.f
+        const spacing=f.ring?42:f.type===18?135:57
+        for(const leg of list){
+          if(leg.f!==f)continue
+          for(let rank=0;rank<count(f);rank++){
+            for(let s=spacing*rng();s<leg.length;s+=spacing){
+              const x=leg.x+leg.fx*s,z=leg.z+leg.fz*s
+              const d=hypot(x-p.x,z-p.z)
+              if(d<radius)candidates.push({leg,s,rank,d,score:d*(.7+.6*rng())})
+            }
+          }
+        }
+      }
+    }
+    return candidates.sort((a,b)=>a.score-b.score)
+  }
+
+  function extend(v,rng){
+    const path=v.path
+    if(v.i>60){path.splice(0,v.i-4);v.i=4}
+    while(!v.end&&path.at(-1).s<v.s+132){
+      const e=next(v.leg,v.rank,rng)
+      if(!e){
+        // A service lane with no onward connection can end in the
+        // middle of another carriageway. Park before the junction.
+        v.end=max(v.s,path.at(-1).s-15)
+        break
+      }
+      if(v.leg.f.ring&&e.f.ring&&v.rank>0&&rng()<.026)v.rank--
+      v.rank=min(v.rank,count(e.f)-1)
+      append(map,path,e,v.rank)
+      v.leg=e
+    }
+  }
+
+  function start(v,seed,rng){
+    v.s=seed.s;v.leg=seed.leg;v.rank=seed.rank
+    append(map,v.path,v.leg,v.rank)
+    extend(v,rng)
+    return through(seed.leg)
+  }
+  return {seeds,extend,start}
+}
+
+// A signal belongs to the approaching road. On a divided avenue the
+// second crossing is inside the same junction, past its stop line.
+function signal(map,e,path){
+  const {f,X,Z,fx,fz}=e
+  if(f.bridge||f.ring||!map.signalPhase)return
+  let stop=map.signal(X,Z)?4:0
+  if(f.type<=18){
+    for(const street of map.cell(floor(X/64),floor(Z/64))){
+      if(street===f||street.ring||street.type>=18||street.bridge)continue
+      const p=street.points
+      for(let i=0;i<p.length;i+=2){
+        if(p[i]!==X||p[i+1]!==Z)continue
+        const cross=segment(street,i,i?i-2:2)
+        if(abs(cross.fx*fz-cross.fz*fx)>.74)stop=max(stop,street.width/2+2.4)
+      }
+    }
+  }
+  if(!stop)return
+  const last=path.at(-1)
+  for(let i=path.length-2;i>=0&&path[i].s>last.s-31;i--){
+    if(path[i].signal)return
+  }
+  last.signal={x:X,z:Z,yaw:atan2(fx,-fz),stop}
+}
+
+function append(map,path,e,rank){
+  const {x,z,X,Z,fx,fz,length,f}=e
+  const k=laneOffset(f,rank)-(rank?0:kerb(map,f)),u=-fz*k,w=fx*k
+  let last=path.at(-1)
+  function put(x,z){
+    const s=last?last.s+hypot(x-last.x,z-last.z):0
+    last={x,z,s,f}
+    path.push(last)
+  }
+  let skip=0
+  if(last){
+    const prev=path.at(-2)
+    const distance=hypot(last.x-prev.x,last.z-prev.z)||1
+    const ax=(last.x-prev.x)/distance,az=(last.z-prev.z)/distance
+    const cross=ax*fz-az*fx
+    // Turn at the intersection of the two shifted lane lines. Averaging
+    // the ends on a right turn would first swing the bus to its left.
+    if(abs(cross)>.48&&ax*fx+az*fz>-.72){
+      const t=((x+u-last.x)*fz-(z+w-last.z)*fx)/cross
+      const ix=last.x+ax*t,iz=last.z+az*t
+      const start=(ix-x-u)*fx+(iz-z-w)*fz
+      const trim=min(cross>0?4.65:7.1,distance+t-.2,length-start-.2)
+      if(trim>1.5&&abs(start)<12&&abs(t)<12){
+        last.x=ix-ax*trim;last.z=iz-az*trim
+        last.s=prev.s+distance+t-trim
+        if(last.signal)last.signal.stop=max(.83,last.signal.stop+t-trim)
+        for(let j=1;j<=5;j++){
+          const a=(1-j/5)**2,b=(j/5)**2
+          put(ix+trim*(fx*b-ax*a),iz+trim*(fz*b-az*a))
+        }
+        skip=max(.01,start+trim+1)
+      }
+    }
+    if(!skip){
+      last.x=(last.x+x+u)*.5
+      last.z=(last.z+z+w)*.5
+      last.s=prev.s+max(.01,hypot(last.x-prev.x,last.z-prev.z))
+      last.f=f
+    }
+  }else put(x+u,z+w)
+  const parts=ceil(length/14)
+  for(let j=1;j<parts;j++){
+    const d=length*j/parts
+    if(d>skip)put(x+u+fx*d,z+w+fz*d)
+  }
+  put(X+u,Z+w)
+  signal(map,e,path)
+}
+
+export function nearest(path,p){
+  let best=Infinity,s=0
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],x=b.x-a.x,z=b.z-a.z
+    const t=min(1,max(0,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)))
+    const d=(p.x-a.x-x*t)**2+(p.z-a.z-z*t)**2
+    if(d<best){best=d;s=a.s+(b.s-a.s)*t}
+  }
+  return {s,d:Math.sqrt(best)}
+}
+
+export function busRoute(map,line,sites){
+  const path=[]
+  for(const [index,first=0,last] of line.ways){
+    const f=map.way(index)
+    if(!f)throw Error('Missing bus way '+index)
+    const end=last??f.points.length/2-1
+    if(first>=end||2*end>=f.points.length)throw Error('Invalid bus way span '+index)
+    for(let i=first*2;i<2*end;i+=2){
+      const e=segment(f,i,i+2)
+      if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+index)
+      append(map,path,e,0)
+    }
+  }
+  const stops=line.stops.map(id=>{
+    const site=sites.find(site=>site.id===id)
+    const {s,d}=nearest(path,site)
+    const a=sample(path,s),b=sample(path,s+1)
+    const right=(b.x-a.x)*(site.z-a.z)-(b.z-a.z)*(site.x-a.x)
+    if(d>10||right<1.5||s<6)throw Error('Bus stop must be on the right kerb '+id)
+    return {site,s:s-3.7}
+  })
+  if(stops.some((q,i)=>i&&q.s<=stops[i-1].s+24))throw Error('Bus stops out of sequence')
+  return {...line,path,stops}
+}
+
+export function sample(path,s,i=0,out={}){
+  while(i>0&&path[i].s>s)i--
+  while(i<path.length-2&&path[i+1].s<s)i++
+  const a=path[i],b=path[i+1],t=(s-a.s)/(b.s-a.s||1)
+  out.x=a.x+(b.x-a.x)*t
+  out.z=a.z+(b.z-a.z)*t
+  out.f=a.f
+  out.i=i
+  return out
+}
+
+export function locate(map,v){
+  const {path,s,p,model}=v
+  const {frontZ,rearZ,track}=model
+  const centre=sample(path,s,v.i,p)
+  const a=sample(path,s-frontZ,centre.i,v.front)
+  const b=sample(path,s-rearZ,centre.i,v.rear)
+  const dx=a.x-b.x,dz=a.z-b.z,length=hypot(dx,dz)||1
+  v.fx=v.rz=dx/length
+  v.fz=dz/length;v.rx=-v.fz
+  v.yaw=atan2(dx,-dz)
+  v.i=centre.i;v.f=centre.f;v.frontWay=a.f;v.rearWay=b.f
+  p.x=p.x*.5+.25*(a.x+b.x);p.z=p.z*.5+.25*(a.z+b.z)
+  const u=v.rx*track*.5,w=v.rz*track*.5
+  const fl=map.roadY(a.f,a.x-u,a.z-w),fr=map.roadY(a.f,a.x+u,a.z+w)
+  const bl=map.roadY(b.f,b.x-u,b.z-w),br=map.roadY(b.f,b.x+u,b.z+w)
+  v.roll=atan2(fr+br-fl-bl,2*track)
+  v.pitch=atan2(fl+fr-bl-br,2*(rearZ-frontZ))
+  p.y=max(map.roadY(v.f,p.x,p.z)-.065,((fl+fr)*rearZ-(bl+br)*frontZ)*.5/(rearZ-frontZ))+.009
+}

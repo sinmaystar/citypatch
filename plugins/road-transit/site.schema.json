@@ -1,0 +1,5 @@
+{
+  "type": "object",
+  "properties": {"heading": {"type": "number", "minimum": -6.284, "maximum": 6.284}},
+  "required": ["heading", "label", "y"]
+}

@@ -1,0 +1,159 @@
+import * as T from 'three'
+import {finish} from '../../../src/models/vehicles/fleet/finish.js'
+import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
+import {rgb} from '../../../src/models/structures/kit.js'
+import {distance2} from '../lanes.js'
+import {coach,taxi} from './coach.js'
+import {display} from './display.js'
+import {lowBeams} from './low-beams.js'
+
+function printSheet({prefix,name},lines){
+  const sheet=document.createElement('canvas')
+  sheet.width=384;sheet.height=64*40
+  const c=sheet.getContext('2d')
+  c.textAlign='center';c.textBaseline='middle'
+  function row(i,text,bg,fg,size){
+    const y=sheet.height-64*(i+1)
+    c.fillStyle=bg;c.fillRect(0,y,sheet.width,64)
+    c.font='bold '+size+'px sans-serif'
+    c.fillStyle=fg;c.fillText(text,192,y+33,367)
+    return y
+  }
+  row(2,/* on sign */'出 租  TAXI','#f0fbea','#097451',54)
+  row(3,/* on sign */'出租汽车','#eef5e7','#006d55',54)
+  row(4,name,'#00a0a1','#fcfff3',51)
+  for(let i=0;i<11;i++){
+    const plate=prefix+'·'+(46102+i*2727)
+    for(const r of [9,20]){
+      if(i<5)row(r+i,prefix+'·D'+(29630+i*8971),'#85e79d','#0e211b',55)
+      else row(r+i,plate,'#185daf','#ffffff',55)
+    }
+  }
+  for(const [i,line] of lines.entries()){
+    const y=row(31+i,line.number+'   '+line.stops.at(-1).site.label,'#101517','#ffad2e',51)
+    c.fillStyle='rgba(0, 0, 0, .44)'
+    for(let u=0;u<384;u+=4)c.fillRect(u,y,1,64)
+    for(let w=0;w<64;w+=4)c.fillRect(0,y+w,384,1)
+  }
+  const atlas=new T.CanvasTexture(sheet)
+  atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4
+  return atlas
+}
+
+const fragment=`
+  varying vec3 worldBlock;
+  varying float facadeShade;
+  uniform float sgDay,sgNight,sgWet,sgRain;
+  uniform vec3 sgSolar;
+  const vec3 sgSunTint=vec3(1.,.88,.68);
+  const float sgDirect=.85;
+  vec3 reflectedGlazing(vec3 ray,vec3 point,float dist,float gloss){
+    float h=smoothstep(.01,.87,ray.y);
+    vec3 sky=mix(vec3(.72,.76,.81),vec3(.21,.47,.86),h)*sgDay;
+    vec3 city=vec3(.11,.15,.18)*sgDay+vec3(.038,.028,.023)*sgNight;
+    return mix(city,sky,smoothstep(.014,.32,ray.y));
+  }
+  vec3 deckReflection(vec3 env,vec3 point,vec3 ray,float roughness,out float indoor){
+    indoor=0.;
+    return env;
+  }`
+
+function film(lighting,atlas,inside){
+  const m=finish(lighting,atlas,null,true)
+  const setup=m.onBeforeCompile
+  m.customProgramCacheKey=()=>'city-bus-glazing'
+  m.onBeforeCompile=s=>{
+    setup(s)
+    s.uniforms.inside=inside
+    s.fragmentShader='uniform float inside;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      float angle=1.-abs(dot(normalize(vViewPosition),normal));
+      float outsideAlpha=.39+.55*pow(angle,2.7);
+      diffuseColor.a=mix(outsideAlpha,.047,inside*(1.-smoothstep(9.,12.,length(vViewPosition))));
+      #include <opaque_fragment>
+    `)
+  }
+  return m
+}
+
+export function fleet(ctx,map,lines,models,capacity){
+  const uniforms={sgSolar:{value:new T.Vector3()}}
+  for(const key of ['sgNight','sgDay','sgRain','sgWet'])uniforms[key]={value:0}
+  const lighting={fragment,bind:s=>Object.assign(s.uniforms,uniforms)}
+  const atlas=printSheet(ctx.config,lines)
+  const enamel=finish(lighting,atlas),inside={value:0},glass=film(lighting,atlas,inside)
+  const contacts=roadContacts(ctx.stage,capacity+8,{roadY:map.roadY,land:ctx.terrain.land,weather:ctx.weather,uniforms})
+  const board=display(ctx),lamps=lowBeams(ctx.stage,map,capacity+8)
+  const batches=new Map(),frame=new T.Object3D()
+  function batch(v,lod){
+    const key=(v.kind==='taxi'?'taxi':v.model.id)+lod
+    if(batches.has(key))return batches.get(key)
+    const body=v.line?coach(lod):{solid:models.roadCar(v.model.id,lod).clone()}
+    if(v.kind==='taxi')body.solid=taxi(body.solid,v.model)
+    const objects=[]
+    for(const [part,g] of Object.entries(body)){
+      if(!g)continue
+      const mesh=new T.InstancedMesh(g,part==='glass'?glass:enamel,capacity+8)
+      mesh.frustumCulled=false;mesh.castShadow=part==='solid'&&lod>0;mesh.receiveShadow=true
+      mesh.name='Street '+key+' '+part;mesh.count=0
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      for(const [name,n] of [['paint',4],['drive',4],['springLoad',4],['fleet',2]]){
+        const attr=new T.InstancedBufferAttribute(new Float32Array((capacity+8)*n),n)
+        g.setAttribute(name,attr.setUsage(T.DynamicDrawUsage))
+      }
+      ctx.stage.add(mesh);objects.push(mesh)
+    }
+    batches.set(key,objects)
+    return objects
+  }
+  function draw(vehicles,observer,rider){
+    const w=ctx.weather()
+    uniforms.sgNight.value=w.night;uniforms.sgDay.value=w.day
+    uniforms.sgRain.value=w.rain;uniforms.sgWet.value=w.wet
+    const hour=(w.hour-12)*Math.PI/12
+    uniforms.sgSolar.value.set(-Math.sin(hour),Math.cos(hour),.52).normalize()
+    for(const group of batches.values())for(const mesh of group)mesh.count=0
+    inside.value=rider?1:0
+    if(!rider)board.draw(null)
+    for(const v of vehicles){
+      const d=distance2(v.p,observer)+(v.p.y-observer.y)**2
+      if(d>370**2)continue
+      const level=v.line?+(d<97**2):d<26**2?2:d<93**2?1:0
+      const colour=rgb(v.paint)
+      frame.position.copy(v.p)
+      frame.rotation.set(v.pitch,-v.yaw,v.roll,'YXZ')
+      frame.updateMatrix()
+      if(rider?.v===v)board.draw(rider,frame)
+      const turn=Math.abs(v.bend)>.31?Math.sign(v.bend):0
+      const blink=ctx.time%1<.5?turn:0
+      const plate=v.model.ev||v.line?v.plate%5:5+v.plate%6
+      for(const mesh of batch(v,level)){
+        const index=mesh.count++
+        mesh.setMatrixAt(index,frame.matrix)
+        const {paint,drive,fleet}=mesh.geometry.attributes
+        paint.setXYZW(index,colour.r,colour.g,colour.b,.91)
+        drive.setXYZW(index,v.spin,v.steer,v.reverse>0?1.15:+v.brake,blink)
+        fleet.setXY(index,plate+(v.line?lines.indexOf(v.line)*.125:0),v.doors)
+      }
+      if(d<145**2)contacts.put(v,d)
+      if(w.night>.025)lamps.put(v,d)
+    }
+    for(const group of batches.values())for(const mesh of group){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      const {paint,drive,fleet}=mesh.geometry.attributes
+      for(const attr of [mesh.instanceMatrix,paint,drive,fleet]){
+        attr.clearUpdateRanges();attr.addUpdateRange(0,mesh.count*attr.itemSize)
+        attr.needsUpdate=true
+      }
+    }
+    contacts.finish()
+    lamps.finish(w.night,w.wet)
+  }
+  function dispose(){
+    for(const group of batches.values())for(const mesh of group){
+      ctx.stage.remove(mesh);mesh.dispose();mesh.geometry.dispose()
+    }
+    board.dispose();lamps.dispose();contacts.dispose();enamel.dispose();glass.dispose();atlas.dispose()
+  }
+  return {draw,dispose}
+}

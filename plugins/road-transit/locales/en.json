@@ -1,0 +1,30 @@
+{
+  "title": "City bus",
+  "boarded": "Bus {number} · Next stop, {stop}",
+  "blocked": "The platform is blocked. Try again.",
+  "arrival": "Arrived at {stop}",
+  "unsaved": "Arrived at {stop} · Could not save trip",
+  "getOff": "Get off at {stop}",
+  "express": "Skip to {stop} and get off",
+  "board": "Board {number} to {stop}",
+  "cancel": "Stop waiting for {number}",
+  "wait": "Wait for bus {number}",
+  "approaching": "Bus {number} is on its way",
+  "busy": "Bus lane blocked. Try again shortly.",
+  "atStop": "Bus {number} is here",
+  "next": "{number} · Next stop, {stop} · {speed} km/h",
+  "requested": "{number} · Stop requested at {stop} · {speed} km/h",
+  "controls": "F Stop bell   Space Change seat   E Get off or skip",
+  "undo": "Cancel bell",
+  "bell": "Stop bell",
+  "forward": "Front seat",
+  "window": "Window seat",
+  "exit": "Get off",
+  "skip": "Arrive now",
+  "trips": {
+    "one": "{count} bus ride",
+    "other": "{count} bus rides"
+  },
+  "display": "Next stop  {stop}",
+  "dwell": "{number} · At {stop}"
+}

@@ -1,0 +1,29 @@
+{
+  "title": "市区公交",
+  "boarded": "已乘上 {number} 路 · 下一站 {stop}",
+  "blocked": "下车处被挡住了，请稍后再试。",
+  "arrival": "已到站 · {stop}",
+  "unsaved": "已到站 · {stop} · 行程未能保存",
+  "getOff": "下车 · {stop}",
+  "express": "直达{stop}下车",
+  "board": "乘 {number} 路 · 开往{stop}",
+  "cancel": "取消等候 {number} 路",
+  "wait": "等候 {number} 路",
+  "approaching": "{number} 路正在驶来",
+  "busy": "车道拥堵，请稍后再试。",
+  "atStop": "{number} 路已进站",
+  "next": "{number} 路 · 下一站 {stop} · {speed} km/h",
+  "requested": "{number} 路 · 已按铃 · {stop}下车 · {speed} km/h",
+  "controls": "F 下车铃   空格 换座   E 下车或直达",
+  "undo": "取消按铃",
+  "bell": "下车铃",
+  "forward": "前排",
+  "window": "靠窗",
+  "exit": "下车",
+  "skip": "直达下车",
+  "trips": {
+    "other": "公交 {count} 次"
+  },
+  "display": "下一站  {stop}",
+  "dwell": "{number} 路 · 本站 {stop}"
+}

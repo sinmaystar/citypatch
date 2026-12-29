@@ -1,0 +1,320 @@
+import {random} from '../../src/engine/sampling.js'
+import {distance2,locate,nearest,roadGraph,sample} from './lanes.js'
+import {vehicle} from './vehicles.js'
+
+const {abs,min,max,sqrt,sin,cos,atan2}=Math
+const clamp=(x,a,b)=>max(a,min(b,x))
+const limit=v=>v.f.ring?8:v.f.type===16?19:v.line?11:v.f.type===17?13:8
+const bin=(x,z)=>Math.floor(x/32)+4096*Math.floor(z/32)
+const around=[-4097,-4096,-4095,-1,0,1,4095,4096,4097]
+
+function obstacle(position,width,length,height,yaw=0,speed=0){
+  const fx=sin(yaw),fz=-cos(yaw)
+  return {p:position,width,length,height,fx,fz,rx:-fz,rz:fx,speed}
+}
+
+// Separating axes give the direction to push an intruding player, including
+// at oblique contacts with the front or rear corner of a long bus.
+export function overlap(a,b,pad=0){
+  const x=a.p.x-b.p.x,z=a.p.z-b.p.z
+  if(abs(x)>14||abs(z)>14||a.p.y>b.p.y+b.height-.06||b.p.y>a.p.y+a.height-.06)return
+  let depth=Infinity,dx,dz
+  for(const v of [a,b]){
+    const w=v===a?b:a
+    const along=abs(v.fx*w.fx+v.fz*w.fz),cross=abs(v.fx*w.rx+v.fz*w.rz)
+    const u=x*v.fx+z*v.fz,r=x*v.rx+z*v.rz
+    const d=(v.length+w.length*along+w.width*cross)*.5+pad-abs(u)
+    const e=(v.width+w.width*along+w.length*cross)*.5+pad-abs(r)
+    if(d<=0||e<=0)return
+    if(d<depth){depth=d;dx=u<0?-v.fx:v.fx;dz=u<0?-v.fz:v.fz}
+    if(e<depth){depth=e;dx=r<0?-v.rx:v.rx;dz=r<0?-v.rz:v.rz}
+  }
+  return {depth,dx,dz}
+}
+
+function lookAhead(v){
+  const n=v.line?4:2.55
+  const trace=v.trace??=[]
+  v.joining=false
+  for(let i=0;i<10;i++){
+    const q=trace[i]??={}
+    sample(v.path,v.s+n*i,v.i,q)
+    if(!v.f.ring&&q.f.ring&&i*n<23)v.joining=true
+  }
+}
+
+function follow(v,b){
+  const x=b.p.x-v.p.x,z=b.p.z-v.p.z
+  if(abs(x)>32||abs(z)>32||abs(v.p.y-b.p.y)>2.15)return Infinity
+  const d=x*v.fx+z*v.fz,u=x*v.rx+z*v.rz
+  const c=b.fx*v.fx+b.fz*v.fz,s=b.fx*v.rx+b.fz*v.rz
+  const merging=v.joining&&b.f?.ring&&c>.25
+  if(!merging&&b.id&&c>.7){
+    const lead=x*(b.fx+v.fx)+z*(b.fz+v.fz)
+    if(abs(lead)<.4?b.id>v.id:lead<0)return Infinity
+  }
+  if(!merging&&d<0&&(!b.id||c>.45||abs(s)<.3))return Infinity
+  const gap=d-.5*(v.length+b.length*abs(c)+b.width*abs(s))
+  const room=(v.width+b.width*abs(c)+b.length*abs(s))*.5
+  const ahead=sample(v.path,v.s+d,v.i,v.ahead)
+  const across=(b.p.x-ahead.x)*v.rx+(b.p.z-ahead.z)*v.rz
+  if(d>0&&(!b.id||c>.88||abs(u)<1.6)&&abs(across)<room+.12&&abs(u)<room+1.2){
+    const pace=max(0,c*b.speed)
+    return min(sqrt(max(0,pace*pace+6*(gap-1.9))),max(0,(gap-1.12)*.89+pace*.52))
+  }
+  if(!b.id||abs(u)>25||!merging&&c>.98&&abs(v.bend)<.04&&abs(b.bend)<.04)return Infinity
+  const touch=(v.width+b.width)*.5+.77
+  const n=v.line?4:2.55,m=b.line?4:2.55
+  // Pick the same conflict point for both drivers, even on a curved
+  // approach. Compare the distances of both front bumpers to that point.
+  let priority=Infinity,ours,other
+  for(let i=0;i<v.trace.length;i++){
+    for(let j=0;j<b.trace.length;j++){
+      const reach=i*n+j*m
+      if(reach>=priority)break
+      const d=distance2(v.trace[i],b.trace[j])
+      if(d>touch*touch)continue
+      const score=reach+d*.35
+      if(score>=priority)continue
+      priority=score;ours=i*n-v.length*.5;other=j*m-b.length*.5
+    }
+  }
+  if(!Number.isFinite(priority)||other>8&&b.speed<.2)return Infinity
+  if(merging&&ours>0&&other<ours+1.8*b.speed+3){
+    return sqrt(max(0,4.8*(ours-4.1)))
+  }
+  const defer=abs(ours-other)<2.5?
+    (v.f.ring!==b.f.ring?b.f.ring:b.id<v.id):ours>other
+  return defer?sqrt(max(0,5*(ours-2.1))):Infinity
+}
+
+function desired(map,v,time){
+  const ahead=sample(v.path,v.s+max(8,v.speed*1.1),v.i,v.ahead)
+  const x=ahead.x-v.p.x,z=ahead.z-v.p.z
+  v.bend=atan2(x*v.rx+z*v.rz,x*v.fx+z*v.fz)
+  v.steer=clamp(v.bend*.74,-.47,.47)
+  let target=limit(v)*v.scale/(1+abs(v.bend)*1.83)
+  if(v.joining)target=min(target,6.4)
+  const stop=v.next?.s??v.end??Infinity
+  let gap=stop-v.s
+  v.red=Infinity
+  for(let i=v.i+1;i<v.path.length;i++){
+    const q=v.path[i]
+    if(!q.signal)continue
+    const d=q.s-v.s-v.length*.5-q.signal.stop
+    if(d>52)break
+    if(d<-.12)continue
+    const {x,z,yaw}=q.signal
+    const phase=map.signalPhase(x,z,yaw,time)
+    if(phase==='red'||phase==='amber'&&d>.16*v.speed**2)v.red=min(v.red,d)
+  }
+  gap=min(gap,v.red)
+  if(v.hold>0||v.depart>0)return 0
+  target=min(target,sqrt(max(0,(v.line?4.6:6.4)*gap)),max(0,gap*1.8))
+  return target
+}
+
+export function traffic(ctx,map,lines,capacity){
+  const graph=roadGraph(map),rng=random(68157)
+  const traffic=[],bins=new Map()
+  let serial=0,origin,refresh=0,lastImpact=-1
+  const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
+    const {id,kind,p,yaw,speed,width,length,height,model:m}=v
+    return {type:'vehicle',waterborne:false,id,kind,position:{x:p.x,y:p.y,z:p.z},yaw,speed,width,length,height,
+      beam:[-m.headZ,m.headX,m.headY,v.line?2.45:1.97]}
+  })
+
+  function obstructed(v){
+    // A wall parapet may project over an open arch. Match its vertical
+    // interval to the coach, just as for a car on a crossing bridge.
+    const {x,y,z}=v.p
+    const wall=ctx.terrain.inside(x,z)
+    return wall&&wall.base<y+v.height&&wall.base+wall.h>y+.13
+  }
+
+  function clear(v,others){
+    if(obstructed(v))return false
+    for(const b of others){
+      if(abs(v.p.y-b.p.y)>2.3)continue
+      const x=b.p.x-v.p.x,z=b.p.z-v.p.z
+      if(abs(x)>20||abs(z)>20)continue
+      if(overlap(v,b,.42))return false
+      if(abs(x*v.rx+z*v.rz)<(v.width+b.width)*.5+.38&&
+        abs(x*v.fx+z*v.fz)<(v.length+b.length)*.5+9)return false
+    }
+    return true
+  }
+
+  function coach(line,s,others){
+    const v=vehicle(++serial,rng,line)
+    v.s=s;v.next=line.stops.find(stop=>stop.s>=s)
+    v.end=line.path.at(-1).s-6
+    locate(map,v)
+    if(!clear(v,traffic)||!clear(v,others))return
+    v.speed=min(8,desired(map,v,ctx.time))
+    traffic.push(v)
+    return v
+  }
+
+  function dispatch(line,stop){
+    const inbound=traffic.filter(v=>v.line===line&&(v.served===stop&&v.depart>.5||v.next===stop))
+      .sort((a,b)=>b.s-a.s)
+    if(inbound[0]?.s>=stop.s-70)return inbound[0]
+    const others=obstacles(ctx.player)
+    for(const offset of [47,33,62,78,20,8]){
+      if(stop.s>offset){
+        const bus=coach(line,stop.s-offset,others)
+        if(bus)return bus
+      }
+    }
+    return inbound[0]
+  }
+
+  function obstacles(p,riding){
+    const list=[]
+    for(const b of ctx.vehicles.nearby(p.x,p.z,350)){
+      if(!b.waterborne)list.push(obstacle(b.position,b.width,b.length,b.height,b.yaw,b.speed))
+    }
+    if(!riding&&!p.seated)list.push(obstacle(p,.75,.75,1.75))
+    for(const q of ctx.physics.bystanders(p.x,p.z,130))list.push(obstacle(q,.63,.63,1.76))
+    return list
+  }
+
+  function replenish(p,reset,others){
+    for(const line of lines){
+      const q=nearest(line.path,p)
+      if(q.d>270)continue
+      const s=clamp(q.s+(reset?line===lines[0]?56:-130:-260),12,line.path.at(-1).s-25)
+      if(!reset&&distance2(sample(line.path,s),p)<136**2)continue
+      const stop=reset&&line.stops.find(o=>distance2(o.site,p)<o.site.radius**2&&abs(o.site.y-p.y)<1.4)
+      if(stop){
+        const v=coach(line,stop.s,others)
+        if(v){dock(v,stop);v.depart=12;v.doors=1}
+      }else if(!traffic.some(v=>v.line===line&&abs(v.s-s)<412))coach(line,s,others)
+    }
+    const seeds=graph.seeds(p,305,rng)
+    for(const seed of seeds){
+      if(traffic.length>=capacity)break
+      if(seed.d<(reset?9:147))continue
+      const v=vehicle(++serial,rng)
+      if(!graph.start(v,seed,rng)||v.end!=null)continue
+      locate(map,v)
+      if(!clear(v,traffic)||!clear(v,others))continue
+      v.speed=min(desired(map,v,ctx.time),limit(v)*(.45+rng()*.41))
+      traffic.push(v)
+    }
+  }
+
+  function dock(v,stop){
+    v.s=stop.s;v.served=stop
+    v.next=v.line.stops[v.line.stops.indexOf(stop)+1]
+    v.speed=0;v.depart=5.6;v.brake=true;v.doorSound=true
+    locate(map,v)
+  }
+
+  function advance(v,dt){
+    v.depart=max(0,v.depart-dt);v.hold=max(0,v.hold-dt)
+    if(v.line){
+      v.doors=clamp(v.doors+(v.depart>.65?1:-1)*dt*1.8,0,1)
+      if(v.depart<=0)v.served=null
+    }else graph.extend(v,rng)
+    const binId=bin(v.p.x,v.p.z)
+    let target=desired(map,v,ctx.time)
+    const close=[]
+    for(const offset of around){
+      const row=bins.get(binId+offset)
+      if(!row)continue
+      for(const b of row)if(b!==v){
+        const safe=follow(v,b)
+        // At a stopped merge a car can be waiting for a bumper already
+        // behind its own. Inch past it only while the swept body is clear.
+        const creep=b.id&&v.wait>2.6&&b.wait>1.1&&b.speed<.3&&abs(v.fx*b.fz-v.fz*b.fx)>.25
+        target=min(target,creep?max(safe,.78):safe)
+        if(distance2(v.p,b.p)<13**2)close.push(b)
+      }
+    }
+    const prev=v.s
+    const speed=v.speed+clamp(target-v.speed,-dt*(v.line?4:6),dt*(v.line?1.89:2.87))
+    v.brake=target<v.speed-.3||speed<.25
+    v.speed=max(0,speed)
+    const gap=min(v.red,(v.next?.s??v.end??Infinity)-v.s)
+    if(v.reverse>0){
+      v.reverse=max(0,v.reverse-dt)
+      v.speed=0
+      v.s=max(v.path[0].s,v.s-dt*.95)
+    }else v.s+=min(max(0,gap),v.speed*dt)
+    if(v.s!==prev){
+      locate(map,v)
+      const conflict=close.find(b=>overlap(v,b,.08))
+      if(conflict||obstructed(v)){
+        // A trailer corner sweeping across a taper can pin two stopped
+        // vehicles. Let the rear driver open the gap at walking speed.
+        if(conflict?.id&&v.wait>1&&conflict.wait>1){
+          const x=conflict.p.x-v.p.x,z=conflict.p.z-v.p.z
+          const rear=x*v.fx+z*v.fz>0?v:conflict
+          if(!rear.served&&rear.hold<=0){rear.reverse=1.55;rear.hold=2.4}
+        }
+        v.s=prev;v.speed=0;v.brake=true
+        locate(map,v)
+      }
+    }
+    if(v.next&&v.next.s-v.s<.08)dock(v,v.next)
+    v.wait=v.speed<.9?v.wait+dt:0
+    v.spin=(v.spin+(v.s-prev)/v.model.radius)%(Math.PI*2)
+  }
+
+  function step(dt,rider){
+    const p=ctx.player,others=obstacles(p,rider)
+    const reset=!origin||distance2(origin,p)>360**2
+    if(reset||refresh<=0||distance2(origin,p)>64**2){
+      origin=p;refresh=2.6
+      for(let i=traffic.length-1;i>=0;i--){
+        const v=traffic[i],d=distance2(v.p,p)
+        if(v!==rider&&(d>345**2||v.wait>15&&d>102**2))traffic.splice(i,1)
+      }
+      if(p.y-ctx.terrain.land(p.x,p.z)<330)replenish(p,reset,others)
+    }
+    refresh-=dt
+    bins.clear()
+    for(const v of [...traffic,...others]){
+      const k=bin(v.p.x,v.p.z)
+      if(!bins.has(k))bins.set(k,[])
+      bins.get(k).push(v)
+    }
+    for(const v of traffic)lookAhead(v)
+    for(const v of traffic)advance(v,dt)
+  }
+
+  function contact(body){
+    if(body.waterborne)return
+    const foot=body.type==='pedestrian'
+    const p={...body.position}
+    const player=obstacle(p,body.width,body.length,body.height,body.yaw,body.speed)
+    let hit=0,touched=false
+    for(const v of traffic){
+      const q=overlap(player,v,.055)
+      if(!q)continue
+      v.hold=.7
+      const force=v.speed*(q.dx*v.fx+q.dz*v.fz)-body.speed*(q.dx*player.fx+q.dz*player.fz)
+      v.speed=0
+      hit=max(hit,force)
+      const position={x:p.x+q.dx*q.depth,y:p.y,z:p.z+q.dz*q.depth}
+      const blocked=foot?ctx.terrain.inside(position.x,position.z):ctx.physics.hullBlocked({...body,position})
+      if(!blocked)Object.assign(p,position)
+      touched=true
+    }
+    if(!touched)return
+    if(!foot&&hit>2.6&&ctx.time-lastImpact>.45){
+      ctx.sound('hit')
+      lastImpact=ctx.time
+    }
+    return {position:p,speed:foot?body.speed:body.speed*.12,hit,shake:ctx.reducedMotion?0:min(.19,hit*.018)}
+  }
+  function reset(keep){
+    traffic.length=0
+    if(keep)traffic.push(keep)
+    origin=null
+  }
+
+  return {vehicles:traffic,dispatch,dock,step,reset,contact,bodies}
+}

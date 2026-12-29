@@ -54,7 +54,7 @@ function walkingFeet(person,state,height,width,sway,step,waist,twist){
 function arms(person,body,state,stride,t,seated){
   const {style,role,umbrella,grip}=person
   const phone=style===1||style===4,bag=style===11||style===12||style===3
-  const {fitted,rhythm,height,width,step,chat,order}=state
+  const {fitted,rhythm,height,width,step,chat,order,photo}=state
   const beat=sin(t*2.4+rhythm),wave=cos(t*4.6+rhythm)
   const run=role==='runner'?step.pulse:0
   for(let i=0;i<2;i++){
@@ -72,7 +72,7 @@ function arms(person,body,state,stride,t,seated){
       const prep=.5+.5*sin(2.84*t+rhythm+i)
       tip.set((.165-.057*prep)*side+.049*beat,1.026+.118*prep,-.283-.131*prep)
       if(i)tip.y+=chat*(.067+.039*beat)
-    }else if(!i&&phone)tip.set(-.113+.014*beat,seated?.847:1.283,-.369+.016*beat)
+    }else if(!i&&phone)tip.set(-.113+.014*beat+.045*photo,seated?.847:1.283+.254*photo,-.369+.016*beat-.022*photo)
     else if(seated){
       const along=.061*sin(rhythm+.6)+side*.068*cos(rhythm*3)
       tip.set(.009*side,-.313+along,-.106+.004*beat).applyMatrix4(bones[2+i])
@@ -97,6 +97,7 @@ function arms(person,body,state,stride,t,seated){
       continue
     }
     limb(8+i,.292,side,role==='courier'?.302:.292)
+    if(!i&&phone&&!seated)bones[10].multiply(joint.makeRotationY(.398-.431*photo))
     if(role==='courier'){
       bones[10+i].multiply(joint.makeRotationY(PI*.5*side))
       bones[12+i].copy(bones[10+i]).setPosition(tip)
@@ -116,9 +117,11 @@ export function pose(person,state,t,rows,start){
   const {height,width,rhythm,feet}=state
   const {role,style}=person
   const seated=role==='seated',bike=role==='courier'
-  const change=state.at===undefined?1:min(1,abs(t-state.at)*7)
+  const elapsed=state.at===undefined?1:abs(t-state.at)
+  const change=min(1,elapsed*7)
   state.at=t
   const chat=state.chat=max(0,min(1,(state.chat??0)+(person.chatUntil>t?change:-change)))
+  const photo=state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
   const order=state.order=max(0,min(1,(state.order??0)+(person.ordering?change:-change)))
   const step=gait(state.step,person.carried||bike?0:person.speed??0,0,width,true)
   const wave=(person.phase??0)*2*PI
@@ -154,8 +157,8 @@ export function pose(person,state,t,rows,start){
   const glance=.157*sin(t*.82+rhythm)+.093*idle+.079*sin(.53*t+2.57*rhythm)
   const friend=(person.glance??0)*max(0,sin(t*.874+rhythm))
   state.turn=(state.turn??0)*(1-change)+friend*change
-  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance+state.turn)
-  const pitch=style===1||style===4?-.468:role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
+  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance*(1-.78*photo)+state.turn-.142*photo)
+  const pitch=style===1||style===4?-.516+.485*photo:role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
   const nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch*(1-abs(state.turn))
   joint.makeRotationFromEuler(angles.set(nod-.63*lean+.021*breath,look-.82*yaw,-.74*roll))
   bones[1].multiplyMatrices(torso,joint.setPosition(0,.697,-.022))

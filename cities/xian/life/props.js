@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {submit} from './instances.js'
 import {CityKit,tau,rgb} from '../../../src/models/structures/kit.js'
 import {courierColour} from './wardrobe.js'
 
@@ -213,13 +214,6 @@ export function gear(scene,limit){
         roof.setMatrixAt(roof.count++,root.matrix)
       }
     }
-    if(bikes.count)spin.needsUpdate=true
-    for(const mesh of group){
-      mesh.visible=!!mesh.count
-      if(mesh.visible){
-        mesh.instanceMatrix.needsUpdate=true
-        mesh.instanceColor.needsUpdate=true
-      }
-    }
+    for(const mesh of group)submit(mesh,mesh.geometry.attributes.spin)
   }
 }

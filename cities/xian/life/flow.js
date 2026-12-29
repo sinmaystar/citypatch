@@ -97,8 +97,9 @@ function spawn(data,point,hour,wet,player,vehicles,t,others,friend){
     !route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
   const counterYaw=browse?.[dir>0?0:1],phase=rand()
   const wait=friend?friend.wait:route.waiting!=null?t+7+rand()*25:browse?t+3+rand()*8:pause?t+1+rand()*5:0
-  const tower=kind==='tower'&&!route.deck&&seed%7<3?data.heritage.find(h=>h.id===(x< -223?'drum':'bell')):null
-  const gaze=route.waiting??(tower?atan2(tower.x-x,z-tower.z):null)
+  const sightseeing=kind==='tower'&&(seed%7<3||style===1||style===4)
+  const tower=sightseeing?data.heritage.find(h=>h.id===(x< -223?'drum':'bell')):null
+  const gaze=route.waiting??(tower?atan2(tower.x-x,z-tower.z)+(route.deck?.overlook?PI:0):null)
   return {x,y,z,at,seed,heading,gaze,yaw:counterYaw??(pause?gaze:null)??heading,counterYaw,role,street:route.street,style,height,width,
     r,route,dir,pace,threshold,speed:pause?0:pace,phase,wait,stall:0,
     dry:rand()<.849,look:rand()-.5,step:{},offset:0}
@@ -153,14 +154,21 @@ function motion(data,a,t,dt,player,vehicles,wet,others){
   if(mate&&abs(y-mate.y)<.39&&(mate.x-x)**2+(mate.z-z)**2<2.45**2){
     facing=atan2(mate.x-x,z-mate.z)
   }
+  const photo=(a.style===1||a.style===4)&&route.kind==='tower'&&a.gaze!=null&&
+    rest&&!chatting&&!a.umbrella&&facing==null
   const aimed=chatting?atan2(dx,-dz):a.ordering?a.counterYaw:
-    !rest?a.heading:route.waiting!=null?route.waiting+a.look*.72:
+    !rest?a.heading:photo?a.gaze:route.waiting!=null?route.waiting+a.look*.72:
       facing??(a.gaze??a.heading)+a.look*1.82
   const turnBy=turn(a.yaw,aimed)
   a.yaw+=max(-dt*3.88,min(dt*3.88,turnBy))
+  a.photo=photo&&abs(turnBy)<.41&&a.wait>t+.23
   a.glance=facing==null?0:max(-.791,min(.791,turn(a.yaw,facing)))
-  if(chatting||rest||abs(turnBy)>1)pace=0
-  const speed=a.carried?abs(lane.speed):chatting?0:a.speed+max(-dt*7,min(dt*3,pace-a.speed))
+  if(!a.carried&&(rest||chatting)){
+    a.speed=a.stall=0
+    return
+  }
+  if(abs(turnBy)>1)pace=0
+  const speed=a.carried?abs(lane.speed):a.speed+max(-dt*7,min(dt*3,pace-a.speed))
   const at=a.at+dir*speed*dt
   if(deck?.browse&&!chatting&&!rest&&speed>0&&(dir>0?at>=route.len-.055:at<=.055)){
     a.dir=-dir
@@ -205,7 +213,7 @@ function motion(data,a,t,dt,player,vehicles,wet,others){
       a.stall=0
     }
   }else a.stall=0
-  if(edge||occupied||!a.carried&&(chatting||rest)){a.speed=0;return}
+  if(edge||occupied){a.speed=0;return}
   a.speed=speed
   a.at=at
   a.x=nextX
@@ -291,6 +299,7 @@ function interpolate(data,a,t){
   b.yaw=q.yaw+(a.yaw-q.yaw)*f
   b.speed=q.speed+(a.speed-q.speed)*f
   b.phase=(q.phase+(a.phase-q.phase+1)%1*f)%1
+  b.photo=a.photo
   b.glance=a.glance
   b.umbrella=a.umbrella
   return b

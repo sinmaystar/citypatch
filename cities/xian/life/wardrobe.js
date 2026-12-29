@@ -10,7 +10,10 @@ const colour=new Color()
 const skin=[0xe6ad8b,0xe2af92,0xc98f70,0xeebc9f,0xe9b394,0xd39d81,0xdba285]
 const hair=[0x201d1c,0x241f1d,0x191715,0x2e2421,0x31231f,0x18181b,0x342620,0x18171a]
 const cotton=[0x202432,0xeeeae0,0xe5e4dc,0xedece8,0x384558,0x211f22,0x7d332e,0x1d2427,
-  0x637772,0x344962,0xb8a58f,0xcf9d91,0xd2d5d4,0xf4f3ef,0x767578,0x44394b,0x687470,0x9a6a46]
+  0x637772,0x344962,0xb8a58f,0xcf9d91,0xd2d5d4,0xf4f3ef,0x767578,0x44394b,0x687470,0x9a6a46,
+  0xa93234,0x98502a,0x272837,0xedd9c2,0x285862,0x542d41,0xc89a4c,0x614738]
+const checked=[0x393c34,0x283547,0x654243,0x2a4444,0x48423f]
+const sport=[0xc0232d,0x1f3b60,0x9d222e,0x216262,0xa95230]
 const linen=[0xeff0eb,0xd9d5d2,0xc4d3e4,0xdee5ee,0xb9c5d1,0xaaa6b3]
 const coats=[0x403d3b,0x7f8573,0x243245,0x1d1e21,0xad9880,0x596370,0x303137,0x494748]
 const denim=[0x26242a,0x273647,0x19334f,0x617c95,0x33383e,0x8a7f73,0x202024,0xccc3b3]
@@ -42,7 +45,7 @@ export function figure(style,seed){
   const rand=random(seed)
   const fitted=!!cuts[style]?.fitted
   const rhythm=rand()*tau
-  const height=(fitted?.899:.943)+.103*rand(),width=height*((fitted?.917:.935)+.157*rand())
+  const height=(fitted?.899:.943)+.103*rand(),width=height*((fitted?.891:.902)+.229*rand())
   return {style,seed,fitted,rhythm,width,height}
 }
 
@@ -62,7 +65,10 @@ export function dress({style,seed,role}){
   const young=role==='student'||role==='runner'
   const age=rand()**1.63*(young?.31:1)
   const palette=new Float32Array(paletteSize)
-  const top=courier?courierColour(seed):trader?0xf4eee0:pick(cut.shirts??cotton)
+  const plaid=(style===6||style===12||style===16)&&seed%7<2
+  const polo=!plaid&&(style===4||style===6||style===16)&&seed%5<2
+  const fabric=plaid?checked:polo?sport:cut.shirts??cotton
+  const top=courier?courierColour(seed):trader?0xf4eee0:pick(fabric)
   const pants=courier?0x232428:cut.shirts?pick(coats):pick(denim)
   const locks=age>.84?pick([0x726e67,0x484641,0x97938e]):pick(hair)
   const trim=courier?top:trader?pick([0x244840,0x823021,0x502e24]):pick(accents)
@@ -75,6 +81,7 @@ export function dress({style,seed,role}){
   palette[19]=+trader
   palette[23]=age
   palette[27]=courier?6:cut.jacket?5:cut.print?Math.max(0,Math.floor(rand()*9)-4):0
+  if(plaid||polo)palette[27]=plaid?7:8
   palette[43]=courier||cut.satchel&&rand()<.41?1:0
   palette[35]=+(rand()<(cut.specs??0))
   palette[46]=body.height/body.width
@@ -146,8 +153,9 @@ function profile(b,style,fitted){
     [-68,62,103,39],[-79,57,99,22],[-93,50,96,-4],[-104,41,95,-24],
     [-113,31,87,-43],[-117,0,63,-63]]
   const soft=(x,r)=>Math.exp(-((x/r)**2))
-  surface(1,20,rings.length,(u,t,i,j)=>{
-    const [h,r,front,back]=rings[j]
+  const levels=[0,1,2,3,5,7,9,11,12,14,15]
+  surface(1,14,levels.length,(u,t,i,j)=>{
+    const [h,r,front,back]=rings[levels[j]]
     const a=tau*u,c=cos(a),x=r*sin(a)
     const z=.5*(back-front+(front+back)*sign(c)*abs(c)**.817)
     const socket=c<0?soft(abs(x)-32,23)*soft(h,12):0
@@ -156,9 +164,9 @@ function profile(b,style,fitted){
   })
   const depth=fabricDepth(b,start)
   for(const side of [-1,1]){
-    ell([1,.769,0xffe2dc],.075*side,-.015,.001,.013,.024,.014,9)
+    ell([1,.769,0xffe2dc],.075*side,-.015,.001,.013,.024,.014,7)
     for(const brow of [true,false]){
-      surface([0,1,brow?0x49332c:0x381f1b],8,2,(u,t)=>{
+      surface([0,1,brow?0x49332c:0x381f1b],6,2,(u,t)=>{
         const x=.033*side+(u-.5)*(brow?.04:.023),arch=sin(u*PI)
         const y=(brow?.013:-.0024)+.0017*arch+(t-.5)*arch**.69*(brow?.004:.0078)
         return [x,y,depth(x,y)-.0013,brow?1-.25*arch:1+9*S(abs(u-.5),.17,.381)]
@@ -170,9 +178,9 @@ function profile(b,style,fitted){
     return [x,y,depth(x,y)-.0011,.217+1.31*abs(t-.5)]
   },false)
   loft(1,[[.012,.007,.008],[-.019,.009,.017],[-.032,.012,.024],[-.038,.016,.023],
-    [-.044,.017,.015,0,0,.671],[-.048,.007,.008,0,0,.53]],0,0,-.09,14)
+    [-.044,.017,.015,0,0,.671],[-.048,.007,.008,0,0,.53]],0,0,-.09,8)
   const combed=style===0||style===7
-  surface(2,24,10,(u,t)=>{
+  surface(2,16,7,(u,t)=>{
     const a=tau*u,c=cos(a),edge=(combed?.929:fitted?.981:1.067)+.026*sin(4*a+.71)
     const phi=Math.min(t*1.125,1)*(edge+(1.542-edge)*S(c,-.897,-.26)+.718*S(c,.019,.747))
     const w=sin(phi)*(1-.123*S(t,.909,1))
@@ -216,7 +224,7 @@ function satchel({set,surface,loft,box,middle}){
     [-.177,.139,-.018],[-.179,.126,.039],[-.164,.114,.09],[-.133,.122,.139]]
     .map(point=>new Vector3(...point))
   const up=new Vector3(),side=new Vector3(),dir=new Vector3()
-  surface(10,middle?6:10,path.length,(u,t,i,j)=>{
+  surface(10,middle?4:10,path.length,(u,t,i,j)=>{
     if(i===0){
       dir.subVectors(path[j+1]??path[j],path[j-1]??path[j]).normalize()
       up.copy(path[j])
@@ -229,9 +237,9 @@ function satchel({set,surface,loft,box,middle}){
       .659+.304*abs(cos(a))]
   })
   loft(10,[[.338,0],[.331,.068,.041],[.317,.113,.05],[.29,.121,.061],
-    [.149,.123,.063],[.091,.119,.061],[.075,.104,.052],[.062,.088,.04],[.057,0]],-.059,0,.163,21,.613)
+    [.149,.123,.063],[.091,.119,.061],[.075,.104,.052],[.062,.088,.04],[.057,0]],-.059,0,.163,middle?11:21,.613)
   loft([10,.743,0xffffff],[[.201,0],[.194,.077,.027],[.175,.091,.032],[.128,.093,.033],
-    [.107,.084,.029],[.092,0]],-.058,0,.218,16,.611)
+    [.107,.084,.029],[.092,0]],-.058,0,.218,middle?8:16,.611)
   box([10,1.33,0xffffff],-.054,.177,.251,.141,.005,.008,.008,0,.024)
 }
 

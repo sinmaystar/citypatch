@@ -85,6 +85,33 @@ if(xaPart.x==3.){
       float pocket=smoothstep(.061,.089,h)*(1.-smoothstep(.189,.214,h));
       diffuseColor.rgb*=1.-.539*pocket*(1.-smoothstep(.002,.007,welt));
     }
+  }else if(style==7.){
+    vec2 warp=vec2(x+.66*z,h+.11*z)+.0028*grain;
+    vec2 pitch=vec2(.056,.063);
+    vec2 blur=clamp(fwidth(warp)/pitch,.009,1.);
+    vec2 line=abs(fract(warp/pitch+.5)-.5);
+    vec2 band=1.-smoothstep(.123-blur,.123+blur,line);
+    vec2 stitch=1.-smoothstep(.019-blur,.019+blur,abs(line-.322));
+    vec2 check=mix(.73*band+.62*stitch,vec2(.205),smoothstep(.32,.89,blur));
+    float dye=.486*max(check.x,check.y)+.247*min(check.x,check.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,dye);
+    if(!sleeve&&z<-.047){
+      float opening=.056+.029*abs(y-.246)+.006*sin(17.*y);
+      float panel=abs(x)-opening;
+      float inside=1.-smoothstep(-edge,edge,panel);
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb*.924,inside);
+      diffuseColor.rgb*=.497+.503*smoothstep(.001,.009+edge,abs(panel));
+    }
+  }else if(style==8.){
+    float cuff=sleeve?1.-smoothstep(.005-edge,.009+edge,abs(y+.193)):0.;
+    float trim=sleeve?smoothstep(.169-edge,.171+edge,-y):smoothstep(.485,.535,y);
+    if(!sleeve&&z<-.044){
+      float seam=abs(x)-max(.006,(y-.411)*.63);
+      trim=max(trim,smoothstep(.391,.398,y)*(1.-smoothstep(-edge,edge,seam)));
+      cuff=1.-smoothstep(.001-edge,.003+edge,length(vec2(x,y-.425)));
+    }
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.02,.028),trim);
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,cuff);
   }else if(style==6.){
     float tape=1.-smoothstep(.007-edge,.008+edge,abs(h-.351));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.644,.626,.598),.85*tape);
@@ -92,5 +119,12 @@ if(xaPart.x==3.){
       smoothstep(.117,.166,abs(x))*(1.-smoothstep(.193,.358,h));
     diffuseColor.rgb*=1.-.916*dark;
   }
+}else if(xaPart.x==4.&&xaPart.y>=2.&&xaPart.y<=3.){
+  float h=-rawGarment.y;
+  float wash=smoothstep(.086,.253,h)*(1.-smoothstep(.389,.523,h));
+  float knee=wash*smoothstep(.018,.066,-rawGarment.z);
+  float cuff=smoothstep(.762,.801,h)*(1.-smoothstep(.809,.822,h));
+  diffuseColor.rgb*=1.+.143*knee+.203*cuff;
+  diffuseColor.rgb+=vec3(.022,.026,.031)*knee;
 }
 `

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {submit} from './instances.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {dress,garment,paletteSize,silhouette} from './wardrobe.js'
 import {fabric} from './surface.js'
@@ -46,6 +47,7 @@ function outfit(scene,limit,style,middle,layer,cloth,shadow){
 // A separate batch owns each scene layer, its texture and its draw limit.
 export function crowdBatch(scene,limit,u,layer=0){
   const batches=new Map(),states=new WeakMap()
+  const owners=[]
   const contact=layer===0?groundContact(scene,limit,u):null
   const rows=new Float32Array(limit*stride)
   const texture=new T.DataTexture(rows,stride/4,limit,T.RGBAFormat,T.FloatType)
@@ -86,7 +88,15 @@ export function crowdBatch(scene,limit,u,layer=0){
       const index=mesh.count++
       mesh.setMatrixAt(index,transform.matrix)
       mesh.geometry.attributes.rigRow.setX(index,i)
-      pose(actor,state,t,rows,i*stride)
+      // At 90 m, 10 cm of arm swing covers about one pixel in a 900 px
+      // view at 60 degrees. Translation and facing still run every
+      // frame. A change of row owner always needs a fresh set of joints.
+      const sample=Math.floor(t*(distance>90?20:32)+rhythm)
+      if(!state.far||distance<49||owners[i]!==actor||state.sample!==sample){
+        pose(actor,state,t,rows,i*stride)
+        state.sample=sample
+        owners[i]=actor
+      }
       contact?.shadePerson(actor,state,distance)
       palette[3]=1-smoothstep(Math.abs((t*(.237+.04*sin(seed))+rhythm)%1-.5),.001,.023)
       palette[15]=chatUntil>t?.36+.24*sin(20*t+rhythm)+.17*cos(27*t):0
@@ -99,14 +109,9 @@ export function crowdBatch(scene,limit,u,layer=0){
       rows.set(palette,i*stride+224)
     }
     contact?.finish()
+    owners.length=count
     if(count)texture.needsUpdate=true
-    for(const mesh of batches.values()){
-      mesh.visible=!!mesh.count
-      if(mesh.visible){
-        mesh.geometry.attributes.rigRow.needsUpdate=true
-        mesh.instanceMatrix.needsUpdate=true
-      }
-    }
+    for(const mesh of batches.values())submit(mesh,mesh.geometry.attributes.rigRow)
   }
   function dispose(){
     contact?.dispose()

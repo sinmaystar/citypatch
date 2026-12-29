@@ -7,6 +7,8 @@ import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {installLife} from '../cities/xian/life/layout.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 import {gear} from '../cities/xian/life/props.js'
+import {dress} from '../cities/xian/life/wardrobe.js'
+import {pose} from '../cities/xian/life/pose.js'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
 import {create} from '../plugins/encounters/index.js'
 import settings from '../cities/xian/plugins/encounters.json' with {type:'json'}
@@ -85,6 +87,24 @@ props(across.map(a=>({...a,width:1,height:1,umbrella:true})),eye)
 const umbrellas=street.children.filter(m=>m.visible)
 assert.equal(umbrellas.reduce((n,m)=>n+m.count,0),across.length)
 assert.ok(umbrellas.every(m=>!m.castShadow&&m.geometry.index.count/3<=40))
+{
+  const visitor={style:1,seed:18421,role:'visitor',x:0,y:410,z:0,yaw:0,speed:0,phase:0}
+  const state=dress(visitor),rows=new Float32Array(224)
+  function phone(t){
+    pose(visitor,state,t,rows,0)
+    return new Vector3(0,-.305,-.014).applyMatrix4(new Matrix4().fromArray(rows,10*16))
+  }
+  const reading=phone(0)
+  let previous=reading
+  for(let i=1;i<=60;i++){
+    visitor.photo=i<=30
+    const hand=phone(i/60)
+    assert.ok(hand.distanceTo(previous)<.04,'Phone jumped between poses')
+    if(i===30)assert.ok(hand.y>reading.y+.22&&hand.z<-.31,'Visitor failed to frame the tower')
+    previous=hand
+  }
+  assert.ok(previous.distanceTo(reading)<.045,'Phone remained raised')
+}
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const layout=layoutSurface(bytes,survey)
@@ -258,6 +278,7 @@ for(const compact of [true,false]){
   assert.ok(avenue.filter(a=>a.x> -105&&a.x< -80).length>=8,'Empty hotel pavement')
   assert.ok(avenue.filter(a=>a.x> -46&&a.x< -18).length>=12,'Empty Kaiyuan pavement')
   assert.ok(avenue.some(a=>a.partner&&avenue.some(b=>b.seed===a.partner&&b.pace===a.pace)),'No one walks together')
+  assert.ok(everyone().some(a=>a.route.waiting!=null&&a.wait>0&&!a.speed),'No one waiting for a bus')
   const last=new Map()
   let moving=0
   for(let i=0;i<=16;i++){

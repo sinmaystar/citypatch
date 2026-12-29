@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {submit} from './instances.js'
 
 const {sin,cos}=Math
 const {smoothstep}=T.MathUtils
@@ -73,18 +74,11 @@ export function groundContact(scene,limit,u){
         width*(.162+.082*(1-alpha)),.328*width,slope,.61*strength*alpha*(1-smoothstep(distance,13,23)))
     }
   }
-  function finish(){
-    marks.visible=marks.count>0
-    if(marks.visible){
-      marks.instanceMatrix.needsUpdate=true
-      marks.instanceColor.needsUpdate=true
-    }
-  }
   function dispose(){
     marks.removeFromParent()
     marks.dispose()
     geometry.dispose()
     surface.dispose()
   }
-  return {start(){marks.count=0},shadePerson,finish,dispose}
+  return {start(){marks.count=0},shadePerson,finish(){submit(marks)},dispose}
 }

@@ -29,6 +29,9 @@ import {tangFinish} from './material.js'
 import {hall,shop,wing,stall} from './halls.js'
 import {paving} from './floor.js'
 import {lamp,tree} from './standards.js'
+import {squareLamp,squareTree,sluice,springs} from './channel.js'
+import {reflections} from './daylight-pool.js'
+import {sprays} from './sprays.js'
 import {stage} from './tuanhua.js'
 import {pavilion,gate,step} from './lanterns.js'
 import {fountain,festoon,portal} from './festival.js'
@@ -46,7 +49,7 @@ const draw={glassPool,courtHut,approach,ideogram,watch,
   eastwalk,eastPier,eastSign,vanzhong,atrium,arcade,stoneLantern,herbal,changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,
   rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
-  paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
+  squareLamp,squareTree,sluice,springs,paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 
 export function drawTang(root,data,tile,level,u){
   const sites=data.tang.tiles.get(tile.id)
@@ -59,7 +62,16 @@ export function drawTang(root,data,tile,level,u){
   if(sites.some(s=>s.kind==='vanzhong'||s.kind==='atrium'||s.kind==='arcade'))batch.towers=new Masonry(level)
   if(sites.some(s=>s.kind==='glassPool'))batch.mirror=new Masonry(level)
   if(level===2&&sites.some(p=>p.kind==='shop'))batch.panes=new Masonry(level)
+  if(sites.some(p=>p.kind==='springs')){
+    batch.pool=new Masonry(level)
+    batch.origins=[]
+    batch.streams=[]
+  }
   for(const site of sites)draw[site.kind](batch,site)
+  if(batch.pool?.used){
+    reflections(root,batch,u)
+    sprays(root,batch,u)
+  }
   if(batch.panes?.used){
     const mesh=batch.panes.mesh(windowGlass(u))
     mesh.name='Qujiang exhibition windows'

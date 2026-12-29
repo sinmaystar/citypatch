@@ -32,7 +32,7 @@ export const flagstones=`
   albedo*=mica*chips*(1.+.139*bevel-.229*grout);
   gloss*=.741+.41*tile;
   float height=abs(point.x-1510.1875);
-  if(point.y<5289.6&&height>34.4&&height<36.8){
+  if(point.y>4902.25&&point.y<5289.6&&height>34.4&&height<36.8){
     float side=height-35.609;
     float dist=abs(side);
     float channel=1.-smoothstep(.071,.084,dist);

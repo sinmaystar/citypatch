@@ -1,3 +1,5 @@
+import {terrace} from './terrace.js'
+import {landing} from './business.js'
 import {at,frame,front,rectangle,roundCorners} from './plan.js'
 import {METAL,HOTEL,GLASS,LOBBY,PRISM,LOUVRE,MEDIA,WARM,COOL,BEACON,OPAQUE} from './finishes.js'
 
@@ -152,9 +154,10 @@ export function maike(site){
   for(const x of [-6194,-6176,-6158,-6140,-6122]){
     site.hedge(x,7311,11.3,3.4,0,'plane')
     site.post(x+6.8,7314)
-    site.hedge(x,7502,9.7,3.2,0,'ginkgo')
+    site.hedge(x,7502,x===-6140||x===-6158?6.1:9.7,3.2,0,'ginkgo')
   }
   const south=roundCorners(rectangle(-6151,7479,58,24),7,4)
+  const patio=terrace(site)
   site.solid(south,0,16.21,LOBBY,0x677e84,3,2.48)
   for(let i=0;i<3;i++){
     site.hedge(-6199,7448+i*22,13.4,3.3,PI/2)
@@ -181,6 +184,8 @@ export function maike(site){
       if(p.level>=0)p.trim(belt,y+.23,1,0xffe7ba,COOL,.12)
     }
     truss(p)
+    landing(p,-6133,7389,216.08,9.16,false)
+    patio(p)
     if(p.level<0)return
     street(p)
     for(const y of [5.1,10.3,16.2])p.trim(south,y,.46,steel,METAL,.63)

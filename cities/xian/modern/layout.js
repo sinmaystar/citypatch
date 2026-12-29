@@ -1,13 +1,19 @@
 import {key} from '../../../src/engine/survey/data.js'
+import {greenland} from './greenland.js'
+import {finance,railway,yongli,yongwei} from './jinye.js'
 import {maike} from './maike.js'
 import {Site} from './plan.js'
 import {television,museum,science} from './television.js'
 
 const {floor,abs,max}=Math
-const corner=(x,z)=>x+z*65536
+// Survey vertices are quantized to an eighth metre.
+const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-5921.125,7480.75,yongli],[-6192.375,7635.125,yongwei],
+  [-6032.625,7385.75,finance],[-5892.625,7377,railway],
+  [-6196.625,7134.25,greenland],[-6182.625,7214],[-6353.25,7215.875,greenland],
   [-6161.5,7361.625,maike],[-6214.5,7308.375],[-6187.875,7458.75],
   [-133,7037.5,television],[-122.875,7036.875],
   [-119.125,6856.625,science],[-124.5,6831.25],

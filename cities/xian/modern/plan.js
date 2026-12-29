@@ -68,6 +68,7 @@ export class Site{
   mirrors=[]
   reflect(x,z,w,d,h){
     this.mirrors.push({x,z,w,d,top:this.y+h})
+    this.pool(x,z,max(w,d)*.97,.064,.82)
   }
   constructor(data,x,z){
     this.data=data

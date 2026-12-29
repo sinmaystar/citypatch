@@ -54,10 +54,14 @@ const optics=`
     vec3 hit=wallPoint+r*(69./max(.16,dot(n,r)));
     float street=dot(hit.xz,vec2(n.z,-n.x));
     float level=stagger(vec2(floor(street/22.),17.));
-    float height=426.+level*level*63.;
+    float height=431.+level*level*44.;
     float edge=hit.y-height;
-    float shade=.6+level*.82;
-    if(distanceToWall<1030.&&wallPoint.x< -5700.&&wallPoint.x> -6600.&&wallPoint.z>7000.&&wallPoint.z<7800.){
+    float shade=.64+level*.63;
+    float softness=44.;
+    float downward=smoothstep(.02,.89,-r.y);
+    vec3 streets=mix(vec3(.082,.116,.13),vec3(.151,.17,.19),level)*sgDay;
+    sky=mix(sky,streets,downward*.89);
+    if(wallPoint.x< -5700.&&wallPoint.x> -6600.&&wallPoint.z>7000.&&wallPoint.z<7800.){
       vec2 inv=1./(r.xz+vec2(.00001));
       float nearest=420.;
       for(int i=0;i<8;i++){
@@ -67,10 +71,11 @@ const optics=`
         float t=max(entry.x,entry.y);
         if(t>2.&&t<nearest&&t<min(exitAt.x,exitAt.y)&&wallPoint.y+t*r.y<roofLine[i]){
           nearest=t;
+          softness=1.4+t*.011;
           hit=wallPoint+r*t;
           edge=hit.y-roofLine[i];
           street=entry.x>entry.y?hit.z:hit.x;
-          shade=entry.x>entry.y?.55:1.;
+          shade=entry.x>entry.y?.7:1.16;
         }
       }
     }
@@ -78,9 +83,10 @@ const optics=`
     vec2 aperture=fract(cell);
     float windows=step(.12,aperture.x)*step(.22,aperture.y);
     windows=mix(windows,.65,smoothstep(165.,530.,distanceToWall));
-    vec3 city=shade*vec3(.088,.123,.153)*sgDay*(1.35-windows*.63);
+    vec3 city=shade*vec3(.103,.147,.181)*sgDay*(1.35-windows*.63);
     city+=vec3(.148,.121,.091)*windows*step(.78,stagger(floor(cell*vec2(.26,1.))))*sgNight;
-    return mix(city,sky,smoothstep(-.3,1.2,edge));
+    vec3 world=mix(city,sky,smoothstep(-softness,softness,edge));
+    return mix(world,sgAir*sgDay,.078*sgDay);
   }
 
   float seam(float t,float width,float aa){
@@ -149,20 +155,21 @@ const shade=`
     vec2 uv=bay;
     if(facets)uv.x+=.16*mod(floor(uv.y),2.);
     vec2 pane=fract(uv),cell=floor(uv);
-    vec2 seed=cell+floor(n.xz*131.)+floor(dot(wallPoint.xz,n.xz)*.007);
+    float block=floor(dot(wallPoint.xz,n.xz)*.026);
+    vec2 seed=cell+floor(n.xz*131.)+block;
     float roll=stagger(seed);
-    float row=stagger(vec2(floor(wallPoint.x*.007+wallPoint.z*.003),cell.y+6.));
-    float suite=stagger(vec2(floor(cell.x*.19)+floor(n.x*59.),cell.y+29.27));
-    float slant=facets?(mod(cell.x+cell.y,2.)-.5)*1.5:0.;
+    float row=stagger(vec2(block,cell.y+floor(n.z*73.)));
+    vec2 office=vec2(floor(cell.x*.19)+floor(n.x*59.),cell.y+block);
+    float suite=stagger(office+29.27);
+    float slant=facets?(mod(cell.x+cell.y,2.)-.5)*.73:0.;
     float bend=(roll-.5)*focus+slant+.17*sin(p.x*.37)*cos(p.y*.47);
     vec3 refl=environmentAt(ray,normalize(n+axis*(.016*bend)),bend,range);
-    float vertical=seam(uv.x,code==${FIN}?.075:.024,texel.x*.59);
+    float vertical=seam(uv.x,code==${FIN}?.047:.024,texel.x*.59);
     float horizontal=seam(uv.y,.014,texel.y*.57);
     float bars=max(vertical,horizontal)*focus;
     float spandrel=mix(.21,1.-smoothstep(.165,.208,pane.y),focus);
     if(code==${PRISM}||code==${CABIN})spandrel=0.;
-    vec3 paneTint=hue;
-    vec3 frameColor=code==${FIN}?vec3(.32,.36,.38):vec3(.044,.063,.078);
+    vec3 frameColor=code==${FIN}?vec3(.029,.044,.054):vec3(.044,.063,.078);
     if(hotel){
       bars=max(bars,max(seam(uv.x,.097,texel.x*.5),seam(uv.y,.116,texel.y*.61))*focus);
       frameColor=vec3(.78,.79,.73);
@@ -173,7 +180,7 @@ const shade=`
     if(hotel)pattern=step(.7,roll);
     if(hall)pattern=.7+.25*roll;
     if(code==${PRISM})pattern=0.;
-    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.09,.64,suite));
+    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.11,.47,stagger(office+53.7)));
     if(hotel||hall)lamp=vec3(1.,.601,.251);
     float blind=step(.78,roll)*smoothstep(.39,.63,pane.y);
     float ceiling=1.-smoothstep(.0,.06,abs(pane.y-.88-dot(ray,axis)*.14));
@@ -182,11 +189,17 @@ const shade=`
       float silhouette=step(.71,stagger(vec2(floor(uv.x*1.3),18.)))*step(pane.y,.51);
       interior*=.38+.55*ceiling+.14*sin(2.4*p.x)-.19*silhouette;
     }
-    vec3 lights=lamp*mix(.063*working,pattern*interior,focus);
+    float occupancy=mix(pattern,.23*working,smoothstep(.28,.87,texel.y));
+    vec3 lights=lamp*mix(occupancy*.208,pattern*interior,focus);
     if(code==${CABIN})lights=vec3(.86,1.1,1.39);
     if(hotel)lights+=frameColor*bars*vec3(.18,.21,.51);
-    vec3 shine=refl*(.51+.64*fresnel+wet)*(.89+.18*roll)*(1.-spandrel*.31);
-    shine*=mix(vec3(.58,.74,.81),hue*1.53,.51);
+    vec3 shine=refl*(.58+.49*fresnel+wet)*(.932+.136*roll)*(1.-spandrel*.31);
+    shine*=mix(vec3(.69,.76,.81),hue*1.53,.51);
+    shine+=sgDay*vec3(.027,.026,.023);
+    float sunward=dot(n,sgSolar);
+    shine=mix(shine,vec3(dot(shine,vec3(.298,.59,.112))),.25*sgDay);
+    shine*=1.-sgDay*(.159-.241*sunward);
+    shine+=sgDirect*sgSunTint*.095*max(.0,sunward);
     hue*=.102+.033*roll+.07*blind+.043*spandrel;
     hue=mix(hue,frameColor,bars);
     totalEmissiveRadiance+=shine*(1.-bars*.88)+lights*sgNight*(1.-bars*.74);

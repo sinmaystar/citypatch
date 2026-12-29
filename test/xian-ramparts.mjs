@@ -151,6 +151,15 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(!world.move({x:-39,z:-1826,y},0,0,...foot),'lost gatehouse has collision')
    const rear=ray(-39,y+7,-1826,0,0,-1,90)
    assert.ok(rear?.z<-1888&&rear.z>-1902,'expected view to north archers’ gallery')
+   // Check the headroom in the middle and near both haunches. The
+   // survey collision must follow the vault, including the camera arc.
+   for(const x of [-41.46,-39,-36.54]){
+    const start=data.land(x,-1896)+2
+    const ceiling=ray(x,start,-1896,0,1,0,15)
+    const clear=data.soffit(x,-1896,start)
+    assert.ok(ceiling?.y-start>(x===-39?6.45:4.8),'low gate vault')
+    assert.ok(Math.abs(clear-ceiling.y)<.31,'collision does not match the visible arch')
+   }
   }
   assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
   assert.equal(ray(-63,surface(-63,1028)+1.8,1028,0,0,-1,104),undefined)

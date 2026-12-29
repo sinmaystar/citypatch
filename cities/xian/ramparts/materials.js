@@ -20,10 +20,10 @@ function masonryMap(){
   const tone=field[b*256+(a%8)]
   const dx=(.5-abs(u-a-.5))*64,dz=(.5-abs(v-.5))*n/rows
   const dist=min(dx,dz)+warp
-  const joint=stone?.28:.395
-  const fill=.66+.306*tone
-  if(dist<1)return joint
-  if(dist<2.1)return (v>.5&&dz<dx||u-a>.5&&dx<dz)?fill+.16:fill-.23
+  const joint=stone?.28:.274
+  const fill=stone?.66+.306*tone:.617+.391*tone
+  if(dist<1.11)return joint
+  if(dist<2.4)return (v>.5&&dz<dx||u-a>.5&&dx<dz)?fill+.22:fill-.277
   return fill
  }
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -91,6 +91,8 @@ function material(uniforms){
    }
   `).replace('#include <opaque_fragment>',`
    float style=floor(coat.x+.5);
+   bool underpass=style==17.||style==18.;
+   if(underpass)style=style==17.?1.:5.;
    float light=coat.y;
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
    vec3 eye=normalize(cameraPosition-site);
@@ -129,10 +131,26 @@ function material(uniforms){
      float flow=smoothstep(.47,.73,.58*damp+.31*leak+.11*pattern.a);
      float soot=flow*(.56+.44*(1.-smoothstep(.17,.62,coat.z)));
      float edge=(1.-smoothstep(.0,.09,coat.z))+.58*smoothstep(.44,.69,coat.z);
-     float salt=smoothstep(.55,.677,.42*pattern.a+.34*pattern.r+.24*stain-.16*flow);
+     // Break the eight-brick repeat with individually fired faces,
+     // lime deposits and dark joints. Filter it out with distance.
+     vec2 bed=st*vec2(8./3.16,20./2.4);
+     vec2 pixel=fwidth(bed);
+     bed.x+=.5*mod(floor(bed.y),2.);
+     vec2 id=floor(bed);
+     vec2 sampleAt=(mat2(137.,-89.,257.,51.)*mod(id,512.)+.5)/512.;
+     float firing=textureLod(relief,sampleAt,0.).a;
+     float batch=textureLod(relief,sampleAt.yx-vec2(.299,.248),0.).a;
+     float face=1.-smoothstep(.39,1.56,max(pixel.x,pixel.y));
+     float seam=abs(fract(bed.y)-.5);
+     float joint=smoothstep(.412-.5*pixel.y,.494+.5*pixel.y,seam)-.107;
+     float granite=texture2D(relief,st*vec2(.42,.71)).a;
+     float salt=smoothstep(.597,.752,.34*granite+.26*pattern.r+.24*firing+.16*batch-.15*flow);
+     vec3 glaze=mix(vec3(.78,.856,.903),vec3(1.18,1.135,1.008),batch);
+     float bleaching=.49+firing*.993+.291*(pattern.r-.736)+.174*(granite-.5);
+     outgoingLight*=mix(vec3(1.),glaze*(bleaching-.46*joint),face);
      vec3 mineral=mix(vec3(.988,.991,1.023),vec3(1.067,.999,.933),smoothstep(.37,.65,stain));
-     outgoingLight*=mineral*(.93+.19*salt-.224*edge-.347*soot);
-     outgoingLight+=diffuseColor.rgb*salt*.026*(1.-sgNight);
+     outgoingLight*=mineral*(1.061+.48*salt*face-.217*edge-.379*soot);
+     outgoingLight+=diffuseColor.rgb*salt*face*.137*(1.-sgNight);
      float fan=pow(.5+.5*cos(.48*st.x+.27),1.85);
      light+=fan*(.38+.86*coat.z);
     }
@@ -185,6 +203,11 @@ function material(uniforms){
     float ribs=smoothstep(.094,.179,abs(fract(t)-.5));
     grain=mix(.243+1.51*ribs,1.,smoothstep(.12,.83,fwidth(t)));
     outgoingLight*=grain;
+   }
+   if(underpass){
+    float opening=abs(2.*coat.z-1.);
+    float bounce=.137+.57*opening*opening*opening;
+    outgoingLight*=mix(bounce,.903,sgNight);
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(diffuseColor.rgb*.89+.038);
    if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);

@@ -114,7 +114,8 @@ function masonry(data){
   const bot=arch?.transom?4.28:arch?5.2:kind==='bridge'?height-1.1:0
   // Survey.trace intersects each prism at its highest corner. Subdivide
   // steep flights so the camera can follow the ascent from street level.
-  const n=ceil(abs(a[1]-b[1])/.32)||1
+  const profile=arch?.profile
+  const n=profile?24:ceil(abs(a[1]-b[1])/.32)||1
   const [,,right,left]=points
   const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
   for(let i=0;i<n;i++){
@@ -122,7 +123,9 @@ function masonry(data){
     between(a,b,i/n),between(a,b,(i+1)/n),between(left,right,(i+1)/n),between(left,right,i/n)
    ]
    const roof=n===1?top:max(section[0][1],section[1][1])
-   const f=data.obstacle(footprint(section),base,roof-base,bot)
+   const edge=2*max(abs(i/n-.5),abs((i+1)/n-.5))
+   const clear=profile?height+profile.sill+profile.rise*Math.sqrt(1-edge*edge):bot
+   const f=data.obstacle(footprint(section),base,roof-base,clear)
    f.roofY=roofY
    index(floors,f,0)
   }
@@ -169,6 +172,12 @@ function masonry(data){
   place([x,y,z],{kind:'lantern',x,y,z,dir})
   data.obstacle([x-.25,z-.25,x+.25,z-.25,x+.25,z+.25,x-.25,z+.25],y,5.21)
  }
+ function standard(x,y,z,dir){
+  place([x,y,z],{kind:'standard',x,y,z,dir})
+  data.obstacle([x-.15,z-.15,x+.15,z-.15,x+.15,z+.15,x-.15,z+.15],y,4.64)
+  const u=x+dir*.49,v=x+dir*1.726
+  data.obstacle([u,z-.244,v,z-.244,v,z+.244,u,z+.244],y,.927)
+ }
  function square(x0,x1,z,w,pairs){
   const roofY=(x,z)=>data.land(x,z)+.108
   const left=min(x0,x1),right=max(x0,x1),top=z-w,bottom=z+w
@@ -198,7 +207,7 @@ function masonry(data){
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,square,reserve}
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,standard,square,reserve}
 }
 
 export function installRamparts(data){
@@ -333,7 +342,8 @@ function gateCourt(kit,run,y,grade){
  const ramp=[a+16.5,a+24.5],stair=[b-24.5,b-16.5]
  const portal=(a,b,c,v,w,name,transom=false)=>{
   slab(a,c-3,v,w)
-  slab(c-3,c+3,v,w,{name,court:true,transom})
+  const profile=north&&v>0?{sill:-6.13,rise:3.32}:null
+  slab(c-3,c+3,v,w,{name,court:true,transom,profile})
   slab(c+3,b,v,w)
  }
  portal(a,b,c,-width,10,name)
@@ -352,6 +362,10 @@ function gateCourt(kit,run,y,grade){
    kit.slab([l,p(flank,v),p(flank,w),r],'stairs')
    kit.edge(l,p(flank,v),'cheek',dir)
    kit.edge(r,p(flank,w),'cheek',-dir)
+   const [u,,t]=p(foot+dir*4.17,v-.73)
+   kit.guide(u,grade(u,t)+.091,t,1,-dir)
+   const [m,,n]=p(foot+dir*.43,v-1.15)
+   kit.standard(m,grade(m,n)+.091,n,dir)
   }
  }else{
   edge(p(a+11,10),p(ramp[0],10))
@@ -368,7 +382,7 @@ function gateCourt(kit,run,y,grade){
  }
  function yard(v,w){
   const points=[p(a+11,v),p(b-11,v),p(b-11,w),p(a+11,w)]
-  kit.place(between(points[0],points[2]),{kind:'yard',points})
+  kit.place(between(points[0],points[2]),{kind:'yard',points,axis:north?axis:null})
  }
  yard(10,stop)
  if(!south){

@@ -188,7 +188,7 @@ function vault(k,data,{points,arch}){
   p[1]+=y
   return p
  }
- const sill=arch.court?-8.16:-6.88,rise=min(3.24,r*.78)
+ const sill=arch.profile?.sill??(arch.court?-8.16:-6.88),rise=arch.profile?.rise??min(3.24,r*.78)
  const count=k.fine?24:k.near?12:6
  const frontFace=arch.transom?depth-1.28:depth
  if(arch.transom){
@@ -199,13 +199,14 @@ function vault(k,data,{points,arch}){
   k.face(brick,q(-r,-2.49,depth),q(r,-2.49,depth),q(r,0,depth),q(-r,0,depth))
   transom(k,q,r,sill,rise,frontFace-.546)
  }
- const dark=paint(0x534f49,1,.054)
+ const dark=paint(0x534f49,17,.054),plinth=paint(0x837f79,18,.18)
+ const falloff=[0,1,1,0]
  for(const dir of [-1,1]){
   const d=dir*r
-  k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0))
+  k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0),1,falloff)
   if(!k.near)continue
   const x=dir*(r-.052)
-  k.face(base,q(x,-15,0),q(x,-15,frontFace),q(x,-10,frontFace),q(x,-10,0),.52)
+  k.face(plinth,q(x,-15,0),q(x,-15,frontFace),q(x,-10,frontFace),q(x,-10,0),.496,falloff)
   k.face(iron,q(x,sill-.174,0),q(x,sill-.174,frontFace),q(x,sill-.08,frontFace),q(x,sill-.08,0))
   for(let z=2.35;z<frontFace;z+=4.55){
    k.glow(q(x*.921,sill-.18,z),.78)
@@ -223,7 +224,7 @@ function vault(k,data,{points,arch}){
    if(!k.near)continue
    const outer=front+ext*.037
    k.face(mortar,pt(A,outer),pt(B,outer),pt(B,outer,.51),pt(A,outer,.51))
-   k.face(i%3===0?stone:base,pt(A,outer+ext*.01),pt(B-.013,outer+ext*.01),
+   k.face(arch.profile?brick:i%3===0?stone:base,pt(A,outer+ext*.01),pt(B-.013,outer+ext*.01),
     pt(B-.013,outer+ext*.01,.465),pt(A,outer+ext*.01,.465))
    k.face(iron,pt(A,outer,.472),pt(B,outer,.472),pt(B,outer,.51),pt(A,outer,.51))
   }
@@ -239,7 +240,7 @@ function vault(k,data,{points,arch}){
   pavement(k,data,points,paint(0x6f6659,2,.23),.105)
   if(k.near)for(const dir of [-1,1]){
    const x=dir*(r-.112)
-   k.face(wood,q(x,-12,.9),q(x,-12,3.4),q(x,sill,3.4),q(x,sill,.9))
+   k.face(wood,q(x,-12,.9),q(x,-12,3.4),q(x,sill,3.4),q(x,sill,.9),.47)
    if(k.fine)for(let i=0;i<6;i++)for(let j=0;j<5;j++){
     const y=-11.64+i*.58,z=1.21+j*.47
     k.rod(honey,q(x,y,z),q(x-dir*.062,y,z),.067,.034,5)
@@ -248,7 +249,7 @@ function vault(k,data,{points,arch}){
  }
 }
 
-function pavement(k,data,[a,b,c,d],tone,offset=.095){
+function pavement(k,data,[a,b,c,d],tone,offset=.095,axis=null){
  const w=hypot(b[0]-a[0],b[2]-a[2]),len=hypot(d[0]-a[0],d[2]-a[2])
  const n=ceil(w/8),m=ceil(len/8)
  function p(x,z){
@@ -256,7 +257,16 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095){
   return [u,data.land(u,v)+offset,v]
  }
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
-  if(k.near&&w>12){
+  if(axis!==null){
+   const step=u=>min(i+1,max(i,n*(u+axis-a[0])/(b[0]-a[0])))
+   const strips=[i,step(-3.09),step(-3),step(3),step(3.09),i+1]
+   for(let h=0;h<5;h++){
+    const l=strips[h],r=strips[h+1]
+    if(l===r)continue
+    const finish=h===2?paint(0xbab7b1,16,.147):h%2===1?mortar:tone
+    k.face(finish,p(l,j),p(r,j),p(r,j+1),p(l,j+1))
+   }
+  }else if(k.near&&w>12){
    const dx=.59*n/w,dz=.47*m/len
    k.face(mortar,p(i,j),p(i+dx,j),p(i+dx,j+1),p(i,j+1))
    k.face(mortar,p(i+dx,j),p(i+1,j),p(i+1,j+dz),p(i+dx,j+dz))
@@ -273,6 +283,10 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095){
   for(let j=0;j<m;j++){
    k.shadow(q(0,j),q(0,j+1),q(dx,j+1),q(dx,j),.58)
    k.shadow(q(n,j),q(n,j+1),q(n-dx,j+1),q(n-dx,j),.58)
+  }
+  if(w<=6.1&&len>7){
+   k.shadow(q(0,m/2),q(n,m/2),q(n,0),q(0,0),.77)
+   k.shadow(q(0,m/2),q(n,m/2),q(n,m),q(0,m),.77)
   }
   if(w>12)for(let i=0;i<n;i++){
    k.shadow(q(i,0),q(i+1,0),q(i+1,dz),q(i,dz),.48)
@@ -320,7 +334,8 @@ export function paving(k,data,piece){
  if(kind==='bridge')return boardwalk(k,points)
  const [a,b,c,d]=points
  if(kind==='yard'){
-  pavement(k,data,points,paint(0xa29c90,2,.17))
+  const tone=piece.axis===null?paint(0xa29c90,2,.17):paint(0x8d8f90,2,.147)
+  pavement(k,data,points,tone,.095,piece.axis)
   return
  }
  if(kind==='stairs'&&k.near){
@@ -421,6 +436,26 @@ function elbow(k,data,points,{dir,back}){
  k.rod(wood,down(L,-6.6),down(R,-6.6),.2,.21,4)
  k.rod(lamp,down(L,-6.76),down(R,-6.76),.045,.045,4)
  pavement(k,data,points,paint(0x878376,2,.26),.105)
+}
+
+export function courtStandard(k,{x,y,z,dir}){
+ if(k.level<0)return
+ const pos=(u,h,d=0)=>[x+dir*u,y+h,z+d]
+ standard(k,(u,h,d)=>pos(-u,h,d+.78),0)
+ const china=paint(0x243038,9,.061)
+ for(const u of [.764,1.445]){
+  const body=(tone,h,d,w,r,l)=>k.box(tone,...pos(u,h,d),w,r,l)
+  body(iron,.051,0,.41,.141,.42)
+  body(china,.492,0,.528,.812,.462)
+  body(iron,.916,0,.56,.078,.502)
+  if(!k.fine)continue
+  body(0x13181a,.752,.233,.359,.127,.021)
+  body(u<1?0x4c8197:0x656869,.623,.239,.223,.058,.014)
+  body(0xb1b7b6,.473,.232,.157,.146,.012)
+  body(china,.473,.241,.101,.094,.011)
+  for(const s of [-1,1])k.shadow(pos(u-.263,.022,s*.22),pos(u+.263,.022,s*.22),
+   pos(u+.38,.022,s*.51),pos(u-.38,.022,s*.51),.38)
+ }
 }
 
 export function streetLantern(k,{x,y,z,dir}){

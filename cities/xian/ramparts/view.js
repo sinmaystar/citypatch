@@ -1,6 +1,6 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {Stonework} from './materials.js'
-import {drawbridge,margin,paving,monument,directionSign,streetLantern} from './walls.js'
+import {drawbridge,margin,paving,monument,directionSign,streetLantern,courtStandard} from './walls.js'
 import {tower} from './towers.js'
 import {forecourt} from './square.js'
 import names from './inscriptions.json' with {type:'json'}
@@ -13,6 +13,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
   switch(piece.kind){
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break
+   case 'standard':courtStandard(k,piece);break
    case 'guide':directionSign(k,piece,names.climb);break
    case 'screen':monument(k,piece);break
    case 'edge':margin(k,piece);break

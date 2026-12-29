@@ -170,13 +170,64 @@ function gallery(frame,w,d,lo,hi,tier){
  }
 }
 
+// The rear of the archers’ tower has a continuous band of fretwork
+// below a shorter tier of vertical shutters. Keep the long horizontals
+// through the LOD change even after the individual keys disappear.
+function shutter({k,panel,block},u,step,upper){
+ const rail=paint(0x493e35,8,.214),edge=paint(0x655447,11,.241)
+ const beam=paint(0x403633,8,.256)
+ const height=upper?1.51:1.818,mid=upper?11.12:6.43
+ const a=u-step*.5,b=u+step*.5,l=a+.149,r=b-.149
+ const y=mid-height*.5,h=mid+height*.5
+ panel(beam,a,b,y-.61,h+.33,.101)
+ panel(glass,l,r,y,h,.117)
+ block(rail,u,y-.119,.154,step,.221,.267)
+ block(rail,u,h+.1,.157,step,.196,.267)
+ if(!k.near)return
+ panel(0x242125,a,b,y-.451,y-.402,.122)
+ panel(edge,l,r,y-.218,y-.169,.291)
+ for(const x of [l,r])block(rail,x,mid,.173,.089,height,.151)
+ if(upper){
+  for(let j=0;j<10;j++){
+   const x=l+(r-l)*(j+.5)/10
+   panel(0x312927,x-.113,x+.113,y+.132,h-.102,.136)
+   panel(rail,x-.125,x-.078,y+.061,h-.096,.143)
+   if(k.fine)panel(edge,x-.09,x+.097,h-.142,h-.098,.151)
+  }
+  panel(beam,l,r,y+.109,y+.18,.216)
+  return
+ }
+ for(const dir of [-1,1]){
+  const v=mid+dir*.683
+  block(rail,u,v,.168,r-l,.068,.092)
+ }
+ const n=5,w=(r-l)/n
+ for(let j=0;j<n;j++){
+  const x=l+(j+.5)*w
+  const line=(x0,x1,y0,y1)=>panel(rail,x+x0*w,x+x1*w,mid+y0,mid+y1,.167)
+  line(-.5,-.421,-.673,.673)
+  line(-.46,.5,-.034,.034)
+  if(!k.fine)continue
+  for(const side of [-1,1]){
+   const f=(l,r,b,t)=>side>0?line(l,r,b,t):line(-r,-l,-t,-b)
+   f(-.26,.49,.435,.496)
+   f(-.26,-.174,.024,.455)
+   f(.077,.163,.202,.457)
+   f(.133,.49,.185,.239)
+   panel(edge,x-.24*w,x+.48*w,mid+side*.48-.011,mid+side*.48+.018,.178)
+  }
+ }
+}
+
 function northGallery(wall,w,top){
- const {k,panel,block,q}=wall
+ const {k,block,q}=wall
  const wood=paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
  const span=w-.69,n=13,step=span/n
  const left=-span/2,right=span/2
  for(const y of [4.23,8.94,top]){
   cornice(wall,span,y,n,.54,true)
+  k.shadow(q(left,y-1.351,.314),q(right,y-1.351,.314),
+   q(right,y-2.503,.314),q(left,y-2.503,.314),.511)
   if(y===top)continue
   const canopy=(u,depth)=>q(u,y+.65-.431*depth+.094*(1-depth)**2+.513*(u/right)**8,depth)
   const count=k.near?26:8
@@ -184,12 +235,14 @@ function northGallery(wall,w,top){
    const a=left-.93+(span+1.86)*j/count,b=a+(span+1.86)/count
    const l=canopy(a,1.63),r=canopy(b,1.63)
    k.face(tiles,canopy(a,0),canopy(b,0),r,l)
-   k.rod(bracket,l,r,.113)
-   k.rod(wood,canopy(a,1.47),canopy(b,1.47),.123)
+   k.rod(tiles,l,r,.113)
+   k.rod(wood,canopy(a,1.47),canopy(b,1.47),.154)
   }
   if(k.fine)for(let i=0;i<=245;i++){
    const u=left-.89+(span+1.78)*i/245
-   k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.076,4)
+   k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.082,5)
+   const [x,h,z]=canopy(u,1.65)
+   k.rod(i%3===0?limestone:tiles,[x,h,z],[x,h-.012,z+.109],.081,.073,6)
   }
  }
  for(let i=0;i<=n;i++){
@@ -198,25 +251,10 @@ function northGallery(wall,w,top){
   if(i===n)continue
   const u=x+step*.5
   if(i===6)studdedDoor(wall,u,.36,2.89,2.85)
-  for(const [y,h] of [[5.06,2.65],[9.88,2.88]]){
-   panel(wood,x-.061,x+step+.061,y-.13,y+h+.139,.101)
-   panel(glass,x+.163,x+step-.163,y,y+h,.114)
-   if(!k.near)continue
-   for(let j=-2;j<=2;j++){
-    const m=u+(step-.52)*j/5
-    panel(wood,m-.047,m+.047,y,y+h,.15)
-    for(const a of [y+.16,y+h-.16]){
-     panel(rust,m-.287,m+.286,a-.047,a+.047,.156)
-     panel(inlay,m-.101,m+.101,a-.061,a+.061,.168)
-    }
-   }
-   for(const side of [-1,1]){
-    const a=u+side*(step-.51)*.5
-    panel(wood,a-.064,a+.064,y,y+h,.148)
-   }
-  }
+  shutter(wall,u,step,false)
+  shutter(wall,u,step,true)
  }
- const a=2.16,b=5.58
+ const a=2.16,b=5.78
  block(wood,0,b+.63,.267,4.58,1.57,.404)
  k.title(names.first,q(a,b,.5),q(-a,b,.5),q(-a,b+1.28,.5),q(a,b+1.28,.5))
 }

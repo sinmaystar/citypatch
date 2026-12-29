@@ -83,6 +83,12 @@ function skyDome(scene,skyMap,u){
         vec3 sky=seasonalSky(d,photo*vec3(.93,.965,1.065));
         sky=evening(sky,d,photo,cover);
         sky=cirrus(sky,d,cover);
+        float aerosol=sgDirect*sgDay*(1.-smoothstep(.079,.537,sgSolar.y));
+        float facing=clamp(.49+.51*dot(d,sgSolar),0.,1.);
+        float path=exp(-h*6.7)*aerosol*(.345+.655*facing);
+        sky=mix(sky,vec3(1.31,.823,.392),path*.645);
+        float blue=smoothstep(-.131,-.071,sgSolar.y)*(1.-smoothstep(-.04,.028,sgSolar.y));
+        sky=mix(sky,sgAir*.786,.41*blue*(1.-sgOvercast)*exp(-h*4.4));
         sky=moonGlow(ceiling(sky,d),d,cover);
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
@@ -156,21 +162,28 @@ export function daylight(scene,renderer,map,touch,software){
   const texel=2*extent/size
   const local=new T.Vector3()
   const direction=u.sgLightDir.value
-  const dusty=new T.Color(0xabaeb5),steel=new T.Color(0x397eb4)
+  const dusty=new T.Color(0xafaeb3),steel=new T.Color(0x397eb4)
+  const horizon=new T.Color(0xf8ddba),honey=new T.Color(0xffe2bf),clay=new T.Color(0xdcc0a1)
+  const penumbra=new T.Color(0xd5deec)
   let previous=0
   function illuminate(t){
     state.update(t,local)
     const warm=u.sgDusk.value*(1-state.cover)*state.day
-    u.sgAir.value.lerp(dusty,.78*warm)
+    const altitude=u.sgSolar.value.y
+    const late=state.day*(1-state.cover)*(1-T.MathUtils.smoothstep(altitude,.092,.54))
+    const residual=T.MathUtils.smoothstep(altitude,-.128,-.012)*(1-T.MathUtils.smoothstep(altitude,-.018,.055))
+    u.sgAir.value.lerp(dusty,.78*warm).lerp(horizon,.59*late).lerp(steel,.46*residual*(1-state.cover))
     u.sgZenith.value.lerp(steel,.66*warm)
     scene.fog.color.copy(u.sgAir.value)
     const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)
     const height=Math.max(0,local.y)
-    const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)
+    const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning+.000096*late)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
     fill.intensity+=.348*state.night
-    fill.intensity*=1+.098*state.day
-    sun.intensity*=.944
+    fill.intensity*=1+.098*state.day+.268*late
+    fill.color.lerp(penumbra,.31*late).lerp(honey,.34*late)
+    fill.groundColor.lerp(clay,.56*late)
+    sun.intensity*=.944+.095*late
   }
   map.clock={
     read:state.read,

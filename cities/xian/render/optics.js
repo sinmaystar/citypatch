@@ -59,7 +59,7 @@ const exposure=compact=>`
     vec3 color=max(vec3(.0),base.rgb);
     ${compact?'color=resolveEdges(color);':''}
     if(z<118.){
-      vec4 ambient=incidentLight(z);
+      vec4 ambient=incidentLight(z)*(1.-smoothstep(86.,118.,z));
       vec3 diffuse=sqrt(min(vec3(.73),color))*.775+.081;
       color+=ambient.rgb*diffuse*.537;
       color*=mix(.367,1.,exp(-4.83*ambient.a));

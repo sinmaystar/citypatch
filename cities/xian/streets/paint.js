@@ -20,7 +20,9 @@ export const asphaltGrain=`
  float chips=texture2D(xaChip,p*.358).b-.5;
  float wear=clamp(1.+grains.b*1.08+chips*.635+.38*crack,.62,1.38);
  wear*=mix(.955,1.048,mask);
- vec3 bitumen=mix(vec3(1.138,1.099,1.034),vec3(1.214,1.147,1.118),mask);
+ vec3 bitumen=mix(vec3(1.227,1.166,1.084),vec3(1.338,1.253,1.168),mask);
+ float dust=sgDirect*sgDay*(1.-smoothstep(.16,.57,sgSolar.y));
+ bitumen*=1.+dust*vec3(.248,.159,.079);
 `
 
 export const surfacePaint=`

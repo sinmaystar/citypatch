@@ -93,6 +93,8 @@ function ground(uniforms,kind){
           float incidence=max(0.,dot(normal,eye));
           float spec=pow(max(0.,dot(normal,normalize(eye+light))),28.+88.*sgWet);
           outgoingLight*=xaShade.y;
+          float duskDust=sgDay*sgDirect*(1.-smoothstep(.148,.51,sgSolar.y));
+          outgoingLight+=sgAir*vec3(.044,.036,.026)*duskDust*(1.-incidence)*(.76+.24*grains.b);
           outgoingLight+=xaSunVisibility*sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
           #include <opaque_fragment>

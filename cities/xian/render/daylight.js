@@ -159,6 +159,7 @@ export function daylight(scene,renderer,map,touch,software){
   u.skyTime=u.sgTime
   u.compact={value:software}
   u.xaHeightAGL={value:0}
+  u.xaRaster={value:renderer.domElement.height}
   u.xaTreeLimit={value:software||touch?1060:1990}
   const roofs=roofField(map.data,u)
   const residents=streetLife(scene,map.data,u,software||touch)
@@ -235,6 +236,7 @@ export function daylight(scene,renderer,map,touch,software){
     local.copy(p)
     local.y-=ground
     u.xaHeightAGL.value=Math.max(0,local.y)
+    u.xaRaster.value=renderer.domElement.height
     illuminate(t)
     if(local.y<312)roofs(p)
     trains(t,p)

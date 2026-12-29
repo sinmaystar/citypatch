@@ -128,11 +128,13 @@ for(const level of [2,1,0,-1,-2]){
   const root=new Group()
   drawZhonglou(root,data,{id},level,uniforms)
   assert.ok(root.children.length)
+  const meshes=[]
+  root.traverse(o=>{if(o.isMesh)meshes.push(o)})
   if(level===2){
-   near.push(...root.children)
+   root.traverseVisible(o=>{if(o.isMesh)near.push(o)})
    lamps.push(...(root.userData.emitters??[]))
   }
-  for(const {geometry} of root.children){
+  for(const {geometry} of meshes){
    const points=geometry.getAttribute('position')
    assert.ok(points.count>0)
    for(let i=0;i<points.count;i++){

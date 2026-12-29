@@ -37,12 +37,16 @@ export class Masonry{
   const a=new T.InterleavedBuffer(this.attrs.slice(0,count*5),5)
   const b=new T.InterleavedBuffer(this.finish.slice(0,count*8),8)
   const ix=count>65535?new Uint32Array(count*1.5):new Uint16Array(count*1.5)
-  for(let i=0,j=0;i<count;i+=4){
+  let j=0
+  for(let i=0;i<count;i+=4){
    ix[j++]=i;ix[j++]=i+1;ix[j++]=i+2
+   // The fourth point of a fan cap repeats its centre.
+   const k=i*5,p=a.array
+   if(p[k]===p[k+15]&&p[k+1]===p[k+16]&&p[k+2]===p[k+17])continue
    ix[j++]=i;ix[j++]=i+2;ix[j++]=i+3
   }
   const g=new T.BufferGeometry()
-  g.setIndex(new T.BufferAttribute(ix,1))
+  g.setIndex(new T.BufferAttribute(ix.subarray(0,j),1))
   if(this.normals)g.setAttribute('normal',new T.BufferAttribute(this.normals.slice(0,count*3),3,true))
   g.setAttribute('position',new T.InterleavedBufferAttribute(a,3,0))
   g.setAttribute('uv',new T.InterleavedBufferAttribute(a,2,3))

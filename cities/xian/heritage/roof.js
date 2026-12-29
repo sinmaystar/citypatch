@@ -101,11 +101,8 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    }
    const x=a*span,y=b*span
    g.quad(M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),[x*1.12,0,y*1.12,1])
-   if(details){
-    const left=point(a,0),right=point(b,0)
-    crest(g,left,right,.043,glazed?tileCap:grey)
-    crest(g,point(a,0,-thickness),point(b,0,-thickness),.031,M.bronze)
-   }
+   if(level>0&&large)crest(g,point(a,0),point(b,0),.043,glazed?tileCap:grey)
+   if(details)crest(g,point(a,0,-thickness),point(b,0,-thickness),.031,M.bronze)
   }
   if(level>=0&&large)for(let j=0;j<rows;j++){
    const t=j/rows,u=(j+1)/rows
@@ -136,11 +133,18 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
      }
     }
    }
-   for(let k=0;k<8;k++){
-    const t=(.11+k*.28)/run
-    if(t<.84)beast(g,point(1,t,.224),k===7?1.74:.85,cap)
-   }
    chime(g,point(1,0,-.2))
+  }
+  if(level>0&&large)for(let k=0;k<8;k++){
+   const t=(.11+k*.28)/run
+   if(t>=.84)continue
+   const animal=point(1,t,.224)
+   if(details)beast(g,animal,k===7?1.74:.85,cap)
+   else{
+    const [x,y,z]=animal,h=k===7?.65:.34
+    g.wall(x-.093,y-.05,x+.093,y+h,z,cap)
+    g.quad(cap,[x,y-.05,z-.093],[x,y-.05,z+.093],[x,y+h,z+.093],[x,y+h,z-.093])
+   }
   }
  }
  if(peak)gable(batch,site,w-run,d-run,eave+rise,peak,cap,large)

@@ -73,17 +73,50 @@ for(const [x,z,height] of [[-60.625,-1.3125,36],[-384.375,-84.5,34],[1512.6875,4
 }
 console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, walls, roof heights')
 
-const {Box3,Group,Raycaster,Vector3}=await import('three')
+const {Box3,Group,Raycaster,Vector3,PerspectiveCamera,OrthographicCamera}=await import('three')
 const {drawHeritage}=await import('../cities/xian/heritage/view.js')
 for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
  for(const level of [2,1,0,-1,-2]){
   const tile=data.tile(x,z)
   const root=new Group()
-  drawHeritage(root,data,tile,level,{})
+  const raster={value:328}
+  drawHeritage(root,data,tile,level,{xaRaster:raster})
+  const surfaces=()=>{
+   const active=[]
+   root.traverseVisible(o=>{if(o.isMesh)active.push(o)})
+   return active
+  }
+  if(level===2){
+   const camera=new PerspectiveCamera(59,16/9,.094,22000)
+   function inspect(eye){
+    eye.updateMatrixWorld()
+    root.traverse(o=>{if(o.isLOD)o.update(eye)})
+    const active=surfaces()
+    assert.equal(active.length,1,'Each tower shows just one shell')
+    return active[0].geometry.index.count
+   }
+   camera.position.set(x,data.land(x,z)+1.5,z+80)
+   const distant=inspect(camera)
+   raster.value=1080
+   const close=inspect(camera)
+   assert.ok(close>2*distant,'The HD view should resolve the wooden joints')
+   assert.equal(inspect(new OrthographicCamera()),distant,'Keep district shadows simple')
+   assert.equal(inspect(camera),close)
+   raster.value=328
+   assert.equal(inspect(camera),distant)
+   camera.fov=18
+   camera.updateProjectionMatrix()
+   assert.equal(inspect(camera),close,'A long lens needs the carved detail')
+   camera.fov=59
+   camera.updateProjectionMatrix()
+   camera.position.z=z+28
+   assert.equal(inspect(camera),close,'Do not simplify an entrance at walking distance')
+  }
+  const visible=surfaces()
   const box=new Box3().setFromObject(root)
   const ground=data.land(x,z)
   assert.ok(Math.abs(box.max.y-ground-h)<.02,'Tower height drift on LOD '+level)
-  const trace=(u,v)=>new Raycaster(new Vector3(u,ground+1.66,v),new Vector3(0,0,-1),0,54).intersectObject(root)
+  const trace=(u,v)=>new Raycaster(new Vector3(u,ground+1.66,v),new Vector3(0,0,-1),0,54).intersectObjects(visible,false)
   assert.equal(trace(x,z+25).length,0,'A rendered surface seals the arch')
   assert.ok(trace(x+7,z+25).length>0,'No masonry by the arch')
   const site=towers.find(s=>s.x===x),{deck,base}=site
@@ -91,7 +124,7 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
    const probe=(a,b,y,dx,dy,dz,length)=>{
     const [px,pz]=position(base,a,b)
     const axis=new Vector3(base.c*dx-base.s*dz,dy,base.c*dz+base.s*dx)
-    return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObject(root)
+    return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
    }
    for(const y of [deck+1.6,deck+10.61]){
     assert.equal(probe(0,0,y,0,0,1,8.91).length,0,'south door '+level)
@@ -118,7 +151,7 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
   }
   if(h===36){
    const northMouth=new Raycaster(new Vector3(x,ground+1.6,z-19),new Vector3(1,0,0),0,4)
-   assert.equal(northMouth.intersectObject(root).length,1,'Overlapping stair cap in north vault')
+   assert.equal(northMouth.intersectObjects(visible,false).length,1,'Overlapping stair cap in north vault')
   }
  }
 }

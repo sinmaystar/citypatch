@@ -69,8 +69,16 @@ export function column(g,x,y,z,h,r){
 // Each stack carries a cross-arm on the projecting lever below it.
 function bracket(g,x,y,z,s){
  if(g.level===1){
-  g.quad(darkGold,[x-.12,y,z+.15],[x+.12,y,z+.15],[x+.43,y+s,z+.82],[x-.43,y+s,z+.82])
-  g.wall(x-.48,y+s*.71,x+.48,y+s*.94,z+.85,M.teal)
+  g.quad(M.soffit,[x-.12,y,z+.15],[x+.12,y,z+.15],[x+.43,y+s,z+.82],[x-.43,y+s,z+.82])
+  for(let i=0;i<3;i++){
+   const v=z+(.37+i*.31)*s,h=y+(.16+i*.28)*s,w=(.32+i*.095)*s
+   g.wall(x-w,h+.054,x+w,h+.176,v,M.teal)
+   g.wall(x-.105,h-.032,x+.105,h+.16,v+.108,M.bronze)
+   for(const sign of [-1,1]){
+    const u=x+sign*(w-.084)
+    g.wall(u-.08,h+.176,u+.08,h+.297,v+.019,darkGold)
+   }
+  }
   return
  }
  const timber=(l,b,r,t,d,depth,p)=>{

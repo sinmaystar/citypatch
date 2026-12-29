@@ -1,3 +1,4 @@
+import {siteDetail} from '../render/site-detail.js'
 import {pilgrim} from './pilgrim.js'
 import {hall} from './halls.js'
 import {pagoda} from './pagodas.js'
@@ -18,10 +19,22 @@ function gallery(root,site){
  }
 }
 
+function landmark(site,level,uniforms){
+ const shell=new Masonry(level)
+ terrace(shell,site)
+ tower(shell,site)
+ return shell.mesh(finish(uniforms))
+}
+
 export function drawHeritage(root,data,tile,level,uniforms){
  let batch
  for(const site of data.heritage){
   if(Math.floor(site.x/256)*256!==tile.x||Math.floor(site.z/256)*256!==tile.z)continue
+  if(site.arch&&level===2){
+   root.add(siteDetail(landmark(site,2,uniforms),landmark(site,1,uniforms),uniforms.xaRaster,.123))
+   gallery(root,site)
+   continue
+  }
   batch??=new Masonry(level)
   if(site.id==='hall')hall(batch,site)
   else if(site.id==='pilgrim')pilgrim(batch,site)

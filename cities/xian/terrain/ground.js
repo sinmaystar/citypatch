@@ -6,24 +6,26 @@ import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
+import {apronInk,airportInk} from '../airport/pavement.js'
 
 const {max,min,floor}=Math
-const plain=new WeakMap(),cut=new WeakMap()
+const plain=new WeakMap(),cut=new WeakMap(),apron=new WeakMap()
 
 const point='varying vec3 xaWorld; varying vec2 xaZone;'
-function soil(data,u,portal){
-  const materials=portal?cut:plain
+function soil(data,u,portal,field){
+  const materials=portal?cut:field?apron:plain
   if(materials.has(u))return materials.get(u)
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  material.customProgramCacheKey=()=>portal?'xa-soil-cut':'xa-soil'
+  material.customProgramCacheKey=()=>portal?'xa-soil-cut':field?'xa-soil-air':'xa-soil'
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u,atlas(data),{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
+    if(field)Object.assign(s.uniforms,airportInk(data))
     s.vertexShader=point+' attribute vec2 landUse;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=(portal?stairwell:'')+atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -45,7 +47,9 @@ function soil(data,u,portal){
         float block=1.+.084*(unitTone-.5)-.23*mortar;
         float granite=clamp(1.+1.58*stone.b+1.07*deep.b,.49,1.37)*mix(1.,block,edgeDetail);
         float stain=clamp(1.+.48*mineral+.32*deep.b,.84,1.13);
-        diffuseColor.rgb*=mix(grass,granite*stain,built)*(1.-.21*damp);
+        diffuseColor.rgb*=mix(grass,granite*stain,built);
+        ${field?'float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built);':''}
+        diffuseColor.rgb*=1.-.21*damp;
         vec2 bump=mix(.73*fine.xy+.42*deep.xy,stone.xy*.35,built);
       `)
       .replace('#include <normal_fragment_maps>',`
@@ -62,6 +66,7 @@ function soil(data,u,portal){
         outgoingLight+=damp*built*(sgAir*rime*.091+sgDirect*sgSunTint*shine*.126);
         float distanceToSoil=distance(cameraPosition,xaWorld);
         float broad=smoothstep(398.,1460.,distanceToSoil);
+        ${field?'broad*=1.-coverage*(1.-smoothstep(6950.,9600.,distanceToSoil));':''}
         vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b));
         outgoingLight=mix(outgoingLight,worldTint,broad);
         outgoingLight=airColor(outgoingLight,xaWorld,distanceToSoil);
@@ -116,15 +121,16 @@ export function terrain(root,data,x,z,step,u){
   const p=new Float32Array(size*3),colors=new Float32Array(size*3)
   const usage=new Uint8Array((size+(n-1)*4)*2)
   const indices=[],coast=new Float32Array(size)
-  let wet=false
+  let wet=false,field=false
   for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){
     const a=x+k*step,b=z+j*step
     const h=data.land(a,b),d=data.shore.signed(a,b)
     const code=data.cover(a,b),zone=data.zone(a,b)
+    if(zone===13)field=true
     const tint=rgb(groundColor(code,zone,a,b,h))
     const shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     const o=3*i
-    p[o]=a;p[o+1]=h;p[o+2]=b
+    p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
     usage[i*2]=tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?255:0
     usage[i*2+1]=255*(1-max(0,min(1,d*.166)))
@@ -135,6 +141,6 @@ export function terrain(root,data,x,z,step,u){
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
   joinBorders(g,data,n)
-  mesh(root,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512)),false,step<=8)
+  mesh(root,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)
 }

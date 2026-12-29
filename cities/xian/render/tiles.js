@@ -17,6 +17,7 @@ import {drawMetro} from '../metro/entrance.js'
 import {drawPassage} from '../passage/view.js'
 import {drawMall} from '../mall/view.js'
 import {drawQuarter} from '../quarter/view.js'
+import {landingLights} from '../airport/lights.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -24,6 +25,7 @@ export class XiAnTiles extends SurveyStream{
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
     this.outdoors=new Group()
+    this.lamps=landingLights(this.outdoors,data,uniforms)
     outlook(this.outdoors,data,uniforms,data.software)
     this.skyline=massing(data,uniforms,data.software)
     this.outdoors.add(this.skyline.node)
@@ -38,6 +40,7 @@ export class XiAnTiles extends SurveyStream{
   }
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
   advance(p,force=false){
+    this.lamps(p)
     this.survey.metro.observe?.(this.scene,p)
     return super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
   }

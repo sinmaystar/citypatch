@@ -5,6 +5,7 @@ import {delta,bearing} from '../src/engine/math.js'
 import {runFlight} from '../plugins/flight/support.mjs'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {strips} from '../cities/xian/airport/layout.js'
+import {lamps} from '../cities/xian/airport/lights.js'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import settings from '../cities/xian/plugins/flight.json' with {type:'json'}
 
@@ -29,6 +30,21 @@ for(const f of strips){
   }
 }
 assert.equal(strips.length,4)
+const {points,light,direction}=lamps(data)
+assert.equal(points.length,light.length)
+assert.equal(points.length*2,direction.length*3)
+assert(light.every(Number.isFinite))
+assert(points.every(Number.isFinite))
+for(let i=0;i<points.length;i+=3){
+  const [x,y,z]=points.slice(i,i+3)
+  assert(y>map.land(x,z))
+}
+for(const sign of data.airfield.signs){
+  assert(map.inside(sign.x,sign.z))
+  assert(!map.inside(...sign.stop))
+}
+assert(data.airfield.signs.some(s=>s.strip==='05L-23R'&&s.ref==='A9'))
+console.log(points.length/3,'airfield lamps and',data.airfield.signs.length,'holding positions')
 for(const {x,z,y} of [...config.home,...sites]){
   assert(abs(map.ground(x,z)-y)<.002,'airframe misses ground '+[x,z,y,map.ground(x,z)])
   assert(!map.inside(x,z))
@@ -67,7 +83,7 @@ function exercise(slot,hz){
       }
     }
     assert(high>4100&&ridge>1900&&metres>71000&&metres<77600,'short route '+[high,ridge,metres])
-    console.log('Bell Tower to the Qinling via Xianyang',Math.round(metres),'m, terrain',Math.round(ridge),'m, altitude',Math.round(high),'m')
+    console.log('Xianyang to the Qinling via Bell Tower',Math.round(metres),'m, terrain',Math.round(ridge),'m, altitude',Math.round(high),'m')
   }else{
     move(slot===1?6:1,'ShiftLeft','KeyD')
   }

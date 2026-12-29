@@ -23,6 +23,7 @@ import {installLife} from './life/layout.js'
 import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsQuarter,installQuarter} from './quarter/layout.js'
+import {airfieldFixtures} from './airport/equipment.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -123,6 +124,7 @@ export function layoutSurface(bytes,description,extra){
   installLife(data)
   data.life.paths.push(...passage.paths,...quarter.paths)
   const mall=installMall(data)
+  airfieldFixtures(data)
   data.supports=supports(data)
   installMetro(data)
   passage.foundations()

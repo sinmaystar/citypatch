@@ -5,6 +5,8 @@ import {granite,roadway,luminous} from '../render/finishes.js'
 import {profile} from '../geo/ribbon.js'
 import {walkway,railing,piers} from './viaduct.js'
 import {cutTile} from '../passage/openings.js'
+import {nearby as airfield} from '../airport/layout.js'
+import {guideLines,groundEquipment} from '../airport/apron.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
@@ -108,8 +110,13 @@ function road(data,f,part,level,k){
 export function drawPaving(root,data,tile,level,u){
   const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new CityKit(),iron:new CityKit(),strip:new CityKit()}
   piers(root,data,tile,level)
+  if(data.airfield&&airfield(tile.x,tile.z))groundEquipment(root,data,tile,level,u,k)
   for(const f of data.junctions.ways(tile)){
     if(f.type>22||f.flags&2||f.arc)continue
+    if(f.type===21&&airfield(f.x,f.z)){
+      guideLines(k.deck,data,f,tile,level)
+      continue
+    }
     if(f.type===20&&f.flags&16&&data.passage?.stairAt(f.x,f.z))continue
     if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile)continue
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue

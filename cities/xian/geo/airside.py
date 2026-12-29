@@ -48,7 +48,9 @@ def measure(folder):
         pt = project(gate['x'], gate['z'])
         if local(pt) and gate['ref']:
             gates[gate['ref']] = rounded(pt)
-    return dict(runways=runways, aprons=aprons, gates=gates)
+    boundary, = (row['outer'] for row in source['aerodromes'] if row['iata'] == 'XIY')
+    return dict(runways=runways, aprons=aprons, gates=gates,
+                boundary=list(map(rounded, vertices(boundary))))
 
 
 if __name__ == '__main__':

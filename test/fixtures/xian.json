@@ -6,6 +6,7 @@
     "test/regional/xian-paving.test.mjs": {}
   },
   "flight": {
+    "test/xian-airport.mjs": {},
     "test/xian-flight.mjs": {
       "plugins": [
         "flight"

@@ -24,6 +24,7 @@ import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsQuarter,installQuarter} from './quarter/layout.js'
 import {airfieldFixtures} from './airport/equipment.js'
+import {claimsAirport,installAirport} from './airport/terminals.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -86,6 +87,7 @@ class Xian extends Survey{
     if(this.passage)y=this.passage.surface(x,z,upTo,y)
     if(this.mall)y=this.mall.surface(x,z,upTo,y)
     if(this.quarter)y=this.quarter.surface(x,z,upTo,y)
+    if(this.airport)y=this.airport.surface(x,z,upTo,y)
     return y
   }
 }
@@ -94,7 +96,8 @@ function reserve(data){
   // Preserve source geometry for data inspection, remove replaced
   // footprints from both the collision bins and the render stream.
   const claimed=new Set(data.buildings.filter(f=>
-    claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||claimsMall(f)||claimsQuarter(f)))
+    claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
+    claimsMall(f)||claimsQuarter(f)||claimsAirport(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -121,8 +124,9 @@ export function layoutSurface(bytes,description,extra){
   installModern(data)
   const passage=installPassage(data)
   const quarter=installQuarter(data)
+  const airport=installAirport(data)
   installLife(data)
-  data.life.paths.push(...passage.paths,...quarter.paths)
+  data.life.paths.push(...passage.paths,...quarter.paths,...airport.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
   data.supports=supports(data)
@@ -131,7 +135,7 @@ export function layoutSurface(bytes,description,extra){
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded
-  surface.enclosed=p=>passage.inside(p)||mall.inside(p)
+  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||airport.indoors(p)
   surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){

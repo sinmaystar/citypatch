@@ -8,7 +8,7 @@ import {complexion} from '../../../src/models/actors/rig-portrait-atlas.js'
 import {twill} from '../../../src/models/actors/gear-weave.js'
 
 // Each row stores 14 bone matrices, eleven swatches with another
-// control in each alpha, then gaze, head aspect, clothing, hair and grip controls.
+// control in each alpha, then gaze, head aspect, clothing, hair, grip and outerwear controls.
 const rig=`
 uniform highp sampler2D xaBones;
 attribute float rigRow,swatch;
@@ -134,23 +134,34 @@ const deform=`
     if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||
        swatch==13.&&cut.y!=2.||swatch==14.&&cut.y!=0.)transformed=vec3(0.);
     transformed.z*=mix(1.,.52+.48*palette(11).z,skull);
+    transformed*=1.+.109*palette(14).w;
   }
   if(swatch==1.&&(jointID.x==11.&&palette(13).x>0.||jointID.x==13.&&palette(13).x==0.))
     transformed=vec3(0.);
-  if(swatch>=16.&&palette(13).z==0.)transformed=vec3(0.);
+  if((swatch==16.||swatch==17.||swatch==23.)&&palette(13).z==0.)transformed=vec3(0.);
+  if(swatch==20.&&palette(14).x==0.||swatch==19.&&palette(14).y==0.)transformed=vec3(0.);
+  if(swatch>=18.&&jointID.x==0.&&position.y<0.){
+    if(palette(13).w>=0.)transformed.y=-palette(14).z;
+    transformed.y*=1.+.147*palette(12).w;
+  }
   if((swatch==8.&&palette(8).a<.5)||(swatch==10.&&palette(10).a<.5))transformed=vec3(0.);
   transformed=(bone*vec4(transformed,1.)).xyz;
   if(swatch==9.&&palette(13).w>=0.&&palette(13).w!=11.)transformed=bone[3].xyz;
-  else if(swatch==9.){
+  else if(swatch==9.||swatch>=18.&&jointID.x==0.&&position.y<.079&&palette(13).w<0.){
     mat4 left=jointAt(4.),right=jointAt(5.);
-    float depth=max(0.,-position.y);
     vec3 a=left[3].xyz-bone[3].xyz,b=right[3].xyz-bone[3].xyz;
+    // The front of a bent thigh rises above its centreline. Take up
+    // the slack at the hip before the advancing knee reaches the hem.
+    bool coat=swatch!=9.;
+    float depth=max(0.,coat?bone[3].y-transformed.y+.014:-position.y);
     float za=a.z*min(1.,depth/max(.14,-a.y))-left[1].z*max(0.,depth+a.y);
     float zb=b.z*min(1.,depth/max(.14,-b.y))-right[1].z*max(0.,depth+b.y);
-    float ease=smoothstep(.01,.19,depth);
-    float span=.134+.075*clamp((.152-position.y)/.739,0.,1.);
-    transformed.z+=ease*(.5*(za+zb)+position.z*.571*abs(za-zb)/span);
-    transformed.y+=ease*(.011*sin(5.*position.x+palette(9).a)+.051*palette(12).z);
+    float ease=coat?smoothstep(-.076,.052,-position.y):smoothstep(.01,.19,depth);
+    float span=coat?.148:.134+.075*clamp((.152-position.y)/.739,0.,1.);
+    float bend=coat?.028*smoothstep(.14,.29,max(abs(a.z),abs(b.z))):0.;
+    float flare=coat?.571-.182*smoothstep(.112,.323,depth):.571;
+    transformed.z+=ease*((coat?.47:.5)*(za+zb)+position.z*(flare*abs(za-zb)+bend)/span);
+    transformed.y+=ease*(.011*sin(5.*position.x+palette(9).a)+(coat?.009:.051)*palette(12).z);
   }
 `
 
@@ -159,7 +170,12 @@ const tint=`
   if(swatch==10.)dye=6;
   if(swatch>=11.&&swatch<=14.)dye=2;
   if(swatch==15.||swatch==17.)dye=0;
-  if(swatch==16.)dye=7;
+  if(swatch==16.||swatch==19.||swatch==20.)dye=7;
+  if(swatch==18.)dye=3;
+  if(swatch==21.)dye=10;
+  if(swatch==22.)dye=0;
+  if(swatch==23.)dye=9;
+  if(swatch==1.&&jointID.x>=10.&&palette(14).z>0.&&palette(13).y>0.)dye=10;
   vColor.rgb*=palette(dye).rgb;
   float outfit=palette(13).w;
   if(outfit>=0.){
@@ -168,7 +184,7 @@ const tint=`
        swatch==14.&&palette(11).w==0.)transformed=vec3(0.);
     if(swatch==7.&&outfit==11.)vColor.rgb=color*vec3(.519,.225,.089);
     if(swatch==7.&&outfit==3.)vColor.rgb=color*palette(6).rgb;
-    if(swatch==4.&&jointID.x>=4.&&(outfit==2.||outfit==22.||outfit==11.)){
+    if(palette(14).z==0.&&swatch==4.&&jointID.x>=4.&&(outfit==2.||outfit==22.||outfit==11.)){
       vColor.rgb=color*palette(1).rgb;
       transformed.xz*=.766;
     }
@@ -176,7 +192,7 @@ const tint=`
       (outfit==0.||outfit==17.||outfit==23.))vColor.rgb=color*palette(3).rgb;
   }
   rawGarment=position;
-  xaPart=vec4(float(dye),jointID.x,palette(7).a,palette(4).a);
+  xaPart=vec4((swatch==19.||swatch==20.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
   xaDye=vec4(palette(10).rgb,palette(6).a);
   ${portrait}
 `
@@ -251,6 +267,7 @@ export function fabric(texture,u,layer,detail,shadow,mask){
       .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(shadow?'':tint)+deform)
     if(shadow)return
     shader.uniforms.xaLight={value:layer===5?.51:0}
+    shader.uniforms.xaWet=u?.sgRain??{value:0}
     shader.uniforms.xaNight=u?.sgNight??{value:0}
     shader.uniforms.xaTwill={value:twill()}
     shader.uniforms.xaInk={value:mask.ink??=transfers()}
@@ -266,7 +283,7 @@ export function fabric(texture,u,layer,detail,shadow,mask){
         .replace('#include <opaque_fragment>','outgoingLight*=xaShade.y;\n#include <opaque_fragment>')
     }
     shader.fragmentShader=varyings+`
-      uniform float xaNight,xaLight;
+      uniform float xaNight,xaLight,xaWet;
       uniform highp sampler2D xaTwill,follicles,xaInk;
     `+shader.fragmentShader
       .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
@@ -277,6 +294,10 @@ export function fabric(texture,u,layer,detail,shadow,mask){
           material.specularShininess=24.;
         }
         if(xaPart.x==2.)material.specularColor=vec3(.009);
+        if(xaPart.x==3.&&xaDye.a>=9.&&xaDye.a!=10.){
+          material.specularColor=vec3(.009+.022*xaWet);
+          material.specularShininess=26.+19.*xaWet;
+        }
       `)
   }
   return material

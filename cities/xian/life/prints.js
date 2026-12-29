@@ -112,13 +112,73 @@ if(xaPart.x==3.){
     }
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.02,.028),trim);
     diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,cuff);
-  }else if(style==6.){
+  }else if(style>=9.&&style<16.){
+    bool wool=style==10.;
+    if(style==15.&&sleeve){
+      // The patterned sleeve protectors on the winter food stalls end
+      // in elastic at the forearm and wrist.
+      float guard=smoothstep(.194-edge,.2+edge,-y)*(1.-smoothstep(.483-edge,.493+edge,-y));
+      vec2 uv=vec2(x+.646*z,y)/.026;
+      float dotSize=length(fract(uv)-.5);
+      float motif=(1.-smoothstep(.094,.206,dotSize))*(1.-smoothstep(.004,.015,edge));
+      vec3 linen=mix(vec3(.204,.263,.364),vec3(.626,.646,.723),motif);
+      diffuseColor.rgb=mix(diffuseColor.rgb,linen*(.88+.22*grain),.78*guard);
+    }
+    if(style==14.){
+      // Broken granite-coloured panels over the same fine woven base.
+      // A coarser mip supplies the mottled edge without another texture.
+      vec2 uv=vec2(x+.64*z,h-.32*z)/.638;
+      float rocks=texture2D(xaTwill,uv,1.75).a+.612*texture2D(xaTwill,uv*1.863,1.25).a-.806;
+      float feather=.008+edge;
+      float shape=smoothstep(-.051-feather,-.051+feather,rocks);
+      shape+=1.19*smoothstep(.035-feather,.035+feather,rocks);
+      shape+=1.083*smoothstep(.117-feather,.117+feather,rocks);
+      diffuseColor.rgb*=.212+.79*shape;
+    }
+    if(style==13.){
+      vec2 line=abs(fract(vec2(x+.691*z+h,x+.691*z-h)/.098+.5)-.5)*.098;
+      float d=min(line.x,line.y);
+      float quilt=smoothstep(.001-edge,.007+edge,d);
+      diffuseColor.rgb*=.692+.308*quilt;
+      #ifdef DISTRICT_PORTRAIT
+        surfaceKind=1.;
+        skinHeight=.0018*quilt+.0014*smoothstep(.003,.031,d);
+      #endif
+    }
+    if(sleeve){
+      float cuff=1.-smoothstep(.491,.506,-y);
+      diffuseColor.rgb*=.603+.397*cuff;
+    }else if(z<-.063){
+      float seam=1.-smoothstep(.002-edge,.006+edge,abs(x));
+      diffuseColor.rgb*=1.-.529*seam;
+      float welt=abs(abs(x)-(.141-.389*h));
+      float pocket=smoothstep(.028,.051,h)*(1.-smoothstep(.144,.161,h));
+      diffuseColor.rgb*=1.-.52*pocket*(1.-smoothstep(.002,.008+edge,welt));
+    }
+    if(!wool)diffuseColor.rgb*=1.-.106*xaWet;
+  }else if(style==6.||style==16.){
     float tape=1.-smoothstep(.007-edge,.008+edge,abs(h-.351));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.644,.626,.598),.85*tape);
     float dark=sleeve?smoothstep(.035,.047,abs(x))*(1.-smoothstep(.142,.213,h)):
       smoothstep(.117,.166,abs(x))*(1.-smoothstep(.193,.358,h));
     diffuseColor.rgb*=1.-.916*dark;
   }
+}else if(xaPart.x==19.||xaPart.x==20.){
+  // Rib knit and a narrow, different-colour selvedge. Fade individual
+  // ribs as their projected width falls below one pixel.
+  float y=rawGarment.y;
+  float u=rawGarment.x+.71*rawGarment.z+.027*y;
+  float visible=1.-smoothstep(.0019,.0053,fwidth(u));
+  float rib=sin(937.*u+thread.a*.93)*visible;
+  float fringe=xaPart.x==19.?y-.254:y-.034;
+  float distanceToBand=abs(abs(fringe)-.008);
+  float line=1.-smoothstep(.001,.004+fwidth(y),distanceToBand);
+  diffuseColor.rgb*=1.+.101*rib;
+  diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.39*line);
+  #ifdef DISTRICT_PORTRAIT
+    surfaceKind=1.;
+    skinHeight=.00041*rib;
+  #endif
 }else if(xaPart.x==4.&&xaPart.y>=2.&&xaPart.y<=3.){
   float h=-rawGarment.y;
   float wash=smoothstep(.086,.253,h)*(1.-smoothstep(.389,.523,h));

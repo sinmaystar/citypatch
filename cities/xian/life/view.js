@@ -50,7 +50,7 @@ export function streetLife(scene,data,u,compact){
       data.districts?.vendors(visible,p,hour)
     }
     batch.draw(visible,t,camera.position)
-    accessories(visible,camera.position)
+    accessories(visible,camera.position,batch.sizeOf)
   }
   return {update}
 }

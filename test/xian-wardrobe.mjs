@@ -4,6 +4,7 @@ import {gait} from '../src/models/actors/rig-gait.js'
 import {crowdBatch,figure} from '../cities/xian/life/batch.js'
 import {gear} from '../cities/xian/life/props.js'
 import {pose} from '../cities/xian/life/pose.js'
+import {dress} from '../cities/xian/life/wardrobe.js'
 
 function actor(style,role,seed){
   const person={...figure(style,seed),role,x:0,y:411,z:0,yaw:0,speed:0,phase:0}
@@ -87,7 +88,8 @@ console.log('Xi’an walking, running, pole and umbrella grips, seated passenger
 
 // Repeated passes must leave the full visible draw range intact. In the
 // street, compare shadow work with the cost of the same near-camera people.
-const scene=new Scene(),batch=crowdBatch(scene,24)
+const weather={xaMonth:{value:7},sgRain:{value:0}}
+const scene=new Scene(),batch=crowdBatch(scene,24,weather)
 const visitors=[0,1,2,3,4,6,7,8,11,12,16,17,22,23].map((style,i)=>({
   ...figure(style,3193+i*1237),role:style===23?'courier':style===7||style===8?'vendor':'visitor',
   x:(i-7)*.153,y:0,z:0,yaw:0,speed:1,phase:i*.061,umbrella:style===16
@@ -95,10 +97,13 @@ const visitors=[0,1,2,3,4,6,7,8,11,12,16,17,22,23].map((style,i)=>({
 let time=0
 function costs(distance){
   batch.draw(visitors,time+=1/60,{x:0,y:1,z:-distance})
-  let colour=0,depth=0,people=0
+  let colour=0,depth=0,people=0,draws=0,bytes=0
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
     people+=mesh.count
+    draws++
+    for(const a of Object.values(mesh.geometry.attributes))bytes+=a.array.byteLength
+    bytes+=mesh.geometry.index.array.byteLength
     const {drawRange,index,attributes:{position}}=mesh.geometry
     const count=()=>Math.min(index.count,drawRange.count)*mesh.count/3
     assert.equal(drawRange.start,0)
@@ -116,7 +121,7 @@ function costs(distance){
     assert.ok(index.array.every(n=>n<position.count))
   }
   assert.equal(people,visitors.length)
-  return {colour,depth}
+  return {colour,depth,draws,bytes}
 }
 const near=costs(2),meshes=scene.children.length
 for(const visitor of visitors)if(visitor.role==='visitor')visitor.umbrella=!visitor.umbrella
@@ -134,8 +139,58 @@ assert.deepEqual(costs(4.4),near)
 const far=costs(32)
 assert.equal(far.depth,0)
 assert.deepEqual(costs(35),far)
+// The month can change while standing in a crowd. Old geometry must be
+// released, and opening an umbrella should reuse the warm or cold mesh.
+const summer=scene.children.filter(mesh=>mesh.name.startsWith('Residents / '))
+const identity=visitors.map(visitor=>batch.sizeOf(visitor).palette.slice(4,12))
+const uniform=batch.sizeOf(visitors.at(-1)).palette.slice(12,15)
+let freed=0
+for(const mesh of summer)mesh.geometry.addEventListener('dispose',()=>freed++)
+weather.xaMonth.value=1
+const winter=costs(2)
+assert.equal(freed,summer.length)
+for(const [i,visitor] of visitors.entries()){
+  const {palette}=batch.sizeOf(visitor)
+  assert.ok(palette.every(Number.isFinite))
+  assert.deepEqual(palette.slice(4,12),identity[i],'Season changed the complexion or hair')
+}
+assert.deepEqual(batch.sizeOf(visitors.at(-1)).palette.slice(12,15),uniform,'Courier livery changed')
+assert.ok(summer.every(m=>!m.parent))
+const coats=scene.children.filter(mesh=>mesh.name.startsWith('Residents / '))
+assert.equal(coats.length,near.draws)
+for(const mesh of coats){
+  const {attributes:{swatch,position,jointID},index,drawRange}=mesh.geometry
+  const exposure=[0,0],sleeve=[0,0],trouser=[0,0]
+  for(let i=0;i<drawRange.count;i++){
+    const k=index.array[i],joint=jointID.getX(k),dye=swatch.getX(k),drop=-position.getY(k)
+    if(joint===8||joint===9){
+      if(dye===1)exposure[joint-8]++
+      if(dye===18)sleeve[joint-8]=Math.max(sleeve[joint-8],drop)
+    }
+    if((joint===2||joint===3)&&dye===4)trouser[joint-2]=Math.max(trouser[joint-2],drop)
+  }
+  assert.deepEqual(exposure,[0,0],mesh.name+' has bare arms in January')
+  assert.ok(sleeve.every(d=>d>.52)&&trouser.every(d=>d>.823),mesh.name+' lost a cuff or pant leg')
+}
+weather.sgRain.value=1
+weather.xaMonth.value=2
+assert.deepEqual(costs(2),winter)
+assert.ok(coats.every(mesh=>mesh.parent===scene),'Rain or a winter month change replaced a coat')
+const winterStreet=costs(8),winterFar=costs(34)
+for(const [cold,hot] of [[winter,near],[winterStreet,street],[winterFar,far]]){
+  assert.equal(cold.draws,hot.draws)
+  assert.ok(cold.bytes<hot.bytes*1.1,'Old clothing still occupies the buffer')
+  assert.ok(cold.colour<hot.colour*1.1&&cold.depth<=hot.depth*1.1)
+}
+weather.xaMonth.value=10
+const autumn=costs(8)
+assert.equal(autumn.draws,street.draws)
+assert.notEqual(autumn.colour,winterStreet.colour)
+weather.xaMonth.value=6
+assert.deepEqual(costs(8),street)
 batch.dispose()
 assert.equal(scene.children.length,0)
+console.log('January rendering costs for matched people',winter,winterStreet,winterFar)
 console.log('Camera and shadow triangles for matched people',near,street)
 
 const traffic=new Scene(),draw=gear(traffic,4)
@@ -149,3 +204,39 @@ assert.ok(Math.abs(spin.getX(1))<.001&&spin.getY(1)>.999,'Wheel did not follow t
 assert.equal(spin.getX(0),1,'Stationary rider inherited wheel rotation')
 draw([rider])
 assert.ok(spin.getY(0)>.999,'Stopped wheels kept turning')
+
+// The smaller companion should keep their own stride and canopy. The
+// navigation agent retains the adult clearance and never changes size.
+const familyScene=new Scene(),family=crowdBatch(familyScene,2,weather),parasols=gear(familyScene,2)
+const child={...figure(16,5632),partner:1904,role:'shopper',umbrella:true,x:0,y:0,z:0,yaw:0,speed:1.05,phase:.8}
+const guardian={...child,...figure(3,1904),partner:child.seed,x:1.21,umbrella:false}
+const eye={x:0,y:1,z:-8},group=[Object.freeze(child),Object.freeze(guardian)]
+const transforms=new Float32Array(224)
+let previousGrip,shorter
+for(const month of [1,2,3,4,5,6,7,8,9,10,11,12]){
+  weather.xaMonth.value=month
+  const t=month/60
+  family.draw(group,t,eye)
+  parasols(group,eye,family.sizeOf)
+  const state=family.sizeOf(child)
+  const adult=family.sizeOf(guardian)
+  assert.equal(adult.height,guardian.height)
+  shorter??=state.height
+  assert.equal(state.height,shorter)
+  assert.ok(shorter<child.height*.85)
+  assert.ok(state.palette.every(Number.isFinite)&&adult.palette.every(Number.isFinite))
+  assert.equal(state.season,[2,2,1,1,0,0,0,0,0,1,1,2][month-1])
+  const canopy=familyScene.children.find(m=>m.visible&&m.name==='Street / umbrellas')
+  const frame=new Matrix4()
+  canopy.getMatrixAt(0,frame)
+  const handle=new Vector3(.182,1.207,-.292).applyMatrix4(frame)
+  pose(child,state,t,transforms,0)
+  const grip=new Vector3().setFromMatrixPosition(frame.fromArray(transforms,13*16))
+    .multiply(new Vector3(state.width,state.height,state.width))
+  assert.ok(handle.distanceTo(grip)<.001,'Canopy no longer meets the palm')
+  if(previousGrip)assert.ok(previousGrip.distanceTo(grip)<.01)
+  previousGrip=grip
+}
+assert.equal(dress({...child,partner:undefined}).height,child.height)
+assert.equal(dress({...child,role:'courier'}).height,child.height)
+family.dispose()

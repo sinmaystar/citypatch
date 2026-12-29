@@ -1,5 +1,6 @@
 import {BufferAttribute,Color,MathUtils,Vector3} from 'three'
 import {random,tau} from '../../../src/engine/sampling.js'
+import {extraLayers,outerwear,coatShadow} from './outerwear.js'
 import {walkMesh} from '../../../src/models/people/model.js'
 import {railHand} from '../../../src/models/people/hands.js'
 import {fabricDepth} from '../../../src/models/people/tailoring.js'
@@ -54,10 +55,11 @@ export function courierColour(seed){
 }
 
 // The walk rig uses swatches 0..7. Original Xi'an frames, skirt and
-// print ink occupy 8..10. Rows 11..13 provide face, hair and prop controls.
-export const paletteSize=14*4
+// print ink occupy 8..10. Rows 11..14 hold face, hair, props and winter layers.
+export const paletteSize=15*4
 
-export function dress({style,seed,role,personal}){
+export function dress(actor,season=0){
+  const {style,seed,role,personal}=actor
   const rand=random(seed^17938),pick=list=>list[Math.floor(list.length*rand())]
   const courier=role==='courier'&&!personal,trader=role==='vendor'
   const cut=cuts[style]??{}
@@ -92,7 +94,9 @@ export function dress({style,seed,role,personal}){
   palette[51]=rand()*2-1
   palette[53]=cut.skirt&&rand()<.46?1:0
   palette[54]=rand()<.47?1:0
-  return {...body,age,palette,step:{},feet:[{side:-1},{side:1}]}
+  const state={...body,age,palette,step:{},feet:[{side:-1},{side:1}]}
+  extraLayers(state,actor,season)
+  return state
 }
 
 function frames({set,rod,middle}){
@@ -273,7 +277,7 @@ function layers({set,surface,ell,middle},fitted){
   },false)
 }
 
-function accessories(b,style,cut){
+function accessories(b,style,cut,season){
   const {set,rod}=b
   const start=b.pos.length/3
   if(b.middle){
@@ -298,7 +302,7 @@ function accessories(b,style,cut){
     set(1)
     b.ell(7,0,.047,-.101,.094,.008,.061,14)
   }
-  if(style===12){
+  if(style===12&&!season){
     set(0)
     for(const s of [-1,1]){
       rod(2,[.086*s,.524,-.072],[.101*s,.42,-.123],.006)
@@ -306,28 +310,64 @@ function accessories(b,style,cut){
       rod(2,[.11*s,.361,-.133],[.061*s,.247,-.155],.006)
     }
   }
+  if(season)outerwear(b,style,cut.fitted,season)
   return start
 }
 
-export function garment(style,middle){
-  const cut=cuts[style]
-  if(!cut)return walkMesh(style,middle).clone()
+export function garment(style,middle,season=0){
+  if(!cuts[style])return walkMesh(style,middle).clone()
+  const cut=season?{...cuts[style],skirt:false,jacket:false,drop:0}:cuts[style]
   let start
-  const geometry=walkMesh(style,middle,style===23?'driver':false,{dress:b=>{start=accessories(b,style,cut)}})
-  trimHidden(geometry,start,cut,middle)
-  shapeClothing(geometry,style,start,cut)
+  const geometry=walkMesh(style,middle,style===23?'driver':false,{dress:b=>{start=accessories(b,style,cut,season)}})
+  trimHidden(geometry,start,cut,middle,season,style)
+  shapeClothing(geometry,style,start,cut,season)
+  if(season)packGarment(geometry)
   return geometry
+}
+
+// A coat replaces both sleeves and much of the torso. Leave their unused
+// vertices out of the GPU buffers when the shadow proxy is appended.
+function packGarment(geometry){
+  const {attributes,index}=geometry
+  const map=new Uint32Array(attributes.position.count)
+  let count=0
+  for(const i of index.array)map[i]=1
+  for(let i=0;i<map.length;i++)if(map[i])map[i]=++count
+  for(let i=0;i<index.count;i++)index.array[i]=map[index.array[i]]-1
+  for(const [name,{array,itemSize}] of Object.entries(attributes)){
+    let dst=0
+    for(let i=0;i<map.length;){
+      if(!map[i]){i++;continue}
+      const first=i
+      do i++
+      while(map[i])
+      array.copyWithin(dst,first*itemSize,i*itemSize)
+      dst+=(i-first)*itemSize
+    }
+    geometry.setAttribute(name,new BufferAttribute(array.subarray(0,dst),itemSize))
+  }
 }
 
 // Discard the stock medium face and any fabric permanently covered by
 // the new cut, so the belt and trouser legs cannot pierce moving hems.
-function trimHidden(geometry,start,cut,middle){
+function trimHidden(geometry,start,cut,middle,season,style){
   const {position:p,swatch:c,jointID:j}=geometry.attributes
   const triangles=geometry.index.array
   let keep=0
   for(let i=0;i<triangles.length;i+=3){
     const k=triangles[i],slot=c.getX(k),joint=j.getX(k)
     if(k<start){
+      if(season){
+        if(joint===8||joint===9||joint===11&&slot!==1)continue
+        if(joint===0&&slot!==1&&slot!==4){
+          const equipment=style===1||style===4||style===7||style===8||style===12
+          if(style===12&&slot===2)continue
+          if(slot===3||!equipment||slot===0&&p.getY(k)<.06)continue
+        }
+        if(joint===1&&style===11&&(slot===6||slot===0)&&p.getY(k)>.007)continue
+        if(joint===1&&style===8&&slot===7)continue
+        if((joint===2||joint===3)&&(style===2||style===22||style===23))continue
+      }
       if(middle&&joint===1&&(slot===1||slot===2))continue
       if(middle&&(joint===10||joint===11)&&slot===1)continue
       if(cut.jacket&&(joint===8||joint===9)&&slot===1&&
@@ -346,7 +386,7 @@ function trimHidden(geometry,start,cut,middle){
   if(keep<triangles.length)geometry.setIndex(new BufferAttribute(triangles.slice(0,keep),1))
 }
 
-function shapeClothing(geometry,style,start,cut){
+function shapeClothing(geometry,style,start,cut,season){
   const {position:p,swatch:c,jointID:j,color,comb}=geometry.attributes
   for(let i=0;i<p.count;i++){
     const joint=j.getX(i),slot=c.getX(i)
@@ -385,7 +425,7 @@ function shapeClothing(geometry,style,start,cut){
       x*=.759
       z*=.762
     }else if((joint===2||joint===3)&&(slot===4||style===23)){
-      if(style===23){
+      if(!season&&style===23){
         c.setX(i,4)
         if(slot===1){x*=1.152;z*=1.153}
         if(slot===5){x*=1.359;z*=1.308}
@@ -402,6 +442,18 @@ function shapeClothing(geometry,style,start,cut){
       gain=1-.23*S(-y,.085,.164)
     }else if(joint===0&&(style===7||style===8)&&z<-.09&&(slot===0||slot===7)){
       z-=.013
+    }
+    if(season&&joint===0){
+      if(slot===10||i<start&&(style===1||style===4)&&(slot===6||slot===0||slot===7)){
+        x*=slot===10?1.163:1.133
+        z+=(slot===10&&z<0?.014:.035)*Math.tanh(17*z)
+        y+=.014*S(y,.39,.517)
+      }else if(style===12&&slot===0&&z<-.116){
+        z-=.032
+      }else if((style===7||style===8)&&(slot===0||slot===7)){
+        z+=.035*Math.tanh(22*z)
+        x*=1.099
+      }
     }
     p.setXYZ(i,x,y,z)
     if(gain!==1)color.setXYZ(i,color.getX(i)*gain,color.getY(i)*gain,color.getZ(i)*gain)
@@ -420,14 +472,16 @@ function shapeClothing(geometry,style,start,cut){
 // The street shadow map resolves about 44 mm. Reuse the low walk rig,
 // including its foot and elbow joints, with the items that change the
 // silhouette at this scale. The skirt still responds to both legs.
-export function silhouette(style){
-  return walkMesh(5,true,false,{dress({set,ell,box,loft}){
+export function silhouette(style,season=0){
+  return walkMesh(5,true,false,{dress(b){
+    const {set,ell,box,loft}=b
     set(0)
     if(style===1||style===4)box(6,0,.242,.164,.245,.371,.18)
     if(cuts[style]?.satchel)box(10,-.061,.194,.168,.209,.236,.126)
-    if(style===11)loft(9,[[.15,.155,.132],[0,.185,.146],[-.35,.221,.18],[-.586,.25,.207]],0,0,0,18)
+    if(season)coatShadow(b,style,season)
+    else if(style===11)loft(9,[[.15,.155,.132],[0,.185,.146],[-.35,.221,.18],[-.586,.25,.207]],0,0,0,18)
     set(1)
-    if(style===11)ell(15,0,.034,0,.181,.017,.189,18)
+    if(!season&&style===11)ell(15,0,.034,0,.181,.017,.189,18)
     if(style===3)ell(2,0,-.031,.069,.087,.131,.074,15)
     else if(cuts[style]?.fitted)ell(14,.005,-.083,.137,.03,.113,.034,10)
     if(style===3||style===11||style===12){

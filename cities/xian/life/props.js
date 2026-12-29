@@ -218,7 +218,7 @@ export function gear(scene,limit){
     mesh.name='Street / '+(mesh===bikes?'delivery':'umbrellas')
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   }
-  return function draw(actors,eye){
+  return function draw(actors,eye,sizeOf){
     for(const mesh of group)mesh.count=0
     for(const a of actors){
       const rides=a.role==='courier'
@@ -250,7 +250,8 @@ export function gear(scene,limit){
         vehicle.setColorAt(vehicle.count,color.set(paint))
         vehicle.setMatrixAt(vehicle.count++,root.matrix)
       }else{
-        root.scale.set(a.width,a.height,a.width)
+        const {height,width}=sizeOf?.(a)??a
+        root.scale.set(width,height,width)
         root.updateMatrix()
         const distant=eye&&(eye.x-a.x)**2+(eye.y-a.y-1)**2+(eye.z-a.z)**2>31**2
         const roof=distant?far:canopy

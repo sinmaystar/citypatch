@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {dress,garment,paletteSize,silhouette} from './wardrobe.js'
 import {fabric} from './surface.js'
 import {distantFigure} from './distant.js'
+import {layersFor} from './outerwear.js'
 import {pose} from './pose.js'
 import {groundContact} from './contact.js'
 
@@ -14,13 +15,13 @@ const {smoothstep}=T.MathUtils
 const transform=new T.Object3D()
 const stride=224+paletteSize
 
-function outfit(scene,limit,style,middle,layer,cloth,shadow){
-  const pattern=style===5?distantFigure():garment(style,middle)
+function outfit(scene,limit,style,middle,layer,season,cloth,shadow){
+  const pattern=style===5?distantFigure(season):garment(style,middle,season)
   let geometry
   const end=pattern.index.count
   const casts=style!==5&&layer===0
   if(casts){
-    const shade=silhouette(style)
+    const shade=silhouette(style,season)
     if(!middle)shade.setAttribute('comb',new T.BufferAttribute(new Float32Array(shade.attributes.position.count*2),2))
     geometry=mergeGeometries([pattern,shade])
     geometry.setDrawRange(0,end)
@@ -53,7 +54,21 @@ export function crowdBatch(scene,limit,u,layer=0){
   const texture=new T.DataTexture(rows,stride/4,limit,T.RGBAFormat,T.FloatType)
   const mask={}
   const clothes=[false,true].map(detail=>[fabric(texture,u,layer,detail,false,mask),fabric(texture,u,layer,detail,true,mask)])
+  let season=0
+  function clearMeshes(){
+    for(const mesh of batches.values()){
+      mesh.removeFromParent()
+      mesh.geometry.dispose()
+      mesh.dispose()
+    }
+    batches.clear()
+  }
   function draw(actors,t,eye){
+    const active=layer===0?layersFor(u?.xaMonth?.value):0
+    if(season!==active){
+      clearMeshes()
+      season=active
+    }
     contact?.start()
     for(const mesh of batches.values())mesh.count=0
     // At 900 px and a 60° vertical field of view, the iris radius
@@ -66,8 +81,12 @@ export function crowdBatch(scene,limit,u,layer=0){
       const actor=actors[i]
       let state=states.get(actor)
       if(!state||actor.seed!==state.seed||actor.style!==state.style){
-        state=dress(actor)
+        state=dress(actor,season)
         states.set(actor,state)
+      }else if(state.season!==season){
+        // Changing the calendar should not restart a stride or gesture.
+        state.palette=dress(actor,season).palette
+        state.season=season
       }
       const {x,y,z,yaw,seed,chatUntil}=actor
       const {height,width,rhythm,palette}=state
@@ -78,7 +97,7 @@ export function crowdBatch(scene,limit,u,layer=0){
       const key=style+(detail?0:32)
       let mesh=batches.get(key)
       if(!mesh){
-        mesh=outfit(scene,limit,style,!detail,layer,...clothes[+detail])
+        mesh=outfit(scene,limit,style,!detail,layer,season,...clothes[+detail])
         batches.set(key,mesh)
       }
       transform.position.set(x,y,z)
@@ -115,15 +134,10 @@ export function crowdBatch(scene,limit,u,layer=0){
   }
   function dispose(){
     contact?.dispose()
-    for(const mesh of batches.values()){
-      mesh.removeFromParent()
-      mesh.geometry.dispose()
-      mesh.dispose()
-    }
+    clearMeshes()
     for(const m of clothes.flat())m.dispose()
     texture.dispose()
     mask.ink?.dispose()
-    batches.clear()
   }
-  return {draw,dispose}
+  return {draw,dispose,sizeOf:a=>states.get(a)}
 }

@@ -29,12 +29,12 @@ function limb(i,span,side,end=span,mix=1){
   if(mix<1)bones[i+2].setPosition(mid.set(0,-span,0).applyMatrix4(bones[i]))
 }
 
-function walkingFeet(person,state,height,width,sway,step,waist,twist){
+function walkingFeet(person,state,height,width,sway,step,phase,waist,twist){
   let limit=Infinity
   const stagger=.027+.035*cos(state.rhythm)
   for(const foot of state.feet){
     const side=foot.side
-    gaitFoot(foot,step,person.phase??0)
+    gaitFoot(foot,step,phase)
     footprint(foot,side*(.092-.024*step.pulse),-foot.reach+side*stagger*(1-step.pulse),
       -side*(.115-.065*step.pulse),person.x,person.z,-person.yaw,width,width,step.pulse>.24)
     groundPatch(foot,.065*width,-.187*width,person.y,person.floorAt)
@@ -124,7 +124,10 @@ export function pose(person,state,t,rows,start){
   const photo=state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
   const order=state.order=max(0,min(1,(state.order??0)+(person.ordering?change:-change)))
   const step=gait(state.step,person.carried||bike?0:person.speed??0,0,width,true)
-  const wave=(person.phase??0)*2*PI
+  // Shorter legs turn over faster for a companion matching an adult's pace.
+  let phase=person.phase??0
+  if(state.child)phase=state.phase=state.phase===undefined?phase:(state.phase+step.hz*elapsed)%1
+  const wave=phase*2*PI
   const stride=step.pulse*cos(wave-.291)
   const shift=step.pulse*sin(wave-.318)
   const breath=sin(t*2.37+rhythm)
@@ -134,7 +137,7 @@ export function pose(person,state,t,rows,start){
   if(seated||bike)waist=((bike?.749:person.seatHeight)+.083)/height
   else{
     const rise=-cos(2*wave-.63)
-    waist=walkingFeet(person,state,height,width,sway,step,
+    waist=walkingFeet(person,state,height,width,sway,step,phase,
       .916-.024*step.pulse-.063*step.run+step.amplitude*rise+.003*breath,-.112*stride)
   }
   for(let i=0;i<2;i++){

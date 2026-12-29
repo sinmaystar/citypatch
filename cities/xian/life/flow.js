@@ -1,7 +1,7 @@
 import {closest,key} from '../../../src/engine/survey/data.js'
 import {gait} from '../../../src/models/actors/rig-gait.js'
 import {random,spotSeed} from '../../../src/engine/sampling.js'
-import {range,circle} from '../geo/roundabout.js'
+import {apron,range,circle} from '../geo/roundabout.js'
 import {figure} from './batch.js'
 
 const {sin,cos,atan2,hypot,abs,floor,min,max,PI}=Math
@@ -121,7 +121,7 @@ function routes(data,p,radius,hour){
 }
 
 function streetClear(data,x,z,r){
-  if(x> -128&&x<5&&abs(z)<67&&range(x,z)<circle.outer+r+.17)return false
+  if(x> -161&&x<35&&abs(z)<98&&(range(x,z)<circle.outer+r+.17||apron(x,z,r+.21)))return false
   for(const f of data.lines.get(key(floor(x/64),floor(z/64)))??[]){
     if(f.type>18&&f.type!==21||f.flags&3||f.arc)continue
     const pad=f.h*.5+r+.31

@@ -6,12 +6,34 @@ import {SurveyStreets} from '../../src/engine/survey/streets.js'
 import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
+import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
 
 const read=file=>readFileSync('cities/xian/'+file)
 const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+for(const x of [-256,0])for(const z of [-256,0]){
+  const tile=data.tile(x,z)
+  const objects=[...data.plants.stand(tile),...data.furniture.get(tile).posts]
+  for(const obj of objects)assert(!apron(obj.x,obj.z),'Object on a Bell Tower entrance lane at '+[obj.x,obj.z])
+}
+for(const [i,mouth] of mouths.entries()){
+  const angle=i*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
+  const world=(d,l)=>[circle.x+d*c-l*s,circle.z+d*s+l*c]
+  for(const sign of [-1,1]){
+    const first=edge(mouth,start,sign)
+    assert.ok(Math.abs(Math.hypot(start,first)-circle.outer)<1e-5)
+    const slope=(edge(mouth,start+.01,sign)-first)*100
+    assert.ok(Math.abs(slope+sign/Math.tan(tangent))<.004)
+    for(let d=65;d<mouth.end;d+=.8){
+      const [x,z]=world(d,edge(mouth,d,sign)+sign*.09)
+      assert.ok(Math.abs(data.surface(x,z)-data.grade(x,z)-.17)<.018,'Apron kerb '+[x,z])
+      const [a,b]=world(d,mouth.middle)
+      assert.ok(Math.abs(data.surface(a,b)-data.grade(a,b)-.065)<.005,'Median hatch '+[a,b])
+    }
+  }
+}
 for(const [i,nominal,usable] of [[35309,2,1],[35318,3,2],[39682,3,2],[39684,3,2]]){
   const f=data.ways[i]
   assert.equal(laneCount(f),nominal)

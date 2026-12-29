@@ -73,7 +73,7 @@ class Xian extends Survey{
   }
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
-    if(x>=-127&&x<=4&&z>=-66&&z<=66)y=Math.max(y,plaza(x,z,this.land(x,z)))
+    if(x>=-159&&x<=33&&z>=-96&&z<=91)y=Math.max(y,plaza(x,z,this.land(x,z)))
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)

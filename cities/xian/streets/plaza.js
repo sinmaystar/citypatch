@@ -1,5 +1,5 @@
 import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
-import {circle} from '../geo/roundabout.js'
+import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
 import {bitumen,granite,luminous} from '../render/finishes.js'
 import {blossoms} from './flowers.js'
 
@@ -73,13 +73,14 @@ function parterre(soil,stones,iron,lights,y,level){
   }
 }
 
-function hatching(k,a,y){
+function hatching(k,a,y,middle){
   const years=0xd8a642
   const inner=65.4,outer=78.45,width=4.42
   const mark=(p,q,u,v,w=.16)=>{
     const len=Math.hypot(u-p,v-q)
     const dx=w*.5*(v-q)/len,dz=w*.5*(u-p)/len
-    k.face(years,toward(a,p+dx,q-dz,y),toward(a,u+dx,v-dz,y),toward(a,u-dx,v+dz,y),toward(a,p-dx,q+dz,y))
+    const at=(x,z)=>toward(a,x,z+middle,y)
+    k.face(years,at(p+dx,q-dz),at(u+dx,v-dz),at(u-dx,v+dz),at(p-dx,q+dz))
   }
   for(const dir of [-1,1]){
     mark(inner,dir*width,outer,dir*width)
@@ -91,9 +92,47 @@ function hatching(k,a,y){
   }
 }
 
-function trafficCircle(road,stone,hardware,lights,y,level){
+function approach(road,stone,i,y,level,data){
+  const mouth=mouths[i],angle=i*PI/2
+  const point=(d,l,h)=>{
+    const [x,,z]=toward(angle,d,l,y)
+    return [x,data.grade(x,z)+h,z]
+  }
+  const count=level>0?30:12
+  for(const side of [-1,1]){
+    function section(d){
+      const l=edge(mouth,d,side)
+      const at=(offset,dy)=>point(d,l+offset*side,dy)
+      const inside=Math.sqrt(max(0,(outer-1.73)**2-d*d))
+      return {at,inside:point(d,inside*side,.058)}
+    }
+    let a=section(start)
+    for(let j=1;j<=count;j++){
+      const d=start+(mouth.end-start)*j/count
+      const b=section(d)
+      road.face(0x555557,a.inside,b.inside,b.at(0,.058),a.at(0,.058))
+      if(level>0){
+        road.face(white,a.at(-.53,.095),b.at(-.53,.095),b.at(-.39,.095),a.at(-.39,.095))
+        stone.face(0x8f877b,a.at(0,.041),b.at(0,.041),b.at(0,.18),a.at(0,.18))
+        stone.face(0xb5ae9e,a.at(0,.18),b.at(0,.18),b.at(.294,.147),a.at(.294,.147))
+        stone.face(0x7a7166,a.at(.294,.147),b.at(.294,.147),b.at(.294,-.02),a.at(.294,-.02))
+      }
+      a=b
+    }
+    if(level!==2)continue
+    for(let j=0;j<4;j++){
+      const at=(d,u)=>point(d,mouth.middle+side*5.12+u,.097)
+      const t=79.53+j*2.87
+      road.face(0xefe5cd,at(t,-.075),at(t,.075),at(t+1.43,.075),at(t+1.43,-.075))
+    }
+  }
+  if(level>0)hatching(road,angle,y+.097,mouth.middle)
+}
+
+function trafficCircle(road,stone,hardware,lights,y,level,data){
   const n=level>0?264:96
   const y0=y+.083
+  for(let i=0;i<4;i++)approach(road,stone,i,y,level,data)
   for(let i=0;i<n;i++){
     const a=tau*i/n,b=tau*(i+1)/n,m=(a+b)/2
     const distance=min(abs(sin(m)),abs(cos(m)))
@@ -101,10 +140,7 @@ function trafficCircle(road,stone,hardware,lights,y,level){
     if(level<1)continue
     belt(road,0x28282a,a,b,inner,inner+.39,y0+.008)
     belt(road,0xc9ba84,a,b,inner+.47,inner+.59,y0+.011)
-    if(distance<.454){
-      const extra=distance<.27?21:12.5
-      belt(road,0x555557,a,b,outer,outer+extra,y0,y+.068)
-    }else{
+    if(distance>=sin(tangent)){
       belt(road,0xded8c7,a,b,outer-.48,outer-.36,y0+.009)
       belt(stone,0xa9a393,a,b,outer,outer,y+.015,y+.22)
       belt(stone,i%3===1?0x817f77:0x908d82,a,b,outer,outer+.32,y+.22)
@@ -129,7 +165,6 @@ function trafficCircle(road,stone,hardware,lights,y,level){
   }
   for(let i=0;i<4;i++){
     const a=PI/2*i
-    hatching(road,a,y0+.015)
     for(let lane=-2;lane<=2;lane++){
       const theta=a+.78
       const radius=r+lane*3.55
@@ -138,7 +173,7 @@ function trafficCircle(road,stone,hardware,lights,y,level){
       road.face(white,at(.84,-.48),at(.84,.48),at(2.3,0))
     }
     for(let j=-1;j<=1;j+=2){
-      const b=a+j*.49
+      const b=a+j*(tangent+.018)
       const [x,,z]=segment(b,outer+.47,y)
       hardware.box(0x212831,x,y+.44,z,.16,.86,.15,b)
       lights.box(gold,x,y+.625,z,.163,.167,.152,b)
@@ -150,7 +185,7 @@ export function drawRoundabout(root,data,tile,level,u){
   if(tile.id!==data.tile(cx,cz).id||level< -1)return
   const y=data.grade(cx,cz)
   const road=new CityKit(),stone=new CityKit(),soil=new CityKit(),iron=new CityKit(),lights=new CityKit()
-  trafficCircle(road,stone,iron,lights,y,level)
+  trafficCircle(road,stone,iron,lights,y,level,data)
   parterre(soil,stone,iron,lights,y,level)
   if(level>=1){
     const emitters=root.userData.emitters??=[]

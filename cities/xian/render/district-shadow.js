@@ -1,3 +1,4 @@
+import {faceDirection} from './face.js'
 import * as T from 'three'
 
 // An orthographic depth pass for fixed architecture beyond the player's
@@ -81,6 +82,7 @@ export function districtShadow(renderer,u,software,touch){
 }
 
 export const relief=`
+  ${faceDirection}
   uniform mat4 xaProjectionMatrix,xaClose;
   uniform sampler2D xaShadowField;
   uniform float xaShadowStep;
@@ -108,7 +110,7 @@ export const relief=`
 
   vec3 districtLight(vec3 color,float z){
     vec3 p=world[3].xyz+mat3(world)*beam(coord)*z;
-    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    vec3 n=surfaceFace(p);
     float range=1.-smoothstep(1720.,4250.,z);
     if(range<.001)return color;
     float l=dot(color,vec3(.21,.72,.07));

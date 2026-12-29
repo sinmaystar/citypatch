@@ -7,18 +7,26 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 
 const out='test/output/xian-water/'
 mkdirSync(out,{recursive:true})
-const rock='data:image/jpeg;base64,'+readFileSync('art/surfaces/rock.jpg').toString('base64')
+const textures=Object.fromEntries(['wood','rock'].map(tone=>[tone,
+  'data:image/jpeg;base64,'+readFileSync('art/surfaces/'+tone+'.jpg').toString('base64')]))
 const bundle=await build({
   stdin:{contents:`
     export * as T from 'three'
     export * from './cities/xian/render/water.js'
+    export {Masonry} from './cities/xian/heritage/mesh.js'
+    export {royalSteps} from './cities/xian/lintong/courts.js'
+    export {palaceFinish} from './cities/xian/lintong/pigments.js'
+    export {lake,terraces} from './cities/xian/lintong/spring.js'
+    export {weather} from './src/models/atmosphere/weather.js'
+    export {season} from './cities/xian/render/climate.js'
+    export {dir} from './src/engine/math.js'
     export {plate,ready} from './src/models/materials/stone.js'
     export {depthPrelude} from './src/models/atmosphere/depth.js'
     export {pavementFilm} from './src/models/atmosphere/puddles.js'
     export {atmosphereFields} from './src/models/atmosphere/weather.js'
   `,resolveDir:process.cwd()},
   bundle:true,write:false,format:'iife',globalName:'basin',target:'es2022',
-  define:{__SURFACES__:JSON.stringify({rock})}
+  define:{__SURFACES__:JSON.stringify(textures)}
 })
 
 async function inspect(){
@@ -102,6 +110,40 @@ async function inspect(){
   render('stone')
   return {samples,images,error:gl.getError()}
 }
+// The far lip of the upper Huaqing stair occupies a fraction of one
+// pixel at the northern waterfront. Check the actual HDR values before
+// tone mapping, where an invalid normal first shows up as a black dash.
+async function waterfront(){
+  const {T,lake,terraces,royalSteps,Masonry,palaceFinish,weather,season,dir,ready}=globalThis.basin
+  const {x,z,angle}=lake,c=Math.cos(angle),s=Math.sin(angle)
+  const batch=new Masonry(2)
+  royalSteps(batch,{x:x+34*c-57.5*s,z:z+34*s+57.5*c,y:terraces[2],angle:angle+Math.PI,
+    w:40,d:9,n:22,run:9/22,rise:3.52/22})
+  const scene=new T.Scene()
+  scene.fog=new T.FogExp2()
+  const state=weather(scene,new T.HemisphereLight(),new T.DirectionalLight(),season)
+  scene.add(batch.mesh(palaceFinish({halls:[],trees:[]},state.uniforms)))
+  const w=736,h=552,camera=new T.PerspectiveCamera(48,w/h,.094,22000)
+  camera.position.set(24337.582678789306,460.77036,-11569.795779895405)
+  camera.lookAt(camera.position.clone().add(dir(-2.8905926535897932,.034)))
+  state.set({hour:14,mode:'cloud',rate:0})
+  state.update(1,camera.position)
+  const renderer=new T.WebGLRenderer()
+  const target=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType})
+  renderer.setRenderTarget(target)
+  await ready()
+  renderer.render(scene,camera)
+  const pixels=new Uint16Array(w*h*4)
+  renderer.readRenderTargetPixels(target,0,0,w,h,pixels)
+  let invalid=0,drawn=0
+  for(let i=0;i<pixels.length;i++){
+    if((pixels[i]&0x7c00)===0x7c00)invalid++
+    if(i%4===0&&pixels[i])drawn++
+  }
+  target.dispose()
+  renderer.dispose()
+  return {invalid,drawn}
+}
 const browser=await launch()
 try{
   const page=await browser.newPage(),errors=[]
@@ -110,7 +152,11 @@ try{
   await page.addScriptTag({content:bundle.outputFiles[0].text})
   const {samples,images,error}=await page.evaluate(inspect)
   for(const [id,url] of Object.entries(images))writeFileSync(out+id+'.png',Buffer.from(url.split(',')[1],'base64'))
+  const {invalid,drawn}=await page.evaluate(waterfront)
   assert.deepEqual(errors,[])
+  assert.ok(drawn>120,'missing Huaqing steps')
+  assert.equal(invalid,0,'non-finite samples on the far bank')
+  console.log('Huaqing steps',{invalid,drawn})
   assert.equal(error,0)
   console.log('Surface samples',samples)
   for(const [name,[[red,other],[other2,blue]]] of Object.entries(samples)){

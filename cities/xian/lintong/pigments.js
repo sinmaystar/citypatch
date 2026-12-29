@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -133,6 +134,7 @@ export function vertexAt(fields='',location='position',map='uv'){
 export const palaceVertex=vertexAt()
 
 const fragmentShader=`
+  ${faceDirection}
   ${palaceFields}
   uniform sampler2D canopy,grain;
   uniform highp sampler2DArray plates;
@@ -181,7 +183,7 @@ const fragmentShader=`
   void main(){
     vec3 p=frame(wp);
     vec3 eye=normalize(cameraPosition-centre-wp);
-    vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+    vec3 n=surfaceFace(wp);
     vec3 local=frame(n);
     vec2 q=abs(local.y)>.65?p.xz:abs(local.x)>.64?p.zy:p.xy;
     vec3 base=dye.rgb;
@@ -329,7 +331,7 @@ const fragmentShader=`
     float shiny=gloss+.23*wet;
     float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
     colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
-    colour+=shiny*.074*pow(1.-abs(dot(n,eye)),3.)*sky;
+    colour+=shiny*.074*pow(max(0.,1.-abs(dot(n,eye))),3.)*sky;
     if(layer==19.)colour=mix(colour,sgAir,.47*smoothstep(35.,283.,dist));
     gl_FragColor=vec4(air(colour),1.);
     #include <tonemapping_fragment>

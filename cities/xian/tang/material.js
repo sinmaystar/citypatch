@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
@@ -93,6 +94,7 @@ const varyings=`
 `
 
 const fields=`
+  ${faceDirection}
  uniform highp sampler2DArray letters;
  uniform sampler2D grain;
  uniform float sgNight,sgWet,sgTime;
@@ -201,7 +203,7 @@ const pigments=`
      float arris=line(brick.y-.021,.007);
      float washbrick=noiseCell(floor(brick));
      float drip=texture2D(grain,uv*vec2(.91,.048)).g-.5;
-     float face=abs(normalize(cross(dFdx(southPoint),dFdy(southPoint))).z);
+     float face=abs(surfaceFace(southPoint).z);
      albedo*=.931+.145*washbrick+.258*drip-.304*seam+.109*arris;
      float lamp=exp(-edge*edge/(width*width));
      float shade=smoothstep(.71,1.,st.y);

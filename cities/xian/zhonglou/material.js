@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -43,6 +44,7 @@ varying vec2 shopUV;
 varying vec4 shopPaint,shopProps;
 `
 const fragments=`
+  ${faceDirection}
 ${obstructions}
 ${shopFields}
 uniform highp sampler2DArray shopLetters;
@@ -71,7 +73,7 @@ const pigment=`
  float occlusion=shopPaint.a;
  float night=sgNight;
  vec3 lamp=vec3(1.,.614,.327);
- vec3 geoNormal=normalize(cross(dFdx(shopPos),dFdy(shopPos)));
+ vec3 geoNormal=surfaceFace(shopPos);
  if(bellOpening(shopPos))discard;
  vec2 edge=normalize(round(vec2(geoNormal.z,-geoNormal.x)*16.)+vec2(.0001,0.));
  vec2 wallCoord=vec2(dot(shopPos.xz,edge),shopPos.y);

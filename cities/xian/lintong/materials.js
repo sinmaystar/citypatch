@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -119,6 +120,7 @@ const vertexShader=`
 `
 
 const fragmentShader=`
+  ${faceDirection}
   ${illumination}
   uniform sampler2D chips;
   uniform highp sampler2DArray names;
@@ -135,7 +137,7 @@ const fragmentShader=`
     float layer=floor(finish.x+.5),light=finish.y*.05,gloss=finish.z/255.;
     bool outdoor=finish.w>0.;
     vec3 p=hall(positionAt+centre);
-    vec3 n=normalize(cross(dFdx(positionAt),dFdy(positionAt)));
+    vec3 n=surfaceFace(positionAt);
     vec3 eye=normalize(cameraPosition-centre-positionAt);
     vec3 rgb=colour.rgb;
     float distanceToEye=length(cameraPosition-centre-positionAt);

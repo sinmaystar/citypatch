@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {tower} from './grade.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -19,8 +20,8 @@ export function glazing(batch,root,uniforms,center=tower){
         #include <begin_vertex>
         point=position;
       `)
-      s.fragmentShader=atmosphereFields+'uniform vec2 cbCenter;varying vec3 point;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-        vec3 pane=normalize(cross(dFdx(point),dFdy(point)));
+      s.fragmentShader=atmosphereFields+faceDirection+'uniform vec2 cbCenter;varying vec3 point;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 pane=surfaceFace(point);
         vec3 eye=normalize(cameraPosition-point);
         vec3 ray=reflect(-eye,pane);
         float fresnel=pow(1.-abs(dot(pane,eye)),3.);

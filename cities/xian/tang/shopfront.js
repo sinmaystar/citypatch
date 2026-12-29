@@ -2,7 +2,7 @@
 // the interior piers and transoms separately from the face of the glass.
 export const glass=`
   vec3 delta=cameraPosition-southPoint;
-  vec3 facing=normalize(cross(dFdx(southPoint),dFdy(southPoint)));
+  vec3 facing=surfaceFace(southPoint);
   vec3 sight=normalize(delta);
   vec3 along=cross(vec3(0.,1.,0.),facing);
   float depth=max(.21,abs(dot(facing,sight)));

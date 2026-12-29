@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import {leafYear} from './year.js'
 import * as T from 'three'
 import {plate,ready as surfacesReady} from '../../../src/models/materials/stone.js'
@@ -53,7 +54,7 @@ const map=/* glsl */`
   if(blade.y>.5){
     vec4 sprig=texture2D(map,vMapUv,-.28);
     diffuseColor.rgb*=sprig.rgb*(1.-.18*sgWet);
-    vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+    vec3 face=surfaceFace(vViewPosition);
     float angle=abs(dot(face,normalize(vViewPosition)));
     diffuseColor.a*=sprig.a*smoothstep(.035,.29,angle);
   }else{
@@ -143,7 +144,7 @@ export function materials(u,eye,ranges,near){
           vColor.rgb*=foliage(kind,instanceMatrix[3].xyz);
         }
       `)
-      s.fragmentShader=shared+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
+      s.fragmentShader=shared+faceDirection+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
         s.fragmentShader.replace('#include <map_fragment>',shadow?
           'if(blade.y>.5)diffuseColor.a*=step(.79,texture2D(map,vMapUv).a);':map)
         .replace('#include <alphatest_fragment>',`

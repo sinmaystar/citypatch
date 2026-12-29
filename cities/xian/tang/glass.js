@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import {lobbyStone} from './lobbystone.js'
 import {DoubleSide,MeshLambertMaterial} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -11,6 +12,7 @@ const varying=`
   varying float prismKind;
 `
 const optics=`
+  ${faceDirection}
   uniform sampler2D prismSky,prismRock;
   float tenant(vec2 cell){
     vec3 d=fract(cell.xyx*vec3(.171,.231,.147));
@@ -46,7 +48,7 @@ const optics=`
 const facade=`
   vec3 p=prismPoint;
   vec2 st=prismPanel;
-  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+  vec3 n=surfaceFace(p);
   vec3 ray=normalize(p-cameraPosition);
   float grazing=pow(1.-max(0.,dot(n,-ray)),4.);
   float wet=sgWet*(.12+.25*abs(n.y));

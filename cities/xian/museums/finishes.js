@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {reflection} from './reflection.js'
@@ -395,13 +396,14 @@ export function glazing(u){
       }
     `,
     fragmentShader:`
+      ${faceDirection}
       varying vec3 point;
       varying vec2 panel;
       varying float kind;
       uniform float night,day;
       uniform vec3 air,zenith;
       void main(){
-        vec3 face=normalize(cross(dFdx(point),dFdy(point)));
+        vec3 face=surfaceFace(point);
         vec3 eye=normalize(cameraPosition-point);
         vec3 ray=reflect(-eye,face);
         float rim=pow(clamp(1.-dot(face,eye),0.,1.),3.);

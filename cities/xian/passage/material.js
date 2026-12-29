@@ -1,7 +1,9 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 
 const ceiling=`
+  ${faceDirection}
 float grout(vec2 p,float w){
  vec2 h=abs(fract(p+.5)-.5);
  vec2 d=max(fwidth(p),vec2(.0003));
@@ -41,7 +43,7 @@ const paving=`
  diffuseColor.rgb+=luster*(1.-.61*edge);
 `
 const quarry=`
- vec3 axis=abs(normalize(cross(dFdx(subPos),dFdy(subPos))));
+ vec3 axis=abs(surfaceFace(subPos));
  vec2 p=vec2(axis.x>axis.z?subPos.z:subPos.x,subPos.y-floorY);
  vec2 stone=p/vec2(1.2,.57);
  float base=1.-smoothstep(.04,.401,p.y);
@@ -53,7 +55,7 @@ const quarry=`
  diffuseColor.rgb+=vec3(.196,.173,.134)*gleam;
 `
 const stairs=`
- vec3 axis=abs(normalize(cross(dFdx(subPos),dFdy(subPos))));
+ vec3 axis=abs(surfaceFace(subPos));
  float level=subPos.y-floorY;
  bool horizontal=axis.y>.65;
  vec2 p=horizontal?subPos.xz:vec2(axis.x>axis.z?subPos.z:subPos.x,level);

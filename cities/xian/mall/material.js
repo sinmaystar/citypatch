@@ -1,3 +1,4 @@
+import {faceDirection} from '../render/face.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -30,6 +31,7 @@ const varyings=`
  varying vec4 stain,coating;
 `
 const fields=`
+  ${faceDirection}
  uniform sampler2D sagaRock,sagaSky;
  uniform highp sampler2DArray sagaType,sagaPoster;
 
@@ -74,7 +76,7 @@ const shade=`
  vec3 albedo=stain.rgb;
  vec2 uv=faceUV;
  vec3 p=scenePoint+cameraPosition;
- vec3 n=normalize(cross(dFdx(scenePoint),dFdy(scenePoint)));
+ vec3 n=surfaceFace(scenePoint);
  vec3 look=normalize(scenePoint);
  float horizon=pow(1.-clamp(abs(dot(n,look)),0.,1.),3.);
  float metal=coating.z;

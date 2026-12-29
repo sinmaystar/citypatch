@@ -15,5 +15,13 @@
   "map.stops.xiaoyan.name": "小雁塔",
   "map.stops.xiaoyan.description": "在荐福寺看密檐砖塔。",
   "map.stops.wall.name": "南城墙骑行",
-  "map.stops.wall.description": "借一辆自行车，沿城墙外侧绕过城楼。"
+  "map.stops.wall.description": "借一辆自行车，沿城墙外侧绕过城楼。",
+  "map.stops.qujiang.name": "曲江池遗址公园",
+  "map.stops.qujiang.description": "沿南湖石岸往北看，顺湖边小路绕过岛汀。",
+  "map.stops.furong.name": "大唐芙蓉园",
+  "map.stops.furong.description": "从芙蓉湖东岸看水榭，往北走上月亮之路。",
+  "map.stops.chanba.name": "浐灞滨河绿道",
+  "map.stops.chanba.description": "从灞河东岸眺望对岸，沿绿道向北骑行。",
+  "map.stops.cuihua.name": "翠华山",
+  "map.stops.cuihua.description": "从天池岸边眺望秦岭，沿山谷探索。"
 }

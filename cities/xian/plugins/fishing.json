@@ -1,0 +1,74 @@
+{
+  "enabled": true,
+  "config": {
+    "openShore": true,
+    "populations": {
+      "shallows": [
+        83,
+        0,
+        17,
+        0,
+        0,
+        0
+      ],
+      "pools": [
+        62,
+        0,
+        38,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "sites": [
+    {
+      "id": "south-lake",
+      "name": "曲江池北岸",
+      "x": 3362,
+      "z": 6134,
+      "yaw": -2.678,
+      "habitat": "fresh"
+    },
+    {
+      "id": "furong-lake",
+      "name": "芙蓉湖月亮之路",
+      "x": 2546,
+      "z": 4958,
+      "yaw": -2.034,
+      "habitat": "fresh"
+    },
+    {
+      "id": "ba-bank",
+      "name": "灞河西岸",
+      "x": 5738,
+      "z": -12652,
+      "yaw": 1.571,
+      "habitat": "fresh"
+    },
+    {
+      "id": "wei-bank",
+      "name": "渭河河滩",
+      "x": 591,
+      "z": -17450,
+      "yaw": 0.797,
+      "habitat": "fresh"
+    },
+    {
+      "id": "kunming-lake",
+      "name": "昆明池西岸",
+      "x": -15026,
+      "z": 5522,
+      "yaw": 2.678,
+      "habitat": "fresh"
+    },
+    {
+      "id": "mountain-lake",
+      "name": "翠华山天池",
+      "x": 5478,
+      "z": 29812,
+      "yaw": -2.392,
+      "habitat": "fresh"
+    }
+  ]
+}

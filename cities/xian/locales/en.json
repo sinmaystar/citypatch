@@ -15,5 +15,13 @@
   "map.stops.xiaoyan.name": "Small Wild Goose Pagoda",
   "map.stops.xiaoyan.description": "See the closely spaced brick eaves at Jianfu Temple.",
   "map.stops.wall.name": "South rampart",
-  "map.stops.wall.description": "Take the bicycle. Pass the gatehouses along the outer parapet."
+  "map.stops.wall.description": "Take the bicycle. Pass the gatehouses along the outer parapet.",
+  "map.stops.qujiang.name": "Qujiang Pool Park",
+  "map.stops.qujiang.description": "Look north across the water and follow the path around the inlets.",
+  "map.stops.furong.name": "Tang Paradise",
+  "map.stops.furong.description": "Face west across Furong Lake. Follow the eastern shore north to the Moon Path.",
+  "map.stops.chanba.name": "Chanba riverside",
+  "map.stops.chanba.description": "Look across the Ba River and follow the greenway north along the east bank.",
+  "map.stops.cuihua.name": "Cuihua Mountain",
+  "map.stops.cuihua.description": "Explore the valley by Heavenly Lake in the Qinling range."
 }

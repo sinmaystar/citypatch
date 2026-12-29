@@ -36,7 +36,7 @@ class Body extends CityKit{
   }
 }
 
-export function taxi(body,m){
+export function taxi(body,m,yellow=false){
   const k=new Body(),y=m.roofY,z=m.roofZ
   k.box(ink,0,y-.012,z,.72,.056,.246)
   k.box(0xf1f8e4,0,y+.074,z,.65,.163,.205)
@@ -51,9 +51,12 @@ export function taxi(body,m){
   const pod=k.geometry()
   pod.setAttribute('door',new T.Int8BufferAttribute(new Int8Array(pod.attributes.position.count),1))
   const g=mergeGeometries([body,pod])
-  const {position,treatment}=g.attributes
+  const {position,treatment,color}=g.attributes
+  const top=rgb(yellow?0xffc849:0xf1f6f2)
   for(let i=0;i<position.count;i++){
-    if(treatment.getX(i)===1&&position.getY(i)>.82)treatment.setX(i,0)
+    if(treatment.getX(i)!==1||position.getY(i)<.82)continue
+    treatment.setX(i,0)
+    color.setXYZ(i,color.getX(i)*top.r,color.getY(i)*top.g,color.getZ(i)*top.b)
   }
   return g
 }
@@ -81,29 +84,43 @@ function wheel(k,side,z,front,detail){
 
 function seated(k,x,y,z,shirt,driver=false){
   const g=walkMesh(driver?3:5,true)
-  const {position:p,color,swatch,jointID}=g.attributes
+  const {position:p,color,swatch,jointID,link}=g.attributes
   const palette=[0xffffff,0xcf946d,0x282322,shirt,0x25333e,0x181b1d,0x665248,0x199797].map(rgb)
   const start=k.p.length/3
+  const shoulder=driver?.61:0,forearm=driver?1.89:Math.PI/2
+  function joint(j,a,b,c){
+    const side=j%2?1:-1
+    if(!j)return [a,b,c]
+    if(j===1)return [a,b+.697,c-.022]
+    if(j<4)return [a+side*.084,-c,b]
+    if(j<8)return [a+side*.084,j<6?b:b-.393,c-.418]
+    const angle=j<10?shoulder:forearm
+    const elbow=j<10?0:.292
+    return [
+      a+side*(driver?.189:.173),
+      .472-elbow*cos(shoulder)+b*cos(angle)-c*sin(angle),
+      -elbow*sin(shoulder)+b*sin(angle)+c*cos(angle)
+    ]
+  }
   for(let i=0;i<p.count;i++){
-    const j=jointID.getX(i),s=j%2?1:-1
-    let a=p.getX(i),b=p.getY(i),c=p.getZ(i)
-    if(j===1){b+=.697;c-=.022}
-    if(j>=2&&j<=7){
-      a+=s*.084
-      if(j<4)[b,c]=[-c,b]
-      else{c-=.418;if(j>=6)b-=.393}
-    }
-    if(j>=8){
-      a+=s*.173;b+=.47
-      if(j>=10){[b,c]=[.205-c,b-.47];c-=driver?.17:0}
-      else if(driver)c+=(b-.47)*.58
+    const u=p.getX(i),v=p.getY(i),w=p.getZ(i)
+    const j=jointID.getX(i),weight=link.getW(i)
+    let [a,b,c]=joint(j,u,v,w)
+    if(weight>0){
+      const [x,y,z]=joint(jointID.getY(i),u+link.getX(i),v+link.getY(i),w+link.getZ(i))
+      a+=(x-a)*weight;b+=(y-b)*weight;c+=(z-c)*weight
     }
     const dye=palette[swatch.getX(i)]
     k.p.push(x+a,y+b,z+c)
     k.c.push(dye.r*color.getX(i),dye.g*color.getY(i),dye.b*color.getZ(i))
     k.trim.push(0,0,0);k.axes.push(...fixed)
   }
-  for(const i of g.index.array)k.ix.push(start+i)
+  // The standing office outfit carries a bag in a separate hand joint.
+  const index=g.index.array
+  for(let i=0;i<index.length;i+=3){
+    if(jointID.getX(index[i])>=12)continue
+    k.ix.push(start+index[i],start+index[i+1],start+index[i+2])
+  }
 }
 
 function cabinFit(k){
@@ -147,6 +164,8 @@ function cabinFit(k){
       }
     }
   }
+  k.box(trim,-.593,.476,-4.052,1.12,.187,1.872)
+  k.box(ink,-.65,.768,-3.96,.279,.41,.301)
   k.box(ink,-.65,.96,-3.96,.53,.21,.53)
   k.box(ink,-.65,1.35,-3.72,.47,.716,.106)
   k.box(trim,-.62,1,-4.82,1.12,.634,.66)
@@ -162,6 +181,11 @@ function cabinFit(k){
   for(let j=0;j<16;j++){
     const rim=a=>[-.65+.193*cos(a),1.425+.12*sin(a),-4.412-.146*sin(a)]
     k.rod(ink,rim(j*tau/16),rim((j+1)*tau/16),.017)
+  }
+  const hub=[-.65,1.425,-4.412]
+  k.rod(trim,[-.65,1.406,-4.437],[-.65,1.454,-4.39],.073)
+  for(const a of [0,Math.PI,-Math.PI/2]){
+    k.rod(ink,hub,[-.65+.193*cos(a),1.425+.12*sin(a),-4.412-.146*sin(a)],.025)
   }
   seated(k,-.65,1.098,-3.957,0x8cc7e7,true)
   k.rod(pole,[.235,.418,-3.52],[.235,2.75,-3.52],.028)

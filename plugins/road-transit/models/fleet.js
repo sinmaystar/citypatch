@@ -5,6 +5,7 @@ import {rgb} from '../../../src/models/structures/kit.js'
 import {distance2} from '../lanes.js'
 import {coach,taxi} from './coach.js'
 import {display} from './display.js'
+import {fleetView} from './visibility.js'
 import {lowBeams} from './low-beams.js'
 
 function printSheet({prefix,name},lines){
@@ -82,18 +83,18 @@ export function fleet(ctx,map,lines,models,capacity){
   const atlas=printSheet(ctx.config,lines)
   const enamel=finish(lighting,atlas),inside={value:0},glass=film(lighting,atlas,inside)
   const contacts=roadContacts(ctx.stage,capacity+8,{roadY:map.roadY,land:ctx.terrain.land,weather:ctx.weather,uniforms})
-  const board=display(ctx),lamps=lowBeams(ctx.stage,map,capacity+8)
+  const view=fleetView(),board=display(ctx),lamps=lowBeams(ctx.stage,map,capacity+8)
   const batches=new Map(),frame=new T.Object3D()
   function batch(v,lod){
-    const key=(v.kind==='taxi'?'taxi':v.model.id)+lod
+    const key=(v.kind==='taxi'?(v.yellow?'yellow-cab':'taxi'):v.model.id)+lod
     if(batches.has(key))return batches.get(key)
     const body=v.line?coach(lod):{solid:models.roadCar(v.model.id,lod).clone()}
-    if(v.kind==='taxi')body.solid=taxi(body.solid,v.model)
+    if(v.kind==='taxi')body.solid=taxi(body.solid,v.model,v.yellow)
     const objects=[]
     for(const [part,g] of Object.entries(body)){
       if(!g)continue
       const mesh=new T.InstancedMesh(g,part==='glass'?glass:enamel,capacity+8)
-      mesh.frustumCulled=false;mesh.castShadow=part==='solid'&&lod>0;mesh.receiveShadow=true
+      mesh.castShadow=part==='solid'&&lod>0;mesh.receiveShadow=true
       mesh.name='Street '+key+' '+part;mesh.count=0
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       for(const [name,n] of [['paint',4],['drive',4],['springLoad',4],['fleet',2]]){
@@ -107,6 +108,7 @@ export function fleet(ctx,map,lines,models,capacity){
   }
   function draw(vehicles,observer,rider){
     const w=ctx.weather()
+    view.begin(ctx,observer,rider,w.night)
     uniforms.sgNight.value=w.night;uniforms.sgDay.value=w.day
     uniforms.sgRain.value=w.rain;uniforms.sgWet.value=w.wet
     const hour=(w.hour-12)*Math.PI/12
@@ -116,8 +118,8 @@ export function fleet(ctx,map,lines,models,capacity){
     if(!rider)board.draw(null)
     for(const v of vehicles){
       const d=distance2(v.p,observer)+(v.p.y-observer.y)**2
-      if(d>370**2)continue
-      const level=v.line?+(d<97**2):d<26**2?2:d<93**2?1:0
+      const level=view.level(v,d)
+      if(level<0)continue
       const colour=rgb(v.paint)
       frame.position.copy(v.p)
       frame.rotation.set(v.pitch,-v.yaw,v.roll,'YXZ')
@@ -134,12 +136,14 @@ export function fleet(ctx,map,lines,models,capacity){
         drive.setXYZW(index,v.spin,v.steer,v.reverse>0?1.15:+v.brake,blink)
         fleet.setXY(index,plate+(v.line?lines.indexOf(v.line)*.125:0),v.doors)
       }
-      if(d<145**2)contacts.put(v,d)
+      if(view.contact(d))contacts.put(v,d)
       if(w.night>.025)lamps.put(v,d)
     }
     for(const group of batches.values())for(const mesh of group){
       mesh.visible=mesh.count>0
       if(!mesh.visible)continue
+      mesh.computeBoundingSphere()
+      mesh.boundingSphere.radius+=.24
       const {paint,drive,fleet}=mesh.geometry.attributes
       for(const attr of [mesh.instanceMatrix,paint,drive,fleet]){
         attr.clearUpdateRanges();attr.addUpdateRange(0,mesh.count*attr.itemSize)

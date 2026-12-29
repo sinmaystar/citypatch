@@ -25,5 +25,7 @@
     "other": "公車 {count} 次"
   },
   "display": "下一站  {stop}",
-  "dwell": "{number} 路 · 本站 {stop}"
+  "dwell": "{number} 路 · 本站 {stop}",
+  "direction": "開往{stop}",
+  "terminal": "終點站"
 }

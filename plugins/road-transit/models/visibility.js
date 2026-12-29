@@ -1,0 +1,36 @@
+import * as T from 'three'
+
+// Camera, rider and vehicle poses all refer to the same presentation tick.
+// Frustum tests apply to drawing only. Off-screen drivers keep moving.
+export function fleetView(){
+  const volume=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
+  let near,mid,cabin,shadow,side,other,mounted,passenger
+  function begin(ctx,observer,ride,night){
+    const camera=ctx.camera.view
+    camera.updateMatrixWorld()
+    volume.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    passenger=ride?.v
+    mounted=observer.seated
+    other=!ctx.available&&!passenger
+    const {width,height}=ctx.stage.resolution
+    // The software canvas is often much smaller than the CSS viewport.
+    const scale=Math.min(1,Math.min(width,height)/720)*(ctx.stage.quality?1:.83)
+    near=(7+20*scale)**2;mid=(15+78*scale)**2;cabin=(32+65*scale)**2
+    shadow=(64+81*scale)**2
+    side=night>.025?12:5
+  }
+  function level(v,d){
+    if(v===passenger)return 1
+    if(d>370**2)return -1
+    sphere.center.copy(v.p)
+    sphere.center.y+=v.height*.5
+    sphere.radius=v.length*.62+side
+    if(!volume.intersectsSphere(sphere)){
+      // Preserve nearby shadows and lights, and keep rear views populated.
+      if(d>22**2&&!other&&!mounted)return -1
+      if(mounted||!other)return d<22**2?1:0
+    }
+    return v.line?+(d<cabin):d<near?2:d<mid?1:0
+  }
+  return {begin,level,contact:d=>d<shadow}
+}

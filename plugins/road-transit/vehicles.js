@@ -6,14 +6,20 @@ export const bus={
   radius:.486,tailX:1.07,tailZ:5.24,headX:.94,headY:.71,headZ:-5.24
 }
 
-const finishes=[0xf4f7f5,0xe9e9e7,0x252931,0x12171d,0x44546a,0x9ca2a8,0xa3c5c3,0xf6f4ee,0x962833,0x22537e,0xd2cbbb]
+const finishes=[
+  0xf6f6f4,0xecece6,0x252931,0x12171d,0x465064,0x9ca2a8,
+  0xa3c5c3,0xf6f4ee,0x962833,0xcecbcc,0xd2cbbb,0x252831,
+  0xeeeae1,0x555c5e,0xe9e9e4,0xf5f6f8,0x9f9e9c,0x672e31,
+  0x182737,0xe5e2db,0x292e35,0x23476a,0xc1c4c7,0xedebe7
+]
 export function vehicle(id,rng,line){
   const taxi=!line&&rng()<.2
   const model=line?bus:taxi?cars[1]:cars[Math.floor(rng()*cars.length)]
-  const paint=taxi?0x009b79:finishes[Math.floor(rng()*finishes.length)]
+  const yellow=taxi&&id%3===0
+  const paint=taxi?(yellow?0x04744f:0x00987e):finishes[Math.floor(rng()*finishes.length)]
   const {width,length,height}=model
   return {
-    id:'street-'+id,kind:line?'bus':taxi?'taxi':model.kind,model,paint,width,length,
+    id:'street-'+id,kind:line?'bus':taxi?'taxi':model.kind,model,paint,yellow,width,length,
     height:height+(taxi?.18:0),line,path:line?.path??[],i:0,s:0,
     p:{},front:{},rear:{},ahead:{},yaw:0,roll:0,pitch:0,spin:0,steer:0,
     speed:0,scale:.82+.28*rng(),plate:id%11,brake:false,wait:0,hold:0,

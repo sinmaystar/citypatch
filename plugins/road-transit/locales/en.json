@@ -26,5 +26,7 @@
     "other": "{count} bus rides"
   },
   "display": "Next stop  {stop}",
-  "dwell": "{number} · At {stop}"
+  "dwell": "{number} · At {stop}",
+  "direction": "To {stop}",
+  "terminal": "Terminus"
 }

@@ -188,8 +188,10 @@ test('a right turn follows the road corner without swinging left into the adjace
   let before=sample(service.path,0)
   for(let s=.5;s<service.path.at(-1).s;s+=.5){
     const p=sample(service.path,s)
-    assert(p.x>=before.x-.001&&p.z>=before.z-.001)
-    assert(p.x<=-5.39&&p.z>=5.39)
+    assert(p.x+p.z>before.x+before.z)
+    // The coach can use its part of the lane before starting the turn.
+    // Its 1.25 m half-width must still clear the adjacent lane line.
+    assert(p.x+1.25<=-3.6&&p.z-1.25>=3.6)
     assert(p.x>=-7.4||p.z<=7.4)
     before=p
   }
@@ -214,4 +216,25 @@ test('two loaded approaches cross the junction without overlapping or stopping i
     assert(!overlap(...coaches))
   }
   for(const coach of coaches)assert(coach.s>=coach.line.stops.at(-1).s-.1)
+})
+
+test('culling keeps the coach, near shadows and driving mirrors while reducing distant detail',async()=>{
+  const {PerspectiveCamera}=await import('three')
+  const {fleetView}=await import('./models/visibility.js')
+  const view=fleetView(),camera=new PerspectiveCamera(66,16/9,.05,512)
+  const ctx={camera:{view:camera},stage:{resolution:{width:584,height:328},quality:false},available:true}
+  const v=vehicle(1,()=>.32)
+  view.begin(ctx,{},null,0)
+  v.p.z=-10;v.p.x=v.p.y=0
+  assert.equal(view.level(v,100),2)
+  v.p.z=-84
+  assert.equal(view.level(v,84**2),0)
+  v.p.z=84
+  assert.equal(view.level(v,84**2),-1)
+  view.begin(ctx,{seated:true},null,0)
+  assert.equal(view.level(v,84**2),0)
+  v.p.z=13
+  assert(view.level(v,13**2)>=1)
+  view.begin(ctx,{},{v},0)
+  assert.equal(view.level(v,400**2),1)
 })

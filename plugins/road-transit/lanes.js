@@ -180,7 +180,7 @@ function signal(map,e,path){
   last.signal={x:X,z:Z,yaw:atan2(fx,-fz),stop}
 }
 
-function append(map,path,e,rank){
+function append(map,path,e,rank,coach=false){
   const {x,z,X,Z,fx,fz,length,f}=e
   const k=laneOffset(f,rank)-(rank?0:kerb(map,f)),u=-fz*k,w=fx*k
   let last=path.at(-1)
@@ -199,13 +199,16 @@ function append(map,path,e,rank){
     // the ends on a right turn would first swing the bus to its left.
     if(abs(cross)>.48&&ax*fx+az*fz>-.72){
       const t=((x+u-last.x)*fz-(z+w-last.z)*fx)/cross
-      const ix=last.x+ax*t,iz=last.z+az*t
+      // Swing a long wheelbase clear of the inside kerb at a square
+      // turn between avenues, keeping within the width of the lane.
+      const swing=coach&&cross>.91&&last.f.width>9&&f.width>9?.48:0
+      const ix=last.x+ax*t+swing*(ax-fx),iz=last.z+az*t+swing*(az-fz)
       const start=(ix-x-u)*fx+(iz-z-w)*fz
-      const trim=min(cross>0?4.65:7.1,distance+t-.2,length-start-.2)
+      const trim=min(swing?5.1:cross>0?4.65:7.1,distance+t-.2,length-start-.2)
       if(trim>1.5&&abs(start)<12&&abs(t)<12){
         last.x=ix-ax*trim;last.z=iz-az*trim
-        last.s=prev.s+distance+t-trim
-        if(last.signal)last.signal.stop=max(.83,last.signal.stop+t-trim)
+        last.s=prev.s+hypot(last.x-prev.x,last.z-prev.z)
+        if(last.signal)last.signal.stop=max(.83,last.signal.stop+t-trim+swing)
         for(let j=1;j<=5;j++){
           const a=(1-j/5)**2,b=(j/5)**2
           put(ix+trim*(fx*b-ax*a),iz+trim*(fz*b-az*a))
@@ -214,8 +217,12 @@ function append(map,path,e,rank){
       }
     }
     if(!skip){
-      last.x=(last.x+x+u)*.5
-      last.z=(last.z+z+w)*.5
+      const dx=x+u-last.x,dz=z+w-last.z
+      // Hold the approach a little longer if crossing to a separate
+      // service road. This clears the end of the traffic island.
+      const blend=coach&&hypot(dx,dz)>6?.27:.5
+      last.x+=dx*blend
+      last.z+=dz*blend
       last.s=prev.s+max(.01,hypot(last.x-prev.x,last.z-prev.z))
       last.f=f
     }
@@ -250,7 +257,7 @@ export function busRoute(map,line,sites){
     for(let i=first*2;i<2*end;i+=2){
       const e=segment(f,i,i+2)
       if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+index)
-      append(map,path,e,0)
+      append(map,path,e,0,true)
     }
   }
   const stops=line.stops.map(id=>{

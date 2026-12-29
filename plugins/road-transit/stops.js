@@ -2,26 +2,65 @@ import * as T from 'three'
 import {CityKit} from '../../src/models/structures/kit.js'
 import {platform} from './platform.js'
 
-function sheet(line,stop){
-  const canvas=document.createElement('canvas')
-  canvas.width=1024;canvas.height=512
-  const c=canvas.getContext('2d')
-  c.fillStyle='#f6f3ea';c.fillRect(0,0,1024,512)
-  c.fillStyle='#11655c';c.fillRect(0,0,1024,146)
-  c.fillStyle='#fff';c.font='700 92px sans-serif';c.textAlign='left'
-  c.fillText(line.number,41,107,210)
-  c.font='700 63px sans-serif';c.textAlign='right'
-  c.fillText(stop.site.label,979,97,679)
-  const n=line.stops.length
-  c.fillStyle='#1a6b68';c.fillRect(58,234,886,9)
-  for(const [i,s] of line.stops.entries()){
-    const x=68+870*i/(n-1)
-    c.fillStyle=s===stop?'#c73a26':'#135550'
-    c.beginPath();c.arc(x,238,s===stop?24:14,0,Math.PI*2);c.fill()
-    c.save();c.translate(x+16,284);c.rotate(-Math.PI*.35)
-    c.textAlign='right';c.font='bold 41px sans-serif';c.fillText(s.site.label,0,0,185);c.restore()
+function panel(){
+  const p=[],uv=[],idx=[]
+  function face(x,y,z,w,h,u,v,width,height){
+    const i=p.length/3
+    p.push(x,y,z,x,y,z+w,x,y+h,z+w,x,y+h,z)
+    u/=1536;v=1-v/384;width/=1536;height/=384
+    uv.push(u,v-height,u+width,v-height,u+width,v,u,v)
+    idx.push(i,i+1,i+2,i,i+2,i+3)
   }
-  c.fillStyle='#acc1ad';c.fillRect(0,472,1024,40)
+  face(1.079,.725,-3.02,2.94,1.47,0,0,768,384)
+  face(1.079,.725,.08,2.94,1.47,768,0,768,384)
+  face(-.944,2.067,-3.167,.556,.263,768,0,213,101)
+  face(-.736,2.067,-2.611,-.556,.263,768,0,213,101)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(idx);g.computeVertexNormals()
+  return g
+}
+
+function sheet(ctx,line,stop){
+  const canvas=document.createElement('canvas')
+  canvas.width=1536;canvas.height=384
+  const c=canvas.getContext('2d')
+  const {stops,number}=line,index=stops.indexOf(stop),n=stops.length
+  const teal='#10685c',cream='#f9f6ed',dark='#163e38',red='#ad3424'
+  function label(text,x,y,size,max,colour,align='center'){
+    c.textAlign=align;c.textBaseline='middle'
+    c.font='700 '+size+'px sans-serif'
+    c.fillStyle=colour;c.fillText(text,x,y,max)
+  }
+  c.fillStyle=cream;c.fillRect(0,0,1536,384)
+  c.fillStyle=teal;c.fillRect(0,0,1536,101)
+  label(ctx.config.name,384,55,57,695,cream)
+  label(stop.site.label,384,193,96,713,dark)
+  c.fillStyle='#d9e6d9';c.fillRect(0,295,768,89)
+  const end=stops.at(-1).site.label
+  label(index===n-1?ctx.t('terminal'):ctx.t('direction',{stop:end}),384,342,46,709,teal)
+  c.translate(768,0)
+  label(number,106,55,72,189,cream)
+  label(stops[0].site.label+'  →  '+end,491,55,43,517,cream)
+  const step=675/(n-1)
+  c.fillStyle='#94aba2';c.fillRect(46,147,675,7)
+  c.fillStyle=teal;c.fillRect(46+index*step,147,(n-1-index)*step,7)
+  for(const [i,s] of stops.entries()){
+    const x=46+step*i
+    const ink=i===index?red:i<index?'#6b8078':dark
+    c.fillStyle=ink
+    c.beginPath();c.arc(x,150,i===index?16:10,0,Math.PI*2);c.fill()
+    const text=s.site.label
+    if(ctx.t.locale==='en'){
+      c.save();c.translate(x+11,185);c.rotate(-1.318)
+      label(text,0,0,29,183,ink,'right')
+      c.restore()
+    }else{
+      const size=Math.min(34,171/text.length)
+      for(let j=0;j<text.length;j++)label(text[j],x,201+j*size,size,54,ink)
+    }
+  }
   const t=new T.CanvasTexture(canvas)
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
   return t
@@ -30,7 +69,7 @@ function sheet(line,stop){
 export function shelters(ctx,lines){
   const iron=0x2d4341,rim=0x928162
   const frame=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  const panel=new T.PlaneGeometry(2.94,1.47)
+  const surface=panel()
   const groups=[]
   for(const line of lines)for(const stop of line.stops){
     const {site}=stop
@@ -55,29 +94,39 @@ export function shelters(ctx,lines){
     for(const z of [-.988,.831])k.box(iron,.857,.201,z,.45,.481,.122)
     for(let i=0;i<4;i++)k.box(0x946345,.661+i*.124,.472,-.08,.111,.068,2.507)
     k.put(root,'Bus shelter',true,frame)
-    const texture=sheet(line,stop)
-    const mat=new T.MeshLambertMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.14})
-    for(const z of [-1.55,1.55]){
-      const sign=new T.Mesh(panel,mat)
-      sign.rotation.y=-Math.PI/2
-      sign.position.set(1.079,1.46,z)
-      root.add(sign)
-    }
     ctx.stage.add(root)
-    groups.push({root,mat,texture})
+    groups.push({root,line,stop})
+  }
+  function release(group){
+    const {root,sign}=group
+    if(!sign)return
+    root.remove(sign)
+    sign.material.map.dispose();sign.material.dispose()
+    group.sign=null
   }
   return {
     draw(p,night){
-      for(const {root,mat} of groups){
-        root.visible=root.position.distanceToSquared(p)<340**2
-        if(root.visible)mat.emissiveIntensity=.14+night*.68
+      for(const group of groups){
+        const {root,line,stop}=group
+        const d=root.position.distanceToSquared(p)
+        root.visible=d<340**2
+        if(d>225**2)release(group)
+        if(d<190**2&&!group.sign){
+          const texture=sheet(ctx,line,stop)
+          const mat=new T.MeshLambertMaterial({map:texture,emissiveMap:texture,emissive:0xffffff})
+          group.sign=new T.Mesh(surface,mat)
+          root.add(group.sign)
+        }
+        if(group.sign)group.sign.material.emissiveIntensity=.14+night*.68
       }
     },
     dispose(){
-      for(const {root,mat,texture} of groups){
-        ctx.stage.remove(root);root.children[0].geometry.dispose();mat.dispose();texture.dispose()
+      for(const group of groups){
+        release(group)
+        ctx.stage.remove(group.root)
+        group.root.children[0].geometry.dispose()
       }
-      panel.dispose();frame.dispose()
+      surface.dispose();frame.dispose()
     }
   }
 }

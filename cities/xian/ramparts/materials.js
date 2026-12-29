@@ -85,7 +85,7 @@ function material(uniforms){
     vec2 st=vec2(abs(n.x)>abs(n.z)+.002?site.z:site.x,site.y);
     bool floorStone=style==2.;
     bool tile=style==3.||style==4.;
-    if(floorStone)st=site.xz;
+    if(floorStone||abs(n.y)>.65)st=site.xz;
     if(tile)st=style==3.?site.xz:site.zx;
     vec2 pitch=floorStone?vec2(4.08,2.8):tile?vec2(3.1,2.9):vec2(3.16,2.4);
     if(style==5.)pitch=vec2(7.2,4.4);
@@ -118,9 +118,43 @@ function material(uniforms){
     outgoingLight+=vec3(1.,.938,.865)*(gloss+.46*wet)*pow(sun,46.)*grain*(1.-sgNight);
     outgoingLight+=wet*pow(1.-abs(dot(eye,n)),3.)*vec3(.15,.185,.205)*(1.-.85*sgNight);
    }
-   if(style==8.){
-    float oak=texture2D(relief,site.xz*vec2(.121,1.59)).a;
-    outgoingLight*=.41+.95*oak;
+   if(style==7.||style==12.){
+    float fuzz=texture2D(relief,site.xy+site.z*.57).a;
+    outgoingLight*=.63+.68*fuzz;
+    outgoingLight+=diffuseColor.rgb*(.067+.19*pow(1.-abs(dot(eye,n)),2.))*(1.-sgNight);
+   }
+   if(style>=8.&&style<=11.){
+    vec2 st=abs(n.y)>.65?site.xz:vec2(abs(n.x)>abs(n.z)?site.z:site.x,site.y);
+    if(style==11.)st=st.yx;
+    float coarse=texture2D(relief,st*.181).a;
+    float grit=texture2D(relief,st*.99).a;
+    float fresnel=pow(1.-abs(dot(eye,n)),3.);
+    float highlight=max(0.,dot(n,normalize(eye+sgLightDir)));
+    if(style==8.||style==11.){
+     float oak=texture2D(relief,st*vec2(.114,.848)).a;
+     float along=st.y+.029*oak+.081*coarse;
+     float grain=texture2D(relief,vec2(st.x*.114,along*2.12)).a;
+     float fibre=sin(along*269.+grit*3.)*(1.-smoothstep(.002,.031,fwidth(along)));
+     outgoingLight*=.135+.81*grain+.25*coarse+.25*grit+.41*oak+.067*fibre;
+     outgoingLight*=1.-sgWet*.237;
+     outgoingLight+=vec3(.98,.82,.676)*(1.-sgNight)*(
+       (.052+sgWet*.33)*pow(highlight,42.)+(.034+sgWet*.063)*fresnel);
+    }else{
+     float wear=1.-smoothstep(.009,.069,min(coat.z,1.-coat.z));
+     float patina=smoothstep(.561,.76,.52*grit+.48*coarse);
+     vec3 verdigris=style==9.?vec3(.123,.067,.035):vec3(.066,.182,.126);
+     outgoingLight=mix(outgoingLight*(.46+.58*grit+.52*coarse),
+       verdigris*(.99-.812*sgNight),(style==9.?.148:.229)*patina);
+     outgoingLight+=vec3(.8,.89,1.)*(1.-.85*sgNight)*(
+       (.069+sgWet*.083)*fresnel+(.177+.26*sgWet)*pow(highlight,29.)
+       +(.016+.077*grit)*wear*grit);
+    }
+   }
+   if(style==13.){
+    vec2 st=abs(n.y)>.65?site.xz:vec2(abs(n.x)>abs(n.z)?site.z:site.x,site.y);
+    float inclusions=texture2D(relief,st*1.48).a;
+    float veins=texture2D(relief,st*vec2(.16,.069)+.016*inclusions).a;
+    outgoingLight*=.563+.47*inclusions+.316*veins;
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(diffuseColor.rgb*.89+.038);
    if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);

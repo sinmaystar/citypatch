@@ -156,7 +156,12 @@ function masonry(data){
   return y
  }
  function post(x,y,z){
-  data.obstacle([x-.38,z-.38,x+.38,z-.38,x+.38,z+.38,x-.38,z+.38],y,12)
+  data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,12)
+  data.obstacle([x-.166,z+12.31,x+.166,z+12.31,x+.166,z+14.54,x-.166,z+14.54],y,2.13)
+ }
+ function guide(x,y,z,face,arrow){
+  place([x,y,z],{kind:'guide',x,y,z,face,arrow})
+  data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
  }
  function screen(x,z,y){
   const stands=[[-8.27,4.29],[-4.609,2.86],[4.609,2.86],[8.27,4.29]]
@@ -165,7 +170,7 @@ function masonry(data){
   base(x,6.27,2.315,1.2)
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
- return {tiles,slab,edge,tower,place,surface,post,screen}
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide}
 }
 
 export function installRamparts(data){
@@ -352,6 +357,12 @@ function gateCourt(kit,run,y,grade){
  yard(outer,end-16)
  const z=front+outer+1.5
  kit.screen(axis,z,grade(axis,z))
+ for(const dir of [-1,1]){
+  const x=axis+dir*14.1
+  kit.guide(x,grade(x,z),z,1,dir)
+ }
+ kit.guide(-104,grade(-104,899),899,-1,-1)
+ kit.guide(-17,grade(-17,894),894,-1,1)
  over(b-11,a+11,end-16,axis)
  edge(p(a,end-16),p(a,end),'outer');edge(p(b,end),p(b,end-16),'outer')
  const far=end+13
@@ -372,7 +383,7 @@ function approach(kit,grade){
  const road=z=>grade(-63,z)+.12
  const start=road(975.25),end=road(1030)
  for(const [z,w,y,h] of [[967,975.25,road(967),start],[975.25,984,start,start+.55],
-  [984,1021,start+.55,end+.55],[1021,1030,end+.55,end]]){
+  [984,1021,start+.55,end+.55],[1021,1028,end+.55,road(1028)+.114],[1028,1030,road(1028)+.114,end-.115]]){
   const r=z<975?3:6
   const a=[-63-r,y,z],b=[-63-r,h,w],c=[-63+r,h,w],d=[-63+r,y,z]
   kit.slab([a,b,c,d],'bridge')

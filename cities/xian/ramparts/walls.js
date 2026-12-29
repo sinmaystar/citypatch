@@ -4,8 +4,8 @@ const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0x888889,6,.11),base=paint(0x92908c,5,.18),stone=paint(0x918f8b,1,.13)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
-const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=0x303033
-const honey=paint(0xb39963,0,.52),red=paint(0xb02616,0,2.45),wood=paint(0x4c3025,0,.26)
+const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
+const honey=paint(0x977846,10,.61),red=paint(0xb03a28,12,2.45),wood=paint(0x503328,11,.26)
 
 function standard(k,p,t){
  const q=(x,y,d=-.78)=>p(t+x,y,d)
@@ -54,25 +54,32 @@ function standard(k,p,t){
 
 function balustrade(k,p,len,yaw){
  const n=ceil(len/2.55)
- for(const h of [.11,.91])k.rod(iron,p(0,h,-.14),p(len,h,-.14),.072,.072,4)
+ for(const h of [.11,.91])k.rod(iron,p(0,h,-.14),p(len,h,-.14),.072,.072,6)
+ k.shadow(p(0,.032,-.099),p(len,.032,-.099),p(len,.032,-.82),p(0,.032,-.82),.53)
  for(let i=0;i<=n;i++){
   const u=len*i/n,q=p(u,.52,-.14)
+  if(i===n&&q[2]>976&&q[2]<1029)continue
   k.box(iron,...q,.226,1.19,.226,yaw)
   if(!k.fine)continue
   k.box(iron,...p(u,1.12,-.14),.317,.126,.317,yaw)
   k.box(honey,...p(u,1.051,-.14),.258,.038,.258,yaw)
+  k.box(iron,...p(u,.126,-.14),.318,.193,.318,yaw)
   if(i<n){
    for(let j=1;j<12;j++){
     const v=u+j*len/(n*12)
-    k.rod(iron,p(v,.11,-.14),p(v,.91,-.14),.024,.024,4)
+    k.rod(iron,p(v,.11,-.14),p(v,.91,-.14),.025,.025,4)
    }
    const m=u+len/(2*n)
-   const circle=(i,r)=>p(m+r*cos(i*PI/6),.51+r*sin(i*PI/6),-.202)
-   for(let j=0;j<12;j++){
-    k.face(iron,circle(j,.33),circle(j+1,.33),circle(j+1,.235),circle(j,.235))
-    k.face(honey,circle(j,.227),circle(j+1,.227),circle(j+1,.179),circle(j,.179))
+   const circle=(i,r,z=-.202)=>p(m+r*cos(i*PI/8),.51+r*sin(i*PI/8),z)
+   for(let j=0;j<16;j++){
+    const radius=j%2===0?.144:.243
+    const next=j%2===0?.243:.144
+    k.face(iron,circle(j,.33),circle(j+1,.33),circle(j+1,.249),circle(j,.249))
+    k.face(honey,circle(j,.253),circle(j+1,.253),circle(j+1,.222),circle(j,.222))
+    k.face(iron,circle(j,radius,-.215),circle(j+1,next,-.215),circle(j+1,.079,-.247),circle(j,.079,-.247))
    }
-   k.rod(honey,p(m,.37,-.246),p(m,.65,-.246),.05,.05,4)
+   k.rod(honey,p(m,.51,-.146),p(m,.51,-.261),.131,.101,9)
+   k.rod(honey,p(m,.51,-.261),p(m,.51,-.315),.101,.001,9)
    k.face(lamp,p(m-.341,.144,-.22),p(m+.341,.144,-.22),p(m+.341,.195,-.22),p(m-.341,.195,-.22))
    k.glow(p(m,.23,-.3),1.16,.274,.141,.054)
    k.glow(p(m,.069,-1.72),-2.51,.168,.094,.032)
@@ -135,7 +142,7 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
 }
 
 function transom(k,q,r,sill,rise,z){
- const teak=paint(0x432422,0,.39),trim=paint(0x4a4141,0,.41)
+ const teak=paint(0x462c28,11,.39),trim=paint(0x4a4141,9,.41)
  const low=-7.68
  const point=(x,y,d=0)=>q(x,y,z+d)
  const bound=x=>sill+rise*Math.sqrt(max(0,1-(x/r)**2))
@@ -266,9 +273,43 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095){
  }
 }
 
+const planks=[0x85705d,0x847263,0x806e5c,0x867263,0x837160].map(color=>paint(color,8,.277))
+
+function boardwalk(k,[a,b,c,d]){
+ const under=([x,y,z])=>[x,y-1.11,z]
+ k.face(iron,a,b,under(b),under(a))
+ k.face(iron,c,d,under(d),under(c))
+ k.face(mortar,under(a),under(d),under(c),under(b))
+ if(a[2]<975||a[2]>=1028){
+  k.face(top,a,b,c,d)
+  return
+ }
+ const len=b[2]-a[2],n=round(len/.32)
+ const p=(u,v,h=0)=>[(a[0]+d[0])/2+u,a[1]+h+v*(b[1]-a[1])/len,a[2]+v]
+ k.face(top,a,b,p(-3.76,len),p(-3.76,0))
+ k.face(top,p(3.76,0),p(3.76,len),c,d)
+ k.face(k.near?0x372d25:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
+ if(!k.near)return
+ for(let i=0;i<n;i++){
+  const l=i*len/n+.007,r=(i+1)*len/n-.007
+  const split=i%2===0?1.277:-1.277
+  for(const [x,w,offset] of [[-3.75,split-.006,0],[split+.006,3.75,2]]){
+   const mat=planks[(i*3+offset)%planks.length]
+   k.face(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))
+   k.face(mat,p(x,l,.027),p(w,l,.027),p(w,l-.005,.002),p(x,l-.005,.002),.585)
+   k.face(mat,p(x,r,.027),p(w,r,.027),p(w,r+.005,.002),p(x,r+.005,.002),1.32)
+   if(k.fine)for(const u of [x+.102,w-.102]){
+    const m=(l+r)/2
+    k.face(iron,p(u-.015,m,.032),p(u,m+.015,.032),p(u+.015,m,.032),p(u,m-.015,.032))
+   }
+  }
+ }
+}
+
 export function paving(k,data,piece){
  const {points,kind,arch}=piece
  if(kind==='elbow')return elbow(k,data,points,arch)
+ if(kind==='bridge')return boardwalk(k,points)
  const [a,b,c,d]=points
  if(kind==='yard'){
   pavement(k,data,points,paint(0xa29c90,2,.17))
@@ -285,24 +326,39 @@ export function paving(k,data,piece){
  }else{
   k.face(top,a,b,c,d)
  }
- if(kind==='bridge'){
-  const low=([x,y,z])=>[x,y-1.11,z]
-  k.face(iron,a,b,low(b),low(a));k.face(iron,c,d,low(d),low(c))
-  k.face(mortar,low(a),low(d),low(c),low(b))
-  if(k.near&&a[2]>=975){
-   const n=round((b[2]-a[2])/.44)
-   for(let i=0;i<n;i++){
-    const [x,y,z]=mix(a,b,i/n)
-    k.box(paint(i%4===0?0x836c55:0x876e59,8,.277),-63,y-.01,z+.22,7.5,.073,.417)
-   }
+ if(arch)vault(k,data,piece)
+}
+
+function chain(k,p,u){
+ const n=k.fine?94:9
+ const at=t=>p(u,10.73-10.191*t-.44*sin(t*PI),.351+14*t)
+ for(let i=0;i<n;i++){
+  if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.052,.052);continue}
+  const t=(i+.5)/n,s=i%2===0?-1:1
+  const [x,y,z]=at(t)
+  const pitch=atan2(-10.191-.44*PI*cos(PI*t),14)
+  const link=j=>{
+   const a=j*PI/3
+   return [[.142,.071,.019],[.142,.071,-.019],[.092,.027,0]].map(([r,w,v])=>{
+    const b=.707*(w*sin(a)+s*v),d=.707*(s*w*sin(a)-v),c=r*cos(a)
+    return [x+b,y+c*sin(pitch)+d*cos(pitch),z+c*cos(pitch)-d*sin(pitch)]
+   })
+  }
+  let l=link(0)
+  for(let j=1;j<=6;j++){
+   const r=link(j)
+   for(let m=0;m<3;m++)k.face(iron,l[m],r[m],r[(m+1)%3],l[(m+1)%3])
+   l=r
   }
  }
- if(arch)vault(k,data,piece)
+ const end=at(1)
+ k.box(iron,-63+u,end[1]-.209,994.35,.289,.484,.323)
+ k.box(iron,-63+u,end[1]-.448,994.35,.415,.095,.47)
 }
 
 export function drawbridge(k,y,name){
  const p=(u,h,z=0)=>[-63+u,y+h,980+z]
- const grey=paint(0x39393f,0,.46)
+ const grey=paint(0x46474e,9,.44)
  k.glow(p(0,.13,1),-4.4,.271,.133,.037)
  for(const [h,w] of [[7.71,14],[10.72,15.8]]){
   k.box(grey,...p(0,h),w,.61,.63)
@@ -325,12 +381,21 @@ export function drawbridge(k,y,name){
   k.rod(iron,p(u,12.45),p(u,12.67),.564,.519,9)
   for(let j=0;j<6;j++)k.rod(grey,p(u,12.37+j*.18),p(u,12.46+j*.18),.413-j*.046,.432-j*.044,6)
   k.rod(iron,p(u,8.13),p(u-dir*1.61,10.58),.103)
-  const n=k.fine?52:9
-  const link=i=>{
-   const a=i/n
-   return p(u,10.73-9.8*a-.44*sin(a*PI),.53+14*a)
+  chain(k,p,u)
+  if(k.fine){
+   k.box(honey,...p(dir*3.949,9.237,.201),.639,1.874,.073)
+   k.box(grey,...p(dir*3.949,9.237,.24),.532,1.775,.041)
+   for(const h of [7.71,10.72]){
+    k.box(grey,...p(u,h,.395),.638,.889,.323)
+    k.rod(honey,p(u,h,.554),p(u,h,.63),.124,.033,8)
+    for(const s of [-1,1]){
+     k.rod(iron,p(u,h-1.309),p(u+s*1.127,h-.262),.152,.095)
+     k.rod(grey,p(u+s*.762,h-.71),p(u+s*1.113,h-.71),.12,.094)
+    }
+   }
+   k.rod(mortar,p(u,1.682),p(u,1.745),.629,.618,8)
+   k.rod(iron,p(u,.13),p(u,.261),.73,.714,8)
   }
-  for(let i=0;i<n;i++)k.rod(iron,link(i),link(i+1),k.fine&&i%2===0?.054:.034,.045,5)
  }
 }
 
@@ -349,14 +414,53 @@ function elbow(k,data,points,{dir,back}){
  pavement(k,data,points,paint(0x878376,2,.26),.105)
 }
 
+export function directionSign(k,{x,y,z,face,arrow},label){
+ if(k.level<0)return
+ const p=(u,h,t=0)=>[x+face*u,y+h,z+face*t]
+ const box=(tone,u,h,t,w,d,b)=>k.box(tone,...p(u,h,t),w,d,b)
+ for(const s of [-1,1]){
+  box(base,s*.924,.168,0,.407,.268,.54)
+  box(iron,s*.924,.982,0,.128,1.49,.161)
+  box(honey,s*.924,.335,0,.166,.074,.187)
+ }
+ box(iron,0,1.657,0,2.581,.894,.226)
+ box(honey,0,2.047,0,2.65,.051,.276)
+ box(honey,0,1.27,0,2.65,.048,.276)
+ const v=arrow*.862
+ const next=(u,h)=>p(v+arrow*u,1.66+h,.13)
+ k.face(lamp,next(-.224,-.055),next(0,-.055),next(0,.055),next(-.224,.055))
+ k.face(lamp,next(0,-.174),next(.233,0),next(0,.174))
+ const u=-arrow*.312
+ k.title(label,p(u-.827,1.347,.133),p(u+.827,1.347,.133),p(u+.827,1.965,.133),p(u-.827,1.965,.133))
+ k.glow(p(0,2.028,.155),.929,.146,.086,.051)
+}
+
 // South-facing stone drum and paired bronze-studded stands in the outer court.
 export function monument(k,{x,y,z,stands}){
- const marble=paint(0xd3cdc0,5,.71)
- const limestone=paint(0xbcb7ac,1,.5)
+ const marble=paint(0xd3cdc0,13,.71)
+ const limestone=paint(0xbcb7ac,13,.5)
  const block=(tone,u,h,w,height,d)=>k.box(tone,x+u,y+h,z,w,height,d)
- const ring=(tone,u,h,v,r,t,n)=>{
-  const q=i=>[x+u+r*cos(i*PI*2/n),y+h+r*sin(i*PI*2/n),z+v]
-  for(let i=0;i<n;i++)k.rod(tone,q(i),q(i+1),t,t,4)
+ function relief(u,h,v,r,tone,trim){
+  const pt=(a,radius,offset)=>[x+u+r*radius*cos(a),y+h+r*radius*sin(a),z+v+r*offset]
+  const segments=k.near?32:12
+  for(let i=0;i<segments;i++){
+   const a=2*PI*i/segments,b=2*PI*(i+1)/segments
+   const strip=(color,r0,v0,r1,v1)=>k.face(color,pt(a,r0,v0),pt(b,r0,v0),pt(b,r1,v1),pt(a,r1,v1))
+   strip(trim,1,0,.96,.053)
+   strip(tone,.96,.053,.881,.058)
+   strip(trim,.881,.058,.841,.017)
+   strip(trim,.841,.017,.029,.017)
+   if(!k.near)continue
+   const m=(a+b)/2
+   const tip=pt(m,i%2===0?.846:.704,.072)
+   const peak=pt(m,.443,.17)
+   const left=pt(a,.39,.021),right=pt(b,.39,.021)
+   k.face(tone,peak,left,tip)
+   k.face(tone,peak,tip,right)
+   k.face(tone,left,peak,right,pt(m,.135,.038))
+  }
+  k.rod(trim,pt(0,0,.009),pt(0,0,.172),r*.27,r*.218,12)
+  k.rod(tone,pt(0,0,.172),pt(0,0,.237),r*.218,.001,12)
  }
  block(base,0,.244,4.63,.488,2.4)
  block(marble,0,.546,4.15,.28,2.27)
@@ -367,18 +471,22 @@ export function monument(k,{x,y,z,stands}){
  block(limestone,0,3.31,2.74,.417,1.6)
  k.rod(marble,[x,y+4.795,z-.46],[x,y+4.795,z+.46],1.473,1.47,24)
  k.rod(marble,[x,y+4.795,z+.461],[x,y+4.795,z+.462],1.47,.001,24)
- ring(stone,0,4.795,.472,1.257,.061,22)
- if(k.near)for(let i=0;i<8;i++){
-  const q=i*PI*.25
-  ring(marble,.69*cos(q),4.795+.69*sin(q),.476,.368,.075,8)
- }
+ relief(0,4.795,.465,1.367,marble,limestone)
+ relief(0,1.757,1.011,.79,marble,limestone)
  for(const [u,h] of stands){
   block(iron,u,.298,3.38,.595,1.671)
   block(wood,u,h/2,2.91,h,1.056)
   block(iron,u,h/2,2.58,h-.307,1.143)
   block(wood,u,h-.037,3.155,.194,1.255)
-  ring(honey,u,h*.577,.596,.608,.081,14)
-  k.rod(honey,[x+u,y+h*.577,z+.59],[x+u,y+h*.577,z+.76],.49,.092,9)
+  relief(u,h*.577,.577,.638,honey,iron)
+  if(k.near){
+   block(wood,u,.392,3.11,.251,1.78)
+   for(const v of [.218,.525,h-.359])block(iron,u,v,3.12,.154,v<.6?1.82:1.18)
+   for(const v of [.288,h-.287])for(let i=-4;i<=4;i++){
+    const p=z0=>[x+u+i*.299,y+v,z+z0+(v<.6?.324:0)]
+    k.rod(honey,p(.614),p(.672),.055,.006,5)
+   }
+  }
   if(k.fine)for(const dir of [-1,1])for(let j=0;j<6;j++){
    const pt=v=>[x+u+dir*1.31,y+.601+j*(h-.847)/5,z+v]
    k.rod(honey,pt(.54),pt(.616),.058,.049)

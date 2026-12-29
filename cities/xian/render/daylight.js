@@ -9,6 +9,50 @@ import {season} from './climate.js'
 import {streetLife} from '../life/view.js'
 import {railTraffic} from '../trains/view.js'
 
+// Over the plain at dusk the low sun catches the tops of the clouds.
+// Looking across or away from it, the sky above the roofline stays blue.
+const evening=`
+  vec3 evening(vec3 sky,vec3 ray,vec3 photo,float cover){
+    float band=sgDusk*(1.-sgOvercast);
+    if(band<.002)return sky;
+    float h=max(0.,ray.y);
+    float light=max(0.,dot(ray,sgSolar));
+    float facing=smoothstep(.29,.998,light);
+    float day=smoothstep(-.109,.038,sgSolar.y);
+    vec3 blue=mix(sgAir,sgZenith,smoothstep(.014,.419,h));
+    float fall=exp(-6.38*h);
+    vec3 dust=vec3(.524,.256,.121)*fall*facing;
+    float model=dot(photo,vec3(.34,.51,.15));
+    float sunlight=smoothstep(.19,.963,model);
+    vec3 cloud=mix(vec3(.057,.079,.113),vec3(.472,.509,.548),sunlight);
+    cloud+=vec3(.667,.283,.029)*sunlight*(.32+.86*facing);
+    cloud*=.66+.44*day;
+    vec3 lightSky=blue+dust;
+    vec3 shaded=mix(lightSky,cloud,cover*.914);
+    float tint=smoothstep(-.128,-.027,sgSolar.y);
+    vec3 twilight=mix(sgZenith*.679,shaded,day);
+    float fringe=exp(-4.81*(1.-light));
+    float softness=band*tint*smoothstep(.014,.137,h);
+    return mix(sky,twilight,softness*(.881-.742*fringe))
+      +vec3(.28,.151,.029)*facing*fall*day*band;
+  }
+
+  vec3 cirrus(vec3 sky,vec3 ray,float cover){
+    float thin=smoothstep(.029,.27,ray.y)*(1.-cover)*(1.-sgOvercast)*sgDay;
+    if(thin<.01)return sky;
+    vec2 shell=(cameraPosition.xz+ray.xz*max(1300.,8300.-cameraPosition.y)
+      /sqrt(.016+ray.y*ray.y)+sgTime*vec2(-13.27,3.9))*.000053;
+    vec2 drift=mat2(.741,.672,-.672,.741)*shell;
+    float wave=texture2D(airMass,drift).r;
+    vec2 strand=drift*vec2(.849,5.46)+vec2(.92,wave*.376);
+    float fog=.56*texture2D(airMass,strand).r+.329*texture2D(airMass,strand*2.699).r
+      +.111*texture2D(airMass,strand*7.55).r;
+    float lens=smoothstep(.451,.692,fog)*smoothstep(.377,.681,wave);
+    vec3 ice=mix(vec3(.76,.83,.927),vec3(.757,.546,.337),sgDusk);
+    return mix(sky,ice,.198*lens*thin);
+  }
+`
+
 function skyDome(scene,skyMap,u){
   const sky=new T.Mesh(new T.SphereGeometry(2400,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
@@ -22,6 +66,7 @@ function skyDome(scene,skyMap,u){
     fragmentShader:`varying vec3 viewRay;
       uniform sampler2D skyMap;
       ${clouds}
+      ${evening}
       void main(){
         vec3 d=normalize(viewRay);
         float h=max(0.,d.y);
@@ -33,6 +78,8 @@ function skyDome(scene,skyMap,u){
         vec3 photo=textureGrad(skyMap,uv,dx,dy).rgb;
         float cover=smoothstep(.027,.56,photo.r-.19*photo.b);
         vec3 sky=seasonalSky(d,photo*vec3(.93,.965,1.065));
+        sky=evening(sky,d,photo,cover);
+        sky=cirrus(sky,d,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
@@ -105,9 +152,14 @@ export function daylight(scene,renderer,map,touch,software){
   const texel=2*extent/size
   const local=new T.Vector3()
   const direction=u.sgLightDir.value
+  const dusty=new T.Color(0xabaeb5),steel=new T.Color(0x397eb4)
   let previous=0
   function illuminate(t){
     state.update(t,local)
+    const warm=u.sgDusk.value*(1-state.cover)*state.day
+    u.sgAir.value.lerp(dusty,.78*warm)
+    u.sgZenith.value.lerp(steel,.66*warm)
+    scene.fog.color.copy(u.sgAir.value)
     const morning=Math.exp(-.5*((state.hour-6.87)/.78)**2)
     const height=Math.max(0,local.y)
     const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning)

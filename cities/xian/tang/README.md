@@ -61,6 +61,14 @@ The west approach takes its shape from the gate footprint. A [visitor account](h
 
 The boat follows the position, dimensions and angle of the long, thin island footprint beside the Longfang label. Its open cabin, seating, stationary hull, dragon carving and boarding arrangement are original interpretations. A [2024 visit note](https://github.com/kaiguang/fgjhsq-com/blob/3e9c825e23e727a06fabaf8cf4398baa2d26799f/poems/2024-05-07-2/index.md) identifies Lu Yu Tea House among the park’s pavilions. The survey gives a large stepped footprint with a curved corner, a smaller square footprint inside it and a pavilion on the water. The layout of the rooms, tea service, gallery and screens is inferred. The wall inscription is the opening line of Lu Yu’s public-domain *Classic of Tea*. The tables and boat are scenery.
 
+### Spring garden and north docks
+
+Follow the rotated forecourt into Chunming Gate at 2165, 4778. Walk south past the three-colour horse at 2184, 4857, or turn east to the bamboo pavilion and the two north landings. The stalls follow the small footprints either side of the lane. One view through the covered boats is from 2254, 4901, looking south. The boats are stationary ornaments.
+
+At Xingyuan the east entrance leads through the main hall to the open Wishing Pool. Two branches around the water meet at the south pavilion. Beyond this pavilion the star wall curves around the edge of a smaller peninsula. The six discontinuous wall footprints fit a circle about 23 m in radius. The path just inside them loops back towards the apricot grove.
+
+The survey provides the gate angle, Xingyuan outline, named places, moorings and shoreline. The [visit note](https://github.com/kaiguang/fgjhsq-com/blob/3e9c825e23e727a06fabaf8cf4398baa2d26799f/poems/2024-05-07-2/index.md) associates the park with the historical spring banquets for successful examination candidates. The blossom planting, ceramic glaze, building elevations, interior passages, merchandise and quay access are estimates. The star panels are decorative designs, with no claim of representing historical charts.
+
 ## Verification
 
 Run `node test/xian-tang.mjs` and `node test/xian-tang-lakes.mjs` in the integrated checkout. Each builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.

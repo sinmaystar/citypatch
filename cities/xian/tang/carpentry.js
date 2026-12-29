@@ -7,6 +7,7 @@ export function inscription(g,name,x,y,z,w,h,power){
   const width=min(w,h*words[name].length*1.09)
   g.box(x,y-.08,z,width+.33,h+.16,.18,P.ochre)
   g.wall(x-width*.5,y,x+width*.5,y+h,z+.101,board(name,power))
+  if(g.level===2)g.wall(x-width*.5,y,x+width*.5,y+h,z-.097,P.bloom,[0,0,round(width/h),1])
 }
 
 // Profile rings share a seam. The local axis is vertical. A long silk

@@ -119,49 +119,50 @@ export function figure(batch,site,x,y,z,scale,angle,role='official'){
   courtier(model,.829,dress,role)
 }
 
-export function horse(batch,site,x,y,z,scale,angle,royal=false){
-  const model=casting(batch,site,x,y,z,scale,angle,P.patina)
+export function horse(batch,site,x,y,z,scale,angle,royal=false,glaze){
+  const coat=glaze?.coat??P.patina,accent=glaze?.accent??P.bronze,tack=glaze?.tack??P.gilding
+  const model=casting(batch,site,x,y,z,scale,angle,coat)
   const {fine,strand,oval,cast}=model
   const cuts=fine&&royal?14:8
   cast([[.839,0,.018,.061,.371],[.937,0,.009,.233,.704],[1.176,0,0,.309,.91],
     [1.408,0,-.012,.278,.862],[1.522,0,.025,.113,.723],[1.541,0,0,0,.47]],
-    P.patina,cuts)
+    coat,cuts)
   cast([[1.047,0,.596,.253,.219],[1.375,0,.642,.291,.32],[1.659,0,.797,.205,.258],
-    [1.97,0,.937,.141,.171],[2.02,0,.951,.098,.093]],P.patina,cuts)
+    [1.97,0,.937,.141,.171],[2.02,0,.951,.098,.093]],coat,cuts)
   cast([[1.588,0,1.362,.059,.077],[1.664,0,1.299,.098,.158],[1.848,0,1.091,.141,.21],
-    [1.983,0,1.063,.128,.173],[2.066,0,1.018,.076,.107],[2.074,0,1.002,0,0]],P.bronze,cuts)
+    [1.983,0,1.063,.128,.173],[2.066,0,1.018,.076,.107],[2.074,0,1.002,0,0]],accent,cuts)
   for(const s of [-1,1]){
     const v=s*.19
     const leg=s>0?.221:-.104
-    oval(v,1.212,-.553,.142,.34,.263,P.patina)
-    strand([[v,1.242,-.543],[v,.828,-.389],[v,.484,-.716+leg]],.139,P.patina,.074)
-    strand([[v,.506,-.716+leg],[v,.101,-.65+leg],[v,.023,-.579+leg]],.052,P.patina,.084)
+    oval(v,1.212,-.553,.142,.34,.263,coat)
+    strand([[v,1.242,-.543],[v,.828,-.389],[v,.484,-.716+leg]],.139,coat,.074)
+    strand([[v,.506,-.716+leg],[v,.101,-.65+leg],[v,.023,-.579+leg]],.052,coat,.084)
     const raised=s>0
     const bend=[v,raised?.747:.496,raised?1.09:.52]
-    strand([[v,1.219,.635],[v,.914,.65],bend],.093,P.bronze,.061)
+    strand([[v,1.219,.635],[v,.914,.65],bend],.093,accent,.061)
     const joint=[v,raised?.465:.093,raised?.78:.57]
-    strand([bend,joint],.048,P.bronze)
-    strand([joint,[v,joint[1]-.087,joint[2]+.068]],.068,P.patina,.084)
-    strand([[s*.064,2,1.028],[s*.13,2.213,1.011]],.066,P.patina,.011)
+    strand([bend,joint],.048,accent)
+    strand([joint,[v,joint[1]-.087,joint[2]+.068]],.068,coat,.084)
+    strand([[s*.064,2,1.028],[s*.13,2.213,1.011]],.066,coat,.011)
     if(fine){
       oval(.122*s,1.916,1.123,.03,.031,.037,P.ink,6)
       strand([[.11*s,2.023,1.041],[.145*s,1.935,.968],[.106*s,1.675,1.25],
-        [.082*s,1.689,1.399]],.016,P.gilding)
-      strand([[.124*s,1.737,1.223],[.198*s,1.525,.788],[.107*s,1.746,.336]],.012,P.bronze)
+        [.082*s,1.689,1.399]],.016,tack)
+      strand([[.124*s,1.737,1.223],[.198*s,1.525,.788],[.107*s,1.746,.336]],.012,accent)
       strand([[.208*s,1.504,.072],[.341*s,1.392,-.242],[.329*s,1.104,-.304],
-        [.331*s,1.122,.271]],.036,P.gilding)
-      strand([[.299*s,1.362,.456],[.292*s,1.113,.727],[.144*s,1.073,.861]],.023,P.gilding)
+        [.331*s,1.122,.271]],.036,tack)
+      strand([[.299*s,1.362,.456],[.292*s,1.113,.727],[.144*s,1.073,.861]],.023,tack)
     }
   }
-  strand([[0,1.337,-.702],[.038,1.149,-.962],[.053,.586,-1.284]],.112,P.patina,.029)
+  strand([[0,1.337,-.702],[.038,1.149,-.962],[.053,.586,-1.284]],.112,coat,.029)
   if(royal&&fine){
     for(let k=0;k<8;k++){
       const x=(k-4)*.018
       strand([[0,1.448+k*.068,.39+.041*k],[x,1.4+k*.065,.232+.044*k],
-        [x+.056,1.32+k*.066,.145+.043*k]],.038,P.bronze,.009)
-      strand([[x,1.198,-.885],[2*x,.884,-1.123],[3*x,.436,-1.294]],.024,P.bronze,.009)
+        [x+.056,1.32+k*.066,.145+.043*k]],.038,accent,.009)
+      strand([[x,1.198,-.885],[2*x,.884,-1.123],[3*x,.436,-1.294]],.024,accent,.009)
     }
   }
-  oval(0,1.475,-.006,.256,.145,.328,P.bronze)
-  courtier(model,1.513,P.bronze,'ride')
+  oval(0,1.475,-.006,.256,.145,.328,accent)
+  if(!glaze)courtier(model,1.513,accent,'ride')
 }

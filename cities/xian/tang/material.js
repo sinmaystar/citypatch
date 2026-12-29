@@ -220,6 +220,33 @@ const pigments=`
    float tile=noiseCell(floor(block));
    albedo*=.89+.18*tile+.63*fleck-.29*frame-.285*seam+.26*band;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+ }else if(finish.w>14.5){
+   vec2 q=2.*st-1.;
+   vec2 p=vec2(southPoint.x+southPoint.z*.47,southPoint.y+southPoint.z*.81);
+   vec3 twig=texture2D(grain,p*.097+st*.136).rgb-.5;
+   vec3 bud=texture2D(grain,p*.031+st*.017).rgb-.5;
+   float mass=length(q)+twig.g*1.57+twig.b*2.71+bud.b*1.54;
+   float gap=twig.g*.93+twig.r*.56+bud.r;
+   if(mass>.851||gap<-.048)discard;
+   float mixed=clamp(.44+twig.b*3.73+bud.b*2.44,0.,1.);
+   vec3 white=vec3(1.,.946,.814);
+   vec3 pink=vec3(.872,.367,.414);
+   vec3 petals=mix(pink,white,mixed);
+   vec3 green=vec3(.124,.162,.039);
+   albedo=mix(green,petals,smoothstep(-.212,-.01,bud.g+bud.r*.736));
+   albedo*=.968+.83*twig.r+.62*twig.g;
+   power*=.34+.71*mixed;
+   beam=vec3(1.,.74,.58);
+ }else if(finish.w>13.5){
+   vec2 clay=vec2(southPoint.x+southPoint.z*.762,southPoint.y);
+   float glaze=texture2D(grain,clay*vec2(.144,.061)).b;
+   float drop=sin(clay.x*14.+glaze*2.+.327*sin(clay.y*6.));
+   float jade=smoothstep(.562,.645,glaze+.064*drop);
+   float cream=1.-smoothstep(.348,.407,glaze+.058*drop);
+   albedo=mix(albedo,vec3(.043,.254,.097),jade);
+   albedo=mix(albedo,vec3(.98,.737,.438),cream);
+   albedo*=.976+.53*mottled;
+   beam=vec3(.97,.728,.549);
  }else if(finish.w>12.5){
    vec2 p=vec2(abs(st.x),st.y);
    float band=step(.061,p.x)*step(p.x,.939)*step(.126,p.y)*step(p.y,.903);
@@ -331,6 +358,7 @@ const pigments=`
  }
  diffuseColor.rgb=albedo*dye.a*(1.-.23*sgWet);
  totalEmissiveRadiance=power*albedo*beam*dye.a*(.071+.929*sgNight);
+ if(finish.w>14.5&&finish.w<15.5)totalEmissiveRadiance+=albedo*dye.a*(1.-sgNight)*.196;
 `
 
 const sheen=`

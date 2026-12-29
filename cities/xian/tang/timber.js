@@ -173,7 +173,7 @@ function hall(batch,p){
     if(batch.level<0)continue
     const len=a-margin
     const n=max(2,round(len*.475))
-    brackets(f,len*2,b-margin,y-.19,n,p.palace&&i%2===0)
+    brackets(f,len*2,b-margin,y-.19,n,p.palace&&i%2===0,p.name&&i%2===0?2.37:0)
     f.wall(-len,y-.36,len,y-.217,b-margin+.479,P.red)
     if(p.name&&i%2===0)inscription(f,p.name,0,y-1.36,b-margin+.89,2*len-.3,p.palace?1.26:.73)
   }
@@ -242,6 +242,10 @@ export function chamber(batch,p){
     hip(batch,p,w-.26,d-.26,y+8.27,2.51,2.21,.93,false)
     upper(batch,p,w*2-4.49,d*2-4.49,y+10.63,y+15.91)
     hip(batch,p,w-1.34,d-1.34,y+16.11,p.h-y-16.11,min(w,d)-1.34,1.08)
+  }else if(p.storey){
+    hip(batch,p,w,d,y,1.93,2.34,.76,false)
+    upper(batch,p,w*2-3.14,d*2-3.14,y+1.91,y+5.68)
+    hip(batch,p,w-.42,d-.42,y+5.93,p.h-y-5.93,min(w,d)-.42,.77)
   }else if(p.double){
     hip(batch,p,w,d,y,1.49,2.21,.53,false)
     batch.facade(p).box(0,y+1.07,0,2*w-4.25,1.58,2*d-4.25,P.beam)

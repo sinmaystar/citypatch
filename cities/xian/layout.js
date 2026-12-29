@@ -146,8 +146,8 @@ export function layoutSurface(bytes,description,extra){
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded
-  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)
-  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)
+  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)||data.platforms.enclosed(p)
+  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)||data.platforms.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)

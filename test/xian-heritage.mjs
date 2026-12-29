@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {Survey} from '../src/engine/survey/data.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {Space} from '../src/engine/space.js'
-import {claimsHeritage,installHeritage} from '../cities/xian/heritage/layout.js'
+import {claimsHeritage,installHeritage,position} from '../cities/xian/heritage/layout.js'
 
 const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(input('survey.bin.gz'))
@@ -46,6 +46,21 @@ walk('钟楼 west to east',[[-82,-1],[-39,-1]],0)
 walk('鼓楼 tunnel',[[-384,-106],[-384,-64]],0)
 walk('钟楼 stairs',[[-61,-23],[-75.8,-23],[-75.8,-20],[-61,-20],[-61,-15]],8.6)
 walk('鼓楼 stairs',[[-353.5,-85],[-353.5,-98],[-356.7,-98],[-356.8,-85],[-361,-85]],7.7)
+const towers=data.heritage.filter(s=>s.arch)
+for(const site of towers){
+ const bell=site.id==='bell'
+ const access=bell?[[-61,-23],[-75.8,-23],[-75.8,-20],[-61,-20],[-61,-15]]:
+  [[-353.5,-85],[-353.5,-98],[-356.7,-98],[-356.8,-85],[-361,-85]]
+ const point=(x,z)=>position(site.base,x,z)
+ const [u,v]=bell?[4.62,4.62]:[-11.62,4.42]
+ const winding=[[-3.89,-2.05],[2.05,-2.05],[2.05,2.05],[-2.05,2.05],[-2.05,-4.12]].map(([x,z])=>point(u+x,v+z))
+ const start=bell?[point(0,0)]:[point(19.55,5.02),point(20,9.94),point(0,9.12),point(0,-2.81),point(-14.16,-2.81),point(-14.16,2.37)]
+ const stairs=access.concat(start,winding)
+ const a=site.colX-1.56,b=site.colZ-1.56
+ const ring=[[u-2.05,0],[0,0],[0,-b],[a,-b],[a,b],[-a,b],[-a,-b],[0,-b],[0,0]].map(([x,z])=>point(x,z))
+ walk(site.id+' upper gallery',[...stairs,...ring],site.deck+9.01)
+ walk(site.id+' return to the avenue',[...stairs,...ring,...ring.slice().reverse(),...stairs.slice().reverse()],0)
+}
 walk('大雁塔 south steps',[[1513,4601],[1513,4587]],4.2)
 walk('小雁塔 north steps',[[-520.4,2223],[-520.4,2233]],3.2)
 walk('大慈恩寺 gate',[[1512.7,4765],[1512.7,4752]],0)
@@ -71,6 +86,36 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
   const trace=(u,v)=>new Raycaster(new Vector3(u,ground+1.66,v),new Vector3(0,0,-1),0,54).intersectObject(root)
   assert.equal(trace(x,z+25).length,0,'A rendered surface seals the arch')
   assert.ok(trace(x+7,z+25).length>0,'No masonry by the arch')
+  const site=towers.find(s=>s.x===x),{deck,base}=site
+  if(level>=0){
+   const probe=(a,b,y,dx,dy,dz,length)=>{
+    const [px,pz]=position(base,a,b)
+    const axis=new Vector3(base.c*dx-base.s*dz,dy,base.c*dz+base.s*dx)
+    return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObject(root)
+   }
+   for(const y of [deck+1.6,deck+10.61]){
+    assert.equal(probe(0,0,y,0,0,1,8.91).length,0,'south door '+level)
+    assert.equal(probe(0,0,y,0,0,-1,8.91).length,0,'north door '+level)
+    if(h===36)assert.equal(probe(0,0,y,1,0,0,9.13).length,0,'east door '+level)
+    assert.ok(probe(.23,.29,y,0,1,0,10).length,'missing ceiling')
+   }
+   if(level>=1){
+    for(const run of site.rooms.runs){
+     for(let i=0;i<run.count;i++){
+      const u=run.core*((i+.5)*2/run.count-1)
+      const [a,b]=run.point(u)
+      const step=run.height(u)
+      const hits=probe(a,b,step+1.57,0,-1,0,1.65)
+      assert.ok(hits.length&&Math.abs(hits[0].distance-1.57)<.017,'Missing timber tread at '+[level,a,b,step])
+      assert.equal(probe(a,b,step+.093,0,1,0,1.92).length,0,'headroom at '+[level,a,b,step])
+      const [wx,wz]=position(base,a,b)
+      assert.ok(Math.abs(space.ground(wx,wz,site.y+step+.13)-site.y-step)<.001)
+      assert.ok(layer.stairs({x:wx,z:wz,y:site.y+step}))
+      assert.ok(layer.enclosed({x:wx,z:wz,y:site.y+step}))
+     }
+    }
+   }
+  }
   if(h===36){
    const northMouth=new Raycaster(new Vector3(x,ground+1.6,z-19),new Vector3(1,0,0),0,4)
    assert.equal(northMouth.intersectObject(root).length,1,'Overlapping stair cap in north vault')

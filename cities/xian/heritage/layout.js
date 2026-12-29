@@ -1,3 +1,4 @@
+import {joinery} from './storeys.js'
 import halls from './halls.json' with {type:'json'}
 
 // East/south metres in the Xi'an survey. Half-spans describe the masonry,
@@ -129,8 +130,7 @@ function installTower(data,site){
   }
   obstacle(data,front,0,edge+1.35,arch,1.35,deck,drum?0:ceiling)
   site.landing=front
-  obstacle(data,base,0,0,site.colX-2.3,site.colZ-2.3,26.7,deck)
-  obstacle(data,base,0,0,site.colX,site.colZ,16.1,deck+4.15)
+  site.rooms=joinery(site,(...args)=>obstacle(data,base,...args))
   obstacle(data,base,0,0,drum?11:.9,1,h,26)
   for(let i=0;i<4;i++){
    const side=face(site,i),{d,row}=posts(side)
@@ -191,7 +191,10 @@ function terrace(site,x,z,maxY,y){
  if(site.y+site.deck<=maxY&&(
    Math.abs(along(a))<=site.w&&Math.abs(across(a))<=site.d||
    b&&Math.abs(along(b))<=site.arch&&across(b)>=b.d&&across(b)<=b.d+2.7
- ))return Math.max(y,site.y+site.deck)
+ )){
+  const floor=Math.max(y,site.y+site.deck)
+  return site.rooms?site.rooms.surface(along(a),across(a),maxY,floor):floor
+ }
  for(const {frame,start,end,v,depth,top} of site.stairs){
   const u=along(frame)
   if((u-start)*(u-end)>0||Math.abs(across(frame)-v)>depth/2)continue
@@ -226,8 +229,13 @@ export function installHeritage(data){
   const row=hallByCorner.get(corner(f.left,f.top))
   if(row)data.heritage.push(temple(data,f,row))
  }
- return {surface(x,z,maxY,y){
-  for(const site of platforms)y=terrace(site,x,z,maxY,y)
-  return y
- }}
+ const rooms=platforms.map(site=>site.rooms).filter(Boolean)
+ return {
+  stairs:p=>rooms.some(r=>r.stairs(p)),
+  enclosed:p=>rooms.some(r=>r.enclosed(p)),
+  surface(x,z,maxY,y){
+   for(const site of platforms)y=terrace(site,x,z,maxY,y)
+   return y
+  }
+ }
 }

@@ -12,7 +12,7 @@ function material(u,world){
     vertexShader:`
       attribute vec4 base,axis;
       varying vec3 wp,norm;
-      varying vec2 wall;
+      varying vec2 wall,extent;
       varying float seed,top;
       uniform float xaSpread;
       void main(){
@@ -27,8 +27,13 @@ function material(u,world){
         vec2 dir=normal.x*a+normal.z*b;
         norm=normalize(vec3(dir.x,normal.y,dir.y));
         top=normal.y;
-        float side=abs(normal.z)>.5?position.x*length(a):position.z*length(b);
-        wall=vec2(side,level*(base.w+3.3));
+        bool longSide=abs(normal.z)>.5;
+        float side=longSide?position.x:position.z;
+        float width=longSide?length(a):length(b);
+        float bays=max(1.,floor(width/3.68+.5));
+        float floors=max(1.,floor(base.w/3.16+.5));
+        extent=vec2(bays,floors);
+        wall=vec2(side+.5,(level*(base.w+3.3)-3.3)/base.w)*extent;
         seed=axis.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
       }`,
@@ -36,24 +41,56 @@ function material(u,world){
       ${atmosphereFields}
       ${haze}
       varying vec3 wp,norm;
-      varying vec2 wall;
+      varying vec2 wall,extent;
       varying float seed,top;
+
+      // A linear increment along a facade creates bands of lit windows
+      // when its period nearly matches a bay. Hash both cell coordinates.
+      vec3 household(vec2 id){
+        vec3 p=fract(id.xyx*vec3(.1031,.103,.0973)+seed*vec3(.093,1.41,2.71));
+        p+=dot(p,p.yzx+33.33);
+        return fract((p.xxy+p.yzz)*p.zyx);
+      }
 
       void main(){
         float span=length(cameraPosition-wp);
         float shade=.82+.38*seed;
         float lit=max(.0,dot(norm,sgLightDir));
         vec3 daylight=vec3(.31,.37,.46)*sgDay+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit;
-        vec3 stone=mix(vec3(.327,.293,.253),vec3(.237,.274,.301),fract(8.61*seed));
-        vec3 shell=mix(stone,vec3(.283,.273,.254),top);
-        float lamp=fract(27.135*seed);
-        vec2 cell=floor(wall/vec2(4.3,3.2));
-        float row=fract(52.982*fract(dot(cell,vec2(.09391,.04857))+.43*seed));
-        float glass=step(.69,row);
-        float fine=1.-smoothstep(910.,3460.,span);
-        float pane=mix(.31,glass,fine)*(1.-top);
-        vec3 colour=daylight*shell*shade*(1.-pane*.4)*(1.-.15*sgWet);
-        colour+=sgNight*mix(vec3(.28,.169,.074),vec3(.182,.21,.227),lamp)*pane*lamp*.89;
+        vec3 stone=mix(vec3(.404,.36,.313),vec3(.29,.315,.32),fract(8.61*seed));
+        vec3 shell=mix(stone,vec3(.263,.254,.241),top);
+
+        // Fade to the mean open area once a pixel covers a full bay.
+        // The evening horizon then stays steady as the camera turns.
+        vec2 footprint=fwidth(wall);
+        float scale=max(footprint.x,footprint.y);
+        float fine=1.-smoothstep(.45,1.26,scale);
+        float middle=1.-smoothstep(1.06,2.36,scale);
+        vec2 width=max(vec2(.025),footprint*.39);
+        vec2 frame=abs(fract(wall)-.5);
+        vec2 pane=1.-smoothstep(vec2(.31,.26)-width,vec2(.31,.26)+width,frame);
+        float glass=pane.x*pane.y;
+        vec3 home=household(floor(wall));
+        vec3 rooms=household(floor(wall*vec2(.5,.51))+vec2(.72,.24));
+        float spanBays=mix(3.,5.,fract(seed*17.));
+        float period=abs(fract((wall.x-.5)/spanBays+seed)-.5)*spanBays;
+        float spine=1.-smoothstep(.58-width.x,.58+width.x,period);
+        float border=min(min(wall.x,extent.x-wall.x),extent.y-wall.y);
+        float edge=1.-smoothstep(.29-width.y,.29+width.y,border);
+        float recess=1.+middle*(.084-.235*spine-.14*edge+.095*(rooms.z-.5));
+        float clear=mix(.32,glass,fine)*(1.-top);
+        vec3 colour=daylight*shell*shade*(1.-clear*(.55+.176*home.z*fine));
+        colour*=mix(1.,recess,1.-top)*(1.-.15*sgWet);
+
+        float evening=smoothstep(5.6,7.1,sgHour)*(1.-smoothstep(21.8,24.,sgHour));
+        float occupied=(.073+.244*evening)*(.81+.37*fract(27.135*seed));
+        float litRoom=smoothstep(1.-occupied-.041,1.-occupied+.041,home.y);
+        float warm=1.-smoothstep(.59,.94,home.x);
+        float average=mix(.51,.21+.66*rooms.x,middle);
+        vec3 tint=mix(vec3(.194,.216,.267),vec3(.334,.178,.092),mix(average,warm,fine));
+        float small=.284*occupied*mix(1.,.42+1.16*rooms.y,middle);
+        float light=mix(small,glass*litRoom*(.61+1.14*home.z),fine);
+        colour+=sgNight*tint*light*(1.-top);
         gl_FragColor=vec4(airColor(colour,wp,span),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

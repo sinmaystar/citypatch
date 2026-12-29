@@ -1,0 +1,254 @@
+import * as T from 'three'
+import {prints,transfers} from './prints.js'
+import {skinFrame} from '../../../src/models/people/arms.js'
+import {cheeks,relief} from '../../../src/models/people/expression.js'
+import {complexion} from '../../../src/models/actors/rig-portrait-atlas.js'
+import {twill} from '../../../src/models/actors/gear-weave.js'
+
+// Each row stores 14 bone matrices, eleven swatches with another
+// control in each alpha, then gaze, head aspect, clothing, hair and grip controls.
+const rig=`
+uniform highp sampler2D xaBones;
+attribute float rigRow,swatch;
+attribute vec2 jointID;
+attribute vec4 link;
+#ifdef DISTRICT_PORTRAIT
+  attribute vec2 comb;
+#endif
+vec4 palette(int id){return texelFetch(xaBones,ivec2(56+id,int(rigRow)),0);}
+mat4 jointAt(float id){
+  ivec2 ij=ivec2(4*int(id),int(rigRow));
+  return mat4(texelFetch(xaBones,ij,0),texelFetch(xaBones,ij+ivec2(1,0),0),
+    texelFetch(xaBones,ij+ivec2(2,0),0),texelFetch(xaBones,ij+ivec2(3,0),0));
+}
+${skinFrame}
+`
+const varyings=`
+varying vec3 rawGarment;
+flat varying vec4 xaDye,xaPart;
+#ifdef DISTRICT_PORTRAIT
+  varying vec2 xaFlow;
+  flat varying vec4 xaFace;
+#endif
+`
+
+// Eyelid margins run from zero at the cornea to one at the orbital
+// crease. Keep each lid over the 12.04 mm globe throughout a blink.
+const portrait=`
+#ifdef DISTRICT_PORTRAIT
+  xaFlow=comb;
+  xaFace=vec4(palette(11).xy,palette(5).a,palette(11).w);
+  if(jointID.x==1.){
+    float x=abs(position.x),y=position.y;
+    float jaw=palette(1).a,shape=palette(2).a;
+    float fore=smoothstep(.048,.075,-position.z);
+    float age=xaFace.z;
+    float mood=palette(12).z;
+    if(swatch==1.){
+      float bridge=fore*(1.-smoothstep(.007,.019,x))*(1.-smoothstep(.009,.034,abs(y+.024)));
+      float cheek=fore*smoothstep(.017,.043,x)*(1.-smoothstep(.007,.026,abs(y+.032)));
+      float corner=smoothstep(.009,.02,x)*(1.-smoothstep(.023,.034,x));
+      float lip=fore*(1.-smoothstep(.004,.019,abs(y+.069)));
+      transformed.x+=position.x*(.092*shape*bridge+.046*jaw*cheek);
+      transformed.z+=(.0032+.0025*shape)*bridge-.0036*jaw*cheek+.003*lip;
+      transformed.y+=.0018*shape*bridge+lip*corner*(.0016+.0013*mood-.001*age);
+      float speak=palette(3).a*smoothstep(.066,.076,-y)*fore;
+      transformed.y-=.0083*speak;
+      transformed.z+=.0016*speak;
+      vColor.rgb*=vec3(.972,.922,.903)-.031*age;
+    }
+    if(comb.x< -2.1&&comb.x> -3.2){
+      vColor.rgb*=palette(2).rgb+vec3(.023,.016,.011);
+      transformed.y+=shape*.0019+.0018*mood*(1.-smoothstep(.019,.043,x));
+    }
+    float blink=palette(0).a;
+    if(comb.x== -1.)transformed.z+=.009*smoothstep(.82,.991,blink);
+    if(comb.x< -1.5&&comb.x>=-2.01){
+      float dx=x-.0329;
+      bool top=comb.x> -1.79;
+      bool lower=comb.x< -1.815&&comb.x> -1.84;
+      float height=top?.0083:lower?-.0063:comb.x< -1.996?-.0016:0.;
+      float seam=-.0021+.071*dx+comb.y*height;
+      float change=.055+.081*age+.047*mood-19.*xaFace.y;
+      float k=mix(change,1.,blink)*(1.-smoothstep(.009,.013,abs(dx)));
+      if(top||lower)k*=1.-smoothstep(.46,1.,comb.y);
+      float h=mix(y,seam,k);
+      float excess=sqrt(max(0.,.000152-dx*dx-h*h))-sqrt(max(0.,.000152-dx*dx-y*y));
+      transformed.y=h;
+      transformed.z-=max(0.,excess)+.00034*k;
+    }
+    if(swatch==2.||swatch==14.){
+      float time=palette(9).a;
+      if(comb.y>=5.){
+        float freeEnd=smoothstep(5.31,5.92,comb.y);
+        transformed.x+=freeEnd*(.0026*jaw+.0017*sin(time+18.*comb.x));
+        transformed.z+=freeEnd*(.0038*shape+.0018*cos(1.27*time+23.*comb.x));
+      }else if(comb.y>=3.){
+        float tip=comb.y-3.;
+        float lengthChange=jaw*.079+.034*age;
+        transformed.x+=tip*tip*(.024*sin(1.417*time-1.6*tip)+.029*shape);
+        transformed.y+=tip*lengthChange;
+        transformed.z+=tip*(.013*cos(1.351*time-tip)-.151*bone[1].z);
+      }else if(comb.y>=1.28){
+        float edge=smoothstep(1.894,2.226,comb.y);
+        vColor.rgb=mix(vColor.rgb,palette(1).rgb,.147*edge*edge);
+      }
+    }
+    if(swatch==1.||swatch==2.||swatch>10.){
+      float crown=smoothstep(.041,.116,y);
+      transformed.y+=.008*crown*jaw;
+      transformed.x+=.009*crown*shape;
+    }
+  }
+#endif
+`
+
+const normals=`
+  if(jointID.x==1.&&swatch==1.){
+    float mask=smoothstep(.023,.05,abs(position.x))*smoothstep(.007,.037,-position.y);
+    mask*=1.-smoothstep(.099,.127,-position.y);
+    vec3 sweep=normalize(vec3(position.x*1.31,(position.y+.016)*.791,position.z));
+    objectNormal=normalize(mix(objectNormal,sweep,.421*mask));
+  }
+  objectNormal=mat3(bone)*objectNormal;
+`
+
+const deform=`
+  if(jointID.x==1.){
+    float jaw=palette(1).a,shape=palette(2).a;
+    vec4 cut=palette(12);
+    float skull=1.-smoothstep(.111,.141,-position.y);
+    float lower=smoothstep(.011,.085,-position.y);
+    transformed.x*=mix(1.,palette(11).z*(1.004+jaw*(.029+.045*lower)),skull);
+    transformed.y*=1.+skull*shape*.024;
+    float chin=smoothstep(.014,.121,-position.y)*smoothstep(-.018,.072,-position.z);
+    transformed.y+=chin*(.012+.002*cut.w);
+    if(swatch==11.)transformed.y+=.014*cut.w;
+    if(swatch==12.)transformed.y+=smoothstep(.041,.137,-position.y)*.049*cut.w;
+    if(swatch==15.){
+      transformed.xz*=1.-.197*smoothstep(.076,.16,length(position.xz))*cut.z;
+      if(palette(13).y==0.)transformed=vec3(0.);
+    }
+    if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||
+       swatch==13.&&cut.y!=2.||swatch==14.&&cut.y!=0.)transformed=vec3(0.);
+    transformed.z*=mix(1.,.52+.48*palette(11).z,skull);
+  }
+  if(swatch==1.&&(jointID.x==11.&&palette(13).x>0.||jointID.x==13.&&palette(13).x==0.))
+    transformed=vec3(0.);
+  if(swatch>=16.&&palette(13).z==0.)transformed=vec3(0.);
+  if((swatch==8.&&palette(8).a<.5)||(swatch==10.&&palette(10).a<.5))transformed=vec3(0.);
+  transformed=(bone*vec4(transformed,1.)).xyz;
+  if(swatch==9.){
+    mat4 left=jointAt(4.),right=jointAt(5.);
+    float depth=max(0.,-position.y);
+    vec3 a=left[3].xyz-bone[3].xyz,b=right[3].xyz-bone[3].xyz;
+    float za=a.z*min(1.,depth/max(.14,-a.y))-left[1].z*max(0.,depth+a.y);
+    float zb=b.z*min(1.,depth/max(.14,-b.y))-right[1].z*max(0.,depth+b.y);
+    float ease=smoothstep(.01,.19,depth);
+    float span=.134+.075*clamp((.152-position.y)/.739,0.,1.);
+    transformed.z+=ease*(.5*(za+zb)+position.z*.571*abs(za-zb)/span);
+    transformed.y+=ease*(.011*sin(5.*position.x+palette(9).a)+.051*palette(12).z);
+  }
+`
+
+const tint=`
+  int dye=int(swatch);
+  if(swatch==10.)dye=6;
+  if(swatch>=11.&&swatch<=14.)dye=2;
+  if(swatch==15.||swatch==17.)dye=0;
+  if(swatch==16.)dye=7;
+  vColor.rgb*=palette(dye).rgb;
+  rawGarment=position;
+  xaPart=vec4(float(dye),jointID.x,palette(7).a,palette(4).a);
+  xaDye=vec4(palette(10).rgb,palette(6).a);
+  ${portrait}
+`
+
+const pigment=`
+#ifdef DISTRICT_PORTRAIT
+  float skinHeight=0.;
+  float surfaceKind=xaPart.x;
+  if(xaPart.y==1.&&abs(xaFlow.x+1.)<.01){
+    vec2 iris=1000.*(rawGarment.xy-vec2(xaFlow.y,0.)-xaFace.xy);
+    float r=length(iris);
+    float spokes=sin(24.*atan(iris.y,iris.x)+.92*r);
+    vec3 brown=vec3(.059,.027,.013)*(.84+.145*spokes-.064*iris.y);
+    brown=mix(brown,vec3(.009,.004,.003),smoothstep(3.91,5.59,r));
+    brown=mix(vec3(.005,.003,.003),brown,smoothstep(1.94,2.67,r));
+    diffuseColor.rgb=mix(brown,vec3(.487,.424,.382),smoothstep(5.17,5.93,r));
+    float wet=1.-smoothstep(.381,1.19,length(iris-vec2(-1.86,2.01)));
+    diffuseColor.rgb*=.89-.18*smoothstep(-.002,.002,rawGarment.y);
+    totalEmissiveRadiance+=.538*wet;
+  }else if(surfaceKind==1.){
+    float age=xaFace.z,fitted=xaFace.w;
+    vec3 q=rawGarment*1000.;
+    vec2 uvSkin=(q.xy+vec2(.63,-.53)*q.z)/92.+vec2(age,-age);
+    vec4 dermis=texture2D(follicles,uvSkin);
+    float sharp=1.-smoothstep(.74,2.61,length(vViewPosition));
+    diffuseColor.rgb*=1.+.28*(dermis.g-.473)-dermis.a*(.116+.204*age);
+    if(xaPart.y==1.){
+      float x=abs(q.x),y=q.y;
+      float fore=smoothstep(39.,74.,-q.z);
+      ${cheeks}
+      float beardZone=smoothstep(47.,82.,-y)*(1.-smoothstep(111.,127.,-y));
+      float growth=beardZone*(1.-fitted)*(1.-mouth)*(.201+.6*age);
+      diffuseColor.rgb*=1.-growth*(.116+1.21*dermis.r);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.983,.776,.787),mouth*fore);
+      float temple=smoothstep(37.,52.,x)*(1.-smoothstep(1.,12.,abs(y+2.)));
+      float upper=smoothstep(14.,26.,y)*(1.-smoothstep(34.,49.,y));
+      float fold=sin(1.11*y+.036*x+.743*sin(.31*x));
+      float crease=sin(1.362*y+.19*x+.126*x*sign(y));
+      float lines=age*age*fore*(upper*fold+.817*temple*crease);
+      diffuseColor.rgb*=1.+.069*lines;
+      skinHeight+=sharp*.000186*lines;
+    }
+  }else if(surfaceKind==2.&&xaPart.y==1.){
+    float wave=xaFlow.x*891.+xaFlow.y*7.;
+    float root=cos(.341*wave+.683*sin(.182*wave));
+    diffuseColor.rgb*=1.+.218*root+.181*cos(wave)+.283*(thread.a-.5);
+  }
+#endif
+`
+
+const finish=`
+  if(xaPart.z<1.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>xaPart.z)discard;
+  vec2 tile=(rawGarment.xy+rawGarment.z*vec2(.674,-.261))/.128;
+  vec4 thread=texture2D(xaTwill,tile);
+  ${pigment}
+  ${prints}
+  if(xaPart.x>=3.)diffuseColor.rgb*=1.+.227*(thread.a-.5)+.15*(thread.b-.5);
+  totalEmissiveRadiance+=diffuseColor.rgb*(xaLight+xaNight*(vec3(.24,.17,.12)+xaPart.w*vec3(.54,.37,.236)));
+`
+
+export function fabric(texture,u,layer,detail,shadow,mask){
+  const material=shadow?new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}):
+    new T.MeshPhongMaterial({vertexColors:true,specular:0x090807,shininess:16})
+  if(detail&&!shadow)material.defines={DISTRICT_PORTRAIT:1}
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.xaBones={value:texture}
+    shader.vertexShader=rig+(shadow?'':varyings)+shader.vertexShader
+      .replace('void main() {','void main() { mat4 bone=skinFrame();')
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+normals)
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(shadow?'':tint)+deform)
+    if(shadow)return
+    shader.uniforms.xaLight={value:layer===5?.51:0}
+    shader.uniforms.xaNight=u?.sgNight??{value:0}
+    shader.uniforms.xaTwill={value:twill()}
+    shader.uniforms.xaInk={value:mask.ink??=transfers()}
+    if(detail)shader.uniforms.follicles={value:complexion()}
+    shader.fragmentShader=varyings+`
+      uniform float xaNight,xaLight;
+      uniform highp sampler2D xaTwill,follicles,xaInk;
+    `+shader.fragmentShader
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
+      .replace('#include <normal_fragment_maps>',`#ifdef DISTRICT_PORTRAIT\n${relief}\n#endif`)
+      .replace('#include <lights_phong_fragment>',`#include <lights_phong_fragment>
+        if(xaPart.x==1.){
+          material.specularColor=vec3(.012,.009,.007);
+          material.specularShininess=24.;
+        }
+        if(xaPart.x==2.)material.specularColor=vec3(.009);
+      `)
+  }
+  return material
+}

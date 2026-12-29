@@ -1,0 +1,96 @@
+import {CanvasTexture} from 'three'
+
+// Two original, single-ink transfers. The red channel masks the city
+// gate. The green channel holds the 长安 seal for the smaller chest patch.
+export function transfers(){
+  const cloth=document.createElement('canvas')
+  cloth.width=cloth.height=256
+  const c=cloth.getContext('2d')
+  c.fillStyle='black'
+  c.fillRect(0,0,256,256)
+  c.fillStyle='#bc0000'
+  c.beginPath()
+  c.arc(171,76,36,0,Math.PI*2)
+  c.fill()
+  c.fillStyle='#f00'
+  c.fillRect(126,25,4,26)
+  for(const [y,r] of [[67,63],[97,79],[129,100]]){
+    c.save()
+    c.translate(128,y)
+    c.scale(r/100,1)
+    c.fill(new Path2D('M-100 -8 Q-83 5 -57 -7 L0 -27 L57 -7 Q83 5 100 -8 L85 4 H-85Z'))
+    c.fillRect(-79,7,158,3)
+    c.fillRect(-65,10,130,16)
+    c.fillStyle='black'
+    for(let i=-3;i<=3;i++)c.fillRect(i*17-6,12,12,13)
+    c.restore()
+  }
+  c.fillRect(21,153,214,8)
+  c.fillRect(26,164,204,31)
+  c.fillRect(13,198,230,4)
+  c.fillRect(67,210,122,3)
+  c.fillRect(96,219,64,3)
+  c.fillStyle='black'
+  for(let i=-1;i<=1;i++){
+    c.beginPath()
+    c.arc(128+54*i,184,14,Math.PI,2*Math.PI)
+    c.lineTo(142+54*i,195)
+    c.lineTo(114+54*i,195)
+    c.fill()
+  }
+  c.globalCompositeOperation='lighter'
+  c.strokeStyle='#0f0'
+  c.lineWidth=9
+  c.strokeRect(14,67,228,122)
+  c.lineWidth=7
+  c.stroke(new Path2D('M106 87 Q89 101 63 109 M30 122 H118 M52 81 V173 L80 156 M76 122 Q89 153 119 168 M174 80 L181 90 M137 111 V97 H218 V111 M132 126 H223 M178 104 L158 144 Q188 152 217 173 M202 126 Q194 164 139 174'))
+  const texture=new CanvasTexture(cloth)
+  texture.name='Xi’an / city gate and Chang’an stamp'
+  return texture
+}
+
+export const prints=`
+if(xaPart.x==3.){
+  float style=xaDye.a;
+  float x=rawGarment.x,y=rawGarment.y,z=rawGarment.z;
+  bool sleeve=xaPart.y>=8.;
+  float h=y+(sleeve?.472:0.);
+  float grain=thread.a-.5;
+  float edge=clamp(fwidth(h),.00035,.032);
+  if(style==1.||style==2.){
+    float pitch=style==1.?.034:.062;
+    float line=style==1.?.0022:.011;
+    float d=abs(fract((h+.0027*grain)/pitch+.5)-.5)*pitch;
+    float stroke=1.-smoothstep(line-edge,line+edge,d);
+    stroke=mix(stroke,2.*line/pitch,smoothstep(.21,.83,edge/pitch));
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb*(.871+.16*grain),.687*stroke);
+  }else if((style==3.||style==4.)&&!sleeve&&z<-.05){
+    vec2 uv=style==3.?vec2(-x,y-.356)/.215:vec2(.078-x,y-.386)/.087;
+    vec2 transfer=texture2D(xaInk,uv+.5).rg;
+    float inside=1.-smoothstep(.439,.499,max(abs(uv.x),abs(uv.y)));
+    float weight=inside*(style==3.?transfer.r:transfer.g);
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.839*weight*(.901+.274*grain));
+  }else if(style==5.){
+    float w=max(.007,h*.311-.089);
+    float seam=abs(abs(x)-w);
+    float inner=1.-smoothstep(w-edge,w+edge,abs(x));
+    if(sleeve){
+      diffuseColor.rgb*=.746+.254*smoothstep(-.5,-.478,y);
+    }else if(z<-.039&&y<.534){
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb*.836,inner);
+      float zip=1.-smoothstep(.0018-edge,.0023+edge,seam);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.221),zip);
+      diffuseColor.rgb*=.736+.264*smoothstep(.002,.008,seam);
+      float welt=abs(abs(x)-(.176-.279*h));
+      float pocket=smoothstep(.061,.089,h)*(1.-smoothstep(.189,.214,h));
+      diffuseColor.rgb*=1.-.539*pocket*(1.-smoothstep(.002,.007,welt));
+    }
+  }else if(style==6.){
+    float tape=1.-smoothstep(.007-edge,.008+edge,abs(h-.351));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.644,.626,.598),.85*tape);
+    float dark=sleeve?smoothstep(.035,.047,abs(x))*(1.-smoothstep(.142,.213,h)):
+      smoothstep(.117,.166,abs(x))*(1.-smoothstep(.193,.358,h));
+    diffuseColor.rgb*=1.-.916*dark;
+  }
+}
+`

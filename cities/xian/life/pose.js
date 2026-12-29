@@ -96,7 +96,11 @@ function arms(person,body,state,stride,t,seated){
       }
       continue
     }
-    limb(8+i,.292,side)
+    limb(8+i,.292,side,role==='courier'?.302:.292)
+    if(role==='courier'){
+      bones[10+i].multiply(joint.makeRotationY(PI*.5*side))
+      bones[12+i].copy(bones[10+i]).setPosition(tip)
+    }
     if(seated&&(i||!phone))bones[10+i].multiply(joint.makeRotationY(1.16*side))
     if(!i&&(bag||role==='vendor')){
       if(seated)bones[12].makeRotationY(.096).setPosition(-.235,.379/height,-.41)
@@ -142,11 +146,13 @@ export function pose(person,state,t,rows,start){
     limb(2+i,.418,side)
     bones[6+i].makeRotationFromEuler(angles.set(seated||bike?0:f.angle,seated||bike?-.071*side:f.yaw,0)).setPosition(tip)
   }
-  const lean=bike?-.16:seated?-.141+.095*sin(rhythm):role==='vendor'?-.112-.039*idle:-.031-.135*step.run-.027*order
+  const stoop=.049*(state.age??0)**2+.017*cos(rhythm)
+  const lean=bike?-.16:seated?-.141+.095*sin(rhythm):role==='vendor'?-.112-.039*idle:-.031-.135*step.run-.027*order-stoop
   const roll=.034*shift+.024*idle
   const yaw=.103*stride+.043*idle
   const torso=bones[0].makeRotationFromEuler(angles.set(lean+.012*breath,yaw,roll)).setPosition(sway,waist,0)
-  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(.157*sin(t*.82+rhythm)+.093*idle)
+  const glance=.157*sin(t*.82+rhythm)+.093*idle+.079*sin(.53*t+2.57*rhythm)
+  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*glance
   const pitch=style===1||style===4?-.468:role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
   const nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch
   joint.makeRotationFromEuler(angles.set(nod-.63*lean+.021*breath,look-.82*yaw,-.74*roll))

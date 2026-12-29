@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import {Matrix4,Vector3} from 'three'
+import {Matrix4,Scene,Vector3} from 'three'
 import {gait} from '../src/models/actors/rig-gait.js'
-import {figure} from '../cities/xian/life/batch.js'
+import {crowdBatch,figure} from '../cities/xian/life/batch.js'
+import {gear} from '../cities/xian/life/props.js'
 import {pose} from '../cities/xian/life/pose.js'
 
 function actor(style,role,seed){
@@ -60,6 +61,17 @@ for(const style of [0,1,3,4,6,16,17]){
   for(const foot of [6,7])assert.ok(Math.abs(point(foot,-.089).y)<.003,'Floating seated passenger')
 }
 
+for(let seed=0;seed<61;seed++){
+  const {person,point,frame}=actor(23,'courier',seed*1713)
+  frame(.5)
+  for(const side of [-1,1]){
+    const grip=side<0?12:13
+    const hand=point(grip).multiply(new Vector3(person.width,person.height,person.width))
+    assert.ok(hand.distanceTo(new Vector3(side*.244,1.098,-.47))<.002,'Hand missed the scooter bar')
+    assert.ok(point(grip).distanceTo(point(grip-2,-.302))<.003,'Rider palm lost contact with sleeve')
+  }
+}
+
 const {person,point,frame}=actor(11,'shopper',3109)
 let previous
 for(let i=0;i<300;i++){
@@ -72,3 +84,68 @@ for(let i=0;i<300;i++){
   previous=hand
 }
 console.log('Xi’an walking, running, pole and umbrella grips, seated passengers and market gestures')
+
+// Repeated passes must leave the full visible draw range intact. In the
+// street, compare shadow work with the cost of the same near-camera people.
+const scene=new Scene(),batch=crowdBatch(scene,24)
+const visitors=[0,1,2,3,4,6,7,8,11,12,16,17,22,23].map((style,i)=>({
+  ...figure(style,3193+i*1237),role:style===23?'courier':style===7||style===8?'vendor':'visitor',
+  x:(i-7)*.153,y:0,z:0,yaw:0,speed:1,phase:i*.061,umbrella:style===16
+}))
+let time=0
+function costs(distance){
+  batch.draw(visitors,time+=1/60,{x:0,y:1,z:-distance})
+  let colour=0,depth=0,people=0
+  for(const mesh of scene.children){
+    if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
+    people+=mesh.count
+    const {drawRange,index,attributes:{position}}=mesh.geometry
+    const count=()=>Math.min(index.count,drawRange.count)*mesh.count/3
+    assert.equal(drawRange.start,0)
+    colour+=count()
+    if(mesh.castShadow){
+      const full=count()
+      mesh.onBeforeShadow()
+      assert.ok(drawRange.start+drawRange.count<=index.count)
+      depth+=count()
+      mesh.onAfterShadow()
+      assert.equal(drawRange.start,0)
+      assert.equal(count(),full)
+    }
+    assert.ok(position.array.every(Number.isFinite))
+    assert.ok(index.array.every(n=>n<position.count))
+  }
+  assert.equal(people,visitors.length)
+  return {colour,depth}
+}
+const near=costs(2),meshes=scene.children.length
+for(const visitor of visitors)if(visitor.role==='visitor')visitor.umbrella=!visitor.umbrella
+assert.deepEqual(costs(2),near)
+assert.equal(scene.children.length,meshes,'Opening umbrellas allocated new portraits')
+const street=costs(8)
+assert.ok(near.colour>street.colour*4,'No close-up detail')
+assert.ok(near.depth<near.colour*.1,'Portrait detail leaked into street shadows')
+assert.ok(street.depth<street.colour*.5,'Oversized background shadows')
+assert.deepEqual(costs(2),near)
+assert.deepEqual(costs(4.7),near)
+assert.deepEqual(costs(5),street)
+assert.deepEqual(costs(4.7),street)
+assert.deepEqual(costs(4.4),near)
+const far=costs(32)
+assert.equal(far.depth,0)
+assert.deepEqual(costs(35),far)
+batch.dispose()
+assert.equal(scene.children.length,0)
+console.log('Camera and shadow triangles for matched people',near,street)
+
+const traffic=new Scene(),draw=gear(traffic,4)
+const rider={...visitors.at(-1)},waiting={...rider,x:4}
+draw([rider,waiting])
+const {geometry}=traffic.children.find(mesh=>mesh.visible)
+const {spin}=geometry.attributes
+rider.z-=Math.PI*.238/2
+draw([waiting,rider])
+assert.ok(Math.abs(spin.getX(1))<.001&&spin.getY(1)>.999,'Wheel did not follow the distance ridden')
+assert.equal(spin.getX(0),1,'Stationary rider inherited wheel rotation')
+draw([rider])
+assert.ok(spin.getY(0)>.999,'Stopped wheels kept turning')

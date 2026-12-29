@@ -1,7 +1,9 @@
 import * as T from 'three'
-import {CityKit,tau} from '../../../src/models/structures/kit.js'
+import {CityKit,tau,rgb} from '../../../src/models/structures/kit.js'
+import {courierColour} from './wardrobe.js'
 
-const {sin,cos,abs}=Math
+const {sin,cos}=Math
+const wheelRadius=.238
 const charcoal=0x202328,tire=0x171717,steel=0xb2b4b0
 const umbrellas=[0x326582,0x6b2d45,0xae7d68,0x36444e,0x62928c,0xb5c5cb,0x1e242f,0xcb464a]
 
@@ -30,57 +32,97 @@ function parasol(k){
   }
 }
 
-function wheel(k,z){
-  const rim=(x,a,r)=>[x,.238+r*cos(a),z+r*sin(a)]
-  for(let i=0;i<24;i++){
-    const a=tau*i/24,b=tau*(i+1)/24
-    k.rod(tire,rim(0,a,.196),rim(0,b,.196),.043,.043,6)
-    for(const side of [-1,1]){
-      k.rod(steel,rim(.024*side,a,.164),rim(.024*side,b,.164),.008)
-      if(i%4===0)k.rod(steel,rim(.024*side,0,0),rim(.024*side,b,.16),.012)
+// Close the profile around the vertical axis of the fairing or across
+// the wheel axle. Adjacent sections share vertices for rounded highlights.
+function shell(k,tint,profile,axle){
+  const n=axle?24:12,ink=rgb(tint)
+  const curve=v=>Math.sign(v)*Math.abs(v)**.641
+  for(let row=0;row<profile.length;row++){
+    const [h,z,w,d,shade=1]=profile[row]
+    for(let i=0;i<n;i++){
+      const a=tau*i/n,j=k.p.length/3,q=i===n-1?j-n+1:j+1
+      if(axle)k.p.push(h,wheelRadius+z*cos(a),axle+z*sin(a))
+      else k.p.push(w*curve(sin(a)),h,z+d*curve(cos(a)))
+      k.c.push(ink.r*shade,ink.g*shade,ink.b*shade)
+      if(row)k.ix.push(j-n,j,q,q,q-n,j-n)
     }
   }
-  k.rod(charcoal,[-.081,.238,z],[.081,.238,z],.081,.081,10)
-  for(const side of [-1,1])k.box(steel,.08*side,.238,z,.048,.052,.052)
+}
+
+function wheel(k,z){
+  const start=k.p.length/3
+  shell(k,tire,[[-.024,.162],[-.044,.177],[-.047,.213],[-.029,.232],[0,wheelRadius],
+    [.029,.232],[.047,.213],[.044,.177],[.024,.162]],z)
+  shell(k,0x5b5b5c,[[-.032,.162],[-.032,.151],[.032,.151],[.032,.162]],z)
+  for(const side of [-1,1]){
+    const x=.019*side
+    for(let j=0;j<6;j++){
+      const a=tau*j/6,b=a+.248
+      k.rod(0x45484b,[x,.238+.072*cos(a),z+.072*sin(a)],[x,.238+.16*cos(b),z+.16*sin(b)],.015,.01,4)
+    }
+    k.box(steel,.083*side,.238,z,.026,.04,.04)
+  }
+  k.rod(charcoal,[-.081,.238,z],[.081,.238,z],.086,.086,10)
+  const end=k.p.length/3
+  for(let i=-4;i<6;i++){
+    const f=(t,s)=>[s*.067,.238+.267*cos(.233*t),z+.267*sin(.233*t)]
+    k.face(charcoal,f(i,-1),f(i,1),f(i+1,1),f(i+1,-1))
+  }
+  return {start,end,z}
 }
 
 function scooter(k){
-  const jacket=0xe6ac0c
-  wheel(k,-.583)
-  wheel(k,.536)
+  // Only the insulated box panels take the courier's uniform colour.
+  k.box(0xffffff,0,.866,.571,.511,.403,.436)
+  k.box(0xf1f0ef,0,1.097,.571,.534,.026,.454)
+  const paint=k.p.length/3
+  const wheels=[wheel(k,-.583),wheel(k,.536)]
   for(const s of [-1,1]){
     const u=.083*s
     k.rod(steel,[u,.238,-.583],[u,.673,-.453],.024)
     k.rod(charcoal,[u,.254,.536],[u,.517,.328],.031)
     k.rod(steel,[u,.233,.536],[u,.293,.058],.021)
     k.rod(charcoal,[u,.551,.391],[u,.726,-.059],.041)
+    k.rod(0x3b3e42,[s*.278,1.116,-.527],[s*.132,1.104,-.471],.008)
+    k.rod(0x202122,[s*.297,1.098,-.47],[s*.184,1.098,-.47],.022)
+    k.box(0xd58126,.116*s,.956,-.581,.046,.026,.031)
   }
   k.box(charcoal,0,.211,-.143,.371,.061,.647)
-  k.box(0x252932,0,.435,.094,.277,.436,.27)
-  k.box(jacket,0,.467,.113,.291,.23,.293)
-  k.box(tire,0,.691,.119,.343,.115,.523)
+  k.box(0x393b3f,0,.244,-.148,.356,.015,.629)
+  shell(k,0x383b40,[[.672,.134,0,0],[.647,.134,.16,.235],[.532,.141,.154,.238],
+    [.292,.133,.117,.191,.831],[.173,.134,.106,.138,.571],[.163,.13,0,0,.419]])
+  shell(k,0x28272a,[[.756,.119,0,0],[.749,.119,.128,.231],[.726,.119,.17,.261],
+    [.668,.119,.17,.259],[.642,.119,.139,.239,.794],[.64,.119,0,0]])
+  shell(k,0x393d44,[[1.134,-.481,0,0],[1.093,-.499,.151,.094],
+    [.995,-.518,.144,.106],[.947,-.522,.131,.073],[.929,-.509,0,0]])
+  shell(k,0x292e38,[[.952,-.495,.083,.077],[.695,-.523,.114,.093],
+    [.548,-.512,.167,.118],[.507,-.497,.178,.123],[.418,-.418,.185,.103],[.215,-.376,.176,.087]])
+  k.box(0xfbf1cf,0,1.043,-.611,.127,.071,.021)
+  k.box(0xe8d89b,0,1.022,-.623,.11,.017,.009)
+  k.rod(steel,[-.23,1.098,-.47],[.23,1.098,-.47],.016)
   k.box(charcoal,0,.594,.551,.407,.069,.478)
-  k.box(jacket,0,.858,.571,.522,.476,.45)
-  k.box(charcoal,0,1.094,.571,.531,.044,.462)
-  k.box(charcoal,0,.675,.571,.531,.035,.462)
+  k.box(charcoal,0,1.067,.571,.534,.039,.462)
+  k.box(charcoal,0,.652,.571,.531,.054,.462)
+  k.box(charcoal,0,.919,.794,.492,.207,.016)
+  k.box(0xebe3da,0,.97,.804,.439,.022,.008)
+  k.box(0x36383a,0,.493,.734,.224,.195,.035)
+  k.box(0xe7af42,0,.494,.753,.193,.107,.008)
   for(const s of [-1,1]){
-    k.box(0xeee2b3,.262*s,.841,.572,.009,.101,.317)
-    k.box(charcoal,.27*s,.844,.571,.01,.026,.231)
-    k.box(charcoal,s*.173,.856,.798,.029,.46,.012)
-    k.rod(steel,[.207*s,1.101,-.47],[.245*s,1.234,-.527],.0065)
-    k.box(charcoal,.241*s,1.252,-.519,.092,.047,.027)
-    k.box(0xa9bdc8,.241*s,1.252,-.504,.087,.041,.005)
-    k.box(0xeb270f,.103*s,.597,.782,.135,.039,.011)
+    k.box(charcoal,.257*s,.887,.572,.014,.294,.402)
+    k.box(0xe3d8af,.266*s,.943,.572,.006,.034,.357)
+    for(const z of [.422,.721])k.box(tire,.269*s,.871,z,.012,.401,.031)
+    k.box(charcoal,s*.173,.859,.803,.034,.436,.017)
+    k.rod(steel,[.165*s,1.101,-.47],[.246*s,1.28,-.527],.0065)
+    k.box(charcoal,.254*s,1.292,-.519,.094,.059,.027)
+    k.box(0x95a2b2,.254*s,1.292,-.504,.087,.05,.005)
+    k.box(0xc12719,.103*s,.597,.801,.135,.039,.011)
   }
-  k.rod(charcoal,[0,.223,-.402],[0,1.062,-.453],.084,.041,8)
-  k.rod(steel,[-.296,1.098,-.47],[.296,1.098,-.47],.019)
-  k.box(charcoal,0,1.018,-.481,.143,.134,.147)
-  k.box(0xffe4b2,0,1.028,-.561,.112,.073,.017)
+  return {paint,wheels}
 }
 
 function prop(scene,limit,draw){
   const kit=new CityKit()
-  draw(kit)
+  const body=draw(kit)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(kit.p,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(kit.c,3))
@@ -88,6 +130,34 @@ function prop(scene,limit,draw){
   geometry.computeVertexNormals()
   const mesh=new T.InstancedMesh(geometry,
     new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),limit)
+  if(body){
+    // Keep the fork and fender fixed while the rim turns. Each rider
+    // supplies one rotation for both axles in the existing scooter draw.
+    const parts=new Float32Array(kit.p.length/3)
+    parts.fill(1,0,body.paint)
+    for(const {start,end,z} of body.wheels)parts.fill(z,start,end)
+    geometry.setAttribute('part',new T.BufferAttribute(parts,1))
+    geometry.setAttribute('spin',new T.InstancedBufferAttribute(new Float32Array(limit*2),2))
+    mesh.material.onBeforeCompile=shader=>{
+      shader.vertexShader=`
+        attribute float part;
+        attribute vec2 spin;
+        mat2 roll(){return mat2(spin.x,-spin.y,spin.y,spin.x);}
+      `+shader.vertexShader
+        .replace('#include <color_vertex>',`#include <color_vertex>
+          if(part!=1.)vColor.rgb=color;
+        `)
+        .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+          if(part!=1.&&part!=0.)objectNormal.yz=roll()*objectNormal.yz;
+        `)
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          if(part!=1.&&part!=0.){
+            vec2 axle=vec2(${wheelRadius},part);
+            transformed.yz=axle+roll()*(transformed.yz-axle);
+          }
+        `)
+    }
+  }
   mesh.castShadow=mesh.receiveShadow=true
   scene.add(mesh)
   return mesh
@@ -95,60 +165,49 @@ function prop(scene,limit,draw){
 
 export function gear(scene,limit){
   const bikes=prop(scene,limit,scooter),canopy=prop(scene,limit,parasol)
-  const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    vertexShader:`varying vec2 v;void main(){
-      v=uv-.5;
-      gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-    }`,
-    fragmentShader:`varying vec2 v;void main(){
-      gl_FragColor=vec4(.031,.019,.034,.435*(1.-smoothstep(.033,.5,length(v))));
-    }`
-  }),limit)
-  scene.add(shadows)
-  const group=[bikes,canopy,shadows]
+  const group=[bikes,canopy],motion=new WeakMap()
+  const spin=bikes.geometry.attributes.spin
   const root=new T.Object3D(),color=new T.Color()
   for(const mesh of group){
     mesh.frustumCulled=false
-    mesh.name='Street / '+(mesh===bikes?'delivery':mesh===canopy?'umbrellas':'contact')
+    mesh.name='Street / '+(mesh===bikes?'delivery':'umbrellas')
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   }
   return function draw(actors){
     for(const mesh of group)mesh.count=0
     for(const a of actors){
-      if(a.role==='vendor'||a.opacity<.46)continue
       const rides=a.role==='courier'
+      if(a.opacity<.46||!rides&&!a.umbrella)continue
       root.position.set(a.x,a.y,a.z)
-      if(rides||a.umbrella){
-        root.rotation.set(0,-a.yaw,0)
-        if(rides){
-          root.scale.setScalar(1)
-          root.updateMatrix()
-          bikes.setMatrixAt(bikes.count++,root.matrix)
-        }else{
-          root.scale.set(a.width,a.height,a.width)
-          root.updateMatrix()
-          canopy.setColorAt(canopy.count,color.set(umbrellas[a.seed%umbrellas.length]))
-          canopy.setMatrixAt(canopy.count++,root.matrix)
+      root.rotation.set(a.pitch??0,-a.yaw,a.bank??0,'YXZ')
+      if(rides){
+        let state=motion.get(a)
+        if(!state){
+          state={x:a.x,z:a.z,angle:0}
+          motion.set(a,state)
         }
+        state.angle=(state.angle+Math.hypot(a.x-state.x,a.z-state.z)/wheelRadius)%tau
+        state.x=a.x
+        state.z=a.z
+        spin.setXY(bikes.count,cos(state.angle),sin(state.angle))
+        root.scale.setScalar(1)
+        root.updateMatrix()
+        bikes.setColorAt(bikes.count,color.set(courierColour(a.seed)))
+        bikes.setMatrixAt(bikes.count++,root.matrix)
+      }else{
+        root.scale.set(a.width,a.height,a.width)
+        root.updateMatrix()
+        canopy.setColorAt(canopy.count,color.set(umbrellas[a.seed%umbrellas.length]))
+        canopy.setMatrixAt(canopy.count++,root.matrix)
       }
-      const span=rides?1.769:.817
-      let angle=0
-      if(a.floorAt){
-        const dx=.32*sin(a.yaw),dz=-.32*cos(a.yaw)
-        const rise=a.floorAt(a.x+dx,a.z+dz)-a.floorAt(a.x-dx,a.z-dz)
-        if(abs(rise)<.157)angle=Math.atan(rise/.64)
-      }
-      root.position.y+=.018
-      root.rotation.set(-Math.PI/2+angle,-a.yaw,0,'YXZ')
-      root.scale.set(rides?1.033:.92,span,1)
-      root.updateMatrix()
-      shadows.setMatrixAt(shadows.count++,root.matrix)
     }
+    if(bikes.count)spin.needsUpdate=true
     for(const mesh of group){
       mesh.visible=!!mesh.count
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
+      if(mesh.visible){
+        mesh.instanceMatrix.needsUpdate=true
+        mesh.instanceColor.needsUpdate=true
+      }
     }
-    if(canopy.count)canopy.instanceColor.needsUpdate=true
   }
 }

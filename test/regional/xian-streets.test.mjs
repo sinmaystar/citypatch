@@ -13,6 +13,20 @@ const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+for(const row of data.southCorner.fences){
+  for(const [i,p] of row.entries()){
+    assert(!apron(p.x,p.z,.54))
+    if(!i)continue
+    const a=row[i-1],x=(p.x+a.x)/2,z=(p.z+a.z)/2
+    assert(data.push({x,z},data.grade(x,z),.34,1.84,.18),'No fence at '+[x,z])
+    const u=circle.x+(circle.x-x>0?-1:1)*(Math.abs(x-circle.x)-2.12)
+    assert(!data.push({x:u,z},data.grade(u,z),.61,1.84,.18),'Fence inside a lane')
+  }
+}
+for(const {x,y,z} of data.southCorner.planters){
+  assert(!data.passage.reserve(x,z))
+  assert(data.push({x,z},y,.28,1.8,.18))
+}
 for(const x of [-256,0])for(const z of [-256,0]){
   const tile=data.tile(x,z)
   const objects=[...data.plants.stand(tile),...data.furniture.get(tile).posts]

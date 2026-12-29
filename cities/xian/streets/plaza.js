@@ -2,6 +2,7 @@ import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
 import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
 import {bitumen,granite,luminous} from '../render/finishes.js'
 import {blossoms} from './flowers.js'
+import {drawCorners} from './southCorner.js'
 
 const {sin,cos,abs,min,max,floor,PI}=Math
 const {x:cx,z:cz,inner,outer,r}=circle
@@ -195,6 +196,7 @@ export function drawRoundabout(root,data,tile,level,u){
   const road=new CityKit(),stone=new CityKit(),soil=new CityKit(),iron=new CityKit(),lights=new CityKit()
   trafficCircle(road,stone,iron,lights,y,level,data)
   parterre(soil,stone,iron,lights,y,level)
+  drawCorners(data.southCorner,iron,soil,level)
   if(level>=1){
     const emitters=root.userData.emitters??=[]
     for(let i=0;i<40;i++){

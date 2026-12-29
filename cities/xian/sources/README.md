@@ -174,3 +174,7 @@ The footprints and orientation of the three sports venues, reservoir shores and 
 ### Huaqing Palace
 
 The dry Haitang bath uses the reported 3.6 m by 2.9 m dimensions, two levels and eighteen stone sections from a [published Xi’an attraction description](https://github.com/Diraw/Data-Collection-Process-for-the-2024-Huashu-Cup-C-Problem/blob/6061ddfdad052974622843b6bc29b975f6033a09/数据处理/西安.csv). The lake, gate and hall placement follow the survey and photographs. Stair levels, visitor paths, roof construction, stone ornaments and interiors are estimates. The carving and the figure in the courtyard are original interpretations.
+
+### Dayan Pagoda North Square and Fangzhicheng
+
+The [square study](../tang/NORTH-SQUARE.md) documents the fountain axis, cameras, water timing and the four shop courts. The [Fangzhicheng study](../fangzhi/REFERENCES.md) compares the industrial buildings, locomotive yard and surrounding blocks with the survey and photographs. Enter the old print works or the noodle shop on foot. The shop has an interior but does not take orders.

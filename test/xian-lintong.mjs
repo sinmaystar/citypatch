@@ -67,17 +67,51 @@ for(const z of [-10,-5,0,5,10])hall([142,z],[94,z])
 for(const p of [pit(89,0),pit(118,0),pit(17,-31)])assert.ok(scene.enclosed(visitor(p)))
 for(const p of [pit(143,10),pit(-100,0),pit(-10,39)])assert.ok(!scene.enclosed(visitor(p)))
 for(const p of [pit(131,3),pit(91,-26),pit(92,25)])assert.ok(scene.stairs(visitor(p)))
-const east=visitor([30488.1,-13748.67])
+const east=visitor([30489.1382,-13748.6362])
 assert.ok(!space.move(east,0,0,.36,1.79,.18))
 assert.ok(east.y-data.land(...pit(47,0))>6.5)
 assert.ok(east.y-space.height(...pit(40,31))>1.42)
 assert.ok(data.ground(...pit(2,0))-east.y>16)
 
+// The lake, its floating crossing and the imperial baths share a local
+// axis 11½ degrees west of south. Follow the visitor route in both senses.
+function lake(u,v){
+  const c=Math.cos(.201),s=Math.sin(.201)
+  return [24334+c*u-s*v,-11531+s*u+c*v]
+}
+function palace(...points){walk(points.map(([u,v])=>lake(u,v)))}
+palace([-4,-77],[-4,-32.3],[-4,35],[-4,48.8])
+palace([-31,17.8],[28,17.8])
+palace([-31,-34.12],[28,-34.12],[28,35.6],[22.64,35.6],[22.64,50.99],[31.41,50.99],[31.41,65.17])
+palace([-31,-34.12],[-31,35.6],[-27.32,35.6],[-27.32,48.17])
+palace([31.41,65.17],[49,65.17],[49,78.94])
+palace([49,65.17],[75.5,65.17],[75.5,61.54])
+palace([75.5,65.17],[75.5,70.18],[88.16,70.18])
+palace([75.5,70.18],[75.5,84.13],[43.05,84.13],[43.05,95.32])
+palace([59.28,84.13],[59.28,97.49])
+palace([75.5,84.13],[79,84.13],[79,92.92],[94,92.92],[94,99.39],[115.3,99.39],[115.3,110.42])
+palace([115.3,99.39],[151.4,99.39],[151.4,85.39],[144,85.39])
+barrier(lake(121,96.33),lake(121,90))
+assert.ok(data.water(...lake(125,90))>space.height(...lake(125,90))+.35)
+for(const [u,v,a,b] of [[75.5,61.54,75.5,57.29],[88.16,70.18,94.49,70.18],
+  [43.05,95.32,43.05,99.29],[59.28,97.49,59.28,102.51]]){
+  const pos=lake(u,v)
+  assert.ok(scene.enclosed(visitor(pos)),'missing bath roof at '+pos)
+  barrier(pos,lake(a,b))
+}
+for(const [u,v] of [[-4,-32.34],[28,17],[-31,15],[49,78.94],[115.3,100]]){
+  const p=visitor(lake(u,v))
+  assert.ok(!scene.enclosed(p),'false enclosure at '+[u,v])
+}
+for(const [u,v] of [[-4,41],[31.4,59],[59,89]])assert.ok(scene.stairs(visitor(lake(u,v))))
+assert.ok(space.height(...lake(-4,18))-data.water(...lake(1,9))>.28)
+assert.ok(space.height(...lake(3,5))<data.water(...lake(3,5))-.51)
+
 function rendered(level){
   const root=new Group(),u={}
   for(const id of data.lintong.tiles.keys())drawLintong(root,data,{id},level,u)
   root.updateMatrixWorld(true)
-  const staticMeshes=[],sculptures=[]
+  const staticMeshes=[],sculptures=[],palaces=[]
   root.traverse(node=>{
     if(!node.isMesh)return
     const g=node.geometry
@@ -86,7 +120,8 @@ function rendered(level){
     if(node.isInstancedMesh){
       // Match one distance level of each group when probing the floor.
       if(node.parent.children.at(-1)===node)sculptures.push(node)
-    }else staticMeshes.push(node)
+    }else if(g.boundingSphere.center.x<27000)palaces.push(node)
+    else staticMeshes.push(node)
   })
   const down=new Vector3(0,-1,0)
   const cast=(origin,direction,range,objects=staticMeshes)=>
@@ -98,6 +133,17 @@ function rendered(level){
       const hit=cast(new Vector3(x,y+.37,z),down,.68)
       assert.ok(hit&&Math.abs(hit.point.y-y)<.041,'floor at '+[x,z,y,hit?.point.y])
     }
+    for(const [u,v] of [[-4,-32.3],[-4,12],[-4,40.8],[-4,48.7],[13.2,17.8],[22,43.7],[49,78.94],
+      [75.5,61.54],[88.16,70.18],[43.05,95.32],[59.28,97.49],[115.3,110.42],[151.4,89.1],[151.4,93.39]]){
+      const [x,z]=lake(u,v),y=space.height(x,z)
+      const hit=cast(new Vector3(x,y+.365,z),down,.73,palaces)
+      assert.ok(hit&&Math.abs(hit.point.y-y)<.043,'palace floor at '+[u,v,y,hit?.point.y])
+    }
+    for(const [u,v] of [[75.5,57.29],[94.49,70.18],[43.05,99.29],[59.28,102.51]]){
+      const [x,z]=lake(u,v),y=space.height(x,z)
+      const hit=cast(new Vector3(x,y+.17,z),down,3.9,palaces)
+      assert.ok(hit&&hit.distance>1.5,'buried spring at '+[u,v,y,hit?.point.y])
+    }
     for(const z of [-10,-5,0,5,10]){
       const [x,b]=pit(132,z)
       assert.ok(!cast(new Vector3(x,east.y+1.64,b),new Vector3(-.99942,0,-.03406),39),'closed doorway')
@@ -108,7 +154,7 @@ function rendered(level){
     const axis=new Vector3(-.99942,0,-.03406)
     assert.ok(!cast(eye,axis,158),'blocked hall')
     const back=cast(eye.clone().add(new Vector3(0,0,13)),axis,200)
-    assert.ok(back&&back.distance>158&&back.distance<182,'missing west wall')
+    assert.ok(back&&Math.abs(back.point.x-30307.1)<2,'missing west wall '+back?.point.x)
     assert.ok(data.trace(eye,axis,160)>157,'blocked sightline')
     for(const z of [-20,-13,-8,0,7,13,20]){
       const [x,b]=pit(4,z)

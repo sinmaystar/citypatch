@@ -1,3 +1,5 @@
+import {claimsResort} from './resort.js'
+import {Spring,atSpring} from './spring.js'
 import {District} from '../tang/layout.js'
 import {blend} from '../geo/grade.js'
 import {buildMuseum,excavation} from './museum.js'
@@ -7,14 +9,16 @@ const {sin,cos,floor,min,max}=Math
 // Identify just the surveyed sheds. Keep the other museum buildings and
 // their address entries, including the halls outside the visitor circuit.
 export function claimsLintong({pts:[x,z]}){
-  return x===30308.25&&z===-13789.75||x===30515&&z===-13737
+  return claimsResort(x,z)||x===30308.25&&z===-13789.75||x===30515&&z===-13737
 }
 
 class Lintong extends District{
   land(x,z,y){
+    if(atSpring(x,z))return this.spring.land(x,z,y)
     return excavation(this,x,z,y)
   }
-  water(){
+  water(x,z){
+    if(atSpring(x,z))return this.spring.water(x,z)
     return undefined
   }
   visitors(site,u,v,a,b,height,spacing=2.6,indoor=true){
@@ -71,5 +75,6 @@ export function installLintong(data){
   if(data.lintong)return data.lintong
   const district=new Lintong(data)
   buildMuseum(district)
+  district.spring=new Spring(district)
   return data.lintong=district
 }

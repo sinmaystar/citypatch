@@ -1,3 +1,4 @@
+import {drawGardens} from './palace-view.js'
 import {drawArmy} from './army.js'
 import {dig} from './excavation.js'
 import {Masonry} from '../heritage/mesh.js'
@@ -8,8 +9,10 @@ import {vaultHall} from './vault.js'
 export function drawLintong(root,data,tile,level,u){
   const parts=data.lintong.tiles.get(tile.id)
   if(!parts)return
+  if(parts.some(p=>p.palace))drawGardens(root,data,parts,level,u)
   const batch=new Masonry(level)
   for(const site of parts){
+    if(site.palace)continue
     if(site.kind==='vault'){
       vaultHall(batch,site)
       wings(batch,site)

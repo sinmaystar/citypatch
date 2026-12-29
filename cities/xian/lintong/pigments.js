@@ -1,0 +1,279 @@
+import * as T from 'three'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {plate} from '../../../src/models/materials/stone.js'
+import {paint} from '../heritage/finishes.js'
+import {lake} from './spring.js'
+import {atlas} from './inscriptions.js'
+
+export const C={
+  paving:paint(0xb7b4a9,.21,1,.16),lane:paint(0x928f86,.19,1,.13),
+  floor:paint(0x948b7e,.38,1,.28),jamb:paint(0x6e6a65,.26,1,.14),
+  garden:paint(0x60713b,.04,2),moss:paint(0x565337,.01,2),
+  brick:paint(0x87837b,.26,3,.13),grey:paint(0x544f48,.17,3,.09),
+  stone:paint(0xcec5b1,.357,4,.15),white:paint(0xf5edda,.52,4,.24),
+  limestone:paint(0xdacbb9,.76,16),ash:paint(0x999790,.47,4),
+  block:paint(0xa89985,.81,16),rail:paint(0xd2cdc0,.36,4,.24),
+  ruin:paint(0xcdbcaa,.81,16),slab:paint(0xb5a493,.83,16),sand:paint(0xd4ad88,.77,16),
+  roof:paint(0x646567,.071,5,.25),charcoal:paint(0x55565a,.06,5,.26),
+  leaf:paint(0x68906d,.179,5,.44),tile:paint(0x686865,.154,6,.25),
+  hip:paint(0x8a877c,.217,6,.26),drip:paint(0x4c4a43,.22,6,.26),
+  rim:paint(0xa69a83,.348,6,.37),green:paint(0x558455,.28,6,.34),
+  teak:paint(0x723725,.46,7,.28),red:paint(0xa63520,.813,7,.38),
+  column:paint(0xad3425,.61,7,.35),railRed:paint(0x9d3929,.51,7,.27),
+  umber:paint(0x4d2118,.36,7,.21),walnut:paint(0x462120,.34,7,.23),
+  door:paint(0x9f5d30,.56,7,.28),dark:paint(0x292528,.14,7,.14),
+  peach:paint(0xb84927,.64,7,.21),blue:paint(0x295961,.66,7,.29),
+  sea:paint(0x347369,.55,7,.39),coral:paint(0xce7d38,.67,7,.38),
+  plaster:paint(0xf3eddf,.62,8),inside:paint(0xc2af91,.44,8),
+  silk:paint(0xb2a286,1.15,9,.32),shade:paint(0x65594d,.48,9,.32),
+  plaque:paint(0x30241c,.24,10,.31),gold:paint(0xe4b662,.84,10,.66),
+  copper:paint(0x9e6933,.73,10,.53),iron:paint(0x332826,.17,10,.44),
+  brass:paint(0xd8a553,.83,10,.79),rope:paint(0xac0823,.54,10,.12),
+  lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
+  rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
+  runway:paint(0x477667,.85,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
+  marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
+  topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
+  petal:paint(0xe8a299,.24,4),dragon:paint(0x9fa69d,.29,4,.31),pine:paint(0x49653b,.079,2)
+}
+
+// Store an upper and lower elevation for roofs and crowns. Sampling the
+// field along the live sunlight direction shades the open plinths and
+// paved walks beneath the eaves, including from buildings on adjacent tiles.
+function cover(s){
+  const size=512,bytes=new Uint8Array(size*size*4)
+  function fill(u,v,w,d,base,top,alpha,tree=false){
+    const left=Math.max(0,Math.floor(2*(u-w/2+64)))
+    const back=Math.max(0,Math.floor(2*(v-d/2+96)))
+    const right=Math.min(size,Math.ceil(2*(u+w/2+64)))
+    const front=Math.min(size,Math.ceil(2*(v+d/2+96)))
+    for(let j=back;j<front;j++)for(let i=left;i<right;i++){
+      const x=(i+.5-128-2*u)/w,z=(j+.5-192-2*v)/d
+      const t=1-x*x-z*z
+      if(tree&&t<0)continue
+      const y=tree?base+(top-base)*Math.sqrt(t):top-2.1*Math.min(1,Math.max(Math.abs(x),Math.abs(z)))
+      const k=(j*size+i)*4
+      if(bytes[k]>(y-441)*4||base<441)continue
+      bytes[k]=Math.min(255,Math.floor((y-441)*4))
+      bytes[k+1]=Math.min(255,Math.floor((base-441)*4))
+      bytes[k+2]=alpha
+      bytes[k+3]=tree?255:0
+    }
+  }
+  for(const p of s.halls){
+    const h=p.ridge??p.eave+p.rise
+    fill(p.u,p.v,p.w+2.51,p.d+2.51,p.y+p.eave-1.07,p.y+h,255)
+  }
+  for(const t of s.trees)fill(t.u,t.v,t.h*.83,t.h*.81,t.y+t.h*.41,t.y+t.h,205,true)
+  const texture=new T.DataTexture(bytes,size,size)
+  texture.minFilter=texture.magFilter=T.LinearFilter
+  texture.needsUpdate=true
+  return texture
+}
+
+export const palaceFields=`
+  ${atmosphereFields}
+  uniform vec3 centre;
+  uniform vec2 axis;
+  uniform sampler2D rock;
+  varying vec3 wp;
+  varying vec2 st;
+  vec3 frame(vec3 p){
+    return vec3(dot(p.xz,axis),p.y,dot(p.xz,vec2(-axis.y,axis.x)));
+  }
+  vec3 air(vec3 rgb){
+    float d=sgHaze*distance(wp,cameraPosition-centre);
+    return mix(rgb,sgAir,1.-exp(-d*d));
+  }
+  float noise(vec2 p){
+    vec3 a=fract(p.xyx*vec3(.1031,.1067,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  float joint(float x,float width){
+    float aa=max(.001,fwidth(x)*.61);
+    float seam=abs(fract(x+.5)-.5);
+    float edge=smoothstep(-width-aa,-width+aa,seam)-smoothstep(width-aa,width+aa,seam);
+    return mix(edge,2.*width,smoothstep(.33,.96,aa));
+  }
+`
+
+export const palaceVertex=`
+  attribute vec4 pigment,inlay;
+  varying vec4 dye,finish;
+  varying vec2 st;
+  varying vec3 wp;
+  uniform vec3 centre;
+  void main(){
+    st=uv;
+    wp=position-centre;
+    dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
+    finish=inlay;
+    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(position-cameraPosition),1.);
+  }
+`
+
+const fragmentShader=`
+  ${palaceFields}
+  uniform sampler2D canopy,grain;
+  uniform highp sampler2DArray plates;
+  varying vec4 dye,finish;
+
+  float lightPath(vec3 p){
+    vec3 sun=frame(sgLightDir);
+    vec3 stepTo=sun/max(sun.y,.37);
+    float shadow=0.;
+    for(int i=0;i<11;i++){
+      float t=.61+float(i)*(.62+.105*float(i));
+      vec3 pos=p+t*stepTo;
+      vec4 field=texture2D(canopy,(pos.xz+vec2(64.,96.))/256.);
+      float y=pos.y+18.24;
+      float hit=smoothstep(-.37,.57,field.r*63.75-y)*smoothstep(-.77,.03,y-field.g*63.75);
+      shadow=max(shadow,field.b*hit);
+    }
+    return 1.-shadow*.899;
+  }
+
+  void main(){
+    vec3 p=frame(wp);
+    vec3 eye=normalize(cameraPosition-centre-wp);
+    vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+    vec3 local=frame(n);
+    vec2 q=abs(local.y)>.65?p.xz:abs(local.x)>.64?p.zy:p.xy;
+    vec3 base=dye.rgb;
+    float layer=floor(finish.x+.5),lamp=finish.y*.05,gloss=finish.z/255.;
+    float dist=length(cameraPosition-centre-wp);
+    float detail=1.-smoothstep(43.,152.,dist);
+    float shadow=1.,soft=1.,emissive=0.;
+    vec3 chips=texture2D(rock,q*.362).rgb-.5;
+    vec3 dust=texture2D(grain,q*.0887).rgb-.5;
+    if(layer<=4.){
+      if(layer==1.||layer==3.){
+        vec2 cell=layer==1.?q/vec2(.793,.52):q/vec2(.473,.162);
+        cell.x+=.5*floor(cell.y);
+        float value=noise(floor(cell));
+        float edge=max(joint(cell.x,.006),joint(cell.y,.014));
+        base*=.958+.175*(value-.5)-.44*edge;
+        if(layer==3.&&abs(n.y)<.53){
+          float run=texture2D(rock,q*vec2(.391,.078)).b-.5;
+          base*=.92+dust.b*.79+run*1.87;
+        }
+        n=normalize(n+vec3(chips.r,.02,chips.g)*.22*detail);
+      }
+      if(layer==2.)base*=.921+chips.b*1.721+dust.b*1.53;
+      else base*=.977+chips.b*.957+dust.b*.971;
+      if(dist<180.&&sgDirect>.02&&p.y<61.)shadow=lightPath(p);
+      soft=.743+.257*shadow;
+    }else if(layer==5.){
+      // Fired half-round tiles, staggered covers and narrow mortar seams.
+      float x=st.x+.024*chips.b;
+      float t=st.y+.09*dust.b;
+      float upper=cos(6.283185*x);
+      float rib=smoothstep(-.684,.976,upper);
+      float edge=joint(t,.027);
+      float cut=joint(x+.5,.056);
+      float see=1.-smoothstep(.235,.741,fwidth(x));
+      float aged=noise(floor(st+.5))-.5;
+      base*=.82+see*(.62*rib-.39*edge-.34*cut+.19*aged)+.77*chips.b+.51*dust.b;
+      gloss+=rib*see*.34;
+    }else if(layer==6.){
+      base*=1.+chips.b*.69+dust.b*.78;
+    }else if(layer==7.){
+      vec2 beam=q*vec2(.436,.067);
+      if(abs(local.y)>.44)beam=beam.yx;
+      float cut=texture2D(grain,beam).b-.5;
+      float bands=sin(q.x*78.+7.*cut);
+      base*=.952+.96*cut+bands*.049*detail+.63*chips.b;
+    }else if(layer==8.){
+      base*=1.+chips.b*.69+dust.b*.58;
+      soft=.997-.176*st.y;
+    }else if(layer==9.){
+      float bars=max(joint(st.x,.046),joint(st.y,.019));
+      base=mix(base,vec3(.069,.017,.008),bars);
+      lamp*=1.-.737*bars;
+      emissive=.073;
+    }else if(layer==10.){
+      base*=1.+chips.b*.563;
+    }else if(layer==11.){
+      emissive=.61;
+      base*=.96+.072*cos(37.7*st.x);
+    }else if(layer==12.){
+      float grain=texture2D(rock,q*1.06).b-.5;
+      n=normalize(n+vec3(chips.r,grain,chips.g)*1.39);
+      base*=1.+chips.b*1.49+grain*1.37;
+    }else if(layer==13.){
+      float line=joint(st.x,.04);
+      float roll=6.283185*st.y;
+      vec2 a=vec2((abs(st.x-.5)-.273)*6.,sin(roll)+.133*cos(roll*2.));
+      float wave=1.-smoothstep(.04,.18,abs(a.x-a.y*.49));
+      float curl=1.-smoothstep(.03,.154,abs(length(a+vec2(.176,.23))-.306));
+      float stripe=max(joint(st.x,.021),joint(st.x+.052,.008));
+      float bud=1.-smoothstep(.019,.074,abs(length(a-vec2(.243,.11))-.167));
+      float mask=max(max(line,wave),max(max(curl,bud),max(stripe,joint(st.x*6.,.017))));
+      base=mix(base,vec3(.79,.533,.153),mask*.91);
+      lamp*=.41+.89*mask;
+    }else if(layer==14.){
+      base*=1.+chips.b*.62+dust.b*.37;
+      emissive=.193;
+    }else if(layer==15.){
+      vec2 shift=vec2(.018,.009)*sgTime;
+      float water=texture2D(rock,q*.24+shift).r;
+      base*=1.+(water-.5)*.94;
+    }else if(layer==16.){
+      // Warm exhibition wash, worn edges and the darker layer beneath
+      // the floor. Use irregular relief on the individual stone faces.
+      float wear=texture2D(rock,q*2.192).b-.5;
+      n=normalize(n+vec3(chips.r,wear,chips.g)*.429);
+      base*=1.+chips.b*1.01+dust.r*1.087+wear*1.069;
+      emissive=.319+.189*max(n.y,0.);
+      shadow=.18;
+    }else if(layer==17.){
+      // Broad, clipped shrubs. Break up each crown with two scales
+      // of irregular leaf highlights and tightly shaded recesses.
+      vec3 leaf=texture2D(rock,q*3.16+chips.r*.31).rgb-.5;
+      float tuft=smoothstep(-.24,.17,leaf.g+.53*chips.g);
+      base*=.676+.627*tuft+chips.r*.957+leaf.g*.84;
+      n=normalize(n+vec3(leaf.r,leaf.b,leaf.g)*2.19);
+      soft=.722+.271*tuft;
+    }else if(layer>39.){
+      float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
+      if(ink<.21)discard;
+      base*=smoothstep(.13,.743,ink);
+      emissive=.379;
+      lamp+=.69;
+    }
+    float up=.5+.5*n.y;
+    vec3 sky=mix(vec3(.162,.169,.185),vec3(.524,.571,.631),up);
+    float direct=max(0.,dot(sgLightDir,n))*sgDirect*shadow;
+    float wet=sgWet*(.38+.61*up);
+    vec3 daylight=sky*soft*(1.-.177*sgOvercast)+sgSunTint*direct*.966;
+    vec3 glow=vec3(1.,.566,.241);
+    vec3 night=vec3(.024,.037,.073)*(.69+up)+glow*lamp*(.46+.37*up);
+    vec3 colour=base*(mix(daylight,night,sgNight)+glow*emissive)*dye.a*(1.-.23*wet);
+    if(layer==10.&&gloss>.56)colour+=base*(.182+.127*up);
+    float shiny=gloss+.23*wet;
+    float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
+    colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
+    colour+=shiny*.074*pow(1.-abs(dot(n,eye)),3.)*sky;
+    gl_FragColor=vec4(air(colour),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+export function palette(u){
+  return {...u,rock:{value:plate('rock')},centre:{value:new T.Vector3(lake.x,lake.y,lake.z)},
+    axis:{value:new T.Vector2(Math.cos(lake.angle),Math.sin(lake.angle))}}
+}
+
+const cache=new WeakMap()
+export function palaceFinish(s,u){
+  if(cache.has(u))return cache.get(u)
+  const material=new T.ShaderMaterial({
+    uniforms:{...palette(u),grain:{value:plate('wood')},plates:{value:null},canopy:{value:cover(s)}},
+    side:T.DoubleSide,vertexShader:palaceVertex,fragmentShader
+  })
+  material.onBeforeCompile=()=>{material.uniforms.plates.value??=atlas(u)}
+  cache.set(u,material)
+  return material
+}

@@ -164,5 +164,9 @@
   "map.stops.xjtu-library.name": "Qian Xuesen Library",
   "map.stops.xjtu-library.description": "Cross the square beneath the clock tower and step inside the south lobby.",
   "map.stops.xjtu-tower.name": "Tengfei Tower",
-  "map.stops.xjtu-tower.description": "Follow the avenue to the garden terrace beside the pond."
+  "map.stops.xjtu-tower.description": "Follow the avenue to the garden terrace beside the pond.",
+  "map.stops.banpo-art.name": "Banpo International Art District",
+  "map.stops.banpo-art.description": "Walk past the steel letters and steam locomotive, then step under the sawtooth roof of the old print works.",
+  "map.stops.fangzhi-courts.name": "Fangzhicheng Workers’ Quarters",
+  "map.stops.fangzhi-courts.description": "Go through the west gate and follow the shaded lane uphill between the old apartment blocks."
 }

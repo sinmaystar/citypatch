@@ -4,6 +4,7 @@ import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
 import {infill} from './geo/infill.js'
 import {region,overview} from './geo/region.js'
+import {millGrade} from './fangzhi/grade.js'
 import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
@@ -41,7 +42,7 @@ class Xian extends Survey{
     const area=this.region=region(extra,this.grade)
     this.bounds=area.bounds
     const sampled=area.grade
-    this.grade=area.grade=(x,z)=>chanbaGrade(x,z,stationGrade(x,z,sampled(x,z)))
+    this.grade=area.grade=(x,z)=>millGrade(x,z,chanbaGrade(x,z,stationGrade(x,z,sampled(x,z))))
     this.zone=area.zone
     this.shore=waterways(area)
     this.inlandWater=true

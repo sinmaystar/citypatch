@@ -32,6 +32,7 @@
     "test/xian-stations.mjs": {},
     "test/xian-trains.mjs": {},
     "test/xian-cultural.mjs": {},
+    "test/xian-fangzhi.mjs": {},
     "test/xian-xingqing.mjs": {
       "plugins": [
         "cycling",

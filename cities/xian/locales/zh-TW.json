@@ -164,5 +164,9 @@
   "map.stops.xjtu-library.name": "錢學森圖書館",
   "map.stops.xjtu-library.description": "從廣場望向鐘樓，走上臺階進入圖書館南門廳。",
   "map.stops.xjtu-tower.name": "騰飛塔",
-  "map.stops.xjtu-tower.description": "沿林蔭道走到騰飛塔下，看看水池兩岸的垂柳。"
+  "map.stops.xjtu-tower.description": "沿林蔭道走到騰飛塔下，看看水池兩岸的垂柳。",
+  "map.stops.banpo-art.name": "半坡國際藝術區",
+  "map.stops.banpo-art.description": "繞過鏽鋼大字，看看蒸汽機車，再走進鋸齒屋頂下的印花車間。",
+  "map.stops.fangzhi-courts.name": "紡織城 · 紡織三區",
+  "map.stops.fangzhi-courts.description": "從西門穿過梧桐樹蔭，沿老眷舍之間的小路慢慢上坡。"
 }

@@ -4,6 +4,11 @@
 export const pit={x:30404.1875,z:-13751.53125,angle:.03407,w:194.5,d:69.8,y:487.45}
 export const balcony=1.56,bed=-4.94
 export const doors=[-10,-5,0,5,10]
+export const vestibule=[
+  {x:97.04,open:true,piers:[-12.5,-7.5,7.5,12.5]},
+  {x:127.45,piers:[-12.5,-7.5,-2.5,2.5,7.5,12.5]}
+]
+export const lawn={x:150,half:11,start:6.19,end:180,rail:1.12}
 const {abs,sin,cos,PI,max,min}=Math
 const c=cos(pit.angle),s=sin(pit.angle)
 
@@ -56,10 +61,11 @@ function walls(area,site){
     area.block(site,112.5,side*13.34,30.5,.52,7.85,-8)
   }
   area.block(site,-97.04,0,.42,6.2,5.3,3.55)
-  for(const x of [97.04,127.45]){
-    for(const z of [-12.5,-7.5,-2.5,2.5,7.5,12.5])area.block(site,x,z,.95,.68,7.85,-8)
-    area.block(site,x,0,.46,25,7.85,balcony+3.79)
-    for(const z of doors)for(const side of [-1,1])area.block(site,x,z+side*1.75,.29,.94,5.36,-8)
+  for(const {x,open,piers} of vestibule){
+    if(open)area.block(site,x+.147,0,.139,4.673,5.24,4.312)
+    for(const z of piers)area.block(site,x,z,.95,.68,7.85,-8)
+    area.block(site,x,0,open?.642:.46,25,7.85,open?5.214:balcony+3.79)
+    if(!open)for(const z of doors)for(const side of [-1,1])area.block(site,x,z+side*1.75,.29,.94,5.36,-8)
   }
 }
 
@@ -86,6 +92,10 @@ function entry(area,site){
   court.plinth=court.height(...at(149,0))
   area.block({...site,y:court.plinth},149,0,1.2,12.61,1.89,-4)
   for(const side of [-1,1]){
+    const {x,half,start,end,rail}=lawn
+    const front=area.rail(site,x,(half+start)*side/2,.12,half-start,0)
+    const flank=area.rail(site,(x+end)/2,half*side,end-x,.12,0)
+    front.roofY=flank.roofY=(u,v)=>court.height(u,v)+rail
     area.block(site,115.75,side*15.32,24,3.44,6.4,-4)
     area.block(site,112.1,side*21.71,7.1,9.37,5.04,-5)
     area.roof(site,106.4,side*21.66,20.04,11.97,5.83,4.16)

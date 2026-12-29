@@ -26,14 +26,16 @@ export const P={
   fanlight:paint(0xf5f3df,.27,5),fluorescent:paint(0xffe2ae,2.36,5),
   soffit:paint(0x804133,.38,6),batten:paint(0x9b5232,.39,6),
   shell:paint(0xa6a6a1,.55,7,.17,1),rib:paint(0x868782,.59,7,.25,1),
-  exterior:paint(0xcdbfac,.97,3,.12,1),black:paint(0x383536,.82,3,.16,1),
+  exterior:paint(0xd2c0ac,.97,3,.12,1),black:paint(0x383536,.82,3,.16,1),
   varnish:paint(0x4b3127,.73,6,.25,1),glazing:paint(0x31404a,.55,8,.61,1),
-  portal:paint(0x55312a,.65,6,.12),turf:paint(0x708b40,.44,9,0,1),
+  portal:paint(0x55312a,.65,6,.12),turf:paint(0x839839,.44,9,0,1),
   caption:paint(0x777468,.65,3),walk:paint(0xb5ad9b,.63,2,.18),chartBack:paint(0xfffcf5,.94,3),
   chart:paint(0xd8d0c0,.94,10),label:paint(0xdcd8ca,.87,3),ink:paint(0x454036,.68,3),
   badge:paint(0x377c76,.88,4),barrier:paint(0xb3292d,.98,4),
   footprint:paint(0x463b32,.44,13),lamp:paint(0xffe4bb,2.99,11),rubber:paint(0x292726,.51),
-  eaves:paint(0x3e4142,.67,12,.26,1)
+  eaves:paint(0x3e4142,.67,12,.26,1),
+  marker:paint(0x323136,.31,14,.39,1),fence:paint(0xfffef7,.52,15,.23,1),
+  navy:paint(0x222e42,.34,15,.31,1)
 }
 
 export function inscription(name,color=P.gold){
@@ -168,6 +170,10 @@ const fragmentShader=`
       illumination=(ambient*.78+sgSunTint*direct*.81*sgDirect)*(1.-wet);
       illumination=mix(illumination,vec3(.057,.086,.139)+light*vec3(.34,.182,.083),sgNight);
     }
+    if(outdoor&&p.x>96.&&p.x<129.9&&p.y<8.24){
+      float underside=smoothstep(3.4,8.24,p.y)*(1.-smoothstep(13.5,17.5,abs(p.z)));
+      illumination*=1.-.36*underside;
+    }
     if(layer==1.){
       vec3 coarse=textureRelief(p,n,.218);
       vec3 rock=textureRelief(p,n,.79);
@@ -206,7 +212,7 @@ const fragmentShader=`
         if(!outdoor&&p.y< -2.)illumination=excavationLight(p,n);
       }
     }else if(layer==4.){
-      float edgeGlint=pow(1.-abs(dot(eye,n)),2.6);
+      float edgeGlint=pow(max(0.,1.-abs(dot(eye,n))),2.6);
       illumination+=gloss*(.21+.64*edgeGlint)*(.57+.43*sgDay);
       if(gloss>.78){
         float angle=reflect(-eye,n).y;
@@ -235,9 +241,12 @@ const fragmentShader=`
     }else if(layer==8.){
       vec3 r=reflect(-eye,n);
       vec3 sky=mix(sgAir,sgZenith,smoothstep(0.,.5,r.y));
-      float horizon=smoothstep(-.08,.127,r.y);
-      rgb=mix(rgb,sky,.23*horizon);
-      rgb*=.9+.23*(texture2D(stoneTile,plane*.1).r-.5);
+      float horizon=smoothstep(-.04,.211,r.y);
+      float pane=hashCell(floor(plane/vec2(2.49,2.06)));
+      float grime=texture2D(stoneTile,plane*vec2(.423,.078)).b-.5;
+      vec3 reflection=mix(vec3(.093,.099,.074)*sgDay,sky,horizon);
+      rgb=mix(rgb,reflection,.093+.071*pane);
+      rgb*=.84+.413*grime+.176*pane;
     }else if(layer==9.){
       vec3 l=texture2D(stoneTile,p.xz*.45).rgb-.5;
       rgb*=clamp(.9+2.65*l.b+.94*(texture2D(stoneTile,p.xz*.09).b-.5),.34,1.41);
@@ -257,6 +266,12 @@ const fragmentShader=`
       if(d>.98)discard;
       rgb=mix(rgb,vec3(.264,.226,.203),smoothstep(.104,.981,d));
       illumination=excavationLight(p,n);
+    }else if(layer==14.){
+      float grain=texture2D(stoneTile,plane*2.163).b-.5;
+      rgb*=.96+grain*.38;
+      illumination+=mix(sgAir,sgZenith,.28)*.53;
+    }else if(layer==15.){
+      illumination*=1.731;
     }else if(layer>39.){
       float ink=texture(names,vec3(st.x,1.-st.y,layer-40.)).r;
       if(ink<.246)discard;

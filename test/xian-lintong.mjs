@@ -60,6 +60,9 @@ for(const side of [-1,1]){
   for(const x of [-86,-22,8,59,82])barrier(pit(x,32*side),pit(x,27*side))
   barrier(pit(120,0),pit(120,15*side))
   barrier(pit(149,9*side),pit(149,0))
+  barrier(pit(152,8*side),pit(149,8*side))
+  barrier(pit(162,13*side),pit(162,10*side))
+  hall([156,14*side],[147,14*side],[147,0],[110,0],[99,6*side],[93,6*side])
 }
 for(const z of [-23,-16,0,17,23])barrier(pit(86,z),pit(80,z))
 for(const z of [-21,0,21])barrier(pit(-92,z),pit(-86,z))
@@ -231,6 +234,14 @@ function rendered(level){
       const hit=cast(new Vector3(x,y+.17,z),down,3.9,palaces)
       assert.ok(hit&&hit.distance>1.5,'buried spring at '+[u,v,y,hit?.point.y])
     }
+    // Cross the full inner opening beside the hanging direction sign.
+    for(const z of [-6,-2.5,2.5,6]){
+      const [x,b]=pit(99,z)
+      assert.ok(!cast(new Vector3(x,east.y+1.74,b),new Vector3(-.99942,0,-.03406),5),'inner lintel obstructs route')
+    }
+    const [sx,sz]=pit(97.187,0)
+    const wayfinding=cast(new Vector3(sx,east.y+1.78,sz),new Vector3(0,1,0),1.82)
+    assert.ok(wayfinding&&wayfinding.distance>.64,'suspended sign clearance')
     for(const z of [-10,-5,0,5,10]){
       const [x,b]=pit(132,z)
       assert.ok(!cast(new Vector3(x,east.y+1.64,b),new Vector3(-.99942,0,-.03406),39),'closed doorway')

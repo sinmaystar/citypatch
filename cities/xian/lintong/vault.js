@@ -1,5 +1,5 @@
 import {P,inscription} from './materials.js'
-import {doors,balcony,bed,vault} from './museum.js'
+import {doors,balcony,bed,vault,vestibule as entrances} from './museum.js'
 
 const {abs,ceil,sin,PI}=Math
 const sides=[-1,1]
@@ -148,7 +148,12 @@ function gables(batch,site){
       if(g.level<0)continue
       if(inside&&l>=-20&&r<=20){
         g.quad(P.glazing,[l,8.4,97.39],[r,8.4,97.39],[r,b-.47,97.39],[l,a-.47,97.39])
-        for(let i=0;i<3;i++)g.beam(l,10.6+i*1.99,r,10.6+i*1.99,97.46,.098,.17,P.varnish)
+        for(let i=0;i<4;i++)g.beam(l,10.6+i*2.06,r,10.6+i*2.06,97.48,.139,.163,P.portal)
+        if(g.level>0){
+          const x=(l+r)*.5
+          g.box(x,8.4,97.48,.061,(a+b)*.5-8.89,.071,P.steel)
+          g.beam(l,a-.884,r,b-.884,97.43,.374,.104,P.slate)
+        }
       }
       if(j%2===0){
         g.box(l,5.29,97.36,.469,a-5.49,.777,P.exterior)
@@ -265,14 +270,49 @@ function lowerGallery(east){
   }
 }
 
-function portal(g,x){
-  for(const z of doors){
+function arrow(g,u,y,x,s,m){
+  g.box(u,y,x,.218,.027,.009,m)
+  for(const j of sides)g.beam(u+.034*s,y+.067*j,u+.121*s,y,x,.033,.012,m)
+}
+
+function wayfinding(g,x){
+  g.box(0,5.24,x,25,2.68,.642,P.plaster)
+  g.box(0,5.214,x,25,.074,.715,P.concrete)
+  if(g.level<1)return
+  const at=x+.147
+  g.box(0,4.312,at,4.673,.462,.139,P.base)
+  g.wall(-.596,4.451,.596,4.623,at+.083,inscription('pit',P.white))
+  for(const j of sides){
+    const u=j*1.784
+    g.box(j*1.361,4.741,at,.043,.478,.079,P.steel)
+    g.box(j*1.59,4.312,at+.073,.026,.464,.024,P.slate)
+    g.wall(u-.14,4.467,u+.14,4.614,at+.083,inscription('exit',P.white))
+    arrow(g,j*2.112,4.517,at+.09,j,P.fluorescent)
+    const v=3.853*j
+    g.box(v,5.37,x+.332,.903,.534,.036,P.label)
+    g.wall(v-.201,5.574,v+.201,5.798,x+.359,inscription('exit',P.ink))
+    arrow(g,v+.206*j,5.447,x+.364,j,P.ink)
+    g.box(2.619*j,5.079,x+.13,.374,.141,.294,P.base)
+    for(const k of sides){
+      const z=2.619*j+.118*k
+      g.rod([z,5.137,x+.262],[z,5.071,x+.311],.061,P.steel,7)
+      g.rod([z,5.071,x+.311],[z,5.063,x+.318],.047,P.fluorescent,7)
+    }
+  }
+}
+
+function portal(g,{x,piers,open}){
+  if(open)wayfinding(g,x)
+  else for(const z of doors){
     g.wall(z-2.22,balcony+3.79,z+2.22,7.92,x+.27,P.glazing)
     g.wall(z-2.22,balcony+3.79,z+2.22,7.92,x-.24,P.fanlight)
     g.box(z,balcony+3.68,x,4.64,.2,.76,P.varnish)
-    if(x>120){
-      g.box(z,6.981,x+.4,4.42,.865,.29,P.plaster)
-      g.box(z,6.847,x+.472,4.42,.15,.524,P.concrete)
+    g.box(z,6.981,x+.4,4.42,.865,.29,P.plaster)
+    g.box(z,6.847,x+.472,4.42,.15,.524,P.concrete)
+    if(g.level>0){
+      g.box(z,6.739,x+.47,4.463,.102,.334,P.slate)
+      g.box(z,5.41,x+.284,.066,1.364,.152,P.varnish)
+      g.box(z,5.759,x+.289,4.437,.064,.136,P.varnish)
     }
     for(const side of sides){
       const u=z+side*1.74
@@ -283,7 +323,7 @@ function portal(g,x){
       if(g.level>1)g.rod([u-side*.29,balcony+.82,x+.18],[u-side*.29,balcony+1.52,x+.18],.031,P.gold,7)
     }
   }
-  for(const z of [-12.5,-7.5,-2.5,2.5,7.5,12.5]){
+  for(const z of piers){
     g.box(z,-2,x,.683,9.93,.952,P.exterior)
     g.box(z,balcony,x,.784,.67,1.07,P.slate)
     g.box(z,6.93,x,.78,.82,1.08,P.concrete)
@@ -311,7 +351,7 @@ function vestibule(batch,site){
       }
     }
   }
-  for(const x of [97.04,127.45])portal(g,x)
+  for(const entry of entrances)portal(g,entry)
   g.box(0,7.84,112.5,28.1,.68,31.7,P.exterior)
   g.box(0,8.06,113.21,30.02,.344,33.17,P.plaster)
   g.box(0,8.45,111.56,29.6,.22,31.38,P.black)
@@ -326,6 +366,12 @@ function vestibule(batch,site){
   g.quad(P.eaves,[-15.6,8.49,129.64],[15.6,8.49,129.64],[11.6,10.24,125.69],[-11.6,10.24,125.69])
   g.box(0,10.176,111.36,23.2,.263,28.76,P.eaves)
   g.box(0,10.289,125.68,23.5,.286,.42,P.black)
+  for(const j of sides){
+    g.box(j*11.69,10.288,125.68,.48,.594,.576,P.black)
+    g.box(j*11.69,10.848,125.68,.513,.08,.632,P.black)
+  }
+  g.box(0,8.134,129.542,31.283,.269,.416,P.plaster)
+  g.box(0,8.409,129.641,31.312,.098,.31,P.black)
   g.box(0,6.86,128.13,6.06,1.11,.228,P.black)
   g.wall(-2.61,7.01,2.61,7.84,128.29,inscription('first'))
   if(g.level<1)return
@@ -336,8 +382,6 @@ function vestibule(batch,site){
       g.box(u,7.596,x+1.2,2.19,.202,.23,P.lamp)
     }
   }
-  g.box(0,5.7,97.84,5.42,.872,.18,P.base)
-  g.wall(-2.3,5.8,2.3,6.46,97.97,inscription('pit',P.white))
 }
 
 export function vaultHall(batch,site){

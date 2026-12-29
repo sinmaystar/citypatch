@@ -1,5 +1,5 @@
 import {P,inscription} from './materials.js'
-import {balcony} from './museum.js'
+import {balcony,lawn} from './museum.js'
 import {position} from '../heritage/layout.js'
 
 const sides=[-1,1]
@@ -58,6 +58,23 @@ export function steps(batch,site){
   }
 }
 
+function lawnFence(g,side){
+  const {site}=g.frame
+  const {half,start,rail,x}=lawn
+  const at=z=>site.height(...position(g.frame,z,x-158))-site.y
+  const n=3,w=(half-start)/n
+  for(let j=0;j<n;j++){
+    const l=side*(start+j*w),r=l+side*w,a=at(l),b=at(r)
+    for(const level of [.092,rail-.109])g.beam(l,a+level,r,b+level,x-158,.094,.094,P.fence)
+    g.box(l,a,x-158,.101,rail+.065,.11,P.navy)
+    g.box(l,a+rail+.01,x-158,.112,.121,.121,P.fence)
+    for(let i=1;i<6;i++){
+      const t=i/6
+      g.box(l+(r-l)*t,a+(b-a)*t+.148,x-158,.061,rail-.218,.056,P.fence)
+    }
+  }
+}
+
 export function forecourt(batch,site){
   const g=batch.facade(site)
   const n=g.level>0?2.14:6.25
@@ -67,13 +84,18 @@ export function forecourt(batch,site){
   pavement(g,-8,-11,22,11,P.turf,n)
   const face=batch.facade(site,-1)
   const y=site.plinth-site.y
-  face.box(0,y-1,-9,12.61,2.79,1.2,P.black)
-  face.box(0,y-.37,-9,12.95,.49,1.43,P.slate)
-  face.box(0,y+1.78,-9,12.72,.107,1.25,P.black)
+  for(const j of sides){
+    const z=-9+.6*j
+    face.quad(P.marker,[-6.305,y,z],[6.305,y,z],[6.082,y+1.89,z],[-6.082,y+1.89,z])
+    face.quad(P.marker,[6.305*j,y,-9.6],[6.305*j,y,-8.4],[6.082*j,y+1.89,-8.4],[6.082*j,y+1.89,-9.6])
+  }
+  face.floor(-6.082,-9.6,6.082,-8.4,y+1.89,P.marker)
+  face.box(0,y-.55,-9,12.91,.657,1.39,P.slate)
   face.wall(-5.11,y+.36,5.11,y+1.57,-8.366,inscription('museum'))
   face.wall(5.11,y+.36,-5.11,y+1.57,-9.634,inscription('museum'))
   if(g.level<1)return
   for(const side of sides){
+    lawnFence(face,side)
     for(let j=0;j<15;j++){
       const x=-8+j*2
       const a=x=>[x,site.height(...position(g.frame,x,side*11))-site.y,side*11]

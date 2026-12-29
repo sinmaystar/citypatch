@@ -76,19 +76,31 @@ export function cottonGate(batch,s){
     g.box(x,6.858,0,1.642,.281,1.5,P.white)
     g.box(dir*14.9,-.56,0,8.7,2.47,.64,P.brick)
     g.box(dir*14.9,1.88,0,8.71,.15,.74,P.cement)
+    g.box(dir*7.61,.106,0,2.86,.182,.457,P.base)
+    g.box(dir*7.61,1.28,0,2.86,.137,.316,P.zinc)
+    g.box(dir*6.316,-.062,0,.379,1.682,.603,P.steel)
     if(g.level<1)continue
+    g.box(dir*6.316,1.493,0,.27,.146,.419,P.fire)
+    for(let k=0;k<7;k++){
+      const a=dir*(6.45+k*.379),b=a+dir*.379
+      g.beam(a,.228,b,1.328,.031,.062,.102,P.zinc)
+      g.beam(b,.228,a,1.328,-.073,.071,.088,P.steel)
+      g.box(a,-.074,0,.092,1.539,.085,P.iron)
+      g.rod([a,.081,-.287],[a,.081,.289],.122,P.dark,7)
+    }
     for(let j=0;j<6;j++)g.box(x,1.59+j*.54,.732,1.68,.094,.078,P.plaster)
     g.rod([x,7.14,0],[x,7.49,0],.246,P.lamp,8,.184)
   }
   g.box(0,5.19,0,18.09,1.51,1.12,P.plaster)
   g.box(0,5.17,0,18.11,.097,1.28,P.granite)
   g.box(0,6.63,0,18.09,.113,1.27,P.white)
-  for(const side of [0,2])mark(batch.facade(s,side),'third',0,5.29,.57,11.93,1.268,P.paint)
+  for(const side of [0,2])mark(batch.facade(s,side),'gate',0,5.322,.59,8.86,1.224,P.paint)
   if(g.level<2)return
   for(let j=-3;j<=3;j++){
     const x=2.56*j
     g.box(x,5.074,0,.88,.082,.36,P.lamp)
-    g.box(x,6.79,0,.058,1.17,.061,P.steel)
+    g.box(x,6.671,0,.113,1.358,.103,P.steel)
+    g.box(x,6.743,0,.231,.23,.228,P.base)
     g.quad(P.paint,[x,7.93,0],[x+.94,7.81,-.39],[x+.96,7.24,-.36],[x,7.27,0])
   }
 }

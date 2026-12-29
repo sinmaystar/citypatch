@@ -58,6 +58,7 @@ export function compounds(works){
   for(const [seed,[,,x,z,w,angle,n]] of rows.entries()){
     const s=works.add('flats',x,z,{angle,w,d:12.36,n,h:n*3.04+.66,seed,entries:[]})
     plinth(works,s)
+    s.ends=[-1,1].map(side=>works.ground(...works.point(s,side*w/2,0))-s.y)
     // The road climbs east. Ground-floor entrances drop independently
     // under the level row of flats, with projecting stair and kitchen bays.
     const groups=Math.round(w/15.6),span=w/groups
@@ -93,6 +94,15 @@ function approach(works){
   for(const sign of [-1,1]){
     works.block(gate,sign*4.31,0,.98,1.13,4.44)
     works.block(gate,sign*10.8,0,12,.46,1.81)
+  }
+  for(const [x,z,n,angle,roof] of [[10334.5,-999.94,4,Math.PI,false],[10409.72,-986.07,6,3.184,true],
+    [10427.71,-962.84,4,.038,false],[10397.18,-1018.48,4,.044,true]]){
+    const w=n*.822+.35,d=2.014
+    const s=works.add('parking',x,z,{angle,w,d,n,roof,height:works.ground})
+    works.add('paving',x,z,{angle,w:w+.41,d:d+.7,finish:'concrete',height:works.ground})
+    works.plot(s,w+.41,d+.7,works.ground)
+    works.block(s,0,0,w,d,1.03)
+    if(roof)works.block(s,0,0,w,2.39,2.47,2.27)
   }
   for(const [x,z] of [[10333,-1011.5],[10338,-999.8],[10345,-1010.8],[10359,-1010.22],
     [10379,-984.4],[10379,-973],[10383,-1022],[10451,-1006]]){
@@ -154,6 +164,7 @@ export function cottonMill(works){
   const gate=works.site('cottonGate',222.17,354.3,21.4,1.44,{angle:angle-Math.PI/2})
   for(const sign of [-1,1]){
     works.block(gate,sign*9.87,0,1.66,1.44,6.7)
+    works.block(gate,sign*7.61,0,2.86,.619,1.49)
     works.block(gate,sign*14.9,0,8.7,.64,1.92)
   }
   works.block(gate,0,0,21.4,1.44,6.61,5.19)

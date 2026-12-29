@@ -2,7 +2,7 @@ import {Group} from 'three'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
 import {material} from './finish.js'
-import {paving,letters,post} from './yard.js'
+import {paving,letters,post,railing} from './yard.js'
 import {mill,shed} from './mill.js'
 import {shangyou} from './shangyou.js'
 import {loom,table,bench,pot,art} from './exhibits.js'
@@ -10,12 +10,13 @@ import {contacts} from '../cultural/shade.js'
 import {cotton,cottonGate,headhouse,compound} from './mill3.js'
 import {flats,depot} from './rows.js'
 import {pipes,lines,basin} from './utility.js'
+import {parking} from './household.js'
 import {printing} from './printing.js'
 
-const draw={paving,letters,post,mill,shed,cotton,cottonGate,headhouse,compound,flats,depot,
-  pipes,lines,basin,printing,shangyou,loom,table,bench,pot,art}
+const draw={paving,letters,post,railing,mill,shed,cotton,cottonGate,headhouse,compound,flats,depot,
+  pipes,lines,basin,parking,printing,shangyou,loom,table,bench,pot,art}
 const distant=new Set(['mill','shed','flats','depot','cotton','headhouse'])
-const small=new Set(['loom','table','bench','pot','art','post'])
+const small=new Set(['loom','table','bench','pot','art','post','parking'])
 
 function build(sites,level,uniforms){
   const batch=new Masonry(level)
@@ -47,9 +48,9 @@ export function drawFangzhi(root,data,tile,level,uniforms){
     if(site.kind==='mill'&&level>=0){
       const items=[{...site,kind:'printing'}]
       const simple=build(items,0,uniforms)
-      root.add(level<2?simple:siteDetail(build(items,2,uniforms),simple,uniforms.xaRaster,.117))
+      root.add(level<2?simple:siteDetail(build(items,2,uniforms),simple,uniforms.xaRaster,.068))
     }
-    const key=level<2?0:Math.floor(site.x/48)+4096*Math.floor(site.z/48)
+    const key=level<2?0:Math.floor(site.x/64)+4096*Math.floor(site.z/64)
     if(!groups.has(key))groups.set(key,[])
     groups.get(key).push(site)
   }
@@ -57,6 +58,6 @@ export function drawFangzhi(root,data,tile,level,uniforms){
     const near=build(items,level,uniforms)
     if(!near)continue
     if(level<2)root.add(near)
-    else root.add(siteDetail(near,build(items,0,uniforms)??new Group(),uniforms.xaRaster,.189))
+    else root.add(siteDetail(near,build(items,0,uniforms)??new Group(),uniforms.xaRaster,.146))
   }
 }

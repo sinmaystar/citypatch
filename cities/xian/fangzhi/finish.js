@@ -14,6 +14,7 @@ export const P={
   dark:paint(0x242524,.13,3,.22),zinc:paint(0xb1b2ac,.26,3,.57),
   patina:paint(0x416058,.22,3,.25),verdigris:paint(0x60796f,.23,3,.21),
   brass:paint(0xbe8c50,.26,3,.69),ochre:paint(0xe0a02f,.34,3,.2),
+  corten:paint(0x955935,.34,4,.26),ballast:paint(0xb3b1a7,.21,22),
   rust:paint(0x8d4727,.27,4,.21),oxide:paint(0x794435,.19,4,.23),
   slate:paint(0x535654,.12,5,.19),membrane:paint(0x747067,.14,5,.12),
   glass:paint(0x1c2d31,.23,6,.51),milk:paint(0x52605b,.13,6,.43),
@@ -110,7 +111,7 @@ const surface=/* glsl */`
     float stain=clamp(noise+leak*.39,-.46,.44);
     if(kind==4.){
       float patina=smoothstep(-.17,.132,age+leak*.94);
-      paint=mix(paint*vec3(.43,.34,.36),paint*vec3(1.32,1.29,1.12),patina);
+      paint=mix(paint*vec3(.64,.52,.48),paint*vec3(1.26,1.24,1.14),patina);
     }
     if(kind==12.)stain+=.139*sin(m.x*34.+2.63*sin(m.y+leak));
     paint*=1.+stain*(kind==3.?.51:1.);
@@ -164,6 +165,11 @@ const surface=/* glsl */`
     if(r<.354&&r>.341)paint=vec3(.71,.425,.154);
     paint*=.89+noise;
   }
+  if(kind==22.){
+    vec3 chips=texture2D(fzGrain,m*3.288).rgb-.5;
+    paint*=clamp(1.+chips.g*1.89+chips.r+grain.g,.24,1.67);
+    height=(chips.g+.63*chips.r)*.046;
+  }
   if(kind==15.||kind==17.){
     vec2 advection=sgTime*vec2(.121,-.227);
     float wave=texture2D(fzGrain,m*.715+advection).b-.5;
@@ -177,8 +183,8 @@ const surface=/* glsl */`
       spill+=sgNight*vec3(.045,.199,.165)*(.71+ripple);
       paint+=vec3(1.-smoothstep(.16,.61,dist+ripple*.17))*.43;
     }
-    paint*=1.+ripple*.36;
-    height=.054*ripple;
+    paint*=1.+ripple*.29;
+    height=.027*ripple;
   }
   if(indoors){
     float track=min(abs(work.z-41.475),abs(work.z-53.325));
@@ -211,7 +217,9 @@ const sheen=/* glsl */`
   if(kind==6.||kind==7.||pave&&wet>.03||gloss>.55){
     float skyline=.18+.061*sin(ray.x*27.+ray.z*31.)+.064*cos(ray.z*18.-ray.x*43.)+.43*grain.r;
     vec3 sky=mix(sgAir,sgZenith,smoothstep(.07,.82,ray.y));
-    vec3 env=mix(vec3(.026,.037,.023),sky,smoothstep(skyline-.05,skyline+.05,ray.y));
+    float width=kind==3.?.194:kind==15.?.125:.05;
+    vec3 env=mix(vec3(.026,.037,.023),sky,smoothstep(skyline-width,skyline+width,ray.y));
+    if(kind==3.)env*=.338;
     outgoingLight+=env*gloss*(.145+.367*fresnel)*(1.-sgNight*.9)*(indoors?.18:1.);
   }
   #include <opaque_fragment>
@@ -238,7 +246,7 @@ export function material(uniforms){
       work.xz=mat2(${c},-${b},${b},${c})*work.xz;
       // One crank drives the two wheels, the beating reed and shuttle.
       // Axis is the same row in the workshop grid on all four exhibits.
-      if(inlay.x>=18.&&sgHour>=9.&&sgHour<21.5){
+      if(inlay.x>=18.&&inlay.x<=20.&&sgHour>=9.&&sgHour<21.5){
         float phase=sgTime*2.41;
         float a=cos(phase),d=sin(phase);
         if(inlay.x==18.){

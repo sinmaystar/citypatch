@@ -86,6 +86,26 @@ function annex(works,u,v,w,d,h,eave){
   block.roofY=(x,z)=>s.y+h-(h-eave)*Math.min(1,Math.abs((across(x,z)-v)*2/d))
 }
 
+function boundary(works){
+  // The diagonal edge of OSM w765179803 approaches the sign from
+  // the northwest. The retained brick wall steps with the terrain.
+  const du=24.06,dv=28.68,w=Math.hypot(du,dv)/12
+  for(let i=0;i<12;i++){
+    const t=(i+.5)/12,u=149.42+du*t,v=-15.68+dv*t
+    const s=works.site('railing',u,v,w,.47,{angle:angle+Math.atan2(dv,du)})
+    works.block(s,0,0,w,.47,1.878)
+    for(const j of [-.75,.75]){
+      works.tree(u+1.06+j*.64,v-.83+j*.764,1.05+.23*Math.cos(i*3.4+j),'shrub')
+    }
+  }
+  works.pave(162.9,-9.18,27.4,12.4,'flags')
+  works.tree(163.31,-4.83,15.11)
+  works.tree(170.32,2.86,11.7)
+  works.tree(176.32,8.38,14.3)
+  works.tree(176.32,23.86,13.2)
+  for(let i=-6;i<=6;i++)works.tree(175.29+.34*Math.cos(i),16+i*1.51,.86+.23*Math.cos(i*2.87),'shrub')
+}
+
 function yard(works){
   works.pave(73,57,153,120)
   works.pave(73,124,153,14)
@@ -97,7 +117,8 @@ function yard(works){
   works.route(154,49.4,154,98.5,7)
   works.route(152,52.8,215,50.2,6)
   works.route(184.5,50,184.5,3,7.1)
-  for(const [v,h] of [[3,14.8],[8.2,12.7],[24,15.8],[29.5,13.1],[40.2,13.7],[60,14.1]]){
+  boundary(works)
+  for(const [v,h] of [[3,14.8],[29.5,13.1],[40.2,13.7],[60,14.1]]){
     works.tree(181.6,v,h)
   }
   works.tree(169,15.4,12.7,'pine')
@@ -105,8 +126,8 @@ function yard(works){
   works.tree(158,6.5,14)
   const letters=works.site('letters',178,16,19.4,2.2,{angle:angle-Math.PI/2})
   works.block(letters,0,0,19.4,2.2,3.11)
-  for(let k=-2;k<=2;k++){
-    const s=works.site('post',183.5,16+k*4.92,.16,.16)
+  for(let k=-4;k<=4;k++){
+    const s=works.site('post',180.38,16+k*2.21,.16,.16)
     works.block(s,0,0,.17,.17,.81)
   }
 }

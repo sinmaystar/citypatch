@@ -1,5 +1,5 @@
 import {position} from '../heritage/layout.js'
-import {P,mark} from './finish.js'
+import {P} from './finish.js'
 
 const {ceil,hypot}=Math
 
@@ -38,7 +38,7 @@ function stroke(g,x,y,a,b,depth){
   const top=[x-u-v,y-v+u,depth],end=[a+u-v,b+v+u,depth]
   const start=[x-u+v,y-v-u,depth],bottom=[a+u+v,b+v-u,depth]
   const line=[start,bottom,end,top]
-  g.quad(P.rust,...line)
+  g.quad(P.corten,...line)
   const rear=line.map(([x,y])=>[x,y,depth-.347])
   g.quad(P.oxide,...rear)
   if(g.level<1)return
@@ -63,11 +63,11 @@ export function letters(batch,s){
       }
     }
     if(g.level<2)continue
+    if(i%2===1)g.rod([x+.317,.354,-.949],[x+1.164,1.789,-.121],.048,P.oxide,5)
     g.box(x+1.19,.372,.73,.26,.13,.16,P.iron)
     g.box(x+1.19,.485,.73,.22,.025,.12,P.lamp)
   }
   g.box(0,.368,0,19.55,.08,.615,P.oxide)
-  mark(g,'english',0,.024,1.11,5.12,.244,P.iron)
 }
 
 export function post(batch,s){
@@ -75,4 +75,18 @@ export function post(batch,s){
   g.rod([0,-.12,0],[0,.824,0],.085,P.dark,8)
   for(let y=.062;y<.7;y+=.264)g.rod([0,y,0],[0,y+.136,0],.088,P.ochre,8,.088,false)
   g.rod([0,.79,0],[0,.85,0],.091,P.zinc,8,.068)
+}
+
+export function railing(batch,s){
+  const g=batch.facade(s),{w}=s
+  g.box(0,-1.19,0,w,1.897,.47,P.clinker)
+  g.box(0,.689,0,w+.018,.139,.55,P.cement)
+  g.box(-w/2+.169,-1.16,0,.39,3.038,.571,P.red)
+  g.box(-w/2+.169,1.869,0,.514,.084,.651,P.plaster)
+  g.box(0,1.671,0,w,.093,.087,P.iron)
+  if(g.level<1)return
+  for(let i=0;i<14;i++){
+    const x=-w/2+.427+(i+.5)*(w-.427)/14
+    g.wall(x-.024,.814,x+.024,1.817,0,P.iron)
+  }
 }

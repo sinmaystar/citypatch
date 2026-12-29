@@ -56,21 +56,20 @@ function truss(g,x,z,eave,ridge){
   g.rod([x,y,z],[x,y,low],.152,P.iron,4,.152,false)
   g.rod([x,ridge-.15,z],[x,eave-.12,low],.173,P.iron,4,.173,false)
   g.box(x,y,z,.26,ridge-y,.23,P.steel)
-  if(g.level<1)return
   for(let i=0;i<6;i++){
     const v=z+i*span/6
     const high=ridge-.15-(ridge-eave)*i/6
     g.rod([x,y,v],[x,high,v],.071,P.iron,4,.071,false)
     g.rod([x,high,v],[x,y,v+span/6],.061,P.steel,4,.061,false)
-    g.box(x,y-.092,v,.19,.37,.31,P.oxide)
+    g.wall(x-.106,y-.092,x+.106,y+.28,v-.104,P.oxide)
   }
 }
 
 function pendant(g,x,z,h){
   g.box(x,h,z,.093,6.91-h,.093,P.iron)
-  g.rod([x,h-.123,z],[x,h+.308,z],.419,P.patina,12,.121)
-  g.rod([x,h-.159,z],[x,h-.113,z],.395,P.strip,12)
-  g.rod([x,h+.133,z],[x,h+.431,z],.134,P.dark,8)
+  g.rod([x,h-.123,z],[x,h+.308,z],.419,P.patina,10,.121,false)
+  g.rod([x,h-.159,z],[x,h-.113,z],.001,P.strip,10,.395,false)
+  g.rod([x,h+.133,z],[x,h+.431,z],.134,P.dark,6)
 }
 
 function lantern(g,x,z,j){
@@ -106,6 +105,7 @@ export function printing(batch,s){
   g.floor(-bay,-b,0,-span,.013,P.inside)
   g.floor(-bay,span,0,b,.013,P.inside)
   gallery(batch,s)
+  if(g.level<1)return
   for(let j=0;j<8;j++){
     const z=(j-4)*span
     const cross=j===3||j===4
@@ -114,7 +114,7 @@ export function printing(batch,s){
       [right,ridge-.09,z],[left,ridge-.09,z],undefined,[.51,.51,.83,.83])
     for(let k=1;k<4;k++)g.box((left+right)/2,ridge-(ridge-eave)*k/4-.211,z+k*span/4,right-left,.139,.15,P.steel)
     for(let i=cross?-12:-1;i<=(cross?12:0);i++)truss(g,i*bay,z,eave,ridge)
-    if(!cross&&g.level>0)pendant(g,-bay/2,z+span/2,5.37)
+    if(!cross)pendant(g,-bay/2,z+span/2,5.37)
   }
   for(let i=-11;i<12;i++){
     const x=i*bay
@@ -122,7 +122,6 @@ export function printing(batch,s){
     g.box(x,0,0,.62,.43,.62,P.base)
     g.box(x,.43,0,.466,1.51,.466,P.patina)
     g.box(x,6.39,0,.55,.48,.94,P.cement)
-    if(g.level<1)continue
     for(const dir of [-1,1])pendant(g,x+bay/2,dir*span/2,5.38)
     g.box(x,1.85,0,.498,.065,.498,P.ochre)
     if(g.level>=2){
@@ -132,7 +131,6 @@ export function printing(batch,s){
   }
   for(const z of [-span,0,span]){
     g.box(0,eave-.51,z,w,.51,.29,P.steel)
-    if(g.level<1)continue
     for(let i=0;i<3;i++){
       const v=z+(z>0?-1:1)*(.74+i*.41)
       g.rod([-a,6.31,v],[a,6.31,v],.165-i*.034,i===0?P.oxide:P.steel,8)

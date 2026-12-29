@@ -2,10 +2,10 @@ import {paint} from '../heritage/finishes.js'
 import {P,mark} from './finish.js'
 
 const {sin,cos,PI}=Math
-const black=paint(0x1a1e1f,.21,3,.39)
-const stove=paint(0x262a2c,.23,3,.47)
+const black=paint(0x1a2020,.24,3,.61)
+const stove=paint(0x262b2c,.28,3,.68)
 const rim=paint(0xe3dfd7,.36,3,.41)
-const red=paint(0x9d231a,.37,3,.21)
+const red=paint(0xc62519,.56,3,.39)
 
 function wheel(g,x,z,r,driver,sign){
   const n=g.level>1?24:12
@@ -13,13 +13,13 @@ function wheel(g,x,z,r,driver,sign){
   g.rod([x,y,z-.09],[x,y,z+.09],r,stove,n)
   const outside=z+.094*sign
   g.rod([x,y,outside],[x,y,outside+.025*sign],r,rim,n)
-  if(g.level<2)return
   const lip=outside+.031*sign
   g.rod([x,y,lip],[x,y,lip+.027*sign],r-.064,driver?red:black,n)
+  if(g.level<2)return
   const face=lip+.03*sign
   const nSpokes=driver?12:8
   for(let i=0;i<nSpokes;i++){
-    const a=i*2*PI/nSpokes,d=PI*.59/nSpokes
+    const a=i*2*PI/nSpokes,d=PI*.49/nSpokes
     if(driver&&(i===1||i===2))continue
     const point=(l,t)=>[x+l*cos(t),y+l*sin(t),face]
     g.quad(black,point(.174,a-d*.62),point(r-.112,a-d),point(r-.112,a+d),point(.174,a+d*.62))
@@ -76,7 +76,7 @@ function tender(g){
 
 function smokebox(batch,s,g){
   const f=batch.facade(s,1),x=9.326
-  const n=g.level>1?32:14
+  const n=g.level>1?48:14
   f.rod([0,2.689,x-.161],[0,2.689,x],1.006,stove,n)
   f.rod([0,2.689,x],[0,2.689,x+.157],.761,black,n,.674)
   f.box(0,2.62,x+.323,.84,.33,.365,P.paper)
@@ -107,7 +107,7 @@ function smokebox(batch,s,g){
 }
 
 function boiler(g){
-  const n=g.level>1?32:14
+  const n=g.level>1?48:14
   g.rod([-9.17,2.689,0],[-.23,2.689,0],.987,black,n,1.021)
   g.rod([-8.359,3.58,0],[-8.359,4.375,0],.288,stove,14,.328)
   g.rod([-8.359,4.375,0],[-8.359,4.446,0],.359,black,14)
@@ -129,6 +129,16 @@ function boiler(g){
     g.rod([-6.42,1.974,1.066*sign],[-4.32,1.974,1.066*sign],.213,black,8)
     g.rod([-5.07,3.927,.463*sign],[-.432,3.927,.463*sign],.042,stove,6)
     g.box(-1.79,3.643,sign*.462,.066,.306,.069,stove)
+    g.box(-8.697,2.947,.994*sign,.522,.244,.051,red)
+    for(let j=0;j<4;j++){
+      const x=-2.816+j*.64
+      g.rod([x,3.303,.793*sign],[x,3.303,1.044*sign],.104,stove,7,.069)
+      g.rod([x,3.303,1.045*sign],[x,3.303,1.076*sign],.082,P.steel,7)
+      g.rod([x,3.238,.977*sign],[x,1.793,1.121*sign],.024,black,5,.024,false)
+    }
+    g.box(-4.117,1.015,sign*.935,7.73,.248,.146,black)
+    g.box(-1.245,.73,sign*.832,1.06,.55,.185,stove)
+    g.rod([-4.37,2.613,.984*sign],[-1.32,2.371,1.09*sign],.034,P.iron,6)
   }
 }
 
@@ -157,7 +167,7 @@ function cab(batch,s,g){
 export function shangyou(batch,s){
   const track=batch.facade(s)
   track.box(0,-.62,0,29.42,1.01,3.64,P.base)
-  track.box(0,.39,0,29.43,.111,3.79,P.cement)
+  track.box(0,.39,0,29.43,.111,3.79,P.ballast)
   if(track.level>0)for(let i=-23;i<=23;i++)track.box(i*.616,.501,0,.25,.082,2.58,P.oak)
   for(const dir of [-1,1])track.box(0,.58,dir*.749,29.29,.159,.089,P.iron)
   const engine={...s,y:s.y+.562},g=batch.facade(engine)
@@ -166,8 +176,21 @@ export function shangyou(batch,s){
   g.box(-3.816,1.755,0,11.25,.056,2.82,rim)
   if(g.level>0)for(const dir of [-1,1])runningGear(g,dir)
   else{
-    g.box(-3.915,.193,0,11.21,1.125,1.76,black)
-    g.box(6.8,.193,0,6.17,1.125,1.76,black)
+    g.box(-3.915,.624,0,11.21,.694,1.57,black)
+    g.box(6.8,.441,0,6.17,.877,1.57,black)
+    // Keep red drivers and white tyres legible from the street.
+    for(const sign of [-1,1]){
+      const z=.876*sign
+      for(const x of [-7.11,-5.64,-4.16,-2.69]){
+        const p=(t,r)=>[x+r*cos(t),.861+r*sin(t),z]
+        for(let j=0;j<10;j++){
+          const a=j*PI/5,b=(j+1)*PI/5
+          g.quad(rim,p(a,.621),p(a,.685),p(b,.685),p(b,.621))
+          g.quad(red,p(a,0),p(a,.621),p(b,.621),p(a,0))
+        }
+      }
+      g.box(-4.91,.673,sign*1.023,4.73,.135,.129,P.steel)
+    }
   }
   boiler(g)
   smokebox(batch,engine,g)

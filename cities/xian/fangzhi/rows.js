@@ -1,4 +1,5 @@
 import {P,mark} from './finish.js'
+import {drying} from './household.js'
 import {seed} from '../blocks/layout.js'
 
 const {round,floor}=Math
@@ -19,12 +20,15 @@ function stair(g,x,z,n,h,entry){
     if(g.level>0)ledge(g,x,y-.066,z+.77,1.88,.103,.18,P.base)
   }
   g.wall(x-1.069,entry-.26,x+1.069,entry+2.45,z+.8,P.patina)
+  g.wall(x-.852,entry+1.53,x-.138,entry+2.227,z+.814,P.glass,[0,0,3,3])
+  g.wall(x+.138,entry+1.53,x+.852,entry+2.227,z+.814,P.glass,[0,0,3,3])
   g.box(x,entry+2.478,z+.983,3.093,.193,1.69,P.base)
   if(g.level>0){
     g.wall(x-.034,entry-.2,x+.034,entry+2.47,z+.813,P.steel)
     g.box(x,entry+2.357,z+1.118,.637,.132,.219,P.lamp)
-    g.box(x+.679,entry+1.743,z+.808,.592,.314,.065,P.patina)
-    mark(g,'unit',x+.679,entry+1.792,z+.853,.461,.216)
+    g.box(x+1.22,entry+1.743,z+.808,.389,.214,.065,P.patina)
+    mark(g,'unit',x+1.22,entry+1.771,z+.853,.316,.159)
+    for(const sign of [-1,1])g.box(x+sign*.127,entry+1.02,z+.875,.034,.311,.062,P.brass)
   }
 }
 
@@ -43,13 +47,17 @@ function balcony(g,x,y,z,w,j,t){
     const c=x+w*.253*k
     g.wall(c-.025,y+.819,c+.025,y+2.732,z+1.24,side)
   }
+  if(j>0&&t>.62&&t<.79)drying(g,x,y+2.159,z+1.843,t)
   if(t>.84){
     g.floor(a-.065,f,b+.065,z+1.977,y+2.752,P.verdigris)
     g.wall(a-.065,y+2.539,b+.065,y+2.752,z+1.977,P.patina)
   }
   if(t<.19){
-    g.wall(a,y+1.15,b,y+1.19,z+1.45,P.iron)
-    for(let k=-2;k<3;k++)g.wall(x+k*.486-.015,y+.289,x+k*.486+.015,y+1.19,z+1.453,P.iron)
+    for(const h of [.612,1.308]){
+      g.wall(a,y+h,b,y+h+.041,z+1.45,P.iron)
+      g.floor(a,z+1.187,b,z+1.45,y+h,P.steel)
+    }
+    for(let k=-2;k<3;k++)g.wall(x+k*.486-.015,y+.61,x+k*.486+.015,y+1.35,z+1.453,P.iron)
   }
 }
 
@@ -99,13 +107,66 @@ function dormitory(g,s){
   }
 }
 
-export function flats(batch,s){
-  const g=batch.facade(s),{w,d,h,seed:i}=s
-  g.box(0,-3.68,0,w,3.68+h,d,P.grey)
-  for(const side of [0,2])dormitory(batch.facade(s,side),s)
+function end(g,s){
+  const {h,w,d}=s,z=w/2
+  const left=g.frame.i===1
+  const ground=s.ends[left?0:1]
+  g.wall(-d/2,-3.68,d/2,ground+.74,z,P.base)
+  g.wall(-d/2,ground+.74,d/2,h,z,s.seed%2===0?P.grey:P.brick)
+  if(g.level<1)return
+  for(const sign of [-1,1]){
+    const x=sign*5.64
+    g.box(x,-3.42,z+.094,.239,h+3.21,.206,P.cement)
+    g.rod([x,ground-.41,z+.247],[x,h-.13,z+.247],.083,P.iron,6,.083,false)
+    for(let j=1;j<s.n;j++)g.box(x,j*3.04,z+.232,.207,.067,.221,P.zinc)
+  }
+  const x=left?-3.719:3.719
+  g.box(x,ground+.83,z+.136,1.47,.957,.284,P.verdigris)
+  g.wall(x-.618,ground+1.052,x+.616,ground+1.682,z+.289,P.steel)
+  for(let i=0;i<4;i++){
+    const u=x-.507+i*.337
+    g.wall(u-.091,ground+1.196,u+.092,ground+1.534,z+.318,P.soot)
+    g.wall(u-.063,ground+1.345,u+.054,ground+1.493,z+.324,P.milk)
+    g.wall(u-.019,ground+1.763,u+.019,ground+4.12,z+.101,P.iron)
+  }
+  g.wall(-5.66,ground+4.11,5.66,ground+4.199,z+.085,P.dark)
+  for(let j=0;j<4;j++){
+    const a=(j-1.5)*.694
+    g.wall(a-.191,h-1.37,a+.191,h-.88,z+.031,P.soot)
+  }
+  if(!left||s.seed%2!==0)return
+  const y=ground+.627
+  g.box(1.464,y,z+.088,5.39,1.827,.22,P.patina)
+  ledge(g,1.464,y+1.818,z,5.76,.11,.53,P.sage)
+  mark(g,'bulletin',1.464,y+1.398,z+.213,1.54,.332)
+  for(let i=0;i<7;i++){
+    const a=(i-1)*.714
+    g.wall(a-.294,y+.141,a+.294,y+1.274,z+.209,i%3===2?P.tan:P.paper)
+    g.wall(a-.208,y+1.054,a+.206,y+1.146,z+.217,i%2===1?P.oxide:P.sage)
+    for(let j=0;j<6;j++)g.wall(a-.212,y+.236+j*.128,a+.217,y+.264+j*.128,z+.218,P.cement)
+  }
+}
+
+function roof(batch,s,cover){
+  // One exposed sheet at roof height, even at the far depth limit.
+  const g=batch.facade(s),{w,d,h}=s
+  const reach=g.level<0?0:.24
+  g.floor(-w/2-reach,-d/2-reach,w/2+reach,d/2+reach,h,cover)
   if(g.level<0)return
-  g.box(0,h-.31,0,w+.58,.31,d+.6,P.cement)
-  g.floor(-w/2,-d/2,w/2,d/2,h+.028,P.membrane)
+  for(let side=0;side<4;side++){
+    const f=batch.facade(s,side)
+    const a=f.frame.w/2+reach,z=f.frame.d/2
+    f.wall(-a,h-.276,a,h,z+reach,P.cement)
+    f.floor(-a,z,a,z+reach,h-.276,P.base)
+  }
+}
+
+export function flats(batch,s){
+  const g=batch.facade(s),{w,h,seed:i}=s
+  for(const side of [0,2])dormitory(batch.facade(s,side),s)
+  for(const side of [1,3])end(batch.facade(s,side),s)
+  roof(batch,s,P.membrane)
+  if(g.level<0)return
   if(g.level<1)return
   for(let j=0;j<floor(w/8);j++){
     const x=(j+.5)*8-w/2
@@ -123,15 +184,14 @@ export function flats(batch,s){
 }
 
 export function depot(batch,s){
-  const g=batch.facade(s),{w,d,h,n}=s
+  const g=batch.facade(s),{h,n}=s
   const pigment=[P.brick,P.grey,P.cement,P.plaster,P.red][s.seed%5]
-  g.box(0,-5,0,w,h+5,d,pigment)
-  if(g.level<0)return
-  g.box(0,h-.24,0,w+.39,.24,d+.42,P.cement)
-  g.floor(-w/2,-d/2,w/2,d/2,h+.025,P.slate)
+  roof(batch,s,P.slate)
   for(let side=0;side<4;side++){
     const f=batch.facade(s,side),width=f.frame.w,z=f.frame.d/2,bays=round(width/4.38)
-    f.wall(-width/2,-5,width/2,.53,z+.022,P.base)
+    f.wall(-width/2,-5,width/2,.53,z,P.base)
+    f.wall(-width/2,.53,width/2,h,z,pigment)
+    if(g.level<0)continue
     for(let j=0;j<n;j++){
       const y=.62+j*3.48
       f.wall(-width/2,y,width/2,y+.124,z+.033,P.cement)

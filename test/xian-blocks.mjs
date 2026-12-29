@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
 import {Survey,index} from '../src/engine/survey/data.js'
 import {refineBlocks} from '../cities/xian/blocks/layout.js'
+import {drawBlocks} from '../cities/xian/blocks/view.js'
+import labels from '../cities/xian/blocks/inscriptions.json' with {type:'json'}
 
 const data=Object.create(Survey.prototype)
 Object.assign(data,{walls:new Map(),lines:new Map(),buildings:[],places:[],base:()=>410,land:()=>410,zone:x=>x>4000?3:1})
@@ -20,6 +23,10 @@ const raised=block(-205,765,10,9,{bot:5,h:9.1})
 const palace=block(310,838,41,22)
 const shed=block(5000,809,94,29)
 const canopy=block(-200,901,15,8,{type:5,h:3.8})
+const office=block(-4120,6250,31,54,{type:3})
+const court=block(255.5,741,35,22,{
+  pts:[238,730,273,730,273,752,262,752,262,737,249,737,249,752,238,752]
+})
 const reserved=f=>f===palace
 refineBlocks(data,reserved)
 assert.ok(old.h<12,'Wall-side houses should leave views over the eaves')
@@ -30,8 +37,11 @@ assert.equal(canopy.h,3.8)
 assert.equal(palace.h,33.5)
 assert.ok(shed.h<18)
 const heights=data.buildings.map(f=>f.h)
+const obstacles=()=>[...data.walls.values()].reduce((sum,bin)=>sum+bin.length,0)
+const installed=obstacles()
 refineBlocks(data,reserved)
 assert.deepEqual(data.buildings.map(f=>f.h),heights)
+assert.equal(obstacles(),installed)
 
 const top=data.ground(-150,798)
 assert.ok(Math.abs(top-(410+old.h))<.001)
@@ -40,4 +50,56 @@ assert.equal(data.ground(-150,805),410)
 assert.equal(data.soffit(-205,765,410),415)
 assert.equal(data.push({x:-205,z:765},410,.35,1.8,.4),false)
 assert.equal(data.push({x:-150,z:803.2},410,.35,1.8,.4),true)
+const deck=data.ground(office.x,office.z+14)
+assert.ok(data.ground(office.x,office.z)>deck+2)
+const walker={x:office.x,z:office.z+14}
+let contact=false
+for(let t=14;t>0&&!contact;t-=.1){
+  walker.z=office.z+t
+  contact=data.push(walker,deck,.32,1.72,.26)
+  assert.ok(Math.abs(walker.z-(office.z+t))<.33,'Crossing the rooftop pushes a walker off the roof')
+}
+assert.equal(contact,true)
 console.log('Xi’an eaves, survey and landmark heights, raised floors and wall collisions')
+
+const ray=(root,x,y,z,dx,dy,dz,limit=80)=>
+  new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,limit).intersectObject(root)
+data.places.push([old.x,old.bottom+.2,'restaurant',labels.kitchen[0]])
+for(const compact of [true,false]){
+  const uniforms={compact:{value:compact}}
+  for(const level of [2,1,0,-1,-2]){
+    const root=new Group()
+    drawBlocks(root,data,{buildings:[old,measured,raised,canopy,court,office]},level,uniforms)
+    const height=(x,z)=>ray(root,x,481,z,0,-1,0)[0]?.point.y
+    assert.ok(Math.abs(height(-24,740)-448.5)<.002,'Storey height at level '+level)
+    for(const x of [-4120,-4107]){
+      const hit=ray(root,x,410+office.h+10,6251.1,0,-1,0)[0]
+      assert.ok(Math.abs(hit.point.y-data.ground(x,6251.1))<.008,'Service room at level '+level)
+    }
+    if(level===-2)continue
+    for(const x of [243,255.9,256,256.1,267]){
+      assert.ok(height(x,734)>410,'Missing north wing at '+x)
+      const ground=data.ground(x,744)
+      if(x>249&&x<262){
+        assert.equal(ground,410)
+        assert.equal(height(x,744),undefined,'Roof crosses the courtyard at '+x)
+      }else assert.ok(Math.abs(height(x,744)-ground)<.008,'Wing height at '+x)
+    }
+    for(const z of [793.1,795.8,797.55,799,802.95]){
+      const y=data.ground(-151,z)
+      assert.ok(Math.abs(height(-151,z)-y)<.008,'Rendered roof lost contact at '+z)
+    }
+    assert.equal(ray(root,-222,411.6,765,1,0,0,27).length,0)
+    assert.ok(ray(root,-222,416,765,1,0,0,27).length)
+    assert.ok(ray(root,-205,411.7,765,0,1,0).length)
+    assert.equal(ray(root,-209,411.7,901,1,0,0,20).length,0)
+    assert.ok(ray(root,-201,411.7,901,0,1,0).length)
+    assert.ok(ray(root,-150,411,815,0,0,-1,15).length)
+    if(level>=1){
+      const front=ray(root,-148,412.36,815,0,0,-1,15)[0].point.z
+      assert.ok(front>old.bottom+.075,'Missing fascia by the surveyed restaurant')
+      assert.ok(front<old.bottom+.71,'Shop overhang extends into the street')
+    }
+  }
+}
+console.log('Xi’an roofs, canopies, raised buildings and wall faces across streamed levels')

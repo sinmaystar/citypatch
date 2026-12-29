@@ -1,3 +1,4 @@
+import {contains,closest} from '../../../src/engine/survey/data.js'
 import uses from './uses.json' with {type:'json'}
 
 const {abs,min,max,floor,round,sqrt,imul}=Math
@@ -14,11 +15,11 @@ export function seed(x,z){
 // Work with its normal projection, not the width of the world bounding box.
 function site(data,f){
   const {x,z,pts:p}=f
-  let signed=0,longest=0,edge=0,c=0,s=0
+  let signed=0,longest=0,c=0,s=0
   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
     const dx=p[i]-p[j],dz=p[i+1]-p[j+1],d=dx*dx+dz*dz
     signed+=p[j]*p[i+1]-p[i]*p[j+1]
-    if(d>longest){longest=d;edge=j;c=dx;s=dz}
+    if(d>longest){longest=d;c=dx;s=dz}
   }
   const span=sqrt(longest)||1
   c/=span;s/=span
@@ -33,18 +34,20 @@ function site(data,f){
   const wall=min(x+2057,2169-x,z+1836+.014*x,846-.012*x-z)
   const old=wall>=0
   const bazaar=old&&x< -254&&x> -1540&&z< -85&&z> -1320
-  const scholars=old&&z>580&&x> -905&&x<815
-  const south=abs(x-1540)<526&&z>3930&&z<6460
+  const scholars=old&&z>642&&x> -52&&x<765
+  const south=abs(x-1540)<445&&z>3930&&z<6950
   const gaoxin=x< -3420&&x> -10300&&z>1970&&z<10800
   const outer=max(abs(x)/15600,abs(z)/15100)
   const group=seed(floor(x/245),floor(z/205))
   const r=seed(f.x,f.z)
   let use
   if(f.name)for(const [type,pattern] of tags)if(pattern.test(f.name)){use=type;break}
-  return {area:abs(signed)*.5,reverse:signed>0,edge,c,s,
+  let mid=(v0+v1)*.5
+  if(v1-v0>u1-u0){mid=-(u0+u1)*.5;const t=c;c=-s;s=t}
+  return {area:abs(signed)*.5,reverse:signed>0,c,s,mid,
     width:min(u1-u0,v1-v0),length:max(u1-u0,v1-v0),
     zone,old,wall,bazaar,scholars,south,gaoxin,outer,group,r,use,
-    height:f.h,style:'',rise:0}
+    height:f.h,style:'',rise:0,plant:null}
 }
 
 function estimate(f,m){
@@ -54,6 +57,11 @@ function estimate(f,m){
   const hall=use==='courtyard'
   const rural=zone===8||zone===9||outer>1.15&&zone===0
   const works=f.type===4||use==='shed'||zone===3&&!use||zone===13
+  if(use==='altar')return 1.7
+  if(use==='ruin')return old?4.2+r*1.65:1.2+r*2.4
+  if(use==='museum')return (area<510?4.55:area<3600?8.1:10.4)+r*3.3
+  if(use==='parking')return (3+floor(3*r))*3.33
+  if(use==='dealer')return 6.2+floor(r*2.43)*3.3
   if(area<45||width<3.5)return 3.15+r*.95
   if(works)return (area>1820?10:area>400?7:4)+r*(area>1100?5:2.6)
   if(hall)return (area>370?10.3:area>95?6.7:4.2)+r*2.6
@@ -69,6 +77,7 @@ function estimate(f,m){
       use==='mall'||use==='hotel'||area>1310?5+floor(2.98*r):4+floor(2.85*r)
     return min(edge?10.5:24,floors*(use?3.65:3.19)+.6)
   }
+  if(use==='parkOffice')return (6+floor(6*group+r))*3.85+.7
   if(south)return min(25,(area<1100?3:4)*3.95+floor(r*3)*3.58)
   if(zone===5||zone===7||zone===12||zone===14||rural)return 4.7+floor(3*r)*3.3
   if(use==='mall'||area>4800||width>68)return min(36,(3+floor(r*5))*4.5)
@@ -97,58 +106,74 @@ function estimate(f,m){
 
 function architecture(f,h,m){
   const {zone,use,old,bazaar,scholars,south,gaoxin,group,r}=m
+  if(use==='ruin'||use==='altar')return 'ruin'
   if(f.type===5||h<2.3)return 'cover'
+  if(use==='museum')return 'museum'
+  if(use==='dealer')return 'dealer'
+  if(use==='parking')return 'parking'
+  if(use==='parkOffice')return 'office'
+  if(use==='campus')return 'campus'
   if(f.type===4||use==='shed'||zone===13||zone===3&&!use&&h<20)return 'shed'
-  if(h<17&&(use==='courtyard'||scholars||bazaar&&r<.47||old&&m.wall<99||south||zone===5&&r<.59))return 'court'
-  if(h<27&&(south||old&&m.area>365&&(bazaar||abs(f.z)<112||abs(f.x+62)<100)))return 'avenue'
+  if(h<17&&(use==='courtyard'||scholars||bazaar&&r<.37||old&&m.wall<99||south&&r<.63||zone===5&&r<.59))return 'court'
+  if(h<27&&(south||old&&m.area>365&&(bazaar||abs(f.z)<112||abs(f.x+62)<100))){
+    if(use==='mall'||use==='hotel'||use==='office'||r>.89)return 'mall'
+    return r<.34||south&&r<.72?'avenue':'gallery'
+  }
   if(use==='mall'||zone===2&&m.area>3500)return 'mall'
-  if(use==='campus'||zone===4&&h<48)return 'campus'
+  if(zone===4&&h<48)return 'campus'
   if(h>114||h>13&&(use==='office'||use==='hotel'||zone===2||f.type===3||gaoxin&&!zone&&m.width>28))return 'office'
   if(h>31)return 'tower'
   if(h<13.5)return 'lane'
   return group<.38?'brick':'slab'
 }
 
+function roof(f,m){
+  if(f.bot||f.flags&4||m.width<3.6||m.area<32)return
+  const shed=m.style==='shed'&&m.area>580
+  const house=m.style==='lane'&&m.r<.27&&m.height<11
+  if(m.style==='court'||(shed||house)&&f.pts.length===8&&m.area>.93*m.width*m.length){
+    m.rise=min(shed?1.55:2.72,m.width*(shed?.057:.191),m.height*.229)
+    return
+  }
+  if(m.height<17||m.width<12||m.r<.12||m.style==='shed')return
+  if(m.height<30&&m.r<.62||m.old&&m.height>22.2)return
+  if(!contains(f,f.x,f.z))return
+  // The plant room must fit inside the footprint, including re-entrant
+  // corners. Bound its diagonal by the nearest wall.
+  const radius=sqrt(closest(f,f.x,f.z,Infinity,true).d2)
+  if(radius<3.6)return
+  m.plant={w:min(radius*.858,m.length*.235),d:min(radius*.42,m.width*.217)}
+  m.rise=m.height>40?3.15:1.73
+}
+
 export function design(data,f){
   const m=site(data,f)
   m.style=architecture(f,f.h-f.bot,m)
-  m.rise=riseOf(f,m)??0
+  roof(f,m)
   return m
 }
 
-// Restrict pitched roofs to quadrilaterals with two long parallel sides.
-// The renderer and the walking surface use the same diagonal in each half.
-function riseOf(f,m){
-  if(f.bot||f.flags&4||f.pts.length!==8||m.width<3.6||m.area<32||m.area<.93*m.width*m.length)return
-  const shed=m.style==='shed'&&m.area>580
-  if(!shed&&m.style!=='court'&&!(m.style==='lane'&&m.r<.27&&m.height<11))return
-  return min(shed?1.55:2.72,m.width*(shed?.057:.191),m.height*.229)
-}
-
-export function pitch(f,edge,rise){
-  const p=f.pts
-  const e=i=>{
-    const j=(edge+2*i)%8
-    return [p[j],p[j+1],0]
-  }
-  const a=e(0),b=e(1),c=e(2),d=e(3)
-  const high=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,rise]
-  const u=high(a,d),v=high(b,c)
-  return {a,b,c,d,u,v,rise}
-}
-
-function onRoof(data,f,edge,rise){
-  return (x,z)=>{
-    const {a,b,c,d,u,v}=pitch(f,edge,rise)
-    const faces=[[a,b,v],[a,v,u],[c,d,u],[c,u,v]]
-    const bottom=data.base(f)+f.h-rise
-    for(const [p,q,r] of faces){
-      const dx=x-p[0],dz=z-p[1],ux=q[0]-p[0],uz=q[1]-p[1],vx=r[0]-p[0],vz=r[1]-p[1]
-      const det=ux*vz-uz*vx
-      const s=(dx*vz-dz*vx)/det,t=(dz*ux-dx*uz)/det
-      if(s>=-1e-6&&t>=-1e-6&&s+t<=1.000001)return bottom+s*q[2]+t*r[2]
+// A step higher than a walking stride needs its own wall. Using roofY
+// for a sheer step would push a walker to the parent building's perimeter.
+function installRoof(data,f,{c,s,mid,width,rise,plant,use}){
+  if(f.blockRoof)return
+  if(plant){
+    const {w,d}=plant
+    const pts=[]
+    for(const [u,v] of [[-w,-d],[w,-d],[w,d],[-w,d]]){
+      pts.push(f.x+u*c-v*s,f.z+u*s+v*c)
     }
-    return bottom
+    f.blockRoof=data.obstacle(pts,data.base(f),f.h+rise)
+  }else if(use==='altar'){
+    f.blockRoof=[.792,.574,.346].map((scale,k)=>{
+      const ring=f.pts.map((coord,i)=>{
+        const center=i%2?f.z:f.x
+        return center+(coord-center)*scale
+      })
+      return data.obstacle(ring,data.base(f),f.h*(k+2))
+    })
+  }else if(rise){
+    f.roofY=(x,z)=>data.base(f)+f.h-rise*min(1,2*abs(z*c-x*s-mid)/width)
   }
 }
 
@@ -157,9 +182,8 @@ export function refineBlocks(data,reserved){
     if(reserved(f)||f.flags&4||f.bot||f.type===5)continue
     const m=site(data,f)
     f.h=m.height=round(estimate(f,m)*10)*.1
-    if(f.pts.length!==8)continue
     m.style=architecture(f,f.h,m)
-    const rise=riseOf(f,m)
-    if(rise)f.roofY=onRoof(data,f,m.edge,rise)
+    roof(f,m)
+    if(m.rise||m.use==='altar')installRoof(data,f,m)
   }
 }

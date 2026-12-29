@@ -1,0 +1,185 @@
+import earcut from 'three/src/extras/lib/earcut.js'
+import {closest,contains} from '../../../src/engine/survey/data.js'
+import {BAY} from './atlas.js'
+import {PAINT} from './glass.js'
+import {point} from './mesh.js'
+
+const {min,max,hypot,floor}=Math
+const iron=[0x8293a5,0x7390a6,0x6589aa,0x939c9d,0x868d8c,0x9a7368]
+const deck=[0xada69a,0x99988f,0xa7a59d,0xb2ab9e,0x97928b,0xa09a91]
+const tiles=[0x91918c,0xa5a4a2,0x898a87,0x797a7e,0x8f8b85,0x7a7c7a]
+
+// Split every crossing triangle at the ridge. Clipping the whole ring at
+// once can fill an open courtyard when one half has disconnected wings.
+function ridge(shell,f,m,level,top,color,wall){
+  const {c,s,mid,width,rise}=m,eave=top-rise,p=f.pts
+  const shed=m.style==='shed',kind=shed?BAY.steel:BAY.tiles
+  const scale=2*rise/width,len=1/Math.sqrt(1+scale*scale)
+  const unit=shed?3.5:2.36
+  const ring=[],ends=[]
+  for(let i=0;i<p.length;i+=2){
+    const x=p[i],z=p[i+1],v=z*c-x*s-mid
+    ring.push({x,z,v,u:(x-f.x)*c+(z-f.z)*s,y:top-Math.abs(v)*scale})
+  }
+  function cut(a,b){
+    const t=a.v/(a.v-b.v)
+    return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:0,y:top}
+  }
+  function line(a,b){
+    const h=max(a.y,b.y)-eave
+    if(h<.001)return
+    const l=[a.x,eave,a.z],r=[b.x,eave,b.z],u=[a.x,a.y,a.z],v=[b.x,b.y,b.z]
+    const w=hypot(a.x-b.x,a.z-b.z)
+    if(w<.001)return
+    if(b.y-eave<.001)shell.face(l,r,u,null,BAY.brick,wall,w/3,h/3,m.reverse)
+    else shell.face(l,r,v,a.y-eave<.001?null:u,BAY.brick,wall,w/3,h/3,m.reverse)
+  }
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const a=ring[j],b=ring[i]
+    if((a.v<0)===(b.v<0)){line(a,b);continue}
+    const k=cut(a,b)
+    ends.push(k)
+    line(a,k);line(k,b)
+  }
+  const tris=earcut(p,undefined,2)
+  function corner(q,side){
+    if(q.index!==undefined)return q.index
+    const index=shell.pos.length/3
+    shell.vertex(q.x,q.y,q.z,-s*scale*len*side,len,c*scale*len*side,
+      kind,color,q.u/unit,Math.abs(q.v)/2.95)
+    if(q.v!==0)q.index=index
+    return index
+  }
+  function patch(a,b,d,e,side){
+    const l=corner(a,side),r=corner(d,side)
+    shell.indices.push(l,r,corner(b,side))
+    if(e)shell.indices.push(l,corner(e,side),r)
+  }
+  for(let i=0;i<tris.length;i+=3){
+    let a=ring[tris[i]],b=ring[tris[i+1]],d=ring[tris[i+2]]
+    const lo=a.v<0,left=b.v<0,far=d.v<0
+    if(lo===left&&lo===far){patch(a,b,d,null,lo?-1:1);continue}
+    if(lo===left)[a,b,d]=[d,a,b]
+    else if(lo===far)[a,b,d]=[b,d,a]
+    const q=cut(a,b),r=cut(a,d),side=a.v<0?-1:1
+    patch(a,q,r,null,side)
+    patch(q,b,d,r,-side)
+  }
+  if(level<1||shed)return
+  ends.sort((a,b)=>a.u-b.u)
+  for(let i=1;i<ends.length;i+=2){
+    const a=ends[i-1],w=ends[i].u-a.u
+    if(w<.18)continue
+    const frame={x:a.x,z:a.z,c,s}
+    shell.box(frame,-.08,w+.08,top-.078,top+.109,-.145,.145,0x68645e)
+    if(level<2||m.style!=='court')continue
+    for(const x of [0,w]){
+      shell.box(frame,x-.122,x+.122,top+.066,top+.27,-.158,.158,0x474339)
+      shell.box(frame,x-.093,x+.093,top+.27,top+.386,-.128,.128,0x57534c)
+    }
+  }
+}
+
+function cap(shell,f,m,y,kind,color,under){
+  const p=f.pts,n=p.length/2
+  const start=shell.pos.length/3
+  for(let i=0;i<p.length;i+=2){
+    const x=p[i],z=p[i+1]
+    const u=((x-f.x)*m.c+(z-f.z)*m.s)/3.58
+    const v=((z-f.z)*m.c-(x-f.x)*m.s)/3.58
+    shell.vertex(x,y,z,0,under?-1:1,0,kind,color,u,v)
+  }
+  if(n===4&&m.area>m.width*m.length*.91){
+    shell.index(start,m.reverse!==under)
+    return
+  }
+  const triangles=earcut(p,undefined,2)
+  for(let i=0;i<triangles.length;i+=3){
+    shell.indices.push(start+triangles[i],start+triangles[i+(under?1:2)],start+triangles[i+(under?2:1)])
+  }
+}
+
+function plant(shell,f,m,top,level,compact){
+  const {w,d}=m.plant
+  const frame={x:f.x,z:f.z,c:m.c,s:m.s}
+  const tall=f.h>32
+  if(compact||level<2){
+    const y=top-m.rise
+    const a=point(frame,-w,y,d),b=point(frame,w,y,d)
+    const c=point(frame,w,y,-d),e=point(frame,-w,y,-d)
+    const p=point(frame,-w,top,d),q=point(frame,w,top,d)
+    const r=point(frame,w,top,-d),s=point(frame,-w,top,-d)
+    shell.face(a,b,q,p,BAY.vent,0xb8b5ac)
+    shell.face(b,c,r,q,PAINT,0xb8b5ac)
+    shell.face(c,e,s,r,PAINT,0xb8b5ac)
+    shell.face(e,a,p,s,PAINT,0xb8b5ac)
+    shell.face(p,q,r,s,PAINT,0xb7b2a7)
+    return
+  }
+  const h=top-.16
+  shell.box(frame,-w,w,top-m.rise,h,-d,d,0xb8b5ac,BAY.vent)
+  shell.box(frame,-w,w,h,top,-d,d,0xb7b2a7)
+  if(tall||m.style==='mall'){
+    const count=min(7,max(2,floor(w/1.46)))
+    for(let i=0;i<count;i++){
+      const u=(i+.5)/count*w*2-w
+      shell.box(frame,u-.66,u+.66,top,top+.47,-.67,.67,0xaca9a1,BAY.vent)
+      shell.face(point(frame,u-.59,top+.488,.59),point(frame,u+.59,top+.488,.59),
+        point(frame,u+.59,top+.488,-.59),point(frame,u-.59,top+.488,-.59),BAY.extract,0xc9c8c2)
+    }
+  }else{
+    shell.box(frame,-w*.78,-w*.62,top,top+.34,-.26,.26,0x888880)
+    shell.box(frame,-w*.83,-w*.57,top+.34,top+.45,-.32,.32,0xb6afa2)
+  }
+}
+
+function solar(shell,f,m,y){
+  if(m.r<.34||m.area<63||!contains(f,f.x,f.z)||closest(f,f.x,f.z,2.1**2,true))return
+  const frame={x:f.x,z:f.z,c:1,s:0}
+  const l=point(frame,-1.1,y+.06,.72),r=point(frame,1.1,y+.06,.72)
+  const a=point(frame,-1.1,y+.376,-.43),b=point(frame,1.1,y+.376,-.43)
+  shell.face(l,r,b,a,BAY.collector,0xc7cdd4)
+  shell.face(a,b,r,l,PAINT,0x555b5d)
+  shell.box(frame,-1.148,1.148,y+.276,y+.48,-.59,-.378,0xbeccc9)
+  for(const x of [-.89,.89])shell.band(frame,x-.045,x+.045,y,y+.29,-.52,-.447,0x737a7d,true)
+}
+
+function terrace(shell,f,m,top,wall){
+  cap(shell,f,m,top,BAY.earth,wall,false)
+  if(!Array.isArray(f.blockRoof))return
+  let low=top
+  for(const part of f.blockRoof){
+    const high=top+part.h-f.h,p=part.pts
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      const a=m.reverse?i:j,b=m.reverse?j:i
+      const x=p[a],z=p[a+1],dx=p[b]-x,dz=p[b+1]-z,w=hypot(dx,dz)
+      if(!w)continue
+      shell.panel({x,z,c:dx/w,s:dz/w},0,w,low,high,0,BAY.earth,wall,w/3)
+    }
+    cap(shell,{...f,pts:p},m,high,BAY.earth,wall,false)
+    low=high
+  }
+}
+
+export function roofs(shell,f,m,top,bottom,level,compact,wall){
+  if(m.style==='ruin')return terrace(shell,f,m,top,wall)
+  const shed=m.style==='shed'||m.style==='cover'
+  const tile=m.style==='court'||m.rise>0&&!m.plant
+  const options=shed?iron:tile?tiles:deck
+  const color=options[floor(m.r*options.length)]
+  if(m.rise&&!m.plant)ridge(shell,f,m,level,top,color,wall)
+  else{
+    cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
+    if(m.plant)plant(shell,f,m,top,level,compact)
+    else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&['lane','brick','slab'].includes(m.style))solar(shell,f,m,top)
+  }
+  if(f.bot||f.type===5)cap(shell,f,m,bottom,PAINT,0x99958d,true)
+  if(level>=0&&f.posts)for(const post of f.posts){
+    const frame={x:post.x,z:post.z,c:1,s:0}
+    shell.box(frame,-.106,.106,post.base,bottom,-.106,.106,0xbcbeb9)
+    if(level===2){
+      shell.box(frame,-.152,.152,post.base,post.base+.67,-.152,.152,0x777d79)
+      shell.box(frame,-.214,.214,bottom-.35,bottom,-.214,.214,0xa0a09b)
+    }
+  }
+}

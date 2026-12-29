@@ -25,6 +25,7 @@ import {drawTang} from '../tang/view.js'
 import {drawCultural} from '../cultural/view.js'
 import {drawMuseums} from '../museums/view.js'
 import {drawDaming} from '../daming/view.js'
+import {drawChanba} from '../chanba/view.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -44,7 +45,7 @@ export class XiAnTiles extends SurveyStream{
       [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
       [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
       [data.stations,drawStations],[data.cultural,drawCultural],
-      [data.museums,drawMuseums],[data.daming,drawDaming]
+      [data.museums,drawMuseums],[data.daming,drawDaming],[data.chanba,drawChanba]
     ]){
       for(const id of area.tiles.keys()){
         data.anchors.add(id)

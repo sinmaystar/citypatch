@@ -28,6 +28,7 @@ import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsDistrict,districts} from './districts.js'
 import {stationGrade} from './stations/survey.js'
+import {chanbaGrade} from './chanba/grade.js'
 import {airfieldFixtures} from './airport/equipment.js'
 
 class Xian extends Survey{
@@ -37,7 +38,7 @@ class Xian extends Survey{
     const area=this.region=region(extra,this.grade)
     this.bounds=area.bounds
     const sampled=area.grade
-    this.grade=area.grade=(x,z)=>stationGrade(x,z,sampled(x,z))
+    this.grade=area.grade=(x,z)=>chanbaGrade(x,z,stationGrade(x,z,sampled(x,z)))
     this.zone=area.zone
     this.shore=waterways(area)
     this.inlandWater=true

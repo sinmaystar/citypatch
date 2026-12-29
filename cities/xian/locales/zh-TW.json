@@ -111,5 +111,9 @@
   "map.stops.north-pool.name": "曲江池北池",
   "map.stops.north-pool.description": "從石橋西端過橋，往東走到暢觀樓。",
   "map.stops.changguan.name": "暢觀樓",
-  "map.stops.changguan.description": "從北池岸邊登上臺階，進廳看臨窗的席面。"
+  "map.stops.changguan.description": "從北池岸邊登上臺階，進廳看臨窗的席面。",
+  "map.stops.aoti.name": "西安奧體中心",
+  "map.stops.aoti.description": "沿廣場向西登階，穿過東看臺通道看跑道。場地入口在東南角平臺下。",
+  "map.stops.aoti-track.name": "奧體中心跑道",
+  "map.stops.aoti-track.description": "沿跑道繞場一週，經東南角的通道回到廣場。"
 }

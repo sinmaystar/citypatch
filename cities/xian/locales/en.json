@@ -111,5 +111,9 @@
   "map.stops.north-pool.name": "North Qujiang Pool",
   "map.stops.north-pool.description": "Cross the stone bridge and follow the bank east towards Changguan.",
   "map.stops.changguan.name": "Changguan Hall",
-  "map.stops.changguan.description": "Climb the steps from the lake to the dining room overlooking the water."
+  "map.stops.changguan.description": "Climb the steps from the lake to the dining room overlooking the water.",
+  "map.stops.aoti.name": "Xi’an Olympic Sports Centre",
+  "map.stops.aoti.description": "Climb west to the east stand. To reach the field, use the southeast tunnel.",
+  "map.stops.aoti-track.name": "Olympic Stadium track",
+  "map.stops.aoti-track.description": "Run a lap and leave by the southeast tunnel to return to the plaza."
 }

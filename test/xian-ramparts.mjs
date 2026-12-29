@@ -7,6 +7,7 @@ import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
 import {drawRamparts} from '../cities/xian/ramparts/view.js'
+import {pedestrians} from '../cities/xian/life/flow.js'
 
 const city=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(city('survey.bin.gz'))
@@ -212,6 +213,28 @@ const scene=layoutSurface(bytes,JSON.parse(city('survey.json')))
 const world=scene.createSpace(JSON.parse(city('map.json')))
 const {data}=scene
 verifyWalks(data,world,data.surface.bind(data))
+for(const compact of [true,false]){
+ const people=pedestrians(data,compact)
+ const eye={x:-63,z:1028,y:world.height(-63,1028)}
+ const crossing=a=>a.z>978&&a.z<1030&&Math.abs(a.x+63)<6
+ let looking=0,walking=0
+ for(let i=0;i<112;i++){
+  people.update(i*.178,eye,15.6)
+  const deck=data.life.walkers.filter(crossing)
+  assert.ok(deck.length>=10,'empty bridge in visiting hours')
+  for(const a of deck){
+   const {x,y,z}=a
+   assert.ok(Math.abs(x+63)>1.1)
+   assert.ok(Math.abs(world.height(x,z,y+.22)-y)<.023,'visitor left the bridge')
+   assert.ok(!world.move({x,y,z},0,0,.347,1.7,.14))
+   if(a.photo)looking++
+   if(a.speed>.41)walking++
+  }
+ }
+ assert.ok(looking&&walking>500)
+ people.update(21,eye,23.75)
+ assert.equal(data.life.walkers.filter(crossing).length,0)
+}
 for(const tree of data.plants.trunks(-39,-1864,42)){
  assert.ok(!data.ramparts.reserve(tree.x,tree.z),'tree growing from the paved north barbican')
 }

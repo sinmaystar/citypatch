@@ -1,0 +1,29 @@
+// The moat floor and the drawbridge deck differ by almost five metres.
+// Resolve feet against the same inclined slabs used by the player.
+export function approaches(data){
+  const subject={x:-63,z:969}
+  const height=(x,z)=>data.ramparts.surface(x,z,data.grade(x,z)+1.5)
+  const paths=[]
+  function path(from,to,spacing,extra){
+    paths.push({from,to,spacing,kind:'wall',open:8,close:22,height,subject,...extra})
+  }
+  const span={
+    social:true,
+    canStand(x,z,r){
+      const u=Math.abs(x+63)
+      return u>1.1+r&&u<5.378-r&&z>978&&z<1030
+    }
+  }
+  path([-65.17,1029.29],[-66.54,979.32],4.94,span)
+  path([-59.66,981],[-60.93,1029.52],5.41,span)
+  path([-67.19,997.43],[-67.38,1026.6],7.91,span)
+  path([-58.69,1026.1],[-58.49,996.5],8.35,span)
+  // Visitors waiting at the two screening lines, leaving the central
+  // opening clear for people entering on foot or wheeling a bicycle.
+  for(const x of [-75,-71,-55]){
+    path([x,1032.39],[x+.25,1041.84],2.09,{waiting:0})
+  }
+  path([-81,1051],[-65.72,1043],4.54,{social:true})
+  path([-59.54,1040.2],[-45.67,1052],4.68,{social:true})
+  return paths
+}

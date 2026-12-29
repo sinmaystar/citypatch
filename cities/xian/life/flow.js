@@ -122,8 +122,9 @@ function spawn(data,point,hour,wet,player,vehicles,t,others,friend){
     !route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
   const counterYaw=browse?.[dir>0?0:1],phase=rand()
   const wait=friend?friend.wait:route.waiting!=null?t+7+rand()*25:browse?t+3+rand()*8:pause?t+1+rand()*5:0
-  const sightseeing=kind==='tower'&&(seed%7<3||style===1||style===4)
-  const tower=sightseeing?data.heritage.find(h=>h.id===(x< -223?'drum':'bell')):null
+  const sightseeing=seed%7<3||style===1||style===4
+  const tower=!sightseeing?null:route.deck?.subject??
+    (kind==='tower'?data.heritage.find(h=>h.id===(x< -223?'drum':'bell')):null)
   const gaze=route.waiting??(tower?atan2(tower.x-x,z-tower.z)+(route.deck?.overlook?PI:0):null)
   return {x,y,z,at,seed,heading,gaze,yaw:counterYaw??(pause?gaze:null)??heading,counterYaw,role,street:route.street,style,height,width,
     r,route,dir,pace,threshold,speed:pause?0:pace,phase,wait,stall:0,
@@ -192,7 +193,7 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
   if(mate&&abs(y-mate.y)<.39&&(mate.x-x)**2+(mate.z-z)**2<2.45**2){
     facing=atan2(mate.x-x,z-mate.z)
   }
-  const photo=(a.style===1||a.style===4)&&route.kind==='tower'&&a.gaze!=null&&
+  const photo=(a.style===1||a.style===4)&&(route.kind==='tower'||route.deck?.subject)&&a.gaze!=null&&
     rest&&!chatting&&!a.umbrella&&facing==null
   const aimed=chatting?atan2(dx,-dz):a.ordering?a.counterYaw:
     !rest?a.heading:photo?a.gaze:route.waiting!=null?route.waiting+a.look*.72:

@@ -1,5 +1,6 @@
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {face,position} from '../heritage/layout.js'
+import {approaches} from '../ramparts/visitors.js'
 const east=Math.PI/2,south=Math.PI
 
 // Reversible street furniture, not surveyed businesses. Local -Z is the
@@ -15,7 +16,7 @@ const markets=[
 
 export function installLife(data){
   if(data.life)return data.life
-  const paths=[]
+  const paths=data.ramparts?approaches(data):[]
   for(const site of data.heritage??[]){
     const bell=site.id==='bell'
     if(!bell&&site.id!=='drum')continue

@@ -26,7 +26,6 @@ const paths=[
   [-84,188,-83,82,39,'delivery'],[-84,313,-83,167,43,'delivery'],
   [-88,280,-87,414,6,'centre'],[-85,455,-85,621,6,'centre'],
   [21,722,146,722,4,'wall'],[34,718,107,718,4.5,'wall'],
-  [-69,994,-70,1028,5.4,'wall'],[-58,1029,-60,983,4.7,'wall'],
   [-71,1034,-66.4,1079,5.9,'wall'],[-57.5,1078,-55,1034,4.1,'wall'],
   [-66,1078,-69,1131,6.9,'wall'],[-58.5,1132,-60.8,1079,5.6,'wall'],
   [-70,1133,-89,1147,5.7,'wall'],[-42,1149,-58,1134,4.9,'wall'],
@@ -165,7 +164,7 @@ export function routes(data,p,radius,hour,extent){
   }
   for(const deck of data.life.paths){
     if(hour>=deck.open&&hour<deck.close){
-      line(...deck.from,...deck.to,deck.spacing,deck.kind,deck.street,0,deck)
+      line(...deck.from,...deck.to,deck.spacing,deck.kind,deck.street,0,deck,deck.social,deck.waiting)
     }
   }
   for(const path of paths)line(...path)

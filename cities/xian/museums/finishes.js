@@ -15,6 +15,7 @@ export const P={
   label:paint(0xe9d7ba,1.21,0,.11),inkBoard:paint(0x613329,.97,18,.08),
   poster:paint(0x9c2f24,1.11,18,.16),overhang:paint(0x100c09,0,2),
   turf:paint(0x687337,.13,15,.09),orange:paint(0xe25122,.41),
+  barrel:paint(0x56514d,.56,21,.29),fired:paint(0x5e5650,.6,21,.26),drip:paint(0x686055,.72,20,.19),
   tiles:paint(0x565451,.71,3,.22),tin:paint(0x777b76,.61,3,.37),
   eave:paint(0xcfb384,1.11,4,.18),screen:paint(0xc4b59d,.93,5,.16),
   soffit:paint(0x685e4e,.59,6,.14),turquoise:paint(0x254537,.75,7,.78),
@@ -119,6 +120,24 @@ const surface=`
     float ink=texture(inscriptions,vec3(uv.x,1.-uv.y,kind-64.)).r;
     if(ink<.244)discard;
     pigment*=mix(.57,1.,ink);
+  }else if(kind>20.5){
+    float seam=rule(uv.y,.031);
+    float dry=texture2D(grain,face*.18).b-.5;
+    float arc=sin(3.141593*uv.x);
+    pigment*=.792+.209*arc+dry*.838+grit.r*.57-.331*seam;
+    relief=.0021*grit.b-.004*seam;
+    gloss*=.73+.37*arc;
+  }else if(kind>19.5){
+    vec2 q=uv-.5;
+    float r=length(q),a=atan(q.y,q.x);
+    float petal=.22+.072*cos(6.*a);
+    float flower=1.-smoothstep(.009,.046,abs(r-petal));
+    float band=1.-smoothstep(.007,.033,abs(r-.376));
+    float boss=1.-smoothstep(.066,.112,r);
+    float detail=1.-smoothstep(.05,.23,fwidth(r));
+    float ridges=(flower+.63*band+boss)*detail;
+    pigment*=.798+.517*ridges+.38*grit.b;
+    relief=.0091*ridges;
   }else if(kind>18.5){
     float shadow=.19+.69*(1.-smoothstep(.06,.95,uv.y));
     float lip=smoothstep(0.,.13,uv.y);

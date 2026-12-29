@@ -27,7 +27,9 @@ function ridgeTop(x){
 function pitch(m,site,w,d,eave,rise,run,kick,finish='tiles',edge=.3){
   const [dx,dz]=Array.isArray(run)?run:[run,run]
   const scale=min(1.45,max(.27,min(w,d)*.091))
-  const roof=m.piece('roof',site,0,0,{w,d,eave,rise,dx,dz,kick,finish,edge,scale})
+  const front=site.kind==='entry'||site.kind==='hall'||site.kind==='eastPorch'
+  const lip=front?.095:0,back=site.kind==='entry'?lip:0
+  const roof=m.piece('roof',site,0,0,{w,d,eave,rise,dx,dz,kick,finish,edge,scale,lip,back,building:site.kind})
   const {x,z,y,angle}=roof,c=cos(angle),s=sin(angle)
   const u=w-dx,v=d-dz
   function top(p,q){
@@ -57,6 +59,8 @@ function pitch(m,site,w,d,eave,rise,run,kick,finish='tiles',edge=.3){
     const block=m.block(roof,a,b,p,q,eave+rise,eave-edge)
     block.roofY=top
   }
+  if(lip)slab(0,d+lip/2,w*2,lip)
+  if(back)slab(0,-d-back/2,w*2,back)
   if(min(u,v)<.04)slab(0,0,w*2,d*2)
   else for(const k of [-1,1]){
     slab(k*(u+dx/2),0,dx,d*2)
@@ -126,7 +130,7 @@ export function cover(m,site){
     case 'rotunda':
       pitch(m,site,34.76,34.8,6.81,2.08,[11.27,11.31],.26,'tin',.46)
       pitch(m,site,28.72,28.72,12.78,1.01,12.8,.17,'tin',.51)
-      pitch(m,{...site,x:x+30.76},15.12,5.85,7.63,1.01,5.85,.22,'tin')
+      pitch(m,{...site,kind:'eastPorch',x:x+30.76},15.12,5.85,7.63,1.01,5.85,.22,'tin')
       for(const a of [-1,1])for(const b of [-1,1]){
         const corner={...site,x:x+a*20.44,z:z+b*20.44}
         pitch(m,corner,5.24,5.24,15.22,1.08,5.24,.38,'tin')

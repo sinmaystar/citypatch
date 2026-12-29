@@ -1,5 +1,6 @@
 import {turned} from '../tang/carpentry.js'
 import {roofHeight,ridgeProfile} from './cover.js'
+import {courses} from './tiles.js'
 import {P} from './finishes.js'
 
 const {abs,min,max,round}=Math
@@ -11,11 +12,14 @@ export function roof(batch,site){
   const {w,d,eave:y,rise,dx,dz,scale,edge}=site
   const finish=P[site.finish]
   const small=max(w,d)<1
-  const rows=level<0||small?1:level===0?2:level===1||rise<2.01?3:5
-  const span=level<0||small?2:level===0?4:level===1||max(w,d)<11?6:10
   const upper=w-dx<.04||d-dz<.04
+  const rows=level<0||small?1:level===0?2:level===1||rise<2.01||site.building==='hall'&&!upper?3:5
+  const span=level<0||small?2:level===0?4:level===1||max(w,d)<11?6:10
   for(let face=0;face<4;face++){
     const g=batch.facade(site,face)
+    const lip=face===0?site.lip:face===2?site.back:0
+    const cap=level===2&&lip>0
+    if(cap)courses(g,site,rows,span,lip)
     const half=face%2?d:w,depth=face%2?w:d
     const side=face%2?dz:dx,pitch=face%2?dx:dz
     const point=(u,t,offset=0)=>[u*(half-side*t),
@@ -32,11 +36,17 @@ export function roof(batch,site){
       if(level<0)continue
       const p=point(l,0,-edge),q=point(r,0,-edge)
       g.quad(P.eave,p,q,point(r,0),point(l,0),[p[0]*3.8,0,q[0]*3.8,1])
+      if(lip){
+        const over=(x,h)=>[x[0],x[1]+h,x[2]+lip-.01]
+        const a=point(l,0),b=point(r,0)
+        g.quad(P.rolled,over(a,-.071),over(b,-.071),over(b,0),over(a,0))
+        g.quad(P.rolled,over(a,0),over(b,0),b,a)
+      }
       const back=min(1,6/pitch)
       g.quad(P.soffit,p,q,point(r,back,-edge),point(l,back,-edge),
         [p[0],0,q[0],pitch*back],[1,1,.4,.4])
       if(small||level<1)continue
-      g.quad(P.rolled,point(l,0),point(r,0),point(r,0,.09),point(l,0,.09),
+      if(!cap)g.quad(P.rolled,point(l,0),point(r,0),point(r,0,.09),point(l,0,.09),
         [p[0]*4.6,.23,q[0]*4.6,.73])
       if(level===2)g.quad(P.linear,p,q,point(r,0,-edge+.038),point(l,0,-edge+.038))
     }

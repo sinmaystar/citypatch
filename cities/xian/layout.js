@@ -17,6 +17,7 @@ import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
+import {installCourtyards} from './courtyards/layout.js'
 import {refineBlocks} from './blocks/layout.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
@@ -135,6 +136,7 @@ export function layoutSurface(bytes,description,extra){
   data.supports=supports(data)
   installMetro(data)
   passage.foundations()
+  installCourtyards(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded

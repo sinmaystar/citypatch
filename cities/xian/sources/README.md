@@ -97,3 +97,7 @@ The line of the wall and the tower positions follow the OpenStreetMap survey. In
 The hotel frontage and three shorter neighbours use the four original OSM outlines. The public path connects Beidajie to Zhonglou B at the long eastern wall. The local survey places a JI Hotel near the northern end, an Honor shop near the southern end and Hailin Mansion behind them. No floor plans or complete facade survey were available. The heights, other shops, interior displays, paving, trees and furniture are interpretations. Do not use these entrances as real-world directions.
 
 The eight prints inside the photo studio come from original in-engine views of the Bell Tower, Zhenguan Square, Shuyuanmen, the Giant Wild Goose Pagoda, the north skyline, Beiyuanmen, Anyuanmen and the lane at Xiangzimiao. The contact sheet in `zhonglou/studio.webp` is used only in the small photo frames.
+
+## Interpreted street furniture
+
+The arched covers at the two South Street stairs use the profiles visible in [Daugilas’s 2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) as a reference. Their heights, frames and signs are estimates. The photo is not included. The [residential court placements](../courtyards/README.md) also infer furniture from clear spaces in this survey. Neither the furniture nor the parked vehicles are observations of individual homes.

@@ -1,5 +1,8 @@
 import {Masonry} from '../heritage/mesh.js'
 import {material,M} from './finishes.js'
+import {gymnasium} from './gym.js'
+import {aquatics,booth} from './aquatics.js'
+import {trail,disc,seat,lamp,practice} from './paths.js'
 import {bowl} from './bowl.js'
 import {flower} from './flower.js'
 import {steps,ramp,concourse} from './concourse.js'
@@ -9,6 +12,14 @@ export function drawChanba(root,data,tile,level,uniforms){
   for(const site of data.chanba.tiles.get(tile.id)){
     const f=batch.facade(site)
     switch(site.kind){
+    case 'trail':trail(f,site);break
+    case 'disc':disc(f,site);break
+    case 'seat':seat(f,site);break
+    case 'lamp':lamp(f,site);break
+    case 'practice':practice(f,site,data);break
+    case 'gym':gymnasium(f);break
+    case 'pool':aquatics(batch,site);break
+    case 'booth':booth(f,site);break
     case 'stadium':bowl(f);flower(f);concourse(batch,site,root);break
     case 'landing':f.box(0,-1.18,0,site.w,1.22,site.d,M.alu);break
     case 'ramp':ramp(f,site);break

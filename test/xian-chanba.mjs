@@ -87,3 +87,74 @@ for(const level of [-2,-1,0,1,2]){
   assert.ok(Math.abs(gate-382.14)<.02,'Passage floor at level '+level)
   for(const child of venue.children)child.geometry.dispose()
 }
+
+const court=space.map.courts.all.find(q=>q.osm===7194)
+assert.ok(court&&court.kind==='basketball'&&!court.half)
+assert.equal(court.width,15)
+assert.equal(court.length,28)
+assert.equal(court.hoops.length,2)
+assert.ok(Math.abs(court.y-375.047)<.002)
+function gymPoint(u,v){
+  const p=court.point(u,v)
+  return [p.x,p.z]
+}
+for(const sign of [-1,1]){
+  walk('Side portal',[gymPoint(sign*121,0),gymPoint(0,0)])
+  walk('End portal',[gymPoint(0,sign*121),gymPoint(0,sign*20),gymPoint(3,sign*17),gymPoint(3,0)])
+  blocked(...gymPoint(28,sign*8),court.y)
+  walk('Baseline',[gymPoint(-7.5,sign*14),gymPoint(-1,sign*14),gymPoint(-1,sign*13),gymPoint(1,sign*13),gymPoint(1,sign*14),gymPoint(7.5,sign*14)])
+  walk('Sideline',[gymPoint(sign*7.5,-14),gymPoint(sign*7.5,14)])
+  const {pole,rim}=court.hoops.find(h=>h.side===sign)
+  assert.ok(Math.abs(rim.y-378.097)<.002)
+  assert.ok(space.move({x:pole.x-.42,z:pole.z,y:court.y},.2,0,.37,1.82,.34,'pedestrian'))
+}
+assert.ok(data.chanba.indoors(court.spawn))
+
+
+const poolPoint=(u,v=0)=>[
+  7408.344+u*Math.cos(.133)-v*Math.sin(.133),
+  -13095.094+v*Math.cos(.133)+u*Math.sin(.133)
+]
+walk('Aquatics entrance',[poolPoint(-98),poolPoint(-36.1)])
+walk('Poolside',[poolPoint(-46),poolPoint(-46,17),poolPoint(52,17)])
+walk('Diving tower',[poolPoint(98),poolPoint(42.1)])
+blocked(...poolPoint(-36.5,1.25),373.465)
+blocked(...poolPoint(-31,13.2),373.465)
+for(const [u,v,depth] of [[-36,14,2.5],[20,45,5.5]]){
+  for(const sign of [-1,1]){
+    const start=sign<0?v:u
+    const [a,b]=poolPoint(start-sign*.5),p={x:a,z:b,y:373.465}
+    for(let i=0;i<=(v-u)*10+10;i++){
+      const off=.1*i-.5,[x,z]=poolPoint(start+sign*off)
+      assert.ok(!space.move(p,x-p.x,z-p.z,.34,1.77,.45,'pedestrian'),'Clear swim lane')
+      const wet=off>.001&&off<v-u-.001
+      if(Math.abs(off)<.001||Math.abs(off-v+u)<.001)continue
+      const water=space.map.water(x,z),floor=space.ground(x,z,p.y+.46)
+      assert.equal(wet,!space.map.enclosed(p)&&floor<water-.32)
+      assert.ok(Math.abs(floor-(wet?373.422-depth:373.465))<.002)
+      p.y=Math.max(floor,water)
+    }
+  }
+}
+for(const level of [-2,0,2]){
+  const halls=cluster(7326,-12914,236,level)
+  const gymRoof=below(halls,7288,480,-12738)
+  assert.ok(gymRoof>413&&gymRoof<415)
+  const [x,z]=poolPoint(-11,1.2)
+  assert.ok(Math.abs(below(halls,x,475,z)-403.45)<.12)
+  if(level>=0){
+    assert.ok(Math.abs(below(halls,x,380,z)-373.422)<.003)
+    const [a,b]=poolPoint(43.5)
+    assert.ok(Math.abs(below(halls,a,389,b)-383.422)<.03)
+    const [u,v]=gymPoint(7,2)
+    assert.ok(Math.abs(below(halls,u,382,v)-375.022)<.003)
+    for(const [start,end,y] of [[gymPoint(-104,0),gymPoint(0,0),376.7],[poolPoint(-99),poolPoint(27),375.1]]){
+      const origin=new Vector3(start[0],y,start[1])
+      const d=new Vector3(end[0],y,end[1]).sub(origin)
+      const ray=new Raycaster(origin,d.clone().normalize(),0,d.length())
+      const wall=ray.intersectObject(halls)[0]
+      assert.ok(!wall,'Occlusion inside the entrance at '+wall?.point.toArray())
+    }
+  }
+  for(const child of halls.children)child.geometry.dispose()
+}

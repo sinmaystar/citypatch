@@ -1,5 +1,6 @@
 import {lettering} from './signs.js'
-import {arena} from './grade.js'
+import {caustics} from './caustics.js'
+import {arena,gym,pool} from './grade.js'
 import * as T from 'three'
 import {paint} from '../heritage/finishes.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -19,7 +20,12 @@ export const M={
   seats:paint(0xdbaa50,.31,8,.07),riser:paint(0x826039,.31,8,.03),
   nets:paint(0xf8f8f1,.55,9),panel:paint(0x354454,.83,10,.36),
   steps:paint(0x9c9d9d,.21,12,.12),tread:paint(0xa6a6a1,.26,13,.11),
-  door:paint(0x4b5458,.4,11,.25),gold:paint(0xf0ab32,.52,0,.18)
+  maple:paint(0xb59872,.71,14,.22),ribbon:paint(0xc9dbfa,1.57,15),
+  blue:paint(0x397295,.84,8,.07),azure:paint(0x4399be,.81,8,.05),
+  practice:paint(0x638448,.27,22),rose:paint(0xb7b4af,.31,20,.09),splash:paint(0x507d93,.19,21),
+  track:paint(0x8a5046,.19,1),path:paint(0xd9c29e,.16,1),wood:paint(0x935839,.17),
+  water:paint(0xffffff,.93,17,.47),tile:paint(0xd2d4d1,.72,18,.12),
+  rope:paint(0xffffff,.77,19,.28),silver:paint(0xe7e9ea,.82,16,.46),door:paint(0x4b5458,.4,11,.25),gold:paint(0xf0ab32,.52,0,.18)
 }
 
 const ground=`
@@ -120,11 +126,22 @@ export function material(uniforms){
         shade=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         coat=inlay*vec4(1.,.05,1./255.,1.);
       `)
-    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+s.fragmentShader
+    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+caustics+s.fragmentShader
       .replace('#include <color_fragment>',`
         float id=floor(coat.x+.5);
         vec3 stadiumPoint=site-vec3(${arena.x}.0,${arena.y},${arena.z}.0);
         vec2 roof=(id>=5.&&id<=7.)?vec2(1.):sunInArena(stadiumPoint);
+        vec3 gymPoint=site-vec3(${gym.x}.0,${gym.y}.0,${gym.z}.0);
+        if(gymPoint.y<28.){
+          float hall=1.-smoothstep(67.,86.,length(gymPoint.xz));
+          roof*=vec2(1.-hall,1.-.33*hall);
+        }
+        vec3 poolPoint=site-vec3(${pool.x},${pool.y},${pool.z});
+        if(poolPoint.y<22.){
+          vec2 q=abs(mat2(.991168,-.132608,.132608,.991168)*poolPoint.xz);
+          float under=1.-smoothstep(-6.,3.,max(q.x-80.,q.y-55.));
+          roof*=vec2(1.-under,1.-.193*under);
+        }
         vec3 face=abs(cross(dFdx(site),dFdy(site)));
         vec2 p=face.y>max(face.x,face.z)?site.xz:face.x>face.z?site.zy:site.xy;
         vec3 tint=shade.rgb;
@@ -212,6 +229,57 @@ export function material(uniforms){
           tint*=.96-.23*stepMask-.14*joint(panel.x*3.,.012);
         }else if(id==13.){
           tint*=.945+.45*fine+.28*stain;
+        }else if(id==14.){
+          vec2 slat=panel*vec2(4.71,.586);
+          slat.y+=floor(slat.x)*.173;
+          float hue=hashStone(floor(slat));
+          tint*=.89+.18*hue+.063*grain.b-.29*max(joint(slat.x,.014),joint(slat.y,.003));
+          lamp=vec3(.97,.94,.92);
+        }else if(id==15.){
+          float wave=sin(6.283*(panel.x-.09*sgTime)-2.7*panel.y);
+          lamp=mix(vec3(1.,.2,.1),vec3(.1,.64,1.),smoothstep(-.58,.02,wave));
+          tint*=lamp;
+        }else if(id==16.){
+          float seam=joint(panel.x,.013);
+          tint*=.973+.033*grain.b-.23*seam;
+          lamp=mix(vec3(.38,.61,1.),vec3(1.,.86,.71),smoothstep(.2,.93,panel.y));
+        }else if(id==17.){
+          tint=poolLight(panel,normalize(cameraPosition-site),grain);
+          lamp=vec3(.91,.97,1.);
+        }else if(id==18.){
+          float seam=max(joint(panel.x/.3,.007),joint(panel.y/.3,.007));
+          tint*=.98+.08*grain.b-.48*seam;
+          lamp=vec3(.91,.97,1.);
+        }else if(id==19.){
+          float r=panel.x,edge=joint(r*8.,.039);
+          tint*=.981-.31*edge-.16*joint(r,.02);
+          lamp=vec3(.91,.97,1.);
+        }else if(id==20.){
+          float r=length(panel),a=atan(panel.y,panel.x);
+          float wave=cos(12.*a)*1.08;
+          float ring=min(abs(r-34.+wave),abs(r-44.+wave));
+          float edge=min(ring,min(abs(r-22.),abs(r-53.)));
+          float line=1.-smoothstep(.91,1.22,edge);
+          float center=1.-smoothstep(12.6,13.,r);
+          vec2 paving=vec2(r*.94,a*17.1887);
+          tint=mix(vec3(.345),vec3(.694,.697,.685),max(line,center));
+          tint*=.96+.39*fine+.35*stain-.29*max(joint(paving.x,.008),joint(paving.y,.004));
+          gloss+=sgWet*.49;
+          light+=.22*line;
+        }else if(id==21.){
+          vec2 q=vec2(panel.x,abs(panel.y));
+          float r=length(q-vec2(.0,4.6));
+          tint=mix(tint,vec3(.054,.196,.201),smoothstep(.05,.4,cos(r*1.5)));
+          tint=mix(tint,vec3(.121,.234,.112),1.-smoothstep(3.,3.2,r));
+          tint*=.94+.58*fine;
+        }else if(id==22.){
+          vec2 q=abs(panel);
+          float line=abs(max(q.x-25.,q.y-17.));
+          float penaltyArea=abs(max(18.2-q.x,q.y-8.));
+          line=min(line,min(q.x,abs(length(q)-5.)));
+          line=min(line,min(penaltyArea,abs(max(22.4-q.x,q.y-4.5))));
+          tint*=.856+.13*sin(panel.x*1.2)+fine;
+          if(q.x<25.08&&q.y<17.08)tint=mix(tint,vec3(.845),stroke(line,.055,.29*length(fwidth(q))+.002));
         }else if(id>=40.){
           tint=printSign(id-40.,panel);
           tint*=tint;

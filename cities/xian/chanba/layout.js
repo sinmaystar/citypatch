@@ -1,13 +1,40 @@
 import {District} from '../tang/layout.js'
 import {stadium} from './stadium.js'
+import {sports} from './sports.js'
+import {campus} from './campus.js'
+import {pool} from './grade.js'
+import {aquatics,depth,water} from './pool.js'
+
+class Riverside extends District{
+  water(x,z){
+    if(depth(x,z))return pool.y+water
+  }
+  surface(x,z,upTo,y){
+    const bed=depth(x,z)
+    return super.surface(x,z,upTo,bed?pool.y+water-bed:y)
+  }
+  indoors(p){
+    // A roof can shelter people on the perimeter. The on-foot controller
+    // treats enclosed floors as dry, so leave the basins swimmable.
+    return !depth(p.x,p.z)&&super.indoors(p)
+  }
+}
+
+const survey=new Map([
+  [6752.5,-12991.375],[7194.5,-12725],[7311.875,-13045.5],
+  [6760.75,-13173.125],[7160.625,-12656.125]
+])
 
 export function claimsChanba(f){
-  return f.pts[0]===6752.5&&f.pts[1]===-12991.375
+  return survey.get(f.pts[0])===f.pts[1]
 }
 
 export function installChanba(data){
   if(data.chanba)return data.chanba
-  const park=new District(data)
+  const park=new Riverside(data)
   stadium(park)
+  sports(park)
+  aquatics(park)
+  campus(park)
   return data.chanba=park
 }

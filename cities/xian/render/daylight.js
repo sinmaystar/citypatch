@@ -197,10 +197,11 @@ export function daylight(scene,renderer,map,touch,software){
     const density=(.00031+.000054*state.night+.000155*state.cover+.00093*state.rain+.00031*morning+.000096*late)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
     fill.intensity+=.348*state.night
-    fill.intensity*=1+.098*state.day+.268*late
-    fill.color.lerp(penumbra,.31*late).lerp(honey,.34*late)
-    fill.groundColor.lerp(clay,.56*late)
-    sun.intensity*=.944+.095*late
+    const direct=u.sgDirect.value*state.day
+    fill.intensity*=1+.098*state.day+.268*late-direct*(.082+.187*late)
+    fill.color.lerp(penumbra,.31*late).lerp(honey,.17*late)
+    fill.groundColor.lerp(clay,.43*late)
+    sun.intensity*=.992+.357*late
   }
   map.clock={
     read:state.read,
@@ -218,10 +219,16 @@ export function daylight(scene,renderer,map,touch,software){
     residents.update(t,camera,p)
     sky.position.copy(camera.position)
     const anchor=sun.target.position.copy(p)
+    // Spend more of the sharp shadow map on the visible side of the street.
+    // Keep the light-space grid snapped when the player turns in place.
+    const forward=camera.matrixWorld.elements
+    const look=extent*.34
+    anchor.x-=forward[8]*look
+    anchor.z-=forward[10]*look
     axis.set(0,1,0).cross(direction).normalize()
     up.copy(direction).cross(axis).normalize()
     for(const d of [axis,up]){
-      const station=p.dot(d)
+      const station=anchor.dot(d)
       anchor.addScaledVector(d,Math.round(station/texel)*texel-station)
     }
     sun.position.copy(anchor).addScaledVector(direction,415)

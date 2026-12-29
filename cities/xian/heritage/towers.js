@@ -11,7 +11,7 @@ const pineBar=paint(0x334f40,.87,3,.23)
 const whitewash=paint(0xe9ceb3,1.73,3,.03)
 const casework=paint(0x73311f,.83,3,.11)
 const lowerScreen=paint(0xb9a396,.59,7,.09)
-const urn=paint(0xe5b552,1.43,3,.87)
+const urn=paint(0xf3c662,1.81,3,.89,lightKind.copper)
 const ridgeline=paint(0x746340,1.13,3,.57)
 const cypress=paint(0x363628,2.3,3)
 

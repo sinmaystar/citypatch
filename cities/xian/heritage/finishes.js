@@ -7,7 +7,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 export function tablet(text){
@@ -293,8 +293,8 @@ export function finish(uniforms){
  mat.customProgramCacheKey=()=> 'xian_heritage'
  mat.onBeforeCompile=shader=>{
   patterns??=prints()
-  const {sgNight,sgLightDir,sgWet}=uniforms
-  Object.assign(shader.uniforms,{sgNight,sgLightDir,sgWet,xaPrint:{value:patterns}})
+  const {sgNight,sgLightDir,sgDirect,sgWet}=uniforms
+  Object.assign(shader.uniforms,{sgNight,sgLightDir,sgDirect,sgWet,xaPrint:{value:patterns}})
   const varyings=`
    varying vec3 xaWorld;
    varying vec3 xaNormal;
@@ -315,7 +315,7 @@ export function finish(uniforms){
   `)
   shader.fragmentShader=varyings+`
    uniform highp sampler2DArray xaPrint;
-   uniform float sgNight,sgWet;
+   uniform float sgNight,sgWet,sgDirect;
    uniform vec3 sgLightDir;
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    float layer=xaFinish.x;
@@ -344,11 +344,19 @@ export function finish(uniforms){
      float height=clamp(-xaUV.y*.47,0.,1.);
      if(power>1.){
       float low=exp(-2.64*height);
+      float course=floor(-xaUV.y*32.)/32.;
+      float bed=texture(xaPrint,vec3(vec2(xaUV.x*.27,course*1.64),3.)).r;
+      float chip=texture(xaPrint,vec3(xaUV*vec2(.34,.47),3.)).r;
+      float wear=smoothstep(.41,.76,1.-bed*.42-stain*.19-chip*.39);
+      float axis=abs(xaUV.x*4.);
+      float streak=exp(-.9*abs(axis-4.86))+.4*exp(-.57*abs(axis-10.2));
+      tint*=vec3(1.049,1.014,.925)*(.996-wear*.328-.164*streak*height);
       float uplight=.834+.131*pool+.321*pool*pool*low;
       float cornice=smoothstep(.85,.994,height);
       power*=(.297+1.923*low+.268*cornice)*mix(uplight,.918,smoothstep(.325,.84,height));
       lampColor=mix(vec3(1.393,.592,.077),vec3(.886,.611,.367),smoothstep(.047,.93,height));
       lampColor+=vec3(.137,.109,.075)*cornice;
+      power*=.76+.28*pool+.35*low*pow(pool,8.);
      }else power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
      tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
     }
@@ -357,11 +365,12 @@ export function finish(uniforms){
     float bay=fract((xaUV.x*4.-5.)/5.5+.5)-.5;
     float spotGain=exp(-6.8*bay*bay);
     float threshold=smoothstep(.25,.915,xaTint.a);
-    float bayLight=.36+.317*spotGain;
+    float bayLight=.212+.449*spotGain;
     float stone=texture(xaPrint,vec3(xaUV*vec2(.5,.751),3.)).r;
-    tint*=.82+.276*stone;
+    tint*=(.614+.27*stone)*(.52+.48*threshold);
     lampColor=mix(vec3(1.,.482,.173),vec3(1.315,.701,.284),threshold);
     power*=bayLight*(.86+.46*threshold);
+    power*=mix(.67,1.74,smoothstep(.54,.95,xaTint.a))*(.7+.6*threshold);
    }
    if(lamp>4.5)lampColor=vec3(1.,.932,.71);
    if(abs(lamp-${lightKind.roof}.)<.5){
@@ -408,6 +417,14 @@ export function finish(uniforms){
       outgoingLight*(.21+beam*2.03)+contour*gloss*vec3(.43,.296,.113),sgNight);
    }
    vec3 eye=normalize(vViewPosition);
+   if(abs(lamp-${lightKind.copper}.)<.5){
+    vec3 worldRay=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+    float sky=smoothstep(-.38,.31,worldRay.y);
+    float glow=pow(max(0.,dot(worldRay,sgLightDir)),6.);
+    float peak=pow(max(0.,dot(worldRay,sgLightDir)),52.);
+    float light=.055+.34*sky+sgDirect*(2.83*glow+5.3*peak);
+    outgoingLight+=vec3(1.,.675,.23)*light*(1.-sgNight);
+   }
    float shininess=16.+gloss*90.;
    float spec=pow(max(0.,dot(normal,normalize(sun+eye))),shininess);
    float rim=pow(max(0.,1.-dot(eye,normal)),4.);

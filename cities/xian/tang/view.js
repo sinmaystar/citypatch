@@ -1,3 +1,8 @@
+import {nelumbo} from './nelumbo.js'
+import {landing,pedalo} from './marina.js'
+import {boulder,reeds} from './marsh.js'
+import {rotunda} from './rotunda.js'
+import {helang} from './helang.js'
 import {bamboo,skiff} from './skiff.js'
 import {nightWall} from './stars.js'
 import {sancai,apricot} from './orchard.js'
@@ -22,7 +27,7 @@ import {mirror} from './mirrors.js'
 import {lotus} from './lotus.js'
 import {floating,fan} from './afloat.js'
 
-const draw={bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
+const draw={nelumbo,landing,pedalo,boulder,reeds,rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
   paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 

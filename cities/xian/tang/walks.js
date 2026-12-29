@@ -87,7 +87,7 @@ export function walkline(t,points,w,options={}){
     const angle=atan2(a.x-b.x,b.z-a.z)
     const site=t.add('walkway',(a.x+b.x)/2,(a.z+b.z)/2,
       {y:a.y,w,d,angle,start:a.start,end:-b.start,rise:b.y-a.y,
-        raised,railing,roof,stone:options.stone,bay:i,last:i===nodes.length-2})
+        raised,railing,roof,postLight:options.postLight,stone:options.stone,bay:i,last:i===nodes.length-2})
     deck(t,site)
     if(spacing){
       const len=hypot(b.x-first.x,b.z-first.z)

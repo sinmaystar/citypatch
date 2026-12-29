@@ -77,6 +77,24 @@ At Xingyuan the east entrance leads through the main hall to the open Wishing Po
 
 The survey provides the gate angle, Xingyuan outline, named places, moorings and shoreline. The [visit note](https://github.com/kaiguang/fgjhsq-com/blob/3e9c825e23e727a06fabaf8cf4398baa2d26799f/poems/2024-05-07-2/index.md) associates the park with the historical spring banquets for successful examination candidates. The blossom planting, ceramic glaze, building elevations, interior passages, merchandise and quay access are estimates. The star panels are decorative designs, with no claim of representing historical charts.
 
+## Qujiang Pool Heritage Park
+
+### West bank and the island
+
+| Place | X, Z (m) | Route |
+| --- | --- | --- |
+| West bank | 3254, 6760 | Look north-east between the willow and the lotus pads. Follow the path north-west to the landing. |
+| West landing | 3227.57, 6729.93 | Turn east onto the gangway, then walk either side of the T-shaped dock. The moored pedal boats are stationary scenery. |
+| Round pavilion | 3222.75, 6847.13 | The path runs directly between the columns and back into the trees. |
+| Inlet footbridge | 3312.23, 6805.63 | Walk south-east across the short footbridge, down the ramp and onto the wooded spit. |
+| East footbridge | 3596.38, 6625.88 | Cross west onto the island and take the southern fork along the island path. |
+| Island's south pavilion | 3506.69, 6679.25 | Walk south from the path to the lookout at the end of the straight pier. |
+| He Lang | 3449, 6617.01 | Look west and follow the two turns to the octagonal gallery. Walk a full circuit around its open lotus pool. |
+
+The bundled survey gives the octagonal footprint, its path and island approach, the southern pavilion, the western rotunda, the paths on the shore and the alignments of both connecting bridges. Short ramps meet the rendered bridge decks, which are several metres above the banks. The old sightseeing guideway and underground transit alignments stay in the transport layer. The park adds no trains.
+
+The [aerial overview](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/qujiang/qujiangchi_z16.jpg) shows a dark wooded island between the gallery and the short eastern bridge, a straight landing to its south, and an oblique west-shore jetty with a wider head. The west jetty location and angle are estimates based on the relative positions of these three features. A [2020 evening account](https://www.sohu.com/a/436652703_189881) describes the bridges, pavilions and light on the lake. Individual plants, moorings, roof profiles, colours, fixtures, columns and internal details are interpretations. The same octagon controls the roof hips, the walkable ring, shelter from rain and the clipping planes of the reflected facade.
+
 ## Verification
 
 Run `node test/xian-tang.mjs` and `node test/xian-tang-lakes.mjs` in the integrated checkout. Each builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.

@@ -1,3 +1,4 @@
+import {lanternPost} from './crossing.js'
 import {P} from './material.js'
 import {lantern,spill} from './carpentry.js'
 
@@ -42,6 +43,11 @@ export function walkway(batch,p){
     }
     if(railing&&level>=0){
       moulding(x,.968,.123,.122,p.stone?P.whiteRidge:stone)
+      if(p.postLight&&level>=1){
+        moulding(x,.921,.146,.036,P.chestnut)
+        moulding(x,.134,.178,.128,P.umber)
+        strip(x+s*.087,.125,x+s*.087,.112,P.ochre)
+      }
       if(level===2){
         strip(x,.46,x,.57,stone)
         strip(x,.21,x,.29,stone)
@@ -53,7 +59,13 @@ export function walkway(batch,p){
       }
       if(!roof){
         g.box(x,-.11,a(x,0)[2],.201,1.22,.201,stone)
-        if(level===2){
+        if(p.postLight){
+          lanternPost(g,x,a(x,0)[2],bay%3===0)
+          if(p.last){
+            g.box(x,rise-.11,b(x,0)[2],.201,1.22,.201,stone)
+            lanternPost(g,x,b(x,0)[2],true,rise)
+          }
+        }else if(level===2){
           g.box(x,1.067,a(x,0)[2],.236,.13,.236,P.ochre)
           if(bay%4===0){
             g.box(x,1.19,a(x,0)[2],.209,.271,.209,P.light)

@@ -19,7 +19,7 @@ export const relief=`
     vec3 n=normalize(patinaNormal);
     normal=dot(n,vViewPosition)<0.?-n:n;
   }
-  if(abs(layer-8.)<.5||abs(layer-9.)<.5||abs(layer-1.)<.5){
+  if(abs(layer-8.)<.5||abs(layer-9.)<.5||abs(layer-1.)<.5||abs(finish.w-24.)<.5){
     vec3 axis=inverseTransformDirection(normal,viewMatrix);
     vec3 w=axis*axis;
     vec3 p=southPoint*vec3(.724,.581,.724);

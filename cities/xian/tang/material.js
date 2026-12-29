@@ -279,6 +279,45 @@ const pigments=`
    albedo*=.871+.176*tile+.326*fleck-.23*frame-.447*seam+.23*band+.454*pitting+.31*damp;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
    ${aisles}
+ }else if(finish.w>27.5){
+   float blush=smoothstep(.4,1.,st.y);
+   float filament=.517+.483*sin(st.x*27.+st.y*7.);
+   albedo=mix(albedo,vec3(.671,.156,.193),blush*(.494+filament*.197));
+   albedo*=.791+filament*.179+.067*st.y+.421*mottled;
+   beam=vec3(.428,.372,.31);
+ }else if(finish.w>26.5){
+   float t=atan(st.y,st.x)+mottled*.035;
+   float r=length(st);
+   float veins=1.-smoothstep(.017,.068,abs(sin(t*10.)));
+   float forks=1.-smoothstep(.036,.092,abs(sin(t*33.+r*37.)));
+   float node=1.-smoothstep(.031,.14,r);
+   albedo*=.811+veins*.241+forks*.146+node*.128+.103*cos(t*14.)+.617*mottled;
+   beam=vec3(.372,.519,.366);
+ }else if(finish.w>25.5){
+   vec2 boards=vec2(st.x*.164,st.y*5.77);
+   boards.x+=floor(boards.y)*.473;
+   float slat=noiseCell(floor(boards));
+   vec2 grainUV=boards*vec2(.74,.271);
+   vec3 wood=texture2D(grain,grainUV).rgb-.5;
+   float seams=max(line(boards.x,.0013),line(boards.y,.026));
+   float knots=abs(wood.g+.157*sin(boards.y*3.+wood.r*4.));
+   albedo*=clamp(.861+slat*.33+wood.g*1.46+wood.b*1.039-.51*seams-knots*.362,.33,1.687);
+   beam=vec3(.92,.627,.31);
+ }else if(finish.w>24.5){
+   albedo*=.57+.436*st.y+.141*line(st.x+.5,.083)+.641*mottled;
+   beam=vec3(.58,.73,.41);
+ }else if(finish.w>23.5){
+   vec2 rock=southPoint.xz+vec2(.437,-.395)*southPoint.y;
+   vec3 rough=texture2D(grain,rock*.612).rgb-.5;
+   float damp=smoothstep(.029,.23,st.x+rough.g*.4);
+   float fleck=texture2D(grain,rock*3.89).b-.5;
+   float vein=sin(dot(southPoint,vec3(9.8,42.11,4.38))+rough.b*8.2+fleck*2.4);
+   float moss=smoothstep(.041,.19,rough.g+rough.b+fleck*.33);
+   albedo=mix(albedo,vec3(.113,.139,.046),moss);
+   albedo*=clamp(.966+rough.b*2.61+rough.r+fleck*1.394+.108*vein,.23,1.87);
+   albedo*=.353+.713*damp;
+   gloss=.596-.482*damp;
+   beam=vec3(.489,.601,.784);
  }else if(finish.w>19.5){
    float age=noiseCell(vec2(floor(st.x),2.));
    vec2 slope=vec2(southPoint.x+.63*southPoint.z,southPoint.y-.32*southPoint.z);
@@ -493,6 +532,10 @@ export function tangFinish(u){
         transformed.y-=uv.x*4.*uv.y*(1.-uv.y)*wave;
       }else if(inlay.w>6.5&&inlay.w<7.5){
         transformed.y+=.047*sin(position.x*.253+position.z*.145+sgTime*1.81);
+      }
+      if(abs(inlay.w-25.)<.5&&inlay.x<.5){
+        float gust=.051*sin(sgTime*1.358+position.z*.38)+.031*sin(sgTime*2.32+position.x*.955);
+        transformed.xz+=vec2(.87,-.48)*gust*uv.y*uv.y;
       }
       southPoint=transformed;
       patinaNormal=normalMatrix*normal;

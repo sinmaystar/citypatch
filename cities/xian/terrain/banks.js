@@ -3,14 +3,17 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh} from '../../../src/models/structures/kit.js'
 import {surveyBounds} from '../../../src/models/structures/buffer.js'
+import {besideTheatre,theatreReflection} from '../modern/reflection.js'
 import {atlas,haze,bearing} from './outlook.js'
 
-const materials=new WeakMap()
+const materials=new WeakMap(),reflections=new WeakMap()
 
-function liquid(data,u){
-  if(materials.has(u))return materials.get(u)
+function liquid(data,u,nearTheatre){
+  const cache=nearTheatre?reflections:materials
+  if(cache.has(u))return cache.get(u)
+  const lake=nearTheatre?theatreReflection(data.modern.lake):null
   const material=new T.ShaderMaterial({
-    uniforms:{...u,...atlas(data),xaCurrent:{value:plate('rock')}},
+    uniforms:{...u,...atlas(data),...lake?.uniforms,xaCurrent:{value:plate('rock')}},
     vertexShader:`
       attribute float depthToBed;
       varying float bed;
@@ -28,6 +31,7 @@ function liquid(data,u){
       varying float bed;
       varying vec3 wp;
       uniform sampler2D xaCurrent;
+      ${lake?.code??''}
 
       vec2 flow(vec2 p){
         mat2 skew=mat2(.7961,.6052,-.6052,.7961);
@@ -62,6 +66,7 @@ function liquid(data,u){
         vec3 color=mix(fill*(.79+humus*.33),sky*.43,fresnel);
         color+=sgSunTint*sgDirect*ripple*(.078+.96*band);
         color+=sgAir*edge*.027*(1.+motion.x);
+        ${lake?'color=lakeReflection(color,wp,eye,motion);':''}
         vec3 farTint=topography(wp,vec3(0.,1.,0.),motion);
         color=airColor(mix(color,farTint,smoothstep(651.,1390.,d)),wp,d);
         gl_FragColor=vec4(color,1.);
@@ -73,7 +78,7 @@ function liquid(data,u){
       }
     `
   })
-  materials.set(u,material)
+  cache.set(u,material)
   return material
 }
 
@@ -104,5 +109,6 @@ export function river(root,data,n,coords,shore,u){
   g.setAttribute('depthToBed',new T.Float32BufferAttribute(bed,1))
   g.setIndex(indices)
   surveyBounds(g)
-  mesh(root,'Pool and river surface',g,liquid(data,u),false,false)
+  const nearTheatre=data.modern?.lake&&besideTheatre(coords)
+  mesh(root,'Pool and river surface',g,liquid(data,u,nearTheatre),false,false)
 }

@@ -1,3 +1,4 @@
+import {drawRamparts} from '../ramparts/view.js'
 import {drawRoundabout} from '../streets/plaza.js'
 import {plan} from './plan.js'
 import {drawHeritage} from '../heritage/view.js'
@@ -28,6 +29,7 @@ export class XiAnTiles extends SurveyStream{
     }
     if(data.anchors.has(tile.id)){
       drawHeritage(root,data,tile,level,this.uniforms)
+      drawRamparts(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
       yield
     }

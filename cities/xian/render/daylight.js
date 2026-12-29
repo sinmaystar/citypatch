@@ -72,6 +72,7 @@ export function daylight(scene,renderer,map,touch,software){
   const state=map.weather=weather(scene,fill,sun,season)
   const u=state.uniforms
   u.skyTime=u.sgTime
+  u.compact={value:software}
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
   const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
@@ -130,6 +131,7 @@ export function daylight(scene,renderer,map,touch,software){
   function detail(high){
     if(renderer.shadowMap.enabled===high)return
     renderer.shadowMap.enabled=high
+    u.compact.value=software&&!high
     const materials=new Set()
     scene.traverse(o=>{
       if(Array.isArray(o.material))for(const m of o.material)materials.add(m)

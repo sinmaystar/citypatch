@@ -26,6 +26,7 @@ function dress({style,seed,role}){
   for(let i=0;i<8;i++)color.set(colors[i]).toArray(palette,4*i)
   palette[7]=2*rand()-1
   palette[11]=2*rand()-1
+  palette[19]=+trader
   return {style,seed,fitted,rhythm,height,width,palette,step:{},feet:[{side:-1},{side:1}]}
 }
 
@@ -90,18 +91,19 @@ function fabric(texture,u,layer,detail,shadow){
     const tint=shadow?'':`
       vColor.rgb*=palette(int(swatch)).rgb;
       xaOpacity=palette(7).a;
+      xaApron=palette(4).a;
       ${expression}
     `
-    shader.vertexShader=rig+'varying float xaOpacity;\n'+shader.vertexShader
+    shader.vertexShader=rig+'varying float xaOpacity,xaApron;\n'+shader.vertexShader
       .replace('void main() {','void main() { mat4 bone=skinFrame();')
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mat3(bone)*objectNormal;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         ${tint}
         transformed=(bone*vec4(transformed,1.)).xyz;`)
-    if(!shadow)shader.fragmentShader='varying float xaOpacity; uniform float xaNight,xaLight;\n'+shader.fragmentShader
+    if(!shadow)shader.fragmentShader='varying float xaOpacity,xaApron; uniform float xaNight,xaLight;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         if(xaOpacity<1.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>xaOpacity)discard;
-        totalEmissiveRadiance+=diffuseColor.rgb*(xaLight+xaNight*vec3(.24,.17,.12));`)
+        totalEmissiveRadiance+=diffuseColor.rgb*(xaLight+xaNight*(vec3(.24,.17,.12)+xaApron*vec3(.54,.37,.236)));`)
   }
   return material
 }

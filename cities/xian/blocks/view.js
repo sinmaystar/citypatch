@@ -4,6 +4,7 @@ import {BAY} from './atlas.js'
 import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
+import {localFittings} from './local.js'
 import {residential} from './homes.js'
 import {roofs} from './roofs.js'
 import {storefront,cabin,eaves,loadingBay,portal,gallery} from './fronts.js'
@@ -213,6 +214,7 @@ export function drawBlocks(root,data,tile,level,uniforms){
     cache.set(uniforms,state={letters,material:glazing(uniforms,letters)})
   }
   const shell=new Shell(),detail={level,close:level===2,compact:!!uniforms.compact?.value,emitters:root.userData.emitters??=[]}
+  if(detail.close)detail.local=localFittings(root,state.material,detail.compact)
   for(const f of tile.buildings){
     if(level===-2&&f.h<24)continue
     const m=design(data,f),type=styles[m.style]

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {Group,Raycaster,Vector3} from 'three'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {Survey,index} from '../src/engine/survey/data.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 
@@ -51,3 +51,32 @@ for(const reverse of [false,true])for(const compact of [false,true]){
   }
 }
 console.log('Xi’an apartment bays, recessed rooms and side returns on both survey windings')
+
+function visible(root,x,z){
+  const camera=new PerspectiveCamera()
+  camera.position.set(x,411.7,z)
+  camera.updateMatrixWorld()
+  root.traverse(o=>{if(o.isLOD)o.update(camera)})
+  let triangles=0
+  root.traverseVisible(o=>{
+    if(!o.isMesh)return
+    const {index,attributes}=o.geometry
+    triangles+=index.count/3
+    assert.ok(attributes.position.array.every(Number.isFinite))
+  })
+  return triangles
+}
+
+for(const compact of [false,true]){
+  const data=survey(),root=new Group()
+  const f=block(data,4374,1417,16.3)
+  drawBlocks(root,data,data,2,{compact:{value:compact}})
+  root.updateMatrixWorld(true)
+  const far=visible(root,f.x,f.z-410)
+  const near=visible(root,f.x,f.z-12)
+  assert.ok(near>far,'Missing close fittings')
+  assert.equal(visible(root,f.x,f.z-410),far,'Fittings still visible after leaving the estate')
+  assert.equal(visible(root,f.x,f.z-12),near,'Returning should not duplicate fittings')
+  assert.equal(data.inside(f.x,f.top-.3),null)
+}
+console.log('Xi’an fittings enter and leave the view without a tile reload')

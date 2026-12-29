@@ -1,3 +1,5 @@
+import labels from './inscriptions.json' with {type:'json'}
+
 // One storey of a residential stack, in a 256-unit square. Only glazing
 // writes to the reflection mask. Louvres, bars and plants occlude it.
 const fabrics=['#d8d1be','#a29b95','#dfd9d4','#98807c','#b08e75','#909ca8','#899794','#cab9aa']
@@ -187,4 +189,76 @@ export function paintHome(kind,variant,t){
     shadow(x-6,48,w+12,51)
   }
   shadow(0,0,256,11,0)
+}
+
+export function hardware(kind,t){
+  const {g,rect,ramp,frame,oval,streaks,random}=t
+  function print(text,x,y,size,ink){
+    g.font='bold '+size+'px sans-serif'
+    g.textAlign='center'
+    g.textBaseline='middle'
+    g.fillStyle=ink
+    g.fillText(text,x,y)
+  }
+  const [unit,bulletin,fortune,guard,office,parking]=labels.estate
+  if(kind==='estate'){
+    for(let i=0;i<8;i++){
+      const x=i%2*128,y=(i>>1)*64
+      const label=i<5?i+1+' '+unit:[guard,office,parking][i-5]
+      ramp(x,y,128,64,i<5?'#26466a':'#395250',i<5?'#0d3364':'#142f31')
+      frame(x+64,y+32,119,55,'#d3dee4',2)
+      print(label,x+64,y+34,i<6?29:i===6?25:18,'#f9f6e8')
+    }
+  }else if(kind==='board'){
+    ramp(0,0,256,256,'#648382','#325d61')
+    rect(4,4,248,40,'#a03b2e')
+    print(bulletin,128,26,24,'#fffbea')
+    for(let j=0;j<2;j++)for(let i=0;i<5;i++){
+      if(i===2&&j===1)continue
+      const x=11+47*i,y=56+j*93+random()*8
+      const w=42,h=65+random()*14
+      rect(x+1,y+3,w,h,'#0013255c')
+      rect(x,y,w,h,['#eeeee5','#e8c8b5','#d9dfeb','#f2ecdb'][Math.floor(random()*4)])
+      const ink=i===1?'#437887':'#994644'
+      rect(x+5,y+5,32,6,ink)
+      for(let k=0;k<10;k++)rect(x+4,y+16+k*4.5,24+random()*11,1.6,'#7e8382')
+      oval(x+34,y+h-8,3.4,4,'#be4640aa')
+    }
+    frame(128,128,248,248,'#b4c0bf',6)
+    ramp(7,7,242,242,'#ffffff22','#0001')
+  }else if(kind==='post'){
+    rect(0,0,256,256,'#363935')
+    for(let j=0;j<5;j++)for(let i=0;i<3;i++){
+      const x=85*i+2,y=51*j+2
+      ramp(x,y,82,48,'#c2c8be','#7d8886')
+      rect(x+7,y+9,61,5,'#2b3233')
+      rect(x+7,y+14,61,1,'#eeeede')
+      rect(x+24,y+23,26,12,'#eee8d8')
+      print((j+1)*100+i+1,x+37,y+29,8,'#484b49')
+      oval(x+70,y+28,4,4,'#5e6767')
+      oval(x+70,y+28,2.3,2.3,'#383635')
+    }
+    streaks(0,12,256,233)
+  }else if(kind==='steelDoor'){
+    rect(0,0,256,256,'#282b27')
+    for(let i=0;i<2;i++){
+      const x=i*122+7
+      ramp(x,7,120,245,'#89423a','#4d2420')
+      for(let j=0;j<3;j++){
+        frame(x+60,48+j*79,101,64,'#47211d',4)
+        frame(x+59,47+j*79,101,64,'#ae5f50',1.72)
+      }
+      streaks(x+4,10,112,196)
+    }
+    g.save()
+    g.translate(128,88)
+    g.rotate(Math.PI*.25)
+    rect(-30,-30,60,60,'#c9230e')
+    g.restore()
+    print(fortune,128,90,36,'#ffc95b')
+    for(const x of [111,145]){
+      oval(x,141,9,10,'#433732')
+      frame(x,148,12,18,'#cfb48d',2.75)
+    }
+  }
 }

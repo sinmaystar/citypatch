@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {paintHome} from './rooms.js'
+import {paintHome,hardware} from './rooms.js'
 import {paintShop} from './interiors.js'
 
 // A bay is one repeat, with independent mipmaps. Window alpha encodes
@@ -12,7 +12,7 @@ const kinds=[
 ]
 const singles=[
   'plaster','brick','stone','roof','tiles','steel','fan','vent','shutter','sunshade',
-  'parking','earth','collector','extract'
+  'parking','earth','collector','extract','estate','board','post','steelDoor'
 ]
 export const BAY=Object.fromEntries([...kinds,...singles].map((k,i)=>[k,i]))
 export const varied=kinds.length
@@ -115,7 +115,8 @@ function tools(g,mask){
   return {g,mask,rect,ramp,frame,oval,shadow,ledge,streaks,glass,bricks,condenser,random}
 }
 
-function finish(kind,{g,rect,ramp,oval,frame,shadow,streaks,bricks,condenser,random}){
+function finish(kind,t){
+  const {g,rect,ramp,oval,frame,shadow,streaks,bricks,condenser,random}=t
   rect(0,0,256,256,'#f0eee8')
   if(kind==='plaster'){
     for(let j=0;j<9;j++){
@@ -213,7 +214,7 @@ function finish(kind,{g,rect,ramp,oval,frame,shadow,streaks,bricks,condenser,ran
       rect(0,y,256,1.64,'#75472d39')
       streaks(random()*217,y,39,24)
     }
-  }
+  }else hardware(kind,t)
 }
 
 function upper(kind,variant,t){

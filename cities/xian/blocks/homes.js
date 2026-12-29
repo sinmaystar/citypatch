@@ -1,6 +1,7 @@
 import {BAY} from './atlas.js'
 import {LAMP,PAINT} from './glass.js'
 import {point} from './mesh.js'
+import {fitHomes} from './fittings.js'
 import {seed} from './layout.js'
 
 const {abs,min,max,round,floor}=Math
@@ -40,7 +41,7 @@ function stack(shell,edge,l,r,y,h,d,kind,col,phase,count,side){
   shell.face(u,v,e,c,PAINT,0xadaba4)
 }
 
-function entry(shell,edge,detail,levels,u,span,col,tower,unit){
+function entry(shell,edge,detail,levels,u,span,col,tower,unit,gate){
   const {base,first}=levels
   const top=min(first-.27,base+(tower?3.05:2.83))
   const w=min(span-.075,tower?1.6:1.28)
@@ -48,7 +49,7 @@ function entry(shell,edge,detail,levels,u,span,col,tower,unit){
   const q=seed(edge.x+u,edge.z)
   const jamb=tower?0x625750:0x777674
   const canopy=tower?.97:.73
-  shell.panel(edge,l,r,base,top,.044,BAY.entry,col,unit+1,1,unit)
+  shell.panel(edge,l,r,base,top,.044,gate?BAY.steelDoor:BAY.entry,col,unit+1,1,unit)
   shell.panel(edge,l,r,top,first,.035,BAY.stone,jamb)
   if(!detail.close)return
   const a=u-span+.015,b=u+span-.015
@@ -84,10 +85,16 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
       const i=doors[j]
       ground(prev,i,false)
       ground(i,i+1,true)
-      entry(shell,edge,detail,levels,(i+.5)*pitch,pitch*.5,tower?0xd4c9b8:0xe8e5d9,tower,j)
+      entry(shell,edge,detail,levels,(i+.5)*pitch,pitch*.5,tower?0xd4c9b8:0xe8e5d9,tower,j,lane&&m.r<.64)
       prev=i+1
     }
     ground(prev,n,false)
+  }
+  let stacks
+  if(detail.close&&w>3.16){
+    stacks=[]
+    detail.local(edge.x+edge.c*w*.5,base,edge.z+edge.s*w*.5,fitHomes,
+      {edge,levels,tower,n,pitch,doors,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane})
   }
   if(count<=1)return
   const broad=n>2&&w>8.3
@@ -111,6 +118,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     fill(i)
     const d=stair?tower?.425:.231:serviceBay?.46:depth
     const kind=stair?BAY.stairs:serviceBay?BAY.apartment:face
+    if(stacks)stacks[i]={d,kind}
     stack(shell,edge,i*pitch,(i+1)*pitch,first,top,d,kind,
       stair||serviceBay?trim:roomColor,phase+i,count,serviceBay?baseColor:trim)
     prev=i+1

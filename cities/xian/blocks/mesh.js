@@ -85,5 +85,6 @@ export class Shell{
     mesh.castShadow=level>=0
     mesh.receiveShadow=level>0
     root.add(mesh)
+    return mesh
   }
 }

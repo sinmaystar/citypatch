@@ -1,3 +1,5 @@
+import {courtseat} from './courtseat.js'
+import {inlet,inletTablet} from './archaeology.js'
 import {yuejiang} from './yuejiang.js'
 import {nelumbo} from './nelumbo.js'
 import {landing,pedalo} from './marina.js'
@@ -28,7 +30,7 @@ import {mirror} from './mirrors.js'
 import {lotus} from './lotus.js'
 import {floating,fan} from './afloat.js'
 
-const draw={yuejiang,nelumbo,landing,pedalo,boulder,reeds,rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
+const draw={courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
   paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 

@@ -66,7 +66,11 @@ function lightwell(g,p){
     const f=g.batch.facade(p,s>0?2:0)
     inscription(f,s>0?'flower':'wind',0,5.754,-r+.281,5.114,.668,1.863)
   }
-  if(g.level<1)return
+  if(g.level===0){
+    turned(g,0,10.671,0,[[0,1.121],[1.332,.671],[1.512,2.967]],dark,6)
+    turned(g,0,9.541,0,[[0,.328],[.338,1.051],[1.201,1.059]],milk,8)
+    return
+  }
   const n=g.level===2?16:8
   turned(g,0,11.597,0,[[0,3.383],[.139,3.439],[.399,4.121],[.739,4.272]],green,n)
   turned(g,0,11.323,0,[[0,2.181],[.117,2.312],[.361,3.483]],cedar,n)

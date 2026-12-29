@@ -51,7 +51,6 @@ function screens(g,r,v,gate,h){
       g.box(a,.281,v,.174,h-.28,.381,cedar)
       const low=s<0?b:a,high=s<0?a:b
       for(const face of sides){
-        if(g.level===0&&face<0)continue
         const z=v+face*.158
         g.wall(low+.117,1.111,high-.117,3.676,z,j%3?paper:silk,[0,0,2,1.5])
         if(g.level===0)continue
@@ -104,7 +103,9 @@ function lintel(g,width,z,ceiling,upper,royal){
     const u=z+.879
     g.rod([x,ceiling-1.041,z+.187],[x,ceiling-1.041,u],.057,iron,4,.057,false)
     g.rod([x,y+r*.71,u],[x,ceiling-1.041,u],.032,gold,4,.03,false)
-    lantern(g,x,y,u,r,upper)
+    if(g.level===0){
+      turned(g,x,y,u,[[-.76*r,.38*r],[0,r],[.73*r,.41*r]],upper?P.pearl:P.lantern,5)
+    }else lantern(g,x,y,u,r,upper)
     if(g.level===2){
       g.rod([x,y-r*1.91,u],[x,y-r*.81,u],.031,red,4,.039,false)
       const {site,c,s}=g.frame

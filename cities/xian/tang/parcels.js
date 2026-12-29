@@ -71,6 +71,9 @@ const originals=new Set([
   [3398.125,6615.625],[3492.375,6730.125],[3214.875,6847.125],
   // Yuejiang tower
   [3443.125,7095.5],
+  // Western wing and five staggered lakeside chambers
+  [3379,7050.875],[3548.625,7071.25],[3531.75,7077.25],[3516.25,7078.375],[3396.875,7081.125],
+  [3499.75,7084.375],[3485,7085.25],
 ].map(([x,z])=>corner(x,z)))
 
 export function claimsTang(f){

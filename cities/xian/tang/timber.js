@@ -15,6 +15,7 @@ const lacquer=paint(0x743023,.41,10,.32)
 const limestone=paint(0xe1dccc,.71,9,.22)
 const rib=paint(0xcea15d,1.12,3,.25)
 
+const silkPanel=paint(0xc2a776,.516,12,.311)
 const foundation=paint(0x8f8679,.351,9,.193)
 const capstone=paint(0xc9b39a,.516,9,.163)
 const footlight=paint(0xd79e5d,1.186)
@@ -203,8 +204,17 @@ function hall(batch,p){
           const x=s*gap
           f.quad(P.beam,[x,0,0],[x,0,z],[x,y,z],[x,y,0])
           if(batch.level>0){
-            f.quad(P.bloom,[x-s*.038,.92,0],[x-s*.038,.92,z-.62],
+            const m=p.ashlar?silkPanel:P.bloom
+            f.quad(m,[x-s*.038,.92,0],[x-s*.038,.92,z-.62],
               [x-s*.038,y-1.32,z-.62],[x-s*.038,y-1.32,0],[0,0,2,1])
+            if(p.ashlar){
+              for(const h of [.79,y-1.32]){
+                f.box(x-s*.034,h,z*.5,.161,.128,z,P.umber)
+              }
+              for(const v of [0,z*.5-.31,z-.62]){
+                f.box(x-s*.034,.098,v,.176,y-.096,.173,P.umber)
+              }
+            }
           }
         }
       }else panels(f,-r,r,z,0,y,max(2,round(r*.53)))

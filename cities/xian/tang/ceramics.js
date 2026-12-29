@@ -51,7 +51,7 @@ function cup(g){
 }
 
 export function exhibition(batch,p){
-  if(batch.level<1)return
+  if(batch.level<0)return
   for(const {u,v,style} of p.exhibits){
     const side=u>0?1:-1
     const site={x:p.x+u,y:p.y,z:p.z+v,angle:side*PI*.5}
@@ -71,6 +71,6 @@ export function exhibition(batch,p){
     if(style==='horse')horse(batch,site,0,1.161,0,.507,PI*.5,true,glaze)
     if(style==='cup')cup(g)
     if(style==='ewer')ewer(g)
-    spill(g,0,.877,6.16,.771)
+    if(g.level>0)spill(g,0,.877,6.16,.771)
   }
 }

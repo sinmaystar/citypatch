@@ -101,6 +101,12 @@ From the former south guideway approach take the path through (3463.13, 7116.88)
 
 The survey names 阅江楼 and gives an approximately 40 × 37 m plan on a terrace above the south bank. The [evening account](https://www.sohu.com/a/436652703_189881) gives its height as nearly 28 m and describes the night reflection. The model rises about 28 m above the local centre grade. The three stages of eaves, colours, ornaments, gallery, stair flights and exhibits are a design interpretation. The made-up exhibition uses original procedural vessels and horses, without representing specific holdings. The two short inscriptions quote Du Fu's public-domain *Qujiang* poems.
 
+### South bank
+
+From the northern entrance of Yuejiang Tower descend to (3463.13, 7014.25). The upper steps open into a longer run with two resting landings between the willows. A transverse walk follows the lake edge. The western wings and five staggered chambers to the east retain the surveyed positions and allow passage through each central bay. Their raised planting beds incorporate benches. The island's south pavilion offers a long view back across the water.
+
+The aerial overview above is the basis for the approximate 48 m frontage of the landing. Its depth, the positions of the steps and lamps, all wing details and the planting are estimated. Further west the survey records a single point for 唐代曲江池入水口遗址 at (3367.63, 6994.88). A [travel account](https://github.com/greenzorro/victor42.eth/blob/04bbd4559aee38283bd0964a907ee9569342c639/content/post/苟且与远方/西安初夏休闲6天5夜.md) links this inlet to the Huangqu canal. The stones, stepped section and protective railing represent the inlet schematically. Their size, shape and arrangement are conjectural.
+
 ### Reflections
 
 The Qujiang Lake water material builds a 544 × 576 texture once from nearby building footprints, elevations and canopy positions. The four-metre cells hold roof heights, crown heights and two distance fields. The reflected ray samples these fields up to fifteen times, skipping empty water and low trees it has already cleared. This keeps the silhouette stable when a building or tree mesh changes detail or leaves the active tiles.

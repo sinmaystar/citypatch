@@ -1,3 +1,4 @@
+import {forecourt} from './forecourt.js'
 import {chamber,stair} from './palace.js'
 import {court} from './terraces.js'
 
@@ -109,7 +110,7 @@ export function southBank(t){
     [3449.67,7047.79],[3476.58,7047.79],[3437.25,7063.51],[3437.25,7089.27],
     [3453.27,7102.77],[3473.07,7102.77],[3441.49,7107.61],[3485.34,7107.61]
   ])
-  yuejiang(t)
+  forecourt(t,yuejiang(t).x)
   visit([3434.61,7105.83],[3468.59,7105.83],8.41)
   for(let z=7051.75;z<7096;z+=7.42)visit([3432.53,z],[3432.53,z+7.42],10.55)
 }

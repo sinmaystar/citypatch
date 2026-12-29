@@ -5,6 +5,7 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
+import {pedestrians} from '../cities/xian/life/flow.js'
 import {drawTang} from '../cities/xian/tang/view.js'
 
 const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
@@ -32,6 +33,23 @@ walk(1521.5,6139.81,1521.5,4902)
 walk(1486.875,5327,1486.875,5968,1.12)
 walk(1533.5,5968,1533.5,5327,1.12)
 walk(1479.8,4957,1499,4957)
+// Walk round the vendor, through the museum and back to the boulevard.
+function visit(){
+  walk(1479.8,4957,1479.8,4966)
+  walk(1479.8,4966,1465,4966)
+  walk(1465,4966,1465,4956.48)
+  walk(1465,4956.48,1473.5,4956.48)
+  walk(1473.5,4956.48,1473.5,4954.9)
+  walk(1473.5,4954.9,1499,4954.9)
+}
+visit()
+for(const [x,z,inside] of [[1464,4958,true],[1471,4966,true],[1473.5,4966,false]]){
+  const p={x,z,y:space.height(x,z)}
+  assert.equal(district.indoors(p),inside,'rain cover at '+[x,z])
+}
+for(const [x,z] of [[1469.96,4961.24],[1468.14,4961.24],[1471.43,4963.62]]){
+  assert.ok(data.push({x,z},data.grade(x,z)+.15,.39,1.86,.17),'glass, display or pillar at '+[x,z])
+}
 walk(1510.75,4994,1510.75,5008)
 walk(1483,5003.4,1464.5,5003.4)
 walk(1483,5044,1466.4,5044)
@@ -65,7 +83,26 @@ for(const path of district.paths){
   }
 }
 
-const probes=[[1499,4935],[1510.75,5000.52],[1510.75,5001.24],[1510.75,5006.1],
+// A customer turns towards the east-facing counter without occupying
+// the interaction point. The vendor and customer paths share the hours.
+const cart=data.life.stalls.find(s=>s.id==='qujiang')
+function customers(hour,rain){
+  const p={x:1479.8,z:4957,y:space.height(1479.8,4957)}
+  pedestrians(data,true).update(1,p,hour,rain)
+  return data.life.walkers.filter(a=>{
+    if(a.counterYaw==null||Math.hypot(a.x-cart.x,a.z-cart.z)>4.5)return false
+    assert.ok(!data.life.reserve(a.x,a.z),'stall and player remain clear')
+    const dx=cart.x-a.x,dz=cart.z-a.z
+    assert.ok(dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw)>.97*Math.hypot(dx,dz),'customer facing')
+    return true
+  }).length
+}
+assert.equal(customers(cart.start-.5,0),0)
+assert.ok(customers(13,0)>0)
+assert.ok(customers(20,1)>0)
+assert.equal(customers(cart.end%24+.5,0),0)
+
+const probes=[[1464,4966],[1465,4961.24],[1467.81,4956.48],[1471.44,4966],[1499,4935],[1510.75,5000.52],[1510.75,5001.24],[1510.75,5006.1],
   [1468,5044],[1467,5085],[1544,5792],[1520,5098],[1499,5120.25],[1510.19,5376.03],[1455,5430.5],[1476,5502.25],
   [1510,5784],[1520,5889],[1467.81,6092],[1503,6133]]
 function checkDraw(level){
@@ -95,5 +132,6 @@ function checkDraw(level){
 
 const far=checkDraw(-2),mid=checkDraw(0),near=checkDraw(1),close=checkDraw(2)
 assert.ok(far<mid&&mid<near&&near<close)
+visit()
 walk(1510.75,5006,1510.75,4998)
 console.log('Tang district',district.tiles.size,'tiles, triangles by detail',[far,mid,near,close])

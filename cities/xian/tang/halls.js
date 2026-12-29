@@ -1,5 +1,7 @@
 import {P} from './material.js'
 import {redWall,marquees,loggia} from './venues.js'
+import {windows} from './retail.js'
+import {vestibule} from './vestibule.js'
 import {gallery} from './galleries.js'
 import {brackets,hip,inscription,lantern,spill,turned} from './carpentry.js'
 
@@ -146,8 +148,11 @@ function facade(g,w,z,h,accent){
   const room=!g.frame.i&&g.frame.site.room
   if(room&&g.level>=0){
     gallery(g,room)
-    for(const s of sides)g.wall(s*room.w*.5,-2,s*w*.5,4.44,z,P.display,[0,0,max(1,round((w-room.w)/8)),1])
-  }else g.wall(-w/2,-2,w/2,4.44,z,P.display,[0,0,count,1])
+    const n=max(1,round((w-room.w)/8))
+    windows(g,-w/2,-room.w/2,z,n)
+    windows(g,room.w/2,w/2,z,n)
+  }else if(!g.frame.i)windows(g,-w/2,w/2,z,count)
+  else g.wall(-w/2,-2,w/2,4.44,z,P.display,[0,0,count,1])
   g.wall(-w/2,4.44,w/2,h,z,accent,[0,0,count,max(1,round((h-4)/3.64))],[1,1,.53,.53])
   if(g.level<0)return
   g.box(0,4.31,z+.33,w,.31,.86,P.ink)
@@ -176,6 +181,10 @@ export function shop(batch,site){
     const g=batch.facade(i%2?side:site,i)
     const z=g.frame.d*.5-(i?0:1.24)
     const width=g.frame.w
+    if(i===0&&site.lobby){
+      vestibule(g,top)
+      continue
+    }
     facade(g,width,z,top,accent)
     if(batch.level<0||i===2||i>0&&width<10)continue
     const n=max(3,round(width/5.12))

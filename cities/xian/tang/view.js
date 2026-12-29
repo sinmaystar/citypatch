@@ -7,7 +7,7 @@ import {arcade} from './arcade.js'
 import {stoneLantern,herbal} from './planters.js'
 import {atrium} from './atrium.js'
 import {vanzhong} from './prism.js'
-import {foldedGlass} from './glass.js'
+import {foldedGlass,windowGlass} from './glass.js'
 import {changguan} from './changguan.js'
 import {courtseat} from './courtseat.js'
 import {inlet,inletTablet} from './archaeology.js'
@@ -57,7 +57,14 @@ export function drawTang(root,data,tile,level,u){
   batch.lights=root.userData.emitters??=[]
   if(sites.some(s=>s.kind==='vanzhong'||s.kind==='atrium'||s.kind==='arcade'))batch.towers=new Masonry(level)
   if(sites.some(s=>s.kind==='glassPool'))batch.mirror=new Masonry(level)
+  if(level===2&&sites.some(p=>p.kind==='shop'))batch.panes=new Masonry(level)
   for(const site of sites)draw[site.kind](batch,site)
+  if(batch.panes?.used){
+    const mesh=batch.panes.mesh(windowGlass(u))
+    mesh.name='Qujiang exhibition windows'
+    mesh.castShadow=mesh.receiveShadow=false
+    root.add(mesh)
+  }
   if(batch.mirror?.used){
     const mesh=batch.mirror.mesh(stillWater(u))
     mesh.name='Xi’an Imperial Garden mirror pool'

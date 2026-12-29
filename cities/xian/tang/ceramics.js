@@ -50,6 +50,12 @@ function cup(g){
   }
 }
 
+export function ceramic(g,style){
+  if(style==='horse')horse(g.batch,g.frame.site,0,1.161,0,.507,PI*.5,true,glaze)
+  if(style==='cup')cup(g)
+  if(style==='ewer')ewer(g)
+}
+
 export function exhibition(batch,p){
   if(batch.level<0)return
   for(const {u,v,style} of p.exhibits){
@@ -68,9 +74,7 @@ export function exhibition(batch,p){
         g.box(s*.614,.885,.711,.091,.031,.093,P.light)
       }
     }
-    if(style==='horse')horse(batch,site,0,1.161,0,.507,PI*.5,true,glaze)
-    if(style==='cup')cup(g)
-    if(style==='ewer')ewer(g)
+    ceramic(g,style)
     if(g.level>0)spill(g,0,.877,6.16,.771)
   }
 }

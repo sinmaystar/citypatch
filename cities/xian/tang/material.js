@@ -80,6 +80,7 @@ function lettering(){
   tex.format=T.RedFormat
   tex.minFilter=T.LinearMipmapLinearFilter
   tex.magFilter=T.LinearFilter
+  tex.anisotropy=4
   tex.generateMipmaps=true
   tex.needsUpdate=true
   return tex

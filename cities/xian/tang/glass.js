@@ -1,6 +1,6 @@
 import {faceDirection} from '../render/face.js'
 import {lobbyStone} from './lobbystone.js'
-import {DoubleSide,MeshLambertMaterial} from 'three'
+import {DoubleSide,MeshBasicMaterial,MeshLambertMaterial} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {ribbons,threshold} from './ribbons.js'
@@ -143,6 +143,33 @@ const facade=`
   totalEmissiveRadiance+=spec;
   diffuseColor.rgb=hue;
 `
+
+// At street level the display is modelled on the other side of the pane.
+// Blend only the reflected sky and distant buildings over that geometry.
+const windows=new WeakMap()
+export function windowGlass(u){
+  if(windows.has(u))return windows.get(u)
+  const mat=new MeshBasicMaterial({side:DoubleSide,transparent:true,depthWrite:false})
+  mat.forceSinglePass=true
+  mat.customProgramCacheKey=()=> 'xian-qujiang-windows'
+  mat.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,u,{prismSky:{value:plate('sky')}})
+    s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      prismPoint=position;
+    `)
+    s.fragmentShader=atmosphereFields+varying+optics+s.fragmentShader.replace('#include <color_fragment>',`
+      vec3 n=surfaceFace(prismPoint);
+      vec3 ray=normalize(prismPoint-cameraPosition);
+      float grazing=pow(1.-clamp(dot(n,-ray),.0,1.),4.);
+      vec3 ambient=skyPanel(n,ray,2.24);
+      diffuseColor.rgb=ambient*vec3(.73,.92,.931)+vec3(.005,.017,.019);
+      diffuseColor.a=.149+.663*grazing+.051*sgWet;
+    `)
+  }
+  windows.set(u,mat)
+  return mat
+}
 
 export function foldedGlass(u){
   if(cache.has(u))return cache.get(u)

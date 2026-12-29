@@ -1,3 +1,6 @@
+import {audience,promenades} from './crowds.js'
+import {museum} from './museum.js'
+
 const {PI,round}=Math
 const axis=1510.1875
 const sides=[-1,1]
@@ -81,7 +84,8 @@ function streetscape(t){
   for(const [name,x,z,w,d,h,side,angle=side*PI/2] of shops){
     const site=t.add('shop',x,z,{name,w,d,h,angle})
     t.plot(site,w+1,d+3)
-    if(['book','porcelain','tea','silk'].includes(name)){
+    if(name==='museum')museum(t,site)
+    else if(['book','porcelain','tea','silk'].includes(name)){
       const front=d/2-1.24,back=front-7.6
       const y=(x,z)=>t.data.grade(x,z)+.15
       site.room={front,back,d:7.6,w:9.4,height:y}
@@ -197,6 +201,7 @@ function sculptures(t){
     ['stele',5940.38,12,6,8],['kaiyuan',6080.38,20,18.6,15.2]
   ]){
     const site=t.add('monument',z<5290?1510.88:axis,z,{name,w,d,h})
+    if(['tribute','empress','kaiyuan'].includes(name))audience(t,site)
     t.block(site,0,0,w,d,name==='empress'?2.28:1.17)
     t.block(site,0,0,w*.74,d*.79,h,1.17)
   }
@@ -217,6 +222,7 @@ function sculptures(t){
       t.block(lamp,0,0,.724,.724,8.81)
     }
   }
+  audience(t,rider)
   const stage=t.add('stage',1510.75,5006.3,{w:14,d:9.6,y:t.data.grade(1510.75,5000)+.135})
   t.block(stage,0,3.6,stage.w,2.4,1.61)
   t.block(stage,0,3.49,7.73,1.21,8.42,1.61)
@@ -226,6 +232,7 @@ function sculptures(t){
     t.roof(stage,s*4.8,.42,4.84,7.95,6.19,4.39)
     for(const x of [3.3,6.3])t.block(stage,s*x,-2.34,.34,.34,4.4)
   }
+  audience(t,stage)
   t.plot(stage,14,9.6,()=>stage.y+.56)
   for(let i=0;i<3;i++){
     const step=t.add('step',stage.x,stage.z-6.05+i*.5,{w:11,d:.5,
@@ -321,6 +328,7 @@ function stoneLight(t){
 export function boulevard(t){
   avenue(t)
   streetscape(t)
+  promenades(t)
   sculptures(t)
   squares(t)
   stoneLight(t)

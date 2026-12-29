@@ -1,0 +1,97 @@
+import {platform,deck,signs} from './plan.js'
+import {TRACKSIDE,STONE} from './finishes.js'
+
+export function shelterHeight(s,x){
+  if(s.id==='old')return 12.94+.002*Math.abs(x)
+  const t=(Math.abs(x)-120)/106
+  return 15.8-5.3*t+2.8*t*t
+}
+
+const southEdge=(s,x)=>s.id==='old'&&x< -140?100.65:s.span
+
+export function bays(s,x){
+  return s.islands.map(([mid],i)=>{
+    const hi=i?(mid+s.islands[i-1][0])/2:southEdge(s,x)
+    const lo=i+1<s.islands.length?(mid+s.islands[i+1][0])/2:-s.span
+    return {lo,mid,hi,rise:s.id==='old'?.48:1.67}
+  })
+}
+
+function shelter(s,a,b){
+  const x=(a+b)*.5,d=s.span+southEdge(s,x)
+  const peak=Math.max(shelterHeight(s,a),shelterHeight(s,b))
+  const low=Math.min(shelterHeight(s,a),shelterHeight(s,b))-.83
+  const sections=bays(s,x)
+  const roof=s.block(x,d/2-s.span,b-a,d,low,peak+sections[0].rise)
+  roof.roofY=(x,z)=>{
+    const v=s.along(x,z)
+    const {lo,mid,hi,rise}=sections.find(q=>v>=q.lo&&v<=q.hi)??sections[0]
+    const t=(v-mid)/((v<mid?lo:hi)-mid)
+    return s.y+shelterHeight(s,s.across(x,z))+rise*Math.min(1,t)
+  }
+  s.part('shed',x,0,{a,b})
+}
+
+export function railway(s){
+  const {start,end,islands,span,slope,half}=s
+  const central=s.id==='old'
+  const roofEdge=central?half:120
+  const columns=central?[-238,-191,-144,-104,104,164,214,264]:[-211,-173,-135,135,173,211]
+  for(const [a,b] of [[start,-roofEdge],[roofEdge,end]]){
+    shelter(s,a,(a+b)/2)
+    shelter(s,(a+b)/2,b)
+  }
+  s.part('railbed',(start+end)/2,0,{width:end-start})
+  // Short canopies link the stairs to the hall inside the drop-off loop.
+  if(!central)for(const sign of signs){
+    const x=sign*73
+    s.block(x,0,22,2*span,13.2,13.9)
+    s.part('apron',x,0)
+  }
+  for(const [i,[z,width]] of islands.entries()){
+    const n=i*2+1
+    const number=i===0?[1]:i===islands.length-1?[n-1]:[n-1,n]
+    for(const [a,b] of [[start,-half],[-half,half],[half,end]]){
+      s.floor((a+b)/2,z,b-a,width,0,platform,TRACKSIDE,slope)
+      s.part('island',(a+b)/2,z,{a,b,width,number,i})
+    }
+    for(const sign of signs){
+      const x=sign*(half+19)
+      s.stair(x,z+x*slope,-19*sign,0,4.85,platform,deck)
+      const v=z+slope*half*sign
+      s.part('gate',sign*half,v,{sign,number,width})
+      for(const side of signs){
+        s.block(sign*half,v+side*2.66,.46,.45,deck,deck+4.8)
+      }
+      if(i%2===1)s.path(sign*(half+27),z+1.37,sign*201,z+1.37,platform,9.7)
+    }
+    for(const u of columns){
+      const v=z+u*slope
+      s.block(u,v,1.02,1.02,platform,shelterHeight(s,u)-.49)
+      s.part('mast',u,v,{i,number})
+    }
+    // Place each bridge support in an island, clear of the train gauge.
+    if(!central){
+      for(const [u,h] of [[-110.6,12.16],[-102,6.08],[92.25+z*.004,6.08],[z<78?106.53+z*.0138:111.56-z*.051,6.08]]){
+        s.solid(u,z+u*slope,1.55,1.68,platform,h-.51,0x9a968d,STONE)
+      }
+    }else{
+      const u=142+z*.0123
+      s.solid(u,z+u*slope,.68,.74,platform,6.68,0xb7ada1,STONE)
+    }
+  }
+  if(central)s.solid(143.36,100.14,.78,.82,0,6.69,0xb7ada1,STONE)
+  // A suspended contact wire over every running line. Leave room for
+  // the pedestrian bridge and road decks where they cross the yard.
+  for(const z of contactLines(s))s.part('wire',0,z)
+}
+
+// Measured crossings of the centreline. The old yard has two
+// additional running lines between the island platforms.
+function contactLines(s){
+  return s.id==='old'
+    ?[-85.3,-78.6,-63.4,-58.2,-42.2,-37.2,-23.1,-15.5,-9.6,4.9,11.1,26.1,32.3,48.3,54,68.6,74.3,79.6]
+    :[-176.6,-170.9,-154.8,-148.8,-132.7,-127.8,-111.8,-105.7,-90,-84.7,-68.2,-62.6,-46.8,-39.2,
+      -22.8,-16.8,-1.5,4.6,20.2,26.7,42.2,48.5,63.3,69.9,84.4,89.5,106.4,112.6,128.1,134.4,147.9,
+      155.5,171.2,177.3]
+}

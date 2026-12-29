@@ -1,0 +1,147 @@
+import {ground,signs} from './plan.js'
+
+function plant(s,x,z,w=5,d=5,h=8){
+  const y=ground(s,x,z)
+  s.block(x,z,w,d,0,y+.54)
+  s.part('planter',x,z,{w,d,y})
+  function tree(u,v,kind,h){
+    const [x,z]=s.world(u,v)
+    s.table.trees.push({x,z,y:s.y+y+.45,kind,h})
+  }
+  const n=Math.ceil(w/1.45),m=Math.ceil(d/1.55)
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    const a=x+w*((i+.5)/n-.5),b=z+d*((j+.5)/m-.5)
+    tree(a,b,'shrub',.7+.13*Math.sin(a+2*b))
+  }
+  if(h)tree(x,z,d>w?'ginkgo':'scholar',h+.85*Math.cos(z))
+}
+
+function light(s,x,z,tall=false){
+  const y=ground(s,x,z)
+  s.part('light',x,z,{y,tall})
+  s.block(x,z,.48,.48,0,tall?15:5.3)
+}
+function kiosk(s,x,z,side,bus=false){
+  const y=ground(s,x,z)
+  s.block(x,z,6.2,2.5,0,y+3.16)
+  s.part('kiosk',x,z,{y,side,bus})
+}
+
+function rank(s,x,z,n,side,bus=true){
+  const w=bus?12:4.72,d=bus?2.53:1.87
+  s.part('rank',x,z,{n,side,bus})
+  for(let i=0;i<n;i++){
+    const u=x+(i-(n-1)*.5)*(w+1.34)
+    s.block(u,z,w-.05,d,0,ground(s,u,z)+(bus?3.2:1.54))
+  }
+}
+
+function jiefang(s){
+  s.plaza(0,186.8,226,65.6)
+  s.plaza(-91.5,152.25,41,3.5)
+  s.plaza(108,152.25,74,3.5)
+  s.plaza(130,183,34,58)
+  s.plaza(188,192.25,65,44.5)
+  s.plaza(-164,177.5,65,14)
+  s.plaza(-169,209.3,70,11)
+  s.plaza(195,159.5,70,9)
+  s.plaza(261,125,13,56)
+  for(const sign of signs){
+    light(s,sign*60,191,true)
+    light(s,sign*97,172)
+    light(s,sign*21,176)
+    for(const x of [32,46,75,86])plant(s,sign*x,171,8.2,4.5,x===32?5:8.2)
+    for(const x of [28,48,76,87])plant(s,sign*x,206,8,6)
+    kiosk(s,sign*68,181,1)
+    s.path(sign*12,216,sign*12,164,null,3.32)
+  }
+  for(const z of [187,197,213])s.path(-90,z,90,z,null,3.8)
+  s.path(74,161,239,161,null,5.1)
+  rank(s,-166,175,4,-1)
+  rank(s,-166,210,4,1)
+  rank(s,189,182,4,1)
+  rank(s,189,194,7,-1,false)
+  rank(s,189,202,7,-1,false)
+  kiosk(s,133,171,1,true)
+  light(s,162,186)
+  light(s,214,186)
+  light(s,-153,180)
+  for(const x of [170,185,200,215,237,249])plant(s,x,x<230?158:151,4,4,7.2)
+  s.part('guidance',0,196,{side:1})
+  s.plaza(144.5,134.5,6,37)
+}
+
+function danfeng(s){
+  s.plaza(154,-226,376,128)
+  s.plaza(-94,-226,120,128,.036)
+  s.plaza(173,-160,107,4)
+  s.plaza(128,-140.5,36,35)
+  // Canopies stand over the two long strips in the survey.
+  for(const x of [-26,305]){
+    s.part('arcade',x,-214)
+    s.block(x,-214,12,78,4.6,5.21)
+    for(const a of signs)for(let i=0;i<=7;i++){
+      s.block(x+4.8*a,-249+i*10,.47,.47,0,4.74)
+    }
+  }
+  for(const z of [-186,-227,-263]){
+    for(const x of [-110,-54,54,103,174,235,281])light(s,x,z===-186&&x<0?-178:z,z===-227)
+    s.path(-90,z+5,279,z+5,null,6)
+  }
+  for(const x of [-92,-76,73,89,172,189,224,242,266]){
+    for(const z of [-198,-213,-244])plant(s,x,z,9,6,7.25)
+  }
+  for(const x of [-10,14,133,151])s.path(x,-174,x,-284,null,4.9)
+  s.part('guidance',0,-226,{side:-1})
+  kiosk(s,-57,-174,-1)
+  kiosk(s,56,-174,-1)
+}
+
+function express(s){
+  s.plaza(0,331,318,162)
+  s.plaza(223,331,128,162)
+  s.plaza(0,-333.5,274,157)
+  s.plaza(213,-343.5,152,137)
+  s.plaza(175,-221.5,100,33)
+  for(const side of signs){
+    const v=side===1?250:255
+    for(const sign of signs){
+      light(s,sign*49,side*290,true)
+      light(s,sign*93,side*323,true)
+      light(s,sign*122,side*379,true)
+      for(const z of [287,335,367,397])light(s,sign*25,side*z)
+      for(const z of [312,329,346,363,380,397]){
+        for(const x of [35,72,110])plant(s,x*sign,z*side,7,9,9)
+      }
+      kiosk(s,sign*42,side*277,side)
+      s.path(sign*6,side*(v+2),sign*6,side*401,null,4.3)
+      s.path(sign*55,side*301,sign*55,side*393,null,7)
+    }
+    for(const z of [282,303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)
+    s.part('guidance',0,329*side,{side})
+    for(const z of [310,348,374,398]){
+      light(s,232,z*side)
+      plant(s,279,z*side,9,5,8)
+    }
+    for(const z of [320,339,358,390])rank(s,248,z*side,4,side,z!==390)
+    kiosk(s,215,side*369,side,true)
+    kiosk(s,215,side*310,side,true)
+  }
+  for(const x of [134,157,180])plant(s,x,-397,9,4,6)
+  for(const x of [102,137,174]){
+    s.path(x,-292,x,-379,null,5)
+    for(const z of [301,367])light(s,x,-z)
+  }
+  s.part('ellipse',146,-333)
+  for(const z of [301,322,342,363,380,398])rank(s,186,z,6,1,false)
+  rank(s,166,-233,5,-1,false)
+  s.path(125,-237,225,-237,null,5.4)
+}
+
+export function forecourts(s){
+  if(s.id==='north')express(s)
+  else{
+    jiefang(s)
+    danfeng(s)
+  }
+}

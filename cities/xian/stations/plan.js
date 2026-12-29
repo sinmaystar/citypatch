@@ -1,0 +1,145 @@
+import {key} from '../../../src/engine/survey/data.js'
+
+const {max,min,ceil,abs,floor}=Math
+export const platform=1.43,deck=9.3,street=.13
+export const signs=[-1,1]
+export const ground=(s,x,z)=>s.data.land(...s.world(x,z))-s.y+street
+
+// u and v are always station metres. Vertical extents are above the
+// railbed, including for upper-storey walls with a public passage below.
+export class Station{
+  floors=[]
+  footprints=[]
+  runs=[]
+  constructor(data,table,plan){
+    Object.assign(this,plan,{data,table,y:data.land(plan.x,plan.z)})
+  }
+  part(type,x,z,options){
+    const id=this.data.tile(...this.world(x,z)).id
+    const {tiles}=this.table
+    if(!tiles.has(id))tiles.set(id,{site:this,parts:[]})
+    tiles.get(id).parts.push({type,x,z,...options})
+  }
+  block(x,z,w,d,bottom,top,skew=0){
+    const a=x-w/2,b=x+w/2,m=z-d/2,n=z+d/2
+    const points=[...this.world(a,m+a*skew),...this.world(b,m+b*skew),
+      ...this.world(b,n+b*skew),...this.world(a,n+a*skew)]
+    const wall=this.data.obstacle(points,this.y,top,max(0,bottom))
+    if(bottom<=deck&&top>bottom+.3&&w>.23&&d>.23)this.footprints.push({x,z,w,d,wall})
+    return wall
+  }
+  solid(x,z,w,d,lo,hi,color,finish){
+    this.block(x,z,w,d,lo,hi)
+    this.part('solid',x,z,{w,d,lo,hi,color,finish})
+  }
+  floor(x,z,w,d,lo,y,finish,skew=0){
+    this.floors.push({x,z,w,d,y,skew})
+    if(lo!=null){
+      const slab=this.block(x,z,w,d,lo,y,skew)
+      slab.platform=true
+      if(y===deck)slab.roofY=(a,b)=>{
+        const u=this.across(a,b),v=this.along(a,b)
+        // Collision also tests points just outside the footprint within
+        // body radius. At a stair landing use the tread under those feet.
+        if(abs(u)>this.half||abs(v)>this.span){
+          for(const run of this.runs)if(run.covers(u,v))return run.height(a,b)
+        }
+        return this.y+y
+      }
+    }
+    this.part('floor',x,z,{w,d,y,lo,finish,skew})
+  }
+  plaza(x,z,w,d,lift=street){
+    this.floors.push({x,z,w,d,lift,skew:0})
+    this.part('plaza',x,z,{w,d,lift})
+  }
+  path(x,z,u,v,height,spacing=5.2){
+    const from=this.world(x,z),to=this.world(u,v)
+    const grade=height==null?{height:(a,b)=>this.data.land(a,b)+street}:{y:this.y+height}
+    this.table.paths.push({from,to,...grade,open:0,close:24,kind:'centre',
+      indoor:height!=null,spacing,overlook:true})
+  }
+  stair(x,z,dx,dz,w,base,top){
+    const length=Math.hypot(dx,dz),c=dx/length,s=dz/length
+    const at=(t,side)=>[x+c*t-s*side,z+s*t+c*side]
+    const rise=(top-base)/length
+    const distance=(u,v)=>(u-x)*c+(v-z)*s
+    const height=(a,b)=>this.y+base+rise*min(length,max(0,distance(this.across(a,b),this.along(a,b))))
+    const run={x,z,c,s,length,w,base,top,at,rise,distance,height,
+      covers:(u,v)=>abs((u-x)*s-(v-z)*c)<=w*.5&&distance(u,v)>=0&&distance(u,v)<=length}
+    const count=ceil(length/1.7)
+    for(let i=0;i<count;i++){
+      const a=i*length/count,b=(i+1)*length/count
+      const [u,v]=at((a+b)*.5,0)
+      const wall=this.block(u,v,c?b-a:w,c?w:b-a,base+rise*a-.48,base+rise*b)
+      wall.roofY=height
+      wall.platform=true
+      for(const side of signs){
+        const [l,t]=at((a+b)*.5,side*w*.5)
+        this.block(l,t,c?b-a:.13,c?.13:b-a,base+rise*a-.21,base+rise*b+1.05)
+      }
+    }
+    this.runs.push(run)
+    this.part('stair',x+dx/2,z+dz/2,{run})
+  }
+  // Height queries are position-only. upper is the player's foot plus
+  // step allowance or infinity for a map landing.
+  surface(u,v,upper,y){
+    for(const f of this.floors){
+      if(abs(f.x-u)>f.w/2||abs(f.z-v+u*f.skew)>f.d/2)continue
+      const h=f.y==null?ground(this,u,v)+f.lift-street:f.y
+      if(h<=upper)y=max(y,h)
+    }
+    for(const f of this.runs){
+      if(!f.covers(u,v))continue
+      const h=f.base+f.rise*f.distance(u,v)
+      if(h<=upper)y=max(y,h)
+    }
+    return y
+  }
+}
+
+export function finishPlan(table,sites){
+  const blocks=new Map()
+  for(const site of sites){
+    const r=site.id==='old'?425:610
+    for(let i=floor((site.x-r)/256);i<=floor((site.x+r)/256);i++){
+      for(let j=floor((site.z-r)/256);j<=floor((site.z+r)/256);j++)blocks.set(key(i,j),site)
+    }
+  }
+  const at=(x,z)=>blocks.get(key(floor(x/256),floor(z/256)))
+  function surface(x,z,upTo,y){
+    const s=at(x,z)
+    if(!s)return y
+    return s.y+s.surface(s.across(x,z),s.along(x,z),upTo-s.y,y-s.y)
+  }
+  function reserve(x,z,r=0){
+    const s=at(x,z)
+    if(!s)return false
+    const u=s.across(x,z),v=s.along(x,z)
+    if(u>s.start-r&&u<s.end+r&&abs(v)<s.span+r)return true
+    return s.floors.some(f=>abs(f.x-u)<f.w*.5+r+2&&abs(f.z-v+u*f.skew)<f.d*.5+r+2)
+  }
+  function overTracks(x,z){
+    const s=at(x,z)
+    if(!s)return false
+    return abs(s.across(x,z))<s.end+12&&abs(s.along(x,z))<=s.span+1
+  }
+  function indoors({x,y,z}){
+    const s=at(x,z)
+    if(!s||y<s.y-1)return false
+    const u=abs(s.across(x,z)),v=s.along(x,z)
+    if(abs(v)<s.span){
+      if(u<s.half)return y<s.y+23
+      const along=s.across(x,z)
+      if(s.id==='north'&&u>84&&u<120)return y<s.y+5.5
+      return along>s.start&&along<s.end&&y<s.y+12
+    }
+    return u<(s.id==='old'&&v<0?110:s.edge)&&v> -s.north&&v<s.south&&y<s.y+19
+  }
+  function stairs({x,y,z}){
+    const s=at(x,z)
+    return !!s&&s.runs.some(r=>r.covers(s.across(x,z),s.along(x,z))&&abs(y-r.height(x,z))<.52)
+  }
+  return Object.assign(table,{surface,reserve,overTracks,indoors,stairs})
+}

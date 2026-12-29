@@ -1,0 +1,95 @@
+import {signs} from './plan.js'
+import {STONE,OFFICE} from './finishes.js'
+
+export const hipRise=t=>.58*t+.42*t*t
+export const tilt=u=>.095*Math.max(0,(Math.abs(u)-.86)/.14)**2
+
+function roof(s,x,z,w,d,y,h){
+  const r=w*.5
+  const wall=s.block(x,z,w,d,y-.32,y+h)
+  wall.roofY=(a,b)=>{
+    const u=Math.abs(s.across(a,b)-x),v=Math.abs(s.along(a,b)-z)
+    const t=Math.max(0,Math.min(1-v*2/d,(r-u)/(.35*d)))
+    return s.y+y+h*(hipRise(t)+tilt(u/(r-t*d*.35))*(1-t))
+  }
+  s.part('hipped',x,z,{w,d,y,h})
+}
+
+function doors(s,x,z,w,side=1){
+  const fixed=x===0&&z!==154?.109:.238
+  s.part('doors',x,z,{w,side,fixed})
+  s.block(x,z,w,.29,3.32,6.22)
+  for(const dir of signs){
+    s.block(x+dir*w*(1-fixed)*.5,z,w*fixed,.12,.05,3.38)
+  }
+}
+
+function historic(s){
+  s.part('historic',0,154)
+  s.block(0,141,142,26,19.72,20.34)
+  roof(s,0,143,147,28,20.43,2.78)
+  roof(s,0,148,25.8,14,23.58,3.15)
+  roof(s,0,160,38.7,14.3,7.1,1.52)
+  doors(s,0,154,9.3)
+  s.block(0,115,142,26,19.72,23.4)
+  s.block(0,160,36,12,6.72,7.1)
+  s.block(0,154,142,.58,5.8,20.3)
+  for(const sign of signs){
+    roof(s,sign*44,158,54,9,5.67,1.38)
+    for(const [a,w] of [[8.55,6.1],[14.5,4],[22.5,10],[34,11],[43.5,6.4]])doors(s,sign*a,154,w)
+    s.block(sign*59,154,24,.5,0,6)
+    for(const x of [5.1,12,17,28,40]){
+      s.block(x*sign,154,.94,1.23,0,6)
+    }
+    for(const x of [6.6,15.5])s.block(x*sign,164,1.12,1.12,0,6.8)
+    s.block(sign*44,158,54,8,5.22,6.12)
+    for(let i=0;i<7;i++)s.block(sign*(21+7.5*i),161,.72,.72,0,5.41)
+    // The flanking buildings stop before the Tianjie access on the east.
+    const x=sign*105.5
+    if(sign>0){
+      roof(s,x,127,69.5,48,15.67,2.04)
+      s.solid(x,126,69,47,0,15.6,0xc7b69d,OFFICE)
+    }else{
+      // The two taller blocks to the west are separate properties.
+      roof(s,-95.75,127,49.73,48,15.67,2.04)
+      s.solid(-95.75,126,49.5,47,0,15.6,0xc7b69d,OFFICE)
+      roof(s,-130.25,144.42,19.7,12.75,14.49,1.63)
+      s.solid(-130.25,143.75,19.5,11.5,0,14.42,0xb39e86,OFFICE)
+    }
+    s.solid(x,150,69,1,0,4.9,0x9f9387,STONE)
+    s.part('annex',x,150.57,{sign})
+  }
+}
+
+export function frontage(s){
+  const old=s.id==='old'
+  if(old)historic(s)
+  for(const side of old?[-1]:signs){
+    const w=old?110:s.edge
+    const v=side<0?s.north:s.south
+    const z=side*v
+    const h=old?22.8:25.1
+    const bay=old?10:8
+    s.part(old?'daming':'express',0,z,{side,w,h,bay})
+    s.block(0,side*(v+s.span)*.5,2*w,v-s.span,h-1,h)
+    for(let i=-4;i<=4;i++)doors(s,bay*i,z,bay-1.5,side)
+    s.block(0,z,2*w,1.1,6.16,h)
+    for(const sign of signs){
+      s.block(sign*(w+bay*4.5)*.5,z,w-bay*4.5,1.12,0,6.16)
+      for(let i=0;i<5;i++){
+        const x=sign*(i+.5)*bay
+        s.block(x,z,1.67,1.16,0,6.17)
+        s.block(x,z+side*5.06,old?1.8:2.14,3,0,h-4)
+      }
+    }
+    if(old){
+      roof(s,0,-144,226,58,22.13,2.85)
+      for(const sign of signs){
+        s.block(sign*91,-166,30,8,0,17.4)
+        roof(s,sign*91,-166,34,13,17.52,1.69)
+        for(const x of [53,62,71])s.block(sign*x,-167.1,1.36,2.6,0,16)
+      }
+    }
+    s.block(0,z+side*3.75,2*w,7.5,old?15.25:15.8,h-1)
+  }
+}

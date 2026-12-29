@@ -29,10 +29,14 @@ function roadRows(data,tile,plant,inside){
       for(const side of [-1,1]){
         const a=x+u*t-v*limit*side,b=z+v*t+u*limit*side
         if(!inside(a,b))continue
+        // Beside the tower, the two one-way ways share a low divider.
+        // Only the outer kerbs carry small trees in the shopping blocks.
+        const shops=data.avenue?.besideShops(f,b)
+        if(shops&&side<0)continue
         const seed=spotSeed(a*8,b*8)
         if(seed%100<(f.type===19?77:f.type===18?24:9))continue
         const size=growth(kind,((seed>>8)&255)/255)*(f.type===19?.74:1)
-        plant(a,b,kind,size,5.57,'avenue')
+        plant(a,b,kind,shops?size*.49:size,5.57,'avenue')
       }
     }
   })

@@ -74,7 +74,7 @@ function seams(k,p,detail){
   const {a,b,lane,rail}=p
   const width=q=>q.width*.5+.096
   const at=(q,s)=>point(q,s*width(q),-.005)
-  if(a.z>=90)k.bed.band(0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.z,b.z,width(a),0,7,0)
+  if(!p.approach)k.bed.band(0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.z,b.z,width(a),0,7,0)
   if(!detail||lane!==1||!rail)return
   for(const s of sides){
     const ink=(q,d)=>point(q,s*(min(.531,q.width*.38)+d),.04)
@@ -110,7 +110,7 @@ function cabinet(k,{pts,baseY,h},level){
   k.face(0x948c7c,...top)
 }
 
-export function drawNandajie(root,data,tile,level,u,k){
+export function drawDividers(root,data,tile,level,u,k){
   const items=data.avenue?.tiles.get(tile.id)
   if(!items)return
   const close=level===2,green=new CityKit()
@@ -122,6 +122,6 @@ export function drawNandajie(root,data,tile,level,u,k){
     if(p.rail)guard(k.iron,p,close)
     else if(p.shrub)planting(green,p,close)
   }
-  if(green.p.length)green.put(root,'Nandajie planted islands',close,blossoms(u))
-  k.mark.put(root,'Nandajie median lines',false,bitumen(u))
+  if(green.p.length)green.put(root,'Planted traffic islands',close,blossoms(u))
+  k.mark.put(root,'Median lines',false,bitumen(u))
 }

@@ -113,7 +113,17 @@ for(const z of [224.03,364.03,372.3,431.45]){
 }
 const avenue=[...data.avenue.tiles.values()].flat()
 const rails=avenue.filter(a=>a.rail)
-assert.ok(rails.length>145)
+assert.ok(rails.filter(p=>p.a.z>0).length>145)
+const beidajie=rails.filter(p=>p.a.z<0)
+assert.ok(beidajie.length>110)
+for(const {a} of beidajie){
+  assert.ok(a.x> -61&&a.x< -52&&a.width>3&&a.width<6.5,'Beidajie median at '+[a.x,a.z])
+  assert.ok(!data.plants.trunks(a.x,a.z,3).some(p=>Math.hypot(p.x-a.x,p.z-a.z)<3))
+  for(const side of [-1,1]){
+    const x=a.x+side*(a.width*.5+1.62)
+    assert.ok(!data.push({x,z:a.z},space.height(x,a.z),1.23,3.2,.18),'Beidajie vehicle lane obstructed '+[x,a.z])
+  }
+}
 for(const {a,b} of rails){
   const x=(a.x+b.x)/2,z=(a.z+b.z)/2
   assert.ok(!data.crossings.at(x,z,1.56))

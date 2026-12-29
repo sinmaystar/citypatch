@@ -1,27 +1,28 @@
 import {key} from '../../../src/engine/survey/data.js'
 
 const {abs,min,max,floor,ceil}=Math
-const north=90,south=686
-const nose=76
+const nandajie={north:90,south:686,nose:76,west:-82,east:-43}
+const beidajie={north:-526,south:-96,west:-76,east:-38,centreOnly:true}
 
-// On Nandajie each of the four parallel one-way lines has its own bend
-// points. Measure the clear strips between their edges at the same northing.
-function survey(data){
+// Each one-way line bends at different stations. Measure the clear strips
+// between edges at the same northing. On Beidajie the outer ways split and
+// join the main road, so only the central pair has a continuous divider.
+function survey(data,{north,south,nose=north,west,east,centreOnly}){
   const ways=new Set()
-  for(let j=1;j<=10;j++)for(const i of [-2,-1]){
+  for(let j=floor(nose/64);j<=floor(south/64);j++)for(const i of [-2,-1]){
     for(const f of data.lines.get(key(i,j))??[])ways.add(f)
   }
   const main=new Set(),tracks=[[],[],[],[]],junctions=[]
   for(const f of ways){
     if(f.flags&3||f.type>20||f.arc||f.bottom<north||f.top>south)continue
-    if(f.right< -82||f.left> -43)continue
+    if(f.right<west||f.left>east)continue
     const p=f.pts
     for(let i=2;i<p.length;i+=2){
       const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z
       const low=min(z,p[i+1]),high=max(z,p[i+1])
-      if(low>south||high<nose||max(x,p[i])< -82||min(x,p[i])> -43)continue
+      if(low>south||high<nose||max(x,p[i])<west||min(x,p[i])>east)continue
       if(abs(dz)<abs(dx)*.86){
-        const end=min(-43,max(x,p[i])),start=max(-82,min(x,p[i]))
+        const end=min(east,max(x,p[i])),start=max(west,min(x,p[i]))
         const a=z+dz*(start-x)/dx,b=z+dz*(end-x)/dx
         const clearance=f.h/2+(f.type<19?2.25:1.36)
         junctions.push([min(a,b)-clearance,max(a,b)+clearance])
@@ -36,13 +37,15 @@ function survey(data){
   }
   function section(z){
     const lanes=tracks.map(way=>way.find(line=>line.low<=z&&z<=line.high))
-    if(lanes.some(lane=>!lane))return
+    if(!lanes[1]||!lanes[2]||(!centreOnly&&(!lanes[0]||!lanes[3])))return
     const edges=lanes.map(l=>{
+      if(!l)return null
       const x=l.x+(z-l.z)*l.slope
       return [x-l.half,x+l.half]
     })
-    return edges.slice(0,3).map(([,a],i)=>{
-      const b=edges[i+1][0],x=(a+b)*.5
+    return edges.slice(0,3).map((edge,i)=>{
+      if(centreOnly&&i!==1)return null
+      const a=edge[1],b=edges[i+1][0],x=(a+b)*.5
       return {x,z,width:b-a,y:data.grade(x,z)+.068}
     })
   }
@@ -67,11 +70,11 @@ function enclosures(data,section,sites){
   })
 }
 
-function runs(data,tiles,section,junctions,cabinets){
+function runs(data,tiles,{section,junctions},cabinets,{north,south,nose}){
   const spans=ceil((south-north)/2.96)
   const last=[]
   let before
-  for(let i=-5;i<=spans;i++){
+  for(let i=nose?-5:0;i<=spans;i++){
     const z=north+(i<0?(north-nose)*i/5:(south-north)*i/spans)
     const after=section(z)
     if(before&&after){
@@ -82,6 +85,7 @@ function runs(data,tiles,section,junctions,cabinets){
       for(let lane=0;lane<3;lane++){
         if(i<=0&&lane!==1)continue
         const a=before[lane],b=after[lane]
+        if(!a||!b)continue
         const w=min(a.width,b.width)
         if(w<=.01)continue
         const centre=lane===1
@@ -92,12 +96,15 @@ function runs(data,tiles,section,junctions,cabinets){
         const previous=last[lane]
         const joins=previous?.b===a&&previous.rail===rail&&previous.shrub===shrub
         if(joins)previous.end=false
-        const strip=last[lane]={a,b,rail,shrub,lane,i,start:!joins,end:true}
+        const strip=last[lane]={a,b,rail,shrub,lane,i,start:!joins,end:true,approach:i<=0}
         tiles.get(id).push(strip)
       }
     }
     before=after
   }
+}
+
+function barriers(data,tiles){
   for(const row of tiles.values()){
     for(const p of row){
       const {a,b,rail,shrub}=p
@@ -110,18 +117,26 @@ function runs(data,tiles,section,junctions,cabinets){
   }
 }
 
-export function installNandajie(data,sites){
-  const {main,section,junctions}=survey(data)
+export function installDividers(data,sites){
+  const south=survey(data,nandajie),north=survey(data,beidajie)
   const tiles=new Map()
-  const cabinets=enclosures(data,section,sites)
-  runs(data,tiles,section,junctions,cabinets)
-  const live=tiles.size>0
+  const cabinets=enclosures(data,south.section,sites)
+  runs(data,tiles,south,cabinets,nandajie)
+  runs(data,tiles,north,[],beidajie)
+  barriers(data,tiles)
   function between(x,z){
-    return live&&z>=north&&z<=south&&x> -78.7&&x< -45.9
+    if(z>=nandajie.north&&z<=nandajie.south)return x> -78.7&&x< -45.9
+    if(z<beidajie.north||z>beidajie.south||x<beidajie.west||x>beidajie.east)return false
+    const strip=north.section(z)?.[1]
+    return !!strip&&abs(x-strip.x)<strip.width*.5+.15
   }
   return {
     tiles,between,cabinets,
-    noInnerKerb:(f,z)=>live&&z>nose&&z<=south&&main.has(f),
+    besideShops:(f,z)=>z>=beidajie.north&&z<=beidajie.south&&north.main.has(f),
+    noInnerKerb(f,z){
+      return z>nandajie.nose&&z<=nandajie.south&&south.main.has(f)||
+        z>=beidajie.north&&z<=beidajie.south&&north.main.has(f)
+    },
     surface(x,z,y,limit){
       if(!between(x,z))return y
       const top=data.grade(x,z)+.068

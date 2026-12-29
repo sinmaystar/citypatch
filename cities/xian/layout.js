@@ -12,7 +12,7 @@ import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {claimsAvenue,installAvenue} from './avenue/layout.js'
-import {claimsNandajie,installNandajie} from './streets/nandajie.js'
+import {claimsNandajie,installDividers} from './streets/dividers.js'
 import {junctions} from './streets/junctions.js'
 import {crossingPlan} from './streets/landings.js'
 import {streetPlan} from './streets/fixtures.js'
@@ -143,7 +143,7 @@ export function layoutSurface(bytes,description,extra,homes){
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
   data.crossings=crossingPlan(data)
-  data.avenue=installNandajie(data,cabinets)
+  data.avenue=installDividers(data,cabinets)
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)

@@ -11,7 +11,7 @@ import {guideLines,groundEquipment} from '../airport/apron.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
 import {lampRow} from './lamp-rows.js'
-import {drawNandajie} from './median.js'
+import {drawDividers} from './median.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
 const {min,max,abs}=Math
@@ -131,7 +131,7 @@ export function drawPaving(root,data,tile,level,u){
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }
-  drawNandajie(root,data,tile,level,u,k)
+  drawDividers(root,data,tile,level,u,k)
   k.bed.draw(root,u)
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))
   k.deck.put(root,'Bridge decks and guard rails',level>0)

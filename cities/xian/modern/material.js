@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT} from './finishes.js'
 
 const materials=new WeakMap()
 function lettering(){
@@ -89,6 +89,16 @@ const optics=`
     return mix(world,sgAir*sgDay,.078*sgDay);
   }
 
+  vec3 sparkle(vec3 pos){
+    vec3 tile=pos*24.;
+    vec2 seed=floor(tile.xy)+floor(tile.z)*vec2(7.24,13.1);
+    float roll=stagger(seed);
+    vec3 bulb=vec3(stagger(seed+11.13),stagger(seed+42.61),stagger(seed+17.73));
+    float light=1.-smoothstep(.166,.566,length(fract(tile)-.15-bulb*.7));
+    float dazzle=light*step(.38,roll)*(1.6+16.1*roll*roll);
+    return mix(vec3(.26,.118,.013),vec3(1.,.825,.469),roll)*(.198+dazzle);
+  }
+
   float seam(float t,float width,float aa){
     return 1.-smoothstep(width-aa,width+aa,min(fract(t),1.-fract(t)));
   }
@@ -134,6 +144,42 @@ const shade=`
       grain+=chip.g*1.12;
       totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
     }
+  }else if(code==${JEWEL}){
+    hue*=.64;
+    totalEmissiveRadiance+=sparkle(wallPoint)*(.08+.92*sgNight);
+  }else if(code==${LACQUER}){
+    // The pedestal carries local metre coordinates in its UV field. Reflect
+    // the eye ray in that moving basis, then intersect the elliptical ring.
+    mat2 world=mat2(dFdx(wallPoint.xz),dFdy(wallPoint.xz));
+    mat2 local=mat2(dFdx(bay),dFdy(bay));
+    vec2 xz=local*inverse(world)*ray.xz;
+    vec3 ref=vec3(xz.x,-ray.y,xz.y),q=vec3(bay.x,0.,bay.y);
+    float d=4.;
+    for(int j=0;j<16;j++){
+      vec2 ellipse=vec2(q.x*.49,(q.y-1.37)*1.12);
+      d=length(vec2((length(ellipse)-1.)*1.27,q.z))-.55;
+      if(d<.036||q.y>3.1)break;
+      q+=ref*d*.64;
+    }
+    totalEmissiveRadiance+=sgAir*(.06+fresnel*.32);
+    if(d<.11)totalEmissiveRadiance+=sparkle(q)*(.031+.33*sgNight);
+  }else if(code==${SOFFIT}){
+    float downlight=pow(max(.0,cos(bay.y*50.26)),5.);
+    totalEmissiveRadiance+=vec3(.452,.25,.062)*sgNight*(.58+downlight*.72);
+  }else if(code==${GRANITE}){
+    vec2 tile=fract(bay);
+    float frame=max(seam(bay.x,.008,texel.x*.5),seam(bay.y,.013,texel.y*.5));
+    float slit=step(.71,stagger(floor(bay)+floor(n.xz*21.)))*step(.4,tile.y)*step(tile.y,.57);
+    hue*=1.15-.41*focus*frame-.38*step(.89,tile.y);
+    totalEmissiveRadiance+=vec3(.73,.437,.071)*slit*sgNight;
+    totalEmissiveRadiance+=hue*(.29+fresnel);
+    totalEmissiveRadiance+=sgAir*sgDay*(.032+.052*fresnel);
+  }else if(code==${PORCELAIN}){
+    vec2 q=p*vec2(.61,2.44);
+    vec2 aa=max(vec2(.001),fwidth(q)*.5);
+    float tile=max(seam(q.x,.004,aa.x),seam(q.y,.021,aa.y));
+    hue*=.96-.31*tile*(1.-smoothstep(.12,.8,length(aa)));
+    totalEmissiveRadiance+=hue*vec3(.12,.133,.356)*sgNight;
   }else if(code==${MEDIA}){
     float d=sin(.67*wallPoint.y+.45*dot(wallPoint,axis)-sgTime*.56);
     float pulse=cos(.74*wallPoint.y-.58*dot(wallPoint,axis)+sgTime*.27);
@@ -172,12 +218,13 @@ const shade=`
     vec3 frameColor=code==${FIN}?vec3(.029,.044,.054):vec3(.044,.063,.078);
     if(hotel){
       bars=max(bars,max(seam(uv.x,.097,texel.x*.5),seam(uv.y,.116,texel.y*.61))*focus);
+      bars=max(bars,seam(uv.x+.29,.011,texel.x*.58)*focus*.66);
       frameColor=vec3(.78,.79,.73);
     }
     float occ=mix(row,suite,.56);
     float working=smoothstep(5.6,7.8,sgHour)*(1.-smoothstep(21.7,24.,sgHour));
     float pattern=smoothstep(.86-.29*working,.91-.29*working,occ+.055*roll);
-    if(hotel)pattern=step(.7,roll);
+    if(hotel)pattern=step(.762,roll);
     if(hall)pattern=.7+.25*roll;
     if(code==${PRISM})pattern=0.;
     vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.11,.47,stagger(office+53.7)));
@@ -192,7 +239,7 @@ const shade=`
     float occupancy=mix(pattern,.23*working,smoothstep(.28,.87,texel.y));
     vec3 lights=lamp*mix(occupancy*.208,pattern*interior,focus);
     if(code==${CABIN})lights=vec3(.86,1.1,1.39);
-    if(hotel)lights+=frameColor*bars*vec3(.18,.21,.51);
+    if(hotel)lights+=frameColor*bars*vec3(.126,.177,.489)+pattern*lamp*.181*(1.-bars);
     vec3 shine=refl*(.58+.49*fresnel+wet)*(.932+.136*roll)*(1.-spandrel*.31);
     shine*=mix(vec3(.69,.76,.81),hue*1.53,.51);
     shine+=sgDay*vec3(.027,.026,.023);

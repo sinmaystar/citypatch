@@ -53,6 +53,13 @@ walk(-5611,7017,-5508,7017)
 walk(-5428,7017,-5327,7017)
 walk(-5467,6896,-5467,6949)
 walk(-5467,7145,-5467,7087)
+const a=Math.PI+.5106
+const hotel=(u,v)=>[-4581+u*Math.cos(a)-v*Math.sin(a),3985+u*Math.sin(a)+v*Math.cos(a)]
+walk(...hotel(-2,58),...hotel(-2,25))
+walk(...hotel(-68,48.97),...hotel(73,48.97))
+walk(...hotel(-72,45),...hotel(-72,-5))
+assert.ok(data.inside(...hotel(3.3,44.7)),'sculpture')
+assert.ok(data.inside(...hotel(-2,21.9)),'revolving door')
 const totals=[],uniforms={}
 for(const level of [2,1,0,-1,-2]){
   const group=new Group()
@@ -75,6 +82,9 @@ for(const level of [2,1,0,-1,-2]){
   }
   skyline(-106,7027,249)
   skyline(-102.1,6853.6,45)
+  skyline(...hotel(1,9),88.6)
+  skyline(...hotel(-33,6),75.08,.29)
+  skyline(...hotel(43,22),20.5,.31)
   skyline(-5467,7017,74.39)
   for(const [x,z] of [[-5544,6950],[-5392,6951],[-5389,7082],[-5542,7083]])skyline(x+14,z,72.6,.26)
   skyline(-6005,7359,350)

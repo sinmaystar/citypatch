@@ -1,1 +1,4 @@
-{"enabled":true}
+{
+  "enabled":true,
+  "config":{"branches":{"8":{"firstLoop":"801","lastBranch":"801"}}}
+}

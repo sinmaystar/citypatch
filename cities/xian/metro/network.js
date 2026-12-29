@@ -45,10 +45,10 @@ function profile(stations,d,out){
   out.pitch=6*dy*u*(1-u)/length
 }
 
-function boards(q,layer){
+function boards(q,layer,ring){
   const mounts=[]
   for(const dir of [-1,1]){
-    if(dir===1&&q.terminal||dir===-1&&!q.index)continue
+    if(!ring&&(dir===1&&q.terminal||dir===-1&&!q.index))continue
     const u=-dir*(EDGE-.49)
     for(const v of [-54,-13.8,14.87,54]){
       mounts.push({dir,layer,x:q.x+u*q.rx+v*q.fx,z:q.z+u*q.rz+v*q.fz,y:q.y+2.32,
@@ -58,26 +58,65 @@ function boards(q,layer){
   return mounts
 }
 
-function gate({x,y,z,yaw,ref}){return {x,y,z,yaw,ref}}
+// Underground levels are simulated. Keep a whole station box between
+// interchanging platforms and at least 10 m between a deck and the DEM.
+// A smoothstep gradient peaks at 1.5 times the mean, hence the 2.4% cap.
+function levelsFor(data,stations,points,loopEnd,earlier){
+  const pos=new Float64Array(4)
+  const n=stations.length,segments=loopEnd?n:n-1
+  for(const q of stations){
+    const above=earlier.get(q.local)
+    if(above&&hypot(above.x-q.x,above.z-q.z)<160)q.y=min(q.y,above.y-8.6)
+    earlier.set(q.local,q)
+  }
+  const cap=[]
+  for(let i=0;i<segments;i++){
+    const a=stations[i],b=stations[(i+1)%n],end=b.d||loopEnd
+    const length=end-a.d-2*SPAN
+    cap.push(.024*length)
+    let drop=0
+    for(let d=a.d;d<end;d+=step){
+      frame(points,d,pos)
+      const u=min(1,max(0,(d-a.d-SPAN)/length))
+      const y=a.y+(b.y-a.y)*u*u*(3-2*u)
+      drop=max(drop,y+10-data.land(pos[0],pos[1]))
+    }
+    a.y-=drop
+    b.y-=drop
+  }
+  // On a ring a new low point can propagate across the join.
+  for(let pass=0;pass<(loopEnd?2:1);pass++){
+    for(let i=0;i<segments;i++){
+      const b=stations[(i+1)%n]
+      b.y=min(b.y,stations[i].y+cap[i])
+    }
+    for(let i=segments-1;i>=0;i--){
+      const a=stations[i]
+      a.y=min(a.y,stations[(i+1)%n].y+cap[i])
+    }
+  }
+  return loopEnd?[...stations,{...stations[0],d:loopEnd}]:stations
+}
 
-function alignment(data,{number,stations:source,points,colour},i){
+function alignment(data,{number,stations:source,points,colour,loopEnd},i,earlier){
   const layer=i+6,id=String(number)
   const name=t('line',{number}),english=en.line.replace('{number}',id)
-  const length=source.at(-1).d
+  const length=loopEnd||source.at(-1).d
   const point=new Float64Array(4)
   const stations=source.map((row,index)=>{
     frame(points,row.d,point)
     const [x,z,dx,dz]=point,len=hypot(dx,dz)
-    const gates=data.metro.stops.get(row.code).map(gate)
+    const gates=data.metro.stops.get(row.code).map(({x,y,z,yaw,ref})=>({x,y,z,yaw,ref}))
     const q={code:row.code,name:row.english,zh:row[language],local:row.name,
       aliases:[...new Set(channels.map(key=>row[key]))],index,d:row.d,x,z,
-      y:data.land(x,z)-26-(i%3)*7,fx:dx/len,fz:dz/len,rx:-dz/len,rz:dx/len,
+      y:data.land(x,z)-24,fx:dx/len,fz:dz/len,rx:-dz/len,rz:dx/len,
       yaw:atan2(dx,-dz),w:TRACK,deck:EDGE,edge:EDGE,halfLength:SPAN,
       stairX:0,stair:{start:-SPAN+.96,end:-SPAN+11,width:2.91,height:-3.925},
-      terminal:index===source.length-1,sub:true,side:false,entrance:gates[0],gates}
-    q.signMounts=boards(q,layer)
+      terminal:!loopEnd&&index===source.length-1,sub:true,side:false,entrance:gates[0],gates}
     return q
   })
+  const levels=levelsFor(data,stations,points,loopEnd,earlier)
+  for(const q of stations)q.signMounts=boards(q,layer,loopEnd)
   function sample(d,side=0,out={}){
     frame(points,d,point)
     const dx=point[2],dz=point[3],len=hypot(dx,dz)
@@ -88,15 +127,16 @@ function alignment(data,{number,stations:source,points,colour},i){
     out.z=point[1]+side*TRACK*out.rz
     out.w=TRACK
     out.yaw=atan2(dx,-dz)
-    profile(stations,d,out)
+    profile(levels,d,out)
     return out
   }
   return {id,name,english,layer,stations,length,sample,color:parseInt(colour,16),count:6,
-    span:SPAN,sub:true,tunnels:[[start,length-start]]}
+    span:SPAN,loopStart:0,loopEnd,sub:true,tunnels:[[start,length-start]]}
 }
 
 export function alignments(data){
-  const lines=survey.lines.map((line,i)=>alignment(data,line,i))
+  const earlier=new Map()
+  const lines=survey.lines.map((line,i)=>alignment(data,line,i,earlier))
   const interchanges=new Map()
   for(const line of lines)for(const stop of line.stations){
     if(!interchanges.has(stop.local))interchanges.set(stop.local,[])

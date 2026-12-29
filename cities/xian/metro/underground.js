@@ -52,9 +52,9 @@ function interiors(lines){
   }
   for(const line of lines){
     for(const q of line.stations)index(line,q,group=>platform(group,q,line))
-    for(let i=0;i<=line.stations.length;i++){
+    for(let i=line.loopEnd?1:0;i<=line.stations.length;i++){
       const start=i?line.stations[i-1].d+SPAN:-204
-      const end=line.stations[i]?line.stations[i].d-SPAN:line.length+204
+      const end=line.stations[i]?line.stations[i].d-SPAN:line.loopEnd?line.loopEnd-SPAN:line.length+204
       const count=ceil((end-start)/166)
       for(let j=0;j<count;j++){
         const a=start+(end-start)*j/count,b=start+(end-start)*(j+1)/count

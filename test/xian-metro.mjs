@@ -48,7 +48,7 @@ function inspectStreet(q){
       const y=space.height(x,z)
       assert(!space.move({x,y,z},0,0,.34,1.8,.19),tag+' approach at '+k)
     }
-    const x=p.x+6*sin(p.yaw),z=p.z-6*cos(p.yaw)
+    const x=p.x+8*sin(p.yaw),z=p.z-8*cos(p.yaw)
     assert(space.move({x,y:space.height(x,z),z},0,0,.34,1.8,.19),tag+' canopy back')
     entrances++
   }
@@ -91,16 +91,27 @@ function ride(q,next,dir){
 for(const line of network.lines){
   for(let d=0;d<line.length;d+=2){
     const a=line.at(d),b=line.at(d+2)
-    assert(abs(a.pitch)<.044,line.id+' grade at '+d)
+    assert(abs(a.pitch)<.0361,line.id+' grade at '+d)
     assert(abs(hypot(a.x-b.x,a.z-b.z)-2)<.015,line.id+' chord at '+d)
     assert(abs(sin(b.yaw-a.yaw))<.03,line.id+' curve at '+d)
-    if(line.tunnel(d))assert(layout.data.land(a.x,a.z)-a.y>5,line.id+' cover at '+d)
+    if(line.tunnel(d))assert(layout.data.land(a.x,a.z)-a.y>9,line.id+' cover at '+d)
+  }
+  if(line.loopEnd){
+    const a=line.at(0),b=line.at(line.length)
+    assert(hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.03,'ring join')
+    assert(abs(sin(a.yaw-b.yaw))<.001,'ring heading')
+    for(const direction of [['801','837'],['837','801']]){
+      const [from,to]=direction.map(at)
+      const leg=itinerary(network,from,to)
+      assert.equal(leg.count,1)
+      assert(leg.legs[0].train.loop)
+    }
   }
   for(const q of line.stations){
     inspectStreet(q)
     for(const dir of [1,-1]){
       checkDoors(q,dir)
-      const destination=connected(q,dir)
+      const destination=connected(q,dir,!!line.loopEnd)
       if(destination)ride(q,destination,dir)
     }
     if(q.other){
@@ -115,8 +126,12 @@ for(const line of network.lines){
 }
 const trip=itinerary(network,at('213'),at('120'))
 assert.deepEqual(trip.legs.map(l=>[l.from.local,l.to.local]),[['钟楼','北大街'],['北大街','洒金桥']])
-assert.equal(network.stations.length,55)
-assert.equal(network.lines.length,2)
+const airport=itinerary(network,at('213'),at('1402'))
+assert.deepEqual(airport.legs.map(l=>[l.from.code,l.to.code]),[['213','203'],['1410','1402']])
+assert.equal(network.stations.length,285)
+assert.equal(network.lines.length,12)
+assert.equal(transfers,74)
+assert.equal(rides,548)
 plugin.dispose()
 for(const fn of dispose)fn()
 console.log('Xi’an Metro',{entrances,rides,transfers,stops:network.stations.length})

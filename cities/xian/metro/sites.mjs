@@ -25,11 +25,13 @@ for(const file of readdirSync(new URL('../plugins/',import.meta.url))){
 const byName=new Map()
 for(const [x,z,kind,name] of data.places){
   if(kind!=='subway_entrance')continue
-  const [label,ref]=name.split('-')
-  if(!ref||!ref.endsWith('口'))continue
-  const station=label.replace(/站$/,'').replaceAll('(','（').replaceAll(')','）')
+  const match=name.match(/^(.+?)-?([A-Z]\d?)[口区]$/)
+  if(!match)continue
+  const [,label,ref]=match
+  const title=label.replace(/站$/,'').replaceAll('(','（').replaceAll(')','）')
+  const station=({'机场西':'机场西（T1、T2、T3）','建筑科技大学':'建筑科技大学·李家村'})[title]??title
   if(!byName.has(station))byName.set(station,[])
-  byName.get(station).push({x,z,ref:ref.slice(0,-1)})
+  byName.get(station).push({x,z,ref})
 }
 
 const interchanges=new Map()
@@ -61,10 +63,10 @@ function available(x,z,yaw){
   for(const p of gates)if((p.x-x)**2+(p.z-z)**2<21**2)return false
   const y=data.surface(u,v)
   if(abs(y-data.land(u,v))>.23)return false
-  for(const d of [-5,-2,0,1.5,3,6,9]){
+  for(const d of [-7,-4.8,-2.6,-1.92,0,1.5,3,6,9]){
     const X=x+a*d,Z=z+b*d
     if(!freeOfWalls(data,X,Z,d>=3?2.87:1.42)||abs(y-data.surface(X,Z))>.24)return false
-    if(d===0&&!clear(X,Z,1.36))return false
+    if((d===0||d===-1.92)&&!clear(X,Z,1.36))return false
   }
   return true
 }
@@ -73,7 +75,7 @@ const snap=(n,d=100)=>round(n*d)/d
 function choose(point,range){
   const {x,z}=point
   let axis=data.road(x,z,95)?.yaw||0
-  if(x<0&&x> -125&&z< -100&&z> -380&&cos(axis)<0)axis+=PI
+  if(x<0&&x> -125&&z< -82&&z> -380&&cos(axis)<0)axis+=PI
   if(x<20&&x> -152&&z>1060&&z<1310&&cos(axis)>0)axis+=PI
   for(let r=0;r<=range;r+=r>22?3:1.75){
     const steps=Math.max(1,round(PI*2*r/(r>22?3:1.85)))

@@ -1,5 +1,6 @@
 import {Object3D,LOD} from 'three'
 import {drawWest} from './west/houses.js'
+import {glassScreen,clearPane} from './west/enclosure.js'
 import {street} from './west/boulevard.js'
 import {paving} from './setts.js'
 import {Masonry} from '../heritage/mesh.js'
@@ -34,12 +35,18 @@ function closeDetail(root,sites,u,street,lights){
   }
   for(const s of sites.tea??[])dining(street,s,lights,batch(s.x,s.z))
   for(const s of sites.pitches??[])goods(batch(s.x,s.z),s)
-  for(const s of sites.carts??[])cargo(batch(s.x,s.z),s)
+  const windows=new Map()
+  for(const s of sites.carts??[]){
+    const detail=batch(s.x,s.z)
+    if(s.hood&&!windows.has(detail))windows.set(detail,new Masonry(2))
+    cargo(detail,s,windows.get(detail))
+  }
   for(const s of sites.drains??[])drain(batch(s.x,s.z),s)
   for(const s of sites.wires??[])cable(batch(s.a.x,s.a.z),s)
   for(const {x,z,batch} of cells.values()){
     if(!batch.used)continue
     const mesh=batch.mesh(material(u))
+    if(windows.has(batch))mesh.add(clearPane(windows.get(batch),'Delivery tricycle windscreen'))
     mesh.name='Hui quarter counters'
     mesh.castShadow=false
     distanceGroup(root,mesh,new Object3D(),x,batch.attrs[1],z,94)
@@ -110,6 +117,7 @@ export function drawQuarter(root,data,tile,level,u){
   if(level>=0&&sites.lanes)paving(root,data,sites.lanes,u)
   const batch=new Masonry(level)
   const lights=root.userData.emitters??=[]
+  if(sites.enclosure)glassScreen(root,batch,sites.enclosure[0])
   if(sites.carriageway)street(root,batch,sites.carriageway,u)
   if(sites.gate){
     const masonry=new Masonry(level)

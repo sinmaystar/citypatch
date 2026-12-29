@@ -19,7 +19,7 @@ function canopy(g,s,y,near=g){
   const cap=!s.marquee&&seed%6===2
   const fabric=cap?rib:paint(s.marquee?0xc8a896:canvas[(seed>>>7)%canvas.length],.28,paper.canvas,.05)
   const height=cap?.22:.23+seed%11*.018
-  const start=y+.03,end=y-height
+  const start=y+(s.juice?.161:.03),end=y-(s.juice?.289:height)
   const sag=cap?0:.035+seed%11*.007
   const point=(x,t)=>[x,start-(start-end)*t-sag*t*(1-t)*4,.06+(shade-.06)*t]
   const n=g.level===2?3:1
@@ -29,18 +29,19 @@ function canopy(g,s,y,near=g){
     g.quad(fabric,point(-w,t),point(w,t),point(w,a),point(-w,a),[0,t,u,a])
   }
   const trim=cap?iron:fabric
-  g.wall(-w,end-.142,w,end+.015,shade,trim)
+  const hem=s.juice?.216:.142
+  g.wall(-w,end-hem,w,end+.015,shade,trim)
   if(g.level<2)return
   g=near
   if(s.juice){
-    g.wall(-w,end-.144,w,end+.012,shade+.006,paint(0xffffff,.334,west.counter,.05),[.009,-.808,.991,-.699])
+    g.wall(-w,end-hem-.002,w,end+.012,shade+.006,paint(0xffffff,.334,west.counter,.05),[.009,-.808,.991,-.699])
   }
   if(!cap&&(s.marquee||seed%3===0)){
-    const count=Math.round(w*5)
+    const count=Math.round(w*(s.marquee?8:5))
     for(let j=0;j<count;j++){
       const a=(2*j/count-1)*w,b=a+2*w/count
-      g.quad(trim,[a,end-.132,shade],[a+.068,end-.202,shade+.01],
-        [b-.068,end-.202,shade+.01],[b,end-.132,shade])
+      g.quad(trim,[a,end-hem+.01,shade],[a+.068,end-hem-.06,shade+.01],
+        [b-.068,end-hem-.06,shade+.01],[b,end-hem+.01,shade])
     }
   }
   for(const x of [-w+.13,w-.13])g.rod([x,start-.61,.09],[x,end-.08,shade-.01],.026,iron,4,.025,false)
@@ -85,7 +86,7 @@ function display(g,s,y,near=g){
   const trim=slats?frame:seed%3?iron:red
   const cook=kind==='steam'?paper.steam:kind==='grill'?paper.kitchen:kind==='soup'||kind==='noodle'?paper.store:0
   const layer=s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
-  const part=slats?screen:paint(0xfff7de,1.49,layer,.47)
+  const part=s.service?paint(0x789295,.548,west.glazing,.47):slats?screen:paint(0xfff7de,1.49,layer,.47)
   g.wall(-w,-.13,w,y,.175,part,[.01,.01,slats?3:cook?1.38:2,1],[.4,.53,.87,.83])
   const opening=seed%2?1:-1
   const a=opening>0?-w:w,b=a+opening*min(1.5,w*.74)

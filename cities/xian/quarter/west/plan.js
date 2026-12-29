@@ -49,6 +49,28 @@ function marketRing(road,f){
   return pts
 }
 
+// A party wall has no openings. Stop following a visible side elevation
+// once it recedes behind the next row of houses.
+function passageWalls(data,road,home){
+  const p=home.pts
+  const faces=home.returns=[]
+  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    if(home.shops[i/2])continue
+    const dx=p[i]-p[j],dz=p[i+1]-p[j+1]
+    const length=hypot(dx,dz)
+    if(Math.abs(dx)<2.42||Math.abs(dx)<length*.73)continue
+    const n=max(1,Math.round(length/3.8))
+    for(let k=0;k<n;k++){
+      const t=(k+.5)/n,x=p[j]+dx*t,z=p[j+1]+dz*t
+      if(!closest(road,x,z,14.4**2))continue
+      if(!freeOfWalls(data,x-dz/length,z+dx/length,.64))continue
+      const y=data.land(x,z)+.063,angle=atan2(dz,dx)
+      const site={x,z,y,angle,w:length/(2*n),seed:spotSeed(x*8,z*8)}
+      faces.push(site)
+    }
+  }
+}
+
 function frontage(data,q,road,home,edge,names){
   const {pts}=home
   const b=edge*2,a=(b||pts.length)-2
@@ -66,15 +88,19 @@ function frontage(data,q,road,home,edge,names){
     const y=data.grade(x,z)+.091
     const h=home.y+home.shopHeight-y
     const lintel=max(2.716,h-min(.97,max(.773,w*.47)))
-    const shade=min(reach,.89+.136*(seed%9))
+    const extension=home.marquee?(j===0?1.75:1.098):.89+.136*(seed%9)
+    const shade=min(reach,extension)
     const s={x,y,z,w,h,angle,seed,name,dish,kind,work,title:dish,lintel,shade,id:'damai'}
     if(j===home.pole)s.terminal=true
+    if(signs.service.includes(name))s.service=true
     const frame=face(s,0)
     q.block(s,0,.167,w,.167,lintel)
     const food=kind!=='house'&&kind!=='craft'
     if(food&&reach>=1.45&&w>1.29&&(s.z< -258||seed%3!==1)){
       const half=min(w-.38,1.21),d=reach
-      const u=(w-half-.09)*(seed%2?.86:-.86)
+      // The cake stall and the juice stall share a narrow party wall.
+      // Centre the former so both counter corners clear one another.
+      const u=s.terminal?0:(w-half-.09)*(seed%2?.86:-.86)
       const free=a=>freeOfWalls(data,...position(frame,u+a,d-.43),.415)
       if(free(-half)&&free(0)&&free(half)){
         s.counter={u,d,half}
@@ -132,6 +158,18 @@ function podium(data,q,home){
   }
 }
 
+// A glass screen on a jointed stone plinth is visible on the north
+// pavement. Its position and the louvres inside are estimates.
+function enclosure(data,q){
+  const x=-1694.1,z=-23.319
+  const site={x,z,y:data.land(x,z),w:4.71,d:1.376,angle:-.021}
+  q.block(site,0,0,site.w,site.d,2.634,-.215)
+  q.add('enclosure',site)
+  for(const [x,z] of [[-1678.12,-22.19],[-1726.38,-20.35]]){
+    q.add('drains',{x,z,y:data.land(x,z)+.019,angle:site.angle})
+  }
+}
+
 function poles(data,q,homes){
   const posts=[]
   for(const side of [-1,1]){
@@ -178,8 +216,10 @@ export function installWest(data,q){
   }
   for(const home of homes){
     if(home.row)continue
+    passageWalls(data,road,home)
     for(const [edge,names] of Object.entries(home.shops))frontage(data,q,road,home,+edge,names)
   }
+  enclosure(data,q)
   poles(data,q,homes)
   errands(data,q,road,homes.flatMap(h=>h.stores))
   for(const home of homes)for(const s of home.stores){
@@ -187,6 +227,8 @@ export function installWest(data,q){
   }
   return (x,z,r=0)=>{
     if(x< -1940-r||x> -1356+r||z< -412-r||z>85+r)return false
+    if(x> -1702-r&&x< -1685+r&&z> -29-r&&z< -18+r)return true
+    if(x> -1838-r&&x< -1783+r&&z> -11-r&&z<9+r)return true
     if(x> -1742-r&&x< -1638+r&&z> -22-r&&z<18+r)return true
     if(z<0)return !!closest(road,x,z,(r+12)**2)
     for(const home of homes){

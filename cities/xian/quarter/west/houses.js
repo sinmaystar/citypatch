@@ -1,6 +1,6 @@
 import {paint} from '../../heritage/finishes.js'
 import {cap,side,frame} from '../../zhonglou/architecture.js'
-import {west} from '../print.js'
+import {west,paper} from '../print.js'
 import {windows,pipe,utility,fittings} from './hardware.js'
 import {apartments} from './apartments.js'
 
@@ -18,6 +18,70 @@ const facings={
   stucco:[0xe4d7cb,0xe6e2d9,0xdecdb9,0xfff6ea,0xc4c5bf]
 }
 
+const shutter=paint(0x797b77,.232,paper.shutter,.351)
+const hatch=paint(0x424440,.118,0,.562)
+const gate=paint(0x74624f,.181,west.stucco,.098)
+const clear=paint(0x25303a,.126,west.glazing,.314)
+const iron=paint(0x574e44,.248,0,.442)
+const handle=paint(0xbbb8a9,.234,0,.683)
+const tile=paint(0xcbbfb3,.144,west.tile,.212)
+const pathLight=paint(0xf2dbbb,1.453,0,.327)
+
+// A recessed alley door, small service windows and a hood over the
+// meter cupboard on the exposed return of a row.
+function passage(batch,home,site,detail,step){
+  const {x,z,w,seed}=site
+  const g=batch.facade(site)
+  const near=detail?.(x,z)?.facade(site)
+  const lintel=home.y+home.shopHeight-site.y
+  const width=Math.min(w*.632,1.18),a=-width,b=width
+  const front=seed%4!==2
+  const t=front?2.434:2.074
+  if(front){
+    g.wall(a-.082,-.16,b+.082,t+.116,.032,hatch)
+    g.wall(a,-.127,b,t,.057,seed%4===1?gate:shutter)
+    if(near){
+      near.box(0,t+.117,.144,2*width+.224,.093,.372,concrete)
+      near.box(0,t+.083,.172,width*.613,.047,.076,pathLight)
+      if(seed%4===1){
+        near.wall(a+.063,.217,b-.063,1.795,.074,hatch)
+        near.wall(a+.119,.314,b-.119,1.683,.081,gate)
+        near.wall(a+.106,1.87,b-.106,2.333,.074,clear)
+        for(let i=-4;i<=4;i++)near.wall(i*width*.19-.016,1.869,i*width*.19+.016,2.333,.115,iron)
+        near.box(0,-.085,.095,.079,t,.055,iron)
+        near.box(.138,.881,.139,.054,.348,.073,handle)
+      }else{
+        near.box(0,.104,.082,2*width,.084,.086,iron)
+        near.wall(-.15,.318,.15,.411,.097,hatch)
+      }
+    }
+  }else{
+    g.wall(-w,-.242,w,.877,.026,tile,[0,-.4,w/1.316,0])
+    g.wall(a,1.091,b,t,.047,clear,[0,-.5,.55,0])
+    if(near)for(let i=-5;i<=5;i++){
+      const u=i*width*.187
+      near.wall(u-.014,1.071,u+.014,t+.037,.095,hatch)
+    }
+  }
+  for(let i=1;i<home.floors;i++){
+    const lo=lintel+(i-1)*step
+    g.wall(a+.129,lo+.757,b-.129,lo+step-.454,.032,opening,[0,0,.6,.5])
+    if(g.level>0){
+      g.wall(-.029,lo+.713,.029,lo+step-.437,.073,handle)
+      g.wall(a+.052,lo+.652,b-.052,lo+.767,.097,concrete)
+    }
+  }
+  if(!near)return
+  if(seed%4===2)pipe(near,w-.194,home.h+home.y-site.y)
+  if(seed%3!==0)return
+  const u=a-.193
+  near.box(u,1.15,.087,.334,.585,.202,handle)
+  near.wall(u-.105,1.502,u+.105,1.678,.192,clear)
+  near.box(u+.095,1.283,.214,.026,.11,.042,hatch)
+  near.rod([u,1.18,.096],[u,.156,.118],.023,iron,4,.023,false)
+  near.rod([u,1.73,.112],[u,lintel,.046],.021,iron,4,.021,false)
+}
+
 function cover(batch,y,pts,top){
   const ring=[]
   for(let i=0;i<pts.length;i+=2)ring.push([pts[i],pts[i+1]])
@@ -26,7 +90,7 @@ function cover(batch,y,pts,top){
 
 function building(batch,home,detail,lights){
   const {seed,y,pts,h,wall,shopHeight,floors}=home
-  const tone=paint(facings[wall][seed%5],.223,west[wall],wall==='tile'?.407:.085)
+  const tone=paint(home.marquee?0xf9f8f4:facings[wall][seed%5],wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
   const step=(h-shopHeight-.42)/(floors-1)
   for(let i=0,j=pts.length-2;i<pts.length;j=i,i+=2){
     const g=side(batch,y,pts[j],pts[j+1],pts[i],pts[i+1])
@@ -35,7 +99,10 @@ function building(batch,home,detail,lights){
     if(w<.05)continue
     const scale=wall==='tile'?2.52:3.04
     const u=(seed%13)/13
-    g.wall(a,-.9,b,h,0,tone,[u,-(h+.9)/scale,u+w/scale,0],[.62,.62,.963,.969])
+    const upright=wall==='tile'&&(home.marquee||seed%3===0)
+    const uv=upright?[0,u,0,u-w/3.13,(h+.9)/3.13,u-w/3.13,(h+.9)/3.13,u]:
+      [u,-(h+.9)/scale,u+w/scale,0]
+    g.wall(a,-.9,b,h,0,tone,uv,[.62,.62,.963,.969])
     if(g.level<0)continue
     if(!main){
       if(w<3.5||abs(pts[i]-pts[j])>.67*w)continue
@@ -48,7 +115,7 @@ function building(batch,home,detail,lights){
     g.wall(a,shopHeight-.178,b,shopHeight+.141,.037,lintel)
     if(g.level>0){
       const line=seed%4===1?blue:parapet
-      g.box(0,h-.23,.094,w+.046,.264,seed%3?.407:.99,line)
+      g.box(0,h-.23,.094,w+.046,.264,seed%3?.407:.99,iron)
       if(seed%3!==2)g.box(0,h-.027,.062,w+.036,.091,.557,concrete)
       if(seed%6===0){
         g.box(0,h-.321,.229,w+.105,.063,.674,bronze)
@@ -62,13 +129,14 @@ function building(batch,home,detail,lights){
     }
   }
   if(batch.level<0)return
+  for(const site of home.returns)passage(batch,home,site,detail,step)
   for(const s of home.stores){
     const g=batch.facade(s)
     const near=detail?.(s.x,s.z)
     const work=near?.facade(s)
     for(let k=0;k<floors-1;k++){
       const code=(s.seed>>>5)+k*41
-      windows(g,work,s.w,s.h+step*k,step,code)
+      windows(g,work,s.w,s.h+step*k,step,code,s.marquee&&k===0)
     }
     if(work){
       if(s.seed%3!==0)pipe(work,s.w-.086,h+y-s.y)

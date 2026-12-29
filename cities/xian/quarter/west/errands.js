@@ -8,8 +8,8 @@ import signs from './signs.json' with {type:'json'}
 // Lay the three wheels back on the actual road surface independently.
 const stops=[
   [-399,1,6.81],[-386,1,6.45],[-371,1,6.19],
-  [-317,1,4.27],[-304.8,1,4.27,true],[-248,-1,5.97],
-  [-221,-1,6.53,true],[-194.5,1,6.03],[-182,-1,5.944]
+  [-313.94,1,4.28,'hood'],[-304.8,1,4.27,'cab'],[-248,-1,5.97],
+  [-221,-1,6.53,'cab'],[-194.5,1,6.03],[-182,-1,5.944]
 ]
 function kerb(road,z,side,d){
   const {pts:p}=road
@@ -19,9 +19,47 @@ function kerb(road,z,side,d){
   return {x:x+d*side,z,angle:Math.atan2(side,side*c)}
 }
 
+// Place walkers in the wider forecourts. Break a run at each parked
+// tricycle, doorway or step, keeping the side streets free at both ends.
+function shoppers(data,q,road,height){
+  const clear=(x,z,y)=>!data.push({x,z},y,.445,1.83,.176)
+  function run(name,x,z,u,v,spacing){
+    const n=Math.ceil(Math.hypot(u-x,v-z)/.67)
+    let from,to,last
+    const finish=()=>{
+      if(!from||!to||Math.hypot(to[0]-from[0],to[1]-from[1])<6.9)return
+      q.paths.push({from,to,height,spacing,kind:'market',street:name,open:6.65,close:23.26})
+    }
+    for(let j=0;j<=n;j++){
+      const a=x+(u-x)*j/n,b=z+(v-z)*j/n
+      const y=height(a,b)
+      if(!clear(a,b,y)||from&&Math.abs(y-last)>.165){
+        finish()
+        from=to=null
+        continue
+      }
+      from??=[a,b]
+      to=[a,b]
+      last=y
+    }
+    finish()
+  }
+  // All offsets exceed the sweep of the two traffic lanes, including
+  // the rider's body width. The southern avenue has separate pavements.
+  for(const [z,v,side,d] of [
+    [-403,-364,1,7.67],[-296,-258,-1,4.18],[-267,-238,-1,5.78],
+    [-227,-204,-1,7.55],[-203,-178,1,6.17],[-199,-177,-1,5.95]
+  ]){
+    run(signs.street,kerb(road,z,side,d).x,z,kerb(road,v,side,d).x,v,4.2)
+  }
+  run(signs.avenue,-1647,21.5,-1747,21.5,9.6)
+  run(signs.avenue,-1780,28,-1924,28,11.7)
+}
+
 export function errands(data,q,road,shops){
   const ground=(x,z)=>data.surface(x,z,data.land(x,z)+.276)
-  for(const [z,side,d,cab=false] of stops){
+  for(const [z,side,d,cover] of stops){
+    const cab=cover==='cab',hood=cover==='hood'
     const site=kerb(road,z,side,d)
     const frame=face(site,0)
     const clear=u=>freeOfWalls(data,...position(frame,u,0),.574)
@@ -29,9 +67,10 @@ export function errands(data,q,road,shops){
     const y=ground(site.x,z)
     const contact=(u,v)=>ground(...position(frame,u,v))-y
     const grade=[contact(-.537,-.452),contact(-.537,.452),contact(1.027,0)]
-    const cart={...site,grade,y,seed:-Math.floor(z),cab}
+    const cart={...site,grade,y,seed:hood?315:-Math.floor(z),cab,hood,delivery:true}
     q.block(cart,0,0,1.316,.517,1.018)
-    q.block(cart,.628,0,.495,cab?.535:.37,cab?1.794:1.389,1.018)
+    if(hood)q.block(cart,.607,0,.616,.481,1.888,1.018)
+    else q.block(cart,.628,0,.495,cab?.535:.37,cab?1.794:1.389,1.018)
     q.add('carts',cart)
   }
   for(let i=0;i<16;i++){
@@ -48,4 +87,5 @@ export function errands(data,q,road,shops){
     return !closest(road,...position(face(s,0),u,d+.606),3.99**2)
   })
   browsing(data,q,stalls,ground,signs.street)
+  shoppers(data,q,road,ground)
 }

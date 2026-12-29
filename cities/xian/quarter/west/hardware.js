@@ -57,12 +57,12 @@ function visor(g,l,r,y,paint){
   }
 }
 
-export function windows(g,near,w,y,h,seed){
+export function windows(g,near,w,y,h,seed,slider){
   const r=w*(seed%3===1?.816:.667)
   const l=-r,b=y+.728,t=y+h-.34,v=seed%3?.069:.222
-  const casing=trims[seed%4]
+  const casing=slider?rim:trims[seed%4]
   const lamp=seed%5===2
-  const curtain=paint(lamp?0xc3b199:seed%3?0x708893:0x92a1a1,lamp?1.18:.165,west.glazing,.49)
+  const curtain=slider?paint(0xcaccbd,.473,west.glazing,.603):paint(lamp?0xc3b199:seed%3?0x708893:0x92a1a1,lamp?1.18:.165,west.glazing,.49)
   const offset=(seed%2)*.5
   g.wall(l-.091,b-.089,r+.091,t+.091,v-.03,dark)
   g.wall(l,b,r,t,v,curtain,[0,offset,1,offset+.5],[.89,.91,.683,.725])
@@ -76,6 +76,12 @@ export function windows(g,near,w,y,h,seed){
   near.box(0,b-.103,v*.5,r*2+.309,.109,v+.19,concrete)
   for(const x of [l-.079,r+.079]){
     near.quad(concrete,[x,b-.09,0],[x,b-.09,v+.027],[x,t+.049,v+.027],[x,t+.049,0])
+  }
+  if(slider){
+    for(const x of [l*.5,r*.5])jamb(x,b,t-.4)
+    near.wall(l,t-.349,r,t,v+.011,dark)
+    visor(near,l,r,t+.091,steel)
+    return
   }
   if(seed%5===0){
     // One casement pushed out, showing the edge of the glass.
@@ -107,7 +113,7 @@ export function utility(batch,s,lights){
     g.rod(point(0,-.681,d),point(0,-.46,d),.051,dark,5,.067)
     g.rod(point(0,-.588,d),point(0,-.54,d),.087,rim,5,.087,false)
   }
-  const drop=s.terminal?1.632:0
+  const drop=s.terminal?1.162:0
   const arm=(y,z)=>point(0,y-drop,z)
   g.rod(arm(-2.23,.085),arm(-1.881,1.417),.039,iron)
   g.rod(arm(-1.445,.014),arm(-1.918,1.083),.018,steel,4,.019,false)
@@ -120,9 +126,9 @@ export function utility(batch,s,lights){
     g.wall(x-.081,3.184,x+.081,3.292,z+.123,paint(0xffffff,.231,west.counter,.143),[.004,-.99,.309,-.823])
     for(let j=0;j<6;j++)g.rod([x,2.84+j*.21,z],[x,2.882+j*.21,z],.129,j%2?steel:rust,7,.13,false)
     for(const d of [-1,1]){
-      const pt=i=>[x+.192*d+.087*Math.cos(i*.7854),3.314+.18*Math.sin(i*.7854),z+.088+.018*i]
+      const pt=i=>[x+.091*d+.063*Math.cos(i*.7854),3.469+.121*Math.sin(i*.7854),z+.073+.001*i]
       for(let j=0;j<19;j++)g.rod(pt(j),pt(j+1),.015,dark,3,.015,false)
-      g.rod([x,3.373,z],pt(0),.017,dark,3,.017,false)
+      g.rod([x,3.526,z],pt(0),.017,dark,3,.017,false)
     }
   }
   lights.push({x:p.x,y:s.y,z:p.z,gain:.674,r:5.7,k:2})

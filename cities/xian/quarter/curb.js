@@ -1,4 +1,5 @@
 import {paper} from './print.js'
+import {rainHood} from './west/stalls.js'
 import {paint} from '../heritage/finishes.js'
 
 const dark=paint(0x282726,.11,0,.19)
@@ -91,7 +92,7 @@ function cab(g){
   }
 }
 
-export function cargo(batch,s){
+export function cargo(batch,s,windows){
   const g=batch.facade(s)
   const p=s.cab?enamel:s.seed%4?red:blue
   g.box(-.464,.401,0,1.465,.128,1.008,p)
@@ -110,6 +111,12 @@ export function cargo(batch,s){
   g.rod([.791,1.134,-.37],[.791,1.134,.37],.028,dark)
   g.box(.923,1.001,0,.153,.092,.235,bulb)
   if(s.cab)cab(g)
+  if(s.hood)rainHood(g,windows.facade(s))
+  if(s.delivery&&s.cab){
+    g.quad(blueglass,[.165,1.047,-.373],[.165,1.047,.373],[.165,1.595,.373],[.165,1.595,-.373])
+    g.box(.141,1.019,0,.071,.056,.798,shade)
+    g.box(.137,1.563,0,.068,.041,.793,shade)
+  }
   if(g.level<2)return
   g.rod([-.537,.254+s.grade[0],-.469],[-.537,.254+s.grade[1],.469],.072,steel,6)
   g.box(-1.209,.497,0,.04,.148,.312,brass)

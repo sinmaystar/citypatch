@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
+import {closest} from '../src/engine/survey/data.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
 import {face,position} from '../cities/xian/heritage/layout.js'
@@ -50,6 +51,9 @@ assert.ok(gates.length>=4)
 for(const {x,z,yaw} of gates){
   travel([[x,z],[x-2.05*Math.sin(yaw),z+2.05*Math.cos(yaw)]])
 }
+// The glazed enclosure must leave a pavement clear on both sides.
+for(const z of [-27.39,-19.78])travel([[-1682,z],[-1705,z]])
+assert.ok(data.push({x:-1693,z:-23.27},height(-1693,-23.27),.3,1.73,.18),'Missing stone enclosure')
 travel([[-1647,21.5],[-1747,21.5]])
 travel([[-1780,28],[-1924,28]])
 travel([[-1773.875,10.5],[-1774,25.75],[-1771.125,74.25]])
@@ -105,12 +109,21 @@ assert.ok(team.length>0,'Empty counters')
 team.length=0
 vendors(1)
 assert.equal(team.length,0,'Vendors after closing')
-const paths=data.life.paths.filter(p=>p.street==='大麦市街'&&p.browse)
-assert.ok(paths.length,'No customer can reach a second counter')
+const market=data.ways.find(f=>f.name==='大麦市街')
+const paths=data.quarter.paths.filter(p=>p.street===market.name)
+assert.ok(paths.some(p=>p.browse&&Math.abs(p.from[1]-stall.z)<1),
+  'No customer can walk between the juice and cake counters')
 for(const {from,to} of paths){
-  assert.ok(Math.abs(to[0]-from[0])<Math.abs(to[1]-from[1]),'Customers cut across traffic')
+  const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/.25)
+  for(let j=0;j<=n;j++){
+    const x=from[0]+(to[0]-from[0])*j/n,z=from[1]+(to[1]-from[1])*j/n
+    // Lane offset and vehicle radius from the drive above, plus a
+    // pedestrian's shoulder clearance on the customer's side.
+    assert.ok(closest(market,x,z).d2>(2.38+1.086+.37)**2,'Customer entered traffic')
+  }
   travel([from,to])
 }
+for(const p of data.quarter.paths)if(p.street==='西大街')travel([p.from,p.to])
 
 // A recessed stairwell interrupts the upper range above a continuous
 // retail gallery. Trace the front walls at both heights from West Street.

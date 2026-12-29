@@ -1,5 +1,5 @@
 import {paint} from '../../heritage/finishes.js'
-import {west} from '../print.js'
+import {west,paper} from '../print.js'
 
 const steel=paint(0xc2bfac,.289,0,.713)
 const zinc=paint(0x4d4c47,.171,0,.55)
@@ -55,4 +55,43 @@ export function stallHeader(g,s){
   for(let j=0;j<3;j++){
     g.wall(u-half+.139,base-.08-j*.06,u-half+.339-j*.016,base-.057-j*.06,z+.027,zinc)
   }
+}
+
+// The driver's blue rain hood is tensioned over two hoops. The sides
+// stay open, leaving the seat and handlebars visible under the fabric.
+export function rainHood(g,clear){
+  const {cos,sin}=Math
+  const fabric=paint(0x4077ab,.36,paper.canvas,.134)
+  const seams=paint(0x202434,.11,0,.15)
+  const screen=paint(0x5f7089,.279,0,.847)
+  const film=paint(0xbcd2d9,.366,0,.627)
+  const arch=(x,j)=>{
+    const a=Math.PI*(j/10-.5)
+    return [x,1.55+.325*cos(a),.462*sin(a)]
+  }
+  for(let j=0;j<10;j++){
+    const a=arch(.028,j),b=arch(1.16,j),c=arch(1.16,j+1),d=arch(.028,j+1)
+    g.quad(fabric,a,b,c,d,[0,j*.1,1,(j+1)*.1])
+    for(const x of [.028,1.16])g.rod(arch(x,j),arch(x,j+1),.015,seams,4,.015,false)
+    const window=j>2&&j<7
+    const panel=window?clear:g
+    panel.quad(window?screen:fabric,a,[a[0],1.519,a[2]],[d[0],1.519,d[2]],d)
+  }
+  for(const side of [-1,1]){
+    const z=side*.458
+    g.rod([.105,.781,z],[.028,1.55,z],.024,seams,5,.024,false)
+    g.rod([1.128,.794,z],[1.16,1.55,z],.023,seams,5,.023,false)
+    g.rod([.028,1.55,z],[1.16,1.55,z],.019,seams,5,.019,false)
+    g.quad(fabric,[.104,.883,z],[.441,.884,z],[.338,1.052,z],[.078,1.062,z])
+    g.rod([.078,1.062,z],[.338,1.052,z],.014,seams,4,.014,false)
+  }
+  g.quad(fabric,[.085,.89,-.456],[.085,.89,.456],[.068,1.066,.456],[.068,1.066,-.456])
+  clear.quad(screen,[.069,1.066,-.456],[.069,1.066,.456],[.028,1.523,.456],[.028,1.523,-.456])
+  for(const side of [-1,1]){
+    const z=.458*side
+    clear.quad(screen,[1.129,.871,z],[1.124,.871,0],[1.219,1.523,0],[1.162,1.552,z])
+    g.rod([1.137,.982,.32*side],[1.183,1.427,.331*side],.008,film,4,.008,false)
+  }
+  g.rod([.069,1.058,-.459],[.069,1.058,.459],.012,seams,4,.012,false)
+  g.rod([.029,1.519,-.461],[.029,1.519,.461],.014,seams,4,.014,false)
 }

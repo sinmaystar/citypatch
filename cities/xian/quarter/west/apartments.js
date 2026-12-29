@@ -170,7 +170,7 @@ function corner(batch,home,{pts:p,h}){
 
 // Vestibules sit behind the sliding doors. Keep the posters and the
 // cash-machine light below the rolling shutter when the shops close.
-function vestibule(g,w,bottom,bank){
+function vestibule(g,w,bottom,bank,atm){
   const inside=paint(0xd9dad9,1.077,paper.window+2,.666)
   for(const dir of [-1,1]){
     const c=dir*(w+.874)/2,r=(w-1.292)/2
@@ -186,7 +186,7 @@ function vestibule(g,w,bottom,bank){
         const t=bottom+.959+i*.067
         g.wall(c-.233,t,c+.121+(i%3)*.046,t+.025,.269,white)
       }
-    }else if(bank){
+    }else if(atm){
       g.box(c,bottom,.223,1.14,2.227,.237,concrete)
       g.wall(c-.55,bottom+1.949,c+.55,bottom+2.17,.348,red)
       g.wall(c-.386,bottom+.416,c+.386,bottom+1.907,.351,door)
@@ -197,6 +197,24 @@ function vestibule(g,w,bottom,bank){
       g.wall(c+.167,bottom+1.203,c+.292,bottom+1.249,.462,red)
       g.box(c,bottom+1.683,.39,.912,.071,.212,concrete)
       g.wall(c-.364,bottom+1.647,c+.364,bottom+1.683,.478,bulb)
+      g.wall(c-.261,bottom+.669,c+.261,bottom+.738,.362,steel)
+      g.wall(c-.214,bottom+.689,c+.214,bottom+.718,.367,door)
+      for(let j=0;j<4;j++){
+        const u=c-.193+j*.064
+        g.wall(u,bottom+1.138,u+.046,bottom+1.19,.459,trim)
+        for(let k=0;k<3;k++){
+          const z=.476+k*.034
+          g.floor(u,z,u+.049,z+.025,bottom+1.009,concrete)
+        }
+      }
+      for(const t of [-1,1])g.box(c+.341*t,bottom+.942,.433,.025,.577,.171,steel)
+    }else if(bank){
+      g.box(c,bottom+.172,.212,.861,.934,.136,steel)
+      for(let j=0;j<3;j++){
+        const u=c-.25+.231*j
+        g.box(u,bottom+1.107,.218,.209,.176,.074,j===1?red:white)
+        g.box(u,bottom+1.263,.218,.209,.128,.071,j===1?trim:concrete)
+      }
     }
   }
 }
@@ -205,7 +223,7 @@ function reception(g,w,bottom,names,index){
   const a=-w+.192,b=w-.192
   const bank=names[index]===signs.bank
   const hotel=names[index]===signs.hotel
-  if(bank||hotel)vestibule(g,w,bottom,bank)
+  if(bank||hotel)vestibule(g,w,bottom,bank,bank&&names[index-1]!==names[index])
   else{
     const food=index%3===0
     const layer=food?paper.store:paper.window+(index%2)
@@ -244,7 +262,15 @@ function shop(g,near,w,bottom,name,index,names){
       const w=end-a,c=(end+a)/2
       g.box(c,2.514,.384,w+.057,top-2.487,.493,grey)
     }
-    g.wall(a,2.537,end,top,.636,ink,board.uv)
+    if(end-a>9){
+      // Extend the enamel background across both bays without distorting
+      // the text in the middle. Keep the thin rule along both edges.
+      const [,low,,high]=board.uv
+      const c=(a+end)/2
+      g.wall(a,2.537,c-3.16,top,.636,ink,[.013,low,.037,high])
+      g.wall(c-3.16,2.537,c+3.16,top,.636,ink,[.037,low,.963,high])
+      g.wall(c+3.16,2.537,end,top,.636,ink,[.963,low,.987,high])
+    }else g.wall(a,2.537,end,top,.636,ink,board.uv)
   }
   g.wall(a,bottom-.371,b,2.534,.075,door)
   if(g.level<1)return

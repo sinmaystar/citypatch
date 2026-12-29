@@ -16,7 +16,7 @@ export function browsing(data,q,shops,height=q.grade,street){
     if(!site.counter||!seeds.has(site.seed)||!['beiyuan','yang','sajin','damai'].includes(site.id))continue
     const {d,u}=site.counter
     const frame=face(site,0)
-    const shift=(site.seed%8-3.5)*.114
+    const shift=site.marquee?(site.juice?-.287:.72):(site.seed%8-3.5)*.114
     const [x,z]=position(frame,u+shift,d+.606)
     const y=height(x,z)
     if(clear(x,z,y))counters.push({site,x,z,y})
@@ -39,7 +39,8 @@ export function browsing(data,q,shops,height=q.grade,street){
     for(const b of counters){
       if(b.taken||b===a||b.site.id!==id)continue
       const d=hypot(a.x-b.x,a.z-b.z)
-      if(d<3.7||d>19)continue
+      const adjacent=a.site.marquee&&b.site.marquee
+      if(d<(adjacent?3.13:3.7)||d>19)continue
       const gap=abs(Math.cos(angle-b.site.angle)-1)
       if((id==='sajin'||id==='damai')&&gap>1)continue
       const cost=d+((seed>>6)&1?gap:2-gap)*2.4

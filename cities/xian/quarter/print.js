@@ -1,16 +1,19 @@
 import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
+import {columns,cardHeight} from './patterns.js'
 import text from './trades.json' with {type:'json'}
 
 const {PI,cos,sin,floor}=Math
 const size=320
-const palette=[
-  ['#163e37','#f9dda1'],['#7a2715','#fbd890'],['#102746','#fbf7d7'],['#242928','#ebc477'],
-  ['#d5b061','#371d14'],['#8d1f14','#ffedba'],['#1d4951','#faedca'],['#31231c','#e9c695'],
-  ['#eee2cb','#70150f'],['#245c45','#e9f5de'],['#322e39','#f5d078'],['#c9ac7e','#211810']
-]
-const plates=[...text.dishes.map(([s],i)=>[s,i]),...text.nearby.map(([,,s,i])=>[s,i])]
+const plates=[...text.dishes.keys(),...text.nearby.map(entry=>entry[3])]
+let boards
+export async function prepareSigns(url){
+  const image=new Image()
+  image.src=url
+  await image.decode()
+  boards=image
+}
 const labels=[text.gate,text.wood,text.arch,text.phoenix,text.tower,text.cash,text.collect,text.seats]
 const layer=plates.length+1
 export function tablet(name){
@@ -85,40 +88,16 @@ function prints(){
   }
   rect('#fff')
   store(0,0)
-  for(const [i,[name,k]] of plates.entries()){
+  for(const [i,k] of plates.entries()){
     const [dish,side,small,kind,price]=text.dishes[k]
     const food=!['house','craft'].includes(kind)
-    const [bg,ink]=palette[i%palette.length]
-    rect(bg)
-    const emblem=food&&i%3!==2
-    const edge=emblem?60:17
-    if(emblem){
-      disc('#f3e9c6',33,36,21)
-      disc('#23553f',33,36,19.4)
-      mark(text.halal,'#f8edd6',17,27,32,16,false)
-      if(i%2)star(33,15,4.5,ink,bg)
-    }
-    if(i%3){
-      frame(ink,5,5,310,62,i%2?4:0,1.7)
-      if(i%2)frame(ink,8,8,304,56,2)
-    }
-    const inset=Math.max(0,(5-name.length)*14)
-    mark(name,'#0007',edge+inset+1.5,14.8,304-edge-inset*2,46)
-    mark(name,ink,edge+inset,13,304-edge-inset*2,46,i%4!==2)
-    const [field,letter]=palette[(i*7+2+floor(i/12)*5)%palette.length]
-    rect(field,0,72,102,248)
-    frame(letter,5,78,92,236,10,2)
-    frame(letter,9,82,84,228,12)
-    if(i%4!==2)for(let j=0;j<17;j++){
-      for(const x of [5,97])disc('#fff3cf',x,88+13.5*j,2.26)
-    }
-    if(food)mark(text.halal,letter,33,88,36,17,false)
-    else star(51,95,9,letter,field)
-    const h=Math.min(55,165/dish.length),top=194-h*dish.length/2
-    for(let n=0;n<dish.length;n++){
-      mark(dish[n],letter,22,top+h*n,58,h,i%4!==1)
-    }
-    mark(i%2?side:small,letter,19,283,64,17,false)
+    const left=(i%columns)*size,top=floor(i/columns)*cardHeight
+    g.drawImage(boards,left,top,size,72,0,0,size,72)
+    g.save()
+    g.translate(0,size)
+    g.rotate(-PI/2)
+    g.drawImage(boards,left,top+76,248,102,0,0,248,102)
+    g.restore()
     rect(i%2?'#edddb1':'#ffefde',102,72,218,84)
     mark(dish,i%3?'#8f2114':'#155032',118,86,186,50,false)
     rect('#4f2e21',102,156,218,164)
@@ -449,6 +428,7 @@ function prints(){
     mark(roman,'#eff1e9',36,208,248,63,false)
     store(paper.street+i,17)
   }
+  boards=null
   const tex=new T.DataArrayTexture(bytes,size,size,paper.street+Object.keys(text.streets).length)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.magFilter=T.LinearFilter
@@ -485,7 +465,8 @@ export function material(u){
     `+s.fragmentShader.replace('#include <color_fragment>',`
       bool selling=sgHour>=${text.opening.toFixed(1)}&&sgHour<${text.closing.toFixed(1)};
       bool shutters=coat.w>1.5&&coat.w<2.5;
-      bool displayGoods=coat.w>2.5;
+      bool displayGoods=coat.w>2.5&&coat.w<3.5;
+      bool enamel=coat.w>3.5;
       if((shutters&&selling)||(displayGoods&&!selling))discard;
       vec3 ink=texture(stamp,vec3(coords,coat.x)).rgb;
       float brushed=coat.z;
@@ -494,7 +475,13 @@ export function material(u){
       float awning=step(.5,coat.w);
       vec3 warmth=mix(vec3(1.,.68,.42),vec3(1.,.922,.825),awning);
       diffuseColor.rgb=tint.a*base*(1.-sgWet*.179);
-      totalEmissiveRadiance+=watts*warmth*base*tint.a*mix(.147,1.11,sgNight);
+      if(enamel){
+        float paper=dot(ink,vec3(.222,.687,.091));
+        float lamps=smoothstep(.64,.89,paper);
+        vec3 backlight=mix(vec3(1.),vec3(1.,.863,.631),lamps);
+        totalEmissiveRadiance+=watts*backlight*base*tint.a*
+          mix(.18+.23*lamps,.62+1.21*lamps,sgNight);
+      }else totalEmissiveRadiance+=watts*warmth*base*tint.a*mix(.147,1.11,sgNight);
     `).replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);
       vec3 light=mat3(viewMatrix)*sgLightDir;

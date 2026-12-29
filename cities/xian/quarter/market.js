@@ -1,5 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
+import {sign} from './enamel.js'
 import {paper} from './print.js'
 
 const {min}=Math
@@ -11,33 +12,7 @@ const shutter=paint(0xbcbcb2,.27,paper.shutter,.19)
 const afterHours=paint(0x8e918d,.23,paper.shutter,.24,2)
 const canvas=[0x893223,0x657d72,0x483932,0x765b46,0x3a4960,0xa6563c,0xb99a68,0x515861]
 const rib=paint(0x534c44,.32,paper.eave,.34)
-const title=[.007,-.217,.993,-.008],flag=[.007,-.993,.312,-.232],label=[.327,-.476,.989,-.232],menu=[.327,-.99,.989,-.497]
-
-function sign(g,s,near=g){
-  const {seed,post}=s
-  const {x,y,l,a,b}=s.flag
-  const dark=seed%5===2?red:seed%2?iron:frame
-  const small=paint(0xffffff,1.86,s.title+1,.13,1)
-  if(post){
-    g.box(x,-.12,a,.155,post.y-s.y+.213,.15,dark)
-    if(g.level===2)g.box(x,-.08,a,.286,.35,.286,steel)
-  }else g.box(x,y-.12,a-.13,.125,l+.41,.25,dark)
-  g.box(x,y+l+.07,(a+b)/2,.121,.115,b-a+.56,dark)
-  g.box(x,y,(a+b)/2+.08,.149,l,b-a+.03,iron)
-  for(const d of [-1,1]){
-    const u=x+.08*d,v=a+.138,z=b+.02
-    const front=d===1?z:v,back=d===1?v:z
-    g.quad(small,[u,y+.04,front],[u,y+.04,back],[u,y+l-.04,back],[u,y+l-.04,front],flag)
-  }
-  if(g.level<2)return
-  g=near
-  for(const v of [a+.24,b-.17])g.rod([x,y+l,v],[x,y+l+.151,v],.026,iron,4,.026,false)
-  if(post&&seed%3){
-    const v=a+.13
-    g.rod([x,y-1.13,v],[x,y,b-.07],.024,iron,4,.024,false)
-    g.box(x-.06,1.9,a-.12,.23,.41,.19,steel)
-  }
-}
+const title=[.007,-.217,.993,-.008],label=[.327,-.476,.989,-.232],menu=[.327,-.99,.989,-.497]
 
 function canopy(g,s,y,near=g){
   const {w,shade,seed}=s

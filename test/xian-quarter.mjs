@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
+import {face,position} from '../cities/xian/heritage/layout.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
 
@@ -66,6 +67,30 @@ for(const [x,z] of [[-379,-414],[-381,-203],[-580,-263],[-611,-245]]){
   drawQuarter(scene,data,data.tile(x,z),2,u)
 }
 scene.updateMatrixWorld(true)
+// A customer approaching from either end of the street should see the
+// lettering upright and in reading order. Check the actual panel faces.
+const location=data.tile(-371,-325)
+const signs=data.quarter.tiles.get(location.id).shops.filter(s=>s.flag&&s.id==='beiyuan')
+assert.ok(signs.length>10)
+const displays=scene.children.filter(m=>m.name==='Hui quarter shopfronts')
+for(const site of signs.slice(0,12)){
+  const {x,y,a,b,l}=site.flag
+  const f=face(site,0)
+  const [u,v]=position(f,x,(a+b)*.5+.08)
+  const clear=data.soffit(u,v,site.y)-site.y
+  assert.ok(clear>1.9&&clear<=y+.01,'Sign or overlapping awning clearance '+[u,v,y,clear])
+  for(const d of [-1,1]){
+    const view=new Vector3(-d*f.c,0,-d*f.s)
+    const read=(right,up)=>{
+      const p=new Vector3(u-right*view.z,site.y+y+l*.5+up,v+right*view.x).addScaledVector(view,-.39)
+      const hit=new Raycaster(p,view,0,.47).intersectObjects(displays)[0]
+      assert.ok(Math.abs(hit?.distance-.315)<.002,'Missing folded sign face')
+      return hit.uv
+    }
+    assert.ok(read(-.1,0).x<read(.1,0).x,'Backwards lettering')
+    assert.ok(read(0,-.09).y<read(0,.09).y,'Upside down lettering')
+  }
+}
 const upward=(x,z)=>new Raycaster(new Vector3(x,space.height(x,z)+1.6,z),new Vector3(0,1,0),0,20)
 const tea=upward(-391,-181.63).intersectObject(scene)[0]?.point.y
 assert.ok(tea-space.height(-391,-181.63)>3.1&&tea-space.height(-391,-181.63)<3.63,'Missing tea room ceiling')

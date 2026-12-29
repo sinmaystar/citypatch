@@ -3,6 +3,7 @@ import {spotSeed} from '../../../src/engine/sampling.js'
 import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {position,face} from '../heritage/layout.js'
 import titles from './trades.json' with {type:'json'}
+import {board} from './patterns.js'
 
 const {abs,atan2,ceil,floor,hypot,min,max,round}=Math
 const {streets}=titles
@@ -323,13 +324,18 @@ function projectingSigns(q,sites){
   for(const site of sites){
     const {id,w,h,seed,post}=site
     if(!post&&(!['beiyuan','yang','sajin'].includes(id)||seed%3===1||h<=3.35))continue
-    const r=seed%100/100
+    const r=(seed>>>9)%100/100
+    const kind=board(site.title)
+    const broad=kind===0||kind===6||kind===10
+    const long=kind===1||kind===3||kind===11
     const x=post?.a??(seed%2?1:-1)*(w-.16)
-    const y=post?2.9+.68*r:2.62+.34*r
-    const l=post?1.88+.791*r:min(1.65,h-y+.86)
-    const a=post?post.v:.21,b=a+(post?1.01+.38*r:.61+.16*r)
+    const y=post?2.78+.68*r:2.59+.39*r
+    const height=long?2.47:broad?2.09:1.77
+    const width=long?.93:broad?1.17:1.02
+    const l=post?min(post.y-site.y-y-.26,height+.642*r):min(1.65,h-y+.86)
+    const a=post?post.v:.21,b=a+(post?width+.295*r:.59+.202*r)
     site.flag={x,y,l,a,b}
-    q.block(site,x,(a+b)/2+.08,.075,(b-a)/2+.015,y+l+.13,y)
+    q.block(site,x,(a+b)/2+.08,.075,(b-a)/2+.015,y+l+(kind===1||kind===2||kind===9?.38:.2),y)
   }
 }
 

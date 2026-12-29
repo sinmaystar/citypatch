@@ -1,0 +1,10 @@
+[
+  {
+    "file": "signs.webp",
+    "sha256": "80233d07c606b7b12d1b0a916d49144634aa7930a0ea62b36fe8eb00e77502c9",
+    "source": "cities/xian/quarter/bake.mjs",
+    "credit": "CityPatch contributors. Lettering with Ma Shan Zheng, ZCOOL XiaoWei, Long Cang, Zhi Mang Xing and Noto Serif CJK SC.",
+    "rights": "Original illustrated boards. Typefaces used under SIL Open Font License 1.1. No typeface files included.",
+    "changes": "Illustrated fascias, enamel street signs and brush lettering laid out for 56 shop names and dishes."
+  }
+]

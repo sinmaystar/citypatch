@@ -18,6 +18,11 @@
   "cash":"收银",
   "collect":"取餐",
   "seats":"堂食",
+  "town":"西安",
+  "craft":"手作",
+  "neighbourhood":"回坊",
+  "kitchen":"现做",
+  "local":"风味",
   "dishes":[
     ["羊肉泡馍","牛肉泡馍","糖蒜","soup",28],
     ["黄桂柿子饼","豆沙","芝麻","cake",3],

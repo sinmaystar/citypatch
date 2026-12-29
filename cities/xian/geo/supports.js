@@ -17,6 +17,7 @@ function under(data,deck,x,z,bottom,top){
 }
 
 function support(data,tiles,f,x,z,dx,dz){
+  if(data.chanba?.suspended?.(f,x,z))return false
   if(data.stations?.overTracks(x,z))return false
   const foot=f.type===20
   const y=data.land(x,z),h=data.roadY(f,x,z)-y

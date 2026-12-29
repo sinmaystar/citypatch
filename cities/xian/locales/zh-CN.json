@@ -144,5 +144,13 @@
   "map.stops.changan-cloud.name": "长安云",
   "map.stops.changan-cloud.description": "向东穿过空中连廊下方，回望灞河对岸的长安书院。",
   "map.stops.changan-academy.name": "长安书院",
-  "map.stops.changan-academy.description": "走进中庭，从白色郁金香形柱间看两侧起伏的屋檐。"
+  "map.stops.changan-academy.description": "走进中庭，从白色郁金香形柱间看两侧起伏的屋檐。",
+  "map.stops.yuanshuo.name": "元朔大桥南侧步道",
+  "map.stops.yuanshuo.description": "沿外侧步道向东走，吊索在主塔顶端汇合。转身能看见西边的另一座塔。",
+  "map.stops.bingjian.name": "骊山 · 兵谏亭",
+  "map.stops.bingjian.description": "在西安事变旧址看石栏旁的虎斑石，沿石阶上行至老母宫。",
+  "map.stops.laomu-palace.name": "骊山 · 老母宫",
+  "map.stops.laomu-palace.description": "穿过红门看山间庙宇，沿石阶下行至华清宫。",
+  "map.stops.lishan-beacon.name": "骊山 · 烽火台",
+  "map.stops.lishan-beacon.description": "从券门进去，沿折梯登上高台，北望临潼。"
 }

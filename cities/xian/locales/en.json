@@ -144,5 +144,13 @@
   "map.stops.changan-cloud.name": "Chang’an Cloud",
   "map.stops.changan-cloud.description": "Head east under the skybridge, then turn back to see Chang’an Academy across the Ba River.",
   "map.stops.changan-academy.name": "Chang’an Academy",
-  "map.stops.changan-academy.description": "Walk between the tulip-shaped columns in the courtyard for a view of the curving eaves."
+  "map.stops.changan-academy.description": "Walk between the tulip-shaped columns in the courtyard for a view of the curving eaves.",
+  "map.stops.yuanshuo.name": "Yuanshuo Bridge",
+  "map.stops.yuanshuo.description": "Take the riverside footway east to see the cables meet at the top of the tower. Look back for its twin to the west.",
+  "map.stops.bingjian.name": "Bingjian Pavilion",
+  "map.stops.bingjian.description": "Look for the tiger-striped rock at the site of the Xi’an Incident. Follow the stone steps uphill to Laomu Palace.",
+  "map.stops.laomu-palace.name": "Mount Li · Laomu Palace",
+  "map.stops.laomu-palace.description": "Cross the courtyard between the red gates. Stone steps descend to Huaqing Palace.",
+  "map.stops.lishan-beacon.name": "Mount Li · Beacon Tower",
+  "map.stops.lishan-beacon.description": "Go under the arch and climb the inner stair for a view north across Lintong."
 }

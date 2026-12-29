@@ -246,6 +246,12 @@ const bridge=(u,v)=>[
   5905+u*Math.cos(.204)-v*Math.sin(.204),
   -12014.69+u*Math.sin(.204)+v*Math.cos(.204)
 ]
+for(const supports of data.supports.values())for(const p of supports){
+  const x=p.x-5905,z=p.z+12014.69
+  const along=x*Math.cos(.204)+z*Math.sin(.204)
+  const across=z*Math.cos(.204)-x*Math.sin(.204)
+  assert.ok(along<=-276||along>=310||Math.abs(across)>=28,'Road pier intrudes into the suspension span')
+}
 for(const side of [-1,1]){
   walk('Bridge path',[bridge(-270,side<0?-21.4:21.1),bridge(281,side<0?-20.5:21.18)])
   walk('Outer bridge path',[bridge(-270,side*24.34),bridge(278,side*24.42)])

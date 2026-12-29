@@ -87,14 +87,21 @@ function routes(data,p,radius,hour){
     if(x>p.x+reach&&u>p.x+reach||x<p.x-reach&&u<p.x-reach||
        z>p.z+reach&&v>p.z+reach||z<p.z-reach&&v<p.z-reach)return
     const len=hypot(u-x,v-z)
-    if(len<6)return
+    if(len<(deck?.browse?3:6))return
     const dx=(u-x)/len,dz=(v-z)/len
     x-=offset*dz
     z+=offset*dx
     const seed=spotSeed(x*8,z*8)
     const rng=random(seed)
-    const start=1.38+rng()*min(len-3,spacing)
     const route={x,z,dx,dz,len,kind,street,deck,yaw:atan2(dx,-dz)}
+    if(deck?.browse){
+      const at=rng()<.5?.035:len-.035
+      const a=x+dx*at,b=z+dz*at
+      const d2=(a-p.x)**2+(b-p.z)**2+layerCost(deck.height(a,b)-p.y,deck)
+      if(d2<=reach*reach)found.push({route,at,x:a,z:b,seed,d2,score:d2*.64})
+      return
+    }
+    const start=1.38+rng()*min(len-3,spacing)
     for(let at=start;at<len-1.4;at+=spacing*(.72+.7*rng())){
       const a=x+dx*at,b=z+dz*at
       const y=deck?.height?.(a,b)??deck?.y??streetLevel
@@ -185,7 +192,8 @@ function spawn(data,point,hour,wet,player,vehicles,t){
   const rand=random(seed),kind=route.kind
   const threshold=rand()
   if(threshold>turnout(route,hour,wet))return
-  const role=occupation(kind,rand()),outfits=clothes[role]
+  const browse=route.deck?.browse
+  const role=browse?'shopper':occupation(kind,rand()),outfits=clothes[role]
   const style=outfits[floor(rand()*outfits.length)]
   const delivery=role==='courier'
   const r=delivery?.835:.375
@@ -195,15 +203,17 @@ function spawn(data,point,hour,wet,player,vehicles,t){
   for(const a of data.life.walkers){
     if(abs(a.y-y)<1.8&&(a.x-x)**2+(a.z-z)**2<(a.r+r+.488)**2)return
   }
-  const dir=route.deck?.belt?Math.sign(route.deck.belt.speed):rand()<.5?1:-1
+  const dir=browse?(at<route.len*.5?1:-1):route.deck?.belt?Math.sign(route.deck.belt.speed):rand()<.5?1:-1
   const heading=route.yaw+(dir<0?PI:0)
   if(pavement(data,x+dir*route.dx*1.17,z+dir*route.dz*1.17,route,r)===undefined)return
   const {height,width}=figure(style,seed)
   const pace=delivery?3.75+rand()*1.9:role==='runner'?2.25+rand()*.87:
     role==='visitor'||role==='shopper'?.755+rand()*.412:1.086+rand()*.529
-  const pause=!route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
-  return {x,y,z,at,seed,heading,yaw:heading,role,street:route.street,style,height,width,
-    r,route,dir,pace,threshold,speed:pause?0:pace,phase:rand(),wait:pause?t+1+rand()*5:0,stall:0,
+  const pause=!!browse||!route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
+  const counterYaw=browse?.[dir>0?0:1],phase=rand()
+  const wait=browse?t+3+rand()*8:pause?t+1+rand()*5:0
+  return {x,y,z,at,seed,heading,yaw:counterYaw??heading,counterYaw,role,street:route.street,style,height,width,
+    r,route,dir,pace,threshold,speed:pause?0:pace,phase,wait,stall:0,
     dry:rand()<.849,look:rand()-.5,step:{},offset:0}
 }
 
@@ -250,12 +260,21 @@ function motion(data,a,t,dt,player,vehicles,wet){
     else if(towards<1.31)pace=min(pace,b.speed)
     if(towards<distance&&abs(beside)<distance*.741)pace=0
   }
-  const aimed=chatting?atan2(dx,-dz):a.heading+(rest?a.look*1.82:0)
+  a.ordering=!chatting&&rest&&a.counterYaw!=null
+  const aimed=chatting?atan2(dx,-dz):a.ordering?a.counterYaw:a.heading+(rest?a.look*1.82:0)
   const turnBy=turn(a.yaw,aimed)
   a.yaw+=max(-dt*3.88,min(dt*3.88,turnBy))
   if(chatting||rest||abs(turnBy)>1)pace=0
   const speed=a.carried?abs(lane.speed):chatting?0:a.speed+max(-dt*7,min(dt*3,pace-a.speed))
   const at=a.at+dir*speed*dt
+  if(deck?.browse&&!chatting&&!rest&&speed>0&&(dir>0?at>=route.len-.055:at<=.055)){
+    a.dir=-dir
+    a.counterYaw=deck.browse[dir>0?1:0]
+    a.heading=route.yaw+(dir>0?PI:0)
+    a.wait=t+5.8+(seed%23)*.38
+    a.speed=a.stall=0
+    return
+  }
   if(deck?.next&&(dir>0?at>=route.len-.054:at<=.054)){
     connect(a,deck)
     return
@@ -271,7 +290,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
     offset=a.offset
     nextY=undefined
   }
-  const margin=deck?.next?0:.26
+  const margin=deck?.next||deck?.browse?0:.26
   const edge=at<margin||at>route.len-margin||nextY===undefined||data.life.reserve(nextX,nextZ)
   let occupied=false
   if(!edge){
@@ -285,6 +304,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
     a.stall+=dt
     if(a.stall>(edge?.165:.631+(seed%7)*.102)){
       a.dir=-dir
+      a.counterYaw=null
       a.heading=route.yaw+(dir>0?PI:0)
       a.wait=t+(delivery?.21:.364+abs(a.look)*2.5)
       a.stall=0
@@ -298,7 +318,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
   a.y=nextY
   a.offset=offset
   if(!delivery&&!a.carried)a.phase=(a.phase+dt*gait(a.step,speed,0,a.width,true).hz)%1
-  if(!delivery&&!deck?.next&&t>a.wait+6&&sin(t*.169+seed)>.9992)a.wait=t+1.24+1.82*abs(a.look)
+  if(!delivery&&!deck?.next&&!deck?.browse&&t>a.wait+6&&sin(t*.169+seed)>.9992)a.wait=t+1.24+1.82*abs(a.look)
 }
 
 export function pedestrians(data,compact){

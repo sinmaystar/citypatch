@@ -189,7 +189,28 @@ console.log('Bell and Drum Tower visitors stay on their own level and leave afte
   Object.assign(player,{x:-372,z:-325,y:data.land(-372,-325)})
   crowd.update(0,player,22,0)
   assert.ok(shopping().length>=6,'Night market closed with the tower')
-  crowd.update(1,player,23.75,0)
+  const counter=()=>shopping().filter(a=>a.route.deck.browse)
+  const clients=counter().filter(a=>a.ordering)
+  assert.ok(clients.length>0,'No customers at an open counter')
+  const moved=new Set()
+  let servedAgain=false
+  for(let i=1;i<=330;i++){
+    const previous=clients.map(a=>[a.x,a.y,a.z])
+    crowd.update(i*.1,player,22,0)
+    for(const [j,a] of clients.entries()){
+      const [x,y,z]=previous[j]
+      const delta=Math.hypot(x-a.x,y-a.y,z-a.z)
+      assert.ok(delta<.25,'Customer jumped through the queue')
+      assert.ok(!data.push({...a},a.y,.36,1.8,.17),'Customer in a counter')
+      if(delta>.017)moved.add(a)
+      if(a.ordering){
+        assert.ok(Math.min(a.at,a.route.len-a.at)<.28,'Ordering too far from the counter')
+        if(moved.has(a)&&Math.cos(a.yaw-a.counterYaw)>.97)servedAgain=true
+      }
+    }
+  }
+  assert.ok(servedAgain,'No shopper walked to the next counter and faced the trader')
+  crowd.update(34,player,23.75,0)
   assert.equal(shopping().length,0,'Market lanes did not wind down')
 }
 console.log('The market stays open after the Drum Tower closes')

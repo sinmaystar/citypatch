@@ -62,7 +62,7 @@ export function installQuarter(data){
     if(x< -1420-r||x> -330+r||z< -1130-r||z> -96+r)return false
     return !!courtLift(x,z,r+1)||!!q.lift(x,z,r+1)
   }
-  const staff=[],vendorLimit=10
+  const staff=[],vendorLimit=16
   function vendors(visible,p,hour){
     if(hour<trades.opening||hour>=trades.closing)return
     const close=[]

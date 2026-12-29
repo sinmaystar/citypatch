@@ -4,6 +4,7 @@ import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {position,face} from '../heritage/layout.js'
 import titles from './trades.json' with {type:'json'}
 import {board} from './patterns.js'
+import {browsing} from './customers.js'
 
 const {abs,atan2,ceil,floor,hypot,min,max,round}=Math
 const {streets}=titles
@@ -282,7 +283,7 @@ function fixtures(data,q,lanes,sites){
         [-half,0,half].every(a=>!keep(...position(frame,u+a,d-.41),.43))){
       site.counter={u,d,half}
       q.block(site,u,d-.42,half,.42,1.03)
-      if(d>1.79&&seed%4!==2&&kind!=='craft'){
+      if(d>1.79&&(seed%4!==2||kind==='steam'||kind==='grill')&&kind!=='craft'){
         const [x,z]=position(frame,u,d-1.21)
         q.staff.push({x,y:q.grade(x,z),z,yaw:site.angle+Math.PI,role:'vendor',style:7+(seed>>>6)%2,seed})
         q.block(site,u,.62,half,.46,.93)
@@ -318,6 +319,7 @@ export function marketPlan(data,q){
   curbside(data,q,all)
   wires(q,sites)
   projectingSigns(q,sites)
+  browsing(data,q,sites)
 }
 
 function projectingSigns(q,sites){

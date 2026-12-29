@@ -49,6 +49,10 @@ function arms(person,body,state,walk,t,chat,seated){
     if(role==='courier')tip.set(.244*side/width,1.098/height,-.47/width)
     else if(i&&umbrella)tip.set(.195,1.207,-.289)
     else if(i&&chat)tip.set(.201+.095*wave,1.16+.067*beat,-.394+.069*wave)
+    else if(i&&person.ordering){
+      const reach=.5+.5*cos(t*1.03+rhythm)
+      tip.set(.204+.057*beat,1.086+.095*reach,-.194-.284*reach)
+    }
     else if(role==='vendor'){
       const prep=.5+.5*sin(3.1*t+rhythm+i)
       tip.set(.162*side+.076*beat,1.046+.065*prep,-.359-.073*prep)
@@ -94,7 +98,8 @@ export function pose(person,state,t,rows,start){
   const lean=bike?-.16:seated?-.103:role==='vendor'?-.098:-.022-.145*step.run
   const torso=bones[0].makeRotationFromEuler(angles.set(lean+.014*breath,-.091*walk,.028*walk+.012*breath)).setPosition(sway,waist,0)
   const look=chat?.074*sin(t*5.74+rhythm):-.178*sin(t*.87+rhythm)
-  const pitch=chat?.062*sin(t*6.41+rhythm):style===1||style===4?-.384:role==='vendor'?-.157:0
+  const pitch=chat?.062*sin(t*6.41+rhythm):style===1||style===4?-.384:
+    person.ordering?-.159-.131*breath:role==='vendor'?-.157:0
   joint.makeRotationFromEuler(angles.set(pitch-.71*lean+.024*breath,look+.064*walk,-.026*walk))
   bones[1].multiplyMatrices(torso,joint.setPosition(0,.697,-.022))
   arms(person,torso,state,walk,t,chat,seated)

@@ -248,7 +248,8 @@ function vanzhong(){
   for(const tile of data.blocks.values())assert.ok(!tile.buildings.includes(hotel[0]))
   for(const walls of data.walls.values())assert.ok(!walls.includes(hotel[0]))
   assert.equal(district.towers.length,4)
-  const entry=[[3685.72,6999.595],room(0,51),room(0,16.277),room(0,-27.1)]
+  const {x:gateX,z:gateZ}=map.stops.find(q=>q.id==='w-hotel')
+  const entry=[[3685.72,6999.595],room(0,51),[gateX,gateZ],room(0,16.277),room(0,-27.1)]
   route(entry)
   route(entry.slice().reverse())
   for(const x of [-2.9,2.9])route([room(x,15.875),room(x,-27.152)])

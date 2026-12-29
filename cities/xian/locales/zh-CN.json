@@ -119,5 +119,7 @@
   "map.stops.terracotta.name": "秦兵马俑一号坑",
   "map.stops.terracotta.description": "从东端看军阵。沿两侧楼梯下到回廊，往西走到修复区。",
   "map.stops.terracotta-entrance.name": "兵马俑博物馆正门",
-  "map.stops.terracotta-entrance.description": "绕过草坪和馆名碑，登上台阶，穿过展廊进入一号坑。"
+  "map.stops.terracotta-entrance.description": "绕过草坪和馆名碑，登上台阶，穿过展廊进入一号坑。",
+  "map.stops.w-hotel.name": "西安 W 酒店",
+  "map.stops.w-hotel.description": "从曲江池东南岸穿过庭院，沿折面玻璃进入大堂。"
 }

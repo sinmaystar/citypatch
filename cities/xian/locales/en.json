@@ -119,5 +119,7 @@
   "map.stops.terracotta.name": "Terracotta Army · Pit One",
   "map.stops.terracotta.description": "View the ranks from the east balcony. Take either staircase down and walk west to the restoration area.",
   "map.stops.terracotta-entrance.name": "Terracotta Army Museum entrance",
-  "map.stops.terracotta-entrance.description": "Walk around the lawn and the stone sign, then climb the steps and follow the gallery into Pit One."
+  "map.stops.terracotta-entrance.description": "Walk around the lawn and the stone sign, then climb the steps and follow the gallery into Pit One.",
+  "map.stops.w-hotel.name": "W Xi’an",
+  "map.stops.w-hotel.description": "Cross the courtyard on the southeast shore of Qujiang Pool and follow the folded glass into the lobby."
 }

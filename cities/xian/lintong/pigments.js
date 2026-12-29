@@ -40,6 +40,7 @@ export const C={
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
   well:paint(0x35362a,.04,3,.13),
   bank:paint(0xd6bea0,.271,20,.13),apron:paint(0xd6c571,.31,21,.27),
+  skirt:paint(0x434239,.126,6,.29),
   runway:paint(0x646e4d,.53,13,.33),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),cabin:paint(0x344344,.087,25,.56),
@@ -383,6 +384,7 @@ const fragmentShader=`
       base*=.943+.091*wear+chips.g*1.06+cut*.928-.63*seam;
       float edge=${(stage.start-coping.depth).toFixed(3)}-p.z;
       soft=.119+.881*smoothstep(.07,.237,edge+chips.g*.241);
+      shadow*=mix(.161,1.,smoothstep(-.079,.091,edge));
     }else if(layer==23.){
       float grit=texture2D(rock,q*2.12).g-.5;
       float stain=texture2D(rock,q*vec2(.742,7.3)).b-.5;

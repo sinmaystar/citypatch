@@ -88,8 +88,7 @@ function kerb(g){
   const {depth,height}=coping
   const n=22,span=(right-left)/n
   const a=back-depth,c=(left+right)/2
-  g.box(c,0,a+depth*.56,right-left,.069,depth*.75,C.dark)
-  g.box(c,.008,a+.017,right-left,.013,.039,C.iron)
+  g.box(c,0,a+depth*.54,right-left,.069,depth*.893,C.dark)
   for(let j=0;j<n;j++){
     const l=left+j*span+.005,r=l+span-.009
     g.box((l+r)/2,.06,a+depth/2,r-l,height-.077,depth,C.coping)
@@ -128,12 +127,16 @@ export function quay(batch,p){
   kerb(g)
   at((left+right)/2,front+.218,right-left,.383)
   for(const u of [left-.194,right+.194])at(u,.3,.367,front-back+.81)
-  const {start,mid,half,end,aprons}=stage
+  const {start,mid,half,carpet,end,aprons}=stage
   const a=mid-half,b=mid+half
   const v=(start+end)/2
   g.box(mid,-.481,v,half*2-.282,.412,end-start,C.well)
   g.box(mid,-.074,v,half*2,.066,end-start,C.dark)
-  g.floor(a,start,b,end,0,C.runway,[0,0,1,(end-start)/2.68])
+  g.floor(mid-carpet,start,mid+carpet,end,0,C.runway,[0,0,1,(end-start)/2.68])
+  for(const side of [-1,1]){
+    const x=mid+side*(half+carpet)*.5
+    g.box(x,-.027,v,half-carpet,.027,end-start,C.skirt)
+  }
   for(const [v,d] of aprons){
     const z=v-d*.5
     for(const [l,r] of [[left,a],[b,right]]){

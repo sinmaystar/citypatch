@@ -6,7 +6,7 @@ export const landing={
   centre:-4,spacing:15.54,pavilions:34.32,rail:30.14,lion:9.29,standard:7.32
 }
 export const stage={
-  start:-32.04,mid:landing.centre,half:1.886,end:19.39,
+  start:-32.04,mid:landing.centre,half:2.12,carpet:1.886,end:19.39,
   aprons:[[-18.65,3.72],[17.8,3.18]]
 }
 export const coping={depth:1.164,height:.184,drain:-34.54,slotLength:.519,pitch:.824}

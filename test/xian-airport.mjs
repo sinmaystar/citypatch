@@ -10,6 +10,7 @@ import {frame} from '../cities/xian/airport/layout.js'
 import {drawAirport} from '../cities/xian/airport/view.js'
 import {claimsTransfer} from '../cities/xian/airport/transfer.js'
 import {departures} from '../cities/xian/airport/departures.js'
+import {standingHeight} from '../src/engine/arrivals.js'
 
 const layout=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),description)
 const space=layout.createSpace(map)
@@ -43,6 +44,11 @@ function walk(path){
 assert.equal(data.buildings.filter(claimsAirport).length,4)
 assert.equal(data.buildings.filter(claimsTransfer).length,5)
 assert.equal(airport.halls.length,2)
+const landing=map.stops.find(p=>p.id==='terminal-five')
+const arrival={x:landing.x,z:landing.z,y:standingHeight(space,landing)}
+assert.ok(abs(arrival.y-floor)<.22,'T5 arrivals must start on the concourse level under the departures road')
+progress(arrival,point(3930,1493))
+assert.ok(airport.indoors(arrival))
 const last=departures(1439),after=departures(0)
 assert.equal(last[0].at,'00:10')
 assert.equal(after[0].at,'00:20')

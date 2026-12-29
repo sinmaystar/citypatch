@@ -5,17 +5,23 @@ import {installAirport,claimsAirport} from './airport/terminals.js'
 import {claimsTransfer} from './airport/transfer.js'
 import {installTang,claimsTang} from './tang/layout.js'
 import {installCultural,claimsCultural} from './cultural/layout.js'
+import {installMuseums,claimsMuseums} from './museums/layout.js'
+import {installDaming,claimsDaming} from './daming/layout.js'
 
 const {floor}=Math
 export function claimsDistrict(f){
-  return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||claimsStations(f)||claimsCultural(f)
+  return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||
+    claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)
 }
 
 // A district owns the physical site even when none of its meshes are
 // loaded. Expand the tile index by one cell to include crossing paths,
 // canopies and adjoining plots. Keep reservations on the full plan.
 export function districts(data){
-  const areas=[installQuarter(data),installAirport(data),installTang(data),installStations(data),installCultural(data)]
+  const areas=[
+    installQuarter(data),installAirport(data),installTang(data),installStations(data),
+    installCultural(data),installMuseums(data),installDaming(data)
+  ]
   const neighbors=new Map()
   for(const area of areas){
     for(const id of area.tiles.keys())for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){

@@ -66,6 +66,15 @@ for(const point of [map.spawn,...map.stops]){
   const p={...point,y:standingHeight(space,point)}
   assert(Number.isFinite(p.y))
   assert(!space.move(p,0,0,.36,1.79,.18),'Blocked landing at '+point.name)
+  // A clear centre can still sit at the edge of a high road above the
+  // intended landing. Take a full stride in the authored direction.
+  for(let i=0;i<9;i++){
+    const dx=.09*Math.sin(point.yaw),dz=-.09*Math.cos(point.yaw)
+    assert(!space.move(p,dx,dz,.34,1.77,.45,'pedestrian'),'No first step at '+point.name)
+    const floor=space.ground(p.x,p.z,p.y+.46)
+    assert(Math.abs(p.y-floor)<.46,'Drop at '+point.name)
+    p.y=floor
+  }
 }
 for(const [x,z] of [[-70,232],[-67,643],[-113,2]]){
   const p={x,z,y:space.height(x,z)}

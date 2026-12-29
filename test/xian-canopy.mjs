@@ -1,0 +1,218 @@
+// Isolated renderer check. The production player and city placement have
+// separate journeys. Run with CITYPATCH_BROWSER=chromium node test/xian-canopy.mjs.
+import assert from 'node:assert/strict'
+import {build} from 'esbuild'
+import {launch} from './launch.mjs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
+
+const folder='test/output/xian-canopy/'
+mkdirSync(folder,{recursive:true})
+const rock='data:image/jpeg;base64,'+readFileSync('art/surfaces/rock.jpg').toString('base64')
+const bundle=await build({
+  stdin:{contents:`
+    export * as T from 'three'
+    export {drawCanopy,canopyReady} from './cities/xian/canopy/render.js'
+    export {weather} from './src/models/atmosphere/weather.js'
+    export {season} from './cities/xian/render/climate.js'
+  `,resolveDir:process.cwd()},
+  bundle:true,write:false,format:'iife',globalName:'canopy',target:'es2022',
+  loader:{'.webp':'dataurl','.jpg':'dataurl'},define:{__SURFACES__:JSON.stringify({rock})}
+})
+
+async function inspect(){
+  const {T,drawCanopy,canopyReady,weather,season}=globalThis.canopy
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:false,preserveDrawingBuffer:true})
+  const size=264
+  renderer.setSize(size,size)
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.038
+  const gl=renderer.getContext(),live=new Set()
+  const make=gl.createBuffer.bind(gl),dispose=gl.deleteBuffer.bind(gl)
+  gl.createBuffer=()=>{const b=make();live.add(b);return b}
+  gl.deleteBuffer=b=>{live.delete(b);dispose(b)}
+
+  const scene=new T.Scene(),root=new T.Group()
+  const sun=new T.DirectionalLight(),fill=new T.HemisphereLight()
+  scene.add(sun,sun.target,fill,root)
+  scene.fog=new T.FogExp2()
+  const state=weather(scene,fill,sun,season)
+  const uniforms=state.uniforms
+  uniforms.skyTime=uniforms.sgTime
+  const compact={...uniforms,compact:{value:true}}
+  await canopyReady()
+
+  let camera=new T.OrthographicCamera(-6,6,6,-6,.1,2000)
+  // Negative world coordinates and a nonzero ground match the actual survey.
+  const base=new T.Vector3(-3782,410,-1598)
+  const tip=base.clone();tip.y+=5
+  const species=['scholar','plane','ginkgo','willow','pine','poplar']
+  const plant=(kind,seed=12)=>({kind,seed,x:base.x,y:base.y,z:base.z,h:10})
+  function load(list,level=2,u=uniforms){
+    root.traverse(child=>{
+      if(child.isInstancedMesh)child.dispose()
+      if(child.geometry&&!child.geometry.userData.shared)child.geometry.dispose()
+    })
+    root.clear()
+    drawCanopy(root,list,level,u)
+  }
+  function render(distance,time=0,hour=15.3){
+    camera.position.copy(tip);camera.position.z+=distance;camera.lookAt(tip)
+    state.set({mode:'clear',hour,rate:0})
+    state.update(time,{y:5})
+    sun.position.copy(tip).addScaledVector(uniforms.sgLightDir.value,240)
+    sun.target.position.copy(tip)
+    renderer.render(scene,camera)
+    const {calls,triangles}=renderer.info.render
+    return {calls,triangles,buffers:live.size,...renderer.info.memory}
+  }
+
+  const images={},probes={}
+  function frame(name,d,time,hour){
+    const info=render(d,time,hour)
+    const rgba=new Uint8Array(size*size*4)
+    gl.readPixels(0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+    let count=0,sum=0,low=size,high=0,fringe=0
+    for(let i=0;i<rgba.length;i+=4){
+      if(!rgba[i+3])continue
+      if(rgba[i+3]<255)fringe++
+      const y=Math.floor(i/(size*4))
+      high=Math.max(high,y);low=Math.min(low,y)
+      sum+=rgba[i+1];count++
+    }
+    probes[name]={...info,count,green:Math.round(sum/count),fringe,low,high}
+    images[name]=renderer.domElement.toDataURL()
+    return rgba
+  }
+  // Keep the same angular size to isolate a silhouette change from movement.
+  const silhouettes={}
+  for(const kind of species){
+    load([plant(kind)])
+    const near=frame(kind,17)
+    for(const d of [60,150]){
+      const name=kind+d
+      const view=frame(name,d)
+      let both=0,either=0
+      for(let i=3;i<near.length;i+=4){
+        if(near[i]&&view[i])both++
+        if(near[i]||view[i])either++
+      }
+      silhouettes[name]=both/either
+    }
+  }
+  load([plant('scholar')])
+  const day=frame('day',17),wind=frame('wind',17,.88)
+  frame('dusk',17,0,18.38);frame('night',17,0,22)
+  let flutter=0,stem=0
+  for(let i=0;i<day.length;i+=4){
+    if(Math.abs(day[i+1]-wind[i+1])>12){
+      flutter++
+      if(i<size*4*54)stem++
+    }
+  }
+  for(const d of [35,39,44,95,116,137])frame('range'+d,d)
+  load([plant('scholar')],1)
+  frame('distant',137)
+  load([plant('scholar',202)])
+  frame('other',17)
+
+  const beds=[]
+  for(const kind of ['grass','shrub']){
+    const h=kind==='grass'?.48:1.27
+    const bed=[{...plant(kind),h}]
+    load(bed)
+    tip.y=base.y+.5*h
+    camera.zoom=8/h;camera.updateProjectionMatrix()
+    frame(kind,8)
+    load(bed,1)
+    beds.push({pixels:probes[kind].count,distant:render(220).calls})
+  }
+  tip.y=base.y+5
+  camera=new T.PerspectiveCamera(59,1.67,.09,2000)
+  const plants=Array.from({length:100},(_,i)=>{
+    const p=plant(species[i%6],i)
+    p.x+=((i%10)-4.5)*21.5;p.z+=(Math.floor(i/10)-4.5)*21.5
+    return p
+  })
+  // Two rows with every crown type and both ground covers, one close
+  // and one across the street, exercise all pools at once.
+  const rows=[0,-48].flatMap(z=>[...species,'scholar','shrub','grass'].map((kind,i)=>{
+    const p=plant(kind,i===6?202:12)
+    p.x+=(i-4)*3.2;p.z+=z
+    if(kind==='grass'||kind==='shrub')p.h=kind==='grass'?.48:1.27
+    return p
+  }))
+  const trials=[]
+  for(let i=0;i<6;i++){
+    const trial={}
+    for(const [name,level,u] of [['full',2,uniforms],['compact',2,compact],['far',0,uniforms]]){
+      load(plants,level,u)
+      trial[name]=render(level?17:460)
+    }
+    load(rows)
+    trial.rows=render(17)
+    load([])
+    trial.empty=render(17)
+    trials.push(trial)
+  }
+  const error=gl.getError()
+  renderer.dispose()
+
+  // The player captures pictures against an opaque sky. A coverage mask
+  // must never make that sky transparent in the exported image.
+  const photo=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+  photo.setSize(size,size)
+  scene.background=new T.Color(0x192632)
+  load([plant('scholar')],2,{...uniforms})
+  photo.render(scene,camera)
+  const context=photo.getContext(),pixels=new Uint8Array(size*size*4)
+  context.readPixels(0,0,size,size,context.RGBA,context.UNSIGNED_BYTE,pixels)
+  const opaque=pixels.every((v,i)=>i%4!==3||v===255)
+  const msaa=context.getContextAttributes().antialias
+  images.photo=photo.domElement.toDataURL()
+  photo.dispose()
+  return {images,probes,trials,beds,silhouettes,flutter,stem,opaque,msaa,error:error||context.getError()}
+}
+
+const browser=await launch()
+try{
+  const page=await browser.newPage(),errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  await page.addScriptTag({content:bundle.outputFiles[0].text})
+  const {images,...result}=await page.evaluate(inspect)
+  const {probes:p,trials,flutter,stem}=result
+  for(const [name,url] of Object.entries(images))
+    writeFileSync(folder+name+'.png',Buffer.from(url.split(',')[1],'base64'))
+  writeFileSync(folder+'result.json',JSON.stringify({...result,errors,browser:browser.version()},null,2))
+  assert.deepEqual(errors,[])
+  assert.equal(result.error,0)
+  assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')
+  for(const [name,{count,high,low}] of Object.entries(p)){
+    if(name==='grass'||name==='shrub')continue
+    assert.ok(count>4800&&count<42000,name+' must have a visible, bounded crown')
+    assert.ok(low<=30&&high>208&&high<262,name+' must reach the soil and the requested height')
+  }
+  for(const [name,overlap] of Object.entries(result.silhouettes))
+    assert.ok(overlap>.63,name+' lost too much of the close silhouette')
+  for(const bed of result.beds)assert.ok(bed.pixels>3200&&bed.distant===0)
+  for(const d of [35,39,44,95,116,137]){
+    const ratio=p['range'+d].count/p.day.count
+    assert.ok(ratio>.77&&ratio<1.23,'A detail transition changed the visible area at '+d+' m')
+  }
+  assert.equal(p.day.fringe,0,'Opaque cutouts must not write partial alpha without MSAA')
+  assert.equal(images.scholar,images.day,'Rebuilding a tile changed the same tree')
+  assert.notEqual(images.day,images.other,'Different planting seeds produced identical trees')
+  assert.ok(flutter>180&&flutter<p.day.count*.67&&stem===0,'The wind must move leaves and keep the root anchored')
+  assert.ok(p.day.green>p.dusk.green&&p.dusk.green>p.night.green)
+  assert.equal(images.range137,images.distant,'The streamed tile changed a distant silhouette')
+  assert.ok(trials[0].empty.buffers>0,'The WebGL buffer counter did not observe allocations')
+  for(const trial of trials.slice(1)){
+    assert.ok(trial.full.calls>0&&trial.full.calls<=20)
+    assert.ok(trial.compact.triangles>0&&trial.compact.triangles<trial.full.triangles)
+    assert.ok(trial.far.calls===1&&trial.far.triangles<=1200)
+    assert.ok(trial.rows.calls>0&&trial.rows.calls<=20)
+    assert.equal(trial.empty.calls,0)
+    assert.deepEqual(trial,trials[1],'A tile rebuild changed the draw or resource budget')
+  }
+  console.log('Xi’an tree render, wind, night light and tile disposal OK',trials[1])
+}finally{await browser.close()}

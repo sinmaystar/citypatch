@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {plate} from '../../../src/models/materials/stone.js'
+import {plate,ready as surfacesReady} from '../../../src/models/materials/stone.js'
 import {crownDither,meshBand} from '../../../src/models/plants/lod.js'
 import leavesURL from './leaves.webp'
+import crownsURL from './crowns.webp'
 import barkURL from '../../../art/sg-flora/bark.jpg'
 
-export const close=39,middle=116,overlap=16
+export const overlap=16
 let maps
 export function textures(){
   if(!maps){
@@ -17,9 +18,10 @@ export function textures(){
       texture.anisotropy=4
       return texture
     }
-    const leaves=load(leavesURL),bark=load(barkURL)
+    const leaves=load(leavesURL),bark=load(barkURL),crowns=load(crownsURL)
     bark.wrapS=bark.wrapT=T.RepeatWrapping
-    maps={leaves,bark,ready:Promise.all(pending)}
+    const stone=plate('rock')??bark
+    maps={leaves,bark,crowns,stone,ready:Promise.all([...pending,surfacesReady()])}
   }
   return maps
 }
@@ -28,8 +30,8 @@ const vertex=/* glsl */`
   #include <begin_vertex>
   vec3 root=instanceMatrix[3].xyz;
   float range=distance(root,eye);
-  float mid=smoothstep(${close-meshBand},${close+meshBand},range);
-  float far=smoothstep(${middle-overlap}.,${middle+overlap}.,range);
+  float mid=smoothstep(ranges.x-${meshBand},ranges.x+${meshBand},range);
+  float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
   vec3 branch=(instanceMatrix*vec4(position,1.)).xyz;
   float seed=dot(root.xz,vec2(.632,1.428));
@@ -103,22 +105,40 @@ const lighting=/* glsl */`
   #include <opaque_fragment>
 `
 
-export function materials(u,eye,near){
-  const {leaves,bark}=textures()
+// A single-sample framebuffer has no multisample coverage mask. Leaving
+// fractional alpha there produces bright fringes in the player's camera.
+export function coverage(material){
+  material.onBeforeRender=renderer=>{
+    material.alphaToCoverage=renderer.getContext().getContextAttributes().antialias
+    // Keep covered samples opaque over the sky. Writing the mask straight
+    // into canvas alpha would show the page background through the leaves.
+    if(material.alphaToCoverage){
+      material.blending=T.CustomBlending
+      material.blendSrc=T.OneFactor
+      material.blendDst=T.ZeroFactor
+      material.blendDstAlpha=T.OneMinusSrcAlphaFactor
+    }
+    material.onBeforeRender=()=>{}
+  }
+  return material
+}
+
+export function materials(u,eye,ranges,near){
+  const {leaves,bark,stone}=textures()
   const options={map:leaves,side:T.DoubleSide,alphaTest:.278}
-  const material=new T.MeshLambertMaterial({...options,alphaToCoverage:true})
+  const material=coverage(new T.MeshLambertMaterial(options))
   const depth=new T.MeshDepthMaterial({...options,depthPacking:T.RGBADepthPacking})
   for(const target of [material,depth]){
     const shadow=target===depth
     target.customProgramCacheKey=()=>shadow?'xian-tree-shadow':'xian-tree'
     target.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:plate('rock')??bark},eye,first:{value:near?1:0}})
+      Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec3 blade; varying vec2 band;\n'
-      s.vertexShader=shared+'uniform vec3 eye; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
+      s.vertexShader=shared+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex)
       s.fragmentShader=shared+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
         s.fragmentShader.replace('#include <map_fragment>',shadow?
-          'if(blade.y>.5)diffuseColor.a*=texture2D(map,vMapUv).a;':map)
+          'if(blade.y>.5)diffuseColor.a*=step(.79,texture2D(map,vMapUv).a);':map)
         .replace('#include <alphatest_fragment>',`
           #include <alphatest_fragment>
           float pixel=treePixel();

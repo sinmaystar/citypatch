@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
@@ -9,132 +10,221 @@ import {drawRamparts} from '../cities/xian/ramparts/view.js'
 
 const city=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(city('survey.bin.gz'))
-const data=new Survey(bytes,JSON.parse(city('survey.json')))
-data.readVectors(bytes)
-// Keep all unclaimed building collisions. Use a known gentle grade so changes
-// to the separate terrain filter cannot mask a broken connection.
-data.land=(x,z)=>410+3*Math.sin(x/370)+2*Math.cos(z/270)
-for(const [key,buildings] of data.walls)data.walls.set(key,buildings.filter(f=>!claimsRamparts(f)))
-const wall=installRamparts(data)
-const surface=(x,z,limit)=>wall.surface(x,z,limit,data.land(x,z)+.065)
-data.surface=surface
-const world=new Space({
- bounds:{west:-3000,east:3000,north:-2500,south:2500},
- water:()=>0,land:data.land,surface,
- ground:data.ground.bind(data),push:data.push.bind(data),trace:data.trace.bind(data)
-})
-const foot=[.34,1.77,.45,'pedestrian']
-const cycle=[.302,1.82,.47,'ground']
-const car=[.96,2.16,.28,'ground']
 
-function travel(path,body,check){
- const [[x,z]]=path,limit=body!==car?Infinity:data.land(x,z)+.28
- const p={x,z,y:surface(x,z,limit)}
- let distance=0
- for(const [u,v] of path.slice(1)){
-  const dx=u-p.x,dz=v-p.z,length=Math.hypot(dx,dz),n=Math.ceil(length/.23)
-  distance+=length
+function isolatedWall(){
+ const data=new Survey(bytes,JSON.parse(city('survey.json')))
+ data.readVectors(bytes)
+ // Keep all unclaimed building collisions. Use a known gentle grade so changes
+ // to the separate terrain filter cannot mask a broken connection.
+ data.land=(x,z)=>410+3*Math.sin(x/370)+2*Math.cos(z/270)
+ for(const [key,buildings] of data.walls)data.walls.set(key,buildings.filter(f=>!claimsRamparts(f)))
+ const wall=installRamparts(data)
+ const surface=(x,z,limit)=>wall.surface(x,z,limit,data.land(x,z)+.065)
+ data.surface=surface
+ const world=new Space({
+  bounds:{west:-3000,east:3000,north:-2500,south:2500},
+  water:()=>0,land:data.land,surface,
+  ground:data.ground.bind(data),push:data.push.bind(data),trace:data.trace.bind(data)
+ })
+ verifyWalks(data,world,surface,true)
+}
+
+function verifyWalks(data,world,surface,isolated=false){
+ const foot=[.34,1.77,.45,'pedestrian']
+ const cycle=[.302,1.82,.47,'ground']
+ const car=[.96,2.16,.28,'ground']
+
+ function travel(path,body,check){
+  const [[x,z]]=path,limit=body!==car?Infinity:data.land(x,z)+.28
+  const p={x,z,y:surface(x,z,limit)}
+  let distance=0
+  for(const [u,v] of path.slice(1)){
+   const dx=u-p.x,dz=v-p.z,length=Math.hypot(dx,dz),n=Math.ceil(length/.23)
+   distance+=length
+   for(let i=0;i<n;i++){
+    assert.ok(!world.move(p,dx/n,dz/n,...body),'obstruction at '+JSON.stringify(p))
+    const y=world.ground(p.x,p.z,p.y+body[2])
+    assert.ok(Math.abs(y-p.y)<.21,'disconnected grade at '+JSON.stringify(p))
+    p.y=y
+    check?.(p.y-data.land(p.x,p.z),p)
+   }
+   assert.ok(Math.hypot(p.x-u,p.z-v)<.001,'missed '+[u,v])
+  }
+  return {distance,p}
+ }
+
+ // Independent waypoints on the surveyed parapet, using the outer apron to
+ // pass the four cardinal gatehouses. Close the circuit back at the bike.
+ const path=[
+  [-166,840.5],[-108,840],[-94,850],[-28,850],[-15,840],
+  [810,840],[955,846],[1220,832],[1650,814],[2167,787],
+  [2167,54],[2176,44],[2176,-14],[2164,-24],
+  [2164,-1100],[2168,-1420],[2168,-1856],
+  [700,-1835],[4,-1829],[-8,-1836],[-68,-1836],[-77,-1823],
+  [-2059,-1794],[-2051,-1100],[-2051,-38],[-2060,-26],[-2060,36],[-2049,46],
+  [-2046,844],[-1700,846],[-780,841],[-166,840.5]
+ ]
+ const loop=travel(path,cycle,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
+ assert.ok(loop.distance>13600&&loop.distance<13900)
+ travel(path.toReversed(),foot,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
+
+ function under(rise,p){assert.ok(rise<.2,'teleported above street at '+JSON.stringify(p))}
+ if(isolated){
+  const south=[-1477,-1469,-1357,-1350,-1069,-790,-777,-137.5,8,579,589,1430,1442,1451,1775]
+  const north=[-1351,-1343,-107.6,21.9,1185,1617.5,1772]
+  const west=[-1152,-1140,-1131,-1118,-72.5,74]
+  const east=[-1181,-1168,-556,-511,-62.8,82.8]
+  for(const x of south)travel([[x,788],[x,870]],car,under)
+  for(const x of north)travel([[x,-1790],[x,-1870]],car,under)
+  for(const z of west)travel([[-2030,z],[-2080,z]],car,under)
+  for(const z of east)travel([[2150,z],[2190,z]],car,under)
+ }
+ assert.ok(surface(-63,1029.99)-data.land(-63,1029.99)<.071,'ledge at bridge approach')
+ travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
+ for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
+  travel([[x,z],[u,v]],foot,under)
+ // A repeated stride can reach either side of this east ramp join within
+ // micrometres. Mismatched bounds used to drop the walker through it.
+ const seam=2210+1/3
+ for(const dx of [-.00001,.00001]){
+  assert.ok(Math.abs(surface(seam,-9)-surface(seam+dx,-9))<.01,'gap on east ramp')
+ }
+ // Enter each of the other barbicans from outside. Ascend the cart ramp,
+ // cross the gatehouse apron and return to the court on the steps.
+ for(const circuit of [
+  [[-39,-1920],[-39,-1888],[-61,-1888],[-61,-1836],[-12,-1836],[-12,-1874]],
+  [[2266,13],[2227,13],[2227,-9],[2176,-9],[2176,39],[2214,39]],
+  [[-2140,2],[-2110,2],[-2110,-23],[-2060,-23],[-2060,32],[-2098,32]]
+ ]){
+  let highest=0
+  const {p}=travel(circuit,foot,rise=>highest=Math.max(highest,rise))
+  assert.ok(highest>11,'missed ascent at '+circuit[0])
+  assert.ok(p.y-data.land(p.x,p.z)<.2,'missed return to court at '+circuit.at(-1))
+ }
+ const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
+ assert.ok(climb.p.y-data.land(-97,842)>11)
+ const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
+ assert.ok(descent.p.y-data.land(-62,890)<.2)
+ for(const [x,z] of [[8,840],[-166,841]]){
+  const base=data.land(x,z),down={x:0,y:-1,z:0}
+  assert.ok(world.trace({x,y:base+15,z},down,6,false)<4,'camera passed through deck')
+ }
+ const arch=data.land(-63,971)
+ assert.ok(data.soffit(-63,971,arch)>arch+4,'low arch')
+ assert.ok(world.move({x:-167,z:848,y:surface(-167,841)},0,0,...cycle),'no parapet at deck height')
+ assert.ok(world.move({x:-167,z:848,y:data.land(-167,847)},0,0,...foot),'no wall at street height')
+ assert.ok(!world.move({x:-166,z:840.5,y:surface(-166,840.5)},0,0,...cycle))
+ // Raycast the actual streamed meshes separately. An uncut decorative face
+ // across a portal would be invisible to the movement checks.
+ const uniforms={}
+ for(const level of [-2,0,2]){
+  const root=new Group()
+  for(const x of [-256,0])for(const z of [768,1024])drawRamparts(root,data,{x,z},level,uniforms)
+  if(level===2)for(const x of [-2304,-2048])for(const z of [-256,0])
+   drawRamparts(root,data,{x,z},level,uniforms)
+  const opaque=root.children.filter(m=>!m.material.transparent)
+  for(const mesh of opaque){
+   const {attributes}=mesh.geometry
+   for(const a of Object.values(attributes)){
+    assert.equal(a.count,attributes.position.count)
+    assert.ok(a.array.every(Number.isFinite))
+   }
+  }
+  function ray(x,y,z,dx,dy,dz,len){
+   const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,len)
+   return ray.intersectObjects(opaque)[0]?.point
+  }
+  for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874]]){
+   const y=surface(x,z)
+   const deck=ray(x,y+1.1,z,0,-1,0,2)
+   assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
+  }
+  if(level===2)assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
+  assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
+  assert.equal(ray(-63,surface(-63,1028)+1.8,1028,0,0,-1,104),undefined)
+  assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)
+  assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
+  assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
+ }
+ console.log(isolated?'Isolated wall':'City wall',Math.round(loop.distance),'m cycle loop, four ascents and descents')
+}
+
+isolatedWall()
+const scene=layoutSurface(bytes,JSON.parse(city('survey.json')))
+const world=scene.createSpace(JSON.parse(city('map.json')))
+const {data}=scene
+verifyWalks(data,world,data.surface.bind(data))
+
+// Follow the surveyed turns on both approaches, far enough to cross the
+// first bridge joint. A straight extension can run into trees on the verge.
+const {hypot,min,abs}=Math
+const gates=data.ways.filter(f=>f.gate)
+const idAt=(x,z)=> (x+2**20*z)
+const joints=new Map()
+function add(x,z,u,v){
+ const k=idAt(x,z)
+ if(!joints.has(k))joints.set(k,[])
+ joints.get(k).push({x:u,z:v})
+}
+for(const way of data.ways){
+ if(way.type>19||way.flags&2||Math.abs(way.x)>2600||Math.abs(way.z)>2300)continue
+ const p=way.pts
+ for(let i=2;i<p.length;i+=2){
+   add(p[i-2],p[i-1],p[i],p[i+1])
+   add(p[i],p[i+1],p[i-2],p[i-1])
+ }
+}
+function roadPath(f){
+ const points=[]
+ for(let i=0;i<f.pts.length;i+=2)points.push({x:f.pts[i],z:f.pts[i+1],gate:true})
+ function extend(){
+  points.reverse()
+  let length=0
+  while(length<41){
+   const a=points.at(-2),b=points.at(-1)
+   let best=.28,chosen
+   const d=hypot(b.x-a.x,b.z-a.z)
+   const edges=joints.get(idAt(b.x,b.z))
+   for(const c of edges??[]){
+    if(c.x===a.x&&c.z===a.z)continue
+    const dot=((b.x-a.x)*(c.x-b.x)+(b.z-a.z)*(c.z-b.z))/(d*hypot(c.x-b.x,c.z-b.z))
+    if(dot>best){best=dot;chosen=c}
+   }
+   if(!chosen)break
+   const step=hypot(chosen.x-b.x,chosen.z-b.z)
+   const t=min(1,(41-length)/step)
+   points.push({x:b.x+(chosen.x-b.x)*t,z:b.z+(chosen.z-b.z)*t})
+   length+=step
+  }
+ }
+ extend()
+ extend()
+ return points
+}
+function checkWay(f,offset){
+ const raw=roadPath(f)
+ const mid=raw.findIndex(p=>p.gate)
+ const path=raw.map((p,i)=>{
+   const a=raw[i-1]||p,b=raw[i+1]||p
+   const d=hypot(b.x-a.x,b.z-a.z)
+   return {x:p.x-offset*(b.z-a.z)/d,z:p.z+offset*(b.x-a.x)/d}
+ })
+ const {x,z}=path[mid]
+ const p={x,z,y:world.ground(x,z,data.roadY(f,x,z)+.28)}
+ // First reach the inside of the approach from beneath the arch.
+ // Then cross the gate all the way from each end.
+ for(const b of [...path.slice(0,mid).reverse(),...path,...path.toReversed()]){
+  const dx=b.x-p.x,dz=b.z-p.z,n=Math.ceil(hypot(dx,dz)/.18)
   for(let i=0;i<n;i++){
-   assert.ok(!world.move(p,dx/n,dz/n,...body),'obstruction at '+JSON.stringify(p))
-   const y=world.ground(p.x,p.z,p.y+body[2])
-   assert.ok(Math.abs(y-p.y)<.21,'disconnected grade at '+JSON.stringify(p))
+   const obstruction=world.move(p,dx/n,dz/n,.973,2.456,.28,'ground')
+   if(obstruction)assert.fail('gate approach blocked at '+JSON.stringify(p))
+   const y=world.ground(p.x,p.z,p.y+.28)
+   if(abs(y-p.y)>.12)assert.fail('gate grade disconnected at '+JSON.stringify(p))
    p.y=y
-   check?.(p.y-data.land(p.x,p.z),p)
   }
-  assert.ok(Math.hypot(p.x-u,p.z-v)<.001,'missed '+[u,v])
+  assert.ok(hypot(p.x-b.x,p.z-b.z)<.001)
  }
- return {distance,p}
 }
-
-// Independent waypoints on the surveyed parapet, using the outer apron to
-// pass the four cardinal gatehouses. Close the circuit back at the bike.
-const path=[
- [-166,840.5],[-108,840],[-94,850],[-28,850],[-15,840],
- [810,840],[955,846],[1220,832],[1650,814],[2167,787],
- [2167,54],[2176,44],[2176,-14],[2164,-24],
- [2164,-1100],[2168,-1420],[2168,-1856],
- [700,-1835],[4,-1829],[-8,-1836],[-68,-1836],[-77,-1823],
- [-2059,-1794],[-2051,-1100],[-2051,-38],[-2060,-26],[-2060,36],[-2049,46],
- [-2046,844],[-1700,846],[-780,841],[-166,840.5]
-]
-const loop=travel(path,cycle,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
-assert.ok(loop.distance>13600&&loop.distance<13900)
-travel(path.toReversed(),foot,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
-
-const south=[-1477,-1469,-1357,-1350,-1069,-790,-777,-137.5,8,579,589,1430,1442,1451,1775]
-const north=[-1351,-1343,-107.6,21.9,1185,1617.5,1772]
-const west=[-1152,-1140,-1131,-1118,-72.5,74]
-const east=[-1181,-1168,-556,-511,-62.8,82.8]
-function under(rise,p){assert.ok(rise<.2,'teleported above street at '+JSON.stringify(p))}
-for(const x of south)travel([[x,788],[x,870]],car,under)
-for(const x of north)travel([[x,-1790],[x,-1870]],car,under)
-for(const z of west)travel([[-2030,z],[-2080,z]],car,under)
-for(const z of east)travel([[2150,z],[2190,z]],car,under)
-assert.ok(surface(-63,1029.99)-data.land(-63,1029.99)<.071,'ledge at bridge approach')
-travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
-for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
- travel([[x,z],[u,v]],foot,under)
-// A repeated stride can reach either side of this east ramp join within
-// micrometres. Mismatched bounds used to drop the walker through it.
-const seam=2210+1/3
-for(const dx of [-.00001,.00001]){
- assert.ok(Math.abs(surface(seam,-9)-surface(seam+dx,-9))<.01,'gap on east ramp')
-}
-// Enter each of the other barbicans from outside. Ascend the cart ramp,
-// cross the gatehouse apron and return to the court on the steps.
-for(const circuit of [
- [[-39,-1920],[-39,-1888],[-61,-1888],[-61,-1836],[-12,-1836],[-12,-1874]],
- [[2266,13],[2227,13],[2227,-9],[2176,-9],[2176,39],[2214,39]],
- [[-2140,2],[-2110,2],[-2110,-23],[-2060,-23],[-2060,32],[-2098,32]]
-]){
- let highest=0
- const {p}=travel(circuit,foot,rise=>highest=Math.max(highest,rise))
- assert.ok(highest>11,'missed ascent at '+circuit[0])
- assert.ok(p.y-data.land(p.x,p.z)<.2,'missed return to court at '+circuit.at(-1))
-}
-const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
-assert.ok(climb.p.y-data.land(-97,842)>11)
-const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
-assert.ok(descent.p.y-data.land(-62,890)<.2)
-for(const [x,z] of [[8,840],[-166,841]]){
- const base=data.land(x,z),down={x:0,y:-1,z:0}
- assert.ok(world.trace({x,y:base+15,z},down,6,false)<4,'camera passed through deck')
-}
-const arch=data.land(-63,971)
-assert.ok(data.soffit(-63,971,arch)>arch+4,'low arch')
-assert.ok(world.move({x:-167,z:848,y:surface(-167,841)},0,0,...cycle),'no parapet at deck height')
-assert.ok(world.move({x:-167,z:848,y:data.land(-167,847)},0,0,...foot),'no wall at street height')
-assert.ok(!world.move({x:-166,z:840.5,y:surface(-166,840.5)},0,0,...cycle))
-// Raycast the actual streamed meshes separately. An uncut decorative face
-// across a portal would be invisible to the movement checks.
-const uniforms={}
-for(const level of [-2,0,2]){
- const root=new Group()
- for(const x of [-256,0])for(const z of [768,1024])drawRamparts(root,data,{x,z},level,uniforms)
- if(level===2)for(const x of [-2304,-2048])for(const z of [-256,0])
-  drawRamparts(root,data,{x,z},level,uniforms)
- const opaque=root.children.filter(m=>!m.material.transparent)
- for(const mesh of opaque){
-  const {attributes}=mesh.geometry
-  for(const a of Object.values(attributes)){
-   assert.equal(a.count,attributes.position.count)
-   assert.ok(a.array.every(Number.isFinite))
-  }
- }
- function ray(x,y,z,dx,dy,dz,len){
-  const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,len)
-  return ray.intersectObjects(opaque)[0]?.point
- }
- for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874]]){
-  const y=surface(x,z)
-  const deck=ray(x,y+1.1,z,0,-1,0,2)
-  assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
- }
- if(level===2)assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
- assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
- assert.equal(ray(-63,data.land(-63,985)+2,1028,0,0,-1,104),undefined)
- assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)
- assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
- assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
-}
-console.log('Xi’an City Wall',Math.round(loop.distance),'m cycle loop,',south.length+north.length+east.length+west.length,'road crossings, four ascents and descents')
+assert.equal(gates.length,38)
+for(const f of gates)for(const offset of [0,-1.25,1.25])checkWay(f,offset)
+console.log(gates.length,'surveyed links, both directions at three offsets')

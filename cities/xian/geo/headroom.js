@@ -12,6 +12,20 @@ function joined(f,g,x,z){
   return false
 }
 
+// A short connector can separate a bridge endpoint and its first turn
+// (e.g. Hanguang Gate). The edges overlap, but both lanes meet at grade.
+function turn(point,road,others){
+  if(!point.end||road.t>0&&road.t<1)return false
+  for(const link of others){
+    if(link.flags&3||link.type>19||link.gate)continue
+    const p=link.pts
+    const at=(i,v)=>p[i]===v.x&&p[i+1]===v.z
+    const j=p.length-2
+    if(at(0,point)&&at(j,road)||at(j,point)&&at(0,road))return true
+  }
+  return false
+}
+
 function crosses(f,point,dx,dz,others,road){
   const {x,z}=point
   for(const g of others){
@@ -23,7 +37,7 @@ function crosses(f,point,dx,dz,others,road){
     const length=hypot(u,v)
     if(abs(dx*v-dz*u)<.435*length)continue
     if(abs((x-road.x)*u+(z-road.z)*v)>2.85*length)continue
-    if(joined(f,g,x,z))continue
+    if(joined(f,g,x,z)||turn(point,road,others))continue
     return true
   }
   return false

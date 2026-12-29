@@ -36,15 +36,22 @@ export function claimsWest(f){
 const menus=new Map(trades.dishes.map(([name],i)=>[name,i]))
 for(const [name,dish] of Object.entries(signs.counters))menus.set(name,menus.get(dish))
 
+// From the road centre allow 4.18 m to a walker's centre, .45 m
+// shoulder clearance and .334 m of threshold, plus a margin on bends.
+const setback=5.08
 function marketRing(road,f){
   // Narrow parcels sometimes encroach on the two traffic lanes. Inset
   // just the exposed edge. Keep the rear walls and passages in place.
-  const pts=f.pts.slice()
+  const pts=Array.from(f.pts)
+  // At the noodle shop a 1.375 m return runs entirely into the
+  // setback. End the frontage at its inside corner before clipping to
+  // avoid a zero-length edge followed by a doubled-back wall.
+  if(f.left===-1397.75&&f.top===-325.25)pts.splice(5,5,pts[9])
   for(let i=0;i<pts.length;i+=2){
-    const p=closest(road,pts[i],pts[i+1],4.55**2)
+    const p=closest(road,pts[i],pts[i+1],setback**2)
     if(!p)continue
     const dir=Math.sign(pts[i]-p.x)
-    pts[i]=p.x+dir*4.55
+    pts[i]=p.x+dir*setback
   }
   return pts
 }
@@ -81,7 +88,7 @@ function frontage(data,q,road,home,edge,names){
   const gap=home.bay?span-home.bay.width:0
   const endClear=i=>Math.sqrt(closest(road,pts[i],pts[i+1]).d2)
   const clear=min(endClear(a),endClear(b))
-  const reach=min(2.13,clear-depth-3.82)
+  const reach=min(2.13,clear-depth-4.67)
   for(const [j,name] of names.entries()){
     const t=(j+.5)/names.length
     const x=pts[a]+t*dx-(dx*gap*.5+dz*depth)/length
@@ -92,7 +99,7 @@ function frontage(data,q,road,home,edge,names){
     const h=home.y+home.shopHeight-y
     const lintel=max(2.716,h-min(.97,max(.773,w*.47)))
     const extension=home.marquee?(j===0?1.75:1.098):.89+.136*(seed%9)
-    const shade=min(reach,extension)
+    const shade=min(clear-depth-3.82,extension)
     const s={x,y,z,w,h,angle,seed,name,dish,kind,work,title:dish,lintel,shade,id:'damai'}
     if(home.bay){
       s.bay={depth,gap}
@@ -104,7 +111,9 @@ function frontage(data,q,road,home,edge,names){
     const frame=face(s,0)
     q.block(s,0,.167,w,.167,lintel)
     const food=kind!=='house'&&kind!=='craft'
-    if(food&&reach>=1.45&&w>1.29&&(s.z< -258||seed%3!==1)){
+    // A shallow display case can sit directly at the threshold. Only
+    // the deeper serving tables leave a working aisle for a vendor.
+    if(food&&reach>=1.23&&w>1.29&&(s.z< -258||seed%3!==1)){
       const half=min(w-.38,1.21),d=reach
       // The cake stall and the juice stall share a narrow party wall.
       // Centre the former so both counter corners clear one another.
@@ -178,7 +187,7 @@ function enclosure(data,q){
   }
 }
 
-function poles(data,q,homes){
+function poles(data,q,homes,road){
   const posts=[]
   for(const side of [-1,1]){
     let previous
@@ -189,7 +198,7 @@ function poles(data,q,homes){
       const u=edge*(s.w-(s.terminal?.46:.145)),v=s.terminal?1.039:s.shade-.2
       if(v<.79)continue
       const [x,z]=position(face(s,0),u,v)
-      if(!freeOfWalls(data,x,z,.185))continue
+      if(closest(road,x,z,4.82**2)||!freeOfWalls(data,x,z,.185))continue
       const y=s.y+7.94+s.seed%5*.1
       const post=s.post={x,y,z,u,v,angle:s.angle}
       q.block(s,u,v,.145,.145,y-s.y)
@@ -228,7 +237,7 @@ export function installWest(data,q){
     for(const [edge,names] of Object.entries(home.shops))frontage(data,q,road,home,+edge,names)
   }
   enclosure(data,q)
-  poles(data,q,homes)
+  poles(data,q,homes,road)
   errands(data,q,road,homes.flatMap(h=>h.stores))
   for(const home of homes)for(const s of home.stores){
     q.block(s,0,s.shade*.5,s.w,s.shade*.5,s.h+.028,s.lintel-(s.counter?.695:.58))

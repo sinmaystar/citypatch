@@ -47,6 +47,12 @@ for(const sign of [-1,1]){
   const kerb=route.map(([x,z])=>[x+sign*cycle,z])
   travel(sign<0?kerb:kerb.toReversed(),.414,1.86)
 }
+// Pass behind the riders on both sides of the row. Two cargo cabs
+// break up the pavement on the juice-stall side.
+for(const [z,v,side] of [[-357,-301,-1],[-352,-316,1],[-302,-268,1],[-296,-265,-1]]){
+  const point=t=>[route[0][0]+(t+409)*3.125/176.25+side*4.18,t]
+  travel([point(z),point(v)])
+}
 travel([[-1391.8,-421],...route,[-1392.5,-38]])
 travel([[-1418,-409],[-1391.625,-409],[-1361,-409.96]])
 travel([[-1388.5,-232.75],[-1365,-232.69]])

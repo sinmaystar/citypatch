@@ -24,7 +24,7 @@ function kerb(road,z,side,d){
 function shoppers(data,q,road,height){
   const clear=(x,z,y)=>!data.push({x,z},y,.445,1.83,.176)
   function run(name,x,z,u,v,spacing){
-    const n=Math.ceil(Math.hypot(u-x,v-z)/.67)
+    const n=Math.ceil(Math.hypot(u-x,v-z)/.29)
     let from,to,last
     const finish=()=>{
       if(!from||!to||Math.hypot(to[0]-from[0],to[1]-from[1])<6.9)return
@@ -47,10 +47,13 @@ function shoppers(data,q,road,height){
   // All offsets exceed the sweep of the two traffic lanes, including
   // the rider's body width. The southern avenue has separate pavements.
   for(const [z,v,side,d] of [
-    [-403,-364,1,7.67],[-296,-258,-1,4.18],[-267,-238,-1,5.78],
-    [-227,-204,-1,7.55],[-203,-178,1,6.17],[-199,-177,-1,5.95]
+    [-403,-364,1,7.67],[-400,-364,-1,4.18],[-357,-301,-1,4.18],
+    [-352,-316,1,4.18],[-302,-268,1,4.18],[-296,-265,-1,4.18],
+    [-264,-238,1,4.18],[-259,-237,-1,4.18],[-227,-204,-1,7.55],
+    [-227,-208,1,5.48],[-203,-178,1,4.18],[-199,-177,-1,5.95]
   ]){
-    run(signs.street,kerb(road,z,side,d).x,z,kerb(road,v,side,d).x,v,4.2)
+    const spacing=d>5?4.2:5.83
+    run(signs.street,kerb(road,z,side,d).x,z,kerb(road,v,side,d).x,v,spacing)
   }
   run(signs.avenue,-1647,21.5,-1747,21.5,9.6)
   run(signs.avenue,-1780,28,-1924,28,11.7)

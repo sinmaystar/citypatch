@@ -11,5 +11,9 @@
   "config.banks.0.stops.0.name": "长安塔门厅",
   "config.banks.0.stops.0.button": "乘电梯前往长安塔观景层",
   "config.banks.0.stops.1.name": "长安塔观景层",
-  "config.banks.0.stops.1.button": "乘电梯返回长安塔门厅"
+  "config.banks.0.stops.1.button": "乘电梯返回长安塔门厅",
+  "config.banks.1.stops.0.name": "开元商城一楼",
+  "config.banks.1.stops.0.button": "乘直梯到五楼观景台",
+  "config.banks.1.stops.1.name": "五楼钟楼观景平台",
+  "config.banks.1.stops.1.button": "乘直梯回商场一楼"
 }

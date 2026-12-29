@@ -277,7 +277,9 @@ console.log('Visitors remain visible from across the five traffic lanes at both 
     street.update(0,p,17.49,rain)
     return [...life.walkers,...street.distant]
   }
-  const passengers=queue().filter(a=>a.route.waiting!=null)
+  // Gallery visitors can also wait to photograph the Bell Tower. Only
+  // the queues down on the street should be measured against a bus stop.
+  const passengers=queue().filter(a=>a.route.waiting!=null&&!a.route.deck)
   const platforms=Array.from(data.kerbside.tiles.values()).flat()
   assert.ok(passengers.length)
   for(const {x,z,route} of passengers){
@@ -295,7 +297,7 @@ console.log('Visitors remain visible from across the five traffic lanes at both 
   assert.equal(occupied(),false,'A passenger walked into the new bench')
   space.removeBlocks(new Set([seat]))
   assert.equal(occupied(),true,'Removed shelter still blocks the queue')
-  const wet=queue(1).find(a=>a.route.waiting!=null&&a.umbrella)
+  const wet=queue(1).find(a=>a.route.waiting!=null&&!a.route.deck&&a.umbrella)
   const roof=space.block(wet.x,wet.z,1.12,3.46,wet.y+2.54,wet.y+2.8,'metal',.53)
   assert.equal(queue(1).find(a=>a.seed===wet.seed)?.umbrella,false,'Open umbrella under shelter')
   space.removeBlocks(new Set([roof]))
@@ -312,7 +314,7 @@ for(const compact of [true,false]){
   assert.ok(avenue.filter(a=>a.x> -105&&a.x< -80).length>=8,'Empty hotel pavement')
   assert.ok(avenue.filter(a=>a.x> -46&&a.x< -18).length>=12,'Empty Kaiyuan pavement')
   assert.ok(avenue.some(a=>a.partner&&avenue.some(b=>b.seed===a.partner&&b.pace===a.pace)),'No one walks together')
-  assert.ok(everyone().some(a=>a.route.waiting!=null&&a.wait>0&&!a.speed),'No one waiting for a bus')
+  assert.ok(everyone().some(a=>a.route.waiting!=null&&!a.route.deck&&a.wait>0&&!a.speed),'No one waiting for a bus')
   const last=new Map()
   let moving=0
   for(let i=0;i<=16;i++){

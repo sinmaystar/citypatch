@@ -25,10 +25,12 @@ export function eachWall(batch,site,fn,pts=site.f.pts){
   if(m.span>.01)fn(m,m.span,i/2)
  }
 }
-export function cap(m,points,y,finish){
+export function cap(m,points,y,finish,well){
  const contour=points.map(([x,z])=>new Vector2(x,z))
- for(const [i,j,k] of ShapeUtils.triangulateShape(contour,[])){
-  const vertex=i=>[points[i][0],y,points[i][1]]
+ const holes=well?[well.map(([x,z])=>new Vector2(x,z))]:[]
+ const vertices=well?points.concat(well):points
+ for(const [i,j,k] of ShapeUtils.triangulateShape(contour,holes)){
+  const vertex=i=>[vertices[i][0],y,vertices[i][1]]
   m.quad(finish,vertex(i),vertex(j),vertex(k),vertex(k))
  }
 }
@@ -36,7 +38,7 @@ export function shell(batch,site,mat,base=-2,top=site.h,pts=site.f.pts){
  const contour=[]
  for(let i=0;i<pts.length;i+=2)contour.push([pts[i],pts[i+1]])
  const world=frame(batch,0,site.y,0)
- cap(world,contour,top,P.roof)
+ cap(world,contour,top,P.roof,batch.level>=0?site.well:null)
  eachWall(batch,site,(m,w,i)=>{
   const gap=site.retail
   const wall=(l,b,r,t)=>m.wall(l-w/2,b,r-w/2,t,0,mat,undefined,[.67,.67,.94,.94])
@@ -45,7 +47,7 @@ export function shell(batch,site,mat,base=-2,top=site.h,pts=site.f.pts){
    wall(gap.start,gap.head,gap.end,top)
    wall(gap.end,base,w,top)
   }else wall(0,base,w,top)
-  if(m.level>=0&&w>=.6)m.box(0,top-.15,0,w+.17,.6,.31,P.granite)
+  if(m.level>=0&&w>=.6&&i!==site.openParapet)m.box(0,top-.15,0,w+.17,.6,.31,P.granite)
  },pts)
 }
 export function plantRoom(m,x,z,y,w,d,h){

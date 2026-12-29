@@ -3,6 +3,7 @@ import {face,position} from '../heritage/layout.js'
 import {installCourt} from './court.js'
 import {northPromenade,onPromenade,walkLevel} from './northWalk.js'
 import {installStores} from './retail.js'
+import {installLookout} from './lookout.js'
 
 const {PI,abs,max,min}=Math
 const key=(x,z)=>x+z*65536
@@ -92,11 +93,13 @@ function mall(data,site,trees){
   data.obstacle([...front.slice(start),...position(frame,dir*26+12.84,-2),...position(frame,dir*26-12.84,-2)],y,12.6)
  }
  front.push(...position(frame,57.5,-2))
- const shell=site.shell=[...f.pts.slice(0,58),...front]
- data.obstacle(shell,y,h,12.6)
+ site.shell=[...f.pts.slice(0,58),...front]
+ const lookout=installLookout(data,frame,block,gallery)
+ data.obstacle([...front,...position(frame,57.5,-2.1),...position(frame,-39,-2.1)],y,h,12.6)
+ block(0,-19.5,40,35,h,12.6)
  data.obstacle([...f.pts.slice(0,58),...position(frame,-20,-2),
   ...position(frame,-20,-37),...position(frame,20,-37),
-  ...position(frame,20,-2),...position(frame,57.5,-2)],y,12.6)
+  ...site.well.flat(),...position(frame,20,-2),...position(frame,57.5,-2)],y,h)
  for(const dir of [-1,1]){
   block(dir*11.85,-1.84,16.3,.82,12.6)
   for(const x of [6.75,13.4])block(dir*x,2,.92,.92,8.5)
@@ -132,9 +135,10 @@ function mall(data,site,trees){
   displays.push([dir*8,-33.72,5.4,1.7,1.14,gallery])
  }
  for(const [x,z,w,d,top,base=floorAt(z)] of displays)block(x,z,w,d,base+top,base)
- return (x,z,upTo,ground)=>{
+ const store=(x,z,upTo,ground)=>{
   const dx=x-site.x,dz=z-site.z
-  const u=abs(frame.c*dx+frame.s*dz),v=frame.s*dx-frame.c*dz
+  const along=frame.c*dx+frame.s*dz,u=abs(along),v=frame.s*dx-frame.c*dz
+  if(upTo>=y+gallery)ground=lookout.floor(along,v,upTo,ground)
   if(u<=40&&v> -9.5&&v<0)return max(ground,y+paving(frame.c*dx+frame.s*dz,-v))
   if(u>20||v<0||v>37)return ground
   let top=0
@@ -143,6 +147,9 @@ function mall(data,site,trees){
   }else if(v>=stairEnd||v>2&&v<=8||v>8&&u>13.25)top=gallery
   return max(ground,y+floorAt(-v),y+top<=upTo?y+top:ground)
  }
+ store.inside=lookout.inside
+ store.paths=lookout.paths
+ return store
 }
 
 function portico(data,site){
@@ -222,8 +229,8 @@ export function installZhonglou(data){
   }
   return false
  }
- return data.zhonglou={tiles,trees,reserve,land:court.land,retail,paths:retail?.paths??[],
- inside(p){return retail?.inside(p)??false},
+ return data.zhonglou={tiles,trees,reserve,land:court.land,retail,paths:[...retail?.paths??[],...store?.paths??[]],
+ inside(p){return !!(store?.inside(p)||retail?.inside(p))},
  surface(x,z,upTo,y){
   if(x> -114&&x< -103&&z> -213&&z< -173){
    const room=retail?.room(x,z)
@@ -235,7 +242,7 @@ export function installZhonglou(data){
   }
   if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
   if(x>=-136&&x<=-119&&z>=61&&z<=77&&porch)return porch(x,z,y)
-  if(x>=-28&&x<=68&&z>=32&&z<=116&&store)return store(x,z,upTo,y)
+  if(x>=-30&&x<=68&&z>=32&&z<=136&&store)return store(x,z,upTo,y)
   return y
  }}
 }

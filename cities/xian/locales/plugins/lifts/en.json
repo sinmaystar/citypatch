@@ -11,5 +11,9 @@
   "config.banks.0.stops.0.name": "Chang’an Tower Lobby",
   "config.banks.0.stops.0.button": "Take the lift up to the viewing gallery",
   "config.banks.0.stops.1.name": "Chang’an Tower Gallery",
-  "config.banks.0.stops.1.button": "Return to the lobby by lift"
+  "config.banks.0.stops.1.button": "Return to the lobby by lift",
+  "config.banks.1.stops.0.name": "Kaiyuan entrance hall",
+  "config.banks.1.stops.0.button": "Take the lift up to the fifth-floor terrace",
+  "config.banks.1.stops.1.name": "Bell Tower viewing terrace",
+  "config.banks.1.stops.1.button": "Take the lift down to the entrance hall"
 }

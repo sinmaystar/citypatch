@@ -1,5 +1,7 @@
 import {gallery,floorAt,stairStart,stairEnd,rise,porticoBays,porticoLine} from './layout.js'
 import {P,paint} from './material.js'
+import {stairHall} from './stair-hall.js'
+import {viewingDeck} from './viewing-deck.js'
 import {eachWall,frame,turn,plantRoom,poster,storefront,tablet,shell,lantern} from './architecture.js'
 
 const {cos,sin,PI,max,min}=Math
@@ -221,10 +223,6 @@ function southArcade(m,g){
    f.box(x,y-.078,1.51,.977,.031,.176,P.white)
   }
  }
- for(const z of [3.17,.13]){
-  for(const y of [26.39,26.77,27.153])f.box(0,y,z,w,.057,.069,chrome)
-  for(let i=-5;i<=5;i++)f.box(i*1.84,26.05,z,.078,1.14,.088,P.aluminum)
- }
 }
 function streetWings(batch,glass,site){
  const m=batch.facade(site)
@@ -284,6 +282,8 @@ export function kaiyuan(batch,glass,site){
  plantRoom(m,12,-30,site.h,10,6.3,2.01)
  approach(m,site)
  atrium(m,glass?.facade(site),site)
+ stairHall(m,glass?.facade(site),site)
+ viewingDeck(m,site)
 }
 
 function approach(m,{paving,pots}){
@@ -401,6 +401,7 @@ function cabinet(m,g,row,index){
 function interiorWall(m,y,w,n,ids){
  const step=w/n
  for(let j=0;j<n;j++){
+  if(!ids[j%ids.length])continue
   const u=(j+.5-n*.5)*step
   const a=u-step*.5+.12,b=u+step*.5-.12
   m.wall(a,y+.03,b,y+3.77,0,P.wood)
@@ -512,9 +513,16 @@ function atrium(m,g,site){
   m.box(dir*3.64,.02,-2,.16,5.17,.43,P.brass)
   m.box(dir*3.75,1.35,-1.7,.093,1.43,.39,P.gold)
   const side=turn(m,20*dir,-19.5,PI/2*dir)
-  side.wall(-17.65,0,17.65,12.54,-.09,P.inside)
+  if(dir>0){
+   const {low,high}=site.lookout
+   const a=19.5-high,b=19.5-low
+   side.wall(-17.65,0,a,12.54,-.09,P.inside)
+   side.wall(b,0,17.65,12.54,-.09,P.inside)
+   side.wall(a,0,b,gallery,-.09,P.inside)
+   side.wall(a,gallery+3.19,b,12.54,-.09,P.inside)
+  }else side.wall(-17.65,0,17.65,12.54,-.09,P.inside)
   interiorWall(side,.72,34.8,6,dir===1?['jewelry','jade','gem','goods','gold','craft']:['skin','paris','beauty','herb','skin','paris'])
-  interiorWall(side,gallery,34.8,6,dir===1?['craft','silk','art','flavor','porcelain','jade']:['porcelain','flavor','jade','craft','art','silk'])
+  interiorWall(side,gallery,34.8,6,dir===1?[null,'silk','art','flavor','porcelain','jade']:['porcelain','flavor','jade','craft','art','silk'])
  }
  m.box(0,4.07,-2,7.5,1.12,.32,P.steel)
  m.wall(-3.74,4.92,3.74,5.13,-1.816,P.inside)
@@ -530,7 +538,7 @@ function atrium(m,g,site){
  tablet(turn(m,0,-2.09,PI),'kaiyuan',0,9.33,.11,9.14,1.85)
  m.wall(-20,0,20,12.47,-37.03,P.inside)
  interiorWall(turn(m,0,-37),gallery,40,5,['jade','craft','silk','flavor','porcelain'])
- if(m.level>0)interiorWall(turn(m,0,-37),1.4,40,5,['gold','gem','silk','herb','porcelain'])
+ if(m.level>0)interiorWall(turn(m,0,-37),1.4,40,5,['gold','gem',null,'herb','porcelain'])
  escalators(m,g)
  site.displays.forEach((row,i)=>cabinet(m,g,row,i))
 }

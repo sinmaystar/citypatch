@@ -11,5 +11,9 @@
   "config.banks.0.stops.0.name": "長安塔門廳",
   "config.banks.0.stops.0.button": "搭電梯前往長安塔觀景層",
   "config.banks.0.stops.1.name": "長安塔觀景層",
-  "config.banks.0.stops.1.button": "搭電梯返回長安塔門廳"
+  "config.banks.0.stops.1.button": "搭電梯返回長安塔門廳",
+  "config.banks.1.stops.0.name": "開元商城一樓",
+  "config.banks.1.stops.0.button": "搭電梯到五樓觀景台",
+  "config.banks.1.stops.1.name": "五樓鐘樓觀景平台",
+  "config.banks.1.stops.1.button": "搭電梯回商場一樓"
 }

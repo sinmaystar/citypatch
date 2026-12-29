@@ -104,6 +104,51 @@ for(let i=1;i<loop.length;i++){
  const gain=walk(...local(...loop[i-1]),...local(...loop[i]),6)
  assert.ok(Math.abs(gain)<.01)
 }
+// From the escalator walk along the upper counter, climb all three
+// returns and find the viewing rail. No lifting the player between floors.
+const upperMall=[...layer.tiles.values()].flat().find(site=>site.id==='kaiyuan')
+const observation=[[2,31],[15.5,31],[15.5,34.2],[21.64,34.2]]
+for(let storey=0;storey<3;storey++){
+ if(storey)observation.push([21.64,34.2])
+ observation.push([32.08,34.2],[32.08,30.43],[21.64,30.43])
+}
+observation.push([21.64,24.7],[35.4,24.7],[44.22,19],[44.22,4],[46.52,2],[46.52,-.58])
+function ascend(route,start,meshes){
+ const [a,b]=local(...route[0])
+ const p={x:a,z:b,y:space.ground(a,b,upperMall.y+start+.16)}
+ for(const target of route.slice(1)){
+  const eye=new Vector3(p.x,p.y+1.61,p.z)
+  const [x,z]=local(...target)
+  const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.117)
+  const dx=(x-p.x)/n,dz=(z-p.z)/n
+  for(let i=0;i<n;i++){
+   assert.ok(!space.move(p,dx,dz,.38,1.8,.18),'blocked on approach to '+target+' '+JSON.stringify(p))
+   const next=space.ground(p.x,p.z,p.y+.18)
+   assert.ok(Math.abs(next-p.y)<.181,'lost step before '+target+' '+JSON.stringify({p,next}))
+   p.y=next
+   assert.ok(!(data.soffit(p.x,p.z,p.y)<p.y+1.9),'low ceiling at '+JSON.stringify(p))
+  }
+  if(meshes){
+   const delta=new Vector3(p.x,p.y+1.61,p.z).sub(eye),l=delta.length()
+   const ray=new Raycaster(eye,delta.normalize(),0,l)
+   const [hit]=ray.intersectObjects(meshes,false)
+   assert.ok(!hit,'decoration in aisle to '+target+' '+JSON.stringify(hit?.point))
+  }
+ }
+ return p
+}
+const rooftop=ascend(observation,5.55)
+assert.ok(Math.abs(rooftop.y-upperMall.y-26.054)<.02)
+assert.ok(Math.abs(ascend(observation.toReversed(),26.054).y-upperMall.y-5.55)<.02)
+assert.ok(!layer.inside(rooftop))
+assert.ok(layer.inside({x:local(0,16)[0],z:local(0,16)[1],y:upperMall.y+2}))
+const express=[[0,35.39],[0,23.74],[15,23.74],[21.64,24.7],...observation.slice(-5)]
+assert.ok(Math.abs(ascend(express,26).y-rooftop.y)<.013)
+assert.ok(Math.abs(ascend(express.toReversed(),26.054).y-upperMall.y-26)<.02)
+for(const dir of [-1,1]){
+ const walkIn=[[dir*2.4,.35],[dir*2.4,3.63],[dir*4.41,4.36],[dir*4.68,30.46],[0,33.23],[0,35.39]]
+ assert.ok(Math.abs(ascend(walkIn,0).y-upperMall.y-1.46916)<.016)
+}
 for(const [u,v] of [[0,2],[0,8],[13.25,17],[-13.25,17],[0,29]]){
  const [x,z]=local(u,v)
  const y=space.height(...local(0,5),data.land(x,z)+7)
@@ -199,6 +244,20 @@ for(const {x,y,z} of clerks){
 for(const pt of [[0,-8],[1,6],[-4,17],[8,20]])footing(...local(...pt))
 for(const [u,v] of loop)footing(...local(u,v),6)
 for(const u of [-2,2])for(const v of [18.04,22.53,28.24])footing(...local(u,v),6,.18)
+ascend(observation,5.55,near)
+ascend(express,26,near)
+for(let i=0;i<6;i++){
+ for(const advance of [.074,.43,.88]){
+  const u=23.28+7.28*(i%2?1-advance:advance)
+  const d=i%2?30.4:34.43
+  footing(...local(u,d),5.55+(i+advance)*20.45/6,.18)
+ }
+}
+const sight=new Vector3(rooftop.x,rooftop.y+1.61,rooftop.z)
+for(const height of [416.3,431.9,449.1]){
+ const ray=new Raycaster(sight,new Vector3(-60.625,height,-1.3125).sub(sight).normalize(),.025,81)
+ assert.ok(!ray.intersectObjects(near,false).length,'parapet obscures Bell Tower')
+}
 for(const mesh of near)mesh.geometry.dispose()
 console.log('Clear roundabout, three courtyard approaches, gallery loop, guardrails and both stairs.')
 console.log('Triangles by distance',totals)

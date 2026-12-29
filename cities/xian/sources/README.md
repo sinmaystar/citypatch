@@ -151,6 +151,12 @@ The eight prints inside the photo studio come from original in-engine views of t
 
 The arched covers at the two South Street stairs use the profiles visible in [Daugilas’s 2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) as a reference. Their heights, frames and signs are estimates. The photo is not included. The [residential court placements](../courtyards/README.md) also infer furniture from clear spaces in this survey. Neither the furniture nor the parked vehicles are observations of individual homes.
 
+### Looking out from Kaiyuan
+
+The [2020 Sanqin Daily report](https://www.sohu.com/a/419153251_336604) ([text archive](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/三秦都市报网/18523)) places the public viewing terrace on the fifth floor of the department store. A [high view of the Bell Tower at dusk](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/spot1.png) informed the sight line from the terrace. The photo has no verified camera position. The game leaves the line of sight to the base, gallery and finial clear from the front rail.
+
+The terrace height, railings, planting, visitor hours, lift and stair positions are interpretations within the building footprint. The lift connects the street floor to the roof. Six flights from the upper sales gallery offer a second route, with landings in place of shops at the intermediate floors. The lobby prints reuse two of the original in-engine views from the photo studio.
+
 ### South Street roofs and Yongning Gate
 
 The [outer gate](<https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/121508.webp>) and [drawbridge](<https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/121510.webp>) views locate the taper of the cheeks, direction of the chains, inscription and entrance canopy. The sloping faces, joinery, gatehouse windows, trestles, deck finish, pedestrian queues and upper silhouette are estimates. The three relief characters on the plaque were drawn in the model. The photographs are references only.

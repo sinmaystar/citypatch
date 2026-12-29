@@ -59,6 +59,41 @@ for(let j=0;j<landings.length-1;j++){
 }
 console.log('Xiaozhai glass lift, basement levels and seven public floors')
 
+const kaiyuan=settings.config.banks.find(b=>b.stops.some(s=>s.short==='开元商城'))
+assert.deepEqual(kaiyuan.stops.map(p=>p.level),[1,5])
+for(const [i,stop] of kaiyuan.stops.entries()){
+  pos.copy(stop)
+  assert.ok(!space.move(pos,0,0,.38,1.8,.18))
+  assert.ok(abs(space.height(pos.x,pos.z,pos.y+.16)-stop.y)<.02)
+  assert.ok(abs(space.ground(pos.x,pos.z,pos.y+.16)-stop.y)<.02)
+  assert.equal(space.map.enclosed(pos),i===0)
+  g.t+=2
+  play.reset()
+  assert.equal(play.near().text,stop.button)
+  play.near().fn()
+  assert.ok(focus)
+  for(let j=0;j<46&&focus;j++){g.t+=.05;play.update()}
+  const to=kaiyuan.stops[1-i]
+  assert.ok(!focus&&hypot(pos.x-to.x,pos.y-to.y,pos.z-to.z)<.012)
+}
+for(const compact of [true,false]){
+  const crowd=pedestrians(data,compact)
+  const eye={x:-18.51,y:440.2859,z:102.04}
+  const gallery=()=>data.life.walkers.filter(a=>a.route.deck?.subject&&a.z>88&&a.z<118&&a.y>440)
+  let photographs=0
+  for(let i=0;i<66;i++){
+    crowd.update(.236*i,eye,18.9)
+    for(const a of gallery()){
+      if(a.photo)photographs++
+      assert.ok(abs(a.y-space.ground(a.x,a.z,a.y+.23))<.009,'floating camera')
+      assert.ok(!space.move({x:a.x,y:a.y,z:a.z},0,0,.34,1.7,.15))
+    }
+  }
+  assert.ok(gallery().length>=2&&photographs>0,'expected visitors on the viewing terrace')
+  crowd.update(21,eye,.55)
+  assert.equal(gallery().length,0)
+}
+
 let trips=0
 for(const f of runs){
   if(f.stairs)continue

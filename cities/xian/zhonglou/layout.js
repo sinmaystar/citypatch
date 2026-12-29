@@ -1,0 +1,164 @@
+import {contains,closest} from '../../../src/engine/survey/data.js'
+import {face,position} from '../heritage/layout.js'
+import {installCourt} from './court.js'
+
+const {PI,abs,max}=Math
+const key=(x,z)=>x+z*65536
+// NW bounds identify each original in the bundled survey. The corner
+// department store, hotel and post office have their own diagonal axes.
+const lots=new Map([
+ [-27.125,33.375,'kaiyuan',26,12,68,3*PI/4],
+ [-210.125,36.375,'hotel',26.45,-129.375,71.1875,-2.383],
+ [-8.5,-121.25,'post',21.25,17.25,-72.5,PI/4],
+ [-19.5,-138.375,'north',17.9],
+ [42.5,-52.25,'east',16.4],
+ [-325.5,-130.25,'wenbao',16.5],
+ [-215.25,-109.375,'dumplings',15.2],
+ [-150,-99.5,'cafe',6.6],
+ [-149.875,-107.5,'tea',5.1],
+ [-122.875,-99.5,'juice',4.6],
+ [-371.375,-40.125,'arcade',6.1],
+ [-324.875,-82.25,'kiosk',4.5],[-189.5,-26.25,'kiosk',4.5],
+ [-237,-22.375,'kiosk',4.3],[-187.125,-64,'ginwa',4.3],
+ // Intersecting roof, corner lanterns and the central diamond skylight.
+ [-230.5,-68.75,'lightwell',1.15],[-228.5,-66.75,'terrace',1.3],
+ [-228.125,-49.75,'lantern',2.95],[-228.125,-66.375,'lantern',2.95],
+ [-211.5,-49.75,'lantern',2.95],[-211.5,-66.375,'lantern',2.95],
+ [-226,-64.25,'diamond',4.6]
+].map(([west,north,...spec])=>[key(west,north),spec]))
+
+export function claimsZhonglou(f){
+ return f.left>=-372&&f.right<115&&f.top>=-139&&f.bottom<150&&lots.has(key(f.left,f.top))
+}
+
+function rect(data,frame,x,z,w,d,h,bottom=0){
+ const a=w/2,b=d/2
+ return data.obstacle([...position(frame,x-a,z-b),...position(frame,x+a,z-b),
+  ...position(frame,x+a,z+b),...position(frame,x-a,z+b)],frame.site.y,h,bottom)
+}
+
+export const gallery=5.55
+export const stairStart=18,stairEnd=29.25
+export const floorAt=v=>max(0,-v-2)*.044
+
+export function rise(v){
+ const low=floorAt(-stairStart)
+ return low+(gallery-low)*(v-stairStart)/(stairEnd-stairStart)
+}
+
+function mall(data,site){
+ const frame=face(site,0)
+ const block=(...args)=>rect(data,frame,...args)
+ const {f,y,h}=site
+ // Keep the surveyed services wing, opening a double-height entrance hall
+ // in the long diagonal. Its outer wall bows out on either side.
+ const front=[]
+ for(const dir of [-1,1]){
+  const start=front.length
+  for(let i=-8;i<=8;i++){
+   const a=i*.145
+   front.push(...position(frame,dir*26+14*Math.sin(a),-7.62+14*Math.cos(a)))
+  }
+  data.obstacle([...front.slice(start),...position(frame,dir*26+12.84,-2),...position(frame,dir*26-12.84,-2)],y,12.6)
+ }
+ front.push(...position(frame,57.5,-2))
+ const shell=site.shell=[...f.pts.slice(0,58),...front]
+ data.obstacle(shell,y,h,12.6)
+ data.obstacle([...f.pts.slice(0,58),...position(frame,-20,-2),
+  ...position(frame,-20,-37),...position(frame,20,-37),
+  ...position(frame,20,-2),...position(frame,57.5,-2)],y,12.6)
+ for(const dir of [-1,1]){
+  block(dir*11.85,-1.84,16.3,.82,12.6)
+  for(const x of [6.75,13.4])block(dir*x,2,.92,.92,8.5)
+  block(dir*13.25,-18.625,.14,21.25,gallery+1.04,gallery)
+  block(dir*16.625,-18.625,6.75,21.25,gallery,gallery-.36)
+  for(const z of [-12,-23,-32])block(dir*13.8,z,.8,.8,12.6)
+  block(dir*8.8,-29.25,9,.15,gallery+1.04,gallery)
+  block(dir*3.78,-23.625,.27,11.25,gallery+1).roofY=railHeight
+  block(dir*3.78,-17.9,.36,.42,1.6)
+ }
+ block(0,-23.625,.4,11.25,gallery+1).roofY=railHeight
+ block(0,-33.4,40,7.2,gallery,gallery-.36)
+ block(0,-29.32,7.4,.14,gallery-.36)
+ block(0,-5,40,6,gallery,gallery-.36)
+ block(0,-2.12,7.4,.14,12.6,gallery)
+ block(0,-8,26.5,.16,gallery+1.04,gallery)
+ block(0,1.82,31,8.32,10.55,8.41)
+ function railHeight(x,z){
+  const v=frame.s*(x-site.x)-frame.c*(z-site.z)
+  return y+rise(v)+1
+ }
+ const displays=site.displays=[]
+ for(const dir of [-1,1]){
+  for(const z of [-11.8,-18.4,-25.2]){
+   displays.push([dir*9,z,3.45,1.75,1.08])
+   displays.push([dir*18.05,z,2.2,4.25,1.22])
+  }
+  displays.push([dir*5.8,-6.1,1.1,1.1,1.92])
+  for(const z of [-14,-24])displays.push([dir*17.75,z,2.4,4.5,1.25,gallery])
+  displays.push([dir*8,-33.72,5.4,1.7,1.14,gallery])
+ }
+ for(const [x,z,w,d,top,base=floorAt(z)] of displays)block(x,z,w,d,base+top,base)
+ return (x,z,upTo,ground)=>{
+  const dx=x-site.x,dz=z-site.z
+  const u=abs(frame.c*dx+frame.s*dz),v=frame.s*dx-frame.c*dz
+  if(u>20||v< -5.5||v>37)return ground
+  if(v<0)return max(ground,y+v*.046)
+  let top=0
+  if(v>=stairStart&&v<=stairEnd&&u<3.78){
+   top=rise(v)
+  }else if(v>=stairEnd||v>2&&v<=8||v>8&&u>13.25)top=gallery
+  return max(ground,y+floorAt(-v),y+top<=upTo?y+top:ground)
+ }
+}
+
+export function installZhonglou(data){
+ const tiles=new Map(),sites=[],trees=[]
+ function anchor(site){
+  const id=data.tile(site.x,site.z).id
+  if(!tiles.has(id))tiles.set(id,[])
+  tiles.get(id).push(site)
+ }
+ let store
+ for(const f of data.buildings){
+  if(!claimsZhonglou(f))continue
+  const [id,h,x=f.x,z=f.z,angle=0]=lots.get(key(f.left,f.top))
+  const site={id,x,z,angle,f,h,y:data.land(x,z)+.13}
+  sites.push(f)
+  anchor(site)
+  if(id==='kaiyuan')store=mall(data,site)
+  else if(id==='arcade'){
+   const body=[...f.pts.slice(0,22),-371.375,-26.75]
+   site.f={...f,pts:body}
+   data.obstacle(body,site.y,h)
+   const m=face(site,0)
+   rect(data,m,-368.5-x,-33.26-z,5.8,13.2,4.05,3.17)
+   for(const px of [-370.5,-366.8])for(const pz of [-28.7,-35.8])rect(data,m,px-x,pz-z,.26,.26,3.72)
+  }else{
+   data.obstacle(f.pts,site.y,h)
+   if(id==='post')for(const x of [-9.72,9.72])rect(data,face(site,0),x,1.74,.57,.57,1.35)
+   if(id==='hotel'){
+    const m=face(site,0)
+    rect(data,m,0,2.65,22.3,5.51,5.22,4.71)
+    for(const dir of [-1,1])rect(data,m,dir*11.74,.67,1.3,1.49,6)
+   }
+  }
+ }
+ const court=installCourt(data,trees)
+ anchor(court)
+ function reserve(x,z){
+  if(x< -379||x>122||z< -149||z>155)return false
+  if(x>=-336&&x<=-104&&z>=-90&&z<=-15&&x+z<=-167)return true
+  if(x> -28&&x<50&&z>44&&z<111&&x+z>=66)return true
+  for(const f of sites){
+   if(x<f.left-4||x>f.right+4||z<f.top-4||z>f.bottom+4)continue
+   if(contains(f,x,z)||closest(f,x,z,16,true))return true
+  }
+  return false
+ }
+ return data.zhonglou={tiles,trees,reserve,land:court.land,surface(x,z,upTo,y){
+  if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
+  if(x>=-28&&x<=68&&z>=42&&z<=116&&store)return store(x,z,upTo,y)
+  return y
+ }}
+}

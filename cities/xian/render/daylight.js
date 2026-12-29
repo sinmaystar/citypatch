@@ -38,18 +38,20 @@ const evening=`
   }
 
   vec3 cirrus(vec3 sky,vec3 ray,float cover){
-    float thin=smoothstep(.029,.27,ray.y)*(1.-cover)*(1.-sgOvercast)*sgDay;
+    float thin=smoothstep(.099,.45,ray.y)*(1.-cover)*(1.-sgOvercast)*sgDay;
     if(thin<.01)return sky;
     vec2 shell=(cameraPosition.xz+ray.xz*max(1300.,8300.-cameraPosition.y)
       /sqrt(.016+ray.y*ray.y)+sgTime*vec2(-13.27,3.9))*.000053;
     vec2 drift=mat2(.741,.672,-.672,.741)*shell;
     float wave=texture2D(airMass,drift).r;
-    vec2 strand=drift*vec2(.849,5.46)+vec2(.92,wave*.376);
-    float fog=.56*texture2D(airMass,strand).r+.329*texture2D(airMass,strand*2.699).r
-      +.111*texture2D(airMass,strand*7.55).r;
-    float lens=smoothstep(.451,.692,fog)*smoothstep(.377,.681,wave);
+    float curl=texture2D(airMass,drift.yx*1.782+.3).r;
+    vec2 strand=drift*vec2(1.122,3.19)+vec2(.52*wave,.41*wave-.38*curl);
+    vec2 shear=mat2(.892,.452,-.452,.892)*strand;
+    float fog=.62*texture2D(airMass,strand).r+.234*texture2D(airMass,shear*2.27).r
+      +.146*texture2D(airMass,strand*6.83).r;
+    float lens=smoothstep(.442,.698,fog)*smoothstep(.442,.683,wave);
     vec3 ice=mix(vec3(.76,.83,.927),vec3(.757,.546,.337),sgDusk);
-    return mix(sky,ice,.198*lens*thin);
+    return mix(sky,ice,.119*lens*thin);
   }
 `
 

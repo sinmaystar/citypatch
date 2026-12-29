@@ -67,5 +67,11 @@
   "map.stops.north-station.name": "Xi’an North Railway Station",
   "map.stops.north-station.description": "From the south square, go up to the waiting hall above the tracks. Continue north through the station for the metro.",
   "map.stops.ziyun.name": "Ziyun Tower",
-  "map.stops.ziyun.description": "Cross the lotus lantern square and climb the stone stairs. Look back over Furong Lake from the terrace."
+  "map.stops.ziyun.description": "Cross the lotus lantern square and climb the stone stairs. Look back over Furong Lake from the terrace.",
+  "map.stops.shuyuan.name": "Shuyuanmen",
+  "map.stops.shuyuan.description": "Walk east through the arch past the scroll shops, then turn north into Guanzhong Academy.",
+  "map.stops.beilin.name": "Forest of Steles",
+  "map.stops.beilin.description": "Cross Pan Pond to find the Jingyun Bell, the Stone Classic of Filial Piety and the galleries.",
+  "map.stops.xiangzi.name": "Xiangzi Temple",
+  "map.stops.xiangzi.description": "Walk east from the temple, then north along Defu Lane to the teahouses."
 }

@@ -26,6 +26,7 @@
     "test/xian-tang.mjs": {},
     "test/xian-tang-lakes.mjs": {},
     "test/xian-stations.mjs": {},
+    "test/xian-cultural.mjs": {},
     "test/xian-mall.mjs": {},
     "test/xian-lifts.mjs": {
       "plugins": [

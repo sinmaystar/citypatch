@@ -67,5 +67,11 @@
   "map.stops.north-station.name": "西安北站",
   "map.stops.north-station.description": "從南廣場上到高架候車廳，看列車進站。穿過站房往北可以接駁地鐵。",
   "map.stops.ziyun.name": "紫雲樓",
-  "map.stops.ziyun.description": "穿過蓮燈廣場，登上紫雲樓前的石階，到御臺回望芙蓉湖。"
+  "map.stops.ziyun.description": "穿過蓮燈廣場，登上紫雲樓前的石階，到御臺回望芙蓉湖。",
+  "map.stops.shuyuan.name": "書院門",
+  "map.stops.shuyuan.description": "穿過牌樓，沿書畫鋪向東，在關中書院門前折向北。",
+  "map.stops.beilin.name": "西安碑林",
+  "map.stops.beilin.description": "過泮池向北，訪景雲鐘、石臺孝經和碑廊。",
+  "map.stops.xiangzi.name": "湘子廟",
+  "map.stops.xiangzi.description": "從廟門往東走，沿德福巷向北找茶館。"
 }

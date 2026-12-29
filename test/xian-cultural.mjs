@@ -1,27 +1,16 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {Space} from '../src/engine/space.js'
-import {Survey} from '../src/engine/survey/data.js'
-import {surveySurface} from '../src/engine/survey/surface.js'
-import {claimsCultural,installCultural} from '../cities/xian/cultural/layout.js'
-import {region} from '../cities/xian/geo/region.js'
-import {waterways} from '../cities/xian/geo/water.js'
-import {bridges} from '../cities/xian/geo/bridges.js'
-import {plain} from '../cities/xian/geo/grade.js'
-import {installLife} from '../cities/xian/life/layout.js'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import map from '../cities/xian/map.json' with {type:'json'}
+import {claimsCultural} from '../cities/xian/cultural/layout.js'
 import {claimsRamparts} from '../cities/xian/ramparts/layout.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
-const data=new Survey(bytes,survey)
-data.readVectors(bytes)
-const extra=gunzipSync(readFileSync(new URL('../cities/xian/geo/region.gz',import.meta.url)))
-const area=region(extra,plain(data)),shore=waterways(area)
-data.grade=area.grade
-data.land=shore.land
-data.water=shore.height
-bridges(data)
+const scene=layoutSurface(bytes,survey)
+const space=scene.createSpace(map)
+const {data}=scene,layer=data.cultural
 const removed=data.buildings.filter(claimsCultural)
 for(const name of ['宝庆寺塔','一室','四室','七室','孝经亭','景云钟','大夏石马','大成门','太和元气坊']){
   assert.equal(removed.filter(f=>f.name===name).length,1,name)
@@ -30,13 +19,6 @@ for(const name of ['永宁门','西安城墙','陕西省西安师范小学','碑
   assert.ok(data.buildings.some(f=>f.name===name&&!claimsCultural(f)),name)
 }
 assert.ok(!removed.some(claimsRamparts))
-for(const [id,walls] of data.walls){
-  data.walls.set(id,walls.filter(f=>!claimsCultural(f)&&!claimsRamparts(f)))
-}
-const layer=installCultural(data),terrain=data.surface.bind(data)
-data.surface=(x,z,m=Infinity)=>layer.surface(x,z,m,terrain(x,z,m))
-installLife(data)
-const space=new Space(surveySurface({},data))
 
 function walk(label,points,indoor=false){
   const [[x,z]]=points,p={x,z,y:space.height(x,z)}

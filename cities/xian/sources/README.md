@@ -40,7 +40,9 @@ Open-water elevation and depth are gameplay estimates. Each lake’s surface use
 
 ### Height corrections
 
-The original archive records 800 m on a single 56 × 48 m research institute footprint at −6537, 4950. This would put the industrial block more than twice as high as the tallest other tagged structure in the survey. The game substitutes six estimated 3.6 m storeys in keeping with the adjacent office blocks. The correction in `geo/labels.json` matches the name, first vertex and original height together. It is not an independently verified measurement.
+The original archive records 800 m on a 56 × 48 m research institute footprint at −6537, 4950. A [separate height audit](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/audit/heights_report.md#L423) flags both the 800 m and 330 m labels. Its point projects to −6537.69, 4949.61 and the area also matches. We use the reported 12.6 m low-rise estimate. The correction in `geo/labels.json` matches the name, first vertex and original height together. This height still needs field verification.
+
+西安公路研究院的原始高度标记存在矛盾。将位置、名称和建筑面积与另一份高度审计比对后，游戏采用 12.6 米的估计值。
 
 ### Flight overview
 

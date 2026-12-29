@@ -7,5 +7,9 @@
   "config.layer.labels.4": "運動戶外",
   "config.layer.labels.5": "數位家居",
   "config.layer.labels.6": "長安美食",
-  "config.layer.labels.7": "餐飲·超市"
+  "config.layer.labels.7": "餐飲·超市",
+  "config.banks.0.stops.0.name": "長安塔門廳",
+  "config.banks.0.stops.0.button": "搭電梯前往長安塔觀景層",
+  "config.banks.0.stops.1.name": "長安塔觀景層",
+  "config.banks.0.stops.1.button": "搭電梯返回長安塔門廳"
 }

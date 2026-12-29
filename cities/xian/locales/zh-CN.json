@@ -126,5 +126,9 @@
   "map.stops.south-plaza.description": "从南向北把吊桥、门匾和箭楼放进同一个取景框。正中通道通向护城河。",
   "map.courts.0.name": "奥体中心体育馆",
   "map.stops.bahe-bank.name": "灞河东岸",
-  "map.stops.bahe-bank.description": "从奥体中心西面的岸边向河心望去。"
+  "map.stops.bahe-bank.description": "从奥体中心西面的岸边向河心望去。",
+  "map.stops.changan-tower.name": "世博园长安塔",
+  "map.stops.changan-tower.description": "沿塔前石阶走进门厅，乘电梯或逐层登楼看湖景。",
+  "map.stops.hanyao-bridge.name": "寒窑路",
+  "map.stops.hanyao-bridge.description": "沿路跨过曲江池东岸，穿过庭院往酒店大堂走。"
 }

@@ -28,7 +28,7 @@ import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsDistrict,districts} from './districts.js'
 import {stationGrade} from './stations/survey.js'
-import {chanbaGrade} from './chanba/grade.js'
+import {chanbaGrade,chanbaCover} from './chanba/grade.js'
 import {airfieldFixtures} from './airport/equipment.js'
 
 class Xian extends Survey{
@@ -64,7 +64,7 @@ class Xian extends Survey{
   }
   cover(x,z){
     const code=super.cover(x,z)||this.region.cover(x,z)
-    return this.shore.signed(x,z)<0?5:code===5?1:code
+    return this.shore.signed(x,z)<0?5:chanbaCover(x,z)??(code===5?1:code)
   }
   overview(){return this.chart??=overview(this)}
   water(x,z){return this.museums?.water(x,z)??this.chanba?.water(x,z)??this.lintong?.water(x,z)??this.shore.height(x,z)}

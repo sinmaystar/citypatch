@@ -7,5 +7,9 @@
   "config.layer.labels.4": "Outdoor sports",
   "config.layer.labels.5": "Electronics and home",
   "config.layer.labels.6": "Local restaurants",
-  "config.layer.labels.7": "Food and supermarket"
+  "config.layer.labels.7": "Food and supermarket",
+  "config.banks.0.stops.0.name": "Chang’an Tower Lobby",
+  "config.banks.0.stops.0.button": "Take the lift up to the viewing gallery",
+  "config.banks.0.stops.1.name": "Chang’an Tower Gallery",
+  "config.banks.0.stops.1.button": "Return to the lobby by lift"
 }

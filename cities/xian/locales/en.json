@@ -126,5 +126,9 @@
   "map.stops.south-plaza.description": "Frame the drawbridge, plaque and archery tower in one shot. Walk up the middle path to the moat.",
   "map.courts.0.name": "Olympic Centre Arena",
   "map.stops.bahe-bank.name": "Ba River East Bank",
-  "map.stops.bahe-bank.description": "Look across the river from the shore west of the Olympic Centre."
+  "map.stops.bahe-bank.description": "Look across the river from the shore west of the Olympic Centre.",
+  "map.stops.changan-tower.name": "Chang’an Tower",
+  "map.stops.changan-tower.description": "Enter from the steps and take the lift or stairs to see the Expo park lakes.",
+  "map.stops.hanyao-bridge.name": "Hanyao Road",
+  "map.stops.hanyao-bridge.description": "Cross the east shore of Qujiang Pool and walk through the courtyard to the hotel."
 }

@@ -4,17 +4,19 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh} from '../../../src/models/structures/kit.js'
 import {surveyBounds} from '../../../src/models/structures/buffer.js'
 import {besideTheatre,theatreReflection} from '../modern/reflection.js'
+import {besideChanba,chanbaReflection} from '../chanba/reflection.js'
 import {besideTang,tangReflection} from '../tang/reflection.js'
 import {atlas,haze,bearing} from './outlook.js'
 
 const materials=new WeakMap(),reflections=new WeakMap()
 
+const chanbaLakes=[null,new WeakMap(),new WeakMap()]
 const tangLakes=[null,new WeakMap(),new WeakMap()]
 
-function liquid(data,u,nearTheatre,id){
-  const cache=nearTheatre?reflections:tangLakes[id]??materials
+function liquid(data,u,nearTheatre,id,bank){
+  const cache=nearTheatre?reflections:chanbaLakes[bank]??tangLakes[id]??materials
   if(cache.has(u))return cache.get(u)
-  const lake=nearTheatre?theatreReflection(data.modern.lake):id?tangReflection(data.tang,id):null
+  const lake=nearTheatre?theatreReflection(data.modern.lake):bank?chanbaReflection(data.chanba,bank):id?tangReflection(data.tang,id):null
   const material=new T.ShaderMaterial({
     uniforms:{...u,...atlas(data),...lake?.uniforms,xaCurrent:{value:plate('rock')}},
     vertexShader:`
@@ -113,5 +115,5 @@ export function river(root,data,n,coords,shore,u){
   g.setIndex(indices)
   surveyBounds(g)
   const nearTheatre=data.modern?.lake&&besideTheatre(coords)
-  mesh(root,'Pool and river surface',g,liquid(data,u,nearTheatre,data.tang&&besideTang(coords)),false,false)
+  mesh(root,'Pool and river surface',g,liquid(data,u,nearTheatre,data.tang&&besideTang(coords),data.chanba&&besideChanba(coords)),false,false)
 }

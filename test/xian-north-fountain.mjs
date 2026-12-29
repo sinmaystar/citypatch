@@ -5,7 +5,8 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
-import {pressure} from '../cities/xian/tang/sprays.js'
+import {nozzles} from '../cities/xian/tang/sprays.js'
+import {pressure} from '../cities/xian/tang/programme.js'
 import {drawTang} from '../cities/xian/tang/view.js'
 
 const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
@@ -42,6 +43,8 @@ function circuit(){
   walk(1451,4391.25,1574,4391.25)
   for(const x of [1457.625,1567.125])walk(x,4391.25,x,4430)
   walk(1457.625,4430,1567.125,4430)
+  walk(north,4417,north,4447)
+  walk(north-35,4426.125,north+35,4426.125)
   for(let i=1;i<9;i++){
     const z=4134.375+i*28.25-.818
     walk(1483.5,z,1541.375,z)
@@ -61,6 +64,22 @@ for(const {from,to} of data.tang.paths){
   if(x>1446&&x<1578&&z>4124&&z<4429)walk(...from,...to)
 }
 
+const passage={x:north,z:4426.125,y:space.height(north,4426.125)}
+assert.ok(data.tang.indoors(passage))
+assert.ok(!data.tang.indoors({...passage,z:4422}))
+const basins=[...data.tang.tiles.values()].flat().filter(p=>p.kind==='springs')
+let countPipes=0
+for(const basin of basins){
+  nozzles(basin,(x,z,h,dx,dz)=>{
+    countPipes++
+    assert.ok(h>0&&h<35)
+    for(const t of [0,.5,1]){
+      const water=space.map.water(basin.x+x+t*dx,basin.z+z+t*dz)
+      assert.equal(water,basin.y,'jets must land in their source pool')
+    }
+  })
+}
+
 const samples=[]
 for(let i=0;i<9;i++){
   const z=4146+i*28.25
@@ -69,7 +88,7 @@ for(let i=0;i<9;i++){
   if(i)assert.ok(y>samples.at(-1)[2]+.18,'water rises towards the pagoda')
   for(const x of [1487.6,1508,1535.73]){
     assert.ok(Math.abs(space.map.water(x,z+6)-y)<.001,'a level pool')
-    assert.ok(y-space.height(x,z)>.105&&y-space.height(x,z)<.56,'walkable basin depth')
+    assert.ok(y-space.height(x,z)>.105&&y-space.height(x,z)<.56,'shallow basin depth')
   }
   samples.push([north,z,y])
 }
@@ -79,13 +98,13 @@ for(const [x,z] of [[1500,4104],[1512,4443],[1475,4200],[1565,4326],[1511,4570]]
 }
 
 for(const level of [-2,0,1,2]){
-  const group=new Group(),u={sgHour:{value:19.75},sgRain:{value:0}}
+  const group=new Group(),u={sgHour:{value:19.75},sgRain:{value:0},sgNight:{value:1}}
   for(const id of data.tang.tiles.keys()){
     const tile=data.blocks.get(id)
     if(tile.z<4096||tile.z>4352||tile.x<1280||tile.x>1536)continue
     drawTang(group,data,tile,level,u)
   }
-  let count=0,jets=0
+  let count=0,jets=0,lights=0
   for(const mesh of group.children){
     const g=mesh.geometry
     if(g.isInstancedBufferGeometry){
@@ -94,7 +113,14 @@ for(const level of [-2,0,1,2]){
       assert.equal(g.instanceCount,0)
       u.sgHour.value=21.12
       mesh.onBeforeRender()
+      const evening=g.instanceCount
+      u.sgNight.value=0
+      u.sgHour.value=12.12
+      mesh.onBeforeRender()
+      assert.ok(g.instanceCount===0||g.instanceCount===evening)
+      lights+=evening-g.instanceCount
       jets+=g.instanceCount
+      u.sgNight.value=1
       assert.ok(Number.isFinite(g.boundingSphere.radius)&&g.boundingSphere.radius>42)
     }else g.computeBoundingSphere()
     assert.ok(Number.isFinite(g.boundingSphere.radius))
@@ -106,8 +132,9 @@ for(const level of [-2,0,1,2]){
     const hit=ray.intersectObjects(group.children)[0]
     assert.ok(hit&&Math.abs(hit.point.y-y)<.034,'visible water or stone at '+[x,z,level])
   }
-  assert.ok(jets>100)
-  console.log('North square',level,group.children.length,count,jets)
+  assert.ok(level>0?jets===countPipes:jets>=100&&jets<countPipes)
+  assert.equal(lights,61)
+  console.log('North square',level,group.children.length,count,jets,lights)
   group.children.forEach(m=>m.geometry.dispose())
   group.clear()
 }

@@ -6,6 +6,12 @@ The city survey supplies the ground, water outlines, street network, building pa
 
 The first vertex of each reviewed building part in `parcels.js` identifies a survey footprint whose generic shell and collision give way to a custom model. Some parts share a vertex. Recheck this list when updating the survey. Dimensions, heights, roofs, interiors, lighting, sculptures and planting are original visual estimates. Seasonal installations, display cases and generic craft signs suggest a visit. They do not establish operating hours, current tenants or exact historical arrangements. No photographs, external models or third-party rendering code are packaged here.
 
+## Great Wild Goose Pagoda North Square
+
+From X 1512, Z 4132, the pagoda lies due south. The surveyed walks at X 1483.5 and X 1541.375 frame nine shallow basins. The crosswalk spacing sets a 28.25 m pitch. The south basin follows the wider crossbar of the original water outline. Each terrace has one horizontal water surface shared by reflections, movement and impacts. Pedestrians can use both banks, cross on the stepped stone walks and pass under the south lighting gallery.
+
+The western service buildings follow six survey footprints. The companion sound towers, open gallery, plantings, lamp spacing, individual nozzle positions and basin depths are visual estimates. The fountain starts at noon, 4 p.m., 7 p.m. and 9 p.m. on the game clock. Each performance lasts 20 in-game minutes. This is a representative programme. Seasonal and holiday schedules and maintenance closures vary. Water pressure drops in rain, the moving heads follow nightfall and the terraces retain their reflections between performances. No recorded music is used.
+
 ## Great Tang All Day Mall
 
 The pedestrian route runs from the Cien Road crossing south of the Big Wild Goose Pagoda to Yannan Third Road. The survey marks the two Yanta South Road lanes north of Yannan First Road as tunnels. South of that crossing two service streets remain visible and drivable. The central walk follows street grade above the shallow water polygons. Decorative pools and jets leave continuous aisles on both sides. The festival portals are estimates anchored at the north entrance artwork and the mapped southern pair of gate structures. The 76 m west walk at Kaiyuan Square follows the narrow mapped structure. The two taller structures nearby have estimated setbacks to keep the sculpture approach open.

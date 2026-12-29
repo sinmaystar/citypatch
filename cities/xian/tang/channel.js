@@ -11,32 +11,38 @@ const limestone=paint(0xb5aa99,.239,9,.184)
 const edge=paint(0xd2bfa1,.412,9,.186)
 const iron=paint(0x342c24,.132,0,.247)
 const finial=paint(0xa87c46,.584,8,.462)
-const gold=paint(0xffb541,3.847)
-const paper=paint(0xffde87,5.113)
-const red=paint(0xed3015,2.031,7,.133,21)
+const gold=paint(0xffcf41,5.815)
+const paper=paint(0xffdf69,8.115)
+const red=paint(0xfa2715,2.714,7,.133,21)
 const bark=paint(0x4c382a,.233,10,.163)
 const shrubs=paint(0x414c24,.223,0,.167,20)
 
 export function squareLamp(batch,p){
   const g=batch.facade(p)
   g.box(0,-.28,0,.807,.912,.807,basalt)
-  g.box(0,.201,0,.824,.293,.826,gold)
+  g.box(0,.154,0,.824,.361,.826,gold)
   g.box(0,.61,0,.844,.127,.843,iron)
   g.rod([0,.731,0],[0,4.668,0],.161,iron,6,.109,false)
-  g.box(0,4.567,0,.69,.171,.697,iron)
-  g.box(0,4.724,0,.582,1.28,.582,paper)
-  g.box(0,5.944,0,.716,.116,.713,iron)
+  g.box(0,4.567,0,.823,.171,.823,iron)
+  g.box(0,4.724,0,.716,1.407,.716,paper)
+  g.box(0,6.118,0,.841,.116,.841,iron)
   if(batch.level<0)return
-  g.rod([0,6.05,0],[0,6.34,0],.587,iron,4,.137)
-  g.rod([0,6.31,0],[0,6.445,0],.108,finial,6,.038)
-  for(const y of [4.75,5.89])g.box(0,y,0,.627,.073,.627,gold)
+  g.rod([0,6.229,0],[0,6.439,0],.646,iron,4,.137)
+  g.rod([0,6.393,0],[0,6.527,0],.108,finial,6,.038)
+  for(const y of [4.75,6.001])g.box(0,y,0,.754,.073,.754,gold)
   if(batch.level<1)return
   spill(g,0,.16,11,.977)
-  batch.crowns.halo(0xffb339,[p.x,p.y+5.36,p.z],2.671)
-  batch.crowns.halo(0xf5822c,[p.x,p.y+.337,p.z],1.313)
+  batch.crowns.halo(0xffca39,[p.x,p.y+5.412,p.z],2.466)
+  batch.crowns.halo(0xffba2c,[p.x,p.y+.337,p.z],1.974)
   for(const a of sides)for(const b of sides){
-    g.box(a*.29,4.671,b*.29,.059,1.31,.059,iron)
+    g.box(a*.357,4.671,b*.357,.059,1.454,.059,iron)
     g.box(a*.39,.091,b*.39,.053,.546,.053,basalt)
+  }
+  if(batch.level>1)for(const s of sides){
+    for(const x of [-.177,0,.177]){
+      g.box(x,4.796,s*.357,.011,1.263,.011,finial)
+      g.box(s*.357,4.796,x,.011,1.263,.011,finial)
+    }
   }
   turned(g,0,.726,0,[[0,.261],[.171,.299],[.311,.17],[.416,.148]],finial,7)
 }
@@ -51,15 +57,22 @@ export function squareTree(batch,p){
     const f=batch.facade(p,j)
     f.wall(-.96,.553,.96,.98,.917,shrubs,[0,0,13,1])
   }
-  const count=batch.level===2?13:7
+  for(const s of sides){
+    g.box(.836,.941,s*.754,.171,.093,.287,gold)
+    batch.crowns.halo(0xffbc32,[p.x+.797,p.y+1.448,p.z+s*.735],3.976)
+  }
+  batch.crowns.halo(0xfbb331,[p.x,p.y+2.713,p.z+.427],5.553)
+  const count=batch.level===2?14:9
   for(let i=0;i<count;i++){
-    const q=p.seed+i*2.4,r=1.949+.443*sin(4*q)
-    const x=cos(q)*r,z=sin(q)*r,h=4.407+1.386*cos(3.172*i+p.seed)
+    const q=p.seed+i*2.4
+    const f=.5+.5*cos(1.513*i+p.seed)
+    const r=2.671+.443*sin(4*q)-.836*f
+    const x=cos(q)*r,z=sin(q)*r,h=3.338+(p.h-4.118)*f
     if(batch.level>0){
-      g.rod([0,2.717,0],[x,h+.679,z],.062,bark,3,.027,false)
+      g.rod([0,2.717+f*3.216,0],[x,h+.679,z],.062,bark,3,.027,false)
       g.rod([x,h+.677,z],[x,h+.217,z],.013,iron,3,.011,false)
-      turned(g,x,h,z,[[-.244,.146],[.012,.273],[.238,.142]],red,5)
-      if(i%3===0)batch.crowns.halo(0xf83416,[p.x+x,p.y+h,p.z+z],1.357)
+      turned(g,x,h,z,[[-.206,.133],[.012,.237],[.218,.123]],red,5)
+      if(i%3===0)batch.crowns.halo(0xf83416,[p.x+x,p.y+h,p.z+z],1.162)
     }else g.box(x,h-.193,z,.347,.417,.362,red)
   }
   if(batch.level>0)spill(g,0,.218,8.16,.814)
@@ -124,8 +137,9 @@ export function springs(batch,p){
     batch.origins.push(p.x+x,p.y+.136,p.z+z)
     batch.streams.push(h,dx,dz,q)
     if(batch.level<1)return
-    const r=h>9?.103:.06
+    const r=h>9?.071:.032
     g.rod([x,-.014,z],[x,.147,z],r,iron,4,r*.534,false)
+    if(batch.level===2)g.rod([x,-.021,z],[x,.044,z],r*1.92,iron,4,r*1.184,false)
     if(h>9&&batch.level===2)g.rod([x,.109,z],[x,.159,z],r*.68,iron,5,r*.617)
   })
 }

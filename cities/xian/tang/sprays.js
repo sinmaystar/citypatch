@@ -3,17 +3,10 @@ import {Box3,DoubleSide,Float32BufferAttribute,InstancedBufferAttribute,Instance
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
 
-const {min,abs}=Math
-// A representative daily programme in local time. Real performances
-// change with holidays and maintenance. Run the pumps on the city clock.
-const hours=[12,16,19,21]
-export function pressure(hour,rain=0){
-  for(const start of hours){
-    const elapsed=(hour-start)*60
-    if(hour>=start&&hour<start+20/60)return min(1,.52+elapsed*1.26,(20-elapsed)*2)*(1-.49*rain)
-  }
-  return 0
-}
+import {axis,first,interval} from './dayan.js'
+import {pressure,programme} from './programme.js'
+
+const {sin,cos,PI,abs}=Math
 
 // Position within the bed, maximum head in metres, landing offset and cue.
 // The narrow combs in front of the tall pipes make a moving fan.
@@ -30,6 +23,12 @@ export function nozzles(row,emit){
       if(j%2===0)one(x,0,21-.275*abs(x),.22,.25,j*.478)
     }
     return
+  }
+  if(index===0||index===8){
+    for(const s of [-1,1])for(let j=0;j<18;j++){
+      const a=j*PI/9
+      one(s*8.074+1.421*cos(a),.921+1.421*sin(a),3.625,-.91*cos(a),-.91*sin(a),1.48*s)
+    }
   }
   for(let i=-7;i<=7;i++){
     one(i*.261,-7.154,4.361,i*.461,3.85,.12*i)
@@ -51,41 +50,70 @@ export function nozzles(row,emit){
 
 const vertexShader=`
   ${atmosphereFields}
+  ${programme}
   attribute vec3 source;
   attribute vec4 head;
   uniform float pressure;
   varying vec3 mist;
   varying vec4 ribbon;
+  varying float density;
   void main(){
-    float f=position.y,q=head.w;
-    bool vertical=head.x>9.;
-    // A ballistic arc with a parabolic height field. Water already in
-    // flight follows an earlier pump setting than water at the nozzle.
+    float q=head.w;
+    float x=(source.x-${axis})/26.325;
+    float run=(source.z-${first})/${interval*9};
+    bool inlet=run<.111;
+    bool rim=abs(x)>.782&&run<1.;
+    bool mainPipe=length(head.yz)<.5;
+    float f=max(position.y,0.);
+    // A nozzle releases a parcel at an earlier pump setting than the
+    // one at the foot of the stream. Track its full ascent and fall.
     float travel=.903*sqrt(head.x)*f;
-    float clock=sgTime-travel*(vertical?.5:1.);
-    float cue=.5+.5*sin(.689*clock+q);
-    float wave=.5+.5*sin(.38*clock-.441*q);
-    float surge=.14+.86*mix(cue,wave,vertical?.64:.25);
-    float h=head.x*surge*pressure;
-    float ascent=vertical?f*(2.-f):4.*f*(1.-f);
-    vec2 run=head.yz*sqrt(pressure*surge);
-    vec3 p=source+vec3(run.x*f,h*ascent,run.y*f);
+    float clock=sgTime-travel;
+    vec4 cue=stages(clock);
+    float wave=.5+.5*sin(.69*clock+q);
+    float crest=.5+.5*sin(.321*clock+q*.579);
+    float surge=.34+.66*mix(wave,crest,mainPipe?.733:.23);
+    float rise=mainPipe?1.:rim?.531:.18;
+    float fade=inlet?dot(cue,vec4(.073,.235,1.,.041)):1.;
+    float gate=dot(cue,vec4(.78+.22*rise,.035,.71+.29*rise,.639+.361*wave));
+    gate*=fade;
+    if(inlet&&!mainPipe)gate+=.21*cue.y;
+    if(inlet&&mainPipe)gate*=.332;
+    float h=head.x*gate*surge*pressure;
+    float span=mainPipe?1.:dot(cue,vec4(.234,1.,.387,.091));
+    if(inlet)span=1.;
+    vec2 reach=head.yz*sqrt(pressure*surge)*span;
+    vec3 p=source+vec3(reach.x*f,4.*f*(1.-f)*h,reach.y*f);
     float fleck=sin(sgTime*8.23+source.x*37.+f*14.142+q);
-    float drift=vertical?.24:.082;
-    p.x+=drift*f*f*(.42*fleck+.632*sin(.361*sgTime+q));
-    float width=(.041+.012*sqrt(head.x))*(.68+f*f*(vertical?3.822:1.821));
+    float drift=mainPipe?.682:.182;
+    p.x+=drift*f*f*(.214*fleck+.592*sin(.361*sgTime+q));
+    float height=sqrt(max(.001,h));
+    float froth=smoothstep(.15,.689,f);
+    float flare=mainPipe?.138:rim?.084:.061;
+    float width=.052+height*(.025+flare*froth)+froth*.032*fleck;
     vec3 eye=cameraPosition-p;
-    vec3 axis=cross(vec3(run.x,(vertical?2.-2.*f:4.-8.*f)*h,run.y),eye);
+    float range=length(eye);
+    vec3 axis=cross(vec3(reach.x,(4.-8.*f)*h,reach.y),eye);
     float a=dot(axis,axis);
-    if(a<.0001)axis=vec3(1.,0.,0.);
-    else axis*=inversesqrt(a);
-    p+=axis*(width+min(.114,length(eye)*.000337))*position.x;
-    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-    vec3 tint=.5+.5*cos(vec3(.529,2.611,4.713)+.26*sgTime+.32*q);
-    vec3 light=mix(vec3(.472,.686,.771),vec3(.092)+1.75*tint*tint,sgNight);
-    float aerial=1.-exp(-pow(length(eye)*sgHaze,2.));
+    axis=a<.0001?vec3(1.,0.,0.):axis*inversesqrt(a);
+    p+=axis*(width+min(.154,range*.000421))*position.x;
+    vec3 lamps=electric(stages(sgTime),x,run);
+    vec3 light=mix(vec3(.592,.787,.858),lamps,sgNight);
+    float aerial=1.-exp(-pow(range*sgHaze,2.));
     mist=mix(light,sgAir,aerial);
     ribbon=vec4(position.x,f,travel,q);
+    density=smoothstep(.039,.734,h);
+    if(position.y<0.){
+      // A second quad in this instance lights the turbulent air and
+      // the waterline around the pipe while the pump is operating.
+      float size=.667+min(.651,range*.0043);
+      vec3 corner=vec3(position.x,position.z,0.)*mat3(viewMatrix);
+      p=source+size*corner;
+      ribbon=vec4(position.x,position.z,-1.,q);
+      mist=mix(vec3(.744,.875,.923),lamps*3.413,sgNight);
+      density=mix(.176,.836,sgNight)*pressure;
+    }
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }
 `
 
@@ -94,18 +122,31 @@ const fragmentShader=`
   uniform sampler2D grit;
   varying vec4 ribbon;
   varying vec3 mist;
+  varying float density;
   void main(){
-    vec2 uv=vec2(ribbon.x*.25+ribbon.w,ribbon.z-sgTime);
-    float froth=texture2D(grit,uv*vec2(1.181,3.921)).r-.5;
-    float scatter=texture2D(grit,uv*vec2(3.493,1.474)).b-.5;
-    float density=.826+2.73*froth+1.287*scatter;
-    float filament=1.-smoothstep(.1,1.,abs(ribbon.x)+.384*froth);
-    float core=filament*filament;
-    float fade=1.-smoothstep(.644,1.,ribbon.y);
-    float weight=clamp(.71*density*(.39+.61*fade)*filament,0.,.867);
-    if(weight<.017)discard;
-    vec3 light=(.437+.701*core)*mist+vec3(.114,.154,.214)*density*core;
-    gl_FragColor=vec4(light,weight);
+    if(ribbon.z<0.){
+      float r=dot(ribbon.xy,ribbon.xy);
+      float glow=(1.-smoothstep(.13,1.,r))*.038/(r+.033);
+      gl_FragColor=vec4(mist+vec3(.313,.143,.041),glow*density);
+    }else{
+      vec2 uv=vec2(.057*ribbon.x+ribbon.w,.179*(ribbon.z-sgTime));
+      float misting=texture2D(grit,uv).r-.5;
+      float bubbles=texture2D(grit,uv*vec2(2.63,1.813)).g-.5;
+      float gritLight=texture2D(grit,uv*vec2(.23,.36)).b-.5;
+      float spray=1.873*misting+1.391*bubbles+1.713*gritLight;
+      float crest=smoothstep(.171,.569,ribbon.y);
+      float falling=smoothstep(.491,.879,ribbon.y);
+      float flecks=1.-smoothstep(.419,1.,abs(ribbon.x)-.329*spray);
+      float body=1.-smoothstep(.051,.79,abs(ribbon.x)+.241*spray);
+      float scatter=mix(.856+.47*spray,.596+1.17*spray,crest);
+      scatter=mix(scatter,.131+1.334*spray,falling);
+      float shaft=mix(.26+.595*body,.17+.494*body,crest);
+      float weight=density*clamp(shaft*flecks*scatter,0.,.936);
+      vec3 light=(.543+.609*body)*mist;
+      light+=vec3(.128,.172,.241)*body*(.773+.38*spray);
+      gl_FragColor=vec4(light,weight);
+    }
+    if(gl_FragColor.a<.014)discard;
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -126,13 +167,16 @@ function material(u){
 // Share a vertical strip across all water jets in the tile. Suppress the
 // draw outside show hours, leaving the metal nozzles and water in place.
 export function sprays(root,batch,u){
-  const n=batch.level===2?14:batch.level>0?8:4
+  const n=batch.level===2?18:batch.level>0?10:6
   const pts=[],index=[]
   for(let i=0;i<=n;i++){
     pts.push(-1,i/n,0,1,i/n,0)
     const j=2*i
     if(i)index.push(j-2,j-1,j,j,j-1,j+1)
   }
+  const k=pts.length/3
+  pts.push(-1,-1,-1,1,-1,-1,-1,-1,1,1,-1,1)
+  index.push(k,k+1,k+2,k+2,k+1,k+3)
   const {origins,streams}=batch
   const g=new InstancedBufferGeometry()
   g.setIndex(index)

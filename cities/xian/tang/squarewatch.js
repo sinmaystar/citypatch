@@ -1,3 +1,4 @@
+import {movingHead} from './sidelights.js'
 import {paint} from '../heritage/finishes.js'
 import {P} from './material.js'
 import {spill,turned} from './carpentry.js'
@@ -34,25 +35,34 @@ function canopy(batch,p,w,d,y,h){
 
 function lanternTower(batch,p){
   const g=batch.facade(p)
-  const base=4.846,top=10.792
+  const base=5.046,top=p.tower
+  const mid=(base+top)*.5
+  for(let j=-2;j<=2;j++){
+    const x=j*.762
+    movingHead(g,x,top-.584,3.367,j/2,Math.sign(p.angle))
+    if(batch.level>0){
+      g.box(x,top-.762,3.133,.348,.376,.426,dark)
+      g.wall(x-.164,top-.717,x+.164,top-.418,3.353,P.glass)
+    }
+  }
   g.box(0,base-.421,0,5.511,.667,5.511,dark)
   g.box(0,top-.122,0,6.29,.194,6.29,dark)
   g.box(0,base+.11,0,5.751,.123,5.751,copper)
-  canopy(batch,p,4.029,4.029,top+.11,1.912)
-  turned(g,0,top+1.923,0,[[0,.38],[.226,.167],[.328,.291],[.734,.042]],copper,7)
+  canopy(batch,p,4.536,4.536,top+.11,2.396)
+  turned(g,0,top+2.398,0,[[0,.38],[.226,.167],[.328,.291],[.734,.042]],copper,7)
   for(const i of sides)for(const j of sides){
-    g.box(i*2.593,base,j*2.593,.267,top-base,.267,wood)
-    if(batch.level>0)g.box(i*2.593,top-.351,j*2.593,.64,.331,.64,red)
+    g.box(i*2.728,base,j*2.728,.267,top-base,.267,wood)
+    if(batch.level>0)g.box(i*2.728,top-.351,j*2.728,.64,.331,.64,red)
   }
   for(let i=0;i<4;i++){
     const f=batch.facade(p,i)
     for(const k of sides){
       f.beam(k*2.53,base+.36,-k*2.53,top-.19,2.481,.169,.177,dark)
-      f.box(0,base+2.79+k*.174,2.617,5.14,.129,.125,dark)
+      f.box(0,mid+k*.174,2.617,5.14,.129,.125,dark)
     }
     if(batch.level<1)continue
     for(let j=-4;j<=4;j++)f.box(j*.51,base,2.549,.089,top-base,.094,dark)
-    for(let j=-1;j<=1;j++)f.box(0,base+2.84+j*1.412,2.583,5.31,.086,.117,wood)
+    for(let j=-2;j<=2;j++)f.box(0,mid+j*(top-base)*.157,2.583,5.31,.086,.117,wood)
     f.box(0,top-.22,2.883,6.24,.316,.46,red)
   }
 }
@@ -83,5 +93,68 @@ export function serviceHall(batch,p){
       f.wall(-r+.136,top-.346,r-.136,top-.312,b+.143,light)
     }
     if(batch.level>1&&i===0)spill(f,0,b+.532,7.335,.767)
+  }
+}
+
+const reflector=paint(0xffeab3,6.702)
+const shade=paint(0x453833,.286,10,.223)
+const leaves=paint(0x748735,.611,0,.137,20)
+
+export function wallTree(batch,p){
+  const g=batch.facade(p)
+  g.box(0,-.231,0,2.231,.716,2.231,sill)
+  g.box(0,.451,0,2.322,.158,2.322,P.stone)
+  g.box(0,.583,0,2.017,.317,2.017,leaves)
+  if(batch.level<0)return
+  for(const side of sides){
+    const u=side*.77
+    g.box(u,.871,-.764,.262,.086,.27,reflector)
+    batch.crowns.halo(0xffcc4e,[p.x+u,p.y+1.29,p.z-.836],5.151)
+  }
+  batch.crowns.halo(0xffb623,[p.x,p.y+3.525,p.z+.154],6.987)
+  if(batch.level>0)spill(g,0,-.16,9.173,.631)
+}
+
+export function lightGallery(batch,p){
+  const g=batch.facade(p)
+  const {w,d}=p
+  g.box(0,3.72,0,w-.719,.637,d-.128,dark)
+  g.box(0,4.322,0,w,.206,d,tile)
+  g.box(0,4.523,0,w-.608,.224,d-1.279,tile)
+  g.box(0,4.697,0,w-.818,.169,.569,tile)
+  g.wall(-w*.493,4.155,w*.493,4.231,-d/2+.041,light)
+  for(const [x,z] of p.columns){
+    g.box(x,-.547,z,.52,4.311,.529,red)
+    if(batch.level<0)continue
+    g.box(x,-.52,z,.622,1.194,.627,sill)
+    g.box(x,3.453,z,.714,.281,.74,wood)
+    if(batch.level<1)continue
+    g.box(x,.636,z,.579,.189,.593,dark)
+    for(const y of [.807,3.37])g.box(x,y,z,.567,.086,.571,copper)
+    g.box(x,3.563,z,1.183,.166,.879,red)
+    g.box(x,3.633,z,.48,.155,1.67,wood)
+  }
+  for(let j=-7;j<=7;j++){
+    const x=4*j
+    g.box(x,3.163,-1.416,.487,.602,.476,reflector)
+    g.box(x,3.163,1.416,.487,.602,.476,reflector)
+    if(batch.level<0)continue
+    batch.crowns.halo(0xffd14e,[p.x+x,p.y+3.46,p.z-1.742],2.67)
+    if(batch.level>0){
+      g.box(x,3.071,-1.416,.416,.119,.407,copper)
+      g.box(x,3.071,1.416,.416,.119,.407,copper)
+      g.wall(x-1.61,3.281,x+1.61,3.743,-1.151,shade)
+      if(j%2===0)spill(g,x,-1.06,8.16,.833)
+    }
+  }
+  // The line of north-facing moving heads sits on the coping above the lamps.
+  for(let i=-15;i<=15;i++){
+    const x=i*1.335
+    movingHead(g,x,4.943,-1.892,i/15)
+    if(batch.level<0)continue
+    g.box(x,4.51,-1.59,.41,.242,.388,dark)
+    if(batch.level<1)continue
+    g.rod([x,4.719,-1.564],[x,4.943,-1.783],.133,shade,5,.153)
+    g.wall(x-.102,4.835,x+.102,4.994,-1.886,P.glass)
   }
 }

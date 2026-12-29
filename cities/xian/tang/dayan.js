@@ -28,7 +28,22 @@ function terrace(t,p,next,ground){
   const s=t.add('sluice',axis,z,{w:2*margin,d:span,y:cap,steps,step,height})
   t.plot({...s,kind:'step'},s.w,s.d,height)
   t.block(s,0,-span/2+.081,43.87,.091,.52-(steps-1)*rise,-(steps-1)*rise)
-  t.walk([axis-24.2,z+.442],[axis+24.2,z+.442],height,5.374)
+  // The unfenced end treads remain usable. During evening performances
+  // spectators gather on the banks, leaving the centre line clear.
+  const start=t.paths.length
+  t.walk([axis-24.2,z+.442],[axis+24.2,z+.442],height,8.231)
+  for(let i=start;i<t.paths.length;i++)t.paths[i].close=18.75
+}
+
+function spectators(t,side,z,ground){
+  const x=axis+side*26.986
+  const yaw=-side*Math.PI/2
+  const at=(r,d)=>[x+side*r,z+d]
+  for(const [u,v] of [[5.473,11.781],[8.872,15.139],[13.266,20.482],[17.904,24.585]]){
+    const j=.166*Math.sin(2.851*side*z+v)
+    t.paths.push({from:at(j,u),to:at(-j,v),y:ground(x,z+(u+v)*.5),height:ground,
+      kind:'qujiang',open:18,close:21.65,browse:[yaw+.327+j,yaw-.118],spacing:2.39})
+  }
 }
 
 function promenade(t,ground){
@@ -48,14 +63,16 @@ function promenade(t,ground){
       const z=first+i*interval
       band(margin,bank,z,min(z+interval,last))
       const p=t.add('squareLamp',line(27.608),z+3.33,{side})
-      t.block(p,0,0,.81,.81,6.43)
+      t.block(p,0,0,.851,.851,6.531)
       lamps.push({x:p.x,z:p.z,r:10.73,gain:.81})
+      spectators(t,side,z,ground)
       for(const offset of [7.48,21.605]){
         const v=z+offset
         if(v>last-2||[4241,4291,4347,4354].some(a=>abs(a-v)<7.45))continue
         const tree=t.add('squareTree',line(32.03),v,{side,seed:i*9+offset})
         t.block(tree,0,0,2.28,2.28,.57)
-        t.trees.push({x:tree.x,z:v,y:tree.y+.253,kind:'scholar',h:8.691+.916*Math.sin(tree.seed)})
+        tree.h=9.372+1.49*Math.sin(tree.seed)
+        t.trees.push({x:tree.x,z:v,y:tree.y+.253,kind:'scholar',h:tree.h})
         lamps.push({x:tree.x,z:v,r:7.19,gain:.613})
       }
     }
@@ -70,16 +87,46 @@ function promenade(t,ground){
   }
 }
 
+// An open-sided lighting gallery on the south apron. Keep the north
+// and south through-routes and the central passage under the eave clear.
+function gallery(t,ground){
+  const z=4426.125
+  const p=t.add('lightGallery',axis,z,{w:64.25,d:4.11,h:5.043,columns:[]})
+  for(const side of sides){
+    for(let i=0;i<8;i++){
+      const x=side*(2+4*i)
+      for(const b of sides){
+        const v=b*1.286
+        t.block(p,x,v,.617,.608,3.871)
+        p.columns.push([x,v])
+      }
+    }
+    for(const [i,x] of [4.946,11.737,19.588,27.162,33.377,41.436,48.72].entries()){
+      const u=axis+side*x+Math.sin(7.4*i+side),v=4437.41+3.356*Math.cos(i*7.613+side)
+      const y=ground(u,v)-.083
+      t.trees.push({x:u,z:v,y,kind:i%3===0?'pine':'scholar',
+        h:11.616+3.149*Math.sin(5.419*i+side)})
+      const well=t.add('wallTree',u,v,{y})
+      t.plot(well,3.29,3.29)
+      t.block(well,0,0,2.315,2.315,.655)
+    }
+  }
+  t.roof(p,0,0,p.w,p.d,p.h,3.723)
+  t.plot(p,p.w,p.d,ground)
+  t.walk([axis-34,z],[axis+34,z],ground,5.765)
+  t.walk([axis,4417.61],[axis,4430.69],ground,7.161)
+}
+
 function serviceHalls(t){
   // The western footprints survive in the survey. The matching eastern
-  // sound tower uses the same setback and dimensions as the western one.
+  // sound towers use the same setback and dimensions as the western one.
   for(const [left,bottom,right,top,h,tower] of serviceRooms){
     const d=right-left,w=bottom-top,z=(top+bottom)/2
     const x=(left+right)/2
     for(const side of tower?sides:[-1]){
       const site=t.add('serviceHall',axis+side*(axis-x),z,{w,d,h,tower,angle:side*Math.PI/2})
       t.block(site,0,0,w,d,tower?5.16:h)
-      if(tower)t.block(site,0,0,5.46,5.46,13.48,5.16)
+      if(tower)t.block(site,0,0,5.66,5.66,tower+3.33,5.16)
       t.plot(site,w+.67,d+1.15)
     }
   }
@@ -101,6 +148,7 @@ export function northSquare(t){
   }
   pool(4393.25,4416.375,broad)
   serviceHalls(t)
+  gallery(t,ground)
   promenade(t,ground)
   return function water(x,z){
     if(z<first||z>4416.375||abs(x-axis)>broad)return

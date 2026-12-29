@@ -29,7 +29,8 @@ import {tangFinish} from './material.js'
 import {hall,shop,wing,stall} from './halls.js'
 import {paving} from './floor.js'
 import {lamp,tree} from './standards.js'
-import {serviceHall} from './squarewatch.js'
+import {sidelights} from './sidelights.js'
+import {lightGallery,serviceHall,wallTree} from './squarewatch.js'
 import {squareLamp,squareTree,sluice,springs} from './channel.js'
 import {reflections} from './daylight-pool.js'
 import {sprays} from './sprays.js'
@@ -50,7 +51,7 @@ const draw={glassPool,courtHut,approach,ideogram,watch,
   eastwalk,eastPier,eastSign,vanzhong,atrium,arcade,stoneLantern,herbal,changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,
   rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
-  serviceHall,squareLamp,squareTree,sluice,springs,paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
+  lightGallery,wallTree,serviceHall,squareLamp,squareTree,sluice,springs,paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 
 export function drawTang(root,data,tile,level,u){
   const sites=data.tang.tiles.get(tile.id)
@@ -69,6 +70,7 @@ export function drawTang(root,data,tile,level,u){
     batch.streams=[]
   }
   for(const site of sites)draw[site.kind](batch,site)
+  if(batch.heads)sidelights(root,batch.heads,u)
   if(batch.pool?.used){
     reflections(root,batch,u)
     sprays(root,batch,u)

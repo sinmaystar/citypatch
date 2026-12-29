@@ -4,7 +4,7 @@ import {atmosphereFields,skyCurve} from '../../../src/models/atmosphere/weather.
 import {stillWater} from '../render/water.js'
 import {haze} from '../terrain/outlook.js'
 import {axis,first,interval} from './dayan.js'
-import {pressure} from './sprays.js'
+import {pressure,programme} from './programme.js'
 
 const fields=`
   ${atmosphereFields}
@@ -29,10 +29,11 @@ const fields=`
     float ridge=smoothstep(storey.z,storey.z+1.73,h);
     float halfWidth=storey.y+.96*ridge;
     if(hit.y>57.8)halfWidth=max(.49,6.9-1.63*(hit.y-57.8));
-    float port=(1.-smoothstep(.56,.97,abs(hit.x)))*(1.-smoothstep(1.2,2.01,abs(h-1.9)));
+    float port=(1.-smoothstep(.59,1.08,abs(hit.x)))*(1.-smoothstep(1.2,2.01,abs(h-1.9)));
     float band=.776+.282*smoothstep(.27,1.6,h)-.43*ridge;
     vec3 stone=vec3(.473,.289,.157)*band*sgDay;
-    vec3 light=vec3(1.361,.562,.091)*(.751*band+.25*port)*sgNight;
+    float wash=.772+.228*smoothstep(11.,37.,hit.y);
+    vec3 light=vec3(1.132,.486,.064)*(.784*band*wash+.571*port)*sgNight;
     return mix(stone+light,sky,smoothstep(halfWidth-.47,halfWidth+.27,abs(hit.x)));
   }
 
@@ -52,6 +53,7 @@ const fields=`
     vec2 berry=fract(uv*vec2(.331,.513)+shade.rb*.381)-.5;
     float spark=(1.-smoothstep(.039,.136,length(berry)))*smoothstep(2.4,3.2,h);
     dark+=vec3(1.13,.077,.026)*spark*sgNight;
+    dark+=vec3(.218,.117,.019)*exp(-1.116*abs(h-1.71))*sgNight;
     image=mix(image,dark,mask);
     float k=(27.608*sign(r.x)-x)/r.x;
     vec3 a=p+r*k;
@@ -62,12 +64,13 @@ const fields=`
     float post=(1.-smoothstep(.07,.184,d))*(1.-smoothstep(5.91,6.3,y));
     float lamp=length(vec2(d,abs(y-5.55)*.437));
     float light=1.-smoothstep(.211,.473,lamp)+.326*exp(-2.6*lamp);
-    return mix(image,vec3(.017,.012,.009),post)+vec3(1.67,.97,.196)*sgNight*light;
+    return mix(image,vec3(.017,.012,.009),post)+vec3(2.159,1.013,.154)*sgNight*light;
   }
 `
 
 const fragmentShader=`
   ${fields}
+  ${programme}
   void main(){
     vec3 ray=wp-cameraPosition;
     vec3 eye=normalize(ray);
@@ -75,16 +78,28 @@ const fragmentShader=`
     vec2 flow=sgTime*vec2(-.031,.047);
     vec2 slope=texture2D(rock,p*.074+flow).rb-.5;
     slope+=.61*(texture2D(rock,p.yx*.161-flow*.741).rg-.5);
-    vec3 n=normalize(vec3(slope.x,0.,slope.y)*(.033+.089*sgRain+.106*pump)+vec3(0.,1.,0.));
+    vec3 n=normalize(vec3(slope.x,0.,slope.y)*(.016+.094*sgRain+.178*pump)+vec3(0.,1.,0.));
     vec3 r=reflect(eye,n);
     vec2 uv=vec2(atan(r.x,-r.z)*.15915494+1.033+sgTime*.000047,asin(clamp(r.y,0.,1.))*.63662);
     vec3 sky=seasonalSky(r,textureLod(skyPlate,uv,2.9).rgb);
+    // Low cloud over the lit square picks up some amber light.
+    float edge=1.-smoothstep(.013,.352,r.y);
+    float warm=edge*sgNight*(.74+.26*sgOvercast);
+    vec3 ambient=vec3(.067,.031,.006);
+    sky=sky*mix(vec3(1.),vec3(.816,.711,.421),warm)+warm*ambient;
     vec3 bank=grove(wp,r,pagoda(wp,r,sky));
     vec2 bed=p*vec2(.862,1.44);
     vec2 gap=abs(fract(bed+.5)-.5);
     float seam=1.-smoothstep(.008,.023,min(gap.x,gap.y));
     float rough=texture2D(rock,p*.324).b-.5;
     vec3 slate=vec3(.079,.104,.091)*(.97-.574*seam+.593*rough)*(.12+.88*sgDay);
+    // Drainage grilles around the paired fan nozzles.
+    vec2 channel=vec2(abs(p.x-axis),abs(fract((p.y-${first-1.26})/pitch)-.5)*pitch);
+    float flank=1.-smoothstep(2.033,2.067,channel.x);
+    float cover=flank*(1.-smoothstep(.324,.381,abs(channel.y-7.154)));
+    float slit=abs(fract(channel.x*15.32+.5)-.5);
+    float fin=mix(.427,1.421,smoothstep(.175,.327,slit));
+    slate*=mix(1.,mix(fin,.764,smoothstep(.227,.612,fwidth(channel.x)*15.32)),cover);
     float grazing=clamp(1.+dot(n,eye),0.,1.);
     vec3 water=mix(slate,bank,.086+.799*pow(grazing,3.47));
     float fire=pow(max(0.,dot(r,sgLightDir)),397.);
@@ -95,7 +110,7 @@ const fragmentShader=`
       vec2 drop=(fract(q+.5)-.5)*vec2(5.267,pitch);
       float radial=length(drop);
       float wave=.5+.5*cos(24.*radial-6.3*sgTime+3.*slope.x);
-      vec3 tint=.5+.5*cos(vec3(.529,2.611,4.713)+.26*sgTime+.32*(floor(q.x+.5)*.719+floor(q.y+.5)*.814));
+      vec3 tint=electric(stages(sgTime),q.x/5.,q.y/9.);
       water+=pump*exp(-1.42*radial)*(.318+.839*wave)*mix(vec3(.293,.356,.377),tint,sgNight);
     }
     gl_FragColor=vec4(airColor(water,wp,path),1.);

@@ -161,7 +161,7 @@ export function contextFor(g,plugin,resources,focus,available,cleanup,locomotion
     clock:()=>clock(map.clock,focus,id),
     media:()=>gallery(city.id,id,callback=>capture(focus,callback)),
     save:()=>pluginSave(city.id,id,{
-      progress:g.progress,status:ok=>resources.storageStatus(id,ok),earned:n=>g.events?.earned(n)
+      progress:g.progress,status:ok=>resources.storageStatus(id,ok),earned:n=>g.events?.earned?.(n)
     })
   }
   for(const key of requires){

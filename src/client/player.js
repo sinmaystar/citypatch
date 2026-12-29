@@ -60,7 +60,7 @@ export class Player{
     this.notedBy=owner
     this.message=text
     this.until=this.t+3.7
-    this.events?.note(text)
+    this.events?.note?.(text)
   }
   get notice(){
     const current=this.plugins?.id

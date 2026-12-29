@@ -238,3 +238,46 @@ test('culling keeps the coach, near shadows and driving mirrors while reducing d
   view.begin(ctx,{},{v},0)
   assert.equal(view.level(v,400**2),1)
 })
+
+test('a narrowed median keeps traffic in the outer lanes without moving the kerb',()=>{
+  const east={type:17,width:10.8,lanes:3,usable:2,oneWay:true,points:[-220,0,0,0,720,0,820,0]}
+  const west={...east,points:[820,-6,720,-6,0,-6,-220,-6]}
+  const map={...road,cell:()=>[east,west]}
+  const graph=roadGraph(map),rng=()=>.57
+  const seeds=graph.seeds({x:0,z:0},245,rng)
+  for(const sign of [1,-1]){
+    const stream=seeds.filter(q=>q.leg.fx===sign)
+    assert.deepEqual(new Set(stream.map(q=>q.rank)),new Set([0,1]))
+    for(const seed of stream){
+      const v=vehicle(1,rng)
+      graph.start(v,seed,rng)
+      locate(map,v)
+      const z=sign===1?v.p.z:-v.p.z-6
+      assert(Math.abs(z-(seed.rank===0?3.6:0))<.01)
+    }
+  }
+})
+
+test('a car enters an uphill bridge from a side road and passes above a pedestrian',()=>{
+  const service={type:18,width:6.4,lanes:2,oneWay:true,points:[-120,0,0,0]}
+  const ramp={...service,type:17,bridge:true,points:[0,0,90,0,720,0,820,0]}
+  const map={...road,cell:()=>[service,ramp],roadY:(way,x)=>way.bridge?10+Math.min(7.2,Math.max(0,x*.08)):10}
+  const graph=roadGraph(map),rng=()=>.5
+  const seed=graph.seeds({x:-60,z:0},90,rng).find(q=>q.leg.f===service&&!q.rank)
+  const v=vehicle(21,rng)
+  assert(graph.start(v,seed,rng))
+  locate(map,v)
+  assert.equal(v.f,service)
+  const bystander={p:{x:62,y:10,z:1.6},height:1.76,width:.65,length:.65,fx:1,fz:0,rx:0,rz:1}
+  for(let i=0;i<700&&v.p.x<108;i++){
+    const last=v.p.y
+    v.s+=.25
+    graph.extend(v,rng)
+    locate(map,v)
+    assert(!overlap(v,bystander))
+    assert(Math.abs(v.p.y-last)<.03)
+    if(v.p.x>3&&v.p.x<87)assert(Math.abs(v.pitch-Math.atan(.08))<.001)
+  }
+  assert.equal(v.f,ramp)
+  assert(Math.abs(v.p.y-17.2)<.02)
+})

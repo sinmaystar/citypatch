@@ -2,7 +2,7 @@ import * as T from 'three'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth,kerbSection,streetLift} from '../../../src/engine/survey/kerbs.js'
 import {granite,roadway} from '../render/finishes.js'
-import {laneCount} from '../transit/signals.js'
+import {laneCount,usableLanes} from '../transit/signals.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
 const {min,max,abs,hypot}=Math
@@ -11,12 +11,12 @@ const signs=[-1,1]
 class Roadbed extends CityKit{
   lanes=[]
   gaps=[]
-  band(tint,p,q,r,s,a,b,w,lanes,bits){
+  band(tint,p,q,r,s,a,b,w,lanes,bits,usable){
     this.face(tint,p,q,r,s)
     const l=+!(bits&leftGap),u=+!(bits&rightGap),c=+!(bits&unpainted)
     for(let i=0;i<4;i++){
       this.lanes.push(i<2?-w:w,i===1||i===2?b:a,w*2,lanes)
-      this.gaps.push(l,u,c)
+      this.gaps.push(l,u,c,usable)
     }
   }
   draw(root,u){
@@ -24,7 +24,7 @@ class Roadbed extends CityKit{
     if(!node)return
     const g=node.geometry
     g.setAttribute('ribbon',new T.Float32BufferAttribute(this.lanes,4))
-    g.setAttribute('gaps',new T.Float32BufferAttribute(this.gaps,3))
+    g.setAttribute('gaps',new T.Uint8BufferAttribute(this.gaps,4))
   }
 }
 
@@ -111,6 +111,7 @@ function road(data,f,part,level,k){
   const detail=level>0,at=profile(data,f,part)
   const edged=detail&&hasKerb(f)
   const marked=runway?w>=11?12:0:!path&&f.type<19&&w>2.6?laneCount(f)*(f.flags&4?1:-1):0
+  const usable=marked>1&&!runway?usableLanes(data,f):abs(marked)
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69
   const stride=detail||bridge?1:4
@@ -121,7 +122,7 @@ function road(data,f,part,level,k){
     }else if(rail)railway(k.ballast,k.iron,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
-      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask)
+      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable)
       if(edged)kerb(k.stone,at,a,b,w,mask,f.x+offset)
     }
     if(bridge)elevation(k.deck,at,a,b,w,level,path)

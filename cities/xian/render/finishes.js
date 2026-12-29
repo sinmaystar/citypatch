@@ -71,7 +71,7 @@ function ground(uniforms,kind){
     mat.customProgramCacheKey=()=>kind
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,uniforms,{xaFine:{value:plate('asphalt')},xaChip:{value:plate('rock')}})
-      const attr=road?layers+'attribute vec4 ribbon; attribute vec3 gaps;\n':''
+      const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;':''))
       s.fragmentShader=(road?layers:'')+atmosphereFields+surface+s.fragmentShader

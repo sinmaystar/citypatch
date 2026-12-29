@@ -1,6 +1,6 @@
 const {abs,atan2,ceil,floor,hypot,max,min}=Math
 const vertex=(x,z)=>x+1048576*z
-const count=f=>f.oneWay?f.lanes:f.lanes/2
+const count=f=>f.oneWay?f.usable??f.lanes:f.lanes/2
 export const distance2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 
 // Rank zero is the lane against the right kerb in either direction.

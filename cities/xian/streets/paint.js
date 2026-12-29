@@ -2,7 +2,7 @@
 // Signed lane counts distinguish two-way centre lines from lane dividers.
 export const layers=`
  varying vec4 run;
- varying vec3 clearPaint;
+ varying vec4 clearPaint;
 `
 
 export const surfacePaint=`
@@ -34,6 +34,7 @@ export const surfacePaint=`
  divider*=max(withoutMedian,step(.4,abs(across)));
  float median=xaLine(abs(across)-(width>10.5?.156:0.),.075)*(1.-withoutMedian)*clearPaint.z;
  float white=max(solid,divider);
+ if(run.w>0.&&clearPaint.w<lanes)white*=step(width-scale*clearPaint.w+.53,field);
  if(run.w>10.5){
    white=max(xaLine(edge-.72,.17),xaLine(across,.365)*step(17.,mod(dist,43.)));
    median=0.;

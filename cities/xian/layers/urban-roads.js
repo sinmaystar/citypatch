@@ -1,5 +1,5 @@
 import {key} from '../../../src/engine/survey/data.js'
-import {laneCount,signalPhase} from '../transit/signals.js'
+import {laneCount,signalPhase,usableLanes} from '../transit/signals.js'
 
 const empty=Object.freeze([])
 
@@ -9,7 +9,7 @@ export function layer({data}){
     if(observations.has(f))return observations.get(f)
     const view=Object.freeze({
       points:Object.freeze([...f.pts]),name:f.name,type:f.type,width:f.h,
-      lanes:laneCount(f),oneWay:!!(f.flags&4),bridge:!!(f.flags&1),ring:!!f.arc
+      lanes:laneCount(f),usable:usableLanes(data,f),oneWay:!!(f.flags&4),bridge:!!(f.flags&1),ring:!!f.arc
     })
     observations.set(f,view)
     sources.set(view,f)

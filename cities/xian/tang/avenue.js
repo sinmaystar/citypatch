@@ -226,6 +226,7 @@ function sculptures(t){
   const stage=t.add('stage',1510.75,5006.3,{w:14,d:9.6,y:t.data.grade(1510.75,5000)+.135})
   t.block(stage,0,3.6,stage.w,2.4,1.61)
   t.block(stage,0,3.49,7.73,1.21,8.42,1.61)
+  t.block(stage,0,3.49,.71,.71,9.15,8.42)
   for(const s of sides){
     t.block(stage,s*6.37,0,1.21,7.8,1.69)
     t.block(stage,s*4.8,.69,1.39,1.39,2.19)

@@ -1,6 +1,7 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
 import {sign} from './enamel.js'
+import {service} from './west/services.js'
 import {paper,west} from './print.js'
 
 const {min}=Math
@@ -19,7 +20,10 @@ function canopy(g,s,y,near=g){
   const cap=!s.marquee&&seed%6===2
   const fabric=cap?rib:paint(s.marquee?0xfee5dc:canvas[(seed>>>7)%canvas.length],.28,paper.canvas,.05)
   const height=cap?.22:.23+seed%11*.018
-  const start=y+(s.juice?.161:.03),end=y-(s.juice?.289:height)
+  // The two canvas blinds are fixed above their original signs. The
+  // lower drink and cake lightboxes hang from the counter frames.
+  const start=y+(s.marquee?s.h-y+.204:.03)
+  const end=s.marquee?s.juice?y-.075:s.h-.264:y-height
   const sag=cap?0:.035+seed%11*.007
   const point=(x,t)=>[x,start-(start-end)*t-sag*t*(1-t)*4,.06+(shade-.06)*t]
   const n=g.level===2?3:1
@@ -29,7 +33,7 @@ function canopy(g,s,y,near=g){
     g.quad(fabric,point(-w,t),point(w,t),point(w,a),point(-w,a),[0,t,u,a])
   }
   const trim=cap?iron:fabric
-  const hem=s.juice?.216:.142
+  const hem=s.juice?.292:.142
   g.wall(-w,end-hem,w,end+.015,shade,trim)
   if(g.level<2)return
   g=near
@@ -42,6 +46,12 @@ function canopy(g,s,y,near=g){
       const a=(2*j/count-1)*w,b=a+2*w/count
       g.quad(trim,[a,end-hem+.01,shade],[a+.068,end-hem-.06,shade+.01],
         [b-.068,end-hem-.06,shade+.01],[b,end-hem+.01,shade])
+    }
+  }
+  if(s.marquee){
+    g.rod([-w-.029,end+.009,shade],[w+.029,end+.009,shade],.029,steel,6,.029)
+    for(const x of [-w+.094,w-.094]){
+      g.rod([x,start-.049,.115],[x,end,shade],.021,steel,4,.021,false)
     }
   }
   for(const x of [-w+.13,w-.13])g.rod([x,start-.61,.09],[x,end-.08,shade-.01],.026,iron,4,.025,false)
@@ -81,12 +91,13 @@ function scrolls(g,s,l,r,y){
 }
 
 function display(g,s,y,near=g){
+  if(s.service)return service(g,s,y,near)
   const {w,kind,seed,dish}=s
   const slats=kind==='craft'||kind==='tea'
   const trim=slats?frame:seed%3?iron:red
   const cook=kind==='steam'?paper.steam:kind==='grill'?paper.kitchen:kind==='soup'||kind==='noodle'?paper.store:0
   const layer=s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
-  const part=s.service?paint(0x789295,.548,west.glazing,.47):slats?screen:paint(0xfff7de,1.49,layer,.47)
+  const part=slats?screen:paint(0xfff7de,1.49,layer,.47)
   g.wall(-w,-.13,w,y,.175,part,[.01,.01,slats?3:cook?1.38:2,1],[.4,.53,.87,.83])
   const opening=seed%2?1:-1
   const a=opening>0?-w:w,b=a+opening*min(1.5,w*.74)
@@ -161,7 +172,7 @@ export function showcase(batch,s,lights,detail){
     }
   }else g.wall(-w+.014,sill,w-.014,top,.311,ink,title)
   if(g.level<1)return
-  const closed=seed%14===9&&!s.counter&&!s.post
+  const closed=seed%14===9&&!s.counter&&!s.post&&!s.service
   if(closed)g.wall(-w,-.1,w,sill,.169,shutter)
   else{
     display(g,s,sill,near)

@@ -117,10 +117,16 @@ assert.equal(trades.dishes[plate-1]?.[0],stall.name,'Menu advertises another sta
 const [a,b]=position(f,0,1.13)
 const top=data.soffit(a,b,stall.y)
 assert.ok(top-stall.y>1.97&&top-stall.y<2.61,'Lost awning clearance')
-const [sx,sz]=position(f,0,2.59)
+const [sx,sz]=position(f,0,.857)
 const sign=new Raycaster(new Vector3(sx,stall.y+(stall.lintel+stall.h)*.5,sz),
   new Vector3(f.s,0,-f.c),0,2.28)
-assert.ok(Math.abs(sign.intersectObjects(opaque)[0]?.distance-2.189)<.04,'Missing sloped fascia')
+assert.ok(Math.abs(sign.intersectObjects(opaque)[0]?.distance-.456)<.04,'Missing sloped fascia')
+// Walk underneath the blind from the counter. Its projecting folded
+// hem extends ahead of the painted strip along the head of the kiosk.
+const [hx,hz]=position(f,.165,d+.171)
+const hem=new Raycaster(new Vector3(hx,stall.y+stall.lintel-.167,hz),
+  new Vector3(f.s,0,-f.c),0,.103)
+assert.ok(hem.intersectObjects(scene.children).length,'Missing canvas hem')
 // The ceramic bay advances over the shopfront. The neighbouring stair
 // door is still recessed to the line of the old parcel.
 function front(z){

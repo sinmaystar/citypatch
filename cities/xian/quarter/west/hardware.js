@@ -113,16 +113,20 @@ export function utility(batch,s,lights){
     g.rod(point(0,-.681,d),point(0,-.46,d),.051,dark,5,.067)
     g.rod(point(0,-.588,d),point(0,-.54,d),.087,rim,5,.087,false)
   }
-  const drop=s.terminal?1.162:0
+  const drop=s.terminal?.807:0
+  const extra=s.terminal?.219:0
   const arm=(y,z)=>point(0,y-drop,z)
-  g.rod(arm(-2.23,.085),arm(-1.881,1.417),.039,iron)
-  g.rod(arm(-1.445,.014),arm(-1.918,1.083),.018,steel,4,.019,false)
-  const v=h-1.923-drop
-  g.rod([x,v,z+1.621],[x,v+.127,z+1.621],.224,rim,8,.166)
-  g.rod([x,v-.054,z+1.621],[x,v,z+1.621],.167,steel,8,.217)
-  g.rod([x,v-.139,z+1.621],[x,v-.054,z+1.621],.097,lamp,8,.172)
-  g.box(x,v+.024,z+1.36,.245,.086,.312,rim)
+  g.rod(arm(-2.23,.085),arm(-1.881,1.417+extra),.039,iron)
+  g.rod(arm(-1.445,.014),arm(-1.918,1.083+extra),.018,steel,4,.019,false)
+  const v=h-1.923-drop,end=z+extra
+  g.rod([x,v,end+1.621],[x,v+.127,end+1.621],.224,rim,8,.166)
+  g.rod([x,v-.054,end+1.621],[x,v,end+1.621],.167,steel,8,.217)
+  g.rod([x,v-.139,end+1.621],[x,v-.054,end+1.621],.097,lamp,8,.172)
+  g.box(x,v+.024,end+1.36,.245,.086,.312,rim)
   if(s.terminal){
+    // The longer street lamp has a pressed back, glazed bowl and stay.
+    g.box(x,v+.039,end+1.45,.289,.085,.535,rim)
+    g.rod(arm(-.323,.054),arm(-1.881,1.417+extra),.013,iron,3,.013,false)
     g.wall(x-.081,3.184,x+.081,3.292,z+.123,paint(0xffffff,.231,west.counter,.143),[.004,-.99,.309,-.823])
     for(let j=0;j<6;j++)g.rod([x,2.84+j*.21,z],[x,2.882+j*.21,z],.129,j%2?steel:rust,7,.13,false)
     for(const d of [-1,1]){
@@ -144,8 +148,9 @@ export function utility(batch,s,lights){
     g.rod(a,mid,.021,dark,3,.018,false)
     g.rod(mid,b,.018,dark,3,.016,false)
   }
-  if(p.across)for(const dh of [-1.226,-.091]){
-    const at=q=>({x:q.x,z:q.z,y:q.y+dh})
+  if(p.across)for(const dh of s.terminal?[-1.88,-1.226,-.471]:[-1.226,-.091]){
+    const offset=s.terminal&&dh>-.6?.736:0
+    const at=q=>({x:q.x-offset*Math.sin(q.angle),z:q.z+offset*Math.cos(q.angle),y:q.y+dh})
     cable(batch,{a:at(p),b:at(p.across),seed})
   }
   const b=p.previous

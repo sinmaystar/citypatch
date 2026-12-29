@@ -125,6 +125,7 @@ function frontage(data,q,road,home,edge,names){
         if(home.marquee){
           s.marquee=true
           s.juice=kind==='juice'
+          if(s.juice)s.shade=d+.123
           q.block(s,u,d-.264,half,.178,lintel-.421,lintel-1.182)
         }
         if(d>1.85){
@@ -195,7 +196,7 @@ function poles(data,q,homes,road){
     for(const s of stores){
       if(!s.terminal&&previous&&s.z-previous.z<19)continue
       const edge=s.counter?.u<0?1:-1
-      const u=edge*(s.w-(s.terminal?.46:.145)),v=s.terminal?1.039:s.shade-.2
+      const u=edge*(s.w-(s.terminal?.814:.145)),v=s.terminal?1.063:s.shade-.2
       if(v<.79)continue
       const [x,z]=position(face(s,0),u,v)
       if(closest(road,x,z,4.82**2)||!freeOfWalls(data,x,z,.185))continue

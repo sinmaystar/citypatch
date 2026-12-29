@@ -1,15 +1,18 @@
 import * as T from 'three'
+import {paintHome} from './rooms.js'
 import {paintShop} from './interiors.js'
 
 // A bay is one repeat, with independent mipmaps. Window alpha encodes
 // reflective / lit area, so steel bars and frames stay opaque at night.
+const rooms=['lane','barred','enclosed','apartment','loggia']
+export const homes=rooms.length
 const kinds=[
-  'lane','barred','enclosed','apartment','loggia','campus','timber','avenue',
+  ...rooms,'stairs','utility','campus','timber','avenue',
   'office','metal','ribbon','hotel','warehouse','hall','entry','retail','counter','dining','curio','pastry'
 ]
 const singles=[
   'plaster','brick','stone','roof','tiles','steel','fan','vent','shutter','sunshade',
-  'parking','earth','stairs','collector','extract'
+  'parking','earth','collector','extract'
 ]
 export const BAY=Object.fromEntries([...kinds,...singles].map((k,i)=>[k,i]))
 export const varied=kinds.length
@@ -171,20 +174,6 @@ function finish(kind,{g,rect,ramp,oval,frame,shadow,streaks,bricks,condenser,ran
     }
     shadow(0,0,256,60)
     rect(0,244,256,5,'#fff9')
-  }else if(kind==='stairs'){
-    rect(19,0,219,256,'#c2beb1')
-    for(let y=0;y<256;y+=64){
-      rect(19,y,219,2.2,'#6d6961')
-      rect(19,y+2,219,1.5,'#eee6dc')
-    }
-    rect(44,31,164,131,'#4a4a46')
-    for(let i=0;i<2;i++){
-      ramp(51+78*i,39,72,117,'#86959c','#4e585a')
-      rect(53+78*i,41,1.75,112,'#d0d1ce')
-    }
-    rect(51,79,149,4,'#414446')
-    shadow(38,162,173,28)
-    streaks(48,162,145,86)
   }else if(kind==='collector'){
     for(let i=0;i<16;i++){
       ramp(16*i,0,16,256,'#405469','#182332',true)
@@ -318,69 +307,11 @@ function upper(kind,variant,t){
     shadow(0,0,256,71)
     return
   }
-  const loggia=kind==='loggia',high=kind==='apartment',enclosed=kind==='enclosed'
-  if(kind==='barred')bricks(false)
-  if(enclosed||loggia){
-    rect(10,0,236,256,loggia?'#a5a5a1':'#d0c8bb')
-    glass(13,13,230,loggia?212:185,loggia?4:5,2.8)
-    ledge(12,52,232,5,'#b6b3aa')
-    ledge(9,149,238,5,'#bbb6a4')
-    for(let i=0;i<9;i++)rect(20+i*26,155,1.7,66,'#363d3d',false)
-    if(variant===2||variant===3){
-      for(let i=0;i<=3;i++){
-        const x=21+random()*165
-        rect(x,149,17+random()*19,21+random()*26,['#a39b8a','#747980','#735354','#47585a'][i],false)
-        rect(x+3,154,1,21,'#261e1952')
-      }
-    }
-    ledge(0,loggia?224:199,256,10,'#d2c9ba')
-    shadow(0,0,256,44)
-    if(enclosed&&variant%2===0)condenser(154,214,.8)
-    return
-  }
-  if(high){
-    rect(121,0,1,256,'#624c3c33')
-    rect(0,96,256,1,'#634d4230')
-    rect(11,0,45,256,'#6f6560')
-    for(let y=8;y<251;y+=5){
-      rect(15,y,37,2,'#393833')
-      rect(15,y+2,37,1,'#a4a199')
-    }
-    glass(67,34,171,174,3,3.6)
-    ledge(66,82,173,5,'#63615c')
-    ledge(62,207,181,8,'#c6bfaf')
-    streaks(67,214,151,42)
-    return
-  }
-  shadow(0,0,256,19)
-  const x=kind==='barred'?46:44,y=47,w=154,h=134
-  glass(x,y,w,h,3,3.4)
-  ledge(x-1,y+36,w+2,5,'#898982')
-  ledge(x-5,y+h+1,w+10,6,'#d9d5cf')
-  streaks(x-6,y+h+8,w+13,63)
-  if(kind==='barred'||variant===1){
-    frame(x+w/2,y+h/2,w+6,h+8,'#53534d',4)
-    for(let j=0;j<13;j++){
-      const u=x+4+j*12.35
-      rect(u,y,1.7,h,'#292823',false)
-      rect(u+1.7,y,1.3,h,'#afafa5',false)
-    }
-    for(let j=0;j<3;j++)rect(x,y+j*64+3,w,3.4,'#615e5b',false)
-  }
-  if(variant!==2){
-    const u=variant===0?114:58
-    rect(u+48,188,3,21,'#8e887e')
-    condenser(u,196,1.12)
-  }
-  if(variant===3){
-    rect(227,0,9,256,'#342c264a')
-    ramp(224,0,7.3,256,'#f0ede1','#867f7a',true)
-    for(const y of [46,189])rect(223,y,10,3,'#6b6359')
-  }
+  paintHome(kind,variant,t)
 }
 
 export function atlas(compact=false){
-  const size=compact?160:224,depth=varied*4+singles.length
+  const size=compact?160:224,depth=(varied+homes)*4+singles.length
   const pixels=new Uint8Array(size*size*4*depth)
   function context(){
     const canvas=document.createElement('canvas')
@@ -391,9 +322,11 @@ export function atlas(compact=false){
   }
   const g=context(),mask=context(),t=tools(g,mask)
   for(let i=0;i<depth;i++){
-    const kind=i<varied*4?kinds[i>>2]:singles[i-varied*4]
+    const j=i-homes*4
+    const kind=i<homes*8?rooms[i>>3]:j<varied*4?kinds[j>>2]:singles[j-varied*4]
     mask.fillStyle='black';mask.fillRect(0,0,256,256)
-    if(i>=varied*4)finish(kind,t)
+    if(i<homes*8)paintHome(kind,i%8,t)
+    else if(j>=varied*4)finish(kind,t)
     else if(BAY[kind]>=BAY.hall)paintShop(kind,i%4,t)
     else upper(kind,i%4,t)
     const rgba=g.getImageData(0,0,size,size).data

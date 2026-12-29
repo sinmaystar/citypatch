@@ -4,14 +4,15 @@ import {BAY} from './atlas.js'
 import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
+import {residential} from './homes.js'
 import {roofs} from './roofs.js'
-import {storefront,cabin,eaves,loadingBay,portal,entrances,gallery} from './fronts.js'
+import {storefront,cabin,eaves,loadingBay,portal,gallery} from './fronts.js'
 
 const {floor,round,min,max,hypot,abs}=Math
 const cache=new WeakMap()
 const old=[0xb6a699,0xc7b4a2,0xb3aea3,0xd5cbbd,0xbcb8b0,0xbea68e,0xa79d90,0xc5b5aa]
 const stone=[0xe4d5be,0xdcd9d0,0xc4bdb1,0xd3c7ba,0xc1c2ba,0xe3d7c7]
-const clay=[0xbf917c,0xbd9684,0xbb9684,0xd8bfa9,0xbf9884]
+const clay=[0xdaae98,0xd9c2b2,0xe4b9a9,0xe3c6b7,0xd7bbab]
 const metals=[0x969e9f,0xb5bdc2,0x6b8a9c,0x9dacae,0x929999]
 const porcelain=[0xebe4da,0xf7ebe3,0xd8dedc,0xe6d9c9,0xd4c8b5,0xc2b6aa]
 const cement=[0x9e9b8f,0xb2aca2,0x888783,0x99968c,0x777775]
@@ -112,24 +113,12 @@ function facade(m,edge){
 }
 
 function upper(shell,edge,m,levels,col,trim,skin,detail){
-  const {w}=edge,{first,top,count}=levels,{wall,bays,row,end}=skin
+  const {w}=edge,{first,top,count}=levels,{wall,bays,end}=skin
   if(count<=1||w<2.5)return
   const high=m.style==='tower'
   const pitch=w/bays
   const office=m.style==='office'
   const metal=pick(metals,m.group)
-  const balcony=high?BAY.loggia:BAY.enclosed
-  if(row&&!end&&bays>2&&wall!==balcony){
-    const stride=high?3:m.r>.46?3:4
-    for(let i=1;i<bays;i+=stride){
-      const a=i*pitch,b=a+pitch
-      const phase=floor(m.r*431)+i
-      shell.panel(edge,a,b,first,top,.238,balcony,col,phase+1,count,phase,1)
-      if(detail.close){
-        for(const u of [a,b])shell.band(edge,u-.075,u+.075,first,top,0,.251,trim,true)
-      }
-    }
-  }
   if(office||high||m.style==='mall'){
     if(bays<2)return
     const fascia=office?metal:trim
@@ -182,11 +171,12 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
     const adjacent=data.inside(x+c*w*.5-s*.36,z+s*w*.5+c*.36)
     if(adjacent&&adjacent!==f&&adjacent.h>=m.height-.06)separate=false
   }
+  const home=separate&&!m.venue&&(skin.row||m.style==='lane')
   const y=separate?first:bottom
   const v=separate?1:count-(top-y)/max(.1,h)
   // The curved corners here are many short survey edges. Carry one
   // window grid around the bend instead of squeezing a bay into each edge.
-  if(y<top-.001){
+  if(!home&&y<top-.001){
     if(rounded)shell.panel(edge,0,w,y,top,0,BAY.avenue,col,(edge.arc+w)/3.24,count,edge.arc/3.24,v)
     else envelope(shell,edge,m,skin,levels,detail,y,v,col,phase)
   }
@@ -196,6 +186,7 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   const custom=data.quarter?.front(f,edge.end)
   const front=custom||storefront(shell,data,edge,f,m,base,first,detail,letters)
   if(front&&!custom)shopfront(detail.emitters,edge,base,m.old)
+  if(home)return residential(shell,edge,m,levels,detail,front,col,phase)
   const groundKind=front?BAY.stone:m.venue?BAY[m.venue]:m.style==='tower'&&!skin.end?BAY.lane:
     m.style==='office'||m.style==='mall'||m.style==='dealer'?BAY.hall:m.style==='court'?BAY.timber:
     m.style==='lane'&&m.r<.36?BAY.shutter:wall
@@ -206,8 +197,6 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   if(m.style==='shed')loadingBay(shell,edge,base,first,detail)
   else if(!front&&(m.venue&&w>12||['campus','office','mall','museum','dealer'].includes(m.style))){
     portal(shell,edge,base,first,detail,m.style,col)
-  }else if(!front&&w>=5.3&&!skin.end&&(skin.row||m.style==='lane')){
-    entrances(shell,edge,base,first,detail,m.style==='tower',col)
   }
   if(w<2.05)return
   if(close||m.height>13)eaves(shell,edge,m,top,first,detail,trim)

@@ -148,25 +148,6 @@ export function portal(shell,edge,base,first,detail,style,color){
   shell.panel(edge,c-span-.32,c+span+.32,first-.478,first-.427,.632,LAMP,0xffdbb1)
 }
 
-export function entrances(shell,edge,base,first,detail,tower,color){
-  const {w}=edge,n=min(5,max(1,round(w/(tower?33:22))))
-  const width=tower?1.69:1.19
-  for(let i=0;i<n;i++){
-    const center=w*(i+.5)/n,left=center-width,right=center+width
-    const top=first-(tower?.27:.09)
-    shell.panel(edge,left,right,base,top,.057,BAY.entry,color)
-    if(tower){
-      const jamb=0x847164
-      for(const a of [left-.22,right]){
-        shell.panel(edge,a,a+.22,base,top,.128,BAY.stone,jamb)
-      }
-      if(detail.close)shell.band(edge,left-.38,right+.38,top,top+.25,0,.584,jamb,true)
-      else shell.panel(edge,left-.38,right+.38,top,top+.25,.154,PAINT,jamb)
-      shell.panel(edge,left,right,top+.023,top+.083,detail.close?.596:.173,LAMP,0xffce92)
-    }
-  }
-}
-
 // Probe only street-level frontage candidates. Recesses and party walls
 // should not acquire a second row of signs behind the street-facing one.
 export function storefront(shell,data,edge,f,m,base,first,detail,letters){

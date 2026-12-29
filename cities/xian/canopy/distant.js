@@ -1,3 +1,4 @@
+import {treeRadius,flightRadius,ceiling} from './horizon.js'
 import * as T from 'three'
 import {crownDither} from '../../../src/models/plants/lod.js'
 import {species,trees,view} from './model.js'
@@ -8,7 +9,7 @@ import {textures,overlap,coverage} from './material.js'
 export function distantMaterial(u,ranges){
   return coverage(new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),xaHeightAGL:{value:0},xaTreeLimit:{value:1990},
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),xaHeightAGL:{value:0},xaTreeLimit:{value:treeRadius},
       ...u,ranges,atlas:{value:textures().crowns}},
     vertexShader:`
       #include <fog_pars_vertex>
@@ -34,8 +35,11 @@ export function distantMaterial(u,ranges){
         canopy.xy=(vec2(abs(shape.w)-1.,2.-row)+uv)/vec2(${trees.length}.,3.);
         canopy.z=visible;
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
-        canopy.w*=1.-smoothstep(xaTreeLimit*.48,xaTreeLimit,range);
-        canopy.w*=1.-smoothstep(176.,440.,xaHeightAGL);
+        // The stream follows the ground footprint, even in flight. Taper
+        // at its edge independently of the vertical sample distance.
+        float limit=mix(xaTreeLimit,min(${flightRadius}.,xaTreeLimit),smoothstep(264.,434.,xaHeightAGL));
+        canopy.w*=1.-smoothstep(limit*.56,limit,length(eye.xz));
+        canopy.w*=1.-smoothstep(865.,${ceiling}.,xaHeightAGL);
         float x=position.x;
         if(!top)x*=min(1.29,1./max(.01,facing));
         vec2 side=rotation*(top?vec2(x,1.-2.*position.y):row<.5?vec2(x,0.):vec2(0.,-x));
@@ -49,7 +53,7 @@ export function distantMaterial(u,ranges){
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
         light=tint*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
-        light*=1.-.26*smoothstep(160.,739.,range);
+        light*=1.-.35*smoothstep(104.,513.,range);
       }
     `,
     fragmentShader:`
@@ -66,7 +70,7 @@ export function distantMaterial(u,ranges){
         #ifndef ALPHA_TO_COVERAGE
           coverage=1.;
         #endif
-        gl_FragColor=vec4(leaf.rgb*light*min(2.32,1./(.29+.71*leaf.a)),coverage);
+        gl_FragColor=vec4(leaf.rgb*light,coverage);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>

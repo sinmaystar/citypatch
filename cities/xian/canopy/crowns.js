@@ -7,14 +7,17 @@ import leaves from './leaves.webp'
 export async function paint(){
   const map=await new T.TextureLoader().loadAsync(leaves)
   map.colorSpace=T.SRGBColorSpace
-  const material=new T.MeshBasicMaterial({map,side:T.DoubleSide,alphaTest:.28,alphaToCoverage:true})
+  // drawImage reads premultiplied colour from the WebGL canvas. Multiply
+  // the fractional coverage here, before the browser resolves the samples.
+  const material=new T.MeshBasicMaterial({map,side:T.DoubleSide,alphaTest:.28,alphaToCoverage:true,
+    premultipliedAlpha:true})
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute vec3 growth; varying vec2 light;\n'+s.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\nlight=vec2(growth.x*(.68+.39*normal.y),growth.z);')
     s.fragmentShader='varying vec2 light;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       if(light.y>.5){
         vec4 leaf=texture2D(map,vMapUv);
-        diffuseColor.rgb*=leaf.rgb*min(2.4,1./(.21+.79*leaf.a));
+        diffuseColor.rgb*=leaf.rgb;
         diffuseColor.a*=leaf.a;
       }else diffuseColor.rgb*=light.y<-.5?vec3(.28,.256,.19):vec3(.109,.075,.049);
       diffuseColor.rgb*=light.x;

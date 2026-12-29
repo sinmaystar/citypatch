@@ -1,3 +1,4 @@
+import {treeRadius,compactRadius} from '../canopy/horizon.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {weather} from '../../../src/models/atmosphere/weather.js'
@@ -160,7 +161,7 @@ export function daylight(scene,renderer,map,touch,software){
   u.compact={value:software}
   u.xaHeightAGL={value:0}
   u.xaRaster={value:renderer.domElement.height}
-  u.xaTreeLimit={value:software||touch?1060:1990}
+  u.xaTreeLimit={value:software||touch?compactRadius:treeRadius}
   const roofs=roofField(map.data,u)
   const residents=streetLife(scene,map.data,u,software||touch)
   const trains=railTraffic(scene,map.data,u)

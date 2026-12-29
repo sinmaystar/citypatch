@@ -112,6 +112,37 @@ async function inspect(){
   for(const d of [35,39,44,95,116,137])frame('range'+d,d)
   load([plant('scholar')],1)
   frame('distant',137)
+  // An oblique bank over the river and a near-vertical view of the same
+  // grove must still show foliage when the terrain stream changes modes.
+  const altitude={value:0},overhead=[]
+  load([plant('scholar')],0,{...uniforms,xaHeightAGL:altitude})
+  const atlas=root.getObjectByName('Xi’an • distant canopy').material.uniforms.atlas.value.image
+  const sheet=document.createElement('canvas')
+  sheet.width=atlas.width
+  sheet.height=atlas.height
+  const ctx=sheet.getContext('2d')
+  ctx.drawImage(atlas,0,0)
+  const bytes=ctx.getImageData(0,0,sheet.width,sheet.height).data
+  let edge=0,opaqueGreen=0,edgeN=0,opaqueN=0
+  for(let i=3;i<bytes.length;i+=4){
+    if(bytes[i]>=48&&bytes[i]<=96){
+      edge+=bytes[i-2];edgeN++
+    }else if(bytes[i]===255){
+      opaqueGreen+=bytes[i-2];opaqueN++
+    }
+  }
+  const fringeRatio=(edge/edgeN)/(opaqueGreen/opaqueN)
+  for(const h of [416,444,700,1150]){
+    altitude.value=h
+    camera.position.copy(tip).add(new T.Vector3(0,h,h===700?4:328))
+    camera.lookAt(tip)
+    renderer.render(scene,camera)
+    const pixels=new Uint8Array(size*size*4)
+    gl.readPixels(0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    let visible=0
+    for(let i=3;i<pixels.length;i+=4)if(pixels[i])visible++
+    overhead.push(visible)
+  }
   load([plant('scholar',202)])
   frame('other',17)
 
@@ -170,7 +201,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,probes,trials,beds,silhouettes,flutter,stem,opaque,msaa,error:error||context.getError()}
+  return {images,probes,trials,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -187,6 +218,8 @@ try{
   assert.deepEqual(errors,[])
   assert.equal(result.error,0)
   assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')
+  assert.ok(result.overhead.every(n=>n>3000),'Trees vanished during a low flight')
+  assert.ok(result.fringeRatio>.76&&result.fringeRatio<1.18,'Pale or dark halo baked around the crowns')
   for(const [name,{count,high,low}] of Object.entries(p)){
     if(name==='grass'||name==='shrub')continue
     assert.ok(count>4800&&count<42000,name+' must have a visible, bounded crown')

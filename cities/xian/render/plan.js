@@ -1,3 +1,4 @@
+import {ceiling} from '../canopy/horizon.js'
 import {key} from '../../../src/engine/survey/data.js'
 
 const {abs,floor,hypot,min,max,ceil}=Math
@@ -36,7 +37,7 @@ export function plan(data,loaded,p,lightweight){
     if(band< -2)continue
     const tile=data.blocks.get(id)
     const detail=data.anchors.has(id)
-    if(!detail&&(band===-2||high&&band===-1))continue
+    if(!detail&&(band===-2||height>ceiling&&band===-1))continue
     add(id,x,z,band,d+25, tile??data.tile(x,z))
   }
   const size=512,radius=lightweight?(high?14:6):(high?20:12)

@@ -51,8 +51,7 @@ const map=/* glsl */`
   float relief=0.;
   if(blade.y>.5){
     vec4 sprig=texture2D(map,vMapUv,-.28);
-    vec3 leaf=sprig.rgb*min(2.6,1./(.19+.81*sprig.a));
-    diffuseColor.rgb*=leaf*(1.-.18*sgWet);
+    diffuseColor.rgb*=sprig.rgb*(1.-.18*sgWet);
     vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
     float angle=abs(dot(face,normalize(vViewPosition)));
     diffuseColor.a*=sprig.a*smoothstep(.035,.29,angle);

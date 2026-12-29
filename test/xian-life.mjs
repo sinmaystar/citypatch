@@ -171,3 +171,30 @@ for(const compact of [true,false]){
   assert.ok(life.walkers.length<=service.limit)
 }
 console.log('Visitors remain visible from across the five traffic lanes at both detail settings')
+
+const mallJourney=[
+  [53,4042,417.5],[53,3998,417.94],[25,3992,408.5],
+  [71,3985,417.94],[70,3985,443.09],[7.92,3997,408.5]
+]
+for(const compact of [true,false]){
+  const visitors=pedestrians(data,compact)
+  let t=0
+  const local=[]
+  for(const [x,z,y] of mallJourney){
+    const p={x,z,y}
+    for(let j=0;j<30;j++){
+      visitors.update(t,p,16.45,.32)
+      t+=.1
+      for(const actor of life.walkers){
+        if(!actor.route.deck?.indoor)continue
+        assert.equal(actor.umbrella,false)
+        assert(Math.abs(data.ground(actor.x,actor.z,actor.y+.174)-actor.y)<.18)
+      }
+    }
+    const count=life.walkers.filter(a=>a.route.deck?.indoor&&Math.abs(y-a.y)<1.6).length
+    assert(count>=4,'No shoppers on the player’s floor at '+[x,y,z])
+    local.push(count)
+    assert(life.walkers.length<=visitors.limit)
+  }
+  console.log('Xiaozhai shoppers on the current floor',compact?'compact':'full',local)
+}

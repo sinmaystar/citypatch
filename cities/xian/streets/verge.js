@@ -35,6 +35,7 @@ export function reserved(data,x,z){
   if(x>=-336&&x<=-100&&z>=-90&&z<=-15)return true
   if(data.zhonglou?.reserve(x,z))return true
   if(data.passage?.reserve(x,z))return true
+  if(data.mall?.reserve(x,z))return true
   if(data.life?.reserve(x,z)||data.modern?.reserve(x,z))return true
   if(x>=-121&&x<=-2&&z>=827&&z<=1032)return true
   if(x>=-2044&&x<=-2020&&abs(z)<22)return true

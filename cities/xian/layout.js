@@ -21,6 +21,7 @@ import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
 import {installLife} from './life/layout.js'
 import {installPassage} from './passage/layout.js'
+import {claimsMall,installMall} from './mall/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -61,6 +62,7 @@ class Xian extends Survey{
   land(x,z){
     const y=this.shore.land(x,z)
     if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)
+    if(this.mall&&x>=-23&&x<161&&z>3946&&z<4028)return this.mall.land(x,z,y)
     return y
   }
   roadY(f,x,z){
@@ -80,6 +82,7 @@ class Xian extends Survey{
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
     if(this.modern)y=this.modern.surface(x,z,upTo,y)
     if(this.passage)y=this.passage.surface(x,z,upTo,y)
+    if(this.mall)y=this.mall.surface(x,z,upTo,y)
     return y
   }
 }
@@ -88,7 +91,7 @@ function reserve(data){
   // Preserve source geometry for data inspection, remove replaced
   // footprints from both the collision bins and the render stream.
   const claimed=new Set(data.buildings.filter(f=>
-    claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)))
+    claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||claimsMall(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -116,14 +119,15 @@ export function layoutSurface(bytes,description,extra){
   const passage=installPassage(data)
   installLife(data)
   data.life.paths.push(...passage.paths)
+  const mall=installMall(data)
   data.supports=supports(data)
   installMetro(data)
   passage.foundations()
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded
-  surface.enclosed=passage.inside
-  surface.stairs=p=>!!passage.stairAt(p.x,p.z)
+  surface.enclosed=p=>passage.inside(p)||mall.inside(p)
+  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)

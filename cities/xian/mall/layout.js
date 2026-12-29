@@ -122,7 +122,10 @@ function circulation(data,floors){
   const stairs=hole===stair
   const run=stairs?10.9:abs(a-b)*Math.sqrt(3)
   const start=(l+r-run)/2,end=start+run
-  const f={hole,l,r,a,b,z,w,start,end,stairs}
+  const count=ceil(abs(a-b)/(stairs?.155:.181))
+  const sign=hole===east&&z>3986?-1:1
+  const speed=stairs?0:sign*1.51*run/count
+  const f={hole,l,r,a,b,z,w,start,end,stairs,count,speed}
   runs.push(f)
   // Subdivide only the slope. The underside must stay open to the level
   // below, including under the long flight across the ground floor.
@@ -273,5 +276,14 @@ export function installMall(data){
    doors.some(f=>hypot(x-f.x,z-f.z)<f.depth+r)
  }
  if(data.life)shoppers(data,floors,runs)
- return data.mall={tiles,land,reserve,surface:deck(floors,runs,doors,shape)}
+ function indoors({x,y,z}){
+  return y>=metro-.45&&y<roof-.5&&x> -54&&x<174&&z>3897&&z<4043&&
+   (y<ground-.65?inside(basement,x,z):contains(shape,x,z))
+ }
+ function runAt({x,y,z}){
+  if(x<west[0]||x>stair[2]||z<3976||z>3998)return
+  return runs.find(f=>x>=f.l&&x<=f.r&&abs(z-f.z)<f.w/2&&abs(slope(f,x)-y)<.443)
+ }
+ const gates=[{code:'307',ref:'SAGA',x:6,z:3997,y:metro,yaw:-Math.PI/2}]
+ return data.mall={tiles,land,reserve,runAt,gates,inside:indoors,surface:deck(floors,runs,doors,shape)}
 }

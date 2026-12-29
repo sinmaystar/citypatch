@@ -4,6 +4,8 @@ The rail plugin serves 247 named stations on Lines 1, 2, 3, 4, 5, 6, 8, 9, 10, 1
 
 Use E by an entrance to enter. Press V to switch directions, R to change platforms at an interchange and E to board. At Xi’an North the transfer sequence is 2 → 4 → 14 → 2. Ride toward Airport West for T5. On board, Space toggles a seat and E gets off at the current stop or skips to the next one while moving. Space on the platform exits the station. After a ride or transfer this takes you to the primary exit. If you just entered through an indoor connection, you return to that entrance. The pedestrian passage beneath the Bell Tower connects to exits C and J.
 
+At Xiaozhai, the SAGA connection is on the shopping centre’s B2 level. The west entrance wall faces a row of shops beside the paired escalators. The D exit on the street is separate.
+
 ## What the survey supports
 
 The horizontal routes follow the pinned map tracks, smoothed to keep each six-car train straight at its stopping position. Platform centres project nearby station points onto the paired tracks. Northern platforms at Xi’an North use the north square. Variations in platform width, grade and building detail are simulated. **All trains use underground scenes**, including sections elevated in reality. Speeds, stopping times, interiors, exit choices and interchanges follow the game model. A listed stop does not imply current public service. This map is unsuitable for live travel directions.

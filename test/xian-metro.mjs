@@ -53,12 +53,15 @@ function inspectStreet(q){
       assert.equal(plugin.state,null)
       assert(hypot(player.x-p.x,player.y-p.y,player.z-p.z)<.05,tag+' return to concourse')
     }
-    for(let k=-5;k<=4;k+=.5){
+    const back=p.indoor?space.trace({x:p.x,y:p.y+1.22,z:p.z},
+      {x:sin(p.yaw),y:0,z:-cos(p.yaw)},9):8
+    assert(back>=1.87&&back<=8.2,tag+' missing door at '+back)
+    for(let k=-5;k<=(p.indoor?back-.38:4);k+=.5){
       const x=p.x+k*sin(p.yaw),z=p.z-k*cos(p.yaw)
       const y=space.height(x,z,p.y+.36)
       assert(!space.move({x,y,z},0,0,.34,1.8,.19),tag+' approach at '+k)
     }
-    const x=p.x+8*sin(p.yaw),z=p.z-8*cos(p.yaw)
+    const x=p.x+back*sin(p.yaw),z=p.z-back*cos(p.yaw)
     assert(space.move({x,y:p.y,z},0,0,.34,1.8,.19),tag+' entrance back')
     entrances++
   }

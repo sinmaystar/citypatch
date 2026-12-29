@@ -91,8 +91,9 @@ function choose(point,range){
   }
 }
 
+const connections=[...data.passage.rails,...data.mall.gates]
 for(const [name,peers] of interchanges){
-  const indoor=data.passage.rails.filter(site=>peers.some(p=>p.code===site.code))
+  const indoor=connections.filter(site=>peers.some(p=>p.code===site.code))
   const exits=(byName.get(name)??[]).filter(e=>!indoor.some(g=>g.ref===e.ref))
   const options=exits.flatMap(source=>{
     const spot=choose(source,17)

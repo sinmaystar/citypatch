@@ -14,6 +14,12 @@
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
     "test/xian-passage.mjs": {},
+    "test/xian-mall.mjs": {},
+    "test/xian-lifts.mjs": {
+      "plugins": [
+        "lifts"
+      ]
+    },
     "test/xian-blocks.mjs": {},
     "test/xian-modern.mjs": {}
   },

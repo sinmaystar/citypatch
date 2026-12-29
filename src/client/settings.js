@@ -10,7 +10,7 @@ function row(parent,tag,text){
   return element
 }
 
-export function settingsMenu(g,{soundIcon,music=false,detail=false}={}){
+export function settingsMenu(g,{soundIcon,music=false,detail=false,resolution}={}){
   function build(el){
     const save=g.save
     const language=row(el,'label',navText('language'))
@@ -18,7 +18,7 @@ export function settingsMenu(g,{soundIcon,music=false,detail=false}={}){
     language.append(languagePicker(navText,'settings-language'))
     row(el,'p',navText('language.restart')).className='settings-note'
 
-    function toggle(key,name){
+    function toggle(key,name,state=save,apply){
       const line=row(el,'div',name)
       line.className='setting'
       const button=row(line,'button','')
@@ -26,11 +26,16 @@ export function settingsMenu(g,{soundIcon,music=false,detail=false}={}){
       button.dataset.opt=key
       button.setAttribute('aria-label',name)
       function draw(){
-        button.setAttribute('aria-pressed',String(save[key]))
-        button.textContent=t(save[key]?'settings.on':'settings.off')
+        button.setAttribute('aria-pressed',String(state[key]))
+        button.textContent=t(state[key]?'settings.on':'settings.off')
       }
       button.onclick=()=>{
-        save[key]=!save[key]
+        state[key]=!state[key]
+        if(apply){
+          apply()
+          draw()
+          return
+        }
         if(key==='sound'||key==='music'){
           g.audio.active=save.sound
           g.audio.score=save.music
@@ -49,6 +54,10 @@ export function settingsMenu(g,{soundIcon,music=false,detail=false}={}){
     toggle('shake',t('settings.shake'))
     if(g.plugins.preferences.has('follow'))toggle('follow',t('settings.follow'))
     if(detail&&!g.software)toggle('quality',t('settings.quality'))
+    if(resolution){
+      toggle('native',t('settings.native'),resolution,resolution.resize)
+      row(el,'p',t('settings.nativeWarning')).className='settings-note'
+    }
 
     const line=row(el,'label',t('settings.sensitivity'))
     line.className='setting sensitivity'

@@ -88,6 +88,8 @@
   "settings.shake": "Camera shake",
   "settings.follow": "Follow vehicles automatically",
   "settings.quality": "Detailed lighting and reflections",
+  "settings.native": "High-resolution photography",
+  "settings.nativeWarning": "Raises resolution and adds shadows for this session. Software rendering can be very slow. Switch it off to keep exploring.",
   "settings.on": "On",
   "settings.off": "Off",
   "settings.software": "Software rendering lowers the resolution and turns off detailed lighting.",

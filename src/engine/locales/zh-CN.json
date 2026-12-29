@@ -87,6 +87,8 @@
   "settings.shake": "镜头震动",
   "settings.follow": "驾驶时镜头自动跟随",
   "settings.quality": "高清光影与水面倒影",
+  "settings.native": "高清取景",
+  "settings.nativeWarning": "仅本次游玩提高分辨率并开启阴影。软件渲染下帧率会明显下降，取景后可关闭。",
   "settings.on": "开启",
   "settings.off": "关闭",
   "settings.software": "软件渲染模式下会自动降低分辨率、关闭高清光影。",

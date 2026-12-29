@@ -127,5 +127,15 @@ export function daylight(scene,renderer,map,touch,software){
     wet(camera,renderer.domElement.height,local.y>1600?0:state.rain)
   }
   illuminate(0)
-  return {uniforms:u,update,environment:()=>reflectedSky(scene,skyMap.image)}
+  function detail(high){
+    if(renderer.shadowMap.enabled===high)return
+    renderer.shadowMap.enabled=high
+    const materials=new Set()
+    scene.traverse(o=>{
+      if(Array.isArray(o.material))for(const m of o.material)materials.add(m)
+      else if(o.material)materials.add(o.material)
+    })
+    for(const m of materials)m.needsUpdate=true
+  }
+  return {uniforms:u,update,detail,environment:()=>reflectedSky(scene,skyMap.image)}
 }

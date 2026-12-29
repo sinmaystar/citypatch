@@ -87,6 +87,8 @@
   "settings.shake": "鏡頭震動",
   "settings.follow": "駕駛時鏡頭自動跟隨",
   "settings.quality": "高畫質光影與水面倒影",
+  "settings.native": "高畫質取景",
+  "settings.nativeWarning": "僅在本次遊玩提高解析度並開啟陰影。軟體算圖時幀率會明顯下降，取景後可關閉。",
   "settings.on": "開啟",
   "settings.off": "關閉",
   "settings.software": "軟體算圖模式會自動降低解析度並關閉高畫質光影。",

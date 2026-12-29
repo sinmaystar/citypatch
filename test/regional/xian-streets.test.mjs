@@ -13,6 +13,14 @@ const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+for(let i=0;i<4;i++){
+  const p=a=>({x:circle.x+34*Math.cos(a),z:circle.z+34*Math.sin(a)})
+  const lane=p(i*Math.PI/2),flowers=p((i+.5)*Math.PI/2)
+  const floor=data.grade(circle.x,circle.z)+.158
+  if(i!==3)assert(!data.push(lane,floor,.39,1.81,.18),'Blocked Bell Tower service path')
+  assert(space.ground(flowers.x,flowers.z)>floor+.5,'Missing sloped bed')
+  assert(data.push(flowers,floor,.39,1.81,.18),'Walked into a flower bed')
+}
 for(const row of data.southCorner.fences){
   for(const [i,p] of row.entries()){
     assert(!apron(p.x,p.z,.54))

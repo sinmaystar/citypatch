@@ -3,6 +3,7 @@ import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
 import {bitumen,granite,luminous} from '../render/finishes.js'
 import {blossoms} from './flowers.js'
 import {drawCorners} from './southCorner.js'
+import {flowerEdge,servicePath,bedHeight} from '../geo/parterre.js'
 
 const {sin,cos,abs,min,max,floor,PI}=Math
 const {x:cx,z:cz,inner,outer,r}=circle
@@ -13,57 +14,84 @@ const belt=(k,c,a,b,r,u,h,y=h)=>{
   k.face(c,segment(a,r,h),segment(b,r,h),segment(b,u,y),segment(a,u,y))
 }
 
+function hedge(soil,a,b,y,inner,outer,height,i,n,level){
+  const near=inner<43
+  const top=near?0x526624:0x567429,base=near?0x363e18:0x30461e
+  const tint=.855+.092*sin((a+b)*8)+.167*hash(i,inner)
+  const line=(angle,j)=>{
+    const v=y+height+.054*hash(j%n,outer)-.027
+    const left=inner+.04*hash(j%n,33)
+    const right=outer-.039*hash(j%n,26)
+    const p=(r,h)=>segment(angle,r,h)
+    return [p(left,y+.157),p(left+.046,v-.119),p(left+.158,v),
+      p(right-.145,v+.034),p(right-.05,v-.106),p(right,y+.157)]
+  }
+  const p=line(a,i),q=line(b,i+1)
+  for(let j=0;j<5;j++){
+    soil.face(j===0||j===4?base:top,p[j],q[j],q[j+1],p[j+1],j===2?tint:.86*tint)
+  }
+  if(servicePath(a-PI/n)||servicePath(b+PI/n)){
+    const row=servicePath(a-PI/n)?p:q
+    soil.face(base,row[0],row[1],row[4],row[5])
+    soil.face(top,row[1],row[2],row[3],row[4])
+  }
+  if(level===2)for(let j=0;j<2;j++){
+    const c=a+(b-a)*(j+.3+hash(i,j)*.31)*.5
+    const h=y+height+.08*hash(j,i,n)
+    const edge=outer+.066*hash(i,j)
+    const d=.0023+.0017*hash(i,3,j)
+    soil.face(top,segment(c-d,edge,h-.17),segment(c+d,edge,h-.17),
+      segment(c+d*.46,edge-.142,h),segment(c-d*.83,edge-.16,h+.027),tint)
+  }
+}
+
 function parterre(soil,stones,iron,lights,y,level){
-  const n=level>=2?320:level===1?184:96
-  const colors=[0x922a4f,0xf8d36c,0xac243c,0xfaca48,0x9c2242]
+  const n=level>=2?384:level===1?192:96
+  const colors=[0xe3b436,0xab1f34,0xffcf42,0xc32c3a,0xe26d28]
   const shade=[0x474738,0x4d5347,0x41453d,0x52524b]
   const stair=-PI/2
   function profile(angle){
-    const t=1/max(abs(cos(angle)),abs(sin(angle)))
-    const start=t*19.85+.62
-    const end=39.98+.23*cos(4*angle)
-    return Array.from({length:6},(_,i)=>start+(end-start)*i/5)
+    const [start,end]=flowerEdge(angle)
+    const roll=.051*sin(4*angle-.093)+.026*cos(8*angle)
+    const positions=[0,.231+roll,.44+roll,.636+roll,.87+roll*.61,1]
+    return positions.map(t=>start+(end-start)*t)
   }
-  const rise=(r,i)=>y+.242+max(0,(41-r)*.018)+.023*sin(i*36.43)+.019*sin(i*3.752)
+  const rise=(r,i)=>y+bedHeight(r)+.024*sin(i*36.43)+.02*sin(i*3.752)
   for(let i=0;i<n;i++){
     const a=stair+i*tau/n,b=a+tau/n,m=(a+b)/2
     const next=profile(b),here=profile(a)
-    const delta=min(abs(sin(m)),abs(cos(m)))
-    const opening=sin(m)<0&&abs(cos(m))<.19
     const color=shade[floor(hash(17,i)*shade.length)]
-    const foot=delta<.087||opening
+    const foot=servicePath(m)
     const p=segment(a,17.5,y+.157),q=segment(b,17.5,y+.157)
     stones.face(0xa39b85,[cx,y+.157,cz],p,q)
-    belt(stones,foot?0xa29883:0x665840,a,b,17.5,inner-.23,y+.158)
+    belt(stones,foot?0xaaa28f:0x665840,a,b,17.5,inner-.23,y+.158)
     if(!foot){
       for(let j=0;j<5;j++){
         const h=(d,k)=>segment(d,k,rise(k,k+sin(d)*4))
         const p=h(a,here[j]),q=h(b,next[j]),r=h(b,next[j+1]),s=h(a,here[j+1])
-        soil.face(colors[j],p,q,r,s,.88+.16*hash(j,i))
+        soil.face(colors[j],p,q,r,s,.894+.122*hash(j,i))
         if(!j)soil.face(0x405024,p,q,[q[0],y+.159,q[2]],[p[0],y+.159,p[2]])
         if(j===4)soil.face(0x4b611d,s,r,[r[0],y+.159,r[2]],[s[0],y+.159,s[2]])
-        if(delta<.118||opening||sin(m)<0&&abs(cos(m))<.224){
-          for(const [A,B] of [[p,s],[r,q]])soil.face(0x3a521a,A,B,[B[0],y+.159,B[2]],[A[0],y+.159,A[2]])
-        }
+        const side=(A,B)=>stones.face(0x867665,A,B,[B[0],y+.159,B[2]],[A[0],y+.159,A[2]])
+        if(servicePath(m-tau/n))side(p,s)
+        if(servicePath(m+tau/n))side(r,q)
       }
-      const h=y+.513+.018*sin(a*56)
-      belt(soil,0x42591f,a,b,40.45,40.77,y+.16,h)
-      belt(soil,0x6e872d,a,b,40.77,41.9,h,h+.012)
-      belt(soil,0x425b1a,a,b,41.9,42.21,h+.01,y+.159)
-      belt(soil,0x477025,a,b,42.21,43.9,y+.194)
-      belt(soil,0x455713,a,b,43.9,44.16,y+.176,y+.388)
-      belt(soil,0x70832d,a,b,44.16,45.49,y+.388,y+.413)
-      belt(soil,0x445c19,a,b,45.49,45.64,y+.411,y+.16)
+      hedge(soil,a,b,y,40.57,42.17,.676,i,n,level)
+      belt(soil,0x436024,a,b,42.17,44.01,y+.178)
+      hedge(soil,a,b,y,44.01,45.49,.443,i,n,level)
     }else if(level>0){
       belt(stones,0x57534b,a,b,42,42.2,y+.163)
       belt(stones,0x57534b,a,b,44.3,44.5,y+.163)
     }
     belt(stones,color,a,b,inner-.28,inner,y+.22)
     belt(stones,0x323733,a,b,inner,inner,y+.22,y+.02)
-    if(level>0&&i%4===1){
-      const [x,,z]=segment(m,42.77,y)
-      iron.box(0x3b4240,x,y+.354,z,.28,.32,.24,m)
-      lights.box(0xffd682,x,y+.523,z,.21,.04,.16,m)
+    if(level>0&&!foot&&i%(n/48)===0){
+      const [x,,z]=segment(a,42.93,y)
+      iron.box(0x3b4240,x,y+.251,z,.273,.14,.303,a)
+      iron.box(0x4c534f,x,y+.365,z,.094,.29,.141,a)
+      iron.box(0x262c2a,x,y+.503,z,.248,.22,.416,a)
+      const [u,,v]=segment(a,42.798,y)
+      lights.box(0xffd682,u,y+.522,v,.031,.164,.366,a)
     }
   }
   // Short strips of grazing light pick up the masonry and the first bed.

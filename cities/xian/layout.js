@@ -23,6 +23,7 @@ import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
 import {installLife} from './life/layout.js'
 import {southCorner} from './streets/southCorner.js'
+import {garden} from './geo/parterre.js'
 import {installPassage} from './passage/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsDistrict,districts} from './districts.js'
@@ -129,6 +130,7 @@ export function layoutSurface(bytes,description,extra){
   installZhonglou(data)
   installModern(data)
   const passage=installPassage(data)
+  garden(data)
   data.southCorner=southCorner(data)
   const sites=data.districts=districts(data)
   installLife(data)

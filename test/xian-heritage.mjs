@@ -57,3 +57,20 @@ for(const [x,z,height] of [[-60.625,-1.3125,36],[-384.375,-84.5,34],[1512.6875,4
  assert.ok(Math.abs(data.ground(x,z)-data.land(x,z)-height)<.01)
 }
 console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, walls, roof heights')
+
+const {Box3,Group,Raycaster,Vector3}=await import('three')
+const {drawHeritage}=await import('../cities/xian/heritage/view.js')
+for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
+ for(const level of [2,1,0,-1,-2]){
+  const tile=data.tile(x,z)
+  const root=new Group()
+  drawHeritage(root,data,tile,level,{})
+  const box=new Box3().setFromObject(root)
+  const ground=data.land(x,z)
+  assert.ok(Math.abs(box.max.y-ground-h)<.02,'Tower height drift on LOD '+level)
+  const trace=(u,v)=>new Raycaster(new Vector3(u,ground+1.66,v),new Vector3(0,0,-1),0,54).intersectObject(root)
+  assert.equal(trace(x,z+25).length,0,'A rendered surface seals the arch')
+  assert.ok(trace(x+7,z+25).length>0,'No masonry by the arch')
+ }
+}
+console.log('Bell and drum towers: rendered tunnel clearances and skyline at every level')

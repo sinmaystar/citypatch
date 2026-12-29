@@ -1,0 +1,359 @@
+import * as T from 'three'
+import halls from './halls.json' with {type:'json'}
+import inscriptions from './inscriptions.json' with {type:'json'}
+
+const {PI,cos,sin}=Math
+const size=256
+export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
+ return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
+}
+const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
+export function tablet(text){
+ const index=messages.indexOf(inscriptions[text]||text)
+ return paint(0xffffff,1.7,16+index,.14)
+}
+
+export const M={
+ brick:paint(0xbab7af,.73,1,.09,1),dark:paint(0x54493f,.1,1),
+ loess:paint(0xd7b28d,1.5,2,.03,2),ash:paint(0xb2a497,.78,2,.035,2),
+ coping:paint(0xa59686,.6,1,.06),stone:paint(0xc7bba7,.82,3,.11),
+ marble:paint(0xe6dbc2,1.23,3,.12),walk:paint(0xa59785,.39,11,.12),
+ emerald:paint(0x477958,.14,4,.55),slate:paint(0x726e68,.13,4,.21),
+ beam:paint(0xffffff,3.25,5,.19),brocade:paint(0xd9caa8,3.48,6,.12),
+ screen:paint(0xffe9cf,1.46,7,.09),fret:paint(0xb7c1aa,1.98,8,.2),
+ drip:paint(0xffffff,2.6,9,.16),teeth:paint(0xc8b098,.87,10),
+ border:paint(0xc9bca7,.87,12),scroll:paint(0xecc479,2.74,12,.17),
+ gable:paint(0xffffff,1.65,13),drum:paint(0xffffff,1.41,14),lattice:paint(0xe1d2bf,.9,15),
+ lacquer:paint(0xa73120,1.58,0,.46),red:paint(0x882419,1.32,0,.13),
+ walnut:paint(0x582d1a,2.3,3,.11),soffit:paint(0x5c442d,2.8,3),
+ lime:paint(0xe2cbab,1.28,3),teal:paint(0x49756a,2.05,0,.13),
+ jade:paint(0x436e54,1.1,0,.46),metal:paint(0x6f5738,.61,3,.7),
+ gilt:paint(0xf0be59,2.25,0,.95),bronze:paint(0xb58942,2,3,.6),
+ ink:paint(0x241915,.28),lamp:paint(0xffd789,5.8,0,.05),
+ flame:paint(0xd62d14,1.55,0,.32),amber:paint(0xffc464,4.65),
+ void:paint(0x1c1411,.15),glass:paint(0x354143,.46,0,.36)
+}
+
+// Small repeatable prints. Separate array layers preserve the right mip
+// and avoid bleeding between a narrow name board and a neighbouring roof.
+function prints(){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=size
+ const g=canvas.getContext('2d',{willReadFrequently:true})
+ const bytes=new Uint8Array(size*size*4*(16+messages.length))
+ let seed=273
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>8)/16777216
+ const gray=v=>'rgb('+v+','+v+','+v+')'
+ function rect(color,x=0,y=0,w=256,h=256){
+  g.fillStyle=color
+  g.fillRect(x,y,w,h)
+ }
+ function line(color,width,...xy){
+  g.beginPath()
+  for(let i=0;i<xy.length;i+=2)g.lineTo(xy[i],xy[i+1])
+  g.strokeStyle=color
+  g.lineWidth=width
+  g.stroke()
+ }
+ function disc(color,x,y,r){
+  g.fillStyle=color
+  g.beginPath()
+  g.arc(x,y,r,0,2*PI)
+  g.fill()
+ }
+ const store=(i,grain=0)=>{
+  const pixels=g.getImageData(0,0,256,256).data
+  if(grain)for(let j=0;j<pixels.length;j+=4){
+   const v=(random()-.64)*grain
+   pixels[j]+=v;pixels[j+1]+=v;pixels[j+2]+=v
+  }
+  bytes.set(pixels,i*256*256*4)
+  g.clearRect(0,0,256,256)
+ }
+ rect('#fff')
+ store(0)
+ for(let m=1;m<3;m++){
+  rect(m===1?'#918f8c':'#a5998a')
+  const pitch=m===1?8:10
+  const w=256/pitch
+  for(let row=0;row<32;row++){
+   for(let j=0;j<pitch;j++){
+    const x=(j-(row%2)*.5)*w,y=row*8
+    const v=205+random()*38
+    const base=m===1?gray(v):'rgb('+v+','+(v-4)+','+(v-7)+')'
+    for(const u of (x<0?[x,x+256]:[x])){
+     rect('#49433e',u,y+.2,w-.7,7.5)
+     rect(base,u+.4,y+.8,w-1.2,6.75)
+     rect('#fff6',u+.5,y+1,w-1.6,.63)
+     if(random()<.3)rect('#231a1640',u+random()*w*.72,y+random()*5,w*.25,1.5)
+    }
+   }
+  }
+  store(m,39)
+ }
+ // Periodic multi-scale noise for firing marks and mineral streaks.
+ const noise=new Float32Array(65536)
+ for(const step of [64,32,16,8,4,2,1]){
+  const cells=256/step,src=Float32Array.from({length:cells*cells},random)
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+   const i=Math.floor(x/step),j=Math.floor(y/step),u=x/step-i,v=y/step-j
+   const a=j*cells,b=((j+1)%cells)*cells,k=(i+1)%cells
+   noise[y*256+x]+=((src[a+i]*(1-u)+src[a+k]*u)*(1-v)+(src[b+i]*(1-u)+src[b+k]*u)*v-.5)*(.28+step/135)
+  }
+ }
+ const pixels=g.createImageData(256,256)
+ for(let i=0;i<65536;i++){
+  const j=i*4
+  pixels.data[j]=pixels.data[j+1]=pixels.data[j+2]=206+111*noise[i]
+  pixels.data[j+3]=255
+ }
+ g.putImageData(pixels,0,0)
+ store(3)
+ for(let i=0;i<8;i++){
+  const x=i*32,grad=g.createLinearGradient(x,0,x+32,0)
+  for(const [at,v] of [[0,196],[.18,172],[.25,99],[.30,153],[.39,254],[.62,223],[.74,96],[.85,171],[1,196]])grad.addColorStop(at,gray(v))
+  rect(grad,x,0,32,256)
+  for(let j=0;j<8;j++){
+   const y=j*32
+   rect('#261b1255',x,y,32,2.1)
+   rect('#fff8',x,y-1,32,1.2)
+   rect('#fefaeb1c',x+9,y+2,11,30*random())
+   rect('#fff8',x+9,y+10,13,1.3)
+   rect('#221e1755',x+9,y+11.5,13,2.5)
+  }
+ }
+ store(4,18)
+ const cream='#eac881',gold='#cb9644',navy='#1c3557',green='#214e43'
+ function rosette(x,y,r){
+  disc(cream,x,y,r)
+  disc(navy,x,y,r*.89)
+  for(let i=0;i<8;i++)disc(gold,x+r*.56*cos(i*PI/4),y+r*.56*sin(i*PI/4),r*.2)
+  disc(cream,x,y,r*.29)
+  disc('#a63623',x,y,r*.13)
+ }
+ for(const layer of [5,6]){
+  rect(layer===5?navy:'#685236')
+  for(const y of [6,28,218,244])rect(gold,0,y,256,5)
+  rect(layer===5?green:'#886137',0,46,256,165)
+  line(cream,4,0,59,66,59,88,88,168,88,190,59,256,59)
+  line(cream,4,0,196,66,196,88,167,168,167,190,196,256,196)
+  for(const dir of [-1,1]){
+   g.save()
+   g.translate(128,128)
+   g.scale(dir,1)
+   for(let i=0;i<4;i++){
+    g.beginPath()
+    g.moveTo(18,20-i*7)
+    g.bezierCurveTo(46,44-i*8,53,-74+i*7,79,-43+i*5)
+    g.bezierCurveTo(96,-27+i*5,56,-15+i*3,94,13+i*7)
+    g.bezierCurveTo(116,36+i*4,119,-28+i*5,106,-7)
+    g.strokeStyle=i%2?cream:gold
+    g.lineWidth=2.1
+    g.stroke()
+   }
+   g.scale(.64,1)
+   rosette(183,0,25)
+   rosette(95,17,18)
+   g.restore()
+  }
+  g.save()
+  g.translate(128,128)
+  g.scale(.45,1)
+  rosette(0,0,layer===5?66:37)
+  g.restore()
+  for(let j=0;j<16;j++)disc(cream,j*16+7,17,3.5)
+  store(layer,40)
+ }
+ rect('#290f0b')
+ for(let i=-8;i<17;i++){
+  line('#a0452b',4,i*32,0,i*32-256,256)
+  line('#8e301b',4,i*32,0,i*32+256,256)
+ }
+ for(let i=0;i<16;i++)for(let j=0;j<16;j++)if((i+j)%2===0)disc('#d2934d',i*16,j*16,2.4)
+ store(7)
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+  const x=128*i,y=128*j
+  rect(green,x,y,128,11)
+  rect(green,x,y,11,128)
+  line(green,11,x+35,y,x+35,y+42,x+98,y+42,x+98,y+93,x+67,y+93,x+67,y+65)
+  line(green,11,x+35,y+128,x+35,y+68,x+5,y+68)
+  line(green,11,x+67,y+4,x+67,y+26)
+  line(green,11,x+95,y+5,x+95,y+42)
+ }
+ store(8)
+ rect('#5d2911')
+ for(let i=0;i<4;i++){
+  const x=64*i
+  rect('#522016',x,0,64,74)
+  disc('#18281a',x+32,54,31)
+  disc('#6d9971',x+32,54,27)
+  disc(green,x+32,54,22)
+  disc('#a79956',x+32,54,10)
+  line('#bc8744',6,x,92,x+32,144,x+64,92)
+  rect('#27170c',x,147,64,109)
+  rect('#b36e30',x+12,156,40,85)
+  rect(cream,x+17,165,30,61)
+  rect('#80501e',x+22,174,20,43)
+ }
+ store(9,22)
+ rect('#625648')
+ for(let i=0;i<8;i++){
+  const x=i*32
+  g.fillStyle='#d4c7b7'
+  g.beginPath();g.moveTo(x,0);g.lineTo(x+32,0);g.lineTo(x+16,256);g.closePath();g.fill()
+  line('#f6f1e1',3,x,0,x+16,256)
+ }
+ store(10,27)
+ rect('#827968')
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  rect(gray(221+random()*20),64*i+1,64*j+1,62,62)
+  rect('#fff9',64*i+1,64*j+1,62,1)
+ }
+ store(11,30)
+ rect('#a69278')
+ for(let i=0;i<4;i++){
+  const x=i*64
+  line('#635647',11,x,188,x+19,188,x+19,57,x+52,57,x+52,188,x+64,188)
+  line('#f7f0da',9,x,168,x+16,168,x+16,37,x+49,37,x+49,168,x+64,168)
+ }
+ store(12,19)
+ rect('#9d4930')
+ for(const sign of [-1,1]){
+  g.save()
+  g.translate(128,230);g.scale(sign*.65,1)
+  for(let i=0;i<4;i++){
+   g.beginPath()
+   const y=i*22
+   g.moveTo(0,-y)
+   g.bezierCurveTo(104,-140+y,53,24,147,-5)
+   g.strokeStyle=cream;g.lineWidth=3;g.stroke()
+  }
+  g.restore()
+ }
+ rosette(128,108,17)
+ line(cream,2,128,40,128,95)
+ store(13,12)
+ rect('#a52418')
+ disc('#592019',128,128,127)
+ disc('#ceb37f',128,128,110)
+ disc('#e2cca4',128,128,102)
+ for(let i=0;i<40;i++)disc(gold,128+116*cos(i*PI/20),128+116*sin(i*PI/20),4.7)
+ store(14,27)
+ for(let i=-4;i<8;i++){
+  line('#a9957b',15,i*64,0,i*64-256,256)
+  line('#c8b598',15,i*64,0,i*64+256,256)
+ }
+ store(15)
+ for(let i=0;i<messages.length;i++){
+  const text=[...messages[i]].reverse()
+  rect(gold)
+  rect('#12244d',4,6,248,244)
+  g.font='bold 80px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
+  g.textAlign='center'
+  g.textBaseline='middle'
+  g.save()
+  g.scale(2.8/text.length,2.1)
+  for(let j=0;j<text.length;j++){
+   const a=(j+.5)*256/2.8
+   g.fillStyle='#16100a'
+   g.fillText(text[j],a+1,63)
+   g.fillStyle='#ffcc68'
+   g.fillText(text[j],a,61)
+  }
+  g.restore()
+  store(i+16,10)
+ }
+ const texture=new T.DataArrayTexture(bytes,256,256,16+messages.length)
+ texture.wrapS=texture.wrapT=T.RepeatWrapping
+ texture.magFilter=T.LinearFilter
+ texture.minFilter=T.LinearMipmapLinearFilter
+ texture.generateMipmaps=true
+ texture.colorSpace=T.SRGBColorSpace
+ texture.anisotropy=4
+ texture.needsUpdate=true
+ return texture
+}
+
+const materials=new WeakMap()
+let patterns
+export function finish(uniforms){
+ if(materials.has(uniforms))return materials.get(uniforms)
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true})
+ mat.customProgramCacheKey=()=> 'xian_heritage'
+ mat.onBeforeCompile=shader=>{
+  patterns??=prints()
+  const {sgNight,sgLightDir,sgWet}=uniforms
+  Object.assign(shader.uniforms,{sgNight,sgLightDir,sgWet,xaPrint:{value:patterns}})
+  const varyings=`
+   varying vec3 xaWorld;
+   varying vec2 xaUV;
+   varying vec4 xaTint;
+   varying vec4 xaFinish;
+  `
+  shader.vertexShader=varyings+`
+   attribute vec4 pigment;
+   attribute vec4 inlay;
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   xaWorld=position;
+   xaUV=vec2(uv.x,-uv.y);
+   xaTint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
+   xaFinish=inlay*vec4(1.,.05,.00392157,1.);
+  `)
+  shader.fragmentShader=varyings+`
+   uniform highp sampler2DArray xaPrint;
+   uniform float sgNight,sgWet;
+   uniform vec3 sgLightDir;
+  `+shader.fragmentShader.replace('#include <color_fragment>',`
+   float layer=xaFinish.x;
+   vec4 art=texture(xaPrint,vec3(xaUV,layer));
+   float gloss=xaFinish.z;
+   float power=xaFinish.y;
+   float lamp=xaFinish.w;
+   if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.22);
+   vec3 tint=xaTint.rgb*art.rgb;
+   vec3 lampColor=vec3(1.,.53,.175);
+   if(lamp>.5){
+    vec2 uv=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
+    float stain=texture(xaPrint,vec3(uv*vec2(.077,.109),3.)).r;
+    float bloom=texture(xaPrint,vec3(uv*.39,3.)).r;
+    tint*=.64+.36*stain+.18*bloom;
+    if(lamp>1.5){
+     tint*=1.-.59*smoothstep(.58,.81,1.-stain*.61-bloom*.39);
+     power*=.83+.17*cos(uv.x*1.65);
+     lampColor=vec3(1.,.47,.108);
+    }else{
+     float pool=.5+.5*cos(uv.x*.8);
+     float height=clamp(-xaUV.y*.47,0.,1.);
+     power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
+     tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
+    }
+   }
+   diffuseColor.rgb=tint*xaTint.a*(1.-.25*sgWet);
+   if(art.a<.36)discard;
+   float relief=dot(art.rgb,vec3(.3,.55,.15));
+   if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655);
+   totalEmissiveRadiance=power*sgNight*lampColor*
+    (tint+.13*vec3(dot(tint,vec3(.3,.55,.15))))*mix(.51,1.,xaTint.a);
+   totalEmissiveRadiance+=(1.-sgNight)*min(power,2.)*.089*tint;
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
+   vec3 r1=cross(dv,normal),r2=cross(normal,du);
+   float det=max(abs(dot(du,r1)),.00000005);
+   float depth=(layer>.5&&layer<4.5)?.018:.001;
+   normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
+  `).replace('#include <opaque_fragment>',`
+   vec3 sun=mat3(viewMatrix)*sgLightDir;
+   vec3 eye=normalize(vViewPosition);
+   float shininess=16.+gloss*90.;
+   float spec=pow(max(0.,dot(normal,normalize(sun+eye))),shininess);
+   float rim=pow(max(0.,1.-dot(eye,normal)),4.);
+   float coat=gloss+sgWet*.34;
+   outgoingLight+=coat*(1.-sgNight)*(vec3(1.,.87,.69)*spec*.53+vec3(.13,.2,.26)*rim);
+   #include <opaque_fragment>
+  `)
+ }
+ materials.set(uniforms,mat)
+ return mat
+}

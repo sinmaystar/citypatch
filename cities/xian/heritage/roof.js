@@ -1,0 +1,146 @@
+import {M,paint} from './finishes.js'
+
+const green=paint(0x31553d,.65,3,.42)
+const grey=paint(0x625f55,.44,3,.29)
+const tileCap=paint(0x829f78,1.73,0,.46)
+
+function crest(g,a,b,r,p){
+ g.rod(a,b,r,p,g.level>=1?6:4,r,false)
+}
+
+function beast(g,[x,y,z],scale,p){
+ const a=(u,v,w)=>[x+u*scale,y+v*scale,z+w*scale]
+ g.rod(a(-.08,.11,-.08),a(.11,.19,.11),.1*scale,p,5,.08*scale,false)
+ g.rod(a(.06,.1,.06),a(.09,.31,.09),.057*scale,p,4,.085*scale,false)
+ g.rod(a(.09,.3,.09),a(.18,.26,.18),.074*scale,p,4,.045*scale,false)
+ g.rod(a(-.05,.07,-.05),a(-.14,.26,-.14),.067*scale,p,4,.02*scale,false)
+}
+
+function chime(g,[x,y,z]){
+ g.rod([x,y,z],[x,y-.29,z],.015,M.metal,4,.015,false)
+ g.rod([x,y-.26,z],[x,y-.46,z],.061,M.bronze,6,.14,false)
+ g.rod([x,y-.46,z],[x,y-.59,z],.017,M.metal,4,.034,false)
+}
+
+function gable(batch,site,w,d,bottom,top,ridge,large){
+ const detail=batch.level>0
+ const rows=detail?8:3
+ const rise=t=>bottom+(top-bottom)*(.38*t+.62*t*t)
+ const pitch=t=>rise(t)+(large?.55:.26)*t*t*t
+ for(let i=0;i<4;i++){
+  const g=batch.facade(site,i)
+  if(i%2){
+   const f=w-.19
+   for(const sign of [-1,1])for(let k=0;k<rows;k++){
+    const t=k/rows,u=(k+1)/rows,x=sign*d*(1-t),z=sign*d*(1-u)
+    const h=pitch(t),y=pitch(u)
+    const qa=(x/d+1)*.5,qb=(z/d+1)*.5
+    g.quad(M.gable,[x,bottom,f],[z,bottom,f],[z,y,f],[x,h,f],
+     [qa,0,qb,0,qb,(y-bottom)/(top-bottom+.55),qa,(h-bottom)/(top-bottom+.55)])
+    if(batch.level>=0)crest(g,[x,h-.1,w],[z,y-.1,w],large?.17:.095,ridge)
+   }
+  }else{
+   const n=detail?8:4
+   const point=(a,t)=>[a*w,rise(t)+(pitch(t)-rise(t))*Math.pow(a,8),d*(1-t)]
+   for(let k=0;k<rows;k++)for(let j=0;j<n;j++){
+    const t=k/rows,u=(k+1)/rows,a=2*j/n-1,b=2*(j+1)/n-1
+    g.quad(M.slate,point(a,t),point(b,t),point(b,u),point(a,u),[a*w*.55,t*d*.5,b*w*.55,u*d*.5])
+   }
+   if(!detail&&large){
+    const y=pitch(1)
+    g.quad(ridge,[w-.49,y,0],[w+.21,y,0],[w+.11,y+.94,0],[w-.22,y+1.27,0])
+   }
+   if(batch.level>=0){
+    for(let j=0;j<n;j++){
+     const a=2*j/n-1,b=2*(j+1)/n-1
+     const p=point(a,1),q=point(b,1)
+     p[2]=q[2]=.08
+     g.beam(p[0],p[1]-.08,q[0],q[1]-.08,.073,large?.48:.24,.16,ridge)
+    }
+    if(detail){
+     const y=pitch(1),s=large?.978:.58
+     g.rod([w-.27,y,0],[w+.17*s,y+.95*s,0],.38*s,ridge,6,.17*s)
+     g.rod([w+.17*s,y+.89*s,0],[w-.15*s,y+1.27*s,0],.18*s,ridge,5,.045*s)
+     g.rod([w-.36*s,y+.56*s,0],[w-.67*s,y+.53*s,0],.21*s,ridge,5,.09*s)
+    }
+   }
+  }
+ }
+}
+
+// A concave roof section swept round four hips. The corner lift and pitch
+// vary independently. An optional half-gable continues above the hip line.
+export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
+ const {level}=batch
+ const large=site.id!=='hall'
+ const rows=level===2?(large?7:4):level===1?4:level===0?3:2
+ const cols=level===2?(large?20:10):level===1?12:level===0?8:4
+ const cap=glazed?green:grey,skin=glazed?M.emerald:M.slate
+ const thickness=large?.365:.238
+ const details=level===2&&large
+ for(let i=0;i<4;i++){
+  const g=batch.facade(site,i)
+  const span=i%2?d:w,edge=i%2?w:d
+  const point=(u,t,dy=0)=>{
+   const y=eave+rise*(.32*t+.68*t*t)+kick*Math.pow(u,8)*(1-t)*(1-t)
+   return [u*(span-run*t),y+dy,edge-run*t]
+  }
+  for(let j=0;j<cols;j++){
+   const a=j*2/cols-1,b=(j+1)*2/cols-1
+   for(let k=0;k<rows;k++){
+    const t=k/rows,s=(k+1)/rows
+    const A=point(a,t),B=point(b,t),C=point(b,s),D=point(a,s)
+    const u=t*run*.5,v=s*run*.5
+    const shade=[1-.18*t,1-.18*t,1-.18*s,1-.18*s]
+    g.quad(skin,A,B,C,D,[A[0]*.57,u,B[0]*.57,u,C[0]*.57,v,D[0]*.57,v],shade)
+    if(k<3||run<6){
+     g.quad(M.soffit,point(a,t,-thickness),point(b,t,-thickness),
+      point(b,s,-thickness),point(a,s,-thickness),undefined,[.9,.9,.63,.63])
+    }
+   }
+   const x=a*span,y=b*span
+   g.quad(M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),[x*1.12,0,y*1.12,1])
+   if(details){
+    const left=point(a,0),right=point(b,0)
+    crest(g,left,right,.043,glazed?tileCap:grey)
+    crest(g,point(a,0,-thickness),point(b,0,-thickness),.031,M.bronze)
+   }
+  }
+  if(level>=0&&large)for(let j=0;j<rows;j++){
+   const t=j/rows,u=(j+1)/rows
+   crest(g,point(1,t,.09),point(1,u,.09),.184,cap)
+   if(details){
+    crest(g,point(1,t,.24),point(1,u,.24),.058,glazed?tileCap:grey)
+    crest(g,point(1,t,.47),point(1,u,.47),.008,M.metal)
+    crest(g,point(1,t,.2),point(1,t,.47),.012,M.metal)
+   }
+  }
+  if(details){
+   const n=Math.round(span*2/.224)
+   for(let k=0;k<n;k++){
+    const u=(k+.5)/n*2-1
+    const [x,y,z]=point(u,0)
+    g.quad(glazed?tileCap:grey,[x-.066,y-.025,z-.017],[x+.066,y-.025,z-.017],
+     [x+.054,y-.058,z+.11],[x-.054,y-.058,z+.11])
+    g.wall(x-.054,y-.163,x+.054,y-.057,z+.11,cap)
+    if(glazed){
+     // Tile rolls rise out of each eaves disc and meet the diagonal hip.
+     const end=Math.min((span-Math.abs(x)-.12)/run,run>7?1:.62)
+     const at=(t,dx,h)=>point((x+dx)/(span-run*t),t,h)
+     for(let j=0;j<rows&&j/rows<end;j+=run>7?1:2){
+      const t=j/rows,v=Math.min(end,(j+(run>7?1:2))/rows)
+      for(const side of [-.063,.063]){
+       g.quad(cap,at(t,side,-.02),at(t,0,.078),at(v,0,.078),at(v,side,-.02),[0,.1,1,.88])
+      }
+     }
+    }
+   }
+   for(let k=0;k<8;k++){
+    const t=(.11+k*.28)/run
+    if(t<.84)beast(g,point(1,t,.224),k===7?1.74:.85,cap)
+   }
+   chime(g,point(1,0,-.2))
+  }
+ }
+ if(peak)gable(batch,site,w-run,d-run,eave+rise,peak,cap,large)
+}

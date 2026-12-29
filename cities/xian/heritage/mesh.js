@@ -1,0 +1,123 @@
+import * as T from 'three'
+import {face} from './layout.js'
+
+// All work on one vector tile shares an indexed mesh. Vertices are local to
+// a facade until the last write, so a metre means the same on every side.
+export class Masonry{
+ constructor(level){
+  this.level=level
+  this.used=0
+  this.allocate(1024)
+ }
+ allocate(points){
+  const attrs=new Float32Array(points*5),finish=new Uint8Array(points*8)
+  if(this.attrs){
+   attrs.set(this.attrs)
+   finish.set(this.finish)
+  }
+  this.attrs=attrs
+  this.finish=finish
+ }
+ facade(site,i=0){
+  return new Facade(this,face(site,i))
+ }
+ mesh(material){
+  const count=this.used
+  const a=new T.InterleavedBuffer(this.attrs.slice(0,count*5),5)
+  const b=new T.InterleavedBuffer(this.finish.slice(0,count*8),8)
+  const ix=count>65535?new Uint32Array(count*1.5):new Uint16Array(count*1.5)
+  for(let i=0,j=0;i<count;i+=4){
+   ix[j++]=i;ix[j++]=i+1;ix[j++]=i+2
+   ix[j++]=i;ix[j++]=i+2;ix[j++]=i+3
+  }
+  const g=new T.BufferGeometry()
+  g.setIndex(new T.BufferAttribute(ix,1))
+  g.setAttribute('position',new T.InterleavedBufferAttribute(a,3,0))
+  g.setAttribute('uv',new T.InterleavedBufferAttribute(a,2,3))
+  g.setAttribute('pigment',new T.InterleavedBufferAttribute(b,4,0,true))
+  g.setAttribute('inlay',new T.InterleavedBufferAttribute(b,4,4,false))
+  const mesh=new T.Mesh(g,material)
+  mesh.name='Xi’an heritage'
+  mesh.castShadow=mesh.receiveShadow=this.level>=0
+  return mesh
+ }
+}
+
+const unit=[0,0,1,1]
+class Facade{
+ constructor(batch,frame){
+  this.batch=batch
+  this.frame=frame
+  this.level=batch.level
+ }
+ quad(p,a,b,c,d,uv=unit,shade){
+  const batch=this.batch
+  const {site,c:cos,s:sin}=this.frame
+  if(batch.used*5===batch.attrs.length)batch.allocate(batch.used*2)
+  const {attrs,finish}=batch
+  let j=batch.used*5,k=batch.used*8
+  for(let i=0;i<4;i++){
+   const pt=i===0?a:i===1?b:i===2?c:d
+   attrs[j++]=site.x+cos*pt[0]-sin*pt[2]
+   attrs[j++]=site.y+pt[1]
+   attrs[j++]=site.z+sin*pt[0]+cos*pt[2]
+   attrs[j++]=uv.length===8?uv[i*2]:uv[i===0||i===3?0:2]
+   attrs[j++]=uv.length===8?uv[i*2+1]:uv[i<2?1:3]
+   finish[k++]=p.rgb>>16
+   finish[k++]=p.rgb>>8
+   finish[k++]=p.rgb
+   finish[k++]=shade?255*shade[i]:255
+   finish[k++]=p.layer
+   finish[k++]=p.light
+   finish[k++]=p.gloss
+   finish[k++]=p.lamp
+  }
+  batch.used+=4
+ }
+ wall(x1,y1,x2,y2,z,p,uv,shade){
+  this.quad(p,[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z],uv,shade)
+ }
+ floor(x1,z1,x2,z2,y,p,uv,shade){
+  this.quad(p,[x1,y,z2],[x2,y,z2],[x2,y,z1],[x1,y,z1],uv,shade)
+ }
+ box(x,y,z,w,h,d,p){
+  const l=x-w/2,r=x+w/2,f=z+d/2,b=z-d/2,t=y+h
+  this.wall(l,y,r,t,f,p)
+  this.wall(r,y,l,t,b,p)
+  this.quad(p,[r,y,f],[r,y,b],[r,t,b],[r,t,f])
+  this.quad(p,[l,y,b],[l,y,f],[l,t,f],[l,t,b])
+  this.floor(l,b,r,f,t,p)
+  this.floor(l,f,r,b,y,p)
+ }
+ // A polygonal column, turned ornament or ridge. The end radius can differ.
+ rod(a,b,r,p,n=6,end=r,caps=true){
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
+  const l=Math.sqrt(dx*dx+dy*dy+dz*dz),q=Math.sqrt(dx*dx+dz*dz)
+  const u=q?dz/q:1,v=q?-dx/q:0
+  const f=dy*v/l,g=(dz*u-dx*v)/l,h=-dy*u/l
+  let prev,next
+  for(let i=0;i<=n;i++){
+   const angle=i*2*Math.PI/n,c=Math.cos(angle),s=Math.sin(angle)
+   const x=u*c+f*s,y=g*s,z=v*c+h*s
+   const lo=[a[0]+x*r,a[1]+y*r,a[2]+z*r]
+   const hi=[b[0]+x*end,b[1]+y*end,b[2]+z*end]
+   if(i){
+    this.quad(p,prev,lo,hi,next,[(i-1)/n,0,i/n,1])
+    if(caps){
+     this.quad(p,a,lo,prev,a)
+     this.quad(p,b,next,hi,b)
+    }
+   }
+   prev=lo
+   next=hi
+  }
+ }
+ // Extrude a rectangular beam along a run in the facade plane.
+ beam(x1,y1,x2,y2,v,h,d,p,uv){
+  const f=v+d/2,b=v-d/2
+  this.quad(p,[x1,y1,f],[x2,y2,f],[x2,y2+h,f],[x1,y1+h,f],uv)
+  this.quad(p,[x1,y1,b],[x2,y2,b],[x2,y2+h,b],[x1,y1+h,b],uv)
+  this.quad(p,[x1,y1+h,f],[x2,y2+h,f],[x2,y2+h,b],[x1,y1+h,b])
+  this.quad(p,[x1,y1,f],[x2,y2,f],[x2,y2,b],[x1,y1,b])
+ }
+}

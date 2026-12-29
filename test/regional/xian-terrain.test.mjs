@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {terrain} from '../../cities/xian/terrain/ground.js'
-import {mountains} from '../../cities/xian/terrain/outlook.js'
+import {mountains,ridgeView} from '../../cities/xian/terrain/outlook.js'
 import {outline,massing} from '../../cities/xian/terrain/massing.js'
 
 const slope=(x,z)=>.016*x-.037*z+394
@@ -46,6 +46,42 @@ for(const compact of [true,false]){
   }
   assert(midpoints>0)
   assert.equal(area,4*(86016**2-1024**2),'Overlapping or absent ridges')
+  const original=grid.index.array.slice()
+  const update=ridgeView(grid)
+  const eye=new T.PerspectiveCamera(59,16/9,.094,22000)
+  const v=new T.Vector3()
+  for(const [yaw,pitch,roll,aspect,fov] of [
+    [0,0,0,16/9,59],[.02,.018,0,16/9,59],[1.8,.36,.08,393/852,81],
+    [-2.38,-.53,.49,1.42,66],[.3,-1.56,.4,1.28,66],[2.71,-.17,.21,2.35,23]
+  ]){
+    eye.rotation.set(pitch,yaw,roll,'YXZ')
+    eye.aspect=aspect
+    eye.fov=fov
+    eye.updateProjectionMatrix()
+    eye.updateMatrixWorld()
+    update(eye)
+    const count=grid.drawRange.count
+    if(!yaw)assert(count<original.length*.35)
+    if(pitch< -1.5)assert.equal(count,original.length)
+    let kept=0
+    for(let i=0;i<original.length;i+=6){
+      const k=original[i]
+      if(kept<count&&grid.index.getX(kept)===k){
+        for(let j=0;j<6;j++)assert.equal(grid.index.getX(kept++),original[i+j])
+        continue
+      }
+      // Both extremes of the moving origin. The projection clamps the
+      // depth after displacement, so check even beyond the scene far plane.
+      if(i%78!==0)continue
+      for(const offset of [-512,512])for(const h of [-3450,3400]){
+        v.set(p.getX(k)+offset,h,p.getZ(k)-offset).applyMatrix4(eye.matrixWorldInverse)
+        if(v.z>=0)continue
+        v.applyMatrix4(eye.projectionMatrix)
+        assert(Math.abs(v.x)>1||Math.abs(v.y)>1,'A ridge vanished inside the viewport')
+      }
+    }
+    assert.equal(kept,count,'Ridges changed drawing order')
+  }
   grid.dispose()
 }
 

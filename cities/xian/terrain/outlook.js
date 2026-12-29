@@ -102,6 +102,55 @@ export function mountains(compact){
   return geometry
 }
 
+// The mountains are projected onto the far plane. A normal frustum test
+// would discard ridges beyond the street camera's 22 km clipping distance.
+// Bound the horizontal view by a cone through the four viewport corners.
+// A square stays in the original, outside-in order if any part could enter
+// that cone, including the half-kilometre snap of the moving grid origin.
+export function ridgeView(geometry){
+  const index=geometry.index.setUsage(T.DynamicDrawUsage)
+  const cells=index.array.slice(),points=geometry.attributes.position.array
+  const turn=.021,padding=2*turn
+  let previousX=0,previousZ=0,previousWidth=-1
+  function choose(x,z,angle){
+    const full=angle+padding>=Math.PI/2
+    if(full){
+      if(previousWidth===Infinity)return
+      index.array.set(cells)
+      previousWidth=Infinity
+      geometry.setDrawRange(0,cells.length)
+    }else{
+      if(abs(angle-previousWidth)<turn&&x*previousX+z*previousZ>Math.cos(turn))return
+      previousX=x
+      previousZ=z
+      previousWidth=angle
+      const s=Math.sin(angle+padding),c=Math.cos(angle+padding)
+      const output=index.array
+      let out=0
+      for(let i=0;i<cells.length;i+=6){
+        const k=cells[i]*3,half=points[k+1]*.5
+        const a=points[k]+half,b=points[k+2]+half
+        const side=abs(a*z-b*x),front=a*x+b*z
+        if(side*c-front*s>Math.SQRT2*(512+half))continue
+        for(let j=0;j<6;j++)output[out++]=cells[i+j]
+      }
+      geometry.setDrawRange(0,out)
+    }
+    index.clearUpdateRanges()
+    index.addUpdateRange(0,geometry.drawRange.count)
+    index.needsUpdate=true
+  }
+  return camera=>{
+    const lens=camera.projectionMatrix.elements
+    const view=camera.matrixWorld.elements
+    const horizontal=Math.hypot(view[8],view[10])
+    if(!camera.isPerspectiveCamera||horizontal<.001)return choose(0,0,Infinity)
+    const diagonal=Math.hypot((1+abs(lens[8]))/lens[0],(1+abs(lens[9]))/lens[5])
+    const spread=diagonal/(Math.hypot(1,diagonal)*horizontal)
+    choose(-view[8]/horizontal,-view[10]/horizontal,Math.asin(Math.min(1,spread)))
+  }
+}
+
 export function outlook(scene,data,u,compact){
   const {samples,distant,meta}=data.region
   const relief=new T.ShaderMaterial({
@@ -167,5 +216,8 @@ export function outlook(scene,data,u,compact){
   distantRidges.renderOrder=-7
   distantRidges.frustumCulled=false
   distantRidges.name='Qinling, Lishan and the Guanzhong plain'
-  scene.add(distantRidges)
+  const view=new T.LOD()
+  view.update=ridgeView(distantRidges.geometry)
+  view.add(distantRidges)
+  scene.add(view)
 }

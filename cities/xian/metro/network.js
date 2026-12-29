@@ -49,10 +49,10 @@ function boards(q,layer,ring){
   const mounts=[]
   for(const dir of [-1,1]){
     if(!ring&&(dir===1&&q.terminal||dir===-1&&!q.index))continue
-    const u=-dir*(EDGE-.49)
-    for(const v of [-54,-13.8,14.87,54]){
-      mounts.push({dir,layer,x:q.x+u*q.rx+v*q.fx,z:q.z+u*q.rz+v*q.fz,y:q.y+2.32,
-        yaw:atan2(dir*q.rx,dir*q.rz),width:1.96,height:.47})
+    const u=-dir*(EDGE-.256)
+    for(const v of [-54,-13.8,17.1,54]){
+      mounts.push({dir,layer,x:q.x+u*q.rx+v*q.fx,z:q.z+u*q.rz+v*q.fz,y:q.y+2.39,
+        yaw:atan2(dir*q.rx,dir*q.rz),width:1.78,height:.414})
     }
   }
   return mounts
@@ -108,6 +108,7 @@ function alignment(data,{number,stations:source,points,colour,loopEnd},i,earlier
     const [x,z,dx,dz]=point,len=hypot(dx,dz)
     const gates=data.metro.stops.get(row.code).map(({x,y,z,yaw,ref})=>({x,y,z,yaw,ref}))
     const q={code:row.code,name:row.english,zh:row[language],local:row.name,
+      lineIds:data.metro.stops.get(row.code)[0].lines,
       aliases:[...new Set(channels.map(key=>row[key]))],index,d:row.d,x,z,
       y:data.land(x,z)-24,fx:dx/len,fz:dz/len,rx:-dz/len,rz:dx/len,
       yaw:atan2(dx,-dz),w:TRACK,deck:EDGE,edge:EDGE,halfLength:SPAN,

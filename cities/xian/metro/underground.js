@@ -96,10 +96,12 @@ export function underground(site,lines,lifecycle){
     if(people.length&&!cast)cast=crowdBatch(scene,84,undefined,5)
     cast?.draw(people,time,p)
   }
+  site.colours=new Map(lines.map(line=>[line.id,'#'+line.color.toString(16).padStart(6,'0')]))
   site.observe=observe
   lifecycle.onDispose(()=>{
     show(null,null)
     cast?.dispose()
+    delete site.colours
     delete site.observe
   })
   return {

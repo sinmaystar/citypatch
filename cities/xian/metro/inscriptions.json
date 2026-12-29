@@ -2,5 +2,11 @@
   "operator":"西安地铁",
   "line":"号线",
   "exit":"出站",
-  "transfer":"换乘"
+  "transfer":"换乘",
+  "inward":"进站",
+  "warning":"握紧扶手　注意脚下",
+  "wayOut":"Exit",
+  "change":"Transfer",
+  "trains":"To trains",
+  "mindTheStep":"Watch your step"
 }

@@ -7,9 +7,9 @@ const metal=0xb4b9ba,trim=0x535f64,night=0x172127,red=0xb72231
 const glass=new T.MeshPhongMaterial({color:0x76a4a8,shininess:80,opacity:.38,
   transparent:true,depthWrite:false,side:T.DoubleSide})
 
-function fascia(root,g){
+function fascia(root,g,colours){
   const page=document.createElement('canvas')
-  page.width=1024;page.height=160
+  page.width=1024;page.height=512
   const c=page.getContext('2d')
   c.textBaseline='middle';c.textAlign='center'
   function type(label,x,y,w,size,ink='#fff'){
@@ -34,11 +34,36 @@ function fascia(root,g){
     type(n+signs.line,784,y,146,Math.min(42,h-6))
   }
   type(g.ref||'M',952,81,114,96,'#18282d')
+  c.fillStyle='#cfcec4';c.fillRect(0,160,1024,352)
+  c.fillStyle='#242f35';c.fillRect(0,163,1024,198)
+  c.strokeStyle='#ffdf69';c.lineWidth=17
+  c.beginPath();c.moveTo(48,218);c.lineTo(124,294)
+  c.moveTo(52,294);c.lineTo(124,294);c.lineTo(124,222);c.stroke()
+  type(signs.inward,273,229,190,81)
+  type(signs.trains,273,314,194,43)
+  for(const [i,n] of g.lines.entries()){
+    const size=156,x=694+183*(i-(count-1)*.5)
+    c.fillStyle=colours?.get(String(n))??'#40535e';c.fillRect(x-size*.5,179,size,size)
+    type(n,x,252,size*.83,105)
+  }
+  type(signs.warning,508,407,910,52,'#293338')
+  type(signs.mindTheStep,508,474,841,32,'#3b4648')
   const map=new T.CanvasTexture(page)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const mat=new T.MeshBasicMaterial({map})
-  const geo=new T.PlaneGeometry(4.53,.708)
+  function patch(width,height,top,bottom){
+    const g=new T.PlaneGeometry(width,height)
+    const uv=g.attributes.uv
+    for(let i=0;i<4;i++)uv.setY(i,1-(i<2?top:bottom)/512)
+    return g
+  }
+  const geo=patch(4.53,.708,0,160)
   geo.addEventListener('dispose',()=>{map.dispose();mat.dispose()})
+  if(colours){
+    const way=new T.Mesh(patch(3.86,1.327,163,512),mat)
+    way.position.set(0,1.633,-8.698)
+    root.add(way)
+  }
   for(const [x,z,yaw] of [[0,-2.674,0],[-2.286,-5.98,-Math.PI/2],[2.286,-5.98,Math.PI/2]]){
     const sign=new T.Mesh(geo,mat)
     sign.position.set(x,2.934,z);sign.rotation.y=yaw
@@ -46,12 +71,13 @@ function fascia(root,g){
   }
 }
 
-function pavilion(root,g,level,u,open){
+function pavilion(root,g,level,u,colours){
+  const open=!!colours
   const built=new CityKit(),lights=new CityKit(),stone=new CityKit(),panes=new CityKit()
   const fine=level===2
   const block=(colour,x,y,z,w,h,d)=>built.box(colour,x,y,z,w,h,d)
   stone.box(0x747572,0,-.19,-5.87,4.66,.56,6.75)
-  block(night,0,1.33,-8.93,4.46,2.56,.27)
+  block(trim,0,1.33,-8.93,4.46,2.56,.27)
   block(trim,0,2.92,-5.91,4.56,.76,6.46)
   block(metal,0,3.35,-5.91,4.82,.117,6.75)
   for(const s of [-1,1]){
@@ -72,6 +98,10 @@ function pavilion(root,g,level,u,open){
   if(open){
     block(night,0,.128,-6.96,4.18,.096,4.34)
     if(fine){
+      block(0xb3bcba,0,1.364,-8.75,4.31,2.313,.065)
+      for(const x of [-2.055,2.055])lights.box(0xfff8de,x,1.435,-8.697,.06,1.964,.057)
+      block(trim,0,1.691,-8.728,3.96,1.49,.044)
+      for(const y of [.33,.635,.91,2.366])block(0x777d79,0,y,-8.709,4.208,.027,.027)
       for(let j=0;j<12;j++){
         const d=-4.39-j*.316
         block(j%2?0x626965:0x5c6462,0,.209-j*.003,d,4.18,.053,.311)
@@ -97,7 +127,7 @@ function pavilion(root,g,level,u,open){
   if(level>0){
     for(const h of [2.57,3.31])block(metal,0,h,-2.7,4.62,.046,.119)
     for(const h of [3.471,3.526])block(trim,0,h,-5.93,4.6,.056,6.44)
-    fascia(root,g)
+    fascia(root,g,colours)
   }
   built.put(root,'Metro / steel',true)
   stone.put(root,'Metro / plinth',true,granite(u))
@@ -112,7 +142,7 @@ export function drawMetro(root,data,tile,level,uniforms){
     const group=new T.Group()
     group.position.set(g.x,g.base,g.z)
     group.rotation.y=-g.yaw
-    pavilion(group,g,level,uniforms,!!data.metro.observe)
+    pavilion(group,g,level,uniforms,data.metro.colours)
     root.add(group)
   }
 }

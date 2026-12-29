@@ -1,5 +1,6 @@
-import {index,key} from '../../../src/engine/survey/data.js'
+import {contains,index,key} from '../../../src/engine/survey/data.js'
 import {rectangle,at,frame} from '../modern/plan.js'
+import {furong} from './furong.js'
 import {boulevard} from './avenue.js'
 
 export {claimsTang} from './parcels.js'
@@ -14,6 +15,7 @@ export class District{
   trees=[]
   paths=[]
   plots=new Map()
+  roofs=new Map()
   constructor(data){
     this.data=data
   }
@@ -32,10 +34,33 @@ export class District{
     const ring=rectangle(x,z,w,d,site.angle)
     return this.data.obstacle(ring.flat(),site.y,top,bottom)
   }
+  roof(site,u,v,w,d,top,ceiling){
+    this.shelter(this.block(site,u,v,w,d,top,ceiling))
+  }
+  shelter(piece){
+    index(this.roofs,piece,0)
+  }
+  indoors({x,y,z}){
+    const list=this.roofs.get(cell(x,z))
+    if(list)for(const f of list){
+      if(y>f.baseY-1&&y<f.baseY+f.bot&&contains(f,x,z))return true
+    }
+    return false
+  }
+  stairs({x,y,z}){
+    const list=this.plots.get(cell(x,z))
+    if(list)for(const p of list){
+      if(!p.steps)continue
+      const a=x-p.x,b=z-p.z
+      if(abs(a*p.c+b*p.s)<=p.rx&&abs(b*p.c-a*p.s)<=p.rz&&abs(y-p.height(x,z))<.58)return true
+    }
+    return false
+  }
   plot(site,w,d,height){
     const {x,z,c,s}=frame(site.x,site.z,site.angle)
     const dx=(abs(w*c)+abs(d*s))*.5,dz=(abs(w*s)+abs(d*c))*.5
-    index(this.plots,{x,z,c,s,rx:w*.5,rz:d*.5,height,
+    const steps=site.kind==='stair'||site.kind==='step'
+    index(this.plots,{x,z,c,s,rx:w*.5,rz:d*.5,height,steps,
       left:x-dx,right:x+dx,top:z-dz,bottom:z+dz},6)
   }
   reserve(x,z,r=0){
@@ -52,7 +77,8 @@ export class District{
     for(const p of list){
       if(!p.height)continue
       const a=x-p.x,b=z-p.z
-      if(abs(a*p.c+b*p.s)>p.rx||abs(b*p.c-a*p.s)>p.rz)continue
+      // Adjacent rotated decks must agree at their common floating-point seam.
+      if(abs(a*p.c+b*p.s)>p.rx+.00001||abs(b*p.c-a*p.s)>p.rz+.00001)continue
       const top=p.height(x,z)
       if(top<=upTo)y=max(y,top)
     }
@@ -73,5 +99,6 @@ export function installTang(data){
   if(data.tang)return data.tang
   const district=new District(data)
   boulevard(district)
+  furong(district)
   return data.tang=district
 }

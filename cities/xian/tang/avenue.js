@@ -73,7 +73,7 @@ function streetscape(t){
       t.block(site,s*(w-1+15)/4,d/2-5,(w-1-15)/2,10,h)
       t.block(site,s*4.99,d/2-.48,5.1,.28,5.4)
     }
-    t.block(site,0,d/2-5,15,10,h,5.4)
+    t.roof(site,0,d/2-5,15,10,h,5.4)
     for(const s of sides)t.block(site,s*4.93,d/2-6.21,1.44,4.08,3.28)
     t.plot(site,w+2,d+3)
     t.plot(site,15,d,height)
@@ -87,7 +87,7 @@ function streetscape(t){
       site.room={front,back,d:7.6,w:9.4,height:y}
       t.block(site,0,-4.42,w,d-8.84,h)
       const mid=front-3.8
-      t.block(site,0,mid,9.4,7.6,h,3.81)
+      t.roof(site,0,mid,9.4,7.6,h,3.81)
       for(const s of sides){
         t.block(site,s*(w+9.4)/4,mid,(w-9.4)/2,7.6,h)
         t.block(site,s*3.216,front,2.968,.22,3.81)
@@ -209,7 +209,7 @@ function sculptures(t){
   for(const s of sides){
     t.block(stage,s*6.37,0,1.21,7.8,1.69)
     t.block(stage,s*4.8,.69,1.39,1.39,2.19)
-    t.block(stage,s*4.8,.42,4.84,7.95,6.19,4.39)
+    t.roof(stage,s*4.8,.42,4.84,7.95,6.19,4.39)
     for(const x of [3.3,6.3])t.block(stage,s*x,-2.34,.34,.34,4.4)
   }
   t.plot(stage,14,9.6,()=>stage.y+.56)
@@ -224,7 +224,7 @@ function sculptures(t){
     [6050.86,6.3,25.12,1467.81],[6076.41,6.3,25.12,1467.81],[6101.96,6.3,25.12,1467.81]
   ]){
     const arch=t.add('pavilion',x,z,{w,d,h:6.2,name:z===5593.2?'info':x<1470?'kaiyuan':'tang'})
-    t.block(arch,0,0,w,d,6.2,3.6)
+    t.roof(arch,0,0,w,d,6.2,3.6)
     const n=z===5373?9:round(d/4.5)
     arch.bays=n
     for(let i=0;i<=n;i++)for(const s of sides){
@@ -240,10 +240,10 @@ function sculptures(t){
 function squares(t){
   for(const [z,central,outer] of [[4934.4,7.49,22.54],[6119.9,6.7,13.34]]){
     const p=t.add('portal',axis,z,{name:'tang',central,outer})
-    t.block(p,0,0,central*2,5.43,10.51,6.23)
+    t.roof(p,0,0,central*2,5.43,10.51,6.23)
     for(const s of sides){
       for(const u of [central,outer])t.block(p,s*u,0,1.36,1.54,u===central?8.12:6.31)
-      t.block(p,s*(central+outer)*.5,0,outer-central,5.43,8.21,4.55)
+      t.roof(p,s*(central+outer)*.5,0,outer-central,5.43,8.21,4.55)
     }
   }
   for(const [x,z,w,d] of [

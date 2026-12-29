@@ -6,6 +6,8 @@ import words from './boards.json' with {type:'json'}
 const granite=1,roof=2,lintel=3,ribs=4,window=5,grille=6,silk=7,metal=8
 const brick=9,timber=10,ceiling=11,petals=12,waves=13,basin=14,festoons=15,sign=16
 export const P={
+  slate:paint(0x2e3845,.23,roof,.63),whiteRidge:paint(0xbadbea,1.79,0,.05,2),
+  umber:paint(0x492320,.78,timber,.16),chestnut:paint(0x702a1f,.98,timber,.23),
   flag:paint(0xaaa7a4,.1,granite,.33),ink:paint(0x34231c,.25,timber),
   tile:paint(0x625e5a,1.02,roof,.51),darkTile:paint(0x515453,.27,roof,.5),
   drip:paint(0xd1ae7d,2.4,lintel,.2),wall:paint(0xa71921,1.89,ribs,.13),
@@ -149,6 +151,23 @@ const pigments=`
    float seam=panelEdge(brick,.006);
    albedo*=.89+.154*noiseCell(floor(brick))+.56*mottled-.205*seam;
    beam=vec3(1.,.47,.23);
+   if(finish.w>8.5){
+     float wash=pow(1.-cell.y,1.42)*(.36+.64*cos(st.x*6.283)*cos(st.x*6.283));
+     albedo*=.91+wash*.28;
+     beam=vec3(1.,.37,.14);
+     power*=.62+wash*.67;
+     vec2 q=uv*vec2(.341,.34);
+     q.y-=.121*sgTime;
+     q.x+=.113*sin(q.y*1.1+sgTime*.57);
+     float spark=noiseCell(floor(q));
+     vec2 delta=fract(q)-vec2(.28+.42*spark,.53);
+     float petals=.112+.052*cos(5.*atan(delta.y,delta.x)+spark*4.+sgTime*.82);
+     float mask=1.-smoothstep(petals-.021,petals+.02,length(delta));
+     float tint=mask*smoothstep(.56,.73,spark)*sgNight;
+     albedo=mix(albedo,mix(vec3(.91,.42,.019),vec3(.56,.41,.92),spark),tint);
+     beam=mix(beam,vec3(.9,.8,1.01),tint);
+     power+=1.84*tint;
+   }
  }else if(layer>7.5){
    albedo*=.915+.72*mottled;
    beam=vec3(1.,.735,.536);
@@ -201,6 +220,18 @@ const pigments=`
    float tile=noiseCell(floor(block));
    albedo*=.89+.18*tile+.63*fleck-.29*frame-.285*seam+.26*band;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
+ }else if(finish.w>7.5){
+   float jet=texture2D(grain,vec2(southPoint.x*.41,st.y*1.6-sgTime*.9)).g;
+   float pulse=sin(st.y*37.-sgTime*13.);
+   if(jet+.062*pulse<.221)discard;
+   albedo*=.41+.84*jet+.21*pulse;
+   beam=vec3(.74,.83,1.09);
+   power*=.64+.263*cos(sgTime*1.77+southPoint.x*.12);
+ }else if(finish.w>6.5){
+   float fold=panelEdge(st,.047);
+   albedo*=.84+.13*fold+.143*st.y;
+   power*=1.18-.31*fold+.18*sin(sgTime*2.44+.41*southPoint.z);
+   beam=vec3(.87,.89,1.);
  }else if(finish.w>5.5){
    float a=noiseCell(vec2(floor(st.x),1.));
    vec2 q=(cell-vec2(.5,.34+.42*a))*vec2(.58,1.);
@@ -286,9 +317,16 @@ export function tangFinish(u){
     s.vertexShader=varyings+`
       attribute vec4 pigment;
       attribute vec4 inlay;
+      uniform float sgTime;
     `+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      southPoint=position;
+      if(inlay.w>7.5&&inlay.w<8.5){
+        float wave=.41+.33*sin(sgTime*1.27+position.x*.088);
+        transformed.y-=uv.x*4.*uv.y*(1.-uv.y)*wave;
+      }else if(inlay.w>6.5&&inlay.w<7.5){
+        transformed.y+=.047*sin(position.x*.253+position.z*.145+sgTime*1.81);
+      }
+      southPoint=transformed;
       panel=uv;
       dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
       finish=inlay*vec4(1.,.05,.00392157,1.);

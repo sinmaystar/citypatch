@@ -4,9 +4,14 @@ import {hall,shop,wing,stall} from './halls.js'
 import {paving,lamp,tree,pavilion,gate,stage,step} from './lanterns.js'
 import {fountain,festoon,portal} from './festival.js'
 import {monument,rider} from './sculpture.js'
+import {walkway} from './walkview.js'
+import {gardenLamp,chamber,stair} from './timber.js'
+import {mirror} from './mirrors.js'
+import {lotus} from './lotus.js'
+import {floating,fan} from './afloat.js'
 
-const draw={hall,shop,wing,stall,paving,lamp,tree,pavilion,gate,stage,step,monument,rider,
-  fountain,festoon,portal}
+const draw={mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
+  paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
 
 export function drawTang(root,data,tile,level,u){
   const sites=data.tang.tiles.get(tile.id)

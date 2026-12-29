@@ -72,7 +72,9 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const rows=fine?3:level<1?1:2,columns=fine?8:level<1?2:4
   const [runX,runZ]=Array.isArray(run)?run:[run,run]
   const edge=large?.41:.24
-  const tile=quiet?P.darkTile:P.tile
+  const palace=site.kind==='chamber'
+  const tile=palace?P.slate:quiet?P.darkTile:P.tile
+  const ridge=palace?P.whiteRidge:P.gold
   for(let i=0;i<4;i++){
     const g=batch.facade(site,i)
     const half=i%2?d:w,depth=i%2?w:d
@@ -88,18 +90,22 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
       }
       if(level>=0){
         const a=pt(l,0,-edge),b=pt(r,0,-edge)
-        g.quad(P.drip,a,b,pt(r,0),pt(l,0),[a[0]*4,0,b[0]*4,1])
+        g.quad(palace?P.umber:P.drip,a,b,pt(r,0),pt(l,0),[a[0]*4,0,b[0]*4,1])
         const t=min(1,5/pitch)
-        g.quad(P.soffit,a,b,pt(r,t,-edge),pt(l,t,-edge),[a[0],0,b[0],t*pitch],
+        g.quad(palace?P.chestnut:P.soffit,a,b,pt(r,t,-edge),pt(l,t,-edge),[a[0],0,b[0],t*pitch],
           [1,1,.42,.42])
-        if(fine){
+        if(palace){
+          const band=(u,h)=>[u*half,eave+kick*u**8+h,depth+.031]
+          g.quad(P.red,band(l,-edge*.95),band(r,-edge*.95),band(r,-edge*.77),band(l,-edge*.77))
+          g.quad(ridge,band(l,-edge*.36),band(r,-edge*.36),band(r,.021),band(l,.021))
+        }else if(fine){
           g.quad(P.strip,pt(l,0,-.058),pt(r,0,-.058),pt(r,.006),pt(l,.006))
           g.quad(P.gold,pt(l,0,.031),pt(r,0,.031),pt(r,.034,.028),pt(l,.034,.028))
         }
       }
     }
     if(level>=1&&!quiet)for(let k=0;k<rows;k++){
-      g.rod(pt(1,k/rows,.042),pt(1,(k+1)/rows,.042),edge*.48,quiet?P.ochre:P.gold,4,edge*.48,false)
+      g.rod(pt(1,k/rows,.042),pt(1,(k+1)/rows,.042),edge*.48,ridge,4,edge*.48,false)
     }
   }
   if(!upper)return
@@ -114,7 +120,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
     const g=batch.facade(site,side)
     const l=max(spanX,spanZ)
     const y=eave+rise
-    g.beam(-l,y-.1,l,y-.1,scale*.119,scale*.67,.37*scale,P.gold)
+    g.beam(-l,y-.1,l,y-.1,scale*.119,scale*.67,.37*scale,ridge)
     if(level===2&&!quiet&&w+d>8)finial(g,l,y,scale)
   }
 }
@@ -136,6 +142,11 @@ export function brackets(g,w,z,y,n,large=false){
         g.beam(x+s*.15,y+.15,x+s*1.34,y+.99,z-.04,.25,.37,P.copper)
       }
     }
-    if(i<n)lantern(g,x+gap*.5,y-.85,z+1.27,large?.57:.28)
+    if(i<n){
+      const u=x+gap*.5
+      g.rod([u,y-.49,z+.291],[u,y-.23,z+1.27],.047,P.ochre,4,.036,false)
+      g.rod([u,y-.23,z+1.27],[u,y-.68,z+1.27],.029,P.ink,3,.023,false)
+      lantern(g,u,y-.85,z+1.27,large?.57:.28)
+    }
   }
 }

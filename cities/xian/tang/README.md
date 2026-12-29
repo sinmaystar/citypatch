@@ -29,6 +29,22 @@ The [district overview](https://github.com/liusngs/liusngs-tourism.github.io/blo
 - [Canopy and ceremonial fans](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E5%85%B5%E9%A9%AC%E4%BF%91%20%26%20%E4%B8%8D%E5%A4%9C%E5%9F%8E%E7%AF%87%EF%BC%89/142152.webp)
 - [Kaiyuan court in front of a round relief](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E5%85%B5%E9%A9%AC%E4%BF%91%20%26%20%E4%B8%8D%E5%A4%9C%E5%9F%8E%E7%AF%87%EF%BC%89/142155.webp)
 
+## Tang Paradise and Furong Lake
+
+| Survey anchor | X, Z metres | Walk or view |
+| --- | --- | --- |
+| Ziyun Tower | 2401, 5208 | Climb from the illuminated north court or Yuan Gong Gate. Cross the main hall to two elevated side bridges, four lookouts and two more stairs. |
+| Yuan Gong Gate | 2401, 5305 | South entrance under the double eaves. The service lane still runs outside. |
+| Ladies’ Hall and Wangchun Pavilion | 2594, 4908 and 2615, 4934 | Open galleries behind the Moon Path. The mirror frames an oblique view of the lake. |
+| Caixia gallery | 2621, 4945 to 2727, 5125 | Follow the curve of the surveyed gallery through Caixia Pavilion and Jade Pavilion. The small jetty on the south branch leads back to land. |
+| Fireworks Island | 2288, 5057 | Isolated island. Its southern path faces Ziyun Tower across the water. |
+
+The [night photograph of Ziyun Tower](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_132626fa.jpg) informed the three roof lines, illuminated terrace, low arches, stairs and the scale of the lotus installation. The central hall is about 39 m from grade to ridge. That estimate combines the surveyed footprint, relative proportions in the photo and a figure in an [unverified secondary travel note](https://github.com/hmzabb/RoamScout/blob/a12a7b4146ed790990ff6a7ef302c84160618a5f/chang_an_ai/app/data/corpus/attractions/%E5%A4%A7%E5%94%90%E8%8A%99%E8%93%89%E5%9B%AD.md). The upper stories are exterior models. The two landings in the north flight, passage through the platform hall and secondary stairs are playable interpretations.
+
+A [second waterfront photograph](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/night1.png) informed the paper lantern palette, clustered floats and roofed walk. The night photos do not establish the photographer’s exact position. The gallery bends, small islets and access paths follow the local survey. Widths, bank transitions, stair pitches, lantern placement, islands’ small roofs, fountain timing and the mirror sculptures are estimates. The original fishing site and road paths are unchanged.
+
+The walk and railing share their mitred joints. Deck height at a sloped turn follows the same two triangles the player sees. Surface heights, rain shelter, stairs and collision depend on the placement plan and persist when a tile unloads. Water reflections use the selected halls’ dimensions and a small light map generated from actual lantern positions. They approximate the skyline and omit passing people and vehicles.
+
 ## Verification
 
-Run `node test/xian-tang.mjs` from the checkout. It builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.
+Run `node test/xian-tang.mjs` and `node test/xian-tang-lakes.mjs` in the integrated checkout. Each builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.

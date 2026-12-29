@@ -1,3 +1,4 @@
+import {gateway} from './gate.js'
 import {P,paint} from '../zhonglou/material.js'
 import {drumRoof,eachWall,frame,plantRoom,shell,tablet,turn} from '../zhonglou/architecture.js'
 import {limestone,sand,dark,bronze,wash,grey,smoke,blue,rooms,service,ledge,shops,glassBay} from './elevation.js'
@@ -210,9 +211,10 @@ const architecture={
 
 export function block(batch,panes,site){
   const {id,h,fronts}=site
+  rooftops(batch,site)
+  if(site.outside)return gateway(batch,panes,site)
   const [stone,upper]=architecture[id]
   shell(batch,site,stone)
-  rooftops(batch,site)
   if(batch.level<0)return
   const head=id==='annex'?3.29:id==='house'||id==='silk'?3.968:4.73
   eachWall(batch,site,(m,w,i)=>{

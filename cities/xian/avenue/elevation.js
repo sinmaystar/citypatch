@@ -101,7 +101,8 @@ function blade(m,x,y,id){
   m.box(x,y+1.24,1,.093,.087,2,oil)
 }
 
-const corporate=new Set(['express','icbc','boc','ccb','postsec','zhongda','orange','crystalInn','xianBank','baihuo'])
+const corporate=new Set(['express','icbc','boc','ccb','postsec','zhongda','orange','crystalInn','xianBank','baihuo',
+  'wang','skp','grandPark','hopson'])
 const bank=new Set(['icbc','boc','ccb','xianBank','postsec'])
 // Banks keep one long fascia over several glazed bays, including a
 // pair of recessed doors. The adjacent tenancies have individual heads.

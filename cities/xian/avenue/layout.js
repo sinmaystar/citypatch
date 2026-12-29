@@ -1,4 +1,5 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
+import {gatePlans} from './gate-plans.js'
 
 // North-west bounds identify the survey ring, even on lots without names.
 // Each frontage names an outward-facing edge and its tenancies, left to
@@ -7,7 +8,7 @@ const lots=[
   {west:-37.75,north:106.375,id:'annex',h:3.72,reverse:true,
     shops:{1:['bakery'],3:['drinks'],5:['tour']}},
   {west:-127.625,north:159.625,id:'exchange',h:25.64,
-    shops:{9:['goods','gem'],18:['crystal','jade','silk']},
+    shops:{9:['goods','gem'],14:['gold'],18:['crystal','jade','silk']},
     roofs:[['plant',-113,168,14,6,2.73]]},
   {west:-113.75,north:232.375,id:'express',h:22.95,
     shops:{19:['pastry','souvenir','tea'],21:['art','cotton'],23:['craft','drinks'],
@@ -46,11 +47,14 @@ const lots=[
       14:['xianBank','art','cotton','tea','liangpi','crystalInn']},
     roofs:[['hip',-12.61,674.12,39.38,20.37,3.76],['plant',-10,641,12,9,2.67]]}
 ]
+// At 1/8 m resolution adjacent northings are 8192 keys apart.
 const key=(x,z)=>z*65536+x
-const plans=new Map(lots.map(lot=>[key(lot.west,lot.north),lot]))
+const plans=new Map()
+for(const lot of lots)plans.set(key(lot.west,lot.north),lot)
+for(const lot of gatePlans)plans.set(key(lot.west,lot.north),{...lot,outside:true})
 
 export function claimsAvenue(f){
-  return f.left>=-175&&f.left<=-23&&f.top>106&&f.top<629&&plans.has(key(f.left,f.top))
+  return f.left>=-300&&f.left<250&&plans.has(key(f.left,f.top))
 }
 
 function installFace(data,site,i,shops){
@@ -78,8 +82,8 @@ export function installAvenue(data){
     if(!tiles.has(id))tiles.set(id,[])
     tiles.get(id).push(site)
     buildings.push(f)
-    data.obstacle(f.pts,site.y,site.h)
-    for(const [i,names] of Object.entries(lot.shops)){
+    data.obstacle(f.pts,site.y,site.h,site.base??0)
+    for(const [i,names] of Object.entries(lot.shops??{})){
       site.fronts.set(+i,installFace(data,site,+i,names))
     }
     for(const [kind,x,z,w,d,rise] of lot.roofs??[]){
@@ -93,9 +97,11 @@ export function installAvenue(data){
       }
     }
   }
+  const west=Math.min(...buildings.map(f=>f.left)),east=Math.max(...buildings.map(f=>f.right))
+  const north=Math.min(...buildings.map(f=>f.top)),south=Math.max(...buildings.map(f=>f.bottom))
   function reserve(x,z,r=0){
     const pad=r+1.3
-    if(x< -175-pad||x>37+pad||z<106-pad||z>686+pad)return false
+    if(x<west-pad||x>east+pad||z<north-pad||z>south+pad)return false
     for(const f of buildings){
       if(x<f.left-pad||x>f.right+pad||z<f.top-pad||z>f.bottom+pad)continue
       if(contains(f,x,z)||closest(f,x,z,pad*pad,true))return true

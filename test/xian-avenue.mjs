@@ -44,9 +44,19 @@ for(const {x,y,z} of buses){
   assert.ok(Math.abs(y-space.height(x,z))<.18)
   walk([x,z],[x< -62?-84:-41,z])
 }
-const exits=data.metro.gates.filter(g=>g.z>1100&&g.z<1200&&Math.abs(g.x+62)<100)
-assert.ok(exits.length>=4)
-for(const {x,z} of exits)walk([x,z])
+// Continue around Yongningmen and past both shopping centres. Each metro
+// landing has space for the player to take several steps away from the stairs.
+const exits=data.metro.gates.filter(g=>g.name==='永宁门')
+assert.equal(exits.length,6)
+for(const {x,z,yaw} of exits)walk([x,z],[x-2.25*Math.sin(yaw),z+2.25*Math.cos(yaw)])
+walk([-197,1110],[-197,1221])
+walk([42,1125],[42,1220])
+walk([-183,1237],[-109,1237],[-109,1367])
+walk([-22,1339],[-22,1246],[108,1246])
+for(const id of ['yongning-south','yongning-north']){
+  const {x,z}=transit.sites.find(p=>p.id===id)
+  walk([x,z],[x+(x< -62?-2:2),z])
+}
 
 const near=[],counts=[],uniforms={}
 for(const level of [2,1,0,-1,-2]){
@@ -78,9 +88,11 @@ for(const [name,x,z,dir] of [
   ['西安市百货大厦',-40,424,1],['中国工商银行',-98,414,-1],
   ['中大国际(南大街店)',-93,596,-1],['福康大厦',-87,469,-1],
   ['中邮证券',-36,493,1],['桔子酒店',-87,649,-1],
-  ['西北水电博水商务大厦',-39,673,1]
+  ['西北水电博水商务大厦',-39,673,1],
+  ['南门合生汇',42,1140,1],['西安君乐城堡酒店',-196,1183,-1],
+  ['西安王府井百货(永宁门店)',-109,1318,-1],['西安SKP',-24,1321,1]
 ]){
-  const f=data.buildings.find(b=>b.name===name&&b.left<30&&b.right> -175)
+  const f=data.buildings.find(b=>b.name===name&&b.left<75&&b.right> -205)
   assert.ok(f&&surface.reserved(f),name)
   assert.ok(!data.tile(f.x,f.z).buildings.includes(f))
   const y=data.land(x,z)+1.62
@@ -98,6 +110,18 @@ for(const [x,z,min] of [[-98.04,238.55,32],[-23.24,407.83,30],[-111.64,466.92,28
   const hit=cast(x+.38,y+55,z,0,-1,0)
   assert.ok(hit&&hit.point.y>y+min)
   assert.ok(Math.abs(hit.point.y-data.ground(x+.38,z))<.89)
+}
+// The paired towers rise well above both podiums. Between the four
+// western towers the podium roof should still be exposed.
+for(const [x,z,low,high] of [
+  [-220,1149,42,50],[-245,1122,42,50],[-220,1212,42,50],
+  [-177,1260,85,94],[-127,1260,85,94],[-175,1337,85,94],[-130,1337,85,94],
+  [-153,1299,21,26],[95,1274,72,87],[86,1360,72,87],[8,1305,26,33]
+]){
+  const y=data.land(x,z)
+  const hit=cast(x,y+100,z,0,-1,0)
+  assert.ok(hit&&hit.point.y>y+low&&hit.point.y<y+high,[x,z,hit?.point.y-y])
+  assert.ok(Math.abs(hit.point.y-data.ground(x,z))<1.6)
 }
 const deck=new Vector3(-61,433.1,7.6)
 const gate=new Vector3(-62,436,837)

@@ -1,0 +1,31 @@
+// The glass towers at Yongningmen are distinct survey parts. The four
+// Chang’an shafts are estimated from 22 floors including the podium.
+export const gatePlans=[
+  {west:-267,north:1110.625,id:'castle',h:39.2,
+    shops:{20:['grandPark'],35:['cafe'],40:['grandPark']},
+    roofs:[['hip',-244.93,1122.33,18.7,18.5,4.81],
+      ['hip',-220.39,1149.14,18.65,16.12,5.42],['hip',-220.67,1212.21,16.31,16.46,4.73],
+      ['hip',-258.15,1211.12,16.73,15.63,4.73],['plant',-242,1176,16.4,29,2.79]]},
+  {west:45.375,north:1119.5,id:'hopson',h:28.34,
+    shops:{13:['cafe','hopson','beauty'],17:['silk'],21:['skin','jewelry','burger']}},
+  {west:62.25,north:1112.625,id:'pearl',h:29.2,shops:{4:['gem','gifts','beauty','clothing','gold']}},
+  {west:101.125,north:1135.375,id:'gallery',h:24.2},
+  {west:119.5,north:1107.5,id:'gallery',h:23.6},
+  {west:136.25,north:1115.75,id:'office',h:62.8,floors:14},
+  {west:136,north:1201.125,id:'office',h:68.61,floors:15},
+  {west:61.75,north:1206.25,id:'office',h:81.41,floors:18},
+  {west:-195.5,north:1241.375,id:'wang',h:23.64,
+    shops:{1:['cafe','fashion','beauty','art','wang','silk','crystal','gifts','gem','gold'],
+      2:['clothing','beauty','wang','crystal','jewelry']}},
+  {west:-191.75,north:1243.375,id:'changan',h:89.36,base:22,floors:17},
+  {west:-145.375,north:1243.5,id:'changan',h:88.9,base:22,floors:17},
+  {west:-193.125,north:1322.375,id:'changan',h:89.36,base:22,floors:17},
+  {west:-146.25,north:1323.875,id:'changan',h:88.9,base:22,floors:17},
+  {west:-18.5,north:1254.125,id:'skp',h:29.65,
+    shops:{0:['skp','jewelry','beauty','gold','silk','paris'],
+      9:['crystal','skp','beauty','silk','art','cafe','jewelry','skp','paris','gold']}},
+  {west:74.25,north:1262,id:'cinema',h:78.7,base:27,floors:12},
+  {west:59.125,north:1344.125,id:'cinema',h:78.7,floors:12},
+  {west:99.75,north:1290.25,id:'gallery',h:32.47,base:27},
+  {west:119.5,north:1272.5,id:'gallery',h:26.41}
+]

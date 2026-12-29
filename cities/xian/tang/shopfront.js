@@ -27,13 +27,17 @@ export const glass=`
 `
 
 export const fascia=`
-  float detail=1.-smoothstep(.153,.543,fwidth(st.x));
+  // At an oblique view a narrow flute can span less than a pixel even
+  // when the UV derivative on the bevel itself is small.
+  float distanceToFace=length(cameraPosition-southPoint);
+  float focus=1.-smoothstep(18.,56.,distanceToFace);
+  float detail=focus*(1.-smoothstep(.153,.543,fwidth(st.x)));
   float shadow=1.-smoothstep(.04,.116,abs(cell.x-.174));
-  float relief=1.-smoothstep(15.,43.,length(cameraPosition-southPoint));
+  float relief=1.-smoothstep(15.,38.,distanceToFace);
   float fin=step(22.5,finish.w);
   float rib=step(23.5,finish.w);
   shadow=mix(.158,shadow,detail);
-  float bevel=line(st.x-.051,.03);
+  float bevel=mix(.06,line(st.x-.051,.03),detail);
   float lit=smoothstep(.17,.886,st.y);
   float fall=1.-smoothstep(.93,1.007,st.y);
   float seam=line(st.y*4.,.006);

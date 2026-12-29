@@ -157,7 +157,8 @@ export function tree(batch,site){
   for(let i=0;i<8;i++){
     const a=i*PI*.25+site.seed,c=cos(a),s=sin(a),r=1.72+.53*sin(11*a)
     const x=r*c,z=r*s,y=3.016+.61*sin(a*3+4),h=y+1.354+.62*cos(a)
-    g.rod([x,h,z],[x,y,z],.008,pole,3,.007,false)
+    g.rod([0,2.896,0],[x,h,z],.064,bark,4,.017,false)
+    g.rod([x,h,z],[x,y,z],.011,pole,3,.008,false)
     const tint=i%3===0?plum:pink
     turned(g,x,y,z,[[-.213,.15],[-.012,.326],[.193,.188]],tint,6)
   }

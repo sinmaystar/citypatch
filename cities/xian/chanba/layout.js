@@ -1,3 +1,4 @@
+import {PathLights} from './illumination.js'
 import {District} from '../tang/layout.js'
 import {pagoda} from './tower.js'
 import {waterfront} from './shore.js'
@@ -14,6 +15,7 @@ import {aquatics,depth,water} from './pool.js'
 
 class Riverside extends District{
   suspended=suspended
+  lighting=new PathLights()
   water(x,z){
     if(depth(x,z))return pool.y+water
   }
@@ -31,6 +33,7 @@ class Riverside extends District{
 const survey=new Map([
   [6752.5,-12991.375],[7194.5,-12725],[7311.875,-13045.5],
   [6760.75,-13173.125],[7160.625,-12656.125],
+  [7259.625,-13078.25],[7358.375,-12897.25],[7358.625,-12651],
   [6355.25,-13861.5],[6314.875,-12491.25],[5303.875,-12956.25],
   [10483,-7161.125],[10478.375,-6787.125],
   [10141,-6751],[10259.5,-6718.875],[10449.25,-6935],[10384.375,-7020.5],

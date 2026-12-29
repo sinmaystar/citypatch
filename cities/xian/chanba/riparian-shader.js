@@ -1,3 +1,31 @@
+export const cycleLane=`
+  float segmentDistance(vec2 p,vec2 a,vec2 b){
+    vec2 v=b-a;
+    float t=clamp(dot(p-a,v)/dot(v,v),0.,1.);
+    return length(p-a-v*t);
+  }
+  float stencil(vec2 uv){
+    float t=(mod(uv.x+11.,64.)-32.)*sign(uv.y);
+    vec2 p=vec2(abs(uv.y)-.91,t*.57+.14);
+    float aa=max(length(fwidth(p))*.28,.004);
+    if(abs(t)>3.||aa>.124)return 0.;
+    float d=abs(length(vec2(abs(p.x)-.397,p.y))-.216);
+    vec2 crank=vec2(-.069,.014),seat=vec2(-.215,.331);
+    d=min(d,segmentDistance(p,vec2(-.397,0.),seat));
+    d=min(d,segmentDistance(p,seat,crank));
+    d=min(d,segmentDistance(p,crank,vec2(-.397,0.)));
+    d=min(d,segmentDistance(p,vec2(.397,0.),vec2(.209,.476)));
+    d=min(d,segmentDistance(p,vec2(.209,.476),vec2(.354,.476)));
+    d=min(d,segmentDistance(p,vec2(.244,.315),crank));
+    d=min(d,segmentDistance(p,vec2(.26,.309),vec2(-.187,.267)));
+    d=min(d,segmentDistance(p,vec2(-.301,.349),vec2(-.126,.349)));
+    float arrow=segmentDistance(vec2(abs(p.x),p.y),vec2(0.,1.47),vec2(.42,1.09));
+    arrow=min(arrow,segmentDistance(p,vec2(0.,.851),vec2(0.,1.35)));
+    float ink=max(stroke(d,.028,aa),stroke(arrow,.056,aa));
+    return ink*(1.-smoothstep(.044,.12,aa));
+  }
+`
+
 export const waterGarden=`
         }else if(id==32.){
           float slat=panel.y*6.43;
@@ -21,7 +49,7 @@ export const waterGarden=`
           float s=step(.31,fract(u*.236));
           float line=max(stroke(v-1.81,.058,.26*length(fwidth(panel))),stroke(v,.046,.26*length(fwidth(panel)))*s);
           tint*=clamp(.961+.81*fine+.24*stain,.64,1.46);
-          tint=mix(tint,vec3(.814,.78,.69),line);
+          tint=mix(tint,vec3(.814,.78,.69),max(stencil(panel),line));
           gloss+=sgWet*.39;
         }else if(id==35.){
           float t=panel.y;

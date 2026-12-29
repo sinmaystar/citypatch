@@ -1,6 +1,6 @@
 import {lettering} from './signs.js'
 import {caustics} from './caustics.js'
-import {waterGarden,breeze} from './riparian-shader.js'
+import {waterGarden,breeze,cycleLane} from './riparian-shader.js'
 import {cladding} from './culture-shader.js'
 import {spectrum} from './spectrum.js'
 import {arena,gym,pool,tower} from './grade.js'
@@ -138,7 +138,7 @@ export function material(uniforms){
         // distance grows and the depth buffer loses centimetre precision.
         gl_Position.z-=inlay.w*1.36e-7*gl_Position.w;
       `)
-    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+caustics+spectrum+s.fragmentShader
+    s.fragmentShader=atmosphereFields+varying+ground+'uniform sampler2D cbGrit,cbGrain,cbSigns;\n'+finish+caustics+spectrum+cycleLane+s.fragmentShader
       .replace('#include <color_fragment>',`
         float id=floor(coat.x+.5);
         vec3 stadiumPoint=site-vec3(${arena.x}.0,${arena.y},${arena.z}.0);
@@ -297,10 +297,11 @@ export function material(uniforms){
           light+=.22*line;
         }else if(id==21.){
           vec2 q=panel+vec2(.81,-.62)*sin(panel.y*.24);
-          float d=length(q);
-          vec3 c=mix(vec3(.027,.105,.139),vec3(.055,.175,.249),smoothstep(.08,.17,cos(.61*d)));
-          c=mix(c,vec3(.087,.184,.073),1.-smoothstep(4.7,4.79,d));
-          c=mix(c,vec3(.031,.104,.12),smoothstep(18.81,18.93,d));
+          float d=min(length(q-vec2(-8.,2.))*.87,length(q-vec2(6.8,-4.)));
+          vec3 c=mix(vec3(.027,.093,.139),vec3(.051,.177,.239),smoothstep(.09,.18,cos(.93*d)));
+          c=mix(c,vec3(.064,.184,.111),1.-smoothstep(2.76,2.97,d));
+          c=mix(c,vec3(.043,.133,.078),smoothstep(7.48,7.7,d)*(1.-smoothstep(9.45,9.65,d)));
+          c=mix(c,vec3(.02,.072,.109),smoothstep(18.36,18.62,length(q)));
           tint=c*clamp(.96+1.08*fine+.46*stain,.62,1.36);
         }else if(id==22.){
           vec2 q=abs(panel);

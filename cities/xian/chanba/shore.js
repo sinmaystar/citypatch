@@ -23,12 +23,14 @@ function promenade(park){
   const stations=[]
   for(let i=0;i<east.length-1;i+=3){
     const line=east.slice(i,i+4)
-    const {points}=trail(park,line,9.67,'greenway',{curve:2,offset:.164})
+    const {points}=trail(park,line,9.67,'greenway',{curve:3,offset:.164})
     const prev=stations.at(-1)
     if(prev){
       const p=points[0],d=hypot(prev.dx+p.dx,prev.dz+p.dz)
-      prev.dx=p.dx=(prev.dx+p.dx)/d
-      prev.dz=p.dz=(prev.dz+p.dz)/d
+      prev.dx=(prev.dx+p.dx)/d
+      prev.dz=(prev.dz+p.dz)/d
+      for(const station of points)station.l+=prev.l
+      points[0]=prev
     }
     stations.push(...points.slice(prev?1:0))
   }
@@ -63,6 +65,7 @@ function promenade(park){
     const [x,z]=side(b,6.28),[u,v]=side(b,-6.11)
     if(!park.reserve(x,z,.92)&&step%3===1)seat(park,x,z,angle-PI)
     if(!park.reserve(u,v,.82)&&step%3!==1)lamp(park,u,v,angle,5.77)
+    if(step%3!==1&&!park.reserve(x,z,.59))lamp(park,x,z,angle-PI,1.135)
     const tree=side(b,-8.9),willow=side(b,10)
     if(!park.reserve(...tree,2.43))plant(park,...tree,'scholar',7.5+cos(u))
     if(step%2===0&&!park.reserve(...willow,2.42))plant(park,...willow,'willow',8.85+.91*sin(z))

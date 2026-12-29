@@ -30,6 +30,7 @@ export function seat(park,x,z,angle,len=3.8,y=park.data.land(x,z)+.14){
 export function lamp(park,x,z,angle,h=5.8,y=park.data.land(x,z)+.12){
   const item=park.add('lamp',x,z,{y,angle,h})
   park.block(item,0,0,.21,.21,h)
+  park.lighting.add(item)
 }
 
 function roundCorners(pts){

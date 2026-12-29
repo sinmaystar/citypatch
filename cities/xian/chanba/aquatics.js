@@ -282,15 +282,3 @@ export function aquatics(batch,site){
   }
   if(f.level>=0){racing(f);diving(f)}
 }
-
-export function booth(f,{w,d,h}){
-  f.box(0,-1.8,0,w,h+1.8,d,M.stone)
-  f.box(0,h-.76,0,w+1.4,.74,d+1.4,M.alu)
-  for(let i=0;i<4;i++){
-    const side=f.batch.facade(f.frame.site,i),r=(i%2?d:w)/2,z=(i%2?w:d)/2
-    side.wall(-r+.75,.84,r-.75,h-1.1,z+.019,M.glass,[0,0,roundPanes(r),2])
-    if(f.level<0)continue
-    side.box(0,h-1.07,z+.3,2*r,.18,.67,M.steel)
-    side.box(0,h-1.22,z+.5,2*r-.3,.08,.09,M.light)
-  }
-}

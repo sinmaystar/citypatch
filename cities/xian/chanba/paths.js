@@ -1,4 +1,5 @@
 import {M} from './finishes.js'
+import {overhang} from './illumination.js'
 import {tau} from './parks.js'
 import {sign} from './signs.js'
 
@@ -66,15 +67,31 @@ export function seat(f,{len}){
 
 export function lamp(f,{h}){
   if(f.level<0)return
-  f.rod([0,-.32,0],[0,h,0],.11,M.steel,6,.057,false)
-  const reach=h*.19
-  f.rod([0,h-.64,0],[0,h,reach],.081,M.steel,5,.059,false)
+  if(h<2){
+    f.rod([0,-.28,0],[0,.68,0],.123,M.steel,6,.099,false)
+    f.rod([0,.68,0],[0,.89,0],.104,M.stainless,6,.111,false)
+    f.rod([0,.89,0],[0,h-.047,0],.097,M.light,6,.099,false)
+    f.rod([0,h-.06,0],[0,h,0],.136,M.steel,6,.124)
+    return
+  }
+  const reach=overhang(h)
+  const c=h>7.1?M.steel:M.alu
+  if(f.level===0){
+    f.rod([0,-.32,0],[0,h,0],.121,c,6,.062,false)
+    f.rod([0,h-.64,0],[0,h,reach],.081,c,5,.065,false)
+  }else{
+    f.rod([0,-.32,0],[0,h-.62,0],.11,c,6,.067,false)
+    for(let j=0;j<4;j++){
+      const q=t=>[0,h-.62+.62*sin(t*tau/16),reach*(1-cos(t*tau/16))]
+      f.rod(q(j),q(j+1),.077,c,6,.077,false)
+    }
+  }
   f.box(0,h-.13,reach,.41,.17,.88,M.alu)
   f.floor(-.182,reach-.39,.182,reach+.39,h-.138,M.light)
   if(f.level===0)return
   f.rod([0,-.24,0],[0,.26,0],.195,M.stainless,8,.16,false)
   f.rod([0,.26,0],[0,.35,0],.161,M.white,8,.11,false)
-  f.rod([0,h-.36,0],[0,h-.31,0],.084,M.light,8,.081,false)
+  f.rod([0,h-.78,0],[0,h-.72,0],.084,M.light,8,.081,false)
 }
 
 export function practice(f,s,data){

@@ -143,13 +143,33 @@ for(const [u,v,depth] of [[-36,14,2.5],[20,45,5.5]]){
     }
   }
 }
+const serviceBuildings=[
+  [7255.43,-13062.42,5.4],[7347,-12893.8,4.54],[7406.17,-12666.37,14.9]
+]
+for(const [x,z] of serviceBuildings)blocked(x,z,data.land(x,z)+.17)
+walk('Annex entrance',[[7451,-12663],[7446,-12664],[7443.41,-12664.45]])
 for(const level of [-2,0,2]){
-  const halls=cluster(7326,-12914,236,level)
+  const halls=cluster(7326,-12914,270,level)
+  for(const [u,v,height] of serviceBuildings){
+    const roof=below(halls,u,475,v)-data.grade(u,v)-.135
+    assert.ok(Math.abs(roof-height)<.21,'Service roof at '+[u,v,level,roof])
+  }
   const gymRoof=below(halls,7288,480,-12738)
   assert.ok(gymRoof>413&&gymRoof<415)
   const [x,z]=poolPoint(-11,1.2)
   assert.ok(Math.abs(below(halls,x,475,z)-403.45)<.12)
   if(level>=0){
+    const doorY=data.grade(7405,-12667)+.135
+    const eyeAtDrive=new Vector3(7462,doorY+1.73,-12661.85)
+    const approach=Math.atan2(-66.75,8.75),c=Math.cos(approach),s=Math.sin(approach)
+    for(const [v,h] of [[.5,2.7],[4.162,4.61],[4.162,5.07]]){
+      for(const u of [-1.92,-.74,.74,1.92]){
+        const q=new Vector3(7442.125+u*c-v*s,doorY+h,-12664.375+u*s+v*c)
+        const ray=new Raycaster(eyeAtDrive,q.clone().sub(eyeAtDrive).normalize())
+        const wall=ray.intersectObject(halls)[0]
+        assert.ok(wall&&wall.point.distanceTo(q)<.02,'Annex door or sign blocked at '+[u,h])
+      }
+    }
     assert.ok(Math.abs(below(halls,x,380,z)-373.422)<.003)
     const [a,b]=poolPoint(43.5)
     assert.ok(Math.abs(below(halls,a,389,b)-383.422)<.03)
@@ -339,6 +359,16 @@ const arrival=walk('Olympic Sports Centre A1 to south stand',[
 ],station.y)
 assert.ok(Math.abs(arrival.y-382.14)<.02)
 walk('Aoti Avenue to medallion',[[7752,-12930],[7710,-12912],[7633,-12892],[7548,-12901],[7205,-12942]])
+
+// Cross every join between the separately streamed banks in both directions.
+const greenway=trails.filter(s=>s.finish==='greenway').sort((a,b)=>a.points[0].z-b.points[0].z)
+const stations=greenway.flatMap((s,i)=>s.points.slice(i?1:0))
+assert.ok(stations[0].z===-14000&&stations.at(-1).z===-12006)
+for(const [name,offset] of [['Ba River south',2.39],['Ba River north',-3.22]]){
+  const points=stations.map(p=>[p.x+offset*p.dx,p.z+offset*p.dz])
+  if(offset<0)points.reverse()
+  walk(name,points,greenway[0].height(...points[0]))
+}
 
 // A path can meet a lamp, tree trunk, barrier or bridge support far from
 // any of the tested arrivals. Sample the centre and both greenway lanes.

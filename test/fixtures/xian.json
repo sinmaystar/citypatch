@@ -18,7 +18,15 @@
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {},
-    "test/xian-metro.mjs": {},
-    "test/xian-life.mjs": {}
+    "test/xian-metro.mjs": {
+      "plugins": [
+        "rail"
+      ]
+    },
+    "test/xian-life.mjs": {
+      "plugins": [
+        "encounters"
+      ]
+    }
   }
 }

@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Vector3} from 'three'
@@ -37,8 +37,11 @@ function free(x,z){
  const y=space.height(x,z)
  assert.equal(space.move({x,y,z},0,0,.38,1.8,.18),false,[x,z].join())
 }
-for(const {x,z} of [...JSON.parse(input('map.json')).stops,...JSON.parse(input('plugins/cycling.json')).vehicles,
- ...JSON.parse(input('plugins/driving.json')).vehicles])if(Math.hypot(x+61,z)<360)free(x,z)
+const streets=[...JSON.parse(input('map.json')).stops]
+for(const file of ['plugins/cycling.json','plugins/driving.json']){
+ if(existsSync(new URL('../cities/xian/'+file,import.meta.url)))streets.push(...JSON.parse(input(file)).vehicles)
+}
+for(const {x,z} of streets)if(Math.hypot(x+61,z)<360)free(x,z)
 for(let i=0;i<144;i++){
  const a=i*Math.PI/72
  for(const r of [46,54,63.676])free(-61.494+r*Math.cos(a),-.272+r*Math.sin(a))

@@ -5,6 +5,8 @@ import {traffic,overlap} from './flow.js'
 import {create} from './index.js'
 import {vehicle,cars} from './vehicles.js'
 import {coach,distantCar,distantCoach,taxi} from './models/coach.js'
+import {lenses} from './models/lenses.js'
+import {lowBeams} from './models/low-beams.js'
 import {inflate} from '../../src/engine/archive.js'
 import {readCars} from '../../src/models/vehicles/fleet/cars.js'
 import {assets,check} from './build.mjs'
@@ -38,6 +40,40 @@ test('both directions keep right and follow the deck ahead of the rear axle',()=
   }
   const east=roadGraph({...road,cell:()=>[{...ramp,oneWay:true}]})
   assert(east.seeds({x:0,z:0},100,()=>.7).every(q=>q.leg.fx>0))
+})
+
+test('lamps stay ahead of the body and light the road profile past the nearest block',async()=>{
+  const {Group}=await import('three')
+  const stage=Object.assign(new Group(),{resolution:{width:1280,height:720}})
+  const roadY=(_,x,z)=>10+.008*x-.002*z+.005*Math.sin(x)
+  const glass=lenses(stage,1),pools=lowBeams(stage,{roadY},1)
+  for(const model of cars){
+    const v={model,length:model.length,p:{x:0,y:10,z:0},pitch:.008,roll:0,fx:1,fz:0,rx:0,rz:1}
+    glass.put(v,1)
+    pools.put(v,168**2)
+    glass.finish()
+    pools.finish(1,0)
+    const [lamps,road]=stage.children
+    assert.equal(lamps.geometry.drawRange.count,4)
+    const {position,aim}=lamps.geometry.attributes
+    for(let i=0;i<4;i++){
+      const sign=i%2?-1:1
+      assert.ok(sign*position.getX(i)>model.length/2,model.id)
+      assert.ok(sign*aim.getZ(i)>0)
+    }
+    assert.ok(road.visible)
+    const points=road.geometry.attributes.position
+    for(let i=0;i<9;i++){
+      const y=roadY(null,points.getX(i),points.getZ(i))
+      assert.ok(Math.abs(points.getY(i)-y-.02)<.001)
+    }
+  }
+  pools.finish(0,0)
+  glass.finish()
+  assert.ok(stage.children.every(m=>!m.visible))
+  pools.dispose()
+  glass.dispose()
+  assert.equal(stage.children.length,0)
 })
 
 test('reject bad platform data and invalid survey references',()=>{

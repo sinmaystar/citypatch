@@ -22,14 +22,17 @@ export function lowBeams(stage,map,capacity){
     vertexShader:`
       attribute vec3 lamp;
       varying vec3 beam;
+      varying float reach;
       void main(){
         beam=lamp;
+        reach=1.-smoothstep(111.,288.,distance(cameraPosition,position));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
     fragmentShader:`
       uniform float strength;
       varying vec3 beam;
+      varying float reach;
       void main(){
         float s;
         if(beam.z<0.){
@@ -41,7 +44,7 @@ export function lowBeams(stage,map,capacity){
           float focus=exp(-r*r)*smoothstep(.08,2.6,depth);
           s=focus*.211*(1.-smoothstep(3.3,12.,depth));
         }
-        gl_FragColor=vec4(vec3(.83,.938,1.),s*strength);
+        gl_FragColor=vec4(vec3(.83,.938,1.),s*strength*reach);
       }
     `
   })
@@ -52,7 +55,7 @@ export function lowBeams(stage,map,capacity){
   stage.add(mesh)
   let cursor=0
   function put(v,d){
-    if(d>119**2||cursor>=n)return
+    if(d>316**2||cursor>=n)return
     const {p,rx,rz,fx,fz,pitch,roll,model:{headX,headY,headZ}}=v
     const slope=Math.sin(pitch),cross=Math.sin(roll)
     for(const t of [0,4,12]){
@@ -61,7 +64,7 @@ export function lowBeams(stage,map,capacity){
         const u=side*(headX+.83+.294*t)
         const x=p.x+fx*ahead+rx*u,z=p.z+fz*ahead+rz*u
         const y=p.y+slope*ahead+cross*u
-        const ground=d<65**2?map.roadY(v.frontWay,x,z):y
+        const ground=map.roadY(v.frontWay,x,z)
         position.setXYZ(cursor,x,(Math.abs(ground-y)<.45?ground:y)+.02,z)
         lamp.setXYZ(cursor++,u,t,headX)
       }

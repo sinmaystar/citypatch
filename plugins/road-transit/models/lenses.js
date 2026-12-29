@@ -10,20 +10,25 @@ export function lenses(stage,capacity){
     return attr
   }
   const points=stream('position'),aim=stream('aim')
+  const screenHeight={value:720}
   const material=new T.ShaderMaterial({
+    uniforms:{screenHeight},
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     vertexShader:`
       attribute vec3 aim;
+      uniform float screenHeight;
       varying vec3 colour;
       void main(){
         vec3 ray=cameraPosition-position;
         float dist=length(ray);
         float cosine=dot(aim.xy,ray.xz)/max(dist,.1);
-        float power=smoothstep(.08,.75,cosine);
-        power*=1.-smoothstep(430.,1040.,dist);
-        vec3 tint=aim.z>0.?vec3(.9,.957,1.):vec3(1.,.065,.021);
+        float power=smoothstep(-.035,.69,cosine);
+        power*=1.-smoothstep(325.,995.,dist);
+        vec3 tint=aim.z>0.?vec3(.84,.946,1.):vec3(1.,.043,.012);
         colour=power*abs(aim.z)*tint;
-        gl_PointSize=clamp(2.9+112./max(1.,dist),3.,11.);
+        float pxPerMetre=.5*screenHeight*projectionMatrix[1][1]/max(1.,dist);
+        float blur=clamp(4.9+screenHeight*.00185,5.1,9.);
+        gl_PointSize=min(blur+.46*pxPerMetre,3.25*blur);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
@@ -32,7 +37,8 @@ export function lenses(stage,capacity){
       void main(){
         vec2 v=gl_PointCoord-.5;
         float r=dot(v,v);
-        gl_FragColor=vec4(colour,.84*exp(-r*35.)+.17*exp(-r*10.));
+        float glare=1.63*exp(-r*55.)+.129*exp(-r*13.);
+        gl_FragColor=vec4(colour*1.8,glare/1.8);
       }
     `
   })
@@ -46,7 +52,9 @@ export function lenses(stage,capacity){
     const {p,fx,fz,rx,rz,model:m}=v
     const slope=Math.sin(v.pitch),roll=Math.sin(v.roll)
     for(const side of [-1,1]){
-      const x=m.headX*side,y=m.tailX*side,a=.115-m.headZ,b=m.tailZ+.112
+      const x=m.headX*side,y=m.tailX*side
+      const a=Math.max(.115-m.headZ,v.length*.5+.051)
+      const b=Math.max(m.tailZ+.112,v.length*.5+.051)
       points.setXYZ(i,p.x+fx*a+rx*x,p.y+m.headY+slope*a+roll*x,p.z+fz*a+rz*x)
       aim.setXYZ(i++,fx,fz,light)
       points.setXYZ(i,p.x-fx*b+rx*y,p.y+m.tailY-slope*b+roll*y,p.z-fz*b+rz*y)
@@ -54,6 +62,7 @@ export function lenses(stage,capacity){
     }
   }
   function finish(){
+    if(i)screenHeight.value=stage.resolution.height
     mesh.visible=i>0
     geometry.setDrawRange(0,i)
     for(const attr of [points,aim]){

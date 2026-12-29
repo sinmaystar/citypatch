@@ -79,13 +79,18 @@ export function errands(data,q,road,shops){
       q.add('drains',{...site,y:ground(site.x,site.z)+.009})
     }
   }
-  // Pair only counters on the same side, with enough room for a
-  // customer to stand off the two vehicle tracks.
+  // Keep the rider's outer edge (3.25 m plus a 41.4 cm radius) clear,
+  // including when customers step aside to pass each other in the rain.
+  const canStand=(x,z,r)=>!closest(road,x,z,(3.25+.414+r)**2)
+  const first=q.paths.length
   const stalls=shops.filter(s=>{
     if(!s.counter)return false
     const {u,d}=s.counter
-    return !closest(road,...position(face(s,0),u,d+.606),3.99**2)
+    return canStand(...position(face(s,0),u,d+.606),.375)
   })
   browsing(data,q,stalls,ground,signs.street)
   shoppers(data,q,road,ground)
+  for(let i=first;i<q.paths.length;i++){
+    if(q.paths[i].street===signs.street)q.paths[i].canStand=canStand
+  }
 }

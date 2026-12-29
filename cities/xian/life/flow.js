@@ -46,6 +46,7 @@ function obstructed(data,x,y,z,r){
 
 function pavement(data,x,z,route,r){
   if(route.deck){
+    if(route.deck.canStand&&!route.deck.canStand(x,z,r))return
     const y=route.deck.height?.(x,z)??route.deck.y
     const floor=data.surface(x,z,y+.19)
     if(abs(floor-y)>.17||obstructed(data,x,floor,z,r))return

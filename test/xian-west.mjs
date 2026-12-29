@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
+import {pedestrians} from '../cities/xian/life/flow.js'
+import {layer} from '../cities/xian/layers/urban-roads.js'
+import {laneOffset} from '../plugins/road-transit/lanes.js'
 import {closest} from '../src/engine/survey/data.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
@@ -33,12 +36,15 @@ function travel(points,r=.37,h=1.81){
 
 // Follow both traffic lanes into the wider avenue. Turn down each
 // surveyed side street as far as the end of the shop row.
+const market=data.ways.find(f=>f.name==='大麦市街')
+const road=layer({data}).way(data.ways.indexOf(market))
+const lane=laneOffset(road,0),cycle=3.25
 const route=[[-1391.625,-409],[-1388.5,-232.75],[-1389.125,-173.625],[-1392.875,-71]]
 for(const sign of [-1,1]){
-  const way=route.map(([x,z])=>[x+sign*2.38,z])
+  const way=route.map(([x,z])=>[x+sign*lane,z])
   travel(sign<0?way:way.toReversed(),1.086,2.22)
   // Cycle near the kerb, past the edge of the closed and hooded cabs.
-  const kerb=route.map(([x,z])=>[x+sign*3.25,z])
+  const kerb=route.map(([x,z])=>[x+sign*cycle,z])
   travel(sign<0?kerb:kerb.toReversed(),.414,1.86)
 }
 travel([[-1391.8,-421],...route,[-1392.5,-38]])
@@ -122,21 +128,39 @@ assert.ok(team.length>0,'Empty counters')
 team.length=0
 vendors(1)
 assert.equal(team.length,0,'Vendors after closing')
-const market=data.ways.find(f=>f.name==='大麦市街')
 const paths=data.quarter.paths.filter(p=>p.street===market.name)
 assert.ok(paths.some(p=>p.browse&&Math.min(Math.abs(p.from[1]-stall.z),Math.abs(p.to[1]-stall.z))<1),
   'No customer can walk between the juice and cake counters')
+function offRoad(x,z,r){
+  const edge=Math.max(lane+1.086,cycle+.414)
+  assert.ok(closest(market,x,z).d2>(edge+r)**2,'Customer entered traffic at '+[x,z])
+}
 for(const {from,to} of paths){
   const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/.25)
   for(let j=0;j<=n;j++){
     const x=from[0]+(to[0]-from[0])*j/n,z=from[1]+(to[1]-from[1])*j/n
-    // Lane offset and vehicle radius from the drive above, plus a
-    // pedestrian's shoulder clearance on the customer's side.
-    assert.ok(closest(market,x,z).d2>(2.38+1.086+.37)**2,'Customer entered traffic')
+    offRoad(x,z,.375)
   }
   travel([from,to])
 }
 for(const p of data.quarter.paths)if(p.street==='西大街')travel([p.from,p.to])
+
+// Meet a customer at the narrow fruit stand and let walkers negotiate
+// the opposite frontage. Umbrellas require a wider passing distance.
+for(const rain of [0,.78]){
+  const crowd=pedestrians(data,true)
+  let active=false
+  for(let i=0;i<160;i++){
+    const z=-310.5-3.5*Math.cos(i*.04),x=-1385.24
+    crowd.update(i*.125,{x,y:height(x,z),z},13.45,rain)
+    for(const a of data.life.walkers){
+      if(!paths.includes(a.route.deck))continue
+      offRoad(a.x,a.z,a.r)
+      if(a.speed>.1&&(!rain||a.umbrella))active=true
+    }
+  }
+  assert.ok(active,'No moving shoppers')
+}
 
 // A recessed stairwell interrupts the upper range above a continuous
 // retail gallery. Trace the front walls at both heights from West Street.

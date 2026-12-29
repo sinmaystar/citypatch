@@ -168,5 +168,5 @@ export function groves(data,plan,approaches){
     }
     return hits
   }
-  return {stand:tile=>at(tile.id,tile).items,trunks,protectedSite}
+  return {stand:tile=>at(tile.id,tile).items,cached:id=>cache.get(id)?.items,trunks,protectedSite}
 }

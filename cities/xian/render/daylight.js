@@ -5,6 +5,7 @@ import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
+import {roofField} from './roofs.js'
 import {season} from './climate.js'
 import {streetLife} from '../life/view.js'
 import {railTraffic} from '../trains/view.js'
@@ -131,6 +132,7 @@ export function daylight(scene,renderer,map,touch,software){
   u.compact={value:software}
   u.xaHeightAGL={value:0}
   u.xaTreeLimit={value:software||touch?1060:1990}
+  const roofs=roofField(map.data,u)
   const residents=streetLife(scene,map.data,u,software||touch)
   const trains=railTraffic(scene,map.data,u)
   const sky=skyDome(scene,skyMap,u)
@@ -181,6 +183,7 @@ export function daylight(scene,renderer,map,touch,software){
     local.y-=ground
     u.xaHeightAGL.value=Math.max(0,local.y)
     illuminate(t)
+    if(local.y<312)roofs(p)
     trains(t,p)
     residents.update(t,camera,p)
     sky.position.copy(camera.position)

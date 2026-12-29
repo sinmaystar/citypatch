@@ -2,6 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {asphaltGrain,layers,surfacePaint} from '../streets/paint.js'
+import {relief,groundLights} from './roofs.js'
 import {stairwell} from '../passage/openings.js'
 
 const cache=new WeakMap()
@@ -75,8 +76,13 @@ function ground(uniforms,kind){
       const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;':''))
-      s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+surface+s.fragmentShader
+      s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
+        .replace('#include <lights_fragment_begin>',`
+          vec2 xaShade=xaProjection(xaPoint);
+          float xaSunVisibility=xaShade.x;
+          ${groundLights}
+        `)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
           normal=normalize(normal+mat3(viewMatrix)*vec3(grains.x,0.,grains.y)*.625);
@@ -86,7 +92,8 @@ function ground(uniforms,kind){
           vec3 light=mat3(viewMatrix)*sgLightDir;
           float incidence=max(0.,dot(normal,eye));
           float spec=pow(max(0.,dot(normal,normalize(eye+light))),28.+88.*sgWet);
-          outgoingLight+=sgDirect*sgSunTint*spec*(.021+.129*sgWet);
+          outgoingLight*=xaShade.y;
+          outgoingLight+=xaSunVisibility*sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
           #include <opaque_fragment>
           #ifndef TONE_MAPPING

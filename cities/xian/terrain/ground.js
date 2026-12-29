@@ -6,6 +6,7 @@ import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
+import {groundLights,relief} from '../render/roofs.js'
 import {apronInk,airportInk} from '../airport/pavement.js'
 
 const {max,min,floor}=Math
@@ -25,7 +26,7 @@ function soil(data,u,portal,field){
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
@@ -52,6 +53,11 @@ function soil(data,u,portal,field){
         diffuseColor.rgb*=1.-.21*damp;
         vec2 bump=mix(.73*fine.xy+.42*deep.xy,stone.xy*.35,built);
       `)
+      .replace('#include <lights_fragment_begin>',`
+        vec2 xaShade=xaProjection(xaWorld);
+        float xaSunVisibility=xaShade.x;
+        ${groundLights}
+      `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         vec3 wn=inverseTransformDirection(normal,viewMatrix);
@@ -63,7 +69,8 @@ function soil(data,u,portal,field){
         vec3 eye=normalize(vViewPosition);
         float shine=pow(max(0.,dot(normal,normalize(mat3(viewMatrix)*sgLightDir+eye))),67.);
         float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
-        outgoingLight+=damp*built*(sgAir*rime*.091+sgDirect*sgSunTint*shine*.126);
+        outgoingLight*=xaShade.y;
+        outgoingLight+=damp*built*(sgAir*rime*.091+xaSunVisibility*sgDirect*sgSunTint*shine*.126);
         float distanceToSoil=distance(cameraPosition,xaWorld);
         float broad=smoothstep(398.,1460.,distanceToSoil);
         ${field?'broad*=1.-coverage*(1.-smoothstep(6950.,9600.,distanceToSoil));':''}

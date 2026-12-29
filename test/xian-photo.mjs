@@ -24,14 +24,14 @@ for(const {id,start} of book.subjects){
   assert.ok(Math.abs(space.ground(x,z,y+.18)-y)<.18,id+' has no supporting floor')
   const direction=dir(yaw,pitch)
   for(const [aspect,fov] of [[16/9,63.5],[393/852,81]]){
-    const camera=new PerspectiveCamera(fov,aspect,Math.min(12,(y+1.65-180)*.017),22000)
+    const camera=new PerspectiveCamera(fov,aspect,.35,22000)
     camera.position.set(x,y+1.65,z).addScaledVector(direction,-.12)
     camera.lookAt(camera.position.clone().add(direction))
     camera.updateMatrixWorld()
     const view=book.inspect(camera)
     assert.equal(view?.place.id,id)
     assert.ok(view.framed,id+' is out of frame')
-    assert.ok(view.coverage>.67,id+' cut off by the viewport')
+    assert.ok(view.coverage>=.94,id+' cut off by the viewport '+view.coverage)
   }
 }
 assert.ok(ids.has('bell')&&ids.has('yongning')&&ids.has('dayan'))

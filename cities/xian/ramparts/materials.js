@@ -57,11 +57,17 @@ function material(uniforms){
   shader.vertexShader=`
    attribute vec3 finish;
    varying vec3 site,coat;
+   varying vec2 brickST;
    uniform float skyTime;
   `+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    site=position;
    coat=finish;
+   // A fixed world tangent keeps courses aligned on the diagonal wall.
+   vec2 tangent=vec2(normal.z,-normal.x);
+   tangent*=inversesqrt(max(.000001,dot(tangent,tangent)));
+   if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
+   brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
    if(finish.x==7.){
     float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
     transformed.xz+=normal.xz*(.114*finish.z*ripple);
@@ -70,14 +76,12 @@ function material(uniforms){
   `)
   shader.fragmentShader=`
    varying vec3 site,coat;
+   varying vec2 brickST;
    uniform float sgNight,sgWet;
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   vec3 planeNormal=transformDirectionByInverseViewMatrix(normal,viewMatrix);
-   vec2 brickST=vec2(abs(planeNormal.x)>abs(planeNormal.z)?site.z:site.x,site.y);
-   if(abs(planeNormal.y)>.61)brickST=site.xz;
    if(abs(coat.x-6.)<.5||abs(coat.x-1.)<.5){
     // Centimetre-deep lime joints. Reduce the relief as a course
     // approaches pixel size, keeping the colour visible farther away.
@@ -166,7 +170,7 @@ function material(uniforms){
     outgoingLight+=diffuseColor.rgb*(.067+.19*pow(1.-abs(dot(eye,n)),2.))*(1.-sgNight);
    }
    if(style>=8.&&style<=11.){
-    vec2 st=abs(n.y)>.65?site.xz:vec2(abs(n.x)>abs(n.z)?site.z:site.x,site.y);
+    vec2 st=brickST;
     if(style==11.)st=st.yx;
     float coarse=texture2D(relief,st*.181).a;
     float grit=texture2D(relief,st*.99).a;
@@ -193,7 +197,7 @@ function material(uniforms){
     }
    }
    if(style==13.){
-    vec2 st=abs(n.y)>.65?site.xz:vec2(abs(n.x)>abs(n.z)?site.z:site.x,site.y);
+    vec2 st=brickST;
     float inclusions=texture2D(relief,st*1.48).a;
     float veins=texture2D(relief,st*vec2(.16,.069)+.016*inclusions).a;
     outgoingLight*=.563+.47*inclusions+.316*veins;

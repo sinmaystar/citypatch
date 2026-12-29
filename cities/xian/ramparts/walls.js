@@ -315,11 +315,11 @@ function boardwalk(k,[a,b,c,d]){
  const p=(u,v,h=0)=>[(a[0]+d[0])/2+u,a[1]+h+v*(b[1]-a[1])/len,a[2]+v]
  k.face(top,a,b,p(-3.76,len),p(-3.76,0))
  k.face(top,p(3.76,0),p(3.76,len),c,d)
- k.face(k.near?0x372d25:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
+ k.face(k.near?0x574b3e:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
  if(!k.near)return
  for(let i=0;i<n;i++){
   const l=i*len/n+.007,r=(i+1)*len/n-.007
-  const split=i%2===0?1.277:-1.277
+  const split=[-1.28,.88,-.34,1.365,-.733,.157,-1.038,.451][i%8]
   for(const [x,w,offset] of [[-3.75,split-.006,0],[split+.006,3.75,2]]){
    const mat=planks[(i*3+offset)%planks.length]
    k.face(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))

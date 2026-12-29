@@ -150,7 +150,9 @@ export function metroHUD(ctx,v,journey,notice,hint,c,w,h){
    const active=i===(riding&&!train.docked?1:0)
    circle(u,y,active?7.7:5,active?amber:white,color,3)
    const name=calls[i].zh
-   text(name,u,y+23,14,active?amber:white,'center',700,dx-10)
+   // Keep centred names inside the rounded panel at either end.
+   const half=min(dx/2-5,u-left-8,left+width-u-8)
+   text(name,u,y+23,14,active?amber:white,'center',700,2*half)
  }
  const foot=target?destination+'     '+target:riding?msg('hudNext',{direction:destination,next:next?.zh??msg('endOfLine')}):destination
  const note=notice.until>ctx.time&&notice.text

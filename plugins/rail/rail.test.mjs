@@ -163,3 +163,26 @@ test('the selected branch and loop publish the next train and rotate to its actu
   assert.equal(plugin.state.nextStation,'X4')
   assert.throws(()=>harness(layer,{branches:{X:{firstLoop:'X1',lastBranch:'X3'}}}),/firstLoop does not meet the mapped loop/)
 })
+
+test('long names remain on the route panel at both ends of the stop strip',()=>{
+  const layer=testLayer(),stops=layer.lines[0].stations
+  stops.push({...stops.at(-1),code:'X4',index:3,d:1800})
+  for(const q of stops)q.zh='International Airport Terminal '+q.code
+  for(const [width,count] of [[320,2],[412,3],[680,3],[960,4]]){
+    const h=harness(layer,{}, {touch:width<700})
+    h.place(gate(0));h.tap();h.run(15)
+    const c=canvasContext()
+    let panel
+    const calls=[]
+    c.roundRect=(x,y,w)=>{panel??={left:x,right:x+w}}
+    c.fillText=(label,x,y,limit)=>{
+      if(c.textAlign!=='center'||!stops.some(q=>q.zh===label))return
+      const r=Math.min(c.measureText(label).width,limit)/2
+      assert(x-r>=panel.left&&x+r<=panel.right,label+' at '+width)
+      calls.push(label)
+    }
+    h.plugin.draw(c,width,540)
+    assert.deepEqual(calls,stops.slice(0,count).map(q=>q.zh))
+    h.plugin.dispose()
+  }
+})

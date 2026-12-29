@@ -3,13 +3,17 @@ import {M,paint} from './finishes.js'
 const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
 const stoneTrim=paint(0xb3a28b,.69,3,.08)
-const tunnel=paint(0x857666,.37,1)
+const tunnel=paint(0x978976,3.31,1,.015,4)
+const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
+const shaded=paint(0xbab7af,1.43,1,.09,1)
+const handrail=paint(0xe6dbc2,1.07,3,.12,5)
 
 // The crossing vaults end at the diagonal where both cylinders have the
 // same elevation. Their openings stay clear through the extended landing.
 function portal(g,entrance){
  const {w,d,site:{arch:r,spring:h,id,deck}}=g.frame
  const bell=id==='bell',f=entrance?d+2.7:d
+ const brick=bell?(entrance?shaded:M.rampart):M.brick
  const count=g.level===2?32:g.level>=0?16:8
  const start=bell?r:0
  if(g.level>=0){
@@ -23,15 +27,15 @@ function portal(g,entrance){
  }
  for(const sign of [-1,1]){
   const l=r*sign,b=bell?r:0
-  g.wall(l,-1,w*sign,deck,d,M.brick,masonry(l,-1,w*sign,deck))
+  g.wall(l,-1,w*sign,deck,d,brick,masonry(l,-1,w*sign,deck))
   g.quad(tunnel,[l,-1,b],[l,-1,f],[l,h,f],[l,h,b],masonry(b,-1,f,h),[.34,.84,1,.26])
-  if(entrance)g.quad(M.brick,[l,h,d],[l,h,f],[l,deck,f],[l,deck,d],masonry(d,h,f,deck))
+  if(entrance)g.quad(brick,[l,h,d],[l,h,f],[l,deck,f],[l,deck,d],masonry(d,h,f,deck))
  }
  let x=r,y=h
  for(let k=1;k<=count;k++){
   const a=pi*k/count,u=r*Math.cos(a),v=h+r*Math.sin(a)
   const z=bell?Math.abs(x):0,s=bell?Math.abs(u):0
-  g.quad(M.brick,[x,y,f],[u,v,f],[u,deck,f],[x,deck,f],
+  g.quad(brick,[x,y,f],[u,v,f],[u,deck,f],[x,deck,f],
    [x/4,y*.26,u/4,v*.26,u/4,deck*.26,x/4,deck*.26])
   g.quad(tunnel,[x,y,z],[x,y,f],[u,v,f],[u,v,s],
    [z*.25,k*.1,f*.25,k*.1,f*.25,(k+1)*.1,s*.25,(k+1)*.1],[.25,.92,.92,.25])
@@ -46,7 +50,7 @@ function portal(g,entrance){
    if(g.level===2){
     g.quad(stoneTrim,c,e,relief(r+.46,i,0),relief(r+.46,i+1,0))
     g.quad(M.coping,a,b,relief(r,i+1,0),relief(r,i,0))
-    g.quad(tunnel,c,relief(r+.46,i+1.05,.074),relief(r,i+1.05,.074),b)
+    g.quad(M.dark,c,relief(r+.46,i+1.05,.074),relief(r,i+1.05,.074),b)
    }
   }
  }
@@ -62,8 +66,8 @@ function stairs(batch,site){
    const a=steps===1?y:t
    g.quad(M.walk,[x,a,outer],[z,t,outer],[z,t,inner],[x,a,inner],[x*.33,0,z*.33,depth*.33])
    for(const edge of [outer,inner]){
-    g.quad(M.brick,[x,-1,edge],[z,-1,edge],[z,t,edge],[x,a,edge],
-     [x*.25,0,z*.25,0,z*.25,t*.26+.26,x*.25,a*.26+.26])
+    g.quad(site.id==='bell'?shaded:M.brick,[x,-1,edge],[z,-1,edge],[z,t,edge],[x,a,edge],
+     [x*.25,-.26,z*.25,-.26,z*.25,t*.26,x*.25,a*.26])
    }
    if(steps>1){
     g.quad(M.coping,[x,y,outer],[x,y,inner],[x,t,inner],[x,t,outer],[0,0,1,.06])
@@ -83,7 +87,7 @@ function railings(batch,site){
   const n=Math.max(1,Math.round(length/1.83))
   const slope=low!==high
   const parapet=height<1
-  const p=parapet?M.coping:great?stoneTrim:M.marble
+  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:handrail
   if(g.level<0){
    g.quad(p,[start,low,v],[end,high,v],[end,high+height*.76,v],[start,low+height*.76,v])
    continue

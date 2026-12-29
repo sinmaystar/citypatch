@@ -1,6 +1,6 @@
 import {M,paint} from './finishes.js'
 
-const green=paint(0x31553d,.65,3,.42)
+const green=paint(0x47623c,1.07,3,.42)
 const grey=paint(0x625f55,.44,3,.29)
 const tileCap=paint(0x829f78,1.73,0,.46)
 

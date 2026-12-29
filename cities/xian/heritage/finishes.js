@@ -14,19 +14,19 @@ export function tablet(text){
 }
 
 export const M={
- brick:paint(0xbab7af,.73,1,.09,1),dark:paint(0x54493f,.1,1),
+ brick:paint(0xbab7af,.73,1,.09,1),rampart:paint(0xbab7af,2.03,1,.09,1),dark:paint(0x54493f,.1,1),
  loess:paint(0xd6b991,1.5,2,.03,2),ash:paint(0xc1b8ab,.78,2,.035,2),
  coping:paint(0xa59686,.6,1,.06),stone:paint(0xc7bba7,.82,3,.11),
  marble:paint(0xe6dbc2,1.23,3,.12),walk:paint(0xa59785,.39,11,.12),
- emerald:paint(0x477958,.14,4,.55),slate:paint(0x726e68,.13,4,.21),
- beam:paint(0xffffff,3.25,5,.19),brocade:paint(0xd9caa8,3.48,6,.12),
- screen:paint(0xffe9cf,1.46,7,.09),fret:paint(0xb7c1aa,1.98,8,.2),
- drip:paint(0xffffff,2.6,9,.16),teeth:paint(0xc8b098,.87,10),
+ emerald:paint(0x477958,.92,4,.55),slate:paint(0x726e68,.13,4,.21),
+ beam:paint(0xffffff,3.25,5,.19),brocade:paint(0xd9caa8,2.37,6,.12),
+ screen:paint(0xffe9cf,1.46,7,.09),fret:paint(0xded2a6,1.7,8,.2),
+ drip:paint(0xffffff,2.22,9,.16),teeth:paint(0xc8b098,.87,10),
  border:paint(0xc9bca7,.87,12),scroll:paint(0xecc479,2.74,12,.17),
- gable:paint(0xffffff,1.65,13),drum:paint(0xffffff,1.41,14),lattice:paint(0xe1d2bf,.9,15),
- lacquer:paint(0xa73120,1.58,0,.46),red:paint(0x882419,1.32,0,.13),
- walnut:paint(0x582d1a,2.3,3,.11),soffit:paint(0x5c442d,2.8,3),
- lime:paint(0xe2cbab,1.28,3),teal:paint(0x49756a,2.05,0,.13),
+ gable:paint(0xffffff,1.65,13),drum:paint(0xffe495,2.07,14),lattice:paint(0xe1d2bf,.9,15),
+ lacquer:paint(0xa73120,1.28,0,.46),red:paint(0x882419,1.22,0,.13),
+ walnut:paint(0x582d1a,2.3,3,.11),soffit:paint(0x5c442d,2.21,3),
+ lime:paint(0xe2cbab,1.46,3),teal:paint(0x49756a,1.93,0,.13),
  jade:paint(0x436e54,1.1,0,.46),metal:paint(0x6f5738,.61,3,.7),
  gilt:paint(0xf0be59,2.25,0,.95),bronze:paint(0xb58942,2,3,.6),
  ink:paint(0x241915,.28),lamp:paint(0xffd789,5.8,0,.05),
@@ -252,7 +252,8 @@ function prints(){
   g.textAlign='center'
   g.textBaseline='middle'
   g.save()
-  g.scale(2.8/text.length,2.1)
+  g.translate(10.5,0)
+  g.scale(2.57/text.length,2.1)
   for(let j=0;j<text.length;j++){
    const a=(j+.5)*256/2.8
    g.fillStyle='#16100a'
@@ -310,9 +311,11 @@ export function finish(uniforms){
    float gloss=xaFinish.z;
    float power=xaFinish.y;
    float lamp=xaFinish.w;
-   if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.22);
+   if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
+   if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
+   if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
    vec3 tint=xaTint.rgb*art.rgb;
-   vec3 lampColor=vec3(1.,.53,.175);
+   vec3 lampColor=vec3(1.,.61,.218);
    if(lamp>.5&&lamp<2.5){
     vec2 uv=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
     float stain=texture(xaPrint,vec3(uv*vec2(.077,.109),3.)).r;
@@ -326,18 +329,32 @@ export function finish(uniforms){
     }else{
      float pool=.5+.5*cos(uv.x*.8);
      float height=clamp(-xaUV.y*.47,0.,1.);
-     power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
+     if(power>1.){
+      float gradient=1.1-height*.8;
+      power*=gradient*(.55+.98*pool)+.58*(1.-smoothstep(.15,.76,height));
+      lampColor=vec3(1.58,.675,.037);
+     }else power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
      tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
     }
    }
+   if(lamp>3.5&&lamp<4.5){
+    lampColor=vec3(1.,.595,.094);
+    power*=.46+.61*smoothstep(.46,1.,xaTint.a);
+   }
+   if(lamp>4.5)lampColor=vec3(1.,.932,.71);
    diffuseColor.rgb=tint*xaTint.a*(1.-.25*sgWet);
    if(art.a<.36)discard;
    float relief=dot(art.rgb,vec3(.3,.55,.15));
    if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655);
-   totalEmissiveRadiance=power*sgNight*lampColor*
-    (tint+.13*vec3(dot(tint,vec3(.3,.55,.15))))*mix(.51,1.,xaTint.a);
+   vec3 luminous=tint+.13*vec3(dot(tint,vec3(.3,.55,.15)));
+   if(lamp<.5&&layer<9.5){
+    float red=smoothstep(.11,.48,tint.r-1.8*tint.g);
+    luminous+=red*tint.r*vec3(-.25,.3,.2);
+   }
+   if(lamp<.5&&layer<14.5)luminous+=.06*vec3(1.,.7,.13)*tint.g;
+   totalEmissiveRadiance=power*sgNight*lampColor*luminous*mix(.1,1.,xaTint.a);
    totalEmissiveRadiance+=(1.-sgNight)*min(power,2.)*.089*tint;
-   if(lamp>2.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
+   if(lamp>2.5&&lamp<3.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);

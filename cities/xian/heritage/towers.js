@@ -3,7 +3,8 @@ import {M,paint,tablet} from './finishes.js'
 import {roof} from './roof.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
-const vermilion=paint(0x972817,2,0,.28)
+const vermilion=paint(0x972817,1.41,0,.28)
+const ridgeline=paint(0x746340,1.13,3,.57)
 const cypress=paint(0x363628,2.3,3)
 
 export function lantern(g,x,y,z,r,drop=.73){
@@ -30,7 +31,7 @@ function levelDoor(g,x,z,y,w,h,level){
  g.wall(x-w/2,y,x+w/2,y+h,z,M.red,undefined,[.71,.71,.34,.34])
  for(let i=0;i<n;i++){
   const d=w/n,a=x-w/2+i*d
-  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,M.screen,[0,0,d*1.25,h*.63])
+  g.wall(a+.074,y+h*.265,a+d-.074,y+h*.93,z+.045,M.screen,[0,0,d*1.25,h*.63],[.78,1,.56,.34])
   if(level===2){
    g.box(a+.015,y,z+.04,.092,h,.114,vermilion)
    g.wall(a+.072,y+.157,a+d-.072,y+h*.229,z+.063,M.brocade)
@@ -61,12 +62,12 @@ function bracket(g,x,y,z,s){
  }
  const timber=(l,b,r,t,d,depth,p)=>{
   g.quad(p,[x+l*s,y+b*s,z+d*s],[x+r*s,y+b*s,z+d*s],
-   [x+r*s,y+t*s,z+d*s],[x+l*s,y+t*s,z+d*s])
+   [x+r*s,y+t*s,z+d*s],[x+l*s,y+t*s,z+d*s],undefined,[1,1,.66,.66])
   g.quad(M.soffit,[x+l*s,y+b*s,z+depth*s],[x+r*s,y+b*s,z+depth*s],
    [x+r*s,y+b*s,z+d*s],[x+l*s,y+b*s,z+d*s])
   for(const u of [l,r])g.quad(cypress,
    [x+u*s,y+b*s,z+d*s],[x+u*s,y+t*s,z+d*s],
-   [x+u*s,y+t*s,z+depth*s],[x+u*s,y+b*s,z+depth*s])
+   [x+u*s,y+t*s,z+depth*s],[x+u*s,y+b*s,z+depth*s],undefined,[.86,.7,.33,.42])
  }
  timber(-.19,0,.19,.22,.16,-.18,darkGold)
  for(let i=0;i<3;i++){
@@ -78,7 +79,7 @@ function bracket(g,x,y,z,s){
    timber(a-.092,h+.193,a+.092,h+.341,v+.022,v-.15,darkGold)
    g.quad(M.bronze,[x+s*(a-.073),y+s*(h+.191),z+s*(v+.025)],
     [x+s*(a+.073),y+s*(h+.191),z+s*(v+.025)],[x+s*(a+.107),y+s*(h+.32),z+s*(v+.025)],
-    [x+s*(a-.107),y+s*(h+.32),z+s*(v+.025)])
+    [x+s*(a-.107),y+s*(h+.32),z+s*(v+.025)],undefined,[1,1,.76,.76])
   }
  }
 }
@@ -91,8 +92,8 @@ function gallery(g,y,upper){
  const h=upper?2.32:3.49
  const drum=g.frame.site.id==='drum'
  const locations=row.map((u,i)=>Math.abs(u)===w?Math.sign(u)*span:u)
- g.wall(-w+2.3,y,w-2.3,y+h+.35,front,M.lime,[-w*.2,0,w*.2,1.5],[1,1,.54,.54])
- g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,M.soffit,[-w,0,w,1])
+ g.wall(-w+2.3,y,w-2.3,y+h+.35,front,M.lime,[-w*.2,0,w*.2,1.5],[1,1,.45,.45])
+ g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,M.soffit,[-w,0,w,1],[.55,.55,.21,.21])
  if(g.level<0){
   g.wall(-front*.62,y,front*.62,y+h,front+.03,M.screen,[-w/2,0,w/2,3])
   for(const x of locations)g.wall(x-.21,y,x+.21,y+h,z,M.lacquer)
@@ -100,7 +101,11 @@ function gallery(g,y,upper){
  if(upper){
   g.box(0,y-.31,z,span*2+.37,.34,.43,M.bronze)
   g.wall(-span-.15,y-.298,span+.15,y,z+.223,M.scroll,[0,0,span*.7,1])
-  g.wall(-span,y,span,y+.91,z+.075,M.fret,[0,0,span*1.86,1])
+  g.wall(-span,y,span,y+.91,z+.075,M.fret,[0,0,span*1.33,1])
+  if(g.level===2)for(let i=0;i<2*span/.23;i++){
+   const x=i*.23-span
+   g.wall(x-.016,y+.1,x+.016,y+.86,z+.094,ridgeline)
+  }
   g.box(0,y+.85,z+.075,2*span,.108,.12,M.red)
   g.box(0,y+.045,z+.075,2*span,.1,.125,M.red)
  }
@@ -119,7 +124,12 @@ function gallery(g,y,upper){
     }
     if(!upper&&k>=2&&k<=5){
      g.box(x,y+.42,z+.224,.252,2.69,.058,M.ink)
-     g.wall(x-.1,y+.52,x+.1,y+3,z+.258,M.scroll,[0,0,.25,3])
+     for(const side of [-1,1]){
+      const u=x+side*.105
+      g.wall(u-.009,y+.47,u+.009,y+3.06,z+.258,M.bronze)
+     }
+     g.wall(x-.105,y+.47,x+.105,y+.54,z+.258,M.scroll,[0,0,.25,1])
+     g.wall(x-.105,y+2.99,x+.105,y+3.06,z+.258,M.scroll,[0,0,.25,1])
     }
    }
   }
@@ -143,9 +153,9 @@ function waist(g,y,h,inset,top){
  const {w,d}=posts(g.frame)
  const r=w-inset,z=d-inset
  const drum=g.frame.site.id==='drum'
- g.wall(-r,y,r,y+h,z,M.brocade,[0,0,r*.57,2],[.97,.97,.51,.51])
+ g.wall(-r,y,r,y+h,z,M.brocade,[0,0,r*.57,2],[.97,.97,.25,.25])
  if(top){
-  g.wall(-r,y+h,r,y+h+1.15,z,M.soffit,[0,0,r*.4,1])
+  g.wall(-r,y+h,r,y+h+1.15,z,M.soffit,[0,0,r*.4,1],[.68,.68,.34,.34])
   g.box(0,y+h-.08,z+.78,r*2+2.42,.54,.41,M.walnut)
  }
  if(g.level>=0){

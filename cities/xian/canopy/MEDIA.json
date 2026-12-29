@@ -1,0 +1,10 @@
+[
+  {
+    "file": "leaves.webp",
+    "sha256": "901c3a128fac6876e4e4118815d7fe9532e55b2aa3c0e5d7374aa6ccdb6c706c",
+    "source": "cities/xian/canopy/brush.js",
+    "credit": "CityPatch contributors",
+    "rights": "Original project material.",
+    "changes": "Procedurally drawn leaflets, flowers, seed heads and sprays for eight plants."
+  }
+]

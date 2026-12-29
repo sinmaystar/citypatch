@@ -1,0 +1,167 @@
+import {random,tau} from '../../../src/engine/sampling.js'
+
+const {cos,sin,floor}=Math
+const step=([x,y],a,d)=>[x+sin(a)*d,y-cos(a)*d]
+const blades={
+  scholar:[90,121,45],
+  plane:[113,132,52],
+  ginkgo:[143,158,47],
+  willow:[127,151,75],
+  pine:[66,102,63],
+  poplar:[99,132,60],
+  shrub:[69,112,42],
+  grass:[152,158,65]
+}
+export function paint(){
+  const lobes=new Path2D('M0 1 L-.56 .92 -.54 .73 -.97 .52 -.58 .46 -.74 .06 -.34 .22 -.3 -.12 0 -.49 .19 -.13 .23 .24 .72 -.05 .61 .39 .97 .54 .58 .71 .63 .83 Z')
+  const fan=new Path2D('M0 1 Q-.81 .49 -.92 .03 Q-.67 -.49 -.19 -.46 L-.04 -.17 .04 -.43 Q.53 -.6 .98 -.06 Q.91 .4 0 1')
+  const ovate=new Path2D('M0 1 Q-.91 .72 -.51 .15 L0 -.54 Q.53 -.05 .58 .29 Q.77 .77 0 1')
+  const cordate=new Path2D('M0 1 Q-.71 1.12 -.77 .75 Q-.77 .41 0 -.61 Q.89 .25 .69 .83 Q.61 1.07 0 1')
+  const shapes={plane:lobes,ginkgo:fan,poplar:cordate}
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=2560
+  const c=canvas.getContext('2d'),r=random(3911)
+  const rgb=(color,k)=>'rgb('+color.map(x=>Math.round(x*k)).join(',')+')'
+  const stroke=(p,q,w,color)=>{
+    c.beginPath();c.lineWidth=w;c.strokeStyle=color;c.moveTo(...p);c.lineTo(...q);c.stroke()
+  }
+  const dot=([x,y],radius,color)=>{
+    c.fillStyle=color;c.beginPath();c.arc(x,y,radius,0,tau);c.fill()
+  }
+  function cell(kind,alt){
+    const green=blades[kind]
+    const twig=()=>rgb([98,85,45],.7+.57*r())
+    function leaf(p,a,len,w,light){
+      const shape=shapes[kind]??ovate
+      c.save()
+      c.translate(...p);c.rotate(a);c.scale(w,len)
+      const k=light*(.62+r()*.7)
+      const fill=c.createLinearGradient(-.74,1,.62,0)
+      fill.addColorStop(0,rgb(green,k*.71))
+      fill.addColorStop(.53,rgb(green,k*.96))
+      fill.addColorStop(.56,rgb(green,k*1.08))
+      fill.addColorStop(1,rgb(green,k*1.29))
+      c.fillStyle=fill;c.fill(shape)
+      if(len>12){
+        c.clip(shape)
+        const light=rgb([179,183,86],k)
+        stroke([0,1.01],[0,-.42],.037,light)
+        for(const side of [-1,1])for(let i=0;i<4;i++){
+          const radial=kind==='ginkgo'||kind==='plane'
+          stroke([0,radial?1:.95-i*.24],[side*(radial?.28+i*.21:.59),radial?-.47+i*.12:.62-i*.29],.017,light)
+        }
+      }
+      c.restore()
+    }
+    const plume=kind==='scholar'||kind==='pine'
+    const hanging=kind==='willow'&&alt
+    function stem(p,a,d,light){
+      let q=p
+      const n=kind==='pine'?24:plume?6:kind==='willow'?13:4
+      const turn=(r()-.5)*1.01
+      for(let i=0;i<n;i++){
+        a+=turn/n
+        const tip=step(q,a,d/n),t=i/n
+        stroke(q,tip,2.4-1.9*t,twig())
+        q=tip
+        const length=(.59+.7*r())*(1.09-.29*t)
+        for(const s of [-1,1]){
+          const yaw=a+s*(.92+.72*r()-.59*t)
+          if(kind==='scholar')leaf(q,yaw,10*length,4.2+3*r(),light)
+          if(kind==='pine'){
+            const end=step(q,yaw-s*.47,21*length)
+            stroke(q,end,1.5+r(),rgb(green,light*(.68+.72*r())))
+          }
+          if(kind==='willow'){
+            const b=hanging?yaw:Math.abs(yaw)<1.6?yaw:s*2.21
+            leaf(q,b,21*length,2.5+3*r(),light)
+          }
+          if(!plume&&kind!=='willow'){
+            const end=step(q,yaw,kind==='ginkgo'?14:6)
+            stroke(q,end,1.3,twig())
+            const len=({plane:29,ginkgo:20,poplar:23,shrub:20})[kind]*length
+            leaf(end,yaw,len,len*(.38+.55*r()),light)
+          }
+        }
+      }
+      if(kind==='scholar'){
+        leaf(q,a,12,6,light)
+        if(alt&&r()<.22)for(let i=0;i<11;i++){
+          const tip=step(q,a+.52*(r()-.5),3.6)
+          stroke(q,tip,1.1,twig())
+          dot(tip,1.8+1.3*r(),rgb([225,210,154],.9+.3*r()));q=tip
+        }
+      }
+      if(kind==='shrub'&&alt&&r()<.48)for(let j=0;j<13;j++)
+        dot(step(q,r()*tau,r()*12),2.2+1.7*r(),rgb([255,193,64],.72+.47*r()))
+    }
+    if(kind==='grass'){
+      for(let i=0;i<104;i++){
+        const x=320+72*(r()-.5)
+        const a=(r()-.5)*1.23
+        const d=310+r()*203-Math.abs(a)*247
+        const leaf=step([x,631],a,d),tip=step(leaf,a*2.34,51+96*r())
+        const shade=c.createLinearGradient(x,632,...tip)
+        const k=r()*.68+.63
+        shade.addColorStop(0,rgb([65,66,29],k));shade.addColorStop(1,rgb(green,k))
+        c.fillStyle=shade;c.beginPath();c.moveTo(x-8,631);c.quadraticCurveTo(...leaf,...tip)
+        c.quadraticCurveTo(leaf[0]+7,leaf[1],x+8,631);c.fill()
+        if(alt&&i%9===0){
+          for(let j=0;j<48;j++)dot(step(step(tip,a*2.34,-j*1.67),r()*tau,r()*6),2+r(),rgb([203,177,103],.68+.62*r()))
+        }
+      }
+      return
+    }
+    if(hanging){
+      for(let i=0;i<19;i++){
+        let p=[320+(r()-.5)*45,624]
+        const light=.78+.48*r()
+        const yaw=(i-9)*.055
+        for(let j=0;j<5;j++){
+          const a=yaw*(1.3-.28*j)+.14*(r()-.5)
+          const end=step(p,a,78+29*r())
+          stroke(p,end,3.2-.46*j,twig())
+          stem(p,a,97,light);p=end
+          if(j>1&&r()>.79)break
+        }
+      }
+      return
+    }
+    const count=plume?13:kind==='willow'?8:kind==='ginkgo'?10:9
+    for(let i=0;i<count;i++){
+      const yaw=(i%2?1:-1)*(i/count)*.94+.24*(r()-.5)
+      let p=[320,630]
+      const light=(alt?.91:.85)+r()*.38
+      for(let j=0;j<6;j++){
+        const a=yaw*(1.27-.12*j)+.34*(r()-.5)
+        const end=step(p,a,(63+21*r())*(1-.41*Math.abs(yaw)))
+        stroke(p,end,6.1-.886*j,twig())
+        if(j>0)for(const s of [-1,1]){
+          const b=(.68*a+s*(.39+.55*r()))*(j===1?.68:1)
+          const reach=(85+r()*57)*(1-.49*Math.abs(yaw))
+          if(plume){
+            const mid=step(p,b,reach*.67)
+            stroke(p,mid,2.7,twig())
+            for(let l=-1;l<=1;l++)stem(mid,.69*b+l*.77,58+r()*33,light)
+          }else stem(p,b,reach,light)
+        }
+        p=end
+      }
+      stem(p,yaw,95,light)
+      if(kind==='plane'&&alt&&r()<.6){
+        const bottom=step(p,Math.PI+.47*(r()-.5),49)
+        stroke(p,bottom,1.55,twig());dot(bottom,8,'#957441')
+        for(let j=0;j<41;j++)dot(step(bottom,r()*tau,r()*8),1.3+r(),rgb([170,121,66],.67+r()*.59))
+      }
+    }
+  }
+  for(const [i,kind] of Object.keys(blades).entries())for(let j=0;j<2;j++){
+    c.save();c.translate((i%2*2+j)*640,floor(i/2)*640)
+    c.beginPath();c.rect(6,6,628,628);c.clip()
+    c.translate(320,626)
+    c.scale(kind==='scholar'||kind==='pine'?.85:.96,.893)
+    c.translate(-320,-630)
+    cell(kind,j);c.restore()
+  }
+  return canvas.toDataURL('image/webp',.89)
+}

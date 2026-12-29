@@ -44,6 +44,10 @@ The original archive records 800 m on a 56 × 48 m research institute footprint 
 
 西安公路研究院的原始高度标记存在矛盾。将位置、名称和建筑面积与另一份高度审计比对后，游戏采用 12.6 米的估计值。
 
+For untagged residential buildings, `blocks/rows.js` searches for similarly oriented neighbours of comparable depth and frontage. Only a source height or a height derived from source levels can transfer to a close match. Otherwise the transverse spacing helps separate narrow rows of walk-ups from widely spaced towers. The distance bands were calibrated with the tagged sample from this survey. There are many exceptions. Shadows, sight lines and the number of visible floors should be treated as estimates.
+
+无楼高标注的住宅按相邻建筑的进深、开间、朝向和排距估算。用于校准的高度样本有限，同一小区内也可能有明显误差。原有高度及按底图层数换算的楼高优先。
+
 ### Flight overview
 
 `geo/aerial.py` rasterises the credited building, transport, land-use and shoreline observations over the same 81,920 m square as the regional grade. The `overview` block contains 2,560 × 2,560 row-major cells, west to east and north to south. Each cell contains three bytes of estimated sRGB colour and one byte for relative artificial light. The colours represent land use. This raster contains no satellite photographs or measured illumination.

@@ -1,4 +1,5 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
+import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
 const {abs,min,max,floor,round,sqrt,imul}=Math
@@ -179,12 +180,17 @@ function installRoof(data,f,{c,s,mid,width,rise,plant,use}){
 }
 
 export function refineBlocks(data,reserved){
-  for(const f of data.buildings){
-    if(reserved(f)||f.flags&4||f.bot||f.type===5)continue
-    const m=site(data,f)
-    f.h=m.height=round(estimate(f,m)*10)*.1
+  function set(f,m,match){
+    f.h=m.height=round((match??estimate(f,m))*10)/10
     m.style=architecture(f,f.h,m)
     roof(f,m)
     if(m.rise||m.use==='altar')installRoof(data,f,m)
   }
+  const plan=housing()
+  for(const f of data.buildings){
+    if(reserved(f)||f.bot||f.type===5)continue
+    const m=site(data,f)
+    if(!plan.include(f,m)&&!(f.flags&4))set(f,m)
+  }
+  plan.apply(set)
 }

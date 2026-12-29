@@ -138,5 +138,11 @@
   "map.stops.expo-greenhouse.name": "世博园自然馆",
   "map.stops.expo-greenhouse.description": "沿石径走入自然馆，在折面玻璃屋顶下绕中庭一圈。",
   "map.stops.expo-lookout.name": "创意馆观景台",
-  "map.stops.expo-lookout.description": "穿过架空展厅下方，天黑后到湖边看长安塔的倒影。"
+  "map.stops.expo-lookout.description": "穿过架空展厅下方，天黑后到湖边看长安塔的倒影。",
+  "map.stops.changan-music.name": "长安乐",
+  "map.stops.changan-music.description": "顺着石径走近五座埙形展演厅，傍晚沿灞河绿道向北去看奥体中心亮灯。",
+  "map.stops.changan-cloud.name": "长安云",
+  "map.stops.changan-cloud.description": "向东穿过空中连廊下方，回望灞河对岸的长安书院。",
+  "map.stops.changan-academy.name": "长安书院",
+  "map.stops.changan-academy.description": "走进中庭，从白色郁金香形柱间看两侧起伏的屋檐。"
 }

@@ -138,5 +138,11 @@
   "map.stops.expo-greenhouse.name": "Expo Conservatory",
   "map.stops.expo-greenhouse.description": "Take the stone path into the conservatory and loop around the planted court beneath the folded glass roof.",
   "map.stops.expo-lookout.name": "Expo Gallery Lookout",
-  "map.stops.expo-lookout.description": "Walk under the raised gallery and look for Chang’an Tower reflected in the lake after dusk."
+  "map.stops.expo-lookout.description": "Walk under the raised gallery and look for Chang’an Tower reflected in the lake after dusk.",
+  "map.stops.changan-music.name": "Chang’an Music Hall",
+  "map.stops.changan-music.description": "Approach five halls shaped like clay flutes. At dusk follow the Ba River north to the lights of the Olympic Sports Center.",
+  "map.stops.changan-cloud.name": "Chang’an Cloud",
+  "map.stops.changan-cloud.description": "Head east under the skybridge, then turn back to see Chang’an Academy across the Ba River.",
+  "map.stops.changan-academy.name": "Chang’an Academy",
+  "map.stops.changan-academy.description": "Walk between the tulip-shaped columns in the courtyard for a view of the curving eaves."
 }

@@ -11,8 +11,10 @@ export function layoutSurface(bytes,description){
 
 export const archive={
   name:'xian-Data.zip',
-  write(target){
-    execFileSync('python3',['tools/survey/archive.py','cities/xian',target,'--regional'],{stdio:'inherit'})
+  sources:{rail:['metro/read_metro.py']},
+  write(target,excluded=[]){
+    const flags=excluded.map(file=>'--exclude='+file)
+    execFileSync('python3',['tools/survey/archive.py','cities/xian',target,'--regional',...flags],{stdio:'inherit'})
   }
 }
 export const clock=true

@@ -1,0 +1,9 @@
+# 南大街 · South Street
+
+The [city survey](../sources/README.md) supplies the building rings and many of the names. Each plan in `layout.js` identifies an existing ring by its western and northern bounds, in metres. The survey quantises these to 0.125 m. After a survey update, check the edge numbers and winding against the new vertices. Frontage entries run from left to right when viewed from the street.
+
+The [2011 view from the Bell Tower by Daugilas](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) informed the hotel glazing, the double roof on the west side and roof heights relative to the gate. The [night view towards the Bell Tower](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/night4.png) shows the long runs of warm light above the shops near Yongning Gate. The [landmark notes](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/dossiers/core_south.json) describe the vertical bronze finish at Zhongda International. The game uses procedural details and local artwork. It includes no images from these references.
+
+Heights, projections and roof profiles are estimates. The smaller shops and displays suggest local trades. Tenants and signs can change, and the shopfronts are closed scenery. The covered approaches to the Bell Tower remain separate from the buildings in this layer.
+
+Run `node test/xian-avenue.mjs` to check both pavements, crossings, transit landings, roof and glazing collisions and the sightline down the street. For a visual check, face south from the Bell Tower in late afternoon, walk along the west pavement past the corner pavilion, then turn back from the two hotels by the gate after dusk.

@@ -10,6 +10,7 @@ import {terrain} from '../terrain/ground.js'
 import {outlook} from '../terrain/outlook.js'
 import {massing} from '../terrain/massing.js'
 import {drawCanopy} from '../canopy/render.js'
+import {drawAvenue} from '../avenue/view.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
 import {drawPaving} from '../streets/paving.js'
@@ -46,7 +47,7 @@ export class XiAnTiles extends SurveyStream{
     for(const [area,draw] of [
       [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
       [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
-      [data.stations,drawStations],[data.cultural,drawCultural],
+      [data.southShops,drawAvenue],[data.stations,drawStations],[data.cultural,drawCultural],
       [data.museums,drawMuseums],[data.daming,drawDaming],
       [data.chanba,drawChanba],[data.lintong,drawLintong]
     ]){

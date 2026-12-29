@@ -10,6 +10,7 @@ import {gates} from './geo/gates.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
+import {claimsAvenue,installAvenue} from './avenue/layout.js'
 import {claimsNandajie,installNandajie} from './streets/nandajie.js'
 import {junctions} from './streets/junctions.js'
 import {crossingPlan} from './streets/landings.js'
@@ -113,7 +114,7 @@ function reserve(data){
   // footprints from both the collision bins and the render stream.
   const claimed=new Set(data.buildings.filter(f=>
     claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
-    claimsMall(f)||claimsDistrict(f)||claimsNandajie(f)))
+    claimsMall(f)||claimsDistrict(f)||claimsAvenue(f)||claimsNandajie(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -129,6 +130,7 @@ export function layoutSurface(bytes,description,extra,homes){
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const reserved=reserve(data)
   const districtsByTile=homes&&infill(data,homes)
+  data.southShops=installAvenue(data)
   refineBlocks(data,reserved)
   gates(data)
   roundabout(data)

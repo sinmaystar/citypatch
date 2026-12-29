@@ -1,12 +1,19 @@
 import {C} from './pigments.js'
+import {sign} from './inscriptions.js'
 import {lathe} from './woodwork.js'
 
 const {cos,sin,PI}=Math
 
+// A slight turn toward the raised hand continues through the bun.
+function pose([x,y,z,r]){
+  const a=Math.max(0,Math.min(1,(y-2.61)/.26))*.297
+  return [(x+.04)*cos(a)-(y-2.683)*sin(a)-.04,(y-2.683)*cos(a)+(x+.04)*sin(a)+2.683,z,r]
+}
+
 // A stylised robed court attendant in white marble. Carve the folds
 // directly into the sections, including the turned-back hems and sash.
 function form(g,profile,drape=0,material=C.marble){
-  const n=g.level===2?32:g.level>0?16:7
+  const n=g.level===2?24:g.level>0?14:7
   let previous
   for(const [y,x,z,w,d,fold=1] of profile){
     const row=[]
@@ -14,7 +21,7 @@ function form(g,profile,drape=0,material=C.marble){
       const a=2*PI*i/n,t=a+y*.264
       const s=sin(t*11)-.351*cos(t*6)
       const r=drape*s*fold
-      row.push([x+sin(a)*(w+r),y,z+cos(a)*(d+r),.936+.051*s])
+      row.push(pose([x+sin(a)*(w+r),y,z+cos(a)*(d+r),.936+.051*s]))
     }
     if(previous)for(let i=0;i<n;i++){
       const j=(i+1)%n
@@ -28,7 +35,7 @@ function form(g,profile,drape=0,material=C.marble){
 function cord(g,points,r,p=C.marble){
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
-    g.rod(a,b,a[3]??r,p,8,b[3]??r)
+    g.rod(pose(a),pose(b),a[3]??r,p,7,b[3]??r,false)
   }
 }
 
@@ -43,20 +50,37 @@ function figure(g){
     [2.736,-.017,.014,.18,.137,.09],[2.769,-.059,.012,.114,.093,.03]
   ],.032)
   for(const j of [-1,1]){
+    const out=j>0
     form(g,[
-      [1.509,j*.37,.164,.049,.027],[1.713,j*.367,.149,.08,.094],
-      [2.01,j*.392,.144,.136,.159],[2.21,j*.364,.092,.141,.148],
-      [2.39,j*.336,.054,.124,.119],[2.621,j*.257,.012,.125,.139],
-      [2.683,j*.198,.006,.092,.091],[2.723,j*.131,.021,.023,.017]
-    ],.011)
-    cord(g,[[j*.387,2.078,.181,.076],[j*.346,2.166,.249,.09],[j*.242,2.24,.293,.077],
-      [j*.127,2.202,.347,.069],[j*.032,2.186,.326,.052]],.08)
+      [.627,j*.359,-.062,.219,.24],[.679,j*.411,-.079,.174,.211],
+      [.794,j*.357,-.084,.141,.158],[1.26,j*.351,-.071,.128,.177],
+      [1.694,j*.397,.016,.143,.197],[1.937,j*.42,.05,.126,.148],
+      [2.132,j*.379,.037,.142,.149],[2.433,j*.334,.02,.136,.169],
+      [2.578,j*.266,.007,.149,.156],[2.675,j*.194,.001,.081,.076],
+      [2.722,j*.137,.014,.049,.046]
+    ],.013)
+    const wrist=out?[.427,1.878,.194,.049]:[-.276,1.995,.274,.054]
+    const palm=out?[.489,1.769,.223,.049]:[-.209,1.901,.322,.048]
+    cord(g,[[j*.267,2.586,.012,.108],[j*.382,2.303,.076,.097],
+      [j*.403,2.126,.149,.079],wrist,palm],.067)
+    if(g.level>0)for(let i=0;i<4;i++){
+      const [x,y,z]=palm
+      const shift=(i-1.5)*.021
+      cord(g,[[x+shift,y+.022,z,.013],[x+shift+.037,y-.054,z+.027,.014],
+        [x+shift+.049,y-.099+.008*i,z+.024,.007]],.013)
+    }
     cord(g,[[j*.082,2.768,.066],[j*.182,2.655,.153],[j*.148,2.58,.201],
       [-j*.051,2.383,.214],[-j*.144,2.305,.173]],.022)
     cord(g,[[.004,2.22,.242],[j*.143,2.097,.286],[j*.128,1.823,.254],
       [j*.218,1.374,.253],[j*.224,1.19,.281]],.028)
   }
-  g.rod([-.037,2.671,.009],[-.091,2.921,.069],.111,C.marble,12,.093)
+  if(g.level>0){
+    cord(g,[[-.254,1.931,.29,.067],[-.182,1.841,.27,.08],
+      [-.181,1.211,.269,.045],[-.113,.736,.369,.047]],.068)
+    cord(g,[[-.142,2.698,.119],[-.081,2.652,.168],[.013,2.631,.189],
+      [.116,2.659,.149],[.158,2.692,.116]],.014)
+  }
+  g.rod(pose([-.037,2.671,.009]),pose([-.091,2.921,.069]),.111,C.marble,12,.093)
   form(g,[
     [2.788,-.057,.171,.046,.038],[2.826,-.069,.111,.106,.113],
     [2.906,-.089,.084,.143,.172],[3.004,-.099,.076,.149,.179],
@@ -77,23 +101,37 @@ function figure(g){
     cord(g,[[-.099+v*.6,3.006-v*.32,.25],[-.096+v*1.36,3.019-v*.34,.242],
       [-.097+v*2.59,3.011-v*.24,.208]],.011)
   }
-  g.rod([-.094,2.994,.236],[-.076,2.929,.271],.014,C.marble,7,.025)
-  g.rod([-.118,2.871,.238],[-.026,2.86,.233],.009,C.rail,7)
+  g.rod(pose([-.094,2.994,.236]),pose([-.076,2.929,.271]),.014,C.marble,7,.024)
+  cord(g,[[-.112,2.868,.231],[-.077,2.864,.243],[-.034,2.872,.235]],.007,C.rail)
+  if(g.level===2)for(let i=-4;i<=4;i++){
+    const x=i*.026-.13,z=.113-.0023*i*i
+    g.rod(pose([x,3.224,z]),pose([x,3.256,z]),.019,C.marble,5,.016)
+  }
 }
 
 export function statue(batch,p){
   const g=batch.facade(p)
-  g.box(0,0,0,2.039,.178,1.66,C.grey)
-  g.box(0,.174,0,1.789,.191,1.41,C.stone)
-  g.box(0,.354,0,1.565,.096,1.23,C.slab)
-  g.rod([0,.441,0],[0,.636,0],.59,C.marble,10,.543)
-  figure(batch.facade(p,2))
+  g.box(0,0,0,2.347,.162,1.925,C.greyGranite)
+  g.box(0,.16,0,2.398,.074,1.98,C.granite)
+  g.box(0,.227,0,1.913,.173,1.387,C.greyGranite)
+  g.box(0,.394,0,1.24,.116,1.02,C.rail)
+  g.box(0,.506,0,1.19,.132,.953,C.marble)
+  const f=batch.facade(p,2)
+  figure(f)
   if(batch.level<1)return
+  const point=(x,y,z=0)=>[x,.236+y,.97-y*.444+z]
+  f.quad(C.walnut,point(-.986,0),point(-.493,0),point(-.493,.332),point(-.986,.332))
+  for(const [i,label] of ['walk','photo','visit'].entries()){
+    const y=.218-.092*i
+    f.quad(sign(label,C.white),point(-.944,y,.007),point(-.533,y,.007),
+      point(-.533,y+.085,.007),point(-.944,y+.085,.007))
+  }
   for(let i=0;i<4;i++){
     const f=batch.facade(p,i)
     const x=f.frame.w*.5,z=f.frame.d*.5
     for(let j=-1;j<1;j++){
-      lathe(f,x*j,0,z,[[0,.207],[.049,.196],[.11,.043],[.72,.027],[.74,.064],[.821,.048],[.85,.001]],C.brass,8)
+      lathe(f,x*j,0,z,[[0,.144],[.034,.137],[.064,.028],[.688,.019],[.697,.042],
+        [.711,.022],[.736,.023],[.754,.039],[.781,.041],[.807,.029],[.819,.003]],C.brass,9)
       let last=[x*j,.713,z]
       for(let k=1;k<=10;k++){
         const b=[x*(j+k/10),.706-.337*sin(k*PI/10),z]

@@ -32,6 +32,7 @@ function ground(u,v){
   if(u>96&&u<149&&v>62&&v<88&&u>128)return C.garden
   if(u>86&&u<104&&v>10&&v<41)return C.garden
   if(v<back&&u> -33&&u<33)return C.promenade
+  if(u>45.7&&u<52.3&&v>76.38&&v<84.71)return C.fan
   if(v>84&&v<92)return C.lane
   if(v>33&&v<61)return C.lane
   return C.paving
@@ -40,8 +41,8 @@ function ground(u,v){
 export function paving(batch,p){
   const s=p.terrain,g=batch.facade(p)
   const grate=coping.drain-coping.slotLength/2
-  const xs=[bounds.left,left,right,bounds.right,-33,-24,13,31,54,68,151]
-  const zs=[bounds.back,grate,grate+coping.slotLength,back,front,bounds.front,-50,-38,9,37,46,48,53,62,86,92,114]
+  const xs=[bounds.left,left,right,bounds.right,-33,-24,13,31,45.7,52.3,54,68,151]
+  const zs=[bounds.back,grate,grate+coping.slotLength,back,front,bounds.front,-50,-38,9,37,46,48,53,62,76.38,84.71,86,92,114]
   for(const c of s.cuts){
     xs.push(c.u-c.w*.5,c.u+c.w*.5)
     zs.push(c.v-c.d*.5,c.v+c.d*.5)

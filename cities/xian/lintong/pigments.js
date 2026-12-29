@@ -42,6 +42,7 @@ export const C={
   bank:paint(0xd6bea0,.271,20,.13),apron:paint(0xd6c571,.31,21,.27),
   skirt:paint(0x434239,.126,6,.29),
   runway:paint(0x646e4d,.53,13,.33),
+  fan:paint(0xbab8ad,.374,27,.144),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),cabin:paint(0x344344,.087,25,.56),
   topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
@@ -314,8 +315,9 @@ const fragmentShader=`
       base*=1.03-.181*rib-.63*gap+dust.r*.73+chips.b*.49;
       lamp*=.47+.64*base.r;
     }else if(layer==14.){
-      base*=1.+chips.b*.62+dust.b*.37;
-      emissive=.193;
+      base*=1.+chips.b*.36+dust.b*.29;
+      soft*=1.318;
+      emissive=.136;
     }else if(layer==15.){
       vec2 shift=vec2(.018,.009)*sgTime;
       float water=texture2D(rock,q*.24+shift).r;
@@ -407,6 +409,25 @@ const fragmentShader=`
       base*=1.+.947*stratum.r+1.117*chips.b+1.631*feldspar-.524*seam;
       base*=mix(vec3(.77,.863,.933),vec3(1.14,1.,.891),smoothstep(-.11,.127,dust.r));
       n=normalize(n+vec3(chips.b,feldspar,stratum.g)*1.563);
+    }else if(layer==27.){
+      // Concentric fans of dark stone around the marble court figure.
+      vec2 curb=p.xz-vec2(49.,81.41);
+      vec2 d=abs(curb)-vec2(1.671,1.524);
+      float u=max(d.x,d.y);
+      float along=d.x>d.y?curb.y:curb.x;
+      if(abs(u)<.128){
+        float holes=length(vec2(u,.192*(fract(along/.192)-.5)));
+        base*=.79-.571*(1.-smoothstep(.009,.031,holes))-.49*joint(along/1.152,.005);
+      }else{
+        vec2 tile=curb/vec2(1.327,.456);
+        float x=fract(tile.x+.5*floor(tile.y))-.5;
+        float t=tile.y+.426*x*x*4.;
+        float radius=abs(fract(t)-.5);
+        float edge=smoothstep(.162,.204,radius);
+        float block=joint(atan(x,.72)*7.26,.034);
+        base*=1.033-.36*edge-.451*joint(t,.031)-edge*.46*block;
+      }
+      base*=1.+1.317*dust.b+.924*chips.b;
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
@@ -444,6 +465,10 @@ const fragmentShader=`
     float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
     colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
     colour+=shiny*.074*pow(max(0.,1.-abs(dot(n,eye))),3.)*sky;
+    if(layer==10.&&gloss>.74){
+      float h=reflect(-eye,n).y;
+      colour+=base*sgDay*.529*smoothstep(.04,.331,h);
+    }
     if(layer==25.){
       float height=reflect(-eye,n).y;
       vec3 scene=mix(vec3(.057,.081,.053)*sgDay,sgAir,smoothstep(-.13,.263,height));

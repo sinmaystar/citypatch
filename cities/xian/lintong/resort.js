@@ -152,7 +152,7 @@ function hotSprings(s){
   bath(s,'stars',59.28,102.51,15.57,13.58,9.86,8.3,[2,3])
   hall(s,80.62,104.34,21.41,12.65,5.22,{bays:5,hip:true})
   hall(s,24.52,74.38,15.81,6.83,4.25,{y:467.19,hip:true})
-  const p=s.add('statue',49,81.41,4.44,3.48)
+  const p=s.add('statue',49,81.41,3.34,3.048)
   s.area.block(p,0,0,p.w,p.d,1.21)
   s.area.block(p,0,0,.96,.87,3.52)
   const screen=s.add('poolWall',40.22,85.93,50.13,.28)

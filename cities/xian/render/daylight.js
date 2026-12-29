@@ -177,6 +177,7 @@ export function daylight(scene,renderer,map,touch,software){
   growthPhase(u.xaSeason.value,date.month)
   u.compact={value:software}
   u.xaHeightAGL={value:0}
+  u.xaVisitor={value:new T.Vector3()}
   u.xaRaster={value:renderer.domElement.height}
   u.xaTreeLimit={value:software||touch?compactRadius:treeRadius}
   const roofs=roofField(map.data,u)
@@ -254,6 +255,7 @@ export function daylight(scene,renderer,map,touch,software){
     previous=t
     const ground=map.land(p.x,p.z)
     local.copy(p)
+    u.xaVisitor.value.copy(p)
     local.y-=ground
     u.xaHeightAGL.value=Math.max(0,local.y)
     u.xaRaster.value=renderer.domElement.height

@@ -81,7 +81,10 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
   const root=new Group()
   const raster={value:328}
   const month={value:9}
-  drawHeritage(root,data,tile,level,{xaRaster:raster,xaMonth:month})
+  const visitor={value:new Vector3(x,data.land(x,z),z+80)}
+  drawHeritage(root,data,tile,level,{xaRaster:raster,xaMonth:month,xaVisitor:visitor})
+  const leaves=root.getObjectByName('Bell Tower gallery doors')
+  assert.equal(!!leaves,h===36&&level>=0)
   const surfaces=()=>{
    const active=[]
    root.traverseVisible(o=>{if(o.isMesh)active.push(o)})
@@ -92,7 +95,7 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
    function inspect(eye){
     eye.updateMatrixWorld()
     root.traverse(o=>{if(o.isLOD)o.update(eye)})
-    const active=surfaces()
+    const active=surfaces().filter(o=>o!==leaves)
     assert.equal(active.length,1,'Each tower shows just one shell')
     return active[0].geometry.index.count
    }
@@ -138,6 +141,21 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
     return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
    }
    for(const y of [deck+1.6,deck+10.61]){
+    if(leaves){
+     const a=leaves.geometry.attributes.position
+     const closed=a.array.slice()
+     const facingDoor=u=>probe(u,5,y,0,0,1,3.7).some(hit=>hit.object===leaves)
+     assert.ok(facingDoor(.31)&&facingDoor(-.31),'Both shutters close behind the departing visitor')
+     for(const v of [5.81,6.6,7.91,8.7,9.1]){
+      const [px,pz]=position(base,0,v)
+      visitor.value.set(px,site.y+y-1.6,pz)
+      leaves.parent.update(eye)
+      for(const u of [-1.08,-.62,.43,1.08])assert.ok(!facingDoor(u),'Door swung into passage')
+     }
+     visitor.value.set(x,data.land(x,z),z+80)
+     leaves.parent.update(eye)
+     assert.deepEqual(a.array,closed,'Repeat visits should not displace the hinges')
+    }
     assert.equal(probe(0,0,y,0,0,1,8.91).length,0,'south door '+level)
     assert.equal(probe(0,0,y,0,0,-1,8.91).length,0,'north door '+level)
     if(h===36)assert.equal(probe(0,0,y,1,0,0,9.13).length,0,'east door '+level)

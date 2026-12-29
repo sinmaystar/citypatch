@@ -87,7 +87,7 @@ class Facade{
    finish[k++]=p.layer
    finish[k++]=p.light
    finish[k++]=p.gloss
-   finish[k++]=p.lamp
+   finish[k++]=p.lamp+(site.id==='bell'?128:0)
   }
   if(normals){
    batch.normals??=new Int8Array(batch.attrs.length/5*3)

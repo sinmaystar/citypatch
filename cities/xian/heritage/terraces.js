@@ -1,9 +1,10 @@
-import {M,paint} from './finishes.js'
+import {M,paint,lightKind} from './finishes.js'
 
 const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
 const stoneTrim=paint(0xb3a28b,.69,3,.08)
 const tunnel=paint(0x978976,3.31,1,.015,4)
+const northVault=paint(0x978976,2.54,1,.015,4)
 const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
 const shaded=paint(0xbab7af,1.43,1,.09,1)
 const handrail=paint(0xe6dbc2,1.07,3,.12,5)
@@ -12,6 +13,7 @@ const gate=paint(0x332e2a,.29,3,.36)
 const slate=paint(0x636266,1.02,3,.28)
 const patina=paint(0x9a8b73,1.31,3,.51)
 const medallion=paint(0x948672,.48,3,.17)
+const strip=paint(0xf5f4dd,5.48,0,.04,lightKind.strip)
 
 function fittings(g,entrance){
  const {d,site}=g.frame
@@ -53,6 +55,7 @@ function portal(g,entrance){
  const bell=id==='bell',f=entrance?d+2.7:d
  if(bell&&g.level>0)fittings(g,entrance)
  const brick=bell?(entrance?shaded:M.rampart):M.brick
+ const underside=bell&&entrance?northVault:tunnel
  const count=g.level===2?32:g.level>=0?16:8
  const start=bell?r:0
  if(g.level>=0){
@@ -67,7 +70,7 @@ function portal(g,entrance){
  for(const sign of [-1,1]){
   const l=r*sign,b=bell?r:0
   g.wall(l,-1,w*sign,deck,d,brick,masonry(l,-1,w*sign,deck))
-  g.quad(tunnel,[l,-1,b],[l,-1,f],[l,h,f],[l,h,b],masonry(b,-1,f,h),[.34,.84,1,.26])
+  g.quad(underside,[l,-1,b],[l,-1,f],[l,h,f],[l,h,b],masonry(b,-1,f,h),[.34,.84,1,.26])
   if(entrance)g.quad(brick,[l,h,d],[l,h,f],[l,deck,f],[l,deck,d],masonry(d,h,f,deck))
  }
  let x=r,y=h
@@ -76,7 +79,7 @@ function portal(g,entrance){
   const z=bell?Math.abs(x):0,s=bell?Math.abs(u):0
   g.quad(brick,[x,y,f],[u,v,f],[u,deck,f],[x,deck,f],
    [x/4,y*.26,u/4,v*.26,u/4,deck*.26,x/4,deck*.26])
-  g.quad(tunnel,[x,y,z],[x,y,f],[u,v,f],[u,v,s],
+  g.quad(underside,[x,y,z],[x,y,f],[u,v,f],[u,v,s],
    [z*.25,k*.1,f*.25,k*.1,f*.25,(k+1)*.1,s*.25,(k+1)*.1],[.25,.92,.92,.25])
   x=u
   y=v
@@ -114,7 +117,7 @@ function stairs(batch,site){
   }
   for(const [x,h] of [[start,low],[end,high]]){
    if(site.id==='bell'&&Math.abs(x)===site.arch)continue
-   if(h>0)g.quad(M.brick,[x,-1,inner],[x,-1,outer],[x,h,outer],[x,h,inner],masonry(inner,-1,outer,h))
+   if(h>0)g.quad(site.id==='bell'?shaded:M.brick,[x,-1,inner],[x,-1,outer],[x,h,outer],[x,h,inner],masonry(inner,-1,outer,h))
   }
  }
 }
@@ -141,6 +144,10 @@ function railings(batch,site){
   if(g.level>0)for(let k=0;k<=n;k++){
    const x=start+(end-start)*k/n,y=low+(high-low)*k/n
    g.box(x,y-.024,v,.21,1.03,.21,p)
+   if(id==='bell'&&k<n){
+    const dx=(end-start)/n,dy=(high-low)/n
+    g.beam(x+dx*.057,y+dy*.057+.298,x+dx*.943,y+dy*.943+.298,v+.092,.064,.024,strip)
+   }
    if(g.level===2){
     g.box(x,y+.8,v,.255,.068,.255,p)
     g.box(x,y+.86,v,.24,.205,.24,p)

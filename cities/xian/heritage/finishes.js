@@ -2,6 +2,7 @@ import * as T from 'three'
 import couplets from './couplets.json' with {type:'json'}
 import halls from './halls.json' with {type:'json'}
 import inscriptions from './inscriptions.json' with {type:'json'}
+import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {paintedBays} from './painting.js'
 
@@ -10,7 +11,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -349,7 +350,7 @@ export function finish(uniforms){
    #include <shadowmap_vertex>
   `).replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   if(abs(inlay.w-${lightKind.banner}.)<.5){
+   if(abs(mod(inlay.w,128.)-${lightKind.banner}.)<.5){
     float phase=position.x*.69+position.z*.44+sgTime*3.65-uv.x*5.74;
     float gust=sin(sgTime*1.13+position.x*.157);
     transformed.z+=uv.x*(.143*sin(phase)+.058*gust);
@@ -366,12 +367,14 @@ export function finish(uniforms){
    uniform float sgNight,sgWet,sgDirect;
    uniform vec3 sgLightDir;
    ${brickwork}
+   ${towerLight}
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    float layer=xaFinish.x;
    vec4 art=texture(xaPrint,vec3(xaUV,layer));
    float gloss=xaFinish.z;
    float power=xaFinish.y;
-   float lamp=xaFinish.w;
+   bool bell=xaFinish.w>127.5;
+   float lamp=xaFinish.w-(bell?128.:0.);
    bool statue=abs(lamp-${lightKind.statue}.)<.5;
    if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
    if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
@@ -512,6 +515,14 @@ export function finish(uniforms){
    float rim=pow(max(0.,1.-dot(eye,normal)),4.);
    float coat=(gloss+sgWet*.34)*(1.-.33*distantGlaze);
    outgoingLight+=coat*(1.-sgNight)*(vec3(1.,.87,.69)*spec*.53+vec3(.13,.2,.26)*rim);
+   if(bell){
+    if(lamp>4.5&&lamp<5.5)outgoingLight*=1.-.239*(1.-sgNight);
+    if(sgNight>.001){
+     vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+     vec3 lit=illumination(outgoingLight,lamp,layer,xaFinish.y,xaUV,xaWorld,worldNormal);
+     outgoingLight=mix(outgoingLight,lit,sgNight);
+    }
+   }
    #include <opaque_fragment>
   `)
  }

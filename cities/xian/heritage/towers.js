@@ -133,7 +133,7 @@ function gallery(g,y,upper){
   for(const sign of [-1,1]){
    g.box(sign*(opening+.042),y,front,.168,h,.291,M.lacquer)
    g.box(sign*(opening+.157),y,front+.052,.139,h,.274,M.bronze)
-   if(g.level>0){
+   if(g.level>0&&drum){
     const x=sign*(opening+.097)
     g.box(x,y,front-.59,.113,h-.09,1.06,casework)
     g.box(x,y+h*.26,front-.59,.131,h*.63,.86,screen)

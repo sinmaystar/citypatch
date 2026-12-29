@@ -1,4 +1,4 @@
-import {landing,stage} from './lakefront.js'
+import {coping,landing,lights,stage} from './lakefront.js'
 import {random} from '../../../src/engine/sampling.js'
 import {C} from './pigments.js'
 import {bounds,edge,terraces} from './spring.js'
@@ -30,7 +30,7 @@ function ground(u,v){
   if(u> -24&&u<13&&v>61&&v<113)return C.garden
   if(u>96&&u<149&&v>62&&v<88&&u>128)return C.garden
   if(u>86&&u<104&&v>10&&v<41)return C.garden
-  if(v< -31.39&&u> -33&&u<33)return C.promenade
+  if(v<back&&u> -33&&u<33)return C.promenade
   if(v>84&&v<92)return C.lane
   if(v>33&&v<61)return C.lane
   return C.paving
@@ -38,8 +38,9 @@ function ground(u,v){
 
 export function paving(batch,p){
   const s=p.terrain,g=batch.facade(p)
+  const grate=coping.drain-coping.slotLength/2
   const xs=[bounds.left,left,right,bounds.right,-33,-24,13,31,54,68,151]
-  const zs=[bounds.back,back,front,bounds.front,-50,-38,9,37,46,48,53,62,86,92,114]
+  const zs=[bounds.back,grate,grate+coping.slotLength,back,front,bounds.front,-50,-38,9,37,46,48,53,62,86,92,114]
   for(const c of s.cuts){
     xs.push(c.u-c.w*.5,c.u+c.w*.5)
     zs.push(c.v-c.d*.5,c.v+c.d*.5)
@@ -53,6 +54,7 @@ export function paving(batch,p){
     if(prior)for(let i=1;i<x.length;i++){
       const u=(x[i-1]+x[i])*.5,b=(v+z[j-1])*.5
       if(!s.open(u,b))continue
+      if(batch.level>0&&u>left&&u<right&&Math.abs(b-coping.drain)<coping.slotLength/2)continue
       g.quad(ground(u,b),prior[i-1],prior[i],row[i],row[i-1])
     }
     prior=row
@@ -67,17 +69,49 @@ export function paving(batch,p){
   }
 }
 
-function jets(g){
+function drainage(g){
+  const {pitch,drain,slotLength}=coping
+  const a=drain-slotLength/2,b=drain+slotLength/2
+  g.box((left+right)/2,-.124,drain,right-left,.047,slotLength,C.well)
+  for(let i=Math.floor((left-stage.mid)/pitch);;i++){
+    const x=stage.mid+i*pitch
+    if(x>=right)break
+    const u=Math.max(left,x+.029),v=min(right,x+pitch-.029)
+    if(x>left)for(const z of [a,b])g.wall(x-.029,-.079,x+.029,0,z,C.dark)
+    g.floor(u,a-.003,v,b+.003,0,C.promenade)
+    for(const t of [u,v])g.quad(C.grey,[t,0,a],[t,0,b],[t,-.081,b],[t,-.081,a])
+  }
+}
+
+function kerb(g){
+  const {depth,height}=coping
+  const n=22,span=(right-left)/n
+  const a=back-depth,c=(left+right)/2
+  g.box(c,0,a+depth*.56,right-left,.069,depth*.75,C.dark)
+  g.box(c,.008,a+.091,right-left,.013,.039,C.iron)
+  for(let j=0;j<n;j++){
+    const l=left+j*span+.005,r=l+span-.009
+    g.box((l+r)/2,.054,a+depth/2,r-l,height-.071,depth,C.coping)
+    g.floor(l,a+.024,r,back,height,C.coping)
+    g.quad(C.coping,[l,height-.017,a],[r,height-.017,a],[r,height,a+.024],[l,height,a+.024])
+    for(const x of [l,r])g.quad(C.coping,[x,height-.017,a],[x,height-.017,back],[x,height,back],[x,height,a+.024])
+    g.wall(l,height-.017,r,height,back,C.coping)
+  }
+  if(g.level>0)drainage(g)
+}
+
+function stageLights(g){
+  // Low, hooded stage lights on short legs embedded in the pool.
   for(const j of [-1,1]){
-    for(let i=0;i<5;i++){
-      const x=-4+(6.32+i*3.61)*j,z=21.94
-      g.rod([x,-1.33,z],[x,-.19,z],.296,C.dark,8,.219)
-      for(let k=0;k<4;k++){
-        const a=PI*.5*k
-        const b=[x+.35*cos(a),-.18,z+.35*sin(a)]
-        const c=[x+.37*cos(a),.112,z+.36*sin(a)+.205]
-        g.rod(b,c,.103,C.iron,7,.147)
-        g.rod(c,[c[0],c[1]+.034,c[2]+.026],.133,C.blue,7,.123)
+    for(const [offset,z] of lights){
+      const x=stage.mid+j*offset
+      g.rod([x,-.41,z],[x,.058,z],.037,C.iron,5)
+      g.box(x,-.11,z,.237,.19,.229,C.dark)
+      g.rod([x,-.054,z-.043],[x,.102,z+.011],.168,C.dark,8,.345)
+      g.rod([x,.097,z+.011],[x,.127,z+.019],.359,C.iron,10)
+      for(const k of [-1,1]){
+        g.rod([x+.16*k,.04,z],[x+.16*k,-.178,z],.014,C.iron,4)
+        g.rod([x+.16*k,-.178,z],[x,-.178,z],.014,C.iron,4)
       }
     }
   }
@@ -90,31 +124,26 @@ export function quay(batch,p){
     g.box(u,-.203,v,w+.082,.295,d+.082,C.white)
   }
   at((left+right)/2,back-.218,right-left,.383)
-  // A continuous curb separates the lower stage from the north walk.
-  // Keep the approach low enough to step across the threshold.
-  const n=32,span=(right-left)/n
-  for(let j=0;j<n;j++){
-    const x=left+(j+.5)*span
-    g.box(x,-.076,back-.363,span-.012,.23,.719,C.ash)
-    g.box(x,.137,back-.363,span-.014,.034,.711,C.rail)
-  }
+  kerb(g)
   at((left+right)/2,front+.218,right-left,.383)
   for(const u of [left-.194,right+.194])at(u,.3,.367,front-back+.81)
   const {start,mid,half,end,aprons}=stage
   const a=mid-half,b=mid+half
-  g.box(mid,-.851,(start+end)/2,half*2,.802,end-start,C.well)
-  g.floor(a,start,b,end,0,C.runway,[0,0,1,(end-start)/3.64])
+  const v=(start+end)/2
+  g.box(mid,-.481,v,half*2-.282,.412,end-start,C.well)
+  g.box(mid,-.074,v,half*2,.066,end-start,C.dark)
+  g.floor(a,start,b,end,0,C.runway,[0,0,1,(end-start)/2.68])
   for(const [v,d] of aprons){
     const z=v-d*.5
-    g.box((right+left)/2,-.893,v,right-left,.847,d,C.well)
     for(const [l,r] of [[left,a],[b,right]]){
+      const u=(l+r)/2
+      g.box(u,-.088,v,r-l,.084,d,C.dark)
+      g.box(u,-.41,v,r-l,.324,d-.568,C.well)
       g.quad(C.apron,[l,0,z],[l,0,z+d],[r,0,z+d],[r,0,z],[0,0,1,(r-l)/3.72])
-      for(const y of [z+.02,z+d-.02])g.box((l+r)/2,-.114,y,r-l,.145,.084,C.gold)
     }
   }
-  for(const u of [a+.044,b-.044])g.box(u,-.135,(start+end)/2,.082,.152,end-start,C.gold)
   if(batch.level>=1){
-    if(batch.level>1)jets(g)
+    if(batch.level>1)stageLights(g)
     for(const x of [left-.214,right+.214]){
       for(let i=-7;i<8;i++)g.box(x,.09,i*4,.233,.078,.435,C.dark)
     }

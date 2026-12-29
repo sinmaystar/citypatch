@@ -1,4 +1,4 @@
-import {landing,stage} from './lakefront.js'
+import {coping,landing,stage} from './lakefront.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {blend} from '../geo/grade.js'
 import {palaceGardens} from './gardens.js'
@@ -177,7 +177,7 @@ export class Spring{
   }
   court(){
     const site=this.add('quay',0,0,0,0,quay)
-    this.area.deck(site,(edge.left+edge.right)/2,edge.back-.362,edge.right-edge.left,.728,quay+.171)
+    this.area.deck(site,(edge.left+edge.right)/2,edge.back-coping.depth/2,edge.right-edge.left,coping.depth,quay+coping.height)
     const {start,end,half,mid,aprons}=stage
     this.area.deck(site,mid,(start+end)/2,2*half,end-start,quay)
     for(const [z,d] of aprons){

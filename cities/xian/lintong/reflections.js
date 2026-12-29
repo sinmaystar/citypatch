@@ -1,20 +1,24 @@
 import {stillWater} from '../render/water.js'
 import {ShaderMaterial,DoubleSide} from 'three'
 import {Masonry} from '../heritage/mesh.js'
+import {landing,lights,shelter,stage} from './lakefront.js'
 import {edge} from './spring.js'
 import {C,palette,palaceFields,palaceVertex} from './pigments.js'
 
 // A short reflection ray in the pool frame hits the actual three principal
 // silhouettes and the low terrace. The distant slope and tree canopy use
 // filtered relief. The apparent height changes as the viewer climbs.
+const {centre,spacing,pavilions,h}=landing
 const fragmentShader=`
   ${palaceFields}
+  const float mid=${centre.toFixed(2)};
+  const float deck=${h};
   vec3 skyline(vec3 view){
     float h=smoothstep(.25,.77,view.y);
     vec3 sky=mix(sgAir,sgZenith,h);
     float altitude=.17+.25*smoothstep(-.52,.7,view.z);
     float forest=1.-smoothstep(altitude-.08,altitude+.08,view.y);
-    vec3 leaves=vec3(.047,.081,.038)*(.11+.89*sgDay);
+    vec3 leaves=vec3(.027,.032,.014)*(.11+.89*sgDay);
     return mix(sky*.57,leaves,forest);
   }
   vec3 swatch(float x,float y,float halfWidth,float base,float high){
@@ -47,7 +51,7 @@ const fragmentShader=`
     if(abs(r.z)>.012){
       float z=r.z>0.?46.33:-50.;
       float t=(z-p.z)/r.z;
-      float x=p.x+t*r.x+4.;
+      float x=p.x+t*r.x-mid;
       float y=p.y+t*r.y;
       if(z>0.){
         if(y<4.41&&abs(x)<31.)c=vec3(.131,.114,.097)*day;
@@ -55,13 +59,24 @@ const fragmentShader=`
           c=swatch(x,y,9.36,4.31,10.65)*day;
           c+=vec3(.66,.29,.084)*sgNight*exp(-abs(8.84-y)*.917);
         }
-        float k=(34.63-p.z)/r.z;
-        x=abs(abs(p.x+r.x*k+4.)-17.66);
-        y=p.y+r.y*k;
-        if(y<7.87){
-          if(y>3.54&&x<3.52*(1.-.884*smoothstep(5.1,7.94,y)))c=vec3(.041,.11,.063)*day;
-          if(y<3.54&&abs(x-2.04)<.27)c=vec3(.239,.039,.019)*day;
+        float k=(${pavilions}-p.z)/r.z;
+        x=abs(abs(p.x+r.x*k-mid)-${spacing});
+        y=p.y+r.y*k-deck;
+        float eave=${shelter.eave};
+        float peak=eave+${shelter.rise};
+        if(y>eave-.28&&y<peak){
+          float roof=max(3.49-1.47*(y-eave),2.62-1.074*max(0.,y-eave-1.54));
+          if(x<roof)c=vec3(.071,.113,.063)*day;
+        }
+        if(y>0.&&y<eave){
+          if(min(abs(x-${shelter.r*.5}),abs(x-${shelter.r}))<.17)c=vec3(.177,.034,.021)*day;
           if(x<2.29)c+=vec3(.711,.237,.058)*sgNight*exp(-abs(y-3.05)*1.67);
+        }
+        vec3 wall=p+r*((${landing.front}-p.z)/r.z);
+        if(abs(wall.x-mid)<${((landing.right-landing.left)/2).toFixed(2)}){
+          float post=step(.431,abs(fract((wall.x-mid)/1.75)-.5));
+          if(wall.y<deck)c=vec3(.24,.197,.135)*day*(.88+d*.71);
+          else if(wall.y<deck+1.03&&(post>.5||wall.y<deck+.62))c=vec3(.452,.417,.338)*day;
         }
       }else if(y<9.52&&abs(x+35.)<15.)c=swatch(x+35.,y,15.,.08,9.44)*day;
     }
@@ -69,12 +84,24 @@ const fragmentShader=`
       vec3 point=p+r*(32.84-p.x)/r.x;
       if(abs(point.z-28.85)<9.74&&point.y<15.28)c=swatch(point.z-28.85,point.y,10.,1.91,13.47)*day;
     }
+    if(r.x<-.01){
+      vec3 point=p+r*((-32.7-p.x)/r.x);
+      if(abs(point.z-26.43)<5.84&&point.y<10.5)c=swatch(point.z-26.43,point.y,5.84,.15,10.35)*day;
+    }
     // Willow beside the east shelter.
-    vec2 axis=vec2(22.4,28.9)-p.xz;
+    vec2 axis=vec2(22.46,28.9)-p.xz;
     float depth=dot(axis,r.xz);
     vec2 cut=axis-r.xz*depth;
     float radius=length(vec3(cut,p.y+depth*r.y-7.39));
-    if(radius<5.5+d*5.8&&depth>0.)c=vec3(.092,.171,.046)*day*(.851+d*2.33);
+    if(radius<5.5+d*5.8&&depth>0.)c=vec3(.088,.096,.021)*day*(.851+d*2.33);
+    if(abs(r.z)>.012){
+      ${lights.map(([x,z])=>`{
+        float k=(${z.toFixed(2)}-p.z)/r.z;
+        float y=p.y+r.y*k;
+        float x=abs(abs(p.x+r.x*k-mid)-${x.toFixed(2)});
+        if(k>0.&&y<.131&&x<(y>-.04?.348:.059))c=vec3(.015,.013,.011)*day;
+      }`).join('\n')}
+    }
     return c;
   }
   void main(){
@@ -83,17 +110,20 @@ const fragmentShader=`
     vec2 drift=vec2(.012,-.022)*sgTime;
     vec2 m=texture2D(rock,p.xz*.138+drift).rg-.5;
     vec2 n=texture2D(rock,p.xz*vec2(.43,.78)-drift*2.+m*.267).rg-.5;
-    vec3 normal=normalize(vec3(m.x+n.x,.93,m.y+n.y)*vec3(.273,.98,.314)*(1.+sgRain*vec3(.64,0.,.64)));
+    vec3 normal=normalize(vec3(m.x+n.x,.93,m.y+n.y)*vec3(.133,1.,.097)*(1.+sgRain*vec3(2.4,0.,2.4)));
     vec3 r=reflect(-eye,normal);
-    vec3 green=vec3(.022,.048,.027)*(.091+.91*sgDay);
+    vec3 green=vec3(.019,.028,.012)*(.091+.91*sgDay);
     vec3 image=reflectView(p,r);
     float reflection=.167+.62*pow(1.-max(dot(normal,eye),0.),2.48);
     vec3 colour=mix(green,image,reflection);
     vec3 sun=frame(sgLightDir);
     float glint=pow(max(0.,dot(normal,normalize(eye+sun))),643.);
     colour+=sgSunTint*glint*sgDirect;
-    float shadow=1.-smoothstep(.733,1.97,abs(abs(p.x+4.)-1.69));
-    colour*=1.-shadow*.29;
+    if(p.x<108.){
+      float distanceToEdge=max(abs(p.x-mid)-${stage.half},p.z-${stage.end});
+      ${stage.aprons.map(([z,d])=>`distanceToEdge=min(distanceToEdge,abs(p.z-(${z.toFixed(2)}))-${(d/2).toFixed(2)});`).join('\n')}
+      colour*=.43+.57*smoothstep(.0,.56,distanceToEdge);
+    }
     gl_FragColor=vec4(air(colour),1.);
     #ifndef TONE_MAPPING
       gl_FragColor.a=${stillWater};

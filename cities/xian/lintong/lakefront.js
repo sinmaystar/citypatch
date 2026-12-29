@@ -6,6 +6,9 @@ export const landing={
   centre:-4,spacing:15.54,pavilions:34.32,rail:30.14
 }
 export const stage={
-  start:-31.4,mid:-4,half:2.04,end:19.39,
+  start:-32.04,mid:landing.centre,half:2.12,end:19.39,
   aprons:[[-18.65,3.72],[17.8,3.18]]
 }
+export const coping={depth:1.074,height:.178,drain:-34.37,slotLength:.458,pitch:.824}
+export const lights=[[5.24,-5.49],[5.81,-10.25],[15,-7]]
+export const shelter={r:2.45,eave:3.93,rise:3.92}

@@ -4,10 +4,12 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
 import {lake} from './spring.js'
+import {coping,stage} from './lakefront.js'
 import {atlas} from './inscriptions.js'
 
 export const C={
-  promenade:paint(0xdfd4c2,.24,1,.11),rampart:paint(0x837767,.16,18,.14),
+  coping:paint(0xc4b8a8,.27,23,.084),
+  promenade:paint(0xdccdb3,.24,22,.11),rampart:paint(0x837767,.16,18,.14),
   paving:paint(0xb7b4a9,.21,1,.16),lane:paint(0x928f86,.19,1,.13),
   floor:paint(0x948b7e,.38,1,.28),jamb:paint(0x6e6a65,.26,1,.14),
   garden:paint(0x60713b,.04,2),moss:paint(0x565337,.01,2),
@@ -35,8 +37,8 @@ export const C={
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
   well:paint(0x35362a,.04,3,.13),
-  bank:paint(0xa69b89,.179,20,.13),apron:paint(0xb1a262,.36,21,.17),
-  runway:paint(0x455c39,.83,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
+  bank:paint(0xa69b89,.179,20,.13),apron:paint(0xcbbd6f,.31,21,.27),
+  runway:paint(0x646e4d,.53,13,.33),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),
   topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
@@ -133,10 +135,48 @@ export function vertexAt(fields='',location='position',map='uv'){
 }
 export const palaceVertex=vertexAt()
 
+// Two interlocking gilded scrolls. Repeat one pair along each side
+// of the stage and let mipmaps filter the paint at grazing angles.
+function stageScroll(){
+  const canvas=document.createElement('canvas')
+  canvas.width=192
+  canvas.height=384
+  const ctx=canvas.getContext('2d')
+  ctx.scale(192,192)
+  ctx.fillStyle='#254e42'
+  ctx.fillRect(0,0,1,2)
+  for(const [offset,colour] of [[0,'#9e7e31'],[1,'#b2b25e']]){
+    ctx.save()
+    ctx.translate(offset,offset)
+    ctx.scale(offset?-1:1,1)
+    ctx.fillStyle=colour
+    for(const dy of [-2,0,2]){
+      ctx.beginPath()
+      ctx.moveTo(.52,dy-.12)
+      ctx.bezierCurveTo(1.18,dy+.25,1.11,dy+.92,.49,dy+.92)
+      ctx.bezierCurveTo(-.17,dy+.92,-.09,dy+.12,.43,dy+.12)
+      ctx.bezierCurveTo(.9,dy+.12,.9,dy+.72,.48,dy+.72)
+      ctx.bezierCurveTo(.22,dy+.72,.21,dy+.35,.44,dy+.35)
+      ctx.bezierCurveTo(.59,dy+.35,.62,dy+.46,.49,dy+.51)
+      ctx.bezierCurveTo(.81,dy+.51,.67,dy+.21,.43,dy+.23)
+      ctx.bezierCurveTo(.08,dy+.24,.08,dy+.81,.5,dy+.8)
+      ctx.bezierCurveTo(.99,dy+.79,1.02,dy+.24,.21,dy-.14)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+  const texture=new T.CanvasTexture(canvas)
+  texture.wrapT=T.RepeatWrapping
+  texture.colorSpace=T.SRGBColorSpace
+  texture.anisotropy=8
+  return texture
+}
+
 const fragmentShader=`
   ${faceDirection}
   ${palaceFields}
-  uniform sampler2D canopy,grain;
+  uniform sampler2D canopy,grain,scroll;
   uniform highp sampler2DArray plates;
   varying vec4 dye,finish;
 
@@ -248,16 +288,17 @@ const fragmentShader=`
       n=normalize(n+vec3(chips.r,grain,chips.g)*1.39);
       base*=1.+chips.b*1.49+grain*1.37;
     }else if(layer==13.){
-      float line=joint(st.x,.04);
-      float roll=6.283185*st.y;
-      vec2 a=vec2((abs(st.x-.5)-.273)*6.,sin(roll)+.133*cos(roll*2.));
-      float wave=1.-smoothstep(.04,.18,abs(a.x-a.y*.49));
-      float curl=1.-smoothstep(.03,.154,abs(length(a+vec2(.176,.23))-.306));
-      float stripe=max(joint(st.x,.021),joint(st.x+.052,.008));
-      float bud=1.-smoothstep(.019,.074,abs(length(a-vec2(.243,.11))-.167));
-      float mask=max(max(line,wave),max(max(curl,bud),max(stripe,joint(st.x*6.,.017))));
-      base=mix(base,vec3(.566,.429,.124),mask*.87);
-      lamp*=.41+.89*mask;
+      float edge=abs(st.x-.5);
+      vec2 uv=vec2((edge-.184)/.28,st.y);
+      vec3 paint=texture2D(scroll,uv).rgb;
+      float stripe=smoothstep(.159,.162,edge)*(1.-smoothstep(.48,.483,edge));
+      float band=smoothstep(.182,.185,edge)*(1.-smoothstep(.462,.465,edge));
+      base=mix(base,vec3(.469,.307,.046),stripe);
+      base=mix(base,paint,band);
+      float rib=joint(st.y*93.,.13);
+      float gap=joint(st.y*2.,.006);
+      base*=1.03-.181*rib-.63*gap+dust.r*.73+chips.b*.49;
+      lamp*=.47+.64*base.r;
     }else if(layer==14.){
       base*=1.+chips.b*.62+dust.b*.37;
       emissive=.193;
@@ -299,9 +340,28 @@ const fragmentShader=`
       n=normalize(n+vec3(chips.x,chips.y,0.)*.71);
     }else if(layer==21.){
       vec2 uv=fract(st)-.5;
-      float rosette=1.-smoothstep(.065,.083,abs(length(uv)-.14));
-      float seam=max(joint(st.x,.024),joint(st.y*8.,.058));
-      base*=1.-.46*rosette-.217*seam+chips.b*.61;
+      float theta=atan(uv.x,uv.y+.0001);
+      float r=length(uv);
+      float petal=.177+.054*cos(5.*theta);
+      float ring=1.-smoothstep(.023,.047,abs(r-petal));
+      float core=1.-smoothstep(.051,.093,r);
+      vec3 enamel=mix(vec3(.036,.093,.048),vec3(.535,.279,.034),step(.5,fract(st.y*.5)));
+      base=mix(base,enamel,max(ring,core)*.92);
+      float seam=max(joint(st.x,.022),joint(st.y*4.,.013));
+      base*=.99-.38*seam-.16*joint(st.y*128.,.17)+chips.b*.64+dust.b*.82;
+    }else if(layer==22.){
+      vec2 cell=(p.xz-vec2(${stage.mid.toFixed(2)},${coping.drain}))/vec2(${coping.pitch},.731);
+      float seam=max(joint(cell.x,.004),joint(cell.y+.5,.005));
+      float cut=texture2D(rock,p.xz*2.46).b-.5;
+      float wear=noise(floor(cell));
+      base*=.956+.086*wear+chips.g*.857+cut*.66-.59*seam;
+      float edge=${(stage.start-coping.depth).toFixed(3)}-p.z;
+      soft=.281+.719*smoothstep(-.034,.196,edge+chips.g*.164);
+    }else if(layer==23.){
+      float grit=texture2D(rock,q*2.12).g-.5;
+      float stain=texture2D(rock,q*vec2(.742,7.3)).b-.5;
+      base*=.98+grit*1.51+chips.b*1.29+dust.r*1.73+stain*.739;
+      n=normalize(n+vec3(chips.g,grit,stain)*.395);
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
@@ -320,7 +380,7 @@ const fragmentShader=`
     float ceramic=step(4.5,layer)*step(layer,6.5);
     float openAir=.46+.54*smoothstep(.45,.92,soft);
     float pale=layer==1.||layer==4.||layer==18.?.234:.22;
-    if(layer==13.)pale=.57;
+    if(layer==13.)pale=.436;
     vec3 skylight=sky*(1.-.16*sgOvercast);
     skylight+=vec3(1.057,1.,.946)*scatter*(pale+.36*ceramic)*openAir;
     vec3 daylight=skylight*soft+sgSunTint*direct*(.966-.139*up*smoothstep(.38,.86,sgDirect));
@@ -348,10 +408,13 @@ const cache=new WeakMap()
 export function palaceFinish(s,u){
   if(cache.has(u))return cache.get(u)
   const material=new T.ShaderMaterial({
-    uniforms:{...palette(u),grain:{value:plate('wood')},plates:{value:null},canopy:{value:cover(s)}},
+    uniforms:{...palette(u),grain:{value:plate('wood')},scroll:{value:null},plates:{value:null},canopy:{value:cover(s)}},
     side:T.DoubleSide,vertexShader:palaceVertex,fragmentShader
   })
-  material.onBeforeCompile=()=>{material.uniforms.plates.value??=atlas(u)}
+  material.onBeforeCompile=()=>{
+    material.uniforms.plates.value??=atlas(u)
+    material.uniforms.scroll.value??=stageScroll()
+  }
   cache.set(u,material)
   return material
 }

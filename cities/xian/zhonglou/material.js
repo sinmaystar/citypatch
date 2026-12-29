@@ -179,6 +179,18 @@ const pigment=`
  if(lit)lamp=room?vec3(1.,.894,.738):vec3(1.,.936,.854);
  diffuseColor.rgb=dye*occlusion;
  totalEmissiveRadiance=power*lamp*dye*occlusion*(lit?.41+.46*night:.035+.96*night);
+ if(shopProps.w>6.5&&shopProps.w<8.5){
+  // Integrate the 18 cm strip across the pixel footprint. Its surroundings
+  // remain visible when the strip itself is narrower than a raster sample.
+  float dy=max(.003,fwidth(uv.y));
+  float lo=max(uv.y-.5*dy,.435);
+  float hi=min(uv.y+.5*dy,.565);
+  float strip=max(0.,hi-lo)/dy;
+  vec3 tube=shopProps.w<7.5?vec3(1.,.949,.729):vec3(1.,.493,.144);
+  float bleed=.058*exp(-abs(uv.y-.5)*7.);
+  totalEmissiveRadiance=tube*power*(strip+bleed)*(.048+.952*night);
+  diffuseColor.rgb=mix(dye,tube,.42*strip);
+ }
  if(room){
   vec2 fromDoor=shopPos.xz-vec2(12.,68.);
   vec2 hall=.707107*vec2(fromDoor.y-fromDoor.x,fromDoor.x+fromDoor.y);

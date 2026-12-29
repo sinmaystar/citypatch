@@ -7,6 +7,7 @@ import {kaiyuan} from './kaiyuan.js'
 import {square} from './square.js'
 import {northShops} from './beidajie.js'
 import {paveNorth} from './northPaving.js'
+import {commercialFront} from './commercial.js'
 import {southShops} from './nandajie.js'
 
 const plaza=new Set(['court','lightwell','terrace','diamond','lantern'])
@@ -18,6 +19,7 @@ function street(root,data,sites,level,uniforms,lights){
  for(const site of sites){
   if(plaza.has(site.id))square(batch,site)
   else if(site.id==='promenade')paveNorth(batch,site)
+  else if(site.commercial)commercialFront(batch,glass,site,data)
   else if(northShops.has(site.id))northShops.get(site.id)(batch,glass,site,data)
   else if(southShops.has(site.id))southShops.get(site.id)(batch,glass,site)
   else if(site.id==='kaiyuan')kaiyuan(batch,glass,site)
@@ -42,7 +44,7 @@ export function drawZhonglou(root,data,tile,level,uniforms){
  if(level!==2)return street(root,data,sites,level,uniforms,lights)
  const groups=new Map()
  for(const site of sites){
-  const key=separate.has(site.id)?site.id:plaza.has(site.id)?'square':'shops'
+  const key=site.commercial||separate.has(site.id)?site.id:plaza.has(site.id)?'square':'shops'
   if(!groups.has(key))groups.set(key,[])
   groups.get(key).push(site)
  }

@@ -54,6 +54,13 @@ for(const z of [4143,4197,4335]){
   assert.ok(space.move(p,.32,0,.39,1.8,.2),'pool edge at '+z)
   assert.equal(space.impact({x:north,y:data.water(north,z),z}).kind,'water')
 }
+// Keep the outer stream of visitors clear of the sound towers and
+// the inner one clear of the lamp plinths on both sides of the pool.
+for(const {from,to} of data.tang.paths){
+  const [x,z]=from
+  if(x>1446&&x<1578&&z>4124&&z<4429)walk(...from,...to)
+}
+
 const samples=[]
 for(let i=0;i<9;i++){
   const z=4146+i*28.25

@@ -1,6 +1,16 @@
 // First vertex in the Xi’an survey, including overlapping building parts.
 const corner=(x,z)=>x+z*1048576
+// West bank: left, south, right, north, roof and optional lantern tower.
+export const serviceRooms=[
+  [1476.5,4246.125,1482.125,4236.875,3.9],
+  [1471.875,4263.125,1477.875,4256.25,3.6],
+  [1476.25,4295.75,1482.375,4286.75,7,true],
+  [1469.375,4324.125,1477,4315.25,3.7],
+  [1476.875,4345.875,1482.125,4336.625,6.8],
+  [1476.875,4359.125,1482.125,4346.875,3.7]
+]
 const originals=new Set([
+  ...serviceRooms,
   // Zhenguan Square, four cultural halls and the side lanes
   [1479.125,5342.125],[1539.375,5342.125],[1507.625,5349.625],[1601.25,5361.875],[1398.375,5369.375],
   [1506.75,5369.75],[1425.5,5375],[1549.75,5375],[1479.125,5375.625],[1539.375,5375.625],

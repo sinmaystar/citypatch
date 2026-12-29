@@ -1,3 +1,5 @@
+import {serviceRooms} from './parcels.js'
+
 const {abs,max,min}=Math
 const sides=[-1,1]
 export const axis=1512.375
@@ -58,13 +60,28 @@ function promenade(t,ground){
       }
     }
     band(broad,64,4393.25,4416.375)
-    t.walk([line(28.896),4133],[line(28.961),4386.1],ground,2.583)
-    t.walk([line(30.013),4386.1],[line(30.164),4133],ground,3.166)
+    t.walk([line(28.617),4133],[line(28.595),4386.1],ground,2.583)
+    t.walk([line(29.482),4386.1],[line(29.476),4133],ground,3.166)
     t.walk([line(54.933),4388],[line(54.691),4427],ground,3.472)
   }
   for(const z of [4129.312,4132.77,4387.93,4391.25,4418.196,4423.06]){
     const r=z<4200?29.4:55.042
     t.walk([axis-r,z],[axis+r,z+.087],ground,z<4200?2.842:3.34)
+  }
+}
+
+function serviceHalls(t){
+  // The western footprints survive in the survey. The matching eastern
+  // sound tower uses the same setback and dimensions as the western one.
+  for(const [left,bottom,right,top,h,tower] of serviceRooms){
+    const d=right-left,w=bottom-top,z=(top+bottom)/2
+    const x=(left+right)/2
+    for(const side of tower?sides:[-1]){
+      const site=t.add('serviceHall',axis+side*(axis-x),z,{w,d,h,tower,angle:side*Math.PI/2})
+      t.block(site,0,0,w,d,tower?5.16:h)
+      if(tower)t.block(site,0,0,5.46,5.46,13.48,5.16)
+      t.plot(site,w+.67,d+1.15)
+    }
   }
 }
 
@@ -83,6 +100,7 @@ export function northSquare(t){
     if(i)terrace(t,rows[i-1],rows[i],ground)
   }
   pool(4393.25,4416.375,broad)
+  serviceHalls(t)
   promenade(t,ground)
   return function water(x,z){
     if(z<first||z>4416.375||abs(x-axis)>broad)return

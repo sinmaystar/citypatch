@@ -49,7 +49,9 @@ function separation(v,b){
   const d=x*v.fx+z*v.fz,u=x*v.rx+z*v.rz
   const c=b.fx*v.fx+b.fz*v.fz,s=b.fx*v.rx+b.fz*v.rz
   const merging=v.joining&&b.f?.ring&&c>.25
-  if(!merging&&b.id&&c>.7){
+  // The lead driver has to clear the merge, even if the rear axle
+  // hasn't yet crossed from an approach lane onto the ring.
+  if(b.id&&c>.7){
     const lead=x*(b.fx+v.fx)+z*(b.fz+v.fz)
     if(abs(lead)<.4?b.id>v.id:lead<0)return Infinity
   }

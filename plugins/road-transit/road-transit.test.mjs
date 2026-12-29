@@ -218,6 +218,27 @@ test('two loaded approaches cross the junction without overlapping or stopping i
   for(const coach of coaches)assert(coach.s>=coach.line.stops.at(-1).s-.1)
 })
 
+test('a car already ahead of a ring taxi clears the merge without reversing into it',()=>{
+  const {ctx}=setup()
+  const flow=traffic(ctx,road,[],2)
+  const ring={...f,ring:true},entry={...f,ring:false}
+  const lead=vehicle(91,()=>.54),taxi=vehicle(80,()=>.1)
+  for(const v of [lead,taxi]){
+    v.path=[{s:0,x:-20,z:0,f:v===lead?entry:ring},{s:21,x:1,z:0,f:ring},{s:220,x:200,z:0,f:ring}]
+    v.s=v===lead?20:15.17
+    v.end=215
+    locate(road,v)
+    flow.vehicles.push(v)
+  }
+  for(let i=0;i<150;i++){
+    ctx.time+=1/30
+    flow.step(1/30)
+    assert(!overlap(lead,taxi))
+    assert(!(lead.reverse>0||taxi.reverse>0))
+  }
+  assert(lead.p.x>taxi.p.x&&taxi.p.x>10)
+})
+
 test('culling keeps the coach, near shadows and driving mirrors while reducing distant detail',async()=>{
   const {PerspectiveCamera}=await import('three')
   const {fleetView}=await import('./models/visibility.js')

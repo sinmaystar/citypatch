@@ -1,3 +1,4 @@
+import {northPool} from './northpool.js'
 import {southBank} from './yuesite.js'
 import {westBank} from './westbank.js'
 import {contains,index,key} from '../../../src/engine/survey/data.js'
@@ -106,5 +107,6 @@ export function installTang(data){
   island(district)
   westBank(district)
   southBank(district)
+  northPool(district)
   return data.tang=district
 }

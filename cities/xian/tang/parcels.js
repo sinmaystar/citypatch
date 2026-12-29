@@ -74,6 +74,8 @@ const originals=new Set([
   // Western wing and five staggered lakeside chambers
   [3379,7050.875],[3548.625,7071.25],[3531.75,7077.25],[3516.25,7078.375],[3396.875,7081.125],
   [3499.75,7084.375],[3485,7085.25],
+  // Changguan restaurant and north wharf
+  [3470.625,6324.875],[3341.625,6385.5],
 ].map(([x,z])=>corner(x,z)))
 
 export function claimsTang(f){

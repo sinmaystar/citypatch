@@ -47,7 +47,7 @@ export function landing(batch,p){
     for(let i=0;i<n;i++){
       const x=a*(2*i/n-1)
       edge.rod([x,-7.91,v-.261],[x,-.15,v-.261],.272,P.umber,6,.281,false)
-      if(level>0)edge.box(x,-.639,v-.103,.227,.646,.477,zinc)
+      if(level>0&&(j!==2||Math.abs(x)>1.821))edge.box(x,-.639,v-.103,.227,.646,.477,zinc)
     }
   }
   if(level<0)return

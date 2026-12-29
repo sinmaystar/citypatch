@@ -198,12 +198,40 @@ function southTerrace(){
   }
 }
 
+function northPool(){
+  const stones=[[3170,6343.75],[3187.75,6348],[3250.75,6355],[3315.25,6341.75],[3324.5,6363.625],[3341.5,6373.5]]
+  route(stones)
+  route(stones.slice().reverse())
+  const bridge=data.ways.find(f=>f.type===20&&f.pts[0]===3187.75&&f.pts[1]===6348)
+  assert.ok(bridge?.civicY)
+  const y=space.height(3250.75,6355)
+  assert.ok(y>data.water(3250.75,6355)+3.5)
+  assert.ok(Math.abs(y-data.roadY(bridge,3250.75,6355))<.02)
+  assert.ok(space.height(3250.75,6355,y-1)<data.water(3250.75,6355))
+  const cafe=[[3452.625,6367.981],[3452.625,6312.41]]
+  route(cafe)
+  route(cafe.slice().reverse())
+  route([[3435.02,6334.25],[3470.59,6334.25]])
+  route([[3354.063,6374.712],[3354.063,6408.19]])
+  for(const x of [3338.035,3370.091])route([[x,6388.147],[x,6408.127]])
+  route([[3326.34,6407.82],[3382.433,6407.82]])
+  route([[3537,6417.875],[3494.317,6435.176]])
+  route([[3362,6134],[3360.32,6136.947]])
+  for(const [x,z] of [[3415.125,6269],[3212.625,6608.625]]){
+    const f=data.ways.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+    const points=[]
+    for(let i=0;i<f.pts.length;i+=2)points.push([f.pts[i],f.pts[i+1]])
+    route(points)
+    route(points.slice().reverse())
+  }
+}
+
 function actors(){
   const position=(x,z)=>({x,z,y:space.height(x,z)})
   for(const [x,z] of [[1476,5502.25],[1468,5044],[1550,5835],[2401,5205],[2725.625,5048],
     [2115.1875,5303.6875],[2149.85,5116.31],[2131.125,5046.55],[2241,5187],
     [2165.1875,4778.125],[2149.94,4873.75],[2121.69,4873.75],[2132.415,4886],[2254.06,4886.32],
-    [3427.854,6608.375],[3506.6875,6719.875],[3222.75,6847.125]]){
+    [3427.854,6608.375],[3506.6875,6719.875],[3222.75,6847.125],[3452.625,6334.25],[3338.035,6398.21]]){
     const p=position(x,z)
     assert.ok(district.indoors(p),'missing canopy at '+[x,z])
     assert.ok(!district.indoors({...p,y:p.y+45}))
@@ -242,7 +270,9 @@ const probes=[[2401,5126.87],[2401,5145],[2401,5173.78],[2401,5202.7],[2401,5236
   [3463.125,7077.25],[3463.125,7068.25,455],[3463.125,7068.25],[3463.125,7063.99],
   [3452.825,7077.25],[3473.425,7077.25],[3463.125,7052.21],[3463.125,7099.47],
   [3463.125,7014.251],[3463.125,7028.01],[3463.125,7037.89],[3463.125,7044.17],
-  [3411.969,7072.219],[3385.531,7058.969],[3491.563,7078.75],[3555.188,7064.688]]
+  [3411.969,7072.219],[3385.531,7058.969],[3491.563,7078.75],[3555.188,7064.688],
+  [3452.625,6334.25],[3452.625,6347.53],[3452.625,6320.3],[3354.063,6398.219],
+  [3338.035,6398.219],[3370.091,6398.219],[3494.317,6435.176],[3250.75,6355]]
 const tiles=[]
 for(const [id,sites] of district.tiles){
   if(!sites.some(p=>p.x>1900))continue
@@ -250,6 +280,12 @@ for(const [id,sites] of district.tiles){
   assert.ok(tile,'missing anchor tile '+id)
   tiles.push(tile)
   for(const p of sites){
+    if(p.kind==='landing'){
+      for(const side of [-1.319,1.319]){
+        // Sample either side of the seam where the diagonal ramp joins.
+        for(const step of [-.017,.017])probes.push(district.point(p,side,-p.d*.5+step))
+      }
+    }
     if(p.kind!=='walkway')continue
     const a=Math.sin(p.angle)*p.d*.5,b=Math.cos(p.angle)*p.d*.5
     route([[p.x+a,p.z-b],[p.x-a,p.z+b]])
@@ -315,6 +351,7 @@ island()
 westInlet()
 yuejiang()
 southTerrace()
+northPool()
 actors()
 assert.equal(besideTang([0,0,0,256,0,256]),0)
 water(1,[2400,428.564,5037])
@@ -329,4 +366,5 @@ island()
 westInlet()
 yuejiang()
 southTerrace()
+northPool()
 console.log('Lake walks',tiles.length,'tiles,',probes.length,'floor probes, triangles by level',tris)

@@ -1,3 +1,4 @@
+import {humpback} from './humpback.js'
 import {lanternPost} from './crossing.js'
 import {P} from './material.js'
 import {lantern,spill} from './carpentry.js'
@@ -8,6 +9,7 @@ const {round,max}=Math
 // A run of railing or a roof plane has the same two mitres as its deck.
 // The faces meet across the joint even on the curved lake galleries.
 export function walkway(batch,p){
+  if(p.arch)return humpback(batch,p)
   const {level}=batch
   const g=batch.facade(p)
   const {d,w,rise,start,end,bay,raised,roof,railing}=p

@@ -3,7 +3,7 @@ import {fringe,grove,willows} from './shallows.js'
 
 // The survey records a point only. Keep the inlet small, with a viewing
 // area on the flat bank and a stepped section following the actual slope.
-export function huangqu(t){
+export function inletsite(t){
   const x=3367.625,z=6994.875
   const floors=[]
   for(let i=0;i<14;i++){

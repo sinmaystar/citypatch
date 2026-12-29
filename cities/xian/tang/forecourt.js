@@ -1,4 +1,4 @@
-import {huangqu} from './huangqu.js'
+import {inletsite} from './inletsite.js'
 import {chamber,stair} from './palace.js'
 import {beacon,fringe,grove,lotuses,willows} from './shallows.js'
 import {court} from './terraces.js'
@@ -77,7 +77,7 @@ function shade(t){
 
 export function forecourt(t,x){
   apron(t,x)
-  huangqu(t)
+  inletsite(t)
   const left=court(t,3394.921,7069.17,30.53,42.27,[
     [3396.6,7057.17],[3384.59,7077.63],[3401.61,7087.34]
   ])

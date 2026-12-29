@@ -2,7 +2,8 @@ import {walkline} from './walks.js'
 
 // A T-shaped boat dock clear of the portal frame. The open section at the
 // back spans the full gangway and both handrails turn outwards at the end.
-export function landing(t,x,z,angle,w,d,start,berths){
+export function landing(t,x,z,w,d,start,berths){
+  const angle=Math.atan2(start[0]-x,z-start[1])
   const y=t.data.shore.level(x,z)+.973
   const p=t.add('landing',x,z,{angle,w,d,y,rows:[]})
   t.plot(p,w+1.13,d+1.13)

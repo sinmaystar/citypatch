@@ -1,3 +1,4 @@
+import {profiles,arches} from './bridgeimage.js'
 import {horizon,shoreAtlas} from './horizon.js'
 import {DataTexture,LinearFilter,Vector2,Vector4} from 'three'
 import {diagonal,galleryImage} from './lakeimage.js'
@@ -95,6 +96,8 @@ export function tangReflection(t,id){
     tgWater:{value:new Vector4(x,z,1/(a-x),1/(b-z))}
   }
   if(id===2)Object.assign(uniforms,shoreAtlas(t))
+  const bridge=id===2&&t.bridge
+  if(bridge)uniforms.tgBridge=profiles(bridge)
   if(lanterns.length)uniforms.tgLights={value:glints(area,lanterns)}
   const code=`
     uniform vec2 tgAxes[${n}];
@@ -104,6 +107,7 @@ export function tangReflection(t,id){
     ${lanterns.length?'uniform sampler2D tgLights;':''}
 
     ${id===1?pond+palaceLight:horizon}
+    ${bridge?arches:''}
     vec3 lakeReflection(vec3 color,vec3 water,vec3 eye,vec2 motion){
       ${id===1?'color=gardenPond(color,water.xz,motion,eye);':''}
       float mip=clamp(log2(38.*length(fwidth(water.xz))+.1),1.5,4.8);
@@ -118,6 +122,7 @@ export function tangReflection(t,id){
       ray.xz+=(.084+.059*sgRain)*ripples.yx;
       ${id===2?'color=shoreImage(color,water,ray,ripples,shimmer);':''}
 
+      ${bridge?'color=bridgeImage(color,water,ray,shimmer);':''}
       ${lanterns.length?`
         vec2 stepUV=ray.xz*tgWater.zw;
         float t=clamp(.61/max(.023,ray.y),.26,23.);

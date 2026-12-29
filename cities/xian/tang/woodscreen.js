@@ -88,7 +88,7 @@ function lintel(g,width,z,ceiling,upper,royal){
   const long=g.frame.i%2===0
   const main=long&&!upper
   const short=!long&&!upper
-  const name=main?'yuejiang':short?'qujiang':''
+  const name=main?g.frame.site.name??'yuejiang':short?'qujiang':''
   if(name){
     // A forward lintel and two tie pieces hold the tablet off the beam.
     const w=main?4.33:3.129

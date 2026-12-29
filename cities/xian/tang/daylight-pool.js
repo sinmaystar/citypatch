@@ -108,10 +108,10 @@ const fragmentShader=`
     if(pump>.001){
       vec2 q=vec2((p.x-axis)/5.267,(p.y-${first+interval/2-1.26})/pitch);
       vec2 drop=(fract(q+.5)-.5)*vec2(5.267,pitch);
-      float radial=length(drop);
-      float wave=.5+.5*cos(24.*radial-6.3*sgTime+3.*slope.x);
+      float radial=length(drop+slope*1.453);
+      float wave=.48+.31*cos(24.*radial-6.3*sgTime+13.*slope.x);
       vec3 tint=electric(stages(sgTime),q.x/5.,q.y/9.);
-      water+=pump*exp(-1.42*radial)*(.318+.839*wave)*mix(vec3(.293,.356,.377),tint,sgNight);
+      water+=pump*exp(-1.79*radial)*(.061+.251*wave)*mix(vec3(.293,.356,.377),tint,sgNight);
     }
     gl_FragColor=vec4(airColor(water,wp,path),1.);
     #ifndef TONE_MAPPING

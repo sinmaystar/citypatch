@@ -109,9 +109,9 @@ export function wallTree(batch,p){
   for(const side of sides){
     const u=side*.77
     g.box(u,.871,-.764,.262,.086,.27,reflector)
-    batch.crowns.halo(0xffcc4e,[p.x+u,p.y+1.29,p.z-.836],5.151)
+    batch.crowns.halo(0xffcc4e,[p.x+u,p.y+1.29,p.z-.836],3.211)
   }
-  batch.crowns.halo(0xffb623,[p.x,p.y+3.525,p.z+.154],6.987)
+  batch.crowns.halo(0xc38e22,[p.x,p.y+3.525,p.z+.154],4.268)
   if(batch.level>0)spill(g,0,-.16,9.173,.631)
 }
 

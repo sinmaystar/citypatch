@@ -22,14 +22,14 @@ const vertexShader=`
     float u=angles.x,side=angles.y;
     vec4 cue=stages(sgTime);
     float wave=sin(.387*sgTime+side*1.839+u*.684);
-    float yaw=u*(1.047+.161*sin(.316*sgTime));
+    float yaw=u*(1.047+.161*sin(.316*sgTime)-.449*cue.w);
     vec3 bearing=vec3(sin(yaw),cos(yaw),-.285-.09*wave);
     colour=vec3(.294,.531,1.)+vec3(.518,.368,-.941)*cue.y;
-    float gain=dot(cue,vec4(.185,1.,.531,.766));
+    float gain=dot(cue,vec4(.027,1.,.321,.846));
     if(side!=0.){
       yaw=-side*.437+u*.611+.242*wave;
       bearing=vec3(sin(yaw),cos(yaw),u*.296-.158);
-      gain=dot(cue,vec4(.108,.074,1.,.354));
+      gain=dot(cue,vec4(.014,.005,1.,.003));
       colour=vec3(.314,.774,1.);
     }
     float f=position.y;
@@ -46,7 +46,7 @@ const vertexShader=`
     if(f<0.){
       p=pivot+vec3(position.x,position.z,0.)*mat3(viewMatrix)*2.619;
       stroke=vec2(2.+position.x,position.z);
-      intensity=gain*sgNight*1.24;
+      intensity=gain*sgNight*1.52;
     }
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }

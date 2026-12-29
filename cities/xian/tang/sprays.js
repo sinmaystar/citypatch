@@ -77,10 +77,18 @@ const vertexShader=`
     float fade=inlet?dot(cue,vec4(.073,.235,1.,.041)):1.;
     float gate=dot(cue,vec4(.78+.22*rise,.035,.71+.29*rise,.639+.361*wave));
     gate*=fade;
-    if(inlet&&!mainPipe)gate+=.21*cue.y;
+    if(inlet&&!mainPipe){
+      bool arc=head.x>3.77&&abs(head.z)<3.84&&x*sin(.19*clock+1.72)>.048;
+      if(arc)gate+=.241*cue.y;
+      else gate*=1.-cue.y;
+    }
     if(inlet&&mainPipe)gate*=.332;
+    if(mainPipe){
+      float flank=smoothstep(.07,.583,abs(x));
+      gate*=dot(cue,vec4(.102+.811*flank,.89,1.,.135+.216*flank));
+    }
     float h=head.x*gate*surge*pressure;
-    float span=mainPipe?1.:dot(cue,vec4(.234,1.,.387,.091));
+    float span=mainPipe?1.:dot(cue,vec4(.127,1.,.387,.091));
     if(inlet)span=1.;
     vec2 reach=head.yz*sqrt(pressure*surge)*span;
     vec3 p=source+vec3(reach.x*f,4.*f*(1.-f)*h,reach.y*f);
@@ -89,11 +97,12 @@ const vertexShader=`
     p.x+=drift*f*f*(.214*fleck+.592*sin(.361*sgTime+q));
     float height=sqrt(max(.001,h));
     float froth=smoothstep(.15,.689,f);
-    float flare=mainPipe?.138:rim?.084:.061;
-    float width=.052+height*(.025+flare*froth)+froth*.032*fleck;
+    float flare=mainPipe?.218:rim?.138:.106;
+    float width=.046+height*(.021+flare*froth)+froth*.029*fleck;
     vec3 eye=cameraPosition-p;
     float range=length(eye);
-    vec3 axis=cross(vec3(reach.x,(4.-8.*f)*h,reach.y),eye);
+    vec3 tangent=vec3(reach.x,(4.-8.*f)*h,reach.y);
+    vec3 axis=cross(mainPipe?vec3(0.,1.,0.):tangent,eye);
     float a=dot(axis,axis);
     axis=a<.0001?vec3(1.,0.,0.):axis*inversesqrt(a);
     p+=axis*(width+min(.154,range*.000421))*position.x;
@@ -106,12 +115,13 @@ const vertexShader=`
     if(position.y<0.){
       // A second quad in this instance lights the turbulent air and
       // the waterline around the pipe while the pump is operating.
-      float size=.667+min(.651,range*.0043);
+      float size=.178+min(.316,range*.0031);
       vec3 corner=vec3(position.x,position.z,0.)*mat3(viewMatrix);
       p=source+size*corner;
       ribbon=vec4(position.x,position.z,-1.,q);
-      mist=mix(vec3(.744,.875,.923),lamps*3.413,sgNight);
-      density=mix(.176,.836,sgNight)*pressure;
+      mist=mix(vec3(.744,.875,.923),lamps*2.384,sgNight);
+      density=mix(.148,.653,sgNight)*pressure;
+      if(inlet)density*=.103+.764*cue.z;
     }
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }
@@ -126,7 +136,7 @@ const fragmentShader=`
   void main(){
     if(ribbon.z<0.){
       float r=dot(ribbon.xy,ribbon.xy);
-      float glow=(1.-smoothstep(.13,1.,r))*.038/(r+.033);
+      float glow=(1.-smoothstep(.13,1.,r))*.0097/(r+.012);
       gl_FragColor=vec4(mist+vec3(.313,.143,.041),glow*density);
     }else{
       vec2 uv=vec2(.057*ribbon.x+ribbon.w,.179*(ribbon.z-sgTime));
@@ -139,9 +149,9 @@ const fragmentShader=`
       float flecks=1.-smoothstep(.419,1.,abs(ribbon.x)-.329*spray);
       float body=1.-smoothstep(.051,.79,abs(ribbon.x)+.241*spray);
       float scatter=mix(.856+.47*spray,.596+1.17*spray,crest);
-      scatter=mix(scatter,.131+1.334*spray,falling);
-      float shaft=mix(.26+.595*body,.17+.494*body,crest);
-      float weight=density*clamp(shaft*flecks*scatter,0.,.936);
+      scatter=mix(scatter,.189+1.881*spray,falling);
+      float shaft=mix(.207+.586*body,.152+.416*body,crest);
+      float weight=density*clamp(shaft*flecks*scatter,0.,.867);
       vec3 light=(.543+.609*body)*mist;
       light+=vec3(.128,.172,.241)*body*(.773+.38*spray);
       gl_FragColor=vec4(light,weight);

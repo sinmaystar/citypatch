@@ -1,3 +1,4 @@
+import {drawRoundabout} from '../streets/plaza.js'
 import {plan} from './plan.js'
 import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
@@ -27,12 +28,13 @@ export class XiAnTiles extends SurveyStream{
     }
     if(data.anchors.has(tile.id)){
       drawHeritage(root,data,tile,level,this.uniforms)
+      drawRoundabout(root,data,tile,level,this.uniforms)
       yield
     }
     if(tile.buildings.length)blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
     if(level>=0&&tile.ways.length){
       yield
-      streets(root,data,tile,level)
+      streets(root,data,{ways:tile.ways.filter(f=>!f.arc)},level)
     }
   }
   attach(root){if(root.children.length)this.scene.add(root)}

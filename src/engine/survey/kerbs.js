@@ -3,8 +3,8 @@ import {key} from './data.js'
 const {abs,floor,hypot,max,min}=Math
 export const kerbWidth=.27,kerbInner=.123,kerbOuter=.055,streetLift=.07,kerbSection=3.2
 
-export function hasKerb({type,flags,h}){
-  return type>=16&&type<19&&!(flags&3)&&h>4
+export function hasKerb({type,flags,h,noKerb}){
+  return !noKerb&&type>=16&&type<19&&!(flags&3)&&h>4
 }
 
 function topOfStrip(data,x,z,ux,uz,len,along,inner,outer,across){

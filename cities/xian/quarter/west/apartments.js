@@ -6,19 +6,23 @@ import signs from './signs.json' with {type:'json'}
 import {compressor} from './hardware.js'
 
 const {abs,max,round}=Math
-const white=paint(0xeee8d8,.192,west.stucco,.098)
+const white=paint(0xeee9e5,.192,west.stucco,.098)
 const concrete=paint(0xb5b0a8,.19,west.stucco,.22)
 const eave=paint(0x474748,.21,paper.eave,.23)
 const steel=paint(0x9e998e,.221,0,.581)
 const grey=paint(0x48484c,.128,0,.279)
 const gable=paint(0x606873,.245,west.stucco,.091)
-const claret=paint(0x834849,.275,0,.277)
-const rose=paint(0xab5f58,.218,0,.28)
+const claret=paint(0x74545b,.275,0,.277)
+const rose=paint(0x9a625e,.218,0,.28)
 const base=paint(0x512d2b,.178,0,.336)
 const trim=paint(0xdccdb0,.37,0,.589)
 const brass=paint(0xa18455,.39,0,.702)
 const door=paint(0x252226,.144,0,.32)
 const window=paint(0x94a4af,.317,west.glazing,.517)
+// The exposed residential balconies pick up the sky. Recessed street
+// glazing below the projecting eaves is darker, with occasional lit bays.
+const upper=paint(0xc4bfcb,.317,west.glazing,.719)
+const galleryPane=paint(0x738194,.221,west.glazing,.41)
 const lit=paint(0xbcb29c,.897,west.glazing,.551)
 const reflection=paint(0x384654,.172,0,.812)
 const grille=paint(0x574e45,.17,0,.178)
@@ -60,7 +64,7 @@ function parapet(g,h,w){
 function balcony(g,near,x,w,y,h,seed,side){
   const a=x-w/2+.066,b=x+w/2-.066
   const sill=y+.937,top=y+h-.319
-  const glass=seed%7===1?lit:window
+  const glass=seed%7===1?lit:upper
   const v=side?.154:.423
   g.wall(a,sill,b,top,v,glass,[0,-.497,1,0],[.93,.881,.63,.65])
   g.wall(a,y,b,sill,v,side?white:claret)
@@ -316,7 +320,7 @@ function gallery(batch,home,detail,lights){
       }else m.wall(-half+.273,0,half-.273,3.69,.015,window,[0,0,2,1])
       for(let j=0;j<levels;j++){
         const lo=4.27+j*step,top=lo+step-.414
-        const ink=(j+k*3)%7===1?lit:window
+        const ink=(j+k*3)%7===1?lit:galleryPane
         m.wall(-half+.115,lo+.137,half-.115,top,.063,ink,[0,-.495,2,0])
         if(batch.level===0)continue
         m.wall(-half,lo-.37,half,lo+.135,.171,j%2?claret:white)

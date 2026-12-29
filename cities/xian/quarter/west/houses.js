@@ -13,7 +13,7 @@ const opening=paint(0x55606b,.187,west.glazing,.399)
 const bronze=paint(0x716146,.129,0,.67)
 const blue=paint(0x42638b,.257,0,.47)
 const facings={
-  brick:[0xd1b7a8,0xf4dac4,0xffedd2,0xc7b8a9,0xe7d4c4],
+  brick:[0xd9c2b9,0xf5e7d6,0xfff4e6,0xd5c6bf,0xf2e1d7],
   tile:[0xf6f3ec,0xe4e0da,0xebebe1,0xcac9c8,0xf3e9e0],
   stucco:[0xe4d7cb,0xe6e2d9,0xdecdb9,0xfff6ea,0xc4c5bf]
 }
@@ -94,8 +94,8 @@ function bay(g,home,s,step){
   const {w,h,y,bay:{depth,gap}}=s
   const top=home.h+home.y-y
   const t=h+step
-  const tileWall=paint(0xf9f8f4,.374,west.tile,.407)
-  const stucco=paint(0xe4d7cb,.298,west.stucco,.085)
+  const tileWall=paint(0xfffefd,.374,west.tile,.407)
+  const stucco=paint(0xefe9e4,.298,west.stucco,.085)
   const metal=paint(0x777779,.149,0,.596)
   const panel=paint(0xcaccbd,.473,west.glazing,.603)
   g.wall(-w,-.5,w,h,0,hatch)
@@ -135,7 +135,7 @@ function bay(g,home,s,step){
 
 function building(batch,home,detail,lights){
   const {seed,y,pts,h,wall,shopHeight,floors}=home
-  const tone=paint(home.marquee?0xf9f8f4:facings[wall][seed%5],wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
+  const tone=paint(home.marquee?0xfffefd:facings[wall][seed%5],wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
   const step=(h-shopHeight-.42)/(floors-1)
   for(let i=0,j=pts.length-2;i<pts.length;j=i,i+=2){
     const g=side(batch,y,pts[j],pts[j+1],pts[i],pts[i+1])
@@ -147,7 +147,7 @@ function building(batch,home,detail,lights){
     const upright=wall==='tile'&&(home.marquee||seed%3===0)
     const uv=upright?[0,u,0,u-w/3.13,(h+.9)/3.13,u-w/3.13,(h+.9)/3.13,u]:
       [u,-(h+.9)/scale,u+w/scale,0]
-    g.wall(a,-.9,b,h,0,tone,uv,[.62,.62,.963,.969])
+    g.wall(a,-.9,b,h,0,tone,uv,[.74,.74,.984,.989])
     if(g.level<0)continue
     if(!main){
       if(w<3.5||abs(pts[i]-pts[j])>.67*w)continue

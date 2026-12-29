@@ -173,8 +173,8 @@ function enclosure(data,q){
   const site={x,z,y:data.land(x,z),w:4.71,d:1.376,angle:-.021}
   q.block(site,0,0,site.w,site.d,2.634,-.215)
   q.add('enclosure',site)
-  for(const [x,z] of [[-1678.12,-22.19],[-1726.38,-20.35]]){
-    q.add('drains',{x,z,y:data.land(x,z)+.019,angle:site.angle})
+  for(const [x,z] of [[-1676.5,-24.257],[-1726.38,-20.35]]){
+    q.add('drains',{x,z,y:data.land(x,z),angle:site.angle,paved:true})
   }
 }
 

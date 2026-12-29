@@ -17,7 +17,7 @@ const title=[.007,-.217,.993,-.008],label=[.327,-.476,.989,-.232],menu=[.327,-.9
 function canopy(g,s,y,near=g){
   const {w,shade,seed}=s
   const cap=!s.marquee&&seed%6===2
-  const fabric=cap?rib:paint(s.marquee?0xc8a896:canvas[(seed>>>7)%canvas.length],.28,paper.canvas,.05)
+  const fabric=cap?rib:paint(s.marquee?0xfee5dc:canvas[(seed>>>7)%canvas.length],.28,paper.canvas,.05)
   const height=cap?.22:.23+seed%11*.018
   const start=y+(s.juice?.161:.03),end=y-(s.juice?.289:height)
   const sag=cap?0:.035+seed%11*.007

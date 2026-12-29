@@ -175,6 +175,17 @@ export function hardware(batch,s,lights){
 
 export function drain(batch,s){
   const g=batch.facade(s)
+  if(s.paved){
+    // The north pavement has a flush, stone-filled inspection cover.
+    // Only the rim and two recessed lifting slots break up the paving.
+    g.rod([0,-.074,0],[0,.007,0],.359,housing,24)
+    g.rod([0,-.012,0],[0,.01,0],.337,paint(0xb6b4b1,.143,0,.14),24)
+    for(const x of [-.249,.249]){
+      g.floor(x-.014,-.04,x+.014,.04,.012,housing)
+      g.floor(x-.008,-.03,x+.008,.03,.014,dark)
+    }
+    return
+  }
   const y=.011
   g.rod([0,-.026,0],[0,y,0],.365,dark,18)
   g.rod([0,y,0],[0,y+.005,0],.324,housing,18)

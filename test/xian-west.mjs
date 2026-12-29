@@ -80,6 +80,10 @@ for(const [id,sites] of data.quarter.tiles){
   if(sites.west||sites.carriageway)drawQuarter(scene,data,{id},2,u)
 }
 scene.updateMatrixWorld()
+const lidY=height(-1676.5,-24.257)
+const cover=new Raycaster(new Vector3(-1676.5,lidY+.28,-24.257),new Vector3(0,-1,0),0,.3)
+const step=cover.intersectObjects(scene.children)[0]?.point.y-lidY
+assert.ok(step>0&&step<.016,'Inspection cover does not sit flush to pavement')
 const median=-3.46
 const across=new Raycaster(new Vector3(-1682,height(-1682,median)+.838,-7),
   new Vector3(0,0,1),0,5)

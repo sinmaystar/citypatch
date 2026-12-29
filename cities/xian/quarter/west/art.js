@@ -63,16 +63,16 @@ function nameplates({rect,mark,disc,frame,g},start){
 
 function facade({g,rand,rect,disc,line},type){
   const brick=type==='brick',tile=type==='tile'
-  rect(brick?'#81776a':tile?'#969797':'#cecac1')
+  rect(brick?'#a1998b':tile?'#b6b7b7':'#dad7d0')
   if(brick||tile){
     const w=brick?32:20,h=brick?10:8
     for(let j=0;j<320/h;j++)for(let i=-1;i<320/w;i++){
       const x=i*w+(brick&&j%2?w*.5:0),y=j*h
       const n=Math.floor(rand()*(brick?49:23))
-      const tint=brick?[161+n,133+n,112+n]:[224+n,222+n,214+n]
+      const tint=brick?[194+n,174+n,153+n]:[239+n,238+n,236+n]
       rect('rgb('+tint.join(',')+')',x+.4,y+.3,w-1,h-1)
       rect('#fff3',x+1,y+1,w-1,.8)
-      rect('#30261d23',x+1,y+h-2,w-2,.88)
+      rect(tile?'#30261d16':'#30261d23',x+1,y+h-2,w-2,.88)
     }
   }
   for(let i=0;i<420;i++){
@@ -82,7 +82,7 @@ function facade({g,rand,rect,disc,line},type){
   for(let j=0;j<88;j++){
     const x=320*rand(),w=1+11*rand(),h=11+144*rand()
     const stain=g.createLinearGradient(0,0,0,h)
-    stain.addColorStop(0,j%2?'#382e2244':'#30292422')
+    stain.addColorStop(0,tile?'#39343323':j%2?'#382e2244':'#30292422')
     stain.addColorStop(1,'#33281b00')
     rect(stain,x,0,w,h)
   }

@@ -98,7 +98,7 @@ function shuyuan(q){
   q.solid(pagoda,0,0,2.67,2.58,19.7)
   q.solid(pagoda,0,0,1.1,1.1,23,19.7)
   for(const x of [34,51])for(const z of [690.1,703.4])q.tree(x,z,10.8,'pine')
-  q.path([34,720],[34,696],'temple',6.5,7,20.5)
+  q.path([35.38,720],[35.38,696],'temple',6.5,7,20.5)
   q.path([147,722],[220,723],'market',6,7,22.5)
   q.path([225,719],[288,720],'market',6.3,7.5,22)
   q.path([224,730],[224,774],'market',6.5,8,21.5)
@@ -176,7 +176,7 @@ function wallWalk(q){
   post(q,-201,817.31,0,'west')
   for(const x of [92,162,206,377])post(q,x,814.38-.01*(x-108),0)
   for(const x of [-284,-153])post(q,x,816.72,0)
-  q.path([306,790.8],[353.76,790.8],'temple',8.53,7,19)
+  q.path([306,789.71],[353.76,789.71],'temple',8.53,7,19)
   q.path([364,791.41],[412,808.19],'temple',7,7,19)
 }
 

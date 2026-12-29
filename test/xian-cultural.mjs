@@ -5,6 +5,9 @@ import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {claimsCultural,installCultural} from '../cities/xian/cultural/layout.js'
+import {region} from '../cities/xian/geo/region.js'
+import {waterways} from '../cities/xian/geo/water.js'
+import {bridges} from '../cities/xian/geo/bridges.js'
 import {plain} from '../cities/xian/geo/grade.js'
 import {installLife} from '../cities/xian/life/layout.js'
 import {claimsRamparts} from '../cities/xian/ramparts/layout.js'
@@ -13,7 +16,12 @@ import survey from '../cities/xian/survey.json' with {type:'json'}
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const data=new Survey(bytes,survey)
 data.readVectors(bytes)
-data.land=plain(data)
+const extra=gunzipSync(readFileSync(new URL('../cities/xian/geo/region.gz',import.meta.url)))
+const area=region(extra,plain(data)),shore=waterways(area)
+data.grade=area.grade
+data.land=shore.land
+data.water=shore.height
+bridges(data)
 const removed=data.buildings.filter(claimsCultural)
 for(const name of ['宝庆寺塔','一室','四室','七室','孝经亭','景云钟','大夏石马','大成门','太和元气坊']){
   assert.equal(removed.filter(f=>f.name===name).length,1,name)
@@ -80,3 +88,37 @@ layer.vendors(clerks,entry,15)
 assert.ok(clerks.length>0&&clerks.length<=layer.vendorLimit)
 for(const p of clerks)assert.ok(!data.push({...p},p.y,.35,1.82,.23))
 console.log('Xi’an craft shops, stele galleries, temple, cafe strip and existing street-food stall')
+
+const {Group,PerspectiveCamera,Raycaster,Vector3}=await import('three')
+const {drawCultural}=await import('../cities/xian/cultural/view.js')
+const camera=new PerspectiveCamera()
+function visible(x,z,level){
+  const tile=data.tile(x,z),root=new Group(),surfaces=[]
+  drawCultural(root,data,tile,level,{})
+  camera.position.set(x,space.height(x,z)+1.56,z)
+  camera.updateMatrixWorld()
+  root.updateMatrixWorld()
+  root.traverse(o=>{if(o.isLOD)o.update(camera)})
+  root.traverseVisible(o=>{if(o.isMesh)surfaces.push(o)})
+  return (x,z,y,direction,depth)=>{
+    const ray=new Raycaster(new Vector3(x,space.height(x,z)+y,z),new Vector3(...direction),0,depth)
+    return ray.intersectObjects(surfaces,false)
+  }
+}
+for(const level of [2,1,0,-1,-2]){
+  const gate=visible(20,720,level)
+  assert.equal(gate(17,719.87,1.63,[1,0,0],7).length,0,'open gate')
+  assert.ok(gate(17,716.3,1.63,[1,0,0],7).length,'solid support')
+  assert.ok(gate(20.4,719.87,1.63,[0,1,0],11).length,'gate roof')
+}
+const pond=visible(472.7,781,2)
+assert.ok(space.height(472.7,781)>data.water(472.7,781)+1)
+assert.ok(Math.abs(pond(472.7,781,1.62,[0,-1,0],3)[0].distance-1.62)<.02)
+const gallery=visible(472.7,569,2)
+assert.equal(gallery(472.7,575,1.64,[0,0,-1],14).length,0,'gallery aisle')
+assert.ok(gallery(470.69,572,1.32,[0,0,-1],3).length,'inscribed stone')
+for(const [x,z,d] of [[172.79,715,11],[-314.73,755.1,7],[56.91,715.8,4.7]]){
+  const entry=visible(x,z,2)
+  assert.equal(entry(x,z,1.64,[0,0,-1],d).length,0,'entry sightline '+[x,z])
+}
+console.log('Passable gate, bridge height, gallery aisle, tablet and entrance sightlines')

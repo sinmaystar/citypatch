@@ -102,14 +102,14 @@ function academy(q){
       const t=q.site('tablet',x+13.32*a,667.98+i*4.23,.57,.39,a*PI/2,.27)
       t.h=2.1
       q.solid(t,0,0,.57,.39,2.1)
-      t.verse=4+i
+      t.verse=i===0?13:4+i
     }
   }
   hall(q,x,611.8,11.69,5.11,'study','study',0,4.46)
   const hill=q.site('rock',x,639.13,3.05,2.64)
   q.solid(hill,0,0,hill.w,hill.d,2.33)
   q.path([171.87,716],[171.87,665.5],'college',8.43,8,19)
-  q.path([180.14,668],[180.14,621.95],'college',11,8,19)
+  q.path([180.31,646],[180.31,621.95],'college',11,8,19)
 }
 
 function xiangzi(q){
@@ -128,8 +128,15 @@ function xiangzi(q){
   wall(q,-334.5,757,-335,722.74,2.75,'ochre')
   wall(q,-335,722.74,-295.74,726.73,2.75,'ochre')
   wall(q,-295.74,726.73,-295.7,745.3,2.75,'ochre')
-  hall(q,-328.66,738.25,10.38,3.74,null,'cloister',-PI/2-.045,3.64)
-  hall(q,-301,737.21,7.48,3.25,null,'cloister',PI/2-.045,3.68)
+  const left=hall(q,-328.66,738.25,10.38,3.74,null,'cloister',-PI/2-.045,3.64)
+  const right=hall(q,-301,737.21,7.48,3.25,null,'cloister',PI/2-.045,3.68)
+  for(const wing of [left,right]){
+    for(let j=-2;j<=2;j++){
+      const stone=marker(q,wing,'tablet',j*2.431,.04,.63,.39,2.07+.18*cos(j*3.2))
+      stone.verse=j%2===0?14:10
+      stone.cap=1
+    }
+  }
   grove(q,-321.83,740.73,11.23,'ginkgo',1.23)
   grove(q,-307.2,738.53,8.74,'pine',1.05)
   grove(q,-320.58,748.3,7.24,'pine',.91)
@@ -149,6 +156,14 @@ function octagon(q,x,z,kind,verse){
     const u=cos(a)*radius,v=sin(a)*radius
     posts.push([u,v])
     q.solid(s,u,v,.18,.18,4.24)
+  }
+  if(large)for(const a of sides){
+    for(const b of sides){
+      posts.push([a*1.653,b*2.967])
+      q.solid(s,a*1.653,b*2.967,.18,.18,4.24)
+      q.solid(s,a*2.344,b*2.987,.716,.069,.758)
+    }
+    q.solid(s,a*2.985,0,.069,2.982,.758)
   }
   s.posts=posts
   s.filial=large
@@ -179,6 +194,11 @@ function panPool(q){
   q.level(s,0,s.d/2,2,s.d/2+.28,.158,true)
 }
 
+function display(q,hall,u,v,w){
+  const dark=marker(q,hall,'backdrop',u,v,w,.288,5.61)
+  dark.spacing=hall.sign==='sculpture'?5.94:6.88
+}
+
 function beilin(q){
   q.paving(axis,702.15,31,102.47)
   q.paving(472.6,547.57,39.26,52.1,0,'brick')
@@ -200,30 +220,43 @@ function beilin(q){
       }
     }
     for(const [i,z] of [681.87,661.12,635.59].entries())octagon(q,axis+11.81*a,z,'turtle',6+i+(left?0:3))
+    const edge=axis+a*30.48
+    wall(q,edge,685.26,edge,704.55,3.2)
+    q.tree(edge-a*.643,687.91,9.96,'scholar')
+    q.tree(edge-a*.673,695.05,8.34,'pine')
     const shed=hall(q,axis+a*25.91,691.49,3.16,3.18,null,'cloister',0,4.03)
     marker(q,shed,left?'horse':'bell',0,0,1.32,.88,left?2.04:3.43)
     hall(q,axis+16.68*a,700.45,8.32,2.74,null,'study',0,3.89)
     wall(q,axis+6*a,700.16,axis+9*a,700.16,3.19,'red')
     for(const z of [722,734.03,753.15])grove(q,axis+9.46*a,z,z===734.03?12.62:10.54,'pine',2.26)
     for(const z of [627.22,648.58,671.71,690.47])grove(q,axis+17.68*a,z,10.82,'scholar',1.99)
-    for(const z of [615.41,602.92,589.8])grove(q,axis+10.98*a,z,10.6,'pine')
+    for(const z of [615.41,602.92])grove(q,axis+10.98*a,z,11.17,'pine')
+    grove(q,axis+10.981*a,588.09,11.81,left?'pine':'scholar')
+    grove(q,axis+15.05*a,587.17,10.67,left?'pine':'ginkgo')
+    for(const z of [611.47,625.97,649.24,671.44])q.tree(axis+7.71*a,z,9.18,'scholar')
+    for(let i=0;i<9;i++)q.tree(axis+(7.96+i*1.337)*a,585.31,1.3+.183*cos(i*3.1),'shrub')
+    for(let i=0;i<8;i++)q.tree(axis+(7.31+i*1.127)*a,589.97,.941+.113*cos(i*2.4),'shrub')
     wall(q,axis+a*24.7,802.54,axis+a*13.95,802.54,2.94,'red')
     wall(q,axis+a*30.71,802.54,axis+a*30.71,769.8,2.72,'red')
     wall(q,axis+a*30.71,760.32,axis+a*30.71,708.4,2.72,'red')
     hall(q,axis+a*11.03,802.49,3.2,1.34,left?'westDoor':'eastDoor','gate',0,3.91)
     q.path([axis+a*5.7,755],[axis+a*5.7,707])
     q.path([axis+a*4.36,696],[axis+a*4.36,588],'temple',6.36)
-    q.path([axis+a*19.1,685],[axis+a*19.1,612],'temple',7.6)
+    q.path([axis+a*21.47,685],[axis+a*21.47,612],'temple',7.6)
   }
   octagon(q,484.1,714.74,'turtle',8)
   for(const side of sides){
     const s=q.site('huabiao',axis+side*4.66,742.33,.62,.62)
     q.solid(s,0,0,s.w,s.d,6.42)
   }
-  const star=q.site('arch',axis,761.42,8.71,.77)
-  Object.assign(star,{posts:[-8.04,-3.43,3.43,8.04],gate:'star',clearance:3.73})
-  for(const u of star.posts)q.solid(star,u,0,.495,.53,5.4)
-  q.solid(star,0,0,8.05,.41,5.05,3.73)
+  const star=q.site('arch',axis,763.93,13.18,.88)
+  star.gate='star'
+  star.portals=[[0,1.936,3.31],[-11.32,1.587,2.86],[11.32,1.587,2.86]]
+  for(const [x,w,h] of star.portals){
+    for(const a of sides)q.solid(star,x+w*a,0,.399,1.088,h+.973)
+    q.solid(star,x,0,w,.419,h+1.144,h)
+  }
+  for(const a of sides)q.solid(star,a*5.78,0,3.91,.237,3.54)
   wall(q,464.81,802.5,480.71,802.5,4.59,'screen')
   const arch=q.site('arch',axis,792.65,7.67,1.24)
   Object.assign(arch,{posts:[-6.81,-3.24,3.24,6.81],gate:'harmony',clearance:3.58})
@@ -254,14 +287,19 @@ function beilin(q){
   const east=hall(q,541.29,581.41,28.51,17.78,'sculpture','modern',PI/2,7.23)
   for(const side of sides)for(let i=0;i<4;i++){
     marker(q,west,'horse',side*(4.73+i*5.28),-2,1.41,.77,1.84,side>0?PI:0)
-    marker(q,east,'buddha',side*(4.46+i*5.94),-5.94,1.33,1.13,3.89)
+    const statue=marker(q,east,'buddha',side*(4.46+i*5.94),-5.94,1.33,1.13,3.89)
+    statue.standing=i!==1
+    statue.variant=(side>0?3:0)+i
   }
-  for(const side of sides)for(let i=0;i<3;i++){
-    marker(q,east,'tablet',side*(6.31+i*6.13),6.94,1.22,.53,3.38).verse=i+6
+  for(const side of sides){
+    display(q,east,side*13.37,-7.96,11.88)
+    for(let i=0;i<3;i++){
+      marker(q,east,'tablet',side*(6.31+i*6.13),6.94,1.22,.53,3.38).verse=i+6
+    }
   }
   for(const z of [555.67,604.86])hall(q,417.2,z,9.75,4.31,null,'cloister',0,4.03)
   for(const x of [418.83,428.75,515])for(const z of [568.37,593.84])grove(q,x,z,9.6,'pine')
-  q.path([411,580],[454,580])
+  q.path([411,580],[445.67,580])
   q.path([496,601],[523,601])
   q.path([471.99,564],[471.99,498])
   northCourt(q)
@@ -275,14 +313,18 @@ function northCourt(q){
   for(const a of sides){
     const wing=hall(q,472.61+50.9*a,444.28,34.12,12.6,null,'modern',a*PI/2,8.08)
     for(let i=-4;i<=4;i++)if(i){
-      marker(q,main,'tablet',i*6.7,-3.64,1.3,.62,4.67).verse=i+6
-      marker(q,wing,i%2?'buddha':'tablet',i*6.88,-3.77,1.46,.92,3.85).verse=i+6
+      const work=marker(q,wing,i%2?'buddha':'tablet',i*6.88,-3.77,1.46,.92,3.85)
+      work.verse=i+6
+      work.standing=i<0
+      work.variant=i+6
     }
+    for(const side of sides)display(q,wing,side*17.2,-6.02,13.76)
     for(let j=0;j<3;j++){
       grove(q,axis+a*(11+9*j),418.52,11.49,'ginkgo',1.82)
       grove(q,axis+a*(11+9*j),478.91,9.88,'pine',1.85)
     }
   }
+  for(let i=-4;i<=4;i++)if(i)marker(q,main,'tablet',i*6.7,-3.64,1.3,.62,4.67).verse=i+6
   q.path([471.6,401],[471.6,493])
 }
 

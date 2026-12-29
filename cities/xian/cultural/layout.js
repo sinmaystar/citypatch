@@ -16,7 +16,9 @@ export function installCultural(data){
   if(data.cultural)return data.cultural
   const tiles=new Map(),floors=new Map(),rooms=new Map()
   const staff=[],paths=[],trees=[],vendorLimit=8
-  const land=(x,z)=>data.land(x,z)
+  // The district survey carves out the Pan pond's bed and banks. Support
+  // the court and the footbridge on the surrounding street grade instead.
+  const land=(x,z)=>data.grade&&x>438&&x<506&&z>753&&z<806?data.grade(x,z):data.land(x,z)
   function site(kind,x,z,w,d,angle=0,lift=.14){
     const s={kind,x,z,w,d,angle,y:land(x,z)+lift}
     const {id}=data.tile(x,z)
@@ -91,7 +93,15 @@ export function installCultural(data){
     for(let i=0;i<Math.min(near.length,vendorLimit);i++)visible.push(near[i].actor)
   }
   const plan={site,land,solid,ceiling,level,paving,path,tree,staff}
+  // The museum footway already has our walkable slab and stone handrails.
+  // Keep its path, disarm the generic raised highway deck and steel rails.
+  for(const f of data.tile(473,781).ways??[]){
+    if(f.type===20&&f.left===472.875&&f.right===f.left&&f.top===773.875&&f.bottom===789.5){
+      f.flags&=~1
+      f.profile=undefined
+    }
+  }
   oldTown(plan)
   courtyards(plan)
-  return data.cultural={tiles,trees,paths,reserve,surface,indoors,stairs,vendorLimit,vendors}
+  return data.cultural={tiles,land,trees,paths,reserve,surface,indoors,stairs,vendorLimit,vendors}
 }

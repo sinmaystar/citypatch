@@ -37,8 +37,14 @@ export function shell(batch,site,mat,base=-2,top=site.h,pts=site.f.pts){
  for(let i=0;i<pts.length;i+=2)contour.push([pts[i],pts[i+1]])
  const world=frame(batch,0,site.y,0)
  cap(world,contour,top,P.roof)
- eachWall(batch,site,(m,w)=>{
-  m.wall(-w/2,base,w/2,top,0,mat,undefined,[.67,.67,.94,.94])
+ eachWall(batch,site,(m,w,i)=>{
+  const gap=site.retail
+  const wall=(l,b,r,t)=>m.wall(l-w/2,b,r-w/2,t,0,mat,undefined,[.67,.67,.94,.94])
+  if(i===gap?.edge&&m.level>=0){
+   wall(0,base,gap.start,top)
+   wall(gap.start,gap.head,gap.end,top)
+   wall(gap.end,base,w,top)
+  }else wall(0,base,w,top)
   if(m.level>=0&&w>=.6)m.box(0,top-.15,0,w+.17,.6,.31,P.granite)
  },pts)
 }

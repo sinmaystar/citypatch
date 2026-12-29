@@ -7,10 +7,14 @@ import {layoutSurface} from './layout.js'
 import {XiAnTiles} from './render/tiles.js'
 import {prepareSigns} from './quarter/print.js'
 import enamel from './quarter/signs.webp'
+import album from './zhonglou/studio.webp'
+import {preparePrints} from './zhonglou/artwork.js'
 import {canopyReady} from './canopy/render.js'
 
 start(async pack=>{
-  const [core,extra]=await Promise.all([inflate(pack.survey.url),inflate(source),canopyReady(),prepareSigns(enamel)])
+  const [core,extra]=await Promise.all([
+    inflate(pack.survey.url),inflate(source),canopyReady(),prepareSigns(enamel),preparePrints(album)
+  ])
   const layout=layoutSurface(new Uint8Array(core),pack.survey,new Uint8Array(extra))
   const {data,reserved}=layout
   replaceFootprints(data,pack.placements,reserved)

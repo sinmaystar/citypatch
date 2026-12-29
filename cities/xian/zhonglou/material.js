@@ -4,6 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {paint} from '../heritage/finishes.js'
 import {stairwell} from '../passage/openings.js'
 import {firstLayer,lettering} from './artwork.js'
+import {retailFields,shopFields,insideLight,polishedFloor} from './shopLight.js'
 
 export {paint}
 export const P={
@@ -41,6 +42,7 @@ varying vec2 shopUV;
 varying vec4 shopPaint,shopProps;
 `
 const fragments=`
+${shopFields}
 uniform highp sampler2DArray shopLetters;
 uniform sampler2D shopRock,shopSky;
 float randCell(vec2 q){
@@ -173,6 +175,7 @@ const pigment=`
   totalEmissiveRadiance*=shade*(.71+.41*amber+.25*strip);
  }
  if(abs(kind-1.)<.5)totalEmissiveRadiance+=dye*sgDay*.137*occlusion;
+ ${insideLight}
 `
 const reflections=`
  vec3 eye=normalize(vViewPosition);
@@ -236,11 +239,12 @@ const reflections=`
   outgoingLight+=vec3(.41,.30,.17)*fixture*(1.-smoothstep(1.,4.,length(fwidth(mirror))));
   outgoingLight+=vec3(.22,.17,.12)*glare*(.28+rim)*(1.-smoothstep(17.,25.,length(mirror-vec2(0.,19.))));
  }
+ ${polishedFloor}
  #include <opaque_fragment>
 `
 const materials=new WeakMap()
 let atlas
-export function finish(uniforms,clear=false){
+export function finish(uniforms,clear=false,retail){
  let set=materials.get(uniforms)
  if(!set)materials.set(uniforms,set=new Map())
  if(set.has(clear))return set.get(clear)
@@ -249,7 +253,7 @@ export function finish(uniforms,clear=false){
  m.forceSinglePass=true
  m.customProgramCacheKey=()=>clear?'kaiyuan-glazing':'zhonglou-masonry'
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,uniforms,{shopSky:{value:plate('sky')},shopRock:{value:plate('rock')},
+  Object.assign(s.uniforms,uniforms,retailFields(retail),{shopSky:{value:plate('sky')},shopRock:{value:plate('rock')},
    shopLetters:{value:atlas??=lettering()}})
   s.vertexShader=varyings+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>

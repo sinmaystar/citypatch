@@ -91,3 +91,9 @@ The waiting halls, shops, stair layouts, forecourt furniture, overhead wiring an
 The line of the wall and the tower positions follow the OpenStreetMap survey. In the [west gate photograph](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/安定门近景.webp), the stone path is darker than the surrounding plaza. Two rows of lamps flank the passage. We used the opening to estimate the spacing of the lights, the bollards and the pavilions. The [north gate view](https://github.com/Vonng/vonng.com/blob/9e1e3bf835d1a0fe1eca902e7e0323d0c1a1e93c/content/trip/20200708-westward-changan/03.webp) shows the stairs and the rear galleries. An [account of the restoration](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/文旅发布/18483) distinguishes the archery tower from the main gatehouse lost in 1911. That part of the wall is open to walkers. The heights, steps, ornament, lighting and weathering are estimates. No photographs are bundled in the game.
 
 安定门内广场的铺装、灯列与石墩按照片估算。安远门正楼已毁，游戏里从城上可隔瓮城望见箭楼背面，两侧沿砖梯上下。城门位置参考底图，标高、台阶尺寸、檐部装饰与灯光均为推定。
+
+### Beidajie and Zhonglou exit B
+
+The hotel frontage and three shorter neighbours use the four original OSM outlines. The public path connects Beidajie to Zhonglou B at the long eastern wall. The local survey places a JI Hotel near the northern end, an Honor shop near the southern end and Hailin Mansion behind them. No floor plans or complete facade survey were available. The heights, other shops, interior displays, paving, trees and furniture are interpretations. Do not use these entrances as real-world directions.
+
+The eight prints inside the photo studio come from original in-engine views of the Bell Tower, Zhenguan Square, Shuyuanmen, the Giant Wild Goose Pagoda, the north skyline, Beiyuanmen, Anyuanmen and the lane at Xiangzimiao. The contact sheet in `zhonglou/studio.webp` is used only in the small photo frames.

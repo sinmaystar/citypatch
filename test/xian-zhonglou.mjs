@@ -139,6 +139,44 @@ function footing(x,z,above=0,tolerance=.04){
 }
 for(const pt of [[-133,-54],[-152,-57],[-154,-76],[-171,-38],[-246,-45],[-127,68.7]])footing(...pt)
 for(let z=-272;z< -112;z+=4.25)footing(-90.3,z)
+// The eastern edge of the hotel runs north with a slight eastward drift.
+// Follow each shop from the paved footway through its doors to the counter.
+const eastEdge=(run,out)=>{
+ const a=1.375/Math.hypot(100.25,1.375),b=Math.sqrt(1-a*a)
+ return [-104.875+a*run+b*out,-173.875-b*run+a*out]
+}
+for(const mid of [6,19.25,31.65]){
+ walk(...eastEdge(mid,3.6),...eastEdge(mid,-4.32))
+ walk(...eastEdge(mid,-4.32),...eastEdge(mid,3.6))
+ walk(...eastEdge(mid-2.3,-4.18),...eastEdge(mid+2.3,-4.18))
+ for(const d of [-.95,-2.6,-4.32]){
+  const [x,z]=eastEdge(mid,d)
+  footing(x,z)
+  const floor=space.height(x,z,data.land(x,z)+.32)
+  const ceiling=data.soffit(x,z,floor)
+  assert.ok(ceiling-floor>2.92&&ceiling-floor<3.92)
+  assert.ok(layer.inside({x,y:floor,z}))
+  assert.ok(!layer.inside({x,y:ceiling+1,z}))
+  assert.ok(space.ground(x,z)>ceiling+9)
+ }
+ const [x,z]=eastEdge(mid-2.87,.21)
+ assert.ok(data.push({x,z},data.land(x,z)+.14,.32,1.81,.18),'glass wall needs a collider')
+ const eye=new Vector3(x,data.land(x,z)+1.57,z)
+ const hit=new Raycaster(eye,new Vector3(-1,0,0),0,.61).intersectObjects(near,false)
+ assert.ok(hit.length,'glass collider should have visible glazing')
+ const [cx,cz]=eastEdge(mid,-5.24)
+ assert.ok(data.push({x:cx,z:cz},data.land(cx,cz)+.14,.32,1.81,.18),'counter needs a collider')
+}
+const clerks=[],nearby={x:-102,y:412,z:-193}
+layer.retail.vendors(clerks,nearby,8.8)
+assert.equal(clerks.length,0)
+layer.retail.vendors(clerks,nearby,10)
+assert.equal(clerks.length,3)
+for(const {x,y,z} of clerks){
+ assert.ok(!data.push({x,z},y,.383,1.81,.18))
+ assert.ok(layer.inside({x,y,z}))
+ footing(x,z)
+}
 for(const pt of [[0,-8],[1,6],[-4,17],[8,20]])footing(...local(...pt))
 for(const [u,v] of loop)footing(...local(u,v),6)
 for(const u of [-2,2])for(const v of [18.04,22.53,28.24])footing(...local(u,v),6,.18)

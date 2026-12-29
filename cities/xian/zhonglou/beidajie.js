@@ -2,6 +2,7 @@ import {position} from '../heritage/layout.js'
 import {P,paint} from './material.js'
 import {eachWall,frame,lantern,plantRoom,shell,storefront,tablet} from './architecture.js'
 import {walkLevel} from './northWalk.js'
+import {boutiques} from './boutiques.js'
 
 const {abs,max,min,round}=Math
 const silk=paint(0xb6aaa0,.249,1)
@@ -93,7 +94,7 @@ function lobby(m,g,x,w,base,top){
 
 const bays=[
   [0,11.7,'camera',0x50483a],[11.7,26.8,'phone',0x242835],
-  [26.8,36.5,'gifts',0x742823],[36.5,41.3,'desk',0x205355],
+  [26.8,36.5,'gifts',0x742823],[36.5,41.3,'tea',0x205355],
   [41.3,53.4,null],[53.4,62.9,'salon',0x625d50],
   [62.9,69.2,'milk',0x365d4f],[69.2,80.9,'seasons'],
   [80.9,90.4,'fashion',0x833834],[90.4,100.26,'drinks',0x255651]
@@ -101,6 +102,7 @@ const bays=[
 function shopRow(m,g,data){
   const y=m.frame.site.y
   for(const [a,b,id,tint] of bays){
+    if(b<=36.5&&m.level>=0)continue
     const x=(a+b-m.span)*.5,w=b-a-.173
     const [wx,wz]=position(m.frame,x,.42)
     const base=walkLevel(data,wx,wz)-y-.079,top=4.54
@@ -125,6 +127,7 @@ function shopRow(m,g,data){
 
 function hotel(batch,glass,site,data){
   shell(batch,site,silk)
+  boutiques(batch,glass,site.retail)
   const h=site.h
   eachWall(batch,site,(m,w,i)=>{
     const main=i===13

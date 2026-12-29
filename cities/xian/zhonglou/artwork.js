@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint} from '../heritage/finishes.js'
 import signs from './signs.json' with {type:'json'}
+import {campaigns} from './posters.js'
 
 const campaign=new Set(['spring','blossom','season','perfume','fashionWeek'])
 const letters=Object.keys(signs).filter(id=>!campaign.has(id))
@@ -8,6 +9,15 @@ const letters=Object.keys(signs).filter(id=>!campaign.has(id))
 // the painted friezes, screen campaigns and individual poster designs.
 export const firstLayer=8
 const firstSign=23
+const firstPrint=firstSign+letters.length
+let prints
+export async function preparePrints(url){
+ const page=new Image()
+ page.src=url
+ await page.decode()
+ prints=page
+}
+export const photograph=i=>paint(0xffffff,.881,firstPrint+i,.176)
 const plaques=Object.fromEntries(letters.map((id,index)=>{
  const text=signs[id]
  const spaced=id==='kaiyuan'||id==='hotel'
@@ -19,14 +29,13 @@ export function sign(id,rgb=0xffedc9,light=2.7){
  return {...paint(rgb,light,layer,.2),aspect}
 }
 
-// Each name has independent mip levels. The only inputs to the panels
-// and shop artwork are text, paths and gradients.
+// The last eight layers hold the studio's local city photographs.
 export function lettering(){
  const w=512,h=160
  const canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
  const g=canvas.getContext('2d',{willReadFrequently:true})
- const n=firstSign+letters.length-firstLayer,bytes=new Uint8Array(n*w*h*4)
+ const n=firstPrint+8-firstLayer,bytes=new Uint8Array(n*w*h*4)
  function store(i){
   bytes.set(g.getImageData(0,0,w,h).data,(i-firstLayer)*w*h*4)
   g.clearRect(0,0,w,h)
@@ -251,9 +260,20 @@ export function lettering(){
  store(22)
  g.restore()
  for(const [index,id] of letters.entries()){
+  if(campaigns(id,{g,rect,fade,text,line,bloom,disc})){
+   store(firstSign+index)
+   continue
+  }
   const serif=['kaiyuan','hotel','bell','dumplings','antique','mutton','craft','goods','silk','milk','art','gem'].includes(id)
   text('#fff',256,73,137,id,serif,489)
   store(firstSign+index)
+ }
+ for(let k=0;k<8;k++){
+  if(prints){
+   const a=prints.width/4,b=prints.height/2
+   g.drawImage(prints,k%4*a,Math.floor(k/4)*b,a,b,0,0,w,h)
+  }else rect('#564736')
+  store(firstPrint+k)
  }
  const tex=new T.DataArrayTexture(bytes,w,h,n)
  tex.colorSpace=T.SRGBColorSpace

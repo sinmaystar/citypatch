@@ -125,7 +125,7 @@ export function layoutSurface(bytes,description,extra){
   const passage=installPassage(data)
   const sites=data.districts=districts(data)
   installLife(data)
-  data.life.paths.push(...passage.paths,...sites.paths)
+  data.life.paths.push(...passage.paths,...sites.paths,...data.zhonglou.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
   data.supports=supports(data)
@@ -134,7 +134,7 @@ export function layoutSurface(bytes,description,extra){
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   surface.occluded=passage.occluded
-  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)
+  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)
   surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){

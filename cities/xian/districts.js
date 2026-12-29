@@ -40,7 +40,7 @@ export function districts(data){
     for(const area of areas)if(area.reserve(x,z))return true
     return false
   }
-  const staffed=areas.filter(a=>a.vendors)
+  const staffed=[...areas,data.zhonglou?.retail].filter(a=>a?.vendors)
   return {
     surface,reserve,
     trees:areas.flatMap(a=>a.trees??[]),

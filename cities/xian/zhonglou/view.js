@@ -21,7 +21,7 @@ export function drawZhonglou(root,data,tile,level,uniforms){
  for(const mesh of [batch,glass]){
   if(!mesh?.used)continue
   const clear=mesh===glass
-  const object=mesh.mesh(finish(uniforms,clear))
+  const object=mesh.mesh(finish(uniforms,clear,data.zhonglou.retail))
   object.name=clear?'Zhonglou · glazing':'Zhonglou · buildings'
   object.castShadow=!clear&&level>=1
   root.add(object)

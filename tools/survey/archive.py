@@ -24,7 +24,8 @@ def archive(folder, output, regional=False):
                        "sources/terrain.json","sources/README.md"]
             if regional:
                 entries += ["geo/inputs.json", "geo/region.json", "geo/region.gz",
-                            "geo/labels.json", "geo/read_region.py"]
+                            "geo/labels.json", "geo/read_region.py",
+                            "metro/alignments.json", "metro/gates.json", "metro/read_metro.py"]
             for key in entries:
                 source = folder / key
                 if (source.resolve() != source or not source.is_file() or

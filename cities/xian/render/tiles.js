@@ -12,6 +12,8 @@ import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
 import {drawPaving} from '../streets/paving.js'
 import {drawHardware} from '../streets/hardware.js'
+import {drawModern} from '../modern/view.js'
+import {drawMetro} from '../metro/entrance.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
@@ -23,10 +25,12 @@ export class XiAnTiles extends SurveyStream{
     scene.add(this.skyline.node)
     data.anchors=new Set(data.ramparts.tiles.keys())
     for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
+    for(const id of data.modern.tiles.keys())data.anchors.add(id)
     for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }
   plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
   advance(p,force=false){
+    this.survey.metro.observe?.(this.scene,p)
     return super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
   }
   *layers(job,p){
@@ -41,6 +45,7 @@ export class XiAnTiles extends SurveyStream{
       drawRamparts(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
       drawZhonglou(root,data,tile,level,this.uniforms)
+      drawModern(root,data,tile,level,this.uniforms)
       yield
     }
     if(level>=0&&tile.buildings.length){
@@ -50,6 +55,7 @@ export class XiAnTiles extends SurveyStream{
     if(level>=0){
       yield
       drawPaving(root,data,tile,level,this.uniforms)
+      drawMetro(root,data,tile,level,this.uniforms)
     }
     if(level>=1){
       yield

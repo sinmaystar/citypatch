@@ -47,3 +47,11 @@ The original archive records 800 m on a single 56 × 48 m research institute foo
 `geo/aerial.py` rasterises the credited building, transport, land-use and shoreline observations over the same 81,920 m square as the regional grade. The `overview` block contains 2,560 × 2,560 row-major cells, west to east and north to south. Each cell contains three bytes of estimated sRGB colour and one byte for relative artificial light. The colours represent land use. This raster contains no satellite photographs or measured illumination.
 
 航拍远景是根据道路、建筑轮廓、地表分类及水岸推导的示意图层。色彩、夜间亮度及林地分布按游戏需要估算。
+
+### Metro and bridge grades
+
+The street entrances and railway alignments derive from the same OpenStreetMap and regional transport data credited above. Run `python3 metro/read_metro.py --name 钟楼 --out bell.geojson` from this archive to export selected alignments, platform centres and entrance reference points. Omit `--name` to export all of them. In `metro/gates.json`, x and z are local metres at the public approach, and yaw is a bearing in radians from north towards east. An M marks an estimated entrance. The game offsets access points for walkability. It estimates platform depths, places above-ground sections underground and simulates departures.
+
+Bridges use the horizontal survey geometry. A nominal deck rise of 6.08 m at road crossings allows for the depth of the bridge and vehicle clearance. The ramps extend along connecting ways. Stair rise, pier positions, railings, junction grades and the connection to the second floor of SEG are modelling estimates. Do not use these data for real-world navigation or height restrictions.
+
+地铁线路及出入口根据上述开放地图数据整理。出入口会为通行空间避让，标记 M 的为估算位置。站台深度、列车班次、桥面标高、楼梯及桥墩位置均为模拟。现实中的地面和高架地铁区段在游戏中也按地下运行处理。此数据不用于现实导航或车辆限高判断。

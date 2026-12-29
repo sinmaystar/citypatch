@@ -16,6 +16,9 @@ import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 import {refineBlocks} from './blocks/layout.js'
+import {claimsModern,installModern} from './modern/layout.js'
+import {installMetro} from './metro/layout.js'
+import {installLife} from './life/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -73,6 +76,7 @@ class Xian extends Survey{
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
+    if(this.modern)y=this.modern.surface(x,z,upTo,y)
     return y
   }
 }
@@ -80,7 +84,8 @@ class Xian extends Survey{
 function reserve(data){
   // Preserve source geometry for data inspection, remove replaced
   // footprints from both the collision bins and the render stream.
-  const claimed=new Set(data.buildings.filter(f=>claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)))
+  const claimed=new Set(data.buildings.filter(f=>
+    claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -103,12 +108,17 @@ export function layoutSurface(bytes,description,extra){
   installRamparts(data)
   data.platforms=installHeritage(data)
   installZhonglou(data)
+  installModern(data)
+  installLife(data)
   data.supports=supports(data)
+  installMetro(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)
-    data.plants=groves(data,plan,approaches)
+    data.streetVehicles=()=>space.vehicles
+    space.map.bystanders=[...space.map.bystanders??[],data.life.walkers]
+    data.plants=groves(data,plan,[...approaches,...data.metro.gates])
     data.furniture=streetPlan(data)
     data.trunks=data.furniture.posts
     return space

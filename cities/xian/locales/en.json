@@ -25,5 +25,11 @@
   "map.stops.cuihua.name": "Cuihua Mountain",
   "map.stops.cuihua.description": "Explore the valley by Heavenly Lake in the Qinling range.",
   "map.stops.kaiyuan.name": "Kaiyuan department store",
-  "map.stops.kaiyuan.description": "Enter the atrium southeast of the Bell Tower and take the escalator up to the gallery."
+  "map.stops.kaiyuan.description": "Enter the atrium southeast of the Bell Tower and take the escalator up to the gallery.",
+  "map.stops.xiaozhai.name": "Xiaozhai Footbridge",
+  "map.stops.xiaozhai.description": "Head east towards SEG or take the curved steps down to street level.",
+  "map.stops.tv-tower.name": "Shaanxi TV Tower",
+  "map.stops.tv-tower.description": "Cross the plaza and follow Chang’an South Road to the Natural History Museum.",
+  "map.stops.maike.name": "Maike Centre",
+  "map.stops.maike.description": "Walk under the bronze canopy and look up at the skybridge between the towers."
 }

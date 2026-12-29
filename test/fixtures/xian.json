@@ -13,10 +13,12 @@
     "test/xian-heritage.mjs": {},
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
-    "test/xian-blocks.mjs": {}
+    "test/xian-blocks.mjs": {},
+    "test/xian-modern.mjs": {}
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {},
+    "test/xian-metro.mjs": {},
     "test/xian-life.mjs": {}
   }
 }

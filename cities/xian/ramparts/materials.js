@@ -85,7 +85,7 @@ function material(uniforms){
     vec2 st=vec2(abs(n.x)>abs(n.z)+.002?site.z:site.x,site.y);
     bool floorStone=style==2.;
     bool tile=style==3.||style==4.;
-    if(floorStone||abs(n.y)>.65)st=site.xz;
+    if(abs(n.y)>.61)st=site.xz;
     if(tile)st=style==3.?site.xz:site.zx;
     vec2 pitch=floorStone?vec2(4.08,2.8):tile?vec2(3.1,2.9):vec2(3.16,2.4);
     if(style==5.)pitch=vec2(7.2,4.4);
@@ -155,6 +155,12 @@ function material(uniforms){
     float inclusions=texture2D(relief,st*1.48).a;
     float veins=texture2D(relief,st*vec2(.16,.069)+.016*inclusions).a;
     outgoingLight*=.563+.47*inclusions+.316*veins;
+   }
+   if(style==14.||style==15.){
+    float t=(style==14.?site.x:site.z)*3.85;
+    float ribs=smoothstep(.094,.179,abs(fract(t)-.5));
+    grain=mix(.243+1.51*ribs,1.,smoothstep(.12,.83,fwidth(t)));
+    outgoingLight*=grain;
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(diffuseColor.rgb*.89+.038);
    if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);

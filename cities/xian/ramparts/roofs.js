@@ -9,7 +9,7 @@ const lamp=paint(0xb59259,0,-2.28)
 const gold=paint(0xb78f46,0,.93)
 const teal=paint(0x27525b,0,.55)
 const brackets=paint(0x263d49,0,.62)
-const timber=paint(0x78362a,0,.57)
+const timber=paint(0x78362a,8,.57)
 
 function ornament({p,k},x,y,side){
  const s=side
@@ -35,10 +35,10 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const a=w/2,b=d/2
  const run=crown?b:min(3.02,b-.38)
  const hip=crown?.56:1
- const tileX=paint(0x515959,horizontal?3:4,.14)
- const tileZ=paint(0x515959,horizontal?4:3,.14)
+ const tileX=paint(0x586361,horizontal?3:4,.17)
+ const tileZ=paint(0x586361,horizontal?4:3,.17)
  const rows=k.fine?4:2
- const count=k.fine?10:k.near?6:4
+ const count=k.fine?10:k.near?6:k.level<0?2:4
  const peak=t=>y+rise*(.41*t+.59*t*t)
  const cut=t=>min(t,hip)*run
  const point=(u,t,s,end=false,offset=0)=>{
@@ -50,7 +50,8 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const at=t=>crown?t<.5?2*t*hip:hip+2*(t-.5)*(1-hip):t
  for(const s of [-1,1])for(const end of [false,true]){
   const q=(u,t,offset=0)=>point(u,t,s,end,offset)
-  const columns=end?count:count+2,len=end?d:w
+  const rafters=paint(0x58332c,end===horizontal?15:14,.57)
+  const columns=end||k.level<0?count:count+2,len=end?d:w
   for(let i=0;i<columns;i++){
    const u=2*i/columns-1,v=2*(i+1)/columns-1
    const steps=end&&crown?max(1,Math.floor(rows/2)):rows
@@ -59,12 +60,15 @@ export function roof(frame,w,d,y,rise,sweep,crown){
     k.face(end?tileZ:tileX,q(u,r),q(v,r),q(v,t),q(u,t))
    }
    const l=q(u,0),r=q(v,0)
+   if(k.level<0){
+    k.face(lamp,l,r,lower(r,.162),lower(l,.162))
+    continue
+   }
    k.face(tile,l,r,lower(r,.19),lower(l,.19))
-   k.face(k.level<0?lamp:timber,lower(l,.19),lower(r,.19),lower(r,.34),lower(l,.34))
-   if(k.level<0)continue
+   k.face(timber,lower(l,.19),lower(r,.19),lower(r,.34),lower(l,.34))
    k.face(lamp,lower(l,.34),lower(r,.34),lower(r,.405),lower(l,.405))
    const inside=x=>end?p(s*(a-2.17),y-.225,x*(b-2.17)):p(x*(a-2.17),y-.225,s*(b-2.17))
-   k.face(beam,lower(l,.405),lower(r,.405),inside(v),inside(u))
+   k.face(rafters,lower(l,.405),lower(r,.405),inside(v),inside(u))
    if(k.near){
     const L=q(u,0,.013),R=q(v,0,.013)
     k.face(rim,lower(L,-.04),lower(R,-.04),lower(R,.017),lower(L,.017))
@@ -82,9 +86,9 @@ export function roof(frame,w,d,y,rise,sweep,crown){
    }
   }
  }
- for(const s of [-1,1])for(const e of [-1,1]){
+ if(k.level>=0)for(const s of [-1,1])for(const e of [-1,1]){
   const q=t=>point(s,t,e)
-  const steps=k.near?4:1
+  const steps=k.fine?4:2
   for(let j=0;j<steps;j++)k.rod(ridge,q(hip*j/steps),q(hip*(j+1)/steps),.111,.118,5)
   const finial=p(s*(a+.348),y+sweep+.532,e*(b+.364))
   k.rod(tile,q(0),finial,.148,.067,5)
@@ -104,6 +108,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  for(const s of [-1,1]){
   const L=point(-1,hip,s,true),R=point(1,hip,s,true),tip=point(s,1,1)
   k.face(timber,L,R,tip)
+  if(k.level<0)continue
   k.rod(ridge,L,tip,.125,.14,5)
   k.rod(ridge,R,tip,.125,.14,5)
   if(k.near){
@@ -113,6 +118,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
    ornament(frame,s*r,peak(1)+.24,s)
   }
  }
+ if(k.level<0)return
  box(tile,0,peak(1)+.14,0,2*r+.54,.36,.395)
  box(ridge,0,peak(1)+.345,0,2*r+.76,.112,.49)
  if(k.near){

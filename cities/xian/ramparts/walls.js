@@ -53,6 +53,10 @@ function standard(k,p,t){
 }
 
 function balustrade(k,p,len,yaw){
+ if(k.level<0){
+  k.face(iron,p(0,.69,-.139),p(len,.69,-.139),p(len,.94,-.139),p(0,.94,-.139))
+  return
+ }
  const n=ceil(len/2.55)
  for(const h of [.11,.91])k.rod(iron,p(0,h,-.14),p(len,h,-.14),.072,.072,6)
  k.shadow(p(0,.032,-.099),p(len,.032,-.099),p(len,.032,-.82),p(0,.032,-.82),.53)
@@ -115,6 +119,10 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening}){
    strip(top,h,h,.049,-wide-.037)
    k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
   }
+ }
+ if(style==='flags'&&k.near&&len>8){
+  const n=round(len/11.5)
+  for(let i=0;i<n;i++)standard(k,p,(i+.46)*len/n)
  }
  if(!outer||k.level<0)return
  const count=round(len/2.58)
@@ -373,6 +381,7 @@ export function drawbridge(k,y,name){
  k.title(name,p(-3.34,8.22,.203),p(3.34,8.22,.203),p(3.34,10.21,.203),p(-3.34,10.21,.203))
  for(const dir of [-1,1]){
   const u=dir*5
+  if(k.level<0){k.rod(grey,p(u,-.3),p(u,13.6),.54,.41,4);continue}
   k.glow(p(u,1.41,.711),1.93)
   k.rod(grey,p(u,-.3),p(u,12.45),.454,.368,12)
   for(const h of [1.8,7.68,10.75,12.21])k.rod(iron,p(u,h-.19),p(u,h+.13),.515,.53,12)
@@ -414,6 +423,31 @@ function elbow(k,data,points,{dir,back}){
  pavement(k,data,points,paint(0x878376,2,.26),.105)
 }
 
+export function streetLantern(k,{x,y,z,dir}){
+ if(k.level<0)return
+ const q=(u,h)=>[x,y+h,z-dir*u]
+ const silk=paint(0xc19956,12,1.774)
+ k.rod(iron,q(0,0),q(0,5.36),.114,.069,7)
+ k.rod(iron,q(0,.012),q(0,.563),.271,.189,8)
+ k.rod(iron,q(-.21,4.818),q(1.5,4.818),.086,.071,6)
+ k.rod(iron,q(0,4.17),q(.68,4.816),.062,.056,5)
+ k.rod(iron,q(1.024,4.86),q(1.024,4.397),.027,.026)
+ for(const s of [-1,1]){
+  k.rod(silk,q(1.024,3.968),q(1.024,3.968+.329*s),.468,.334,12)
+  k.rod(silk,q(1.024,3.968+.329*s),q(1.024,3.968+.426*s),.334,.159,12)
+  k.rod(honey,q(1.024,3.968+.426*s),q(1.024,3.968+.494*s),.169,.146,9)
+ }
+ k.rod(wood,q(1.024,3.474),q(1.024,3.206),.087,.112)
+ k.glow(q(1.024,3.964),2.91,.327,.204,.074)
+ k.glow(q(1.024,.164),-4.48,.399,.247,.089)
+ if(k.fine)for(const j of [-1,1]){
+  for(let i=0;i<7;i++){
+   const bend=u=>q(j*(.32+.297*cos(u)),4.968+.318*sin(u))
+   k.rod(iron,bend(i*.435),bend((i+1)*.435),.046,.039)
+  }
+ }
+}
+
 export function directionSign(k,{x,y,z,face,arrow},label){
  if(k.level<0)return
  const p=(u,h,t=0)=>[x+face*u,y+h,z+face*t]
@@ -442,7 +476,8 @@ export function monument(k,{x,y,z,stands}){
  const block=(tone,u,h,w,height,d)=>k.box(tone,x+u,y+h,z,w,height,d)
  function relief(u,h,v,r,tone,trim){
   const pt=(a,radius,offset)=>[x+u+r*radius*cos(a),y+h+r*radius*sin(a),z+v+r*offset]
-  const segments=k.near?32:12
+  if(!k.near)return
+  const segments=k.fine?32:12
   for(let i=0;i<segments;i++){
    const a=2*PI*i/segments,b=2*PI*(i+1)/segments
    const strip=(color,r0,v0,r1,v1)=>k.face(color,pt(a,r0,v0),pt(b,r0,v0),pt(b,r1,v1),pt(a,r1,v1))
@@ -450,7 +485,7 @@ export function monument(k,{x,y,z,stands}){
    strip(tone,.96,.053,.881,.058)
    strip(trim,.881,.058,.841,.017)
    strip(trim,.841,.017,.029,.017)
-   if(!k.near)continue
+   if(!k.fine)continue
    const m=(a+b)/2
    const tip=pt(m,i%2===0?.846:.704,.072)
    const peak=pt(m,.443,.17)
@@ -479,7 +514,7 @@ export function monument(k,{x,y,z,stands}){
   block(iron,u,h/2,2.58,h-.307,1.143)
   block(wood,u,h-.037,3.155,.194,1.255)
   relief(u,h*.577,.577,.638,honey,iron)
-  if(k.near){
+  if(k.fine){
    block(wood,u,.392,3.11,.251,1.78)
    for(const v of [.218,.525,h-.359])block(iron,u,v,3.12,.154,v<.6?1.82:1.18)
    for(const v of [.288,h-.287])for(let i=-4;i<=4;i++){

@@ -74,6 +74,24 @@ assert.ok(surface(-63,1029.99)-data.land(-63,1029.99)<.071,'ledge at bridge appr
 travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
 for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
  travel([[x,z],[u,v]],foot,under)
+// A repeated stride can reach either side of this east ramp join within
+// micrometres. Mismatched bounds used to drop the walker through it.
+const seam=2210+1/3
+for(const dx of [-.00001,.00001]){
+ assert.ok(Math.abs(surface(seam,-9)-surface(seam+dx,-9))<.01,'gap on east ramp')
+}
+// Enter each of the other barbicans from outside. Ascend the cart ramp,
+// cross the gatehouse apron and return to the court on the steps.
+for(const circuit of [
+ [[-39,-1920],[-39,-1888],[-61,-1888],[-61,-1836],[-12,-1836],[-12,-1874]],
+ [[2266,13],[2227,13],[2227,-9],[2176,-9],[2176,39],[2214,39]],
+ [[-2140,2],[-2110,2],[-2110,-23],[-2060,-23],[-2060,32],[-2098,32]]
+]){
+ let highest=0
+ const {p}=travel(circuit,foot,rise=>highest=Math.max(highest,rise))
+ assert.ok(highest>11,'missed ascent at '+circuit[0])
+ assert.ok(p.y-data.land(p.x,p.z)<.2,'missed return to court at '+circuit.at(-1))
+}
 const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
 assert.ok(climb.p.y-data.land(-97,842)>11)
 const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
@@ -93,6 +111,8 @@ const uniforms={}
 for(const level of [-2,0,2]){
  const root=new Group()
  for(const x of [-256,0])for(const z of [768,1024])drawRamparts(root,data,{x,z},level,uniforms)
+ if(level===2)for(const x of [-2304,-2048])for(const z of [-256,0])
+  drawRamparts(root,data,{x,z},level,uniforms)
  const opaque=root.children.filter(m=>!m.material.transparent)
  for(const mesh of opaque){
   const {attributes}=mesh.geometry
@@ -110,10 +130,11 @@ for(const level of [-2,0,2]){
   const deck=ray(x,y+1.1,z,0,-1,0,2)
   assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
  }
+ if(level===2)assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
  assert.equal(ray(8,data.land(8,841)+2,866,0,0,-1,52),undefined)
  assert.equal(ray(-63,data.land(-63,985)+2,1028,0,0,-1,104),undefined)
  assert.equal(ray(-110,data.land(-110,885)+2,923,0,0,-1,65),undefined)
  assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
  assert.ok(ray(-165,data.land(-165,840)+2,864,0,0,-1,34),'missing curtain wall')
 }
-console.log('Xi’an City Wall',Math.round(loop.distance),'m cycle loop,',south.length+north.length+east.length+west.length,'road crossings, south bridge and climb')
+console.log('Xi’an City Wall',Math.round(loop.distance),'m cycle loop,',south.length+north.length+east.length+west.length,'road crossings, four ascents and descents')

@@ -8,7 +8,9 @@ const {min,max,abs,hypot,floor,ceil}=Math
 const width=14, height=12
 const ringName=plaques.wall
 const lerp=(a,b,t)=>a+(b-a)*t
-const footprint=points=>points.flatMap(([x,,z])=>[x,z])
+// Survey bounds come from the incoming coordinates but point tests read a
+// Float32Array. Round once before both so abutting ramps have no gaps.
+const footprint=points=>points.flatMap(([x,,z])=>[Math.fround(x),Math.fround(z)])
 const between=(a,b,t=.5)=>a.map((v,i)=>lerp(v,b[i],t))
 
 export function claimsRamparts(f){
@@ -159,6 +161,10 @@ function masonry(data){
   data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,12)
   data.obstacle([x-.166,z+12.31,x+.166,z+12.31,x+.166,z+14.54,x-.166,z+14.54],y,2.13)
  }
+ function lantern(x,y,z,dir){
+  place([x,y,z],{kind:'lantern',x,y,z,dir})
+  data.obstacle([x-.25,z-.25,x+.25,z-.25,x+.25,z+.25,x-.25,z+.25],y,5.21)
+ }
  function guide(x,y,z,face,arrow){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
   data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
@@ -170,7 +176,7 @@ function masonry(data){
   base(x,6.27,2.315,1.2)
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide}
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern}
 }
 
 export function installRamparts(data){
@@ -188,7 +194,8 @@ export function installRamparts(data){
   along[across===north?'start':'end']={u:z,v:x*along.sign,y}
   corner(kit,x,y,z,along.sign,across.sign,across.side)
  }
- for(const side of [south,east,north,west])curtain(kit,side,grade)
+ const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
+ for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
  return data.ramparts={tiles:kit.tiles,surface:kit.surface}
 }
@@ -221,7 +228,7 @@ function corner(kit,x,y,z,sx,sz,side){
  kit.tower(p(1.8,1.8),side,'corner',12,12,15.7)
 }
 
-function curtain(kit,run,grade){
+function curtain(kit,run,grade,houses){
  const {start,end,court,spurs,sign,pos,face,side,horizontal,openings,gate}=run
  const s=horizontal?sign:-sign,lo=start.u+width,hi=end.u-width
  const outer=u=>u===lo?start.v:u===hi?end.v:face(u)
@@ -271,8 +278,13 @@ function curtain(kit,run,grade){
   kit.slab([l,r,B,A])
   kit.edge(A,B,'outer',s)
   const mid=(a+b)/2
-  if(side==='S'||Math.round(mid/20)%3!==0){
-   const w=min(12,b-a-3),depth=min(8,out-outer(mid)-.3)
+  const [x,,z]=pos(mid,(out+outer(mid))/2,0)
+  const house=houses.find(f=>hypot(f.x-x,f.z-z)<10)
+  if(house||side==='S'||Math.round(mid/20)%3!==0){
+   const dx=house?house.right-house.left:horizontal?12:8
+   const dz=house?house.bottom-house.top:horizontal?8:12
+   const w=min(14.5,b-a-3,max(9,horizontal?dx:dz))
+   const depth=min(9,out-outer(mid)-.3,max(6.6,horizontal?dz:dx))
    kit.tower(pos(mid,out-1.9-depth/2,top(mid)),side,'sentry',w,depth,10.1)
   }
  }
@@ -306,7 +318,7 @@ function gateCourt(kit,run,y,grade){
  over(b,a,-width,c)
  edge(p(a,0),p(a,10),'outer');edge(p(b,10),p(b,0),'outer')
  edge(p(a+11,10),p(ramp[0],10))
- over(ramp[1],stair[0],10,c)
+ over(ramp[1],stair[0],10,c,'flags')
  edge(p(stair[1],10),p(b-11,10))
  kit.tower(p(c,-6.8),side,'gatehouse',south?40:38,12,22)
  for(const [left,right,kind,v] of [[...ramp,'ramp',stop-5],[...stair,'stairs',37.5]]){
@@ -329,6 +341,19 @@ function gateCourt(kit,run,y,grade){
   over(b-11,a+11,stop,axis)
   over(a,b,end,axis,'outer')
   kit.tower(p(axis,arrow+.5),side,'archers',51,13.5,20.4)
+  if(side==='E')kit.tower(p(51,arrow+.5),side,'lookout',9.6,8.6,7.24)
+  if(side==='W'){
+   kit.tower(p(-32,arrow+.5),side,'lookout',11.3,7.8,7.24)
+   kit.tower(p(41,arrow+.5),side,'lookout',9.2,7.8,7.24)
+   for(const dir of [-1,1]){
+    const [x,,z]=p(c+dir*11.52,-width-1.82)
+    kit.tower([x,grade(x,z),z],side,'booth',11.26,3.64,5.3)
+    for(const v of [7.5,20.6]){
+     const [u,,w]=p(c+dir*6.73,-width-v)
+     kit.lantern(u,grade(u,w),w,dir)
+    }
+   }
+  }
   return
  }
  // At Yongningmen the pedestrian lines turn at the screen wall and

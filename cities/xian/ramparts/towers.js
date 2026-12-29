@@ -3,9 +3,9 @@ import {roof} from './roofs.js'
 
 const {atan2,round,min,max}=Math
 const brick=paint(0x968f86,1,.56),limestone=paint(0x9a9894,5,.36)
-const posts=paint(0x762e28,0,.67),doors=paint(0x612624,0,.49),rust=paint(0x5b2925,0,.47)
-const bracket=paint(0x2a5471,0,.85),blue=paint(0x214267,0,.91)
-const trim=paint(0xb39958,0,1.26),inlay=paint(0x548778,0,.73)
+const posts=paint(0x763830,11,.67),doors=paint(0x612b29,11,.49),rust=paint(0x5b2d2a,8,.47)
+const bracket=paint(0x35536d,8,.85),blue=paint(0x2d4363,8,.91)
+const trim=paint(0x957548,10,1.26),inlay=paint(0x538070,8,.73)
 const glass=paint(0x221e20,0,.29),screen=paint(0x432925,0,.51),light=paint(0x392c2c,0,-.225)
 const mortar=paint(0x746b5b,1,.126)
 const recess=0x231e1c
@@ -23,8 +23,8 @@ function lattice(wall,x,y,w,h,large){
  const {k,panel}=wall,a=x-w/2,b=x+w/2
  panel(screen,a-.107,b+.107,y-.117,y+h+.113,.031)
  panel(large?light:glass,a,b,y,y+h,.052)
- if(!k.near)return
- const n=k.fine?max(4,round(w/.255)):3
+ if(!k.fine)return
+ const n=max(4,round(w/.255))
  for(let j=1;j<n;j++){
   const u=a+w*j/n
   panel(doors,u-.031,u+.031,y,y+h,.069)
@@ -33,7 +33,7 @@ function lattice(wall,x,y,w,h,large){
   const v=y+h*i/4
   panel(doors,a,b,v-.029,v+.027,.073)
  }
- if(k.fine&&large){
+ if(large){
   const r=min(w,h)*.236
   for(const s of [-1,1]){
    const u=x+s*r,v=y+h/2+s*r
@@ -55,82 +55,112 @@ function studdedDoor(wall,x,y,w,h){
   panel(trim,u-.08,u+.08,y+h*.45-.114,y+h*.45+.114,.068)
   if(k.fine)for(let j=1;j<=5;j++)for(let i=1;i<=4;i++){
    const a=x+s*i*w*.107,b=y+j*h/6
-   k.rod(trim,q(a,b,.044),q(a,b,.107),.052,.027,4)
+   const tip=q(a,b,.09)
+   const L=q(a-.051,b,.047),R=q(a+.051,b,.047),T=q(a,b+.051,.047),B=q(a,b-.051,.047)
+   k.face(trim,L,T,tip);k.face(trim,T,R,tip);k.face(trim,R,B,tip);k.face(trim,B,L,tip)
   }
  }
 }
 
-function cornice(wall,w,y,bays,projection){
- const {k,block,panel}=wall
- block(blue,0,y-.52,projection*.6,w+.38,.59,projection+.32)
- if(k.level<0)return
+function cornice(wall,w,y,bays,projection,crown){
+ const {k,block,panel,q}=wall
  const ext=projection*1.1
+ block(blue,0,y-.52,projection*.6,w+.38,.59,projection+.32)
  block(bracket,0,y-.203,projection*.71,w+.71,.182,projection+.53)
  block(trim,0,y-.78,projection*.74,w+.59,.054,projection+.41)
- if(!k.near)return
+ if(crown){
+  block(bracket,0,y-1.075,projection*.682,w+.21,.541,projection+.419)
+  block(inlay,0,y-1.326,projection*.69,w+.36,.073,projection+.477)
+ }
+ if(!k.fine)return
+ function arm(x,h,r,d,tone){
+  const pt=(u,v,z)=>q(x+u,h+v,ext+z)
+  const a=pt(-r+.11,-.146,d-.111),b=pt(r-.11,-.146,d-.111)
+  k.face(tone,pt(-r,0,d),pt(r,0,d),b,a)
+  k.face(blue,a,b,pt(r-.11,-.146,.05),pt(-r+.11,-.146,.05))
+ }
  for(let j=0;j<=bays;j++){
   const x=(j/bays-.5)*w
   block(inlay,x,y-.533,ext+.164,.323,.446,.424)
-  block(bracket,x,y-.423,ext+.249,.782,.133,.366)
-  if(k.fine){
-   block(posts,x,y-.271,ext+.386,1.112,.126,.338)
-   panel(trim,x-.104,x+.104,y-.459,y-.317,ext+.538)
-   for(const dir of [-1,1]){
-    const u=x+dir*.241
-    panel(blue,u-.06,u+.06,y-.361,y-.113,ext+.609)
-   }
+  arm(x,y-.374,.405,.457,bracket)
+  arm(x,y-.217,.591,.594,posts)
+  panel(trim,x-.104,x+.104,y-.459,y-.317,ext+.538)
+  for(const dir of [-1,1]){
+   const u=x+dir*.241
+   panel(blue,u-.06,u+.06,y-.361,y-.113,ext+.609)
   }
   if(j===bays)break
-  const a=x+.34,b=x+w/bays-.34
+  const a=x+.34,b=x+w/bays-.34,m=(a+b)/2
   panel(bracket,a,b,y-.688,y-.388,ext+.177)
   panel(trim,a,b,y-.594,y-.556,ext+.184)
-  panel(inlay,(a+b)/2-.22,(a+b)/2+.22,y-.648,y-.446,ext+.191)
+  panel(inlay,m-.22,m+.22,y-.648,y-.446,ext+.191)
+  if(crown){
+   const pt=(u,v,d=0)=>q(m+u,y-1.06+v,ext+.286+d)
+   k.face(blue,pt(-1.12,0),pt(0,.214),pt(1.12,0),pt(0,-.214))
+   k.face(trim,pt(-.189,0,.011),pt(0,.123,.011),pt(.189,0,.011),pt(0,-.123,.011))
+   for(const s of [-1,1]){
+    const u=m+s*.65
+    panel(inlay,u-.123,u+.123,y-1.082,y-1.011,ext+.3)
+   }
+  }
  }
 }
 
-function gallery(frame,w,d,lo,hi,level){
+function railing(wall,length,bays,y,projection){
+ const {k,block,panel}=wall
+ const v=projection+.255
+ block(posts,0,y+.066,v,length+.413,.202,.256)
+ block(posts,0,y+.848,v,length+.464,.142,.223)
+ if(!k.fine)return
+ const w=length/(bays*4)
+ for(let i=0;i<bays*4;i++){
+  const u=i*w-length/2
+  panel(rust,u-.046,u+.046,y+.166,y+.792,v)
+  panel(posts,u+w*.49-.032,u+w*.49+.032,y+.214,y+.706,v)
+  panel(posts,u+w*.118,u+w*.847,y+.437,y+.51,v+.026)
+ }
+}
+
+function gallery(frame,w,d,lo,hi,tier){
  const {k,role}=frame
  const sentry=role==='sentry',gate=role==='gatehouse'
- const base=level===0
+ const base=tier===0
  const material=gate&&!base?rust:brick
  const margin=base?1.16:.67
  frame.box(material,0,(hi+lo)/2,0,w-2*margin,hi-lo,d-2*margin)
+ if(k.level<0)return
  for(const end of [false,true])for(const sign of [-1,1]){
   const length=(end?d:w)-2*margin,depth=(end?w:d)/2-margin
-  const bays=end?3:gate?11:3
+  const bays=end?sentry?1:3:gate?11:3
   const spacing=length/bays
   const wall=facade(frame,sign,end,depth)
   const {block,q}=wall
   const projection=margin-.16
-  cornice(wall,length+.27,hi,bays,projection)
+  cornice(wall,length+.27,hi,bays,projection,gate&&tier===2)
   for(let j=0;j<=bays;j++){
    const u=(j/bays-.5)*length
    k.rod(posts,q(u,lo,projection),q(u,hi-.54,projection),gate?.208:.154,gate?.178:.131,k.fine?8:4)
-   if(k.near){
-    block(limestone,u,lo+.136,projection,.496,.291,.476)
-    if(k.fine){
+   if(k.fine){
+    if(base){
+     block(limestone,u,lo+.136,projection,.496,.291,.476)
      k.rod(trim,q(u,lo+.263,projection),q(u,lo+.327,projection),.24,.233,6)
-     k.rod(bracket,q(u,hi-.96,projection),q(u,hi-.78,projection),.217,.232,6)
     }
+    k.rod(bracket,q(u,hi-.96,projection),q(u,hi-.78,projection),.217,.232,6)
    }
    if(j===bays)continue
    const x=u+spacing*.5
    const doorway=base&&!end&&(j===(bays-1)/2||gate&&(j===1||j===9))
    if(doorway)studdedDoor(wall,x,lo,spacing*.81,hi-lo-1.39)
-   else if(!base){
-    lattice(wall,x,lo+(gate?1.397:.88),spacing*(gate?.918:.512),hi-lo-(gate?2.42:2.087),gate)
+   else if(!base&&!(sentry&&end)){
+    if(gate&&tier===2){
+     wall.panel(doors,x-.438*spacing,x+.438*spacing,lo+1.26,hi-1.27,.057)
+     wall.panel(rust,x-.048,x+.048,lo+1.26,hi-1.27,.069)
+    }else lattice(wall,x,lo+(gate?1.643:.88),spacing*(gate?.918:.486),hi-lo-(gate?2.677:2.087),gate)
    }
   }
   if(base){
    block(limestone,0,lo+.036,margin*.51,length+.8,.127,margin+.59)
-  }else if(!sentry){
-   block(posts,0,lo+.227,projection,length+.413,.184,.198)
-   block(posts,0,lo+.866,projection,length+.464,.122,.146)
-   if(k.near)for(let i=0;i<bays*4;i++){
-    const x=(i/(bays*4)-.5)*length
-    wall.panel(rust,x-.05,x+.05,lo+.212,lo+.921,projection+.05)
-   }
-  }
+  }else if(!sentry&&tier!==2)railing(wall,length,bays,lo+(gate?1.176:.766),projection)
   if(k.near){
    const half=length/2
    k.shadow(q(-half,hi-.16,.118),q(half,hi-.16,.118),q(half,hi-3.25,.118),q(-half,hi-3.25,.118),.715)
@@ -143,11 +173,11 @@ function battery(frame,w,d,h,outer){
  const {k,box}=frame
  const rows=outer?2:4,top=h-(outer?3.32:5.22)
  box(brick,0,top*.5,0,w,top,d)
- for(const end of [false,true])for(const s of [-1,1]){
+ if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
   const {block,panel,q}=wall
-  const count=end?3:outer?6:12,spacing=width/(count+.21)
+  const count=end?3:outer?6:12,spacing=width/(count+.476)
   cornice(wall,width,top,count,.37)
   const l=width*.5
   k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,top-2.71,.197),q(-l,top-2.71,.197),.69)
@@ -162,16 +192,34 @@ function battery(frame,w,d,h,outer){
     }else{
      const half=min(.71,spacing*.206)
      panel(recess,u-half,u+half,y,y+size,.032)
-     if(k.near){
-      block(rust,u,y+.032,.119,half*2.28,.145,.293)
-      block(0x341f1b,u,y+size-.102,.148,half*2,.197,.209)
-      block(mortar,u+half,y+.5*size,.083,.097,size,.116)
+     if(k.fine){
+      panel(rust,u-half-.086,u+half+.086,y-.013,y+.088,.118)
+      panel(0x341f1b,u-half,u+half,y+size-.197,y+size,.166)
+      k.face(mortar,q(u+half,y,.044),q(u+half,y+size,.044),q(u+half+.089,y+size,.193),q(u+half+.089,y,.193))
      }
     }
    }
   }
  }
  roof(frame,w+3.6,d+3.7,top,outer?2.65:4.28,outer?.87:1.09,true)
+}
+
+function booth(frame,w,d){
+ const {k,box}=frame
+ box(rust,0,1.662,0,w-.19,2.99,d-.31)
+ if(k.level>=0){
+  const wall=facade(frame,-1,false,(d-.31)*.5)
+  const {q,block}=wall
+  for(let j=0;j<=4;j++){
+   const u=(j/4-.5)*(w-.36)
+   k.rod(posts,q(u,.364,.197),q(u,3.037,.197),.147,.136,7)
+   if(j===4)continue
+   lattice(wall,u+(w-.36)/8,.836,2.173,1.627,true)
+  }
+  block(bracket,0,2.986,.17,w+.143,.362,.64)
+  block(trim,0,2.693,.195,w+.079,.047,.444)
+ }
+ roof(frame,w+1.22,d+1.89,3.207,1.106,.523,true)
 }
 
 export function tower(k,{center,side,role,w,d,h}){
@@ -189,18 +237,19 @@ export function tower(k,{center,side,role,w,d,h}){
     p(s*(w/2+2),.045,d/2+2.32),p(s*(w/2+2),.045,-d/2-2.32))
   }
  }
+ if(role==='booth')return booth(frame,w,d)
  if(role==='archers'||role==='outerGate'){
   battery(frame,w,d,h,role==='outerGate')
   return
  }
- const sentry=role==='sentry',gate=role==='gatehouse'
- const n=sentry?2:3,top=gate?15.97:sentry?7.96:12.28
+ const lookout=role==='lookout',sentry=role==='sentry',gate=role==='gatehouse'
+ const n=lookout?1:sentry?2:3,top=lookout?4.104:gate?15.97:sentry?7.96:12.28
  for(let i=0;i<n;i++){
   const v=.478+(top-.478)/n*i,next=.478+(top-.478)/n*(i+1)
   const width=w-i*.58,depth=d-i*.52,crown=i===n-1
   gallery(frame,width,depth,v,next,i)
   const overhang=crown?gate?5.75:3.4:gate?3.72:2.81
-  const lift=crown?gate?5.12:sentry?2.12:3.14:gate?1.32:.887
+  const lift=crown?gate?5.12:sentry||lookout?2.12:3.14:gate?1.664:1.038
   roof(frame,width+overhang,depth+overhang,next,lift,crown?gate?1.34:.986:gate?.86:.62,crown)
  }
 }

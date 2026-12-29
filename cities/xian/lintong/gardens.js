@@ -109,6 +109,7 @@ export function palaceGardens(s){
   ]){
     for(let j=0;j<num;j++){
       const x=u+(rng()-.5)*w,t=v+(rng()-.5)*d
+      if(x>155&&Math.abs(t-86.41)<2.12)continue
       if(s.halls.some(p=>Math.abs(p.u-x)<p.w*.5+1.39&&Math.abs(p.v-t)<p.d*.5+1.39))continue
       const h=8.06+8.17*rng()
       if(j%4!==2)s.plant(x,t,h,j%3?'scholar':'pine')

@@ -107,6 +107,39 @@ for(const [u,v] of [[-4,41],[31.4,59],[59,89]])assert.ok(scene.stairs(visitor(la
 assert.ok(space.height(...lake(-4,18))-data.water(...lake(1,9))>.28)
 assert.ok(space.height(...lake(3,5))<data.water(...lake(3,5))-.51)
 
+// Start in Huanyuan, cross the two gates, rest on the circular platform
+// beneath Bingjian Pavilion, then climb to the west and east ridges.
+const lower=[
+  lake(151.94,99.39),lake(158.33,99.39),lake(158.33,86.41),lake(171.65,86.41),
+  [24482,-11397.625],lake(179.86,111.5),[24494,-11367.25],[24498.125,-11352.375],
+  [24521,-11337],[24544,-11316],[24566,-11289],[24596,-11275],[24620,-11253],
+  [24640,-11245],[24665.75,-11229.875],[24683,-11210],[24659,-11182],[24634,-11169],
+  [24607,-11156],[24576,-11141],[24605,-11124],[24636,-11111],[24674,-11091],
+  [24691,-11074],[24664,-11059],[24630,-11044],[24597,-11031],[24569,-11018],
+  [24545,-11004],[24513,-10984],[24532,-10960],[24516,-10936],[24494,-10914],
+  [24496,-10891],[24493.48,-10862.91],[24510.26868,-10865.49471]
+]
+const upper=[
+  [24579.45096,-10876.163],[24598,-10879],[24619,-10863],[24654,-10846],[24673,-10820],
+  [24692,-10795],[24718,-10770],[24748,-10753],[24765,-10732],[24777,-10707],
+  [24800,-10691],[24831,-10668],[24807,-10640],[24782,-10616],[24796,-10594],
+  [24825,-10580],[24850,-10554],[24874,-10540],[24885,-10517],[24889,-10504]
+]
+const tower=[
+  [-7,-10],[0,-10],[0,-4.01],[-3.27,-4.01],[-3.27,4.01],[-1.09,4.01],
+  [-1.09,-4.01],[1.09,-4.01],[1.09,4.01],[3.94,4.01],[3.94,-3.92]
+].map(([x,z])=>[24896+x,-10483+z])
+walk([lake(115.3,99.39),...lower,...upper,...tower])
+assert.ok(scene.enclosed(visitor(lower[14])))
+assert.ok(!scene.enclosed(visitor(lower[13])))
+assert.ok(space.height(...lower[14])>space.height(...lower[0])+100)
+assert.ok(space.height(...lower.at(-1))>space.height(...lower[14])+173)
+assert.ok(space.height(...upper.at(-1))>space.height(...lower.at(-1))+135)
+assert.ok(space.height(...tower.at(-1))>space.height(...tower[0])+10)
+for(const path of data.lintong.paths){
+  for(const point of [path.from,path.to])assert.ok(Number.isFinite(path.height(...point)))
+}
+
 function rendered(level){
   const root=new Group(),u={}
   for(const id of data.lintong.tiles.keys())drawLintong(root,data,{id},level,u)
@@ -138,6 +171,16 @@ function rendered(level){
       const [x,z]=lake(u,v),y=space.height(x,z)
       const hit=cast(new Vector3(x,y+.365,z),down,.73,palaces)
       assert.ok(hit&&Math.abs(hit.point.y-y)<.043,'palace floor at '+[u,v,y,hit?.point.y])
+    }
+    const probes=[lower[4],lower[14],lower[24],[24533,-10869],upper[11],tower[0],tower.at(-1)]
+    for(const path of [lower,upper])for(let i=3;i<path.length;i+=4){
+      const [x,z]=path[i-1],[u,v]=path[i]
+      probes.push([x*.69+u*.31,z*.69+v*.31])
+    }
+    for(const [x,z] of probes){
+      const y=space.height(x,z)
+      const hit=cast(new Vector3(x,y+.29,z),down,.65,palaces)
+      assert.ok(hit&&Math.abs(hit.point.y-y)<.055,'mountain deck at '+[x,z,y,hit?.point.y])
     }
     for(const [u,v] of [[75.5,57.29],[94.49,70.18],[43.05,99.29],[59.28,102.51]]){
       const [x,z]=lake(u,v),y=space.height(x,z)

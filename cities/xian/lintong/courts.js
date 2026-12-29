@@ -29,6 +29,7 @@ function ground(u,v){
   if(u> -24&&u<13&&v>61&&v<113)return C.garden
   if(u>96&&u<149&&v>62&&v<88&&u>128)return C.garden
   if(u>86&&u<104&&v>10&&v<41)return C.garden
+  if(v< -31.39&&u> -33&&u<33)return C.promenade
   if(v>84&&v<92)return C.lane
   if(v>33&&v<61)return C.lane
   return C.paving

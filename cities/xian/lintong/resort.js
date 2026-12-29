@@ -28,7 +28,7 @@ export function sides(p,fn){
   }
 }
 
-function hall(s,u,v,w,d,eave,options={}){
+export function hall(s,u,v,w,d,eave,options={}){
   const {angle=0,y,...spec}=options
   const {doors,label,storey}=spec
   const p=s.add('hall',u,v,w,d,y,angle)
@@ -75,7 +75,7 @@ function bath(s,name,u,v,w,d,a,b,doors,angle=0){
   p.excavation=cut
 }
 
-function pavilion(s,u,v,r,options={}){
+export function pavilion(s,u,v,r,options={}){
   const p=s.add('pavilion',u,v,r*2,r*2,options.y)
   Object.assign(p,{r,sides:6,eave:r*1.37,rise:r*.93,...options})
   s.halls.push(p)

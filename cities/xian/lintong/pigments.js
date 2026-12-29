@@ -6,6 +6,7 @@ import {lake} from './spring.js'
 import {atlas} from './inscriptions.js'
 
 export const C={
+  promenade:paint(0xd5c8b3,.24,1,.11),rampart:paint(0x837767,.16,18,.14),
   paving:paint(0xb7b4a9,.21,1,.16),lane:paint(0x928f86,.19,1,.13),
   floor:paint(0x948b7e,.38,1,.28),jamb:paint(0x6e6a65,.26,1,.14),
   garden:paint(0x60713b,.04,2),moss:paint(0x565337,.01,2),
@@ -14,7 +15,7 @@ export const C={
   limestone:paint(0xdacbb9,.76,16),ash:paint(0x999790,.47,4),
   block:paint(0xa89985,.81,16),rail:paint(0xd2cdc0,.36,4,.24),
   ruin:paint(0xcdbcaa,.81,16),slab:paint(0xb5a493,.83,16),sand:paint(0xd4ad88,.77,16),
-  roof:paint(0x646567,.071,5,.25),charcoal:paint(0x55565a,.06,5,.26),
+  roof:paint(0x646567,.071,5,.25),charcoal:paint(0x636366,.06,5,.26),
   leaf:paint(0x68906d,.179,5,.44),tile:paint(0x686865,.154,6,.25),
   hip:paint(0x8a877c,.217,6,.26),drip:paint(0x4c4a43,.22,6,.26),
   rim:paint(0xa69a83,.348,6,.37),green:paint(0x558455,.28,6,.34),
@@ -31,8 +32,9 @@ export const C={
   brass:paint(0xd8a553,.83,10,.79),rope:paint(0xac0823,.54,10,.12),
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
-  runway:paint(0x477667,.85,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
+  runway:paint(0x485e3d,.83,13,.46),cloud:paint(0xc29c4b,.84,13,.32),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
+  cable:paint(0x352e26,.036,19),
   topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
   petal:paint(0xe8a299,.24,4),dragon:paint(0x9fa69d,.29,4,.31),pine:paint(0x49653b,.079,2)
 }
@@ -98,20 +100,34 @@ export const palaceFields=`
   }
 `
 
-export const palaceVertex=`
+export function vertexAt(fields='',location='position',map='uv'){
+  return `
+  ${fields}
   attribute vec4 pigment,inlay;
   varying vec4 dye,finish;
   varying vec2 st;
   varying vec3 wp;
   uniform vec3 centre;
   void main(){
-    st=uv;
-    wp=position-centre;
+    st=${map};
+    vec3 here=${location};
+    if(inlay.x==19.){
+      // Antialias a subpixel strand by spreading its coverage across
+      // one sample. The axis is the 3D tangent of this cable span.
+      vec3 view=here-cameraPosition;
+      vec3 tangent=vec3(abs(uv.x),uv.y,sqrt(max(0.,1.-uv.x*uv.x)));
+      float size=clamp(.00123*length(view),.034,.668);
+      vec3 across=cross(tangent,view);
+      here+=across*(sign(uv.x)*size/max(.001,length(across)));
+    }
+    wp=here-centre;
     dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
     finish=inlay;
-    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(position-cameraPosition),1.);
+    gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(here-cameraPosition),1.);
   }
-`
+  `
+}
+export const palaceVertex=vertexAt()
 
 const fragmentShader=`
   ${palaceFields}
@@ -132,6 +148,31 @@ const fragmentShader=`
       shadow=max(shadow,field.b*hit);
     }
     return 1.-shadow*.899;
+  }
+
+  // The small high terraces are separated from the palace by hundreds
+  // of metres. Intersect a few roof planes here instead of storing a
+  // high-resolution shadow field over the entire mountainside.
+  float occlusion(vec2 centre,vec2 halfSize,vec2 axis,float height){
+    float dy=height-wp.y;
+    if(dy<.03||dy>18.)return 0.;
+    vec2 ray=wp.xz-centre+dy*sgLightDir.xz/max(.267,sgLightDir.y);
+    vec2 p=abs(vec2(dot(ray,axis),dot(ray,vec2(-axis.y,axis.x))))-halfSize;
+    return 1.-smoothstep(-.29,.42,max(p.x,p.y));
+  }
+  float higherRoofs(){
+    if(wp.y<144.)return 1.-.85*occlusion(vec2(331.75,301.125),vec2(1.52),vec2(.63,-.776),123.92);
+    if(wp.y>443.){
+      float base=occlusion(vec2(562.,1048.),vec2(5.71),vec2(1.,0.),464.97);
+      float top=occlusion(vec2(562.,1046.17),vec2(4.21,3.24),vec2(1.,0.),469.056);
+      return 1.-.89*max(base,top);
+    }
+    if(wp.y<303.||wp.y>316.)return 1.;
+    vec2 axis=vec2(.98832,-.1524);
+    float gate=occlusion(vec2(196.58,648.37),vec2(13.56,9.19),axis,314.44);
+    float hall=occlusion(vec2(201.77,679.15),vec2(11.47,7.21),axis,314.96);
+    float wing=occlusion(vec2(185.02,683.13),vec2(4.21,16.85),axis,313.12);
+    return 1.-.87*max(max(gate,hall),wing);
   }
 
   void main(){
@@ -162,7 +203,7 @@ const fragmentShader=`
       }
       if(layer==2.)base*=.921+chips.b*1.721+dust.b*1.53;
       else base*=.977+chips.b*.957+dust.b*.971;
-      if(dist<180.&&sgDirect>.02&&p.y<61.)shadow=lightPath(p);
+      if(dist<180.&&sgDirect>.02)shadow=p.y<61.?lightPath(p):higherRoofs();
       soft=.743+.257*shadow;
     }else if(layer==5.){
       // Fired half-round tiles, staggered covers and narrow mortar seams.
@@ -210,7 +251,7 @@ const fragmentShader=`
       float stripe=max(joint(st.x,.021),joint(st.x+.052,.008));
       float bud=1.-smoothstep(.019,.074,abs(length(a-vec2(.243,.11))-.167));
       float mask=max(max(line,wave),max(max(curl,bud),max(stripe,joint(st.x*6.,.017))));
-      base=mix(base,vec3(.79,.533,.153),mask*.91);
+      base=mix(base,vec3(.566,.429,.124),mask*.87);
       lamp*=.41+.89*mask;
     }else if(layer==14.){
       base*=1.+chips.b*.62+dust.b*.37;
@@ -235,6 +276,12 @@ const fragmentShader=`
       base*=.676+.627*tuft+chips.r*.957+leaf.g*.84;
       n=normalize(n+vec3(leaf.r,leaf.b,leaf.g)*2.19);
       soft=.722+.271*tuft;
+    }else if(layer==18.){
+      vec2 course=q/vec2(.467,.122);
+      course.x+=.5*floor(course.y);
+      float seam=max(joint(course.y,.046),joint(course.x,.011));
+      float wear=noise(floor(course));
+      base*=.911+.271*(wear-.5)+dust.r*.856+chips.b*1.05-.717*seam;
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
@@ -255,6 +302,7 @@ const fragmentShader=`
     float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
     colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
     colour+=shiny*.074*pow(1.-abs(dot(n,eye)),3.)*sky;
+    if(layer==19.)colour=mix(colour,sgAir,.47*smoothstep(35.,283.,dist));
     gl_FragColor=vec4(air(colour),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

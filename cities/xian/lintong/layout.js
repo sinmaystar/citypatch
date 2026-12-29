@@ -1,3 +1,5 @@
+import {opening} from './ropeway.js'
+import {claimsHill,Ridge} from './ridge.js'
 import {claimsResort} from './resort.js'
 import {Spring,atSpring} from './spring.js'
 import {District} from '../tang/layout.js'
@@ -9,12 +11,16 @@ const {sin,cos,floor,min,max}=Math
 // Identify just the surveyed sheds. Keep the other museum buildings and
 // their address entries, including the halls outside the visitor circuit.
 export function claimsLintong({pts:[x,z]}){
-  return claimsResort(x,z)||x===30308.25&&z===-13789.75||x===30515&&z===-13737
+  return claimsResort(x,z)||claimsHill(x,z)||x===30308.25&&z===-13789.75||x===30515&&z===-13737
 }
 
 class Lintong extends District{
+  reserve(x,z,r){
+    return super.reserve(x,z,r)||opening(x,z)
+  }
   land(x,z,y){
     if(atSpring(x,z))return this.spring.land(x,z,y)
+    if(x>24400&&x<25000&&z> -11460&&z< -10200)return this.ridge.floor(x,z,y)
     return excavation(this,x,z,y)
   }
   water(x,z){
@@ -36,6 +42,7 @@ class Lintong extends District{
     this.plot(base,w,d,()=>y)
     const slab=this.block(base,0,0,w,d,0,-8)
     slab.platform=true
+    return slab
   }
   // Local +Z runs downhill. The top tread meets the upper landing exactly.
   steps(site,u,v,width,n,run,rise,angle,y){
@@ -76,5 +83,6 @@ export function installLintong(data){
   const district=new Lintong(data)
   buildMuseum(district)
   district.spring=new Spring(district)
+  district.ridge=new Ridge(district)
   return data.lintong=district
 }

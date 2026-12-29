@@ -65,5 +65,7 @@
   "map.stops.station.name": "Xi’an Railway Station",
   "map.stops.station.description": "From Jiefang Gate, cross the south square and go upstairs. The concourse spans the platforms and leads to the north square.",
   "map.stops.north-station.name": "Xi’an North Railway Station",
-  "map.stops.north-station.description": "From the south square, go up to the waiting hall above the tracks. Continue north through the station for the metro."
+  "map.stops.north-station.description": "From the south square, go up to the waiting hall above the tracks. Continue north through the station for the metro.",
+  "map.stops.ziyun.name": "Ziyun Tower",
+  "map.stops.ziyun.description": "Cross the lotus lantern square and climb the stone stairs. Look back over Furong Lake from the terrace."
 }

@@ -65,5 +65,7 @@
   "map.stops.station.name": "西安站",
   "map.stops.station.description": "从解放门北侧走进南站房。上楼跨过站台，可以一直走到北广场。",
   "map.stops.north-station.name": "西安北站",
-  "map.stops.north-station.description": "从南广场上到高架候车厅，看列车进站。穿过站房往北可以接驳地铁。"
+  "map.stops.north-station.description": "从南广场上到高架候车厅，看列车进站。穿过站房往北可以接驳地铁。",
+  "map.stops.ziyun.name": "紫云楼",
+  "map.stops.ziyun.description": "穿过莲灯广场，登上紫云楼前的石阶，到御台回望芙蓉湖。"
 }

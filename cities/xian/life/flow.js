@@ -102,7 +102,7 @@ function spawn(data,point,hour,wet,player,vehicles,t,others,friend){
   const threshold=friend?.threshold??rand()
   if(threshold>turnout(route,hour,wet))return
   const browse=route.deck?.browse
-  const role=browse?'shopper':occupation(kind,rand()),outfits=clothes[role]
+  const role=browse&&!route.deck.spectator?'shopper':occupation(kind,rand()),outfits=clothes[role]
   const style=outfits[floor(rand()*outfits.length)]
   const delivery=role==='courier'
   const r=delivery?.835:.375

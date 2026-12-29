@@ -59,9 +59,9 @@ export function squareTree(batch,p){
   }
   for(const s of sides){
     g.box(.836,.941,s*.754,.171,.093,.287,gold)
-    batch.crowns.halo(0xffbc32,[p.x+.797,p.y+1.448,p.z+s*.735],3.976)
+    batch.crowns.halo(0xffbc32,[p.x+.797,p.y+1.448,p.z+s*.735],1.917)
   }
-  batch.crowns.halo(0xfbb331,[p.x,p.y+2.713,p.z+.427],5.553)
+  batch.crowns.halo(0x996817,[p.x,p.y+2.413,p.z+.427],3.414)
   const count=batch.level===2?14:9
   for(let i=0;i<count;i++){
     const q=p.seed+i*2.4
@@ -118,6 +118,12 @@ export function springs(batch,p){
   const r=p.w*.5,d=p.d*.5
   const g=batch.facade(p)
   batch.pool.facade(p).floor(-r,-d,r,d,0,P.pool)
+  if(batch.level>0&&p.lights)for(const marker of p.lights){
+    const x=marker.x-p.x,z=marker.z-p.z,y=marker.y-p.y
+    g.box(x,y-.069,z,.741,.069,.224,iron)
+    g.floor(x-.319,z-.041,x+.319,z+.044,y+.004,P.cool)
+    batch.lights.push(marker)
+  }
   for(let i=0;i<4;i++){
     const f=batch.facade(p,i)
     const a=i%2?d:r,b=i%2?r:d

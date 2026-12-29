@@ -5,6 +5,7 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
+import {pedestrians} from '../cities/xian/life/flow.js'
 import {nozzles} from '../cities/xian/tang/sprays.js'
 import {pressure} from '../cities/xian/tang/programme.js'
 import {drawTang} from '../cities/xian/tang/view.js'
@@ -63,6 +64,19 @@ for(const {from,to} of data.tang.paths){
   const [x,z]=from
   if(x>1446&&x<1578&&z>4124&&z<4429)walk(...from,...to)
 }
+
+const audience=pedestrians(data,true)
+const apron={x:1540.87,z:4130.57,y:space.height(1540.87,4130.57)}
+audience.update(1,apron,21.12,0)
+const watchers=()=>data.life.walkers.filter(a=>a.route.deck?.spectator)
+assert.ok(watchers().some(a=>a.role==='visitor'),'ordinary visitors can stop at the fountain')
+for(const a of watchers()){
+  assert.ok(a.y>data.water(a.x,a.z)+.08,'dry spectator')
+  if(a.z<4134.375)assert.ok(Math.cos(a.yaw)<-.6,'looking south')
+  else assert.ok((north-a.x)*Math.sin(a.yaw)>0,'looking in from the bank')
+}
+audience.update(2,apron,23.8,0)
+assert.equal(watchers().length,0,'evening viewing rows disperse')
 
 const passage={x:north,z:4426.125,y:space.height(north,4426.125)}
 assert.ok(data.tang.indoors(passage))

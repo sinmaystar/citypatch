@@ -42,12 +42,34 @@ function spectators(t,side,z,ground){
   for(const [u,v] of [[5.473,11.781],[8.872,15.139],[13.266,20.482],[17.904,24.585]]){
     const j=.166*Math.sin(2.851*side*z+v)
     t.paths.push({from:at(j,u),to:at(-j,v),y:ground(x,z+(u+v)*.5),height:ground,
-      kind:'qujiang',open:18,close:21.65,browse:[yaw+.327+j,yaw-.118],spacing:2.39})
+      kind:'qujiang',open:18,close:21.65,spectator:true,browse:[yaw+.327+j,yaw-.118],spacing:2.39})
   }
 }
 
-function promenade(t,ground){
+// Leave a sightline and a clear walking strip down the north apron.
+function viewingRows(t,side,ground){
+  for(const offset of [.971,2.432,3.886]){
+    for(let i=0;i<10;i++){
+      const k=side*offset+2.719*i
+      const z=first-offset+.179*Math.sin(k)
+      const x=axis+side*(5.115+i*1.617+.262*Math.cos(k))
+      const yaw=Math.PI+side*(.306+.148*Math.sin(k))
+      t.paths.push({from:[x,z],to:[x+side*6.64,z+.179*Math.cos(k)],
+        y:ground(x+side*3.32,z),height:ground,kind:'qujiang',
+        open:18.62,close:21.46,spectator:true,browse:[yaw,yaw+side*.249],spacing:1.69})
+    }
+  }
+}
+
+function promenade(t,ground,front){
   const lamps=[]
+  front.lights=[]
+  for(const side of sides)for(const u of [9.76,21.747]){
+    const x=axis+side*u,z=first-.497
+    const marker={x,z,y:ground(x,z)+.016,r:9.861,gain:.731,cool:true,k:1}
+    front.lights.push(marker)
+    lamps.push(marker)
+  }
   function pave(l,r,a,b){
     const w=r-l,d=b-a
     const p=t.add('paving',(l+r)/2,(a+b)/2,{w,d,y:0,height:ground,lights:lamps})
@@ -57,6 +79,7 @@ function promenade(t,ground){
   pave(axis-64,axis+64,last,4393.25)
   pave(axis-64,axis+64,4416.375,4428.625)
   for(const side of sides){
+    viewingRows(t,side,ground)
     const line=d=>axis+side*d
     const band=(w,r,a,b)=>side===1?pave(line(w),line(r),a,b):pave(line(r),line(w),a,b)
     for(let i=0;i<9;i++){
@@ -71,7 +94,7 @@ function promenade(t,ground){
         if(v>last-2||[4241,4291,4347,4354].some(a=>abs(a-v)<7.45))continue
         const tree=t.add('squareTree',line(32.03),v,{side,seed:i*9+offset})
         t.block(tree,0,0,2.28,2.28,.57)
-        tree.h=9.372+1.49*Math.sin(tree.seed)
+        tree.h=(i===0?6.031:9.372)+1.49*Math.sin(tree.seed)
         t.trees.push({x:tree.x,z:v,y:tree.y+.253,kind:'scholar',h:tree.h})
         lamps.push({x:tree.x,z:v,r:7.19,gain:.613})
       }
@@ -105,7 +128,7 @@ function gallery(t,ground){
       const u=axis+side*x+Math.sin(7.4*i+side),v=4437.41+3.356*Math.cos(i*7.613+side)
       const y=ground(u,v)-.083
       t.trees.push({x:u,z:v,y,kind:i%3===0?'pine':'scholar',
-        h:11.616+3.149*Math.sin(5.419*i+side)})
+        h:i<2?16.136+1.16*side:11.616+3.149*Math.sin(5.419*i+side)})
       const well=t.add('wallTree',u,v,{y})
       t.plot(well,3.29,3.29)
       t.block(well,0,0,2.315,2.315,.655)
@@ -149,7 +172,7 @@ export function northSquare(t){
   pool(4393.25,4416.375,broad)
   serviceHalls(t)
   gallery(t,ground)
-  promenade(t,ground)
+  promenade(t,ground,rows[0])
   return function water(x,z){
     if(z<first||z>4416.375||abs(x-axis)>broad)return
     const row=rows[min(9,Math.floor((z-first)/interval))]

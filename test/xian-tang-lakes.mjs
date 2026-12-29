@@ -60,6 +60,25 @@ function easternBank(){
 // The level of the west loop changes by more than five metres between
 // the mooring and Silver Bridge. Probe the centre of both approaches.
 function westernBank(){
+  const basin=[[2028.75,5280.191],[2034.72,5280.191],[2034.72,5292.812],
+    [2065,5292.812],[2065,5276.113],[2090.36,5276.113],[2090.36,5303.6875],[2127.88,5303.6875]]
+  route(basin)
+  route(basin.slice().reverse())
+  route([[2056.27,5292.81],[2056.27,5303.6875]])
+  route([[2034.72,5267.76],[2034.72,5303.6875],[2090.36,5303.6875]])
+  route([[2057.875,5257.375],[2057.875,5262.42]])
+  route([[2034.72,5280.2],[2034.72,5262.42],[2062.88,5262.42],[2062.88,5292.81]])
+  for(let i=-2;i<=2;i++){
+    const x=2049.815,z=5279.19+i*5.06,y=space.height(x,z)
+    assert.ok(data.push({x,z},y,.33,1.78,.2),'missing letter frame')
+    assert.ok(y>data.water(x,z)+1)
+  }
+  const kiosks=data.buildings.filter(f=>f.left>2037&&f.right<2076&&f.top>5257&&f.bottom<5275)
+  assert.equal(kiosks.length,10)
+  const pieces=[...district.tiles.values()].flat().filter(p=>p.kind==='courtHut')
+  for(const f of kiosks){
+    assert.ok(pieces.some(p=>Math.abs(p.x-(f.left+f.right)*.5)<.001&&Math.abs(p.z-(f.top+f.bottom)*.5)<.001))
+  }
   route([[2036,5303.6875],[2255,5303.6875]])
   route([[2255,5303.6875],[2036,5303.6875]])
   for(const z of [5294.1875,5313.1875])route([[2094,z],[2126,z]])
@@ -345,6 +364,9 @@ function actors(){
 const probes=[[2401,5126.87],[2401,5145],[2401,5173.78],[2401,5202.7],[2401,5236.16],[2401,5301],
   [2369.56,5199],[2432.44,5218.5],[2615,4934],[2725.625,5035.25],[2727.25,5124.75],
   [2592,4981],[2471.375,5057.9],[2051.61,5303.6875],[2115.1875,5303.6875],[2276,5303.15],
+  [2033.67,5279.19],[2034.604,5279.41],[2035.532,5279.19],[2035.95,5279.19],
+  [2033.27,5280.191],[2034.72,5262.42],[2050,5262.42],[2038.83,5279.19],[2058,5289.17],
+  [2056.27,5292.81],[2065,5276.113],[2065,5292.812],[2084.25,5262.9375],
   [2149.85,5116.31],[2156,5115.08],[2131.125,5046.55],[2135.52,5051.73],[2241,5187],
   [2241,5177.63],[2241,5197.24],[2176.43,5022.8125],[2195,4956.06],
   [2165.1875,4778.125],[2183.8,4846.75],[2149.94,4873.75],[2121.69,4896.79],
@@ -389,6 +411,7 @@ function meshes(level){
   let count=0
   for(const mesh of root.children){
     const g=mesh.geometry
+    g.computeBoundingBox()
     g.computeBoundingSphere()
     assert.ok(Number.isFinite(g.boundingSphere.radius))
     count+=g.index.count/3

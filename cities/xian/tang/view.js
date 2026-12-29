@@ -1,3 +1,7 @@
+import {glassPool,courtHut,approach} from './plaza.js'
+import {ideogram} from './ideogram.js'
+import {watch} from './watch.js'
+import {stillWater} from './stillwater.js'
 import {eastwalk,eastPier,eastSign} from './eastwalk.js'
 import {arcade} from './arcade.js'
 import {stoneLantern,herbal} from './planters.js'
@@ -37,7 +41,8 @@ import {mirror} from './mirrors.js'
 import {lotus} from './lotus.js'
 import {floating,fan} from './afloat.js'
 
-const draw={eastwalk,eastPier,eastSign,vanzhong,atrium,arcade,stoneLantern,herbal,changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,
+const draw={glassPool,courtHut,approach,ideogram,watch,
+  eastwalk,eastPier,eastSign,vanzhong,atrium,arcade,stoneLantern,herbal,changguan,courtseat,inlet,inletTablet,yuejiang,nelumbo,landing,pedalo,boulder,reeds,
   rotunda,helang,bamboo,skiff,nightWall,apricot,sancai,salon,pad,barge,cascade,gatehouse,flowerBed,standard,arches,
   mirror,lotus,gardenLamp,chamber,stair,walkway,floating,fan,hall,shop,wing,stall,
   paving,lamp,tree,pavilion,gate,stage,step,monument,rider,fountain,festoon,portal}
@@ -51,7 +56,15 @@ export function drawTang(root,data,tile,level,u){
   batch.crowns=new StreetLights()
   batch.lights=root.userData.emitters??=[]
   if(sites.some(s=>s.kind==='vanzhong'||s.kind==='atrium'||s.kind==='arcade'))batch.towers=new Masonry(level)
+  if(sites.some(s=>s.kind==='glassPool'))batch.mirror=new Masonry(level)
   for(const site of sites)draw[site.kind](batch,site)
+  if(batch.mirror?.used){
+    const mesh=batch.mirror.mesh(stillWater(u))
+    mesh.name='Xi’an Imperial Garden mirror pool'
+    mesh.castShadow=false
+    mesh.receiveShadow=false
+    root.add(mesh)
+  }
   if(batch.towers?.used){
     const mesh=batch.towers.mesh(foldedGlass(u))
     mesh.name='Xi’an Vanzhong International'

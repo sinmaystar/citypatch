@@ -1,3 +1,4 @@
+import {paint} from '../heritage/finishes.js'
 import {P,board} from './material.js'
 import words from './boards.json' with {type:'json'}
 
@@ -65,6 +66,10 @@ function finial(g,x,y,s){
   }
 }
 
+const grey=paint(0x655e58,.318,2,.41,29)
+const shadow=paint(0x4f4c49,.278,2,.43,29)
+const stone=paint(0xbab09d,.983,0,.182)
+
 // X/Z half spans. A truncated lower roof stops at the upper pavilion.
 export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const {level}=batch
@@ -75,8 +80,9 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
   const edge=large?.41:.24
   const venue=site.kind==='hall'
   const palace=site.kind==='chamber'||site.garden
-  const tile=palace?P.slate:quiet?P.darkTile:P.tile
-  const ridge=palace?P.whiteRidge:P.gold
+  const gate=site.kind==='gatehouse',tower=site.kind==='watch'
+  const tile=gate?grey:tower?shadow:palace?P.slate:quiet?P.darkTile:P.tile
+  const ridge=gate||tower?stone:palace?P.whiteRidge:P.gold
   for(let i=0;i<4;i++){
     const g=batch.facade(site,i)
     const half=i%2?d:w,depth=i%2?w:d
@@ -134,7 +140,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
     }
   }
   if(!upper)return
-  const scale=venue?1.611:min(1.08,max(.25,min(w,d)*.057))
+  const scale=venue?1.611:gate?.957:tower?min(.811,w*.172):min(1.08,max(.25,min(w,d)*.057))
   const spanX=w-runX,spanZ=d-runZ
   if(max(spanX,spanZ)<.15){
     if(level>=0)turned(batch.facade(site),0,eave+rise,0,
@@ -146,7 +152,7 @@ export function hip(batch,site,w,d,eave,rise,run,kick,upper=true,quiet=false){
     const l=max(spanX,spanZ)
     const y=eave+rise
     g.beam(-l,y-.1,l,y-.1,scale*.119,scale*.67,.37*scale,ridge)
-    if(level===2&&!quiet&&w+d>8)finial(g,l,y,scale)
+    if((level===2||level===1&&(gate||tower))&&!quiet&&w+d>8)finial(g,l,y,scale)
   }
 }
 

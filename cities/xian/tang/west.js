@@ -1,3 +1,4 @@
+import {forecourt,flank} from './westplaza.js'
 import {teaGarden} from './courtyard.js'
 import {boatyard} from './boatyard.js'
 import {court} from './terraces.js'
@@ -27,20 +28,9 @@ function entrance(t){
     const corner=z+s*38.13
     walkline(t,[[x,z+s*w*.5],[x,corner],[2091.25,corner]],5.98,
       {raised:false,roof:true,step:5.6})
-    const a=2084.25
-    for(const [k,off,width,depth,top,base] of [
-      [0,40.72,12,16.625,17.64,6.65],[1,51.11,10.5,4.1,11.84,5.91],
-      [2,55.12,9,4,9.32,4.21]
-    ]){
-      const b=z+s*off
-      const terrace=t.data.grade(a,b)+base
-      const margin=k?.51:1.44
-      const core=k?[width-1.6,depth-1]:[7.71,10.76]
-      chamber(t,a,b,width,depth,terrace,top-base,'',{
-        margin,core,double:k===0,canopy:k?2.76:4.67,guards:k?[]:[[0,0],[2,0],[1,0],[3,0]]
-      })
-    }
+    flank(t,z,s)
   }
+  forecourt(t)
   const postsWest=[]
   for(const s of sides)for(const line of [2076,2094,2105,2126,2146]){
     postsWest.push([line,z+s*(line===2105?21.77:12.83)])
@@ -48,7 +38,7 @@ function entrance(t){
   const walk=court(t,2112.15,z,81.9,64.77,postsWest)
   const bank=431.905
   chamber(t,2053.4,z,35.6,17.64,bank,0,'',{
-    base:428.73,landing:true,guards:[[2,0]]
+    base:428.73,landing:true
   })
   t.walk([2041,z],[2070,z],()=>bank,6.16,'park')
   walk([2072.4,z],[2105,z],4.53)
@@ -63,11 +53,13 @@ function entrance(t){
   }
   for(const s of sides){
     for(const [u,v,l] of [[2061,11.92,7],[2085,21.65,5],[2138.4,18.21,6.3]]){
+      if(s<0&&u<2100)continue
       const plant=t.add('flowerBed',u,z+v*s,{w:l,d:3.56,h:.48,y:t.data.land(u,z+v*s)+.102})
       t.block(plant,0,0,l,3.56,.59)
       t.trees.push({x:u,z:z+v*s,y:plant.y+.48,kind:v>20?'ginkgo':'scholar',h:v>20?8.2:6.85})
     }
     for(const u of [2054.5,2076.75,2097.16,2131.72,2145.17]){
+      if(s<0&&u<2080)continue
       const v=z+s*(u<2071?7.29:u>2115?12.79:15.52)
       const p=t.add('standard',u,v,{angle:PI/2,y:u<2071?bank:t.data.land(u,v)+.104,sign:u<2100})
       t.block(p,0,0,.92,.94,6.4)

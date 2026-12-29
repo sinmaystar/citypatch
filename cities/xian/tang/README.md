@@ -58,6 +58,7 @@ The walk and railing share their mitred joints. Deck height at a sloped turn fol
 | Survey anchor | X, Z metres | Walk or view |
 | --- | --- | --- |
 | Imperial Garden Gate | 2097, 5303 | Enter the U-shaped courtyard, then walk through one of three passages under the gatehouse. |
+| West reflecting pool | 2032, 5279 | From Furong West Road face east. Read the five gilt characters from right to left. Follow the pool edge south to the main crossing or continue round the north shore. |
 | Furong Bridge and Silver Bridge Falls | 2201, 5304 and 2264, 5303 | Cross the broad humpback bridge. Stay on the bank to watch the falls, or reach the upper bridge from either end. |
 | Nine-Bend Bridge | 2201, 5174 | The first long run looks north to Longfang. Follow the bends to an island and the fish pond. |
 | Fish pond | 2241, 5187 | Walk through the pavilion and look down from the north rail. |
@@ -66,6 +67,10 @@ The walk and railing share their mitred joints. Deck height at a sloped turn fol
 | Reed Pavilion | 2195, 4956 | The bridge approaches from the west. A path on the bank leads back to the tea garden. |
 
 The west approach takes its shape from the gate footprint. A [visitor account](https://github.com/xxy1103/spots/blob/5ec111c39bf5793fdeda8993c7713c3e50ded560/data/scenic_spots/spot_269/all_reviews.json) describes a two-storey gate, three stepped levels at either side, a bridge and an artificial waterfall. The arch count, grading, service yard connections, cascade dimensions and lighting are estimates. The viewing ledge at the fish pond and nine turns from the west bank to the marked point are inferred from the shape of the islands and available water. They are playable paths, not surveyed bridge outlines. The fish are an animated detail under the water surface. They do not add another fishing site.
+
+The pool and gate were checked against [Xiquinho Silva’s 2024 west entrance photograph](https://commons.wikimedia.org/wiki/File:Tang_Paradise_2024_04.jpg), observed in the [travel guide image collection](https://github.com/lvmiken/visitchinanotes/blob/4e642b74fd70c03d02e59b9b479e45577ae5feb7/public/images/heroes/xian-tang-paradise.jpg). The photograph shows a shallow tiled basin, five raised frames, an open timber gallery above a receding stone wall and an enclosed upper room on the central gate. The survey fixes the street, side path, shoulders of each terrace and ten small footprints north of the basin. I interpreted the first seven small parcels as kiosks and the remaining three as planted enclosures. Their uses, the position of the five frames, the paving grades, the tower heights and the form of the less visible south wing are estimates.
+
+The bronze letters use the local system font. Their edges come from the same glyph masks as their faces. The water projects these masks and simplified architectural profiles in the direction of the reflected ray. It does not reflect people. Neither the lettering nor the water uses pixels from the photograph.
 
 The boat follows the position, dimensions and angle of the long, thin island footprint beside the Longfang label. Its open cabin, seating, stationary hull, dragon carving and boarding arrangement are original interpretations. A [2024 visit note](https://github.com/kaiguang/fgjhsq-com/blob/3e9c825e23e727a06fabaf8cf4398baa2d26799f/poems/2024-05-07-2/index.md) identifies Lu Yu Tea House among the park’s pavilions. The survey gives a large stepped footprint with a curved corner, a smaller square footprint inside it and a pavilion on the water. The layout of the rooms, tea service, gallery and screens is inferred. The wall inscription is the opening line of Lu Yu’s public-domain *Classic of Tea*. The tables and boat are scenery.
 

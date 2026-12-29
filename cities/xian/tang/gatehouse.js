@@ -1,3 +1,5 @@
+import {paint} from '../heritage/finishes.js'
+import {pendant} from './watch.js'
 import {P} from './material.js'
 import {upper} from './timber.js'
 import {brackets,hip,inscription,lantern,spill,turned} from './carpentry.js'
@@ -75,7 +77,7 @@ function gates(batch,p){
       f.wall(u-w*.5,5.23,u+w*.5,6.17,3.086,P.bloom,[0,0,round(w),1])
       f.wall(u-w*.5,4.91,u+w*.5,5.21,3.081,P.copper)
     }
-    inscription(f,i?'yuyuan':'furong',0,4.79,6.876,8,1.27)
+    if(i)inscription(f,'yuyuan',0,4.79,6.876,8,1.27)
     if(batch.level===2)for(const s of sides)for(const j of [0,1,2,3]){
       const x=s*(4.28+3.54*j)
       f.box(x,5.95,7.62,.328,.347,3.52,P.umber)
@@ -86,11 +88,46 @@ function gates(batch,p){
   for(const i of [1,3])brackets(batch.facade(p,i),12.89,14.86,5.96,4)
 }
 
+const limestone=paint(0xe8e3d7,.67,9,.166)
+const blinds=paint(0xece4d8,.728,0,.213,11)
+
+// The sun catches the stone rim and folded screens between the
+// recessed posts above the outer gates.
+function screenRoom(g){
+  g.box(0,9.058,5.479,26.631,.456,.584,limestone)
+  g.box(0,9.411,5.519,26.779,.171,.706,limestone)
+  g.wall(-12.79,9.531,12.79,9.643,5.599,P.umber)
+  const span=(26.15-4.24)/6
+  for(let k=-3;k<3;k++){
+    const l=k*span+.177,r=(k+1)*span-.177
+    g.wall(l,10.077,r,13.67,3.579,blinds,[0,0,11,1],[.974,.911,.731,.749])
+    if(g.level<1)continue
+    for(const v of [10.321,12.418,13.461])g.box((l+r)*.5,v,3.612,r-l,.113,.144,P.beam)
+    for(let j=0;j<=3;j++){
+      const x=l+(r-l)*j/3
+      g.box(x,9.581,3.622,.078,3.86,.09,P.chestnut)
+    }
+  }
+  if(g.level>0)for(let k=-3;k<=3;k++){
+    const x=4.0917*k
+    g.box(x,8.71,5.168,1.354,.337,1.46,P.beam)
+    g.box(x,8.432,5.107,.661,.321,1.084,P.chestnut)
+    g.box(x,8.326,5.512,.166,.243,.399,P.copper)
+  }
+}
+
 export function gatehouse(batch,p){
   gates(batch,p)
-  hip(batch,p,17.68,9.87,7.24,2.41,3.57,.97,false)
+  hip(batch,p,17.68,9.87,7.24,1.51,[4.605,4.29],.784,false)
+  batch.facade(p).box(0,8.719,0,26.28,.713,11.31,limestone)
   upper(batch,p,26.15,11.16,9.53,14.31)
-  hip(batch,p,14.47,7.04,14.68,3.83,7.04,.94)
+  hip(batch,p,14.47,7.04,14.68,3.83,[5.35,7.04],.94)
+  const g=batch.facade(p)
+  if(g.level>=0)screenRoom(g)
+  inscription(g,'gardenTitle',0,12.366,6.17,5.166,1.193,1.571)
+  if(g.level>=0)for(const x of [3.388,7.59,11.904]){
+    for(const s of sides)pendant(g,x*s,14.194,6.31,.33)
+  }
 }
 
 export function flowerBed(batch,p){

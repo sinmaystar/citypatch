@@ -34,6 +34,7 @@ export const P={
 }
 
 const labels=Object.keys(words)
+export const gateLetters=['great','tangDynasty','lotusOne','lotusTwo','gardenOld']
 export function board(name,lum=2.85,cut=0){
   const slot=labels.indexOf(name)
   if(slot<0)throw Error('Missing board '+name)
@@ -57,8 +58,19 @@ function lettering(){
     ctx.clearRect(0,0,w,h)
     const stretch=size*.908/63
     ctx.save()
-    ctx.scale(stretch,1)
-    for(let j=0;j<chars.length;j++)ctx.fillText(chars[j],(9+size*(.5+j))/stretch,h*.5)
+    // The five cast characters use a square part of their slot. Otherwise
+    // width-driven mip sampling erases their thin horizontal strokes.
+    if(gateLetters.includes(labels[n])){
+      const bounds=ctx.measureText(chars[0])
+      const a=bounds.actualBoundingBoxAscent,b=bounds.actualBoundingBoxDescent
+      const l=bounds.actualBoundingBoxLeft,r=bounds.actualBoundingBoxRight
+      ctx.translate(w*.5,h*.5)
+      ctx.scale(.902*h/Math.max(1,l+r),.914*h/Math.max(1,a+b))
+      ctx.fillText(chars[0],.5*(l-r),.5*(a-b))
+    }else{
+      ctx.scale(stretch,1)
+      for(let j=0;j<chars.length;j++)ctx.fillText(chars[j],(9+size*(.5+j))/stretch,h*.5)
+    }
     ctx.restore()
     const a=ctx.getImageData(0,0,w,h).data
     for(let j=0;j<w*h;j++)bytes[n*w*h+j]=a[j*4+3]
@@ -109,9 +121,16 @@ const pigments=`
  vec2 uv=vec2(southPoint.x+southPoint.z,southPoint.y);
  float mottled=texture2D(grain,uv*.48).r-.5;
  if(layer>15.5){
-   float mark=texture(letters,vec3(st.x,1.-st.y,layer-16.)).r;
+   bool castGlyph=finish.w>33.5;
+   float station=castGlyph?.5+(st.x-.5)*.25:st.x;
+   float mark=texture(letters,vec3(station,1.-st.y,layer-16.)).r;
    if(finish.w>.5&&mark<.33)discard;
    albedo=mix(vec3(.032,.009,.006),albedo,mark);
+   if(castGlyph){
+     float band=sin(4.14*st.x+3.44*st.y+.81*mottled);
+     float gilding=.782+.226*band+.119*st.y+.08*mottled;
+     albedo*=gilding+.132*mark;
+   }
    power*=.23+mark*.91;
    beam=vec3(1.,.81,.51);
  }else if(layer>14.5){
@@ -285,6 +304,21 @@ const pigments=`
    albedo*=.871+.176*tile+.326*fleck-.23*frame-.447*seam+.23*band+.454*pitting+.31*damp;
    beam=vec3(.37,.41,.57)+st.x*vec3(3.8,1.48,.39)+st.y*vec3(.32,2.05,2.63);
    ${aisles}
+ }else if(finish.w>35.5){
+   // Shallow interwoven relief on the red bronze transoms. Darken the
+   // hollow behind each curl and let a narrow top edge catch the sun.
+   vec2 a=(cell-.5)*vec2(1.,1.34);
+   float curl=cos(4.*atan(a.y,a.x));
+   float bud=length(a)-.217-.079*curl;
+   float fold=abs(length(abs(a)-vec2(.403,.341))-.208);
+   float wave=abs(abs(a.y)-.444-.083*cos(st.x*6.283));
+   float motif=min(min(abs(bud),fold),wave);
+   float visible=1.-smoothstep(.08,.39,fwidth(st.x));
+   float shadow=1.-smoothstep(.039,.083,motif);
+   float raised=1.-smoothstep(.006,.044,motif);
+   float glint=.38+.71*smoothstep(-.014,.014,bud)+.45*a.y;
+   albedo*=.856+mottled*.84+visible*(glint*raised-.486*shadow);
+   power*=.8+.131*raised;
  }else if(finish.w>27.5){
    float blush=smoothstep(.4,1.,st.y);
    float filament=.517+.483*sin(st.x*27.+st.y*7.);
@@ -518,14 +552,14 @@ const sheen=`
  #endif
 `
 let masks
+export const letterAtlas=()=>masks??=lettering()
 const cache=new WeakMap()
 export function tangFinish(u){
   if(cache.has(u))return cache.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide})
   mat.customProgramCacheKey=()=> 'xian-tang'
   mat.onBeforeCompile=s=>{
-    masks??=lettering()
-    Object.assign(s.uniforms,{grain:{value:plate('rock')},letters:{value:masks},
+    Object.assign(s.uniforms,{grain:{value:plate('rock')},letters:{value:letterAtlas()},
       sgNight:u.sgNight,sgWet:u.sgWet,sgLightDir:u.sgLightDir,sgTime:u.skyTime})
     s.vertexShader=varyings+`
       attribute vec4 pigment;

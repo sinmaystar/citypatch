@@ -90,6 +90,9 @@ function verifyWalks(data,world,surface,isolated=false){
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
  }
  travel([[-63,1174],[-62.729,1066.81],[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
+ // There is space to step back and walk around the stone drum on
+ // the east side of the court without crossing a shop wall.
+ travel([[-63,938],[-56,933],[-56,926],[-51,926],[-51,931]],foot,under)
  for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
   travel([[x,z],[u,v]],foot,under)
  // A repeated stride can reach either side of this east ramp join within
@@ -157,6 +160,9 @@ function verifyWalks(data,world,surface,isolated=false){
    const low=canopy(901.81,1.1),high=canopy(901.81,6.8)
    assert.ok(low>4.1&&low<5.4,'missing gallery roof above the timber doors')
    assert.ok(high>9.7&&high<11.2,'missing eaves above the lattice')
+   const slope=.62,unit=1/Math.hypot(1,slope)
+   const hip=ray(-61.1,y-10.4,858.4,0,slope*unit,unit,68)
+   assert.ok(hip?.z>904&&hip.z<909.8,'main roof hidden behind the eave from the courtyard')
    const front=canopy(917.91,1.1)
    assert.ok(front>15&&front<17,'gallery on the arrow slit face')
   }

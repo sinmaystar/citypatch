@@ -232,7 +232,9 @@ function rearGallery(wall,w,top,south){
   k.shadow(q(left,y-1.351,.314),q(right,y-1.351,.314),
    q(right,y-2.503,.314),q(left,y-2.503,.314),.511)
   if(y===top)continue
-  const canopy=(u,depth)=>q(u,y+.65-.431*depth+.094*(1-depth)**2+.513*(u/right)**8,depth)
+  const rake=south?(y<5?.91:.63):.431
+  const canopy=(u,depth)=>q(u,y+.65-.431*depth+(rake-.431)*(1.63-depth)+
+    .094*(1-depth)**2+.513*(u/right)**8,depth)
   const count=k.near?26:8
   for(let j=0;j<count;j++){
    const a=left-.93+(span+1.86)*j/count,b=a+(span+1.86)/count
@@ -314,7 +316,10 @@ function yongning(wall,span,n,top){
 
 function battery(frame,w,d,h,outer,side){
  const {k,box}=frame
- const rows=outer?2:4,top=h-(outer?4.314:5.22)
+ // Yongning’s steep hip remains visible above the eave from ground
+ // level in the inner court. Keep the other archers’ towers shallower.
+ const rows=outer?2:4,fall=outer?4.314:side==='S'?7.46:5.22
+ const top=h-fall
  box(brick,0,top*.5,0,w,top,d)
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
@@ -348,7 +353,7 @@ function battery(frame,w,d,h,outer,side){
    }
   }
  }
- roof(frame,w+3.6,d+3.7,top,outer?3.64:4.28,outer?.94:1.09,true)
+ roof(frame,w+3.6,d+3.7,top,outer?3.64:fall-.94,outer?.94:1.09,true)
 }
 
 function booth(frame,w,d){

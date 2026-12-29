@@ -16,6 +16,9 @@ const between=(a,b,t=.5)=>a.map((v,i)=>lerp(v,b[i],t))
 
 export function claimsRamparts(f){
  if(f.name===ringName)return true
+ // The visitor court in front of the stone drum is paved. One small
+ // unlabelled polygon here would otherwise become a shop and a dwelling.
+ if(f.left===-58.75&&f.top===924.625&&f.right===-51.625&&f.bottom===933.25)return true
  // OSM building parts on the rampart include unnamed guard houses.
  if(!(f.flags&2))return false
  return f.x>=-2132&&f.x<=2252&&f.z>=-1910&&f.z<=976&&
@@ -478,7 +481,7 @@ function gateCourt(kit,run,y,grade){
  edge(p(a+11,end-16),p(a+11,turn));edge(p(b-11,turn),p(b-11,end-16))
  slab(a+11,b-11,stop,outer)
  edge(p(b-11,stop),p(a+11,stop));edge(p(a+11,outer),p(b-11,outer))
- kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,21.41)
+ kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,22.97)
  yard(outer,end-16)
  const z=front+outer+1.5
  kit.screen(axis,z,grade(axis,z))

@@ -1,3 +1,4 @@
+import {claimsXingqing,installXingqing} from './xingqing/layout.js'
 import {claimsStations,installStations} from './stations/layout.js'
 import {key} from '../../src/engine/survey/data.js'
 import {installQuarter,claimsQuarter} from './quarter/layout.js'
@@ -14,7 +15,7 @@ const {floor}=Math
 export function claimsDistrict(f){
   return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||
     claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)||
-    claimsChanba(f)||claimsLintong(f)
+    claimsChanba(f)||claimsLintong(f)||claimsXingqing(f)
 }
 
 // A district owns the physical site even when none of its meshes are
@@ -23,7 +24,7 @@ export function claimsDistrict(f){
 export function districts(data){
   const areas=[
     installQuarter(data),installAirport(data),installTang(data),installStations(data),
-    installCultural(data),installMuseums(data),installDaming(data),installChanba(data),installLintong(data)
+    installCultural(data),installMuseums(data),installDaming(data),installChanba(data),installLintong(data),installXingqing(data)
   ]
   const neighbors=new Map()
   for(const area of areas){

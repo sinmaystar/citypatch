@@ -158,5 +158,11 @@
   "map.stops.chanba-reeds.name": "濕地棧道",
   "map.stops.chanba-reeds.description": "沿棧道走向灞河與渭河交匯處，留意荷花和蘆葦間的白鷺。",
   "map.stops.ba-greenway.name": "灞河綠道",
-  "map.stops.ba-greenway.description": "沿紅色騎行道向北，從岸邊木平臺遠望長安書院。"
+  "map.stops.ba-greenway.description": "沿紅色騎行道向北，從岸邊木平臺遠望長安書院。",
+  "map.stops.xjtu-gate.name": "西安交大北門",
+  "map.stops.xjtu-gate.description": "穿過弧形門楣，沿林蔭道走到飲水思源碑和老教學樓。",
+  "map.stops.xjtu-library.name": "錢學森圖書館",
+  "map.stops.xjtu-library.description": "從廣場望向鐘樓，走上臺階進入圖書館南門廳。",
+  "map.stops.xjtu-tower.name": "騰飛塔",
+  "map.stops.xjtu-tower.description": "沿林蔭道走到騰飛塔下，看看水池兩岸的垂柳。"
 }

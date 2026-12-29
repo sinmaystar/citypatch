@@ -158,5 +158,11 @@
   "map.stops.chanba-reeds.name": "Wetland boardwalk",
   "map.stops.chanba-reeds.description": "Follow the boardwalk towards the meeting of the Ba and Wei rivers. Look for egrets among the reeds.",
   "map.stops.ba-greenway.name": "Ba River greenway",
-  "map.stops.ba-greenway.description": "Ride north on the red track. You can see Chang’an Academy from the wooden pier."
+  "map.stops.ba-greenway.description": "Ride north on the red track. You can see Chang’an Academy from the wooden pier.",
+  "map.stops.xjtu-gate.name": "Xi’an Jiaotong University North Gate",
+  "map.stops.xjtu-gate.description": "Walk under the curved canopy towards the fountain and the old classrooms.",
+  "map.stops.xjtu-library.name": "Qian Xuesen Library",
+  "map.stops.xjtu-library.description": "Cross the square beneath the clock tower and step inside the south lobby.",
+  "map.stops.xjtu-tower.name": "Tengfei Tower",
+  "map.stops.xjtu-tower.description": "Follow the avenue to the garden terrace beside the pond."
 }

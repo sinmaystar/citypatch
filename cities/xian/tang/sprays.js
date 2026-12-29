@@ -56,7 +56,7 @@ const vertexShader=`
   uniform float pressure;
   varying vec3 mist;
   varying vec4 ribbon;
-  varying float density;
+  varying float density,vertical;
   void main(){
     float q=head.w;
     float x=(source.x-${axis})/26.325;
@@ -106,6 +106,11 @@ const vertexShader=`
     float a=dot(axis,axis);
     axis=a<.0001?vec3(1.,0.,0.):axis*inversesqrt(a);
     p+=axis*(width+min(.154,range*.000421))*position.x;
+    vertical=mainPipe?1.:0.;
+    if(mainPipe){
+      float crown=1.-smoothstep(.037,.317,abs(f-.5));
+      p.y+=width*position.x*crown*(.361*fleck+.233*sin(4.*sgTime+q));
+    }
     vec3 lamps=electric(stages(sgTime),x,run);
     vec3 light=mix(vec3(.592,.787,.858),lamps,sgNight);
     float aerial=1.-exp(-pow(range*sgHaze,2.));
@@ -132,7 +137,7 @@ const fragmentShader=`
   uniform sampler2D grit;
   varying vec4 ribbon;
   varying vec3 mist;
-  varying float density;
+  varying float density,vertical;
   void main(){
     if(ribbon.z<0.){
       float r=dot(ribbon.xy,ribbon.xy);
@@ -151,7 +156,12 @@ const fragmentShader=`
       float scatter=mix(.856+.47*spray,.596+1.17*spray,crest);
       scatter=mix(scatter,.189+1.881*spray,falling);
       float shaft=mix(.207+.586*body,.152+.416*body,crest);
+      // Near the top of a vertical jet a small variation in exit speed
+      // spreads the turning points of the droplets over several heights.
+      float edge=.077*ribbon.x*ribbon.x;
+      float cap=smoothstep(.003,.162,abs(ribbon.y-.5)+.081*spray-edge);
       float weight=density*clamp(shaft*flecks*scatter,0.,.867);
+      weight*=mix(1.,cap,vertical);
       vec3 light=(.543+.609*body)*mist;
       light+=vec3(.128,.172,.241)*body*(.773+.38*spray);
       gl_FragColor=vec4(light,weight);

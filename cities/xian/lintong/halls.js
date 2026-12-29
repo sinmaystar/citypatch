@@ -31,11 +31,11 @@ function panels(g,p,w,d,gap,bays,front){
       // Grey masonry at the foot, lime plaster between the posts, dark
       // lattice beneath the deep eaves. Plain rear bays keep the light out.
       g.box((l+r)/2,-(inside?0:1.96),z-.16,span,.48+(inside?0:1.96),.32,C.brick)
-      const longyin=p.label==='longyin'&&front
+      const longyin=p.plaqueId==='longyin'&&front
       g.wall(l,.469,r,top+.28,z-.046,longyin?C.railRed:C.plaster,undefined,wallShade)
       if(inside)g.wall(r,.469,l,top+.28,z-.276,C.inside,undefined,whiteShade)
       const side=j===0||j===bays-1
-      const blank=side&&!front||!inside&&!front&&!p.label
+      const blank=side&&!front||!inside&&!front&&!p.plaqueId
       if(!blank&&g.level>0){
         if(longyin){
           g.box((l+r)/2,.49,z-.067,span-.14,.443,.156,C.grey)
@@ -44,7 +44,7 @@ function panels(g,p,w,d,gap,bays,front){
           for(let i=1;i<4;i++)g.box(l+span*i*.25,1.19,z+.131,.089,top-1.691,.099,C.railRed)
           g.box((l+r)/2,1.111,z+.074,span-.109,.158,.17,C.railRed)
         }else if(front&&!inside&&g.level>1)lattice(g,l+.136,r-.136,.113,top-.352,z+.043)
-        else if(p.label==='five'||!side)windows(g,l+.31,r-.31,1.068,top-.267,z+.029)
+        else if(p.plaqueId==='five'||!side)windows(g,l+.31,r-.31,1.068,top-.267,z+.029)
         else g.box((l+r)/2,.63,z+.035,span,.096,.132,C.red)
       }
       if(inside&&g.level>=1){
@@ -81,7 +81,7 @@ function panels(g,p,w,d,gap,bays,front){
       if(j===bays-1)bracket(g,r,top-.132,z,false,fine&&front)
       if(front&&fine&&span>3.07)bracket(g,(l+r)/2,top-.149,z,false,true)
     }
-    if(front&&g.level>=1&&p.label!=='longyin'&&j!==0&&j<bays-1&&abs((r+l)/2)>1.76&&p.storey){
+    if(front&&g.level>=1&&p.plaqueId!=='longyin'&&j!==0&&j<bays-1&&abs((r+l)/2)>1.76&&p.storey){
       lamp(g,(l+r)*.5,p.eave-1.689,z+.615,.185)
     }
   }
@@ -98,7 +98,7 @@ function panels(g,p,w,d,gap,bays,front){
         if(fine&&front)g.box(x,p.eave-.307,z+1.156,.078,.081,.039,C.rail)
       }
     }
-    if(front&&p.label&&p.label!=='longyin')tablet(g,p.label,0,p.eave-1.37,z+.52,min(3.39,w*.38),.881)
+    if(front&&p.plaqueId&&p.plaqueId!=='longyin')tablet(g,p.plaqueId,0,p.eave-1.37,z+.52,min(3.39,w*.38),.881)
   }
 }
 
@@ -200,8 +200,8 @@ export function hall(batch,p){
   const g=batch.facade(p)
   if(p.doors&&batch.level>=0){
     chamber(g,p)
-    if(p.label==='longyin')overlook(g)
-    if(p.label==='five')writingRoom(g)
+    if(p.plaqueId==='longyin')overlook(g)
+    if(p.plaqueId==='five')writingRoom(g)
   }else{
     g.box(0,-16,0,p.w,16,p.d,C.brick)
     g.box(0,-.294,0,p.w+.371,.275,p.d+.311,C.stone)
@@ -211,7 +211,7 @@ export function hall(batch,p){
   if(batch.level>=0)sides(p,(i,w,d,gap,n)=>{
     const front=p.doors?!!gap:i===2||i===0&&p.storey
     const g=batch.facade(p,i)
-    if(!p.doors&&!p.label&&!p.storey)g.level=min(g.level,front&&p.u> -40?1:0)
+    if(!p.doors&&!p.plaqueId&&!p.storey)g.level=min(g.level,front&&p.u> -40?1:0)
     if(!front&&!p.doors)g.level=min(g.level,1)
     panels(g,p,w,d,gap,n,front)
   })

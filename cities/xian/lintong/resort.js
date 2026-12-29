@@ -31,7 +31,7 @@ export function sides(p,fn){
 
 export function hall(s,u,v,w,d,eave,options={}){
   const {angle=0,y,...spec}=options
-  const {doors,label,storey}=spec
+  const {doors,plaqueId,storey}=spec
   const p=s.add('hall',u,v,w,d,y,angle)
   p.terrace=v>111&&u> -16&&u<113
   s.halls.push(p)
@@ -69,8 +69,8 @@ export function hall(s,u,v,w,d,eave,options={}){
     }
     area.block(p,0,2.364,4.72,.81,3.116)
   }
-  if(label==='longyin')area.block(p,0,.29,6.61,.59,2.55)
-  if(label==='five')for(const j of [-1,1]){
+  if(plaqueId==='longyin')area.block(p,0,.29,6.61,.59,2.55)
+  if(plaqueId==='five')for(const j of [-1,1]){
     area.block(p,j*7.38,1.27,7.48,3.6,1.12)
     area.block(p,j*8.16,-2.47,5.9,1.15,1.1)
   }
@@ -78,7 +78,7 @@ export function hall(s,u,v,w,d,eave,options={}){
 }
 
 function bath(s,name,u,v,w,d,a,b,doors,angle=0){
-  const p=hall(s,u,v,w,d,4.57,{doors,angle,bays:5,label:name,bath:true,hip:true,rise:3.05})
+  const p=hall(s,u,v,w,d,4.57,{doors,angle,bays:5,plaqueId:name,bath:true,hip:true,rise:3.05})
   const cut=s.add('spring',u,v,a,b,p.y)
   cut.name=name
   // The conservation rail is only waist-high. Its footprint prevents a
@@ -117,7 +117,7 @@ function gateways(s){
   hall(s,22.58,-88.3,7.9,6.7,4.36,{y:gateway,hip:true})
   hall(s,-50.63,-54.65,9.7,8.7,4.1,{y:459.29})
   hall(s,-40.79,-54.43,9.52,4.74,3.93,{y:459.19})
-  hall(s,-30.89,-53.78,9.98,10.23,4.88,{y:459.34,label:'chenxiang',hip:true})
+  hall(s,-30.89,-53.78,9.98,10.23,4.88,{y:459.34,plaqueId:'chenxiang',hip:true})
   hall(s,81.24,-66.24,37.88,17.8,7.18,{y:458.54,hip:true,bays:9,storey:true,rise:6.4})
   for(const i of [-1,1])hall(s,81.24+18.43*i,-48.51,14.71,7.42,4.27,{y:458.83,angle:PI/2})
 }
@@ -131,12 +131,12 @@ function western(s){
     pavilion(s,centre+spacing*i,pavilions,shelter.r,{y,double:true,...shelter})
   }
   hall(s,longyin.u,longyin.v,longyin.w,longyin.d,longyin.eave,
-    {doors:[2],gap:2.51,bays:5,storey:true,rise:longyin.rise,label:'longyin'})
+    {doors:[2],gap:2.51,bays:5,storey:true,rise:longyin.rise,plaqueId:'longyin'})
   // The additional west terrace is inferred from the view across the
   // lake. Keep the surveyed walking path to its east open.
   const {u,v,w,d,eave,rise}=gallery
   hall(s,u,v,w,d,eave,{y:s.height(-32,21)+.151,doors:[2],gap:2.378,bays:3,hip:true,rise,gallery:true})
-  hall(s,43.93,28.85,22.51,17.43,6.53,{bays:7,storey:true,hip:true,rise:6.94,label:'yuwang',y:461.15})
+  hall(s,43.93,28.85,22.51,17.43,6.53,{bays:7,storey:true,hip:true,rise:6.94,plaqueId:'yuwang',y:461.15})
   hall(s,116.22,-.55,46.4,10.21,6.77,{bays:11,hip:true})
   hall(s,97.87,23.44,5.4,5.27,3.92,{y:463.16})
   hall(s,141.38,53.44,18.9,5.47,4.82)
@@ -192,11 +192,11 @@ function westSlope(s){
 }
 
 function huanyuan(s){
-  hall(s,115.3,108.82,25.86,8.66,4.2,{label:'five',doors:[2],bays:5,hip:false})
+  hall(s,115.3,108.82,25.86,8.66,4.2,{plaqueId:'five',doors:[2],bays:5,hip:false})
   hall(s,134.85,102.57,10.73,3.84,3.52)
-  hall(s,104.17,91.8,5.52,10.82,4.08,{y:469.67,label:'yangfei'})
-  hall(s,115.33,80.88,8.31,6.17,4.12,{label:'hehua',hip:true})
-  hall(s,134.51,80.98,8.27,8.76,4.45,{label:'bailian',hip:true})
+  hall(s,104.17,91.8,5.52,10.82,4.08,{y:469.67,plaqueId:'yangfei'})
+  hall(s,115.33,80.88,8.31,6.17,4.12,{plaqueId:'hehua',hip:true})
+  hall(s,134.51,80.98,8.27,8.76,4.45,{plaqueId:'bailian',hip:true})
   pavilion(s,144.16,81.08,2.21,{eave:3.47,rise:2.76})
   pavilion(s,148.24,108.64,2.61,{eave:3.78,rise:3.29})
   s.walk(102.72,100.13,139,100.13,469.54,2.3)

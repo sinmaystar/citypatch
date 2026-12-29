@@ -50,14 +50,14 @@ function cloister(h){
   const t=h.temple
   h.origin=t
   h.pad(...h.area.point(t,12,-7),70,89,t.angle,t.y)
-  hall(h,.1,17.37,19.83,11.11,5.61,{bays:5,label:'laomu',hip:true,rise:3.89})
+  hall(h,.1,17.37,19.83,11.11,5.61,{bays:5,plaqueId:'laomu',hip:true,rise:3.89})
   hall(h,0,30.73,18.99,8.97,4.73,{bays:5})
-  hall(h,-.31,-13.84,24.31,15.44,5.17,{bays:7,doors:[0,2],gap:3.14,hip:true,label:'lishan'})
+  hall(h,-.31,-13.84,24.31,15.44,5.17,{bays:7,doors:[0,2],gap:3.14,hip:true,plaqueId:'lishan'})
   hall(h,-17.04,18.7,30.81,5.68,3.76,{angle:-PI/2,bays:9})
   hall(h,18.34,-12.27,17.66,6.12,4.06,{angle:PI/2,bays:5})
   hall(h,18.67,17.92,29.89,6.35,4.1,{angle:PI/2,bays:7})
   hall(h,34.52,17.13,23.66,11.43,4.25,{angle:PI/2,bays:5,hip:true})
-  hall(h,-1.8,-47.59,33.84,6,4.77,{bays:7,storey:true,doors:[0,2],label:'gate',rise:4.86})
+  hall(h,-1.8,-47.59,33.84,6,4.77,{bays:7,storey:true,doors:[0,2],plaqueId:'gate',rise:4.86})
   for(const i of [-1,1])hall(h,i*18.87,-36.36,14.71,4.63,3.63,{bays:3,angle:i*PI/2})
   for(const v of [3.02,8.31,-24.72,-41.9])h.area.visitors(t,-12,v,12,v,()=>t.y,6.11,false)
   for(const u of [-8.21,7.27])for(const v of [-37.68,-29.61,6.65]){
@@ -80,7 +80,7 @@ function hillside(h){
   h.origin=up[6]
   h.gate(0,0,'zhaoyang',-.294)
   h.origin={x:24525.75,z:-11399.375,y:496.84,angle:-.553}
-  hall(h,0,0,38.2,35.74,9.51,{bays:9,hip:true,label:'yaoguang',storey:true,rise:9.83})
+  hall(h,0,0,38.2,35.74,9.51,{bays:9,hip:true,plaqueId:'yaoguang',storey:true,rise:9.83})
   h.origin={x:24480.1,z:-11358.5,y:506.19,angle:-.368}
   hall(h,0,0,10.87,6.61,3.98,{bays:3})
   const p=up[14]
@@ -119,9 +119,9 @@ export class Ridge extends Incline{
     const [x,z]=this.area.point(this.origin,u,v)
     return this.area.add(kind,x,z,{u,v,w,d,y,palace:true,angle:angle+this.origin.angle})
   }
-  gate(u,v,label,angle=0){
+  gate(u,v,plaqueId,angle=0){
     const p=this.add('hillGate',u,v,4.71,1.94,undefined,angle)
-    p.label=label
+    p.plaqueId=plaqueId
     for(const i of [-1,1])this.area.block(p,i*1.72,0,.452,.46,3.71,-5.5)
     this.area.roof(p,0,0,4.71,1.94,5.38,3.37)
   }

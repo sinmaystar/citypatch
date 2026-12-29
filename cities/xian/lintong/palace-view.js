@@ -25,7 +25,7 @@ export function drawGardens(root,data,parts,level,u){
     else if(site.mountain)approach(batch,site)
     else if(site.kind==='basin')water(root,site,u)
     else{
-      const soft=site.kind==='pavilion'&&!site.double||site.kind==='hall'&&!site.label&&!site.bath
+      const soft=site.kind==='pavilion'&&!site.double||site.kind==='hall'&&!site.plaqueId&&!site.bath
       if(soft)batch.level=Math.min(level,1)
       draw[site.kind](batch,site)
       batch.level=level

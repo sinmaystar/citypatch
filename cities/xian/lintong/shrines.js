@@ -25,7 +25,7 @@ export function hillGate(batch,p){
         lamp(f,j*2.14,3.107,.426,.154)
       }
     }
-    tablet(f,p.label,0,3.197,.381,2.484,.816)
+    tablet(f,p.plaqueId,0,3.197,.381,2.484,.816)
   }
   roof(batch,{...p,eave:4.56,ridge:5.867,hip:true})
 }

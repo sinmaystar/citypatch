@@ -20,7 +20,7 @@ function ridgeEnd(g,x,y,r,side){
 // Shared edge rule for all four sweeps. A gable is a shortened hip with
 // a triangular plaster field above it. Lower storeys end in a level band.
 function sweep(batch,p,w,d,y,rise,kick,hip,shoulder){
-  const level=p.label||p.storey?batch.level:min(1,batch.level)
+  const level=p.plaqueId||p.storey?batch.level:min(1,batch.level)
   const lower=!!shoulder
   const end=hip||lower?1:.43
   const l=level<0?1:level===0?2:level===2?6:3
@@ -29,9 +29,9 @@ function sweep(batch,p,w,d,y,rise,kick,hip,shoulder){
   const dx=lower?w-shoulder[0]:min(d,w*.781)
   const dz=lower?d-shoulder[1]:d
   const edge=w+d>18?.249:.184
-  const tile=lower&&p.label==='longyin'?C.silver:p.storey?C.charcoal:C.roof
+  const tile=lower&&p.plaqueId==='longyin'?C.silver:p.storey?C.charcoal:C.roof
   const h=t=>y+rise*t*(.462+.538*t)
-  const detail=level===2&&!!(p.label||p.bath)
+  const detail=level===2&&!!(p.plaqueId||p.bath)
   const roof=(a,b,width,side)=>(u,t,s=0)=>{
     const extent=a-(side?b*t:b*min(t,end))
     const v=width-(side?dx:dz)*t
@@ -121,7 +121,7 @@ export function roof(batch,p){
     sweep(batch,p,w/2+over,d/2+over,eave,ridge-eave,.53,p.hip)
     return
   }
-  const longyin=p.label==='longyin'
+  const longyin=p.plaqueId==='longyin'
   const a=w*(longyin?.289:.391),b=d*.349
   const ceiling=eave+(longyin?1.339:1.294)
   const high=eave+(longyin?2.429:2.79)
@@ -139,7 +139,7 @@ export function roof(batch,p){
         g.box(0,ceiling+.012,z+.451,.56,high-ceiling-.076,.077,C.umber)
         for(let k=0;k<3;k++){
           const y=high-.081-k*.308
-          g.wall(-.136,y-.279,.136,y,z+.497,sign(p.label,C.gold),[k/3,0,(k+1)/3,1])
+          g.wall(-.136,y-.279,.136,y,z+.497,sign(p.plaqueId,C.gold),[k/3,0,(k+1)/3,1])
         }
       }
     }else if(batch.level>=1)windows(g,-x+.28,x-.28,ceiling+.24,high-.56,z+.076)

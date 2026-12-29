@@ -9,7 +9,7 @@ import {outlook} from '../terrain/outlook.js'
 import {massing} from '../terrain/massing.js'
 import {drawCanopy} from '../canopy/render.js'
 import {drawZhonglou} from '../zhonglou/view.js'
-import {blocks} from '../../../src/models/survey/blocks.js'
+import {drawBlocks} from '../blocks/view.js'
 import {drawPaving} from '../streets/paving.js'
 
 export class XiAnTiles extends SurveyStream{
@@ -43,7 +43,7 @@ export class XiAnTiles extends SurveyStream{
       yield
     }
     if(level>=0&&tile.buildings.length){
-      blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
+      drawBlocks(root,data,tile,level,this.uniforms)
       root.userData.mask=tile.id
     }
     if(level>=0){

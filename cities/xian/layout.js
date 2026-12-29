@@ -13,6 +13,7 @@ import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
+import {refineBlocks} from './blocks/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -87,6 +88,7 @@ function reserve(data){
 export function layoutSurface(bytes,description,extra){
   const data=new Xian(bytes,description,extra)
   const reserved=reserve(data)
+  refineBlocks(data,reserved)
   gates(data)
   roundabout(data)
   bridges(data)

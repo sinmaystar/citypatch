@@ -12,7 +12,8 @@
   "heritage": {
     "test/xian-heritage.mjs": {},
     "test/xian-ramparts.mjs": {},
-    "test/xian-zhonglou.mjs": {}
+    "test/xian-zhonglou.mjs": {},
+    "test/xian-blocks.mjs": {}
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {}

@@ -7,11 +7,13 @@ const wheelRadius=.238
 const charcoal=0x202328,tire=0x171717,steel=0xb2b4b0
 const umbrellas=[0x326582,0x6b2d45,0xae7d68,0x36444e,0x62928c,0xb5c5cb,0x1e242f,0xcb464a]
 
-function parasol(k){
+function parasol(k,simple=false){
   const hub=[.071,2.109,-.064]
-  k.rod(charcoal,[.191,1.137,-.309],hub,.009)
-  k.rod(charcoal,[.189,1.116,-.314],[.174,1.281,-.277],.016)
-  k.rod(charcoal,hub,[.069,2.154,-.061],.012)
+  k.rod(charcoal,[.191,1.137,-.309],hub,.009,.009,simple?3:5)
+  if(!simple){
+    k.rod(charcoal,[.189,1.116,-.314],[.174,1.281,-.277],.016)
+    k.rod(charcoal,hub,[.069,2.154,-.061],.012)
+  }
   for(let j=0;j<10;j++){
     const a=tau*j/10
     const panel=(r,u)=>{
@@ -19,6 +21,12 @@ function parasol(k){
       const sag=sin(u*Math.PI)
       const spread=r*(.56-.028*sag)
       return [hub[0]+spread*sin(phi),hub[1]-.199*r*r-.04*sag*r*r-.035*r*sin(phi),hub[2]+spread*cos(phi)]
+    }
+    if(simple){
+      const left=panel(.59,0),right=panel(.59,1)
+      k.face(0xffffff,hub,left,right,null,.931)
+      k.face(0xffffff,left,panel(1,0),panel(1,1),right,.874)
+      continue
     }
     for(let u=0;u<1;u+=.5){
       for(let i=0;i<3;i++){
@@ -165,7 +173,9 @@ function prop(scene,limit,draw){
 
 export function gear(scene,limit){
   const bikes=prop(scene,limit,scooter),canopy=prop(scene,limit,parasol)
-  const group=[bikes,canopy],motion=new WeakMap()
+  const far=prop(scene,limit,k=>parasol(k,true))
+  far.castShadow=false
+  const group=[bikes,canopy,far],motion=new WeakMap()
   const spin=bikes.geometry.attributes.spin
   const root=new T.Object3D(),color=new T.Color()
   for(const mesh of group){
@@ -173,7 +183,7 @@ export function gear(scene,limit){
     mesh.name='Street / '+(mesh===bikes?'delivery':'umbrellas')
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   }
-  return function draw(actors){
+  return function draw(actors,eye){
     for(const mesh of group)mesh.count=0
     for(const a of actors){
       const rides=a.role==='courier'
@@ -197,8 +207,10 @@ export function gear(scene,limit){
       }else{
         root.scale.set(a.width,a.height,a.width)
         root.updateMatrix()
-        canopy.setColorAt(canopy.count,color.set(umbrellas[a.seed%umbrellas.length]))
-        canopy.setMatrixAt(canopy.count++,root.matrix)
+        const distant=eye&&(eye.x-a.x)**2+(eye.y-a.y-1)**2+(eye.z-a.z)**2>31**2
+        const roof=distant?far:canopy
+        roof.setColorAt(roof.count,color.set(umbrellas[a.seed%umbrellas.length]))
+        roof.setMatrixAt(roof.count++,root.matrix)
       }
     }
     if(bikes.count)spin.needsUpdate=true

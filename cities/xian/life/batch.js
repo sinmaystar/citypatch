@@ -58,6 +58,7 @@ export function crowdBatch(scene,limit,u,layer=0){
     // projects to about one pixel at 4.6 m. Give both transitions a
     // small margin so a swaying camera does not switch back every step.
     const portrait=layer===5?3.4:u?.compact?.value?3.9:4.6
+    const horizon=u?.compact?.value?19:23
     const count=min(actors.length,limit)
     for(let i=0;i<count;i++){
       const actor=actors[i]
@@ -70,7 +71,7 @@ export function crowdBatch(scene,limit,u,layer=0){
       const {height,width,rhythm,palette}=state
       const distance=hypot(eye.x-x,eye.z-z,eye.y-y-1)
       const detail=state.detail=actor.style!==5&&distance<portrait+(state.detail?.36:0)
-      state.far=distance>(state.far?30:31)
+      state.far=distance>horizon+(state.far?0:1)
       const style=state.far?5:actor.style
       const key=style+(detail?0:32)
       let mesh=batches.get(key)

@@ -6,6 +6,7 @@ import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {installLife} from '../cities/xian/life/layout.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
+import {gear} from '../cities/xian/life/props.js'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
 import {create} from '../plugins/encounters/index.js'
 import settings from '../cities/xian/plugins/encounters.json' with {type:'json'}
@@ -79,6 +80,11 @@ assert.equal(colour.reduce((n,m)=>n+m.count,0),across.length)
 assert.ok(colour.reduce((n,m)=>n+m.geometry.index.count*m.count/3,0)<350*across.length)
 assert.ok(shown.some(m=>m.material.transparent&&m.count>=across.length),'No contact across the avenue')
 distant.dispose()
+const props=gear(street,across.length)
+props(across.map(a=>({...a,width:1,height:1,umbrella:true})),eye)
+const umbrellas=street.children.filter(m=>m.visible)
+assert.equal(umbrellas.reduce((n,m)=>n+m.count,0),across.length)
+assert.ok(umbrellas.every(m=>!m.castShadow&&m.geometry.index.count/3<=40))
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const layout=layoutSurface(bytes,survey)
@@ -241,6 +247,46 @@ for(const compact of [true,false]){
   assert.ok(life.walkers.length<=service.limit)
 }
 console.log('Visitors remain visible from across the five traffic lanes at both detail settings')
+
+for(const compact of [true,false]){
+  const city=pedestrians(data,compact)
+  const everyone=()=>[...life.walkers,...city.distant]
+  const bell=data.heritage.find(h=>h.id==='bell')
+  const terrace={x:bell.x,y:bell.y+bell.deck+9,z:bell.z+9}
+  city.update(0,terrace,17.49,0)
+  const avenue=everyone().filter(a=>a.z>130&&a.z<235)
+  assert.ok(avenue.filter(a=>a.x> -105&&a.x< -80).length>=8,'Empty hotel pavement')
+  assert.ok(avenue.filter(a=>a.x> -46&&a.x< -18).length>=12,'Empty Kaiyuan pavement')
+  assert.ok(avenue.some(a=>a.partner&&avenue.some(b=>b.seed===a.partner&&b.pace===a.pace)),'No one walks together')
+  const last=new Map()
+  let moving=0
+  for(let i=0;i<=16;i++){
+    const t=i*.081
+    city.update(t,terrace,17.49,0)
+    for(const actor of avenue){
+      const a=city.blend(actor,t)
+      const prev=last.get(actor)
+      if(prev){
+        const step=Math.hypot(a.x-prev.x,a.z-prev.z)
+        assert.ok(step<.26,'Walker skipped a step')
+        if(step>.036)moving++
+      }
+      last.set(actor,{x:a.x,z:a.z})
+      assert.ok(Math.abs(data.surface(a.x,a.z,a.y+.19)-a.y)<.052,'Lost the pavement')
+      assert.ok(!data.push({x:a.x,z:a.z},a.y,.32,1.78,.17),'Walked through an obstacle')
+    }
+  }
+  assert.ok(moving>avenue.length*3,'The avenue is standing still')
+  const day=everyone().length
+  city.update(2,terrace,2.5,0)
+  assert.ok(everyone().length<.5*day,'The daytime crowd stayed overnight')
+  const drum=data.heritage.find(h=>h.id==='drum')
+  city.update(3,{x:drum.x+22,y:drum.y+drum.deck,z:drum.z+15},16,.82)
+  const square=everyone().filter(a=>a.x> -350&&a.x< -148&&a.z> -90&&a.z< -25)
+  assert.ok(square.length>=24&&square.some(a=>a.umbrella),'Missing visitors in the rainy square')
+  assert.ok(life.walkers.length<=city.limit&&city.distant.length<=city.farLimit)
+  console.log('People on South Street and in the square',compact?'compact':'full',avenue.length,square.length)
+}
 
 const mallJourney=[
   [53,4042,417.5],[53,3998,417.94],[25,3992,408.5],

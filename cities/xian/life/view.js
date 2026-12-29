@@ -20,9 +20,9 @@ function visibility(a,p,eye){
 export function streetLife(scene,data,u,compact){
   const {life}=data
   const people=pedestrians(data,compact)
-  const batch=crowdBatch(scene,people.limit+life.stalls.length+(data.districts?.vendorLimit??0),u)
+  const batch=crowdBatch(scene,people.limit+people.farLimit+life.stalls.length+(data.districts?.vendorLimit??0),u)
   const stalls=kiosks(scene,data)
-  const accessories=gear(scene,people.limit)
+  const accessories=gear(scene,people.limit+people.farLimit)
   const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()
   function update(t,camera,p){
     const hour=u.sgHour.value
@@ -32,12 +32,16 @@ export function streetLife(scene,data,u,compact){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const underground=data.passage?.sealed(camera.position)
-    for(const person of life.walkers){
+    for(const group of [life.walkers,people.distant])for(const actor of group){
+      const person=people.blend(actor,t)
       if(underground&&person.y>data.passage.roof)continue
       body.center.set(person.x,person.y+.93,person.z)
       body.radius=1.48
       if(!view.intersectsSphere(body))continue
-      person.opacity=visibility(person,p,camera.position)
+      const distance=(person.x-p.x)**2+(person.z-p.z)**2
+      const range=1-smoothstep(distance,(people.extent-54)**2,people.extent**2)
+      const arrived=actor.joined===undefined?1:smoothstep(t-actor.joined,0,.89)
+      person.opacity=visibility(person,p,camera.position)*range*arrived
       if(person.opacity>.025)visible.push(person)
     }
     if(!underground){
@@ -45,7 +49,7 @@ export function streetLife(scene,data,u,compact){
       data.districts?.vendors(visible,p,hour)
     }
     batch.draw(visible,t,camera.position)
-    accessories(visible)
+    accessories(visible,camera.position)
   }
   return {update}
 }

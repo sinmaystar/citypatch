@@ -152,9 +152,11 @@ export function pose(person,state,t,rows,start){
   const yaw=.103*stride+.043*idle
   const torso=bones[0].makeRotationFromEuler(angles.set(lean+.012*breath,yaw,roll)).setPosition(sway,waist,0)
   const glance=.157*sin(t*.82+rhythm)+.093*idle+.079*sin(.53*t+2.57*rhythm)
-  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*glance
+  const friend=(person.glance??0)*max(0,sin(t*.874+rhythm))
+  state.turn=(state.turn??0)*(1-change)+friend*change
+  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance+state.turn)
   const pitch=style===1||style===4?-.468:role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
-  const nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch
+  const nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch*(1-abs(state.turn))
   joint.makeRotationFromEuler(angles.set(nod-.63*lean+.021*breath,look-.82*yaw,-.74*roll))
   bones[1].multiplyMatrices(torso,joint.setPosition(0,.697,-.022))
   bones[12].identity()

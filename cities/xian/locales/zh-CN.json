@@ -134,5 +134,9 @@
   "map.stops.huaqing.name": "华清宫 · 九龙湖",
   "map.stops.huaqing.description": "沿湖岸走到石阶前，望向骊山脚下的龙吟榭。",
   "map.stops.royal-baths.name": "唐华清宫御汤遗址",
-  "map.stops.royal-baths.description": "进殿看海棠汤，穿过庭院登上石阶，参观星辰汤和尚食汤。"
+  "map.stops.royal-baths.description": "进殿看海棠汤，穿过庭院登上石阶，参观星辰汤和尚食汤。",
+  "map.stops.expo-greenhouse.name": "世博园自然馆",
+  "map.stops.expo-greenhouse.description": "沿石径走入自然馆，在折面玻璃屋顶下绕中庭一圈。",
+  "map.stops.expo-lookout.name": "创意馆观景台",
+  "map.stops.expo-lookout.description": "穿过架空展厅下方，天黑后到湖边看长安塔的倒影。"
 }

@@ -113,3 +113,11 @@ The arched covers at the two South Street stairs use the profiles visible in [Da
 ### South Gate Square
 
 The [aerial view](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/night4.png) shows a straight paved path between lawns, widening at the subway stairs. The [view north from the plaza](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/121508.webp) informed the canopy, turnstiles and sightline through the entrance. The widths, paving courses, lamp spacing and equipment are estimates. The two subway exits and the outer gate retain their map positions.
+
+### Expo Park and the Olympic Centre
+
+The footprints and orientation of the three sports venues, reservoir shores and exhibition halls come from the map. The [2021 view of Chang’an Tower](https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E5%AE%89%E4%B8%96%E5%9B%AD%E4%BC%9A%E9%95%BF%E5%AE%89%E5%A1%94.jpg) and the [2011 view](https://commons.wikimedia.org/wiki/File:Chang%27an_Tower.jpg) guided the silhouette and night lighting. Seven galleries alternate with stair landings inside a thirteen-level, approximately 99 m tower. The exhibition halls have an accessible lookout and a planted court. The upper exhibit rooms remain scenery. The park paths, lift, pool, court and spectator seating use estimated dimensions inside the mapped footprints.
+
+### Huaqing Palace
+
+The dry Haitang bath uses the reported 3.6 m by 2.9 m dimensions, two levels and eighteen stone sections from a [published Xi’an attraction description](https://github.com/Diraw/Data-Collection-Process-for-the-2024-Huashu-Cup-C-Problem/blob/6061ddfdad052974622843b6bc29b975f6033a09/数据处理/西安.csv). The lake, gate and hall placement follow the survey and photographs. Stair levels, visitor paths, roof construction, stone ornaments and interiors are estimates. The carving and the figure in the courtyard are original interpretations.

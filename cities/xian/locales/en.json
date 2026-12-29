@@ -134,5 +134,9 @@
   "map.stops.huaqing.name": "Nine Dragons Lake",
   "map.stops.huaqing.description": "Follow the lakeside path to the stone steps facing Longyin Pavilion at the foot of Mount Li.",
   "map.stops.royal-baths.name": "Tang Imperial Baths",
-  "map.stops.royal-baths.description": "Enter the hall to see the flower-shaped Haitang bath. Cross the courtyard and climb the steps to the upper baths."
+  "map.stops.royal-baths.description": "Enter the hall to see the flower-shaped Haitang bath. Cross the courtyard and climb the steps to the upper baths.",
+  "map.stops.expo-greenhouse.name": "Expo Conservatory",
+  "map.stops.expo-greenhouse.description": "Take the stone path into the conservatory and loop around the planted court beneath the folded glass roof.",
+  "map.stops.expo-lookout.name": "Expo Gallery Lookout",
+  "map.stops.expo-lookout.description": "Walk under the raised gallery and look for Chang’an Tower reflected in the lake after dusk."
 }

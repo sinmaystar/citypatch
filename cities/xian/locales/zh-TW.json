@@ -134,5 +134,9 @@
   "map.stops.huaqing.name": "華清宮 · 九龍湖",
   "map.stops.huaqing.description": "沿湖岸走到石階前，望向驪山腳下的龍吟榭。",
   "map.stops.royal-baths.name": "唐華清宮御湯遺址",
-  "map.stops.royal-baths.description": "進殿看海棠湯，穿過庭院登上石階，參觀星辰湯和尚食湯。"
+  "map.stops.royal-baths.description": "進殿看海棠湯，穿過庭院登上石階，參觀星辰湯和尚食湯。",
+  "map.stops.expo-greenhouse.name": "世博園自然館",
+  "map.stops.expo-greenhouse.description": "沿石徑走入自然館，在折面玻璃屋頂下繞中庭一圈。",
+  "map.stops.expo-lookout.name": "創意館觀景臺",
+  "map.stops.expo-lookout.description": "穿過架空展廳下方，天黑後到湖邊看長安塔的倒影。"
 }

@@ -19,7 +19,7 @@ export function findArrival(space,name,x,z){
       const score=road?(road.f.type===20?-8:1)+road.d:20
       if(score<rank){
         rank=score
-        best={name,x:u,z:v,yaw:-a,pitch:.09,label:distance?msg('atlas.near',{distance:Math.round(distance)}):msg('atlas.exact')}
+        best={name,x:u,y,z:v,yaw:-a,pitch:.09,label:distance?msg('atlas.near',{distance:Math.round(distance)}):msg('atlas.exact')}
       }
     }
     if(best)return best

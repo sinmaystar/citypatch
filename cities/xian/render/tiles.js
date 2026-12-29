@@ -1,3 +1,5 @@
+import {plan} from './plan.js'
+import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {surface} from '../../../src/models/survey/surface.js'
@@ -9,9 +11,12 @@ export class XiAnTiles extends SurveyStream{
     super(data)
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
+    data.anchors=new Set(data.ramparts.tiles.keys())
+    for(const site of data.heritage)data.anchors.add(data.tile(site.x,site.z).id)
   }
-  plan({x,y,z}){
-    return super.plan({x,y:y-this.survey.land(x,z),z})
+  plan(p){return plan(this.survey,this.tiles,p,this.survey.software)}
+  advance(p,force=false){
+    return super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
   }
   *layers(job,p){
     const {tile,x,z,level}=job
@@ -19,6 +24,10 @@ export class XiAnTiles extends SurveyStream{
     if(!tile){
       surface(root,data,x,z,level)
       return
+    }
+    if(data.anchors.has(tile.id)){
+      drawHeritage(root,data,tile,level,this.uniforms)
+      yield
     }
     if(tile.buildings.length)blocks(root,data,tile.buildings,level,p.y-data.land(p.x,p.z)>380)
     if(level>=0&&tile.ways.length){
@@ -30,6 +39,7 @@ export class XiAnTiles extends SurveyStream{
   drop(root){root.removeFromParent();this.discard(root)}
   discard(root){
     root.traverse(child=>{
+      if(child.isInstancedMesh)child.dispose()
       if(child.geometry&&!child.geometry.userData.shared)child.geometry.dispose()
     })
   }

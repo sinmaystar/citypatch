@@ -6,5 +6,9 @@
   "contracts": {
     "test/regional/xian-streets.test.mjs": {},
     "test/regional/xian-climate.test.mjs": {}
+  },
+  "heritage": {
+    "test/xian-heritage.mjs": {},
+    "test/xian-ramparts.mjs": {}
   }
 }

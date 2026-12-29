@@ -1,0 +1,62 @@
+import {key} from '../../../src/engine/survey/data.js'
+
+const {abs,floor,hypot,min,max,ceil}=Math
+const compact=[275,478,782,1250,1800]
+const normal=[368,748,1390,2180,3640]
+
+function level(d,ranges,last){
+  for(let i=0;i<ranges.length;i++){
+    // Retain the previous level for a band wider than a typical camera
+    // orbit. Steering back and forth on a seam must not rebuild a tile.
+    const shift=last==null?0:last>=2-i?32:-26
+    if(d<ranges[i]+shift)return 2-i
+  }
+  return -3
+}
+
+export function plan(data,loaded,p,lightweight){
+  const height=max(0,p.y-data.land(p.x,p.z))
+  const high=height>380
+  const view=high?(lightweight?3620:6500):lightweight?1800:3640
+  const ranges=high?[0,0,540,view*.56,view]:lightweight?compact:normal
+  const wanted=new Map(),jobs=[]
+  function add(key,x,z,level,d,tile){
+    wanted.set(key,level)
+    if(loaded.get(key)?.level===level)return
+    jobs.push({key,x,z,level,tile,priority:d})
+  }
+  const cx=floor(p.x/256),cz=floor(p.z/256),n=ceil(view/256)+1
+  for(let j=cz-n;j<=cz+n;j++)for(let i=cx-n;i<=cx+n;i++){
+    const x=i*256,z=j*256
+    const dx=x+128-p.x,dz=z+128-p.z
+    const d=hypot(dx,dz)
+    if(d>view+32)continue
+    const id=key(i,j),prev=loaded.get(id)?.level
+    const band=level(hypot(d,min(600,height*.74)),ranges,prev)
+    if(band< -2)continue
+    const tile=data.blocks.get(id)
+    const detail=data.anchors.has(id)
+    if(!detail){
+      if(!tile&&band<0)continue
+      if(band===-2&&!tile.buildings.some(f=>f.h>(high?24:42)))continue
+      if(band===-1&&!tile.buildings.length)continue
+    }
+    add(id,x,z,band,d+25, tile??data.tile(x,z))
+  }
+  const size=512,radius=lightweight?(high?14:6):(high?20:12)
+  const {west,east,north,south}=data.bounds
+  const i0=floor(p.x/size),j0=floor(p.z/size)
+  for(let j=j0-radius;j<=j0+radius;j++)for(let i=i0-radius;i<=i0+radius;i++){
+    const x=i*size,z=j*size
+    if(x+size<west||x>=east||z+size<north||z>=south)continue
+    // Distance to the edge prevents the ground becoming coarse at the
+    // corner of the player's own tile, even at low camera height.
+    const d=hypot(max(0,abs(p.x-x-256)-256),max(0,abs(p.z-z-256)-256))
+    if(d>radius*size)continue
+    const detail=lightweight?d<216&&!high?8:d<609?16:d<1220?32:64:
+      d<900&&!high?8:d<2024?16:d<3820?32:64
+    add('ground'+key(i,j),x,z,detail,d)
+  }
+  jobs.sort((a,b)=>b.priority-a.priority)
+  return {jobs,wanted}
+}

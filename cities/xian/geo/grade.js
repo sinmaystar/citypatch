@@ -3,7 +3,8 @@ const terraces=[
   [-60.625,-1.3125,86,135],
   [-384.3,-84.5,39,68],
   [1512.6875,4570.65625,46,83],
-  [-520.44,2240.625,22,44]
+  [-520.44,2240.625,22,44],
+  [1512.75,4832.875,16,47]
 ]
 
 export function blend(a,b,t){
@@ -49,7 +50,7 @@ export function plain(data){
   const sites=terraces.map(([x,z,low,high])=>({x,z,low,high,y:sample(x,z)}))
   return (x,z)=>{
     let y=sample(x,z)
-    if(x>=-600&&x<=1640&&z>=-190&&z<=4690)for(const site of sites){
+    if(x>=-600&&x<=1640&&z>=-190&&z<=4880)for(const site of sites){
       const dx=x-site.x,dz=z-site.z
       if(dx*dx+dz*dz<site.high*site.high){
         y=blend(site.y,y,(hypot(dx,dz)-site.low)/(site.high-site.low))

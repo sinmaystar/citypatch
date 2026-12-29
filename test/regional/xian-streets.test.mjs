@@ -22,10 +22,13 @@ for(const [x,z] of [[-70,232],[-67,643],[-113,2]]){
   const p={x,z,y:space.height(x,z)}
   assert(!space.move(p,0,.1,.34,1.8,.18),'Blocked street at '+[x,z])
 }
-for(const name of ['西安钟楼','西安鼓楼','大雁塔','小雁塔']){
+for(const name of ['西安钟楼','西安鼓楼','大雁塔','小雁塔','永宁门']){
   const [x,z]=data.dest[name]
   const p=findArrival(space,name,x,z)
   assert(p&&Math.hypot(p.x-x,p.z-z)<=145,'Unreachable search result '+name)
+  const landing={...p,y:standingHeight(space,p)}
+  assert(!space.move(landing,0,0,.34,1.8,.19),'Arrival changed floors at '+name)
+  assert(Math.abs(landing.y-p.y)<.3,'Map search lost its checked landing height')
 }
 
 // Reject the original four-metre terrain steps on both carriageways.
@@ -36,4 +39,13 @@ for(const x of [-68,-57]){
     assert(Math.abs(next-y)<.065,'Unrideable South Street grade at '+[x,z])
     y=next
   }
+}
+
+const deck=map.stops.find(v=>v.id==='wall')
+assert.ok(standingHeight(space,deck)>data.land(deck.x,deck.z)+10)
+const gateWays=data.ways.filter(f=>f.gate)
+assert.equal(gateWays.length,38)
+for(const way of gateWays){
+  assert(!(way.flags&2))
+  assert(data.lines.get(Math.floor(way.x/64)+4096*Math.floor(way.z/64))?.includes(way))
 }

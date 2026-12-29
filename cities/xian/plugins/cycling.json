@@ -1,9 +1,30 @@
 {
   "enabled": true,
   "priority": -1,
-  "config": {"dispatch": true},
+  "config": {
+    "dispatch": true
+  },
   "vehicles": [
-    {"id": 0, "kind": "bike", "x": -118.2, "z": 42.4, "yaw": -1.57},
-    {"id": 1, "kind": "moto", "x": -77.4, "z": 141.7, "yaw": 3.13}
+    {
+      "id": 0,
+      "kind": "bike",
+      "x": -118.2,
+      "z": 42.4,
+      "yaw": -1.57
+    },
+    {
+      "id": 1,
+      "kind": "moto",
+      "x": -77.4,
+      "z": 141.7,
+      "yaw": 3.13
+    },
+    {
+      "id": 3,
+      "kind": "bike",
+      "x": -166,
+      "z": 840.5,
+      "yaw": 1.571
+    }
   ]
 }

@@ -3,6 +3,9 @@ import {districtSpace} from '../../src/engine/district.js'
 import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
 import {plain} from './geo/grade.js'
+import {gates} from './geo/gates.js'
+import {claimsHeritage,installHeritage} from './heritage/layout.js'
+import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description){
@@ -12,13 +15,18 @@ class Xian extends Survey{
     Object.assign(this.dest,labels.destinations)
   }
   land(x,z){return this.grade(x,z)}
+  surface(x,z,upTo=Infinity){
+    let y=super.surface(x,z,upTo)
+    if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
+    if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
+    return y
+  }
 }
 
 function reserve(data){
-  // The source stores the outer ring without the inner courtyard. Keep
-  // the original for attribution and reservation checks, never as a solid.
-  const claimed=new Set(data.buildings.filter(f=>f.name===labels.wall&&f.left<-1900&&f.right>1900))
-  if(claimed.size!==1)throw Error('Expected the historic city perimeter')
+  // Preserve source geometry for data inspection, remove replaced
+  // footprints from both the collision bins and the render stream.
+  const claimed=new Set(data.buildings.filter(f=>claimsRamparts(f)||claimsHeritage(f)))
   const free=f=>!claimed.has(f)
   for(const tile of data.blocks.values()){
     if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
@@ -32,6 +40,9 @@ function reserve(data){
 export function layoutSurface(bytes,description){
   const data=new Xian(bytes,description)
   const reserved=reserve(data)
+  gates(data)
+  installRamparts(data)
+  data.platforms=installHeritage(data)
   const surface=surveySurface({},data)
   return {...surface,reserved,createSpace:plan=>districtSpace(plan,data,surface)}
 }

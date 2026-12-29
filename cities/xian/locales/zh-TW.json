@@ -9,9 +9,11 @@
   "map.stops.south-street.name": "南大街",
   "map.stops.south-street.description": "沿南大街向南去永寧門。",
   "map.stops.yongning.name": "永寧門",
-  "map.stops.yongning.description": "從南門外向北看城樓和甕城。",
+  "map.stops.yongning.description": "過吊橋，沿左右兩側的門洞進入甕城。",
   "map.stops.dayan.name": "大雁塔",
   "map.stops.dayan.description": "大慈恩寺的七層磚塔，登臨雁塔中軸。",
   "map.stops.xiaoyan.name": "小雁塔",
-  "map.stops.xiaoyan.description": "在薦福寺看密簷磚塔。"
+  "map.stops.xiaoyan.description": "在薦福寺看密簷磚塔。",
+  "map.stops.wall.name": "南城牆騎行",
+  "map.stops.wall.description": "借一輛單車，沿城牆外側繞過城樓。"
 }

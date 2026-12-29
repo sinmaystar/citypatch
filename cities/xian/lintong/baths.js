@@ -10,11 +10,17 @@ const signs=[-1,1]
 // is placed in excavated remains.
 function basin(g,p){
   const {w,d,name}=p
-  const lotus=name==='lotus',star=name==='stars'
+  const lotus=name==='lotus',star=name==='stars',haitang=name==='haitang'
   const rng=random(lotus?971:star?563:814)
-  const n=g.level>1?64:32
-  const rx=w*(lotus?.339:.326),rz=d*(star?.394:.351)
-  const sections=[
+  // Haitang is two courses of eighteen groups of shaped stone.
+  // Its 3.6 by 2.9 metre opening is smaller than the conservation rail.
+  const n=haitang?72:g.level>1?64:32
+  const rx=haitang?1.8/1.134:w*(lotus?.339:.326)
+  const rz=haitang?1.45/1.134:d*(star?.394:.351)
+  const sections=haitang?[
+    [0,-1.93],[.638,-1.93],[.663,-1.28],[.951,-1.27],
+    [1,-.69],[1.119,-.679],[1.194,-.718],[1.303,-.554],[1.54,-.436]
+  ]:[
     [0,-2.2],[.48,-2.2],[.491,-1.864],[.609,-1.86],[.622,-1.35],
     [.738,-1.344],[.75,-1.021],[.868,-1.013],[.881,-.693],[1,-.676],
     [1.024,-.497],[1.103,-.477],[1.196,-.51],[1.31,-.422],[1.54,-.38]
@@ -36,16 +42,23 @@ function basin(g,p){
     if(!i)start=row
     else{
       for(let j=1;j<sections.length;j++){
-        const tone=j>12?C.sand:star?C.slab:j===1||j%2?C.ruin:C.block
+        const tone=j>sections.length-3?C.sand:star?C.slab:j===1||j%2?C.ruin:C.block
         const edge=j===1?.66:j%2?.91:.761
         const shade=edge*(.934+.066*rng())
         g.quad(tone,prev[j-1],row[j-1],row[j],prev[j],undefined,[shade*.813,shade*.804,shade,shade])
-        if(i%4===0&&g.level>0&&j<13)g.rod(row[j-1],row[j],.011,C.grey,4,.011,false)
+        if(i%4===0&&g.level>0&&j<sections.length-2)g.rod(row[j-1],row[j],.011,C.grey,4,.011,false)
       }
       const b=prev.at(-1),c=row.at(-1)
       g.quad(C.sand,b,c,[c[0],0,c[2]],[b[0],0,b[2]])
     }
     prev=row
+  }
+  if(haitang){
+    g.rod([0,-1.939,0],[0,-1.836,0],.183,C.limestone,12,.145)
+    g.rod([0,-1.834,0],[0,-1.825,0],.05,C.dark,12)
+    g.box(.002,-1.95,.692,.861,.356,.337,C.ruin)
+    g.box(.006,-1.601,.696,.902,.079,.377,C.limestone)
+    return
   }
   for(let i=0;i<5;i++){
     const x=(.251+.063*i)*w,y=-1.841+.239*i

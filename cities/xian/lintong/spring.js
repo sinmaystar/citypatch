@@ -164,6 +164,7 @@ export class Spring{
   }
   court(){
     const site=this.add('quay',0,0,0,0,quay)
+    this.area.deck(site,(edge.left+edge.right)/2,edge.back-.362,edge.right-edge.left,.728,quay+.171)
     this.area.deck(site,-4,.3,4.08,63.4,quay)
     for(const [u,w] of [[-17.02,21.96],[11.72,27.36]])this.area.deck(site,u,17.8,w,3.18,quay)
     this.steps(-32,27,37,46,27,quay,first)

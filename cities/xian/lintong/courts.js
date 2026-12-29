@@ -88,6 +88,14 @@ export function quay(batch,p){
     g.box(u,-.203,v,w+.082,.295,d+.082,C.white)
   }
   at((left+right)/2,back-.218,right-left,.383)
+  // A continuous curb separates the lower stage from the north walk.
+  // Keep the approach low enough to step across the threshold.
+  const n=32,span=(right-left)/n
+  for(let j=0;j<n;j++){
+    const x=left+(j+.5)*span
+    g.box(x,-.076,back-.363,span-.012,.23,.719,C.ash)
+    g.box(x,.137,back-.363,span-.014,.034,.711,C.rail)
+  }
   at((left+right)/2,front+.218,right-left,.383)
   for(const u of [left-.194,right+.194])at(u,.3,.367,front-back+.81)
   g.box(-4,-.851,.3,4.08,.802,front-back,C.blue)

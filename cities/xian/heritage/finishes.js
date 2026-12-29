@@ -341,8 +341,8 @@ export function finish(uniforms){
  mat.customProgramCacheKey=()=> 'xian_heritage'
  mat.onBeforeCompile=shader=>{
   patterns??=prints()
-  const {sgNight,sgLightDir,sgDirect,sgWet,sgTime}=uniforms
-  Object.assign(shader.uniforms,{sgNight,sgLightDir,sgDirect,sgWet,sgTime,xaPrint:{value:patterns}})
+  const {sgNight,sgSolar,sgLightDir,sgDirect,sgWet,sgTime}=uniforms
+  Object.assign(shader.uniforms,{sgNight,sgSolar,sgLightDir,sgDirect,sgWet,sgTime,xaPrint:{value:patterns}})
   const varyings=`
    varying vec3 xaWorld;
    varying vec3 xaNormal;
@@ -376,7 +376,7 @@ export function finish(uniforms){
   shader.fragmentShader=varyings+`
    uniform highp sampler2DArray xaPrint;
    uniform float sgNight,sgWet,sgDirect;
-   uniform vec3 sgLightDir;
+   uniform vec3 sgLightDir,sgSolar;
    ${brickwork}
    ${towerLight}
   `+shader.fragmentShader.replace('#include <color_fragment>',`

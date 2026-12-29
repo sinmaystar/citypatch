@@ -133,16 +133,36 @@ function bay(g,home,s,step){
   g.box(w+gap*.289,1.432,.184-depth,.103,.247,.091,metal)
 }
 
+// The exposed brick end above the bakery has a single high window
+// set against the northern pier. The upper storey is blind.
+function gableWindow(g,near,s,step){
+  const a=.251-s.w,b=a+1.043,y=s.h+.454,t=s.h+step-.318
+  g.wall(a,y,b,t,.023,hatch)
+  g.wall(a+.072,y+.08,b-.064,t-.079,.042,clear,[0,0,.29,.5])
+  if(g.level===0)return
+  g.box((a+b)/2,t,.028,b-a+.291,.132,.212,concrete)
+  g.box((a+b)/2,y-.127,.072,b-a+.184,.132,.216,lintel)
+  g.wall(a,t-.537,b,t-.48,.06,iron)
+  if(!near)return
+  for(const x of [a,b])near.box(x,y,.063,.079,t-y,.128,lintel)
+  // A blue-painted casement hinges outward beneath a fixed transom.
+  const u=a+.68,v=.414
+  near.quad(opening,[a,y,.118],[u,y,v],[u,t-.537,v],[a,t-.537,.118])
+  near.box(u,y,v,.048,t-y-.537,.054,blue)
+  for(const h of [y+.043,t-.556])near.rod([a,h,.118],[u,h,v],.031,blue,4,.031,false)
+}
+
 function building(batch,home,detail,lights){
   const {seed,y,pts,h,wall,shopHeight,floors}=home
-  const tone=paint(home.marquee?0xfffefd:facings[wall][seed%5],wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
+  const color=home.marquee||home.gable?0xfffefd:facings[wall][seed%5]
+  const tone=paint(color,wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
   const step=(h-shopHeight-.42)/(floors-1)
   for(let i=0,j=pts.length-2;i<pts.length;j=i,i+=2){
     const g=side(batch,y,pts[j],pts[j+1],pts[i],pts[i+1])
     const w=g.span,a=-w/2,b=w/2
     const main=home.shops[i/2]
     if(w<.05)continue
-    const scale=wall==='tile'?2.52:3.04
+    const scale=wall==='tile'||home.gable?2.52:3.04
     const u=(seed%13)/13
     const upright=wall==='tile'&&(home.marquee||seed%3===0)
     const uv=upright?[0,u,0,u-w/3.13,(h+.9)/3.13,u-w/3.13,(h+.9)/3.13,u]:
@@ -159,6 +179,10 @@ function building(batch,home,detail,lights){
     }
     g.wall(a,shopHeight-.178,b,shopHeight+.141,.037,lintel)
     if(g.level>0){
+      if(home.gable){
+        g.box(0,h-.124,.047,w+.052,.132,.192,concrete)
+        continue
+      }
       const line=seed%4===1?blue:parapet
       g.box(0,h-.23,.094,w+.046,.264,seed%3?.407:.99,line)
       if(seed%3!==2)g.box(0,h-.027,.062,w+.036,.091,.557,concrete)
@@ -180,7 +204,8 @@ function building(batch,home,detail,lights){
     const g=batch.facade(s)
     const near=detail?.(s.x,s.z)
     const work=near?.facade(s)
-    if(!s.bay)for(let k=0;k<floors-1;k++){
+    if(home.gable)gableWindow(g,work,s,step)
+    else if(!s.bay)for(let k=0;k<floors-1;k++){
       const code=(s.seed>>>5)+k*41
       windows(g,work,s.w,s.h+step*k,step,code,s.marquee&&k===0)
     }

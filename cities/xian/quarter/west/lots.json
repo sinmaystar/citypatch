@@ -12,7 +12,7 @@
   {"west":-1384.625,"north":-348.375,"floors":3,"wall":"tile","shops":{"0":["小吃店","灌汤包子","核桃馍","冰糖梨水","涮牛肚","肉丸胡辣汤"],"2":["便利店","修车"]}},
   {"west":-1383,"north":-313.25,"pole":1,"marquee":true,"floors":3,"wall":"tile","shops":{"0":["鲜榨石榴汁","黄桂柿子饼"]}},
   {"west":-1383,"north":-307.25,"bay":{"width":2.49,"depth":1.278},"floors":3,"wall":"stucco","shops":{"0":["成都采耳"]}},
-  {"west":-1383.375,"north":-302.125,"floors":3,"wall":"tile","shops":{"0":["锅盔专卖"]}},
+  {"west":-1383.375,"north":-302.125,"gable":true,"floors":3,"wall":"brick","shops":{"0":["锅盔专卖"]}},
   {"west":-1383,"north":-298.375,"floors":3,"wall":"brick","shops":{"0":["麻酱凉皮"]}},
   {"west":-1383.5,"north":-295.375,"floors":3,"wall":"brick","shops":{"0":["黄桂柿子饼"]}},
   {"west":-1382.375,"north":-291.75,"floors":3,"wall":"stucco","shops":{"0":["红柳烤肉"]}},

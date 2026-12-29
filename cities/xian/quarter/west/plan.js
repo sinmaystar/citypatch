@@ -125,6 +125,7 @@ function frontage(data,q,road,home,edge,names){
         if(home.marquee){
           s.marquee=true
           s.juice=kind==='juice'
+          s.blindTop=h+(s.juice?.694:.204)
           if(s.juice)s.shade=d+.123
           q.block(s,u,d-.264,half,.178,lintel-.421,lintel-1.182)
         }
@@ -241,7 +242,8 @@ export function installWest(data,q){
   poles(data,q,homes,road)
   errands(data,q,road,homes.flatMap(h=>h.stores))
   for(const home of homes)for(const s of home.stores){
-    q.block(s,0,s.shade*.5,s.w,s.shade*.5,s.h+.028,s.lintel-(s.counter?.695:.58))
+    const top=s.blindTop??s.h+.028
+    q.block(s,0,s.shade*.5,s.w,s.shade*.5,top,s.lintel-(s.counter?.695:.58))
   }
   return (x,z,r=0)=>{
     if(x< -1940-r||x> -1356+r||z< -412-r||z>85+r)return false

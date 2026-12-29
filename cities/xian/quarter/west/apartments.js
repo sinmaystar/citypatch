@@ -6,13 +6,13 @@ import signs from './signs.json' with {type:'json'}
 import {compressor} from './hardware.js'
 
 const {abs,max,round}=Math
-const white=paint(0xeee9e5,.192,west.stucco,.098)
+const white=paint(0xdddeda,.192,west.stucco,.098)
 const concrete=paint(0xb5b0a8,.19,west.stucco,.22)
 const eave=paint(0x474748,.21,paper.eave,.23)
 const steel=paint(0x9e998e,.221,0,.581)
 const grey=paint(0x48484c,.128,0,.279)
 const gable=paint(0x606873,.245,west.stucco,.091)
-const claret=paint(0x74545b,.275,0,.277)
+const claret=paint(0x715d62,.275,0,.277)
 const rose=paint(0x9a625e,.218,0,.28)
 const base=paint(0x512d2b,.178,0,.336)
 const trim=paint(0xdccdb0,.37,0,.589)
@@ -21,7 +21,7 @@ const door=paint(0x252226,.144,0,.32)
 const window=paint(0x94a4af,.317,west.glazing,.517)
 // The exposed residential balconies pick up the sky. Recessed street
 // glazing below the projecting eaves is darker, with occasional lit bays.
-const upper=paint(0xc4bfcb,.317,west.glazing,.719)
+const upper=paint(0xd8d3e7,.317,west.glazing,.719)
 const galleryPane=paint(0x738194,.221,west.glazing,.41)
 const lit=paint(0xbcb29c,.897,west.glazing,.551)
 const reflection=paint(0x384654,.172,0,.812)

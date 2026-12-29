@@ -127,16 +127,28 @@ const [hx,hz]=position(f,.165,d+.171)
 const hem=new Raycaster(new Vector3(hx,stall.y+stall.lintel-.167,hz),
   new Vector3(f.s,0,-f.c),0,.103)
 assert.ok(hem.intersectObjects(scene.children).length,'Missing canvas hem')
+// The blind descends from above the sign, with a steep enough drop
+// to shade the counter without obstructing the menu from the road.
+function canopyAt(v){
+  const [x,z]=position(f,0,v)
+  const ray=new Raycaster(new Vector3(x,stall.y+4.8,z),new Vector3(0,-1,0),0,2)
+  return ray.intersectObjects(opaque)[0]?.point.y
+}
+const ridge=canopyAt(.691),valance=canopyAt(d-.04)
+assert.ok(ridge>stall.y+stall.h&&ridge-valance>.75,'Flat or obstructed juice stand awning')
 // The ceramic bay advances over the shopfront. The neighbouring stair
 // door is still recessed to the line of the old parcel.
-function front(z){
-  const y=height(-1386,z)+4.21
+function front(z,h=4.21){
+  const y=height(-1386,z)+h
   const ray=new Raycaster(new Vector3(-1386,y,z),new Vector3(1,0,0),0,4)
-  return ray.intersectObjects(opaque)[0]?.point
+  return ray.intersectObjects(scene.children).find(hit=>!hit.object.material.transparent)?.point
 }
 const bay=front(-306),stairs=front(-303.75)
 assert.ok(bay&&stairs&&stairs.x-bay.x>1.1,'Missing projecting apartment bay')
 assert.ok(data.push({x:bay.x,z:bay.z},bay.y,.21,1.81,.18),'Bay has no collision')
+// A single casement projects from the brick end above the bakery.
+const sash=front(-301.44,5.04),gable=front(-301.44,7.92)
+assert.ok(sash&&gable&&gable.x-sash.x>.185,'Missing open casement')
 // The repair counter and the care shop each keep their work surface
 // behind the pedestrian threshold. Approach the left side of both.
 for(const [z,h] of [[-315.97,.845],[-306.04,1.155]]){

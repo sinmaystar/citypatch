@@ -69,7 +69,7 @@ function facade({g,rand,rect,disc,line},type){
     for(let j=0;j<320/h;j++)for(let i=-1;i<320/w;i++){
       const x=i*w+(brick&&j%2?w*.5:0),y=j*h
       const n=Math.floor(rand()*(brick?49:23))
-      const tint=brick?[194+n,174+n,153+n]:[239+n,238+n,236+n]
+      const tint=brick?[202+n,186+n,175+n]:[239+n,238+n,236+n]
       rect('rgb('+tint.join(',')+')',x+.4,y+.3,w-1,h-1)
       rect('#fff3',x+1,y+1,w-1,.8)
       rect(tile?'#30261d16':'#30261d23',x+1,y+h-2,w-2,.88)

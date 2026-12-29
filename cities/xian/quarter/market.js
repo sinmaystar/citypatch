@@ -22,7 +22,7 @@ function canopy(g,s,y,near=g){
   const height=cap?.22:.23+seed%11*.018
   // The two canvas blinds are fixed above their original signs. The
   // lower drink and cake lightboxes hang from the counter frames.
-  const start=y+(s.marquee?s.h-y+.204:.03)
+  const start=s.blindTop??y+.03
   const end=s.marquee?s.juice?y-.075:s.h-.264:y-height
   const sag=cap?0:.035+seed%11*.007
   const point=(x,t)=>[x,start-(start-end)*t-sag*t*(1-t)*4,.06+(shade-.06)*t]

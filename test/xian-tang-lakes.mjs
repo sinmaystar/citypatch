@@ -211,6 +211,14 @@ function northPool(){
   const cafe=[[3452.625,6367.981],[3452.625,6312.41]]
   route(cafe)
   route(cafe.slice().reverse())
+  const at=id=>{
+    const {x,z}=map.stops.find(q=>q.id===id)
+    return [x,z]
+  }
+  const bank=[at('north-pool'),...stones.slice(1),[3372,6376.25],[3452.625,6368.38],
+    at('changguan'),cafe[1]]
+  route(bank)
+  route(bank.slice().reverse())
   route([[3435.02,6334.25],[3470.59,6334.25]])
   route([[3354.063,6374.712],[3354.063,6408.19]])
   for(const x of [3338.035,3370.091])route([[x,6388.147],[x,6408.127]])

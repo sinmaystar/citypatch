@@ -129,4 +129,10 @@ def landcover(folder, ground, horizon, land):
     far = classify(distant,relief,zero!=0,zero,DISTANT)
     stats = dict(step=STEP, backdrop=DISTANT, classes=KINDS, plots=len(plots),
                  cells=np.bincount(tiles.ravel(),minlength=16).tolist())
-    return stats, packed(tiles)+packed(far), tiles
+    # Distinguish open loess, weathered stubble and shade within the
+    # same class, without baking the actual June sun colours into winter.
+    brightness = .28*samples[:,:,0]+.57*samples[:,:,1]+.15*samples[:,:,2]
+    typical = np.array([93, 50, 62, 80, 72, 82, 93, 112, 123, 150, 182, 182, 147, 150, 213, 120])
+    levels = np.clip(np.rint((brightness-typical[tiles])/15.), -2, 2)
+    levels[tiles==0] = 0
+    return stats, packed(tiles)+packed(far), (tiles, levels.astype('i1'))

@@ -20,6 +20,11 @@ const {data}=layout
 const {biomes}=data.region.meta
 const {biome}=data.region
 const bounds=data.region.meta
+assert.ok(bounds.survey.dividers>0)
+// The historic rampart ring encloses the whole old town. It is hollow.
+const onMedian=f=>(f.right-f.left)*(f.bottom-f.top)<1e6&&contains(f,-1672,-4.5)
+assert.equal(data.buildings.some(onMedian),false,'West Street median must stay clear')
+assert.equal(data.inside(-1672,-4.5),null,'Keep the West Street divider free of inferred houses')
 assert.equal(biomes.cells.reduce((a,b)=>a+b),(bounds.size/biomes.step)**2)
 assert.equal(biome(bounds.west-1,0),0)
 assert.equal(biome(bounds.west+bounds.size,0),0)

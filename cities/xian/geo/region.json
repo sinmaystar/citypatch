@@ -53,12 +53,13 @@
     "type20": 2285,
     "type21": 657,
     "pois": 8944,
-    "buildings": 108477,
-    "type2": 42473,
-    "type1": 58242,
+    "dividers": 253,
+    "buildings": 108224,
+    "type2": 42467,
+    "type1": 57996,
     "type3": 1813,
-    "type4": 5949,
-    "estimated": 108477,
+    "type4": 5948,
+    "estimated": 108224,
     "names": 1671,
     "destinations": 6864
   },
@@ -1550,11 +1551,11 @@
     "zones": 26214400,
     "platforms": 200675,
     "places": 457595,
-    "routes": 7652034,
+    "routes": 7643452,
     "shore": 18599816,
     "biomes": 4096000,
     "overview": 26214400
   },
-  "bytes": 18487159,
-  "sha256": "1ab4d8c5f8f274d7bd5e22f23c8f8578a6a67ce038ab60e5db0b4656af7b7e24"
+  "bytes": 20506894,
+  "sha256": "e529e08509b066e59de72ddd975b69329c9069e988223f2cc0029d2c153e8463"
 }

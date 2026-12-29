@@ -7,6 +7,7 @@ import numpy as np
 import shapely as sh
 
 from axes import HERE, NORTH, SIZE, WEST
+from dividers import carriageways, on_divider
 from profiles import centres
 from routes import WORLD, core, vectors
 
@@ -20,14 +21,18 @@ def shapes(lines, polygon):
 
 
 def existing(layers):
-    houses, streets, widths = [], [], []
+    houses, streets, widths, divided = [], [], [], []
     for kind, flags, width, path in chain(core(), vectors(layers['routes'])):
         if kind < 16:
             houses.append(path)
         elif kind <= 21 and not flags & 2:
+            if carriageways(kind, flags):
+                divided.append((len(streets), width))
             streets.append(path)
             widths.append(max(1.5, width*.5 + (.68 if kind <= 19 else .42)))
-    return shapes(houses, True), shapes(streets, False), np.asarray(widths)
+    lines = shapes(streets, False)
+    keys, lanes = zip(*divided)
+    return shapes(houses, True), lines, np.asarray(widths), (lines[list(keys)], np.asarray(lanes))
 
 
 def reserved(rings):
@@ -91,7 +96,7 @@ def quantise(raw):
 
 
 def vacancies(raw, layers, base, meta):
-    previous, roads, widths = base
+    previous, roads, widths, divided = base
     src, rings = quantise(raw)
     take = terrain(rings, layers)
     stats = {'dry': int(take.sum())}
@@ -116,6 +121,10 @@ def vacancies(raw, layers, base, meta):
         _, hit = tree.query(barriers, predicate='dwithin', distance=gaps)
         take[candidates[hit]] = False
         stats[label] = int(take.sum())
+    candidates = np.flatnonzero(take)
+    median = on_divider(rings[candidates], *divided)
+    take[candidates[median]] = False
+    stats['dividers'] = int(take.sum())
     src, rings = src[take], rings[take]
 
     # Preserve shared party walls but never double a surface. Prefer

@@ -6,6 +6,7 @@ import numpy as np
 import shapely as sh
 
 from axes import NORTH, WEST, features, project, projected
+from dividers import carriageways, on_divider
 from routes import WORLD, label
 
 
@@ -53,11 +54,17 @@ def add_buildings(folder, original, ways, land, book):
     previous = sh.polygons(sh.linearrings(np.concatenate(original),
                             indices=np.repeat(np.arange(len(original)),list(map(len,original)))))
     previous = previous[(sh.area(previous)<1000000) & sh.is_valid(previous)]
-    paths, widths = zip(*[(p, max(.62,w*.42)) for typ,flags,w,p in ways
-                          if 16<=typ<=21 and not (flags&2)])
+    paths, widths, divided = zip(*[(p, w, carriageways(t, f)) for t,f,w,p in ways
+                                   if 16<=t<=21 and not (f&2)])
+    widths = np.asarray(widths)
+    divided = np.asarray(divided)
     lines = sh.linestrings(np.concatenate(paths),
                            indices=np.repeat(np.arange(len(paths)),list(map(len,paths))))
-    allowed = keep_clear(rings, sh.STRtree(previous), previous, (lines,np.array(widths)))
+    allowed = keep_clear(rings, sh.STRtree(previous), previous, (lines,np.maximum(.62,widths*.42)))
+    candidates = np.flatnonzero(allowed)
+    mask = on_divider(rings[candidates], lines[divided], widths[divided])
+    allowed[candidates[mask]] = False
+    book.stats['dividers'] = int(mask.sum())
     idx = idx[allowed]
     rings = raw[idx]
     # Resolve remaining overlapping parts deterministically, in favour of

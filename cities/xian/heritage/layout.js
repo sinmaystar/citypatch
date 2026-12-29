@@ -119,6 +119,10 @@ function installTower(data,site){
    if(drum)obstacle(data,base,sign*(arch+dx),0,dx,dz,deck)
    else for(const side of [-1,1])obstacle(data,base,sign*(arch+dx),side*(arch+dz),dx,dz,deck)
   }
+  if(!drum)for(let i=0;i<4;i++){
+   const frame=face(site,i)
+   for(const sign of [-1,1])obstacle(data,frame,sign*2.31,d-1.14,.69,.083,1.86)
+  }
   const ceiling=site.spring+arch
   obstacle(data,base,0,0,w,d,deck,ceiling)
   const front=face(site,entry),edge=front.d

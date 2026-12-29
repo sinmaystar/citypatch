@@ -78,6 +78,14 @@ Run `python3 cities/xian/geo/passage.py` in a full source checkout with Shapely 
 
 钟楼地下通道平面来自同一批开放地图测绘线。八处楼梯沿用已有线位，西侧广场和西北两处连接段为推定。通道宽度、净高、装修、地铁接驳位置及示意图编号仅用于游戏，不能用于现实导航。
 
+### Bell Tower and Drum Tower
+
+The local centres and axes use the original survey. The [architectural description](https://github.com/MarshalW/my-jupyter-notebook/blob/b787fa711f5b32d7836b33adc057c31b5f17657b/llm/llama_index/tree-index/data/钟鼓楼.txt) places the winding stair in the southeast of the Bell Tower and the timber stair on the west of the Drum Tower. Both have two occupied levels. The Bell Tower has a 35.5 m square masonry platform, 8.6 m high, a 36 m crown, an open colonnade, painted ceiling coffers and exposed corner beams upstairs. The [west elevation](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/z10.jpg), [oblique view](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/p3.jpg) and [night detail](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183607.png) inform the masonry joints, drain, column boards and lacquer. Photographs served as references only.
+
+Both towers use four inferred flights of twelve steps. Heights above the lower deck, stair widths, timber joints and furniture are estimates. The paired texts include original lines and reconstructions of partially legible characters. The gates stand open for play, including a central passage under the Bell Tower. The same access may be closed in the real city.
+
+钟楼一层东南角、鼓楼一层西侧可登楼。每座楼的四跑木梯、楼板高程、彩画与陈设按建筑描述和照片推算。楹联部分文字为创作补配。游戏保留钟楼四面券洞通行，门扇、围挡及参观范围和实景有差别。
+
 ### Xi’an and Xi’an North railway stations
 
 See [Xi’an from Jiefangmen](https://github.com/Piasy/LoveStory/blob/7ef5249458c81d5fc3b8b5db16f044b3ba445848/img/45.jpg) for the tall windows and roof of the south front. The entrance piers, façade louvers and projecting roof tubes take their proportions from [a Xi’an North entrance](https://github.com/mimiaomc/mimiaomc/blob/01e98a0238481bdf97eccbbd1dc0411f90fcd71a/西安北站.jpg). The main plans, public roads and station track alignments in `stations` and `trains/path.js` follow the OpenStreetMap extract credited above. Cross sections of the track fans set the width of the yards. Where streets pass through the footprint of a car park the game puts the deck above the road.

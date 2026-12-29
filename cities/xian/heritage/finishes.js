@@ -1,4 +1,5 @@
 import * as T from 'three'
+import couplets from './couplets.json' with {type:'json'}
 import halls from './halls.json' with {type:'json'}
 import inscriptions from './inscriptions.json' with {type:'json'}
 
@@ -10,6 +11,20 @@ export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
 export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
+const layerCount=cedarLayer+1+couplets.length
+export function scroll(g,i,x,y,z){
+ const chars=couplets[i]
+ const gold=i===1||i===2
+ const cell=4
+ const ink=paint(0xffffff,gold?2.05:1.69,cedarLayer+i+1,.24)
+ const h=2.41/chars.length,w=gold?.128:.118
+ g.box(x,y,z,.279,2.72,.067,gold?M.bronze:M.ink)
+ for(let j=0;j<chars.length;j++){
+  const u=j%cell/cell,v=1-Math.floor(j/cell)/cell
+  const b=y+2.57-j*h
+  g.wall(x-w,b-h,x+w,b,z+.037,ink,[u+.01,v-.24,u+.24,v-.01])
+ }
+}
 export function tablet(text){
  const index=messages.indexOf(inscriptions[text]||text)
  return paint(0xffffff,1.7,16+index,.14)
@@ -43,7 +58,7 @@ function prints(){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=size
  const g=canvas.getContext('2d',{willReadFrequently:true})
- const bytes=new Uint8Array(size*size*4*(cedarLayer+1))
+ const bytes=new Uint8Array(size*size*4*layerCount)
  let seed=273
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>8)/16777216
  const gray=v=>'rgb('+v+','+v+','+v+')'
@@ -274,7 +289,22 @@ function prints(){
   line(gray(128+124*random()),w,x,y,x+t*h,y-h)
  }
  store(cedarLayer,39)
- const texture=new T.DataArrayTexture(bytes,256,256,cedarLayer+1)
+ for(const [i,text] of couplets.entries()){
+  const warm=i===1||i===2
+  rect(warm?'#d9ac61':'#342021')
+  g.font='bold '+(warm?52:48)+'px STKaiti,KaiTi,"Noto Serif CJK SC","Noto Sans CJK SC",serif'
+  g.textAlign='center'
+  g.textBaseline='middle'
+  for(let j=0;j<text.length;j++){
+   const x=j%4*64+32,y=Math.floor(j/4)*64+31
+   g.fillStyle=warm?'#f4ca84':'#140703'
+   g.fillText(text[j],x+.5,y+1.65)
+   g.fillStyle=warm?'#3b1a0e':'#efc574'
+   g.fillText(text[j],x,y)
+  }
+  store(cedarLayer+1+i,14)
+ }
+ const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
  texture.minFilter=T.LinearMipmapLinearFilter

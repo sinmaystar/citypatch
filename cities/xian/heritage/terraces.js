@@ -8,13 +8,50 @@ const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
 const shaded=paint(0xbab7af,1.43,1,.09,1)
 const handrail=paint(0xe6dbc2,1.07,3,.12,5)
 const alabaster=paint(0xe2ded4,.89,3,.18,5)
+const gate=paint(0x332e2a,.29,3,.36)
+const slate=paint(0x636266,1.02,3,.28)
+const patina=paint(0x9a8b73,1.31,3,.51)
 const medallion=paint(0x948672,.48,3,.17)
+
+function fittings(g,entrance){
+ const {d,site}=g.frame
+ const v=d-1.14
+ for(const sign of [-1,1]){
+  g.box(sign*1.644,.06,v,.094,1.868,.111,gate)
+  for(const y of [.22,1.33,1.56])g.box(sign*2.31,y,v,1.38,.046,.064,gate)
+  for(let i=0;i<10;i++){
+   const x=(1.696+i*.137)*sign
+   g.box(x,.153,v,.024,1.574,.024,gate)
+   if(g.level===2){
+    g.rod([x,1.67,v],[x,1.765,v],.036,gate,4,.003)
+    g.box(x,1.475,v,.063,.052,.049,patina)
+   }
+  }
+ }
+ if(entrance)return
+ const x=4.86,start=.14
+ const y=site.deck-.71
+ g.rod([x,start,d+.09],[x,y,d+.09],.092,slate,g.level===2?12:6)
+ g.box(x,y-.22,d+.11,.21,.21,.195,patina)
+ g.wall(x-.13,.095,x+.14,y,d+.008,M.dark,[0,0,.031,1.85],[.36,.83,.81,.55])
+ if(g.level===2){
+  for(let i=0;i<6;i++){
+   const height=1.03+i*1.26
+   g.rod([x,height,d+.097],[x,height+.081,d+.097],.109,patina,8)
+   g.box(x,height+.014,d+.044,.39,.051,.041,slate)
+  }
+  for(const at of [10.42,-9.64]){
+   g.wall(at-.024,.25,at+.024,y,d+.009,slate,[0,0,.11,2.17],[.9,.77,.63,.81])
+  }
+ }
+}
 
 // The crossing vaults end at the diagonal where both cylinders have the
 // same elevation. Their openings stay clear through the extended landing.
 function portal(g,entrance){
  const {w,d,site:{arch:r,spring:h,id,deck}}=g.frame
  const bell=id==='bell',f=entrance?d+2.7:d
+ if(bell&&g.level>0)fittings(g,entrance)
  const brick=bell?(entrance?shaded:M.rampart):M.brick
  const count=g.level===2?32:g.level>=0?16:8
  const start=bell?r:0

@@ -1,6 +1,6 @@
 import {woodwork} from './carpentry.js'
 import {posts} from './layout.js'
-import {lightKind,M,paint,tablet} from './finishes.js'
+import {lightKind,M,paint,scroll,tablet} from './finishes.js'
 import {roof} from './roof.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
@@ -172,6 +172,10 @@ function gallery(g,y,upper){
      lantern(g,mid,y+h-.65,z+.28,upper?.355:.386)
     }
     if(!upper&&k>=2&&k<=5){
+     if(!drum){
+      scroll(g,k-2,x,y+.366,z+.235)
+      continue
+     }
      g.box(x,y+.42,z+.224,.252,2.69,.058,M.ink)
      for(const side of [-1,1]){
       const u=x+side*.105

@@ -115,8 +115,8 @@ function fabric(texture,u,layer,detail,shadow){
   return material
 }
 
-function outfit(scene,limit,style,middle,layer,cloth,shadow){
-  const pattern=walkMesh(style,middle)
+function outfit(scene,limit,style,middle,pole,layer,cloth,shadow){
+  const pattern=walkMesh(style,middle,pole)
   const geometry=new T.BufferGeometry()
   geometry.setIndex(pattern.index)
   for(const [key,attribute] of Object.entries(pattern.attributes))geometry.setAttribute(key,attribute)
@@ -158,10 +158,11 @@ export function crowdBatch(scene,limit,u,layer=0){
       const distance=hypot(eye.x-x,eye.z-z,eye.y-y-1)
       const detail=actor.style!==5&&distance<(layer===5?3.4:u?.compact?.value?4.7:8.4)
       const style=distance>31?5:actor.style
-      const key=style+(detail?0:32)
+      const pole=detail&&!!(actor.umbrella||actor.grip)
+      const key=style+(detail?0:32)+(pole?64:0)
       let mesh=batches.get(key)
       if(!mesh){
-        mesh=outfit(scene,limit,style,!detail,layer,...clothes[+detail])
+        mesh=outfit(scene,limit,style,!detail,pole,layer,...clothes[+detail])
         batches.set(key,mesh)
       }
       transform.position.set(x,y,z)

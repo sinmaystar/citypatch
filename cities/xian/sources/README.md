@@ -125,7 +125,7 @@ The description identifies 64 carved scenes. The game uses original interpretati
 
 钟楼一层东南角、鼓楼一层西侧可登楼。每座楼的四跑木梯、楼板高程、彩画与陈设按建筑描述和照片推算。楹联部分文字为创作补配。游戏保留钟楼四面券洞通行，门扇、围挡及参观范围和实景有差别。
 
-钟楼门扇的 64 幅木刻取材于六个有文字记录的题材，包括木兰从军、嫦娥奔月、西厢听琴、伯乐相马、柳毅传书、八仙过海。其余 58 幅为原创山水和人物，构图、排序及所在门扇均为推演。
+钟楼门扇共做了 64 幅木刻，其中 6 幅取材于有文字记录的故事，包括木兰从军、嫦娥奔月、西厢听琴、伯乐相马、柳毅传书、八仙过海。其余 58 幅为原创山水和人物，构图、排序及所在门扇均为推演。
 
 ### Xi’an and Xi’an North railway stations
 
@@ -150,6 +150,12 @@ The eight prints inside the photo studio come from original in-engine views of t
 ## Interpreted street furniture
 
 The arched covers at the two South Street stairs use the profiles visible in [Daugilas’s 2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) as a reference. Their heights, frames and signs are estimates. The photo is not included. The [residential court placements](../courtyards/README.md) also infer furniture from clear spaces in this survey. Neither the furniture nor the parked vehicles are observations of individual homes.
+
+### South Street roofs and Yongning Gate
+
+The [outer gate](<https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/121508.webp>) and [drawbridge](<https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/121510.webp>) views locate the taper of the cheeks, direction of the chains, inscription and entrance canopy. The sloping faces, joinery, gatehouse windows, trestles, deck finish, pedestrian queues and upper silhouette are estimates. The three relief characters on the plaque were drawn in the model. The photographs are references only.
+
+南大街屋面沿用临街楼宇的底图轮廓。天窗、楼梯间、空调和检修通道为按剩余面积布置的推测，未取得真实屋面设备图。永宁门外墙的收分与牌楼细部根据两幅正面照片估算，入口设施和开放时段有简化。
 
 ### South Gate Square
 

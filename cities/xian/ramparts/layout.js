@@ -189,6 +189,9 @@ function masonry(data){
  }
  function post(x,y,z){
   data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,15.322)
+  const u=x-Math.sign(x+63)*.61
+  const f=data.obstacle([u-.803,z+.64,u+.803,z+.64,u+.803,z+3.71,u-.803,z+3.71],y-.03,2.15)
+  f.roofY=(_,v)=>y+2.12-.461*Math.abs(v-z-2.175)
   data.obstacle([x-.166,z+12.31,x+.166,z+12.31,x+.166,z+14.54,x-.166,z+14.54],y,2.13)
  }
  function lantern(x,y,z,dir){
@@ -533,6 +536,13 @@ function approach(kit,grade){
   kit.slab([a,b,c,d],'bridge')
   if(z<975)continue
   kit.edge(a,b,'rail');kit.edge(c,d,'rail')
+  if(z<976){
+   // An inner pair of railings guides people between the chain housings.
+   for(const sign of [-1,1]){
+    const x=-63+3.136*sign
+    kit.edge([x,y,z],[x,h,w],'rail',-sign)
+   }
+  }
  }
  const y=start+.28
  kit.place([-63,y,980],{kind:'drawbridge',y})

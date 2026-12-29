@@ -304,14 +304,14 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095,axis=null){
  }
 }
 
-const planks=[0x85705d,0x847263,0x806e5c,0x867263,0x837160].map(color=>paint(color,8,.277))
+const planks=[0x9f9588,0xa1988c,0x999186,0xa5998d,0x9c9488].map(color=>paint(color,8,.247))
 
 function boardwalk(k,[a,b,c,d]){
  const under=([x,y,z])=>[x,y-1.11,z]
  k.face(iron,a,b,under(b),under(a))
  k.face(iron,c,d,under(d),under(c))
  k.face(mortar,under(a),under(d),under(c),under(b))
- if(a[2]<975||a[2]>=1028){
+ if(a[2]<984||a[2]>=1028){
   k.face(top,a,b,c,d)
   return
  }
@@ -359,6 +359,29 @@ export function paving(k,data,piece){
   k.face(top,a,b,c,d)
  }
  if(arch)vault(k,data,piece)
+}
+
+function capstan(k,foot,u){
+ const lid=paint(0x565861,9,.26),edge=paint(0x2a2a30,9,.14)
+ const x=u-Math.sign(u)*.61
+ const q=(a,h,z)=>foot(x+a,h,2.175+z)
+ k.box(base,...q(0,.536,0),1.572,1.211,3.07)
+ k.box(mortar,...q(0,1.118,0),1.617,.125,3.059)
+ k.box(iron,...q(0,1.292,0),1.49,.284,2.92)
+ for(const sign of [-1,1]){
+  const z=sign*1.535
+  k.face(lid,q(-.803,1.411,z),q(.803,1.411,z),q(.803,2.12,0),q(-.803,2.12,0))
+  const v=.782*sign
+  k.face(edge,q(v,1.39,1.51),q(v,1.39,-1.51),q(v,2.103,0))
+  k.rod(edge,q(v,1.41,z),q(v,2.12,0),.045,.045)
+  k.rod(edge,q(-.806,1.41,z),q(.806,1.41,z),.05,.05)
+  if(k.fine)for(const a of [-.507,.507]){
+   k.rod(iron,q(a,1.451,z),q(a,1.638,.678*z),.047,.034)
+   k.box(edge,...q(a,1.457,.975*z),.158,.054,.146)
+  }
+ }
+ k.rod(iron,q(-.821,2.127,0),q(.821,2.127,0),.048,.048)
+ if(k.fine)for(let i=0;i<5;i++)k.box(edge,...q(0,.31+.145*i,1.539),1.281,.079,.045)
 }
 
 function chain(k,p,u,base){
@@ -467,6 +490,7 @@ export function drawbridge(k,y){
   k.rod(grey,p(u,13.32),p(u,13.73),.349,.16,10)
   k.rod(iron,p(u,13.73),p(u,14.123),.136,.012,8)
   chain(k,p,u,foot)
+  capstan(k,foot,u)
   if(k.fine){
    for(const h of [7.71,10.72]){
     k.box(grey,...p(u,h,.395),.638,.889,.323)

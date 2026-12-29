@@ -74,3 +74,14 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
  }
 }
 console.log('Bell and drum towers: rendered tunnel clearances and skyline at every level')
+for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]]){
+ for(const level of [2,1,0,-1,-2]){
+  const root=new Group()
+  drawHeritage(root,data,data.tile(x,z),level,{})
+  const ground=data.land(x,z),bounds=new Box3().setFromObject(root)
+  assert.ok(Math.abs(bounds.max.y-ground-h)<.02,'Pagoda crown at level '+level)
+  const south=new Raycaster(new Vector3(x,ground+9,z+31),new Vector3(0,0,-1),0,31)
+  assert.ok(south.intersectObject(root).length,'Pagoda invisible from the courtyard')
+ }
+}
+console.log('Pagoda heights and south facades at all five distances')

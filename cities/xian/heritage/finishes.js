@@ -15,7 +15,7 @@ export function tablet(text){
 
 export const M={
  brick:paint(0xbab7af,.73,1,.09,1),dark:paint(0x54493f,.1,1),
- loess:paint(0xd7b28d,1.5,2,.03,2),ash:paint(0xb2a497,.78,2,.035,2),
+ loess:paint(0xd6b991,1.5,2,.03,2),ash:paint(0xc1b8ab,.78,2,.035,2),
  coping:paint(0xa59686,.6,1,.06),stone:paint(0xc7bba7,.82,3,.11),
  marble:paint(0xe6dbc2,1.23,3,.12),walk:paint(0xa59785,.39,11,.12),
  emerald:paint(0x477958,.14,4,.55),slate:paint(0x726e68,.13,4,.21),
@@ -82,7 +82,7 @@ function prints(){
     const v=205+random()*38
     const base=m===1?gray(v):'rgb('+v+','+(v-4)+','+(v-7)+')'
     for(const u of (x<0?[x,x+256]:[x])){
-     rect('#49433e',u,y+.2,w-.7,7.5)
+     rect(m===1?'#49433e':'#897568',u,y+.2,w-.7,7.5)
      rect(base,u+.4,y+.8,w-1.2,6.75)
      rect('#fff6',u+.5,y+1,w-1.6,.63)
      if(random()<.3)rect('#231a1640',u+random()*w*.72,y+random()*5,w*.25,1.5)
@@ -313,13 +313,14 @@ export function finish(uniforms){
    if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.22);
    vec3 tint=xaTint.rgb*art.rgb;
    vec3 lampColor=vec3(1.,.53,.175);
-   if(lamp>.5){
+   if(lamp>.5&&lamp<2.5){
     vec2 uv=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
     float stain=texture(xaPrint,vec3(uv*vec2(.077,.109),3.)).r;
     float bloom=texture(xaPrint,vec3(uv*.39,3.)).r;
     tint*=.64+.36*stain+.18*bloom;
     if(lamp>1.5){
-     tint*=1.-.59*smoothstep(.58,.81,1.-stain*.61-bloom*.39);
+     float dust=texture(xaPrint,vec3(uv*vec2(.032,.237),3.)).r;
+     tint*=1.-.72*smoothstep(.49,.81,1.-dust*.39-stain*.17-bloom*.44);
      power*=.83+.17*cos(uv.x*1.65);
      lampColor=vec3(1.,.47,.108);
     }else{
@@ -336,6 +337,7 @@ export function finish(uniforms){
    totalEmissiveRadiance=power*sgNight*lampColor*
     (tint+.13*vec3(dot(tint,vec3(.3,.55,.15))))*mix(.51,1.,xaTint.a);
    totalEmissiveRadiance+=(1.-sgNight)*min(power,2.)*.089*tint;
+   if(lamp>2.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);

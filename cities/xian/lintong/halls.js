@@ -40,7 +40,7 @@ function panels(g,p,w,d,gap,bays,front){
         if(longyin){
           g.box((l+r)/2,.49,z-.067,span-.14,.443,.156,C.grey)
           g.box((l+r)/2,.932,z-.019,span-.106,.078,.194,C.stone)
-          windows(g,l+.239,r-.239,1.261,top-.582,z+.038,C.railRed)
+          windows(g,l+.239,r-.239,1.107,top-.382,z+.038,C.railRed,C.lacquer)
           for(let i=1;i<4;i++)g.box(l+span*i*.25,1.19,z+.131,.089,top-1.691,.099,C.railRed)
           g.box((l+r)/2,1.111,z+.074,span-.109,.158,.17,C.railRed)
         }else if(front&&!inside&&g.level>1)lattice(g,l+.136,r-.136,.113,top-.352,z+.043)
@@ -98,10 +98,7 @@ function panels(g,p,w,d,gap,bays,front){
         if(fine&&front)g.box(x,p.eave-.307,z+1.156,.078,.081,.039,C.rail)
       }
     }
-    if(front&&p.label){
-      const scaled=p.label==='longyin'
-      tablet(g,p.label,0,p.eave-1.37,z+.52,scaled?2.936:min(3.39,w*.38),scaled?.76:.881)
-    }
+    if(front&&p.label&&p.label!=='longyin')tablet(g,p.label,0,p.eave-1.37,z+.52,min(3.39,w*.38),.881)
   }
 }
 
@@ -172,7 +169,7 @@ function overlook(g){
   g.box(0,2.26,.29,6.84,.186,.747,C.umber)
   g.box(0,2.44,.29,6.87,.057,.741,C.coral)
   const f=g.batch.facade(g.frame.site,2)
-  tablet(f,'jiulong',0,.97,.037,2.67,.932)
+  tablet(f,'jiulong',0,1.163,.037,1.763,.564)
 }
 
 function writingRoom(g){

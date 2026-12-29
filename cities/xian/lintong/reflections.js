@@ -1,14 +1,17 @@
 import {stillWater} from '../render/water.js'
 import {ShaderMaterial,DoubleSide} from 'three'
 import {Masonry} from '../heritage/mesh.js'
-import {dragon,gallery,landing,lights,shelter,stage} from './lakefront.js'
-import {edge} from './spring.js'
+import {dragon,gallery,landing,lights,longyin,shelter,stage} from './lakefront.js'
+import {edge,lake,terraces} from './spring.js'
 import {C,palette,palaceFields,palaceVertex} from './pigments.js'
 
 // A short reflection ray in the pool frame hits the actual three principal
 // silhouettes and the low terrace. The distant slope and tree canopy use
 // filtered relief. The apparent height changes as the viewer climbs.
 const {centre,spacing,pavilions,h}=landing
+const sill=terraces[1]-lake.y
+const height=longyin.eave+longyin.rise
+const eave=longyin.w/2+longyin.over
 const fragmentShader=`
   ${palaceFields}
   const float mid=${centre.toFixed(2)};
@@ -49,15 +52,16 @@ const fragmentShader=`
     float d=texture2D(rock,r.xz*2.515+r.y*6.9).r-.5;
     float day=.124+.876*sgDay;
     if(abs(r.z)>.012){
-      float z=r.z>0.?46.33:-50.;
+      float z=r.z>0.?${(longyin.v-longyin.d/2).toFixed(2)}:-50.;
       float t=(z-p.z)/r.z;
       float x=p.x+t*r.x-mid;
       float y=p.y+t*r.y;
       if(z>0.){
-        if(y<4.41&&abs(x)<31.)c=vec3(.131,.114,.097)*day;
-        if(y>=4.41&&y<14.96&&abs(x)<9.36*(1.-.418*smoothstep(12.,14.64,y))){
-          c=swatch(x,y,9.36,4.31,10.65)*day;
-          c+=vec3(.66,.29,.084)*sgNight*exp(-abs(8.84-y)*.917);
+        float sill=${sill.toFixed(2)},span=${eave.toFixed(3)},high=${height.toFixed(2)};
+        if(y<sill&&abs(x)<31.)c=vec3(.131,.114,.097)*day;
+        if(y>=sill&&y<sill+high&&abs(x)<span*(1.-.387*smoothstep(.51,.729,(y-sill)/high))){
+          c=swatch(x,y,span,sill,high)*day;
+          c+=vec3(.66,.29,.084)*sgNight*exp(-abs(sill+3.61-y)*.917);
         }
         float k=(${pavilions}-p.z)/r.z;
         x=abs(abs(p.x+r.x*k-mid)-${spacing});

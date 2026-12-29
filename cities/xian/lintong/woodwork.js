@@ -119,9 +119,9 @@ export function lattice(g,l,r,y,h,z,interior=false){
   }
 }
 
-export function windows(g,l,r,base,top,z,wood=C.teak){
+export function windows(g,l,r,base,top,z,wood=C.teak,panel=C.shade){
   const bays=ceil((r-l)/.87)
-  g.wall(l,base,r,top,z,C.shade,[0,0,bays*5,min(5,(top-base)*2)])
+  g.wall(l,base,r,top,z,panel,[0,0,bays*5,min(5,(top-base)*2)])
   for(let i=0;i<=bays;i++)g.box(l+(r-l)*i/bays,base,z+.021,.048,top-base,.069,wood)
   for(const h of [base,top-.055])g.box((l+r)/2,h,z,r-l+.153,.083,.122,wood)
 }

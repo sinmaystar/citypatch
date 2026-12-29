@@ -1,3 +1,4 @@
+import {longyin as terrace} from './lakefront.js'
 import {sign} from './inscriptions.js'
 import {C} from './pigments.js'
 import {lathe,pillar,bracket,balusters,lamp,windows} from './woodwork.js'
@@ -121,13 +122,13 @@ export function roof(batch,p){
     return
   }
   const longyin=p.label==='longyin'
-  const a=w*(longyin?.356:.391),b=d*.349
-  const ceiling=eave+(longyin?1.749:1.294)
-  const high=eave+(longyin?3.06:2.79)
-  sweep(batch,p,w/2+(longyin?.966:1.83),d/2+1.69,eave,ceiling-eave,longyin?.447:.577,true,[a,b])
+  const a=w*(longyin?.289:.391),b=d*.349
+  const ceiling=eave+(longyin?1.339:1.294)
+  const high=eave+(longyin?2.429:2.79)
+  sweep(batch,p,w/2+(longyin?terrace.over:1.83),d/2+1.69,eave,ceiling-eave,longyin?.447:.577,true,[a,b])
   for(let i=0;i<4;i++){
     const g=batch.facade(p,i),x=i%2?b:a,z=i%2?a:b
-    g.wall(-x,ceiling-.21,x,high,z,C.plaster)
+    g.wall(-x,ceiling-.21,x,high,z,longyin?C.ash:C.plaster)
     const n=2*Math.ceil(x/3)+1
     for(let j=0;j<=n;j++)g.box(x*(j*2/n-1),ceiling,z+.09,.177,high-ceiling,.193,C.railRed)
     g.box(0,ceiling,z,2*x,.146,.194,C.red)
@@ -137,8 +138,8 @@ export function roof(batch,p){
         g.box(0,ceiling,z+.382,.648,high-ceiling,.18,C.gold)
         g.box(0,ceiling+.012,z+.451,.56,high-ceiling-.076,.077,C.umber)
         for(let k=0;k<3;k++){
-          const y=high-.103-k*.364
-          g.wall(-.163,y-.328,.163,y,z+.497,sign(p.label,C.gold),[k/3,0,(k+1)/3,1])
+          const y=high-.081-k*.308
+          g.wall(-.136,y-.279,.136,y,z+.497,sign(p.label,C.gold),[k/3,0,(k+1)/3,1])
         }
       }
     }else if(batch.level>=1)windows(g,-x+.28,x-.28,ceiling+.24,high-.56,z+.076)

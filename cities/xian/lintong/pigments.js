@@ -32,6 +32,7 @@ export const C={
   sea:paint(0x347369,.55,7,.39),coral:paint(0xce7d38,.67,7,.38),
   plaster:paint(0xf3eddf,.62,8),inside:paint(0xc2af91,.44,8),
   silk:paint(0xb2a286,1.15,9,.32),shade:paint(0x65594d,.48,9,.32),
+  lacquer:paint(0x63322c,.429,9,.156),
   plaque:paint(0x30241c,.24,10,.31),gold:paint(0xe4b662,.84,10,.66),
   copper:paint(0x9e6933,.73,10,.53),iron:paint(0x332826,.17,10,.44),
   brass:paint(0xd8a553,.83,10,.79),rope:paint(0xac0823,.54,10,.12),

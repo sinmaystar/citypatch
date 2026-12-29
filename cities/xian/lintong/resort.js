@@ -1,4 +1,4 @@
-import {gallery,landing,shelter} from './lakefront.js'
+import {gallery,landing,longyin,shelter} from './lakefront.js'
 // First vertices of the surveyed building parts replaced below. Several
 // connected footprints contain more than one hall and its covered walks.
 const first=(x,z)=>x+131072*z
@@ -130,7 +130,8 @@ function western(s){
     const y=s.height(centre,32)+h
     pavilion(s,centre+spacing*i,pavilions,shelter.r,{y,double:true,...shelter})
   }
-  hall(s,-4,49.67,14.8,6.92,5.06,{doors:[2],gap:2.51,bays:5,storey:true,rise:5.09,label:'longyin'})
+  hall(s,longyin.u,longyin.v,longyin.w,longyin.d,longyin.eave,
+    {doors:[2],gap:2.51,bays:5,storey:true,rise:longyin.rise,label:'longyin'})
   // The additional west terrace is inferred from the view across the
   // lake. Keep the surveyed walking path to its east open.
   const {u,v,w,d,eave,rise}=gallery

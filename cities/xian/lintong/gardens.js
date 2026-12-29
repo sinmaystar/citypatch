@@ -23,7 +23,8 @@ export function palaceGardens(s){
       hedge(x,z,.63+rng()*.67,p.y)
     }
   }
-  bed(22.46,28.9,4.81,5.7,'willow',13.66)
+  bed(22.46,28.9,4.81,5.7,'willow',15.38)
+  s.plant(21.21,27.88,10.32,'willow',s.height(22.46,28.9)+.382)
   bed(-24.38,28.82,4.35,5.71,'scholar',11.56)
   bed(22.21,-27.66,4.22,4.62,'plane')
   bed(-24.37,-27.84,4.29,5.29,'pine')
@@ -63,7 +64,9 @@ export function palaceGardens(s){
   bed(108.44,53.92,3.34,9.74,'scholar')
   bed(20.16,35.86,1.86,1.22)
   bed(-29.73,26.52,1.28,2.32)
-  bed(-21.17,48.74,10.56,3.31,'pine',13.97)
+  bed(-21.17,48.74,10.56,3.31,'pine',15.38)
+  s.plant(-25.04,48.21,12.33,'pine',s.height(-21.17,48.74)+.382)
+  s.plant(-29.73,26.52,16.74,'pine',s.height(-29.73,26.52)+.382)
   bed(10.89,49.68,5.27,3.73,'scholar',12.33)
   // The cheek walls are planted on their flat tops. Use the same level
   // as the coping, well above the underlying flight of stone steps.

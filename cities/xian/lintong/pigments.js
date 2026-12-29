@@ -41,7 +41,7 @@ export const C={
   bank:paint(0xc0a581,.211,20,.13),apron:paint(0xcbbd6f,.31,21,.27),
   runway:paint(0x646e4d,.53,13,.33),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
-  cable:paint(0x352e26,.036,19),
+  cable:paint(0x352e26,.036,19),cabin:paint(0x344344,.087,25,.56),
   topiary:paint(0x547536,.073,17),boxwood:paint(0x405b32,.071,17),
   petal:paint(0xe8a299,.24,4),dragon:paint(0x9fa69d,.29,4,.31),pine:paint(0x49653b,.079,2)
 }
@@ -427,6 +427,11 @@ const fragmentShader=`
     float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
     colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
     colour+=shiny*.074*pow(max(0.,1.-abs(dot(n,eye))),3.)*sky;
+    if(layer==25.){
+      float height=reflect(-eye,n).y;
+      vec3 scene=mix(vec3(.057,.081,.053)*sgDay,sgAir,smoothstep(-.13,.263,height));
+      colour+=scene*.184;
+    }
     if(layer==19.)colour=mix(colour,sgAir,.79*smoothstep(24.,228.,dist));
     gl_FragColor=vec4(air(colour),1.);
     #include <tonemapping_fragment>

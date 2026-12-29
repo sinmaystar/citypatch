@@ -98,6 +98,8 @@ assert.ok(space.height(...lake(-4,25))<data.water(...lake(-4,25))-.51)
 palace([-31,17.8],[28,17.8])
 palace([-31,17.8],[-31,18.85],[-36.96,18.85],[-36.96,27.28])
 barrier(lake(-36.96,27.28),lake(-36.96,30))
+barrier(lake(-31,22.23),lake(-29.2,22.23))
+for(const x of [-13.29,5.29])barrier(lake(x,31.04),lake(x,33.21))
 palace([-31,-34.12],[28,-34.12],[28,35.6],[22.64,35.6],[22.64,50.99],[31.41,50.99],[31.41,65.17])
 palace([-31,-34.12],[-31,35.6],[-27.32,35.6],[-27.32,48.17])
 palace([31.41,65.17],[49,65.17],[49,78.94])
@@ -211,6 +213,9 @@ function rendered(level){
     const [dx,dz]=lake(-4,-34.37),dy=space.height(dx,dz)
     const recess=cast(new Vector3(dx,dy+.14,dz),down,.4,palaces)
     assert.ok(recess&&recess.point.y<dy-.046,'drain lies below paving')
+    const [wx,wz]=lake(-28.71,22.23),bank=space.height(...lake(-31,22.23))
+    const carving=cast(new Vector3(wx,bank+2.6,wz),down,2.3,palaces)
+    assert.ok(carving&&carving.point.y>bank+1.12,'missing west bank carving')
     const probes=[lower[4],lower[14],lower[24],[24533,-10869],upper[11],tower[0],tower.at(-1)]
     for(const path of [lower,upper])for(let i=3;i<path.length;i+=4){
       const [x,z]=path[i-1],[u,v]=path[i]

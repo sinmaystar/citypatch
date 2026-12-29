@@ -1,4 +1,4 @@
-import {coping,landing,stage} from './lakefront.js'
+import {coping,dragon,landing,stage} from './lakefront.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {blend} from '../geo/grade.js'
 import {palaceGardens} from './gardens.js'
@@ -207,6 +207,7 @@ export class Spring{
       this.solid(landing.centre+j*landing.lion,33.21,2.07,1.94,quay+h+2.11)
       this.solid(landing.centre+j*landing.standard,44.96,1.924,.83,first+2.76)
     }
+    this.solid(dragon.u,dragon.v,dragon.w,dragon.d,quay+dragon.h)
     this.add('basin',0,0,0,0,edge.y)
     this.walk(-31,-34.32,32,-34.32,quay,1.91)
     this.walk(-31,-29.88,-31,34.8,quay)

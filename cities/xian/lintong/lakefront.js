@@ -11,4 +11,6 @@ export const stage={
 }
 export const coping={depth:1.074,height:.178,drain:-34.37,slotLength:.458,pitch:.824}
 export const lights=[[5.24,-5.49],[5.81,-10.25],[15,-7]]
+export const dragon={u:-27.4,v:22.23,w:4.62,d:1.28,h:2.18}
+export const gallery={u:-36.96,v:26.43,w:8.52,d:8.16,eave:5.24,rise:2.42}
 export const shelter={r:2.45,eave:4.53,rise:3.49}

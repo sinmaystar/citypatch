@@ -1,7 +1,7 @@
 import {stillWater} from '../render/water.js'
 import {ShaderMaterial,DoubleSide} from 'three'
 import {Masonry} from '../heritage/mesh.js'
-import {landing,lights,shelter,stage} from './lakefront.js'
+import {dragon,gallery,landing,lights,shelter,stage} from './lakefront.js'
 import {edge} from './spring.js'
 import {C,palette,palaceFields,palaceVertex} from './pigments.js'
 
@@ -85,15 +85,24 @@ const fragmentShader=`
       if(abs(point.z-28.85)<9.74&&point.y<15.28)c=swatch(point.z-28.85,point.y,10.,1.91,13.47)*day;
     }
     if(r.x<-.01){
-      vec3 point=p+r*((-32.7-p.x)/r.x);
-      if(abs(point.z-26.43)<5.84&&point.y<10.5)c=swatch(point.z-26.43,point.y,5.84,.15,10.35)*day;
+      vec3 point=p+r*((${(gallery.u+gallery.w/2).toFixed(2)}-p.x)/r.x);
+      float side=point.z-${gallery.v};
+      float high=${(gallery.eave+gallery.rise).toFixed(2)};
+      if(abs(side)<5.84&&point.y<high+.15)c=swatch(side,point.y,5.84,.15,high)*day;
+    }
+    if(abs(r.z)>.012){
+      float reach=(${dragon.v}-p.z)/r.z;
+      vec3 crest=p+r*reach;
+      float x=crest.x-(${dragon.u});
+      float head=1.-smoothstep(.18,1.32,abs(x+1.15));
+      if(reach>0.&&abs(x)<${dragon.w/2}&&crest.y<.81+.882*head)c=vec3(.481,.461,.415)*day;
     }
     // Willow beside the east shelter.
     vec2 axis=vec2(22.46,28.9)-p.xz;
     float depth=dot(axis,r.xz);
     vec2 cut=axis-r.xz*depth;
-    float radius=length(vec3(cut,p.y+depth*r.y-7.39));
-    if(radius<5.5+d*5.8&&depth>0.)c=vec3(.088,.096,.021)*day*(.851+d*2.33);
+    float radius=length(vec3(cut,p.y+depth*r.y-8.19));
+    if(radius<6.32+d*5.8&&depth>0.)c=vec3(.088,.096,.021)*day*(.851+d*2.33);
     if(abs(r.z)>.012){
       ${lights.map(([x,z])=>`{
         float k=(${z.toFixed(2)}-p.z)/r.z;

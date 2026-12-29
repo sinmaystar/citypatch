@@ -1,4 +1,5 @@
 import {coping,landing,lights,stage} from './lakefront.js'
+import {stoneDragon} from './west-gallery.js'
 import {random} from '../../../src/engine/sampling.js'
 import {C} from './pigments.js'
 import {bounds,edge,terraces} from './spring.js'
@@ -149,6 +150,7 @@ export function quay(batch,p){
     }
   }
   revetment(g,terraces[1]-p.y)
+  stoneDragon(g)
 }
 
 function revetment(g,step){

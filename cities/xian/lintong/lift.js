@@ -62,20 +62,34 @@ export function span(batch,p){
 
 function cabin(batch,p,colour){
   const g=batch.facade(p)
-  g.rod([0,.064,0],[.24,-.241,0],.067,C.iron,5)
-  g.rod([.24,-.241,0],[.497,-.844,0],.051,C.iron,5)
-  g.rod([.497,-.844,0],[0,-1.137,0],.062,C.iron,5)
-  g.box(0,-1.26,0,1.568,.177,1.532,colour)
-  g.box(0,-2.932,0,1.419,.136,1.419,C.dark)
-  g.box(0,-2.821,0,1.612,.738,1.563,colour)
-  g.box(0,-2.181,0,1.592,.082,1.573,C.rail)
-  g.box(0,-2.109,0,1.489,.872,1.487,C.dark)
-  if(batch.level<1)return
+  g.rod([0,.064,0],[.24,-.241,0],.067,C.iron,5,.064,false)
+  g.rod([.24,-.241,0],[.497,-.844,0],.064,C.iron,5,.056,false)
+  g.rod([.497,-.844,0],[0,-1.137,0],.063,C.iron,5,.072,false)
+  const coarse=batch.level<1
+  if(!coarse)g.box(0,-.067,0,.246,.137,.487,C.grey)
+  // The glass slopes inwards under the roof. Each face includes the
+  // chamfer around to the next door, so the four rings close exactly.
+  const profile=coarse?
+    [[-2.91,.642],[-2.17,.81,colour],[-1.27,.701,C.cabin],[-1.084,.568,colour]]:
+    [[-2.91,.642],[-2.786,.724,C.dark],[-2.177,.811,colour],[-2.096,.812,C.rail],
+      [-2.078,.775,C.iron],[-1.311,.727,C.cabin],[-1.251,.777,colour],
+      [-1.168,.733,colour],[-1.084,.482,C.rail]]
+  const inset=.723
   for(let i=0;i<4;i++){
     const f=batch.facade(p,i)
-    f.box(.719,-2.177,.731,.081,1.028,.081,colour)
-    f.box(0,-2.167,.751,.053,.985,.079,C.grey)
-    f.wall(-.59,-2.037,.593,-1.341,.757,C.shade,[0,0,2,1])
+    for(let j=1;j<profile.length;j++){
+      const [y,r]=profile[j-1],[h,t,m]=profile[j]
+      f.quad(m,[-r*inset,y,r],[r*inset,y,r],[t*inset,h,t],[-t*inset,h,t])
+      f.quad(m,[r*inset,y,r],[r,y,r*inset],[t,h,t*inset],[t*inset,h,t])
+    }
+    for(const [y,r] of [profile[0],profile.at(-1)]){
+      f.quad(C.iron,[0,y,0],[-r*inset,y,r],[r*inset,y,r],[r,y,r*inset])
+    }
+    if(coarse)continue
+    for(const x of [-.524,0,.524]){
+      f.quad(x?colour:C.iron,[x-.023,-2.091,.781],[x+.023,-2.091,.781],
+        [x+.023,-1.286,.733],[x-.023,-1.286,.733])
+    }
   }
 }
 
@@ -114,7 +128,7 @@ export function cars(root,data,p,level,u){
     materials.set(u,material)
   }
   const b=new Masonry(level)
-  const colour=[C.peach,C.blue,C.coral,C.railRed,C.leaf]
+  const colour=[C.peach,C.blue,C.coral,C.railRed,C.sea]
   for(let i=0;i<23;i++){
     const start=b.used
     cabin(b,{x:0,z:0,y:0,w:1.58,d:1.52,angle:p.angle},colour[i%colour.length])

@@ -8,7 +8,7 @@ const {cos,sin}=Math
 const glass=0x203941,silver=0xa3adaf,red=0xce1d19,white=0xf1fcff,amber=0xe88425
 const ink=0x172228,trim=0x1e343e,blue=0x0a5984,cream=0xf3f3ed,teal=0x00a0a1
 const pole=0xffae13,rubber=0x15191d,floor=0x6a7878,cabin=0xede8d6
-const treatments=new Map([[glass,2],[silver,3],[red,4],[white,5],[amber,6],[cabin,14]])
+const treatments=new Map([[rubber,0],[teal,1],[blue,1],[glass,2],[silver,3],[red,4],[white,5],[amber,6],[cabin,14]])
 const fixed=[0,0,0,0]
 
 // Attributes are the shared fleet finish contract. Pivot W selects the
@@ -16,7 +16,9 @@ const fixed=[0,0,0,0]
 class Body extends CityKit{
   trim=[];axes=[];pivot=fixed
   face(colour,a,b,c,d,k){
-    super.face(colour,a,b,c,d,k)
+    // Body and skirt share one coach mesh and take the route colour
+    // from the instance, leaving the stainless steel and glazing alone.
+    super.face(colour===teal?0xffffff:colour===blue?0x9687ab:colour,a,b,c,d,k)
     for(let i=0;i<(d?4:3);i++){
       this.trim.push(treatments.get(colour)??this.light??0,0,0)
       this.axes.push(...this.pivot)
@@ -46,18 +48,22 @@ export function taxi(body,m,yellow=false){
     const v=z+side*.104,x=side*.3
     k.sign(2,[-x,y+.018,v],[x,y+.018,v],[x,y+.143,v],[-x,y+.143,v])
     k.box(0x03dd86,side*.331,y+.092,z,.014,.074,.168)
-    const u=side*(m.doorX-.019)
+    const u=side*(m.doorX-.009)
     k.sign(3,[u,m.doorY-.07,m.doorZ+side*.36],[u,m.doorY-.07,m.doorZ-side*.36],
       [u,m.doorY+.09,m.doorZ-side*.36],[u,m.doorY+.09,m.doorZ+side*.36])
   }
   const pod=k.geometry()
   pod.setAttribute('door',new T.Int8BufferAttribute(new Int8Array(pod.attributes.position.count),1))
-  const g=mergeGeometries([body,pod])
-  // The free paint channel selects a continuous stripe in local metres.
-  // A vertex cut would move the stripe when the door changes detail.
+  return cabPaint(mergeGeometries([body,pod]),yellow)
+}
+
+// Carry the stripe height in metres across the full-size and unit bodies.
+// Paint panels have two free channels. Their signs identify the two cabs.
+function cabPaint(g,yellow,scale){
   const {treatment}=g.attributes
+  const length=scale?.length??1,height=scale?.height??1
   for(let i=0;i<treatment.count;i++){
-    if(treatment.getX(i)===1)treatment.setY(i,yellow?-1:-2)
+    if(treatment.getX(i)===1)treatment.setXYZ(i,1,-length,yellow?height:-height)
   }
   return g
 }
@@ -99,7 +105,31 @@ export function distantCar(estate,cab){
     k.light=0
     k.box(0xf1f8e4,0,1.04,.072,.345,.09,.061)
   }
-  return k.geometry()
+  const gBody=k.geometry()
+  return cab?cabPaint(gBody,!estate,cab):gBody
+}
+
+// Below about twenty pixels the roof pack, glazed band, skirt, lights
+// and end signs carry more of the silhouette than wheels and handrails.
+export function distantCoach(){
+  const k=new Body()
+  k.box(rubber,0,.371,0,2.12,.727,8.73)
+  k.box(teal,0,.698,0,2.476,.933,10.46)
+  k.box(blue,0,.326,0,2.486,.181,10.465)
+  k.box(cream,0,1.137,0,2.49,.205,10.46)
+  k.box(glass,0,1.939,0,2.448,1.458,10.412)
+  k.box(teal,0,2.758,0,2.426,.351,10.259)
+  k.box(0xd6dfde,0,3.032,.37,1.768,.203,4.39)
+  k.box(trim,0,3.138,.37,1.266,.018,3.786)
+  for(const side of [-1,1]){
+    const z=side*5.229
+    k.sign(31,[-side,2.369,z],[side,2.369,z],[side,2.728,z],[-side,2.728,z])
+    for(const dir of [-1,1]){
+      const x=dir*.824,t=side*5.245
+      k.face(side<0?white:red,[x-.152,.56,t],[x+.152,.56,t],[x+.152,.77,t],[x-.152,.77,t])
+    }
+  }
+  return {solid:k.geometry()}
 }
 
 function wheel(k,side,z,front,detail){
@@ -254,14 +284,42 @@ function passengerSide(k,g){
   }
 }
 
+function condenser(k,detail){
+  // Roof pack, fan guards, fresh-air intake and two emergency hatches.
+  k.box(trim,0,2.951,.37,1.654,.047,4.53)
+  k.box(0xd6dfde,0,3.035,.37,1.782,.183,4.38)
+  for(const z of [-3.503,3.869]){
+    k.box(ink,0,2.947,z,.853,.031,.672)
+    k.box(cream,0,2.969,z,.802,.039,.621)
+  }
+  k.box(ink,0,3.135,1.708,1.512,.028,1.166)
+  for(let j=0;j<7;j++){
+    const z=1.207+.164*j
+    k.face(silver,[-.77,3.156,z],[.77,3.156,z],[.77,3.169,z+.076],[-.77,3.169,z+.076])
+  }
+  for(const z of [-.946,.386]){
+    const n=detail?20:10
+    const hub=(a,r)=>[r*cos(a),3.155,z+r*sin(a)]
+    for(let i=0;i<n;i++){
+      const a=tau*i/n,b=tau*(i+1)/n
+      k.face(trim,hub(a,0),hub(a,.512),hub(b,.512))
+      k.face(0xa9b6b5,hub(a,.512),hub(a,.568),hub(b,.568),hub(b,.512))
+    }
+    if(!detail)continue
+    for(let j=-4;j<=4;j++){
+      const x=j*.102,l=Math.sqrt(.51**2-x*x)
+      k.face(silver,[x-.012,3.158,z-l],[x+.012,3.158,z-l],[x+.012,3.158,z+l],[x-.012,3.158,z+l])
+    }
+    k.rod(silver,[0,3.161,z],[0,3.176,z],.122,0,10)
+  }
+}
+
 export function coach(detail){
   const k=new Body(),g=detail?new Body():k
   const pigment=0xd9e6dc
   k.box(ink,0,.368,.03,1.73,.337,10.125)
   k.box(teal,0,2.848,0,2.427,.184,10.16)
-  k.box(0xd6dfde,0,3.031,.5,1.702,.211,5.11)
-  k.box(ink,0,3.147,.46,1.284,.038,3.169)
-  for(let j=0;j<13;j++)k.box(silver,0,3.17,-1+j*.245,1.292,.015,.036)
+  condenser(k,detail)
   for(const side of [-1,1]){
     const x=side*1.215
     k.box(teal,x,2.757,0,.063,.277,10.056)
@@ -313,12 +371,16 @@ export function coach(detail){
     }
   }
   passengerSide(k,g)
+  k.box(ink,1.235,2.365,-2.677,.038,.274,1.424)
+  k.sign(31,[1.263,2.25,-2],[1.263,2.25,-3.354],[1.263,2.48,-3.354],[1.263,2.48,-2])
   for(const side of [-1,1]){
     const z=side*5.161
     k.box(teal,0,.572,z,2.147,.674,.116)
     k.box(blue,0,.291,z+side*.054,2.141,.098,.023)
     k.box(ink,0,.995,z,2.15,.203,.123)
     k.box(ink,0,2.565,z,2.15,.483,.124)
+    k.box(trim,0,2.324,z+side*.056,2.148,.044,.031)
+    k.box(silver,0,.882,z+side*.059,2.139,.023,.022)
     k.box(teal,0,2.844,z,2.14,.104,.126)
     k.sign(31,[-side,2.368,side*5.23],[side,2.368,side*5.23],[side,2.732,side*5.23],[-side,2.732,side*5.23])
     k.sign(0,[-side*.252,.393,side*5.23],[side*.252,.393,side*5.23],[side*.252,.538,side*5.23],[-side*.252,.538,side*5.23])
@@ -328,7 +390,13 @@ export function coach(detail){
       k.box(side<0?white:red,dir*.824,.654,side*5.246,.219,.088,.012)
       k.box(side<0?white:red,dir*.869,.526,side*5.247,.26,.031,.012)
     }
-    for(let j=0;j<4;j++)k.box(trim,0,.67+j*.063,side*5.228,1.098,.025,.019)
+    const rows=side<0?3:5
+    for(let j=0;j<rows;j++)k.box(trim,0,.615+j*.055,side*5.228,1.13,.026,.018)
+    if(detail)for(const dir of [-1,1]){
+      k.box(silver,dir*.863,.579,side*5.246,.251,.014,.012)
+      k.box(ink,dir*.9,.378,side*5.225,.207,.055,.021)
+      k.box(side<0?white:red,dir*.9,.38,side*5.24,.153,.027,.012)
+    }
   }
   g.box(glass,0,1.707,-5.188,2.146,.028+1.235,.012)
   g.box(glass,0,1.704,5.18,2.144,1.25,.012)

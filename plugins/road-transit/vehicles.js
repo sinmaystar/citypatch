@@ -5,7 +5,7 @@ export const radius=860,ceiling=1300
 export const cars=['altis','e6','camry','seal','dolphin','model3','rav4','noah'].map(carSpec)
 export const bus={
   id:'bus',length:10.5,width:2.5,height:3.25,track:2.04,frontZ:-2.96,rearZ:2.47,
-  radius:.486,tailX:1.07,tailY:.65,tailZ:5.24,headX:.94,headY:.71,headZ:-5.24
+  radius:.486,tailX:.824,tailY:.654,tailZ:5.246,headX:.824,headY:.654,headZ:-5.246
 }
 
 const finishes=[

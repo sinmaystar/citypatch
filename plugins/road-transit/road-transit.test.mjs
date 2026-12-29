@@ -4,7 +4,7 @@ import {busRoute,laneOffset,roadGraph,locate,sample} from './lanes.js'
 import {traffic,overlap} from './flow.js'
 import {create} from './index.js'
 import {vehicle,cars} from './vehicles.js'
-import {coach,taxi} from './models/coach.js'
+import {coach,distantCar,distantCoach,taxi} from './models/coach.js'
 import {inflate} from '../../src/engine/archive.js'
 import {readCars} from '../../src/models/vehicles/fleet/cars.js'
 import {assets,check} from './build.mjs'
@@ -141,16 +141,40 @@ test('the fleet archive supports both taxis and private cars at all three distan
   const data=assets({asset:(_name,bytes)=>bytes})
   const models=readCars(await inflate(data.fleet),cars)
   for(const lod of [0,1,2]){
-    const body=models.roadCar('e6',lod)
-    const cab=taxi(body,cars[1])
-    cab.computeBoundingBox()
-    assert(cab.boundingBox.max.y>body.boundingBox.max.y+.1)
-    assert(cab.index.count>body.index.count)
+    for(const model of cars.slice(0,2)){
+      const body=models.roadCar(model.id,lod)
+      const cab=taxi(body,model,!model.ev)
+      cab.computeBoundingBox()
+      assert(cab.boundingBox.max.y>body.boundingBox.max.y+.1)
+      assert(cab.index.count>body.index.count)
+    }
   }
   const bus=coach(true)
   bus.solid.computeBoundingBox()
   assert(bus.solid.boundingBox.max.y>3)
   assert(bus.glass.index.count>0)
+})
+
+test('the distant fleet keeps the roofline, taxi light and front and rear lenses',()=>{
+  for(const estate of [false,true])for(const cab of [false,true]){
+    const body=distantCar(estate,cab?cars[+estate]:null)
+    body.computeBoundingBox()
+    const {min,max}=body.boundingBox
+    assert.equal(min.y,0)
+    assert.equal(max.x-min.x,1)
+    assert.equal(max.y>1,cab)
+    assert(max.z-min.z>=1)
+    assert(body.index.count/3<=64)
+    const parts=body.getAttribute('treatment')
+    const materials=new Set()
+    for(let i=0;i<parts.count;i++)materials.add(parts.getX(i))
+    for(const part of [1,2,4,5])assert(materials.has(part))
+  }
+  const {solid}=distantCoach()
+  solid.computeBoundingBox()
+  assert(solid.index.count/3<150)
+  assert(solid.boundingBox.max.y>3)
+  assert(solid.boundingBox.min.z< -5&&solid.boundingBox.max.z>5)
 })
 
 test('red holds the front bumper, then green lets the same rider continue',()=>{

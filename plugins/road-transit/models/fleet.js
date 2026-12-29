@@ -3,7 +3,7 @@ import {finish} from '../../../src/models/vehicles/fleet/finish.js'
 import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
 import {rgb} from '../../../src/models/structures/kit.js'
 import {distance2} from '../lanes.js'
-import {coach,distantCar,taxi} from './coach.js'
+import {coach,distantCar,distantCoach,taxi} from './coach.js'
 import {display} from './display.js'
 import {fleetView} from './visibility.js'
 import {lowBeams} from './low-beams.js'
@@ -16,14 +16,14 @@ function printSheet({prefix,name},lines){
   c.textAlign='center';c.textBaseline='middle'
   function row(i,text,bg,fg,size){
     const y=sheet.height-64*(i+1)
-    c.fillStyle=bg;c.fillRect(0,y,sheet.width,64)
+    if(bg){c.fillStyle=bg;c.fillRect(0,y,sheet.width,64)}
     c.font='bold '+size+'px sans-serif'
     c.fillStyle=fg;c.fillText(text,192,y+33,367)
     return y
   }
   row(2,/* on sign */'出 租  TAXI','#f0fbea','#097451',54)
   row(3,/* on sign */'出租汽车','#eef5e7','#006d55',54)
-  row(4,name,'#00a0a1','#fcfff3',51)
+  row(4,name,null,'#fcfff3',51)
   for(let i=0;i<11;i++){
     const plate=prefix+'·'+(46102+i*2727)
     for(const r of [9,20]){
@@ -74,10 +74,11 @@ function paintwork(lighting,atlas){
         if(vc.a<.91*noise)discard;
       }
       if(trim.x>.5&&trim.x<1.5&&trim.y<-.5){
-        bool sedan=trim.y>-1.5;
-        float end=smoothstep(1.23,1.73,abs(cabinPoint.z));
-        float stripe=sedan?smoothstep(.384,.399,cabinPoint.y+end*.25)
-                       *(1.-smoothstep(.753,.766,cabinPoint.y)):smoothstep(.814,.83,cabinPoint.y);
+        bool sedan=trim.z>0.;
+        float height=cabinPoint.y*abs(trim.z);
+        float end=smoothstep(1.23,1.73,abs(cabinPoint.z*trim.y));
+        float stripe=sedan?smoothstep(.384,.399,height+end*.25)
+                       *(1.-smoothstep(.753,.766,height)):smoothstep(.814,.83,height);
         vec3 paint=sedan?vec3(.921,.331,.016):vec3(.83,.896,.858);
         diffuseColor.rgb*=mix(vec3(1.),paint/max(vc.rgb,vec3(.001)),stripe);
       }
@@ -95,7 +96,9 @@ function film(lighting,atlas,inside){
     s.uniforms.inside=inside
     s.fragmentShader='uniform float inside;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
       float angle=1.-abs(dot(normalize(vViewPosition),normal));
-      float outsideAlpha=.39+.55*pow(angle,2.7);
+      float shade=smoothstep(2.09,2.27,cabinPoint.y);
+      float outsideAlpha=.33+.52*pow(angle,2.7)+.11*shade;
+      outgoingLight*=mix(vec3(1.),vec3(.42,.68,.65),shade);
       diffuseColor.a=mix(outsideAlpha,.047,inside*(1.-smoothstep(9.,12.,length(vViewPosition))));
       #include <opaque_fragment>
     `)
@@ -108,6 +111,10 @@ export function fleet(ctx,map,lines,models,capacity){
   for(const key of ['sgNight','sgDay','sgRain','sgWet','sgDirect','cloud'])uniforms[key]={value:0}
   const lighting={fragment,bind:s=>Object.assign(s.uniforms,uniforms)}
   const atlas=printSheet(ctx.config,lines)
+  const routes=new Map()
+  for(const {number} of lines){
+    if(!routes.has(number))routes.set(number,routes.size%2?0xd52f41:0x00a0a1)
+  }
   const enamel=paintwork(lighting,atlas),inside={value:0},glass=film(lighting,atlas,inside)
   const contacts=roadContacts(ctx.stage,capacity+8,{roadY:map.roadY,land:ctx.terrain.land,weather:ctx.weather,uniforms})
   const view=fleetView(),board=display(ctx),lamps=lowBeams(ctx.stage,map,capacity+8)
@@ -117,9 +124,9 @@ export function fleet(ctx,map,lines,models,capacity){
     const cab=v.kind==='taxi'
     const wagon=v.model.kind==='estate'
     if(distant){
-      const key='distant '+(wagon?'estate':'saloon')+(cab?' cab':'')
-      if(!batches.has(key))instances(key,{solid:distantCar(wagon,cab)},false)
-      return batches.get(key)
+      const key=v.line?'distant bus':'distant '+(wagon?'estate':'saloon')+(cab?' cab':'')
+      if(batches.has(key))return batches.get(key)
+      return instances(key,v.line?distantCoach():{solid:distantCar(wagon,cab?v.model:null)},false)
     }
     const key=(v.kind==='taxi'?(v.yellow?'yellow-cab':'taxi'):v.model.id)+lod
     if(batches.has(key))return batches.get(key)
@@ -167,24 +174,28 @@ export function fleet(ctx,map,lines,models,capacity){
       if(level<0)continue
       const alpha=view.coverage(v,range,d,ctx.time)
       if(!alpha)continue
-      const colour=rgb(v.paint)
-      const distant=!v.line&&view.distant(d)
-      if(distant)frame.scale.set(v.width,v.model.height,v.length)
+      const colour=rgb(v.line?routes.get(v.line.number):v.paint)
+      const distant=view.distant(v.line?d*.25:d)
+      if(distant&&!v.line)frame.scale.set(v.width,v.model.height,v.length)
       else frame.scale.setScalar(1)
       frame.position.copy(v.p)
       frame.rotation.set(v.pitch,-v.yaw,v.roll,'YXZ')
       frame.updateMatrix()
       if(rider?.v===v)board.draw(rider,frame)
       const turn=Math.abs(v.bend)>.31?Math.sign(v.bend):0
-      const blink=ctx.time%1<.5?turn:0
+      const phase=ctx.time*(1.31+v.plate*.013)+v.plate*.17
+      const blink=phase%1<.5?turn:0
       const plate=v.model.ev||v.line?v.plate%5:5+v.plate%6
+      // The sign shares the plate attribute. Use the middle of its
+      // fractional slot so interpolation never crosses a row boundary.
+      const row=v.line?(lines.indexOf(v.line)+.5)/8:0
       for(const mesh of batch(v,level,distant)){
         const index=mesh.count++
         mesh.setMatrixAt(index,frame.matrix)
         const {paint,drive,fleet}=mesh.geometry.attributes
         paint.setXYZW(index,colour.r,colour.g,colour.b,.91*alpha)
         drive.setXYZW(index,v.spin,v.steer,v.reverse>0?1.15:+v.brake,blink)
-        fleet.setXY(index,plate+(v.line?lines.indexOf(v.line)*.125:0),v.doors)
+        fleet.setXY(index,plate+row,v.doors)
       }
       if(view.contact(d))contacts.put(v,d)
       if(w.night>.025)lamps.put(v,d)

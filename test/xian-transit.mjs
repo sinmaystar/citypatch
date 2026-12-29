@@ -13,7 +13,7 @@ import {fleetView} from '../plugins/road-transit/models/visibility.js'
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const {data}=layoutSurface(bytes,survey)
-const roads=layer({data})
+const roads=layer({data}),dt=1/60
 
 function body(v){
   const fx=Math.sin(v.yaw),fz=-Math.cos(v.yaw)
@@ -29,7 +29,8 @@ function watch(player,touch){
   const ctx={
     ...settings,layers:{'urban-roads':roads},player,touch,time:0,available:true,
     stage:{resolution:{width:960,height:540},quality:true},camera:{view:camera},
-    vehicles:{nearby:()=>[]},physics:{bystanders:()=>data.life.walkers},
+    vehicles:{nearby:()=>[]},
+    physics:{bystanders:(x,z,r)=>data.life.walkers.filter(a=>(a.x-x)**2+(a.z-z)**2<=r*r)},
     terrain:{land:(x,z)=>data.land(x,z),inside(x,z){
       const f=data.inside(x,z)
       if(f)return {base:data.base(f),h:f.h}
@@ -41,16 +42,16 @@ function watch(player,touch){
   plugin.beforeRender()
   view.begin(ctx,player,null,0)
   const positions=new Map(),counts=[]
-  for(let frame=0;frame<180;frame++){
-    ctx.time+=.05
+  for(let frame=0;frame<9/dt;frame++){
+    ctx.time+=dt
     walkers.update(ctx.time,player,16,0)
-    plugin.idle(.05)
+    plugin.idle(dt)
     const cars=plugin.bodies(player.x,player.z,900)
     const avenue=[0,0,0]
     for(const v of cars){
       const {x,y,z}=v.position
       const last=positions.get(v.id)
-      if(last)assert.ok(Math.hypot(x-last.x,z-last.z)<1.15,'Car jumped between frames')
+      if(last)assert.ok(Math.hypot(x-last.x,z-last.z)<23*dt,'Car jumped between frames')
       positions.set(v.id,v.position)
       if(z<85||z>690||x< -80||x> -42)continue
       assert.ok(Math.abs(y-data.grade(x,z))<.22,'Car left the carriageway')
@@ -70,6 +71,12 @@ function watch(player,touch){
   const mean=counts[0].map((_,i)=>counts.reduce((n,row)=>n+row[i],0)/counts.length)
   assert.ok(mean[0]>1&&mean[1]>3&&mean[2]>3,'Moving traffic stops halfway down South Street')
   console.log(touch?'Touch':'Desktop',player.y,'m, moving traffic along South Street',mean.map(n=>n.toFixed(1)))
+  ctx.player={...player,y:player.y+1500}
+  plugin.idle(dt)
+  assert.equal(plugin.bodies(player.x,player.z,900).length,0)
+  ctx.player=player
+  plugin.idle(dt)
+  assert(plugin.bodies(player.x,player.z,150).length>0)
   plugin.reset()
   assert.equal(plugin.bodies(player.x,player.z,900).length,0)
   plugin.dispose()

@@ -157,17 +157,28 @@ function revetment(g,step){
   g.box(c,-1.31,f+depth/2,r-l,h+1.17,depth,C.bank)
   g.box(c,h-.214,f+depth/2,r-l+.04,.214,depth,C.stone)
   g.box(c,-.93,f,r-l,.167,.178,C.grey)
-  if(g.level>=0)balusters(g,l,r,rail,h)
+  if(g.level>=0){
+    balusters(g,l,r,rail,h)
+    if(g.level>0){
+      g.box(c,h-.243,f,r-l+.156,.123,.299,C.rail)
+      g.box(c,h-.126,f,r-l+.156,.126,.406,C.white)
+      for(let i=-12;i<=12;i++){
+        const u=c+i*1.75
+        g.box(u,h,rail,.279,.161,.271,C.white)
+        g.box(u,h+.847,rail,.251,.076,.23,C.stone)
+      }
+    }
+  }
   for(const j of [-1,1]){
-    const u=c+10.96*j,x=j<0?l:r
+    const u=c+landing.lion*j,x=j<0?l:r
     for(const [a,b] of [[f,32.05],[34.93,back]]){
       g.box(x,h,(a+b)/2,.162,.82,b-a,C.rail)
       g.box(x,h+.79,(a+b)/2,.196,.1,b-a,C.white)
     }
-    g.box(u,h-.36,33.21,2.066,1.356,1.929,C.brick)
-    g.box(u,h+.869,33.21,2.163,.168,2.08,C.stone)
-    urn(g,u,h+1.038,33.21)
-    if(g.level>1)dragon(g,c+7.02*j,step+.18,44.96,j)
+    g.box(u,h-.12,33.21,2.066,.416,1.929,C.brick)
+    g.box(u,h+.28,33.21,2.163,.113,2.08,C.stone)
+    if(g.level>=0)lion(g,u,h+.396,33.21,j)
+    if(g.level>0)standard(g,c+landing.standard*j,step+.18,44.96,j)
   }
   if(g.level<0)return
   g.box(c,-.77,f-.053,1.92,1.94,.206,C.rail)
@@ -175,9 +186,9 @@ function revetment(g,step){
   for(let i=-4;i<=4;i++){
     if(i===0)continue
     const x=c+i*2.76
-    g.box(x,-.796,f-.07,.56,1.685,.265,C.stone)
+    g.box(x,-.19,f-.044,.519,.873,.23,C.grey)
     spout(g,x,.58,f-.153,1.02)
-    g.box(x,-.81,f-.09,.827,.193,.426,C.stone)
+    g.box(x,-.112,f-.097,.613,.118,.461,C.stone)
   }
 }
 
@@ -198,33 +209,51 @@ function spout(g,x,y,z,h){
   }
 }
 
-function urn(g,x,y,z){
-  lathe(g,x,y,z,[[0,.476],[.13,.453],[.238,.312],[.38,.328],[.47,.548],[.571,.611],
-    [.723,.543],[.85,.379],[.936,.434],[1.01,.489],[1.07,.375]],C.gold,11)
-  g.rod([x,y+1.07,z],[x,y+1.089,z],.36,C.umber,12)
-  if(g.level>0)for(const side of [-1,1])g.rod([x+.489*side,y+.624,z],[x+.671*side,y+1.01,z],.073,C.gold,8)
+function lion(g,x,y,z,side){
+  const at=(u,v,w)=>[x+u*side,y+v,z+w]
+  const rod=(a,b,r,end=r,m=C.gold)=>g.rod(at(...a),at(...b),r,m,7,end)
+  rod([.92,.49,.05],[-.45,.8,0],.291,.473)
+  rod([-.41,.672,0],[-.542,1.301,-.041],.472,.407)
+  lathe(g,x-.544*side,y,z-.046,[[1.03,.28],[1.22,.464],[1.499,.451],[1.692,.233],[1.713,.04]],C.gold,9)
+  for(const k of [-1,1]){
+    rod([.599,.742,.186*k],[.651,.212,.252*k],.242,.133)
+    rod([-.358,.636,.213*k],[-.476,.103,.262*k],.182,.127)
+    for(const u of [-.52,.584])rod([u,.241,.254*k],[u-.034,.006,.242*k],.128,.192)
+  }
+  if(g.level<1)return
+  rod([-.723,1.26,-.17],[-.939,1.249,-.292],.244,.219)
+  rod([-.948,1.211,-.296],[-.965,1.222,-.306],.187,.143,C.umber)
+  rod([-.811,1.18,-.201],[-.951,1.112,-.228],.192,.151)
+  rod([-.863,1.33,-.224],[-1.018,1.348,-.314],.101,.066,C.copper)
+  rod([.79,.535,0],[.936,.907,.034],.089,.056)
+  rod([.936,.907,.034],[.736,.967,.074],.064,.133)
+  for(const k of [-1,1]){
+    rod([-.618,1.497,.213*k],[-.586,1.703,.376*k],.149,.036)
+    const pupil=[-.887+.081*k,1.419,.249*k-.134]
+    rod([-.792,1.42,.196*k-.109],pupil,.089,.046,C.umber)
+    g.rod(at(...pupil),at(pupil[0]-.018,pupil[1],pupil[2]),.041,C.iron,6)
+    rod([-.824,1.454,-.176],[-.881+.081*k,1.512,.279*k-.149],.064,.106)
+  }
+  if(g.level<2)return
+  for(let i=0;i<11;i++){
+    const a=i*PI*.146+.956
+    const u=-.418+.44*cos(a),v=1.218+.444*sin(a)
+    g.rod(at(u,v,-.278),at(u+.067,v,-.433),.121,C.copper,7,.112)
+    g.rod(at(u+.067,v,-.426),at(u+.056,v+.018,-.476),.092,C.gold,7,.057)
+  }
 }
 
-function dragon(g,x,y,z,side){
-  // Paired gilt creatures on the upper balustrade. Lift the snout from
-  // the collar in overlapping sections and continue the spine to the tail.
-  const path=[[1.44,.48,.43,.06],[1.638,.286,.352,.12],[1.27,.194,.199,.178],
-    [.772,.39,.025,.242],[.08,.351,0,.294],[-.34,.672,0,.316],[-.26,1.237,.074,.257],
-    [.089,1.541,.118,.19],[.09,1.87,.095,.249],[-.279,2.079,-.103,.31],[-.783,2.14,-.365,.188]]
-  const at=([u,v,w])=>[x+u*side,y+v,z+w]
-  for(let j=1;j<path.length;j++){
-    const a=path[j-1],b=path[j]
-    g.rod(at(a),at(b),a[3],C.gold,7,b[3])
-    const u=(a[0]+b[0])*.5,v=b[1]+.15
-    g.rod(at([u,v,b[2]]),at([u+.14,v+.275,b[2]]),.104,C.copper,5,.011)
-  }
-  for(const i of [-1,1]){
-    g.rod(at([-.29,2.17,i*.219]),at([.21,2.69,i*.484]),.084,C.gold,7,.031)
-    g.rod(at([-.26,2.177,i*.2]),at([-.063,2.59,i*.628]),.067,C.gold,5,.013)
-    g.rod(at([-.391,2.179,i*.173]),at([-.542,2.212,i*.193]),.072,C.iron,6,.074)
-    g.rod(at([0,1.01,0]),at([-.63,1.32,i*.426]),.115,C.gold,7,.089)
-    g.rod(at([-.63,1.32,i*.426]),at([-.82,1.54,i*.486]),.081,C.gold,6,.045)
-    g.rod(at([.462,.27,.04]),at([.725,.028,i*.237]),.115,C.gold,7,.13)
+function standard(g,x,y,z,side){
+  lathe(g,x,y,z,[[0,.376],[.076,.409],[.19,.258],[.49,.171],[.67,.396],
+    [.72,.364],[.79,.129]],C.gold,9)
+  const at=(a,h,d=0)=>[x+side*a,y+h,z+d]
+  g.rod(at(0,.635),at(0,2.614),.074,C.gold,6,.024)
+  for(const k of [-1,1])for(let i=0;i<3;i++){
+    const a=(1.097-.168*i)*k,h=1.142+i*.63,d=.164*cos(i*7+k)
+    g.rod(at(0,.648+i*.32),at(a*.774,h-.21,d),.044,C.gold,5,.026)
+    g.rod(at(a*.774,h-.21,d),at(a,h,d),.029,C.gold,5,.018)
+    g.rod(at(a,h-.08,d),at(a+.052*k,h+.124,d),.039,C.gold,7,.144)
+    g.rod(at(a+.052*k,h+.124,d),at(a+.083*k,h+.306,d),.144,C.gold,7,.019)
   }
 }
 

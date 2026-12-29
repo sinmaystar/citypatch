@@ -1,3 +1,4 @@
+import {sign} from './inscriptions.js'
 import {C} from './pigments.js'
 import {lathe,pillar,bracket,balusters,lamp,windows} from './woodwork.js'
 
@@ -119,47 +120,59 @@ export function roof(batch,p){
     sweep(batch,p,w/2+over,d/2+over,eave,ridge-eave,.53,p.hip)
     return
   }
-  const a=w*.391,b=d*.349
-  const ceiling=eave+1.294
-  const high=eave+2.79
-  sweep(batch,p,w/2+1.83,d/2+1.69,eave,1.294,.577,true,[a,b])
+  const longyin=p.label==='longyin'
+  const a=w*(longyin?.356:.391),b=d*.349
+  const ceiling=eave+(longyin?1.749:1.294)
+  const high=eave+(longyin?3.06:2.79)
+  sweep(batch,p,w/2+(longyin?.966:1.83),d/2+1.69,eave,ceiling-eave,longyin?.447:.577,true,[a,b])
   for(let i=0;i<4;i++){
     const g=batch.facade(p,i),x=i%2?b:a,z=i%2?a:b
     g.wall(-x,ceiling-.21,x,high,z,C.plaster)
     const n=2*Math.ceil(x/3)+1
     for(let j=0;j<=n;j++)g.box(x*(j*2/n-1),ceiling,z+.09,.177,high-ceiling,.193,C.railRed)
     g.box(0,ceiling,z,2*x,.146,.194,C.red)
-    if(batch.level>=1)windows(g,-x+.28,x-.28,ceiling+.24,high-.56,z+.076)
+    if(longyin&&batch.level>0){
+      for(let j=0;j<=n;j++)bracket(g,x*(j*2/n-1),high-.778,z,false,false)
+      if(i===2){
+        g.box(0,ceiling,z+.382,.648,high-ceiling,.18,C.gold)
+        g.box(0,ceiling+.012,z+.451,.56,high-ceiling-.076,.077,C.umber)
+        for(let k=0;k<3;k++){
+          const y=high-.103-k*.364
+          g.wall(-.163,y-.328,.163,y,z+.497,sign(p.label,C.gold),[k/3,0,(k+1)/3,1])
+        }
+      }
+    }else if(batch.level>=1)windows(g,-x+.28,x-.28,ceiling+.24,high-.56,z+.076)
     g.box(0,high-.52,z,2*x,.41,.59,C.red)
     g.box(0,high-.61,z+.091,2*x,.093,.247,C.rail)
   }
-  sweep(batch,p,a+1.66,b+1.69,high,ridge-high,.698,true)
+  sweep(batch,p,a+(longyin?1.011:1.66),b+1.69,high,ridge-high,longyin?.366:.698,true)
 }
 
 function canopy(batch,p,r,h,rise,closed){
   const n=p.sides
   const a=PI/n
   const w=r*sin(a),d=r*cos(a)
-  const divisions=batch.level<0?2:batch.level>1?12:6
-  const rows=batch.level>1?7:3
+  const divisions=batch.level<0?2:batch.level>1?Math.round(w*10.1):6
+  const rows=batch.level>1?5:3
   for(let i=0;i<n;i++){
     const g=batch.facade({...p,angle:p.angle-(i+1)*2*a})
     const pt=(u,t,z=0)=>{
       const shrink=1-t*(closed?1:.547)
-      return [u*w*shrink,h+rise*t*(.18+.82*t)+r*.189*u**4*(1-t)**2+z,d*shrink]
+      return [u*w*shrink,h+rise*t*(.38+.62*t)+r*(p.double?.076:.189)*u**4*(1-t)**2+z,d*shrink]
     }
     for(let j=0;j<divisions;j++){
       const u=2*j/divisions-1,v=2*(j+1)/divisions-1
       for(let k=0;k<rows;k++){
         const t=k/rows,b=(k+1)/rows
-        g.quad(C.leaf,pt(u,t),pt(v,t),pt(v,b),pt(u,b),[u*w*4.9,t*r*4,v*w*4.9,b*r*4])
-        if(batch.level>1)g.quad(C.red,pt(u,t,-.153),pt(v,t,-.153),pt(v,b,-.153),pt(u,b,-.153))
+        g.quad(C.leaf,pt(u,t),pt(v,t),pt(v,b),pt(u,b),[j,t*r*3.82,j+1,b*r*3.82])
+        if(batch.level>1)g.quad(C.umber,pt(u,t,-.153),pt(v,t,-.153),pt(v,b,-.153),pt(u,b,-.153),[j,t,j+1,b])
       }
       g.quad(C.drip,pt(u,0,-.154),pt(v,0,-.154),pt(v,0),pt(u,0))
       if(batch.level>1){
         g.quad(C.rim,pt(u,0,-.035),pt(v,0,-.035),pt(v,0,.039),pt(u,0,.039))
         const [x,y,z]=pt((u+v)*.5,0,-.092)
-        g.rod([x,y,z-.051],[x,y,z+.057],.066,C.green,6)
+        g.rod([x,y,z-.093],[x,y,z+.057],.076,C.green,6,.076,false)
+        g.wall(x-.073,y-.073,x+.073,y+.073,z+.059,C.roundel)
       }
     }
     if(batch.level<0)continue
@@ -169,7 +182,7 @@ function canopy(batch,p,r,h,rise,closed){
       if(batch.level>=1)g.rod(pt(1,a,.224),pt(1,b,.224),.049,C.rim,6,.049,false)
     }
     const [x,y,z]=pt(1,0,.053)
-    g.rod([x,y,z],[x+.056,y+.55,z+.113],.144,C.green,7,.022)
+    g.rod([x,y,z],[x+.056,y+(p.double?.167:.55),z+.113],.116,C.green,7,.022)
     if(batch.level>0){
       g.rod([x,y-.178,z],[x,y-.38,z],.014,C.iron,4)
       g.rod([x,y-.39,z],[x,y-.509,z],.057,C.gold,6,.099)
@@ -182,11 +195,13 @@ export function pavilion(batch,p){
   const half=PI/n,z=r*cos(half),x=r*sin(half)
   const g=batch.facade(p)
   if(p.double){
-    canopy(batch,p,r+1.041,eave,1.22,false)
-    g.rod([0,eave+.86,0],[0,eave+1.58,0],r*.689,C.red,12)
-    canopy(batch,p,r+.17,eave+1.54,rise-1.54,true)
+    canopy(batch,p,r+1.377,eave,1.04,false)
+    g.rod([0,eave+.976,0],[0,eave+1.69,0],r*.693,C.umber,12)
+    canopy(batch,p,r-.284,eave+1.593,rise-1.593,true)
   }else canopy(batch,p,r+.98,eave,rise,true)
-  lathe(g,0,eave+rise-.123,0,[[0,.25],[.16,.295],[.23,.136],[.38,.196],[.71,.134],[.94,.021]],C.gold,9)
+  const crown=p.double?[[0,.341],[.17,.352],[.21,.206],[.327,.228],[.413,.297],[.488,.218],
+    [.546,.231],[.753,.386],[.854,.297],[1.117,.012]]:[[0,.25],[.16,.295],[.23,.136],[.38,.196],[.71,.134],[.94,.021]]
+  lathe(g,0,eave+rise-.123,0,crown,C.gold,9)
   if(batch.level<0){
     g.rod([0,0,0],[0,eave,0],r*.716,C.red,6)
     return
@@ -194,15 +209,15 @@ export function pavilion(batch,p){
   for(let i=0;i<n;i++){
     const f=batch.facade({...p,angle:p.angle-(i+1)*2*half})
     pillar(f,x,0,z,eave-.329,.158)
-    f.box(0,eave-.597,z,2*x,.446,.354,C.blue)
+    f.box(0,eave-.597,z,2*x,.446,.354,p.double?C.umber:C.blue)
     if(i%3!==2)balusters(f,-x,x,z,0,false)
     if(batch.level<1)continue
     f.box(0,eave-.562,z+.179,x*1.83,.062,.049,C.rim)
     f.box(0,eave-.203,z,2*x,.127,.452,C.red)
-    bracket(f,x,eave-.96,z,true,batch.level>1)
+    bracket(f,x,eave-.96,z,!p.double,batch.level>1)
     if(batch.level>1)for(let j=0;j<5;j++){
       const a=x*(j-2)*.354
-      f.box(a,eave-.462,z+.181,.215,.192,.085,C.sea)
+      f.box(a,eave-.462,z+.181,.215,.192,.085,p.double?C.walnut:C.sea)
       f.rod([a,eave-.362,z+.222],[a,eave-.362,z+.251],.047,C.gold,6)
       if(j!==2)f.box(a,eave-.957,z,.044,.39,.066,C.umber)
       f.box(a,eave-.812,z,.33,.041,.059,C.umber)

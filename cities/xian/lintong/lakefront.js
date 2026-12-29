@@ -3,7 +3,7 @@
 // southern transverse stage follows the imported pedestrian crossing.
 export const landing={
   left:-25,right:17,front:29.89,back:37,h:1.52,
-  centre:-4,spacing:15.54,pavilions:34.32,rail:30.14
+  centre:-4,spacing:15.54,pavilions:34.32,rail:30.14,lion:9.29,standard:7.32
 }
 export const stage={
   start:-32.04,mid:landing.centre,half:2.12,end:19.39,
@@ -11,4 +11,4 @@ export const stage={
 }
 export const coping={depth:1.074,height:.178,drain:-34.37,slotLength:.458,pitch:.824}
 export const lights=[[5.24,-5.49],[5.81,-10.25],[15,-7]]
-export const shelter={r:2.45,eave:3.93,rise:3.92}
+export const shelter={r:2.45,eave:4.53,rise:3.49}

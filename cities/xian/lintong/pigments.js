@@ -20,11 +20,12 @@ export const C={
   ruin:paint(0xcdbcaa,.81,16),slab:paint(0xb5a493,.83,16),sand:paint(0xd4ad88,.77,16),
   roof:paint(0x76736d,.071,5,.25),charcoal:paint(0x6b6b6b,.06,5,.26),
   silver:paint(0x90897c,.09,5,.27),
-  leaf:paint(0x68906d,.179,5,.44),tile:paint(0x686865,.154,6,.25),
+  leaf:paint(0x8c9c83,.179,5,.37),tile:paint(0x686865,.154,6,.25),
   hip:paint(0x8a877c,.217,6,.26),drip:paint(0x4c4a43,.22,6,.26),
-  rim:paint(0xa69a83,.348,6,.37),green:paint(0x558455,.28,6,.34),
-  teak:paint(0x723725,.46,7,.28),red:paint(0xa63520,.813,7,.38),
-  column:paint(0xad3425,.61,7,.35),railRed:paint(0x9d3929,.51,7,.27),
+  rim:paint(0xa69a83,.348,6,.37),green:paint(0x76876b,.28,6,.28),
+  roundel:paint(0x96a38a,.29,24,.32),
+  teak:paint(0x723725,.46,7,.28),red:paint(0x923d2a,.813,7,.38),
+  column:paint(0x983e31,.61,7,.35),railRed:paint(0x90392b,.51,7,.27),
   umber:paint(0x4d2118,.36,7,.21),walnut:paint(0x462120,.34,7,.23),
   door:paint(0x9f5d30,.56,7,.28),dark:paint(0x292528,.14,7,.14),
   peach:paint(0xb84927,.64,7,.21),blue:paint(0x295961,.66,7,.29),
@@ -37,7 +38,7 @@ export const C={
   lamp:paint(0xffdc9c,2.24,11),lantern:paint(0xca3014,1.74,11),
   rock:paint(0x908570,.11,12),chalk:paint(0xd1c5ab,.14,12),
   well:paint(0x35362a,.04,3,.13),
-  bank:paint(0xa69b89,.179,20,.13),apron:paint(0xcbbd6f,.31,21,.27),
+  bank:paint(0xc0a581,.211,20,.13),apron:paint(0xcbbd6f,.31,21,.27),
   runway:paint(0x646e4d,.53,13,.33),
   marble:paint(0xf3eee3,.78,14,.27),shallow:paint(0x385347,.27,15,.32),
   cable:paint(0x352e26,.036,19),
@@ -122,7 +123,7 @@ export function vertexAt(fields='',location='position',map='uv'){
       // one sample. The axis is the 3D tangent of this cable span.
       vec3 view=here-cameraPosition;
       vec3 tangent=vec3(abs(uv.x),uv.y,sqrt(max(0.,1.-uv.x*uv.x)));
-      float size=clamp(.00123*length(view),.034,.668);
+      float size=clamp(.000724*length(view),.023,.461);
       vec3 across=cross(tangent,view);
       here+=across*(sign(uv.x)*size/max(.001,length(across)));
     }
@@ -195,6 +196,17 @@ const fragmentShader=`
     return 1.-shadow*.899;
   }
 
+  // Below a roof or a canopy, only part of the sky is visible even
+  // when the sun is behind clouds. The field stores the underside too.
+  float skyAccess(vec3 p){
+    vec2 uv=(p.xz+vec2(64.,96.))/256.;
+    if(max(abs(uv.x-.5),abs(uv.y-.5))>.5)return 1.;
+    vec4 field=texture2D(canopy,uv);
+    float below=field.g*63.75-(p.y+18.24);
+    float reach=smoothstep(-1.06,.11,below)*(1.-smoothstep(3.41,17.8,below));
+    return 1.-field.b*reach*mix(.411,.249,field.a);
+  }
+
   // The small high terraces are separated from the palace by hundreds
   // of metres. Intersect a few roof planes here instead of storing a
   // high-resolution shadow field over the entire mountainside.
@@ -258,10 +270,10 @@ const fragmentShader=`
       float rib=smoothstep(-.684,.976,upper);
       float edge=joint(t,.027);
       float cut=joint(x+.5,.056);
-      float see=1.-smoothstep(.235,.741,fwidth(x));
+      float see=1.-smoothstep(.393,.916,fwidth(x));
       float aged=noise(floor(st+.5))-.5;
-      base*=.82+see*(.62*rib-.39*edge-.34*cut+.19*aged)+.77*chips.b+.51*dust.b;
-      gloss+=rib*see*.34;
+      base*=.956+see*(.978*(rib-.49)-.36*edge-.413*cut+.221*aged)+.97*chips.b+.757*dust.b;
+      gloss+=rib*see*.394;
     }else if(layer==6.){
       base*=1.+chips.b*.69+dust.b*.78;
     }else if(layer==7.){
@@ -329,15 +341,28 @@ const fragmentShader=`
       float wear=noise(floor(course));
       base*=.911+.271*(wear-.5)+dust.r*.856+chips.b*1.05-.717*seam;
     }else if(layer==20.){
-      vec2 course=q/vec2(.634,.319);
-      course.x+=floor(course.y)*.5;
-      vec2 stone=course+vec2(chips.b,dust.b)*.206;
-      float jointing=max(joint(stone.x,.031),joint(stone.y,.045));
+      // Irregular fieldstones bedded in pale lime mortar.
+      vec2 grid=q/vec2(.418,.323)+vec2(chips.b,dust.b)*.362;
+      vec2 cell=floor(grid);
+      float first=9.,second=9.,tone=0.;
+      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        vec2 id=cell+vec2(i,j);
+        float s=noise(id);
+        vec2 offset=.123+.754*vec2(s,noise(id+11.23));
+        vec2 v=abs(id+offset-grid);
+        float dist=length(v)+.273*max(v.x,v.y);
+        second=min(second,max(first,dist));
+        if(dist<first){
+          first=dist;
+          tone=s;
+        }
+      }
+      float mortar=1.-smoothstep(.025,.119,second-first);
       float stains=texture2D(rock,q*vec2(.53,.071)).b;
-      float low=1.-smoothstep(-.86,.39,p.y+.73*(stains-.5));
-      base*=.83+.49*noise(floor(stone))-.57*jointing+.87*dust.b+.93*chips.b;
-      base*=mix(vec3(1.),vec3(.32,.38,.27),low);
-      n=normalize(n+vec3(chips.x,chips.y,0.)*.71);
+      float low=1.-smoothstep(-.371,.527,p.y+.793*(stains-.5));
+      base*=mix(.481+.817*tone,1.39,mortar)+1.14*dust.b+1.29*chips.b;
+      base*=mix(vec3(1.),vec3(.36,.403,.332),low);
+      n=normalize(n+vec3(chips.x,chips.y,0.)*.865);
     }else if(layer==21.){
       vec2 uv=fract(st)-.5;
       float theta=atan(uv.x,uv.y+.0001);
@@ -362,6 +387,15 @@ const fragmentShader=`
       float stain=texture2D(rock,q*vec2(.742,7.3)).b-.5;
       base*=.98+grit*1.51+chips.b*1.29+dust.r*1.73+stain*.739;
       n=normalize(n+vec3(chips.g,grit,stain)*.395);
+    }else if(layer==24.){
+      vec2 uv=st-.5;
+      float r=length(uv);
+      if(r>.49)discard;
+      float theta=atan(uv.y,uv.x+.0001);
+      float petal=.204+.064*cos(theta*8.);
+      float pattern=smoothstep(.019,.041,abs(r-petal));
+      float hollow=smoothstep(.071,.119,r)*(1.-smoothstep(.363,.412,r));
+      base*=1.19-.797*hollow*pattern+.42*chips.r;
     }else if(layer>39.){
       float ink=texture(plates,vec3(st.x,1.-st.y,layer-40.),-.89).r;
       if(ink<.21)discard;
@@ -369,6 +403,7 @@ const fragmentShader=`
       emissive=.379;
       lamp+=.69;
     }
+    if(p.y<61.&&dist<180.&&layer<19.)soft*=mix(skyAccess(p),1.,smoothstep(139.,180.,dist));
     float up=.5+.5*n.y;
     vec3 sky=mix(vec3(.162,.169,.185),vec3(.524,.571,.631),up);
     float direct=max(0.,dot(sgLightDir,n))*sgDirect*shadow;
@@ -392,7 +427,7 @@ const fragmentShader=`
     float highlight=pow(max(0.,dot(normalize(eye+sgLightDir),n)),37.+46.*gloss);
     colour+=shiny*shiny*highlight*sgSunTint*direct*.74;
     colour+=shiny*.074*pow(max(0.,1.-abs(dot(n,eye))),3.)*sky;
-    if(layer==19.)colour=mix(colour,sgAir,.47*smoothstep(35.,283.,dist));
+    if(layer==19.)colour=mix(colour,sgAir,.79*smoothstep(24.,228.,dist));
     gl_FragColor=vec4(air(colour),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

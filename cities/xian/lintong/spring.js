@@ -204,8 +204,8 @@ export class Spring{
     for(const [l,r] of [[14,15.2],[22,29],[36,44],[52.5,54]])this.wall(l,r,57.5,9,bath+.065)
     for(const [l,r] of [[18,19],[26,29],[37,41],[47,55],[64,75],[83,94]])this.wall(l,r,89,6,upper+.042)
     for(const j of [-1,1]){
-      this.solid(-4+j*10.96,33.21,2.07,1.94,quay+h+2.11)
-      this.solid(-4+j*7.02,44.96,1.924,.83,first+2.76)
+      this.solid(landing.centre+j*landing.lion,33.21,2.07,1.94,quay+h+2.11)
+      this.solid(landing.centre+j*landing.standard,44.96,1.924,.83,first+2.76)
     }
     this.add('basin',0,0,0,0,edge.y)
     this.walk(-31,-34.32,32,-34.32,quay,1.91)

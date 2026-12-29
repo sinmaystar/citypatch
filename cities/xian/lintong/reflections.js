@@ -65,7 +65,7 @@ const fragmentShader=`
         float eave=${shelter.eave};
         float peak=eave+${shelter.rise};
         if(y>eave-.28&&y<peak){
-          float roof=max(3.49-1.47*(y-eave),2.62-1.074*max(0.,y-eave-1.54));
+          float roof=max(3.83-1.94*(y-eave),2.17-1.143*max(0.,y-eave-1.59));
           if(x<roof)c=vec3(.071,.113,.063)*day;
         }
         if(y>0.&&y<eave){

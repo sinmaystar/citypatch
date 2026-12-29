@@ -1,3 +1,4 @@
+import {raisedBeds} from './sprigs.js'
 import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
 import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
 import {bitumen,granite,luminous} from '../render/finishes.js'
@@ -14,9 +15,9 @@ const belt=(k,c,a,b,r,u,h,y=h)=>{
   k.face(c,segment(a,r,h),segment(b,r,h),segment(b,u,y),segment(a,u,y))
 }
 
-function hedge(soil,a,b,y,inner,outer,height,i,n,level){
+function hedge(soil,a,b,y,inner,outer,height,i,n){
   const near=inner<43
-  const top=near?0x526624:0x567429,base=near?0x363e18:0x30461e
+  const top=near?0x495c26:0x536737,base=near?0x363e18:0x30461e
   const tint=.855+.092*sin((a+b)*8)+.167*hash(i,inner)
   const line=(angle,j)=>{
     const v=y+height+.054*hash(j%n,outer)-.027
@@ -35,19 +36,11 @@ function hedge(soil,a,b,y,inner,outer,height,i,n,level){
     soil.face(base,row[0],row[1],row[4],row[5])
     soil.face(top,row[1],row[2],row[3],row[4])
   }
-  if(level===2)for(let j=0;j<2;j++){
-    const c=a+(b-a)*(j+.3+hash(i,j)*.31)*.5
-    const h=y+height+.08*hash(j,i,n)
-    const edge=outer+.066*hash(i,j)
-    const d=.0023+.0017*hash(i,3,j)
-    soil.face(top,segment(c-d,edge,h-.17),segment(c+d,edge,h-.17),
-      segment(c+d*.46,edge-.142,h),segment(c-d*.83,edge-.16,h+.027),tint)
-  }
 }
 
-function parterre(soil,stones,iron,lights,y,level){
+function parterre(soil,stones,iron,lights,y,level,root,u){
   const n=level>=2?384:level===1?192:96
-  const colors=[0xe3b436,0xab1f34,0xffcf42,0xc32c3a,0xe26d28]
+  const colors=[0xd5a731,0x9c1a2a,0xe5b236,0xb3252f,0xd65c21]
   const shade=[0x474738,0x4d5347,0x41453d,0x52524b]
   const stair=-PI/2
   function profile(angle){
@@ -56,6 +49,7 @@ function parterre(soil,stones,iron,lights,y,level){
     const positions=[0,.231+roll,.44+roll,.636+roll,.87+roll*.61,1]
     return positions.map(t=>start+(end-start)*t)
   }
+  if(level===2)raisedBeds(root,y,profile,colors,u)
   const rise=(r,i)=>y+bedHeight(r)+.024*sin(i*36.43)+.02*sin(i*3.752)
   for(let i=0;i<n;i++){
     const a=stair+i*tau/n,b=a+tau/n,m=(a+b)/2
@@ -76,9 +70,9 @@ function parterre(soil,stones,iron,lights,y,level){
         if(servicePath(m-tau/n))side(p,s)
         if(servicePath(m+tau/n))side(r,q)
       }
-      hedge(soil,a,b,y,40.57,42.17,.676,i,n,level)
+      hedge(soil,a,b,y,40.57,42.17,.676,i,n)
       belt(soil,0x436024,a,b,42.17,44.01,y+.178)
-      hedge(soil,a,b,y,44.01,45.49,.443,i,n,level)
+      hedge(soil,a,b,y,44.01,45.49,.443,i,n)
     }else if(level>0){
       belt(stones,0x57534b,a,b,42,42.2,y+.163)
       belt(stones,0x57534b,a,b,44.3,44.5,y+.163)
@@ -92,6 +86,24 @@ function parterre(soil,stones,iron,lights,y,level){
       iron.box(0x262c2a,x,y+.503,z,.248,.22,.416,a)
       const [u,,v]=segment(a,42.798,y)
       lights.box(0xffd682,u,y+.522,v,.031,.164,.366,a)
+      if(level===2){
+        const at=(d,t,h)=>toward(a,42.93+d,t,y+h)
+        for(const side of [-1,1]){
+          const pin=side*.224
+          iron.rod(0x47514e,at(0,pin,.518),at(.008,side*.113,.294),.014)
+          iron.rod(0x85867b,at(0,side*.207,.52),at(0,side*.238,.52),.023)
+          const cable=at(.127,side*.124,.398)
+          const elbow=at(.169,side*.123,.218)
+          iron.rod(0x1a1b1c,cable,elbow,.008)
+          iron.rod(0x1a1b1c,elbow,at(.243,side*.222,.16),.008)
+        }
+        for(let k=-6;k<=6;k++){
+          const t=k*.027
+          iron.face(0x414744,at(.124,t,.416),at(.154,t,.433),at(.154,t,.582),at(.124,t,.603))
+        }
+        iron.face(0x434745,at(-.121,-.21,.616),at(-.121,.21,.616),
+          at(-.205,.21,.635),at(-.205,-.21,.635))
+      }
     }
   }
   // Short strips of grazing light pick up the masonry and the first bed.
@@ -223,7 +235,7 @@ export function drawRoundabout(root,data,tile,level,u){
   const y=data.grade(cx,cz)
   const road=new CityKit(),stone=new CityKit(),soil=new CityKit(),iron=new CityKit(),lights=new CityKit()
   trafficCircle(road,stone,iron,lights,y,level,data)
-  parterre(soil,stone,iron,lights,y,level)
+  parterre(soil,stone,iron,lights,y,level,root,u)
   drawCorners(data.southCorner,iron,soil,level)
   if(level>=1){
     const emitters=root.userData.emitters??=[]

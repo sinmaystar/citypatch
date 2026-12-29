@@ -7,12 +7,33 @@ import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
+import {drawRoundabout} from '../../cities/xian/streets/plaza.js'
+import {Group,PerspectiveCamera} from 'three'
 
 const read=file=>readFileSync('cities/xian/'+file)
 const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+{
+  const island=new Group(),camera=new PerspectiveCamera()
+  drawRoundabout(island,data,data.tile(circle.x,circle.z),2,{})
+  island.updateMatrixWorld(true)
+  const beds=island.children.filter(f=>f.isLOD)
+  assert.ok(beds.length>=4)
+  for(const bed of beds){
+    camera.position.copy(bed.position).addScalar(1.7)
+    camera.updateMatrixWorld()
+    bed.update(camera)
+    const flowers=bed.getObjectByName('Roundabout planting')
+    assert.ok(flowers?.isMesh&&flowers.parent.visible)
+    assert.ok(flowers.geometry.attributes.position.array.every(Number.isFinite))
+    camera.position.x+=90
+    camera.updateMatrixWorld()
+    bed.update(camera)
+    assert.equal(flowers.parent.visible,false,'Distant sector kept rendering individual sprigs')
+  }
+}
 for(let i=0;i<4;i++){
   const p=a=>({x:circle.x+34*Math.cos(a),z:circle.z+34*Math.sin(a)})
   const lane=p(i*Math.PI/2),flowers=p((i+.5)*Math.PI/2)

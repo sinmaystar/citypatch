@@ -59,15 +59,15 @@ export function blossoms(uniforms){
       varying vec3 spot;
     `+s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      vec2 uv=spot.xz*.207+spot.y*vec2(.143,.211);
+      vec2 uv=spot.xz*.344+spot.y*vec2(.23,.391);
       vec3 dotting=texture2D(petals,uv).rgb;
       float erode=texture2D(chip,spot.xz*.193).b-.5;
       float cluster=texture2D(chip,spot.xz*.069).b-.5;
-      float raised=smoothstep(.062,.47,dotting.r+erode*.32+cluster*.69+.126);
+      float raised=smoothstep(.101,.562,dotting.r+erode*.32+cluster*.69+.126);
       float flower=step(.24,diffuseColor.r);
-      vec3 base=mix(diffuseColor.rgb,vec3(.077,.132,.026),flower);
-      vec3 bush=base*(.24+1.46*dotting.g);
-      vec3 bloom=diffuseColor.rgb*(.61+dotting.g*.735);
+      vec3 base=mix(diffuseColor.rgb,vec3(.057,.094,.024),flower);
+      vec3 bush=base*(.283+1.268*dotting.g);
+      vec3 bloom=diffuseColor.rgb*(.491+dotting.g*.808);
       vec3 tint=mix(bush,bloom,flower*raised);
       diffuseColor.rgb=tint*max(.26,1.+cluster*1.6+erode*1.2)*(1.-sgWet*.19);
       float radius=length(spot.xz-vec2(-61.494,-.272));

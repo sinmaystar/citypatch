@@ -9,7 +9,10 @@ import {spacing,bench} from './excavation.js'
 
 const {sin,cos,PI,floor}=Math
 const models=new Map()
-const colours=[0xc4b9a6,0xbcb2a5,0xd0c3b3,0xb8a99a,0xc8bfb3,0xbaada5,0xb9b1a8]
+const colours=[
+  0xccbca7,0xc3baaf,0xd3cabd,0xb3afa4,0xd2cbbf,0xb6a79e,
+  0xbfbcb4,0xb9aca2,0xcebaa4,0xb2b2aa,0xd0c4ba,0xdecdc1
+]
 const hue=colours.map(c=>new Color(c))
 const mount=3
 

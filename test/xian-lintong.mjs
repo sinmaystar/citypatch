@@ -160,6 +160,19 @@ function rendered(level){
   const cast=(origin,direction,range,objects=staticMeshes)=>
     new Raycaster(origin,direction,0,range).intersectObjects(objects,false)[0]
   if(level>=1){
+    // From the upper public rail, the brass stanchions and tilted labels
+    // on the lower conservation walk must both be visible over the guard.
+    const [x,z]=pit(83.977,0)
+    const visitorAtRail=visitor([x,z])
+    assert.ok(!space.move(visitorAtRail,0,0,.36,1.78,.208,'pedestrian'))
+    const eye=new Vector3(x,visitorAtRail.y+1.63,z)
+    for(const [u,v,h] of [[80.681,0,.261],[80.053,3.2,-.159],[80.053,-3.2,-.159]]){
+      const [a,b]=pit(u,v)
+      const line=new Vector3(a,487.45+h,b).sub(eye)
+      const range=line.length()
+      const hit=cast(eye,line.normalize(),range+.08)
+      assert.ok(hit&&Math.abs(hit.distance-range)<.113,'blocked exhibit at '+[u,v,h,range,hit?.distance])
+    }
     for(const [x,z] of [[85,0],[89,13],[91,-26.35],[88,24.55],[110,-6],[132,0],
       [137.91,7],[143,15],[31,31.7],[-12,-33],[-92,4],[-99,0]].map(p=>pit(...p))){
       const y=space.height(x,z)

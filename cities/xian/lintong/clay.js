@@ -70,8 +70,15 @@ const fragmentShader=`
       float ripple=sin(local.y*95.+sin(local.x*12.)*3.+local.z*9.7);
       shade*=1.+.066*near*ripple;
     }
-    float slip=clamp(1.+.978*grain.b+1.293*rock.b+1.014*stains.b,.46,1.63);
-    vec3 clay=tint*shade*slip*1.151;
+    // Ochre and grey patches remain under the pale dust, especially at
+    // the hems, inside creases and below the knees.
+    float slip=clamp(1.+1.423*grain.b+1.83*rock.b+1.214*stains.b,.32,1.69);
+    float oxide=smoothstep(.051,.182,stains.g+.618*rock.b+.42*grain.r);
+    float ash=smoothstep(.068,.186,stains.b-.527*grain.b+.863*rock.g);
+    vec3 patina=mix(vec3(1.),vec3(1.129,.861,.714),oxide);
+    patina=mix(patina,vec3(.499,.581,.643),ash);
+    slip*=mix(.782,1.,smoothstep(.06,.74,local.y+stains.r));
+    vec3 clay=tint*shade*slip*patina*1.19;
     vec3 lit=excavationLight(p,n);
     if(p.y>1.26)lit=mix(vec3(.38,.333,.275),vec3(1.38,1.13,.821),max(dot(n,normalize(vec3(.3,.84,.53))),0.));
     float top=.5+.5*n.y;

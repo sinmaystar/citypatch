@@ -211,27 +211,57 @@ function gallery(batch,site){
   balconyRail(east,0,-88.45,60,0)
   east.wall(-24,-.82,24,balcony-.19,82.985,P.plaster)
   east.box(0,balcony-.31,82.94,48,.29,.48,P.concrete)
-  east.box(0,bed,81.71,48,-bed-.68,2.59,P.concrete)
-  east.floor(-24,80.2,24,83,-.666,P.tiles)
-  for(let i=-13;i<=13;i++){
-    const x=i*1.72,y=-.66,v=82.43
+  lowerGallery(east)
+}
+
+function lowerGallery(east){
+  east.box(0,bed,81.29,48,-bed-.68,3.41,P.concrete)
+  east.floor(-24,79.58,24,83,-.666,P.walk)
+  const y=-.662,v=80.681,d=1.282
+  for(let i=-17;i<=17;i++){
+    const x=i*d
     east.rod([x,y,v],[x,y+.86,v],.03,P.gold,7)
-    east.rod([x,y,v],[x,y+.06,v],.151,P.gold,9,.087)
-    east.rod([x,y+.84,v],[x,y+.934,v],.073,P.gold,7,.045)
-    if(i===13)continue
-    for(let j=0;j<5;j++){
-      const point=t=>[x+t*1.72,y+.81-.315*sin(t*PI),v]
-      east.rod(point(j/5),point((j+1)/5),.028,P.velvet,5,.028,false)
+    east.rod([x,y,v],[x,y+.049,v],.176,P.gold,12,.133)
+    east.rod([x,y+.049,v],[x,y+.121,v],.078,P.gold,9,.031)
+    east.rod([x,y+.791,v],[x,y+.813,v],.052,P.copper,9)
+    east.rod([x,y+.84,v],[x,y+.868,v],.036,P.copper,9,.057)
+    east.rod([x,y+.868,v],[x,y+.916,v],.057,P.gold,9,.068)
+    east.rod([x,y+.916,v],[x,y+.977,v],.068,P.gold,9,.019)
+    if(i===17)continue
+    const n=east.level>1?9:4
+    const point=t=>[x+t*d,y+.824-.287*sin(t*PI),v]
+    for(let j=0;j<n;j++){
+      const fitting=j===0||j===n-1
+      east.rod(point(j/n),point((j+1)/n),fitting?.029:.023,fitting?P.gold:P.velvet,6,.023,false)
     }
   }
   for(let j=-3;j<3;j++){
-    const x=j*6.5+3.25
-    const page=(u,v,dy=0)=>[x-u,-.44+v*.56+dy,81.93-v*.99]
-    east.quad(P.label,page(-.87,0),page(.87,0),page(.87,1),page(-.87,1))
-    east.quad(P.chart,page(-.80,.04,.014),page(.80,.04,.014),page(.80,.68,.014),page(-.80,.68,.014))
-    east.quad(inscription(j%2?'plan':'army',P.ink),page(-.47,.74,.014),page(.47,.74,.014),page(.47,.93,.014),page(-.47,.93,.014))
-    east.box(x,-.68,81.45,1.23,.249,.69,P.ink)
-    east.box(x,-.53,81.25,.15,.47,.14,P.steel)
+    const x=j*6.4+3.2
+    const page=(u,v,dy=0)=>[x+u,-.511+v*.703+dy,80.519-v*.932]
+    const board=(l,b,r,t,m,h=.012)=>east.quad(m,page(l,b,h),page(r,b,h),page(r,t,h),page(l,t,h))
+    board(-.952,0,.952,1,P.chartBack,0)
+    board(-.952,0,.952,1,P.label,-.044)
+    for(const side of sides){
+      const x=side*.952
+      east.quad(P.label,page(x,0),page(x,1),page(x,1,-.044),page(x,0,-.044))
+    }
+    for(const v of [0,1]){
+      east.quad(P.chartBack,page(-.952,v),page(.952,v),page(.952,v,-.044),page(-.952,v,-.044))
+    }
+    board(-.411,.786,.411,.92,inscription(j%2?'plan':'army',P.ink))
+    const captions=j%2?['east','excavate','rear']:['north','south','horses']
+    for(const [k,label] of captions.entries()){
+      const y=.581-k*.171
+      board(-.672,y,.596,y+.097,inscription(label,P.caption))
+    }
+    east.box(x,-.668,80.086,1.672,.119,.91,P.ink)
+    for(const k of sides)east.box(x+k*.61,-.57,79.952,.086,.441,.071,P.steel)
+    if(east.level>1&&j===-1){
+      east.box(x+1.19,-.668,80.172,.362,.537,.088,P.ink)
+      east.wall(x+1.026,-.612,x+1.354,-.147,80.222,P.label)
+      east.wall(x+1.042,-.481,x+1.338,-.392,80.231,P.badge)
+      east.wall(x+1.068,-.341,x+1.312,-.209,80.231,inscription('pitNumber',P.copper))
+    }
   }
 }
 

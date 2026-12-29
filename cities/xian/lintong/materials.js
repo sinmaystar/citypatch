@@ -28,6 +28,7 @@ export const P={
   exterior:paint(0xcdbfac,.97,3,.12,1),black:paint(0x383536,.82,3,.16,1),
   varnish:paint(0x4b3127,.73,6,.25,1),glazing:paint(0x31404a,.55,8,.61,1),
   portal:paint(0x55312a,.65,6,.12),turf:paint(0x708b40,.44,9,0,1),
+  caption:paint(0x777468,.65,3),walk:paint(0xb5ad9b,.63,2,.18),chartBack:paint(0xfffcf5,.94,3),
   chart:paint(0xd8d0c0,.94,10),label:paint(0xdcd8ca,.87,3),ink:paint(0x454036,.68,3),
   badge:paint(0x377c76,.88,4),barrier:paint(0xb3292d,.98,4),
   footprint:paint(0x463b32,.44,13),lamp:paint(0xffe4bb,2.99,11),rubber:paint(0x292726,.51),
@@ -169,15 +170,28 @@ const fragmentShader=`
       vec3 coarse=textureRelief(p,n,.218);
       vec3 rock=textureRelief(p,n,.79);
       vec3 fine=textureRelief(p,n,3.16);
-      float band=sin(.86*coarse.b+14.1*(p.y-.058*p.z)-1.42*rock.g);
+      // Tamped courses, tool marks and a few deeper vertical rills.
+      // Use a metric field so the relief flows over the broken edges.
+      float band=sin(3.891*coarse.b+27.2*(p.y-.039*p.z)-1.89*rock.g);
+      vec2 face=abs(n.x)>.69?p.zy:p.xy;
+      vec2 run=face*vec2(2.963,.213)+vec2(.193*coarse.r,.063*rock.g);
+      vec3 stamp=texture2D(stoneTile,run).rgb-.5;
+      float gully=1.-smoothstep(.017,.062+.248*fwidth(run.x),
+        abs(fract(run.x+.778*stamp.r+.411*coarse.b)-.5));
+      float dry=smoothstep(-.151,.112,stamp.b+.53*rock.g);
+      float bank=1.-smoothstep(.39,.846,abs(n.y));
+      rgb*=1.+bank*(1.283*stamp.b-.337*gully*dry+.617*coarse.g)*textureLevel;
       float strata=1.+.071*band*(1.-abs(n.y));
       float grain=clamp(1.+.88*coarse.b+1.56*rock.b+2.31*fine.b,.37,1.84);
-      float scratch=.063*sin(143.*p.x+2.91*rock.g+1.37*coarse.r);
-      float joint=smoothstep(.954,.997,fract(3.47*p.x+.86*rock.g+.072*sin(p.z)));
-      rgb*=1.+textureLevel*(scratch-.186*joint)*abs(n.y);
-      vec2 bump=.88*rock.xy+1.19*fine.xy;
+      float scratch=.059*sin(143.*p.x+7.23*rock.g+1.37*coarse.r);
+      float ridge=2.187*p.x+.631*rock.g+.072*sin(7.13*p.z+coarse.b);
+      float joint=smoothstep(.844,.992,fract(ridge))*(1.-smoothstep(.14,.63,fwidth(ridge)));
+      rgb*=1.+textureLevel*(scratch-.354*joint)*abs(n.y);
+      vec2 bump=1.173*rock.xy+1.327*fine.xy+bank*vec2(stamp.x,.4*stamp.y);
       n=normalize(n+vec3(bump.x,bump.y*.57,bump.y)*1.76);
-      rgb*=strata*grain*(vec3(1.02,.994,.976)+vec3(.097,.106,.131)*coarse.b);
+      float iron=smoothstep(.053,.164,coarse.b-.814*rock.g);
+      vec3 earth=mix(vec3(.985,.989,1.023),vec3(1.147,.941,.814),iron);
+      rgb*=strata*grain*earth;
       illumination=excavationLight(p,n);
     }else if(layer==2.||layer==3.){
       vec3 stone=texture2D(chips,plane*.38).rgb-.5;
@@ -192,6 +206,11 @@ const fragmentShader=`
     }else if(layer==4.){
       float edgeGlint=pow(1.-abs(dot(eye,n)),2.6);
       illumination+=gloss*(.21+.64*edgeGlint)*(.57+.43*sgDay);
+      if(gloss>.78){
+        float angle=reflect(-eye,n).y;
+        float gleam=smoothstep(.62,.86,angle)+.39*smoothstep(.93,.997,abs(angle));
+        illumination*=.47+.57*angle+gleam;
+      }
     }else if(layer==5.){
       vec2 cell=st*vec2(5.,4.);
       float line=lines(cell,.023)*textureLevel;

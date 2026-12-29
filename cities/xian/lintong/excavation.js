@@ -12,7 +12,7 @@ const palettes=[P.dirt,P.loess,P.crust,P.chalk,P.cut]
 // samples share their edges. Erosion increases toward the crest.
 function divider(g,z,from,to,w,seed){
   const rng=random(seed),rough=g.level>1
-  const len=to-from,count=ceil(len/(rough?.246:.81))
+  const len=to-from,count=ceil(len/(rough?.186:.81))
   const base=bed-.055,top=-2.02
   const section=rough?[
     [-1.15,0,.46],[-1.07,.14,.64],[-1.036,.48,.76],[-1,.78,.89],
@@ -21,28 +21,40 @@ function divider(g,z,from,to,w,seed){
     [1.09,.25,.64],[1.16,0,.49]
   ]:[[-1.13,0,.53],[-1,.85,.91],[-.8,1,1],[.8,1,1],[1,.82,.89],[1.12,0,.55]]
   const breaks=[]
-  for(let j=0;j<6;j++)breaks.push({x:from+rng()*len,s:rng()-.5,d:.17+.37*rng()})
+  for(let j=0;j<len*.421;j++){
+    const s=(rng()<.5?-1:1)*(.58+.43*rng())
+    breaks.push({x:from+rng()*len,s,d:.134+.369*rng()})
+  }
   let prev
   for(let i=0;i<=count;i++){
     const x=from+len*i/count
     const edge=sin(1.13*x+seed)*.052+.031*cos(x*.59+seed)
     const hump=.091*sin(x*1.7+z)+.104*sin(x*.48+z*.67)+.061*cos(x*2.4-z)
-    const log=(i%2?.088:-.031)+.047*(rng()-.5)
+    // Transverse impressions continue over each rounded shoulder.
+    // Where the edge has fallen in, expose a lower shelf of darker fill.
+    const log=.107*sin(x*13.74+.61*sin(x*2.38)+seed)+.083*(rng()-.5)
+    const split=.117*cos(x*5.94+seed)+.069*sin(x*2.26-z)
     const tilt=sin(x*1.22-z)*.08
     const current=[]
     for(const [v,t,shade] of section){
       let erosion=0
       if(t>.59)for(const crack of breaks){
-        const k=max(0,1-1.34*abs(crack.x-x)-.87*abs(crack.s-v))
+        const k=max(0,1-1.213*abs(crack.x-x)-1.645*abs(crack.s-v))
         erosion+=k*crack.d
       }
       const crown=max(0,t-.72)*3.4
-      const lip=max(0,1-(count-i)*.21)
+      const lip=max(0,1-(count-i)*.182)
+      const shoulder=max(0,1-3.73*abs(abs(v)-.897))
+      const channel=shoulder*crown*max(0,.073-split*1.524)
+      const undercut=shoulder*(.719*erosion+.57*channel)
+      const seam=.061*sin(v*17.14+.56*cos(x*2.91)+seed)
       const a=x+.042*sin(v*9+seed)+.083*(rng()-.5)+.074*t*v
         +lip*(.694-1.39*t-.131*abs(v)+.16*sin(seed+v*3.97))
-      const y=base+t*(top-base+hump+tilt*v-.26*lip)+crown*(log-erosion)+(rng()-.5)*.159*t
-      const b=z+edge+v*w+.089*(rng()-.5)+.089*t*sin(2.04*x+v)
-      current.push({point:[a,y,b],shade:shade*(.91+.09*rng())})
+      const edgeHeight=top-base+hump+tilt*v-.26*lip+seam
+      const y=base+t*edgeHeight+crown*(log-erosion)+(rng()-.5)*.186*t-channel
+      const b=z+edge+v*(w-undercut)+.116*(rng()-.5)+.11*t*sin(2.04*x+v)
+        +t*(split+seam*.491)*abs(v)
+      current.push({point:[a,y,b],shade:shade*(.891+.109*rng()-.46*channel-.31*erosion)})
     }
     if(prev){
       for(let j=1;j<section.length;j++){
@@ -69,21 +81,28 @@ function brokenEnd(g,section,rng){
   let previous
   const corner=4,across=section.length-1-2*corner
   const point=i=>section[i].point
-  for(let j=0;j<=corner;j++){
-    const l=point(j),r=point(section.length-j-1)
+  const rows=corner*4
+  function side(j,left){
+    const k=floor(j/4),t=j/4-k,d=left?1:-1
+    const n=left?k:section.length-k-1,a=point(n),b=point(n+d)
+    return a.map((v,i)=>v+(b[i]-v)*t)
+  }
+  const flutes=Array.from({length:across},()=>rng()-.5)
+  for(let j=0;j<=rows;j++){
+    const l=side(j,true),r=side(j,false)
     const row=[l]
     for(let i=1;i<across;i++){
       const t=i/across
       const x=l[0]+(r[0]-l[0])*t,y=l[1]+(r[1]-l[1])*t,z=l[2]+(r[2]-l[2])*t
-      const fill=(1-j/corner)**1.785
-      row.push(j===corner?point(corner+i):[
-        x+.29*(rng()-.45)+fill*.64*sin(PI*t),
-        y+(rng()-.76)*.358,z+.15*(rng()-.49)
+      const fill=(1-j/rows)**1.785
+      row.push(j===rows?point(corner+i):[
+        x+.154*(rng()-.45)+fill*.64*sin(PI*t)+.227*flutes[i],
+        y+(rng()-.66)*.109,z+.122*(rng()-.49)
       ])
     }
     row.push(r)
     if(previous)for(let i=0;i<across;i++){
-      const shade=.57+j*.095
+      const shade=.512+j*.0229+.046*flutes[i]
       g.quad(P.cut,previous[i],row[i],row[i+1],previous[i+1],undefined,
         [shade-.09,shade,shade,shade-.09])
     }
@@ -94,7 +113,7 @@ function brokenEnd(g,section,rng){
     const t=rng(),z=a[2]+(b[2]-a[2])*t
     const h=rng()**1.8*1.52
     const x=a[0]+(b[0]-a[0])*t+.27*sin(PI*t)-.62*h+.58*(rng()-.5)
-    fragment(g,x,bed+h-.09,z,.21+.47*rng(),.247+.193*rng(),.165+.34*rng(),rng,P.loess)
+    fragment(g,x,bed+h-.273,z,.17+.41*rng(),.17+.217*rng(),.132+.29*rng(),rng,P.loess)
   }
 }
 
@@ -148,11 +167,11 @@ function rim(g){
   const rng=random(23460)
   for(const side of signs){
     for(let i=0;i<2;i++){
-      const x=80.13-i*.412
-      const h=-1.73-.31*i
+      const x=79.791-i*.182
+      const h=-1.43-.48*i
       for(let j=0;j<17;j++){
         const z=side*(6.44+j*1.42)
-        fragment(g,x,bed,z,.47+.057*rng(),h-bed+.63*rng(),1.33+rng()*.33,rng,j%2?P.loess:P.dirt)
+        fragment(g,x,bed,z,.313+.057*rng(),h-bed+.39*rng(),1.33+rng()*.33,rng,j%2?P.loess:P.dirt)
       }
     }
     for(let i=0;i<75;i++){

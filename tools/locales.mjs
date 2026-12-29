@@ -90,7 +90,7 @@ export function fieldCatalog(folder,source,required=[],extra=[]){
     }else if(record(item)){
       for(const [name,child] of Object.entries(item)){
         if(['__proto__','constructor','prototype'].includes(name))continue
-        collect(child,[...path,name],[...keys,name],/^\d+$/.test(name)?label:name)
+        collect(child,[...path,name],[...keys,name],/^-?\d+$/.test(name)?label:name)
       }
     }
   }

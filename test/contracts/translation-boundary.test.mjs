@@ -50,6 +50,20 @@ test('only display fields can be localized, even with stable IDs or proper names
   assert.throws(()=>readCatalog(folder),/zh-TW.json.*Duplicate JSON key/)
 })
 
+test('basement numbers inherit translation permission only from a display field',t=>{
+  const folder=mkdtempSync(join(realpathSync(tmpdir()),'citypatch-i18n-'))
+  t.after(()=>rmSync(folder,{recursive:true,force:true}))
+  const source={config:{labels:{'-2':'Subway'},routing:{'-2':'metro'}}}
+  for(const code of languages)writeFileSync(join(folder,code+'.json'),
+    JSON.stringify({'config.labels.-2':'Subway'}))
+  assert.deepEqual(fieldCatalog(folder,source,[],['labels']).bindings,[
+    [['config','labels','-2'],'config.labels.-2']
+  ])
+  for(const code of languages)writeFileSync(join(folder,code+'.json'),
+    JSON.stringify({'config.labels.-2':'Subway','config.routing.-2':'metro'}))
+  assert.throws(()=>fieldCatalog(folder,source,[],['labels']),/unknown or non-display field/)
+})
+
 test('authoring guard catches literal player text and unknown namespaced keys at the source',()=>{
   const file='plugins/rowing/index.js'
   const read=folder=>{

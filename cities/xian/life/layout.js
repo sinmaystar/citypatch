@@ -24,7 +24,7 @@ export function installLife(data){
       for(const margin of [1.36,4.37]){
         const u=frame.w-margin,v=frame.d-margin
         paths.push({from:position(frame,-u,v),to:position(frame,u,v),y:site.y+site.deck,
-          open:8.5,close:bell?21.5:19.5,spacing:margin<2?2.66:3.41,kind:'tower'})
+          open:8.5,close:bell?21.5:19.5,spacing:margin<2?2.66:3.41,kind:'tower',overlook:true})
       }
     }
   }

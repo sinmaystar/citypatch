@@ -62,11 +62,23 @@ function activity(kind,h){
   return .856
 }
 
+function turnout(route,hour,wet){
+  return activity(route.kind,hour)*(wet&&!route.deck?.indoor ? .677 : 1)
+}
+
+// A terrace stays visible over the empty carriageways of the roundabout.
+// Give its visitors the same priority as the opposite pavement, while
+// retaining the near field around the player's feet.
+function priority(d2,deck){
+  return deck?.overlook?min(d2,26*26+.34*d2):d2
+}
+
 function routes(data,p,radius,hour){
   const found=[],seen=new Set()
   function line(x,z,u,v,spacing,kind,street='',offset=0,deck){
-    if(x>p.x+radius&&u>p.x+radius||x<p.x-radius&&u<p.x-radius||
-       z>p.z+radius&&v>p.z+radius||z<p.z-radius&&v<p.z-radius)return
+    const reach=deck?.overlook?max(radius,131):radius
+    if(x>p.x+reach&&u>p.x+reach||x<p.x-reach&&u<p.x-reach||
+       z>p.z+reach&&v>p.z+reach||z<p.z-reach&&v<p.z-reach)return
     const len=hypot(u-x,v-z)
     if(len<6)return
     const dx=(u-x)/len,dz=(v-z)/len
@@ -78,9 +90,9 @@ function routes(data,p,radius,hour){
     const route={x,z,dx,dz,len,kind,street,deck,yaw:atan2(dx,-dz)}
     for(let at=start;at<len-1.4;at+=spacing*(.72+.7*rng())){
       const a=x+dx*at,b=z+dz*at
-      const d2=(a-p.x)**2+(b-p.z)**2
-      if(d2>radius*radius)continue
-      found.push({route,at,x:a,z:b,seed:spotSeed(a*16,b*16),d2})
+      const d2=(a-p.x)**2+(b-p.z)**2+(deck?1.85*(deck.y-p.y)**2:0)
+      if(d2>reach*reach)continue
+      found.push({route,at,x:a,z:b,seed:spotSeed(a*16,b*16),d2,score:priority(d2,deck)})
     }
   }
   for(const deck of data.life.paths){
@@ -105,7 +117,7 @@ function routes(data,p,radius,hour){
       }
     }
   }
-  return found.sort((a,b)=>a.d2-b.d2)
+  return found.sort((a,b)=>a.score-b.score)
 }
 
 function streetClear(data,x,z,r){
@@ -162,14 +174,14 @@ function spawn(data,point,hour,wet,player,vehicles,t){
   const {route,x,z,at,seed}=point
   const rand=random(seed),kind=route.kind
   const threshold=rand()
-  if(threshold>activity(kind,hour)*(wet?.677:1))return
+  if(threshold>turnout(route,hour,wet))return
   const role=occupation(kind,rand()),outfits=clothes[role]
   const style=outfits[floor(rand()*outfits.length)]
   const delivery=role==='courier'
   const r=delivery?.835:.375
   const y=pavement(data,x,z,route,r)
   if(y===undefined||!clearOfVehicles(vehicles,x,y,z,r+.16))return
-  if(hypot(player.x-x,player.z-z)<1.46||data.life.reserve(x,z))return
+  if(hypot(player.x-x,player.z-z,player.y-y)<1.46||data.life.reserve(x,z))return
   for(const a of data.life.walkers){
     if(abs(a.y-y)<1.8&&(a.x-x)**2+(a.z-z)**2<(a.r+r+.488)**2)return
   }
@@ -191,7 +203,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
   const chatting=t<a.chatUntil
   const rest=t<a.wait
   const delivery=a.role==='courier'
-  a.umbrella=wet&&a.dry&&!delivery
+  a.umbrella=wet&&a.dry&&!delivery&&!route.deck?.indoor
   let pace=a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
   const across=dz*route.dx-dx*route.dz
@@ -283,16 +295,30 @@ export function pedestrians(data,compact){
         const range=hypot(a.x-ox,a.z-oz)
         const {deck}=a.route
         if(deck&&(hour<deck.open||hour>=deck.close))continue
-        if(range>radius+12||range>16&&a.threshold>activity(a.route.kind,hour)*(wet?.677:1))continue
+        const reach=deck?.overlook?max(radius,131):radius
+        if(range>reach+12||range>16&&a.threshold>turnout(a.route,hour,wet))continue
+        a.score=priority(range*range,deck)
         walkers[keep++]=a
-        active.add(a.seed)
       }
       walkers.length=keep
+      if(distance>18&&keep>limit*.84){
+        walkers.sort((a,b)=>a.score-b.score)
+        while(walkers.length>limit*.84&&walkers.at(-1).score>46*46)walkers.pop()
+      }
+      let visitors=0
+      for(const a of walkers){
+        active.add(a.seed)
+        if(a.route.deck?.overlook)visitors++
+      }
       for(const point of routes(data,p,radius,hour)){
         if(walkers.length>=limit)break
         if(active.has(point.seed)||!cut&&point.d2<100)continue
+        if(point.route.deck?.overlook&&point.d2>46*46&&visitors>=limit*.29)continue
         const person=spawn(data,point,hour,wet,p,vehicles,t)
-        if(person)walkers.push(person)
+        if(person){
+          walkers.push(person)
+          if(point.route.deck?.overlook)visitors++
+        }
       }
     }
     for(const a of walkers){

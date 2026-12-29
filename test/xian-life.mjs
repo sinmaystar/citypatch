@@ -161,3 +161,13 @@ for(const {id,x,z,y,deck} of data.heritage.filter(s=>s.id==='bell'||s.id==='drum
   assert.ok(!life.walkers.some(a=>a.route.deck),id+' should be closed')
 }
 console.log('Bell and Drum Tower visitors stay on their own level and leave after closing')
+
+for(const compact of [true,false]){
+  const service=pedestrians(data,compact)
+  Object.assign(player,{x:-24,z:107,y:data.land(-24,107)+26})
+  service.update(0,player,19.18,0)
+  const gallery=life.walkers.filter(a=>a.route.deck?.overlook).length
+  assert.ok(gallery>=7&&gallery<service.limit/3,'Gallery and street must both remain populated')
+  assert.ok(life.walkers.length<=service.limit)
+}
+console.log('Visitors remain visible from across the five traffic lanes at both detail settings')

@@ -1,0 +1,350 @@
+// The survey stores one exterior ring around the old city. A filled polygon
+// would close every road and cover the Bell Tower.
+import {key,index,contains} from '../../../src/engine/survey/data.js'
+
+import plaques from './inscriptions.json' with {type:'json'}
+
+const {min,max,abs,hypot,floor,ceil}=Math
+const width=14, height=12
+const ringName=plaques.wall
+const lerp=(a,b,t)=>a+(b-a)*t
+const footprint=points=>points.flatMap(([x,,z])=>[x,z])
+const between=(a,b,t=.5)=>a.map((v,i)=>lerp(v,b[i],t))
+
+export function claimsRamparts(f){
+ if(f.name===ringName)return true
+ // OSM building parts on the rampart include unnamed guard houses.
+ if(!(f.flags&2))return false
+ return f.x>=-2132&&f.x<=2252&&f.z>=-1910&&f.z<=976&&
+   (f.x<-2028||f.x>2140||f.z<-1790||f.z>795)
+}
+
+// Cross streets meet the wall at the short tunnel links in the survey.
+// Each entry gives its centre along the wall, clear span and optional plaque.
+// Rail tunnels do not break the brickwork. Names read right to left.
+const sides=[
+ {side:'S',from:42,to:207,gate:[-61,plaques.S],openings:[
+  [-1483.6,3.4],[-1477.3,6],[-1469.3,7.4],[-1357,6.5],[-1350,5.2],[-1345,3.2],
+  [-1068.8,9,plaques.wumu],[-799.6,6],[-789.6,9.3,plaques.zhuque],[-777.3,8.7],[-767,6],
+  [-147.6,5.2],[-137.5,10.5],[-126.8,6],[8,10.5],[18.7,6],[27.3,5.2],
+  [568.9,6],[579.2,8.6,plaques.wenchang],[589.4,8.4],[599.9,6],
+  [1420.5,6],[1430.4,10.4,plaques.heping],[1442.5,8],[1451.4,6.8],[1774.6,9.6,plaques.jianguo]
+ ]},
+ {side:'E',from:322,to:211,gate:[13,plaques.E],openings:[
+  [-1194,7],[-1181.2,10.8,plaques.chaoyang],[-1167.5,10.8],[-1155,7],[-556.4,9.8,plaques.zhongshan],[-511.3,9],
+  [-73,5],[-62.9,10.7],[-51.2,6.5],[71.6,6.5],[82.8,10.7],[94,6.5]
+ ]},
+ {side:'N',from:453,to:326,gate:[-39,plaques.N],openings:[
+  [-1361.3,6],[-1351.9,6.7,plaques.shangwu],[-1343,7.8],[-1333,6],
+  [-119,6.2],[-107.8,10.3],[-96.5,6.5],[21.8,10],[32,6.4],
+  [1169.3,5.6],[1185.3,8.6,plaques.shangde],[1333,8.7],[1391,9.6,plaques.jiefang],[1453.3,8.7],
+  [1617.5,9,plaques.shangjian],[1771.5,7.8,plaques.shangqin]
+ ]},
+ {side:'W',from:457,to:30,gate:[2,plaques.W],openings:[
+  [-1159.1,5.7],[-1151.8,5.8],[-1140.3,7.6,plaques.yuxiang],[-1131.4,7.5],[-1118.4,7.6],[-1109.3,6],
+  [-84,6],[-72.5,11],[-60.6,7],[63,7],[73.5,10.8],[85,6]
+ ]}
+]
+
+// u increases east on the north and south runs, south on the other two.
+// v is always positive outwards. The two flanks of each projection turn
+// nearly perpendicular to the main face, including the four outer courts.
+function surveySide(points,config){
+ const {side,from,to}=config
+ const horizontal=side==='S'||side==='N',sign=side==='S'||side==='E'?1:-1
+ const vertex=i=>{
+  const [x,z]=points[i]
+  return horizontal?[x,z*sign]:[z,x*sign]
+ }
+ const pos=(u,v,y)=>horizontal?[u,y,sign*v]:[sign*v,y,u]
+ const line=[],spurs=[],step=side==='N'||side==='E'?-1:1
+ for(let i=from;;){
+  const [u,v]=vertex(i)
+  line.push([u,v])
+  if(i===to)break
+  const next=k=>(k+step+points.length)%points.length
+  let j=next(i)
+  const [a,b]=vertex(j)
+  if(abs(a-u)<2&&b-v>6){
+   const out=b
+   while(j!==to){
+    const [c,d]=vertex(j),k=next(j),[e,f]=vertex(k)
+    j=k
+    if(abs(e-c)<2&&d-f>6)break
+   }
+   spurs.push({lo:u,hi:vertex(j)[0],out})
+  }
+  i=j
+ }
+ const court=spurs.find(s=>s.out-line[0][1]>45&&s.hi-s.lo>65)
+ const nearest=u=>{
+  for(let j=1;j<line.length;j++){
+   const [b,w]=line[j],[a,v]=line[j-1]
+   if(u<=b)return b===a?v:lerp(v,w,(u-a)/(b-a))
+  }
+  return line.at(-1)[1]
+ }
+ // Flatten the court in plan and section so both covered galleries meet
+ // the main wall on the same plane. Blend into the measured approach.
+ const mid=(court.lo+court.hi)/2,front=nearest(mid)
+ const face=u=>lerp(front,nearest(u),min(1,max(0,court.lo-u,u-court.hi)/28))
+ return {...config,horizontal,sign,pos,line,spurs,court,face}
+}
+
+function masonry(data){
+ const tiles=new Map(),floors=new Map()
+ function place(center,piece){
+  const id=key(floor(center[0]/256),floor(center[2]/256))
+  if(!tiles.has(id))tiles.set(id,[])
+  tiles.get(id).push(piece)
+ }
+ // Slabs descend along a single axis. Keep the same height function for
+ // walking, the collision lid and the mesh even at a tile or mitre seam.
+ function slab(points,kind='wall',arch=null){
+  const [a,b,c]=points
+  const axis=abs(b[0]-a[0])>abs(b[2]-a[2])?0:2
+  const slope=(b[1]-a[1])/(b[axis]-a[axis])
+  const top=max(a[1],b[1]),base=min(a[1],b[1])-height
+  const bot=arch?5.2:kind==='bridge'?height-1.1:0
+  // Survey.trace intersects each prism at its highest corner. Subdivide
+  // steep flights so the camera can follow the ascent from street level.
+  const n=ceil(abs(a[1]-b[1])/.32)||1
+  const [,,right,left]=points
+  const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
+  for(let i=0;i<n;i++){
+   const section=n===1?points:[
+    between(a,b,i/n),between(a,b,(i+1)/n),between(left,right,(i+1)/n),between(left,right,i/n)
+   ]
+   const roof=n===1?top:max(section[0][1],section[1][1])
+   const f=data.obstacle(footprint(section),base,roof-base,bot)
+   f.roofY=roofY
+   index(floors,f,0)
+  }
+  place(between(a,c),{kind,points,arch})
+ }
+ function edge(a,b,style,side=1,opening=false){
+  const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz)
+  if(len<.05)return
+  const nx=-side*dz/len,nz=side*dx/len
+  const wide=style==='outer'?.68:style==='rail'?.28:.46
+  const high=style==='outer'?1.34:1.04
+  const offset=p=>[p[0]-wide*nx,p[1],p[2]-wide*nz]
+  const low=min(a[1],b[1])
+  const f=data.obstacle(footprint([a,b,offset(b),offset(a)]),low-1,1+high+abs(b[1]-a[1]),1)
+  f.roofY=(x,z)=>high+a[1]+(b[1]-a[1])*((x-a[0])*dx+(z-a[2])*dz)/(len*len)
+  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening})
+ }
+ function tower(center,side,role,w,d,h){
+  const [x,y,z]=center,horizontal=side==='N'||side==='S'
+  const dx=(horizontal?w:d)/2,dz=(horizontal?d:w)/2
+  const shape=r=>[x-dx-r,z-dz-r,x+dx+r,z-dz-r,x+dx+r,z+dz+r,x-dx-r,z+dz+r]
+  data.obstacle(shape(0),y-1,h+1,1)
+  data.obstacle(shape(1.65),y,h-1.6,h*.59)
+  place(center,{kind:'tower',center,side,role,w,d,h})
+ }
+ function surface(x,z,limit=Infinity,y=data.land(x,z)){
+  const list=floors.get(key(floor(x/64),floor(z/64)))
+  if(list)for(const f of list)if(contains(f,x,z)){
+   const top=f.roofY(x,z)
+   if(top<=limit)y=max(y,top)
+  }
+  return y
+ }
+ function post(x,y,z){
+  data.obstacle([x-.38,z-.38,x+.38,z-.38,x+.38,z+.38,x-.38,z+.38],y,12)
+ }
+ return {tiles,slab,edge,tower,place,surface,post}
+}
+
+export function installRamparts(data){
+ const ring=data.buildings.find(f=>f.name===ringName)
+ if(ring?.pts.length!==1042)throw Error('Xi’an ramparts require the surveyed 521-point outer ring')
+ const points=Array.from({length:521},(_,i)=>[ring.pts[i*2],ring.pts[i*2+1]])
+ const kit=masonry(data)
+ const grade=(x,z)=>data.grade?.(x,z)??data.land(x,z)
+ const [south,east,north,west]=sides.map(c=>surveySide(points,c))
+ for(const across of [south,north])for(const along of [east,west]){
+  const x=points[across===south?along.to:along.from][0]
+  const z=points[along===west?across.from:across.to][1]
+  const y=grade(x,z)+height
+  across[along===west?'start':'end']={u:x,v:z*across.sign,y}
+  along[across===north?'start':'end']={u:z,v:x*along.sign,y}
+  corner(kit,x,y,z,along.sign,across.sign,across.side)
+ }
+ for(const side of [south,east,north,west])curtain(kit,side,grade)
+ approach(kit,grade)
+ return data.ramparts={tiles:kit.tiles,surface:kit.surface}
+}
+
+function corner(kit,x,y,z,sx,sz,side){
+ const p=(u,v)=>[x+u*sx,y,z+v*sz],s=sx*sz
+ const edge=(a,b)=>kit.edge(a,b,'outer',s)
+ // The southwest is round. Its other three counterparts are square.
+ const round=sx<0&&sz>0
+ const r=round?12:10.6
+ kit.slab([p(-width,-width),p(0,-width),p(0,0),p(-width,0)])
+ kit.slab([p(-width,0),p(0,0),p(0,r),p(-width,r)])
+ kit.slab([p(0,-width),p(r,-width),p(r,0),p(0,0)])
+ edge(p(-width,0),p(-width,r))
+ edge(p(-width,r),p(0,r))
+ edge(p(r,0),p(r,-width))
+ edge(p(r,-width),p(0,-width))
+ if(round){
+  let a=p(0,r)
+  for(let i=1;i<=8;i++){
+   const theta=i*Math.PI/16,b=p(r*Math.sin(theta),r*Math.cos(theta))
+   kit.slab([p(0,0),b,a])
+   edge(a,b)
+   a=b
+  }
+ }else{
+  kit.slab([p(0,0),p(r,0),p(r,r),p(0,r)])
+  edge(p(0,r),p(r,r));edge(p(r,r),p(r,0))
+ }
+ kit.tower(p(1.8,1.8),side,'corner',12,12,15.7)
+}
+
+function curtain(kit,run,grade){
+ const {start,end,court,spurs,sign,pos,face,side,horizontal,openings,gate}=run
+ const s=horizontal?sign:-sign,lo=start.u+width,hi=end.u-width
+ const outer=u=>u===lo?start.v:u===hi?end.v:face(u)
+ const level=u=>{
+  const [x,,z]=pos(u,outer(u)-width/2,0)
+  return grade(x,z)+height
+ }
+ // Sample along the curtain and blend to level platforms. Neither raw DEM
+ // steps nor the ends of an arch should make a lip on the cycle route.
+ const flat=[{lo,hi:lo,y:start.y},{lo:court.lo,hi:court.hi,y:level(gate[0])},{lo:hi,hi,y:end.y}]
+ for(let u=lo+70;u<hi-40;u+=70){
+  if(u>court.lo-55&&u<court.hi+55)continue
+  flat.push({lo:u,hi:u,y:(level(u-30)+2*level(u)+level(u+30))/4})
+ }
+ flat.sort((a,b)=>a.lo-b.lo)
+ function top(u){
+  const i=flat.findIndex(q=>q.hi>=u),b=flat[i]
+  if(u>=b.lo)return b.y
+  const a=flat[i-1]
+  return lerp(a.y,b.y,(u-a.hi)/(b.lo-a.hi))
+ }
+ const p=(u,v=0)=>pos(u,outer(u)+v,top(u))
+ const portals=openings.map(([u,w,name])=>({lo:u-w/2,hi:u+w/2,name}))
+ const stops=[lo,hi,...flat.map(q=>q.lo)]
+ for(const spur of spurs)stops.push(spur.lo,spur.hi)
+ for(const [u] of run.line)if(u>=lo&&u<=hi)stops.push(u)
+ const cuts=new Set(stops.filter(u=>!portals.some(a=>a.lo<u&&a.hi>u)))
+ for(const a of portals){cuts.add(a.lo);cuts.add(a.hi)}
+ const sorted=[...cuts].sort((a,b)=>a-b)
+ for(let i=1;i<sorted.length;i++){
+  const a=sorted[i-1],b=sorted[i],m=(a+b)/2
+  if(m>=court.lo&&m<=court.hi)continue
+  const arch=portals.find(o=>m>o.lo&&m<o.hi)
+  const spur=spurs.find(q=>m>=q.lo&&m<=q.hi)
+  const extension=spur&&spur.hi-spur.lo>100
+  const front=u=>extension?pos(u,spur.out,top(u)):p(u)
+  const points=[p(a,-width),p(b,-width),front(b),front(a)]
+  kit.slab(points,'wall',arch)
+  kit.edge(points[0],points[1],'inner',-s,!!arch)
+  if(!spur||extension)kit.edge(points[3],points[2],'outer',s,!!arch)
+ }
+ for(const spur of spurs)if(spur!==court){
+  const {lo:a,hi:b,out}=spur
+  const l=p(a),r=p(b),A=pos(a,out,top(a)),B=pos(b,out,top(b))
+  kit.edge(l,A,'outer',s);kit.edge(B,r,'outer',s)
+  if(b-a>100)continue
+  kit.slab([l,r,B,A])
+  kit.edge(A,B,'outer',s)
+  const mid=(a+b)/2
+  if(side==='S'||Math.round(mid/20)%3!==0){
+   const w=min(12,b-a-3),depth=min(8,out-outer(mid)-.3)
+   kit.tower(pos(mid,out-1.9-depth/2,top(mid)),side,'sentry',w,depth,10.1)
+  }
+ }
+ gateCourt(kit,run,top(gate[0]),grade)
+}
+
+// A ramp and a stair descend into each barbican. The through route passes
+// along the apron of the inner gatehouse, above the pedestrian tunnel.
+function gateCourt(kit,run,y,grade){
+ const {side,gate,court,face,pos,sign,horizontal}=run
+ const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
+ const south=side==='S',axis=south?-63:c
+ const p=(u,v,h=y)=>pos(u,front+v,h)
+ const edge=(a,b,style='inner')=>kit.edge(a,b,style,s)
+ function over(left,right,v,u,style='inner'){
+  const half=left<right?3:-3
+  const l=p(u-half,v),r=p(u+half,v)
+  edge(p(left,v),l,style)
+  kit.edge(l,r,style,s,true)
+  edge(r,p(right,v),style)
+ }
+ const slab=(a,b,v,w,arch)=>kit.slab([p(a,v),p(b,v),p(b,w),p(a,w)],'wall',arch)
+ const end=court.out-front,arrow=south?62.8:end-9,stop=arrow-9
+ const ramp=[a+16.5,a+24.5],stair=[b-24.5,b-16.5]
+ const portal=(a,b,c,v,w,name)=>{
+  slab(a,c-3,v,w)
+  slab(c-3,c+3,v,w,{name,court:true})
+  slab(c+3,b,v,w)
+ }
+ portal(a,b,c,-width,10,name)
+ over(b,a,-width,c)
+ edge(p(a,0),p(a,10),'outer');edge(p(b,10),p(b,0),'outer')
+ edge(p(a+11,10),p(ramp[0],10))
+ over(ramp[1],stair[0],10,c)
+ edge(p(stair[1],10),p(b-11,10))
+ kit.tower(p(c,-6.8),side,'gatehouse',south?40:38,12,22)
+ for(const [left,right,kind,v] of [[...ramp,'ramp',stop-5],[...stair,'stairs',37.5]]){
+  const [x,,z]=p((left+right)/2,v)
+  const low=grade(x,z)+.1
+  const l=p(left,v,low),r=p(right,v,low)
+  kit.slab([l,p(left,10),p(right,10),r],kind)
+  edge(p(left,10),l,'cheek');edge(r,p(right,10),'cheek')
+ }
+ function wings(v,w){
+  slab(a,a+11,v,w);slab(b-11,b,v,w)
+  edge(p(a,v),p(a,w),'outer');edge(p(b,w),p(b,v),'outer')
+  edge(p(a+11,w),p(a+11,v));edge(p(b-11,v),p(b-11,w))
+ }
+ function yard(v,w){
+  const points=[p(a+11,v),p(b-11,v),p(b-11,w),p(a+11,w)]
+  kit.place(between(points[0],points[2]),{kind:'yard',points})
+  wings(v,w)
+ }
+ yard(10,stop)
+ portal(a,b,axis,stop,arrow+9)
+ over(b-11,a+11,stop,axis)
+ edge(p(a,stop),p(a,arrow+9),'outer');edge(p(b,arrow+9),p(b,stop),'outer')
+ over(a+(south?11:0),b-(south?11:0),arrow+9,axis,south?'inner':'outer')
+ kit.tower(p(axis,arrow+.5),side,'archers',south?44:51,13.5,20.4)
+ if(!south)return
+ yard(arrow+9,end-16)
+ over(b-11,a+11,end-16,axis)
+ edge(p(a,end-16),p(a,end),'outer');edge(p(b,end),p(b,end-16),'outer')
+ const far=end+13
+ slab(a,axis-22,end-16,end);slab(axis+23,b,end-16,end)
+ edge(p(a,end),p(axis-22,end),'outer');edge(p(axis+23,end),p(b,end),'outer')
+ for(const dir of [-1,1]){
+  const l=axis+dir*(dir<0?22:23),r=axis+dir*10
+  kit.slab([p(l,end-16),p(r,end-16),p(r,far),p(l,end)])
+  if(dir<0)edge(p(l,end),p(r,far),'outer')
+  else edge(p(r,far),p(l,end),'outer')
+ }
+ portal(axis-10,axis+10,axis,end-16,far,null)
+ over(axis-10,axis+10,far,axis,'outer')
+ kit.tower(p(axis,end-1),side,'outerGate',19,9.6,10.8)
+}
+
+function approach(kit,grade){
+ const road=z=>grade(-63,z)+.12
+ const start=road(975),end=road(1030)
+ for(const [z,w,y,h] of [[967,975,road(967),start],[975,984,start,start+.55],
+  [984,1021,start+.55,end+.55],[1021,1030,end+.55,end]]){
+  const r=z<975?3:6
+  const a=[-63-r,y,z],b=[-63-r,h,w],c=[-63+r,h,w],d=[-63+r,y,z]
+  kit.slab([a,b,c,d],'bridge')
+  if(z<975)continue
+  kit.edge(a,b,'rail');kit.edge(c,d,'rail')
+ }
+ const y=start+.28
+ kit.place([-63,y,980],{kind:'drawbridge',y})
+ for(const x of [-68,-58])kit.post(x,y,980)
+}

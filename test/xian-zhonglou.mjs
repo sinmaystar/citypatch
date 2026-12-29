@@ -73,6 +73,7 @@ const links=[
  [[-130,-46],[-145,-61],[-164,-38],[-193,-38],[-233,-38],[-240,-45],[-320,-45],[-365,-38]],
  [[-35,99],[4,60],[50,14]],
  [[-175,28],[-155,42],[-122,63],[-81,119]],
+ [[-120.5,85.75],[-95.7,109.4],[-89.58,115.7],[-89.7,150]],
  [[-26,-113],[-6,-78],[19,-52],[51,-35]],
 ]
 for(const route of links)for(let i=1;i<route.length;i++){
@@ -107,6 +108,10 @@ assert.ok(data.inside(-129.82,66.70),'hotel queue stanchions')
 assert.ok(data.inside(27,48),'curved shop front')
 assert.ok(data.inside(18.647,87.375),'display cabinet')
 assert.ok(data.inside(-130,76),'hotel')
+for(const z of [137.333,126.92]){
+ assert(data.inside(-91.02,z),'missing column on South Street')
+ assert(!data.inside(-90.34,z),'column extends onto the footway')
+}
 assert.ok(data.inside(19,-76),'post office')
 // Tile evictions can rebuild these meshes at any viewing distance.
 const totals=[],uniforms={},near=[],lamps=[]

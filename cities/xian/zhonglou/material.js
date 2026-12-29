@@ -62,6 +62,7 @@ const pigment=`
  float kind=shopProps.x,power=shopProps.y,metal=shopProps.z;
  bool lit=shopProps.w>1.5&&shopProps.w<3.5,room=abs(shopProps.w-3.)<.5;
  bool glazing=kind>1.5&&kind<3.5;
+ bool suite=glazing&&shopProps.w>5.5;
  bool rock=abs(kind-1.)<.5||abs(kind-4.)<.5||abs(kind-6.)<.5||abs(kind-7.)<.5;
  vec2 uv=shopUV;
  vec3 dye=shopPaint.rgb;
@@ -124,7 +125,24 @@ const pigment=`
   float fade=1.-smoothstep(.08,.68,fwidth(uv.x));
   dye*=1.+(.38*cos(line*6.283)-.34*joinery(uv,.036))*fade+.88*grain.b;
  }else if(glazing){
-  if(kind>2.5){
+  if(suite){
+   vec2 bay=fract(uv);
+   vec2 id=floor(uv);
+   float people=randCell(id+12.87);
+   float draw=randCell(id*.8731);
+   float slant=clamp(dot(geoNormal,normalize(cameraPosition-shopPos)),.09,1.);
+   float fold=sin(uv.x*91.)*(1.-smoothstep(.013,.066,fwidth(uv.x)));
+   float gather=.078+.421*draw;
+   float side=min(bay.x,1.-bay.x);
+   float cloth=1.-smoothstep(gather-.041,gather+.026,side+.037*bay.y-.013*sin(uv.y*8.));
+   float lampOn=smoothstep(.544,.861,people);
+   float blind=.18+.71*cloth+.15*fold;
+   dye=mix(dye*.47,vec3(.247,.211,.151),blind*.76);
+   float glow=exp(-15.*abs(bay.x-.51)-7.*abs(bay.y-.37));
+   dye+=night*lampOn*(.28+.11*fold+.37*glow)*(.721+.227*slant);
+   power*=.14+3.03*lampOn;
+   lamp=vec3(1.,.532+.28*people,.228+.351*people);
+  }else if(kind>2.5){
    vec2 bay=fract(uv);
    float pane=randCell(floor(uv));
    float net=.5+.5*cos(uv.x*48.);
@@ -211,7 +229,18 @@ const reflections=`
   vec3 masonry=mix(vec3(.194,.158,.133),vec3(.111,.054,.037),smoothstep(8.,9.,height));
   masonry+=night*(.21+.66*exp(-ledge*2.))*vec3(1.,.539,.126);
   mirror=mix(mirror,masonry,.86*silhouette);
-  outgoingLight+=mirror*(rim*.4+metal*.46)*occlusion;
+  if(suite){
+   vec2 pane=fract(uv);
+   float offset=(randCell(floor(uv))-.5)*.072;
+   float glint=smoothstep(.23,.95,abs(dot(geoNormal,sgLightDir)));
+   float warm=1.-smoothstep(.149,.557,sgSolar.y);
+   vec3 amber=mix(vec3(.324,.282,.194),vec3(.79,.455,.177),warm);
+   float band=smoothstep(.46,.53,pane.x+pane.y*.064+offset);
+   float opposite=1.-smoothstep(.027,.069,ray.y-.021*band);
+   mirror=mix(mirror,amber,opposite*sgDirect*sgDay*(.173+.55*glint)*(.61+.26*band));
+   mirror*=vec3(1.,.947,.814)*(.93+.14*pane.y+offset);
+  }
+  outgoingLight+=mirror*(rim*.4+metal*(suite?.701:.46))*occlusion;
  }
  if(room&&abs(kind-6.)<.5){
   vec2 d=shopPos.xz-vec2(12.,68.);

@@ -140,6 +140,20 @@ function mall(data,site,trees){
 function portico(data,site){
  const frame=face(site,0)
  rect(data,frame,0,2.65,22.3,5.51,5.22,4.71)
+ const pts=site.f.pts
+ const shopColumns=site.columns={}
+ for(const edge of [19,20,24,25]){
+  const [x,z,a,b]=pts.slice(edge*2,edge*2+4)
+  const length=Math.hypot(a-x,b-z)
+  const wall=face({x:(x+a)/2,y:site.y,z:(z+b)/2,angle:Math.atan2(b-z,a-x)},0)
+  const row=shopColumns[edge]=[]
+  for(let j=0;j<=3;j++){
+   const u=length*(j/3-.5)+(j===0?.41:j===3?-.41:0)
+   const w=j===1||j===2?.954:.84
+   row.push([u,w])
+   rect(data,wall,u,.416,w+.12,.856,5.55)
+  }
+ }
  const posts=site.posts=[]
  for(const dir of [-1,1]){
   rect(data,frame,dir*11.74,.67,1.3,1.49,6)

@@ -1,20 +1,20 @@
+import {suites,pilasters} from './hotel.js'
 import {P,paint} from './material.js'
 import {eachWall,frame,shell,plantRoom,storefront,tablet,drumRoof,lantern} from './architecture.js'
 
 const {PI,round,max,min}=Math
-const rust=paint(0xa65f39,.5,0,.44)
 const rail=paint(0x614b35,.12,0,.38)
 const eave=paint(0xf5c66d,1.66,1)
 
 function band(m,y,h,v,d,finish){
  m.box(0,y,v,m.span+.11,h,d,finish)
 }
-function floors(m,halfWidth,bays,y,h,rows,tinted=false,recessed=true){
+function floors(m,halfWidth,bays,y,h,rows,recessed=true){
  const pitch=2*halfWidth/bays
  for(let j=0;j<rows;j++){
   const top=y+(j+1)*h
   for(let i=0;i<bays;i++){
-   const w=pitch*(tinted?(i%3===1?.78:.43):.61)
+   const w=pitch*.61
    const x=pitch*(i+.5)-halfWidth
    const a=x-w/2,b=x+w/2
    const sill=top-h+.86
@@ -136,7 +136,7 @@ function hotel(batch,glass,site){
   const center=i===22
   const height=front?5.6:4.75
   if(!front){
-   floors(m,w/2,max(1,round(w/3.65)),height,3.24,6,false,false)
+   floors(m,w/2,max(1,round(w/3.65)),height,3.24,6,false)
    return
   }
   const g=glass?.facade(m.frame.site)
@@ -154,22 +154,10 @@ function hotel(batch,glass,site){
    m.wall(-w*.36,height,w*.36,h-.9,.051,P.window,[0,0,3,6])
    return
   }
-  const n=round(w/4)
-  floors(m,w*.483,n,height,2.914,6,true)
-  for(let j=0;j<=6;j++){
-   const y=height+j*2.914
-   band(m,y-.36,.45,.13,.39,P.ivory)
-   band(m,y-.395,.058,.334,.064,j%2?P.strip:P.lamp)
-  }
-  veranda(m,w,h-3.25,2.94,n)
-  if(!center&&m.level>0){
-   for(const dir of [-1,1]){
-    const x=(w*.5-2.04)*dir
-    m.box(x,height,.16,2.97,17.55,.42,P.stone)
-    m.wall(x-1.17,height+.36,x+1.17,h-3.61,.384,P.window,[0,0,2,6])
-    m.box(x,height+.23,.44,.12,17.5,.14,rust)
-   }
-  }
+  const columns=site.columns[i]
+  if(columns)pilasters(m,w,columns)
+  suites(m,w,height,i,center)
+  veranda(m,w,h-3.25,2.94,round(w/4))
  })
  const m=batch.facade(site)
  plantRoom(m,-24,-15,h,12,5.5,1.86)
@@ -229,7 +217,7 @@ function postOffice(batch,glass,site){
   if(w<6)return
   const facade=i===0||i===2||i===5
   if(!facade){
-   floors(m,w*.48,round(w/3.7),1,3.3,6,false,false)
+   floors(m,w*.48,round(w/3.7),1,3.3,6,false)
    return
   }
   const bays=i===2?5:7
@@ -309,7 +297,7 @@ function shops(batch,glass,site){
   if(w<4.3)return
   const g=glass?.facade(m.frame.site)
   if(modern){
-   floors(m,w*.5,round(w/3.87),4.3,(h-4.83)/4,4,false,i<2||north&&i===7)
+   floors(m,w*.5,round(w/3.87),4.3,(h-4.83)/4,4,i<2||north&&i===7)
    band(m,h-.51,.45,.34,1.15,P.granite)
    band(m,h-.08,.06,.94,.076,P.strip)
    if(i===0||east&&i===1||north&&i===7){
@@ -329,7 +317,7 @@ function shops(batch,glass,site){
   }
   if(classic){
    const front=i===0||id==='wenbao'&&i===1||id==='dumplings'&&i===2
-   if(!front){floors(m,w*.46,round(w/4),1.45,3.25,4,false,false);return}
+   if(!front){floors(m,w*.46,round(w/4),1.45,3.25,4,false);return}
    for(let j=0;j<2;j++){
     const count=round(w/4.4),step=w/count,y=5.4+j*4.34
     m.wall(-w/2,y,w/2,y+3.67,.04,P.window,[0,0,3*count,1])

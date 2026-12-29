@@ -25,11 +25,19 @@
     "test/xian-kerbside.mjs": {},
     "test/xian-passage.mjs": {},
     "test/xian-quarter.mjs": {},
+    "test/xian-west.mjs": {},
     "test/xian-tang.mjs": {},
     "test/xian-tang-lakes.mjs": {},
     "test/xian-stations.mjs": {},
     "test/xian-trains.mjs": {},
     "test/xian-cultural.mjs": {},
+    "test/xian-xingqing.mjs": {
+      "plugins": [
+        "cycling",
+        "driving",
+        "road-transit"
+      ]
+    },
     "test/xian-museums.mjs": {},
     "test/xian-daming.mjs": {},
     "test/xian-mall.mjs": {},

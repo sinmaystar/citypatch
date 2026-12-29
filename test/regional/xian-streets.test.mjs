@@ -49,3 +49,17 @@ for(const way of gateWays){
   assert(!(way.flags&2))
   assert(data.lines.get(Math.floor(way.x/64)+4096*Math.floor(way.z/64))?.includes(way))
 }
+
+// Approach each bridge from the street in both directions. The short
+// openings along the city wall once put a wheel on a 30 cm vertical step.
+for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
+  for(const dir of [-1,1]){
+    const a=dir>0?z0:z1,b=dir>0?z1:z0
+    let y=data.surface(x,a,data.land(x,a)+.31)
+    for(let z=a+.2*dir;dir*(z-b)<0;z+=.2*dir){
+      const next=data.surface(x,z,y+.31)
+      assert(Math.abs(next-y)<.035,'Bridge discontinuity at '+[x,z,y,next])
+      y=next
+    }
+  }
+}

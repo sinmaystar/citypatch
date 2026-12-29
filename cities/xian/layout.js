@@ -4,6 +4,7 @@ import {Survey} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
 import {plain} from './geo/grade.js'
 import {gates} from './geo/gates.js'
+import {bridges,bridgeLevel} from './geo/bridges.js'
 import {plaza,roundabout} from './geo/roundabout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
@@ -16,6 +17,7 @@ class Xian extends Survey{
     Object.assign(this.dest,labels.destinations)
   }
   land(x,z){return this.grade(x,z)}
+  roadY(f,x,z){return f.profile?bridgeLevel(this,f,x,z):super.roadY(f,x,z)}
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-127&&x<=4&&z>=-66&&z<=66)y=Math.max(y,plaza(x,z,this.land(x,z)))
@@ -44,6 +46,7 @@ export function layoutSurface(bytes,description){
   const reserved=reserve(data)
   gates(data)
   roundabout(data)
+  bridges(data)
   installRamparts(data)
   data.platforms=installHeritage(data)
   const surface=surveySurface({},data)

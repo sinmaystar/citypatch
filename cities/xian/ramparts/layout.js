@@ -192,6 +192,32 @@ function masonry(data){
   }
   place([(x0+x1)*.5,0,z],{kind:'forecourt',x0,x1,z,w,blocks,roofY})
  }
+ function southEntrance(){
+  const z=1032.156
+  const y=x=>data.land(x,z)
+  function fixture(x,w,d,h){
+   const a=w/2,b=d/2,base=y(x)
+   data.obstacle([x-a,z-b,x+a,z-b,x+a,z+b,x-a,z+b],base-.06,h+.06)
+   return [x,base]
+  }
+  const gates=[-76,-74,-72,-70,-68,-58,-56,-54,-52].map(x=>fixture(x,.39,1.58,1.58))
+  const posts=[-66.73,-59.27].map(x=>fixture(x,.541,.541,3.4))
+  const barriers=[[-66.5,-64.5],[-61.5,-59.5]].map(([a,b])=>{
+   const [,height]=fixture((a+b)/2,b-a,.18,1.05)
+   return [a,b,height]
+  })
+  const x=-72
+  const canopy=[x,y(x),z]
+  for(const side of [-1,1]){
+   fixture(side<0?-76.7:-50.26,.934,.671,.846)
+   for(const end of [-1,1]){
+    const u=x+side*4.61,v=z+end*1.152
+    data.obstacle([u-.074,v-.074,u+.074,v-.074,u+.074,v+.074,u-.074,v+.074],y(x)-.14,3.35)
+   }
+  }
+  data.obstacle([x-5,z-1.93,x+5,z-1.93,x+5,z+1.93,x-5,z+1.93],y(x),3.616,2.944)
+  place(canopy,{kind:'entry',gates,posts,barriers,canopy})
+ }
  function guide(x,y,z,face,arrow){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
   data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
@@ -204,10 +230,11 @@ function masonry(data){
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
  function reserve(x,z){
+  if(x>=-81&&x<=-47&&z>=1028&&z<=1042)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,standard,square,reserve}
+ return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,standard,square,southEntrance,reserve}
 }
 
 export function installRamparts(data){
@@ -228,6 +255,7 @@ export function installRamparts(data){
  const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
+ kit.southEntrance()
  return data.ramparts={tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 

@@ -80,6 +80,15 @@ function verifyWalks(data,world,surface,isolated=false){
   for(const z of east)travel([[2150,z],[2190,z]],car,under)
  }
  assert.ok(surface(-63,1029.99)-data.land(-63,1029.99)<.071,'ledge at bridge approach')
+ // An open centre line, one ticket channel under the canopy and a
+ // second channel on the east. The scanner cabinets remain solid.
+ for(const x of [-69,-63,-57]){
+  travel([[x,1037],[x,1030.55],[-63,1029.44],[-63,1024]],foot)
+ }
+ for(const x of [-70,-68,-58,-56]){
+  const p={x,y:surface(x,1032.156),z:1032.156}
+  assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
+ }
  travel([[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
  for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
   travel([[x,z],[u,v]],foot,under)

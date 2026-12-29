@@ -36,6 +36,7 @@ function site(data,f){
   const bazaar=old&&x< -254&&x> -1540&&z< -85&&z> -1320
   const scholars=old&&z>642&&x> -52&&x<765
   const south=abs(x-1540)<445&&z>3930&&z<6950
+  const promenade=abs(x-1526)<147&&z>4810&&z<6350
   const gaoxin=x< -3420&&x> -10300&&z>1970&&z<10800
   const outer=max(abs(x)/15600,abs(z)/15100)
   const group=seed(floor(x/245),floor(z/205))
@@ -46,7 +47,7 @@ function site(data,f){
   if(v1-v0>u1-u0){mid=-(u0+u1)*.5;const t=c;c=-s;s=t}
   return {area:abs(signed)*.5,reverse:signed>0,c,s,mid,
     width:min(u1-u0,v1-v0),length:max(u1-u0,v1-v0),
-    zone,old,wall,bazaar,scholars,south,gaoxin,outer,group,r,use,
+    zone,old,wall,bazaar,scholars,south,promenade,gaoxin,outer,group,r,use,
     height:f.h,style:'',rise:0,plant:null}
 }
 

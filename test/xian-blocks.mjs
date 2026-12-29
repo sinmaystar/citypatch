@@ -24,6 +24,7 @@ const palace=block(310,838,41,22)
 const shed=block(5000,809,94,29)
 const canopy=block(-200,901,15,8,{type:5,h:3.8})
 const office=block(-4120,6250,31,54,{type:3})
+const restaurant=block(1561,5016,33,21,{type:3,name:labels.qujiang[0],flags:4,h:18.5})
 const court=block(255.5,741,35,22,{
   pts:[238,730,273,730,273,752,262,752,262,737,249,737,249,752,238,752]
 })
@@ -99,6 +100,12 @@ for(const compact of [true,false]){
       const front=ray(root,-148,412.36,815,0,0,-1,15)[0].point.z
       assert.ok(front>old.bottom+.075,'Missing fascia by the surveyed restaurant')
       assert.ok(front<old.bottom+.71,'Shop overhang extends into the street')
+    }
+    if(level>=0){
+      const hall=new Group()
+      drawBlocks(hall,data,{buildings:[restaurant]},level,uniforms)
+      const sign=ray(hall,1526,426.55,5016,1,0,0)[0]
+      assert.ok(sign.point.x<restaurant.left-.25,'The venue sign should face the pedestrian axis')
     }
   }
 }

@@ -5,6 +5,9 @@ import labels from './inscriptions.json' with {type:'json'}
 const shops=new Set(['shop','restaurant','fast_food','cafe','pharmacy','marketplace'])
 const category=new RegExp(labels.survey)
 const title=new RegExp(labels.title)
+const qujiang=new Set(labels.qujiang)
+const studio=new RegExp(labels.studio)
+const cakes=new RegExp(labels.cakes)
 const dining=new RegExp(labels.dining)
 const pastry=new RegExp(labels.pastry)
 const {floor,ceil}=Math
@@ -41,23 +44,28 @@ export function signs(data){
     if(!byBuilding.has(f))byBuilding.set(f,[])
     byBuilding.get(f).push({i,t,name})
   }
-  const titles=new Map()
-  for(const {name,h} of data.buildings){
+  const titles=new Map(),venues=[]
+  for(const {name,h,x,z} of data.buildings){
     if(name&&h>=12&&/^\p{Script=Han}{3,8}$/u.test(name)&&title.test(name)&&!titles.has(name)){
       titles.set(name,titles.size)
     }
+    if(name&&x>1300&&x<1700&&z>4800&&z<6350&&qujiang.has(name))venues.push(name)
   }
+  for(const text of labels.promenade)if(!slots.has(text))slots.set(text,slots.size)
+  for(const name of venues)if(!titles.has(name))titles.set(name,titles.size)
   return {byBuilding,slots,titles}
 }
 
 export function localName(m,food,r){
-  const group=m.scholars?labels.craft:m.bazaar?labels.bazaar:
+  const group=m.scholars?labels.craft:m.bazaar?labels.bazaar:m.promenade?labels.promenade:
     food?labels.kitchen:
     m.style==='mall'||m.style==='office'||m.south?labels.retail:labels.everyday
   return group[floor(r*group.length)]
 }
 
 export function display(text,m,r){
+  if(m.promenade&&studio.test(text))return 'curio'
+  if(m.promenade&&cakes.test(text))return 'pastry'
   if(m.bazaar&&pastry.test(text))return 'pastry'
   if(dining.test(text))return r<.48?'counter':'dining'
   return m.scholars||labels.craft.includes(text)?'curio':'retail'

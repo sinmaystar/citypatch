@@ -4,7 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {atlas,BAY,varied} from './atlas.js'
 import {lettering} from './letters.js'
 
-export const PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
+export const WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
 
 const vertex=`
   varying vec4 xaCoat;
@@ -80,6 +80,9 @@ const shading=`
   }else if(code==${LAMP}){
     totalEmissiveRadiance+=base*sgNight*1.57;
     relief=.0;
+  }else if(code==${WASH}){
+    float cone=.165+.94*pow(max(.0,1.-uv.y),2.2)+.35*uv.y;
+    totalEmissiveRadiance+=(base*1.66+vec3(.21,.055,.017))*cone*sgNight;
   }else if(code<${PAINT}){
     vec2 id=floor(uv);
     float roll=sampleBay(id);

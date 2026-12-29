@@ -2,9 +2,9 @@ import {design,seed} from './layout.js'
 import {BAY} from './atlas.js'
 import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
-import {signs} from './letters.js'
+import {display,signs} from './letters.js'
 import {roofs} from './roofs.js'
-import {storefront,eaves,loadingBay,portal,entrances} from './fronts.js'
+import {storefront,eaves,loadingBay,portal,entrances,gallery} from './fronts.js'
 
 const {floor,round,min,max,hypot,abs}=Math
 const cache=new WeakMap()
@@ -99,7 +99,8 @@ function facade(m,edge){
     else if(r<.39)wall=BAY.ribbon
     else if(r>.66)wall=BAY.metal
   }
-  else if(style==='court'&&!m.scholars&&r>.51)wall=BAY.barred
+  else if(style==='court'&&!m.scholars&&!m.promenade&&r>.51)wall=BAY.barred
+  else if(m.promenade&&style==='gallery')wall=BAY.avenue
   else if(style==='gallery')wall=r>.72?BAY.hotel:r>.53?BAY.campus:BAY.enclosed
   else if(style==='avenue'&&r<.14)wall=BAY.hotel
   else if(style==='lane'&&r>.67)wall=BAY.barred
@@ -171,7 +172,9 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   const phase=floor(seed(x,z)*487)
   const h=(top-first)/(count-1)||top-base
   const elevated=f.bot||f.type===5||m.style==='ruin'
-  let separate=level>=1&&!elevated&&w>1.48&&first-base>2.38
+  const lit=m.promenade&&m.zone===2&&['gallery','avenue','court','mall'].includes(m.style)
+  const rounded=lit&&w<1.54
+  let separate=level>=1&&!elevated&&(rounded||w>1.48)&&first-base>2.38
   if(separate){
     const {c,s}=edge
     const adjacent=data.inside(x+c*w*.5-s*.36,z+s*w*.5+c*.36)
@@ -179,17 +182,25 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   }
   const y=separate?first:bottom
   const v=separate?1:count-(top-y)/max(.1,h)
-  if(y<top-.001)envelope(shell,edge,m,skin,levels,detail,y,v,col,phase)
+  // The curved corners here are many short survey edges. Carry one
+  // window grid around the bend instead of squeezing a bay into each edge.
+  if(y<top-.001){
+    if(rounded)shell.panel(edge,0,w,y,top,0,BAY.avenue,col,(edge.arc+w)/3.24,count,edge.arc/3.24,v)
+    else envelope(shell,edge,m,skin,levels,detail,y,v,col,phase)
+  }
   if(!separate)return
+  if(lit)gallery(shell,edge,levels,detail,skin,m)
 
   const front=storefront(shell,data,edge,f,m,base,first,detail,letters)
-  const groundKind=front?BAY.stone:m.style==='tower'&&!skin.end?BAY.lane:
+  const groundKind=front?BAY.stone:m.venue?BAY[m.venue]:m.style==='tower'&&!skin.end?BAY.lane:
     m.style==='office'||m.style==='mall'||m.style==='dealer'?BAY.hall:m.style==='court'?BAY.timber:
     m.style==='lane'&&m.r<.36?BAY.shutter:wall
   if(front)shell.panel(edge,0,w,bottom,first,0,BAY.stone,0x49423c,bays,1,0,-1)
+  else if(rounded)shell.panel(edge,0,w,bottom,first,0,m.venue?groundKind:BAY.hall,col,
+    (edge.arc+w)/4.47,1,edge.arc/4.47,(bottom-base)/(first-base))
   else shell.panel(edge,0,w,bottom,first,0,groundKind,m.style==='tower'?trim:col,phase+bays,1,phase,(bottom-base)/(first-base))
   if(m.style==='shed')loadingBay(shell,edge,base,first,detail)
-  else if(!front&&['campus','office','mall','museum','dealer'].includes(m.style)){
+  else if(!front&&(m.venue&&w>12||['campus','office','mall','museum','dealer'].includes(m.style))){
     portal(shell,edge,base,first,detail,m.style,col)
   }else if(!front&&w>=5.3&&!skin.end&&(skin.row||m.style==='lane')){
     entrances(shell,edge,base,first,detail,m.style==='tower',col)
@@ -226,14 +237,25 @@ export function drawBlocks(root,data,tile,level,uniforms){
     roofs(shell,f,m,top+m.rise,bottom,level,detail.compact,color)
     const p=f.pts
     const title=level>=0?state.letters.titles.get(f.name):undefined
-    let frontage
+    if(m.promenade&&level>=1){
+      m.assigned=new Set()
+      if(title!==undefined){
+        const kind=display(f.name,m,.72)
+        m.venue=kind==='retail'?'hall':kind
+      }
+    }
+    let frontage,score=6.2,arc=0
     for(let j=0,i=p.length-2;j<p.length;i=j,j+=2){
       const a=m.reverse?j:i,b=m.reverse?i:j
       const x=p[a],z=p[a+1],dx=p[b]-x,dz=p[b+1]-z,w=hypot(dx,dz)
       if(w<.01)continue
       const edge={x,z,c:dx/w,s:dz/w,w,end:j}
+      if(m.promenade){edge.arc=m.reverse?-arc-w:arc;arc+=w}
       drawWall(shell,data,edge,f,m,levels,detail,state.letters,color,trim)
-      if(title!==undefined&&w>(frontage?.w??6.2))frontage=edge
+      if(title!==undefined&&w>6.2){
+        const weight=m.promenade&&edge.s*(f.x-1526)>0?1+abs(edge.s)*4:1
+        if(w*weight>score){frontage=edge;score=w*weight}
+      }
     }
     if(frontage){
       const width=min(frontage.w*.78,max(6.1,f.h*.33),19),a=(frontage.w-width)/2

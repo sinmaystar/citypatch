@@ -1,5 +1,5 @@
 import {BAY} from './atlas.js'
-import {PAINT,LAMP,SIGN,VERTICAL} from './glass.js'
+import {PAINT,LAMP,SIGN,VERTICAL,WASH} from './glass.js'
 import {seed} from './layout.js'
 import {display,localName} from './letters.js'
 import {point} from './mesh.js'
@@ -69,14 +69,14 @@ function joinery(shell,edge,a,b,y,h,kind,door,color,q){
 
 function trade(shell,edge,m,base,first,names,slots,compact,close){
   const {x,z,w}=edge
-  const old=m.bazaar||m.scholars||m.style==='court'||m.style==='avenue'
+  const old=m.bazaar||m.scholars||m.promenade||m.style==='court'||m.style==='avenue'
   const busy=m.bazaar||m.scholars
   const n=max(1,round(w/(busy?4.78:m.style==='mall'?7.05:5.66)))
   const pitch=w/n
   const signHeight=min(1.12,(first-base)*.26)
   const h=first-signHeight-.15
   const salt=seed(x,z)
-  const used=new Set()
+  const used=m.assigned??new Set()
   for(let i=0;i<n;i++){
     const r=seed(x+i*12.9,z-.84),q=seed(x+17.64,z-i*32.1)
     const l=pitch*i+.055,end=pitch*(i+1)-.055,center=(l+end)/2
@@ -89,7 +89,7 @@ function trade(shell,edge,m,base,first,names,slots,compact,close){
     const palette=old&&q>.15?red:shop
     const color=palette[floor(q*palette.length)]
     let text=measured?.name??localName(m,food,(salt+i*.3127+q*.1)%1)
-    for(let j=0;j<4&&!measured&&used.has(text);j++)text=localName(m,food,(r+j*.149)%1)
+    for(let j=0;j<(m.promenade?18:4)&&!measured&&used.has(text);j++)text=localName(m,food,(r+j*.149)%1)
     used.add(text)
     const slot=slots.get(text),kind=display(text,m,r)
     const door=floor(q*173)
@@ -173,12 +173,14 @@ export function storefront(shell,data,edge,f,m,base,first,detail,letters){
   const {w,x,z,c,s}=edge
   if(w<3.05||first-base<2.82||f.bot||m.use==='courtyard'||['shed','parking','museum','dealer'].includes(m.style))return false
   const names=letters.byBuilding.get(f)?.filter(v=>v.i===edge.end)??[]
+  if(m.venue&&!names.length)return false
   const campus=m.style==='campus'||m.zone===4
   const market=m.bazaar||m.scholars||m.south
   if(!names.length&&(campus||m.zone>2&&!market||m.outer>1.08&&m.zone===0))return false
   const mx=x+c*w*.5,mz=z+s*w*.5
   if(data.inside(mx-s*.76,mz+c*.76))return false
-  if(!names.length){
+  const avenue=m.promenade&&m.zone===2&&abs(mx-1526)<114&&s*(mx-1526)>0&&abs(s)>.44
+  if(!names.length&&!avenue){
     const business=['mall','office','avenue','gallery'].includes(m.style)
     if(m.style==='office'&&m.r<.55)return false
     const road=data.road(mx-s*2,mz+c*2,m.old||business?35:21,true)
@@ -193,6 +195,37 @@ export function storefront(shell,data,edge,f,m,base,first,detail,letters){
   }
   trade(shell,edge,m,base,first,names,letters.slots,detail.compact,detail.close)
   return true
+}
+
+export function gallery(shell,edge,levels,detail,skin,m){
+  const {w}=edge,{top,first,count}=levels
+  const lamp=m.r<.42?0xffbe6f:0xffa943
+  const height=top-.43
+  const timber=m.style==='court'||m.style==='avenue'
+  if(w<2.05||!timber)awning(shell,edge,0,w,top-.32,true,0x686563)
+  shell.panel(edge,0,w,height-.072,height+.041,.448,LAMP,lamp)
+  if(count<2)return
+  const {bays}=skin
+  const pitch=w/bays
+  const clear=height-first
+  shell.panel(edge,0,w,first-.088,first+.142,.229,WASH,0x8f391e)
+  shell.panel(edge,0,w,first-.1,first-.031,.255,LAMP,lamp)
+  for(let i=0;i<bays;i++){
+    const x=w<1.54?Math.ceil(edge.arc/3.24)*3.24-edge.arc:i*pitch+.184
+    if(x>=w)continue
+    shell.panel(edge,x-.162,x+.162,first+.094,height,.215,WASH,0x9a3221)
+    if(!detail.close||detail.compact||w<1.54)continue
+    const at=height-.372
+    shell.band(edge,x-.22,x+.22,at,at+.118,.072,.299,0x74361d)
+    shell.band(edge,x-.43,x+.43,at+.118,at+.262,.072,.391,0x903922)
+    shell.panel(edge,x-.384,x+.384,at+.155,at+.207,.401,LAMP,lamp)
+  }
+  for(let i=1;i<count-1;i++){
+    const y=first+clear*i/(count-1)
+    if(timber&&m.r>.34)awning(shell,edge,0,w,y-.034,true,0x706962)
+    shell.panel(edge,0,w,y-.18,y+.145,.228,WASH,0x773624)
+    shell.panel(edge,0,w,y-.146,y-.08,timber&&m.r>.34?.449:.242,LAMP,0xffc465)
+  }
 }
 
 export function eaves(shell,edge,m,top,first,detail,trim){

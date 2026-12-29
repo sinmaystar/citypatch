@@ -98,6 +98,13 @@ function mainBuilding(d){
   d.court(x,1542.1,132.34,24.42)
   const stair=d.steps(x,1540.51,22.02,20.5,y,38,PI,'cascade')
   d.block(stair,0,0,4.11,20.48,.31,-6.44)
+  stair.cheeks=[
+    {w:1.02,v:3.26,d:7.86,top:-2.34},
+    {w:1.52,v:-5.46,d:9.58,top:.89}
+  ]
+  for(const {w,v,d:depth,top} of stair.cheeks){
+    for(const side of [-1,1])d.block({...stair,y:y-7},side*(stair.w-w)/2,v,w,depth,top+7)
+  }
   // Wenzhi Road and two campus paths continue underneath the podium.
   for(const [z,w,depth] of [[1564.38,20.16,27.24],[1597,38.12,38],[1620.5,23.33,9]]){
     const deck=d.add('deck',x,z,{w,d:depth,y})
@@ -117,7 +124,7 @@ function mainBuilding(d){
     d.mass('faculty',x+sign*37,1594.23,34.43,47.72,28.96,{angle:PI,n:9})
     d.route([x+sign*6,1551.61],[x+sign*6,1622.62],6.6)
     for(let i=0;i<5;i++){
-      d.tree(x+sign*(14.32+2.27*cos(i)),1532.5+4.29*i,12.21+2.44*sin(i*2.6),i%2?'pine':'plane')
+      d.tree(x+sign*(14.77+1.76*cos(i)),1532.5+4.29*i,15.71+2.44*sin(i*2.6),i%2?'pine':'plane')
       d.tree(x+sign*60.88,1570+i*11.51,11.7+1.34*sin(2.43*i),'scholar')
     }
     d.tree(x+sign*15.23,1565,12,'ginkgo')

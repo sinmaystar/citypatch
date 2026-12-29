@@ -1,8 +1,11 @@
 import {P,lettering} from './finish.js'
+import {readingRoom} from './reading.js'
 
 const {sin,floor}=Math
 const sides=[-1,1]
-const spines=[P.red,P.ink,P.rose,P.white,P.teal,P.poster,P.clay,P.iron,P.teal]
+const spines=[P.red,P.ink,P.rose,P.white,P.teal,P.poster,P.clay,P.iron,P.teal,P.mulberry,P.granite]
+const covers=spines.map(p=>({...p,layer:14}))
+const index=['arts','science','periodicals','applied','history']
 
 function cabinets(g,w,d,library){
   const v=-d/2+.41
@@ -23,15 +26,23 @@ function cabinets(g,w,d,library){
       }
       continue
     }
+    if(i%2===1){
+      const x=u-s*.5
+      g.box(x,2.45,v,2.44,.385,.25,P.teal)
+      lettering(g,index[(i-1)/2],x,2.486,v+.138,1.37,.323,P.white)
+    }
     for(let j=0;j<5;j++){
       const y=.14+j*.45
       g.box(u,y,v+.21,s-.11,.044,.084,P.rose)
-      for(let k=0;k<19;k++){
-        const x=u+(k-9)*s*.049
-        const top=y+.357+.087*sin(k*2.53+i+j)
-        const hue=spines[(i*5+j*7+k)%spines.length]
-        g.wall(x-s*.023,y+.043,x+s*.023,top,v+.224,hue)
-        if(k%3)g.wall(x-s*.017,y+.089,x+s*.017,y+.121,v+.229,P.stone)
+      const n=37+(i+j)%8
+      const slot=s*.942/n
+      for(let k=0;k<n;k++){
+        const x=u+(k-n*.5)*slot
+        const top=y+.36+.076*sin(k*2.53+i+j)
+        const z=v+.229+.013*sin(i*11+k*7+j)
+        const hue=covers[(i*5+j*7+k+(k%5)*(j%3))%covers.length]
+        g.wall(x,y+.044,x+slot-.005,top,z,hue)
+        if(j<3)g.floor(x,v+.187,x+slot-.005,z,top,P.room)
       }
     }
   }
@@ -52,11 +63,25 @@ function counter(g,x,left){
   g.box(x+left*1.38,1.47,.26,.49,.064,.23,P.ink)
 }
 
-function lobby(g,s){
+export function lobby(batch,s){
+  const g=batch.facade(s)
   const {w,d,name}=s,library=name==='library'
   g.box(0,0,.18,1.71,.24,1.71,P.plinth)
   g.box(0,.24,.18,1.42,.91,1.42,P.oak)
   g.box(0,1.15,.18,1.52,.095,1.52,P.ivory)
+  if(g.level===0){
+    const v=-d/2+.619
+    g.wall(-w/2+.64,.04,w/2-.64,2.48,v,P.oak)
+    for(let i=0;i<5;i++){
+      const y=.17+i*.451
+      g.wall(-w/2+.73,y,w/2-.73,y+.34,v+.04,P.recess)
+      for(let j=-9;j<=9;j++){
+        const x=j*w*.048
+        g.wall(x-w*.017,y,x+w*.017,y+.27,v+.072,spines[(i*4+j+9)%spines.length])
+      }
+    }
+    return
+  }
   for(const sign of sides){
     const x=sign*(w/2-3.21)
     counter(g,x,sign)
@@ -70,6 +95,7 @@ function lobby(g,s){
     for(let i=-2;i<=2;i++)g.box(i*w*.18,3.52,j*d*.28,w*.13,.075,.267,P.fluorescent)
   }
   cabinets(g,w,d,library)
+  if(library)readingRoom(g,s)
 }
 
 export function hall(batch,s){
@@ -96,7 +122,6 @@ export function hall(batch,s){
   }
   g.box(0,3.69,b-.09,w,.27,.43,P.frame)
   g.box(0,3.78,0,w,.25,d-.18,P.plaster)
-  if(g.level===2)lobby(g,s)
   if(!library)return
   g.box(0,3.96,0,w,h-4.03,d,P.limestone)
   g.wall(-a+.31,3.95,a-.31,8.82,b+.042,P.glass,[0,2,17,5])

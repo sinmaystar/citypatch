@@ -16,8 +16,9 @@ export const P={
   hedge:paint(0x687833,.18,8),basalt:paint(0x4c4c44,.22,2,.18),
   black:paint(0x222325,.14,0,.18),iron:paint(0x444744,.24,0,.37),
   glass:paint(0x182f40,.73,9,.51),blue:paint(0x073553,.38,9,.59),
-  sky:paint(0x123a5d,.39,9,.56),recess:paint(0x1c2325,.22,1),
-  room:paint(0xe2d6bc,1.04,1),oak:paint(0x875a3a,.64,1,.22),
+  cobalt:paint(0x073962,.39,9,.56),brick:paint(0xb88874,.32,2,.17),
+  sky:paint(0x0d4673,.39,9,.56),recess:paint(0x1c2325,.22,1),
+  room:paint(0xe2d6bc,1.04,1),oak:paint(0x875a3a,.54,13,.22),
   white:paint(0xe4e1d5,.66,0,.15),frame:paint(0xa6a499,.32,0,.38),
   steel:paint(0x858885,.25,0,.68),joint:paint(0x716d68,.24,0,.19),
   silver:paint(0xbabcb9,.43,0,.86),foil:paint(0xecba65,1.26,0,.66),
@@ -114,7 +115,10 @@ const facing=`
   vec3 light=vec3(1.03,.745,.466);
   if(kind>=64.){
     float mask=texture(campusWords,vec3(panelUV.x,1.-panelUV.y,kind-64.)).r;
-    if(mask<.435)discard;
+    // Keep hairlines as the inscription shrinks to the width of a few strokes.
+    float size=fwidth(panelUV.y);
+    float edge=.46-.16*smoothstep(.012,.057,size)+.095*smoothstep(.106,.22,size);
+    if(mask<edge)discard;
   }else if(kind>0.&&kind<9.){
     relief=fine.b*.018;
     rgb*=clamp(1.+fine.b*.57+stains*.48,.61,1.33);
@@ -148,6 +152,21 @@ const facing=`
       relief+=specks.y*.047;
     }
   }
+  if(kind==13.){
+    vec2 grain=p*vec2(.42,5.31);
+    float line=texture2D(campusGrain,grain).b-.5;
+    rgb*=1.+.47*line+.19*stains;
+    relief=.0012*line;
+  }
+  if(kind==14.){
+    vec2 q=panelUV;
+    float w=max(fwidth(q.x),fwidth(q.y));
+    float label=smoothstep(.091-w,.091+w,min(q.x,1.-q.x))
+      *(1.-smoothstep(.057-w,.057+w,abs(q.y-.192)));
+    float stripe=1.-smoothstep(.012-w,.012+w,abs(q.y-.817));
+    rgb=mix(rgb,vec3(.68,.56,.4),max(label,stripe)*.84);
+    rgb*=.58+.42*smoothstep(.0,.16,min(q.x,1.-q.x));
+  }
   if(kind==11.){
     vec2 q=pt.xz*vec2(.59,1.31);
     vec2 a=texture2D(campusGrain,q+vec2(.058,.114)*skyTime).rg-.5;
@@ -157,6 +176,7 @@ const facing=`
   }
   if(kind==12.){
     vec2 pos=panelUV-.5;
+    if(coat.w>1.5&&length(pos)>.5)discard;
     vec2 a=vec2(sin(sgHour*.523599),cos(sgHour*.523599));
     vec2 b=vec2(sin(sgHour*6.283185),cos(sgHour*6.283185));
     float hour=length(pos-a*clamp(dot(pos,a),-.059,.298))-.029;
@@ -179,10 +199,10 @@ const facing=`
     rgb*=shadow*(.54+.64*tone+.13*blind);
     rgb+=vec3(.016,.023,.026)*band*(1.-step(.46,tone));
     rgb=mix(rgb,vec3(.047,.057,.056),post*.85);
-    float room=step(.386,tone+stains*.66);
+    float room=step(.436,tone);
     float occupied=smoothstep(4.,6.,sgHour)-smoothstep(22.,24.,sgHour);
     float openHours=max(.083,occupied);
-    pane=(1.-post)*shadow*(.316+.34*tone+.75*glare)*(room*.82+.13)*openHours;
+    pane=(1.-post)*shadow*(.211+.33*tone+.65*glare)*(room*.81+.063)*openHours;
     light=mix(vec3(.97,.618,.296),vec3(.87,.852,.74),step(.74,tone));
     lit=.12;
   }

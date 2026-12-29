@@ -7,15 +7,15 @@ export function main(batch,s){
   for(const sign of [-1,1])g.box(sign*14.42,68.88,0,5.51,9.31,25.77,P.glazing)
   for(const i of [0,2]){
     const f=batch.facade(s,i)
-    f.wall(-19.21,0,19.21,68.96,14.833,P.blue,[0,0,24,21])
+    f.wall(-19.21,0,19.21,68.96,14.833,P.cobalt,[0,0,24,21])
     f.box(0,0,15.46,19.25,61.04,1.28,P.granite)
-    f.wall(-9.47,0,9.47,61.08,16.12,P.blue,[0,0,10,19])
+    f.wall(-9.47,0,9.47,61.08,16.12,P.cobalt,[0,0,10,19])
     for(const sign of [-1,1]){
       const x=sign*12.11
       f.box(x,-6.51,15.01,3.13,89.95,3.09,P.ivory)
       f.box(sign*19.04,-6,14.81,1.52,74.66,2,P.limestone)
       f.box(sign*8.49,0,16.39,.48,62.75,.26,P.ivory)
-      f.box(sign*15.98,68.73,12.21,3.1,9.71,2.09,P.blue)
+      f.box(sign*15.98,68.73,12.21,3.1,9.71,2.09,P.cobalt)
       f.box(sign*6.24,62.66,14.81,.51,17.54,.69,P.ivory)
     }
     for(const sign of [-1,1])f.box(sign*12.11,64.29,10.1,3.11,15.93,7.31,P.ivory)
@@ -30,7 +30,7 @@ export function main(batch,s){
         f.box(sign*15.33,y,14.95,7.27,1.52,.47,P.joint)
         for(let k=0;k<3;k++)f.box(sign*6.51,y+k*2.91,16.11,6.83,1.32,.32,P.plinth)
       }
-      f.box(0,y,16.36,6.04,.83,.19,P.blue)
+      f.box(0,y,16.36,6.04,.83,.19,P.cobalt)
       if(g.level>0)for(let k=0;k<4;k++)f.box(0,y+.08+k*.18,16.51,6.25,.083,.11,P.iron)
     }
     f.box(0,7.38,16.56,22.22,.86,1.42,P.limestone)
@@ -50,7 +50,7 @@ export function main(batch,s){
   }
   for(const i of [1,3]){
     const f=batch.facade(s,i)
-    f.wall(-14.51,.68,14.51,68.3,19.28,P.blue,[4,0,21,25])
+    f.wall(-14.51,.68,14.51,68.3,19.28,P.cobalt,[4,0,21,25])
     for(let j=0;j<5;j++)f.box((j-2)*6.9,.1,19.32,.91,68.76,.77,P.ivory)
     for(let j=0;j<6;j++)f.box(0,10.41+j*8.74,19.44,29.31,1.52,.47,P.joint)
     f.wall(-12.81,69.24,12.81,77.83,17.17,P.glass,[0,0,9,3])

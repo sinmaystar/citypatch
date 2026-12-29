@@ -45,8 +45,8 @@ export function step(batch,s){
   const run=d/steps,h=count*rise/steps
   for(let i=0;i<steps;i++){
     const v=(i-steps*.5)*run,y=-h*i
-    g.floor(-r,v,r,v+run,y,cascade?P.tread:P.granite)
-    g.wall(-r,y-h,r,y,v+run,cascade?P.tread:P.plinth)
+    g.floor(-r,v,r,v+run,y,cascade?P.brick:P.granite)
+    g.wall(-r,y-h,r,y,v+run,cascade?P.brick:P.plinth)
     if(g.level>0)g.wall(-r,y-.045,r,y,v+run+.006,cascade?P.rose:P.limestone)
     if(g.level>0)g.floor(-r,v+run-.048,r,v+run,y+.004,P.ivory)
     if(cascade){
@@ -59,8 +59,14 @@ export function step(batch,s){
   for(const sign of [-1,1]){
     const x=r*sign
     g.quad(P.plinth,[x,0,-d/2],[x,-h*steps,d/2],[x,-h*steps-1,d/2],[x,-h*steps-1,-d/2])
+    if(cascade)for(const {w,v,d,top} of s.cheeks){
+      const u=x-sign*w*.5
+      g.box(u,-7,v,w,top+6.87,d,P.ivory)
+      g.box(u,top-.13,v,w+.053,.13,d+.068,P.limestone)
+      if(g.level>0)g.box(u,top-.219,v,w+.025,.056,d+.028,P.frame)
+    }
     if(g.level===2){
-      handrail(g,x*.981,.04,-d/2,-rise*count+.07,d/2)
+      handrail(g,cascade?sign*9.29:x*.981,.04,-d/2,-rise*count+.07,d/2)
       if(cascade){
         handrail(g,sign*2.21,.04,-d/2,-rise*count+.07,d/2)
         handrail(g,sign*6.61,.04,-d/2,-rise*count+.07,d/2)

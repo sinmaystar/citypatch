@@ -28,6 +28,18 @@ class Campus extends District{
     this.plot(site,w,d,this.grade)
     return site
   }
+  bank(x,z,w,d,finish){
+    const site=this.court(x,z,w,d,finish)
+    // The shoreline survey puts the bed under part of the promenade.
+    // Carry its skirt down to the bed and keep the cap on the paving grade.
+    const n=ceil(d/12)
+    for(let i=0;i<n;i++){
+      const v=d*((i+.5)/n-.5)
+      const footing=this.block({...site,y:site.height(x,z+v)},0,v,w,d/n,0,-4.2)
+      footing.platform=true
+      footing.roofY=site.height
+    }
+  }
   mass(kind,x,z,w,d,h,options={}){
     const s=this.add(kind,x,z,{w,d,h,...options})
     const f=this.block(s,0,0,w,d,h,s.base??0)
@@ -55,7 +67,11 @@ class Campus extends District{
   steps(x,z,w,d,y,count,angle=0,style='stone'){
     const s=this.add('step',x,z,{w,d,y,count,angle,style})
     const a=cos(angle),b=sin(angle)
-    const rise=s.rise=(y-this.grade(...this.point(s,0,d*.5)))/count
+    // A walker touches the first riser before their centre reaches it.
+    // Sample across the sloping paving, not just on the building axis.
+    let bottom=Infinity
+    for(let i=-4;i<=4;i++)bottom=min(bottom,this.grade(...this.point(s,w*i/8,d*.5+.55)))
+    const rise=s.rise=(y-bottom)/count
     const f=this.block(s,0,0,w,d,0,-6)
     f.platform=f.noLens=true
     f.roofY=(u,v)=>y-rise*max(0,min(count-1,ceil((d*.5+(v-z)*a-(u-x)*b)*count/d)-1))
@@ -87,6 +103,30 @@ class Campus extends District{
   hedge(x,z,w,d,h=.76){
     this.mass('hedge',x,z,w,d,h)
   }
+  readingTables(s){
+    s.tables=[]
+    for(const sign of [-1,1]){
+      for(const window of [true,false]){
+        const table=window?
+          {x:sign*8.17,z:s.d/2-.584,w:8.52,d:.77}:
+          {x:sign*5.92,z:-.084,w:4.43,d:1.172}
+        const {x,z,w,d}=table
+        this.block(s,x,z,w,d,.756)
+        const chairs=[]
+        for(const side of window?[-1]:[-1,1]){
+          const seats=window?6:4
+          for(let j=0;j<seats;j++){
+            const u=x+w*((j+.5)/seats-.5)
+            const v=z+side*(d*.5+.12)
+            chairs.push({u,v,side})
+            this.block(s,u,v,.48,.51,.86)
+          }
+        }
+        s.tables.push({...table,window,chairs})
+      }
+    }
+    this.route(this.point(s,-13.88,2.26),this.point(s,13.88,2.26),6.8,true)
+  }
   // A glazed hall has a real doorway. Local +Z faces the entrance.
   hall(name,x,z,w,d,h,y,door,angle=0){
     const s=this.add('hall',x,z,{w,d,h,y,angle,name,door})
@@ -101,6 +141,8 @@ class Campus extends District{
     this.block(s,0,d/2-.13,door,.26,h,3.74)
     this.block(s,0,.18,1.71,1.71,1.26)
     this.block(s,0,-d/2+.18,w,.36,h)
+    this.block(s,0,-d/2+.495,w-1.3,.31,2.5)
+    if(name==='library')this.readingTables(s)
     this.route(this.point(s,-w/2+1,-2.1),this.point(s,w/2-1,-2.1),4.2,true)
     return s
   }

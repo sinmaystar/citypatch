@@ -112,11 +112,11 @@ function gardens(d){
       if(i%4===0)d.lamp(u+3.19,z+1.02)
     }
     d.route([u,1132],[u,1280],8)
-    const bank=sign<0?3295.63:3328.18
+    const lawn=sign<0?3295.63:3328.18
     const side=x+sign*17.4
-    d.court(bank,1230.34,sign<0?10.22:8.2,77.92,'lawn')
-    d.court(sign<0?3300.86:3323.96,1230.93,.24,68.44,'granite')
-    d.court(sign<0?3288.62:3334.18,1231,3.8,103.14,'sidewalk')
+    d.bank(lawn,1230.34,sign<0?10.22:8.2,77.92,'lawn')
+    d.bank(sign<0?3300.86:3323.96,1230.93,.24,68.44,'granite')
+    d.bank(sign<0?3288.62:3334.18,1231,3.8,103.14,'sidewalk')
     for(let i=0;i<8;i++){
       const a=side+cos(i*1.55),b=1198+i*9.77
       d.tree(a,b,13.4+2.23*cos(i*2),'willow',d.grade(a,b))

@@ -7,7 +7,7 @@ import {material} from './finish.js'
 import {gate,shop,fence} from './entrance.js'
 import {court,terrace,porch,hedge,bikes,lamp,step,deck} from './grounds.js'
 import {classroom,portico} from './teaching.js'
-import {hall} from './hall.js'
+import {hall,lobby} from './hall.js'
 import {library,academic} from './library.js'
 import {centenary,pole,siyuan,tengfei,invention,alumni} from './monuments.js'
 import {main} from './main.js'
@@ -49,6 +49,16 @@ export function drawXingqing(root,data,tile,level,uniforms){
     const i=Math.floor(s.x/64),j=Math.floor(s.z/64),id=i+4096*j
     if(!groups.has(id))groups.set(id,[])
     groups.get(id).push(s)
+    if(s.kind==='hall'){
+      const room=detail=>{
+        const b=new Masonry(detail)
+        lobby(b,s)
+        const mesh=b.mesh(material(uniforms))
+        mesh.name='Xingqing Campus'
+        return mesh
+      }
+      root.add(siteDetail(room(2),room(0),uniforms.xaRaster,.082))
+    }
     if(s.kind==='parkName'){
       for(const sign of [-1,1])emitters.push({x:s.x+sign*5.91,z:s.z+5.84,y:s.y,k:0,r:7.5,gain:.66})
     }

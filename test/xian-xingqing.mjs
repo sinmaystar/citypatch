@@ -75,6 +75,16 @@ function walk(name,points,r=.38,h=1.78){
 }
 
 for(const sign of [-1,1])walk('gate lane '+sign,[[3310.375+sign*offset,949.25],[3310.875+sign*offset,963.875],[3311.5+sign*offset,984.75]],1.25,3.25)
+for(const sign of [-1,1]){
+  const entrance=3314.8+sign*6.25
+  walk('school outside lane',[[entrance,1030.5],[entrance,1035.3]])
+  const x=3311.86+sign*10.98
+  walk('terrace outside lane',[[x,1175.24],[x,1179.84]])
+  const u=3313.14+sign*13.71
+  walk('archive outside lane',[[u,1293.82],[u,1298.85]])
+  const v=3312.62+sign*9.58
+  walk('library outside lane',[[v,1444.91],[v,1448.71]])
+}
 walk('garden',[[3310.6,805.5],[3310.6,912.4],[3311.13,927.12],[3310.75,934.75],[3310.13,941.25],[3310.36,949.25],[3316,954]])
 walk('gallery',[[3239.3,873.55],[3286,874.13],[3310.63,874.25],[3334.13,871.38],[3395,872.04]])
 walk('campus',[[3316,954],[3316,987],[3314.63,1009.42],[3314.63,1013.14],[3313.2,1021],[3314.8,1037.9]])
@@ -84,10 +94,31 @@ walk('west',[[3305,1029],[3295,1034],[3247,1033],[3243.75,1034],[3243,1127],[324
 walk('pond',[[3316.3,1133],[3316.3,1176.14],[3316.3,1211.6]])
 walk('pond east',[[3334,1126],[3334,1207],[3334,1287]])
 walk('pond west',[[3288,1126],[3288,1207],[3288,1287]])
+for(const x of [3300.02,3324.62]){
+  walk('waterside garden',[[x,1199],[x,1262.8]])
+  const z=1226.42
+  assert.ok(data.push({x,z},data.water(x,z),.28,1.23,.2),'bank below the lawn')
+}
 walk('north hall',[[3312,1286],[3312,1299.86]])
 walk('library underpass',[[3259,1428.7],[3278,1407.38],[3290.5,1400.7],[3297,1396.75],[3328,1396.75],[3346,1406.4],[3355,1407],[3381,1407]],1.08,3.28)
 walk('south plaza',[[3310,1527],[3302.8,1501],[3303.4,1483],[3310.5,1475],[3310.5,1453],[3312.62,1448.5],[3312.62,1441.5],[3314.5,1440.7],[3314.5,1435.25],[3301,1435.25]])
+for(const sign of [-1,1]){
+  const aisle=3312.62+sign*2.27,end=3312.62+sign*9.42
+  walk('library tables',[[3312.62,1445.9],[3312.62,1442],[aisle,1441.32],
+    [aisle,1435],[end,1435],[end,1441.31],[3312.62+sign*13.09,1440.56]])
+  const floor=data.surface(3312.62,1442)
+  for(const [u,z] of [[5.92,1438.68],[6.47,1439.49],[8.17,1443.63],[8.17,1433.85]]){
+    const pos={x:3312.62+sign*u,z}
+    assert.ok(data.push(pos,floor,.16,1.78,.18),'missing desk, seat or shelf '+[u,z])
+  }
+}
 walk('wenzhi',[[3244,1557],[3300,1557.3],[3388,1557.6]],1.16,3.25)
+for(const sign of [-1,1]){
+  const x=3311.57+sign*8.21
+  walk('main staircase',[[x,1526],[x,1553.25],[x,1560.52]])
+  const u=3311.57+sign*10.49,z=1542
+  assert.ok(data.push({x:u,z},data.surface(u,z),.35,1.8,.2),'main stair sidewall')
+}
 walk('main podium',[[3317,1526],[3317,1551],[3317,1619],[3317,1622]])
 walk('main path',[[3247,1620.875],[3384.7,1620.875]])
 walk('main path 2',[[3279.75,1659.25],[3340,1659.75]])
@@ -154,6 +185,11 @@ function geometry(level){
       assert.ok(!ray(x,z,eye,dir,2.6),'hall entrance blocked')
       assert.ok(ray(x+3.2,z,eye,dir,2.6),'glazed wall missing')
     }
+  }
+  if(level===2){
+    const floor=data.surface(3312.62,1442)
+    const desk=ray(3318.54,1438.68,floor+1.65,down,1.2)
+    assert.ok(desk&&Math.abs(desk.point.y-floor-.756)<.01,'reading table top')
   }
   root.traverse(o=>o.geometry?.dispose())
   return count

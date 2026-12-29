@@ -2,42 +2,16 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
-import {Space} from '../src/engine/space.js'
-import {Survey} from '../src/engine/survey/data.js'
-import {surveySurface} from '../src/engine/survey/surface.js'
-import {plain} from '../cities/xian/geo/grade.js'
-import {region} from '../cities/xian/geo/region.js'
-import {waterways} from '../cities/xian/geo/water.js'
-import {bridges,bridgeLevel} from '../cities/xian/geo/bridges.js'
-import {balustrades} from '../cities/xian/geo/ribbon.js'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import description from '../cities/xian/survey.json' with {type:'json'}
+import plan from '../cities/xian/map.json' with {type:'json'}
 import {underside} from '../cities/xian/geo/supports.js'
-import {installMetro} from '../cities/xian/metro/layout.js'
-import {claimsStations,installStations,stationGrade} from '../cities/xian/stations/layout.js'
 import {drawStations} from '../cities/xian/stations/view.js'
 
-const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
-const bytes=gunzipSync(input('survey.bin.gz'))
-const data=new Survey(bytes,JSON.parse(input('survey.json')))
-data.readVectors(bytes)
-const area=region(gunzipSync(input('geo/region.gz')),plain(data))
-data.readVectors(area.blocks.routes,0)
-const sampled=area.grade
-data.grade=area.grade=(x,z)=>stationGrade(x,z,sampled(x,z))
-const shore=waterways(area)
-data.land=shore.land
-data.water=shore.height
-const baseRoad=data.roadY.bind(data)
-data.roadY=(f,x,z)=>f.profile?bridgeLevel(data,f,x,z):baseRoad(f,x,z)
-bridges(data)
-for(const [id,list] of data.walls)data.walls.set(id,list.filter(f=>!claimsStations(f)))
-const stations=installStations(data)
-for(const f of data.ways){
-  if(f.type===20&&f.profile&&f.left>1450&&f.right<1550&&f.top> -2270&&f.bottom< -1940)balustrades(data,f)
-}
-const baseSurface=data.surface.bind(data)
-data.surface=(x,z,limit=Infinity)=>stations.surface(x,z,limit,baseSurface(x,z,limit))
-installMetro(data)
-const space=new Space(surveySurface({},data))
+const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
+const scene=layoutSurface(bytes,description)
+const space=scene.createSpace(plan)
+const {data}=scene,{stations}=data
 
 function walk([x,z],[u,v],start=Infinity){
   const p={x,z,y:space.height(x,z,start)}

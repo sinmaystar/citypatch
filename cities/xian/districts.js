@@ -1,3 +1,4 @@
+import {claimsStations,installStations} from './stations/layout.js'
 import {key} from '../../src/engine/survey/data.js'
 import {installQuarter,claimsQuarter} from './quarter/layout.js'
 import {installAirport,claimsAirport} from './airport/terminals.js'
@@ -6,14 +7,14 @@ import {installTang,claimsTang} from './tang/layout.js'
 
 const {floor}=Math
 export function claimsDistrict(f){
-  return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)
+  return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||claimsStations(f)
 }
 
 // A district owns the physical site even when none of its meshes are
 // loaded. Expand the tile index by one cell to include crossing paths,
 // canopies and adjoining plots. Keep reservations on the full plan.
 export function districts(data){
-  const areas=[installQuarter(data),installAirport(data),installTang(data)]
+  const areas=[installQuarter(data),installAirport(data),installTang(data),installStations(data)]
   const neighbors=new Map()
   for(const area of areas){
     for(const id of area.tiles.keys())for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){

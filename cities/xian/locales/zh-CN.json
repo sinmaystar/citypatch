@@ -61,5 +61,9 @@
   "map.stops.zhenguan.name": "贞观广场",
   "map.stops.zhenguan.description": "绕过骑马铜像，沿着市集往南走。",
   "map.stops.kaiyuan-square.name": "开元广场",
-  "map.stops.kaiyuan-square.description": "从长廊走到雁南三路，沿步行街向北回望大雁塔。"
+  "map.stops.kaiyuan-square.description": "从长廊走到雁南三路，沿步行街向北回望大雁塔。",
+  "map.stops.station.name": "西安站",
+  "map.stops.station.description": "从解放门北侧走进南站房。上楼跨过站台，可以一直走到北广场。",
+  "map.stops.north-station.name": "西安北站",
+  "map.stops.north-station.description": "从南广场上到高架候车厅，看列车进站。穿过站房往北可以接驳地铁。"
 }

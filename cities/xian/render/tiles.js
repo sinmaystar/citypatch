@@ -19,6 +19,7 @@ import {drawMall} from '../mall/view.js'
 import {drawQuarter} from '../quarter/view.js'
 import {landingLights} from '../airport/lights.js'
 import {drawAirport} from '../airport/view.js'
+import {drawStations} from '../stations/view.js'
 import {drawTang} from '../tang/view.js'
 
 export class XiAnTiles extends SurveyStream{
@@ -37,7 +38,8 @@ export class XiAnTiles extends SurveyStream{
     data.anchors=new Set()
     for(const [area,draw] of [
       [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
-      [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang]
+      [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
+      [data.stations,drawStations]
     ]){
       for(const id of area.tiles.keys()){
         data.anchors.add(id)

@@ -61,5 +61,9 @@
   "map.stops.zhenguan.name": "貞觀廣場",
   "map.stops.zhenguan.description": "繞過騎馬銅像，沿著市集往南走。",
   "map.stops.kaiyuan-square.name": "開元廣場",
-  "map.stops.kaiyuan-square.description": "從長廊走到雁南三路，沿步行街向北回望大雁塔。"
+  "map.stops.kaiyuan-square.description": "從長廊走到雁南三路，沿步行街向北回望大雁塔。",
+  "map.stops.station.name": "西安站",
+  "map.stops.station.description": "從解放門北側走進南站房。上樓跨過月臺，可以一直走到北廣場。",
+  "map.stops.north-station.name": "西安北站",
+  "map.stops.north-station.description": "從南廣場上到高架候車廳，看列車進站。穿過站房往北可以接駁地鐵。"
 }

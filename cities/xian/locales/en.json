@@ -61,5 +61,9 @@
   "map.stops.zhenguan.name": "Zhenguan Square",
   "map.stops.zhenguan.description": "Pass the bronze horsemen for a stroll through the market.",
   "map.stops.kaiyuan-square.name": "Kaiyuan Square",
-  "map.stops.kaiyuan-square.description": "Walk by the colonnade to Yannan Third Road and look north along the promenade towards the pagoda."
+  "map.stops.kaiyuan-square.description": "Walk by the colonnade to Yannan Third Road and look north along the promenade towards the pagoda.",
+  "map.stops.station.name": "Xi’an Railway Station",
+  "map.stops.station.description": "From Jiefang Gate, cross the south square and go upstairs. The concourse spans the platforms and leads to the north square.",
+  "map.stops.north-station.name": "Xi’an North Railway Station",
+  "map.stops.north-station.description": "From the south square, go up to the waiting hall above the tracks. Continue north through the station for the metro."
 }

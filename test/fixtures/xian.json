@@ -24,6 +24,7 @@
     "test/xian-passage.mjs": {},
     "test/xian-quarter.mjs": {},
     "test/xian-tang.mjs": {},
+    "test/xian-stations.mjs": {},
     "test/xian-mall.mjs": {},
     "test/xian-lifts.mjs": {
       "plugins": [

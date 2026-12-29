@@ -71,6 +71,14 @@ walk(-10444,4773,-10444,4810)
 walk(-10492,4801,-10392,4801)
 walk(-10443,4923,-10443,4912)
 assert.ok(data.inside(-10444,4815),'conference centre')
+walk(-16252,65,-16096,65)
+walk(-16168,38,-16168,68.8)
+assert.ok(data.inside(-16170,70),'construction gate')
+const deck=data.ground(-16165,107,data.land(-16165,107)+76)
+const fly=(above)=>({x:-16165,y:deck+above,z:88})
+assert.ok(Math.abs(deck-data.land(-16165,107)-73.7)<.18,'glass section')
+assert.ok(Math.abs(data.trace(fly(2.3),{x:0,y:0,z:1},40)-27.26)<.025,'exposed floor bay')
+assert.ok(Math.abs(data.trace(fly(4.51),{x:0,y:0,z:1},40)-12.1)<.24,'steel floor slab')
 const totals=[],uniforms={}
 for(const level of [2,1,0,-1,-2]){
   const group=new Group()
@@ -95,6 +103,15 @@ for(const level of [2,1,0,-1,-2]){
   skyline(-5229.4,5950.21,208.49,.38)
   skyline(-5259,5950,216.39,.56)
   skyline(-5118,5972,36,.3)
+  skyline(-16170.7,130,300,.24)
+  skyline(-16175,106,203.3,.23)
+  skyline(-16170,70,7.44,.24)
+  for(const above of [2.3,4.51]){
+    const {x,y,z}=fly(above)
+    const ray=new Raycaster(new Vector3(x,y,z),new Vector3(0,0,1))
+    const distance=ray.intersectObjects(group.children,false)[0]?.distance
+    assert.ok(Math.abs(data.trace(fly(above),{x:0,y:0,z:1},40)-distance)<.02,'rendered steel floor bay')
+  }
   skyline(-10444,4859,20.34,.22)
   skyline(-10444,4800,23.7,.22)
   skyline(-10444,4918,16.98,.22)

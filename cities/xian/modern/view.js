@@ -74,7 +74,7 @@ class Facade extends Shell{
     }
   }
   paving(yard){
-    const {w,d}=yard,spacing=this.level>0?2.64:7
+    const {w,d,kind=PAVING,tint=0xa8a29a}=yard,spacing=this.level>0?2.64:7
     const n=ceil(w/spacing),m=ceil(d/spacing)
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
       const [x,z]=at(yard,(i/n-.5)*w,(j/m-.5)*d)
@@ -86,7 +86,7 @@ class Facade extends Shell{
         ambient*=1-pool.shade*t*t
       }
       const k=this.pos.length/3
-      this.vertex(x,this.site.data.land(x,z)+.1,z,0,1,0,PAVING,0xa8a29a,ambient,brightness)
+      this.vertex(x,this.site.data.land(x,z)+.1,z,0,1,0,kind,tint,ambient,brightness)
       if(i&&j)this.indices.push(k-1,k,k-n-1,k-n-1,k-n-2,k-1)
     }
   }

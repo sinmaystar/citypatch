@@ -84,8 +84,8 @@ export class Site{
     this.parts.push({ring,lo,hi,kind,color,rows,bay,roof})
     return wall
   }
-  yard(x,z,w,d,a=0){
-    this.yards.push({...frame(x,z,a),w,d})
+  yard(x,z,w,d,a=0,kind,tint){
+    this.yards.push({...frame(x,z,a),w,d,kind,tint})
   }
   pool(x,z,r,night,shade=.18){
     this.pools.push({x,z,scale:1/(r*r),night,shade})

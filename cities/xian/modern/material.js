@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL} from './finishes.js'
 
 const materials=new WeakMap()
 // Short building numbers use a square part of the sign strip. A full
@@ -148,6 +148,30 @@ const shade=`
       grain+=chip.g*1.12;
       totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
     }
+  }else if(code==${CONCRETE}){
+    vec2 q=bay*vec2(3.,2.);
+    vec2 aa=max(fwidth(q)*.5,vec2(.001));
+    float marks=max(seam(q.x,.012,aa.x),seam(q.y,.01,aa.y));
+    vec2 bolt=abs(fract(q*2.)-.5);
+    float pits=1.-smoothstep(.023,.057,length(bolt));
+    float rust=stagger(vec2(floor(p.x*5.),floor(p.y*.076)));
+    float voids=step(.368,fract(bay.x))*step(fract(bay.x),.642)*step(.174,fract(bay.y))*step(fract(bay.y),.778);
+    voids*=step(.72,stagger(vec2(floor(bay.x),floor(n.x+n.z*3.))));
+    hue*=.83+.33*stagger(floor(q))-.125*rust;
+    hue*=(1.-focus*(.37*marks+.51*pits))*(1.-.879*voids*focus);
+    totalEmissiveRadiance+=hue*.034*sgNight;
+  }else if(code==${NETTING}){
+    vec2 q=bay*vec2(1.,2.);
+    float rib=max(seam(q.x,.047,texel.x*.54),seam(q.y,.071,texel.y));
+    float cross=seam(q.x+q.y,.029,texel.x+texel.y);
+    hue*=.91+.21*stagger(floor(q))-.24*cross;
+    hue=mix(hue,vec3(.012,.061,.094),rib*.87*focus);
+    totalEmissiveRadiance+=hue*(.17+.24*sgDay);
+  }else if(code==${GRAVEL}){
+    float tyre=seam(p.x*.54,.163,max(fwidth(p.x)*.27,.014));
+    float s=stagger(floor(p*7.));
+    hue*=bay.x*(.88+.15*s+.46*chip.r-.19*tyre);
+    totalEmissiveRadiance+=hue*bay.y*sgNight*vec3(1.,.71,.39);
   }else if(code==${JEWEL}){
     hue*=.64;
     totalEmissiveRadiance+=sparkle(wallPoint)*(.08+.92*sgNight);

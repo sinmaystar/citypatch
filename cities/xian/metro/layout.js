@@ -8,12 +8,16 @@ export function offset({x,z,yaw},u,v){
 
 export function installMetro(data){
   const tiles=new Map(),stops=new Map()
-  const gates=entries.map(({x,z,yaw,...details})=>{
+  const gates=entries.map(source=>{
+    const {x,z,yaw,...details}=source
     const gate={x,z,yaw,...details}
     // Put the return point beyond the third-person camera's reach.
     const [frontX,frontZ]=offset(gate,0,-1.92)
-    const y=kerbHeight(data,frontX,frontZ,Infinity,data.surface(frontX,frontZ))
+    const y=gate.indoor?gate.y:kerbHeight(data,frontX,frontZ,Infinity,data.surface(frontX,frontZ))
     const approach={x:frontX,z:frontZ,y,yaw,...details}
+    if(!stops.has(gate.code))stops.set(gate.code,[])
+    stops.get(gate.code).push(approach)
+    if(gate.indoor)return approach
     const corners=(r,a,b)=>[...offset(gate,-r,a),...offset(gate,r,a),...offset(gate,r,b),...offset(gate,-r,b)]
     const [cx,cz]=offset(gate,0,6)
     const floor=gate.base=data.surface(cx,cz)
@@ -28,8 +32,6 @@ export function installMetro(data){
     const key=data.tile(x,z).id
     if(!tiles.has(key))tiles.set(key,[])
     tiles.get(key).push(gate)
-    if(!stops.has(gate.code))stops.set(gate.code,[])
-    stops.get(gate.code).push(approach)
     return approach
   })
   return data.metro={tiles,stops,gates}

@@ -73,8 +73,15 @@ function priority(d2,deck){
   return deck?.overlook?min(d2,26*26+.34*d2):d2
 }
 
+function layerCost(dy,deck){
+  // A single shop floor separates two streams as much as a city street.
+  const factor=deck?.overlook?1.36:3.6
+  return (dy*factor)**2
+}
+
 function routes(data,p,radius,hour){
   const found=[],seen=new Set()
+  const streetLevel=data.grade(p.x,p.z)
   function line(x,z,u,v,spacing,kind,street='',offset=0,deck){
     const reach=deck?.overlook?max(radius,131):radius
     if(x>p.x+reach&&u>p.x+reach||x<p.x-reach&&u<p.x-reach||
@@ -90,9 +97,11 @@ function routes(data,p,radius,hour){
     const route={x,z,dx,dz,len,kind,street,deck,yaw:atan2(dx,-dz)}
     for(let at=start;at<len-1.4;at+=spacing*(.72+.7*rng())){
       const a=x+dx*at,b=z+dz*at
-      const d2=(a-p.x)**2+(b-p.z)**2+(deck?1.85*(deck.y-p.y)**2:0)
+      const y=deck?.height?.(a,b)??deck?.y??streetLevel
+      const d2=(a-p.x)**2+(b-p.z)**2+layerCost(y-p.y,deck)
       if(d2>reach*reach)continue
-      found.push({route,at,x:a,z:b,seed:spotSeed(a*16,b*16),d2,score:priority(d2,deck)})
+      const seed=spotSeed(a*16+(deck?.seed??0)*739,b*16)
+      found.push({route,at,x:a,z:b,seed,d2,score:priority(d2,deck)})
     }
   }
   for(const deck of data.life.paths){
@@ -121,6 +130,7 @@ function routes(data,p,radius,hour){
 }
 
 function streetClear(data,x,z,r){
+  if(data.passage?.stairAt(x,z,r+.14))return false
   if(x> -161&&x<35&&abs(z)<98&&(range(x,z)<circle.outer+r+.17||apron(x,z,r+.21)))return false
   for(const f of data.lines.get(key(floor(x/64),floor(z/64)))??[]){
     if(f.type>18&&f.type!==21||f.flags&3||f.arc)continue
@@ -133,7 +143,7 @@ function streetClear(data,x,z,r){
 
 function pavement(data,x,z,route,r){
   if(route.deck){
-    const {y}=route.deck
+    const y=route.deck.height?.(x,z)??route.deck.y
     const floor=data.surface(x,z,y+.19)
     if(abs(floor-y)>.17||data.push({x,z},floor,r,1.86,.17))return
     return floor
@@ -271,7 +281,7 @@ export function pedestrians(data,compact){
   const {walkers}=data.life
   const radius=compact?97:147,limit=compact?86:166
   const active=new Set()
-  let ox=Infinity,oz=Infinity,previous,period
+  let ox=Infinity,oz=Infinity,oy=Infinity,previous,period
   function update(t,p,hour,rain){
     const dt=previous===undefined?0:min(.28,max(0,t-previous))
     previous=t
@@ -282,11 +292,13 @@ export function pedestrians(data,compact){
     }
     const wet=rain>.174,slot=floor(hour*2)+48*wet
     const vehicles=data.streetVehicles?.()??[]
-    const distance=hypot(ox-p.x,oz-p.z)
+    const distance=hypot(ox-p.x,oz-p.z),rise=abs(oy-p.y)
+    const moved=distance>14||rise>2.75
     const cut=distance>radius*1.5||period!==undefined&&abs(period%48-slot%48)>1
-    if(cut||distance>18||slot!==period){
+    if(cut||moved||slot!==period){
       ox=p.x
       oz=p.z
+      oy=p.y
       period=slot
       active.clear()
       if(cut)walkers.length=0
@@ -297,13 +309,13 @@ export function pedestrians(data,compact){
         if(deck&&(hour<deck.open||hour>=deck.close))continue
         const reach=deck?.overlook?max(radius,131):radius
         if(range>reach+12||range>16&&a.threshold>turnout(a.route,hour,wet))continue
-        a.score=priority(range*range,deck)
+        a.score=priority(range*range+layerCost(a.y-p.y,deck),deck)
         walkers[keep++]=a
       }
       walkers.length=keep
-      if(distance>18&&keep>limit*.84){
+      if(moved&&keep>limit*.78){
         walkers.sort((a,b)=>a.score-b.score)
-        while(walkers.length>limit*.84&&walkers.at(-1).score>46*46)walkers.pop()
+        while(walkers.length>limit*.78&&walkers.at(-1).score>29*29)walkers.pop()
       }
       let visitors=0
       for(const a of walkers){

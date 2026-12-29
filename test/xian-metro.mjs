@@ -43,13 +43,23 @@ function inspectStreet(q){
     assert.equal(network.entry(p)?.code,q.code,tag)
     assert.equal(network.entry({...p,y:p.y+5}),undefined,tag)
     assert(abs(space.ground(p.x,p.z,p.y+.3)-p.y)<.03,tag+' height')
+    if(p.indoor){
+      h.place(p)
+      tick(1)
+      tap()
+      tick(.3)
+      assert.equal(plugin.state?.station,q.code,tag+' indoor access')
+      tap('Space')
+      assert.equal(plugin.state,null)
+      assert(hypot(player.x-p.x,player.y-p.y,player.z-p.z)<.05,tag+' return to concourse')
+    }
     for(let k=-5;k<=4;k+=.5){
       const x=p.x+k*sin(p.yaw),z=p.z-k*cos(p.yaw)
-      const y=space.height(x,z)
+      const y=space.height(x,z,p.y+.36)
       assert(!space.move({x,y,z},0,0,.34,1.8,.19),tag+' approach at '+k)
     }
     const x=p.x+8*sin(p.yaw),z=p.z-8*cos(p.yaw)
-    assert(space.move({x,y:space.height(x,z),z},0,0,.34,1.8,.19),tag+' canopy back')
+    assert(space.move({x,y:p.y,z},0,0,.34,1.8,.19),tag+' entrance back')
     entrances++
   }
 }

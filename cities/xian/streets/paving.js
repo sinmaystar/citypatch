@@ -4,6 +4,7 @@ import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/
 import {granite,roadway,luminous} from '../render/finishes.js'
 import {profile} from '../geo/ribbon.js'
 import {walkway,railing,piers} from './viaduct.js'
+import {cutTile} from '../passage/openings.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
@@ -109,12 +110,13 @@ export function drawPaving(root,data,tile,level,u){
   piers(root,data,tile,level)
   for(const f of data.junctions.ways(tile)){
     if(f.type>22||f.flags&2||f.arc)continue
+    if(f.type===20&&f.flags&16&&data.passage?.stairAt(f.x,f.z))continue
     if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile)continue
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }
   k.bed.draw(root,u)
-  k.stone.put(root,'Granite kerbs and paths',false,granite(u))
+  k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))
   k.deck.put(root,'Bridge decks and guard rails',level>0)
   k.strip.put(root,'Walkway lighting',false,luminous(u,1.53))
   k.ballast.put(root,'Track bed',false,granite(u))

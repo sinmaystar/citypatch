@@ -13,6 +13,7 @@
     "test/xian-heritage.mjs": {},
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
+    "test/xian-passage.mjs": {},
     "test/xian-blocks.mjs": {},
     "test/xian-modern.mjs": {}
   },

@@ -92,7 +92,8 @@ function choose(point,range){
 }
 
 for(const [name,peers] of interchanges){
-  const exits=byName.get(name)??[]
+  const indoor=data.passage.rails.filter(site=>peers.some(p=>p.code===site.code))
+  const exits=(byName.get(name)??[]).filter(e=>!indoor.some(g=>g.ref===e.ref))
   const options=exits.flatMap(source=>{
     const spot=choose(source,17)
     return spot?[{...spot,ref:source.ref,source}]:[]
@@ -119,6 +120,10 @@ for(const [name,peers] of interchanges){
     const {x,z}=site
     const choice=[...peers].sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))
     accept(choice[0],site)
+  }
+  for(const {code,ref,x,y,z,yaw} of indoor){
+    accept(peers.find(p=>p.code===code),{x:snap(x,10000),z:snap(z,10000),yaw:snap(yaw,10000),
+      ref,indoor:true,y:snap(y,10000)})
   }
 }
 const result=gates.map(g=>JSON.stringify(g)).join(',\n')

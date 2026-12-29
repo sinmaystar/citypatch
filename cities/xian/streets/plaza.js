@@ -195,7 +195,7 @@ export function drawRoundabout(root,data,tile,level,u){
     }
   }
   road.put(root,'Bell Tower roundabout',false,bitumen(u))
-  stone.put(root,'Island paving',false,granite(u))
+  stone.put(root,'Island paving',false,granite(u,true))
   soil.put(root,'Seasonal flower beds',true,blossoms(u))
   iron.put(root,'Edge lamps',level===2)
   lights.put(root,'Island footlights',false,luminous(u,3.15))

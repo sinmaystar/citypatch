@@ -2,6 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {layers,surfacePaint} from '../streets/paint.js'
+import {stairwell} from '../passage/openings.js'
 
 const cache=new WeakMap()
 function cached(uniforms,key,create){
@@ -67,7 +68,8 @@ const stone=`
 function ground(uniforms,kind){
   return cached(uniforms,kind,()=>{
     const road=kind==='street'
-    const finish=road?surfacePaint:kind==='stone'?stone:asphalt
+    const portal=kind==='stone-cut'
+    const finish=road?surfacePaint:portal?'if(bellOpening(xaPoint))discard;\n'+stone:kind==='stone'?stone:asphalt
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
       polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:-.8})
     mat.customProgramCacheKey=()=>kind
@@ -76,7 +78,7 @@ function ground(uniforms,kind){
       const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;':''))
-      s.fragmentShader=(road?layers:'')+atmosphereFields+surface+s.fragmentShader
+      s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+surface+s.fragmentShader
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
@@ -100,7 +102,7 @@ function ground(uniforms,kind){
 }
 
 export const bitumen=u=>ground(u,'asphalt')
-export const granite=u=>ground(u,'stone')
+export const granite=(u,portal=false)=>ground(u,portal?'stone-cut':'stone')
 export const roadway=u=>ground(u,'street')
 
 export function luminous(u,strength=1.6){

@@ -99,7 +99,7 @@ export function create(ctx){
    const loop=loopFor(q,dir)
    const u=keep?across(q,player):lane(q,dir)
    view={phase:'platform',station:q,dir,loop,u,v:position,steps:0,dx:0,dz:0,underground:q.sub,speed:0,
-      terminal:terminalOf(q,gate)}
+      terminal:terminalOf(q,gate),returnGate:gate&&q.gates?.find(g=>g.indoor&&g.ref===gate)}
    lock=ctx.time+.154
    previous=null
    const angle=keep?{}:{yaw:trackHeading(q,dir,1.25),face:trackHeading(q,dir,1.11)}
@@ -156,12 +156,12 @@ export function create(ctx){
  }
  function exit(reason){
    if(!view)return
-   const {station,terminal}=view
+   const {station,terminal,returnGate}=view
    view=null;previous=null;savedMask=null;lock=ctx.time+.71
    signs(null)
    storeDistance(station)
    if(reason!=='leave'){journey.drop();return}
-   const out=terminal??station.entrance,p=ctx.player
+   const out=terminal??(station.gates?.includes(returnGate)?returnGate:station.entrance),p=ctx.player
    const yaw=out.yaw+PI
    move([out.x,out.y,out.z],{yaw,face:yaw,pitch:-.121})
    ctx.camera.cut()

@@ -134,6 +134,7 @@ export function daylight(scene,renderer,map,touch,software){
     }
     sun.position.copy(anchor).addScaledVector(direction,415)
     const eye=camera.position
+    map.data.passage?.observe?.(eye)
     cover.value=map.ground(eye.x,eye.z)
     wet(camera,renderer.domElement.height,local.y>1600?0:state.rain)
   }

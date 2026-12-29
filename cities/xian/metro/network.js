@@ -106,7 +106,7 @@ function alignment(data,{number,stations:source,points,colour,loopEnd},i,earlier
   const stations=source.map((row,index)=>{
     frame(points,row.d,point)
     const [x,z,dx,dz]=point,len=hypot(dx,dz)
-    const gates=data.metro.stops.get(row.code).map(({x,y,z,yaw,ref})=>({x,y,z,yaw,ref}))
+    const gates=data.metro.stops.get(row.code).map(({x,y,z,yaw,ref,indoor})=>({x,y,z,yaw,ref,indoor}))
     const q={code:row.code,name:row.english,zh:row[language],local:row.name,
       lineIds:data.metro.stops.get(row.code)[0].lines,
       aliases:[...new Set(channels.map(key=>row[key]))],index,d:row.d,x,z,

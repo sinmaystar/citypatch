@@ -57,3 +57,11 @@ The street entrances and railway alignments derive from the same OpenStreetMap a
 Bridges use the horizontal survey geometry. A nominal deck rise of 6.08 m at road crossings allows for the depth of the bridge and vehicle clearance. The ramps extend along connecting ways. Stair rise, pier positions, railings, junction grades and the connection to the second floor of SEG are modelling estimates. Do not use these data for real-world navigation or height restrictions.
 
 地铁线路及出入口根据上述开放地图数据整理。出入口会为通行空间避让，标记 M 的为估算位置。站台深度、列车班次、桥面标高、楼梯及桥墩位置均为模拟。现实中的地面和高架地铁区段在游戏中也按地下运行处理。此数据不用于现实导航或车辆限高判断。
+
+### Bell Tower pedestrian passage
+
+`geo/passage.json` records the below-grade boundary, corridor lines, lower and upper stair positions, half widths and metro access axes in local metres. Positive x is east and positive z is south. The source lines are from the same OpenStreetMap survey. The measurements for widths, turns, interior depth, finishes and the terminal walls by the train entrances are modelling assumptions. Eight flights follow surveyed steps. In the west the corridor ends by the square without a mapped stair. In the northwest a tunnel segment joins a level footpath. Both exits use fitted flights. No continuous loop was assumed across the unsurveyed northwest gap.
+
+Run `python3 cities/xian/geo/passage.py` in a full source checkout with Shapely 2 to derive the file. The ten numbers on the passage plans identify steps within the game. They do not match official street exit numbers. In the game, metro entrances C and J connect to this hall. For each interior entrance, `metro/gates.json` records the approach level as y in metres.
+
+钟楼地下通道平面来自同一批开放地图测绘线。八处楼梯沿用已有线位，西侧广场和西北两处连接段为推定。通道宽度、净高、装修、地铁接驳位置及示意图编号仅用于游戏，不能用于现实导航。

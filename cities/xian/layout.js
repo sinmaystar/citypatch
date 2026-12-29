@@ -20,6 +20,7 @@ import {refineBlocks} from './blocks/layout.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
 import {installLife} from './life/layout.js'
+import {installPassage} from './passage/layout.js'
 
 class Xian extends Survey{
   constructor(bytes,description,extra){
@@ -78,6 +79,7 @@ class Xian extends Survey{
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
     if(this.modern)y=this.modern.surface(x,z,upTo,y)
+    if(this.passage)y=this.passage.surface(x,z,upTo,y)
     return y
   }
 }
@@ -111,11 +113,18 @@ export function layoutSurface(bytes,description,extra){
   data.platforms=installHeritage(data)
   installZhonglou(data)
   installModern(data)
+  const passage=installPassage(data)
   installLife(data)
+  data.life.paths.push(...passage.paths)
   data.supports=supports(data)
   installMetro(data)
+  passage.foundations()
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
+  surface.occluded=passage.occluded
+  surface.enclosed=passage.inside
+  surface.stairs=p=>!!passage.stairAt(p.x,p.z)
+  surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
     const space=districtSpace(plan,data,surface)
     data.streetVehicles=()=>space.vehicles

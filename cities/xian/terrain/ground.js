@@ -5,15 +5,17 @@ import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
 import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
+import {cutTile,stairwell} from '../passage/openings.js'
 
 const {max,min,floor}=Math
-const materials=new WeakMap()
+const plain=new WeakMap(),cut=new WeakMap()
 
 const point='varying vec3 xaWorld; varying vec2 xaZone;'
-function soil(data,u){
+function soil(data,u,portal){
+  const materials=portal?cut:plain
   if(materials.has(u))return materials.get(u)
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  material.customProgramCacheKey=()=> 'xa-soil'
+  material.customProgramCacheKey=()=>portal?'xa-soil-cut':'xa-soil'
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u,atlas(data),{xaSoil:{value:plate('rock')},xaPaver:{value:plate('asphalt')}})
     s.vertexShader=point+' attribute vec2 landUse;\n'+s.vertexShader
@@ -21,10 +23,11 @@ function soil(data,u){
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:'')+atmosphereFields+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 p=xaWorld.xz;
+        ${portal?'if(bellOpening(xaWorld))discard;':''}
         vec3 fine=texture2D(xaSoil,p*.51).rgb-.5;
         vec3 deep=texture2D(xaSoil,p*.085+fine.xy*.073).rgb-.5;
         float mineral=texture2D(xaSoil,p*.009).b-.5;
@@ -132,6 +135,6 @@ export function terrain(root,data,x,z,step,u){
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,2,true))
   joinBorders(g,data,n)
-  mesh(root,'Pavements, earth and planting beds',g,soil(data,u),false,step<=8)
+  mesh(root,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512)),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)
 }

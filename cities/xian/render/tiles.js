@@ -14,15 +14,19 @@ import {drawPaving} from '../streets/paving.js'
 import {drawHardware} from '../streets/hardware.js'
 import {drawModern} from '../modern/view.js'
 import {drawMetro} from '../metro/entrance.js'
+import {drawPassage} from '../passage/view.js'
 
 export class XiAnTiles extends SurveyStream{
   constructor(data,scene,uniforms,software,touch){
     super(data)
     Object.assign(this,{scene,uniforms,software,touch})
     data.software=software||touch
-    outlook(scene,data,uniforms,data.software)
+    this.outdoors=new Group()
+    outlook(this.outdoors,data,uniforms,data.software)
     this.skyline=massing(data,uniforms,data.software)
-    scene.add(this.skyline.node)
+    this.outdoors.add(this.skyline.node)
+    scene.add(this.outdoors)
+    data.passage.observe=eye=>{this.outdoors.visible=!data.passage.sealed(eye)}
     data.anchors=new Set(data.ramparts.tiles.keys())
     for(const id of data.zhonglou.tiles.keys())data.anchors.add(id)
     for(const id of data.modern.tiles.keys())data.anchors.add(id)
@@ -44,6 +48,10 @@ export class XiAnTiles extends SurveyStream{
       drawHeritage(root,data,tile,level,this.uniforms)
       drawRamparts(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
+      if(tile.id===data.tile(-60,-1).id){
+        root.passage=new Group()
+        drawPassage(root.passage,data,level,this.uniforms)
+      }
       drawZhonglou(root,data,tile,level,this.uniforms)
       drawModern(root,data,tile,level,this.uniforms)
       yield
@@ -68,7 +76,8 @@ export class XiAnTiles extends SurveyStream{
   }
   attach(root){
     if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,true)
-    if(root.children.length)this.scene.add(root)
+    if(root.passage)this.scene.add(root.passage)
+    if(root.children.length)this.outdoors.add(root)
   }
   drop(root){
     if(root.userData.mask!==undefined)this.skyline.cover(root.userData.mask,false)
@@ -76,6 +85,10 @@ export class XiAnTiles extends SurveyStream{
     this.discard(root)
   }
   discard(root){
+    if(root.passage){
+      root.passage.removeFromParent()
+      this.discard(root.passage)
+    }
     root.traverse(child=>{
       if(child.isInstancedMesh)child.dispose()
       if(child.geometry&&!child.geometry.userData.shared)child.geometry.dispose()

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {paint} from '../heritage/finishes.js'
+import {stairwell} from '../passage/openings.js'
 import {firstLayer,lettering} from './artwork.js'
 
 export {paint}
@@ -66,6 +67,7 @@ const pigment=`
  float night=sgNight;
  vec3 lamp=vec3(1.,.614,.327);
  vec3 geoNormal=normalize(cross(dFdx(shopPos),dFdy(shopPos)));
+ if(bellOpening(shopPos))discard;
  vec2 edge=normalize(round(vec2(geoNormal.z,-geoNormal.x)*16.)+vec2(.0001,0.));
  vec2 wallCoord=vec2(dot(shopPos.xz,edge),shopPos.y);
  vec2 texel=abs(geoNormal.y)>.7?shopPos.xz:wallCoord;
@@ -256,7 +258,7 @@ export function finish(uniforms,clear=false){
    shopPaint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
    shopProps=inlay*vec4(1.,.05,.00392157,1.);
   `)
-  s.fragmentShader=atmosphereFields+varyings+fragments+s.fragmentShader
+  s.fragmentShader=stairwell+atmosphereFields+varyings+fragments+s.fragmentShader
    .replace('#include <color_fragment>',pigment)
    .replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>

@@ -148,7 +148,7 @@ console.log('Xi’an pedestrians pause to reply, resume walking, carry umbrellas
 for(const {id,x,z,y,deck} of data.heritage.filter(s=>s.id==='bell'||s.id==='drum')){
   Object.assign(player,{x,y:y+deck,z:z+15})
   people.update(52,player,18.5,0)
-  const visitors=life.walkers.filter(a=>a.route.deck)
+  const visitors=life.walkers.filter(a=>a.route.deck?.overlook)
   assert.ok(visitors.length>18,id+' platform is empty')
   for(let i=1;i<=160;i++){
     people.update(52+i*.125,player,18.5,0)
@@ -158,7 +158,7 @@ for(const {id,x,z,y,deck} of data.heritage.filter(s=>s.id==='bell'||s.id==='drum
     }
   }
   people.update(76,player,22,0)
-  assert.ok(!life.walkers.some(a=>a.route.deck),id+' should be closed')
+  assert.ok(!life.walkers.some(a=>a.route.deck?.overlook),id+' should be closed')
 }
 console.log('Bell and Drum Tower visitors stay on their own level and leave after closing')
 

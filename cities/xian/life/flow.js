@@ -62,9 +62,9 @@ function activity(kind,h){
   return .856
 }
 
-function routes(data,p,radius){
+function routes(data,p,radius,hour){
   const found=[],seen=new Set()
-  function line(x,z,u,v,spacing,kind,street='',offset=0){
+  function line(x,z,u,v,spacing,kind,street='',offset=0,deck){
     if(x>p.x+radius&&u>p.x+radius||x<p.x-radius&&u<p.x-radius||
        z>p.z+radius&&v>p.z+radius||z<p.z-radius&&v<p.z-radius)return
     const len=hypot(u-x,v-z)
@@ -75,12 +75,17 @@ function routes(data,p,radius){
     const seed=spotSeed(x*8,z*8)
     const rng=random(seed)
     const start=1.38+rng()*min(len-3,spacing)
-    const route={x,z,dx,dz,len,kind,street,yaw:atan2(dx,-dz)}
+    const route={x,z,dx,dz,len,kind,street,deck,yaw:atan2(dx,-dz)}
     for(let at=start;at<len-1.4;at+=spacing*(.72+.7*rng())){
       const a=x+dx*at,b=z+dz*at
       const d2=(a-p.x)**2+(b-p.z)**2
       if(d2>radius*radius)continue
       found.push({route,at,x:a,z:b,seed:spotSeed(a*16,b*16),d2})
+    }
+  }
+  for(const deck of data.life.paths){
+    if(hour>=deck.open&&hour<deck.close){
+      line(...deck.from,...deck.to,deck.spacing,deck.kind,deck.street,0,deck)
     }
   }
   for(const path of paths)line(...path)
@@ -115,6 +120,12 @@ function streetClear(data,x,z,r){
 }
 
 function pavement(data,x,z,route,r){
+  if(route.deck){
+    const {y}=route.deck
+    const floor=data.surface(x,z,y+.19)
+    if(abs(floor-y)>.17||data.push({x,z},floor,r,1.86,.17))return
+    return floor
+  }
   const wall=route.kind==='parapet'
   const ground=data.land(x,z)
   const y=data.surface(x,z,ground+(wall?12.7:.32))
@@ -246,7 +257,7 @@ function motion(data,a,t,dt,player,vehicles,wet){
 
 export function pedestrians(data,compact){
   const {walkers}=data.life
-  const radius=compact?83:147,limit=compact?78:166
+  const radius=compact?97:147,limit=compact?86:166
   const active=new Set()
   let ox=Infinity,oz=Infinity,previous,period
   function update(t,p,hour,rain){
@@ -270,12 +281,14 @@ export function pedestrians(data,compact){
       let keep=0
       for(const a of walkers){
         const range=hypot(a.x-ox,a.z-oz)
+        const {deck}=a.route
+        if(deck&&(hour<deck.open||hour>=deck.close))continue
         if(range>radius+12||range>16&&a.threshold>activity(a.route.kind,hour)*(wet?.677:1))continue
         walkers[keep++]=a
         active.add(a.seed)
       }
       walkers.length=keep
-      for(const point of routes(data,p,radius)){
+      for(const point of routes(data,p,radius,hour)){
         if(walkers.length>=limit)break
         if(active.has(point.seed)||!cut&&point.d2<100)continue
         const person=spawn(data,point,hour,wet,p,vehicles,t)

@@ -1,4 +1,5 @@
 import {spotSeed} from '../../../src/engine/sampling.js'
+import {face,position} from '../heritage/layout.js'
 const east=Math.PI/2,south=Math.PI
 
 // Reversible street furniture, not surveyed businesses. Local -Z is the
@@ -14,6 +15,19 @@ const markets=[
 
 export function installLife(data){
   if(data.life)return data.life
+  const paths=[]
+  for(const site of data.heritage??[]){
+    const bell=site.id==='bell'
+    if(!bell&&site.id!=='drum')continue
+    for(let side=0;side<4;side++){
+      const frame=face(site,side)
+      for(const margin of [1.36,4.37]){
+        const u=frame.w-margin,v=frame.d-margin
+        paths.push({from:position(frame,-u,v),to:position(frame,u,v),y:site.y+site.deck,
+          open:8.5,close:bell?21.5:19.5,spacing:margin<2?2.66:3.41,kind:'tower'})
+      }
+    }
+  }
   const stalls=markets.map(([id,x,z,yaw,start,end,tint],i)=>{
     const y=data.surface(x,z,data.land(x,z)+.36)
     const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -38,5 +52,5 @@ export function installLife(data){
       display?.(stall,near,open)
     }
   }
-  return data.life={stalls,reserve,walkers:[],traders,trading}
+  return data.life={stalls,paths,reserve,walkers:[],traders,trading}
 }

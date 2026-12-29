@@ -23,7 +23,7 @@ function chime(g,[x,y,z]){
 }
 
 function gable(batch,site,w,d,bottom,top,ridge,large){
- const detail=batch.level>0
+ const detail=batch.level>0&&(large||batch.level===2)
  const rows=detail?8:3
  const rise=t=>bottom+(top-bottom)*(.38*t+.62*t*t)
  const pitch=t=>rise(t)+(large?.55:.26)*t*t*t
@@ -37,7 +37,7 @@ function gable(batch,site,w,d,bottom,top,ridge,large){
     const qa=(x/d+1)*.5,qb=(z/d+1)*.5
     g.quad(M.gable,[x,bottom,f],[z,bottom,f],[z,y,f],[x,h,f],
      [qa,0,qb,0,qb,(y-bottom)/(top-bottom+.55),qa,(h-bottom)/(top-bottom+.55)])
-    if(batch.level>=0)crest(g,[x,h-.1,w],[z,y-.1,w],large?.17:.095,ridge)
+    if(batch.level>=0&&(large||detail))crest(g,[x,h-.1,w],[z,y-.1,w],large?.17:.095,ridge)
    }
   }else{
    const n=detail?8:4
@@ -50,7 +50,7 @@ function gable(batch,site,w,d,bottom,top,ridge,large){
     const y=pitch(1)
     g.quad(ridge,[w-.49,y,0],[w+.21,y,0],[w+.11,y+.94,0],[w-.22,y+1.27,0])
    }
-   if(batch.level>=0){
+   if(batch.level>=0&&(large||detail)){
     for(let j=0;j<n;j++){
      const a=2*j/n-1,b=2*(j+1)/n-1
      const p=point(a,1),q=point(b,1)
@@ -73,8 +73,8 @@ function gable(batch,site,w,d,bottom,top,ridge,large){
 export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
  const {level}=batch
  const large=site.id!=='hall'
- const rows=level===2?(large?7:4):level===1?4:level===0?3:2
- const cols=level===2?(large?20:10):level===1?12:level===0?8:4
+ const rows=large?[2,2,3,4,7][level+2]:level===2?4:2
+ const cols=large?[4,4,8,12,20][level+2]:level===2?10:6
  const cap=glazed?green:grey,skin=glazed?M.emerald:M.slate
  const thickness=large?.365:.238
  const details=level===2&&large
@@ -93,7 +93,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
     const u=t*run*.5,v=s*run*.5
     const shade=[1-.18*t,1-.18*t,1-.18*s,1-.18*s]
     g.quad(skin,A,B,C,D,[A[0]*.57,u,B[0]*.57,u,C[0]*.57,v,D[0]*.57,v],shade)
-    if(k<3||run<6){
+    if((large||level===2)&&(k<3||run<6)){
      g.quad(M.soffit,point(a,t,-thickness),point(b,t,-thickness),
       point(b,s,-thickness),point(a,s,-thickness),undefined,[.9,.9,.63,.63])
     }

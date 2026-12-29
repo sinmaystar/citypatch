@@ -85,3 +85,16 @@ for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]])
  }
 }
 console.log('Pagoda heights and south facades at all five distances')
+
+for(const gate of data.heritage.filter(s=>s.gate)){
+ const {x,y,z,d}=gate
+ walk('Temple gate',[[x,z+d+1],[x,z-d-1]],0)
+ for(const level of [2,1,0,-1]){
+  const root=new Group()
+  drawHeritage(root,data,data.tile(x,z),level,{})
+  const through=u=>new Raycaster(new Vector3(u,y+1.8,z+d+1),new Vector3(0,0,-1),0,2*d+2).intersectObject(root)
+  assert.equal(through(x).length,0,'Rendered gate is obstructed')
+  assert.ok(through(x+2.5).length,'Missing gatehouse wings')
+ }
+}
+console.log('Temple entrances: pedestrian routes and rendered gates')

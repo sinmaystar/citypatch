@@ -1,3 +1,4 @@
+import {hall} from './halls.js'
 import {pagoda} from './pagodas.js'
 import {tower} from './towers.js'
 import {Masonry} from './mesh.js'
@@ -10,6 +11,7 @@ export function drawHeritage(root,data,tile,level,uniforms){
   if(Math.floor(site.x/256)*256!==tile.x||Math.floor(site.z/256)*256!==tile.z)continue
   batch??=new Masonry(level)
   if(site.id!=='hall')terrace(batch,site)
+  else hall(batch,site)
   if(site.arch)tower(batch,site)
   if(site.tiers)pagoda(batch,site)
  }

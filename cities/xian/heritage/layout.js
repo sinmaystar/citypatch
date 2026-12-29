@@ -158,11 +158,26 @@ function temple(data,f,[,,h,sign,gate]){
  const width=(f.right-f.left)/2,depth=(f.bottom-f.top)/2
  const side=depth>width,angle=side?(x<1513?-1:1)*Math.PI/2:0
  const w=Math.max(width,depth),d=Math.min(width,depth)
- const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate}
- const frame=face(site,0),a=w*.79,b=d*.71
+ const a=w*.79,b=d*.71
+ const lanternTower=d>2.8&&w<3
+ const stacked=lanternTower||x<0&&w>9||h>14
+ const bays=2*Math.max(1,Math.round((2*a/3.23-1)/2))+1
+ const colY=Math.max(gate?2.95:0,stacked?h*.427:h*.58)
+ const columns=[]
+ if(w>3||lanternTower){
+  for(let j=0;j<=bays;j++){
+   const u=(j*2/bays-1)*a
+   if(!gate||Math.abs(u)>1.42)columns.push(u)
+  }
+ }
+ const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY}
+ const frame=face(site,0)
+ for(const x of columns){
+  for(const side of [-1,1])obstacle(data,frame,x,side*d*.87,.142,.142,colY)
+ }
  if(gate){
-  for(const s of [-1,1])obstacle(data,frame,s*(a+1.55)/2,0,(a-1.55)/2,b,h*.57)
-  obstacle(data,frame,0,0,w,d,h,.58*h)
+  for(const s of [-1,1])obstacle(data,frame,s*(a+1.55)/2,0,(a-1.55)/2,b,colY-.62)
+  obstacle(data,frame,0,0,w,d,h,colY-.67)
  }else obstacle(data,frame,0,0,a,b,h)
  return site
 }

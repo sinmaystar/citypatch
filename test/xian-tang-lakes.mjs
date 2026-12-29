@@ -227,6 +227,25 @@ function water(id,point){
   assert.equal(layer,id)
   const result=tangReflection(district,layer)
   assert.ok(result.uniforms.tgPlots.value.length>0)
+  if(id===2){
+    const shore=result.uniforms.tgShore.value
+    const {data:bytes,width}=shore.image
+    const {x,z:cell,w:level,y:north}=result.uniforms.tgAtlas.value
+    const offset=(a,b)=>4*(Math.floor((a-x)/cell)+width*Math.floor((b-north)/cell))
+    assert.ok(Math.abs(level-point[1])<.01)
+    const grove=offset(3250.945,6757.48)
+    assert.ok(bytes[grove+2]>7,'missing planted willow in reflection')
+    assert.equal(bytes[grove+1],0)
+    const lake=offset(3414.94,6608.38)
+    assert.equal(bytes[lake],0)
+    assert.equal(bytes[lake+2],0)
+    assert.ok(bytes[lake+1]>1&&bytes[lake+3]>bytes[lake+1])
+    const at=bytes.findIndex((v,i)=>i%4===0&&v>105)
+    assert.ok(at>=0,'missing towers in reflection')
+    assert.equal(bytes[at+1],0)
+    assert.equal(bytes[at+3],0)
+    shore.dispose()
+  }else assert.ok(!result.uniforms.tgShore)
   result.uniforms.tgLights?.value.dispose()
 }
 

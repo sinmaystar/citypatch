@@ -1,3 +1,4 @@
+import {horizon,shoreAtlas} from './horizon.js'
 import {DataTexture,LinearFilter,Vector2,Vector4} from 'three'
 import {diagonal,galleryImage} from './lakeimage.js'
 import {palaceLight} from './basin.js'
@@ -93,6 +94,7 @@ export function tangReflection(t,id){
     tgPlots:{value:footprints},tgAxes:{value:axes},tgGables:{value:heights},
     tgWater:{value:new Vector4(x,z,1/(a-x),1/(b-z))}
   }
+  if(id===2)Object.assign(uniforms,shoreAtlas(t))
   if(lanterns.length)uniforms.tgLights={value:glints(area,lanterns)}
   const code=`
     uniform vec2 tgAxes[${n}];
@@ -101,7 +103,7 @@ export function tangReflection(t,id){
     uniform vec4 tgWater;
     ${lanterns.length?'uniform sampler2D tgLights;':''}
 
-    ${id===1?pond+palaceLight:''}
+    ${id===1?pond+palaceLight:horizon}
     vec3 lakeReflection(vec3 color,vec3 water,vec3 eye,vec2 motion){
       ${id===1?'color=gardenPond(color,water.xz,motion,eye);':''}
       float mip=clamp(log2(38.*length(fwidth(water.xz))+.1),1.5,4.8);
@@ -114,6 +116,7 @@ export function tangReflection(t,id){
       color+=sgNight*vec3(.0012,.0038,.011)*(.53+shimmer);
       vec3 ray=reflect(-eye,normalize(vec3(.065*ripples.x,1.,.046*ripples.y)));
       ray.xz+=(.084+.059*sgRain)*ripples.yx;
+      ${id===2?'color=shoreImage(color,water,ray,ripples,shimmer);':''}
 
       ${lanterns.length?`
         vec2 stepUV=ray.xz*tgWater.zw;

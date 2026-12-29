@@ -95,6 +95,12 @@ The bundled survey gives the octagonal footprint, its path and island approach, 
 
 The [aerial overview](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/qujiang/qujiangchi_z16.jpg) shows a dark wooded island between the gallery and the short eastern bridge, a straight landing to its south, and an oblique west-shore jetty with a wider head. The west jetty location and angle are estimates based on the relative positions of these three features. A [2020 evening account](https://www.sohu.com/a/436652703_189881) describes the bridges, pavilions and light on the lake. Individual plants, moorings, roof profiles, colours, fixtures, columns and internal details are interpretations. The same octagon controls the roof hips, the walkable ring, shelter from rain and the clipping planes of the reflected facade.
 
+### Reflections
+
+The Qujiang Lake water material builds a 544 × 576 texture once from nearby building footprints, elevations and canopy positions. The four-metre cells hold roof heights, crown heights and two distance fields. The reflected ray samples these fields up to fifteen times, skipping empty water and low trees it has already cleared. This keeps the silhouette stable when a building or tree mesh changes detail or leaves the active tiles.
+
+The panorama uses the sky’s azimuth and cloud drift. Weather controls the haze, tint and roughness. Distant windows, seed variation and crown shapes are approximate. A narrow silhouette can be missed at a grazing angle. The water does not mirror pedestrians or render a second scene. Near the island, a separate intersection against the surveyed octagon and its modelled height replaces the coarse silhouette.
+
 ## Verification
 
 Run `node test/xian-tang.mjs` and `node test/xian-tang-lakes.mjs` in the integrated checkout. Each builds survey physics without a browser, walks routes with the space collider, checks crowd paths, casts rays onto rendered floors at several detail levels, disposes the meshes and checks continued movement. These are component tests. Travel, traffic and street scenes in a shipping edition also need a playthrough.

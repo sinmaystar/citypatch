@@ -14,6 +14,7 @@ const lacquer=paint(0x743023,.41,10,.32)
 const limestone=paint(0xe1dccc,.71,9,.22)
 const rib=paint(0xcea15d,1.12,3,.25)
 
+const footlight=paint(0xd79e5d,1.186)
 export function rail(g,l,r,z,y,stone=true){
   const bright=stone?limestone:lacquer
   const n=ceil((r-l)/2.14)
@@ -30,7 +31,10 @@ export function rail(g,l,r,z,y,stone=true){
   g.box((l+r)*.5,y+.94,z,width,.118,.134,bright)
   if(stone)g.wall(l,y+.957,r,y+1.073,z+.071,litStone)
   g.box((l+r)*.5,y+.28,z,width,.106,.126,bright)
-  g.wall(l,y+.063,r,y+.193,z+.091,stone?P.cool:P.strip)
+  if(g.frame.site.kind==='helang'){
+    g.box((l+r)*.5,y+.067,z,width,.127,.107,P.chestnut)
+    g.wall(l,y+.111,r,y+.157,z+.058,footlight)
+  }else g.wall(l,y+.063,r,y+.193,z+.091,stone?P.cool:P.strip)
   for(let i=0;i<=n;i++){
     const x=l+width*i/n
     if(g.level<2){

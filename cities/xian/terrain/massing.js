@@ -74,7 +74,9 @@ function material(u,world){
         float span=length(cameraPosition-wp);
         float shade=.82+.38*seed;
         float lit=max(.0,dot(norm,sgLightDir));
-        vec3 daylight=vec3(.31,.37,.46)*sgDay+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit;
+        float beam=sgDirect*sgDay*(1.-sgDusk);
+        vec3 indirect=vec3(.31,.37,.46)*sgDay*(1.-.27*beam);
+        vec3 daylight=indirect+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit*(1.+.39*beam);
         vec3 shell=coat*mix(.81,.88,top);
 
         // Fade to the mean open area once a pixel covers a full bay.

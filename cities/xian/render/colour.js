@@ -37,8 +37,11 @@ export const colour=`
       float density=range*sgHaze;
       float low=exp(-max(0.,(eye.y+p.y)*.5-420.)*.0027);
       float film=low*exp(-density*density)*(1.-exp(-density*1.22));
-      film*=1.-.546*sunlit*(1.-smoothstep(112.,963.,range));
       float forward=smoothstep(.3,.97,dot(normalize(ray),sgSolar));
+      // On clear days, retain the sunward veil. In the opposite direction
+      // the shaded faces of towers remain distinct across the Ba River.
+      float side=1.-forward*smoothstep(112.,963.,range);
+      film*=1.-.65*sunlit*side*(1.-.41*sgDusk);
       vec3 haze=sgAir*vec3(.879,.859,.835)+.12*forward*sunlit*sgSunTint;
       float close=smoothstep(12.,139.,range)*mix(.265,1.,smoothstep(64.,420.,range));
       close=mix(close,smoothstep(7.,128.,range),max(sgRain,sgOvercast*.76));

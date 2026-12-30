@@ -202,7 +202,9 @@ export function routes(data,p,radius,hour,extent){
   for(let i=floor((p.x-streets)/64);i<=floor((p.x+streets)/64);i++)
   for(let j=floor((p.z-streets)/64);j<=floor((p.z+streets)/64);j++){
     for(const f of data.lines.get(key(i,j))??[]){
-      if(seen.has(f)||f.arc||f.type<=16||f.type>20)continue
+      // A parallel offset on the summit road would put pedestrians on
+      // the far side of the guard rail. Use the signed walking trails.
+      if(seen.has(f)||f.arc||f.zhongnanProfile||f.type<=16||f.type>20)continue
       const bridge=f.type===20&&f.profile
       if(!bridge&&f.flags&3)continue
       seen.add(f)

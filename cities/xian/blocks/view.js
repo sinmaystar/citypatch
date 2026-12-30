@@ -1,5 +1,5 @@
 import {chanbaSchool,schoolWall} from './chanba-school.js'
-import {clad,facadeTone} from './cladding.js'
+import {housingColors,clad,facadeTone} from './cladding.js'
 import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
@@ -18,10 +18,8 @@ const {floor,round,min,max,abs}=Math
 const cache=new WeakMap()
 const old=[0xb6a699,0xc7b4a2,0xb3aea3,0xd5cbbd,0xbcb8b0,0xbea68e,0xa79d90,0xc5b5aa]
 const stone=[0xe4d5be,0xdcd9d0,0xc4bdb1,0xd3c7ba,0xc1c2ba,0xe3d7c7]
-const apartment=[0xc0b9b0,0xd9c4b0,0xb3aba1,0xd3d0c8,0xcdb299,0xe5dccb,0xb5b3b1,0xc2b297]
-const clay=[0xdaae98,0xd9c2b2,0xe4b9a9,0xe3c6b7,0xd7bbab]
 const metals=[0x969e9f,0xb5bdc2,0x6b8a9c,0x9dacae,0x929999]
-const porcelain=[0xebe4da,0xf7ebe3,0xd8dedc,0xe6d9c9,0xd4c8b5,0xc2b6aa]
+const {tower:apartment,brick:clay,slab:porcelain}=housingColors
 const cement=[0x9e9b8f,0xb2aca2,0x888783,0x99968c,0x777775]
 const curtain=[0xbacbd2,0x648893,0x8996a8,0x6c797a,0x7d9190,0xdfd1bf]
 const styles={

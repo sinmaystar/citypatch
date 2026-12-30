@@ -169,9 +169,14 @@ function roof(f,m){
   m.rise=m.height>40?3.15:1.73
 }
 
-export function design(data,f){
+export function classify(data,f){
   const m=site(data,f)
   m.style=architecture(f,f.h-f.bot,m)
+  return m
+}
+
+export function design(data,f){
+  const m=classify(data,f)
   roof(f,m)
   return m
 }

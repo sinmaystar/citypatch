@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import {Group,Raycaster,Vector3} from 'three'
-import {Survey,index} from '../src/engine/survey/data.js'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {Survey,index,key} from '../src/engine/survey/data.js'
 import {storefront} from '../cities/xian/blocks/fronts.js'
 import {Shell} from '../cities/xian/blocks/mesh.js'
+import {refineWing} from '../cities/xian/blocks/layout.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
+import {massing} from '../cities/xian/terrain/massing.js'
 
 function estate(x,z,w,h,reverse,depth=16){
   const left=x-w/2,right=x+w/2,top=z-depth/2,bottom=z+depth/2
@@ -52,6 +54,127 @@ for(const data of towers)for(const compact of [true,false]){
     }
   }
 }
+
+function skylineGeometry(data,compact=true){
+  const {x,z}=data.buildings[0]
+  const tile=key(Math.floor(x/256),Math.floor(z/256))
+  data.blocks=new Map([[tile,data]])
+  data.grade=data.land
+  const camera=new PerspectiveCamera(18,1,.1,4000)
+  camera.position.set(x,442,z+1045)
+  camera.updateMatrixWorld()
+  const {node}=massing(data,{},compact)
+  node.update(camera)
+  return node.children[0].geometry
+}
+
+function skyline(data){
+  const geometry=skylineGeometry(data)
+  assert.equal(geometry.instanceCount,1)
+  const rgb=name=>Array.from(geometry.attributes[name].array.slice(0,3))
+  return {wall:rgb('facade'),roof:rgb('roof')}
+}
+
+// Across the last change of model, the full wall grid gives way to
+// shader windows on a box. Preserve each estate's base coat and roof.
+for(const [x,z,h,wallTone] of [
+  [-6619.4,10083.8,89.9],[-6619.4,10083.8,89.9,0xbd7c66],
+  [-6619.4,10083.8,19.1],[-6582,10187.7,21.1]
+]){
+  const data=estate(x,z,45.4,h,true,17)
+  data.osmUses=['residential']
+  const f=data.buildings[0]
+  f.wallTone=wallTone
+  f.profile=1<<16
+  const {wall,roof}=skyline(data)
+  if(wallTone!==undefined)assert.equal((wall[0]<<16)|(wall[1]<<8)|wall[2],wallTone)
+  const near=sample(data,0,true)
+  const painted=near.some(p=>p.slice(3).every((c,i)=>c===wall[i]))
+  assert.ok(painted,'Lost the apartment finish at the skyline transition')
+  assert.deepEqual(roofPaint(data,0),roof)
+}
+
+// Check the room at the centre of the roof, away from fan housings.
+// A split building can have both bay offsets and a real lift room.
+function checkPlant(data,parts){
+  const f=data.buildings[0]
+  f.flags=0
+  refineWing(data,f)
+  const x=f.x,z=f.z+1.25
+  const top=data.ground(x,z)
+  assert.ok(f.blockRoof&&top>data.base(f)+f.h)
+  for(const compact of [true,false]){
+    for(const level of [2,1,0]){
+      const root=new Group()
+      drawBlocks(root,data,data,level,{compact:{value:compact}})
+      const ray=new Raycaster(new Vector3(x,top+3,z),new Vector3(0,-1,0))
+      const hit=ray.intersectObject(root)[0]
+      assert.ok(Math.abs(hit.point.y-top)<.001,'Lost the plant room at level '+level)
+    }
+    const model=skylineGeometry(data,compact)
+    const {base,axis,details}=model.attributes
+    let rooms=0,shifted=0
+    for(let i=0;i<model.instanceCount;i++){
+      const rise=details.getX(i),role=details.getY(i)
+      assert.ok(rise>=-4&&role>=0&&role<3)
+      if(rise<=0){
+        if(rise<0){
+          assert.ok(role>=2,'Only flats can have a shifted bay grid')
+          shifted++
+        }
+        continue
+      }
+      rooms++
+      assert.equal(role,0)
+      assert.ok(Math.hypot(base.getX(i)-f.x,base.getZ(i)-f.z)<.001)
+      const p=f.blockRoof.pts
+      assert.ok(Math.hypot(axis.getX(i)-p[2]+p[0],axis.getY(i)-p[3]+p[1])<.001)
+      assert.ok(Math.abs(base.getY(i)+base.getW(i)+rise-top)<.001,'Wrong skyline plant height')
+    }
+    assert.equal(rooms,1)
+    assert.equal(shifted>0,parts>1)
+    assert.equal(model.instanceCount,parts+rooms)
+  }
+}
+for(const [use,h] of [['apartments',25],['apartments',33],['apartments',89.9],['office',75],['school',28]]){
+  const data=estate(-6619.4,10083.8,45.4,h,true,17)
+  data.osmUses=[use]
+  checkPlant(data,1)
+}
+checkPlant(estate(-6582,10187.7,42,24,false),1)
+
+// Project the same five points onto the main box of a bent slab.
+// Winding may change the box order and the sign of its axis.
+function splitWall(reverse){
+  const x=-4536,z=5024,h=96
+  const data=estate(x,z,104,h,true,20)
+  const plan=[[-52,-4],[-49,7],[-26,4],[24,5],[49,11],[52,0],[27,-6],[-27,-8]]
+  if(reverse)plan.reverse()
+  data.buildings[0].pts=plan.flatMap(([a,b])=>[x+a,z+b])
+  const model=skylineGeometry(data)
+  const {base,axis,details}=model.attributes
+  assert.ok(model.instanceCount>1,'Expected a stepped skyline')
+  let widest=-1,span=0
+  for(let i=0;i<model.instanceCount;i++){
+    const width=Math.hypot(axis.getX(i),axis.getY(i))
+    if(width>span){widest=i;span=width}
+  }
+  checkPlant(data,model.instanceCount)
+  const root=new Group()
+  drawBlocks(root,data,data,0,{compact:{value:true}})
+  const a=axis.getX(widest),b=axis.getY(widest)
+  for(const u of [-14,-7,-1,7,14]){
+    const ray=new Raycaster(new Vector3(x+u,486,z+25),new Vector3(0,0,-1))
+    const {point,uv}=ray.intersectObject(root)[0]
+    const dx=point.x-base.getX(widest),dz=point.z-base.getZ(widest)
+    const offset=(dx*a+dz*b)*Math.sign(a)/(span*span)
+    const raw=(offset+.5)*Math.round(span/3.53)
+    const delta=raw-details.getX(widest)-uv.x
+    assert.ok(Math.abs(delta-Math.round(delta))<.1,'Shifted more than a tenth of a window bay')
+  }
+}
+splitWall(false)
+splitWall(true)
 
 function deck(measured){
   const data=estate(-4550.65625,5079.75,71,78,true)
@@ -105,17 +228,22 @@ for(const [shop,other] of [['蔬菜水果','家常菜'],['修鞋配钥匙','便�
   for(const id of windowPanels(other))assert.ok(!panels.has(id),shop+' and '+other+' share the same shop window')
 }
 
+function roofPaint(data,level){
+  const {x,z,h}=data.buildings[0]
+  const root=new Group()
+  drawBlocks(root,data,data,level,{compact:{value:true}})
+  const ray=new Raycaster(new Vector3(x,410+h+5,z),new Vector3(0,-1,0))
+  const {point,object,face}=ray.intersectObject(root)[0]
+  assert.ok(Math.abs(point.y-410-h)<.001)
+  const paint=object.geometry.attributes.coat
+  return [paint.getX(face.a),paint.getY(face.a),paint.getZ(face.a)]
+}
+
 function schoolRoof(x,z,level){
   const data=estate(x,z,58.3,18.5,false,11.1)
   data.osmUses=['school']
   data.zone=()=>4
-  const root=new Group()
-  drawBlocks(root,data,data,level,{compact:{value:true}})
-  const ray=new Raycaster(new Vector3(x,433,z),new Vector3(0,-1,0))
-  const {point,object,face}=ray.intersectObject(root)[0]
-  assert.equal(point.y,428.5)
-  const paint=object.geometry.attributes.coat
-  return [paint.getX(face.a),paint.getY(face.a),paint.getZ(face.a)]
+  return roofPaint(data,level)
 }
 
 for(const level of [2,1,0]){
@@ -126,4 +254,4 @@ for(const level of [2,1,0]){
   assert.notDeepEqual(schoolRoof(5720,-6984,level),west,'Keep the gaps between classroom rows')
   assert.notDeepEqual(schoolRoof(5837,-7039,level),west,'The southeast classroom roof is grey')
 }
-console.log('Xi’an apartment sightlines, flat roofs, shop displays and Chanba classroom roofs')
+console.log('Xi’an apartment sightlines and skyline, flat roofs, shop displays and Chanba classroom roofs')

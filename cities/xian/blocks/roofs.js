@@ -1,4 +1,4 @@
-import {roofTone} from './cladding.js'
+import {deck,roofTone} from './cladding.js'
 import earcut from 'three/src/extras/lib/earcut.js'
 import {closest,contains} from '../../../src/engine/survey/data.js'
 import {BAY} from './atlas.js'
@@ -7,7 +7,6 @@ import {point} from './mesh.js'
 
 const {min,max,hypot,floor}=Math
 const iron=[0x8293a5,0x7390a6,0x6589aa,0x939c9d,0x868d8c,0x9a7368]
-const deck=[0xada69a,0x99988f,0xa7a59d,0xb2ab9e,0x97928b,0xa09a91]
 const tiles=[0x91918c,0xa5a4a2,0x898a87,0x797a7e,0x8f8b85,0x7a7c7a]
 
 function plan(f){

@@ -1,4 +1,6 @@
-import {roofTone,facadeTone} from '../blocks/cladding.js'
+import {edgeOf} from '../blocks/bays.js'
+import {classify} from '../blocks/layout.js'
+import {deck,housingColors,roofTone,facadeTone} from '../blocks/cladding.js'
 import * as T from 'three'
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
@@ -12,17 +14,29 @@ const walls=[0xbeb4ac,0xbcb2a9,0xaaa8a2,0xb1b5b3,0xb5b1ad,0xafa190,0xc5b69f]
 const roofs=[0x979991,0xada498,0x97968f,0x868c8a,0xa8a49b,0xb2aaa0]
 const rowFinish=(palette,seed)=>palette[floor(seed*palette.length)]
 
+// Rounding an interpolated bay count can move a stairwell to the next
+// column for individual pixels, especially on an odd number of bays.
+const faceFields=`
+  varying vec3 wp;
+  varying vec2 wall;
+  varying float above;
+  flat varying vec3 norm,coat;
+  flat varying vec2 extent;
+  flat varying float seed,top,role;
+`
+
 function material(u,world){
   return new T.ShaderMaterial({
     uniforms:{...u,xaSpread:world},
     vertexShader:`
       attribute vec4 base,axis;
+      // Per instance, x > 0 is a plant room rise in metres, with y = 0.
+      // Wall x is zero except for split towers, where [-4, 0] is the
+      // signed bay offset. Wall y is 0 for masonry, 1 for office glass
+      // or [2, 3) for flats, with the estate colour in its fraction.
       attribute vec2 details;
-      varying vec2 faceData;
       attribute vec3 facade,roof;
-      varying vec3 wp,norm,coat;
-      varying vec2 wall,extent;
-      varying float seed,top;
+      ${faceFields}
       uniform float xaSpread;
       void main(){
         vec2 a=axis.xy;
@@ -38,7 +52,6 @@ function material(u,world){
           float close=1.-smoothstep(.46,.68,range/xaSpread);
           wp.y=base.y+height-.48+level*close*(.48+details.x);
         }
-        faceData=vec2(details.y,level);
         vec2 dir=normal.x*a+normal.z*b;
         norm=normalize(vec3(dir.x,normal.y,dir.y));
         top=equipment?1.:normal.y;
@@ -46,21 +59,34 @@ function material(u,world){
         bool longSide=abs(normal.z)>.5;
         float side=longSide?position.x:position.z;
         float width=longSide?length(a):length(b);
-        float bays=max(1.,floor(width/3.68+.5));
-        float floors=max(1.,floor(base.w/3.16+.5));
+        // Roles 0 and 1 are ordinary walls and office glass. Housing
+        // uses 2, 3 and 4 for the sunny, service and end walls. The
+        // fraction keeps the estate palette and balcony spacing.
+        role=details.y;
+        bool home=role>1.5;
+        if(home){
+          float depth=longSide?length(b):length(a);
+          bool gable=width*1.53<depth;
+          bool sunny=abs(norm.z)>.36?norm.z>0.:norm.x<0.;
+          role=(gable?4.:sunny?2.:3.)+fract(role);
+          side*=longSide?normal.z:-normal.x;
+        }
+        above=level;
+        bool low=base.w<=31.;
+        float pitch=home?(low?3.38:3.53):3.68;
+        float stepY=home?(low?3.13:3.05):3.16;
+        float bays=max(1.,floor(width/pitch+.5));
+        float floors=max(1.,floor(base.w/stepY+.5));
         extent=vec2(bays,floors);
         wall=vec2(side+.5,(level*(base.w+3.3)-3.3)/base.w)*extent;
+        if(longSide&&home&&role<3.)wall.x-=details.x;
         seed=axis.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
       }`,
     fragmentShader:`
       ${atmosphereFields}
       ${haze}
-      varying vec3 wp,norm,coat;
-      varying vec2 wall,extent;
-      varying float seed,top;
-
-      varying vec2 faceData;
+      ${faceFields}
 
       // A linear increment along a facade creates bands of lit windows
       // when its period nearly matches a bay. Hash both cell coordinates.
@@ -68,6 +94,11 @@ function material(u,world){
         vec3 p=fract(id.xyx*vec3(.1031,.103,.0973)+seed*vec3(.093,1.41,2.71));
         p+=dot(p,p.yzx+33.33);
         return fract((p.xxy+p.yzz)*p.zyx);
+      }
+
+      // Limit each strip to its coverage when a jamb is subpixel.
+      float stripe(float d,float halfSize,float radius){
+        return clamp((halfSize+radius-d)/(2.*radius),0.,min(1.,halfSize/radius));
       }
 
       void main(){
@@ -87,21 +118,71 @@ function material(u,world){
         float middle=1.-smoothstep(1.06,2.36,scale);
         vec2 width=max(vec2(.025),footprint*.39);
         vec2 frame=abs(fract(wall)-.5);
-        vec2 pane=1.-smoothstep(vec2(.31,.26)-width,vec2(.31,.26)+width,frame);
-        float glass=pane.x*pane.y;
         vec3 home=household(floor(wall));
         vec3 rooms=household(floor(wall*vec2(.5,.51))+vec2(.72,.24));
-        float spanBays=mix(3.,5.,fract(seed*17.));
-        float period=abs(fract((wall.x-.5)/spanBays+seed)-.5)*spanBays;
-        float spine=1.-smoothstep(.58-width.x,.58+width.x,period);
-        float border=min(min(wall.x,extent.x-wall.x),extent.y-wall.y);
-        float edge=1.-smoothstep(.29-width.y,.29+width.y,border);
-        float recess=1.+middle*(.084-.235*spine-.14*edge+.095*(rooms.z-.5));
-        float office=faceData.x*(1.-top);
-        float above=faceData.y;
-        float open=mix(.32,glass,fine);
+        float glass=0.,recess=1.;
+        bool housing=role>1.5;
+        float office=housing?0.:role*(1.-top);
+        float averageOpen=.32;
+        if(housing&&top<.5){
+          float group=fract(role);
+          bool end=role>=4.;
+          bool sunny=role<3.;
+          averageOpen=end?.095:.37;
+          bool low=extent.y<=10.;
+          shell*=low?.83:end?.95:.875;
+          if(middle>0.){
+            float cadence=(low?seed>.29:group>.42)?3.:4.;
+            vec2 pixel=max(vec2(.017),footprint*.74);
+            float balcony=abs(fract((wall.x-1.5)/cadence+.5)-.5)*cadence;
+            float wings=clamp(floor(extent.x*(low?.169:.114)+.5),1.,5.);
+            float unit=extent.x/wings;
+            float centre=(floor(wall.x/unit)+.5)*unit;
+            float core=abs(wall.x-floor(centre)-.5);
+            if(end)core=abs(wall.x-floor((extent.x-1.)*.5)-.5);
+            float d=sunny?balcony:core;
+            float stack=stripe(d,.54,pixel.x);
+            float opening=end?stack:1.;
+            vec2 size=vec2(.34,.324)+stack*(sunny?vec2(.112,.037):vec2(-.093,-.021));
+            vec2 inset=1.-smoothstep(size-pixel,size+pixel,frame);
+            glass=inset.x*inset.y*opening;
+            float recessShade=stripe(d,.39,pixel.x);
+            float post=stripe(abs(d-.53),.069,pixel.x);
+            float lintel=stripe(abs(fract(wall.y)-.834),.072,pixel.y);
+            float rail=stripe(abs(fract(wall.y)-.305),.031,pixel.y);
+            float mullion=stripe(frame.x,.027,pixel.x);
+            if(end){
+              float corner=min(wall.x,extent.x-wall.x);
+              float belt=stripe(abs(fract(wall.y)-.948),.035,pixel.y);
+              float pilaster=stripe(corner,.23,pixel.x);
+              shell*=1.-fine*(.16*belt+.13*pilaster);
+            }
+            float cap=1.-smoothstep(.31-width.y,.31+width.y,extent.y-wall.y);
+            float podium=low?0.:1.-smoothstep(1.95-width.y,1.95+width.y,wall.y);
+            vec3 wash=mix(vec3(.84,.87,.89),vec3(1.13,.975,.81),.8*group+.2*seed);
+            shell*=mix(vec3(1.),wash,stack*middle);
+            shell*=mix(vec3(1.),vec3(.68,.55,.47),podium*middle);
+            float edgeShade=stack*(sunny?.31:.48)+recessShade*.136;
+            recess=1.+middle*(.052-edgeShade+.22*post-.31*cap)
+              +fine*opening*(.121*rail-.21*lintel+.084*(rooms.z-.5));
+            recess=max(.24,recess);
+            glass*=1.-.39*mullion*fine;
+            glass*=1.-.62*cap*middle;
+          }
+        }else{
+          vec2 pane=1.-smoothstep(vec2(.31,.26)-width,vec2(.31,.26)+width,frame);
+          glass=pane.x*pane.y;
+          float spanBays=mix(3.,5.,fract(seed*17.));
+          float period=abs(fract((wall.x-.5)/spanBays+seed)-.5)*spanBays;
+          float spine=1.-smoothstep(.58-width.x,.58+width.x,period);
+          float border=min(min(wall.x,extent.x-wall.x),extent.y-wall.y);
+          float edge=1.-smoothstep(.29-width.y,.29+width.y,border);
+          recess=1.+middle*(.084-.235*spine-.14*edge+.095*(rooms.z-.5));
+        }
+        float open=mix(averageOpen,glass,fine);
         float clear=mix(open,.64+.21*open,office)*(1.-top);
         vec3 colour=daylight*shell*shade*(1.-clear*(.55+.176*home.z*fine));
+        if(housing)colour*=mix(vec3(1.),vec3(.86,1.01,1.16),clear);
         // Cooler glazed bays, shaded lower storeys and the louvred
         // service band read from the air even after mullions disappear.
         float sky=smoothstep(.29,.92,above);
@@ -131,6 +212,41 @@ function material(u,world){
 
 export {outline}
 
+// A bent apartment slab can become several boxes. Align the sunward
+// bays to the original wall that covers most of this box's frontage.
+function balconyPhase(f,m,x,z,a,b,k){
+  const span=hypot(a,b)
+  if(k>1||span<10)return 0
+  const dir=(abs(a)>span*.36?a:b)>0?1:-1
+  const c=dir*a/span,s=dir*b/span
+  const half=span*.5
+  const bays=Math.round(span/3.53)
+  let best=0,total=0,offset=0
+  const p=f.pts
+  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    const edge=edgeOf(p,m.reverse,j,i)
+    if(!edge||edge.w<7)continue
+    const along=c*edge.c+s*edge.s
+    if(along<.96)continue
+    const left=(edge.x-x)*c+(edge.z-z)*s
+    const width=edge.w*along
+    const lo=max(-half,left),hi=min(half,left+width)
+    if(lo>=hi)continue
+    const u=(lo+hi)*.5
+    const t=(u-left)/width
+    const d=(edge.z+t*edge.w*edge.s-z)*c-(edge.x+t*edge.w*edge.c-x)*s
+    const score=(hi-lo)/(1+abs(half*k-d))
+    total+=score
+    if(score>best){
+      best=score
+      offset=t*Math.round(edge.w/3.53)-(u/span+.5)*bays
+    }
+  }
+  if(best<total*.5)return 0
+  const repeat=m.group>.42?3:4
+  return offset-repeat*floor(offset/repeat)
+}
+
 function page(data,tile){
   const rows=[],parts=[]
   for(const f of tile.buildings){
@@ -145,10 +261,20 @@ function page(data,tile){
     const industrial=f.type===4
     const office=data.osmUses?.[f.profile>>>25]==='office'
     const glass=(f.type===3||office)&&f.h>36
-    const facade=facadeTone(f,industrial?0xaab1ae:glass?0x849da7:rowFinish(walls,seed),seed)
-    const roof=roofTone(f,data.neighbourhoods?.meta.palette,industrial?0x7e94a9:rowFinish(roofs,seed))
+    // Only classify candidates for the brick, slab and tower styles.
+    const m=f.type===2&&f.h>=13.5&&f.h<=114?classify(data,f):null
+    const palette=m&&housingColors[m.style]
+    const group=palette?m.group:seed
+    const tone=industrial?0xaab1ae:glass?0x849da7:rowFinish(palette||walls,group)
+    const facade=facadeTone(f,tone,group)
+    const surface=palette?rowFinish(deck,m.r):industrial?0x7e94a9:rowFinish(roofs,seed)
+    const roof=roofTone(f,data.neighbourhoods?.meta.palette,surface)
     const y=data.base(f)
-    for(const [x,z,a,b,k] of parts)rows.push([score,x,y,z,f.h,a,b,k,seed,facade,roof,0,+glass])
+    const role=palette?2+min(group,.9999):+glass
+    for(const [x,z,a,b,k] of parts){
+      const phase=parts.length>1&&m?.style==='tower'?balconyPhase(f,m,x,z,a,b,k):0
+      rows.push([score,x,y,z,f.h,a,b,k,seed,facade,roof,-phase,role])
+    }
     const room=plantRoom(f,parts)
     if(room){
       const [x,z,a,b,k]=room

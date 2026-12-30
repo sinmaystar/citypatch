@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {limitBatch} from '../render/ranges.js'
 import {face} from './layout.js'
 import {architecturalDepth} from '../render/caster.js'
 
@@ -51,7 +52,7 @@ export class Masonry{
   mesh.name='Xi’an heritage'
   mesh.customDepthMaterial=architecturalDepth
   mesh.castShadow=mesh.receiveShadow=this.level>=0
-  return mesh
+  return limitBatch(mesh)
  }
 }
 

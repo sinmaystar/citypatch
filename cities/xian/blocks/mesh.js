@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {limitBatch} from '../render/ranges.js'
 import {surveyBounds} from '../../../src/models/structures/buffer.js'
 import {PAINT} from './glass.js'
 
@@ -85,6 +86,6 @@ export class Shell{
     mesh.castShadow=level>=0
     mesh.receiveShadow=level>0
     root.add(mesh)
-    return mesh
+    return limitBatch(mesh)
   }
 }

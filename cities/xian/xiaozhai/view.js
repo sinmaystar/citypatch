@@ -1,3 +1,4 @@
+import {limitBatch} from '../render/ranges.js'
 import {CityKit} from '../../../src/models/structures/kit.js'
 import {Masonry} from '../heritage/mesh.js'
 import {parked} from '../kerbside/cycles.js'
@@ -141,7 +142,7 @@ function flyover(root,data,bridge,lod,u){
   if(lod>0)downlights(root,k,data,y)
   if(lod>=0)barriers(k.metal,bridge.apron.fences,lod)
   k.bed.put(root,'Xiaozhai pedestrian bridge and paired stairs',true,granite(u))
-  k.metal.put(root,'Xiaozhai bridge rails',lod>1)
+  limitBatch(k.metal.put(root,'Xiaozhai bridge rails',lod>1))
   k.bulbs.put(root,'Xiaozhai handrail lighting',false,luminous(u,1.63))
   if(lod>0)cycleParking(root,data,bridge.apron.bikes,lod,u)
 }

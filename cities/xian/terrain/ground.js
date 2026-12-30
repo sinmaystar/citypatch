@@ -1,3 +1,4 @@
+import {forestEdge} from '../canopy/edge.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -189,6 +190,7 @@ export function terrain(root,data,x,z,step,u){
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,4,true))
   joinBorders(g,data,n)
+  forestEdge(root,data,u,n,step,p)
   const land=step<=8?gridView(root,g,n):root
   mesh(land,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)

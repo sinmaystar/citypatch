@@ -315,6 +315,13 @@ export class Stonework extends CityKit{
   this.fine=level>=2
   this.near=level>=1
  }
+ // Shadow bias follows the geometric normal, even on double-sided
+ // materials. Survey runs can describe the paving in either direction.
+ tread(tone,a,b,c,d){
+  const upward=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])
+  if(upward<0)this.face(tone,a,d,c,b)
+  else this.face(tone,a,b,c,d)
+ }
  face(tone,a,b,c,d,shade=1,freedom=null,along=null){
   const t=typeof tone==='number'?null:tone
   super.face(t?.color??tone,a,b,c,d,shade)

@@ -239,14 +239,14 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095,axis=null){
     const l=strips[h],r=strips[h+1]
     if(l===r)continue
     const finish=h===2?paint(0xbab7b1,16,.147):h%2===1?mortar:tone
-    k.face(finish,p(l,j),p(r,j),p(r,j+1),p(l,j+1))
+    k.tread(finish,p(l,j),p(r,j),p(r,j+1),p(l,j+1))
    }
   }else if(k.near&&w>12){
    const dx=.59*n/w,dz=.47*m/len
-   k.face(mortar,p(i,j),p(i+dx,j),p(i+dx,j+1),p(i,j+1))
-   k.face(mortar,p(i+dx,j),p(i+1,j),p(i+1,j+dz),p(i+dx,j+dz))
-   k.face(tone,p(i+dx,j+dz),p(i+1,j+dz),p(i+1,j+1),p(i+dx,j+1))
-  }else k.face(tone,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1))
+   k.tread(mortar,p(i,j),p(i+dx,j),p(i+dx,j+1),p(i,j+1))
+   k.tread(mortar,p(i+dx,j),p(i+1,j),p(i+1,j+dz),p(i+dx,j+dz))
+   k.tread(tone,p(i+dx,j+dz),p(i+1,j+dz),p(i+1,j+1),p(i+dx,j+1))
+  }else k.tread(tone,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1))
  }
  if(k.near){
   const q=(i,j)=>{
@@ -278,26 +278,26 @@ function boardwalk(k,[a,b,c,d]){
  k.face(iron,c,d,under(d),under(c))
  k.face(mortar,under(a),under(d),under(c),under(b))
  if(a[2]<984||a[2]>=1028){
-  k.face(top,a,b,c,d)
+  k.tread(top,a,b,c,d)
   return
  }
  const len=b[2]-a[2],n=round(len/.32)
  const p=(u,v,h=0)=>[(a[0]+d[0])/2+u,a[1]+h+v*(b[1]-a[1])/len,a[2]+v]
- k.face(top,a,b,p(-3.76,len),p(-3.76,0))
- k.face(top,p(3.76,0),p(3.76,len),c,d)
- k.face(k.near?0x574b3e:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
+ k.tread(top,a,b,p(-3.76,len),p(-3.76,0))
+ k.tread(top,p(3.76,0),p(3.76,len),c,d)
+ k.tread(k.near?0x574b3e:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
  if(!k.near)return
  for(let i=0;i<n;i++){
   const l=i*len/n+.007,r=(i+1)*len/n-.007
   const split=[-1.28,.88,-.34,1.365,-.733,.157,-1.038,.451][i%8]
   for(const [x,w,offset] of [[-3.75,split-.006,0],[split+.006,3.75,2]]){
    const mat=planks[(i*3+offset)%planks.length]
-   k.face(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))
+   k.tread(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))
    k.face(mat,p(x,l,.027),p(w,l,.027),p(w,l-.005,.002),p(x,l-.005,.002),.585)
    k.face(mat,p(x,r,.027),p(w,r,.027),p(w,r+.005,.002),p(x,r+.005,.002),1.32)
    if(k.fine)for(const u of [x+.102,w-.102]){
     const m=(l+r)/2
-    k.face(iron,p(u-.015,m,.032),p(u,m+.015,.032),p(u+.015,m,.032),p(u,m-.015,.032))
+    k.tread(iron,p(u-.015,m,.032),p(u,m+.015,.032),p(u+.015,m,.032),p(u,m-.015,.032))
    }
   }
  }
@@ -319,11 +319,11 @@ export function paving(k,data,piece){
    const l=mix(a,b,j/n),r=mix(d,c,j/n),L=mix(a,b,(j+1)/n),R=mix(d,c,(j+1)/n)
    const x=[l[0],L[1],l[2]],y=[r[0],R[1],r[2]]
    k.face(mortar,l,r,y,x)
-   k.face(coping,x,y,R,L)
+   k.tread(coping,x,y,R,L)
   }
  }else{
   const deck=Math.abs(b[0]-a[0])>Math.abs(b[2]-a[2])?eastWest:northSouth
-  k.face(kind==='wall'||kind==='ramp'?deck:top,a,b,c,d)
+  k.tread(kind==='wall'||kind==='ramp'?deck:top,a,b,c,d)
  }
  if(arch)vault(k,data,piece)
 }

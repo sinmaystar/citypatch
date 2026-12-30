@@ -42,7 +42,7 @@ export function forecourt(k,data,{x0,x1,z,w,blocks,roofY}){
   const x=x0+d*sign
   return [x,roofY(x,z+u)+h,z+u]
  }
- const strip=(tone,a,b,l,r,h=0)=>k.face(tone,p(a,l,h),p(a,r,h),p(b,r,h),p(b,l,h))
+ const strip=(tone,a,b,l,r,h=0)=>k.tread(tone,p(a,l,h),p(a,r,h),p(b,r,h),p(b,l,h))
  for(let j=0;j<n;j++){
   const a=span*j/n,b=span*(j+1)/n
   strip(stone,a,b,-5.18,5.18)

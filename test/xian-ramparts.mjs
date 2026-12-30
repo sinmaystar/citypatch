@@ -144,14 +144,16 @@ function verifyWalks(data,world,surface,isolated=false){
     assert.ok(a.array.every(Number.isFinite))
    }
   }
-  function ray(x,y,z,dx,dy,dz,len){
+  function hit(x,y,z,dx,dy,dz,len){
    const ray=new Raycaster(new Vector3(x,y,z),new Vector3(dx,dy,dz),0,len)
-   return ray.intersectObjects(opaque)[0]?.point
+   return ray.intersectObjects(opaque)[0]
   }
+  const ray=(...args)=>hit(...args)?.point
   for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874]]){
    const y=surface(x,z)
-   const deck=ray(x,y+1.1,z,0,-1,0,2)
-   assert.ok(Math.abs(deck?.y-y)<.055,'missing tread at '+[x,z,level])
+   const deck=hit(x,y+1.1,z,0,-1,0,2)
+   assert.ok(Math.abs(deck?.point.y-y)<.055,'missing tread at '+[x,z,level])
+   assert.ok(deck.face.normal.y>.9,'paving receives sun on its underside at '+[x,z,level])
   }
   if(level>=0){
    // Across the Yongning court two gallery eaves project over the rear

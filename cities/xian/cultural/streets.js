@@ -197,7 +197,30 @@ function west(q){
   for(const [x,z] of [[-120,712.2],[-152,711.7],[-198.6,714.8],[-221.42,717.17],[-265,717.59],[-301,715.31],[-345,590.9],[-343.2,560.8]])post(q,x,z,0)
 }
 
+function marketSquare(q){
+  // The pedestrian apron of way 1264366784 in front of the museum's west gate.
+  q.paving(423.065,792.385,17.385,4.835,0,'stone',.162)
+  q.paving(401.593,790.876,4.085,2.399,0,'stone',.174)
+  q.path([404.66,792.37],[437.48,792.78],'market',6.41,8.5,19)
+  q.tree(426.64,798.66,12.4)
+  q.site('pit',426.64,798.66,.738,.738)
+  const s=q.site('sealBooth',402.47,790.7,1.393,.785,.253,.174)
+  q.solid(s,0,.286,s.w,.402,1.07)
+  q.solid(s,0,0,s.w+.212,s.d+.223,2.818,2.069)
+  for(const a of [-1,1])for(const b of [-1,1])q.solid(s,a*1.303,b*.617,.055,.055,2.37)
+  const [x,z]=position(face(s,0),0,-.711)
+  q.staff.push({x,z,y:s.y,yaw:s.angle+PI,role:'vendor',style:8,seed:spotSeed(x,z),start:8.5,end:19})
+  function obstacle(kind,x,z,w,d,h,angle,base){
+    const s=q.site(kind,x,z,w,d,angle,base)
+    q.solid(s,0,0,w,d,h)
+  }
+  for(const z of [789.12,791.31,793.79,796.37])obstacle('curbstone',406.24,z,.213,.236,.484,.008,.162)
+  obstacle('bins',406.73,794.943,.593,.211,1.102,PI/2,.162)
+  obstacle('cone',402.4,794.4,.179,.179,.571,.223,.14)
+}
+
 function wallWalk(q){
+  marketSquare(q)
   for(const [x,z,u,v] of [[310.5,790.79,358,790.92],[363,780.83,406,795.62],[410,797.28,431,804.33]]){
     lane(q,x,z,u,v,1.67,'brick')
     treeLine(q,x,z,u,v,2,13.4)

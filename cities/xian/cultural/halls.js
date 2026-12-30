@@ -5,6 +5,7 @@ import {plaque,layers as L,columnText} from './prints.js'
 import {roof,band,sides,dougong,baluster,lantern} from './timber.js'
 
 const {PI,cos,sin,min,max,round}=Math
+const veranda=paint(0xe3f1db,.487,L.veranda,.223,3)
 const lattice=paint(0xf5d8aa,.59,L.window,.13)
 const low=paint(0x654535,.31,L.grain,.113)
 const silk=paint(0xf1e0be,.73,L.grain,.17)
@@ -41,7 +42,7 @@ function front(g,s,i,modern){
     }else{
       const n=max(1,round(width/(modern?2.51:1.19)))
       if(!modern){
-        g.wall(left,bottom,right,top,z+.119,lattice,[0,0,n,1],shade)
+        g.wall(left,bottom,right,top,z+.119,s.rail?veranda:lattice,[0,0,n,1],shade)
         g.wall(right,bottom,left,top,z-.119,lattice,[0,0,n,1])
         g.box(x,bottom-.041,z,right-left,.113,.31,M.beam)
         g.box(x,top,z,right-left,.135,.31,M.beam)
@@ -143,6 +144,29 @@ function lecture(g,s){
   }
 }
 
+function railing(g,s){
+  const {rail,col}=s
+  const green=paint(0x498062,.524,L.grain,.123)
+  for(let i=1;i<rail.length;i++){
+    const a=rail[i-1],b=rail[i],x=(a+b)/2
+    if(g.level===2){
+      const z=s.front+.159
+      g.box(x,.571,z,b-a,2.694,.079,M.carbon)
+      for(let j=0;j<3;j++){
+        const y=.651+j*.849,n=(j+i)%2+2
+        for(let k=0;k<n;k++){
+          const u=a+k*(b-a)/n
+          const p=paint(0xe1efee,.427,L.ink+(k+2*j+i)%4,.28,3)
+          g.wall(u+.046,y,u+(b-a)/n-.046,y+.782,z+.046,p,[0,0,1,1],[.691,.682,.885,.867])
+        }
+      }
+    }
+    for(const y of [.054,.316,.583])g.box(x,y,col,b-a,.061,.073,green)
+    g.box(x,.624,col,b-a,.042,.104,green)
+    for(let j=1;j<6;j++)g.box(a+(b-a)*j/6,.063,col,.061,.534,.074,green)
+  }
+}
+
 export function hall(batch,s){
   const {w,d,h,row,col,style,sign}=s
   const level=batch.level
@@ -150,6 +174,7 @@ export function hall(batch,s){
   const open=style==='cloister',modern=style==='modern'
   const g=batch.facade(s)
   if(level>=0)pad(g,s)
+  if(s.rail&&level>0)railing(g,s)
   if(!open){
     for(const a of sides){
       g.box(a*(w-.11),0,0,.219,h,2*s.front,modern?M.stone:s.tao?M.ochre:M.brick)

@@ -142,18 +142,30 @@ function present(x,z,hour){
   layer.vendors(staff,{x,z,y:space.height(x,z)},hour)
   return staff.some(p=>Math.hypot(p.x-x,p.z-z)<3)
 }
-for(const [x,z,start,end] of [[55.52,710.27,8.5,20.5],[-346.76,581.46,12,24]]){
+for(const [x,z,start,end] of [[55.52,710.27,8.5,20.5],[-346.76,581.46,12,24],[402.64,790.01,8.5,19]]){
   assert.equal(present(x,z,start-.001),false)
   assert.equal(present(x,z,start),true)
   assert.equal(present(x,z,end-.001),true)
   assert.equal(present(x,z,end),false)
 }
 const staff=new Set()
-for(const s of open){
-  if(s.kind!=='shop')continue
+for(const s of sites){
+  if(s.kind!=='shop'&&s.kind!=='sealBooth')continue
   const local=[]
   layer.vendors(local,s,13)
   for(const p of local)staff.add(p)
 }
 for(const p of staff)assert.ok(!data.push({...p},p.y,.35,1.82,.23),'clerk blocked at '+[p.x,p.z])
 console.log(staff.size,'shopkeepers clear of walls, doors and counters')
+
+walk('market apron',[[397.4,792.43],[405.93,792.37],[437.48,792.78],[439.48,792.8]])
+walk('market from street',[[408,801.75],[408,796.4],[409.56,792.8],[437.48,792.78]])
+walk('west passage',[[438.84,766.01],[446.09,766.01]])
+walk('stone court',[[411.12,580.16],[411.12,577.23],[407.46,577.23],[407.46,562.38],[414.75,562.38],[414.75,577.23]])
+for(const [x,z] of [[441,792.81],[402.47,790.98],[406.24,791.31],[406.73,794.94],[405.03,563.71]]){
+  assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing museum or market obstacle '+[x,z])
+}
+const apron=visible(418,792,2)
+assert.ok(apron(438.92,792.8,1.63,[1,0,0],2.12).length,'closed red doors')
+assert.equal(apron(406.91,792.43,1.63,[1,0,0],32).length,0,'market approach')
+assert.ok(gallery(405.06,564.73,1.09,[0,0,-1],1.23).length,'sculpture post')

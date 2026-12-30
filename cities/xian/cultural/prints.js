@@ -23,11 +23,18 @@ layers.rail=layers.upper+2
 layers.fan=layers.upper+3
 layers.ceramics=layers.upper+4
 layers.foliage=layers.upper+5
-const total=layers.foliage+1
+layers.market=layers.upper+6
+layers.granite=layers.upper+7
+layers.veranda=layers.upper+8
+const total=layers.veranda+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
   return vertical?[a,.006,b,.994]:[.006,1-b,.994,1-a]
+}
+
+export function marketText(g,i,x,y,z,w,h){
+  g.wall(x-w/2,y,x+w/2,y+h,z,paint(0xffffff,.61,layers.market,.036,1),inset(i,4))
 }
 
 export function plaque(g,key,x,y,z,w,h,glow=1.5){
@@ -387,8 +394,8 @@ export function prints(){
   }
   for(const [i,key] of gates.entries()){
     const v=i%2*128
-    const modern=['north','tower','horse','bell','standing','sitting'].includes(key)
-    const goldLeaf=modern?white:key==='screen'?'#2b2721':gold
+    const modern=['museumGate','north','tower','horse','bell','standing','sitting'].includes(key)
+    const goldLeaf=key==='museumGate'?gold:modern?white:key==='screen'?'#2b2721':gold
     const name=modern?text.gates[key]:[...text.gates[key]].reverse().join('')
     const bg=key==='wenmiao'?'#716b5c':key==='screen'?'#d7c6a8':i===0?'#174aa0':key==='filial'?'#10306d':modern?'#38302c':'#202221'
     rect(bg,0,v,256,128)
@@ -566,6 +573,31 @@ export function prints(){
   }
   for(let j=0;j<132;j++)oval('#d6e2d7aa',rand()*256,rand()*164,.6+rand()*3,.7+rand()*2)
   store(layers.foliage,17)
+  for(const [j,name] of text.market.entries()){
+    const y=j*64
+    if(j===1){
+      rect('#b52a22',0,y,256,64)
+      frame('#da9b29',1.6,6,y+5,244,55)
+      letters(name,'#f8d552',31,y+11,194,42)
+    }else letters(name,'#fff3d8',6,y+8,244,49)
+  }
+  store(layers.market,17)
+  rect('#e5e3df')
+  for(let i=0;i<97;i++){
+    const x=256*rand(),y=256*rand(),w=rand()*11+3
+    for(let j=0;j<27;j++){
+      const dx=x+(rand()-.5)*w*2,dy=y+(rand()-.5)*w
+      oval(j%3?'#8a847637':'#50494338',dx,dy,rand()*5,rand()*3,rand()*PI)
+    }
+  }
+  for(let i=0;i<680;i++)oval(i%4?'#59534577':'#fff9e8cf',256*rand(),256*rand(),rand()*2+.23,.71,rand()*PI)
+  store(layers.granite,47)
+  rect('#789588')
+  for(let i=0;i<136;i++)oval(i%2?'#d8e2ba32':'#1d524343',rand()*256,rand()*256,rand()*39,rand()*27)
+  for(const x of [0,128,256])rect('#2c3128',x-4,0,9,256)
+  for(const y of [0,79,177,256])rect('#2c3128',0,y-3,256,7)
+  for(const x of [14,111,142,239])frame('#354733',3,x-6,11,15,41)
+  store(layers.veranda,16)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

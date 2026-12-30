@@ -42,7 +42,7 @@ export function contacts(root,data,sites){
     const {kind,w,d,y}=s
     switch(kind){
       case 'lion':case 'marker':case 'founder':
-      case 'tablet':case 'desk':case 'well':case 'censer':
+      case 'hitchingPost':case 'tablet':case 'desk':case 'well':case 'censer':
       case 'turtle':case 'buddha':case 'bell':case 'filial':case 'horse':
         patch(0,0,w*1.41,d*1.58,.331,y)
         break
@@ -70,6 +70,7 @@ export function contacts(root,data,sites){
       case 'lamp':case 'sign':case 'bollard':
         patch(0,0,.416,.433)
         break
+      case 'sealBooth':case 'curbstone':case 'bins':case 'cone':
       case 'chair':case 'cart':case 'tea':case 'easel':case 'cycle':case 'pit':case 'bed':
         patch(0,0,w*1.522,d*1.833,kind==='cycle'?.338:.264)
         break

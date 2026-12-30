@@ -1,9 +1,11 @@
+import {squareFurniture} from './booth.js'
+import {museumGate} from './museum-gate.js'
 import {academyArt,academyGate} from './academy.js'
 import {tricycle,display} from './market.js'
 import {contacts} from './shade.js'
 import {furnish} from './objects.js'
 import {sculpture} from './figures.js'
-import {stone} from './stone.js'
+import {stone,hitchingPost} from './stone.js'
 import {hall,pavilion} from './halls.js'
 import {LOD,Group} from 'three'
 import {Masonry} from '../heritage/mesh.js'
@@ -15,11 +17,14 @@ import {paving,boundary,lanternPost,planter} from './streetscape.js'
 function draw(batch,s,data){
   const {level}=batch
   switch(s.kind){
+    case 'museumGate':return museumGate(batch,s)
     case 'hall':return hall(batch,s)
     case 'pavilion':return pavilion(batch,s)
+    case 'hitchingPost':if(level>=1)hitchingPost(batch,s);break
     case 'tablet':case 'turtle':case 'filial':case 'huabiao':case 'pool':if(level>=1||s.kind==='pool'||s.kind==='filial')stone(batch,s);break
     case 'well':case 'rock':case 'censer':case 'desk':if(level>=1)furnish(batch,s);break
     case 'bell':case 'horse':case 'backdrop':case 'buddha':case 'altar':if(level>=1)sculpture(batch,s);break
+    case 'sealBooth':case 'curbstone':case 'bins':case 'cone':if(level>=1)squareFurniture(batch,s);break
     case 'cycle':if(level>=1)tricycle(batch,s);break
     case 'chair':case 'cart':case 'easel':case 'tea':if(level>=1)display(batch,s);break
     case 'lion':case 'founder':case 'bollard':case 'marker':if(level>=1)academyArt(batch,s);break

@@ -1,4 +1,5 @@
 import words from './words.json' with {type:'json'}
+import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {layers as L} from './prints.js'
 import {M} from './material.js'
@@ -25,6 +26,59 @@ export function carvingRings(g,p,rings,n=9){
     }
     prev=ring
   }
+}
+
+const granite=[0xe9e1d4,0xbbb6ad,0xcec0af,0xe4d5c9,0xaba5a0].map(c=>paint(c,.471,L.granite,.049))
+const pits=paint(0x59534b,.201,L.granite,.038)
+
+export function hitchingPost(batch,s){
+  const g=batch.facade(s)
+  const k=s.variant,p=granite[k],y=s.h-.488
+  const u=.119+.008*cos(k*1.897)
+  g.box(0,-.031,0,2*s.w,.103,2*s.d,M.stone)
+  g.box(0,.044,0,2*u,y-.019,.253,p)
+  for(let j=0;j<4;j++){
+    const f=batch.facade(s,j)
+    const w=j%2?.126:u,d=j%2?u:.126
+    const h=j+k*.217
+    f.wall(-w,.057,w,y-.038,d+.006,p,[h,0,h+.414,2.103],[.712,.627,.923,.888])
+  }
+  if(batch.level<2){
+    g.box(0,y,0,.26,.473,.283,p)
+    return
+  }
+  const rand=random(spotSeed(s.x,s.z))
+  for(let j=0;j<4;j++){
+    const a=rand()*2*PI,r=.211+rand()*.138
+    for(let b=0;b<9;b++){
+      const x=r*sin(a)+rand()*.141-.07,z=r*cos(a)+rand()*.141-.07
+      const u=x+rand()*.113-.053,v=z+rand()*.091-.046,h=.033+rand()*.102
+      g.quad(M.grass,[x-.013,-.01,z],[x+.013,-.01,z],[u,h,v],[u,h,v],[0,0,1,1],[.4,.5,1,.91])
+    }
+  }
+  const crouch=k%2===0
+  const shoulder=crouch?.267:.301
+  const r=crouch?.142:.109
+  const dx=sin(k*4.33)*.029
+  carvingRings(g,p,[
+    [y-.046,0,0,.133,.139],[y+.008,0,0,.151,.16],
+    [y+.047,0,-.037,.122,.113],[y+.119,0,-.042,.116,.134],
+    [y+.19,dx,-.043,.091,.107],[y+shoulder,dx,0,r,.115],
+    [y+.373,dx,.018,r*.923,.119],[y+.433,dx,.023,r*.721,.092],
+    [y+.458,dx,.032,.027,.036],[y+.459,dx,.032,0,0]
+  ],8)
+  for(const a of sides){
+    const leg=dx+a*.068
+    g.rod([a*.062,y+.028,.079],[leg,y+.177,.049],.041,p,6,.048,false)
+    g.rod([leg,y+.177,.049],[a*.057,y+shoulder,.03],.047,p,6,.054,false)
+    g.rod([leg,y+.057,.088],[leg,y+.039,.146],.044,p,6,.029)
+    g.rod([dx+r*.481*a,y+.382,.011],[dx+r*.709*a,y+.487,k===3?-.042:.018],.053,p,6,k===3?.017:.038)
+    g.rod([dx+.036*a,y+.357,.123],[dx+.039*a,y+.356,.138],.014,pits,6,.011)
+    g.rod([dx+.011*a,y+.388,.137],[dx+.077*a,y+.372,.109],.015,p,5,.022,false)
+  }
+  g.rod([dx,y+.312,.08],[dx,y+.307,.166],.072,p,7,.054)
+  g.rod([dx-.045,y+.283,.158],[dx+.043,y+.287,.158],.009,pits,5)
+  g.rod([dx,y+.34,.153],[dx,y+.329,.179],.024,pits,6,.017)
 }
 
 export function tablet(batch,s){

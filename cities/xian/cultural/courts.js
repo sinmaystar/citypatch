@@ -229,6 +229,29 @@ function display(q,hall,u,v,w){
   dark.spacing=hall.sign==='sculpture'?5.94:6.88
 }
 
+// In the collection yard the passage from the gallery door stays clear
+// between the northern group of carved posts and the southern portico.
+function stoneCourt(q){
+  const gallery=hall(q,397.9375,580.3125,28.9375,4.9375,'stone','gallery',-PI/2,5.17)
+  hall(q,415,556.3125,12.125,4.9375,null,'cloister',0,4.03)
+  hall(q,414.75,604.5625,11.875,4.6875,null,'cloister',0,4.03)
+  gallery.rail=gallery.row.filter(u=>u>4&&u<24)
+  for(let i=1;i<gallery.rail.length;i++){
+    const a=gallery.rail[i-1],b=gallery.rail[i]
+    q.solid(gallery,(a+b)/2,gallery.col,(b-a)/2,.064,.674)
+  }
+  const rand=random(1264363968)
+  for(let i=0;i<4;i++)for(let j=0;j<9;j++){
+    const x=405.03+1.629*i+.094*(rand()-.5)
+    const z=563.71+1.573*j+.094*(rand()-.5)
+    const t=q.site('hitchingPost',x,z,.171,.177,-PI/2+.15*(rand()-.5))
+    t.h=1.673+rand()*.442
+    t.variant=(3*i+j*7)%5
+    q.solid(t,0,0,.145,.146,t.h)
+  }
+  return gallery
+}
+
 function beilin(q){
   q.paving(axis,702.15,31,102.47)
   q.paving(472.6,547.57,39.26,52.1,0,'brick')
@@ -267,7 +290,14 @@ function beilin(q){
     for(let i=0;i<9;i++)q.tree(axis+(7.96+i*1.337)*a,585.31,1.3+.183*cos(i*3.1),'shrub')
     for(let i=0;i<8;i++)q.tree(axis+(7.31+i*1.127)*a,589.97,.941+.113*cos(i*2.4),'shrub')
     wall(q,axis+a*24.7,802.54,axis+a*13.95,802.54,2.94,'red')
-    wall(q,axis+a*30.71,802.54,axis+a*30.71,769.8,2.72,'red')
+    if(left){
+      const gate=q.site('museumGate',442.25,792.8125,7.5625,1.625,PI/2)
+      q.solid(gate,0,0,gate.w,gate.d,7.53)
+      q.solid(gate,0,0,gate.w-1.77,1.27,9.51,7.53)
+      wall(q,440.84,802.54,440.84,800.375,3.54)
+      wall(q,440.84,785.25,440.84,769.8,3.54)
+      wall(q,440.84,802.54,448,802.54,3.09)
+    }else wall(q,axis+a*30.71,802.54,axis+a*30.71,769.8,2.72,'red')
     wall(q,axis+a*30.71,760.32,axis+a*30.71,708.4,2.72,'red')
     hall(q,axis+a*11.03,802.49,3.2,1.34,left?'westDoor':'eastDoor','gate',0,3.91)
     q.path([axis+a*5.7,755],[axis+a*5.7,707])
@@ -313,7 +343,7 @@ function beilin(q){
     hall(q,x,x<460?520.43:x>490?519.8:518.31,d,1.48,null,'cloister',PI/2,3.41)
   }
   for(const z of [509.6,530.3])hall(q,499.4,z,8.73,4.78,z<520?'library':null,'study',0,3.94)
-  const west=hall(q,400.21,580.16,28.21,6.64,'stone','gallery',-PI/2,5.17)
+  const west=stoneCourt(q)
   const east=hall(q,541.29,581.41,28.51,17.78,'sculpture','modern',PI/2,7.23)
   for(const side of sides)for(let i=0;i<4;i++){
     marker(q,west,'horse',side*(4.73+i*5.28),-2,1.41,.77,1.84,side>0?PI:0)
@@ -327,7 +357,6 @@ function beilin(q){
       marker(q,east,'tablet',side*(6.31+i*6.13),6.94,1.22,.53,3.38).verse=i+6
     }
   }
-  for(const z of [555.67,604.86])hall(q,417.2,z,9.75,4.31,null,'cloister',0,4.03)
   for(const x of [418.83,428.75,515])for(const z of [568.37,593.84])grove(q,x,z,9.6,'pine')
   q.path([411,580],[445.67,580])
   q.path([496,601],[523,601])

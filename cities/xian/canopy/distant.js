@@ -50,7 +50,7 @@ export function distantMaterial(u,ranges){
         bare.xy=(vec2(column,0.)+.5*(cell+uv))/grid;
         float kind=tint.w;
         float bloom=kind==9.&&xaMonth==3.?fruiting(location.xyz):0.;
-        bare.w=kind==9.?bloom:-1.;
+        bare.w=kind==9.?bloom:-1.-kind;
         bare.z=shed(kind)>0.?dormant(location.xyz):0.;
         canopy.z=visible;
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
@@ -78,7 +78,9 @@ export function distantMaterial(u,ranges){
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
         light=tint.rgb/96.*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
-        vec3 bark=kind==9.?vec3(2.31,2.13,2.31):vec3(1.32,.78,.62);
+        vec3 bark=vec3(1.32,.78,.62);
+        if(kind!=1.&&kind<=5.)bark=vec3(1.98,1.56,1.49);
+        if(kind==9.)bark=vec3(2.31,2.13,2.31);
         light*=mix(foliage(kind,location.xyz),bark,bare.z);
         light*=1.-.35*smoothstep(104.,513.,range);
         float distanceBlend=smoothstep(109.,284.,range);
@@ -131,6 +133,11 @@ export function distantMaterial(u,ranges){
           float foliage=.292+.026*bare.z-.076*bare.w;
           float woody=.212-.05*shrink;
           cut=mix(cut,mix(foliage,woody,smoothstep(.62,1.,bare.z)),fruitScale);
+        }else if(bare.z>.61){
+          // The open crowns of ginkgo and poplar have fewer main forks.
+          float kind=floor(-.5-bare.w);
+          float amount=kind==2.?.179:kind==5.?.154:.018;
+          cut-=amount*smoothstep(.61,1.,bare.z)*smoothstep(.00076,.0021,footprint)*(1.-shrink);
         }
         float coverage=smoothstep(cut,cut+max(.05,fwidth(alpha)),alpha);
         if(coverage==0.||treePixel()>=canopy.w)discard;

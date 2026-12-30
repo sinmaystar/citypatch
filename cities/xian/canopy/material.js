@@ -83,12 +83,18 @@ const map=/* glsl */`
     diffuseColor.rgb*=sprig.rgb*(1.-.18*sgWet);
     vec3 face=surfaceFace(vViewPosition);
     float angle=abs(dot(face,normalize(vViewPosition)));
-    if(blade.y>=10.){
-      // Protect the small fruit-tree leaves when a whole spray spans
-      // a few pixels. Finer bloom spurs need less compensation.
+    // Preserve the coverage of the small leaves when a whole spray
+    // spans just a few pixels. Tall, open crowns need the most help.
+    float species=floor(blade.y)-1.;
+    if(species<6.||species>=8.){
+      float boost=.43;
+      if(species==2.)boost=.81; // ginkgo
+      if(species==4.)boost=1.12; // needles
+      if(species==5.)boost=1.47; // poplar
+      if(species==8.)boost=.68; // oak
+      if(species==9.)boost=vMapUv.x>.875?.52:.83;
       vec2 u=dFdx(vMapUv),v=dFdy(vMapUv);
-      float footprint=abs(u.x*v.y-u.y*v.x)*(vMapUv.x>.75?40.:20.);
-      float boost=vMapUv.x>.875?.52:.83;
+      float footprint=abs(u.x*v.y-u.y*v.x)*(species==9.&&vMapUv.x>.75?40.:20.);
       sprig.a*=1.+boost*smoothstep(.001,.023,footprint);
     }
     diffuseColor.a*=sprig.a*smoothstep(.035,.29,angle);

@@ -404,8 +404,36 @@ async function inspect(){
   const opaque=pixels.every((v,i)=>i%4!==3||v===255)
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
+  // Match small projected crowns on either side of the compact handover.
+  // With a black background, integrated brightness also detects thinning
+  // and sudden darkening that a binary silhouette test would miss.
+  const small={}
+  scene.background.set(0)
+  camera=new T.OrthographicCamera(-6,6,6,-6,.1,2000)
+  camera.zoom=.22;camera.updateProjectionMatrix()
+  base.set(18381,561,4542);tip.copy(base);tip.y+=5
+  state.set({mode:'clear',hour:11.5,rate:0})
+  state.update(0,{y:5})
+  sun.position.copy(tip).addScaledVector(uniforms.sgLightDir.value,240)
+  sun.target.position.copy(tip)
+  const sample={...compact}
+  for(const [kind,month] of [['ginkgo',1],['poplar',7],['tabuliformis',7]]){
+    const row=[-12.8,0,12.8].map((x,i)=>({...plant(kind,3916740468+i),x:base.x+x}))
+    load(row,2,sample)
+    globalThis.canopy.growthPhase(uniforms.xaSeason.value,month)
+    const brightness=d=>{
+      camera.position.copy(tip);camera.position.z+=d
+      camera.lookAt(tip);photo.render(scene,camera)
+      context.readPixels(0,0,size,size,context.RGBA,context.UNSIGNED_BYTE,pixels)
+      let sum=0
+      for(let i=0;i<pixels.length;i+=4)sum+=pixels[i]+pixels[i+1]+pixels[i+2]
+      return sum
+    }
+    const middle=brightness(40)
+    small[kind]=brightness(85)/middle
+  }
   photo.dispose()
-  return {images,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -440,6 +468,8 @@ try{
     else if(name==='lishan17')assert.ok(crop.red>35&&crop.extra>0,'No pomegranates on the near branches')
     else assert.ok(!crop.changed&&crop.extra===0,name+' received a harvest outside its season or area')
   }
+  for(const [kind,ratio] of Object.entries(result.small))
+    assert.ok(ratio>.62&&ratio<1.58,kind+' changed brightness at the compact handover')
   const [solid,edge,taper,tip,absent]=result.skyline
   assert.ok(solid.area>4000&&edge.area>.90*solid.area,'Canopy thinned before the stream boundary')
   for(const {holes,area} of [solid,edge,taper])

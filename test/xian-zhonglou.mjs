@@ -90,7 +90,7 @@ for(const [x,z,a,b] of [[12.7071,65.8787,36.0416,89.2132],[9.8787,68.7071,33.213
 }
 // Facing the street, the left flight leads to a loop around the open well.
 const local=(u,v)=>[12+Math.SQRT1_2*(v-u),68+Math.SQRT1_2*(u+v)]
-walk(...local(0,-14),...local(0,15))
+walk(...local(0,-27),...local(0,15))
 walk(...local(41,.81),...local(56,.81))
 for(const [u,v] of [[45.93,-.86],[51.1,-.86]]){
  const [x,z]=local(u,v)
@@ -290,7 +290,16 @@ for(const {x,y,z} of clerks){
  assert.ok(layer.inside({x,y,z}))
  footing(x,z)
 }
-for(const pt of [[0,-8],[1,6],[-4,17],[8,20]])footing(...local(...pt))
+for(const pt of [[0,-8],[1,6],[-4,17],[8,20],[0,-25],[-20,-17],[8,-11]])footing(...local(...pt))
+// From the ring, walk through each gap and along both sides of the seats.
+assert.equal(upperMall.seats.length,4)
+for(const v of [-24.3,-17.1])walk(...local(-24,v),...local(8,v))
+for(const {u,v} of upperMall.seats){
+ const [x,z]=local(u,-v)
+ assert.ok(data.push({x,z},data.land(x,z)+.119,.36,1.8,.18))
+ walk(...local(u-3.42,-25),...local(u-3.42,-15))
+ footing(...local(u-3.42,-v))
+}
 for(const [u,v] of loop)footing(...local(u,v),6)
 for(const u of [-2,2])for(const v of [18.04,22.53,28.24])footing(...local(u,v),6,.18)
 ascend(observation,5.55,near)

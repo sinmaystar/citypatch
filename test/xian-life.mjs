@@ -275,6 +275,10 @@ for(const compact of [true,false]){
   evening.update(0,hotel,18.25,0)
   const west=()=>[...life.walkers,...evening.distant].filter(a=>a.route.deck?.overlook&&a.x< -73&&a.x> -79)
   assert.ok(west().length>=36)
+  const east=[...life.walkers,...evening.distant].filter(a=>
+    a.x> -22&&a.x<=43&&a.z>14&&a.z<60&&a.y>413.25&&a.y<414.5)
+  assert.ok(east.length>=16&&east.filter(a=>a.speed>0).length>=8,
+    'The ground-level Kaiyuan forecourt should stay busy from the hotel')
   assert.ok(west().some(a=>a.route.waiting!=null&&a.gaze!=null&&a.wait>0))
   assert.ok(west().some(a=>a.speed>0))
   assert.ok(life.walkers.length<=evening.limit&&evening.distant.length<=evening.farLimit)

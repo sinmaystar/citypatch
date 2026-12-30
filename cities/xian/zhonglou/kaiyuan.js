@@ -1,5 +1,6 @@
 import {gallery,floorAt,stairStart,stairEnd,rise,porticoBays,porticoLine} from './layout.js'
 import {P,paint} from './material.js'
+import {treeSeats} from './tree-seats.js'
 import {stairHall} from './stair-hall.js'
 import {viewingDeck} from './viewing-deck.js'
 import {eachWall,frame,turn,poster,storefront,tablet,shell,lantern} from './architecture.js'
@@ -279,6 +280,7 @@ export function kaiyuan(batch,glass,site){
  for(const dir of [-1,1])roof.wall(-32*dir,26.82,32*dir,29.27,28.54*dir,P.mirrored,[0,0,24,1])
  if(m.level<0)return
  approach(m,site)
+ treeSeats(m,site)
  atrium(m,glass?.facade(site),site)
  stairHall(m,glass?.facade(site),site)
  viewingDeck(m,site)

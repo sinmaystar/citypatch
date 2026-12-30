@@ -58,6 +58,7 @@ export const gallery=5.55
 export const stairStart=18,stairEnd=29.25
 export const porticoBays=[40.76,45.93,51.1,56.27]
 export const porticoLine=.862
+export const forecourt={left:-25.5,right:9.2,end:26.8}
 export const floorAt=v=>max(0,-v-2)*.044
 
 export function rise(v){
@@ -73,6 +74,18 @@ function mall(data,site,trees){
   const ground=data.grade(...position(frame,u,v))+.118
   const blend=min(1,max(0,abs(u)-16)*.26+max(0,v)*.135)
   return (ground-y)*blend
+ }
+ // Projected from the hotel across the circle, all four tree seats
+ // fall along the same line parallel to the diagonal shopfront.
+ site.seats=[]
+ for(let i=0;i<4;i++){
+  const u=-18.17+i*6.84,v=20.33
+  const base=paving(u,v),height=base+.673
+  const [x,z]=position(frame,u,v)
+  site.seats.push({u,v,base})
+  block(u,v,3.38,2.32,height,base-.061)
+  block(u,v+1.393,3.38,.466,base+.456,base)
+  trees.push({x,z,y:y+height,kind:'plane',h:4.73+.14*(i%3),width:1.49})
  }
  site.pots=[]
  for(const dir of [-1,1]){
@@ -146,7 +159,10 @@ function mall(data,site,trees){
   const dx=x-site.x,dz=z-site.z
   const along=frame.c*dx+frame.s*dz,u=abs(along),v=frame.s*dx-frame.c*dz
   if(upTo>=y+gallery)ground=lookout.floor(along,v,upTo,ground)
-  if(u<=40&&v> -9.5&&v<0)return max(ground,y+paving(frame.c*dx+frame.s*dz,-v))
+  if(u<=40&&v<0){
+   const terrace=along>=forecourt.left&&along<=forecourt.right&&-v<=forecourt.end
+   if(v>=-9.5||terrace)return max(ground,y+paving(along,-v))
+  }
   if(u>20||v<0||v>37)return ground
   let top=0
   if(v>=stairStart&&v<=stairEnd&&u<3.78){
@@ -237,6 +253,7 @@ export function installZhonglou(data){
   if(x< -379||x>122||z< -395||z>362)return false
   if(x>=-336&&x<=-104&&z>=-90&&z<=-15&&x+z<=-167)return true
   if(x+z>=65&&x+z<134&&abs(z-x-56)<58)return true
+  if(x+z>41&&x+z<67&&z-x>19&&z-x<70)return true
   for(const f of sites){
    if(x<f.left-4||x>f.right+4||z<f.top-4||z>f.bottom+4)continue
    if(contains(f,x,z)||closest(f,x,z,16,true))return true
@@ -259,7 +276,7 @@ export function installZhonglou(data){
   if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
   if(x>=-179&&x<=-110&&z>=38&&z<=96&&foyer)y=foyer.surface(x,z,upTo,y)
   if(x>=-136&&x<=-119&&z>=61&&z<=77&&porch)return porch(x,z,y)
-  if(x>=-30&&x<=68&&z>=32&&z<=136&&store)return store(x,z,upTo,y)
+  if(x>=-30&&x<=68&&z>=30&&z<=136&&store)return store(x,z,upTo,y)
   return y
  }}
 }

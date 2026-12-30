@@ -322,6 +322,30 @@ walkWay(-6696.875,13524.25)
 walkWay(-6569,13609.125,1.51,4.13)
 walkWay(-6770.875,13488.625,.77)
 
+// Two north-south lanes pass under four elevated links. The narrower
+// east-west footways pass through all six ends of G, H and I.
+for(const [x,z] of [[-6732.5,13625.75],[-6576.75,13608.875],[-6797.875,13694.625],
+  [-6842.625,13674.75],[-6706.75,13697.125],[-6699.875,13697],[-6698.625,13650.375],
+  [-6706.125,13652.5],[-6589.875,13696.875],[-6576.75,13657.25],[-6658.25,13697],
+  [-6649.125,13697],[-6598.125,13696.875],[-6581.375,13634],[-6597.875,13634],
+  [-6648.625,13638.625],[-6656.375,13640.125]])walkWay(x,z,.71,2.45)
+for(const [x,z] of [[-6892.375,13675.75],[-6518.625,13618.625],[-6891.875,13741.25]])walkWay(x,z,1.42,4.16)
+const arcades=[[-6576.75,13624],[-6728.41,13646],[-6725.12,13714],[-6576.625,13714],
+  [-6703,13697],[-6654,13697],[-6594,13697],[-6588,13634],[-6653,13639.47],[-6702,13651.43]]
+for(const [x,z] of arcades){
+  const y=data.surface(x,z)
+  assert.ok(scene.enclosed({x,z,y:y+1.55}),'shelter beneath link at '+[x,z])
+  assert.ok(data.soffit(x,z,y)-y>4.1,'underpass at '+[x,z])
+}
+const bDoor=Math.atan2(7.625,2.5),cB=Math.cos(bDoor),sB=Math.sin(bDoor)
+const lab=(x,z)=>[-6716.75+x*cB-z*sB,13643.0625+x*sB+z*cB]
+walk('teaching block B',[lab(0,10.87),lab(0,-6.419),lab(2.061,-6.419),lab(2.061,-22.217),
+  lab(-5.344,-22.217),lab(-5.344,-6.419),lab(0,-6.419)])
+obstacle(...lab(-.56,-12.11))
+obstacle(...lab(1.932,-23.172))
+obstacle(...lab(2.21,-.072))
+assert.ok(scene.enclosed({x:lab(2,-17)[0],z:lab(2,-17)[1],y:data.surface(...lab(2,-17))+1.61}))
+
 for(const route of campus.paths){
   walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
 }
@@ -374,6 +398,7 @@ function geometry(level){
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
       [-7105.65,13724],[-7081.11,13673.33],[-7147.06,13751.82],
       [-7054.59,13723.22],[-7050.27,13732.81],[-7034.13,13691.45],
+      lab(0,2.88),lab(0,1.24),lab(0,-6.419),lab(2.061,-9.319),lab(2.061,-17.64),lab(-5.344,-22.217),
       [-6714.625,13500.125],[-6753.75,13558.625],[-6673.62,13569.83],[-6651.73,13523.61],
       [-6827.25,13512.15],[-6827.25,13531.7],[-6827.25,13563.22],[-6827.25,13576.37],
       [-6844.49,13512.06],[-6840.62,13512.06],[-6835.17,13512.06],[-6833.19,13531.71],
@@ -385,7 +410,7 @@ function geometry(level){
       const floor=ray(x,z,y+.27,down,.52)
       assert.ok(floor&&Math.abs(floor.point.y-y)<.032,'floor mismatch at '+[x,z,level])
     }
-    for(const [x,z] of [[-6827.25,13531.7],[-6721,12821],[-6594.84,12729],[-4963.6,11649],[-6475.93,13560.93]]){
+    for(const [x,z] of [...arcades,lab(2.061,-17.64),[-6827.25,13531.7],[-6721,12821],[-6594.84,12729],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
       const ceiling=ray(x,z,y+1.4,up,6)
       assert.ok(ceiling&&Math.abs(ceiling.point.y-data.soffit(x,z,y))<.12,'ceiling mismatch at '+[x,z,level,ceiling?.point.y,data.soffit(x,z,y)])

@@ -1,3 +1,4 @@
+import {facultyKeys,teachingDistrict} from './teaching-plan.js'
 import {promenade} from './promenade.js'
 import {studentCentre} from './student.js'
 import {firstField} from './first-field.js'
@@ -16,6 +17,7 @@ const key=(x,z)=>x+z*32768
 // The survey leaves several libraries unnamed. Use the first vertex of
 // the original ring to avoid claiming another campus with the same name.
 const rings=new Set([
+  ...facultyKeys,
   [-6877.125,13553.25],[-6943.125,13787],[-6937.125,13666],[-6943.625,13645.75],
   [-7180.25,13614.5],[-6267.625,13514.75],[-6269.5,13594.25],
   [-6541.5,13561.5],[-6393.125,13566.375],
@@ -44,5 +46,6 @@ export function installGuodu(data){
   shiguang(q)
   studentCentre(q)
   promenade(q)
+  teachingDistrict(q)
   return data.guodu=q
 }

@@ -29,6 +29,7 @@ export function deck(g,s){
 
 export function step(g,s){
   const {w,treads,rise}=s,n=g.level<0?1:ceil(w/7)
+  const stone=s.nosings?P.campusStep:P.tread
   const h=treads.length
   const x=-sin(s.angle),z=cos(s.angle),run=[x,z,x,z]
   for(let i=0;i<n;i++){
@@ -37,14 +38,18 @@ export function step(g,s){
     for(const {start,edge,t} of treads){
       const a=[u,l*t,edge],b=[v,r*t,edge]
       const c=[v,r*t,start],d=[u,l*t,start]
-      g.quad(P.tread,a,b,c,d,run,[1,1,.85,.85])
-      g.quad(P.tread,[u,l*(t+1/h),edge],[v,r*(t+1/h),edge],b,a,run,[.83,.83,.97,.97])
+      g.quad(stone,a,b,c,d,run,[1,1,.85,.85])
+      if(s.nosings){
+        const lip=([x,y,z],v)=>[x,y+.006,z+v]
+        g.quad(P.amber,lip(a,0),lip(b,0),lip(b,-.035),lip(a,-.035))
+      }
+      g.quad(stone,[u,l*(t+1/h),edge],[v,r*(t+1/h),edge],b,a,run,[.83,.83,.97,.97])
     }
   }
   for(const sign of [-1,1]){
     const x=sign*w*.5,t=rise(x)
     const back=-s.d/2,front=s.d/2
-    if(g.level>=1&&(w>2.9||sign<0)){
+    if(!s.nosings&&g.level>=1&&(w>2.9||sign<0)){
       for(let i=2;i<treads.length;i+=4){
         const {edge,t:at}=treads[i],a=x-sign*(w>2.9?.89:.283),y=rise(a)*(at+.5/h)
         g.wall(a-.117,y-.039,a+.117,y+.039,edge+.029,P.glow)

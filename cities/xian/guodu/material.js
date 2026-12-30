@@ -8,6 +8,11 @@ import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  walkwayGlass:paint(0x627c8f,.462,41,.526),
+  campusBrick:paint(0xa87e58,.17,3,.094),campusStep:paint(0xc4bcaf,.33,17,.211),
+  chalkBrick:paint(0xe2dacc,.214,35,.125),earth:paint(0x796b63,.147,36,.144),
+  porcelain:paint(0xdde2df,.307,1,.124),porphyry:paint(0xb2aca6,.37,37,.518),
+  siding:paint(0x156dc5,.22,38,.462),oxide:paint(0x233a3e,.166,0,.341),
   chalk:paint(0xe4dccb,.26,1,.094),understory:paint(0x556d3a,.11,34,.087),
   limestone:paint(0xdebf9d,.38,32,.18),mosaic:paint(0xc6b49e,.17,33,.23),
   lacquer:paint(0xe53547,1.23,0,.41),enamel:paint(0x247ec8,1.14,0,.28),
@@ -146,6 +151,18 @@ const surface=/* glsl */`
     base=mix(base,vec3(.81,.78,.68),max(border.x,border.y));
     k=1.;
   }
+  bool thinBrick=k==35.,earth=k==36.;
+  if(thinBrick)k=3.;
+  if(earth)k=2.;
+  if(k==37.){
+    vec3 grain=texture2D(aggregate,uvw*vec2(8.73,13.73)).gbr-.5;
+    base*=clamp(1.+grain.r*3.3+grain.b*4.8+coarse.r*.47,.23,2.66);
+    rough=.006*grain.g;
+  }
+  if(k==38.){
+    vec2 joint=score(uvw/vec2(1.361,1.174),vec2(.0076));
+    base*=1.-.62*max(joint.x,joint.y);
+  }
   bool limestone=k==32.;
   if(limestone)k=2.;
   if(k==33.){
@@ -161,7 +178,8 @@ const surface=/* glsl */`
   }
   if(stepStone)k=5.;
   bool slab=k==5.;
-  bool gymGlass=k==26.;
+  bool walkway=k==41.;
+  bool gymGlass=k==26.||walkway;
   bool glass=k==9.||k==16.||k==20.||gymGlass;
   vec3 lamp=vec3(1.,.795,.53);
   if(k==22.){
@@ -202,13 +220,14 @@ const surface=/* glsl */`
     base*=clamp(1.+speck.r*.38+coarse.g*.55,.61,1.38);
     rough=.017*speck.g;
     if(k>1.){
-      vec2 stone=limestone?vec2(.931,.331):vec2(1.195,.89);
+      vec2 stone=earth?vec2(.549,.287):limestone?vec2(.931,.331):vec2(1.195,.89);
       vec2 q=(roofTile?bay:uvw)/(slab?vec2(.824,.612):k==2.?stone:k==3.?vec2(.235,.081):vec2(.219,.347));
-      if(k==3.)q.x+=.5*mod(floor(q.y),2.);
+      if(thinBrick)q=uvw/vec2(.181,.063);
+      if(k==3.||earth)q.x+=.5*mod(floor(q.y),2.);
       vec2 seams=score(q,k==3.?vec2(.023,.059):k==4.?vec2(.047,.066):vec2(.0065,.007));
       float joint=max(seams.x,seams.y);
       float tone=(patina(floor(q))-.5)*(1.-smoothstep(.24,.88,length(fwidth(q))));
-      base*=1.+tone*.159-(k==3.?-.26:.43)*joint;
+      base*=1.+tone*.159-(thinBrick?.695:k==3.?-.26:.43)*joint;
       rough-=joint*.008;
       if(k==4.){
         float rib=cos(q.x*6.283185)*(1.-smoothstep(.16,.4,fwidth(q.x)));
@@ -273,6 +292,16 @@ const surface=/* glsl */`
       base*=1.-.59*sgNight;
     }
     if(k==16.)base=mix(base,vec3(.695,.625,.495),bar);
+    if(walkway){
+      float wall=1.-smoothstep(.009,.016,abs(q.y-.742));
+      float sash=max(wall,bar);
+      base=mix(base,vec3(.018,.033,.041),sash);
+      float row=step(.613,patina(vec2(floor(bay.x),1.)));
+      vec2 box=(q-vec2(.52,.593))*vec2(1.,3.64);
+      float radius=length(box),w=min(.12,length(fwidth(box)));
+      float ceilingDisc=1.-smoothstep(.093-w,.104+w,radius);
+      roomLight+=row*vec3(1.,.917,.631)*(2.18*ceilingDisc+.422*exp(-24.*radius*radius));
+    }
     lit=k==16.?.143:gymGlass?.199:.065;
   }
   diffuseColor.rgb=base*colorant.a*(1.-sgWet*(slab?.26:.093));

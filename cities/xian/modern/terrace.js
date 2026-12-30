@@ -2,9 +2,9 @@ import {frame,at,oval,rectangle} from './plan.js'
 import {METAL,WARM} from './finishes.js'
 
 const {sin,cos,PI}=Math
-const wood=0x604032,canvas=0xe1bd8b,legs=0x4b3830
+const wood=0x604032,legs=0x4b3830
 
-function table(site,x,z,a){
+export function table(site,x,z,a,canvas=0xe1bd8b){
   const grade=site.data.land(x,z)+.1-site.y
   const axis=frame(x,z,a),center=[x,z]
   site.block(oval(x,z,.581,8),0,grade+.81)

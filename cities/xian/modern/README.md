@@ -122,3 +122,80 @@ copies of listings or photographs.
 [park]: https://github.com/midouzha/Article-crawler/blob/629bd85f2822d19f59f0ec52ac3bae51be75d3f9/results/经典宣传活动策划案2.txt
 [towers]: https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/audit/heights_report.md
 [listing]: https://github.com/BigLiuH/Second-hand-housing-information-query-and-prediction-system/blob/a888fb7d0a3eb04713d6716eb2652f953ddc7783/Project2/源代码及数据/西安.csv
+
+## Dadu Hui, Keji Road
+
+The [shopping street photograph][dadu-photo] shows an open south entrance, a
+sloping cafe roof, cyan strips between projecting signs, and two apartment
+blocks behind the cafe. The [accompanying guide][shopping-guide] places the
+complex northwest of the Keji Road and Gaoxin 4th Road junction. The image
+has no GPS tag. The [cafe
+location](https://www.openstreetmap.org/node/9009899638) and [Duhui Mall
+outline](https://www.openstreetmap.org/way/973493159) come from the survey.
+Ways 973493160 through 973493169, 989908776, 991636984 and 991636985 locate
+the numbered buildings and detached shops.
+
+Look north, slightly east, near (−5019.45, 2523.44) on the plaza. The gap
+between buildings 1 and 2 should appear above the cafe. A perspective fit to
+these edges gives a cafe ridge near 13 m and a commercial roof near 25 m.
+Both are estimates. A long supplementary footprint across the entrance would
+hide the shops and block the walk. The reconstruction omits this footprint.
+The neighbouring kiosk remains in place. An unnamed outline at (−5007.5,
+2352.125) has an estimated roof near 47 m that obscures the gap. We keep its
+footprint and give it two storeys like the surrounding pavilions.
+
+[The design account](https://www.sohu.com/a/386048567_120139690) describes
+an L-shaped walk between seven towers. The [office
+directory](https://www.gaoxindaduhui.cn/) and a [tenant in
+7B](https://tangent.com.cn/lxwm) support a high west wing. The office and
+hotel roofs near 98 m are estimates based on [reported floor
+counts](https://m.fang.com/xiaoqu/xian-3611066000.html). The survey locates
+the outer walls. Setbacks above the shops are approximate.
+
+Window displays have separate counter and back wall depths. The shops are
+closed to the player. Finishes, counters, equipment, umbrellas, decorative
+lighting, individual storefront widths and most tower heights are estimates.
+The signs mix generic names with mapped and photographed tenants. Their
+positions and current operation are unverified. Run `node
+test/xian-gaoxin.mjs` to check the walk, building collisions, sight lines
+and roof heights at each distance.
+
+## T11 Block, Tangyan Road
+
+The [mall at 11 Tangyan Road](https://www.openstreetmap.org/way/988359466)
+includes both sides of an east-west street. A recessed western entrance and
+the gap between the six towers in ways 988359467 through 988359472 suggest
+the axis. A [phone shop](https://www.openstreetmap.org/node/9135694536) and
+[restaurant](https://www.openstreetmap.org/node/9135694532) face each other
+across the western half. The walk continues under the bridge to Fenglin
+Road.
+
+The [leasing profile](https://www.sych100.com/h-nd-88.html?groupId=-1)
+locates the six towers between Tangyan and Gaoxin 5th (Fenglin) roads. It
+lists three retail floors above ground and one below. Only the three above
+ground appear here.
+
+The [night photograph][gallery-photo] has no camera coordinates. It shows
+the lettering over a curved gallery, a lit sculpture and seating under
+burgundy umbrellas. Look east near (−5260, 3274) or fly to about 8 m above
+the paving near (−5247, 3263). The bridge position near towers C and D,
+profile, 9 m clearance, sculptural ribs and pattern of light on the paving
+are interpretations of that view. The model does not establish when or how
+long the display was in place.
+
+The survey gives both A and B 41 levels and 200 m. The [office
+directory](https://www.heshengjingguang.cn/) identifies A as the only
+41-storey tower. The [property
+listing](https://m.fang.com/xiaoqu/xian-3611095130.html) puts building 1 at
+about 200 m. The model uses 169.9 m for A and leaves the survey intact. The
+[steel contractor](https://www.hxss.com.cn/newsshow/602.html) gives this
+structural height. A [2021 case study, page 72][tower-case] gives the same
+building height for the completed 41-storey building 1. It lists the site at
+13 Tangyan Road. We match A to building 1 by its floor count. The height of
+any crown above the roof remains uncertain. B through F use about 100 m
+each, following the property listing. The stores have window displays only.
+
+[dadu-photo]: https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/shopping7.jpg
+[shopping-guide]: https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/shopping2.html
+[gallery-photo]: https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/shopping9.jpg
+[tower-case]: https://24959527.s21i.faiusr.com/61/ABUIABA9GAAgyYiuhQYokMC6ogE.pdf#page=72

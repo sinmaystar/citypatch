@@ -77,16 +77,32 @@ export function landing(p,x,z,h,r,letter=true){
   }
 }
 
+function coolerRow(x,z,n,a){
+  const axis=frame(x,z,a)
+  return Array.from({length:n},(_,i)=>{
+    const point=at(axis,(i-(n-1)/2)*3.24,0)
+    return {base:rectangle(...point,2.91,4.8,a),top:frame(...point,a)}
+  })
+}
+
+function rotors(p,row,h){
+  if(p.level<1)return
+  for(const unit of row)for(const d of [-1,1]){
+    const rotor=at(unit.top,0,1.12*d)
+    p.prism(oval(...rotor,.93,10),h+1.64,h+1.73,METAL,dark)
+    if(p.level===2)p.prism(oval(...rotor,.31),h+1.73,h+1.87,METAL,rail)
+  }
+}
+
 export function coolers(p,x,z,h,n,a=0){
   if(p.level<0)return
-  const axis=frame(x,z,a)
-  for(let i=0;i<n;i++){
-    const point=at(axis,(i-(n-1)/2)*3.24,0)
-    p.prism(rectangle(...point,2.91,4.8,a),h,h+1.64,LOUVRE,rail,1,1,0xb3b7b6)
-    if(p.level>=1)for(const d of [-1,1]){
-      const rotor=at(frame(...point,a),0,1.12*d)
-      p.prism(oval(...rotor,.93,10),h+1.64,h+1.73,METAL,dark)
-      if(p.level===2)p.prism(oval(...rotor,.31),h+1.73,h+1.87,METAL,rail)
-    }
-  }
+  const row=coolerRow(x,z,n,a)
+  for(const unit of row)p.prism(unit.base,h,h+1.64,LOUVRE,rail,1,1,0xb3b7b6)
+  rotors(p,row,h)
+}
+
+export function roofPlant(site,x,z,h,n,a=0){
+  const row=coolerRow(x,z,n,a)
+  for(const unit of row)site.solid(unit.base,h,h+1.64,LOUVRE,rail,1,1,0xb3b7b6)
+  return p=>rotors(p,row,h)
 }

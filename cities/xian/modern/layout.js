@@ -1,5 +1,6 @@
 import {contains,key} from '../../../src/engine/survey/data.js'
 import {annex,cityGate,wing} from './gate.js'
+import {daduParcels} from './dadu.js'
 import {forum} from './forum.js'
 import {greenland} from './greenland.js'
 import {finance,railway,yongli,yongwei} from './jinye.js'
@@ -14,6 +15,7 @@ import {shidaiPlot} from './changan.js'
 import {apartment} from './apartment.js'
 import {chongli} from './chongli.js'
 import {Site} from './plan.js'
+import {t11Parcels} from './t11.js'
 import {theatre} from './theatre.js'
 import {television,museum,science} from './television.js'
 
@@ -23,6 +25,7 @@ const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  ...daduParcels,...t11Parcels,
   [-7224.5,10236.625,shidai],[-6809.125,10219.5,chongli],
   [-11165.375,13473.5,theatre],
   [-16207.125,145.5,silk],
@@ -70,7 +73,7 @@ export function claimsModern(f){
 }
 
 export function installModern(data){
-  const tiles=new Map(),trees=[],squares=new Map(),mirrors=[]
+  const tiles=new Map(),trees=[],squares=new Map(),mirrors=[],paths=[]
   let lake
   const nearby=(x,z)=>squares.get(key(floor(x/256),floor(z/256)))
   function parcel(x,z){
@@ -103,6 +106,9 @@ export function installModern(data){
     tiles.get(id).push(site)
     trees.push(...site.trees)
     mirrors.push(...site.mirrors)
+    for(const [x,z,u,v,spacing] of site.paths??[]){
+      paths.push({from:[x,z],to:[u,v],spacing,open:8,close:23,kind:'market',social:true,pavement:true})
+    }
     for(const yard of site.yards){
       const {x,z,w,d,c,s}=yard
       const r=(abs(c*w)+abs(s*d))/2,t=(abs(s*w)+abs(c*d))/2
@@ -120,5 +126,5 @@ export function installModern(data){
     const top=plot.deck?plot.deck.roofY(x,z):data.land(x,z)+.1
     return top<=upTo?max(top,y):y
   }
-  return data.modern={tiles,trees,reserve,surface,mirrors,lake}
+  return data.modern={tiles,trees,reserve,surface,mirrors,lake,paths}
 }

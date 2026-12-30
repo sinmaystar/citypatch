@@ -1,8 +1,9 @@
 import {ShapeUtils,Vector2} from 'three'
 import {Shell} from '../blocks/mesh.js'
 import {at,oval,rectangle} from './plan.js'
-import {METAL,PLAQUE,PAVING,WARM} from './finishes.js'
+import {METAL,PLAQUE,COURT,PAVING,WARM} from './finishes.js'
 import {glazing,letterSpan} from './material.js'
+import {Displays} from './displays.js'
 import words from './signs.json' with {type:'json'}
 
 const {ceil,hypot,round,max}=Math
@@ -73,7 +74,7 @@ class Facade extends Shell{
       this.trim(oval(x,z,.22),y-.48,.055,0xc7a466)
     }
   }
-  pavingVertex(x,y,z,kind,tint){
+  pavingVertex(x,y,z,kind,tint,mesh=this){
     let brightness=.022,ambient=1
     for(const pool of this.site.pools){
       const t=1-((x-pool.x)**2+(z-pool.z)**2)*pool.scale
@@ -81,16 +82,16 @@ class Facade extends Shell{
       brightness+=pool.night*t**3
       ambient*=1-pool.shade*t*t
     }
-    this.vertex(x,y,z,0,1,0,kind,tint,ambient,brightness)
+    mesh.vertex(x,y,z,0,1,0,kind,tint,ambient,brightness)
   }
-  paving(yard){
+  paving(yard,mesh){
     const {w,d,kind=PAVING,tint=0xa8a29a}=yard,spacing=this.level>0?2.64:7
     const n=ceil(w/spacing),m=ceil(d/spacing)
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
       const [x,z]=at(yard,(i/n-.5)*w,(j/m-.5)*d)
-      const k=this.pos.length/3
-      this.pavingVertex(x,this.site.data.land(x,z)+.1,z,kind,tint)
-      if(i&&j)this.indices.push(k-1,k,k-n-1,k-n-1,k-n-2,k-1)
+      const k=mesh.pos.length/3
+      this.pavingVertex(x,this.site.data.land(x,z)+.1,z,kind,tint,mesh)
+      if(i&&j)mesh.indices.push(k-1,k,k-n-1,k-n-1,k-n-2,k-1)
     }
   }
 }
@@ -98,19 +99,20 @@ class Facade extends Shell{
 export function drawModern(root,data,tile,level,uniforms){
   const sites=data.modern.tiles.get(tile.id)
   if(!sites)return
-  const panel=new Facade(level)
+  const panel=new Facade(level),displays=new Displays()
   for(const site of sites){
     panel.site=site
     if(level>=0){
-      for(const yard of site.yards)if(!yard.deck)panel.paving(yard)
+      for(const yard of site.yards)if(!yard.deck)panel.paving(yard,yard.kind===COURT?displays:panel)
       for(const post of site.posts)panel.post(post)
     }
     for(const {ring,lo,hi,kind,color,rows,bay,roof} of site.parts){
       if(level<0&&hi<3)continue
       panel.prism(ring,lo||-2,hi,kind,color,rows,bay,roof)
     }
-    site.detail?.(panel)
+    site.detail?.(panel,displays)
   }
+  displays.mount(root,uniforms,level)
   if(!panel.indices.length)return
   panel.put(root,glazing(uniforms,data.modern),level)
   root.children.at(-1).name='Xi’an towers'

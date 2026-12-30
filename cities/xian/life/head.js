@@ -54,16 +54,16 @@ function fringe({surface,middle}){
     const edge=S(abs(s-.51),.285,.51)
     const part=falloff(s-.328,.078)
     const a=(s-.5)*2.841-(.319+.198*t)*(1-t)+.07*sin(t*PI)*sin(5*s)
-    const limit=1.208+.093*sin(6.2*s-2.66)-.179*part+.062*sin(13*s)+.031*sin(51*s)+.229*edge
+    const limit=1.207+.07*sin(6.2*s-2.66)-.141*part+.044*sin(13*s)+.037*sin(51*s)+.169*edge
     const phi=.251+t*(limit-.251)
     const wave=.0025*cos(56*s+.73*t)+.0019*sin(37*s)
-    const lift=(.009*sin(t*PI)+.0057-.009*part+wave)*S(t,0,.36)+relief
+    const lift=(.007*sin(t*PI)+.0048-.007*part+wave-.008*edge*t*t)*S(t,0,.36)+relief
     const x=(.082+lift-.006*edge*t)*sin(a)*sin(phi)-.011*(1-t)**2
     const y=.011+(.106+lift)*cos(phi)
     const z=.006-(.108+lift)*cos(a)*sin(phi)
     return [x,y,z,.941+wave*43-.246*part,undefined,.094+.256*s+.0027*sin(8*t+31*s),t]
   }
-  surface(11,middle?14:38,middle?5:10,(u,t)=>guide(1-u,t),false)
+  surface(11,middle?17:38,middle?5:10,(u,t)=>guide(1-u,t),false)
   if(!middle)for(let i=0;i<51;i++){
     const fine=i>=28
     const stop=.976+(fine?.154:.109)*sin(i*4.091)**2

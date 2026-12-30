@@ -151,15 +151,25 @@ const deform=`
     transformed.x*=mix(1.,palette(11).z*(1.004+jaw*(.029+.045*lower)),skull);
     transformed.y*=1.+skull*shape*.024;
     float chin=smoothstep(.014,.121,-position.y)*smoothstep(-.018,.072,-position.z);
-    transformed.y+=chin*(.009+.0037*cut.w);
+    transformed.y+=chin*(.009+.0047*cut.w-.0036*jaw);
+    // Move complete sockets, including the eyelids and frames, so
+    // variation in eye spacing does not open a hole at a blink.
+    float x=abs(position.x);
+    float orbit=(1.-smoothstep(.012,.034,abs(position.y)))*smoothstep(.032,.068,-position.z);
+    float bridge=smoothstep(.003,.021,x)*(1.-smoothstep(.048,.081,x));
+    transformed.x+=sign(position.x)*orbit*bridge*.0035*cut.z;
+    transformed.y+=orbit*bridge*position.x*.033*shape;
+    float smile=1.-smoothstep(.006,.023,abs(position.y+.069));
+    transformed.x*=1.+chin*smile*(.072*cut.z-.051*shape);
+    transformed.y+=chin*smile*.0031*cut.z*smoothstep(.009,.023,x);
     float mask=1.-smoothstep(.011,.038,abs(position.y+.08));
     transformed.x*=1.+chin*(.032*shape+.043*cut.w)*mask;
     transformed.z+=chin*(.0042*jaw-.0024*shape);
     if(swatch==11.){
       float ends=1.-smoothstep(.022,.104,position.y);
       float shortCut=step(1.5,cut.x);
-      float swept=1.-smoothstep(.016,.081,abs(position.x));
-      transformed.y+=ends*(.008*cut.w-.002+shortCut*(.015-.024*swept));
+      float swept=1.-smoothstep(.008,.079,abs(position.x-.019*cut.w));
+      transformed.y+=ends*(.008*cut.w-.002+shortCut*(.013-.011*swept));
       transformed.x+=ends*(.004*shape-.005*shortCut)*swept;
     }
     if(swatch==12.){
@@ -179,7 +189,9 @@ const deform=`
     if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||swatch==7.&&cut.y!=0.||
        swatch==13.&&cut.y!=2.||swatch==14.&&cut.y!=0.)transformed=vec3(0.);
     transformed.z*=mix(1.,.52+.48*palette(11).z,skull);
-    transformed*=1.+.109*palette(14).w;
+    float child=palette(14).w;
+    transformed.xz*=1.+child*vec2(.134,.102);
+    transformed.y*=1.+child*(.139-.107*lower);
   }
   if(swatch==1.&&(jointID.x==11.&&palette(13).x>0.||jointID.x==13.&&palette(13).x==0.))
     transformed=vec3(0.);
@@ -220,7 +232,7 @@ const deform=`
     if(palette(13).w>=0.)transformed.y=-palette(14).z;
     transformed.y*=1.+.147*palette(12).w;
   }
-  if((swatch==8.&&palette(8).a<.5)||(swatch==10.&&palette(10).a<.5))transformed=vec3(0.);
+  if(((swatch==8.||swatch==26.)&&palette(8).a<.5)||(swatch==10.&&palette(10).a<.5))transformed=vec3(0.);
   transformed=(bone*vec4(transformed,1.)).xyz;
   if(swatch==9.&&palette(13).w>=0.&&palette(13).w!=11.)transformed=bone[3].xyz;
   else if(swatch==9.||swatch>=18.&&jointID.x==0.&&position.y<.079&&palette(13).w<0.){
@@ -249,7 +261,7 @@ const tint=`
   if(swatch==16.||swatch==19.||swatch==20.)dye=7;
   if(swatch==18.||swatch==24.)dye=3;
   if(swatch==21.)dye=10;
-  if(swatch==22.||swatch==25.)dye=0;
+  if(swatch==22.||swatch==25.||swatch==26.)dye=0;
   if(swatch==23.)dye=9;
   if(swatch==1.&&jointID.x>=10.&&palette(14).z>0.&&palette(13).y>0.)dye=10;
   vColor.rgb*=palette(dye).rgb;
@@ -364,11 +376,17 @@ const pigment=`
       float foldLine=1.-smoothstep(.26,2.11,abs(y-6.42+eye*eye*.017));
       float orb=1.-smoothstep(6.,16.,abs(eye));
       diffuseColor.rgb*=1.-fore*orb*((.061+.186*age)*lowerLid+.166*foldLine);
+      float shade=smoothstep(19.,55.,y+.19*x);
+      float ridge=smoothstep(46.,73.,x)*(1.-smoothstep(22.,68.,abs(y)));
+      diffuseColor.rgb*=1.-fore*(.172*shade+.114*ridge);
       float smileLine=1.-smoothstep(.24,4.9,abs(x-17.+(y+42.)*.421));
       smileLine*=smoothstep(38.,52.,-y)*(1.-smoothstep(59.,83.,-y));
       float lipTone=1.-smoothstep(.43,4.62,abs(lips.y-3.9));
       diffuseColor.rgb*=1.-fore*(.237*age*smileLine+.181*lipTone*mouth);
       diffuseColor.rgb*=1.+fore*vec3(.068,-.058,-.049)*tinge;
+      float lipEdge=1.-smoothstep(.021,.994,length(vec2(lips.x/27.,lips.y/9.)));
+      float catchLight=1.-smoothstep(.97,3.91,length(vec2(lips.x*.33,lips.y+4.)));
+      diffuseColor.rgb+=fore*lipEdge*catchLight*vec3(.083,.061,.048);
       float beardZone=smoothstep(47.,82.,-y)*(1.-smoothstep(111.,127.,-y));
       float growth=beardZone*(1.-fitted)*(1.-mouth)*(.201+.6*age);
       diffuseColor.rgb*=1.-growth*(.116+1.21*dermis.r);

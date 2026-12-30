@@ -90,6 +90,7 @@ export function dress(actor,season=0){
   if(plaid||polo)palette[27]=plaid?7:8
   palette[43]=courier||cut.satchel&&rand()<.41?1:0
   palette[35]=+(rand()<(cut.specs??0))
+  if(style===2||style===4||style===22)palette[35]=+(seed%13<5)
   palette[46]=body.height/body.width
   palette[47]=+body.fitted
   const part=rand()
@@ -304,9 +305,18 @@ function shapeClothing(geometry,style,start,cut,season){
     }else if(style===11&&i<start&&joint===1&&y>.007&&(slot===6||slot===0)){
       c.setX(i,15)
       if(slot===6)gain=.217
+    }else if(joint===1&&slot===0&&(style===2||style===4||style===22)){
+      // On the close mesh white ink is shared by the corneas and
+      // lenses. Leave eyelids and cap stitching when hiding the frames.
+      if(!comb||comb.getX(i)<-4||comb.getX(i)===0&&y<.025)c.setX(i,26)
     }else if(joint===1&&slot===2&&comb){
       const flow=comb.getY(i)
       if(flow>=3&&flow<5)c.setX(i,14)
+      else if(style===2||style===22){
+        const cap=1-.087*S(y,.022,.061)
+        x*=cap
+        z*=cap
+      }
     }else if(joint===0&&slot===3&&i<start){
       const a=Math.atan2(x,z)
       const drape=(1-S(y,.048,.285))*(cut.drop??0)

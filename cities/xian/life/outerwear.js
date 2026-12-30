@@ -20,6 +20,7 @@ const wool=[0x5f534d,0x30333b,0x6e655d,0xb09a88,0x1f293d,0x3c4148,0x424349,0x655
 const work=[0x353441,0x273344,0x303942,0x463849,0x49333b,0x333539]
 const jacket=[0x314555,0xc5b6a9,0x214452,0x712f36,0xe7dbc8,0x415880,0x8a4c43,0x8f9990,0x384442,0x696759]
 const fitted=[0x927c72,0xd2c1ba,0x9e2534,0x343344,0x3f3e45,0x774349,0x976755,0xe5dacf]
+const cotton=[0xd77959,0xf0e9df,0x5b8c9e,0xecc698,0xf1d9c6,0x274a6b,0x638d82,0xd5d7dd,0xb34541]
 const snow=[0xd9a1a8,0xe8c9bf,0x58759b,0x983937,0x598e92,0xcd8158]
 const knit=[0x524750,0xb6a492,0xc3c5c8,0x313c56,0x8a3542,0xb3926a,0x637880,0x403e48,0x2d343b]
 const slacks=[0x25252f,0x292d38,0x30333b,0x4b4f5e,0x27262b,0x4a5972,0x212632,0x343f51]
@@ -60,9 +61,22 @@ export function extraLayers(state,actor,season){
     p[59]=1
   }
   const cut=patterns[style]
-  if(!season||!cut)return
+  if(!cut||!season&&!child)return
   const rng=random(seed^718039),pick=swatches=>swatches[Math.floor(rng()*swatches.length)]
   const dye=(slot,c)=>colour.set(c).toArray(p,slot*4)
+  if(child&&style===4)p[35]=0
+  if(!season){
+    const top=pick(cotton)
+    dye(3,top)
+    if(style===11){
+      dye(9,top)
+      p[27]=19
+    }else if(style!==3&&style!==17){
+      p[27]=pick([0,1,2,3,4,4,17])
+      dye(10,colour.set(top).g>.36?0x20425f:0xf1ebdd)
+    }
+    return
+  }
   const winter=season===2,courier=cut.rider&&!personal
   const suit=child?snow:cut.apron?work:cut.lapel?wool:
     !winter||cut.sport?jacket:state.fitted?fitted:cloth

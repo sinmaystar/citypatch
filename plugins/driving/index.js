@@ -341,6 +341,7 @@ export function create(ctx,{fleet,geometry}){
     draw:(c,w,h)=>active&&drivingHUD(c,w,h,active,bays,ctx.touch,guide()),
     ambientDraw:(c,w,h,claim)=>parkedLabels(c,w,h,ctx,cars,claim),
     get keys(){
+      if(active?.rider?.crossing)return msg('boarding')
       if(active?.rear)return msg('rearRelease')
       return msg('controls')
     },
@@ -369,7 +370,10 @@ export function create(ctx,{fleet,geometry}){
     roadSound,audio:motionAudio(ctx,roadSound,drivingVoice),
     summary:()=>record.record.trips.metres?msg('tripDistance',{metres:record.record.trips.metres}):'',
     record:()=>structuredClone(record.record),
-    status:()=>active?[msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames(active.spec)[active.view]}),guide()].filter(Boolean).join(' · '):'',
+    status:()=>active?[
+      msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames(active.spec)[active.view]}),
+      active.rider?.crossing&&msg('boarding'),guide()
+    ].filter(Boolean).join(' · '):'',
     get state(){
       return {active:active?.spec.id??null,view:active?.view??null,speed:active?.speed??null,
         yaw:active?.yaw??null,yawRate:active?.motor?.yawRate??0,

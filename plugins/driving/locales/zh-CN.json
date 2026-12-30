@@ -29,6 +29,7 @@
   "controls": "W S 油门和倒车　A D 转向　F 视角　K 后视　J 喇叭　Q 手刹　空格 制动　E 下车",
   "tripDistance": "行驶 {metres} 米",
   "roadStatus": "{speed} km/h · {view}",
+  "boarding": "正在上车",
   "nextTurn": "{metres} 米后{direction} · {name}",
   "nextLeft": "左转",
   "nextRight": "右转",

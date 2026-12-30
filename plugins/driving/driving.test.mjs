@@ -337,6 +337,7 @@ test('door crossing keeps the car parked, including when a camera change is requ
   api.view()
   let frames=0,opened=false
   while(handle.crossing&&frames++<230){
+    assert(api.status().includes(msg('boarding')))
     step(['KeyS'])
     opened||=Math.abs(model.userData.state.hinge.value.w)>.8
     assert.equal(api.body.position.distanceTo(origin),0)
@@ -344,6 +345,7 @@ test('door crossing keeps the car parked, including when a camera change is requ
     if(handle.crossing)assert.equal(api.firstPerson,false)
   }
   assert(opened&&frames>30&&!handle.crossing)
+  assert(!api.status().includes(msg('boarding')))
   assert.equal(model.userData.state.hinge.value.w,0)
   assert.equal(city.events.length,0)
   assert.equal(api.firstPerson,true)

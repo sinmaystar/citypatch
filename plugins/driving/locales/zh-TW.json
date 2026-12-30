@@ -29,6 +29,7 @@
   "controls": "W S 油門和倒車　A D 轉向　F 視角　K 後視　J 喇叭　Q 手煞車　空白鍵 煞車　E 下車",
   "tripDistance": "行駛 {metres} 公尺",
   "roadStatus": "{speed} km/h · {view}",
+  "boarding": "正在上車",
   "nextTurn": "{metres} 公尺後{direction} · {name}",
   "nextLeft": "左轉",
   "nextRight": "右轉",

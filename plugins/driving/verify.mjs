@@ -325,22 +325,27 @@ async function exitWithRearViewHeld(ui){
 }
 
 async function checkBoarding(ui){
-  const {p,action,report,mobile}=ui
-  const sample=()=>p.evaluate(()=>new Promise(resolve=>{
+  const {p,action,report,mobile,locale}=ui
+  const label={en:'Getting in','zh-CN':'正在上车','zh-TW':'正在上車'}[locale]
+  const sample=()=>p.evaluate(label=>new Promise(resolve=>{
     const start=performance.now(),speeds=[]
+    let crossing=0
     function frame(){
       const status=document.querySelector('#play-status')?.textContent??''
       const speed=status.match(/(\d+) km\/h/)
-      if(speed)speeds.push(Number(speed[1]))
-      if(performance.now()-start>=350)resolve(speeds)
+      if(speed){
+        speeds.push(Number(speed[1]))
+        if(status.includes(label))crossing++
+      }
+      if(performance.now()-start>=350)resolve({speeds,crossing})
       else requestAnimationFrame(frame)
     }
     requestAnimationFrame(frame)
-  }))
-  let speeds
+  }),label)
+  let result
   if(!mobile){
     await action('attempt to reverse during boarding',()=>p.keyboard.down('s'))
-    try{speeds=await sample()}
+    try{result=await sample()}
     finally{await action('release S',()=>p.keyboard.up('s'))}
   }else{
     const box=await p.locator('#stick').boundingBox()
@@ -353,13 +358,15 @@ async function checkBoarding(ui){
         await touch('touchStart',0)
         await touch('touchMove',.32)
       },'#stick')
-      speeds=await sample()
+      result=await sample()
     }finally{
       await action('release the stick',()=>touch('touchEnd'))
       await session.detach()
     }
   }
-  report.effects.boarding={samples:speeds.length,maxSpeed:Math.max(...speeds)}
+  const {speeds,crossing}=result
+  report.effects.boarding={samples:speeds.length,crossing,maxSpeed:Math.max(...speeds)}
+  assert(crossing>0,'Reverse input missed the door crossing')
   assert(speeds.length>0&&speeds.every(v=>v===0),'The car moved during boarding')
 }
 
@@ -399,9 +406,11 @@ async function drive(ui,{garage=false,pedals=false,seat=text[ui.locale].seat,tim
   assert.equal((await road())?.count??0,0)
   await snap('pickup')
   await interact()
+  // Waiting for two UI round trips can outlast the door animation on a
+  // software rasterizer. Start the input first and observe both signals.
+  await checkBoarding(ui)
   await show('#walk.in-activity')
   await state(p,expected.chase)
-  await checkBoarding(ui)
   await toggle()
   await state(p,seat,timeout)
   if(mobile)await touchControls(ui)

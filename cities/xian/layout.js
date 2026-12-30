@@ -109,6 +109,7 @@ class Xian extends Survey{
     return y
   }
   roadY(f,x,z){
+    if(f.crossingHeight)return f.crossingHeight(x,z)
     if(f.zhongnanProfile)return f.zhongnanProfile(x,z)
     if(f.cuihuaProfile)return f.cuihuaProfile(x,z)
     if(f.profile)return bridgeLevel(this,f,x,z)

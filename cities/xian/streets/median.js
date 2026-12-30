@@ -1,5 +1,6 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {bitumen} from '../render/finishes.js'
+import {junction} from '../xiaozhai/islands.js'
 import {blossoms} from './flowers.js'
 
 const {max,min,sin}=Math
@@ -78,7 +79,7 @@ function seams(k,p,detail){
   const {a,b,lane,rail}=p
   const width=q=>q.width*.5+.096
   const at=(q,s)=>point(q,s*width(q),-.005)
-  if(!p.approach)k.bed.band(0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.across?a.x:a.z,b.across?b.x:b.z,width(a),0,7,0)
+  if(!p.approach)k.bed.band(p.asphalt??0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.across?a.x:a.z,b.across?b.x:b.z,width(a),0,7,0)
   if(!detail||lane!==1||!rail)return
   for(const s of sides){
     const ink=(q,d)=>point(q,s*(min(.531,q.width*.38)+d),.04)
@@ -119,6 +120,7 @@ export function drawDividers(root,data,tile,level,u,k){
   if(!items)return
   const close=level===2,green=new CityKit()
   k.mark=new CityKit()
+  junction(data,tile,k.bed)
   for(const f of data.avenue.cabinets)if(f.left>=tile.x&&f.left<tile.x+256&&f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)
   for(const p of items){
     seams(k,p,level>0)

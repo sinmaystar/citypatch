@@ -7,6 +7,7 @@ import {findArrival,searchSurvey} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
+import {drawXiaozhai} from '../../cities/xian/xiaozhai/view.js'
 import {drawPaving} from '../../cities/xian/streets/paving.js'
 import {drawRoundabout} from '../../cities/xian/streets/plaza.js'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
@@ -383,7 +384,16 @@ for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
 // stairways must meet the loop without a railing or a raised end cap.
 const crossing=data.ways.find(f=>f.name==='小寨人行天桥')
 assert.ok(crossing)
-for(const f of [crossing,...[39550,39551,39552,39553,39555,39556,39558,39559,39564,39565,39570,39574,39594,39595,39596,39599].map(i=>data.ways[i])]){
+const elevated=data.ways.filter(f=>f.crossingHeight)
+assert.ok(elevated.includes(crossing))
+assert.equal(elevated.length,22)
+assert.equal(elevated.filter(f=>f.flags===16).length,4)
+const pedestrianBridge=new Group()
+drawXiaozhai(pedestrianBridge,data,data.tile(-88,4060),2,{})
+pedestrianBridge.updateMatrixWorld()
+const slab=pedestrianBridge.children[0]
+const down=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+for(const f of elevated){
   const vertices=Array.from({length:f.pts.length/2},(_,i)=>[f.pts[2*i],f.pts[2*i+1]])
   for(let pass=0;pass<2;pass++){
     const [x,z]=vertices[0],p={x,z,y:data.roadY(f,x,z)}
@@ -395,6 +405,11 @@ for(const f of [crossing,...[39550,39551,39552,39553,39555,39556,39558,39559,395
         assert(!space.move(p,dx/steps,dz/steps,.34,1.76,.18),'Obstructed stair at '+[p.x,p.z])
         p.y=space.ground(p.x,p.z,old+.18)
         assert(Math.abs(p.y-old)<.123,'Step between ways at '+[p.x,p.z])
+        if(!pass&&k===Math.floor(steps/2)&&p.y>data.land(p.x,p.z)+.175){
+          down.ray.origin.set(p.x,p.y+.26,p.z)
+          const hit=down.intersectObject(slab)[0]
+          assert.ok(hit&&Math.abs(hit.point.y-p.y)<.115,'Missing tread or deck at '+[p.x,p.z])
+        }
         assert(Math.abs(p.y-data.roadY(f,p.x,p.z))<.15,'Fell off bridge at '+[p.x,p.z])
       }
     }
@@ -411,6 +426,32 @@ for(const x of [-101,-74]){
   const on={x,z,y:deck}
   for(let i=0;i<9;i++)space.move(on,0,.14,.34,1.76,.18)
   assert(on.z-z<.82,'Walked through an elevated railing')
+}
+const lights=data.crossings.get(data.tile(-88,4060)).lights.filter(q=>q.overpass)
+assert.ok(lights.length>=4&&lights.every(q=>!q.crossing))
+const masts=data.furniture.get(data.tile(-88,4060)).posts.filter(q=>q.a?.overpass)
+assert.equal(masts.length,4)
+const underpass=data.ways.filter(f=>f.type>=17&&f.type<=18&&!(f.flags&3)&&
+  f.left<=-39&&f.right>=-136&&f.top<=4095&&f.bottom>=4027)
+assert.equal(underpass.length,10)
+for(const f of underpass){
+  const count=laneCount(f)
+  for(let i=2;i<f.pts.length;i+=2){
+    const [x0,z0,x1,z1]=f.pts.slice(i-2,i+2),dx=x1-x0,dz=z1-z0
+    const length=Math.hypot(dx,dz)
+    for(let m=0;m<length;m+=.41)for(let j=0;j<count;j++){
+      const offset=f.h*((j+.5)/count-.5)
+      const x=x0+(m*dx-offset*dz)/length,z=z0+(m*dz+offset*dx)/length
+      if(x< -155||x> -21||z<4019||z>4101)continue
+      const y=space.ground(x,z,data.land(x,z)+.25)
+      assert(!data.push({x,z},y,1.24,3.53,.18),'Obstructed vehicle lane at '+[x,z])
+      assert.ok((data.soffit(x,z,y)??Infinity)-y>=4.5,'Low beam over traffic at '+[x,z])
+    }
+  }
+}
+for(const x of [-111,-95,-88,-80,-65]){
+  assert.ok(data.avenue.between(x,4060))
+  assert.ok(space.ground(x,4060,data.land(x,4060)+.3)>data.land(x,4060)+.05)
 }
 const mall=data.ways[39590]
 assert(data.roadY(mall,-25.5,4031)-data.land(-25.5,4031)>5.75)

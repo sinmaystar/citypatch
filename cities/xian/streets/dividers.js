@@ -1,6 +1,7 @@
 import {key} from '../../../src/engine/survey/data.js'
 import names from '../geo/labels.json' with {type:'json'}
 import {survey} from './sections.js'
+import {islands,trees} from '../xiaozhai/islands.js'
 
 const {abs,min,max,floor,ceil}=Math
 const nandajie={from:90,to:686,nose:76,left:-82,right:-43}
@@ -48,14 +49,15 @@ function runs(data,tiles,{section,junctions,axis},cabinets){
         if(!tiles.has(id))tiles.set(id,[])
         const centre=lane===1
         const clear=open||data.crossings.at(x,z,2.54,4.6)
-        const rail=centre&&!clear&&w>(across?.36:.54)
+        const planted=centre&&axis.planted?.(mid)
+        const rail=centre&&!planted&&!clear&&w>(across?.36:.54)
         const occupied=!across&&lane===2&&cabinets.some(p=>a.z<=p.bottom+.15&&b.z>=p.top-.15)
         const plant=across?w>1.44:w>.977&&mid>101&&abs(mid-136)>4
-        const shrub=!centre&&!occupied&&!clear&&plant&&!(across&&throat(mid))
+        const shrub=!clear&&plant&&(!!planted||!centre&&!occupied&&!(across&&throat(mid)))
         const prev=last[lane]
         const joins=prev?.b===a&&prev.rail===rail&&prev.shrub===shrub
         if(joins)prev.end=false
-        const strip=last[lane]={a,b,rail,shrub,lane,i,start:!joins,end:true,approach:i<=0}
+        const strip=last[lane]={a,b,rail,shrub,lane,i,start:!joins,end:true,approach:i<=0,asphalt:axis.asphalt}
         tiles.get(id).push(strip)
       }
     }
@@ -101,18 +103,23 @@ export function installDividers(data,sites){
   const east=survey(data,dongdajie),west=survey(data,xidajie)
   const tiles=new Map(),streets=new Map()
   const cabinets=enclosures(data,south.section,sites)
-  for(const road of [south,north,east,west]){
+  const crossing=islands(data)
+  for(const road of [south,north,east,west,...crossing]){
     for(const way of road.main)streets.set(way,road.axis)
     runs(data,tiles,road,cabinets)
   }
   barriers(data,tiles)
   function between(x,z){
+    if(z>4029&&z<4085){
+      if(x< -212||x>162)return false
+      return crossing.some(road=>inMedian(road,x,z))||x> -109.1&&x< -65.7&&z>=4048&&z<=4072.25
+    }
     if(z>=nandajie.from&&z<=nandajie.to)return x> -78.7&&x< -45.9
     if(z<=beidajie.to)return inMedian(north,x,z)
     return x>=dongdajie.from?inMedian(east,x,z):inMedian(west,x,z)
   }
   return {
-    tiles,between,cabinets,
+    tiles,between,cabinets,trees:trees(data,tiles),
     besideShops(f,x,z){
       const axis=streets.get(f)
       if(!axis||axis===nandajie)return false
@@ -121,7 +128,7 @@ export function installDividers(data,sites){
     },
     merge(f,x){
       const axis=streets.get(f)
-      return axis?.across&&throat(x)
+      return axis?.across&&axis!==crossing[0].axis&&throat(x)
     },
     noInnerKerb(f,x,z){
       const axis=streets.get(f)

@@ -29,6 +29,14 @@ function equipment(data,tile){
   }
   for(const a of lights){
     const {ux,uz,stop,half}=a
+    if(a.overpass){
+      if(a.f.type===17){
+        const [x,z]=data.xiaozhai.signal(a)
+        const p={kind:'signal',x,z,y:data.land(x,z),height:5.92,radius:.182,yaw:a.yaw,a,back:0}
+        posts.push(p);props.push(p)
+      }
+      continue
+    }
     for(const back of [stop+.45,stop+2.92,stop+5.8,stop+8,stop+11]){
       const x=a.x-ux*back-uz*(half+.94),z=a.z-uz*back+ux*(half+.94)
       const head={kind:'signal',x,z,yaw:a.yaw,height:6.86,radius:.182,a,back}

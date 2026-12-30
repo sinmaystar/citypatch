@@ -59,7 +59,7 @@ function support(data,rails,tiles,f,x,z,dx,dz,twin){
 export function supports(data,rails){
   const tiles=new Map()
   for(const f of data.ways){
-    if(!f.profile||f.type>22)continue
+    if(!f.profile||f.type>22||f.crossingHeight)continue
     const foot=f.type===20
     if(f.profile.ramp||f.type===22)index(data.bridges,f,f.h*.5+.4)
     if(f.flags&16||f.bore||f.rapid!=null&&f.name===names[f.rapid])continue
@@ -80,7 +80,7 @@ export function supports(data,rails){
       offset+=len
     }
   }
-  for(const f of data.ways)if(f.type===20&&f.profile)balustrades(data,f)
+  for(const f of data.ways)if(f.type===20&&f.profile&&!f.crossingHeight)balustrades(data,f)
   railColumns(data,tiles,rails)
   return tiles
 }

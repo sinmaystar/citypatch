@@ -80,10 +80,10 @@ function lantern(k,d,close){
 function signal(k,d,close){
   const {a}=d,{p,rod,box}=frame(k.objects,d)
   const l=min(9.4,a.half*(a.divided?1:.53)+1)
-  const h=6.03
-  rod(lead,0,-.36,6.84,0,.153,.105,close?8:5)
+  const h=d.height-.83
+  rod(lead,0,-.36,d.height-.02,0,.153,.105,close?8:5)
   k.objects.rod(lead,p(0,h+.412),p(-l-1,h+.412),.105,.079,6)
-  k.objects.rod(lead,p(0,5.121),p(-min(3.6,l),h+.412),.053,.049,5)
+  k.objects.rod(lead,p(0,h-.909),p(-min(3.6,l),h+.412),.053,.049,5)
   box(black,-l,h,0,1.69,.559,.325)
   box(tin,-l,h,.184,1.59,.48,.044)
   if(close){
@@ -112,8 +112,8 @@ function paint(k,data,q){
   const n=laneCount(f),width=f.h/n
   const available=q.divided?usableLanes(data,f):n*.5
   const left=stop?half-available*width:-half
+  if(stop&&(q.crossing||q.overpass&&q.span>=stop+.43))mark(left+.12,half-.12,-.43-stop,-.056-stop)
   if(q.crossing){
-    if(stop)mark(left+.12,half-.12,-.43-stop,-.056-stop)
     const c=q.crossing
     for(const {from,to,f:floorWay} of c.surfaces){
       const count=max(1,floor((to-from-.14)/.907))

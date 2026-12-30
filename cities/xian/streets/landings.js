@@ -1,4 +1,5 @@
 import {closest,key} from '../../../src/engine/survey/data.js'
+import {overpass} from '../xiaozhai/islands.js'
 import {approaches,walkways} from './crossings.js'
 
 const {abs,floor,hypot,max}=Math
@@ -55,7 +56,8 @@ export function crossingPlan(data){
     const lights=approaches(data,tile),stripes=walkways(data,tile,lights)
     const crossings=[]
     for(const q of [...lights,...stripes]){
-      q.crossing=crossing(data,q)
+      if(overpass(q.x,q.z))q.overpass=true
+      else q.crossing=crossing(data,q)
       if(q.crossing)crossings.push(q.crossing)
     }
     const section={lights,stripes,crossings}

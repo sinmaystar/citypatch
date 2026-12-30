@@ -1,5 +1,6 @@
 import {closest,index,key} from '../../../src/engine/survey/data.js'
 import {kerbSection} from '../../../src/engine/survey/kerbs.js'
+import {throat} from '../xiaozhai/islands.js'
 import {apron,range} from '../geo/roundabout.js'
 
 const {ceil,floor,max,min,abs,hypot}=Math
@@ -39,7 +40,7 @@ function sections(data,f,i){
   const l=-uz*w,r=ux*w
   for(let j=0;j<n;j++){
     const a=x+dx*(j+.5)/n,b=z+dz*(j+.5)/n
-    if(data.overhead?.onPlaza(a,b,.48)||abs(a+61.5)<100&&abs(b)<100&&(range(a,b)<82||apron(a,b,1.9))){
+    if(throat(a,b)||data.overhead?.onPlaza(a,b,.48)||abs(a+61.5)<100&&abs(b)<100&&(range(a,b)<82||apron(a,b,1.9))){
       result[j]=7
       continue
     }

@@ -42,6 +42,15 @@ survey points near the curve are within 20 cm of the model in plan.
 Run `node test/xian-trains.mjs` to check this, the curve direction, the
 stair footprints and 7,488 steps from the street towards the ticket gates.
 
+The photograph also shows a canted car on the curve. In the game the
+two wheel paths and bodies share cross slopes derived from local
+curvature, capped at 87 mm across the 1.22 m track. This is a visual
+estimate at the typical tight-curve speed of 11 m/s. The bank tapers to
+zero by the boarding zone and stays level across both crossovers. The
+motion tests bound the change in angle and check both sides of each stop.
+The collision hull follows the middle of the leaning body. Its roof
+surface remains flat across the width.
+
 ## Operating assumptions
 
 Six 19 or 19.5 m metro cars occupy 115 m, including couplings. The shuttle

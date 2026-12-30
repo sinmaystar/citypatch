@@ -72,12 +72,23 @@ function profile(leg,back){
   }
   // The bogie chord must place each individual axle back on the rails.
   const pose={},q={},axles=run.line?[-7.4,-5.2,5.2,7.4]:[-2.2,2.2]
+  let prior=0
   for(let d=0;d<run.distance;d+=.74){
     coachPose(run,d,pose)
+    assert.ok(abs(pose.roll)<.0711&&abs(pose.roll-prior)<=.0034*.74+1e-6,'cant transition')
+    prior=pose.roll
     const x=cos(pose.yaw),z=-sin(pose.yaw)
     for(const u of axles){
       point(run,d+u,q)
       assert.ok(abs((pose.x-q.x)*z-(pose.z-q.z)*x)<.1,'axle off centre')
+    }
+  }
+  if(run.line===0)for(const {stop,d} of calls){
+    if(!stop)continue
+    for(let i=-18;i<=18;i++)assert.equal(coachPose(run,d+i,pose).roll,0,'level platform')
+    if(stop.station.shuttle==='shidai'){
+      const sign=run.outbound?1:-1
+      assert.ok(sign*coachPose(run,d-sign*50,pose).roll>.055,'Shidai inward lean')
     }
   }
   return calls.filter(p=>p.stop).length

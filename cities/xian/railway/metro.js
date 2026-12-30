@@ -69,11 +69,13 @@ function concrete(f,span,level,edges){
 }
 
 export function transitDeck(k,at,part,f,a,b,level,raised){
-  const span=segment(k.deck,at,a,b,part.offset)
   if(f.rapid===0){
-    shuttle(k.deck,span,f,level)
+    const i=part.i/2,left=f.cant?.[i-1]||0,right=f.cant?.[i]||0
+    const rail=(t,v)=>at(t,v,-v*(left+(right-left)*t/part.d))
+    shuttle(k.deck,segment(k.deck,rail,a,b,part.offset),f,level)
     return
   }
+  const span=segment(k.deck,at,a,b,part.offset)
   const station=inside(f,span)
   const hood=f.hoods?.some(q=>{
     const [x,,z]=span.at((a+b)*.5,0)

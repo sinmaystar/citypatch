@@ -9,36 +9,39 @@ export function shuttle(k,span,f,level){
   const low=-depth(f)
   for(const s of [-1,1]){
     const c=.61*s,edge=c+.165*s,inner=c-.165*s
-    ribbon(0x302f32,inner,.097,edge,.097)
-    ribbon(0x9f9f99,edge,.095,edge,low)
-    ribbon(0x6d706c,inner,low,inner,.095)
+    ribbon(0x1f2129,inner,.097,edge,.097)
+    ribbon(0xb6b2a9,edge,.095,edge,low)
+    ribbon(0x575858,inner,low,inner,.095)
     ribbon(0x575e5f,edge,low,inner,low)
     if(level<1)continue
     ribbon(0x4c5157,c+.116*s,.105,c+.169*s,.105)
     ribbon(0x8d9395,edge,.082,edge+.029*s,.082)
-    ribbon(0x474c51,edge+.029*s,.082,edge+.029*s,-.025)
-    const v=edge+.061*s
-    ribbon(0x676e73,v,-.397,v,-.462)
+    ribbon(0x2e3139,edge+.029*s,.082,edge+.029*s,-.025)
+    const v=edge+.112*s
+    ribbon(0x343942,edge+.029*s,-.025,v,-.028)
+    ribbon(0x54555a,v,-.027,v,-.124)
+    ribbon(0x303134,edge,-.119,v,-.124)
+    ribbon(0x555659,v,-.397,v,-.462)
     ribbon(0x92999b,edge,-.397,v,-.397)
     ribbon(0x62696b,v,low+.046,v,low-.013)
     ribbon(0x9a9b92,edge,low+.046,v,low+.046)
     for(let t=phase(.954);t<b;t+=.954){
-      k.face(0xa2a49f,at(t,edge,-.022),at(t,v,-.022),
+      k.face(0x696b6c,at(t,edge,-.095),at(t,v,-.095),
         at(t,v,low+.044),at(t,edge,low+.044))
       if(level>1){
-        k.face(0xb2b2ab,at(t,v,-.022),at(t+.034,v,-.022),
+        k.face(0xd1d0c7,at(t,v,-.119),at(t+.034,v,-.119),
           at(t+.034,v,low+.044),at(t,v,low+.044))
       }
     }
     if(level===2){
-      ribbon(0xb6b6aa,c,.103,c+.06*s,.103)
+      ribbon(0x52535a,c,.103,c+.06*s,.103)
       ribbon(0x4e534f,inner,-.205,inner-.036*s,-.211)
       ribbon(0x767b72,inner-.036*s,-.211,inner-.036*s,-.359)
     }
   }
   for(let t=phase(level?1.908:3.816);t<b;t+=level?1.908:3.816){
     const deck=t+.22
-    k.face(0x636965,at(t,-.46,-.24),at(deck,-.46,-.24),at(deck,.46,-.24),at(t,.46,-.24))
+    k.face(0x353638,at(t,-.46,-.24),at(deck,-.46,-.24),at(deck,.46,-.24),at(t,.46,-.24))
     if(!level)continue
     for(const u of [t,deck]){
       k.face(0x545953,at(u,-.456,-.24),at(u,.456,-.24),at(u,.456,-.561),at(u,-.456,-.561))

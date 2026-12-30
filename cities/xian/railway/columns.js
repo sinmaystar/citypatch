@@ -1,6 +1,7 @@
 import {key,closest} from '../../../src/engine/survey/data.js'
 import {onApproach} from '../metro/layout.js'
 import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
+import {bankShuttle} from './cant.js'
 import {routes,point} from './routes.js'
 import {railPortals} from './portals.js'
 import {baSpan,clearOpening,riverBeams} from './bahe.js'
@@ -124,6 +125,7 @@ function register(data,tiles,q){
 
 export function railColumns(data,tiles,rails){
   const lines=data.railLines=routes(data)
+  bankShuttle(lines,data.ways)
   railPortals(data,rails)
   for(const run of lines){
     if(!run.outbound)continue

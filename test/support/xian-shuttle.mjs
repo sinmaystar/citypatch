@@ -13,6 +13,7 @@ function shidai(data){
   for(const [j,line] of lines.entries()){
     for(const [x,z] of cues[j])assert.ok(closest(line,x,z,.2**2),'Shidai guideway survey')
     const points=[]
+    assert.ok(line.cant.some(v=>Math.abs(v)>.052),'guideway must lean with the car')
     for(let i=0;i<line.pts.length;i+=2){
       const x=line.pts[i],z=line.pts[i+1]
       if(x> -7436&&x< -7310)points.push([x,z])

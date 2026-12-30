@@ -15,6 +15,7 @@ export function coachPose(run,d,out){
   out.z=(a.z+b.z)*.5
   out.yaw=-atan2(z,x)
   out.slope=atan2(b.y-a.y,hypot(x,z))
+  out.roll=run.line?0:Math.atan((a.cant+b.cant)*.5)
   return out
 }
 
@@ -28,6 +29,6 @@ export function position(cars,state,bodies){
     coachPose(run,s,pose)
     bodies?.[i].update(pose)
     root.position.set(pose.x,pose.y,pose.z)
-    root.rotation.set(0,pose.yaw,pose.slope,'YXZ')
+    root.rotation.set(pose.roll,pose.yaw,pose.slope,'YZX')
   }
 }

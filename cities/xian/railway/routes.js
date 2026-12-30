@@ -136,5 +136,6 @@ export function point(run,s,out={}){
   out.x=a.x+(b.x-a.x)*t
   out.y=a.y+(b.y-a.y)*t
   out.z=a.z+(b.z-a.z)*t
+  if(run.line===0)out.cant=(a.cant??0)*(1-t)+(b.cant??0)*t
   return out
 }

@@ -11,8 +11,9 @@ function carBody(data,length,width,height,cab){
   const car={}
   const body=movingBody(data,car,shape,height,.108,0)
   return {clear:body.clear,update(p){
-    car.x=p.x;car.y=p.y;car.z=p.z
     car.c=cos(p.yaw);car.s=-sin(p.yaw)
+    const lean=sin(p.roll)*height*.5
+    car.x=p.x+lean*car.s;car.y=p.y;car.z=p.z-lean*car.c
     body.update()
   }}
 }

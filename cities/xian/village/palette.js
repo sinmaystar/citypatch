@@ -26,6 +26,7 @@ export const p={
   chrome:paint(0xbcc2c3,.26,5,.83),cast:paint(0x454245,.12,5,.51),
   rind:paint(0xdf8531,.21,1),apple:paint(0xbb251e,.21,1),lime:paint(0x96a44c,.19,1),
   flour:paint(0xefd099,.33,1),crust:paint(0xc9823f,.26,1),
+  globe:paint(0xffedbe,3.58,13,.24),
   bulb:paint(0xffd38d,3.27,0,.19),strip:paint(0xffefe0,2.24,0,.24),
   teal:paint(0x396765,.23,1),screen:paint(0x7ab8bd,1.08,5,.71),
   floor:paint(0xaba18e,.274,19,.284),goods:paint(0xc39461,.41,18,.11),

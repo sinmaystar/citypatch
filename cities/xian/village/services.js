@@ -23,6 +23,32 @@ function coil(g,x,y,z){
   }
 }
 
+// The lower service run projects beyond the cornice. It turns up at
+// the clamp, leaving the space directly in front of each sign clear.
+function dropWire(g,s,end,z){
+  const h=4.269
+  for(const dir of [-1,1]){
+    const x=end(dir)
+    g.box(x,h-.109,z+.379,.055,.063,.791,p.rust)
+    g.box(x,h-.168,z+.034,.147,.31,.079,p.steel)
+    g.rod([x,h+.371,z+.061],[x,h-.082,z+.683],.019,p.lead,4,.019,false)
+    for(const v of [.526,.731]){
+      g.rod([x,h-.057,z+v],[x,h+.059,z+v],.046,p.tile,5)
+      g.rod([x,h+.018,z+v],[x,h+.042,z+v],.058,p.lead,5)
+      if(dir<0&&s.feed!=null&&s.trade!=='barber')cable(g,[x,h,z+v],[x-.236,h+s.feed,z+v],.017,.021,2)
+    }
+  }
+  const run=(v,w,sag,r)=>cable(g,[end(-1),h,z+v],[end(1),h,z+w],sag,r,8)
+  run(.724,.722,.489,.028)
+  run(.746,.747,.549,.014)
+  run(.71,.736,.631,.016)
+  run(.541,.529,.308,.018)
+  run(.52,.552,.427,.012)
+  const x=end(-1)
+  cable(g,[x,h,z+.73],[x,5.239,z+.314],.159,.017,4)
+  coil(g,x,h-.041,z+.726)
+}
+
 export function feeder(g,s){
   if(g.level<2)return
   const a=s.w*.5,z=s.d*.5
@@ -41,6 +67,9 @@ export function feeder(g,s){
     for(const y of [h-.046,h+.027]){
       g.rod([x,y,z+.347],[x,y+.013,z+.347],.064,p.plaster,6)
     }
+  }
+  if(street&&['rooms','breakfast','phone','market','dumplings','barber'].includes(s.trade)){
+    dropWire(g,s,end,z)
   }
   const sag=.098+s.w*(.029+.0051*(seed%7))
   const input=[end(-1),h,z+.351]

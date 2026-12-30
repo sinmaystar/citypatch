@@ -87,7 +87,7 @@ route('shoe stall and courtyard',[[57.63,-39.61],[57.63,-51.45],[57.63,-58.61]])
 route('west passage',[[-36.73,-4.35],[-36.74,-8.61],[-36.51,-61.32],[-4.2,-61.71]])
 route('washing court',[[46.33,-58.46],[46.33,-54.61],[45.322,-54.61],[45.492,-49.842],[46.33,-48.627]])
 route('shoe repair',[[57.74,-58.46],[57.74,-52.313],[58.608,-51.534],[58.585,-49.515]])
-for(const [u,v] of [[47.52,-52.27],[59.82,-53.42],[54.94,-51.11],[48.58,-50.12],[-34.23,-8.91]]){
+for(const [u,v] of [[10.45,-38.09],[12.406,-33.79],[47.52,-52.27],[59.82,-53.42],[54.94,-51.11],[48.58,-50.12],[-34.23,-8.91]]){
   const [x,z]=local(u,v)
   assert.ok(data.push({x,z},data.surface(x,z),.29,1.78,.19),'furnishing '+[u,v])
 }
@@ -138,14 +138,14 @@ for(const [u,v,dy,inside] of [[24.95,-64.69,3.84,true],[25.68,-69.41,16.32,false
 // The drinks cart faces the gate. Both sides stay open to pedestrians.
 route('drinks cart',[[8,-37.4],[14.41,-37.51],[15.4,-35.13],[20.37,-35.22],[20.4,-38.93],[16,-39.74]])
 route('food stall',[[30.71,-39.7],[31.55,-38.75],[33.72,-39.59]])
-const [x,z]=local(16.13,-37.54)
+const [x,z]=local(16.13,-37.72)
 const y=data.surface(x,z)
 assert.ok(data.push({x,z},y,.21,1.82,.17))
 const staff=[]
 data.districts.vendors(staff,{x,y,z},3)
 assert.equal(staff.length,0)
 data.districts.vendors(staff,{x,y,z},13)
-const [a,b]=local(16.88,-37.54)
+const [a,b]=local(16.88,-37.775)
 assert.ok(staff.some(p=>Math.hypot(p.x-a,p.z-b)<.04&&Math.sin(p.yaw)<-.95))
 for(const p of staff){
   assert.ok(Math.abs(data.surface(p.x,p.z,p.y+.18)-p.y)<.02)

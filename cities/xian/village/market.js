@@ -30,7 +30,7 @@ export function market(area){
   // Lower handcarts occupy breaks in the column line. Keep a clear
   // crossing opposite both side passages and a bay for the food kiosk.
   for(const [trade,u,v,facing,w] of [
-    ['drinks',16.13,-37.54,1,2.27],['skewers',11.85,-41.28,.06,2.16],
+    ['drinks',16.13,-37.72,.953,2.016],['skewers',12.98,-40.964,.149,2.12],
     ['cold',14.31,-33.14,1.98,2.26],['donut',22.46,-36.64,0,2.11],
     ['hot',28.03,-37.94,2,2.36],['pancake',33.16,-36.63,0,1.79],
     ['bread',46.44,-37.91,2,2.24],['fruit',51.23,-36.59,0,2.51],
@@ -42,6 +42,13 @@ export function market(area){
     area.block(s,0,0,s.w+.063,1.143,2.055,1.917)
     area.attendant(s,0,-.753,6,23,s.seed%2?7:8)
   }
+  for(const [u,v,w,d,cane] of [[10.174,-38.156,1.933,.536,true],[11.996,-33.876,1.532,.671,false]]){
+    const s=area.site('barrow',u,v,w,d,cane?0:Math.PI,{cane})
+    area.block(s,0,0,w,d,cane?1.26:1.12)
+    if(cane)area.attendant({...s,angle:s.angle+Math.PI/2},0,-1.434,7,21,7)
+    else area.attendant(s,0,-.791,7,21,8)
+  }
+  area.route(5.83,-36.841,14.32,-36.53,2.96)
   for(const sign of [-1,1]){
     area.route(4.25,lane+sign*2.43,81.16,lane+sign*2.33,1.92)
     area.paths.at(-1).social=true

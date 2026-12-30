@@ -1,3 +1,4 @@
+import {contact} from './contact.js'
 import {p} from './palette.js'
 import {board,words} from './lettering.js'
 
@@ -106,6 +107,19 @@ function bowls(g,a,trade){
   }
 }
 
+function pendant(g,a){
+  const x=-a+.068
+  g.rod([x,.797,.217],[x,2.456,.217],.028,p.lead,6)
+  g.rod([x,2.431,.211],[x-.221,2.509,.967],.024,p.steel,5)
+  g.rod([x,2.032,.217],[x-.151,2.466,.761],.017,p.lead,5,.017,false)
+  for(const [u,v,h] of [[x-.209,.929,1.916],[x-.155,.731,2.006]]){
+    g.rod([u,2.504,v],[u,h+.139,v],.008,p.cable,4,.008,false)
+    g.rod([u,h+.136,v],[u,h+.196,v],.046,p.steel,7)
+    g.rod([u,h+.147,v],[u,h+.04,v],.041,p.globe,7,.084)
+    g.rod([u,h+.04,v],[u,h-.05,v],.084,p.globe,7,.032)
+  }
+}
+
 export function cart(batch,s){
   const g=batch.facade(s),a=s.w/2,tone=board(s.trade)
   g.box(0,.239,0,s.w-.06,.623,.801,tone)
@@ -119,7 +133,9 @@ export function cart(batch,s){
     }
     return
   }
-  for(const x of [-a+.082,a-.082]){
+  contact(g,p.asphalt,0,0,s.w-.096,s.d-.029,0,.201)
+  const axle=a-(s.trade==='drinks'?.349:.173)
+  for(const x of [-axle,axle]){
     for(const z of [-.339,.339]){
       const v=z+Math.sign(z)*.046
       g.rod([x,.117,z-.04],[x,.117,z+.04],.134,p.black,10)
@@ -127,6 +143,8 @@ export function cart(batch,s){
       g.rod([x,.117,v],[x,.117,1.033*v],.036,p.frame,6)
       g.box(x,.122,z,.081,.216,.112,p.cast)
     }
+  }
+  for(const x of [-a+.082,a-.082]){
     g.box(x,.93,-.359,.041,1.031,.042,p.chrome)
     g.box(x,.93,.351,.034,1.048,.035,p.frame)
     g.box(x,.863,.02,.067,.059,.94,p.frame)
@@ -135,8 +153,10 @@ export function cart(batch,s){
   g.box(0,.171,0,s.w-.257,.11,.574,p.steel)
   g.box(0,1.973,0,s.w+.059,.082,1.142,full?p.paper:tone)
   if(full){
-    g.box(0,1.799,.54,s.w+.039,.334,.115,tone)
-    words(g,s.trade,0,1.812,.608,s.w,.315)
+    const h=s.trade==='drinks'?1.661:1.799
+    g.box(0,h,.54,s.w+.039,.334,.115,tone)
+    words(g,s.trade,0,h+.013,.608,s.w,.315)
+    g.box(0,h-.025,.548,s.w+.056,.037,.113,p.chrome)
   }else words(g,s.trade,0,.358,.414,Math.min(s.w-.17,1.28),.361)
   g.box(0,1.914,.106,1.064,.059,.076,p.strip)
   g.box(0,.24,.413,s.w-.018,.069,.053,p.frame)
@@ -144,7 +164,7 @@ export function cart(batch,s){
   for(const side of sides){
     const x=side*(a-.27)
     g.box(side*a*.49,.331,.408,a-.093,.45,.041,s.seed%3?tone:p.lead)
-    g.box(side*.097,.637,.451,.061,.038,.062,p.chrome)
+    if(!full)g.box(side*.097,.637,.451,.061,.038,.062,p.chrome)
     g.box(side*(a-.052),.23,.424,.041,.632,.048,p.chrome)
     g.quad(p.cover,[side*a,.917,.411],[side*a,.917,-.404],[side*a,1.969,-.404],[side*a,1.969,.411])
     g.rod([x,1.97,.063],[x,1.749,.073],.013,p.steel,4,.013,false)
@@ -153,9 +173,9 @@ export function cart(batch,s){
   g.wall(-a,.919,a,1.968,.441,p.cover)
   g.wall(-a,.919,a,1.968,-.409,p.cover)
   if(full){
+    pendant(g,a)
     g.box(0,.298,.437,s.w-.213,.511,.036,tone)
     words(g,lower[s.trade],0,.351,.463,s.w-.29,.377)
-    g.box(0,1.774,.548,s.w+.056,.037,.113,p.chrome)
   }
   if(s.trade==='drinks')drinks(g,a)
   else if(['hot','cold'].includes(s.trade))bowls(g,a,s.trade)

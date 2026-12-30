@@ -306,12 +306,14 @@ export class CityRenderer extends SurveyStream{
   force=this.advance(p,force)
   const canopy=sg.destruction?.dirtyCanopy
   if(canopy?.size){
+    const canopyStart=performance.now()
     for(const id of canopy){
       const resident=this.tiles.get(id)
       const tile=resident?.root.userData.canopyTile
       if(tile&&resident.level>=0)plantTile(resident.root,sg,tile,resident.level)
+      canopy.delete(id)
+      if(!force&&performance.now()-canopyStart>1.5)break
     }
-    canopy.clear()
   }
   this.districts.flush(force)
   surveyGlass(sg,p,g.t,force)

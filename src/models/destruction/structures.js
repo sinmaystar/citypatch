@@ -562,7 +562,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     }
   }
 
-  function present(p,extras){
+  function present(p,extras,budgetMs=Infinity){
     if(!p)return
     const craterRev=extras?.craterRevision??0
     const fixtureRev=extras?.fixtureRevision??0
@@ -579,12 +579,36 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
       propsDirty=true
     }
     if(dirty.size){
-      for(const r of dirty){
-        recolor(r)
-        r.bodyDirty=r.marksDirty=false
+      let geometryChanged=false
+      if(Number.isFinite(budgetMs)&&dirty.size>1){
+        const heavy=[],light=[]
+        for(const r of dirty)(r.bodyDirty?heavy:light).push(r)
+        for(const r of light){
+          recolor(r)
+          r.marksDirty=false
+          dirty.delete(r)
+        }
+        if(heavy.length){
+          if(heavy.length>1)heavy.sort((a,b)=>distanceToPlan(p,a.plan)-distanceToPlan(p,b.plan))
+          const start=performance.now()
+          for(let i=0;i<heavy.length;i++){
+            if(i>0&&performance.now()-start>=budgetMs)break
+            const r=heavy[i]
+            recolor(r)
+            r.bodyDirty=r.marksDirty=false
+            dirty.delete(r)
+            geometryChanged=true
+          }
+        }
+      }else{
+        for(const r of dirty){
+          if(r.bodyDirty)geometryChanged=true
+          recolor(r)
+          r.bodyDirty=r.marksDirty=false
+        }
+        dirty.clear()
       }
-      dirty.clear()
-      propsDirty=true
+      if(geometryChanged)propsDirty=true
     }
     if(propsDirty){
       propsDirty=false

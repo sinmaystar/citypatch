@@ -56,6 +56,10 @@ export function asphaltAtlas(data){
         slots.clear()
         free.length=0
       }
+      if(directory){
+        directory.dispose()
+        directory=state.asphaltDirectory.value=null
+      }
       state.asphaltWindow.value.z=0
       return
     }

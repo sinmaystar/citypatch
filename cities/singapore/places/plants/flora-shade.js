@@ -23,10 +23,16 @@ function aerialShade(sg,bounds,inventory){
    }
    return Int32Array.from(q)
  })
- let cx=1e5,cz=1e5,ax=1e3,az=1e3,treeVersion=0
- return (p,dx,dz)=>{
+ let cx=1e5,cz=1e5,ax=1e3,az=1e3,treeVersion=0,lastTreePaint=-Infinity
+ return (p,dx,dz,skipTreeSync=false)=>{
    const ver=sg.destruction?.trees?.version??0
-   if(abs(cx-p.x)<183&&abs(cz-p.z)<183&&hypot(dx-ax,dz-az)<.211&&ver===treeVersion)return
+   const moved=abs(cx-p.x)>=183||abs(cz-p.z)>=183||hypot(dx-ax,dz-az)>=.211
+   if(!moved){
+     if(ver===treeVersion||skipTreeSync)return
+     const now=performance.now()
+     if(now-lastTreePaint<500)return
+     lastTreePaint=now
+   }
    treeVersion=ver
    cx=round(p.x/256)*256;cz=round(p.z/256)*256;ax=dx;az=dz
    skyOrigin.value.set(cx,cz);data.fill(0)
@@ -94,7 +100,7 @@ export function shadeField(sg,scene,material,bounds,populate,map,inventory){
  g.addColorStop(0,'rgba(0,255,0,.97)');g.addColorStop(.24,'rgba(0,255,0,.79)');g.addColorStop(1,'rgba(0,255,0,0)')
  fog.fillStyle=g;fog.fillRect(0,0,64,64)
  const sun=scene.children.find(m=>m.isDirectionalLight)
- let px=.65333,pz=-.52,treeVersion=0
+ let px=.65333,pz=-.52,treeVersion=0,lastTreePaint=-Infinity
  return p=>{
    if(!map.image)return
    if(!discs.length){
@@ -109,10 +115,18 @@ export function shadeField(sg,scene,material,bounds,populate,map,inventory){
    const sy=sun?sun.position.y-sun.target.position.y:0
    const sx=sy>2?max(-1.17,min(1.17,(sun.target.position.x-sun.position.x)/sy)):px
    const sz=sy>2?max(-1.17,min(1.17,(sun.target.position.z-sun.position.z)/sy)):pz
-   aerial(p,sx,sz)
-   if(p.y>280)return
+   if(p.y>280){aerial(p,sx,sz);return}
    const ver=sg.destruction?.trees?.version??0
-   if(abs(center.value.x-p.x)<51&&abs(center.value.y-p.z)<51&&hypot(sx-px,sz-pz)<.14&&ver===treeVersion)return
+   const moved=abs(center.value.x-p.x)>=51||abs(center.value.y-p.z)>=51||hypot(sx-px,sz-pz)>=.14
+   const now=performance.now()
+   const treeDue=!moved&&ver!==treeVersion&&now-lastTreePaint>=180
+   if(!moved&&!treeDue){
+     aerial(p,sx,sz)
+     return
+   }
+   if(treeDue)lastTreePaint=now
+   // Avoid running both local 512x512 and 3 km aerial shadow texture rebuilds on the same frame.
+   aerial(p,sx,sz,treeDue)
    treeVersion=ver
    px=sx;pz=sz
    const x=round(p.x/64)*64,z=round(p.z/64)*64

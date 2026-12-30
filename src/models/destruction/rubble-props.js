@@ -1,4 +1,4 @@
-import {Color,Group,InstancedMesh,Matrix4,Quaternion,Vector3} from 'three'
+import {BufferGeometry,Color,Float32BufferAttribute,Group,InstancedMesh,Matrix4,MeshLambertMaterial,MeshStandardMaterial,Quaternion,Uint16BufferAttribute,Uint32BufferAttribute,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {closest,ringContains} from '../../engine/survey/data.js'
 import {random,spotSeed} from '../../engine/sampling.js'
@@ -51,27 +51,90 @@ async function defaultLoadBytes(url){
   return response.arrayBuffer()
 }
 
+function mergeBucket(items){
+  let totalVerts=0,totalIdx=0
+  for(const {geometry} of items){
+    const count=geometry.attributes.position.count
+    totalVerts+=count
+    totalIdx+=geometry.index?geometry.index.count:count
+  }
+  const pos=new Float32Array(totalVerts*3)
+  const norm=new Float32Array(totalVerts*3)
+  const col=new Float32Array(totalVerts*3)
+  const idx=totalVerts>65535?new Uint32Array(totalIdx):new Uint16Array(totalIdx)
+  let vOff=0,iOff=0
+  for(const {geometry,color} of items){
+    const p=geometry.attributes.position
+    const n=geometry.attributes.normal
+    const count=p.count
+    for(let i=0;i<count;i++){
+      const k=(vOff+i)*3
+      pos[k]=p.getX(i);pos[k+1]=p.getY(i);pos[k+2]=p.getZ(i)
+      if(n){norm[k]=n.getX(i);norm[k+1]=n.getY(i);norm[k+2]=n.getZ(i)}
+      else{norm[k]=0;norm[k+1]=1;norm[k+2]=0}
+      col[k]=color.r;col[k+1]=color.g;col[k+2]=color.b
+    }
+    if(geometry.index){
+      const src=geometry.index
+      for(let i=0;i<src.count;i++)idx[iOff++]=src.getX(i)+vOff
+    }else{
+      for(let i=0;i<count;i++)idx[iOff++]=vOff+i
+    }
+    vOff+=count
+    geometry.dispose()
+  }
+  const merged=new BufferGeometry()
+  merged.setAttribute('position',new Float32BufferAttribute(pos,3))
+  merged.setAttribute('normal',new Float32BufferAttribute(norm,3))
+  merged.setAttribute('color',new Float32BufferAttribute(col,3))
+  merged.setIndex(totalVerts>65535?new Uint32BufferAttribute(idx,1):new Uint16BufferAttribute(idx,1))
+  merged.computeBoundingBox()
+  merged.computeBoundingSphere()
+  return merged
+}
+
 function extractParts(scene){
   scene.updateMatrixWorld(true)
-  const parts=[]
+  const buckets={masonry:[],metal:[],glass:[]}
   scene.traverse(node=>{
     if(!node.isMesh||!node.geometry)return
     const geometry=node.geometry.clone()
     geometry.applyMatrix4(node.matrixWorld)
-    geometry.computeBoundingBox()
-    geometry.computeBoundingSphere()
+    if(!geometry.attributes.normal)geometry.computeVertexNormals()
     const baseMat=Array.isArray(node.material)?node.material[0]:node.material
-    const material=baseMat.clone()
-    material.name=(baseMat.name||'Rubble')+' · instanced'
-    // Apply CityPatch triplanar rock relief and subtle facade tinting to matte
-    // concrete/masonry/plaster; keep metallic steel/rebar/aluminum and broken glass crisp.
-    const isMasonry=(material.metalness??0)<.25&&(material.roughness??1)>.45
-    const tintWeight=!isMasonry?0:/brick/i.test(baseMat.name||'')?.14:.26
-    if(isMasonry){
-      grain(material,'rock',.24)
-    }
-    parts.push({geometry,material,tintWeight})
+    const metalness=baseMat.metalness??0,roughness=baseMat.roughness??1
+    const isMasonry=metalness<.25&&roughness>.45
+    const key=isMasonry?'masonry':metalness>=.4?'metal':'glass'
+    buckets[key].push({
+      geometry,
+      color:baseMat.color?baseMat.color.clone():new Color(0xffffff),
+      metalness,roughness,
+      name:baseMat.name||'Rubble'
+    })
   })
+  const parts=[]
+  // Coalesce sub-meshes by shading class into vertex-colored batches. Matte
+  // concrete/brick/plaster uses lightweight MeshLambertMaterial + triplanar
+  // rock relief (matching structure-art.js), cutting close-rubble draw calls
+  // nearly in half and avoiding redundant PBR shader compilations.
+  if(buckets.masonry.length){
+    const material=grain(new MeshLambertMaterial({vertexColors:true}),'rock',.24)
+    material.name='Rubble masonry · instanced'
+    parts.push({geometry:mergeBucket(buckets.masonry),material,tintWeight:.24})
+  }
+  if(buckets.metal.length){
+    const avgMetal=buckets.metal.reduce((s,b)=>s+b.metalness,0)/buckets.metal.length
+    const avgRough=buckets.metal.reduce((s,b)=>s+b.roughness,0)/buckets.metal.length
+    const material=new MeshStandardMaterial({vertexColors:true,metalness:avgMetal,roughness:avgRough})
+    material.name='Rubble metal · instanced'
+    parts.push({geometry:mergeBucket(buckets.metal),material,tintWeight:0})
+  }
+  if(buckets.glass.length){
+    const first=buckets.glass[0]
+    const material=new MeshStandardMaterial({vertexColors:true,metalness:first.metalness,roughness:first.roughness})
+    material.name='Rubble glass · instanced'
+    parts.push({geometry:mergeBucket(buckets.glass),material,tintWeight:0})
+  }
   return parts
 }
 

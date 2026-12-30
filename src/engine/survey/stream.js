@@ -119,8 +119,9 @@ export class SurveyStream{
     for(const id of dirty){
       const resident=this.tiles.get(id)
       if(resident)this.rebuild(resident.root,this.survey.blocks.get(id),resident.level,resident.skyline)
+      dirty.delete(id)
+      if(!force&&performance.now()-start>2.5)break
     }
-    dirty.clear()
   }
   const travel=hypot(this.anchor.x-p.x,this.anchor.z-p.z)
   const band=altitudeBand(this.survey,p)

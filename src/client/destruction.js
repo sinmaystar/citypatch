@@ -59,15 +59,16 @@ export function installDestruction(player){
     trees.advance(dt)
     effects.step(dt,eye(p))
   }
-  function present(p){
+  function present(p,force=false){
     const view=eye(p)
-    buildings.present(view,rubbleExtras)
+    const budget=force||player.cameraCut?Infinity:(data.compact||data.software?2.0:3.5)
+    buildings.present(view,rubbleExtras,budget)
     trees.present(view)
     roads.step(0,view)
   }
   function step(dt,p){
     advance(dt,p)
-    present(p)
+    present(p,true)
   }
   return {hit,advance,present,step,tremor:effects.tremor}
 }

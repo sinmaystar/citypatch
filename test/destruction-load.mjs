@@ -123,26 +123,88 @@ function neighbourhood(street){
   const before=space.ground(16,road)
   assert(before<11.5,"Damaged road height "+before)
   const start=p.clone()
-  p.set(4500,12,-4000)
-  run(6)
-  assert(!scene.getObjectByName('Block 0'))
-  assert(!scene.getObjectByName('Crater · broken roadbed'))
-  const away=run(300)
-  assert.equal(fx.plumes.live.length,0)
-  p.copy(start)
-  run(6)
-  assert(scene.getObjectByName('Block 0'))
-  assert(scene.getObjectByName('Crater · broken roadbed'))
-  assert.equal(space.ground(16,road),before)
+  let away,returnedMeshes=0
+  for(let cycle=0;cycle<3;cycle++){
+    p.set(4500,12,-4000)
+    run(6)
+    assert(!scene.getObjectByName('Block 0'))
+    assert(!scene.getObjectByName('Crater · broken roadbed'))
+    if(cycle===0)away=run(300)
+    assert.equal(fx.plumes.live.length,0)
+    p.copy(start)
+    run(6)
+    assert(scene.getObjectByName('Block 0'))
+    assert(scene.getObjectByName('Crater · broken roadbed'))
+    assert.equal(space.ground(16,road),before)
+    let meshes=0
+    scene.traverse(o=>{if(o.isMesh)meshes++})
+    if(cycle===0)returnedMeshes=meshes
+    else assert.equal(meshes,returnedMeshes,'Mesh count drifted across away/return cycles')
+  }
   return {buildings:data.buildings.length,blasts,shocks,
-    peakShards,peakPlumes,peakMeshes,idle,attack,settled,away}
+    peakShards,peakPlumes,peakMeshes,returnedMeshes,idle,attack,settled,away}
+}
+
+// Reproducible CI regression guardrails evaluated on the median of non-warmup
+// runs so single-tick host jitter on shared runners does not cause flakes while
+// algorithmic regressions, budget leaks, or runaway rebuilds fail loudly.
+const budgets={
+  street:{
+    peakShards:180,peakPlumes:420,peakMeshes:64,
+    idleCpuPerTick:.5,attackCpuPerTick:2.0,attackP95:8.0,
+    settledCpuPerTick:.5,awayCpuPerTick:.25
+  },
+  district:{
+    peakShards:180,peakPlumes:420,peakMeshes:360,
+    idleCpuPerTick:.5,attackCpuPerTick:8.0,bombardmentPerTick:20.0,attackP95:25.0,
+    settledCpuPerTick:1.0,awayCpuPerTick:.25
+  }
+}
+
+function medianOf(values){
+  const sorted=values.slice().sort((a,b)=>a-b)
+  return sorted[Math.floor(sorted.length/2)]
+}
+
+function enforce(scenario,samples){
+  const limit=budgets[scenario]
+  const measured={
+    peakShards:Math.max(...samples.map(s=>s.peakShards)),
+    peakPlumes:Math.max(...samples.map(s=>s.peakPlumes)),
+    peakMeshes:Math.max(...samples.map(s=>s.peakMeshes)),
+    idleCpuPerTick:medianOf(samples.map(s=>s.idle.cpu.perTick)),
+    attackCpuPerTick:medianOf(samples.map(s=>s.attack.cpu.perTick)),
+    attackP95:medianOf(samples.map(s=>s.attack.p95)),
+    settledCpuPerTick:medianOf(samples.map(s=>s.settled.cpu.perTick)),
+    awayCpuPerTick:medianOf(samples.map(s=>s.away.cpu.perTick)),
+    ...(limit.bombardmentPerTick!==undefined?{
+      bombardmentPerTick:medianOf(samples.map(s=>s.attack.bombardment.perTick))
+    }:{})
+  }
+  for(const [metric,maxAllowed] of Object.entries(limit)){
+    assert(measured[metric]<=maxAllowed,
+      `${scenario} regression in ${metric}: ${measured[metric]} > ${maxAllowed} (${JSON.stringify(measured)})`)
+  }
+  console.log(JSON.stringify({scenario,check:'pass',measured,limit}))
 }
 
 if(import.meta.main){
-  const rounds=Number(process.argv[2]??5)
-  const scenario=process.argv[3]??'district'
-  assert(['street','district'].includes(scenario))
+  const flags=new Set(process.argv.slice(2).filter(arg=>arg.startsWith('--')))
+  const args=process.argv.slice(2).filter(arg=>!arg.startsWith('--'))
+  const check=flags.has('--check')
+  const rounds=Number(args[0]??(check?3:5))
+  const requested=args[1]??(check?'all':'district')
+  const scenarios=requested==='all'?['street','district']:[requested]
+  assert(scenarios.every(s=>['street','district'].includes(s)))
   assert(Number.isInteger(rounds)&&rounds>0)
   console.log('Elapsed ms per 1/60 s tick. CPU, bombardment and collapse measure only main thread ms. Includes Three.js geometry and transforms. No WebGL draw.')
-  for(let run=0;run<=rounds;run++)console.log(JSON.stringify({scenario,run,warmup:run===0,...neighbourhood(scenario==='street')}))
+  for(const scenario of scenarios){
+    const measured=[]
+    for(let run=0;run<=rounds;run++){
+      const result={scenario,run,warmup:run===0,...neighbourhood(scenario==='street')}
+      console.log(JSON.stringify(result))
+      if(run>0)measured.push(result)
+    }
+    if(check)enforce(scenario,measured)
+  }
 }

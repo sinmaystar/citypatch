@@ -173,6 +173,16 @@ function verges(area,legs){
   }
 }
 
+// Close the end of a narrow road where the paving gives way to a
+// footpath. The landing extends underneath both the last tyre width
+// of asphalt and the first level part of the path.
+function landing(area,leg,start){
+  const {x,z,d,ux,uz}=leg
+  const t=start?-.97:d+.97
+  const site={x:x+ux*t,z:z+uz*t,angle:atan2(uz,ux)}
+  area.terrace(site,0,0,3.16,5.12,along(leg,start?0:d)-.046,3.46)
+}
+
 export function mountainRoad(area){
   const {data}=area
   const survey=joinedWays(data),ways=fillets(data,survey)
@@ -185,7 +195,9 @@ export function mountainRoad(area){
     return data.lines.get(cell(x,z)).find(f=>f.type===19&&f.pts[0]===x&&f.pts[1]===z)
   }
   const turn=service(2518.125,29485.875)
-  const branch=align([turn])
+  const fork=fillets(data,[turn])
+  const branch=align(fork)
+  branch.at(-1).exit=3.92
   levels(data,branch,lookup(2518.125,29485.875),data.grade(2540.25,29640.5)+.065,lookup)
   for(const p of branch)index(bins,p,22)
   // Shengshou lies down a pair of narrow service ways. Share the
@@ -202,11 +214,22 @@ export function mountainRoad(area){
   for(const p of access)index(bins,p,22)
   levels(data,spur,lookup(1777.125,27974.25),data.grade(1727,27857.625)+.065,lookup,6.5)
   for(const p of spur)index(bins,p,22)
-  for(const f of [...survey,...ways,turn,...path,side,...tracks,...bend]){
+  const lower=service(1808.25,26865)
+  const arc=fillets(data,[lower])
+  const lane=align(arc)
+  lane[0].entry=4.52
+  lane[6].exit=lane[7].entry=3.62
+  levels(data,lane,data.grade(1808.25,26865)+.065,data.grade(1897.625,26592)+.065)
+  for(const p of lane)index(bins,p,22)
+  for(const f of [...survey,...ways,turn,...fork,...path,side,...tracks,...bend,lower,...arc]){
     f.zhongnanProfile=lookup
     f.noKerb=true
   }
   area.road=(x,z,y)=>nearest(bins,x,z,y)
-  verges(area,[...main,...branch,...access,...spur])
+  verges(area,[...main,...branch,...access,...spur,...lane])
+  landing(area,branch.at(-1),false)
+  landing(area,access[0],true)
+  landing(area,spur.at(-1),false)
+  landing(area,lane[0],true)
   return top
 }

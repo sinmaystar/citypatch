@@ -58,7 +58,21 @@ const pagoda=[1452.125,28116.875],forkWest=[1093.375,28099.875]
 walk('Shengshou lower approach',footpath(pagoda,[1752.625,28122.75],11))
 walk('Shengshou west approach',footpath(forkWest,pagoda,48,1326.375))
 walk('Western overlook track',footpath([1442.5,28809],forkWest,44))
+walk('Mituo to Shengshou',footpath(forkWest,[1859.75,26648.625],145,1049))
+walk('Mituo west spur',footpath([1209,27144.125],[1099.125,26931.75],13))
+walk('Fashan and Baiyi',footpath([1808.25,26865],[1727,27857.625],71))
 const temple=(x,z,a)=>(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a)]
+const northWing=temple(1891.88,26636.13,1.998)
+walk('Mituo from the west track',[[1859.75,26648.625],northWing(13.24,12.43),northWing(10,10),
+  northWing(0,10),northWing(0,4.64)])
+const court=temple(1544.42,27176.73,0)
+walk('Fashan court and main hall',[[1556.25,27167.25],court(7.73,-9.48),
+  court(6.03,-9.48),court(6.03,10.57),court(-7.7,10.57),court(-7.7,-11.74),court(6.03,-11.74)])
+walk('Fashan lower and upper wings',[[1538.91,27139.73],[1539.01,27146.27],
+  court(-5.41,-28.67),court(-10.78,-26.74),court(-12.79,-11.74),court(6.03,-11.74),
+  court(6.03,11.46),court(1.25,14.57),[1543.84,27204.7],[1546.13,27206.74],[1546.13,27224.27]])
+const baiyi=temple(1667.46,27659.08,.415)
+walk('Baiyi Hall',[[1656.125,27662],baiyi(-7.25,5.37),baiyi(-6.44,4.29),baiyi(6.22,4.29)])
 const around=temple(1445.26,28108.05,-.087)
 walk('Shengshou pagoda circuit',[pagoda,around(7.16,5.81),around(7.16,-7.85),
   around(-7.14,-7.85),around(-7.14,7.32),around(7.16,7.32)])
@@ -241,7 +255,8 @@ drive(road.toReversed(),.8)
 for(const [x,z,end,d] of [
   [2518.125,29485.875,2540.25,243.249],
   [1752.625,28122.75,1837.625,449.131],
-  [1777.125,27974.25,1727,219.506]
+  [1777.125,27974.25,1727,219.506],
+  [1808.25,26865,1897.625,297.18]
 ]){
   const service=checkedRoad(x,z,end,d,true)
   walk('Service lane at '+x+','+z,service)

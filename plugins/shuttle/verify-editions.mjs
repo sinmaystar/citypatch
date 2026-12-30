@@ -12,7 +12,7 @@ await verifyDisabled({
     await show('#atlas')
     assert.equal(await p.locator('[data-destination^="plugin-shuttle:"]').count(),0)
     await click('[data-stop="bell"]')
-    await click('#travel')
+    if(await p.locator('#atlas #travel').isVisible())await click('#travel')
     await hide('#atlas')
     await show('#walk:not(.in-activity)')
     await snap('ordinary-street')

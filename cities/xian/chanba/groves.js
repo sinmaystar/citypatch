@@ -1,33 +1,47 @@
+import {key} from '../../../src/engine/survey/data.js'
 import {clearOfRoads,freeOfWalls} from '../streets/verge.js'
 import {plant} from './parks.js'
 import {banks} from './earth.js'
 
-const {abs,cos,sin,min,sqrt,ceil,floor}=Math
+const {cos,sin,min,sqrt,ceil,floor}=Math
 
 function occupancy(park){
-  const routes=[]
+  // The park has two thousand samples along the paths. Index their
+  // greatest clearance once, then apply the exact radius to each tree.
+  const grid=new Map()
+  function add(x,z,r,tree=false){
+    const pad=tree?4.7:r+2.71
+    const item={x,z,r,tree}
+    for(let j=floor((z-pad)/16);j<=floor((z+pad)/16);j++){
+      for(let i=floor((x-pad)/16);i<=floor((x+pad)/16);i++){
+        const k=key(i,j)
+        if(!grid.has(k))grid.set(k,[])
+        grid.get(k).push(item)
+      }
+    }
+  }
   for(const sites of park.tiles.values())for(const item of sites){
     if(item.x<6200||item.x>7900||item.z< -14000||item.z> -12000)continue
     if(item.kind==='disc'&&item.finish!=='lawn'){
-      routes.push({x:item.x,z:item.z,r:item.r})
+      add(item.x,item.z,item.r)
     }else if(item.kind==='trail'&&item.finish!=='lawn'){
-      for(const {x,z} of item.points)routes.push({x,z,r:item.width/2})
+      for(const {x,z} of item.points)add(x,z,item.width/2)
     }else if(item.kind==='practice'){
-      routes.push({x:item.x,z:item.z,r:34.3})
+      add(item.x,item.z,34.3)
     }
   }
-  const stems=park.trees.filter(v=>v.x>6200&&v.x<7900&&v.z< -12000&&v.z> -14000&&v.h>2)
+  for(const t of park.trees){
+    if(t.x>6200&&t.x<7900&&t.z< -12000&&t.z> -14000&&t.h>2)add(t.x,t.z,0,true)
+  }
   return (x,z,soft)=>{
     const gap=soft?.45:2.04
-    if(park.data.shore.signed(x,z)<4||!freeOfWalls(park.data,x,z,gap)||!clearOfRoads(park.data,x,z,gap))return false
-    for(const p of routes){
-      const r=p.r+gap+.67
-      if(abs(p.x-x)>r||abs(p.z-z)>r)continue
-      if((p.x-x)**2+(p.z-z)**2<r*r)return false
+    for(const p of grid.get(key(floor(x/16),floor(z/16)))??[]){
+      if(soft&&p.tree)continue
+      const limit=p.tree?22:(p.r+gap+.67)**2
+      if((p.x-x)**2+(p.z-z)**2<limit)return false
     }
-    if(soft)return true
-    for(const p of stems)if((p.x-x)**2+(p.z-z)**2<22)return false
-    stems.push({x,z})
+    if(park.data.shore.signed(x,z)<4||!freeOfWalls(park.data,x,z,gap)||!clearOfRoads(park.data,x,z,gap))return false
+    if(!soft)add(x,z,0,true)
     return true
   }
 }

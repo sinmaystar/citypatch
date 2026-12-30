@@ -3,6 +3,7 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {asphaltGrain,layers,surfacePaint} from '../streets/paint.js'
 import {relief,groundLights,cloudReflection} from './roofs.js'
+import {plotVertex,plotFragment,planting} from './plots.js'
 import {stairwell} from '../passage/openings.js'
 
 const cache=new WeakMap()
@@ -83,7 +84,8 @@ function ground(uniforms,kind,apron=false){
   return cached(uniforms,apron?'circle':kind,()=>{
     const road=kind==='street'
     const portal=kind==='stone-cut'
-    const finish=road?surfacePaint:portal?'if(bellOpening(xaPoint))discard;\n'+stone:kind==='stone'?stone:asphalt
+    const plots=kind==='plots'
+    const finish=plots?'vec3 bedColour=diffuseColor.rgb;'+stone+planting:road?surfacePaint:portal?'if(bellOpening(xaPoint))discard;\n'+stone:kind==='stone'?stone:asphalt
     // At the Bell Tower the surveyed road continues underneath the
     // flared paving. Two extra depth units keep it hidden from above.
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
@@ -92,10 +94,10 @@ function ground(uniforms,kind,apron=false){
     mat.customProgramCacheKey=()=>kind
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,uniforms,{xaFine:{value:plate('asphalt')},xaChip:{value:plate('rock')}})
-      const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps; attribute vec2 lampRow; attribute vec4 waymarks;\n':''
+      const attr=plots?plotVertex:road?layers+'attribute vec4 ribbon; attribute vec4 gaps; attribute vec2 lampRow; attribute vec4 waymarks;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;litRow=lampRow;guide=waymarks;':''))
-      s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
+        '#include <begin_vertex>\nxaPoint=position;'+(plots?'xaBed=bedding;':road?'run=ribbon;clearPaint=gaps;litRow=lampRow;guide=waymarks;':''))
+      s.fragmentShader=(plots?plotFragment:road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
         .replace('#include <common>','#include <common>\n'+cloudReflection)
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)
         .replace('#include <lights_fragment_begin>',`
@@ -113,6 +115,7 @@ function ground(uniforms,kind,apron=false){
           float incidence=max(0.,dot(normal,eye));
           float spec=pow(max(0.,dot(normal,normalize(eye+light))),28.+88.*sgWet);
           outgoingLight*=xaShade.y;
+          ${plots?'vec3 roughEarth=outgoingLight;':''}
           outgoingLight=pavingUnderCloud(outgoingLight,normal,incidence,xaShade.y,${road||kind==='asphalt'});
           float duskDust=sgDay*sgDirect*(1.-smoothstep(.148,.51,sgSolar.y));
           // The broad warm lobe on dry aggregate vanishes in shade.
@@ -126,6 +129,7 @@ function ground(uniforms,kind,apron=false){
           outgoingLight+=xaSunVisibility*sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
           ${road||kind==='asphalt'?roadTwilight:''}
+          ${plots?'outgoingLight=mix(outgoingLight,roughEarth,earth*(.856-.253*coarse));':''}
           #include <opaque_fragment>
           #ifndef TONE_MAPPING
             gl_FragColor.a=.125;
@@ -137,6 +141,7 @@ function ground(uniforms,kind,apron=false){
 }
 
 export const bitumen=(u,apron=false)=>ground(u,'asphalt',apron)
+export const plantedPlots=u=>ground(u,'plots')
 export const granite=(u,portal=false)=>ground(u,portal?'stone-cut':'stone')
 export const roadway=u=>ground(u,'street')
 

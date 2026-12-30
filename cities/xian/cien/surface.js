@@ -1,7 +1,7 @@
 import {ShapeUtils,Vector2,BufferGeometry,Float32BufferAttribute} from 'three'
 import {hash,mesh,rgb} from '../../../src/models/structures/kit.js'
 import {surveyNormals,surveyBounds} from '../../../src/models/structures/buffer.js'
-import {granite} from '../render/finishes.js'
+import {plantedPlots} from '../render/finishes.js'
 import {pondMaterial} from '../terrain/banks.js'
 
 const {max}=Math
@@ -10,6 +10,8 @@ const colour={
   forest:0x51502d,grass:0x718144,garden:0x68723a,flowerbed:0x664f36,
   scrub:0x4b562a,sand:0xa08a71,basin:0x615d50,shingle:0x928875,hedge:0x5c662c
 }
+
+const cover={forest:1,grass:1,garden:1,flowerbed:1,scrub:1,sand:2,shingle:2,hedge:1}
 
 function points({pts}){
   const ring=[]
@@ -61,19 +63,20 @@ export class Patches{
       cut(mid,b,c)
     }
     for(const [a,b,c] of faces)cut(a,b,c)
-    if(indices.length)(wet?this.pond:this.floor).push({verts,indices,top,tint})
+    if(indices.length)(wet?this.pond:this.floor).push({verts,indices,top,tint,soil:cover[f.kind]??0})
   }
   put(root,u){
     const put=(group,wet)=>{
       if(!group.length)return
-      const xyz=[],values=[],index=[]
-      for(const {verts,indices,top,tint,depth} of group){
+      const xyz=[],values=[],index=[],bedding=[]
+      for(const {verts,indices,top,tint,depth,soil} of group){
         const offset=xyz.length/3
         for(const {x,y:z} of verts){
           xyz.push(x,top(x,z),z)
           if(wet)values.push(depth??.45+.57*hash(x,z))
           else{
             const k=.91+.16*hash(x,z)
+            bedding.push(soil)
             values.push(k*tint.r,k*tint.g,k*tint.b)
           }
         }
@@ -83,9 +86,12 @@ export class Patches{
       g.setAttribute('position',new Float32BufferAttribute(xyz,3))
       g.setAttribute(wet?'depthToBed':'color',new Float32BufferAttribute(values,wet?1:3))
       g.setIndex(index)
-      if(!wet)surveyNormals(g)
+      if(!wet){
+        g.setAttribute('bedding',new Float32BufferAttribute(bedding,1))
+        surveyNormals(g)
+      }
       surveyBounds(g)
-      const mat=wet?pondMaterial(this.data,u):granite(u)
+      const mat=wet?pondMaterial(this.data,u):plantedPlots(u)
       mesh(root,wet?'South Square pond':'Ci’en walks and yards',g,mat,false,!wet)
     }
     put(this.floor,false)

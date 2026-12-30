@@ -2,6 +2,7 @@ import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {bitumen} from '../render/finishes.js'
 import {repairs} from '../xiaozhai/repairs.js'
 import {junction} from '../xiaozhai/islands.js'
+import {curbReturns} from '../xiaozhai/returns.js'
 import {blossoms} from './flowers.js'
 
 const {max,min,sin}=Math
@@ -123,6 +124,7 @@ export function drawDividers(root,data,tile,level,u,k){
   k.mark=new CityKit()
   if(tile.x===-256&&tile.z===3840){
     junction(data,k.bed)
+    curbReturns(data,k,level)
     repairs(k,data,level)
   }
   for(const f of data.avenue.cabinets)if(f.left>=tile.x&&f.left<tile.x+256&&f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)

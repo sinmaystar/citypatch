@@ -1,7 +1,10 @@
 import {CityKit} from '../../../src/models/structures/kit.js'
 import {Masonry} from '../heritage/mesh.js'
+import {parked} from '../kerbside/cycles.js'
+import {contacts} from '../cultural/shade.js'
 import {material} from '../nanshaomen/finish.js'
 import {envelope} from './bays.js'
+import {entrances} from './trade-plan.js'
 import {crescent} from './crescent.js'
 import {signage} from './display.js'
 import {granite,luminous} from '../render/finishes.js'
@@ -88,23 +91,71 @@ function columns({bed,metal},piers,lod){
   }
 }
 
-function flyover(root,bridge,lod,u){
+function barriers(k,fences,lod){
+  const paint=0xd5d6cc,cap=0x31455b
+  for(const posts of fences)for(let i=0;i<posts.length;i++){
+    const {x,y,z}=posts[i]
+    k.box(paint,x,y+.474,z,.083,1.041,.083)
+    k.box(cap,x,y+.976,z,.092,.154,.092)
+    if(lod>0){
+      k.box(0x97998b,x,y+.044,z,.188,.166,.224)
+      k.box(0xe9a634,x,y+.817,z,.089,.081,.089)
+    }
+    if(!i)continue
+    const prev=posts[i-1]
+    for(const h of [.228,.891])k.rod(paint,[prev.x,prev.y+h,z],[x,y+h,z],.036,.036,5)
+    const count=ceil((x-prev.x)/.147)
+    for(let j=1;j<count;j++){
+      const u=prev.x+(x-prev.x)*j/count,v=prev.y+(y-prev.y)*j/count
+      if(lod===2)k.box(paint,u,v+.557,z,.022,.663,.023)
+      else k.face(paint,[u-.013,v+.228,z],[u+.013,v+.228,z],[u+.013,v+.89,z],[u-.013,v+.89,z])
+    }
+  }
+}
+
+function cycleParking(root,data,bikes,lod,u){
+  const batch=new Masonry(lod)
+  for(const bike of bikes)parked(batch.facade(bike),bike)
+  const mesh=batch.mesh(material(u))
+  mesh.name='Xiaozhai cycle parking'
+  root.add(mesh)
+  contacts(root,data,bikes)
+}
+
+function downlights(root,k,data,deck){
+  const emitters=root.userData.emitters??=[]
+  for(const x of [-132.18,-42.56])for(const z of [4043.84,4049.26,4056.58,4064.1,4071.05,4077.46]){
+    k.metal.box(0x454444,x,deck-.505,z,.264,.093,1.246)
+    k.bulbs.box(0xffebce,x,deck-.57,z,.217,.049,1.076)
+    emitters.push({x,z,y:data.land(x,z),r:9.02,k:1,gain:.51})
+  }
+}
+
+function flyover(root,data,bridge,lod,u){
   const k={bed:new CityKit(),metal:new CityKit(),bulbs:new CityKit()}
   const {y,slabs,rails,flights,piers}=bridge
   for(const slab of slabs)floor(k.bed,slab,y)
   for(const flight of flights)stair(k,flight,lod>=1)
   for(let i=0;i<rails.length;i++)parapet(k,rails[i],i,y,lod)
   columns(k,piers,lod)
+  if(lod>0)downlights(root,k,data,y)
+  if(lod>=0)barriers(k.metal,bridge.apron.fences,lod)
   k.bed.put(root,'Xiaozhai pedestrian bridge and paired stairs',true,granite(u))
   k.metal.put(root,'Xiaozhai bridge rails',lod>1)
   k.bulbs.put(root,'Xiaozhai handrail lighting',false,luminous(u,1.63))
+  if(lod>0)cycleParking(root,data,bridge.apron.bikes,lod,u)
 }
 
 export function drawXiaozhai(root,data,tile,lod,u){
   const {tiles,bridge,trade}=data.xiaozhai
   const site=tiles.get(tile.id)
-  if(site===bridge)flyover(root,bridge,lod,u)
+  if(site===bridge)flyover(root,data,bridge,lod,u)
   if(site!==trade)return
+  if(lod>0)for(const s of entrances){
+    const [x,,z]=trade.arc.at(s+2.23,0,1.56)
+    const emitters=root.userData.emitters??=[]
+    emitters.push({x,z,y:trade.y,r:8.68,k:2,gain:.748})
+  }
   const batch=new Masonry(lod),screen=new Masonry(lod)
   envelope(batch,trade)
   crescent(batch.facade(trade),screen.facade(trade),trade)

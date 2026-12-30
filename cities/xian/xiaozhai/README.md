@@ -25,6 +25,11 @@ traffic and landscaping change over time.
   covers the shared turning area. Signal phases follow the traffic system.
   People on the upper level use the bridge deck, with separate pavement
   routes below. Pedestrian and vehicle counts are simulated.
+- The stair at [metro exit F](https://www.openstreetmap.org/node/7813331067)
+  sits by the north edge of the [shelter](https://www.openstreetmap.org/way/1419577667).
+  We inferred its orientation from the roof. The lamp heights, kerb radii,
+  fence lengths and parking density are estimates from the street scene.
+  The red awning informed a fictional rose cake stall by exit D.
 - [The street test](../../../test/regional/xian-streets.test.mjs) walks
   both ways along 22 paths, samples the rendered structure underfoot and
   checks vehicle lane clearances. [The mall test](../../../test/xian-mall.mjs)

@@ -7,6 +7,8 @@ import {findArrival,searchSurvey} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
+import {turning} from '../../cities/xian/xiaozhai/returns.js'
+import {clearOfRoads} from '../../cities/xian/streets/verge.js'
 import {drawXiaozhai} from '../../cities/xian/xiaozhai/view.js'
 import {drawPaving} from '../../cities/xian/streets/paving.js'
 import {drawRoundabout} from '../../cities/xian/streets/plaza.js'
@@ -391,6 +393,13 @@ assert.equal(elevated.filter(f=>f.flags===16).length,4)
 const pedestrianBridge=new Group()
 drawXiaozhai(pedestrianBridge,data,data.tile(-88,4060),2,{})
 pedestrianBridge.updateMatrixWorld()
+// The ramps and the two crossings below the deck fall in the gap
+// between the high mast lights. Check the pool in walking space.
+for(const x of [-132,-43])for(const z of [4044,4060,4076]){
+  const lights=pedestrianBridge.userData.emitters
+  assert(lights.some(p=>p.gain>0&&Math.hypot(x-p.x,z-p.z)<p.r*.52&&
+    Math.abs(p.y-data.land(x,z))<.2),'Unlit underpass at '+[x,z])
+}
 const slab=pedestrianBridge.children[0]
 const down=new Raycaster(new Vector3(),new Vector3(0,-1,0))
 for(const f of elevated){
@@ -431,6 +440,34 @@ const lights=data.crossings.get(data.tile(-88,4060)).lights.filter(q=>q.overpass
 assert.ok(lights.length>=4&&lights.every(q=>!q.crossing))
 const masts=data.furniture.get(data.tile(-88,4060)).posts.filter(q=>q.a?.overpass)
 assert.equal(masts.length,4)
+const floodlights=data.furniture.get(data.tile(-88,4060)).posts.filter(q=>q.mast)
+assert.equal(floodlights.length,4)
+for(const {x,z,y} of floodlights){
+  assert(clearOfRoads(data,x,z,.62))
+  assert(!turning(x,z,.7))
+  assert(Math.abs(space.ground(x,z,y+.25)-y)<.14)
+  assert(data.push({x,z},y,.29,1.8,.18))
+}
+const {bikes,fences}=data.xiaozhai.bridge.apron
+assert(bikes.some(q=>q.bicycle)&&bikes.some(q=>!q.bicycle))
+for(const {x,z,y,angle} of bikes){
+  assert(data.push({x,z},y,.29,1.8,.18))
+  for(const end of [-.537,.537]){
+    const u=x+end*Math.cos(angle),v=z+end*Math.sin(angle)
+    assert(clearOfRoads(data,u,v,.305))
+    assert(Math.abs(space.ground(u,v,y+.18)-y)<.088,'Wheel above pavement at '+[u,v])
+  }
+}
+for(const posts of fences)for(const {x,y,z} of posts){
+  assert(clearOfRoads(data,x,z,.13))
+  assert(data.push({x,z},y,.29,1.8,.18))
+}
+for(const [x,z] of [[-110,4046],[-65,4046],[-110,4074],[-68,4074]]){
+  const y=data.land(x,z)
+  assert(turning(x,z))
+  assert(Math.abs(space.ground(x,z,y+.2)-y-.081)<.035)
+  assert(!data.push({x,z},y+.081,.73,2.31,.18))
+}
 const underpass=data.ways.filter(f=>f.type>=17&&f.type<=18&&!(f.flags&3)&&
   f.left<=-39&&f.right>=-136&&f.top<=4095&&f.bottom>=4027)
 assert.equal(underpass.length,10)

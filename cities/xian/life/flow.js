@@ -4,13 +4,14 @@ import {random} from '../../../src/engine/sampling.js'
 import {apron,range,circle} from '../geo/roundabout.js'
 import {routes,turnout,priority,layerCost} from './footpaths.js'
 import {figure} from './batch.js'
+import {turning} from '../xiaozhai/returns.js'
 import {marketTrips} from '../transit/market.js'
 
 const {sin,cos,atan2,hypot,abs,floor,min,max,PI}=Math
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 
 function streetClear(data,x,z,r){
-  if(data.avenue?.between(x,z))return false
+  if(data.avenue?.between(x,z)||turning(x,z,r+.18))return false
   if(data.passage?.stairAt(x,z,r+.14))return false
   if(x> -161&&x<35&&abs(z)<98&&(range(x,z)<circle.outer+r+.17||apron(x,z,r+.21)))return false
   for(const f of data.lines.get(key(floor(x/64),floor(z/64)))??[]){

@@ -1,5 +1,6 @@
 import {contains,key} from '../../../src/engine/survey/data.js'
 import {corner} from './corners.js'
+import {turning} from './returns.js'
 
 const {max,min,hypot}=Math
 const west=-129.125,east=-45.625,north=4033.875,south=4088.75
@@ -87,6 +88,10 @@ export function footbridge(data){
     if(x< -135.25||x> -23.875||z<4027.75||z>4094.75)return ground
     if(y<=upTo)for(const {f} of slabs){
       if(x>=f.left&&x<=f.right&&z>=f.top&&z<=f.bottom&&contains(f,x,z))return max(ground,y)
+    }
+    if(turning(x,z)){
+      const road=data.land(x,z)+.081
+      if(road<=upTo)ground=max(ground,road)
     }
     for(const c of corners)ground=c.surface(x,z,upTo,ground)
     return ground

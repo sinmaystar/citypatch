@@ -23,7 +23,7 @@ function reach(items){
 }
 
 export function lantern(root,d){
-  const warm=d.kind==='lantern',reach=warm?2.66:d.height>10?3.41:2.07
+  const warm=d.kind==='lantern',reach=d.mast?0:warm?2.66:d.height>10?3.41:2.07
   const x=d.x-cos(d.yaw)*reach,z=d.z-sin(d.yaw)*reach
   const lights=root.userData.emitters??=[]
   lights.push({x,z,y:d.y,r:d.height*1.53,k:warm?0:1,gain:warm?.84:1})

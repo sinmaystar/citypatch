@@ -41,6 +41,9 @@ export function contacts(root,data,sites){
     }
     const {kind,w,d,y}=s
     switch(kind){
+      case 'parked':
+        patch(0,0,w*.704,d*1.181,.349,y)
+        break
       case 'lion':case 'marker':case 'founder':
       case 'hitchingPost':case 'tablet':case 'desk':case 'well':case 'censer':
       case 'turtle':case 'buddha':case 'bell':case 'filial':case 'horse':

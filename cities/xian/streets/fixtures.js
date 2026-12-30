@@ -43,6 +43,13 @@ function equipment(data,tile){
       if(place(head,2.75))break
     }
   }
+  if(data.xiaozhai&&inside(-88,4060)){
+    for(const [x,z,height] of [[-60.4,4046.36,13.91],[-53.29,4088.11,15.84],
+      [-111.83,4043.89,13.91],[-112.43,4075.76,13.91]]){
+      const p={kind:'lamp',mast:true,x,z,y:data.land(x,z),height,radius:.206,yaw:0}
+      props.push(p);posts.push(p)
+    }
+  }
   function cornerLamp(x,z,yaw,height,bracket){
     if(!inside(x,z)||data.plants.protectedSite(x,z))return
     const y=data.land(x,z),radius=bracket==null?.135:.18

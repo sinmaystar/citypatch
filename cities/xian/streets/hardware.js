@@ -17,7 +17,30 @@ function frame(kit,{x,y,z,yaw}){
   return {p,box,rod}
 }
 
+function floodlights(k,d,close){
+  const {p,box,rod}=frame(k.objects,d)
+  const h=d.height
+  rod(black,0,-.25,h-.17,0,.162,.079,close?9:5)
+  rod(iron,0,-.22,.463,0,.22,.19)
+  rod(tin,0,.469,.548,0,.187)
+  box(black,0,h-.21,0,.256,.147,2.45)
+  if(close){
+    box(iron,0,.531,.156,.165,.78,.08)
+    box(tin,0,.91,.199,.095,.04,.011)
+    for(const side of [-1,1])k.objects.rod(iron,p(0,h-.7),p(0,h-.18,.83*side),.034)
+  }
+  for(const side of [-1,1])for(const v of [-.92,0,.92]){
+    const a=p(.253*side,h+.047,v),b=p(.346*side,h-.015,v)
+    k.objects.box(black,...a,.214,.412,.535)
+    if(close)k.objects.rod(lead,p(0,h-.2,v),a,.042)
+    k.bright.box(0xffecd2,...b,.092,.248,.421)
+    k.lights.halo(0xffeed1,b,1.29)
+  }
+  return p(0,h)
+}
+
 function standard(k,d,close){
+  if(d.mast)return floodlights(k,d,close)
   const {p,box,rod}=frame(k.objects,d)
   const h=d.height,l=h>10?3.41:2.07
   rod(tin,0,-.36,h-.58,0,.117,.067,close?8:4)

@@ -1,4 +1,4 @@
-import {M,paint} from './finishes.js'
+import {paint} from './finishes.js'
 import {pedestal} from './stone-seat.js'
 import {curl} from '../render/carve.js'
 
@@ -268,52 +268,9 @@ function staff(g){
  wire(g,iron,.024,[bead(0),[.027,3.605,.804],[.078,3.563,.808]])
 }
 
-function border(g){
- const n=g.level===2?38:12
- const {beds}=g.frame.site
- const needles=M.cedar,spruce=M.cypress
- const planter=paint(0xa69b8c,.42,3)
- const mulch=paint(0x483021,.14,3)
- const petals=[paint(0xb22a2d,.49,3),paint(0xe8b247,.45,3),paint(0xda6069,.38,3)]
- let value=2897
- function random(){
-  value=(value*16807)%2147483647
-  return value/2147483647
- }
- for(const [x,z,w,d] of beds){
-  g.box(x,-.24,z,w+.06,.55,d+.06,planter)
-  g.box(x,.305,z,w-.16,.032,d-.16,mulch)
-  g.box(x,.334,z,w-.33,.21,d-.37,spruce)
-  if(g.level<=0)continue
-  for(let i=0;i<n;i++){
-   const t=(i+.5)/n-.5
-   const u=x+t*(w-.74),v=z+.33*cos(t*17)+.16*random()
-   const h=(z<0?1.36:.65)+.42*random()
-   const leaf=random()>.5?needles:spruce
-   if(g.level===2){
-    const r=z<0?.39:.318
-    cast(g,leaf,7,[[.51,u,v,r*.43,r],[h*.54+.235,u,v,r,r*1.21],
-     [h*.74+.099,u,v,r*.89,r],[h-.056,u+.039,v,r*.37,r*.42],[h,u+.03,v-.09,0,0]],.181)
-   }else g.rod([u,.44,v],[u,h,v],.51,leaf,4,.156,false)
-  }
-  if(g.level===2)for(let i=0;i<Math.floor(w*d*7);i++){
-   const u=x+(random()-.5)*(w-.33),v=z+(random()-.5)*(d-.41)
-   const y=.586+.127*random()
-   const p=petals[abs(v-z)>d*.29?1:i%2?0:2]
-   g.rod([u,.516,v],[u,y,v],.093,needles,4,.154,false)
-   for(let j=0;j<4;j++){
-    const a=tau*j/4+u,e=u+.098*cos(a),f=v+.098*sin(a)
-    const r=.065*cos(a),s=.065*sin(a)
-    g.quad(p,[u,y-.018,v],[e-s,y+.011,f+r],[e+r,y+.086,f+s],[e+s,y+.041,f-r])
-   }
-  }
- }
-}
-
 export function pilgrim(batch,site){
  const g=batch.facade(site)
  pedestal(g)
- border(g)
  const bronze=batch.facade({...site,y:site.y+site.plinth})
  robes(bronze)
  skull(bronze)

@@ -342,12 +342,10 @@ function terrace(site,x,z,maxY,y){
 // The inner path centres the figure and bounds its side and rear plantings.
 function installPilgrim(data){
  const x=1512.75,z=4832.875
- const site={id:'pilgrim',x,z,angle:0,y:data.land(x,z),w:1.13,d:1.02,plinth:1.72,
-  beds:[[0,-5.54,13.7,2.06],[-4.94,.13,4.16,2.71],[4.94,.13,4.16,2.71]]}
+ const site={id:'pilgrim',x,z,angle:0,y:data.land(x,z),w:1.058,d:.937,plinth:1.72}
  const base=face(site,0)
  obstacle(data,base,0,0,site.w,site.d,site.plinth)
  obstacle(data,base,0,0,.86,.62,site.plinth+5.2,site.plinth)
- for(const [u,v,w,d] of site.beds)obstacle(data,base,u,v,w/2,d/2,v<0?1.6:.65)
  return site
 }
 

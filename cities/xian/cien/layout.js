@@ -54,6 +54,11 @@ export function precinct(data){
   }
   plantCourts(data)
   const top=(x,z)=>data.grade(x,z)+.079
+  for(const f of surfaces)if(f.kind==='flowerbed'){
+    const bed=data.obstacle(f.pts,top(f.left,f.top),.091)
+    bed.platform=true
+    bed.roofY=(x,z)=>top(x,z)+.091
+  }
   crossings(data,put,top)
   const pool=pools(data,top)
   return {tiles,top,...pool,paved:walks(data,top),reserve:inCourt,

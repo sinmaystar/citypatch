@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
-import {Group,Vector3,Raycaster} from 'three'
+import {Group,Vector3,Raycaster,PerspectiveCamera} from 'three'
 import {onFoot} from '../src/client/on-foot.js'
 import {create as swimming} from '../plugins/swimming/index.js'
 import settings from '../cities/xian/plugins/swimming.json' with {type:'json'}
@@ -19,7 +19,16 @@ const {data}=scene,{cien}=data
 const guest=data.heritage.find(s=>s.sign==='客堂')
 assert.ok(guest?.pitched&&guest.h<9,'Supplemental guest hall')
 assert.ok(!data.tile(guest.x,guest.z).buildings.some(f=>f.name==='客堂'))
-assert.equal(surfaces.filter(f=>f.kind==='flowerbed').length,20)
+const flowerbeds=surfaces.filter(f=>f.kind==='flowerbed')
+assert.equal(flowerbeds.length,20)
+for(const [x,z,foot] of [[1512.63,4822.625,.99],[1512.72,4828.375,.88],[1518.3,4837.375,.55]]){
+  const p={x,z:z+1.32,y:space.height(x,z+1.32)}
+  for(let i=0;i<19;i++)space.move(p,0,-.084,.34,1.74,.21,'pedestrian')
+  assert.ok(Math.abs(p.z-z-.34)<.008,'Planting edge '+[x,z,p.z])
+  const inside=space.ground(x,z-.431,432)
+  assert.ok(inside>p.y+foot,'Low hedge '+[x,z,p.y,inside])
+}
+for(const x of [1505,1520.43])assert.ok(!data.inside(x,4832.8),'Around the side beds')
 assert.equal(surfaces.filter(f=>f.kind==='bridge').length,3)
 assert.equal(Array.from(cien.paved).filter(f=>f.type===18).length,4)
 assert.equal(cien.tiles.size,6)
@@ -149,6 +158,34 @@ const u={}
 for(const level of [2,1,0,-1,-2]){
   const root=new Group()
   for(const id of cien.tiles.keys())drawPrecinct(root,data,{id},level,u)
+  if(level===2){
+    const camera=new PerspectiveCamera()
+    root.updateMatrixWorld(true)
+    const plots=root.children.filter(obj=>obj.isLOD)
+    assert.equal(plots.length,flowerbeds.length)
+    for(const plot of plots){
+      camera.position.copy(plot.position)
+      camera.updateMatrixWorld(true)
+      plot.update(camera)
+      const plant=plot.getObjectByName('Ci’en seasonal flowers')
+      assert.ok(plant?.geometry.index.count>72,'Empty flowerbed at '+plot.position.toArray())
+      const petals=plant.geometry.attributes.position
+      for(let j=0;j<petals.count;j++){
+        const px=petals.getX(j),pz=petals.getZ(j)
+        assert.ok(!data.inside(px,pz),'Flower through wall '+[px,pz])
+      }
+      const {x,y,z}=plot.position
+      assert.ok(plant.parent.visible)
+      camera.position.z+=100
+      camera.updateMatrixWorld(true)
+      plot.update(camera)
+      assert.ok(!plant.parent.visible,'Plant detail far from '+[x,z])
+      if(x>1480&&z>4662){
+        const top=space.ground(x,z,y+.26)
+        assert.ok(Math.abs(top-y-.091)<.004,'Flowerbed footing '+[x,z,y,top])
+      }
+    }
+  }
   root.traverse(checkVertices)
   const down=new Raycaster(new Vector3(fence.x,431,fence.z),new Vector3(0,-1,0))
   const [rail]=down.intersectObject(root)

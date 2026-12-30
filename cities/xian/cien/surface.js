@@ -7,7 +7,7 @@ import {pondMaterial} from '../terrain/banks.js'
 const {max}=Math
 const colour={
   walk:0xada495,parvis:0xbeb5a6,court:0x968c7d,bridge:0xbbb0a0,
-  forest:0x51502d,grass:0x718144,garden:0x68723a,flowerbed:0x664f36,
+  forest:0x51502d,grass:0x718144,garden:0x68723a,flowerbed:0x516133,
   scrub:0x4b562a,sand:0xa08a71,basin:0x615d50,shingle:0x928875,hedge:0x5c662c
 }
 
@@ -33,7 +33,8 @@ export class Patches{
     const faces=ShapeUtils.triangulateShape(rings[0],rings.slice(1))
     const wet=f.kind==='pond'
     const y=wet?this.data.cien.pondLevel(f):0
-    const top=wet?()=>y:this.data.cien.top
+    const level=this.data.cien.top
+    const top=wet?()=>y:f.kind==='flowerbed'?(x,z)=>level(x,z)+.091:level
     const tint=rgb(colour[f.kind])
     const verts=rings.flat(),indices=[]
     // Keep both knees of the forecourt slope below the kerb even when

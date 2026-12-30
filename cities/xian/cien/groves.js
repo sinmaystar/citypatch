@@ -14,6 +14,8 @@ const palette={
 // positions are estimates inside planting beds and along the ranges.
 export function plantCourts(data){
   const trees=data.platforms.trees
+  for(const f of surfaces)if(f.kind==='hedge')hedge(data,f)
+  for(const f of surfaces)if(border(f))surround(data,f)
   const add=(x,z,kind,h,width=1,gap=3.7)=>{
     // The two statue views put a low hedge across the main axis. A
     // full-sized tree on the plinth grass would hide the entire pagoda.
@@ -71,5 +73,47 @@ export function plantCourts(data){
       const pool=v>4782&&u>1533
       add(u,v,'shrub',pool?.61+.859*r():1.23+1.29*r(),(pool?1.04:1.23)+r()*.36,1.24)
     }
+  }
+}
+
+// OSM 1416053126 is a continuous hedge. Keep the tips above the
+// understory where the pagoda comes into view over Xuanzang Square.
+function hedge(data,f){
+  const {left,right,top,bottom}=f
+  const r=random(1416053126)
+  const strip=data.obstacle(f.pts,data.grade(left,top),1.533)
+  strip.roofY=(x,z)=>data.grade(x,z)+1.533
+  const plant=(x,z,h,width,tint)=>{
+    data.platforms.trees.push({x,z,y:data.grade(x,z)+.073,kind:'shrub',h,width,tint})
+  }
+  for(const side of [0,1]){
+    const front=side?bottom-.59:top+.63
+    for(let x=left+.53;x<right-.31;x+=.42+.193*r()){
+      const z=front+r()*.387-.195
+      plant(x,z,1.362+.284*r(),.292+.131*r(),[.693,.78,1.108])
+    }
+    for(let x=left+.66;x<right-.43;x+=.894+.272*r()){
+      const z=side?bottom-1.819:top+1.855
+      plant(x,z,1.041+.331*r(),1.193,[.61,.71,1.11])
+    }
+  }
+}
+
+export const border=f=>f.kind==='scrub'&&f.left>1506&&f.right<1519.5&&f.top>4826&&f.bottom<4838
+
+function surround(data,f){
+  const {left,right,top,bottom}=f
+  const r=random(spotSeed(left*8,top*8))
+  const across=right-left>bottom-top
+  const h=across?1.382:.721
+  const strip=data.obstacle(f.pts,data.grade(left,top),h)
+  strip.roofY=(x,z)=>data.grade(x,z)+h
+  for(let j=0;j<2;j++)for(let i=0;i<21;i++){
+    const u=(i+.59+.31*(r()-.5))*.418
+    const v=.576+j*.67+.189*(r()-.5)
+    const x=left+(across?u:v),z=top+(across?v:u)
+    const height=(.896+.174*r())*h
+    data.platforms.trees.push({x,z,y:data.grade(x,z)+.076,kind:'shrub',h:height,
+      width:(.49+.194*r())/height,tint:[.74,.768,1.15]})
   }
 }

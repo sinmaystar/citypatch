@@ -1,4 +1,4 @@
-import {DoubleSide,ShaderMaterial,Vector3} from 'three'
+import {DoubleSide,ShaderMaterial,Vector2,Vector3} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields,skyCurve} from '../../../src/models/atmosphere/weather.js'
 import {stillWater} from '../render/water.js'
@@ -14,6 +14,7 @@ const fields=`
   uniform float pump;
   uniform sampler2D rock,skyPlate;
   uniform vec3 tower,tier[7];
+  uniform vec2 crown[ROOF_SECTIONS];
   const float axis=${axis};
   const float pitch=${interval};
 
@@ -22,13 +23,23 @@ const fields=`
   vec3 pagoda(vec3 p,vec3 r,vec3 sky){
     if(r.z<.27)return sky;
     vec3 hit=p+r*((tower.z-p.z-8.)/r.z)-tower;
-    if(abs(hit.x)>16.||hit.y<10.||hit.y>64.52)return sky;
+    if(abs(hit.x)>16.||hit.y<10.||hit.y>crown[ROOF_SECTIONS-1].x)return sky;
     vec3 storey=tier[0];
     for(int i=1;i<7;i++)if(hit.y>tier[i].x)storey=tier[i];
     float h=hit.y-storey.x;
     float ridge=smoothstep(storey.z,storey.z+1.73,h);
     float halfWidth=storey.y+.96*ridge;
-    if(hit.y>57.8)halfWidth=max(.49,6.9-1.63*(hit.y-57.8));
+    if(hit.y>crown[0].x){
+      vec2 lower=crown[0];
+      for(int i=1;i<ROOF_SECTIONS;i++){
+        vec2 upper=crown[i];
+        if(hit.y<=upper.x){
+          halfWidth=mix(lower.y,upper.y,(hit.y-lower.x)/(upper.x-lower.x));
+          break;
+        }
+        lower=upper;
+      }
+    }
     float port=(1.-smoothstep(.59,1.08,abs(hit.x)))*(1.-smoothstep(1.2,2.01,abs(h-1.9)));
     float band=.776+.282*smoothstep(.27,1.6,h)-.43*ridge;
     vec3 stone=vec3(.473,.289,.157)*band*sgDay;
@@ -126,10 +137,13 @@ const cache=new WeakMap()
 function water(data,u){
   if(cache.has(u))return cache.get(u)
   const p=data.heritage.find(s=>s.id==='great')
+  const crown=p.crown.concat(p.finial.slice(1)).map(r=>new Vector2(...r))
   const mat=new ShaderMaterial({
+    defines:{ROOF_SECTIONS:crown.length},
     side:DoubleSide,
     uniforms:{...u,rock:{value:plate('rock')},skyPlate:{value:plate('sky')},
-      tower:{value:new Vector3(p.x,p.y,p.z)},tier:{value:p.tiers.map(t=>new Vector3(...t))},pump:{value:0}},
+      tower:{value:new Vector3(p.x,p.y,p.z)},crown:{value:crown},
+      tier:{value:p.tiers.map(t=>new Vector3(...t))},pump:{value:0}},
     vertexShader:`
       varying vec3 wp;
       void main(){

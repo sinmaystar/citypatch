@@ -3,7 +3,8 @@ import {VENT,FAN,PLEAT,CONTACT} from './finish.js'
 const {sin,cos,PI}=Math
 const dark=0x252729,iron=0x4d4d4b,steel=0x797974,zinc=0xbcbfba
 
-function wheel(m,x,side,small){
+function wheel(m,x,side,car){
+  const small=!car.line
   const r=small?.277:.42,rail=small?.105:.16
   const z=small?.61:.7175,w=small?.21:.135
   if(!m.detail){
@@ -14,7 +15,7 @@ function wheel(m,x,side,small){
     return
   }
   const edge=side*(z+w*.5),inner=side*(z-w*.5)
-  const y=rail+r,n=m.close?12:8
+  const y=rail+r,n=m.close?(car.cab?16:12):8
   const point=(i,t,q=r)=>[x+q*cos(i*2*PI/n),y+q*sin(i*2*PI/n),t]
   for(let i=0;i<n;i++){
     const a=point(i,edge),b=point(i+1,edge)
@@ -27,13 +28,13 @@ function wheel(m,x,side,small){
   }
 }
 
-function bogie(m,x){
+function bogie(m,x,car){
   m.slab(x,0,3.03,1.26,.406,1.084,dark)
   for(const s of [-1,1]){
     if(m.detail)m.slab(x,.937*s,2.72,.244,.542,.824,iron)
     for(const d of [-1,1]){
       const u=x+d*1.1
-      wheel(m,u,s,false)
+      wheel(m,u,s,car)
       if(!m.detail)continue
       if(m.close)m.slab(u,s*.994,.453,.307,.439,.754,dark)
       m.facing(u,s*1.154,.244,.489,.687,s,steel)
@@ -46,6 +47,13 @@ function bogie(m,x){
     m.slab(x,1.041*s,.688,.18,.428,.937,iron)
     m.slab(x,1.091*s,.941,.188,.79,.997,dark)
     m.beam([x-.406,.472,s*1.132],[x+.402,.942,s*1.181],.069,steel)
+    const cable=[[.34,.884],[.394,.548],[.455,.407],[.573,.382],[.741,.438],[.965,.617]]
+    for(let i=1;i<cable.length;i++){
+      const [a,y]=cable[i-1],[b,h]=cable[i]
+      const t=.012/Math.hypot(b-a,h-y)
+      const dx=t*(b-a),dy=t*(h-y)
+      m.beam([x+a-dx,y-dy,s*1.174],[x+b+dx,h+dy,s*(i===cable.length-1?1.132:1.174)],.035,dark)
+    }
   }
 }
 
@@ -61,14 +69,22 @@ function coupler(m){
     m.beam([9.326,.661,s*.083],[9.125,.476,s*.274],.053,dark)
     m.beam([9.125,.476,s*.274],[8.816,.469,s*.273],.051,dark)
   }
-  m.slab(9.696,.097,.093,.106,.744,.864,iron)
-  m.slab(9.681,-.121,.122,.063,.717,.878,zinc)
-  m.beam([9.738,.888,-.148],[9.738,.804,-.029],.021,steel)
+  // Offset guide cone beside the receiving socket.
+  const point=(x,r,i)=>[x,.804+r*cos(i*PI/5),.106+r*sin(i*PI/5)]
+  for(let i=0;i<10;i++){
+    const a=point(9.743,.094,i),b=point(9.743,.094,i+1)
+    m.face(point(9.698,.115,i),point(9.698,.115,i+1),b,a,0,steel)
+    m.face(a,b,point(9.743,.065,i+1),point(9.743,.065,i),0,zinc)
+    m.face(point(9.743,.065,i),point(9.743,.065,i+1),[9.711,.804,.106],null,0,dark)
+  }
+  m.slab(9.697,-.123,.051,.067,.717,.736,zinc)
+  m.beam([9.717,.887,-.146],[9.714,.8,-.023],.024,steel)
   m.slab(9.574,0,.235,.311,.548,.616,iron)
 }
 
-function underframe(m,cab){
-  for(const s of [-1,1])bogie(m,s*6.3)
+function underframe(m,car){
+  const {cab}=car
+  for(const s of [-1,1])bogie(m,s*6.3,car)
   m.slab(0,0,9.15,2.124,.534,1.076,iron)
   if(cab)coupler(m)
   if(!m.detail)return
@@ -156,13 +172,15 @@ export function equipment(m,car){
   const small=!car.line
   if(m.close)trackShadow(m,small,car.length)
   if(small){
-    for(const s of [-1,1])for(const d of [-1,1])wheel(m,s*2.2,d,true)
+    for(const s of [-1,1])for(const d of [-1,1])wheel(m,s*2.2,d,car)
     if(m.detail){
+      m.slab(0,0,5.975,.625,.153,.364,dark)
+      m.flat(0,0,5.975,.625,.153,dark)
       m.flat(-.53,0,2.842,.962,3.287,steel,VENT)
       m.slab(-.53,0,1.171,.75,3.278,3.332,zinc)
     }
   }else{
-    underframe(m,car.cab)
+    underframe(m,car)
     roof(m,car)
   }
   for(const s of car.cab?[-1]:[-1,1]){

@@ -51,6 +51,13 @@ function nose(m,car,side,rows,width,y,start){
   const small=car.line===0,tip=car.length/2-(small?.093:.43)
   const rake=car.line===3?1.16:car.line===10?.77:1
   if(side>0&&m.close)wiper(m,tip,rake,small)
+  if(!small&&m.close){
+    for(let i=0;i<6;i++){
+      const v=418+i*6
+      const x=tip-(.014+.00038*(v-418))*rake
+      m.beam([x-.007,y(v),side*.627],[x-.083,y(v),side*1.037],.023,graphite)
+    }
+  }
   const grid=rows.map(([v,w,sweep])=>edge.map(([u,z,drop])=>{
     const x=tip-(small?.83:1)*drop-sweep*rake*min(1,(508-u)/338)
     return [u===508?start:x,y(v),side*width*w*z]

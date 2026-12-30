@@ -60,7 +60,8 @@ const colour=`
     float outer=1.-smoothstep(.27,.65,ink.r);
     shine=.098+.062*sgWet;
     if(kind==${SIDE}.){
-      float glass=lamps.b;
+      // Keep neighbouring panels out of the lighting mask in coarse mips.
+      float glass=lamps.b*smoothstep(552.,576.,uv.y)*(1.-smoothstep(799.,817.,uv.y));
       float cabin=glass>.016?carriage(normalize(carEye),range):1.;
       shine+=.154*min(1.,glass*4.);
       float car=.88+.12*sin(3.43*floor(carLocal.x*.249));
@@ -78,7 +79,8 @@ const colour=`
       shine+=outer*.158*min(1.,ink.r*9.);
       bool front=kind==${HEAD}.;
       vec3 bulbs=front?lamps.r*vec3(1.05,1.142,1.274):lamps.g*vec3(1.2,.022,.009);
-      light+=bulbs*((front&&carSign>0.?.251:.524)+1.73*sgNight);
+      float lens=smoothstep(210.,232.,uv.y)*(1.-smoothstep(338.,350.,uv.y));
+      light+=bulbs*lens*((front&&carSign>0. ? .251 : .524)+1.73*sgNight);
       vec2 face=(uv-vec2(400.,72.))/vec2(101.,25.);
       if(carSign>0.&&min(face.x,face.y)>=0.&&max(face.x,face.y)<=1.){
         vec2 pos=vec2(548.+448.*face.x,carSign+128.*face.y);
@@ -135,7 +137,7 @@ const finishColour=`
     bounce+=vec3(.116,.12,.124)*street*(1.-horizon)*sgDay*(.92-.77*posts);
     bounce+=vec3(.26,.178,.114)*exp(-abs(r.y-.089)*23.)*sgNight*street;
     // Reflect the overhead wire in the curved windscreen.
-    if(kind!=${SIDE}.&&carSign>0.&&range<85.){
+    if(kind!=${SIDE}.&&carSign>0.&&uv.y<290.&&range<85.){
       vec3 look=reflect(-normalize(carEye),normalize(carNormal));
       float h=(5.32-carLocal.y)/max(.026,look.y);
       float gap=abs(carLocal.z+h*look.z);

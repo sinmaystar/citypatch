@@ -94,3 +94,28 @@ also checks deck grades, paired tracks and road clearances.
 [airport]: https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/traffic/metro14.jpg
 [lines]: https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/landmarks2026/metro_notes.md
 [ten]: https://github.com/1992513/ntdtv/blob/820fbbbe36d56039d07c2d43e8ee840e611bcb3e/gb/2024/04/19/a103872737.md
+
+## Guideway layer
+
+The public `guideway` layer follows the Gaoxin service in either direction.
+Its `outward` and `inward` arrays give station codes, arrival and departure
+seconds, metres from the start of the leg, a door side and a platform
+waiting position. A positive side means the right side facing forward.
+A stop can also specify a suggested viewpoint with a shutter time.
+The two legs each use their own clock.
+
+`follow(forward, seconds, cabin)` positions the first duty and returns
+the leading coach pose, speed in m/s, chainage, current stop and door
+opening fraction. The local axes point forward, up and right. Apply
+heading about Y, grade about Z and cant about X, in that order.
+The centre of the first door is at `door` along X. The floor is 1.02 m
+above the origin. Set `cabin` while displaying a replacement interior.
+The city retracts that coach's shell and animates the corresponding
+screen leaves at a stop. The trailing car, adjacent trains and scenery
+stay in the scene. Call `release()` on exit. This restores street physics
+and leaves every train at its new phase. Without a layer consumer all
+trains follow their ordinary timetable.
+
+`node test/xian-trains.mjs` checks the two door leaves from both sides
+of the line at every station. It also checks the visible formation,
+switches, the return to ordinary service and unloading of collision hulls.

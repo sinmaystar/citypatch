@@ -5,6 +5,7 @@ import {entries} from './entries.js'
 import {mouth} from '../railway/mouth.js'
 import {box} from '../railway/box.js'
 import {railSigns} from '../railway/signs.js'
+import {mountScreens} from './screens.js'
 import {station} from './station.js'
 import {drawAprons} from './markings.js'
 import {plaza} from './toll.js'
@@ -12,8 +13,8 @@ import {CAST,PIER,STRIPE,DECK} from './finish.js'
 
 const {toHalfFloat}=DataUtils
 const {abs}=Math
-const clear=new MeshPhongMaterial({color:0x94b9c3,specular:0x9eafbd,shininess:81,side:DoubleSide,
-  depthWrite:false,transparent:true,opacity:.092,forceSinglePass:true})
+const clear=new MeshPhongMaterial({color:0x516573,specular:0x8599a3,shininess:117,side:DoubleSide,
+  depthWrite:false,transparent:true,opacity:.046,forceSinglePass:true})
 
 // All dimensions are in the local frame of a survey rectangle. Keep a
 // second pair of surface coordinates for continuous finish across panels.
@@ -31,7 +32,14 @@ class Works extends Fabric{
     this.clear.site=this.site
     this.clear.facing(x,z,w,lo,hi,side,0xffffff)
   }
+  screen(x,z,dir){
+    this.screens??=[]
+    const m=new Works(this.site,this.level)
+    this.screens.push({x,z,dir,m})
+    return m
+  }
   mount(root,u){
+    if(this.screens)mountScreens(this.screens,root,u)
     if(this.clear){
       const pane=this.clear.put(root,clear,-1)
       pane.name='SkyShuttle platform glass'

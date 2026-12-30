@@ -1,4 +1,5 @@
 import {doors,lengths} from '../rolling/formation.js'
+import {slidingPanels} from './screens.js'
 import {legend} from './signs.js'
 import {CAST,FLOOR,LIGHT,DOORS,EDGE,METAL} from './finish.js'
 
@@ -18,15 +19,19 @@ function fence(m,q,p,s,accent){
   const {u,w,d,v}=p
   const y=q.platform,z=v+s*(d*.5-.088)
   const h=q.line?1.54:2.13
-  if(q.line===0){
+  const slide=q.line===0&&m.close
+  if(slide)slidingPanels(m,p,screenDoors(q),s,z,y,h,accent)
+  else if(q.line===0){
     m.pane(u,z,w,y+.182,y+h,s)
     m.slab(u,z,w,.115,y,y+.195,0x78868a)
   }else m.slab(u,z,w,.115,y,y+h,0x657982,DOORS)
   m.slab(u,z,w,.19,y+h,y+h+.112,0xc6c8c3)
   if(!m.detail)return
-  m.slab(u,z,w,.154,y+.15,y+.27,0xcac8bf)
-  const band=q.line===0?1.538:.897
-  m.slab(u,z,w,.152,y+band,y+band+.05,accent,EDGE)
+  if(!slide){
+    m.slab(u,z,w,.154,y+.15,y+.27,0xcac8bf)
+    const band=q.line===0?1.538:.897
+    m.slab(u,z,w,.152,y+band,y+band+.05,accent,EDGE)
+  }
   m.flat(u,z-s*.66,w-.39,.238,y+.014,0xc3983e,FLOOR)
   m.flat(u,z-s*.38,w-.39,.078,y+.015,0xecc32b,EDGE)
   m.slab(u,z-s*.89,w-.48,.39,q.eave-1.47,q.eave-1.18,0x878a80)
@@ -39,10 +44,10 @@ function fence(m,q,p,s,accent){
     if(m.close&&i<n){
       const mid=stops[i]
       for(const delta of [-jamb,jamb])m.slab(mid+delta,z,.047,.18,y+.17,y+h,0xa3a6a2)
-      m.facing(mid,z+s*.083,.066,y+.28,y+h,s,0x444c4d)
+      if(!slide)m.facing(mid,z+s*.083,.066,y+.28,y+h,s,0x444c4d)
       m.facing(mid,z+s*.114,.38,y+h+.01,y+h+.077,s,
         (n+i)%4?0x76d090:0xeaa049,LIGHT)
-      if(i%3===1){
+      if(!slide&&i%3===1){
         legend(m,'safe',mid,z-s*.09,y+.64,.176,-s,0xeddfbf)
       }
     }

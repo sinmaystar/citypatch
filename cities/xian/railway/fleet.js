@@ -3,7 +3,8 @@ import {rolling} from '../rolling/model.js'
 import {point} from './routes.js'
 import {bodies,dispatch,obstruction} from './protection.js'
 import {position} from './motion.js'
-import {timetable,moment} from './operation.js'
+import {moment} from './operation.js'
+import {services,startingTime,followShuttle} from './services.js'
 
 const {hypot}=Math
 
@@ -57,21 +58,26 @@ function stock(root,uniforms){
 }
 
 export function metroTraffic(scene,data,uniforms){
-  const plans=timetable(data)
+  const {lines,shuttle}=services(data)
+  const plans=lines.map(p=>({...p}))
   const root=new Group(),sample={}
   root.name='Xi’an elevated metro and SkyShuttle'
   const pool=stock(root,uniforms)
   const fleet=[]
   for(const plan of plans){
     for(let i=0;i<plan.count;i++){
-      fleet.push({plan,offset:plan.interval*(i+.164)+plan.line*20.71,state:{}})
+      fleet.push({plan,slot:i,offset:startingTime(plan,i),state:{}})
     }
   }
   return (t,p)=>{
-    for(const plan of plans)dispatch(plan,t)
+    for(const plan of plans){
+      plan.phase=plan.line?0:followShuttle(shuttle,plan,t)
+      dispatch(plan,t)
+    }
     for(const train of fleet){
       const {plan}=train
-      const pose=moment(plan,t+train.offset-plan.delay,train.state)
+      const watching=!plan.line&&shuttle.ride
+      const pose=moment(plan,t+plan.phase+train.offset-plan.delay,train.state)
       if(!pose){pool.release(train);continue}
       const {run,d}=pose
       point(run,d,sample)
@@ -79,13 +85,18 @@ export function metroTraffic(scene,data,uniforms){
       const lod=level(distance,train.level,data.software)
       if(lod<0){pool.release(train);continue}
       pool.assign(train,run,lod)
-      if(distance<304){
+      if(!watching&&distance<304){
         const demand=obstruction(p,pose)
         if(demand<plan.request)plan.request=demand
         plan.speed=Math.max(plan.speed,pose.speed)
       }
-      if(lod===2)train.bodies??=bodies(data,plan.line)
+      const cabin=watching&&train.slot===0&&shuttle.ride.cabin
+      if(cabin&&train.bodies){
+        for(const body of train.bodies)body.clear()
+        train.bodies=null
+      }else if(!cabin&&lod===2)train.bodies??=bodies(data,plan.line)
       position(train.cars,pose,train.bodies)
+      if(cabin)train.cars[0].visible=false
     }
     pool.collect()
     if(!root.children.length)root.removeFromParent()

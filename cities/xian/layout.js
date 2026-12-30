@@ -156,7 +156,7 @@ function reserve(data){
   return {reserved:f=>claimed.has(f),cuts}
 }
 
-export function layoutSurface(bytes,description,extra,homes){
+export function roadSurvey(bytes,description,extra,homes){
   const data=new Xian(bytes,description,extra)
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const {reserved,cuts}=reserve(data)
@@ -168,7 +168,12 @@ export function layoutSurface(bytes,description,extra,homes){
   gates(data)
   roundabout(data)
   alignTracks(data)
-  const rails=bridges(data)
+  return {data,cabinets,reserved,districtsByTile}
+}
+
+export function layoutSurface(bytes,description,extra,homes,roadbeds){
+  const {data,cabinets,reserved,districtsByTile}=roadSurvey(bytes,description,extra,homes)
+  const rails=bridges(data,roadbeds)
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
   data.crossings=crossingPlan(data)

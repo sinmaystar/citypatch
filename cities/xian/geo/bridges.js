@@ -1,6 +1,7 @@
 import {closest,index} from '../../../src/engine/survey/data.js'
 import {passages} from '../railway/passages.js'
 import {crossings} from '../railway/crossings.js'
+import {restoreRoadbeds} from './roadbeds.js'
 import {headroom} from './headroom.js'
 import {guideways} from '../railway/pairs.js'
 import {gradeTracks} from '../overhead/profile.js'
@@ -51,11 +52,15 @@ function fair(nodes){
   }
 }
 
-export function bridges(data){
-  const surface=new Map(),railway=new Map(),nodes=[],decks=[]
+export function railIndex(data){
   const rails=new Map()
   for(const f of data.ways)if(f.type===22&&!(f.flags&2))index(rails,f,f.h*.5+17)
   if(data.overhead)passages(data,rails)
+  return rails
+}
+
+export function computeProfiles(data,rails){
+  const surface=new Map(),railway=new Map(),nodes=[],decks=[]
   function deck(f,ramp){
     const foot=f.type===20,rapid=f.rapid!=null
     const joints=f.type===22?railway:surface
@@ -128,6 +133,12 @@ export function bridges(data){
     f.profile={y,starts,ramp}
     if(f.type===20)landings(f,points,starts)
   })
+}
+
+export function bridges(data,bytes){
+  const rails=railIndex(data)
+  if(bytes)restoreRoadbeds(data,bytes)
+  else computeProfiles(data,rails)
   if(data.overhead){
     crossings(data,rails)
     guideways(data,rails)

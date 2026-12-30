@@ -143,6 +143,12 @@ Bridges use the horizontal survey geometry. A nominal deck rise of 6.08 m at roa
 
 地铁线路及出入口根据上述开放地图数据整理。出入口会为通行空间避让，标记 M 的为估算位置。站台深度、列车班次、桥面标高、楼梯及桥墩位置均为模拟。现实中的地面和高架地铁区段在游戏中也按地下运行处理。此数据不用于现实导航或车辆限高判断。
 
+The browser reads the solved road and viaduct profiles from `geo/roadbeds.gz`. To reproduce them in a source checkout with the same survey, region, infill and alignments, run `node cities/xian/geo/bake-roadbeds.mjs` from the project root. Add `--check` to compare every offset, landing, station datum and the decompressed file without rewriting it. Construction happens before the districts replace individual segments.
+
+In this archive run `python3 geo/read_roadbeds.py` for totals or add `--all` for JSON lines. `--way` selects a zero-based way index at construction time, independent of the OpenStreetMap ID. The little-endian XRB1 records store platform levels in metres as binary64, endpoints in eighths of a metre and binary32 offsets above local ground in metres. Each `starts` entry gives the sample at an original vertex. The samples between consecutive vertices are evenly spaced. Landing arms link that vertex to a way and two coordinate offsets (x slots in its alternating x,z array).
+
+高架站台标高及桥面起伏沿用上述估算。可用 `python3 geo/read_roadbeds.py --all` 逐行导出。道路编号为建模时的数组序号，与开放街图的编号不同。端点坐标和相对地面的高差输出单位均为米。
+
 ### Bell Tower pedestrian passage
 
 `geo/passage.json` records the below-grade boundary, corridor lines, lower and upper stair positions, half widths and metro access axes in local metres. Positive x is east and positive z is south. The source lines are from the same OpenStreetMap survey. The measurements for widths, turns, interior depth, finishes and the terminal walls by the train entrances are modelling assumptions. Eight flights follow surveyed steps. In the west the corridor ends by the square without a mapped stair. In the northwest a tunnel segment joins a level footpath. Both exits use fitted flights. No continuous loop was assumed across the unsurveyed northwest gap.

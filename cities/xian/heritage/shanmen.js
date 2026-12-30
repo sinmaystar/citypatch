@@ -84,7 +84,7 @@ function threshold(g,site){
  }
 }
 
-export function shanmen(batch,site){
+export function* shanmen(batch,site){
  const g=batch.facade(site),{w,a,b}=site
  const {posts,gap,throat,eave,r,main,clear}=site.portal
  for(const s of [-1,1]){
@@ -101,6 +101,6 @@ export function shanmen(batch,site){
  for(const side of [0,2])entrance(batch.facade(site,side),site)
  if(main){
   roof(batch,site,site.portal.roof)
-  guardians(batch,site)
+  yield* guardians(batch,site)
  }else pitched(batch,site,eave)
 }

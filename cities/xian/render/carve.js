@@ -3,7 +3,6 @@ const {sin,cos,PI,ceil}=Math
 // Cross sections can taper and shift to follow a muzzle, joint or tail.
 // Each row is [height, centre X, centre Z, radius X, radius Z].
 export function carve(g,rows,p,n=8){
-  let last,prev
   for(const [k,[y,x,z,w,d]] of rows.entries()){
     const ring=[],normals=[]
     const low=rows[Math.max(0,k-1)],high=rows[Math.min(k+1,rows.length-1)]
@@ -22,12 +21,7 @@ export function carve(g,rows,p,n=8){
       const len=Math.hypot(u,v,t)||1
       normals.push([u/len,v/len,t/len])
     }
-    if(last)for(let i=0;i<n;i++){
-      const j=(i+1)%n
-      g.quad(p,last[i],ring[i],ring[j],last[j],undefined,null,[prev[i],normals[i],normals[j],prev[j]])
-    }
-    last=ring
-    prev=normals
+    g.ring(p,ring,normals,k,true)
   }
 }
 
@@ -48,7 +42,7 @@ export function curl(g,rows,p,n=6){
     const len=Math.hypot(...v)||1
     return v.map(f=>f/len)
   }
-  let u,last,prev
+  let u
   for(const [k,[x,y,z,r]] of rows.entries()){
     const low=rows[Math.max(0,k-1)],high=rows[Math.min(k+1,rows.length-1)]
     const tangent=unit([high[0]-low[0],high[1]-low[1],high[2]-low[2]])
@@ -57,15 +51,11 @@ export function curl(g,rows,p,n=6){
     const ring=[],normals=[]
     for(let i=0;i<n;i++){
       const a=2*PI*i/n
-      const [l,m,h]=u.map((f,j)=>f*cos(a)+v[j]*sin(a))
+      const c=cos(a),d=sin(a)
+      const l=u[0]*c+v[0]*d,m=u[1]*c+v[1]*d,h=u[2]*c+v[2]*d
       ring.push([x+r*l,y+r*m,z+r*h])
       normals.push([l,m,h])
     }
-    if(last)for(let i=0;i<n;i++){
-      const j=(i+1)%n
-      g.quad(p,last[i],last[j],ring[j],ring[i],undefined,null,[prev[i],prev[j],normals[j],normals[i]])
-    }
-    last=ring
-    prev=normals
+    g.ring(p,ring,normals,k,false)
   }
 }

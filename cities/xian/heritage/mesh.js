@@ -9,6 +9,7 @@ export class Masonry{
  constructor(level){
   this.level=level
   this.used=0
+  this.bands=[]
   this.allocate(1024)
  }
  allocate(points){
@@ -32,15 +33,32 @@ export class Masonry{
   const count=this.used
   const a=new T.InterleavedBuffer(this.attrs.slice(0,count*5),5)
   const b=new T.InterleavedBuffer(this.finish.slice(0,count*8),8)
-  const ix=count>65535?new Uint32Array(count*1.5):new Uint16Array(count*1.5)
+  let size=count*1.5
+  for(const {n,rows} of this.bands)size+=(rows-1)*n*6-rows*(n+1)*1.5
+  const ix=count>65535?new Uint32Array(size):new Uint16Array(size)
   let j=0
-  for(let i=0;i<count;i+=4){
-   ix[j++]=i;ix[j++]=i+1;ix[j++]=i+2
+  const p=a.array
+  function face(u,v,w,t){
+   ix[j++]=u;ix[j++]=v;ix[j++]=w
    // The fourth point of a fan cap repeats its centre.
-   const k=i*5,p=a.array
-   if(p[k]===p[k+15]&&p[k+1]===p[k+16]&&p[k+2]===p[k+17])continue
-   ix[j++]=i;ix[j++]=i+2;ix[j++]=i+3
+   const k=u*5,l=t*5
+   if(p[k]===p[l]&&p[k+1]===p[l+1]&&p[k+2]===p[l+2])return
+   ix[j++]=u;ix[j++]=w;ix[j++]=t
   }
+  let i=0
+  for(const {start,n,rows,axial} of this.bands){
+   for(;i<start;i+=4)face(i,i+1,i+2,i+3)
+   for(let k=1;k<rows;k++){
+    for(let h=0;h<n;h++){
+     const lo=i+h,hi=lo+n+1
+     if(axial)face(lo,hi,hi+1,lo+1)
+     else face(lo,lo+1,hi+1,hi)
+    }
+    i+=n+1
+   }
+   i+=n+1
+  }
+  for(;i<count;i+=4)face(i,i+1,i+2,i+3)
   const g=new T.BufferGeometry()
   g.setIndex(new T.BufferAttribute(ix.subarray(0,j),1))
   if(this.normals)g.setAttribute('normal',new T.BufferAttribute(this.normals.slice(0,count*3),3,true))
@@ -63,10 +81,55 @@ class Facade{
   this.frame=frame
   this.level=batch.level
  }
+ // On a moulding, consecutive rings share the same point normals.
+ // Repeat the seam once to preserve UV derivatives across the last face.
+ ring(p,points,normals,row,axial){
+  const {site,c,s}=this.frame,b=this.batch,n=points.length
+  // Other finishes can paint edges using the absolute 0–1 face UV.
+  if(p.layer!==0&&p.layer!==3){
+   if(row){
+    const {vertices:v,directions:d}=this.previous
+    for(let i=0;i<n;i++){
+     const j=(i+1)%n
+     if(axial)this.quad(p,v[i],points[i],points[j],v[j],unit,null,[d[i],normals[i],normals[j],d[j]])
+     else this.quad(p,v[i],v[j],points[j],points[i],unit,null,[d[i],d[j],normals[j],normals[i]])
+    }
+   }
+   this.previous={vertices:points,directions:normals}
+   return
+  }
+  if(!row)b.bands.push({start:b.used,n,rows:0,axial})
+  b.bands[b.bands.length-1].rows++
+  const end=b.used+n+1
+  if(end*5>b.attrs.length)b.allocate(end*2)
+  b.normals??=new Int8Array(b.attrs.length/5*3)
+  const {attrs,finish}=b
+  let j=b.used*5,k=b.used*8,t=b.used*3
+  for(let i=0;i<=n;i++){
+   const h=i===n?0:i,v=points[h],normal=normals[h]
+   attrs[j++]=site.x+c*v[0]-s*v[2]
+   attrs[j++]=site.y+v[1]
+   attrs[j++]=site.z+s*v[0]+c*v[2]
+   attrs[j++]=axial?row:i
+   attrs[j++]=axial?i:row
+   finish[k++]=p.rgb>>16
+   finish[k++]=p.rgb>>8
+   finish[k++]=p.rgb
+   finish[k++]=255
+   finish[k++]=p.layer
+   finish[k++]=p.light
+   finish[k++]=p.gloss
+   finish[k++]=p.lamp+(site.id==='bell'?128:0)
+   b.normals[t++]=(c*normal[0]-s*normal[2])*127
+   b.normals[t++]=normal[1]*127
+   b.normals[t++]=(s*normal[0]+c*normal[2])*127
+  }
+  b.used=end
+ }
  quad(p,a,b,c,d,uv=unit,shade,normals){
   const batch=this.batch
   const {site,c:cos,s:sin}=this.frame
-  if(batch.used*5===batch.attrs.length)batch.allocate(batch.used*2)
+  if((batch.used+4)*5>batch.attrs.length)batch.allocate(batch.used*2)
   const {attrs,finish}=batch
   let j=batch.used*5,k=batch.used*8
   for(let i=0;i<4;i++){

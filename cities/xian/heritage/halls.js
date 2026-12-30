@@ -2,7 +2,6 @@ import {M,paint,tablet} from './finishes.js'
 import {column,lantern} from './towers.js'
 import {pitched} from './pitched.js'
 import {pairedTower} from './belfry.js'
-import {shanmen} from './shanmen.js'
 import {roof} from './roof.js'
 
 const roofTile=paint(0x615b50,.25,4,.2)
@@ -147,7 +146,6 @@ function distantHall(batch,site){
 }
 
 export function hall(batch,site){
- if(site.portal)return shanmen(batch,site)
  if(site.belfry)return pairedTower(batch,site)
  const {w,d,a,b,h,colY,stacked,gate,sign,depository}=site
  if(batch.level<=0)return distantHall(batch,site)

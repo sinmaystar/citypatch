@@ -170,8 +170,11 @@ function mane(lump,line,stone,near){
  line([[-.074,.623,.315,.014],[0,.601,.362,.013],[.075,.62,.314,.016]],ash)
 }
 
-export function guardians(batch,site){
- for(const guardianSite of site.portal.guardians)guardian(batch,guardianSite)
+export function* guardians(batch,site){
+ for(const guardianSite of site.portal.guardians){
+  if(batch.level===2)yield
+  guardian(batch,guardianSite)
+ }
 }
 
 function locks(lump,line,stone,near){

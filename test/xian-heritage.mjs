@@ -94,7 +94,37 @@ console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, wall
 const {Box3,Group,Raycaster,Vector3,PerspectiveCamera,OrthographicCamera}=await import('three')
 const {drawHeritage}=await import('../cities/xian/heritage/view.js')
 const {hangers}=await import('../cities/xian/heritage/festival.js')
-const {lightKind,tablet}=await import('../cities/xian/heritage/finishes.js')
+const {lightKind,paint,tablet}=await import('../cities/xian/heritage/finishes.js')
+const {Masonry}=await import('../cities/xian/heritage/mesh.js')
+const {carve,curl}=await import('../cities/xian/render/carve.js')
+
+// Compare two finishes on the same bent shaft and tapered capital.
+// The clay has its own 0–1 motif on every face. Gilt can share vertices
+// if triangle order, normals and the texture gradients survive at the seam.
+{
+ const make=layer=>{
+  const b=new Masonry(2),p=paint(0xaf7035,.72,layer)
+  const g=b.facade({x:127,y:431,z:4621,angle:.531})
+  g.box(0,0,0,.42,.23,.42,p)
+  curl(g,[[0,.23,0,.13],[.03,.611,.04,.1],[.01,.893,0,.104]],p,8)
+  carve(g,[[.893,.01,0,.103,.101],[1.016,0,0,.153,.145],[1.12,0,0,0,0]],p,9)
+  g.box(0,1.214,0,.271,.074,.264,p)
+  return b.mesh().geometry
+ }
+ const gilt=make(0),clay=make(4)
+ assert.ok(gilt.attributes.position.count<clay.attributes.position.count*.72)
+ assert.equal(gilt.index.count,clay.index.count)
+ for(let j=0;j<gilt.index.count;j++){
+  const k=j-j%3
+  const read=g=>{
+   const {position,normal,uv}=g.attributes,i=g.index.getX(j),a=g.index.getX(k)
+   return [position.getX(i),position.getY(i),position.getZ(i),
+    normal.getX(i),normal.getY(i),normal.getZ(i),
+    uv.getX(i)-uv.getX(a),uv.getY(i)-uv.getY(a)]
+  }
+  assert.deepEqual(read(gilt),read(clay))
+ }
+}
 for(const level of [2,1]){
  const {x,y,z,b,sign}=library
  const root=new Group()

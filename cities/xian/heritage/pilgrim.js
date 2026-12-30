@@ -268,11 +268,14 @@ function staff(g){
  wire(g,iron,.024,[bead(0),[.027,3.605,.804],[.078,3.563,.808]])
 }
 
-export function pilgrim(batch,site){
+export function* pilgrim(batch,site){
  const g=batch.facade(site)
  pedestal(g)
+ if(g.level===2)yield
  const bronze=batch.facade({...site,y:site.y+site.plinth})
  robes(bronze)
+ if(g.level===2)yield
  skull(bronze)
+ if(g.level===2)yield
  staff(bronze)
 }

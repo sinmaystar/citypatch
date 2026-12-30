@@ -2,6 +2,7 @@ import {siteDetail} from '../render/site-detail.js'
 import {pilgrim} from './pilgrim.js'
 import {wing} from './wing.js'
 import {hall} from './halls.js'
+import {shanmen} from './shanmen.js'
 import {prayerHall} from './sanctuary.js'
 import {pagoda} from './pagodas.js'
 import {tower} from './towers.js'
@@ -58,8 +59,9 @@ export function* heritageLayers(root,data,tile,level,uniforms){
   batch??=new Masonry(level)
   if(site.id==='quarter')wing(batch,site)
   else if(site.sanctuary)yield* prayerHall(batch,site)
+  else if(site.portal)yield* shanmen(batch,site)
   else if(site.id==='hall')hall(batch,site)
-  else if(site.id==='pilgrim')pilgrim(batch,site)
+  else if(site.id==='pilgrim')yield* pilgrim(batch,site)
   else{
    terrace(batch,site)
    if(site.arch){

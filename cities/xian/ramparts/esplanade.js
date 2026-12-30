@@ -2,6 +2,7 @@ import {index} from '../../../src/engine/survey/data.js'
 import {perimeter,crowdRails} from './folding.js'
 import {paint} from './materials.js'
 import {landing,checkPoint} from './moat.js'
+import {terrace} from './terrace.js'
 import survey from '../yongning/survey.json' with {type:'json'}
 
 const wells=survey.stairs.filter(f=>f.id.endsWith('1'))
@@ -32,6 +33,7 @@ export function esplanade(data,floors,place,grade){
    courses.push([fraction(k/n),fraction((k+1)/n)])
   }
  }
+ terrace(data,floors,place,grade,roofY)
  const markers=[]
  for(const s of [-1,1]){
   for(const distance of [4.88,10.81,16.44]){

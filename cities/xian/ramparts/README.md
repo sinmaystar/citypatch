@@ -14,6 +14,14 @@ The [core extract](../geo/inputs.json) is © OpenStreetMap contributors, ODbL 1.
 | [West road bridge 1411195212](https://www.openstreetmap.org/way/1411195212) is 25.14 m across and [east bridge 1411195211](https://www.openstreetmap.org/way/1411195211) is 25.35 m. | The deck edges follow those outlines. The 9.8 m carriageways and both footway routes keep their survey coordinates. A 4.1 m east shoulder leaves at least 1.3 m clear to the western walking line. |
 | The daylight view shows the light stone facing, dark opening and red flowers along the street. | The arch curve, headroom, flowers, railings and night lighting are estimates. A 12 m transition connects the pavements to the existing paths at the edge of the water. |
 
+## The square
+
+Three pierced bronze lamp columns stand on each lawn, topped by the Vermilion Bird (朱雀). The [September 2014 report](https://news.sina.com.cn/o/2014-09-04/032030791656.shtml) and [description of the square](https://www.sohu.com/a/257604056_100104079) help identify the lamps. Compare [daylight in September 2014](https://dp.pconline.com.cn/photo/list_3394383.html) with [April 2015 at night](https://k.sina.com.cn/article_1191867367_p470a73e702700gdsa.html). The bronze tracery stands in front of a separate lamp so light passes between the curls. The exact bronze pattern and feather shapes are estimates.
+
+In the 960 × 530 daylight image linked below, the six bases fall near row 437 at columns 242, 294, 344, 634, 685 and 732. Projecting those points onto level ground gives a spacing of about 9 m. The silhouettes suggest heights between 12.21 and 12.47 m. The model uses 12.24 m for all six. A one metre change to the assumed level shifts the bases about 1.7 m along the approach.
+
+The light granite platform sits about 35 cm above the path. Three low steps wrap around it. The two side flights, clipped hedges, grilles, notice board and trees follow the visible groups in the daylight and evening views. Their heights and planting are estimates. The rectangle near (−23, 1040) lies on the east lawn. The strip west of the wall near (−123, 940) carries trees. These two shapes in the footprint data have no building labels. The model leaves both open to the sky.
+
 ## Visual checks
 
 The [daylight view from the south](https://github.com/66SHUN66/china-anime-pilgrimage-map/blob/bc04a2e405992c28894214f9617f4e4a3f4b1248/assets/img/bld_xian_real.jpg) shows both sides of the moat. Compare the gate, the angled stone banks and the open lawns. Start at X −69, Z 1141, about 70 m above the square. Face 1.7° east of north and tilt down 17.6°. At 850 × 469 use a 64.6° horizontal field of view. The viewpoint comes from a perspective fit to the gate and two sets of road arches. The fit cannot establish exact dimensions or a capture date.

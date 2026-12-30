@@ -4,7 +4,7 @@ import {paint} from './materials.js'
 const pale=paint(0xd0cbbd,5,.248),stone=paint(0xa9a69b,5,.145),white=paint(0xe0ddce,5,.43)
 const granite=paint(0xb5b0a3,2,.167),iron=paint(0x413a32,9,.044),bed=paint(0x773432,9,.13)
 const vault=paint(0x54544f,5,.099),light=paint(0xffce80,0,-1.76)
-const leaf=paint(0x425a21,12,.027),flower=paint(0xc62257,12,.106)
+const leaf=paint(0x425a21,31,.027),flower=paint(0xd44362,12,.106),rose=paint(0xab1a49,12,.116)
 const mix=(p,q,u)=>p.map((v,i)=>v+(q[i]-v)*u)
 
 function parapet(k,start,end,dir,first,high){
@@ -38,6 +38,26 @@ function parapet(k,start,end,dir,first,high){
  }
 }
 
+// Low planting in red troughs. Resolve the mass of leaves at a distance
+// and the curled edge of each blossom from the adjacent pavement.
+function blossom(k,x,y,z,side,seed){
+ const r=.074+.037*hash(seed,11)
+ const point=(i,h)=>{
+  const t=(i+.14*seed)*Math.PI*.4
+  const u=r*Math.cos(t)
+  return [x+side*(u*.702+h*.617),y-u*.598+h*.746,z+r*Math.sin(t)]
+ }
+ const center=[x,y,z],root=[x-side*.044,y-.07,z]
+ for(let j=0;j<5;j++){
+  const a=point(j,0),b=point(j+1,0)
+  k.face(rose,root,a,b)
+  if(k.fine){
+   const c=point(j+.5,.027)
+   k.face(flower,center,a,c,b,.78+hash(seed,j)*.54)
+  }
+ }
+}
+
 function roadside(k,p,q,dir,first){
  const a=(h,u=.318)=>p(h,u*dir),b=(h,u=.318)=>q(h,u*dir)
  k.rod(iron,a(.275),b(.275),.046,.046,4)
@@ -56,18 +76,20 @@ function roadside(k,p,q,dir,first){
   return
  }
  k.shadow(a(.017,.14),b(.017,.14),b(.017,1.036),a(.017,1.036),.416)
- for(let i=0;i<7;i++){
-  const k1=(h,u)=>mix(a(h,u),b(h,u),i/7)
-  const k2=(h,u)=>mix(a(h,u),b(h,u),(i+1)/7)
-  const seed=a(0)[2]+i,high=.636+.215*hash(seed,1)
+ for(let i=0;i<8;i++){
+  const point=(t,h,u)=>mix(a(h,u),b(h,u),(i+t)/8)
+  const seed=a(0)[0]+i*1.237+a(0)[2]
   for(const s of [-1,1]){
-   const edge=.318+s*(.241+.099*hash(seed,s))
-   const sprig=hash(seed,s*2)<.28?leaf:flower
-   k.face(sprig,k1(.493,edge),k2(.541,edge),k2(high,.346),k1(high-.039,.281),.78+.49*hash(seed,6))
-   if(k.fine){
-    const x=.318+s*.156
-    k.face(hash(seed,13)<.36?leaf:flower,k1(.511,x),k1(high+.051,x+.058),k1(.527,edge))
+   const random=j=>hash(seed,s,j)
+   const u=.318+s*.249,v=.318+s*.109
+   const high=.653+.057*random(1)
+   k.face(leaf,point(0,.527,u),point(1,.527,u),point(1,high,.318),point(0,high,.318),1,[0,0,1,1])
+   if(k.fine)for(const j of [0,1,2]){
+    const bend=.318+s*(.277+.088*random(j+2))
+    const t=.154+j*.302
+    k.face(leaf,point(t-.24,.583,v),point(t+.24,.59,v),point(t,.56+.126*random(j+5),bend),null,.81+random(j+8)*.42)
    }
+   if(random(12)>.154)blossom(k,...point(.23+.56*random(13),high-.073+random(14)*.069,v),s*dir,seed*s)
   }
  }
 }

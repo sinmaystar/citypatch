@@ -3,6 +3,9 @@
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,landing,checkPoint} from './moat.js'
 import {vehicleBridges} from './crossings.js'
+import {standards} from './columns.js'
+import {gardenBeds} from './parterres.js'
+import {gatePark} from './groves.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
 import plaques from './inscriptions.json' with {type:'json'}
@@ -21,6 +24,12 @@ export function claimsRamparts(f){
  // The visitor court in front of the stone drum is paved. One small
  // unlabelled polygon here would otherwise become a shop and a dwelling.
  if(f.left===-58.75&&f.top===924.625&&f.right===-51.625&&f.bottom===933.25)return true
+ // The east lawn shows this rectangle at ground level. Its unlabelled
+ // footprint would otherwise add a seven-metre house to the park.
+ if(f.left===-26.625&&f.top===1036.375&&f.right===-19.75&&f.bottom===1043.875)return true
+ // An unlabelled block built against the west wing interrupts the
+ // planted verge visible between the wall and the road.
+ if(f.left===-127.125&&f.top===925.5&&f.right===-119.25&&f.bottom===957)return true
  // OSM building parts on the rampart include unnamed guard houses.
  if(!(f.flags&2))return false
  return f.x>=-2132&&f.x<=2252&&f.z>=-1910&&f.z<=976&&
@@ -223,6 +232,8 @@ function masonry(data){
  function southEntrance(grade){
   banks(data,floors,place,grade)
   esplanade(data,floors,place,grade)
+  standards(data,place,grade)
+  gardenBeds(data,floors,place,grade)
   const z=checkPoint
   const y=x=>surface(x,z)
   function fixture(x,w,d,h){
@@ -288,7 +299,7 @@ export function installRamparts(data){
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
  const bridgeWays=kit.southEntrance(grade)
- return data.ramparts={bridgeWays,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
+ return data.ramparts={bridgeWays,trees:gatePark(data,grade),tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
 function corner(kit,x,y,z,sx,sz,side){

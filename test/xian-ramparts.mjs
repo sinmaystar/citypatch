@@ -136,6 +136,29 @@ function verifyWalks(data,world,surface,isolated=false){
   const p={x,y:surface(x,1010.42),z:1010.42}
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
  }
+ // The square has two short flights beside the bridgeheads, a
+ // three-step central platform and a level path past all six plinths.
+ for(const x of [-119.625,-7.16]){
+  const path=[[x,1026],[x,1013.42]]
+  const {p}=travel(path,foot)
+  assert.ok(p.y-data.land(p.x,p.z)>1.16,'missing side steps')
+  travel(path.toReversed(),foot)
+ }
+ for(const x of [-71,-63,-55]){
+  const {p}=travel([[x,1016.23],[x,1030]],foot)
+  assert.ok(p.y-data.land(p.x,p.z)>.44,'missing podium at '+x)
+  travel([[x,1030],[x,1046]],cycle)
+ }
+ travel([[-118,1031],[-11,1031]],foot)
+ for(const [x,z] of [[-107,1021.4],[-98,1021.5],[-89,1021.7],[-37.8,1022.6],[-28.7,1022.8],[-20.3,1022.9]]){
+  const base=data.land(x,z)
+  assert.ok(world.move({x,z,y:base+.065},0,0,...foot),'missing stone plinth at '+x)
+  assert.ok(world.move({x,z,y:base+5.33},0,0,...foot),'missing bronze column at '+x)
+ }
+ if(!isolated){
+  assert.ok(surface(-23,1040)-data.grade(-23,1040)<.27)
+  assert.ok(!world.move({x:-23,z:1040,y:surface(-23,1040)},0,0,...foot),'house on east lawn')
+ }
  // The two wings leave the city axis and both subway paths open.
  for(const x of [-65,-63,-61])travel([[x,1181.4],[x,1165]],cycle,under)
  travel([[-92.25,1161],[-92.25,1167.25],[-40.625,1166.75],[-40.625,1161]],foot,under)
@@ -207,6 +230,15 @@ function verifyWalks(data,world,surface,isolated=false){
    const deck=hit(x,y+1.1,z,0,-1,0,2)
    assert.ok(Math.abs(deck?.point.y-y)<.055,'missing tread at '+[x,z,level])
    assert.ok(deck.face.normal.y>.9,'paving receives sun on its underside at '+[x,z,level])
+  }
+  for(const [x,z] of [[-107,1021.38],[-97.86,1021.54],[-89.06,1021.7],[-37.77,1022.61],[-28.7,1022.77],[-20.34,1022.92]]){
+   const y=data.land(x,z)
+   assert.ok(ray(x,y+5,z+1.84,0,0,-1,2),'missing column at '+[x,z,level])
+   assert.ok(ray(x,y+12.05,z+1.84,0,0,-1,2),'missing finial at '+[x,z,level])
+  }
+  for(const [x,z] of [[-119.625,1022.26],[-7.16,1013.41],[-69,1020.51],[-64,1041.76],[-86,1030]]){
+   const y=surface(x,z)
+   assert.ok(Math.abs(y-ray(x,y+1.42,z,0,-1,0,2.1)?.y)<.042,'missing terrace at '+[x,z,level])
   }
   if(!isolated){
    for(const [x,z] of [[-144.2,985],[-125.1,985],[-1.7,988],[17,988]]){
@@ -330,6 +362,17 @@ for(const compact of [true,false]){
  assert.ok(looking&&walking>500)
  people.update(21,eye,23.75)
  assert.equal(data.life.walkers.filter(crossing).length,0)
+}
+// The framed evergreen rows have solid trunks. Neither row invades
+// the bridge or the two river walks along the stone wall.
+for(const x of [-99,-26]){
+ const trunks=data.plants.trunks(x,967,18).filter(p=>p.z>964&&p.z<971&&Math.abs(x-p.x)<16)
+ assert.ok(trunks.length>=5,'bare bank at '+x)
+ for(const p of trunks){
+  assert.ok(Math.abs(p.x+63)>17,'tree at portal')
+  assert.ok(Math.abs(data.surface(p.x,p.z)-p.y)<.04,'floating river tree')
+  assert.ok(world.move({x:p.x,z:p.z,y:p.y},0,0,.36,1.77,.45,'pedestrian'))
+ }
 }
 for(const tree of data.plants.trunks(-39,-1864,42)){
  assert.ok(!data.ramparts.reserve(tree.x,tree.z),'tree growing from the paved north barbican')

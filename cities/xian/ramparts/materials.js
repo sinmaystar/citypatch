@@ -225,6 +225,15 @@ function material(uniforms){
     float turf=clamp(1.+.39*(clover-.5)+.77*(field-.5)+1.26*(blade-.5)+.042*row,.38,1.57);
     outgoingLight*=turf*(1.-sgWet*.31);
    }
+   if(style==31.){
+    vec2 p=brickST;
+    float cluster=texture2D(relief,p*.31).a;
+    float leaves=texture2D(relief,p*1.71).a;
+    float flecks=texture2D(relief,p*.068).r;
+    float growth=clamp(1.+.81*(cluster-.5)+1.48*(leaves-.5)+.62*(flecks-.5),.24,1.76);
+    outgoingLight*=growth*mix(.44,1.,max(coat.z,abs(n.y)));
+    outgoingLight+=vec3(.093,.122,.079)*pow(max(0.,dot(n,normalize(eye+sgLightDir))),17.)*growth*(1.-sgNight);
+   }
    if(style==13.){
     vec2 st=brickST;
     float inclusions=texture2D(relief,st*1.48).a;

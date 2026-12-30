@@ -26,5 +26,21 @@ export function approaches(data){
   }
   path([-79.5,1035],[-65.72,1016],4.54,{social:true})
   path([-59.54,1016.2],[-46.67,1035],4.68,{social:true})
+  // People arriving from the side walks skirt the platform. The two
+  // courts beyond the bridge have a quieter route by the side passages.
+  const square={
+    social:true,
+    canStand:(x,z,r)=>Math.abs(x+63)>6.26+r||z>1031
+  }
+  path([-117,1031.3],[-80,1031.3],7.31,square)
+  path([-47,1030.2],[-9,1030.2],7.72,square)
+  path([-78.63,1048],[-74.11,1018.06],4.19,square)
+  path([-50.27,1017.34],[-45.73,1040.6],5.63,square)
+  path([-73.71,1036.91],[-66.15,1041.14],3.32,square)
+  path([-58.28,1041.25],[-51.28,1034.13],3.68,square)
+  for(const s of [-1,1]){
+    const x=-63+s*13.17
+    path([x,950],[x-s*6.18,928],7.66,{social:true,subject:{x:-63,z:910}})
+  }
   return paths
 }

@@ -7,6 +7,7 @@ import {PNG} from 'pngjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {forward,goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
+import {watchdog} from '../../tools/verification/pacing.mjs'
 import {recordApproach} from '../../tools/verification/motion.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -240,8 +241,8 @@ async function garage(ui,route){
   await snap('restored')
 }
 
-function brake(ui){
-  return hold(ui,['Space'],'Space',()=>state(ui.p,/(?:^|\s)0 km\/h/))
+function brake(ui,timeout){
+  return hold(ui,['Space'],'Space',()=>state(ui.p,/(?:^|\s)0 km\/h/,timeout))
 }
 
 async function touchControls(ui){
@@ -362,7 +363,7 @@ async function checkBoarding(ui){
   assert(speeds.length>0&&speeds.every(v=>v===0),'The car moved during boarding')
 }
 
-async function drive(ui,{garage=false,pedals=false}={}){
+async function drive(ui,{garage=false,pedals=false,seat=text[ui.locale].seat,timeout}={}){
   const {p,press,click,show,hide,snap,action,report,mobile,fill}=ui
   const expected=text[ui.locale]
   const key=saveKey(report.city,'driving')
@@ -393,7 +394,7 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await approachCalled(ui)
   }else{
     await goTo(ui,'ride-2')
-    await state(p,expected.drive+'Hyundai IONIQ 5')
+    await state(p,expected.drive+'Hyundai IONIQ 5',timeout)
   }
   assert.equal((await road())?.count??0,0)
   await snap('pickup')
@@ -402,17 +403,17 @@ async function drive(ui,{garage=false,pedals=false}={}){
   await state(p,expected.chase)
   await checkBoarding(ui)
   await toggle()
-  await state(p,expected.seat)
+  await state(p,seat,timeout)
   if(mobile)await touchControls(ui)
   await snap('driver')
   await recordApproach(ui,async()=>{
     if(pedals)await usePedals(ui)
     else{
-      await walkTo(ui,/(?:^|\s)(?:3[4-9]|[4-9]\d) km\/h/)
+      await forward(ui,()=>state(p,/(?:^|\s)(?:3[4-9]|[4-9]\d) km\/h/,timeout??31000))
       report.effects.speed=await p.locator('#play-status').textContent()
       await snap('moving')
     }
-    await brake(ui)
+    await brake(ui,timeout)
     await snap('stopped')
   })
   await toggle()
@@ -423,7 +424,7 @@ async function drive(ui,{garage=false,pedals=false}={}){
   if(pedals)await exitWithRearViewHeld(ui)
   else await interact()
   await show('#walk:not(.in-activity)')
-  await state(p,expected.exited+(garage?title:'Hyundai IONIQ 5'))
+  await state(p,expected.exited+(garage?title:'Hyundai IONIQ 5'),timeout)
   if(mobile){
     for(const code of ['KeyW','KeyQ','KeyK','KeyJ']){
       await p.locator('#deck').getByRole('button',{name:expected.controls[code],exact:true}).waitFor({state:'hidden'})
@@ -443,7 +444,7 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await state(p,'0 km/h · '+expected.chase)
     assert.equal(await p.locator('#deck .held').count(),0)
     await toggle()
-    await state(p,'0 km/h · '+expected.seat)
+    await state(p,'0 km/h · '+seat)
     await snap('reboard-neutral')
     await interact()
     await show('#walk:not(.in-activity)')
@@ -468,6 +469,12 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await show('#motItems [data-id="gr86"][aria-pressed="true"]')
   }
   await snap('restored')
+}
+
+async function xian(ui){
+  const timeout=60000
+  ui.p.setDefaultTimeout(watchdog(ui.p,timeout))
+  await drive(ui,{seat:'驾驶席 · 左舵',timeout})
 }
 
 async function offRoad(ui){
@@ -628,6 +635,7 @@ export default {
     'road-bay':{drive:ui=>drive(ui,{garage:true})},
     'itinerary':{needsPlugins:['cycling'],drive:itinerary},
     'road-street':{city:'hong-kong',drive},
+    'road-xian':{city:'xian',drive:xian},
     'road-touch':{city:'hong-kong',mobile:true,viewport:{width:845,height:390},drive},
     'road-mini-landscape-en':{city:'hong-kong',locale:'en',mobile:true,viewport:{width:568,height:320},drive},
     'road-compact-en':compact('hong-kong','en'),
@@ -640,7 +648,7 @@ export default {
   }
 }
 
-export async function checkCity(ui,{map,rows}){
+export async function checkCity(ui,{map,rows,config={}}){
   const labels=readCatalog('plugins/driving/locales')[ui.locale]
   const expected=map.vehicles.flatMap(v=>{
     if(v.kind!=='car')return []
@@ -656,7 +664,8 @@ export async function checkCity(ui,{map,rows}){
   await ui.press('e')
   await state(ui.p,words.chase)
   await ui.press('v')
-  await state(ui.p,words.seat)
+  const car=map.vehicles.find(v=>v.kind==='car')
+  await state(ui.p,config.driverSide==='left'&&placement(car)!==utility?labels.leftDriverView:words.seat)
   await ui.snap('dashboard')
   await ui.press('e')
   await state(ui.p,words.exited+rows[0].name)

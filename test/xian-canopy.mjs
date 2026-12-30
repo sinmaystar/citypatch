@@ -9,20 +9,21 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 
 // Two neighbouring parcels share a rotated grid. Walk queries can load
 // the adjacent tile first without duplicating trunks or moving a row.
-function plot(x,z,height,zone,biome){
+function plot(x,z,height,zone,biome,shore=31.75){
   const tile=(a,b)=>{
     const i=Math.floor(a/256),j=Math.floor(b/256)
     return {x:i*256,z:j*256,id:key(i,j),points:[]}
   }
   const data={tile,land:()=>height,grade:()=>height,zone:()=>zone,cover:()=>3,
-    region:{biome:()=>biome},shore:{signed:()=>900},
+    region:{biome:()=>biome},shore:{signed:()=>shore},
     walls:new Map(),lines:new Map(),bridges:new Map(),points:[],places:[]}
   const spawn={x:x+63,z:z+85}
   const grove=groves(data,{spawn,stops:[]},[])
   const stand=u=>grove.stand(tile(u,z)).filter(p=>p.radius)
   const stems=stand(x)
   assert.ok(stems.every(p=>p.radius<=.59&&Math.hypot(p.x-spawn.x,p.z-spawn.z)>6))
-  return {stems,stand,trunks:grove.trunks}
+  const brush=grove.stand(tile(x,z)).filter(p=>p.origin==='brush')
+  return {stems,brush,stand,trunks:grove.trunks}
 }
 
 const orchard=plot(20992,8704,680,8,4)
@@ -40,6 +41,9 @@ for(const a of orchard.stems)if(a.x>21242){
   }
 }
 assert.ok(across>12)
+const mountain=shore=>plot(6144,30720,1180,7,1,shore)
+assert.equal(mountain(31.75).brush.length,0,'Bank shrubs covered the whole mountain')
+assert.ok(mountain(15).brush.length>100,'No bank shrubs above the lake')
 const hill=(h,b)=>plot(6144,30720,h,7,b).stems
 const lower=hill(1180,1),upper=hill(2480,1),outcrop=hill(1180,15)
 assert.ok(lower.length>570&&outcrop.length<lower.length*.26)

@@ -138,7 +138,8 @@ function grove(data,tile,plant,inside){
     const belt=quiet||mountains?region?.biome(x,z)??0:0
     if(mountains&&(district===7||!district||district===5&&belt<=3)){
       mountain(plant,x,z,y,belt,test,k,s)
-      if(edge>5&&edge<42&&test<.83&&belt<11){
+      // The shore distance saturates at 31.75 m throughout the interior.
+      if(edge>5&&edge<31&&test<.83&&belt<11){
         const width=1.38+.31*s
         plant(x,z,'shrub',2.71+1.86*k,0,'brush',undefined,{width})
       }

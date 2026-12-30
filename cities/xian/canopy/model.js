@@ -139,6 +139,9 @@ class Plant{
     this.height=max(this.height,p[1]+.91*h+abs(sa)*w*.16)
     if(!this.near){
       if(!coverage)return
+      // Broadening the remaining shoots exposes more of their
+      // bright tips. Keep the total light through the mesh handover.
+      if(!layered)lux*=.91
       d*=coverage;w*=coverage;h*=coverage
     }
     for(let j=0;j<=rows;j++)for(let i=0;i<=1;i++){

@@ -36,7 +36,8 @@ const vertex=shadow=>/* glsl */`
   vec3 root=instanceMatrix[3].xyz;
   float range=distance(root,eye);
   float cut=${shadow?depthRadius+'.':'ranges.x'};
-  float mid=smoothstep(cut-${meshBand},cut+${meshBand},range);
+  // Exchange a constant fraction per metre across this short band.
+  float mid=clamp(.5+.5*(range-cut)/${meshBand},0.,1.);
   float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
   if(growth.z<=-4.){
@@ -184,10 +185,16 @@ const lighting=/* glsl */`
     float through=max(0.,-dot(normal,sun));
     float rim=pow(max(0.,-dot(eyeDir,sun)),7.);
     float dew=pow(max(0.,dot(normal,normalize(eyeDir+sun))),21.);
-    outgoingLight-=sgDay*.34*reflectedLight.indirectDiffuse;
+    // Direct diffuse already includes the sun shadow. Use it to gate
+    // the yellow-green glints on lit leaves, even on a shaded branch.
+    float exposed=smoothstep(.009,.164,reflectedLight.directDiffuse.g);
+    vec3 sunlit=vec3(1.24,1.16,.52)*reflectedLight.directDiffuse;
+    float scatter=smoothstep(.073,.421,diffuseColor.g)*(.019+.104*max(0.,dot(normal,sun)));
+    outgoingLight+=sgDay*exposed*(sunlit+vec3(.98,.96,.46)*(.094+.27*dew));
+    outgoingLight-=sgDay*.49*reflectedLight.indirectDiffuse;
     outgoingLight+=sgDay*diffuseColor.rgb*.032;
     outgoingLight+=sgDirect*sgDay*(vec3(1.17,.99,.47)*diffuseColor.rgb*(.23*through+.21*rim)
-      +vec3(.91,1.,.86)*dew*(.012+.054*sgWet));
+      +vec3(1.,.91,.34)*scatter+vec3(.91,1.,.86)*dew*(.012+.054*sgWet));
   }
   outgoingLight+=sgNight*vec3(.104,.051,.019)*diffuseColor.rgb*(1.-smoothstep(2.,8.,blade.z));
   #include <opaque_fragment>

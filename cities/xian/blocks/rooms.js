@@ -187,8 +187,15 @@ export function paintHome(kind,variant,t){
     return
   }
   const brick=kind==='barred',utility=kind==='utility'
-  if(brick)bricks(false)
-  else{
+  if(brick){
+    bricks(false)
+    rect(0,230,256,19,'#a1b4c0')
+    rect(0,229,256,2,'#716e66')
+    rect(0,232,256,1.7,'#cccac0')
+    rect(0,247,256,2.3,'#717070')
+    shadow(0,249,256,8,0)
+    streaks(0,232,256,18)
+  }else{
     for(let j=0;j<4;j++){
       const y=j*64
       rect(0,y,256,1.46,'#39231b25')
@@ -197,9 +204,20 @@ export function paintHome(kind,variant,t){
     }
   }
   const x=utility?69:48,w=256-x*2,h=utility?113:131
+  if(variant===0||variant===5){
+    const side=variant===5?x-10:x+w-25
+    streaks(side,54+h,32,84)
+    streaks(side+5,54+h,8,78)
+  }
+  if(!brick&&variant===3)rect(33,31,177,178,'#51493322')
   window(t,x,48,w,h,utility?2:3,false,variant)
   ledge(x-8,49+h,w+16,7,'#e2ded3')
   streaks(x-7,56+h,w+14,67)
+  if(variant===7||brick&&variant===2){
+    rect(x-3,48,w+6,8,'#6e7779',false)
+    shadow(x-4,54,w+7,22)
+    rect(x-7,44,w+14,4,'#dad9d6')
+  }
   if(variant===2||variant===6||brick&&variant===3)cage(t,x-3,44,w+6,h+8)
   if(variant===4){
     rect(x-7,40,w+14,8,'#55757e',false)

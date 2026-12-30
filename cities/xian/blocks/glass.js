@@ -192,7 +192,12 @@ const shading=`
         float warm=sampleBay(id+vec2(1.49,32.3));
         vec3 tint=mix(vec3(.72,.84,1.),vec3(1.,.81,.62),warm);
         base=mix(base,paint.rgb*tint*(.72+variation*.46),glass*.83);
-        if(code==${BAY.barred})base*=mix(1.39,1.,glass);
+        if(code==${BAY.barred})base*=mix(1.32,1.,glass);
+        if(code==${BAY.barred}||code==${BAY.lane}||code==${BAY.enclosed}){
+          float runoff=smoothstep(.023,.137,-mottling-.27*rock.b);
+          float damp=1.-smoothstep(.04,.26,fract(uv.y));
+          base*=1.-(1.-glass)*clear*(.136*runoff+.098*damp);
+        }
       }
       float litLevel=level*(.35+.81*roll)*sgNight;
       vec3 room=vec3(.08)+paint.rgb*1.76;

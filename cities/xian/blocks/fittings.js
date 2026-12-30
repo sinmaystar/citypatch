@@ -107,6 +107,20 @@ function airing(shell,e,u,y,d,r){
   }
 }
 
+function serviceWire(shell,e,n,pitch,y){
+  const at=(u,h)=>point(e,u,h,u===0||u>=e.w-.001?.009:.098)
+  function cable(start,end,y0,y1){
+    shell.face(at(start,y0),at(end,y1),at(end,y1+.043),at(start,y0+.043),PAINT,0x383736)
+  }
+  for(let i=0;i<n;i+=3){
+    const a=i*pitch,b=min(i+3,n)*pitch,m=(a+b)*.5
+    const sag=.097+.132*seed(e.x+a,e.z)
+    cable(a,m,y,y-sag)
+    cable(m,b,y-sag,y)
+    if(i)shell.panel(e,a-.06,a+.06,y-.114,y+.104,.109,PAINT,0x797871)
+  }
+}
+
 function shaft(shell,e,levels,col,u){
   const {top,base,first}=levels
   const a=u-.062,b=u+.062
@@ -124,6 +138,9 @@ export function fitHomes(shell,item){
   const start=first+(podium-1)*step
   if(podium>1&&e.w>4.4)shell.panel(e,0,e.w,start-.18,start+.088,.059,PAINT,trim)
   if(!front)for(let j=0;j<doors.length;j++)lobby(shell,e,item,(doors[j]+.5)*pitch,j)
+  if(!tower&&count>1&&e.w>7.4&&!blank&&(wall===BAY.barred||seed(e.x,e.z)>.42)){
+    serviceWire(shell,e,n,pitch,first+.37)
+  }
   if(!front&&!tower&&count>1&&e.w>5.6&&!stacks[0]){
     shaft(shell,e,levels,pick(pipe,seed(e.x,e.z)),.194)
   }

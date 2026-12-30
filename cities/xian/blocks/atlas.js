@@ -82,9 +82,10 @@ function tools(g,mask){
     frame(x+w/2,y+h/2,w+3,h+3,'#b9b9ad',1.45)
   }
   function bricks(dark){
-    const h=7.12,w=23.28
+    const rows=dark?36:46,cols=dark?11:13
+    const h=256/rows,w=256/cols
     rect(0,0,256,256,dark?'#aea99f':'#bcb5aa')
-    for(let j=0;j<36;j++)for(let i=-1;i<11;i++){
+    for(let j=0;j<rows;j++)for(let i=-1;i<cols;i++){
       const x=(i+j%2*.5)*w,y=j*h
       const v=Math.floor(157+random()*61)
       rect(x,y,w-.96,h-.99,'rgb('+v+','+(v-6)+','+(v-11)+')')
@@ -313,14 +314,22 @@ function upper(kind,variant,t){
   }
   if(kind==='hotel'||kind==='campus'){
     const hotel=kind==='hotel'
-    const a=hotel?22:8
+    const a=hotel?22:26
     if(hotel){
       rect(0,118,256,1.3,'#524f442b')
       rect(0,0,1.5,256,'#66645844')
       rect(a-4,0,264-2*a,256,'#70736d')
+    }else{
+      rect(14,0,228,256,'#968a80')
+      rect(21,0,214,256,'#766b61')
+      ramp(0,0,15,256,'#f0ece3','#dedacb',true)
+      rect(241,0,15,256,'#f5f6f2')
+      rect(13,0,3,256,'#888783')
+      rect(238,0,4,256,'#fffdf3')
+      rect(15,214,227,6,'#d6c4b4')
     }
-    glass(a,hotel?18:42,256-2*a,hotel?203:151,hotel?2:5,3,true)
-    if(!hotel)ledge(a,86,256-2*a,4,'#abaeac')
+    glass(a,hotel?18:35,256-2*a,hotel?203:158,hotel?2:4,3,true)
+    if(!hotel)ledge(a,79,256-2*a,4,'#abaeac')
     ledge(a-4,hotel?222:194,264-2*a,7,'#d8d5ce')
     shadow(0,0,256,22)
     if(!hotel&&variant===1)condenser(181,203,.95)

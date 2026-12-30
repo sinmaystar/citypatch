@@ -79,6 +79,10 @@ const vertex=shadow=>/* glsl */`
       vColor.g=-vColor.g;
       blade.w=position.y*instanceMatrix[1].y+.09*sin(seed);
     }
+    if(growth.z<=0.&&growth.z>=-3.){
+      vColor.rgb=mix(vColor.rgb,vec3(vColor.g),.56);
+      if(growth.z>-3.)vMapUv.y+=.63*sin(seed);
+    }
   `}
 `
 
@@ -119,11 +123,11 @@ const map=/* glsl */`
     relief=bark.g+.26*grit;
     bark=mix(bark,vec3(bark.g),.36)*(.99+1.5*grit);
     if(blade.y< -2.5){
-      float ring=2.*length(uvBark-.5)+.09*grit;
-      float annulus=sin(51.*ring+5.*crust);
-      vec3 cut=vec3(.186,.122,.072)*(.78+grit+.08*annulus);
-      bark=mix(cut,bark,smoothstep(.54,.73,ring));
-      relief=.11*crust+.18*ring;
+      float ring=2.*length(uvBark-vec2(.51,.47))+.16*grit+.23*crust;
+      float annulus=sin(53.*ring+3.*crust);
+      vec3 cut=vec3(.159,.109,.069)*(.57+grit+crust+.11*annulus);
+      bark=mix(cut,bark,smoothstep(.57,.77,ring));
+      relief=.16*crust+.14*ring+.012*annulus;
     }else if(blade.y< -1.5){
       float chalk=1.-smoothstep(1.86,1.94,blade.z+.27*crust);
       chalk*=smoothstep(.071,.67,xaSeason.y+.34*xaSeason.x);
@@ -180,9 +184,10 @@ const lighting=/* glsl */`
     float through=max(0.,-dot(normal,sun));
     float rim=pow(max(0.,-dot(eyeDir,sun)),7.);
     float dew=pow(max(0.,dot(normal,normalize(eyeDir+sun))),21.);
-    outgoingLight+=sgDay*diffuseColor.rgb*.064;
-    outgoingLight+=sgDirect*sgDay*(vec3(1.17,.99,.47)*diffuseColor.rgb*(.27*through+.21*rim)
-      +vec3(.91,1.,.86)*dew*(.007+.054*sgWet));
+    outgoingLight-=sgDay*.34*reflectedLight.indirectDiffuse;
+    outgoingLight+=sgDay*diffuseColor.rgb*.032;
+    outgoingLight+=sgDirect*sgDay*(vec3(1.17,.99,.47)*diffuseColor.rgb*(.23*through+.21*rim)
+      +vec3(.91,1.,.86)*dew*(.012+.054*sgWet));
   }
   outgoingLight+=sgNight*vec3(.104,.051,.019)*diffuseColor.rgb*(1.-smoothstep(2.,8.,blade.z));
   #include <opaque_fragment>
@@ -231,7 +236,7 @@ export function materials(u,eye,ranges,near){
       `)
       s.fragmentShader=shared+faceDirection+crownDither+'uniform vec3 sgLightDir,xaSeason; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
         s.fragmentShader.replace('#include <map_fragment>',shadow?
-          'if(blade.y>.5)diffuseColor.a*=step(.79,texture2D(map,vMapUv).a);':map)
+          'if(blade.y>.5)diffuseColor.a*=step(.55,texture2D(map,vMapUv).a);':map)
         .replace('#include <alphatest_fragment>',`
           #include <alphatest_fragment>
           float pixel=treePixel();

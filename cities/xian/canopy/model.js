@@ -91,8 +91,8 @@ class Plant{
       for(let i=0;i<=sides;i++){
         const a=tau*i/sides
         const u=cos(a)*ring,v=sin(a)*ring
-        const size=radius*.46*(1+.039*sin(5*a))
-        const y=size*v*1.12,r=radius*depth-y*.24
+        const size=radius*.39*(1+.11*sin(3*a)+.073*cos(5*a))
+        const y=size*(v*1.26+u*.23),r=radius*depth-y*.24
         const point=[p[0]+x*r-z*u*size,p[1]+y,p[2]+z*r+x*u*size]
         this.put(point,unit(x-z*u*slope,.24+v*slope,z+x*u*slope),.5+.5*u,.5+.5*v,.92,0,-3)
         if(i&&ring===.63)this.index.push(centre,centre+i+1,centre+i)
@@ -120,17 +120,19 @@ class Plant{
       }
     }
   }
-  // Fold each spray around its midrib and curl it out of the twig. Normals
-  // describe the outer canopy, independent of which side faces the viewer.
+  // Bend the shoot lengthwise. Normals follow the crown envelope on both sides.
   spray(p,a,d,h,w,roll,lux,variant,arch=.24,coverage=1){
     const {cell,spread}=this.info
     const tile=cell+variant,whip=tile===7
+    // Ground cover and stacked needle whorls receive light from above
+    // even at the foot of the plant, unlike the inside of a round crown.
+    const layered=!this.info.stem||cell===species.pine.cell
     const base=whip?.032:.024
     // A whole spray drops at once, in the same order on both meshes.
     const order=sin(p[0]*5.13+p[1]*17.12+p[2]*.941+a*71.1)*7131.76
     const spray=1+cell*.5+.999*(order-floor(order))
     const cx=cos(a),cz=sin(a),ca=cos(roll),sa=sin(roll)
-    const cols=this.near&&!whip?2:1,rows=this.near?(whip?3:2):1
+    const rows=this.near?(whip?3:2):1
     const curl=this.near?arch*(whip?1:.58):0
     // Use every terminal to set the height, even where the middle mesh
     // substitutes a smaller set of broader sprays.
@@ -139,24 +141,26 @@ class Plant{
       if(!coverage)return
       d*=coverage;w*=coverage;h*=coverage
     }
-    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const u=i/cols,v=j/rows,t=(u-.5)*2
+    for(let j=0;j<=rows;j++)for(let i=0;i<=1;i++){
+      const u=i,v=j/rows,t=(u-.5)*2
       const rib=sin(PI*v)
-      const fold=curl*(.77*v+.51*abs(t))*t*t
+      const fold=curl*v*.53
       const side=t*.5*w*ca+fold*sa+curl*rib*.41
-      const reach=d*v+curl*rib*(whip?1.21:.43*t)-curl*.22*t*t*v
+      const reach=d*v+curl*rib*(whip?1.21:.43*t)-curl*.22*v
       const y=p[1]+h*v+t*.5*w*sa-fold*ca+curl*rib*(1-.53*t)
       const x=p[0]+cx*reach-cz*side,z=p[2]+cz*reach+cx*side
-      const nx=.7*x/spread+.51*cx-.86*t*cz
-      const ny=.17+.64*v+.21*t*sa+.33*(y*.2-1)
-      const nz=.7*z/spread+.51*cz+.86*t*cx
+      const nx=1.29*x/spread+.32*cx-.37*t*cz
+      const ny=layered?.23+.51*v+.19*t*sa:.06+.39*v+.17*t*sa+.91*(y*.2-1.23)
+      const nz=1.29*z/spread+.32*cz+.37*t*cx
       const edge=min(1,hypot(x,z)/spread)
-      const light=lux*(.33+.74*v+.18*t*sa)*(.46+.044*max(0,y)+.33*edge)
+      // Occlusion is strongest at the centre and below the skirt.
+      const sky=min(1,max(0,y*.14-.24))+edge
+      const light=lux*(.37+.69*v+.15*t*sa)*(layered?.45+.34*sky:.15+.28*sky*sky)
       const wind=(whip?.22*v*v:.067*v)
       const leaf=(.007+.986*u)*(tile===19?.5:1)
       this.put([x,y,z],unit(nx,ny,nz),(tile%4+leaf)/4,(4-floor(tile/4)+base+(.994-base)*v)/5,
         light,wind,spray)
-      if(i&&j)this.join(cols+1)
+      if(i&&j)this.join(2)
     }
   }
   finish(){
@@ -180,13 +184,13 @@ class Plant{
 // above the street, with some low sprays reaching back beneath the crown.
 function broad(m){
   const {near,branch:r,leaf:f,info:{stem:R}}=m
-  // Each terminal carries two sprays, angled away from its parent twig.
-  const sprayAngle=[.69,1.72-.63,-1.44+.58,-.65,2.87,1.72+.67,-1.44-.54,-2.54]
+  // The first three shoots stay on the same tips across the mesh transition.
+  const sprayAngle=[.69,1.09,-.86,-.65,2.87,2.39,-1.98]
   const plane=m.kind==='plane',willow=m.kind==='willow'
   const lean=willow?.43:plane?.08:m.kind==='veteran'?-.13:.16,base=willow?2.18:plane?3.23:2.72
   const path=[[0,-.47,0],[0,.03,0],[.02,.43,-.01],[.03,1.19,.038],
     [lean*.62,base*.72,.029],[lean,base,.04],[lean-.084,base+.51,.17],[lean+.065,base+1.03,.11]]
-  m.wood(path,[1.58,1.38,1.13,1.02,.9,1,.81,.53].map(v=>v*R),near?36:6,true)
+  m.wood(path,[1.58,1.38,1.13,1.02,.9,1,.81,.53].map(v=>v*R),near?24:6,true)
   if(near&&(plane||m.kind==='veteran'))m.collar(path[4],1.721,.92*R)
   const n=willow?8:7
   for(let i=0;i<n;i++){
@@ -195,9 +199,9 @@ function broad(m){
     const length=(top?.61:1)*(1.72+.84*r())*(plane?.89:1)
     const rise=top?2.41+r()*.56:1.64+1.25*r()
     const bend=(r()-.5)*1.1
-    const A=at(O,a+bend,length*.145,rise*.31)
-    const B=at(O,a+.54*bend,length*.397,rise*.55)
-    const C=at(O,a+.106,length*.74,rise*.74)
+    const A=at(O,a+bend,length*.193,rise*.29)
+    const B=at(O,a+.61*bend,length*.432,rise*.53)
+    const C=at(O,a+.24*bend,length*.74,rise*.74)
     const D=at(O,a,length,rise)
     const radius=R*(.51+.19*r())
     if(near)m.wood([O,A,B,C,D],[1,.95,.73,.59,.32].map(v=>v*radius),9)
@@ -225,8 +229,8 @@ function broad(m){
       const p=[D,C,B,D][j],b=a+[.23,-.96,1.46,-1.37][j]+r()*.6-.27
       const ext=(.75+.91*r())*(top?.8:1)
       const up=top?.74+.69*r():.64+1.53*r()
-      const E=at(p,b-.23,ext*.38,up*.33)
-      const F=at(p,b+.11,ext*.71,up*.62)
+      const E=at(p,b-.16,ext*.36,up*.37)
+      const F=at(p,b-.087,ext*.71,up*.63)
       const G=at(p,b,ext,up)
       if(near)m.wood([p,E,F,G],[.055,.043,.029,.014],5)
       else m.wood([p,G],[.054,.015],3)
@@ -237,22 +241,22 @@ function broad(m){
         const I=at(q,c,reach,lift)
         if(near)m.wood([q,H,I],[.022,.014,.003],3)
         const gain=.74+.43*r()
-        const K=at(H,c+1.72,.47,lift*.48)
-        const L=at(H,c-1.44,.41,lift*.26)
+        const K=at(H,c+1.22,.41+.13*sin(c),.21+lift*.47)
+        const L=at(H,c-.99,.38+.15*cos(c),-.08+lift*.42)
         if(near){
           m.wood([H,K],[.012,.002],3)
           m.wood([H,L],[.013,.003],3)
         }else if(k===2)m.wood([q,I],[.024,.004],3)
-        const points=[I,K,L,I,H,K,L,q]
+        const points=[I,K,L,I,H,K,q]
         const scale=.82*(plane?.91:1)*(willow?.93:1)
         for(let l=0;l<points.length;l++){
           const d=c+sprayAngle[l]+(f()-.5)*1.32
           const run=scale*(.66+.77*f())
-          const dy=scale*((l%3===1?-.73:-.18)+1.08*f())
+          const dy=scale*((l%3===1?-.74:-.23)+.99*f()+(lift-.4)*.21)
           const w=(1.67+.66*f())*scale
           const roll=(f()-.5)*2.13,lux=gain*(.81+.39*f())
           const alt=!willow&&f()<.51?1:0
-          m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.35,l<3?1.37:0)
+          m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.35,l<3?1.36:0)
         }
         if(willow&&k!==0){
           const drop=min(I[1]-.56,2.26+3.95*r())

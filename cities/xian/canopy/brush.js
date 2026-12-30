@@ -2,28 +2,30 @@ import {random,tau} from '../../../src/engine/sampling.js'
 
 const {cos,sin,floor}=Math
 const step=([x,y],a,d)=>[x+sin(a)*d,y-cos(a)*d]
+// Seed each cell independently. A change to one shoot leaves the other species intact.
 const blades={
-  scholar:[101,129,54],
-  plane:[113,132,52],
-  ginkgo:[143,158,47],
-  willow:[127,151,75],
-  pine:[84,109,63],
-  poplar:[104,129,65],
-  shrub:[69,112,42],
-  grass:[152,158,65],
-  oak:[108,134,63],
-  fruit:[94,136,59]
+  scholar:{green:[94,128,61],seeds:[3911,2616435570]},
+  plane:{green:[95,126,58],seeds:[3395851066,1308822614]},
+  ginkgo:{green:[106,144,64],seeds:[1779997705,2595456771]},
+  willow:{green:[107,139,67],seeds:[1961913660,1868822517]},
+  pine:{green:[84,109,63],seeds:[3828997441,956338206]},
+  poplar:{green:[104,129,65],seeds:[3414526836,3427743917]},
+  shrub:{green:[69,112,42],seeds:[1731926478,3297730831]},
+  grass:{green:[152,158,65],seeds:[2337838778,3278120866]},
+  oak:{green:[88,119,56],seeds:[813550218,505279099]},
+  fruit:{green:[94,136,59],seeds:[2453741210,939265995]}
 }
 export function paint(){
-  const lobes=new Path2D('M0 1 L-.56 .92 -.54 .73 -.97 .52 -.58 .46 -.74 .06 -.34 .22 -.3 -.12 0 -.49 .19 -.13 .23 .24 .72 -.05 .61 .39 .97 .54 .58 .71 .63 .83 Z')
-  const fan=new Path2D('M0 1 Q-.81 .49 -.92 .03 Q-.67 -.49 -.19 -.46 L-.04 -.17 .04 -.43 Q.53 -.6 .98 -.06 Q.91 .4 0 1')
+  const lobes=new Path2D('M0 1 L-.17 .93 -.38 .94 -.52 .86 -.65 .89 -.59 .76 -.73 .74 -.85 .61 -.98 .51 -.7 .45 -.55 .47 -.57 .3 -.69 .24 -.67 .11 -.81 -.01 -.55 .04 -.49 .15 -.33 .18 -.3 -.09 -.21 -.13 -.19 -.27 -.09 -.28 0 -.54 .08 -.29 .19 -.25 .19 -.1 .29 -.02 .22 .22 .44 .15 .43 .04 .77 -.05 .6 .17 .66 .18 .54 .36 .67 .39 .82 .35 .94 .54 .79 .6 .73 .7 .64 .7 .61 .76 .67 .86 .41 .86 .23 .93 Z')
+  const fan=new Path2D('M0 1 Q-.66 .46 -.96 -.04 Q-.91 -.15 -.81 -.18 L-.73 -.13 -.75 -.24 Q-.47 -.49 -.14 -.46 L-.04 -.18 .06 -.48 Q.41 -.52 .59 -.34 L.58 -.26 .66 -.29 Q.93 -.16 .98 -.06 Q.8 .36 0 1')
   const ovate=new Path2D('M0 1 Q-.91 .72 -.51 .15 L0 -.54 Q.53 -.05 .58 .29 Q.77 .77 0 1')
   const cordate=new Path2D('M0 1 Q-.71 1.12 -.77 .75 Q-.77 .41 0 -.61 Q.89 .25 .69 .83 Q.61 1.07 0 1')
   const serrate=new Path2D('M0 1 L-.22 .91 -.33 .81 -.39 .83 -.38 .69 -.51 .65 -.47 .56 -.61 .48 -.54 .39 -.63 .29 -.52 .22 -.56 .09 -.42 .05 -.44 -.12 -.28 -.14 -.27 -.27 -.16 -.27 0 -.55 .14 -.28 .25 -.29 .24 -.2 .42 -.12 .37 -.06 .55 .08 .46 .15 .59 .26 .51 .29 .56 .47 .48 .5 .51 .63 .41 .67 .39 .81 .34 .8 .2 .94 Z')
-  const shapes={plane:lobes,ginkgo:fan,poplar:cordate,oak:serrate}
+  const lance=new Path2D('M0 1 Q-.57 .69 0 -.53 Q.88 .73 0 1')
+  const shapes={plane:lobes,ginkgo:fan,poplar:cordate,oak:serrate,willow:lance}
   const canvas=document.createElement('canvas')
   canvas.width=2304;canvas.height=2880
-  const c=canvas.getContext('2d'),r=random(3911)
+  const c=canvas.getContext('2d')
   c.scale(.9,.9)
   const rgb=(color,k)=>'rgb('+color.map(x=>Math.round(x*k)).join(',')+')'
   const stroke=(p,q,w,color)=>{
@@ -33,13 +35,14 @@ export function paint(){
     c.fillStyle=color;c.beginPath();c.arc(x,y,radius,0,tau);c.fill()
   }
   function cell(kind,alt){
-    const green=blades[kind]
+    const {green,seeds}=blades[kind],r=random(seeds[alt])
+    const broad=kind==='scholar'||kind==='plane'||kind==='ginkgo'||kind==='willow'||kind==='oak'
     const twig=()=>rgb([98,85,45],.7+.57*r())
     function leaf(p,a,len,w,light){
       const shape=shapes[kind]??ovate
       c.save()
       c.translate(...p);c.rotate(a);c.scale(w,len)
-      const k=light*(.58+r()*.72)
+      const k=light*(broad?.42+r()*1.11:.58+r()*.72)
       const fill=c.createLinearGradient(-.74,1,.62,0)
       fill.addColorStop(0,rgb(green,k*.71))
       fill.addColorStop(.53,rgb(green,k*.96))
@@ -49,19 +52,133 @@ export function paint(){
       if(len>12){
         c.clip(shape)
         const light=rgb([179,183,86],k)
-        stroke([0,1.01],[0,-.42],.037,light)
-        for(const side of [-1,1])for(let i=0;i<4;i++){
-          const radial=kind==='ginkgo'||kind==='plane'
-          stroke([0,radial?1:.95-i*.24],[side*(radial?.28+i*.21:.59),radial?-.47+i*.12:.62-i*.29],.017,light)
+        if(kind==='ginkgo'){
+          // Branching veins spread through the fan from the stalk.
+          for(let i=-2;i<=2;i++){
+            const fork=[.21*i,.35+.04*Math.abs(i)]
+            stroke([0,1],fork,.021,light)
+            for(const side of [-1,1])stroke(fork,[.47*i+side*.12,-.5+.18*Math.abs(i)],.015,light)
+          }
+        }else{
+          stroke([0,1.01],[0,-.42],.037,light)
+          for(const side of [-1,1])for(let i=0;i<4;i++){
+            const radial=kind==='plane'
+            stroke([0,radial?1:.95-i*.24],[side*(radial?.28+i*.21:.59),radial?-.47+i*.12:.62-i*.29],.017,light)
+          }
         }
       }
       c.restore()
     }
-    const plume=kind==='scholar'||kind==='pine'
-    const hanging=kind==='willow'&&alt
+    // Keep the base of each petiole attached to its node.
+    function blade(p,a,len,w,light){
+      leaf(step(p,a,len),a,len,w,light)
+    }
+    function petiole(p,a,d){
+      const q=step(p,a,d)
+      stroke(p,q,1.42,twig())
+      return q
+    }
+    function compound(p,a,size,light){
+      // Opposite pairs along the rachis and one terminal leaflet.
+      const bend=.7*(r()-.5)
+      const pairs=4+floor(3*r())
+      for(let j=0;j<pairs;j++){
+        a+=bend/pairs
+        p=petiole(p,a,size*(15+r()*5))
+        for(const side of [-1,1]){
+          const b=a+side*(1.17+.43*r()-.54*j/pairs)
+          const l=(15+7*r())*size
+          blade(petiole(p,b,3.1),b,l,l*(.27+.22*r()),light)
+        }
+      }
+      blade(petiole(p,a,4),a,size*17,size*7,light)
+    }
+    function willow(p,a,count,spacing,light){
+      const bend=.44*(r()-.5)
+      for(let j=0;j<count;j++){
+        const t=j/count
+        const q=step(p,a,spacing*(.74+.42*r()))
+        stroke(p,q,2.9-2.1*t,twig())
+        const b=a+(j%2?-1:1)*(1.09-.41*t+.57*(r()-.5))
+        const size=.78+.61*r()
+        blade(q,b,(alt?12.2:22.6)*size,(7+4*r())*size,light)
+        a+=bend/count+.1*(r()-.5)
+        if(alt)a*=.95
+        p=q
+      }
+    }
+    function lateral(q,b,s,light){
+      const size=.74+.53*r()
+      const end=step(q,b,47+55*r())
+      stroke(q,end,2.36,twig())
+      if(kind==='scholar'){
+        compound(end,b+.4*(r()-.5),size,light)
+        compound(end,b-s*1.08,size*.84,light*.94)
+      }else if(kind==='willow'){
+        willow(q,b,14,11,light)
+        willow(end,b-s*1.08,10,9,light*.92)
+      }else if(kind==='plane'||kind==='oak'){
+        const plane=kind==='plane'
+        for(let k=0;k<(plane?3:4);k++){
+          const angle=b+(plane?(k-1)*1.43:(k-1.5)*1.19)+.54*(r()-.5)
+          const stalk=petiole(end,angle,19+24*r())
+          const l=size*(23+16*r())
+          blade(stalk,angle+.73*(r()-.5),l,l*(.42+.42*r()),light)
+        }
+      }else{
+        // Several fans emerge from the same short spur.
+        for(let k=0;k<6;k++){
+          const angle=b+(k-2.5)*.83+.39*(r()-.5)
+          const stalk=petiole(end,angle,14+22*r())
+          const l=size*(16+10*r())
+          blade(stalk,angle+.48*(r()-.5),l,l*(.54+.32*r()),light)
+        }
+      }
+    }
+    function shoot(){
+      if(kind==='willow'&&alt){
+        for(let i=0;i<13;i++){
+          const x=(i-6)*.159
+          willow([320+31*x,626],x+.18*(r()-.5),31+floor(14*r()),13,.73+.44*r())
+        }
+        return
+      }
+      const count=alt?4:5
+      const drift=(r()-.5)*.42
+      for(let i=0;i<count;i++){
+        let p=[320,630],dir=((i+.18+r()*.6)/count-.5)*1.29+drift
+        const bend=.74*(r()-.5)
+        const reach=(.73+.35*r())*(1-.43*Math.abs(dir))
+        let light=.74+.44*r()
+        for(let j=0;j<7;j++){
+          const a=dir*(j<2?.7:1)+.29*(r()-.5)
+          dir+=bend/7
+          const q=step(p,a,(55+22*r())*reach)
+          stroke(p,q,5.2-.66*j,twig())
+          if(j>0){
+            const s=j%2===0?-1:1
+            const b=a*.39+s*(.48+.81*r())
+            lateral(q,b,s,light)
+          }
+          light*=1.033
+          p=q
+        }
+        if(kind==='scholar'&&alt&&r()<.31)for(let j=0;j<12;j++){
+          const tip=petiole(p,dir+.59*(r()-.5),3.7)
+          dot(tip,1.8+1.3*r(),rgb([225,210,154],.9+.3*r()));p=tip
+        }
+        if(kind==='plane'&&alt&&r()<.58){
+          const bottom=petiole(p,Math.PI+.47*(r()-.5),53)
+          dot(bottom,8,'#957441')
+          for(let j=0;j<41;j++)dot(step(bottom,r()*tau,r()*8),1.3+r(),rgb([170,121,66],.67+r()*.59))
+        }
+      }
+    }
+    if(broad)return shoot()
+    const plume=kind==='pine'
     function stem(p,a,d,light){
       let q=p
-      const n=kind==='pine'?24:plume?5:kind==='willow'?13:4
+      const n=plume?24:4
       const turn=(r()-.5)*1.01
       for(let i=0;i<n;i++){
         a+=turn/n
@@ -71,29 +188,15 @@ export function paint(){
         const length=(.59+.7*r())*(1.09-.29*t)
         for(const s of [-1,1]){
           const yaw=a+s*(.92+.72*r()-.59*t)
-          if(kind==='scholar')leaf(q,yaw,10*length,4.2+3*r(),light)
-          if(kind==='pine'){
+          if(plume){
             const end=step(q,yaw-s*.47,21*length)
             stroke(q,end,1.5+r(),rgb(green,light*(.68+.72*r())))
-          }
-          if(kind==='willow'){
-            const b=hanging?yaw:Math.abs(yaw)<1.6?yaw:s*2.21
-            leaf(q,b,21*length,2.5+3*r(),light)
-          }
-          if(!plume&&kind!=='willow'){
-            const end=step(q,yaw,kind==='ginkgo'?14:6)
+          }else{
+            const end=step(q,yaw,6)
             stroke(q,end,1.3,twig())
-            const len=({plane:29,ginkgo:20,poplar:23,shrub:20,oak:27,fruit:21})[kind]*length
+            const len=({poplar:23,shrub:20,fruit:21})[kind]*length
             leaf(end,yaw,len,len*(.38+.55*r()),light)
           }
-        }
-      }
-      if(kind==='scholar'){
-        leaf(q,a,12,6,light)
-        if(alt&&r()<.09)for(let i=0;i<11;i++){
-          const tip=step(q,a+.52*(r()-.5),3.6)
-          stroke(q,tip,1.1,twig())
-          dot(tip,1.8+1.3*r(),rgb([225,210,154],.9+.3*r()));q=tip
         }
       }
       if(kind==='shrub'&&alt&&r()<.48)for(let j=0;j<13;j++)
@@ -116,22 +219,7 @@ export function paint(){
       }
       return
     }
-    if(hanging){
-      for(let i=0;i<19;i++){
-        let p=[320+(r()-.5)*45,624]
-        const light=.78+.48*r()
-        const yaw=(i-9)*.055
-        for(let j=0;j<5;j++){
-          const a=yaw*(1.3-.28*j)+.14*(r()-.5)
-          const end=step(p,a,78+29*r())
-          stroke(p,end,3.2-.46*j,twig())
-          stem(p,a,97,light);p=end
-          if(j>1&&r()>.79)break
-        }
-      }
-      return
-    }
-    const count=kind==='willow'?8:alt?(plume?6:5):(plume?13:9)
+    const count=alt?(plume?6:5):(plume?13:9)
     for(let i=0;i<count;i++){
       const yaw=(i%2?1:-1)*(i/count)*.94+.24*(r()-.5)
       let p=[320,630]
@@ -153,11 +241,6 @@ export function paint(){
         p=end
       }
       stem(p,yaw,95,light)
-      if(kind==='plane'&&alt&&r()<.6){
-        const bottom=step(p,Math.PI+.47*(r()-.5),49)
-        stroke(p,bottom,1.55,twig());dot(bottom,8,'#957441')
-        for(let j=0;j<41;j++)dot(step(bottom,r()*tau,r()*8),1.3+r(),rgb([170,121,66],.67+r()*.59))
-      }
     }
   }
   // A short spur holds several pale, five-petalled flowers. Keep a

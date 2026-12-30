@@ -46,7 +46,7 @@ function appearance(p){
   const r=random(spotSeed(p.seed,p.seed+143)),brightness=.79+.38*r()
   const kind=p.kind==='scholar'&&r()<.41?'veteran':p.kind
   const autumn=r()-.5
-  const tint=[brightness*(1+autumn*(kind==='ginkgo'?.81:.52)),brightness,brightness*(1.1-.52*autumn)]
+  const tint=[brightness*(1+autumn*(kind==='ginkgo'?.48:.43)),brightness,brightness*(1.1-.52*autumn)]
   if(p.tint)for(let i=0;i<3;i++)tint[i]*=p.tint[i]
   const width=(p.width??1)*(.91+.17*r())*p.h*.1
   // Extend exposed trunks down to the visible soil. Keep the crown tip,

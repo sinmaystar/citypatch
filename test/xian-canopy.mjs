@@ -138,11 +138,27 @@ async function inspect(){
     images[name]=renderer.domElement.toDataURL()
     return rgba
   }
+  // In the top five metres of a ten-metre tree, count sky gaps up
+  // to 25 cm across. A solid clump can pass a silhouette check.
+  function openings(rgba){
+    let sky=0,filled=0
+    for(let y=size/2;y<size*11/12;y++){
+      let last=-1
+      for(let x=0;x<size;x++){
+        if(!rgba[(x+size*y)*4+3])continue
+        const gap=x-last-1
+        if(last>=0&&gap<=size/48)sky+=gap
+        last=x;filled++
+      }
+    }
+    return sky/filled
+  }
   // Keep the same angular size to isolate a silhouette change from movement.
   const silhouettes={}
   for(const kind of [...species,'oak','tabuliformis','fruit','cypress']){
     load([plant(kind)])
     const near=frame(kind,17)
+    probes[kind].openings=openings(near)
     for(const d of [60,150]){
       const name=kind+d
       const view=frame(name,d)
@@ -471,7 +487,9 @@ async function inspect(){
   sun.position.copy(tip).addScaledVector(uniforms.sgLightDir.value,240)
   sun.target.position.copy(tip)
   const sample={...compact}
-  for(const [kind,month] of [['ginkgo',1],['poplar',7],['tabuliformis',7]]){
+  const trees=[['ginkgo',1],['poplar',7],['tabuliformis',7],['scholar',7],
+    ['plane',7],['ginkgo',7,'ginkgo-summer'],['willow',7],['oak',7]]
+  for(const [kind,month,name=kind] of trees){
     const row=[-12.8,0,12.8].map((x,i)=>({...plant(kind,3916740468+i),x:base.x+x}))
     load(row,2,sample)
     globalThis.canopy.growthPhase(uniforms.xaSeason.value,month)
@@ -484,7 +502,7 @@ async function inspect(){
       return sum
     }
     const middle=brightness(40)
-    small[kind]=brightness(85)/middle
+    small[name]=brightness(85)/middle
   }
   photo.dispose()
   return {images,wash,coverage,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
@@ -527,6 +545,8 @@ try{
     else if(name==='lishan17')assert.ok(crop.red>35&&crop.extra>0,'No pomegranates on the near branches')
     else assert.ok(!crop.changed&&crop.extra===0,name+' received a harvest outside its season or area')
   }
+  for(const kind of ['scholar','plane'])
+    assert.ok(p[kind].openings>.045&&p[kind].openings<.2,kind+' should have gaps between leaf clusters')
   for(const [kind,ratio] of Object.entries(result.small))
     assert.ok(ratio>.62&&ratio<1.58,kind+' changed brightness at the compact handover')
   const [solid,edge,taper,tip,absent]=result.skyline
@@ -567,6 +587,8 @@ try{
   assert.ok(trials[0].empty.buffers>0,'The WebGL buffer counter did not observe allocations')
   for(const trial of trials.slice(1)){
     assert.ok(trial.full.calls>0&&trial.full.calls<=20)
+    assert.ok(trial.full.triangles<=115000&&trial.compact.triangles<=44000,
+      'The mixed stand exceeded its close or compact triangle budget')
     assert.ok(trial.compact.triangles>0&&trial.compact.triangles<trial.full.triangles)
     assert.ok(trial.far.calls===1&&trial.far.triangles<=1200)
     assert.ok(trial.rows.calls>0&&trial.rows.calls<=20)

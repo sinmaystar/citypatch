@@ -4,6 +4,8 @@
 
 ## Street trees
 
+Look through the gaps in the [Ba River trees](../chanba/README.md#ba-river) towards the bridge. Near the kerb, scholar trees carry paired leaflets along a central stalk. Plane trees have palmate leaves and mottled bark, ginkgos have clusters of fans and willows carry narrow leaves on trailing shoots. Each bent mesh carries a small branch with several leaves. The middle mesh keeps the main forks and broadens the remaining shoots.
+
 Roadside rows carry weathered lime wash on roughly the lowest 1.2 m of the trunk. It brightens towards winter with the game calendar. The height and renewal cycle are estimates. Trees in parks and forests keep exposed bark.
 
 ## Forest and park

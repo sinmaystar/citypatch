@@ -113,9 +113,12 @@ def bake():
     stair('northwest', west[-3], (-122.375, -92.625), 3.52, landing=9.5, mapped=False)
     stair('northeast', ne[-1], (-28.25, -92.625), 3.98)
     stair('east', main[-4], (37.75, -28.5), 3.89)
-    stair('southeast', main[6], (40.375, 22.5), 3.93)
-    stair('south', main[4], (-38.25, 99.75), 3.66)
-    stair('hotel', main[3], (-84.625, 100.25), 3.6)
+    # Curved roofs on South Street span about 18 percent of the
+    # distance between their axes. The hotel side stops before the rail.
+    # Keep all three mapped centrelines when fitting the broader openings.
+    stair('southeast', main[6], (40.375, 22.5), 8.12)
+    stair('south', main[4], (-38.25, 99.75), 8.34)
+    stair('hotel', main[3], (-84.625, 100.25), 7.53)
     stair('southwest', sw[-1], (-153.375, 35.125), 3.8)
     # The west arm has an open end in the survey and no separate stair.
     stair('west', main[1], main[0], 3.84, landing=12.7, mapped=False)

@@ -24,11 +24,16 @@ function acrylic(u){
       vec3 sky=textureLod(skyMap,st,4.13).rgb;
       vec3 p=cameraPosition-(length(vViewPosition)*v);
       float stain=texture2D(dirt,(p.xz+p.y*vec2(.42,.67))*.293).b-.5;
-      float grazing=pow(1.-abs(dot(v,world)),2.);
+      float rim=1.-min(1.,abs(dot(v,world)));
+      float grazing=rim*rim;
       float weight=(.35+.56*grazing)*smoothstep(-.058,.28,r.y);
-      vec3 reflection=mix(sky,sgAir,.37)*(1.-sgNight*.82);
+      vec3 reflection=mix(sky,sgAir,.37)*(1.-sgNight*.78);
+      float roof=smoothstep(.26,.84,abs(world.y));
+      float haze=(.21+.44*roof)*(.7+.3*grazing);
+      vec3 scattering=mix(vec3(.102,.161,.166),vec3(.064,.145,.202),sgNight);
       outgoingLight=mix(outgoingLight,reflection,weight)*(.92+.49*stain);
-      diffuseColor.a=.245+.437*grazing+stain*.17;
+      outgoingLight+=scattering*haze;
+      diffuseColor.a=.26+.414*grazing+roof*.207+stain*.19;
       #include <opaque_fragment>
     `)
   }
@@ -45,18 +50,25 @@ function glazing(k,skin,f,detail,signs){
   for(const {a,b,i} of sections){
     for(const s of [-1,1]){
       const c=span*s
-      skin.face(0xb9c6c1,pane(a,0),pane(b,0),pane(b,c),pane(a,c))
+      for(let j=0;j<2;j++){
+        const l=c*.5*j,r=l+c*.5
+        const ink=(i+2*j)%5===1?0xb4c8c8:0xc3d1ca
+        skin.face(ink,pane(a,l),pane(b,l),pane(b,r),pane(a,r))
+      }
       skin.face(0xa5b5b5,pane(a,c),pane(b,c),foot(b,c),foot(a,c))
       steel.rod(aluminium,pane(a,c),pane(b,c),.052,.052,6)
       if(!detail)continue
-      steel.rod(rail,beam(a,c*.52),beam(b,c*.52),.036,.036,5)
-      steel.rod(rubber,pane(a,c*.52,.006),pane(b,c*.52,.006),.013,.013,4)
+      steel.rod(rail,beam(a,c*.5),beam(b,c*.5),.059,.059,6)
+      steel.rod(aluminium,pane(a,c*.5,.025),pane(b,c*.5,.025),.029,.029,5)
       if(i%2===0){
         const strong=i%4===2||i===ribs.length-1
         const radius=strong?.047:.024
         steel.rod(aluminium,foot(b,c),pane(b,c),radius,radius,6)
-        steel.rod(rail,beam(b,0),beam(b,c),radius,radius,6)
-        steel.rod(aluminium,pane(b,0),pane(b,c),.018,.018,5)
+        for(let j=0;j<2;j++){
+          const l=c*.5*j,r=l+c*.5
+          steel.rod(rail,beam(b,l),beam(b,r),radius,radius,6)
+          steel.rod(aluminium,pane(b,l),pane(b,r),.021,.021,5)
+        }
       }
     }
     if(detail){
@@ -84,5 +96,5 @@ export function drawShelters(root,u,stairs,k,level,signs){
   if(level<0)return
   const skin=new CityKit()
   for(const f of stairs)if(f.shelter)glazing(k,skin,f,level>0,signs)
-  skin.put(root,'South Street covered entrances',false,acrylic(u))
+  skin.put(root,'Bell Tower covered entrances',false,acrylic(u))
 }

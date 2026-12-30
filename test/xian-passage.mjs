@@ -26,20 +26,20 @@ const {abs,hypot}=Math
 const epsilon=.036
 let distance=0
 
-function walk(line,a,b,hz){
+function walk(line,a,b,hz,offset=0){
   const up=b>a
-  const [x,z]=line.point(a,0)
+  const [x,z]=line.point(a,offset)
   const y=line.id&&!up?space.height(x,z,line.street+.32):base
   const yaw=line.yaw+(up?0:Math.PI)
   const g={space,p:V(x,y,z),vel:V(),t:0,yaw,face:yaw,plugins,audio:{play(){}}}
   const tag=(line.id??x+','+z)+(up?' outward':' inward')
-  const [u,v]=line.point(b,0)
+  const [u,v]=line.point(b,offset)
   for(let i=0;i<Math.ceil((abs(b-a)+1)*hz/2);i++){
     const before=g.p.y
     const moved=onFoot(g,1/hz,controls,{speed:2.48})
     g.t+=1/hz
     distance+=moved
-    assert(!g.swim&&abs(line.across(g.p.x,g.p.z))<.006,tag+' deviated')
+    assert(!g.swim&&abs(line.across(g.p.x,g.p.z)-offset)<.006,tag+' deviated')
     assert(abs(g.p.y-before)<.23,tag+' vertical jump')
     if(hypot(g.p.x-u,g.p.z-v)<2.49/hz){
       assert(abs(g.p.y-(line.id&&up?line.street:base))<.24,tag+' end height')
@@ -64,7 +64,12 @@ for(const f of stairs){
     const height=visibleHeight(x,z,f.height(t)+.23,-1)
     assert(abs(height-f.height(t))<.01,f.id+' mismatch at step '+i)
   }
-  if(f.id==='hotel'||f.id==='south'){
+  if(f.id==='hotel'||f.id==='south'||f.id==='southeast'){
+    assert.ok(f.half>3.7&&f.half<4.25)
+    for(const offset of [-f.half+.82,f.half-.82]){
+      walk(f,-1.09,f.len+1.2,20,offset)
+      walk(f,f.len+1.2,-1.09,60,offset)
+    }
     const [u,v]=f.point(f.len-.037,0)
     const headroom=space.map.ceiling(V(u,f.street,v))-f.street
     assert(headroom>2.55&&headroom<2.62,f.id+' sign clearance '+headroom)

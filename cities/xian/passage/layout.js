@@ -96,7 +96,7 @@ function wallsOfHall(data,stairs,base){
 export function installPassage(data){
   const base=data.grade(-60.625,-1.3125)-5.65
   const stairs=survey.stairs.map(source=>flight(data,base,source))
-  for(const f of stairs)if(f.id==='south'||f.id==='hotel')f.shelter=shelter(data,f)
+  for(const f of stairs)if(f.id==='south'||f.id==='hotel'||f.id==='southeast')f.shelter=shelter(data,f)
   const stairAt=(x,z,r=0)=>nearby(x,z)&&stairs.find(f=>f.inside(x,z,r))
   const rails=survey.gates.map(({code,ref,position,end})=>{
     const line=frame(position,end)

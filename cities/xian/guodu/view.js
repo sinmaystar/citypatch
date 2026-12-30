@@ -1,8 +1,12 @@
+import {pavilion,tablet,booth} from './pavilion.js'
+import {gateFence,steelLamp,fountainCourt} from './avenue.js'
+import {drum,flagCourt,stairBorder} from './rotunda.js'
+import {cafe} from './atrium.js'
 import {Group} from 'three'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
 import {contacts} from '../cultural/shade.js'
-import {P,material} from './material.js'
+import {P,material,inscriptionDepth} from './material.js'
 import {pad,deck,step,bench,hedge,lamp} from './courts.js'
 import {academicFace} from './wing-view.js'
 import {snnu,lobby} from './normal-library.js'
@@ -11,11 +15,12 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
-  pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
+  pavilion,tablet,booth,gateFence,steelLamp,fountainCourt,
+  drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
 }
-const rooms=new Set(['reading','classroom','lobby'])
-const minLevel={pad:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0}
+const rooms=new Set(['reading','classroom','lobby','cafe'])
+const minLevel={pad:0,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
   for(const s of sites){
@@ -26,6 +31,7 @@ function batch(sites,level,uniforms){
   }
   if(!b.used)return
   const mesh=b.mesh(material(uniforms))
+  if(level>=0)mesh.customDepthMaterial=inscriptionDepth(mesh.customDepthMaterial)
   mesh.name='Guodu'
   return mesh
 }
@@ -46,6 +52,7 @@ export function drawGuodu(root,data,tile,level,uniforms){
     const id=room?kind:Math.floor(x/64)+4096*Math.floor(z/64)
     if(!groups.has(id))groups.set(id,[])
     groups.get(id).push(s)
+    if(kind==='steelLamp')emitters.push({x,y,z,r:9.1,gain:.78,k:1})
     if(kind==='lamp'){
       emitters.push({x,y,z,r:7.4,gain:.72,k:1})
       shade.push(s)

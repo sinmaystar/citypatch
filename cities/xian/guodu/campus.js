@@ -1,3 +1,4 @@
+import {spotSeed} from '../../../src/engine/sampling.js'
 import {District} from '../tang/layout.js'
 
 const {cos,sin,min,max}=Math
@@ -8,6 +9,19 @@ export function offset(s,u,v,angle=0){
 }
 
 export class Campus extends District{
+  staff=[]
+  get vendorLimit(){return this.staff.length}
+  attendant(s,u,v,start,end,style=7){
+    const [x,z]=this.point(s,u,v)
+    this.staff.push({x,z,y:s.y,yaw:s.angle+Math.PI,start,end,role:'vendor',style,seed:spotSeed(x,z)})
+  }
+  vendors(list,eye,hour){
+    for(const person of this.staff){
+      if(hour<person.start||hour>=person.end)continue
+      const range=(person.x-eye.x)**2+(person.z-eye.z)**2+(person.y-eye.y)**2
+      if(range<35**2)list.push(person)
+    }
+  }
   grade=(x,z)=>this.data.grade(x,z)+.128
 
   place(kind,at,w,d,options={}){

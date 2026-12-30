@@ -6,6 +6,7 @@ import {stillWater} from '../render/water.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  facing:paint(0xe4d6cc,.28,2,.12),buff:paint(0xb49c8a,.15,2,.16),
   sand:paint(0xdaceb9,.22,2,.12),cream:paint(0xebe1d1,.26,2,.14),
   reveal:paint(0x9c907e,.12,2,.1),joint:paint(0x73695b,.1,1),
   rose:paint(0xb48674,.11,3),rust:paint(0x915c46,.11,3),
@@ -54,8 +55,10 @@ function typeAtlas(){
     ctx.fillStyle='#fff'
     ctx.font=script.has(name)?'bold 78px "STKaiti","KaiTi","Noto Serif CJK SC",serif':
       'bold 75px "Noto Sans CJK SC",Arial,sans-serif'
+    if(name==='xisu')ctx.font='600 82px "STKaiti","KaiTi","Noto Serif CJK SC",serif'
     const box=ctx.measureText(text)
     ctx.scale((width-8)/box.width,1)
+    if(name==='xisu')ctx.transform(1,-.004,-.135,1,4.2,2.42)
     ctx.textAlign='center'
     ctx.fillText(text,box.width*.5*width/(width-8),(h+box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)*.5)
     ctx.restore()
@@ -64,6 +67,7 @@ function typeAtlas(){
   }
   const tex=new DataArrayTexture(pixels,w,h,names.length)
   tex.format=RedFormat
+  tex.anisotropy=4
   tex.minFilter=LinearMipmapLinearFilter
   tex.magFilter=LinearFilter
   tex.generateMipmaps=true
@@ -242,4 +246,28 @@ export function material(uniforms){
   }
   cache.set(uniforms,m)
   return m
+}
+
+let depth
+export function inscriptionDepth(original){
+  if(depth)return depth
+  const m=original.clone()
+  m.customProgramCacheKey=()=> 'xian-guodu-letters'
+  m.onBeforeCompile=s=>{
+    print??=typeAtlas()
+    s.uniforms.inscriptions={value:print}
+    const atlas='varying vec3 glyph;\n'
+    s.vertexShader=atlas+'attribute vec4 inlay;\n'+s.vertexShader
+      .replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      glyph=vec3(uv.x,1.-uv.y,inlay.x-64.);
+    `)
+    s.fragmentShader=atlas+'uniform highp sampler2DArray inscriptions;\n'+s.fragmentShader
+      .replace('#include <alphatest_fragment>',`
+      #include <alphatest_fragment>
+      if(glyph.z>=0.&&texture(inscriptions,glyph).r<.42)discard;
+    `)
+  }
+  depth=m
+  return depth
 }

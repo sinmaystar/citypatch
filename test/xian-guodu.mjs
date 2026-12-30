@@ -92,6 +92,30 @@ obstacle(-4978.11,11399.02)
 assert.ok(scene.stairs({x:-4963,z:11628,y:data.surface(-4963,11628)}))
 assert.ok(scene.enclosed({x:-4963.81,y:data.surface(-4963.81,11653.25)+1.53,z:11653.25}))
 
+// Approaching from Yingbin Road, the flag court divides the paths.
+// Three stairways connect them to the deck under the curved stone bridge.
+walk('Yingbin north',[[-6220,13541.75],[-6291.5,13541.5],[-6385.625,13541.375]],1.78,4.31)
+walk('Yingbin south',[[-6387.375,13586.625],[-6220,13583.125]],1.78,4.31)
+walk('east gate footpath',[[-6291.875,13500.25],[-6291.5,13541.5]],.56)
+walk('through north portico',[[-6277.18,13506.8],[-6273.61,13512.8],[-6273.61,13531.25],[-6270.82,13531.25],[-6270.82,13536.25]])
+walk('under the cornice',[[-6283.7,13600.3],[-6259.81,13600.3]],1.35,4.03)
+walk('fountain square',[[-6280,13564],[-6381.5,13564],[-6381.5,13571.48],[-6407.51,13571.48]])
+obstacle(-6267.57,13562.93)
+obstacle(-6268.98,13604.33)
+walk('east of library',[[-6385.625,13541.375],[-6384.125,13570.375],[-6387.375,13586.625]],1.53,4.2)
+for(const z of [13582.02,13564.07,13548.57]){
+  walk('international library',[[-6410,z],[-6447,z],[-6447,13563.51],[-6490.19,13563.51]])
+  const x=-6432.47
+  assert.ok(scene.stairs({x,y:data.surface(x,z),z}),'missing library stair at '+z)
+}
+walk('coffee shop',[[-6487.49,13576],[-6487.49,13547],[-6487.49,13550.67],[-6476.31,13550.67]])
+assert.ok(scene.enclosed({x:-6487.49,z:13561.6,y:data.surface(-6487.49,13561.6)+1.52}))
+obstacle(-6491.86,13562.8)
+obstacle(-6397.05,13563.18)
+obstacle(-6445.41,13555.81)
+obstacle(-6434.26,13545.19)
+obstacle(-6465.41,13571.42)
+
 for(const route of campus.paths)walk('student path '+route.from,[route.from,route.to],.32,1.78,.245)
 
 const camera=new PerspectiveCamera(59,16/9,.094,22000)
@@ -125,15 +149,20 @@ function geometry(level){
     const top=ray(x,z,510,down,80)
     assert.ok(top&&top.point.y-data.grade(x,z)>29,'academic roof at '+[x,z])
   }
+  const gate=ray(-6272.36,13604.33,500,down,100)
+  assert.ok(gate&&gate.point.y-data.grade(-6272.36,13604.33)>16,'east gate entablature')
+  const arch=ray(-6437.12,13561.6,510,down,120)
+  assert.ok(arch&&arch.point.y-data.grade(-6437.12,13561.6)>37,'international studies portal')
   if(level>=0){
     for(const [x,z] of [[-6738,12772],[-6738,12775],[-6738,12781],[-6738,12787],
+      [-6430,13564.07],[-6435,13582.02],[-6438,13548.57],[-6451.45,13559.38],
       [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
-      [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649]]){
+      [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
       const floor=ray(x,z,y+.27,down,.52)
       assert.ok(floor&&Math.abs(floor.point.y-y)<.032,'floor mismatch at '+[x,z,level])
     }
-    for(const [x,z] of [[-6721,12821],[-6594.84,12729],[-4963.6,11649]]){
+    for(const [x,z] of [[-6721,12821],[-6594.84,12729],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
       const ceiling=ray(x,z,y+1.4,up,6)
       assert.ok(ceiling&&Math.abs(ceiling.point.y-data.soffit(x,z,y))<.12,'ceiling mismatch at '+[x,z,level,ceiling?.point.y,data.soffit(x,z,y)])
@@ -150,6 +179,11 @@ function geometry(level){
     assert.ok(!ray(-4963.23,11637,entrance,south,6),'open lobby')
     assert.ok(!ray(-4975.17,11632,entrance,south,4),'open colonnade')
     assert.ok(ray(-4957.32,11637,entrance,south,6),'glass lobby enclosure')
+    const west=new Vector3(-1,0,0),bar=data.surface(-6452,13562.6)+1.6
+    assert.ok(!ray(-6452,13562.6,bar,west,33),'atrium to cafe')
+    assert.ok(ray(-6461,13568.16,bar,west,6),'atrium glass')
+    const cup=ray(-6491.86,13562.83,bar,down,.61)
+    assert.ok(cup&&cup.point.y-bar>-.53,'counter height')
     const desk=ray(-6717.12,12827.67,y,down,1.07)
     assert.ok(desk&&desk.point.y-y>-.89,'desk contact')
   }

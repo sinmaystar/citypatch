@@ -1,3 +1,4 @@
+import {straightRise} from './pitch.js'
 import {M,paint} from './finishes.js'
 
 const {hypot,min,max,round}=Math
@@ -19,7 +20,7 @@ export function pitched(batch,site,eave){
  const rows=level<0?1:level===0?2:level===1?4:7
  const span=round(2*w/.226)/8
  const colour=ceramic[round(site.x*11+site.z*13)%ceramic.length]
- const at=t=>eave+rise*t*(.49+.51*t)
+ const at=t=>eave+rise*straightRise(t)
  const slope=t=>{
   const f=rise*(.49+1.02*t)/d,l=hypot(f,1)
   return [0,1/l,f/l]

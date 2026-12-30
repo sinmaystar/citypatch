@@ -1,3 +1,4 @@
+import {templeGate} from './gatehouse.js'
 import {joinery} from './storeys.js'
 import {quarterAt,quarters} from './quarters.js'
 import halls from './halls.json' with {type:'json'}
@@ -304,6 +305,7 @@ function temple(data,f,[,,h,sign,gate,style]){
   }
  }
  const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY,depository:style==='depository',pitched:style==='gable'}
+ if(style==='shanmen')return templeGate(data,site)
  const frame=face(site,0)
  for(const x of columns){
   for(const side of [-1,1])obstacle(data,frame,x,side*d*.87,.142,.142,colY)

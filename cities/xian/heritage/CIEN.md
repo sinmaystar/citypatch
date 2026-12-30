@@ -23,3 +23,16 @@ The south garden pool is too narrow for a single regional water sample. It left 
 ## South court
 
 [The 2019 report](https://k.sina.com.cn/article_6445172549_p18029874500100g2qy.html) records several differently shaped footbridges among the eastern pool and plantings. The three OSM bridge outlines determine the bends, ends and width. The granite panels, lotus finials, bank stones and stain lines are interpretations. Along the main approach, ways 1416050949 to 1416050951 and 1416053686 mark four rectangular basins. The low rims and shallow water are estimates. Check the three dry corridors at X 1500.25, 1512.75 and 1525.125, then step across both widths of trough. The main pool should engage swimming and the troughs should not.
+
+## The entrance from the statue
+
+Compare the [eastern](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/121359.webp) and [western](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/121401.webp) photographs. A pinhole fit to the finial, upper six pairs of eave corners, head and feet of Xuanzang gives the following approximate camera poses at 4∶3. A full-sized crown on the grass behind the figure hid nearly the entire tower in the eastern view. Retain the lower planting.
+
+| View | X | Y | Z | Yaw (rad) | Pitch (rad) | Vertical field |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 121359 | 1515.013 | 429.598 | 4855.398 | −.05978 | .12273 | 19.937° |
+| 121401 | 1509.745 | 429.839 | 4868.062 | .01507 | .09465 | 15.753° |
+
+At 685 px wide the fitted controls differ from the photographs by about 2.4 and 2.7 px RMS per coordinate. Excluding the gate from the fit lets it serve as a separate check. Intersecting the two ridge sightlines with the mapped gate position gives relative elevations of 5.07 and 5.08 m above the pagoda court for the chosen grade. A two-metre rise in assumed camera and statue level changes the inferred ridge by about 1.4 m with little change in fit error. The terrain grid quantises elevations in 4.25 m increments. A local transition between a slightly lower gate court and a slightly higher statue square allows plausible roof pitch and door clearance. The two offsets (−.775 m and +.812 m) are working estimates. Do not infer survey precision from the pixel fit.
+
+The [plan and elevation](https://ygx.sxu.edu.cn/db/%E5%AD%A6%E4%BD%8D/D560422.pdf#page=102) show a three-bay, two-bay-deep hip-and-gable roof over the main entrance, with two lower gateways beyond short masonry returns. The three outlines come from ways 1416053503, 1416053015 and 1416052499. The side doors remain open in play. Actual opening hours and access can vary.

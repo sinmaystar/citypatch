@@ -1,3 +1,4 @@
+import {gableRise,upsweep} from './pitch.js'
 import {lightKind,M,paint} from './finishes.js'
 
 const green=paint(0x466d51,1.46,3,.42,lightKind.roof)
@@ -27,7 +28,7 @@ function chime(g,[x,y,z]){
 function gable(batch,site,w,d,bottom,top,ridge,large){
  const detail=batch.level>0&&(large||batch.level===2)
  const rows=detail?8:3
- const rise=t=>bottom+(top-bottom)*(.38*t+.62*t*t)
+ const rise=t=>bottom+(top-bottom)*gableRise(t)
  const pitch=t=>rise(t)+(large?.55:.26)*t*t*t
  for(let i=0;i<4;i++){
   const g=batch.facade(site,i)
@@ -84,7 +85,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
   const g=batch.facade(site,i)
   const span=i%2?d:w,edge=i%2?w:d
   const point=(u,t,dy=0)=>{
-   const y=eave+rise*(.32*t+.68*t*t)+kick*Math.pow(u,8)*(1-t)*(1-t)
+   const y=eave+upsweep(t,u,rise,kick)
    return [u*(span-run*t),y+dy,edge-run*t]
   }
   // Slope of the curved roof at a fixed station along a row of tiles.
@@ -113,7 +114,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    }
    const x=a*span,y=b*span
    const trim=glazed?[(x*tile+shift)*4,0,(y*tile+shift)*4,1]:[x*1.12,0,y*1.12,1]
-   if(site.depository){
+   if(site.depository||site.portal){
     g.quad(grey,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0))
     const lip=(u,dy)=>{
      const [x,y,z]=point(u,0,dy)

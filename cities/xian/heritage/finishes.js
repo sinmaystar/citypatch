@@ -303,7 +303,7 @@ function prints(){
  for(let i=0;i<messages.length;i++){
   const text=[...messages[i]].reverse()
   rect(gold)
-  rect('#12244d',4,6,248,244)
+  rect(messages[i]==='大慈恩寺'?'#181c1d':'#12244d',4,6,248,244)
   g.font='bold 80px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
   g.textAlign='center'
   g.textBaseline='middle'

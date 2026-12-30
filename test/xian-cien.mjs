@@ -41,7 +41,10 @@ for(const [x,y,z] of [[1515.012,428.72,4855.36],[1509.749,428.936,4867.93]]){
     assert.ok(run>tree.h*.36,'Crown blocking the pagoda '+[tree.x,tree.z])
   }
 }
+const gates=data.heritage.filter(s=>s.portal)
+assert.equal(gates.length,3)
 const routes=[
+  ...gates.flatMap(({x,z,d})=>[-.43,0,.43].map(u=>[[x+u,z+d+1.5],[x+u,z-d-1.5]])),
   ...[1500.25,1512.75,1525.125].map(x=>[[x,4799.5],[x,4779.75]]),
   [[1512.75,4780],[1512.75,4666],[1511,4653]],
   [[1544.25,4747.8],[1544.25,4531.75]],
@@ -182,5 +185,28 @@ for(const level of [2,1,0,-1,-2]){
   const halls=new Group()
   for(const x of [1479,1544])for(const z of [4586,4735])drawHeritage(halls,data,data.tile(x,z),level,u)
   halls.traverse(checkVertices)
+  for(const site of gates){
+    const {x,y,z,d}=site
+    if(level>0){
+      const checks=site.sign?[[.82,0],[-.81,.115],[.34,.431],[.68,.51],[0,.73]]:[[.72,.17],[-.71,.34],[.54,.81]]
+      for(const [fx,fz] of checks){
+        const px=x+site.w*fx,pz=z+d*fz
+        const top=space.ground(px,pz,y+9)
+        const ray=new Raycaster(new Vector3(px,y+10,pz),new Vector3(0,-1,0),0,10)
+        const [tile]=ray.intersectObject(halls)
+        assert.ok(tile&&Math.abs(tile.point.y-top)<.076,'Gate landing '+[x,fx,fz,level,top,tile?.point.y])
+      }
+    }
+    for(const u of [-.68,0,.68]){
+      const r=new Raycaster(new Vector3(x+u,y+1.885,z+d+1),new Vector3(0,0,-1),0,2*d+2)
+      assert.equal(r.intersectObject(halls).length,0,'Blocked gate '+[x,u,level])
+    }
+    for(const sign of [-1,1]){
+      const u=x+sign*(site.sign?3.31:1.536)
+      assert.ok(data.inside(u,z),'Missing door '+x)
+      const r=new Raycaster(new Vector3(u,y+1.56,z+d+1),new Vector3(0,0,-1),0,2*d+2)
+      assert.ok(r.intersectObject(halls).length>0,'Missing panel '+[x,u,level])
+    }
+  }
 }
 console.log('Da Ci’en and the South Square',Math.round(metres),'m, three bridges, dry paths and five detail levels')

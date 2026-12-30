@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {sweepContact,sweepLength} from '../plugins/driving/contact.js'
+import {driveMotor} from '../plugins/driving/drive.js'
+import {roadBlocked} from '../src/engine/hulls.js'
+import {V} from '../src/engine/math.js'
+import {kerbSection} from '../src/engine/survey/kerbs.js'
+import {profile} from '../cities/xian/geo/ribbon.js'
+import {key} from '../src/engine/survey/data.js'
 import {utility} from '../plugins/driving/fleet.js'
 import {response} from '../plugins/driving/powertrain.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
@@ -73,43 +78,115 @@ const atRail={x:railX,z:railZ,y:1664.65}
 assert.ok(space.move(atRail,.43,-.082,.36,1.8,.34,'pedestrian'))
 assert.equal(space.height(2919.36,30062.43),1688)
 
-function alignment(x,z,end){
-  const line=[]
-  for(let j=0;x!==end&&j<30;j++){
-    const {pts}=data.ways.find(f=>f.type===18&&f.pts[0]===x&&f.pts[1]===z)
-    for(let i=0;i<pts.length-2;i+=2)line.push([pts[i],pts[i+1]])
-    x=pts.at(-2)
-    z=pts.at(-1)
+const {min,hypot,cos,sin,abs,atan,atan2,ceil,floor}=Math
+function alignment(x,z,end,live){
+  const line=[],edges=[]
+  for(let j=0;x!==end&&j<40;j++){
+    const ways=live?data.lines.get(key(floor(x/64),floor(z/64))):data.ways
+    const way=ways.find(f=>f.type===18&&f.pts[0]===x&&f.pts[1]===z)
+    assert.ok(way&&Math.abs(way.h-5.7)<.001)
+    const p=way.pts
+    if(live)for(let i=2;i<p.length;i+=2){
+      const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,d=hypot(dx,dz)
+      const step=d/ceil(d/kerbSection)
+      const at=profile(data,way,{x,z,i,d,step,ux:dx/d,uz:dz/d})
+      for(const [k,edge] of [-3.44,3.44].entries()){
+        const [a,b,c]=at(0,edge)
+        if(edges[k]){
+          const [u,v,w]=edges[k]
+          assert.ok(hypot(a-u,b-v,c-w)<.001,'Open road seam at '+x+','+z)
+        }
+        edges[k]=at(d,edge)
+      }
+    }
+    for(let i=line.length?2:0;i<p.length;i+=2)line.push([p[i],p[i+1]])
+    x=p.at(-2)
+    z=p.at(-1)
   }
   assert.equal(x,end)
-  line.push([x,z])
   return line
 }
 
-function wheelSweep(points){
-  const ground=space.ground.bind(space)
-  const {width,height}=utility
-  let distance=0
-  const [[x,z]]=points,p={x,z,y:space.height(x,z)}
-  for(const [a,b] of points.slice(1)){
-    const d=Math.hypot(a-p.x,b-p.z)
-    const yaw=Math.atan2(a-p.x,p.z-b)
-    const steps=Math.ceil(d/sweepLength)
-    for(let i=steps;i>0;i--){
-      const from={...p}
-      const hit=space.move(p,(a-p.x)/i,(b-p.z)/i,width*.494,height+.026,response(utility).threshold,'ground')
-      const wheels=sweepContact(ground,utility,from,yaw,p,yaw)
-      if(hit||!wheels)assert.fail('Blocked on the pass '+JSON.stringify({from,yaw,hit}))
-      p.y=wheels.height
-    }
-    distance+=d
+function checkedRoad(){
+  const line=alignment(2208.5,26702.875,2724,true)
+  const survey=alignment(2208.5,26702.875,2724,false)
+  let source=0,length=0
+  for(const [a,b] of line){
+    if(a!==survey[source][0]||b!==survey[source][1])continue
+    if(source)length+=hypot(a-survey[source-1][0],b-survey[source-1][1])
+    source++
   }
-  assert.ok(Math.abs(distance-9284.965)<.005)
+  assert.equal(source,survey.length,'The live road must pass each surveyed vertex in order')
+  assert.ok(abs(length-9284.965)<.005)
+  return line
 }
 
-// Check the roadbed under all four tyres at the driving plug-in's
-// actual sweep distance. Each new survey chord sets a new heading.
-const road=alignment(2208.5,26702.875,2724)
-wheelSweep(road)
-wheelSweep(road.toReversed())
-console.log('Nanwutai ascent and descent, 9.285 km each way')
+function stations(points){
+  const [[x,z]]=points
+  const path=[{x,z,s:0}]
+  let s=0
+  for(let i=1;i<points.length;i++){
+    const [x,z]=points[i-1],[a,b]=points[i]
+    const d=hypot(a-x,b-z),n=ceil(d/.64)
+    for(let j=1;j<=n;j++){
+      s+=d/n
+      path.push({x:x+(a-x)*j/n,z:z+(b-z)*j/n,s})
+    }
+    if(i===points.length-1)continue
+    const [u,v]=points[i+1]
+    const diff=atan2(v-b,u-a)-atan2(b-z,a-x)
+    path.at(-1).slow=abs(atan2(sin(diff),cos(diff)))>.32
+  }
+  return path
+}
+
+// An empty road with the game's tyres, chassis, terrain and drive motor.
+// Pure pursuit steers towards a point ahead of the rear axle. The test
+// only sets the initial heading. Every change after that needs grip.
+function drive(points,wet){
+  const path=stations(points),[start,next]=path,end=path.at(-1),dt=1/20
+  const p=V(start.x,space.height(start.x,start.z),start.z)
+  const car={p,spec:utility,yaw:atan2(next.x-start.x,start.z-next.z),speed:0,turn:0,
+    view:0,mileage:0,impacts:0,model:{position:p.clone(),rotation:{},userData:{pose(){}}}}
+  car.body={blocked:(step,h)=>roadBlocked(space,car,step,h),update(){}}
+  const ctx={
+    terrain:{ground:space.ground.bind(space),height:space.height,land:space.land,
+      cover:data.cover.bind(data),soffit:data.soffit.bind(data)},
+    physics:{move:space.move.bind(space),contact:()=>null},
+    settings:{},stage:{burst(){},plume(){}},avatar:{pose(){}},player:{yaw:0,pitch:0},
+    weather:()=>({wet,rain:wet}),sound(){},time:0
+  }
+  const cover={cover:()=>0,parking:()=>false}
+  const {wheelbase,lock}=response(utility)
+  let j=0,brakes=0,radius=Infinity
+  for(let frame=0;frame<100000;frame++){
+    const c=cos(car.yaw),u=sin(car.yaw)
+    const a=p.x-u*utility.rearZ,b=p.z+c*utility.rearZ
+    const distance=q=>hypot(q.x-a,q.z-b)
+    while(j+1<path.length&&distance(path[j+1])<=distance(path[j]))j++
+    const s=path[j].s
+    if(end.s-s<utility.rearZ+.35)break
+    const look=3.91+car.speed*.273
+    let target=end,limit=7.4
+    for(let k=j;k<path.length&&path[k].s-s<15;k++){
+      if(path[k].slow)limit=2.68
+      if(path[k].s-s>=look&&target===end)target=path[k]
+    }
+    if(end.s-s<4)limit=1.18
+    const side=c*(target.x-a)+u*(target.z-b)
+    const steer=atan(2*wheelbase*side/distance(target)**2)
+    const brake=car.speed>limit+.56
+    if(brake)brakes++
+    ctx.time=frame*dt
+    driveMotor(ctx,car,dt,{x:steer/lock,z:car.speed<limit?.78:0,brake},cover)
+    assert.ok(!car.impacts&&distance(path[j])<3,'Blocked on the pass '+JSON.stringify({p,s,wet}))
+    if(car.speed>1&&car.motor.yawRate)radius=min(radius,abs(car.speed/car.motor.yawRate))
+  }
+  assert.ok(brakes>0&&radius>3.6&&radius<6.8)
+  assert.ok(hypot(p.x-end.x,p.z-end.z)<.85&&car.mileage>9200)
+  console.log(wet?'Wet descent':'Dry ascent',Math.round(car.mileage)+' m, minimum radius '+radius.toFixed(2)+' m')
+}
+
+const road=checkedRoad()
+drive(road,0)
+drive(road.toReversed(),.8)

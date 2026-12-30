@@ -10,7 +10,7 @@ const gravel=paint(0x76736c,.02,1,.035)
 // Road profile uses the same bevel as the street renderer, including
 // the clipped inside miter on hairpins.
 export function verge(batch,s,data){
-  const p=s.leg,{f,step,n,d,ux,uz}=p
+  const p=s.leg,{f,step,n,ux,uz}=p
   const g=batch.facade(s),half=f.h*.5
   const sample=profile(data,f,p)
   function point(u,v,lift=0){
@@ -37,8 +37,8 @@ export function verge(batch,s,data){
     const v=offset
     for(let i=0;i<steps;i++){
       const a=low+(high-low)*i/steps,b=low+(high-low)*(i+1)/steps
-      const y=point(a,v)[1]-.045,h=point(b,v)[1]-.045
-      const x=a-d*.5,u=b-d*.5
+      const [x,l]=point(a,v),[u,r]=point(b,v)
+      const y=l-.045,h=r-.045
       if(!rail){
         g.beam(x,y,u,h,v,height,.26,P.wall,[a,0,b,height])
         g.beam(x,y+height,u,h+height,v,.086,.351,P.stone)

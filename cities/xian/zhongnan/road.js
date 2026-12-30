@@ -1,5 +1,7 @@
+import {fillets} from './bends.js'
 import {index,key} from '../../../src/engine/survey/data.js'
 import {kerbSection} from '../../../src/engine/survey/kerbs.js'
+import {profile} from '../geo/ribbon.js'
 import {blend} from '../geo/grade.js'
 
 const {abs,atan2,ceil,floor,hypot,min,max,sqrt}=Math
@@ -36,7 +38,7 @@ function align(ways){
   for(let i=1;i<legs.length;i++){
     const a=legs[i-1],b=legs[i]
     const turn=abs(a.ux*b.uz-a.uz*b.ux)/(1+a.ux*b.ux+a.uz*b.uz)
-    a.exit=b.entry=min(18,turn*3.31)
+    a.exit=b.entry=min(18,turn*3.46)
   }
   return legs
 }
@@ -90,8 +92,11 @@ function levels(data,legs,start,end,beside){
 }
 
 function along(p,u){
-  const t=u/p.step,i=max(0,min(p.n-1,floor(t)))
-  return p.elevation[i]+(p.elevation[i+1]-p.elevation[i])*(t-i)
+  const start=p.entry??0,end=p.d-(p.exit??0)
+  if(u<=start)return p.elevation[0]
+  if(u>=end)return p.elevation[p.n]
+  const i=floor(u/p.step),a=max(start,p.step*i),b=min(end,p.step*(i+1))
+  return p.elevation[i]+(p.elevation[i+1]-p.elevation[i])*(u-a)/(b-a)
 }
 
 function nearest(roads,x,z,raw){
@@ -130,9 +135,17 @@ function verges(area,legs){
     area.plot(site,d+.06,f.h+1.18,(x,z)=>f.zhongnanProfile(x,z)-.014)
     area.plot(site,d+4.5,f.h+4.8)
     if(p.length>9258||p.length<12)continue
+    const sample=profile(data,f,p)
     for(const k of [-1,1]){
       const offset=k*(f.h*.5+.417)
-      const at=u=>[x+ux*u-uz*offset,z+uz*u+ux*offset]
+      const at=u=>{
+        const [a,,b]=sample(u,offset)
+        return [a,b]
+      }
+      const shift=u=>{
+        const [a,b]=at(u)
+        return (a-x)*ux+(b-z)*uz
+      }
       const n=ceil(d/4.12)
       for(let i=0;i<n;i++){
         const low=d*i/n,high=d*(i+1)/n,mid=(low+high)*.5
@@ -145,7 +158,8 @@ function verges(area,legs){
         if(abs(delta)<1.62||!free(low)||!free(high)||!free(mid))continue
         const rail=delta<0
         const height=rail?.826:min(2.07,.28+delta*.28)
-        const wall=area.block({...site,y:h},mid-d*.5,offset,high-low,.169,height+(high-low)*.114)
+        const start=shift(low),stop=shift(high)
+        const wall=area.block({...site,y:h},(start+stop-d)*.5,offset,stop-start,.169,height+(stop-start)*.114)
         wall.noLens=rail
         wall.roofY=(a,b)=>f.zhongnanProfile(a,b)+height
         site.edges.push({low,high,offset,rail,height})
@@ -156,7 +170,7 @@ function verges(area,legs){
 
 export function mountainRoad(area){
   const {data}=area
-  const ways=joinedWays(data)
+  const survey=joinedWays(data),ways=fillets(data,survey)
   const main=align(ways),bins=new Map()
   const bottom=data.grade(2208.5,26702.875)+.065,top=data.grade(2716.25,29670.5)+.065
   levels(data,main,bottom,top)
@@ -166,7 +180,7 @@ export function mountainRoad(area){
   const branch=align([turn])
   levels(data,branch,lookup(2518.125,29485.875),data.grade(2540.25,29640.5)+.065,lookup)
   for(const p of branch)index(bins,p,22)
-  for(const f of [...ways,turn]){
+  for(const f of [...survey,...ways,turn]){
     f.zhongnanProfile=lookup
     f.noKerb=true
   }

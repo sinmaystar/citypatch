@@ -63,12 +63,16 @@ export function trail(data,...starts){
     const f=list.find(q=>q.type===20&&q.pts[0]===x&&q.pts[1]===z)
     const p=f.pts
     for(let i=line.length?2:0;i<p.length;i+=2)line.push([p[i],p[i+1]])
-    for(let i=floor((f.left-4)/64);i<=floor((f.right+4)/64);i++){
-      for(let j=floor((f.top-4)/64);j<=floor((f.bottom+4)/64);j++){
-        const id=key(i,j),bin=data.lines.get(id)
-        if(bin?.includes(f))data.lines.set(id,bin.filter(piece=>piece!==f))
-      }
-    }
+    unindexWay(data,f)
   }
   return line
+}
+
+export function unindexWay(data,f){
+  for(let i=floor((f.left-4)/64);i<=floor((f.right+4)/64);i++){
+    for(let j=floor((f.top-4)/64);j<=floor((f.bottom+4)/64);j++){
+      const id=key(i,j),bin=data.lines.get(id)
+      if(bin?.includes(f))data.lines.set(id,bin.filter(piece=>piece!==f))
+    }
+  }
 }

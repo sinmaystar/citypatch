@@ -235,13 +235,16 @@ export function estimateBlocks(data,reserved,apply){
   })
 }
 
-export function refineBlocks(data,reserved){
+export function refineBlocks(data,reserved,onRoof){
   estimateBlocks(data,reserved,(f,m,h)=>{
     f.h=m.height=h
     if(f.rebuilt)return
     m.style=architecture(f,h,m)
     roof(f,m)
-    if(m.rise||m.use==='altar')installRoof(data,f,m)
+    if(m.rise||m.use==='altar'){
+      installRoof(data,f,m)
+      onRoof?.(f)
+    }
   })
 }
 

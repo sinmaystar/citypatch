@@ -26,6 +26,7 @@ def archive(folder, output, regional=False, excluded=()):
                 entries += ["geo/inputs.json", "geo/region.json", "geo/region.gz",
                             "geo/infill.json", "geo/infill.gz", "geo/read_infill.py",
                             "geo/roadbeds.gz", "geo/read_roadbeds.py",
+                            "blocks/levels.gz", "blocks/read_levels.py",
                             "geo/labels.json", "geo/passage.json", "geo/airside.json", "geo/read_region.py",
                             "geo/orchards.py", "geo/courts.json",
                             "geo/lane_fit.json", "geo/clearance.json", "overhead/sites.json",

@@ -28,6 +28,7 @@ import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 import {installCourtyards} from './courtyards/layout.js'
 import {installKerbside} from './kerbside/layout.js'
 import {refineBlocks} from './blocks/layout.js'
+import {restoreBlocks} from './blocks/levels.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
 import {alignTracks} from './overhead/tracks.js'
@@ -156,14 +157,20 @@ function reserve(data){
   return {reserved:f=>claimed.has(f),cuts}
 }
 
-export function roadSurvey(bytes,description,extra,homes){
+export function blockSurvey(bytes,description,extra,homes){
   const data=new Xian(bytes,description,extra)
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const {reserved,cuts}=reserve(data)
   innerCourts(data,reserved)
   const districtsByTile=homes&&infill(data,homes)
   data.southShops=installAvenue(data)
-  refineBlocks(data,reserved)
+  return {data,cabinets,reserved,districtsByTile,cuts}
+}
+
+export function roadSurvey(bytes,description,extra,homes,heights){
+  const {data,cabinets,reserved,districtsByTile,cuts}=blockSurvey(bytes,description,extra,homes)
+  if(heights)restoreBlocks(data,reserved,heights)
+  else refineBlocks(data,reserved)
   cuts.install()
   gates(data)
   roundabout(data)
@@ -171,8 +178,8 @@ export function roadSurvey(bytes,description,extra,homes){
   return {data,cabinets,reserved,districtsByTile}
 }
 
-export function layoutSurface(bytes,description,extra,homes,roadbeds){
-  const {data,cabinets,reserved,districtsByTile}=roadSurvey(bytes,description,extra,homes)
+export function layoutSurface(bytes,description,extra,homes,roadbeds,heights){
+  const {data,cabinets,reserved,districtsByTile}=roadSurvey(bytes,description,extra,homes,heights)
   const rails=bridges(data,roadbeds)
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open

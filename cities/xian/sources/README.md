@@ -149,6 +149,26 @@ In this archive run `python3 geo/read_roadbeds.py` for totals or add `--all` for
 
 高架站台标高及桥面起伏沿用上述估算。可用 `python3 geo/read_roadbeds.py --all` 逐行导出。道路编号为建模时的数组序号，与开放街图的编号不同。端点坐标和相对地面的高差输出单位均为米。
 
+### Estimated building heights
+
+Run `python3 blocks/read_levels.py --all` to inspect the estimates by footprint
+index. A null height leaves the input or the site's own model in control.
+An estimate is the game height in metres before extra roof volumes. The index
+follows the core and regional footprints at the start of the height fit.
+Separate infill rows do not use this table.
+
+The little-endian XBL1 header contains the four-byte tag, footprint count,
+footprint order check and secondary roof count as 32-bit words. It precedes
+one unsigned 16-bit height in decimetres per footprint (zero means unchanged)
+and the 32-bit indices of additional roof shapes in collision order. In a
+source checkout, run `node cities/xian/blocks/bake-levels.mjs --check` to
+repeat the fit and compare heights, roof slopes and mechanical rooms. Omit
+`--check` to regenerate the table.
+
+用 `python3 blocks/read_levels.py --all` 可导出建筑估算高度。单位为米。
+空值表示该项沿用原始记录或独立模型。序号是估算前主城与区域建筑轮廓的
+排列顺序。另行补建的街坊不在这张表中。估算高度不能当作实测数据使用。
+
 ### Bell Tower pedestrian passage
 
 `geo/passage.json` records the below-grade boundary, corridor lines, lower and upper stair positions, half widths and metro access axes in local metres. Positive x is east and positive z is south. The source lines are from the same OpenStreetMap survey. The measurements for widths, turns, interior depth, finishes and the terminal walls by the train entrances are modelling assumptions. Eight flights follow surveyed steps. In the west the corridor ends by the square without a mapped stair. In the northwest a tunnel segment joins a level footpath. Both exits use fitted flights. No continuous loop was assumed across the unsurveyed northwest gap.

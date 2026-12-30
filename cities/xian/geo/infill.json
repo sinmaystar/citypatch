@@ -128,15 +128,15 @@
   },
   "screen": {
     "dry": 920494,
-    "open": 919364,
-    "footprints": 762061,
-    "roads": 699279,
-    "fortification": 699250,
-    "airfield": 699250,
-    "structures": 698946,
-    "approaches": 698889,
-    "dividers": 698880,
-    "surviving": 697019
+    "open": 919320,
+    "footprints": 762057,
+    "roads": 699277,
+    "fortification": 699248,
+    "airfield": 699248,
+    "structures": 698942,
+    "approaches": 698885,
+    "dividers": 698876,
+    "surviving": 697015
   },
   "osmUses": [
     "",
@@ -1065,7 +1065,7 @@
   "west": -36864,
   "north": -32768,
   "width": 320,
-  "vertices": 3212163,
+  "vertices": 3212144,
   "original": {
     "records": 248219,
     "osmUse": 10936,
@@ -1075,18 +1075,18 @@
     "roof": 28991
   },
   "additional": {
-    "records": 697019,
+    "records": 697015,
     "osmUse": 0,
-    "inferredHeight": 683673,
-    "use": 604684,
-    "facade": 14185,
+    "inferredHeight": 683669,
+    "use": 604680,
+    "facade": 14184,
     "roof": 32920
   },
   "mosaic": {
     "step": 32,
-    "cells": 606725,
-    "paved": 367510,
-    "areaSquareMetres": 138994547
+    "cells": 606719,
+    "paved": 367507,
+    "areaSquareMetres": 138993203
   },
   "stations": {
     "bytes": 118310,
@@ -1094,6 +1094,6 @@
     "boards": 2145,
     "covered": 1466
   },
-  "bytes": 13098744,
-  "sha256": "613a363cd5df21a4949ef5a5c1b99813fa1d0e47ce196dd72c0bd593c7334b97"
+  "bytes": 13098624,
+  "sha256": "451c3269fc77022bc9e1a72b8999ad938d8a559ae3129a5427f633011b142260"
 }

@@ -145,6 +145,8 @@ The same extract supplies the outlines of terminals 1, 2, 3 and 5 and 104 gate l
 
 ### Metro and bridge grades
 
+The game fits supports to the deck profiles and nearby obstacles. [Pier choices](geo/PIERS.md) explains the derived estimates, their storage in `geo/piers.gz` and how to verify them. In the source tree use [the regional folder](../geo/PIERS.md).
+
 The street entrances and railway alignments derive from the same OpenStreetMap and regional transport data credited above. Editions with rail travel include the alignments and an exporter. In these editions run `python3 metro/read_metro.py --name 钟楼 --out bell.geojson` from this archive to export selected alignments, platform centres and entrance reference points. Omit `--name` to export all of them. All editions retain the entrance structures in the street scene. In `metro/gates.json`, x and z are local metres at a gate, and yaw is a bearing in radians from north towards east. An M marks an estimated entrance. The game offsets access points for walkability. It estimates platform depths, places above-ground sections underground and simulates departures.
 
 Bridges use the horizontal survey geometry. A nominal deck rise of 6.08 m at road crossings allows for the depth of the bridge and vehicle clearance. The ramps extend along connecting ways. Stair rise, pier positions, railings, junction grades and the connection to the second floor of SEG are modelling estimates. Do not use these data for real-world navigation or height restrictions.

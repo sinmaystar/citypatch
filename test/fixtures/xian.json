@@ -5,6 +5,7 @@
     "test/regional/xian-terrain.test.mjs": {},
     "test/regional/xian-paving.test.mjs": {},
     "test/regional/xian-ranges.test.mjs": {},
+    "test/regional/xian-piers.test.mjs": {},
     "test/regional/xian-skyglow.test.mjs": {}
   },
   "flight": {
@@ -108,6 +109,8 @@
     },
     "test/xian-market.mjs": {},
     "test/xian-modern.mjs": {},
+    "test/xian-gaoxin.mjs": {},
+    "test/xian-yongning.mjs": {},
     "test/xian-nanshaomen.mjs": {
       "plugins": [
         "road-transit"

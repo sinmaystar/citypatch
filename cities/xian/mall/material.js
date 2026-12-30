@@ -21,7 +21,7 @@ export const M={
  board:room(0x302529,.1),ivory:room(0xf6f1e7,.15),base:room(0x736963),
  lacquer:room(0x811e16,.36),teak:room(0x805135,.16,8),edge:room(0x353334,.41),
  mirror:room(0x584c47,.14,38),steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
- dark:room(0x1e1c1d,.15),frost:room(0x739b9f,.32),pool:room(0x246265,.63,10),
+ dark:room(0x1e1c1d,.15),frost:room(0x739b9f,.32),pool:room(0x245355,.33,10),
  glass:room(0x8dbec4,.55,11),water:room(0xbeeaff,.43,12),mist:room(0xd6f7ff,.24,13),
  tread:room(0x464340,.36,14),vent:paint(0x33353a,.06,15,.36),
  roof:paint(0x9d9b94,.1,17,.24),parking:room(0x9f9d94,.22,17),skylight:paint(0x94c8dd,.08,18,.71),
@@ -212,13 +212,18 @@ const shade=`
   extra=vec3(.727,.646,.51)*(.012+.334*lightLine+.063*horizon);
   if(room)extra+=.38*galleryImage(p,ray);
  }else if(k==10){
-  vec2 water=p.xz-vec2(50.,3983.);
-  vec2 flow=water*vec2(.35,.57);
-  float current=texture2D(sagaRock,flow+vec2(.0,sgTime*.103)).b-.5;
-  float ripple=cos((abs(water.y+1.5)-sgTime*1.38)*19.+current*27.);
-  float foam=exp(-abs(water.y+1.5)*1.46);
-  extra=vec3(.46,.84,.88)*(.176*max(.0,ripple)+foam*(.53+.43*ripple));
-  albedo*=.68+.37*ripple+current;
+  vec2 water=p.xz-vec2(50.,3981.5);
+  vec2 flow=water*vec2(.267,.444);
+  vec3 ripple=texture2D(sagaRock,flow+vec2(0.,sgTime*.103)).rgb-.5;
+  float wake=abs(water.y+.297*ripple.b);
+  float plume=exp(-wake*1.618);
+  float drift=cos(wake*18.-sgTime*8.48+2.73*ripple.b);
+  vec3 up=normalize(vec3(.28*ripple.r,1.,.042*drift+.26*ripple.g));
+  vec3 image=galleryImage(p,reflect(look,up));
+  float splash=plume*max(0.,.312+.163*drift+.594*ripple.b);
+  float tile=seam(water*3.6,.013);
+  albedo*=max(.09,.78+drift*.148+ripple.b-.32*tile);
+  extra+=image*(.518+.82*horizon)+vec3(.51,.75,.782)*splash;
  }else if(k==11||k==18){
   float opacity=.101+.21*horizon;
   vec3 ray=reflect(look,n);
@@ -233,31 +238,52 @@ const shade=`
   }
   diffuseColor.a=opacity;
  }else if(k==12||k==13){
-  float height=1.-uv.y;
-  float travel=sqrt(max(.001,height))*2.83-sgTime;
+  float height=clamp(1.-uv.y,0.,1.);
+  float travel=sqrt(max(.001,height))*2.79-sgTime;
   float u=uv.x*16.3;
-  float wave=sin(3.23*u+travel*5.2)*.012*height;
-  float v=texture2D(sagaRock,vec2(.38*u+wave,.31*travel)).b-.5;
-  float id=cell(vec2(floor((u+wave+v*.12)*22.),0.));
-  float drop=fract(travel*(4.+id*2.)-id*87.);
-  float streak=smoothstep(.09,.47,drop)*(1.-smoothstep(.52,.85,drop));
-  float threads=.031+.54*id*id*streak+.85*abs(v);
-  float spray=pow(height,5.);
-  diffuseColor.a=min(.82,threads+.12*spray);
-  float red=exp(-height*12.);
-  extra=vec3(.59,.78,.88)*(.17+threads+.44*spray)+vec3(4.,.011,.021)*red;
+  float drift=sin(2.83*u+travel*5.2)*.023*height;
+  float noise=texture2D(sagaRock,vec2(.38*u+drift,.31*travel)).b-.5;
+  float spray=pow(height,11.);
+  float red=exp(-height*31.);
+  float jet=(u+drift+noise*.078)*18.;
+  float id=cell(vec2(floor(jet),floor(p.z*10.)));
+  float blur=max(.0002,fwidth(jet));
+  float strand=(1.-smoothstep(.086-.5*blur,.086+.5*blur,abs(fract(jet)-.5)))/(1.+blur);
+  float drop=fract(travel*(3.06+id*2.79)-id*87.);
+  float streak=smoothstep(.09,.47,drop)*(1.-smoothstep(.57,.95,drop));
+  float threads=.009+(.213+strand)*(.086+.71*id*id*streak)+.14*abs(noise);
+  diffuseColor.a=min(.768,threads+.115*spray+.157*red);
+  extra=vec3(.43,.689,.891)*(.13+threads+.175*spray)+vec3(3.97,.043,.042)*red;
   if(k==13){
-   diffuseColor.a=clamp((.54+2.9*v)*height*height,0.,.68);
-   extra=vec3(.5,.75,.81);
+   diffuseColor.a=clamp((.321+1.66*noise)*height*height,0.,.43);
+   extra=vec3(.272,.374,.404);
   }
  }else if(k==20){
-  vec4 leaf=texture(sagaPoster,vec3(uv.x,1.-uv.y,7.));
-  if(leaf.a<.375)discard;
-  albedo*=.31+.78*leaf.g;
+  if(light>.5){
+   float stem=fract(uv.y*16.);
+   float node=band(stem-.5,.025);
+   albedo*=(.372+uv.y*.941)*(.84+.324*stem+.845*node);
+  }else{
+   vec4 leaf=texture(sagaPoster,vec3(uv.x,1.-uv.y,7.));
+   if(leaf.a<.367)discard;
+   albedo*=.48+.824*leaf.g;
+  }
  }else if(k==21){
-  float rib=band(uv.x-.5,.029);
-  float vein=band(fract((uv.y-.31*abs(uv.x-.5))*9.)-.5,.032);
-  albedo*=.72+uv.y*.47+.6*rib+.32*vein;
+  float edge=abs(uv.x-.5);
+  float rib=band(edge,.016);
+  float branch=fract((uv.y-.345*edge)*8.);
+  float vein=band(branch-.5,.024);
+  float gloss=pow(max(0.,reflect(look,n).y),7.);
+  albedo*=.82+.317*uv.y-.289*edge;
+  if(light>1.5){
+   float cut=abs(fract(uv.y*6.-edge*.857)-.5);
+   if(cut<.177*smoothstep(.172,.443,edge))discard;
+   albedo*=.853+.825*rib+.33*vein;
+  }else if(light>.5){
+   vec3 colour=mix(vec3(.631,.352,.016),vec3(.855,.173,.023),uv.y);
+   albedo=mix(albedo,colour,max(max(rib,vein),smoothstep(.437,.491,edge)));
+  }else albedo*=.942+.77*rib+.45*vein;
+  extra+=vec3(.225,.29,.336)*(.043+.742*gloss)*stain.a;
  }else if(k==22){
   // Bottle silhouettes on the narrow shelves. Cutouts keep the spaces
   // between boxes open when walking around the back of a display.
@@ -319,7 +345,10 @@ const finish=`
    wash*=1.36-.51*well;
    wash+=.075*vec3(1.,.783,.634)*recessed(p.xz,0.).y;
   }
-  if(k==20||k==21)wash+=indoor*vec3(.331,.465,.432);
+  float court=1.-smoothstep(.32,5.7,rimDistance(p.xz,mainWell));
+  wash+=sgDay*court*vec3(.203,.291,.346);
+  if(k==20)wash+=indoor*vec3(.437,.477,.513)+sgDay*vec3(.651,.869,1.107);
+  if(k==21)wash+=indoor*vec3(.347,.386,.397);
   float key=.747+.202*n.y+.105*n.x-.074*n.z;
   vec3 base=diffuseColor.rgb*wash*key;
   float reflection=pow(clamp(ray.y,0.,1.),5.);

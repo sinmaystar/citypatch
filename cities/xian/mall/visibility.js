@@ -1,5 +1,5 @@
 import {Box3,Frustum,Matrix4,Vector3} from 'three'
-import {west,court,east} from './layout.js'
+import {west,court,east,ground} from './layout.js'
 
 const {max,min,hypot}=Math
 
@@ -7,6 +7,28 @@ const {max,min,hypot}=Math
 // therefore has no fixed ratio to its index offset.
 function boundary(g,vertex,from=0){
  return vertex===g.attributes.position.count?g.index.count:g.index.array.indexOf(vertex,from)
+}
+
+export function limitPlants(mesh,first){
+ const g=mesh.geometry,positions=g.attributes.position
+ const end=boundary(g,first)
+ const box=new Box3(),point=new Vector3()
+ for(let i=first;i<positions.count;i++)box.expandByPoint(point.fromBufferAttribute(positions,i))
+ // From above ground, even the highest leaves are behind the slab
+ // unless a ray can cross one of the two ground-floor openings.
+ function throughSlab(eye){
+  if(eye.y<=ground||box.max.y>=ground)return true
+  const t=(eye.y-ground)/(eye.y-box.max.y)
+  return eye.x+(box.max.x-eye.x)*t>=west[0]&&eye.x+(box.min.x-eye.x)*t<=court[2]&&
+   eye.z+(box.max.z-eye.z)*t>=court[1]&&eye.z+(box.min.z-eye.z)*t<=court[3]
+ }
+ const view=new Frustum(),projection=new Matrix4()
+ mesh.onBeforeRender=(_renderer,_scene,camera)=>{
+  projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  const visible=view.setFromProjectionMatrix(projection).intersectsBox(box)&&
+   (!camera.isPerspectiveCamera||throughSlab(point.setFromMatrixPosition(camera.matrixWorld)))
+  g.setDrawRange(0,visible?g.index.count:end)
+ }
 }
 
 // Floors form a continuous occluder except for the courts and stair.

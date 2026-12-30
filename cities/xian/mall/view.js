@@ -2,7 +2,7 @@ import {ShapeUtils,Vector2} from 'three'
 import {Masonry} from '../heritage/mesh.js'
 import {frame,side} from '../zhonglou/architecture.js'
 import {M,material} from './material.js'
-import {limitFloors} from './visibility.js'
+import {limitFloors,limitPlants} from './visibility.js'
 import {parking} from './parking.js'
 import {retail} from './retail.js'
 import {garden} from './garden.js'
@@ -58,9 +58,9 @@ export function drawMall(root,data,tile,level,uniforms){
   const inside=new Masonry(level)
   gallery(inside,glazing,site)
   const rain=new Masonry(level)
-  garden(inside,rain,site)
+  const firstPlant=garden(inside,rain,site)
   add(rain,'cascade',true)
-  add(inside,'gallery')
+  limitPlants(add(inside,'gallery'),firstPlant)
   const shops=new Masonry(level)
   const starts=[0]
   for(const f of site.floors){

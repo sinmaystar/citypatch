@@ -163,6 +163,13 @@ for(const y of [lobby,(lobby+443.09)/2,443.09]){
 close(heightAt(root,53,442,3993),408.5)
 close(heightAt(far.root,-16,520,4005),485.34)
 
+// From the railing the water catches the light without closing the view
+// to the far side. At the bottom the waterline must sit below the lip.
+const acrossWater=new Raycaster(new Vector3(50,lobby+1.56,3996.7),new Vector3(0,0,-1),0,23)
+const falls=acrossWater.intersectObjects(root.children)
+assert.ok(falls.length&&falls.every(hit=>hit.object.material.transparent))
+assert.ok(heightAt(root,50,410,3984.4)<heightAt(root,50,410,3987.27))
+
 // A sideways view under the seventh-floor bridge has both a support
 // and an open bay. The deck directly above the gap still carries people.
 function across(z){
@@ -180,9 +187,10 @@ function roofAt(x){
 }
 assert.ok(roofAt(45.4).object.material.transparent)
 assert.ok(!roofAt(44.67).object.material.transparent)
+
 // The display mesh may omit sales floors hidden by solid slabs. A shop
-// window, a view across the court and the first kiosks on each floor
-// must hit the same surfaces with and without trimming the mesh.
+// window, the first kiosks on each floor and the planting below the
+// atrium must hit the same surfaces with and without trimming the mesh.
 function visible(camera){
  return [[0,0],[-.38,-.19],[.37,.16]].map(([x,y])=>{
   ray.setFromCamera({x,y},camera)
@@ -192,7 +200,8 @@ function visible(camera){
 for(const [from,to] of [
  [[36.5,419.5,4004],[36.5,419.5,4028]],[[53,419.5,3997],[53,414.77,3962.7]],
  [[71,419.5,3985],[126,444.65,3985]],[[62,449.53,3982],[46,410.06,3989]],
- [[46,410.06,3989],[61,449.53,3982]],
+ [[46,410.06,3989],[61,449.53,3982]],[[37.5,410.06,3986.5],[41,410.68,3986.6]],
+ [[52.4,419.5,4040.68],[50,410.8,3976]],[[53,419.5,3996.67],[50,412.2,3976]],
  [[-17,419.5,3961.1],[-20.92,419.34,3959]],[[13.55,430.01,3961.1],[10.25,429.68,3958]],
  [[16,449.53,3968],[16,448.77,3964]]
 ]){

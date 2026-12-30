@@ -228,7 +228,7 @@ export function prints(){
  g.lineWidth=1.7
  g.strokeStyle='#ddd'
  function leaf(x,y,u,v){
-  const x1=x+u,y1=y+v,dx=v*.123,dy=u*.123
+  const x1=x+u,y1=y+v,dx=v*.119,dy=u*.119
   g.fillStyle=fade(x,y,x1,y1,'#6d6d6d','#fff')
   g.beginPath()
   g.moveTo(x,y)
@@ -238,14 +238,14 @@ export function prints(){
  }
  for(let j=0;j<9;j++){
   const angle=j*2.4
-  const dx=141*cos(angle),dy=-196-99*sin(angle)
+  const dx=125*cos(angle),dy=-187-107*sin(angle)
   const cy=h-j*20
   g.beginPath();g.moveTo(w/2,h)
   g.lineTo(w/2,cy);g.lineTo(w/2+dx,cy+dy*.85);g.stroke()
   for(let k=1;k<=12;k++){
    const u=w/2+dx*k/14,v=cy+dy*.85*k/14
-   const a=sin(angle+k)*.89+dx*.0042
-   leaf(u,v,sin(a)*88,-64*cos(a)-18*sin(j*17+k))
+   const a=sin(angle+k)*.844+dx*.0058
+   leaf(u,v,sin(a)*80,-59*cos(a)-21*sin(j*17+k))
   }
  }
  store(7)

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import map from '../../cities/xian/map.json' with {type:'json'}
+import {clearOfRoads,freeOfWalls} from '../../cities/xian/streets/verge.js'
 import {laneCount} from '../../cities/xian/transit/signals.js'
 import {xianghuwan} from '../../cities/xian/chanba/skyline.js'
 import {guangyunSpan} from '../../cities/xian/chanba/guangyun.js'
@@ -22,6 +24,37 @@ function cross(data,f){
     }
   }
   return samples
+}
+
+function riverside(data,f){
+  const [x,z,a,b]=f.pts,d=hypot(a-x,b-z),u=(a-x)/d,v=(b-z)/d
+  const stand=new Set(),canopy=[],street=[]
+  for(const p of data.chanba.trees){
+    if(p.kind!=='shrub'||p.h<1.6)continue
+    const along=(p.x-x)*u+(p.z-z)*v,across=(p.z-z)*u-(p.x-x)*v
+    if(along<12||along>d-1||across<12||across>25)continue
+    assert.ok(clearOfRoads(data,p.x,p.z,p.h),'Undergrowth encroaches on a path')
+    assert.ok(freeOfWalls(data,p.x,p.z,p.h),'Undergrowth inside a building')
+    stand.add(Math.floor(along/12))
+  }
+  // Include any automatically generated trees behind the kerbs.
+  for(const p of data.plants.trunks(x,z,25,a,b)){
+    const along=(p.x-x)*u+(p.z-z)*v,across=(p.z-z)*u-(p.x-x)*v
+    if(along<12||along>d-1)continue
+    if(across< -11&&across> -15)street.push(p.h)
+    if(across<12||across>25)continue
+    assert.ok(freeOfWalls(data,p.x,p.z,.6),'Planting overlaps the Line 3 pier')
+    canopy.push(p.h)
+  }
+  // The photograph shows a low, broken layer below the riverside crowns.
+  assert.ok(stand.size>=12,'The bank lost its understorey')
+  assert.ok(canopy.length>=50&&Math.max(...canopy)<11,'Trees obscure the bridge')
+  assert.ok(street.length>=10&&Math.max(...street)<10,'Check sidewalk tree heights')
+  const stop=map.stops.find(p=>p.id==='baliu')
+  for(let i=-24;i<=24;i++){
+    const p={x:stop.x+i*.2*u,z:stop.z+i*.2*v}
+    assert.equal(data.push(p,data.land(p.x,p.z),.37,1.82,.34),false,'Baliu sidewalk obstructed')
+  }
 }
 
 function skyline(data){
@@ -62,7 +95,10 @@ export function bahe(data,cluster,below){
       assert.equal(laneCount(f),4)
       over++
     }
-    if(shore)assert.equal(laneCount(f),6)
+    if(shore){
+      assert.equal(laneCount(f),6)
+      riverside(data,f)
+    }
     if(main||exit||shore||path)tested+=cross(data,f)
   }
   assert.equal(over,4)

@@ -22,6 +22,7 @@ function roadRows(data,tile,plant,inside){
   sections(data,tile,11,(f,x,z,u,v,length,offset)=>{
     if(f.type===16||f.type===20||f.h<4.1)return
     const kind=avenue(x,z,f)
+    const bank=f===data.chanba?.baliuRoad
     const step=kind==='poplar'?7.2:f.type<=17?9.74:11.8
     const phase=2.8+(spotSeed(f.pts[0]*8,f.pts[1]*8)%327)/100
     const limit=f.h*.5+(f.type<=17?1.73:1.32)
@@ -33,11 +34,13 @@ function roadRows(data,tile,plant,inside){
         // Beside the tower, the two one-way ways share a low divider.
         // Only the outer kerbs carry small trees in the shopping blocks.
         const shops=data.avenue?.besideShops(f,a,b)
-        if(shops&&side<0)continue
+        // Baliu already has three tree rows between the road and river.
+        if(shops&&side<0||bank&&side>0)continue
         const seed=spotSeed(a*8,b*8)
         if(seed%100<(f.type===19?77:f.type===18?24:9))continue
         const size=growth(kind,((seed>>8)&255)/255)*(f.type===19?.74:1)
-        plant(a,b,kind,shops?size*.49:size,5.57,'avenue')
+        const scale=shops?.49:bank?.74:1
+        plant(a,b,kind,size*scale,5.57,'avenue')
       }
     }
   })
@@ -209,6 +212,7 @@ function generate(data,tile,approach,authored){
     const r=(radius[kind]??0)*h*(origin==='infill'?design?.width??1:1)
     const p={x,z,y,kind,h,seed:spotSeed(x*64,z*64),origin,radius:r,height:h*.59}
     if(design){
+      if(design.origin)p.origin=design.origin
       p.width=design.width
       p.tint=design.tint
     }

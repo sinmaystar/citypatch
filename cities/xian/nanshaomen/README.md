@@ -12,3 +12,27 @@ The game’s [survey and neighbourhood sources](../sources/README.md) include th
 Claiming a parcel bypasses the city’s automatic block-height pass. The model keeps its earlier estimates of 87 and 71.4 m for the end towers, 71.4 and 75.3 m for the back row, 20.4 and 28.2 m for the lower links and 13.5 m for the main shopping hall. The middle tower is modelled as a 13.5 m podium, thirteen 3.4 m upper floors and a 0.8 m parapet, given its matching plan and the inconsistent height estimates. The cinema is a four-level estimate. Entrance count, cuts through the podiums, glass profiles, columns, interior lighting, stalls, outdoor furniture and rooftop equipment are reconstructed. Shops have window displays. The upper floors and underground shopping areas have no public interiors.
 
 The rendering uses shared procedural geometry and text. No reference photos or brand artwork are bundled.
+
+## Chang’an North Road and Youyi Road
+
+The surface model runs from the bank and hotel rows north of Zhongmao Street through the intersection to Dahua Nanmen. The road layer uses 长安北路, as does [way 28258922](https://www.openstreetmap.org/way/28258922). Some business listings on the northern stretch use 南关正街 and conflicting street numbers. The reconstruction omits disputed house numbers. The following heights are modelling estimates in metres above the local ground, based on the city’s original profiles.
+
+| Site | OpenStreetMap ways | Reconstructed height |
+| --- | --- | --- |
+| Zhongmao building 4 and bank row | 1284311280, 1284311730, 1284311490, 1284310979 | 27 and 22.7 |
+| Hotel and Industrial Bank | 1291044273 | 32.2 |
+| Nanmen Primary School and Honghui Hospital | 972193877 and 972193875 outline the grounds. 1291043525 is hospital building 3. | 4.15–25.6 for the school, 25.6 for the hospital block |
+| Bank of China, hotel and Fanmei Building | 1291044899, 1291042614, 1291044284 | 75.3, 67.4 and a 19.6 podium |
+| Geology Building | 972221279, 1262245331 and smaller overlapping outlines | 36.1 and lower annexes |
+| Dahua Nanmen commercial frontage | 972221280, 1262245699 and 1262245735 | 16.4, covering overlapping footprints once |
+
+Shop names draw on points 8997907492–8997907494, 8997907513–8997907516, 8997961317, 8997961332, 8998213770, 11738459730, 14013500548 and 14422936996–14422936997. A [pharmacy listing](https://github.com/wangzhenjjcn/PharmacyInfoCrawler/blob/e89d625b224f83c9a475dff09f42e8927c842435/src/fuyaotang/陕西药店.csv) puts Yikang at Zhongmao 4-4. [Shaanxi News, 28 September 2020](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/陕西新闻网/18533) mentions the Yonghui branch and separated bins. The model interprets the street-facing shop positions, entrances, equipment and finish colours. The retail blocks and their window displays are exteriors.
+
+### Public space and transit
+
+- [Xi’an 2024, §6.2.3, tables 6-2 and 6-3](https://github.com/bettercallfan/deerflow/blob/6a8fed814b65a45d3426fcb5403222ad65ac1cae/skills/custom/road-traffic-analysis/scripts/rag_db/xian2024_chunks.jsonl), pp. 89–91, extracted text citing 陕西轨道交通集团有限公司. The September 2024 numbers for Nanshaomen are 33,283 entries and 32,470 exits. These figures inform the busy pedestrian approaches. In-game actors sample the activity and do not reproduce passenger totals.
+- The existing metro owns entrances A, B, C, D, F and G. The bus layer owns two Y1 boarding points, and five further waiting areas come from the kerbside survey. The paths to entrances A and F turn around the entrance structures. The main crossings use survey nodes 8997907466–8997907469 and the automatic junction geometry. Additional stripes across five service-lane gaps, refuge paving and tactile tiles are estimates.
+- [Shaanxi News, 8 December 2020](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/陕西新闻资讯/18604) reports parking by the station without identifying a specific entrance. The narrow median south of the junction has [a mapped tree row](https://www.openstreetmap.org/way/1585671998). Two elongated, ambiguous outlines here and opposite are interpreted as open shelters and planting in place of the original 13 m and 6.8 m blocks. The precise function of the strips, bicycle racks and louvred structures near A and G remains unverified.
+- Comparisons with [road photograph 4](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/roads/ref4.jpg), [6](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/roads/ref6.jpg) and [7](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/roads/ref7.jpg) informed the clipped median planting, low white railings and blue direction signs. A [17 September 2023 aerial of Xiaozhai](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/03_xiaozhai_aerial.jpg) provided a scale comparison further south on the same axis. These are Xi’an comparisons. They do not establish exact fixture locations or signs at Nanshaomen.
+
+Run `node test/xian-nanshaomen.mjs` after registering the district. The test uses the city survey, movement and collision code without a browser. It checks both directions of the walks, traffic routes, transit access, camera clearance, coverage and roof contacts at every detail level.

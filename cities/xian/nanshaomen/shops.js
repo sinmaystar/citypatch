@@ -1,6 +1,8 @@
 import {P,label} from './finish.js'
 
 const palette={
+  service:'stone',pharmacy:'jade',ibis:'red',daily:'tea',inn:'amber',medical:'jade',health:'turquoise',mobile:'ocean',tel:'navy',
+  oppo:'tea',fresh:'turquoise',miniso:'red',mcd:'red',seven:'jade',shop:'tea',work:'dark',supply:'navy',
   mall:'slate',market:'red',cinema:'navy',pizza:'wine',star:'tea',burger:'copper',
   phone:'ocean',sub:'jade',jewels:'wine',tea:'wine',watsons:'turquoise',shoes:'dark',
   coffee:'bronze',cafe:'tea',fish:'red',dining:'copper',bread:'walnut',clothes:'navy',
@@ -10,12 +12,12 @@ const palette={
 }
 
 const drinks=new Set(['star','tea','coffee','cafe','teaHouse','drinks'])
-const meals=new Set(['pizza','burger','sub','fish','dining','bread','noodle','taixi','snacks','bakery','sweets','dumplings'])
+const meals=new Set(['pizza','burger','sub','fish','dining','bread','noodle','taixi','snacks','bakery','sweets','dumplings','mcd'])
 const fashion=new Set(['clothes','fashion','shoes','hans'])
 
 function showcase(g,x,a,name,accent){
   const drink=drinks.has(name),meal=meals.has(name)
-  const lobby=['hotel','flats','food','retail','cinema','travel'].includes(name)
+  const lobby=['hotel','flats','food','retail','cinema','travel','ibis','inn','work','service'].includes(name)
   const goods=[P.paper,P.red,P.gold,P.tea,P.zinc,P.bronze]
   g.wall(x-a,0,x+a,3.11,.112,P.black)
   g.wall(x-a,.437,x+a,2.64,.129,drink||meal?P.walnut:P.stone)
@@ -74,10 +76,11 @@ export function shop(batch,s){
   const {w,name}=s,a=w/2
   const g=batch.facade(s)
   const accent=P[palette[name]]
-  if(g.level===0){
+  if(g.level<2){
     g.wall(-a,0,a,3.16,.854,P.glass,[0,0,Math.round(w/1.28),1])
     g.wall(-a,3.15,a,4.6,1.136,accent)
-    label(g,name,0,3.276,1.163,w-.44,1.18)
+    label(g,name,0,3.276,1.163,w-.44,1.18,name==='jewels'?P.gold:P.label)
+    if(g.level===1)g.wall(-a,3.05,a,3.13,1.17,P.strip)
     return
   }
   g.box(0,3.15,.527,w-.018,1.45,1.218,accent)
@@ -86,11 +89,7 @@ export function shop(batch,s){
   g.wall(-.946,.026,.946,2.684,.109,P.glass,[0,0,2,1])
   for(const dir of [-1,1]){
     const x=dir*(a+1.04)/2,b=(a-1.04)/2
-    if(g.level>=2)showcase(g,x,b-.093,name,accent)
-    else{
-      g.wall(x-b,.121,x+b,3.14,.787,P.glass,[0,0,3,1])
-      g.wall(x-b,0,x+b,.471,.817,P.slate)
-    }
+    showcase(g,x,b-.093,name,accent)
     g.box(dir*(a-.072),-.42,.511,.144,5.049,1.096,P.stone)
     g.box(dir*1.009,-.37,.526,.113,3.52,.95,P.iron)
     g.box(dir*.193,.735,.162,.047,.955,.064,P.gold)
@@ -101,12 +100,10 @@ export function shop(batch,s){
   g.box(0,4.581,.614,w-.084,.089,1.318,P.silver)
   g.box(0,2.669,.173,2.061,.441,.151,P.slate)
   label(g,'welcome',0,2.726,.258,1.44,.313,P.letter)
-  if(g.level===2){
-    g.box(0,.016,.118,.067,2.683,.059,P.dark)
-    g.box(0,3.034,.719,.748,.054,.155,P.light)
-    label(g,'hours',-.572,1.343,.158,.649,.116,P.letter)
-    label(g,'open',-.572,1.486,.158,.642,.22,P.led)
-  }
+  g.box(0,.016,.118,.067,2.683,.059,P.dark)
+  g.box(0,3.034,.719,.748,.054,.155,P.light)
+  label(g,'hours',-.572,1.343,.158,.649,.116,P.letter)
+  label(g,'open',-.572,1.486,.158,.642,.22,P.led)
 }
 
 export function placard(batch,s){

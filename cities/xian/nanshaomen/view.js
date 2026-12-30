@@ -4,7 +4,10 @@ import {Masonry} from '../heritage/mesh.js'
 import {P,material} from './finish.js'
 import {building,podium,plant} from './buildings.js'
 import {skylight,portal,arcade,column} from './canopy.js'
+import {parking} from '../fangzhi/household.js'
+import {bank,rotunda,schoolGate,shelter,stationRoom} from './civic.js'
 import {contacts} from '../cultural/shade.js'
+import * as streetscape from './streetscape.js'
 import * as furniture from './furniture.js'
 import {placard,shop} from './shops.js'
 
@@ -23,13 +26,15 @@ function pavement(batch,s){
   }
 }
 
-const render={...furniture,pavement,building,podium,plant,skylight,portal,arcade,column,placard,shop}
-const skyline=new Set(['building','podium','portal','skylight','plant','arcade','column'])
+const render={...furniture,...streetscape,parking,bank,rotunda,schoolGate,shelter,stationRoom,
+  pavement,building,podium,plant,skylight,portal,arcade,column,placard,shop}
+const skyline=new Set(['building','podium','portal','skylight','plant','arcade','column','rotunda','schoolGate','shelter','stationRoom'])
 
 function build(sites,level,uniforms){
   const batch=new Masonry(level)
   for(const site of sites){
     if(level<0&&!skyline.has(site.kind))continue
+    if(level<1&&site.kind==='parking')continue
     if(level<1&&furniture[site.kind]&&site.kind!=='booth')continue
     render[site.kind](batch,site)
   }
@@ -46,7 +51,7 @@ export function drawNanshaomen(root,data,tile,level,uniforms){
   if(level===2){
     const shade=[]
     for(const s of sites){
-      if(furniture[s.kind])shade.push({...s,kind:'bed',w:s.w*.54,d:s.d*.55})
+      if(s.kind==='parking'||furniture[s.kind])shade.push({...s,kind:'bed',w:s.w*.54,d:s.d*.55})
       if(s.kind==='shop')shade.push({...s,kind:'bed',w:s.w*.46,d:.87})
       if(s.kind==='portal')for(const side of [-1,1])shade.push({...s,kind:'bed',x:s.x+5.48,z:s.z+side*7.48,w:.51,d:.47})
       if(s.kind==='arcade')for(const x of s.columns)for(const side of [-1,1]){

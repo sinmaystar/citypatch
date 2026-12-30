@@ -8,6 +8,10 @@ export const P={
   stone:paint(0x514f4d,.14,1,.22),slate:paint(0x343b3f,.14,1,.24),
   granite:paint(0x89867f,.15,1,.21),cream:paint(0xd3c6b4,.23,1,.2),
   brick:paint(0x976f57,.13,2,.04),taupe:paint(0xb49b87,.15,2,.04),
+  tactile:paint(0xc6a155,.203,13,.13),studs:paint(0xcca95c,.203,14,.17),
+  picket:paint(0xd2d8d3,.182,15,.32),marking:paint(0xe1e0d6,.14,16,.26),
+  leaf:paint(0x466035,.18),sunflower:paint(0xf4be34,.25),vermilion:paint(0xbe3421,.21),
+  road:paint(0x0b4f9d,.236,0,.176),
   court:paint(0xb6a996,.19,12,.31),
   paving:paint(0xb5b1ad,.14,3,.23),band:paint(0x878583,.14,3,.28),
   tile:paint(0xaba095,.13,4,.16),roof:paint(0x888580,.12,4,.18),
@@ -33,7 +37,7 @@ export function label(g,name,x,y,z,width,h,color=P.label){
   const i=keys.indexOf(name),u=i%columns,v=Math.floor(i/columns)
   if(i<0)throw Error(name)
   const w=Math.min(width,h*signs[name].replace(/[\x20-\x7e]{2}/g,'x').length*.93)
-  g.wall(x-w/2,y,x+w/2,y+h,z,{...color,layer:11},[u/columns,1-(v+1)/rows,(u+1)/columns,1-v/rows])
+  g.wall(x-w/2,y,x+w/2,y+h,z,{...color,layer:color===P.road?17:11},[u/columns,1-(v+1)/rows,(u+1)/columns,1-v/rows])
 }
 
 function lettering(){
@@ -98,6 +102,9 @@ const surfaces=/* glsl */`
   if(type==11.){
     float alpha=texture2D(nsLetters,panel).a;
     if(alpha<.41)discard;
+  }else if(type==17.){
+    float alpha=texture2D(nsLetters,panel).a;
+    dye=mix(dye,vec3(.95,.966,.93),smoothstep(.021,.77,alpha));
   }else if(pane){
     vec2 px=max(fwidth(panel),vec2(.00001));
     float joint=seams(panel,px,vec2(.019,.013));
@@ -124,6 +131,23 @@ const surfaces=/* glsl */`
     }
     dye=mix(dye*(1.+streak*.22),vec3(.023,.027,.032),joint);
     shine*=1.-joint;
+  }else if(type==13.||type==14.){
+    vec2 q=panel/.307,px=max(fwidth(q),vec2(.00001));
+    vec2 cell=abs(fract(q)-.5);
+    float border=seams(q,px,vec2(.012));
+    float stud=length(fract(q*4.)-.5);
+    float bar=max(abs(fract(q.y*4.)-.5),cell.x*.56);
+    float bump=(1.-smoothstep(.183,.247,type==13.?bar:stud))*(1.-smoothstep(.07,.35,px.y));
+    dye*=clamp(1.+stain+grain.g*.27-.36*border+.14*bump,.61,1.38);
+    elevation=.005*bump-.004*border+.003*grain.b;
+  }else if(type==15.){
+    vec2 p=vec2(abs(fract(panel.x)-.5),panel.y);
+    float dist=abs(length(vec2(p.x,max(0.,p.y-.851)*3.036))-.397);
+    if(dist>.068)discard;
+    dye*=1.+stain-.36*dist/.068;
+  }else if(type==16.){
+    dye*=clamp(1.+stain+.49*grain.g,.46,1.29);
+    elevation=.004*grain.b;
   }else if(type==12.){
     vec2 q=uv/.6,px=max(fwidth(q),vec2(.00001));
     float line=seams(q,px,vec2(.0058));

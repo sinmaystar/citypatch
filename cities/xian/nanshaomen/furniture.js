@@ -78,15 +78,17 @@ export function directory(batch,s){
   const g=batch.facade(s)
   g.box(0,-.127,0,1.12,2.206,.262,P.iron)
   g.box(0,.175,.131,1.03,1.846,.039,P.slate)
-  label(g,'mall',0,1.753,.164,.945,.239)
-  label(g,'mallEn',0,1.654,.164,.81,.115,P.emerald)
+  const medical=s.name==='hospital'
+  label(g,medical?'hospital':'mall',0,1.753,.164,.945,.239)
+  label(g,medical?'medicalEn':'mallEn',0,1.654,.164,.81,.115,P.emerald)
   g.box(0,1.578,.14,.828,.024,.051,P.emerald)
-  for(const [i,name] of ['toFood','toMall','zone'].entries()){
+  const destinations=medical?['hospitalBlock','care','emergency']:['toFood','toMall','zone']
+  for(const [i,name] of destinations.entries()){
     const y=1.3-.309*i
     label(g,name,0,y,.166,.95,.155,P.letter)
     g.wall(-.436,y-.047,.436,y-.037,.164,P.cream)
   }
-  label(g,'hours',0,.34,.164,.867,.132,P.letter)
+  label(g,medical?'emergencyEn':'hours',0,.34,.164,.867,.132,P.letter)
   g.box(0,2.036,.051,1.163,.038,.37,P.zinc)
 }
 

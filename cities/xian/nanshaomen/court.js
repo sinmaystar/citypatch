@@ -43,6 +43,6 @@ export function court(area){
   for(const z of [1837,1888])for(const dir of [-1,1]){
     const name=z===1837?'retail':'food'
     fixture(area,'directory',-108.23,z+dir*4.79,1.12,.262,2.08,-Math.PI/2,{name})
-    for(const d of [2.473,4.71,6.87])fixture(area,'bollard',-101,z+dir*d,.292,.292,.77)
+    for(const d of [2.073,4.06,7.05])fixture(area,'bollard',-101,z+dir*d,.292,.292,.77)
   }
 }

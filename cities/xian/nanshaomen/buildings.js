@@ -3,7 +3,7 @@ import {P} from './finish.js'
 
 function coping(g,a,h,p=P.granite){
   g.wall(-a,h-.72,a,h,.043,p)
-  if(g.level>0){
+  if(g.level===2){
     g.box(0,h-.116,.052,a*2+.07,.116,.168,P.zinc)
     g.box(0,h-.796,.047,a*2,.096,.146,P.dark)
   }
@@ -21,9 +21,9 @@ function curtain(g,a,b,h,p){
   for(let k=0;k<floors;k++){
     const y=b+k*dy
     g.wall(-a,y,a,y+.65,.053,P.slate)
-    if(g.level>0){
+    if(g.level===2){
       g.wall(-a,y+.62,a,y+.71,.067,P.zinc)
-      if(k%4===0&&g.level===2)g.box(0,y+.22,.092,w,.148,.192,P.silver)
+      if(k%4===0)g.box(0,y+.22,.092,w,.148,.192,P.silver)
     }
   }
   const count=Math.min(columns,Math.max(1,Math.round(columns/4)))
@@ -31,7 +31,7 @@ function curtain(g,a,b,h,p){
     const x=(w-.344)*j/count-a+.172
     const end=j===0||j===count
     const width=end?.352:.197
-    if(g.level>0){
+    if(g.level===2){
       g.box(x,b,.127,width,h-b-.09,.279,end?P.cream:P.silver)
       g.wall(x-width*.29,b+.34,x+width*.29,h-.56,.278,P.zinc)
     }else g.wall(x-width/2,b,x+width/2,h-.09,.153,P.silver)
@@ -67,7 +67,7 @@ function flats(g,a,b,h,p){
         g.wall(x+width-.727,y-.52,x+width-.118,y-.114,.429,P.louvre)
       }
     }
-    if(i%4===1&&g.level>0)for(const dir of [-1,1]){
+    if(i%4===1&&g.level===2)for(const dir of [-1,1]){
       g.box(x+dir*width,b,.132,.191,h-b-.138,.331,P.cream)
     }
   }
@@ -82,19 +82,49 @@ function retail(g,a,b,h){
     for(let k=0;k<n;k++){
       const start=y+span*k
       g.wall(-a+.29,start,a-.29,start+span-.66,.036,P.glass,[0,k,count,k+1])
-      if(g.level>0)g.box(0,start-.262,.096,a*2,.174,.241,P.granite)
+      if(g.level===2)g.box(0,start-.262,.096,a*2,.174,.241,P.granite)
     }
-    if(g.level>0){
+    if(g.level===2){
       for(let k=0;k<=count;k++){
         const x=k*(a*2-.55)/count-a+.275
         if(k%4===0||k===count){
           g.box(x,y-.53,.16,.432,h-y+.28,.31,P.slate)
           g.wall(x-.101,y-.326,x+.101,h-.65,.331,P.zinc)
-        }else if(g.level===2)g.box(x,y-.092,.076,.066,h-y-.56,.134,P.bronze)
+        }else g.box(x,y-.092,.076,.066,h-y-.56,.134,P.bronze)
       }
     }
   }
   if(g.level>=0)coping(g,a,h,P.stone)
+}
+
+function office(g,a,b,h,school){
+  const wall=school?P.brick:P.cream
+  g.wall(-a,b,a,h,0,wall,undefined,[.69,.69,1,1])
+  const n=Math.max(1,Math.round((h-b-1.3)/3.67)),dy=(h-b-1)/n
+  const span=Math.max(1,Math.round(a*2/5.13)),w=(a*2-.55)/span
+  if(a<1.34)return
+  for(let k=0;k<n;k++){
+    const y=b+k*dy
+    if(g.level<2){
+      g.wall(-a+.352,y+.9,a-.352,y+dy-.35,.039,P.pane,[0,k,span*3,k+1])
+      continue
+    }
+    for(let j=0;j<span;j++){
+      const x=(j-.5*(span-1))*w,d=w*.431
+      g.wall(x-d,y+.96,x+d,y+dy-.34,.043,P.glass,[j*3,k,j*3+3,k+1])
+      g.wall(x-.05,y+.96,x+.05,y+dy-.34,.091,P.zinc)
+      g.wall(x-d,y+.95,x+d,y+1.076,.119,P.iron)
+    }
+    g.box(0,y+.847,.12,a*2,.109,.277,school?P.cream:P.granite)
+  }
+  if(g.level<0)return
+  for(let i=0;i<=span;i++){
+    const x=(i-span*.5)*w
+    if(i%3&&!school)continue
+    if(g.level<2)g.wall(x-.182,b,x+.182,h-.092,.126,school?P.cream:P.granite)
+    else g.box(x,b,.126,.364,h-b-.092,.327,school?P.cream:P.granite)
+  }
+  coping(g,a,h,school?P.cream:P.stone)
 }
 
 export function building(batch,s){
@@ -115,6 +145,7 @@ export function building(batch,s){
     const start=base||-1
     if(finish==='stone')retail(facade,half,start,h)
     else if(finish==='glass')curtain(facade,half,start,h,P.wall)
+    else if(finish==='office'||finish==='school')office(facade,half,start,h,finish==='school')
     else flats(facade,half,start,h,P[finish])
   }
 }
@@ -139,7 +170,7 @@ export function plant(batch,s){
     const x=side*(w/2+1.24)
     g.box(x,base,0,1.67,1.29,d*.79,P.white)
     g.wall(-w*.38,base+.71,w*.38,h-.49,side*(d/2+.081),P.louvre)
-    if(g.level<1)continue
+    if(g.level<2)continue
     for(const z of [-d*.23,0,d*.23]){
       g.rod([x,base+1.277,z],[x,base+1.352,z],.546,P.dark,10)
       g.rod([x,base+1.35,z],[x,base+1.393,z],.123,P.silver,6)

@@ -22,7 +22,7 @@ export function skylight(batch,s){
     for(const side of [-1,1]){
       const x=side*a
       g.beam(0,12.68,x,11.12,z,.179,.146,P.white)
-      if(g.level>0)for(let j=0;j<3;j++){
+      if(g.level===2)for(let j=0;j<3;j++){
         const u=x*j/3,v=x*(j+1)/3
         g.box(u,10.428,z,.073,rise(u)-10.5,.094,P.white)
         g.beam(u,rise(u)-.12,v,10.433,z,.067,.073,P.silver)

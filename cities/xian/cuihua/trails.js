@@ -75,7 +75,7 @@ export class TrailSystem extends District{
       wall.roofY=lift?(x,z)=>at(x,z)+lift:at
       // A projecting toe on the upper landing can otherwise stop a
       // hiker two treads early. Guard rails still use the full radius.
-      if((style==='ridge'||style==='track')&&!lift)wall.roofY=(x,z)=>contains(wall,x,z)?at(x,z):-Infinity
+      if((style==='ridge'||style==='track'||style==='steps'||style==='patio')&&!lift)wall.roofY=(x,z)=>contains(wall,x,z)?at(x,z):-Infinity
       wall.noLens=lift>0||n>0
       wall.platform=!lift
       return wall

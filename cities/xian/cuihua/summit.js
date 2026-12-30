@@ -80,3 +80,31 @@ export function summit(f,site){
   if(site.kind==='ribbons')ribbons(f,site)
   else marker(f,site)
 }
+
+export function trailSign(f,site){
+  if(f.level<1)return
+  if(site.kind==='cave'){
+    for(const k of [-1,1])f.rod([k*.41,-.87,0],[k*.41,1.79,0],.063,M.pole,7)
+    plaque(f,'cave',0,1.106,1.16,.611)
+    return
+  }
+  for(const k of [-1,1]){
+    f.box(k*.56,-.4,-.14,.089,1.52,.091,M.iron)
+    f.box(k*.56,-.31,-.14,.155,.48,.155,M.concrete)
+  }
+  f.rod([-.76,1.153,-.14],[.76,1.153,-.14],.042,M.iron)
+  const ink=inscription('geology'),wood=backing('geology')
+  const face=[[-.85,.822,.431],[.85,.822,.431],[.85,1.411,-.371],[-.85,1.411,-.371]]
+  const back=face.map(([x,y,z])=>[x,y-.033,z-.024])
+  f.quad(ink,...face)
+  f.quad(wood,...back)
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    f.quad(wood,face[i],face[j],back[j],back[i])
+  }
+  if(f.level<2)return
+  for(const [x,y,z] of face){
+    const a=x*.93,b=y+(1.1-y)*.104,c=z+(.015-z)*.104
+    f.rod([a,b-.011,c-.01],[a,b+.007,c+.006],.012,M.iron,6)
+  }
+}

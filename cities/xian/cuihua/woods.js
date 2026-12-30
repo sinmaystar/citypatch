@@ -27,7 +27,7 @@ export function thickets(area){
         const h=(.66+seed()*.98)+Math.max(0,height)*.76
         brush(area,x,z,'shrub',h,Math.min(.83,(v+.17)/h))
         if(seed()<.53)brush(area,x-k*.27*run.s,z+k*.27*run.c,'grass',.37+seed()*.65)
-        if(d<27||seed()<.71)continue
+        if(d<27||x>5446&&x<5511&&z>30976&&z<31027||seed()<.71)continue
         const p=a-k*run.s*3.26,q=b+k*run.c*3.26
         if(!area.clear(p,q,1.74)||area.data.road(p,q,2))continue
         brush(area,p,q,seed()<.28?'pine':'scholar',4.3+seed()*5.3,.86)

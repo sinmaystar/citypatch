@@ -10,6 +10,11 @@ const olive=paint(0x696247,0,5)
 const shade=[.54,.54,.93,.93]
 const under=[.58,.58,.67,.67]
 
+function stepsMaterial(run,base){
+  if(run.style==='track')return run.hollow?M.hollow:M.trail
+  return run.style==='ridge'?M.stair:base
+}
+
 function point(run,t,v,h){
   const [u]=station(run,t,v)
   return [u,h,v]
@@ -24,7 +29,7 @@ function stairs(f,run,base){
     const a=i/n,c=(i+1)/n,y=rise*a,end=rise*c,h=count?y:end
     const p=point(run,a,b,y),q=point(run,c,b,h),r=point(run,c,-b,h),s=point(run,a,-b,y)
     const uv=ridge?[b,0,b,1,-b,1,-b,0]:[p[0],b,q[0],b,r[0],-b,s[0],-b]
-    f.quad(ridge?M.stair:count?M.tread:M.flags,p,q,r,s,uv,[.75,.88,.87,.76])
+    f.quad(stepsMaterial(run,count?M.tread:M.flags),p,q,r,s,uv,[.75,.88,.87,.76])
     if(count){
       f.quad(ridge?M.riser:M.concrete,r,q,point(run,c,b,end),point(run,c,-b,end),[-b,0,b,1],
         rise<0?[.95,.95,.64,.64]:shade)
@@ -51,7 +56,7 @@ function deck(f,run,base,wood){
   const {d,w,style}=run,b=d*.5,pontoon=style==='pontoon',ridge=style==='ridge'||style==='track'
   const h=pontoon?-.47:wood?-.27:base
   const p=point(run,0,b,0),q=point(run,1,b,0),r=point(run,1,-b,0),s=point(run,0,-b,0)
-  f.quad(ridge?M.stair:wood?M.slats:M.flags,p,q,r,s,
+  f.quad(stepsMaterial(run,wood?M.slats:M.flags),p,q,r,s,
     ridge?[b,0,b,1,-b,1,-b,0]:[p[0],b,q[0],b,r[0],-b,s[0],-b])
   for(const k of [-b,b]){
     const a=point(run,0,k,h),e=point(run,1,k,h)

@@ -64,13 +64,13 @@ const code=`
     // Near the viewer, small changes of slope alternate the reflected
     // sky with the lake bed. Fade before the ripples become subpixel.
     float resolve=1.-smoothstep(.11,.54,length(fwidth(xz)));
-    float glint=smoothstep(.011,.145,wave.y+wave.x*.61);
-    float sheen=smoothstep(.064,.41,eye.y)*resolve;
-    reflected=mix(reflected,sgAir*(.52+.65*glint),glint*.82*resolve);
-    color+=sgAir*(.031+.81*glint)*sheen;
+    float glint=smoothstep(-.023,.095,wave.y+wave.x*.61);
+    float sheen=smoothstep(.042,.366,eye.y)*resolve;
+    reflected=mix(reflected,sgAir*(.45+.68*glint),glint*.85*resolve);
+    color+=sgAir*(.038+.92*glint)*sheen;
     float power=pow(1.-eye.y,3.4)*(.56+.11*sgOvercast);
     vec3 tint=mix(vec3(.89,.98,1.01),vec3(1.08,1.05,1.018),ripple);
-    return mix(color*tint,reflected,power);
+    return mix(color*tint,reflected,power)+sgAir*(.029+.39*glint)*sheen*sgOvercast;
   }
 `
 

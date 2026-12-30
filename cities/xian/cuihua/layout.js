@@ -1,6 +1,10 @@
+import {cottages} from './cottages.js'
+export {claimsCuihua} from './cottages.js'
+import {outcrops} from './outcrops.js'
+import {collapse} from './collapse.js'
 import {thickets} from './woods.js'
 import {climbs} from './climbs.js'
-import {retainRoads} from './retaining.js'
+import {retainRoads,verges} from './retaining.js'
 import {TrailSystem} from './trails.js'
 
 const {hypot}=Math
@@ -146,8 +150,12 @@ export function installCuihua(data){
   const area=new TrailSystem(data)
   tianchi(area)
   bishan(area)
-  climbs(area)
+  const loop=climbs(area)
   retainRoads(area)
+  cottages(area)
+  collapse(area,loop)
   thickets(area)
+  outcrops(area)
+  verges(area)
   return data.cuihua=area
 }

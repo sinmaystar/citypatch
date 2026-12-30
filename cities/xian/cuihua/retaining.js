@@ -1,3 +1,6 @@
+import {random,spotSeed} from '../../../src/engine/sampling.js'
+import {slab} from './stone.js'
+import {brush} from './woods.js'
 import {kerbSection,kerbWidth} from '../../../src/engine/survey/kerbs.js'
 import {profile} from '../geo/ribbon.js'
 
@@ -109,5 +112,56 @@ export function retainRoads(area){
       }
       offset+=d
     }
+  }
+}
+
+// Keep the wheels on the surveyed carriageway. On an exposed edge the
+// W-beam stays beyond the kerb, and the lower walk passes under the trees.
+function verge(area,wall,i){
+  const {ring}=wall
+  const [x,y,z,a]=ring[i],[u,h,v,b]=ring[i+1],length=hypot(u-x,v-z)
+  if(length<.05)return
+  const nx=(v-z)/length,nz=(x-u)/length
+  const cx=(x+u)*.5,cz=(z+v)*.5
+  const drop=max(y-a,h-b)
+  if(drop<1.42)return
+  const site=area.add('barrier',cx,cz,{y,angle:atan2(v-z,u-x),length,rise:h-y})
+  const rail=area.block(site,0,-.083,length,.164,max(0,h-y)+.79)
+  rail.noLens=true
+  rail.roofY=(x,z)=>y+.79+(h-y)*max(0,min(1,.5+((x-cx)*(u-cx)+(z-cz)*(v-cz))*2/(length*length)))
+  const seed=random(spotSeed(x*32,z*32))
+  for(let j=0;j<3;j++){
+    const t=(j+seed())/3
+    const d=.59+seed()*.88
+    const p=x+t*(u-x)+nx*d,q=z+t*(v-z)+nz*d
+    if(!area.clear(p,q,.26))continue
+    const ground=area.soil(p,q)
+    if(ground>min(y,h)-.79)continue
+    const width=1.43+seed()*2.41
+    if(j!==1){
+      const h=1+seed()*1.34
+      brush(area,p,q,'shrub',h,.87)
+      if(seed()<.5)brush(area,p+nx*.31,q+nz*.31,'grass',.71)
+      continue
+    }
+    const depth=2*d-.19
+    slab(area,p,q,width,depth,site.angle,{
+      low:ground-1.71,top:min(y-.46,ground+seed()*min(4.2,drop*.47)+.68),pad:-.06,shade:.77})
+    const tree=1.43+d*1.74
+    const tx=p+(tree-d)*nx,tz=q+(tree-d)*nz
+    if(!area.clear(tx,tz,1.12)||seed()>.78)continue
+    const road=area.data.road(tx,tz,9)
+    if(road&&road.d<road.f.h*.5+.94)continue
+    if(area.soil(tx,tz)<area.data.shore.level(tx,tz)-.47)continue
+    brush(area,tx,tz,seed()<.3?'willow':'scholar',6.5+seed()*6,.76)
+  }
+}
+
+export function verges(area){
+  const walls=[...area.tiles.values()].flat().filter(s=>s.kind==='wall')
+  for(const wall of walls){
+    if(wall.x>6257&&wall.x<6278&&wall.z>31054&&wall.z<31078)continue
+    verge(area,wall,0)
+    verge(area,wall,2)
   }
 }

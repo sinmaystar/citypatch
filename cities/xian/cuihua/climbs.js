@@ -176,9 +176,24 @@ function branches(area,take,foot,head,damToe){
   climb(area,gully,kerb(area,gully,0),level[turn])
   const valley=climb(area,lower,level[bottom],kerb(area,lower,lower.length-1),{width:2.12})
   climb(area,toe,valley[junction(lower,toe[0])],damToe,{width:1.9})
+  const court=take(5455.375,29712.25)
+  const inlet=valley[junction(lower,court[0])]
+  const height=area.data.grade(...court[1])+.44
+  const bend=area.data.grade(...court[4])+.36
+  climb(area,court.slice(1,5),height,bend)
+  climb(area,court.slice(4),bend,height)
+  area.path([[...court[0],inlet],[...court[1],height,0]],2.04,'track')
   // The lower bypass (408666166) passes under the face of the dam.
   const direct=take(5482.625,29792.5,2)
   climb(area,direct,damToe,head,{width:1.92})
+  const pool=area.data.shore.level(5400,29855)
+  const outlet=take(5482.625,29792.5,5)
+  const [a,b,c,d,e]=outlet
+  area.path([[...a,damToe],[...b,pool-.31,26],[...c,pool+.22,0],
+    [...d,pool+1.94,0]],2.15,'track')
+  area.path([[...d,pool+1.94],[...e,pool+1.94]],2.47,'plank',2)
+  area.path([[...e,pool+1.94],[5399.34,29794.58,pool+1.94]],4.51,'stone',2)
+  return loop
 }
 
 export function climbs(area){
@@ -219,7 +234,7 @@ export function climbs(area){
   // by high canopy between the platform and the fall of the ridge.
   area.plot({x:5503,z:30815,angle:-.14},58,46)
   summit(area)
-  branches(area,take,foot,head,data.shore.height(5482.625,29792.5)+.94)
+  const loop=branches(area,take,foot,head,data.shore.height(5482.625,29792.5)+.94)
   for(const f of claimed){
     for(let i=floor((f.left-3)/64);i<=floor((f.right+3)/64);i++){
       for(let j=floor((f.top-3)/64);j<=floor((f.bottom+3)/64);j++){
@@ -228,4 +243,5 @@ export function climbs(area){
       }
     }
   }
+  return loop
 }

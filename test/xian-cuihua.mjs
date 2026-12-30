@@ -68,12 +68,23 @@ walk('Dragon ridge lookout',trail([5644.5,30296.5]))
 walk('Lookout spur',trail([5661.75,30277.625]))
 walk('Bishan lower approach',trail([5571.25,29812.875]))
 walk('Dam outlet',trail([5550.75,29787.625]))
+walk('Bishan lower loop',trail([5455.375,29712.25]))
+walk('Bishan weir overlook',[[5482.625,29792.5],[5473.375,29795.375],[5453.375,29794.875],
+  [5425.625,29796.875],[5402.75,29794.875],[5400.41,29794.68]])
 walk('Bishan dam bypass',[[5482.625,29792.5],[5543.5,29853.25]])
 walk('Eighteen Coils',trail([6091,30252.5],[5910.125,30216],[5831.625,30005]))
 walk('Mountain gully',trail([5828.125,30558],[5804.125,30251.875]))
 walk('Landslide circuit',trail([5774.875,30964.875]))
 walk('Eastern path to the road',trail([5833.25,30971.75]))
 walk('Northwestern trail',trail([5910.75,30975.75],[5923.875,30647.875],[5717,30666.25]))
+walk('Lower and upper cottage terraces',[[5877.94,31029.92],[5877.94,31055],[5877.94,31068]])
+for(const [x,z] of [[5821.885,30961.905],[5790.5,30991.356]]){
+  const y=space.height(x,z),clearance=data.soffit(x,z,y)-y
+  assert.ok(clearance>2.02&&clearance<3.2)
+  assert.ok(data.cuihua.indoors({x,z,y}))
+  assert.ok(data.ground(x,z)>y+clearance)
+}
+console.log('Both cave floors clear below the collapsed blocks')
 
 const sites=fishing.sites.filter(f=>f.z>29500&&f.z<31400&&f.x>5100&&f.x<6590)
 assert.ok(sites.length)

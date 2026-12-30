@@ -19,11 +19,12 @@ function aim(bone,from,to,mix){
 
 // Aim at the wrist when a palm turns around an independent rail or umbrella.
 // Free gestures target the centre of the hand instead.
-function limb(i,span,side,end=span,mix=1){
+function limb(i,span,side,end=span,mix=1,guide=false){
   axis.subVectors(tip,base)
   const distance=min(axis.length(),span+end)
   axis.normalize()
-  if(i>=8)bend.set(side*.28,-1,.43)
+  if(guide)bend.set(-.225*side,-1,.087)
+  else if(i>=8)bend.set(side*.28,-1,.43)
   else bend.set(side*.07,0,-1)
   bend.addScaledVector(axis,-axis.dot(bend)).normalize()
   const reach=(span*span-end*end+distance*distance)/(2*distance)
@@ -47,6 +48,24 @@ function phoneGrip(body,photo){
   hand.multiply(joint.makeRotationAxis(display,.169+.052*photo))
   base.set(0,-.229,0).applyMatrix4(arm)
   hand.setPosition(base.addScaledVector(mid.setFromMatrixColumn(hand,1),.229))
+}
+
+export function guideHand(rows,start,target,side,weight,child){
+  const i=side>0?9:8
+  const offset=start+i*16
+  bones[i].fromArray(rows,offset)
+  bones[i+2].fromArray(rows,offset+32)
+  base.setFromMatrixPosition(bones[i])
+  tip.copy(target)
+  limb(i,.292,side,.292,weight,true)
+  const arm=bones[i+2]
+  // Turn the palms towards opposite sides of the clasp. Leave the
+  // thumbs over the index fingers as the wrists approach.
+  const face=child?side:-side
+  const turn=atan2(arm.elements[10],-face*arm.elements[2])
+  arm.multiply(joint.makeRotationY(face*(turn-.86)*weight))
+  bones[i].toArray(rows,offset)
+  bones[i+2].toArray(rows,offset+32)
 }
 
 function arms(person,body,state,stride,t,seated){
@@ -170,6 +189,7 @@ export function pose(person,state,t,rows,start){
   let look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance+state.turn)
   const pitch=role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
   let nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch*(1-abs(state.turn))
+  nod+=(state.hand?.pitch??0)*abs(state.turn)*(1-chat)
   const phone=style===1||style===4
   const focus=phone?(1-chat)*max(0,1-1.61*abs(state.turn)):0
   if(phone){

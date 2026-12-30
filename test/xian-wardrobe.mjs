@@ -4,6 +4,7 @@ import {gait} from '../src/models/actors/rig-gait.js'
 import {crowdBatch,figure} from '../cities/xian/life/batch.js'
 import {gear} from '../cities/xian/life/props.js'
 import {pose} from '../cities/xian/life/pose.js'
+import {companions} from '../cities/xian/life/paired.js'
 import {dress} from '../cities/xian/life/wardrobe.js'
 
 function actor(style,role,seed){
@@ -531,3 +532,53 @@ for(const month of [1,2,3,4,5,6,7,8,9,10,11,12]){
 assert.equal(dress({...child,partner:undefined}).height,child.height)
 assert.equal(dress({...child,role:'courier'}).height,child.height)
 family.dispose()
+
+// Both people walk freely. Swap their draw order each frame, then
+// steer them apart. Measure the fingers as well as the wrist sockets.
+for(const side of [-1,1])for(const season of [0,2]){
+  const pair=[{...figure(6,750680919),partner:738812319},{...figure(6,738812319),partner:750680919}]
+  const states=new WeakMap(),rows=new Float32Array(448),hands=companions(states,rows)
+  const frame=new Matrix4()
+  for(const p of pair){
+    Object.assign(p,{role:'visitor',x:0,y:411,z:0,yaw:0,phase:0,speed:1.16})
+    states.set(p,dress(p,season))
+  }
+  function readHand(p,k){
+    const sign=p===pair[0]?side:-side
+    const {width,height}=states.get(p)
+    const j=(sign>0?11:10)*16+k*224
+    const point=(x,y,z)=>new Vector3(-sign*x,y,z).applyMatrix4(frame.fromArray(rows,j))
+      .multiply(new Vector3(width,height,width)).add(new Vector3(p.x,p.y,p.z))
+    const elbow=new Vector3(0,-.292,0).applyMatrix4(frame.fromArray(rows,j-32))
+    assert.ok(elbow.distanceTo(new Vector3().setFromMatrixPosition(frame.fromArray(rows,j)))<.001)
+    return {wrist:point(0,-.228,0),fingers:[
+      point(.046,-.345,.035),point(.056,-.365,.008),point(.054,-.379,-.012),
+      point(.045,-.371,-.037),point(.044,-.315,-.061),point(.015,-.295,0)]}
+  }
+  let last
+  for(let i=0;i<160;i++){
+    const t=i/60
+    pair[1].x=side*(.974+.86*Math.max(0,t-1.46))
+    const group=i%2?pair:[pair[1],pair[0]]
+    for(const [k,p] of group.entries()){
+      p.z=-p.speed*t
+      p.phase=gait({},p.speed,0,p.width,true).hz*t%1
+      const state=states.get(p)
+      pose(p,state,t,rows,k*224)
+      hands.see(p,state,k*224)
+    }
+    hands.finish(t)
+    const current=pair.map(p=>readHand(p,group.indexOf(p)))
+    const [a,b]=current
+    const gap=a.wrist.distanceTo(b.wrist)
+    if(t<1.4){
+      assert.ok(gap>.092&&gap<.215,'Clasp missed or crossed the opposite wrist')
+      assert.ok(a.fingers.some(x=>b.fingers.some(y=>x.distanceTo(y)<.048)),'Hands separated mid-stride')
+    }
+    if(t>2.3)assert.ok(gap>1,'Arms stretched across two paths')
+    if(last)for(const [index,hand] of current.entries()){
+      assert.ok(hand.wrist.distanceTo(last[index].wrist)<.085,'Hand jumped on release')
+    }
+    last=current
+  }
+}

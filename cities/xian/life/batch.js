@@ -5,6 +5,7 @@ import {dress,garment,paletteSize,silhouette} from './wardrobe.js'
 import {fabric} from './surface.js'
 import {distantFigure} from './distant.js'
 import {layersFor} from './outerwear.js'
+import {companions} from './paired.js'
 import {pose} from './pose.js'
 import {groundContact} from './contact.js'
 
@@ -86,6 +87,7 @@ export function crowdBatch(scene,limit,u,layer=0){
   const owners=[]
   const contact=layer===0?groundContact(scene,limit,u):null
   const rows=new Float32Array(limit*stride)
+  const pairs=layer===0?companions(states,rows):null
   const texture=new T.DataTexture(rows,stride/4,limit,T.RGBAFormat,T.FloatType)
   const mask={}
   const clothes=[false,true].map(detail=>[fabric(texture,u,layer,detail,false,mask),fabric(texture,u,layer,detail,true,mask)])
@@ -154,6 +156,9 @@ export function crowdBatch(scene,limit,u,layer=0){
         state.sample=sample
         owners[i]=actor
       }
+      if(pairs&&!state.far&&(actor.partner!=null||state.hand)){
+        pairs.see(actor,state,i*stride,distance<horizon-2)
+      }
       contact?.shadePerson(actor,state,distance)
       palette[3]=1-smoothstep(Math.abs((t*(.237+.04*sin(seed))+rhythm)%1-.5),.001,.023)
       palette[15]=chatUntil>t?.36+.24*sin(20*t+rhythm)+.17*cos(27*t):0
@@ -167,6 +172,7 @@ export function crowdBatch(scene,limit,u,layer=0){
       mesh.userData.hands|=palette[52]?2:1
       rows.set(palette,i*stride+224)
     }
+    pairs?.finish(t)
     contact?.finish()
     owners.length=count
     if(count)texture.needsUpdate=true

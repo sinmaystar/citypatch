@@ -7,6 +7,7 @@ import {findArrival} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
+import {drawPaving} from '../../cities/xian/streets/paving.js'
 import {drawRoundabout} from '../../cities/xian/streets/plaza.js'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 
@@ -49,6 +50,23 @@ for(const [name,from,to,split,merge,count] of [
   const island=new Group(),camera=new PerspectiveCamera()
   drawRoundabout(island,data,data.tile(circle.x,circle.z),2,{})
   island.updateMatrixWorld(true)
+  // Ordinary ribbons follow the OSM centrelines under the flared apron.
+  // From the hotel the exposed triangles used to look like black patches.
+  const street=new Group()
+  for(const x of [-176,-112])for(const z of [-32,32]){
+    drawPaving(street,data,data.tile(x,z),2,{})
+  }
+  street.updateMatrixWorld(true)
+  const lanes=street.children.filter(f=>f.name==='Asphalt, tyre wear and lane paint')
+  const mouth=island.getObjectByName('Bell Tower roundabout')
+  const down=new Vector3(0,-1,0)
+  for(const [x,z] of [[-124.6,22.23],[-121.84,21.34],[-121.48,23.88],[-124.72,-13.3],[-130.12,-10.8]]){
+    const cast=new Raycaster(new Vector3(x,420,z),down)
+    const surface=cast.intersectObject(mouth)[0]
+    const deck=cast.intersectObjects(lanes)[0]
+    assert.ok(surface&&deck&&surface.distance+.006<deck.distance,'west apron gap at '+[x,z])
+    assert.ok(Math.abs(space.ground(x,z)-surface.point.y)<.03,'wheel support at '+[x,z])
+  }
   const beds=island.children.filter(f=>f.isLOD)
   assert.ok(beds.length>=4)
   for(const bed of beds){
@@ -129,6 +147,11 @@ for(const x of [-256,0])for(const z of [-256,0]){
   const objects=[...data.plants.stand(tile),...data.furniture.get(tile).posts]
   for(const obj of objects)assert(!apron(obj.x,obj.z),'Object on a Bell Tower entrance lane at '+[obj.x,obj.z])
 }
+const apronModel=new Group()
+drawRoundabout(apronModel,data,data.tile(circle.x,circle.z),2,{})
+apronModel.updateMatrixWorld(true)
+const carriageway=apronModel.getObjectByName('Bell Tower roundabout')
+const sampleDown=new Raycaster(new Vector3(),new Vector3(0,-1,0))
 for(const [i,mouth] of mouths.entries()){
   const angle=i*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
   const world=(d,l)=>[circle.x+d*c-l*s,circle.z+d*s+l*c]
@@ -141,7 +164,10 @@ for(const [i,mouth] of mouths.entries()){
       const [x,z]=world(d,edge(mouth,d,sign)+sign*.09)
       assert.ok(Math.abs(data.surface(x,z)-data.grade(x,z)-.17)<.018,'Apron kerb '+[x,z])
       const [a,b]=world(d,mouth.middle)
-      assert.ok(Math.abs(data.surface(a,b)-data.grade(a,b)-.065)<.005,'Median hatch '+[a,b])
+      // Test the paving beneath the separate, slightly raised ochre markings.
+      sampleDown.ray.origin.set(a,data.grade(a,b)+.094,b)
+      const hit=sampleDown.intersectObject(carriageway)[0]
+      assert.ok(hit&&Math.abs(data.surface(a,b)-hit.point.y)<.005,'Median hatch '+[a,b])
     }
   }
 }
@@ -262,7 +288,8 @@ for(const x of [-68,-57]){
 const deck=map.stops.find(v=>v.id==='wall')
 assert.ok(standingHeight(space,deck)>data.land(deck.x,deck.z)+10)
 const gateWays=data.ways.filter(f=>f.gate)
-assert.equal(gateWays.length,38)
+assert.equal(gateWays.filter(f=>f.rampart).length,38)
+assert.equal(gateWays.length,285)
 for(const way of gateWays){
   assert(!(way.flags&2))
   assert(data.lines.get(Math.floor(way.x/64)+4096*Math.floor(way.z/64))?.includes(way))
@@ -395,7 +422,7 @@ assert(space.height(-63,1028)>data.land(-63,1028))
 assert(space.land(3080,6020)>data.water(3080,6020))
 
 const park=data.plants.stand(data.tile(5388,29952))
-assert(park.filter(p=>p.kind==='pine').length>100)
+assert(park.filter(p=>p.kind==='pine'||p.kind==='tabuliformis').length>175)
 const main=data.plants.stand(data.tile(-77,139))
 const trunk=main.find(p=>p.origin==='avenue'&&p.radius>0&&p.z>85)
 assert(trunk)

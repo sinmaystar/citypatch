@@ -131,7 +131,7 @@ meet. The 1.39 m approach, 2.58 m web and 3.60 m haunch over the roughly
 drawings. The web shader integrates the rib shadows at distance.
 
 The boarding regression looks through the end of the platform towards
-this curve and checks sight lines at three coach positions. The track
+this curve and checks 21 sight lines across a wide phone frame. The track
 regression checks the underside against the clearance available to road
 users below. A high camera outside the platform will miss the roof lip
 and can make the rear track look disconnected.

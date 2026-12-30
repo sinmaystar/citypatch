@@ -1,7 +1,7 @@
 import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
 import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
-import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
+import {circle,edge,mouths,start,tangent,turnout} from '../geo/roundabout.js'
 import {bitumen,granite,luminous} from '../render/finishes.js'
 import {blossoms} from './flowers.js'
 import {drawCorners} from './southCorner.js'
@@ -154,13 +154,13 @@ function approach(road,stone,i,y,level,data){
       const l=edge(mouth,d,side)
       const at=(offset,dy)=>point(d,l+offset*side,dy)
       const inside=Math.sqrt(max(0,(outer-1.73)**2-d*d))
-      return {at,inside:point(d,inside*side,.058)}
+      return {at,inside:point(d,inside*side,turnout)}
     }
     let a=section(start)
     for(let j=1;j<=count;j++){
       const d=start+(mouth.end-start)*j/count
       const b=section(d)
-      road.face(0x646263,a.inside,b.inside,b.at(0,.058),a.at(0,.058))
+      road.face(0x595959,a.inside,b.inside,b.at(0,turnout),a.at(0,turnout))
       if(level>0){
         road.face(white,a.at(-.53,.095),b.at(-.53,.095),b.at(-.39,.095),a.at(-.39,.095))
         stone.face(0x8f877b,a.at(0,.041),b.at(0,.041),b.at(0,.18),a.at(0,.18))
@@ -186,7 +186,7 @@ function trafficCircle(road,stone,hardware,lights,y,level,data){
   for(let i=0;i<n;i++){
     const a=tau*i/n,b=tau*(i+1)/n,m=(a+b)/2
     const distance=min(abs(sin(m)),abs(cos(m)))
-    belt(road,0x646263,a,b,inner-.028,outer,y0)
+    belt(road,0x595959,a,b,inner-.028,outer,y0)
     if(level<1)continue
     belt(road,0x28282a,a,b,inner,inner+.39,y0+.008)
     belt(road,0xc9ba84,a,b,inner+.47,inner+.59,y0+.011)

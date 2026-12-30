@@ -73,6 +73,8 @@ const evening=`
     // Near the anti-solar horizon blue scattered light outlasts
     // the warm strip in the west, even under a thin layer of cloud.
     float away=max(0.,-dot(sgSolar,ray));
+    float openSky=high*smoothstep(.188,.756,away);
+    blue*=mix(vec3(1.),vec3(.493,.882,1.018),openSky);
     blue+=away*high*vec3(.002,.016,.035)*exp(-1.33*altitude);
     float aureole=exp(-7.89*(1.-facing)-10.4*altitude);
     blue+=vec3(.615,.196,.068)*high*aureole;

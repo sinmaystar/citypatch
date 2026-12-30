@@ -40,15 +40,15 @@ const asphalt=`
  float scar=paint*smoothstep(.058,.194,.4*chips-grains.b-crack*.65);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.128,.122,.119),.7*scar);
  diffuseColor.rgb*=wear*(1.-.12*oil)*(1.-.184*sgWet);
- float flood=1.-smoothstep(8.6,21.,abs(radial-54.78));
- vec3 ambient=vec3(.105,.092,.084)+vec3(.131,.14,.171)*flood;
+ float flood=1.-smoothstep(8.6,31.,abs(radial-54.78));
+ vec3 ambient=vec3(.086,.069,.061)+vec3(.128,.162,.225)*flood;
  totalEmissiveRadiance+=sgNight*diffuseColor.rgb*(ambient+paint*.085);
 `
 // A dry plane still reflects a band of twilight at grazing angles.
 // White paint and raised lane reflectors retain their separate finish.
 const roadTwilight=`
  float civil=smoothstep(-.158,-.069,sgSolar.y)*(1.-smoothstep(-.016,.057,sgSolar.y));
- float blacktop=1.-smoothstep(.104,.221,diffuseColor.r);
+ float blacktop=1.-smoothstep(.156,.331,diffuseColor.r);
  float blue=civil*blacktop*(1.-sgOvercast)*(1.-.74*sgWet);
  outgoingLight*=mix(vec3(1.),vec3(.39,.676,.872),blue);
  outgoingLight+=sgAir*blue*(.024+.068*grazing*grazing)*(.86+grains.b*.48);

@@ -16,6 +16,9 @@ export const mouths=[
 ]
 export const tangent=2*Math.PI/11
 export const start=circle.outer*Math.cos(tangent)
+// The approach slab covers the surveyed ribbons (up to 76 mm).
+// Keep a depth margin below the paint and the drop kerb.
+export const turnout=.086
 const spread=circle.outer*Math.sin(tangent)
 
 // Meet the circular kerb tangentially, then straighten into the avenue.
@@ -59,7 +62,7 @@ export function plaza(x,z,y){
   const r=range(x,z)
   if(r>circle.outer){
     const off=beyondEdge(x,z,0)
-    if(off<=0)return y+.063
+    if(off<=0)return y+turnout
     if(off<=.294)return y+.18-.033*(off/.294)
     if(r<circle.outer+.32)return y+.22
     return y

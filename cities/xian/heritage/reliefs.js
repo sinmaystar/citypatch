@@ -1,13 +1,13 @@
 // Depth plates for the sunk panels on the Bell Tower door leaves.
 // Six recorded subjects. The remaining landscapes are interpretations.
-const cast=(g,x,y,r,a=0)=>{
+export const cast=(g,x,y,r,a=0)=>{
   g.save()
   g.translate(x,y)
   if(a)g.rotate(a)
   g.scale(r,Math.abs(r))
 }
 
-function workshop(g){
+export function workshop(g){
   const paths=new Map()
   const grey=n=>'rgb('+n+','+n+','+n+')'
   function cut(height,path,width=0){
@@ -31,7 +31,7 @@ function workshop(g){
   return {g,cut,stone}
 }
 
-function horse({g,cut,stone},x,y,s){
+export function horse({g,cut,stone},x,y,s){
   cast(g,x,y,s)
   cut(114,'M10 8L3 -5L13 -2L24 -7L39 -5Q49 -20 58 -18L61 -23L63 -16L71 -9L68 -5L58 -8Q57 4 45 11L50 22L63 27L61 30L46 25L36 12L22 14L15 24L5 31L1 31L11 21L12 14Z')
   cut(181,'M8 4C15 -8 29 0 38 -4L55 -16L48 3L38 15Q28 9 21 15L14 13L17 22L9 33L5 33L13 21Z')
@@ -47,7 +47,7 @@ function horse({g,cut,stone},x,y,s){
   g.restore()
 }
 
-function scholar({g,cut,stone},x,y,s,gesture=0,tilt=0){
+export function scholar({g,cut,stone},x,y,s,gesture=0,tilt=0){
   cast(g,x,y,s,tilt)
   cut(112,'M-7 -9L-7 1L-12 2L-12 4L-2 4L0 -4L7 -1L9 3L18 3L15 0L11 -3L8 -14Z')
   cut(155,'M-3 -36L5 -36L12 -24L11 -16Q10 -8 16 -4Q5 0 -4 -4L-17 -4L-10 -14L-8 -24Z')
@@ -66,7 +66,7 @@ function scholar({g,cut,stone},x,y,s,gesture=0,tilt=0){
   g.restore()
 }
 
-function pavilion({g,cut},x,y,s){
+export function pavilion({g,cut},x,y,s){
   cast(g,x,y,s)
   cut(93,'M-18 0L-18 -22L18 -22L18 0M-26 1L25 1L25 4L-26 4Z')
   cut(41,'M-12 -3V-19H11V-3Z')
@@ -77,7 +77,7 @@ function pavilion({g,cut},x,y,s){
   g.restore()
 }
 
-function pine({g,cut,stone},x,y,s,n){
+export function pine({g,cut,stone},x,y,s,n){
   cast(g,x,y,s)
   cut(109,'M-9 0Q-3 -9 -9 -22Q-13 -31 0 -48L3 -45Q-4 -33 -5 -29Q-9 -20 2 -12L3 -1Z')
   cut(185,'M-7 -3Q-2 -14 -9 -23Q-12 -29 2 -45L0 -55M-6 -35L-15 -46M-9 -21L5 -31L21 -32L29 -42',2.7)
@@ -100,7 +100,7 @@ function waves({cut},n){
   }
 }
 
-function skiff({g,cut},x,y,s){
+export function skiff({g,cut},x,y,s){
   cast(g,x,y,s)
   cut(94,'M-40 -10L-29 -5L33 -5L49 -14L39 -2L26 3L-26 3Z')
   cut(183,'M-41 -11L-29 -5L33 -5L49 -14M-32 0L35 0',1.9)

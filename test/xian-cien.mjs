@@ -7,6 +7,7 @@ import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
 import {surfaces,inPool,onBridge} from '../cities/xian/geo/precinct.js'
 import {drawHeritage} from '../cities/xian/heritage/view.js'
+import {lightKind} from '../cities/xian/heritage/finishes.js'
 import {drawPrecinct} from '../cities/xian/cien/view.js'
 
 const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
@@ -68,6 +69,22 @@ for(const level of [2,1,0,-1,-2]){
   const root=new Group()
   for(const id of cien.tiles.keys())drawPrecinct(root,data,{id},level,u)
   root.traverse(checkVertices)
+  const stories=new Set()
+  for(let i=0;i<17;i++){
+    const x=1457.375+109.875*(i+.5)/17+.374
+    const z=4443.625+.25*(i+.5)/17
+    const y=data.land(x,z)
+    const front=new Raycaster(new Vector3(x,y+1.62,z-1),new Vector3(0,0,1),0,.83)
+    const [hit]=front.intersectObject(root)
+    assert.ok(hit&&Math.abs(hit.point.z-z+.248)<.012,'Missing granite face at '+[x,z,level])
+    const {inlay}=hit.object.geometry.attributes
+    assert.equal(inlay.getW(hit.face.a),lightKind.carving)
+    stories.add(inlay.getX(hit.face.a)*2+Math.floor(-2*hit.uv.y))
+    const above=new Raycaster(new Vector3(x,y+5,z),new Vector3(0,-1,0),0,1.6)
+    const [top]=above.intersectObject(root)
+    assert.ok(top&&Math.abs(top.point.y-y-3.6)<.036,'Wrong height above relief')
+  }
+  assert.equal(stories.size,17)
   for(const [x,z] of [[1570,4832.8],[1574,4801.31],[1567,4864.63],[1512.7,4768],[1449,4686]]){
     const ray=new Raycaster(new Vector3(x,432,z),new Vector3(0,-1,0))
     const floor=ray.intersectObject(root).find(hit=>hit.object.name==='Ci’en walks and yards')

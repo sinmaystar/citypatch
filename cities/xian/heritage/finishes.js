@@ -11,6 +11,7 @@ import {letterPrint} from './blessing.js'
 import {eavePrints} from './tiles.js'
 import {chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
+import {marketPrints} from '../cien/markets.js'
 
 const {PI,cos,sin}=Math
 const size=256
@@ -26,7 +27,9 @@ const castingLayer=storyLayer+16
 const eaveLayer=castingLayer+1
 const letterLayer=eaveLayer+2
 const stoneLayer=letterLayer+2
-const layerCount=stoneLayer+3
+const marketLayer=stoneLayer+3
+const layerCount=marketLayer+10
+export const marketStone=n=>paint(0xdfd6c9,.72,marketLayer+(n>>1),.158,lightKind.carving)
 export const lintelStone=paint(0xbfb09d,.82,stoneLayer,.123)
 export const steleStone=[lightKind.eastStele,lightKind.westStele].map(side=>
  [1,2].map(half=>paint(0x807567,.58,stoneLayer+half,.128,side)))
@@ -345,6 +348,7 @@ function prints(){
  eavePrints(g,store,eaveLayer)
  letterPrint(g,store,letterLayer)
  stonePrints(g,store,stoneLayer)
+ marketPrints(g,store,marketLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter

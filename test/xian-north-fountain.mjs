@@ -49,7 +49,14 @@ function circuit(){
   walk(1451,4391.25,1574,4391.25)
   for(const x of [1457.625,1567.125])walk(x,4391.25,x,4430)
   walk(1457.625,4430,1567.125,4430)
-  walk(north,4417,north,4447)
+  // Way 1416057263 is the 3.6 m granite relief at the end of the square.
+  walk(north,4417,north,4442.75)
+  walk(1456.6,4442.75,1568.2,4442.75)
+  for(const x of [1461,north,1561]){
+    const p={x,z:4442.96,y:space.height(x,4442.96)}
+    assert.ok(space.move(p,0,.28,.391,1.79,.2),'Granite relief missing at '+x)
+    assert.ok(p.z<4443.26)
+  }
   walk(north-35,4426.125,north+35,4426.125)
   for(let i=1;i<9;i++){
     const z=4134.375+i*28.25-.818

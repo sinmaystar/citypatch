@@ -9,3 +9,11 @@ The bearing of the seven eaves is a better camera constraint than the distant sk
 The precinct uses OSM ways and multipolygons for walls, courts, paths, plots and [the winding pool](https://you.ctrip.com/sight/xian7/130568.html). The same rings locate the water, the island edges and the three dry crossings in the walking model. Where mapping crosses the border, the regular city path mesh continues over the boundary. One mapped 客堂 has layer −1. The photo shows a corresponding above-ground roof, so its above-ground form is an inference.
 
 The [weeping scholar tree](https://zhilongjia.github.io/NWU/%E9%BE%99%E7%88%AA%E6%A7%90.html) in the main yard follows node 13013430642. Its partner, the ages and sizes, and the stands along the wall are estimates from the aerial canopy and mapped planting areas. The [collection photograph](https://www.ciae.com.cn/collection/detail/zh/36547.html) provides historical context. Trees and bushes inside the groves have generated positions. Their density does not establish which individual trunks survive today.
+
+## Northern relief
+
+The [Qujiang administration](https://qjxq.xa.gov.cn/zjqj/gyqj/tsqj/5df21c5c65cbd81235fc1faa.html) gives a height of 3.6 m and a carved length of 114.5 m for the granite 盛唐风情. OSM way 1416057263 traces a 109.875 m front and two short returns. The carved portions turn 2.3125 m around each corner to reconcile those lengths. The division into 17 main panels, the composition, lamp wash and panel joints are estimates. The market stalls, boats, riders and caravans are new drawings based on the reported themes. The view down the central passage ends at the relief. Visitors can walk alongside its face in either direction.
+
+## Colour comparison
+
+For the pose above, project sample points on the second through seventh storeys of the pagoda. Exclude the arched opening and the corners. At 16:33 under clear June light, match the warmer west wall separately from the shaded north wall. The reference JPEG cannot establish an absolute material reflectance. Use it to check the difference between the two faces. Check the same brick on the terrace, under cloud cover and at night. The inclined masonry courses on the eaves and the crown share a surface treatment. The crown continues the horizontal bond across slope changes.

@@ -1,3 +1,4 @@
+import {frieze} from './frieze.js'
 import {paint} from '../heritage/finishes.js'
 
 const grey=paint(0xaaa7a3,.49,1,.13)
@@ -8,6 +9,7 @@ const lead=paint(0x57534e,.22,3,.167)
 const eave=paint(0xb7b2a5,.59,9,.21)
 
 export function enclosure(batch,site){
+  if(site.panel!=null)return frieze(batch,site)
   const {a,b,h,w}=site
   const span=w+.024
   for(let i=0;i<4;i+=2){

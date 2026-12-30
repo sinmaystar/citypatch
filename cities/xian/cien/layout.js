@@ -1,12 +1,12 @@
 import {plantCourts} from './groves.js'
-import {surfaces,walls,inCourt,besidePool,inPool,onBridge} from '../geo/precinct.js'
+import {surfaces,walls,reliefWall,inCourt,besidePool,inPool,onBridge} from '../geo/precinct.js'
 
 const {atan2,min,max,hypot,ceil}=Math
 
-function wall(data,put,x,z,u,v,h){
+function wall(data,put,x,z,u,v,h,carved){
   const len=hypot(u-x,v-z)
   if(len<.08)return
-  const n=ceil(len/6.5)
+  const n=carved&&len>100?17:ceil(len/6.5)
   for(let j=0;j<n;j++){
     const l=x+(u-x)*j/n,r=x+(u-x)*(j+1)/n
     const a=z+(v-z)*j/n,b=z+(v-z)*(j+1)/n
@@ -15,7 +15,8 @@ function wall(data,put,x,z,u,v,h){
     const dx=(v-z)/len*.24,dz=(x-u)/len*.24
     const edge=data.obstacle([l+dx,a+dz,r+dx,b+dz,r-dx,b-dz,l-dx,a-dz],y,h)
     edge.roofY=(x,z)=>data.land(x,z)+h
-    put(sx,sz,'enclosure',{x:sx,z:sz,angle:atan2(v-z,u-x),w:len/n*.5,d:.24,h,y,
+    const panel=carved?n>1?n-1-j:(x>1512?17:18):null
+    put(sx,sz,'enclosure',{x:sx,z:sz,angle:atan2(v-z,u-x),panel,w:len/n*.5,d:.24,h,y,
       a:data.land(l,a)-y,b:data.land(r,b)-y,west:j===0,east:j+1===n})
   }
 }
@@ -41,8 +42,9 @@ export function precinct(data){
   }
   for(const f of surfaces)put((f.left+f.right)/2,(f.top+f.bottom)/2,'plot',f)
   for(const line of walls){
-    const height=line[1]<4449?3.31:line[1]>4759&&line.length<=6?2.77:3.04
-    for(let i=2;i<line.length;i+=2)wall(data,put,line[i-2],line[i-1],line[i],line[i+1],height)
+    const carved=line===reliefWall
+    const height=carved?3.6:line[1]<4449?3.31:line[1]>4759&&line.length<=6?2.77:3.04
+    for(let i=2;i<line.length;i+=2)wall(data,put,line[i-2],line[i-1],line[i],line[i+1],height,carved)
   }
   plantCourts(data)
   const waterY=data.shore.level(1562,4860)

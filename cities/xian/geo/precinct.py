@@ -41,6 +41,7 @@ class Grounds(osmium.SimpleHandler):
         super().__init__()
         self.zones = defaultdict(list)
         self.walls = []
+        self.relief = None
         self.bounds = {}
         self.outlines = {}
         self.cover = sh.box(1422, 4445, 1609, 4886.5)
@@ -61,6 +62,9 @@ class Grounds(osmium.SimpleHandler):
             return
         tags = way.tags
         if tags.get('barrier') == 'wall' and 1430 < shape.bounds[0] and shape.bounds[2] < 1597:
+            if tags.get('artwork_type') == 'relief':
+                assert self.relief is None
+                self.relief = len(self.walls)
             self.walls.append(trace(shape))
             return
         if not way.is_closed() or (tags.get('area') != 'yes' and tags.get('highway')):
@@ -132,9 +136,9 @@ class Grounds(osmium.SimpleHandler):
         ground['court'] = plots(remaining)
         assert len(ground['bridge']) == 3
         assert len(self.zones['pond']) == 1
-        assert len(self.walls) == 8
+        assert len(self.walls) == 8 and self.relief is not None
         assert len(self.bounds) == 2
-        return dict(origin=[X0, Z0], pitch=PITCH, walls=self.walls,
+        return dict(origin=[X0, Z0], pitch=PITCH, walls=self.walls, relief=self.relief,
                     bounds=plots(perimeter), ground=ground)
 
 

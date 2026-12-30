@@ -18,6 +18,18 @@ function avenue(x,z,f){
   return n<4?'plane':n<7?'scholar':n<9?'ginkgo':'poplar'
 }
 
+// The southern traffic loop borders the open gate square. It has
+// neither a tree-lined island nor a row between each pair of lanes.
+function southSquare(x,z){
+  if(z<1134||z>1292||x< -177||x>53)return 1
+  const width=abs(x+63)
+  if(z<1202&&width<115-.42*(z-1134))return 0
+  if(z<1264&&width<29&&z>1195)return 0
+  if(z<1239&&width>36&&width<101)return .68
+  if(z<1262&&width<58)return .56
+  return 1
+}
+
 function roadRows(data,tile,plant,inside){
   sections(data,tile,11,(f,x,z,u,v,length,offset)=>{
     if(f.type===16||f.type===20||f.h<4.1)return
@@ -39,7 +51,8 @@ function roadRows(data,tile,plant,inside){
         const seed=spotSeed(a*8,b*8)
         if(seed%100<(f.type===19?77:f.type===18?24:9))continue
         const size=growth(kind,((seed>>8)&255)/255)*(f.type===19?.74:1)
-        const scale=shops?.49:bank?.74:1
+        const scale=shops?.49:bank?.74:southSquare(a,b)
+        if(!scale)continue
         const tree=plant(a,b,kind,size*scale,5.57,'avenue')
         if(tree){tree.alongX=u;tree.alongZ=v}
       }

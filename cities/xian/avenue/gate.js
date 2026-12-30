@@ -1,3 +1,4 @@
+import {westTower} from './west-towers.js'
 import {international} from './changan.js'
 import {P,paint} from '../zhonglou/material.js'
 import {eachWall,frame,shell,tablet} from '../zhonglou/architecture.js'
@@ -184,7 +185,8 @@ function podium(batch,panes,site){
 }
 
 export function gateway(batch,panes,site){
-  if(site.id==='changan'||site.id==='oct')international(batch,site)
+  if(site.upper)westTower(batch,site)
+  else if(site.id==='changan'||site.id==='oct')international(batch,site)
   else if(site.floors)tower(batch,site)
   else if(site.id==='castle')castle(batch,panes,site)
   else podium(batch,panes,site)

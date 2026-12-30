@@ -171,16 +171,25 @@ for(const [x,z,min] of [[-98.04,238.55,32],[-23.24,407.83,30],[-111.64,466.92,28
   assert.ok(hit&&hit.point.y>y+min)
   assert.ok(Math.abs(hit.point.y-data.ground(x+.38,z))<.89)
 }
+// Keep the southern edge of the square open between the two sets of
+// metro steps. Road trees belong beyond the loop, not on the paving.
+for(const p of data.plants.stand(data.tile(-63,1174))){
+  if(p.origin==='avenue'&&p.x> -100&&p.x< -49&&p.z>1158&&p.z<1200){
+    assert.fail('Road tree in the square at '+[p.x,p.z])
+  }
+}
 // The view from the square separates the western slab from four shorter
 // blocks above the shop. Between them the podium roof is exposed.
 for(const [x,z,low,high] of [
   [-220,1149,42,50],[-245,1122,42,50],[-220,1212,42,50],
   [-224,1278,89,96],[-227,1335,89,96],
+  [-317,1253,104,111],[-291,1258,104,111],
+  [-118.425,1478.475,109,113],[-126,1477,80,86],[-158,1501,20,24],
   [-177,1260,37,43],[-127,1260,43,49],[-175,1337,39,49],[-130,1337,44,52],
   [-153,1299,21,26],[95,1274,72,87],[86,1360,72,87],[8,1305,26,33]
 ]){
   const y=data.land(x,z)
-  const hit=cast(x,y+100,z,0,-1,0)
+  const hit=cast(x,y+122,z,0,-1,0,125)
   assert.ok(hit&&hit.point.y>y+low&&hit.point.y<y+high,[x,z,hit?.point.y-y])
   assert.ok(Math.abs(hit.point.y-data.ground(x,z))<1.6)
 }

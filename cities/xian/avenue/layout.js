@@ -1,5 +1,6 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
 import {gatePlans} from './gate-plans.js'
+import {western,upperStoreys} from './west-plans.js'
 import {equipment} from './decks.js'
 
 // North-west bounds identify the survey ring, even on lots without names.
@@ -52,10 +53,10 @@ const lots=[
 const key=(x,z)=>z*65536+x
 const plans=new Map()
 for(const lot of lots)plans.set(key(lot.west,lot.north),lot)
-for(const lot of gatePlans)plans.set(key(lot.west,lot.north),{...lot,outside:true})
+for(const lot of [...gatePlans,...western])plans.set(key(lot.west,lot.north),{...lot,outside:true})
 
 export function claimsAvenue(f){
-  return f.left>=-300&&f.left<250&&plans.has(key(f.left,f.top))
+  return f.left>=-330&&f.left<250&&plans.has(key(f.left,f.top))
 }
 
 function installFace(data,site,i,shops){
@@ -84,6 +85,7 @@ export function installAvenue(data){
     tiles.get(id).push(site)
     buildings.push(f)
     data.obstacle(f.pts,site.y,site.h,site.base??0)
+    upperStoreys(data,site)
     equipment(data,site)
     for(const [i,names] of Object.entries(lot.shops??{})){
       site.fronts.set(+i,installFace(data,site,+i,names))

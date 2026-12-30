@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {wiperRig} from '../../src/models/vehicles/fleet/wiper-geometry.js'
 import {finish} from '../../src/models/vehicles/fleet/finish.js'
-import {garage,driverRig,carSpec} from '../../src/models/vehicles/fleet/cars.js'
+import {garage,driverRig} from '../../src/models/vehicles/fleet/cars.js'
 import {mirrorCentres} from './mirrors.js'
 import {instruments} from './instruments.js'
 import {response} from './powertrain.js'
@@ -34,18 +34,23 @@ function part(root,g,material,shadow=true){
  root.add(m)
  return m
 }
-export function makeMotor(id,colour,{lighting,signs,cityName,registration,geometry:{roadCar,cabin}}){
- const spec=carSpec(id),outer=roadCar(id,2)
+export function makeMotor(spec,colour,{lighting,signs,cityName,registration,geometry:{roadCar,cabin}}){
+ const {id}=spec,outer=roadCar(id,2),side=Math.sign(spec.driverSeat[0])
  const root=new T.Group(),seat=new T.Group(),frame=new T.Group(),lod=new T.LOD()
- root.name=spec.title;seat.name='Right-hand drive'
+ root.name=spec.title;seat.name=side<0?'Left-hand drive':'Right-hand drive'
  root.add(frame);frame.add(lod,seat)
  const pilot=driverRig(seat,spec),dial=instruments(spec,cityName)
+ // The shared rig computes seat-relative contacts. Both layouts centre
+ // the wheel on the seat and keep the pedals in the same order.
+ seat.position.x=spec.driverSeat[0]
+ if(side<0)seat.userData.rider.elbowTuck.reverse()
  const uniform=value=>({value})
  const drive=new T.Vector4(),hinge=new T.Vector4(...(spec.hinge||[0,0,0]),0)
+ const serial=garage.findIndex(car=>car.id===id)
  const state={...wiperRig(spec),
    rearFeed:uniform(null),mirrorLive:uniform(0),reverseLens:uniform(new T.Vector4(spec.width*.5,spec.tailY+.077,spec.wheelbase,spec.length*.5+.067-spec.rearZ)),reverseMode:uniform(0),dashboard:uniform(dial.texture),drive:uniform(drive),
    paint:uniform(new T.Vector4()),springLoad:uniform(new T.Vector4(0,0,0,0)),
-   fleet:uniform(new T.Vector2(registration?registration(spec,garage.indexOf(spec)):garage.indexOf(spec)%11,0)),steering:uniform(new T.Vector2(sin(spec.wheelTilt),cos(spec.wheelTilt))),
+   fleet:uniform(new T.Vector2(registration?registration(spec,serial):serial%11,0)),steering:uniform(new T.Vector2(sin(spec.wheelTilt),cos(spec.wheelTilt))),
    axleSpan:uniform(spec.wheelbase),wheelTurn:uniform(0),driverEye:uniform(0),hinge:uniform(hinge)
  }
  const solid=finish(lighting,signs,state),glass=finish(lighting,signs,state,true)
@@ -82,7 +87,7 @@ export function makeMotor(id,colour,{lighting,signs,cityName,registration,geomet
  lod.addLevel(traffic,44,.09);lod.addLevel(far,118,.09)
  const meta=root.userData
  meta.seat=seat;meta.carSpec=spec;meta.frame=frame;meta.pigment=paint
- meta.driverDoor=(angle,side=1)=>{hinge.w=side<0?-angle:angle}
+ meta.driverDoor=(angle,door=side)=>{hinge.w=angle?door*angle:0}
  meta.interior=on=>{state.driverEye.value=on?1:0}
  meta.refresh=()=>dial.update({force:true})
  meta.dispose=()=>{solid.dispose();glass.dispose();doorDepth.dispose();dial.texture.dispose()}

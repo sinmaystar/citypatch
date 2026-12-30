@@ -5,7 +5,8 @@ import {drivingVoice} from './motion-sound.js'
 import {V,dir} from '../../src/engine/math.js'
 import {inflate} from '../../src/engine/archive.js'
 import {utility,showroom} from './fleet.js'
-import {carSpec,readCars} from '../../src/models/vehicles/fleet/cars.js'
+import {leftHandDrive} from './rig/left.js'
+import {readCars} from '../../src/models/vehicles/fleet/cars.js'
 import {doorCrossing} from './rig/door.js'
 import {driverOutfit} from './rig/driver.js'
 import {streetFinish} from './standard.js'
@@ -25,7 +26,8 @@ import {runabout,makeRunabout} from './runabout.js'
 export async function prepare({vehicles,config,assets}){
   const fleet=showroom(vehicles,config)
   if(!assets.fleet||!fleet.length)throw Error('Driving needs a fleet and parking')
-  return {fleet,geometry:readCars(await inflate(assets.fleet),fleet)}
+  const geometry=readCars(await inflate(assets.fleet),fleet)
+  return config.driverSide==='left'?leftHandDrive(fleet,geometry):{fleet,geometry}
 }
 
 export function create(ctx,{fleet,geometry}){
@@ -45,7 +47,7 @@ export function create(ctx,{fleet,geometry}){
   let active,called,calledAt,recent,showroom,waypoint
 
   function model(spec,colour){
-    return ctx.stage.add(spec===runabout?makeRunabout():makeMotor(spec.id,colour,kit))
+    return ctx.stage.add(spec===runabout?makeRunabout():makeMotor(spec,colour,kit))
   }
   function hitbox(id,spec,p,yaw){
     return ctx.vehicles.add({id,kind:'car',position:p,yaw,spec:chassis(spec)})
@@ -81,7 +83,7 @@ export function create(ctx,{fleet,geometry}){
 
   for(const {id,kind,fleet:key,...p} of ctx.vehicles.placements){
     if(kind==='car'){
-      const car=add(key===utility.id?runabout:carSpec(key),p,'ride-'+id)
+      const car=add(key===utility.id?runabout:fleet.find(v=>v.id===key),p,'ride-'+id)
       car.mapEntry=true
     }
   }

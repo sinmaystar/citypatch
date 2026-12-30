@@ -177,7 +177,7 @@ function photoBooth(render,kit,environment,selectedColour,large){
  function draw(s){
    const colour=selectedColour(s),cached=photos.get(s.id)
    if(cached?.colour===colour)return cached.url
-   const o=makeMotor(s.id,colour,kit)
+   const o=makeMotor(s,colour,kit)
    const m=paintShop(o.userData.state,false,kit.signs),a=paintShop(o.userData.state,true,kit.signs)
    o.traverse(o=>{if(o.isMesh){o.material=o.material.transparent?a:m;o.castShadow=false}})
    scene.add(o)
@@ -229,7 +229,7 @@ function inspection(render,kit,environment,photo,element,street,actual){
  function select(s,hex){
    destroy()
    spec=s
-   car=makeMotor(s.id,hex,kit)
+   car=makeMotor(s,hex,kit)
    car.userData.refresh()
    paint=paintShop(car.userData.state,false,kit.signs)
    glass=paintShop(car.userData.state,true,kit.signs)

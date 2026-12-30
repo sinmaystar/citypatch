@@ -16,6 +16,7 @@ const config={platePrefix:'CP'}
 const bytes=assets({map:{vehicles},config,asset:(_name,data)=>data})
 const owners=new Map()
 const library=await prepare({assets:bytes,config,vehicles})
+const left=await prepare({assets:bytes,config:{...config,driverSide:'left'},vehicles})
 
 test('car placements use stable IDs for runtime, geometry selection and clearance',async()=>{
   const row={...vehicles[0],fleet:'strait'}
@@ -61,7 +62,7 @@ test('the off-roader sees past the driver’s clothing from the driving eye',()=
   }
 })
 
-function environment(key,{touch=false,layers,height=()=>0,animate=false}={}){
+function environment(key,{touch=false,layers,height=()=>0,animate=false,kit=library}={}){
   let focused=false,seat,blocked=false,marked,callBlocked=false
   const notes=[],events=[],world=new Group(),bodies=new Map()
   const player={x:2.7,y:0,z:0,yaw:0,pitch:0}
@@ -140,7 +141,7 @@ function environment(key,{touch=false,layers,height=()=>0,animate=false}={}){
     events:{emit:(name,value)=>events.push({name,value})},
     sound(){},notify:message=>notes.push(message)
   }
-  api=create(ctx,library)
+  api=create(ctx,kit)
   return {api,ctx,player,camera,world,bodies,notes,events,step,get seat(){return seat},
     blockExit(value){blocked=value},indoors(value){callBlocked=value}}
 }
@@ -151,6 +152,78 @@ function mockCanvas(){
   })
   return {getContext:()=>ctx}
 }
+
+test('a left-hand fleet moves the wheel, mirrors and wipers without reversing text or changing the other city',()=>{
+  const [car]=left.fleet,[original]=library.fleet
+  assert(car.eye[0]<0&&car.driverSeat[0]<0&&car.wheel[0]<0)
+  assert(original.eye[0]>0&&original.driverSeat[0]>0&&original.wheel[0]>0)
+  const {position,pivot,treatment,door}=left.geometry.cabin(car).attributes
+  let wheel=false,panel=false,mirror=false
+  for(let i=0;i<position.count;i++){
+    const part=treatment.getX(i),x=position.getX(i)
+    if(door.getX(i))assert.equal(door.getX(i),Math.sign(x))
+    if(pivot.getW(i)===3){
+      wheel=true
+      assert(x<0&&Math.abs(pivot.getX(i)-car.wheel[0])<.0001)
+    }
+    if(part===8||part===9){
+      const centre=part===9?car.mirror:car.displays.find(([cx,,,w])=>Math.abs(cx-x)<=w*.5+.001)
+      if(Math.abs(treatment.getY(i)-.5)>.03)assert.equal(treatment.getY(i)>.5,x>centre[0])
+      if(part===8)panel=true
+      else mirror=true
+    }
+  }
+  assert(wheel&&panel&&mirror)
+  const body=left.geometry.roadCar(car),base=library.geometry.roadCar(original)
+  const a=body.attributes,b=base.attributes
+  const blades=new Set()
+  for(let i=0;i<a.position.count;i++){
+    const part=a.treatment.getX(i),axis=a.pivot.getW(i)
+    if(axis>=4){
+      blades.add(axis)
+      assert.equal(a.position.getX(i),-b.position.getX(i))
+      assert(Math.abs(a.pivot.getX(i)-car.wipers[axis-4].pivot[0])<.0001)
+    }else if([6,7,10,11].includes(part)){
+      assert.equal(a.position.getX(i),b.position.getX(i))
+      assert.equal(a.treatment.getY(i),b.treatment.getY(i))
+    }
+  }
+  assert.deepEqual(blades,new Set([4,5]))
+  assert(car.wipers[1].sweep<0&&original.wipers[1].sweep>0)
+  assert.equal(left.geometry.roadCar(car.id),body)
+})
+
+test('the left seat and hands track the wheel while steering stays in road coordinates',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const destinations=[]
+  for(const [key,kit,side] of [['Left',left,-1],['Right',library,1]]){
+    const city=environment('Steering '+key,{kit})
+    const {api,step,camera}=city
+    t.after(()=>api.dispose())
+    api.near().fn()
+    api.view()
+    api.eye(camera,1/60)
+    const {parent:seat,pose:{contacts}}=city.seat
+    const [spec]=kit.fleet
+    assert(camera.position.x*side>.3&&seat.position.x*side>.3)
+    for(const direction of [-1,1]){
+      let blink=false
+      for(let i=0;i<60;i++){
+        step(['KeyW',direction<0?'KeyA':'KeyD'])
+        const drive=seat.parent.parent.userData.state.drive.value
+        blink||=drive.w*direction>.9
+      }
+      assert(blink&&api.state.yawRate*direction>0)
+      const [l,r]=contacts.hands.map(hand=>hand.clone().multiply(seat.scale).add(seat.position))
+      for(const hand of [l,r])assert(Math.abs(hand.distanceTo(V(...spec.wheel))-spec.wheelRadius)<.001)
+      assert(l.x<r.x&&(l.y-r.y)*direction>0)
+    }
+    destinations.push(api.body.position.clone())
+  }
+  assert(destinations[0].equals(destinations[1]))
+})
 
 test('the same plugin handles keyboard, pedals and stick driving with independent saved trips',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')

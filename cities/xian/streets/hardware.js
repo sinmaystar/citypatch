@@ -98,7 +98,7 @@ function signal(k,d,close){
       box(black,x,h+.191,-.281,.427,.044,.272)
       for(const s of [-1,1])box(black,x+s*.196,h+.09,-.256,.024,.196,.192)
     }
-    k.lights.bulb(p,x,h,-.195,a.phaseOffset,i)
+    k.lights.bulb(p,x,h,-.231,a.phaseOffset,i)
   }
 }
 

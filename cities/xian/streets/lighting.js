@@ -7,6 +7,7 @@ const programs=new WeakMap()
 function materials(u){
   if(programs.has(u))return programs.get(u)
   const heads=new T.ShaderMaterial({
+    polygonOffset:true,polygonOffsetFactor:-.26,polygonOffsetUnits:-1,
     side:T.DoubleSide,vertexColors:true,uniforms:{sgTime:u.sgTime,sgNight:u.sgNight},
     vertexShader:`
       attribute vec2 phase;
@@ -99,7 +100,7 @@ export class StreetLights{
   size=[]
 
   bulb(frame,x,h,z,phase,slot){
-    const p=frame(x,h,z),r=.151
+    const p=frame(x,h,z),r=.161
     const hue=[0xff170b,0xff9e12,0x13fa78][slot]
     const rim=a=>frame(x+cos(a)*r,h+sin(a)*r,z)
     for(let j=0;j<12;j++){

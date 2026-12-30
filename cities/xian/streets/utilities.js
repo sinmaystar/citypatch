@@ -20,7 +20,7 @@ function grate(batch,at,x,z){
   }
 }
 
-function inspectionCover(batch,at,x,z){
+export function inspectionCover(batch,at,x,z){
   const point=(i,r,y)=>at(x+r*cos(i*PI/10),z+r*sin(i*PI/10),y)
   const centre=at(x,z,.015)
   for(let i=0;i<20;i++){

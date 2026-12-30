@@ -7,7 +7,7 @@ export function islands(data){
   const north=survey(data,{from:4031,to:4048.08,left:-102,right:-73,centreOnly:true})
   const south=survey(data,{from:4072.17,to:4084,left:-102,right:-73,centreOnly:true})
   for(const road of [north,south])road.junctions.push([road.axis.from,road.axis.to])
-  east.junctions.push([-113,-62],[-133.3,-131.2],[-43.65,-41.49])
+  east.junctions.push([-133.3,-41.49])
   east.axis.planted=(x)=>x> -40||x< -141
   for(const road of [east,north,south])road.axis.asphalt=0x595959
   return [east,north,south]
@@ -37,10 +37,9 @@ export function overpass(x,z){
 
 // The four surveyed signal nodes make two short sides of each road
 // overlap. Give their shared turning area one continuous wearing course.
-export function junction(data,tile,bed){
-  if(tile.x!==-256||tile.z!==3840)return
+export function junction(data,bed){
   const at=(x,z)=>[x,data.land(x,z)+.085,z]
-  const left=-108.2,right=-66.55
+  const left=-124.23,right=-52.193
   const count=8
   for(let j=0;j<count;j++)for(let i=0;i<count;i++){
     const u=left+(right-left)*i/count,v=left+(right-left)*(i+1)/count
@@ -50,5 +49,6 @@ export function junction(data,tile,bed){
 }
 
 export function throat(x,z){
-  return x> -109.1&&x< -65.7&&z>4033&&z<4082
+  return x> -109.1&&x< -65.7&&z>4033&&z<4082||
+    x> -125&&x< -52&&z>4050&&z<4069
 }

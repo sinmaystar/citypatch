@@ -1,5 +1,6 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {bitumen} from '../render/finishes.js'
+import {repairs} from '../xiaozhai/repairs.js'
 import {junction} from '../xiaozhai/islands.js'
 import {blossoms} from './flowers.js'
 
@@ -120,7 +121,10 @@ export function drawDividers(root,data,tile,level,u,k){
   if(!items)return
   const close=level===2,green=new CityKit()
   k.mark=new CityKit()
-  junction(data,tile,k.bed)
+  if(tile.x===-256&&tile.z===3840){
+    junction(data,k.bed)
+    repairs(k,data,level)
+  }
   for(const f of data.avenue.cabinets)if(f.left>=tile.x&&f.left<tile.x+256&&f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)
   for(const p of items){
     seams(k,p,level>0)

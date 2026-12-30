@@ -1,3 +1,4 @@
+import {besideCuihua,cuihuaReflection} from '../cuihua/reflection.js'
 import {openWater} from '../render/water.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -11,13 +12,14 @@ import {atlas,haze,bearing} from './outlook.js'
 
 const materials=new WeakMap(),reflections=new WeakMap()
 
+const mountainLakes=[null,new WeakMap(),new WeakMap()]
 const chanbaLakes=[null,new WeakMap(),new WeakMap()]
 const tangLakes=[null,new WeakMap(),new WeakMap()]
 
-function liquid(data,u,nearTheatre,id,bank){
-  const cache=nearTheatre?reflections:chanbaLakes[bank]??tangLakes[id]??materials
+function liquid(data,u,nearTheatre,id,bank,hill){
+  const cache=nearTheatre?reflections:mountainLakes[hill]??chanbaLakes[bank]??tangLakes[id]??materials
   if(cache.has(u))return cache.get(u)
-  const lake=nearTheatre?theatreReflection(data.modern.lake):bank?chanbaReflection(data.chanba,bank):id?tangReflection(data.tang,id):null
+  const lake=nearTheatre?theatreReflection(data.modern.lake):hill?cuihuaReflection(data.cuihua,hill):bank?chanbaReflection(data.chanba,bank):id?tangReflection(data.tang,id):null
   const material=new T.ShaderMaterial({
     uniforms:{...u,...atlas(data),...lake?.uniforms,xaCurrent:{value:plate('rock')}},
     vertexShader:`
@@ -92,6 +94,7 @@ function liquid(data,u,nearTheatre,id,bank){
 // portion of each mixed triangle recedes just below the riverbank.
 export function river(root,data,n,coords,shore,u){
   const positions=[],bed=[],indices=[],map=new Uint32Array(n*n)
+  const hill=data.cuihua&&besideCuihua(coords)
   function add(i){
     if(map[i]){
       indices.push(map[i]-1)
@@ -99,7 +102,7 @@ export function river(root,data,n,coords,shore,u){
     }
     const x=coords[3*i],y=coords[3*i+1],z=coords[3*i+2]
     const level=data.shore.level(x,z)
-    const top=shore[i]>0?Math.min(y-.018,Math.max(y-1.48,level)):level
+    const top=shore[i]>0?Math.min(y-.018,hill?level:Math.max(y-1.48,level)):level
     indices.push(bed.length)
     positions.push(x,top,z)
     map[i]=bed.push(top-y)
@@ -116,5 +119,5 @@ export function river(root,data,n,coords,shore,u){
   g.setIndex(indices)
   surveyBounds(g)
   const nearTheatre=data.modern?.lake&&besideTheatre(coords)
-  mesh(root,'Pool and river surface',g,liquid(data,u,nearTheatre,data.tang&&besideTang(coords),data.chanba&&besideChanba(coords)),false,false)
+  mesh(root,'Pool and river surface',g,liquid(data,u,nearTheatre,data.tang&&besideTang(coords),data.chanba&&besideChanba(coords),hill),false,false)
 }

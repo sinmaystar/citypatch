@@ -63,6 +63,12 @@
     "test/xian-blocks.mjs": {},
     "test/xian-courtyards.mjs": {},
     "test/xian-lintong.mjs": {},
+    "test/xian-cuihua.mjs": {
+      "plugins": [
+        "boating",
+        "fishing"
+      ]
+    },
     "test/xian-roofs.mjs": {},
     "test/xian-streetlights.mjs": {},
     "test/xian-wardrobe.mjs": {},

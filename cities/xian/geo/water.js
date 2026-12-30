@@ -1,3 +1,4 @@
+import {bishanChannels} from '../cuihua/water.js'
 import {blend} from './grade.js'
 
 const {floor,min,max}=Math
@@ -74,6 +75,7 @@ export function waterways(region){
     const n=lookup(i>>2,j>>2)
     return n?n*16+(i&3)+4*(j&3):0
   }
+  bishanChannels(lakes,levels,(x,z)=>gauge((x-west)/16,(z-north)/16))
   function level(x,z){
     const u=(x-west)/16,v=(z-north)/16,i=floor(u),j=floor(v)
     const a=u-i,b=v-j

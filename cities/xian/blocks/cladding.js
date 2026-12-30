@@ -19,6 +19,7 @@ function tint(color,target,fraction){
 }
 
 export function facadeTone(f,color,seed){
+  if(f.wallTone!==undefined)return f.wallTone
   const code=(f.profile>>>16)&15
   const options=hues[code]
   if(!options)return color

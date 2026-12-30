@@ -6,6 +6,8 @@ import titles from './trades.json' with {type:'json'}
 import {board} from './patterns.js'
 import {loading} from './guangji/errands.js'
 import {distribution} from './guangji/utility.js'
+import {residentialYard} from './dapi/yard.js'
+import {dapiCourt} from './dapi/court.js'
 import {northCourt} from './xiaopi/courts.js'
 import {installPiyuan,piyuanStreet} from './piyuan.js'
 import {shoppers} from './guangji/shoppers.js'
@@ -36,7 +38,7 @@ const entrances=[
 ]
 const approach=(x,z,r)=>entrances.some(([a,b,d])=>(x-a)**2+(z-b)**2<(r+d)**2)
 const crossings={beiyuan:[203,207,216,260,302,346,369,414,433,465],sajin:[409,538,582,715,740,805,936,953]}
-const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101,xiaopi:.087,northCourt:.103}
+const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101,xiaopi:.087,northCourt:.103,yard:.083}
 
 // Use the same mitres and lowered kerbs for the mesh and walking surface.
 // Each kiosk spans a 2.5 m frontage. Carry the apron up to its wheels.
@@ -324,10 +326,14 @@ export function marketPlan(data,q){
   axis.push(['dapi',dapi.h/2,10.22,dapi.pts])
   axis.push(['xiaopi',alleyRoad.h/2,4.01,alleyRoad.pts])
   axis.push(['northCourt',2.88,18.51,[-625.866,-666.63,-513.31,-666.63]])
+  axis.push(['northCourt',2.88,18.121,[-783.354,-534.994,-710.579,-534.994]])
+  axis.push(['yard',23.983,24.346,[-570.916,-531.809,-488.791,-531.809]])
   const {all,bins,height}=tracks(data,q,axis)
   q.lift=height
   const stores=installRows(data,q,roads)
   northCourt(data,q)
+  dapiCourt(data,q)
+  residentialYard(data,q)
   const [local,market]=installPiyuan(data,q,alleyRoad,dapi)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)

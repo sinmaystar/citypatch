@@ -1,5 +1,6 @@
 import {Object3D,LOD} from 'three'
-import {northDoor,streetWall,lookout} from './xiaopi/gate.js'
+import {housing} from './dapi/residential.js'
+import {northDoor,streetWall,lookout,northEntry} from './xiaopi/gate.js'
 import {sanctuary} from './xiaopi/hall.js'
 import {contacts} from './guangji/contact.js'
 import {parked} from './guangji/bikes.js'
@@ -36,6 +37,7 @@ function closeDetail(root,sites,u,street,lights){
   if(sites.guangji)drawGuangji(street,sites.guangji[0],lights,batch)
   if(sites.west)drawWest(street,sites.west,lights,batch)
   if(sites.rows)drawWest(street,sites.rows,lights,batch)
+  if(sites.estate)housing(street,sites.estate,batch)
   for(const s of sites.shops??[]){
     const near=batch(s.x,s.z)
     showcase(street,s,lights,near)
@@ -82,6 +84,7 @@ function structure(batch,letters,s){
   else if(s.kind==='wing'){
     wing(batch,s)
     if(s.streetWall)streetWall(batch,letters,s)
+    if(s.northEntry)northEntry(batch,letters,s)
   }
   else if(s.kind==='gate'||s.kind==='grant'||s.kind==='link')gate(batch,letters,s)
   else if(s.kind==='wood'||s.kind==='stone')frame(batch,letters,s)
@@ -121,8 +124,16 @@ function precinct(root,sites,letters,lights,u){
     for(const s of group)structure(simple,inlay,s)
     const far=simple.mesh(finish(u))
     far.name='Great Mosque courts'
-    const {y,z}=group[0]
-    distanceGroup(root,node,far,(i+.5)*73,y,z,117)
+    const first=group[0]
+    if(first.piyuan){
+      // The two smaller compounds have off-centre halls. Keep the
+      // brackets and grilles within 38 m of every footprint, without
+      // drawing a whole precinct from the next street.
+      const xs=group.map(s=>s.x),zs=group.map(s=>s.z)
+      const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+      const extent=Math.max(...group.map(s=>Math.hypot(s.x-x,s.z-z)+Math.hypot(s.w,s.d)))
+      distanceGroup(root,node,far,x,first.y,z,extent+38)
+    }else distanceGroup(root,node,far,(i+.5)*73,first.y,first.z,117)
   }
 }
 
@@ -130,7 +141,7 @@ export function drawQuarter(root,data,tile,level,u){
   const sites=data.quarter?.tiles.get(tile.id)
   if(!sites)return
   if(level>=0&&sites.houses)drawBlocks(root,data,{buildings:sites.houses},level,u)
-  if(level<0&&!sites.gate&&!sites.courts&&!sites.west&&!sites.rows&&!sites.guangji)return
+  if(level<0&&!sites.gate&&!sites.courts&&!sites.west&&!sites.rows&&!sites.estate&&!sites.guangji)return
   if(level>=0&&sites.lanes)paving(root,data,sites.lanes,u)
   const batch=new Masonry(level)
   const lights=root.userData.emitters??=[]
@@ -146,6 +157,7 @@ export function drawQuarter(root,data,tile,level,u){
   if(sites.courts)precinct(root,sites.courts,batch,lights,u)
   if(level!==2&&sites.guangji)drawGuangji(batch,sites.guangji[0],lights)
   if(level!==2&&sites.west)drawWest(batch,sites.west,lights)
+  if(level!==2&&sites.estate)housing(batch,sites.estate)
   if(level!==2&&sites.rows)drawWest(batch,sites.rows,lights)
   if(level===2){
     closeDetail(root,sites,u,batch,lights)

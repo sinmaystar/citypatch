@@ -1,3 +1,4 @@
+import dapi from '../dapi/names.json' with {type:'json'}
 import lane from '../xiaopi/names.json' with {type:'json'}
 import text from './inscriptions.json' with {type:'json'}
 import trades from './trades.json' with {type:'json'}
@@ -20,7 +21,7 @@ export function guangjiPaper(first){
   }
   const tools=first+Math.ceil(signs.length/4)
   const road=tools+1
-  return {first,boards,tools,road,lane:road+1,layers:road+2}
+  return {first,boards,tools,road,lane:road+1,dapi:road+2,layers:road+3}
 }
 
 // Wheel, community notice case and shop tools occupy one square.
@@ -136,4 +137,16 @@ export function lettering(kit,paper){
     mark(String(n),'#ffffff',x+28,248,104,58,false)
   }
   store(paper.lane,13)
+  rect('#15507d',0,0,320,117)
+  frame('#edece4',4,4,312,109,5,2)
+  mark(dapi.address,'#fbfbf9',18,14,284,59,false)
+  mark(dapi.roman,'#f1f6f2',77,76,166,25,false)
+  for(const [i,title] of [dapi.mosque,dapi.north].entries()){
+    const y=117+i*83
+    rect('#193e34',0,y,320,83)
+    frame('#e7b86f',5,y+5,310,73,6,2)
+    mark(title,'#f9d699',24,y+14,272,54,true)
+  }
+  rect('#144531',0,283,320,37)
+  store(paper.dapi,11)
 }

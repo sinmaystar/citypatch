@@ -86,9 +86,9 @@ export function paving(root,data,lanes,u){
     const {length,inner,outer,id}=lane
     const count=Math.ceil(length/2.8)
     const cuts=lane.cuts??Array.from({length:count+1},(_,i)=>i*length/count)
-    const restrained=id==='xiaopi'||id==='northCourt'||id==='dapi'
+    const restrained=id==='xiaopi'||id==='northCourt'||id==='dapi'||id==='yard'
     const grey=id==='guangji'||restrained
-    const stone=grey?0x747472:id==='lane'?0x999389:id==='dapi'?0x787773:0x81776f
+    const stone=grey?0x747472:id==='lane'?0x999389:0x81776f
     // Smaller grey setts in the lane and lighter flags at shop doors.
     const scale=restrained?1.191:grey?1.57:1
     function p(t,v,lift=0){

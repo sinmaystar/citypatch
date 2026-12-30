@@ -73,7 +73,7 @@ function interior(g,t,s){
   const front=d-1.617
   t.floor(-w,-d,w,front,y+.015,rug,[0,0,23,10])
   t.floor(-half,-back,half,-d,y+.015,rug,[0,0,11,9])
-  for(let j=0;j<19;j++){
+  for(let j=0;d-3.027-1.423*j> -back+.181;j++){
     const z=d-3.027-1.423*j,r=z<=-d?half:w
     g.floor(-r,z-.039,r,z+.039,y+.021,teal)
     if(g.level>0)g.floor(-r,z-.012,r,z+.012,y+.026,M.border,[0,0,r,1])
@@ -89,11 +89,23 @@ function interior(g,t,s){
     g.wall(-w,6.007,w,6.341,side*a+.176,M.beam,[0,0,8,1])
   }
   t.floor(-half,-back,half,-d,6.064,ceiling,[0,0,9,9])
-  for(const x of [-1,1])for(const z of [-1,1]){
+  if(!s.dapi)for(const x of [-1,1])for(const z of [-1,1]){
     const p=[x*a,top,z*a],r=[x*a,top,0],q=[0,top,z*a]
     g.quad(timber,p,r,q,p)
   }
-  lantern(g)
+  if(s.dapi){
+    t.floor(-a,-a,a,a,top,ceiling,[0,0,4,4])
+    for(const side of [-1,1]){
+      g.box(0,5.881,a*side/2,a*2,.421,.256,timber)
+      if(g.level<1)continue
+      for(const x of [-a/2,a/2]){
+        const z=a*side/2
+        g.rod([x,5.344,z],[x,5.892,z],.031,brass,5)
+        g.rod([x,5.134,z],[x,5.357,z],.311,M.lamp,8,.244)
+        g.rod([x,5.087,z],[x,5.144,z],.157,brass,8,.333)
+      }
+    }
+  }else lantern(g)
   if(g.level<1)return
   for(const z of [-15.021,-d,-4.179,3.058]){
     const span=z<=-d?half:w
@@ -163,6 +175,11 @@ export function sanctuary(batch,letters,s){
   for(const [x,z] of s.posts)column(g,x,z,s.deck,z< -d?5.942:6.038,.227,lacquer)
   roof(batch,s,s.cover)
   roof(batch,s.annex,s.annex.cover)
+  if(s.rear){
+    const f=batch.facade(s.rear)
+    f.box(0,-.195,0,2*s.rear.w,5.697,2*s.rear.d,M.brick)
+    roof(batch,s.rear,s.rear.cover)
+  }
   if(g.level<0)return
   for(const i of [1,3]){
     const f=batch.facade(s,i)
@@ -172,7 +189,7 @@ export function sanctuary(batch,letters,s){
     f.box(0,1.253,w-.222,d*2,.121,.133,wood)
     f.box(0,5.387,w-.275,d*2,.224,.282,sage)
     for(let j=-2;j<=2;j++){
-      const x=i===1?j*2.92:-j*2.92
+      const x=j*(s.dapi?2.663:2.92)
       window(f,x,2.23,w+.214,1.127,2.861)
       f.wall(x-1.144,2.281,x+1.144,4.983,w-.171,shadow)
       f.wall(x-1.021,2.416,x+1.021,4.872,w-.191,cutout,[0,0,3,3])

@@ -47,7 +47,21 @@ function parking(q,height,sites){
 // Delivery scooters use the wider aprons, beyond the walking route.
 // The northernmost bays are in front of small repair and hardware shops.
 export function loading(q){
+  // Across from Dapiyuan's shops use the space behind the walking
+  // strip. Nine scooters share the shelter just inside No. 38.
   parking(q,q.grade,[
+    [-770.47,-555.828,-1.386,ash],[-769.18,-555.952,-1.44,sky],
+    [-754.19,-556.004,1.358,ruby],[-748.34,-555.839,1.607,black],
+    [-746.711,-555.919,1.564,ash],[-743.659,-555.957,-1.198,mint],
+    [-737.218,-555.74,1.455,pink],[-732.652,-555.874,1.442,sky],
+    [-684.271,-556.899,-.039,black],[-609.412,-557.03,-.094,mint],
+    [-559.136,-556.278,.214,ruby],[-557.284,-556.147,.089,black],
+    [-523.058,-552.253,1.395,sky],
+    [-509.666,-552.785,1.484,black],[-508.609,-552.799,1.604,ash],
+    [-507.493,-552.849,1.681,mint],[-506.411,-552.747,1.492,ruby],
+    [-504.903,-552.753,1.529,ash],[-503.81,-552.798,1.567,sky],
+    [-502.723,-552.774,1.672,black],[-501.504,-552.816,1.626,ruby],
+    [-500.525,-552.83,1.447,black],
     [-799.48,-182.973,.26,mint],[-799.54,-184.19,.216,black],
     [-800.19,-190.24,-1.411,ruby],[-800.11,-194.19,1.418,ash],
     [-798.24,-149.743,1.516,black],[-799.365,-241.59,1.634,sky],

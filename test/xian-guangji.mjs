@@ -188,6 +188,20 @@ for(const side of [-1,1]){
   travel(along(market.width/2-.18),.415)
   travel(along(market.width/2+.796),.379)
 }
+const streetGate=[-719.143,-547.117],dapiHall=[-753.22,-532.93]
+const prayerWalk=[[-719.143,-563.22],streetGate,[-719.143,-531.23],
+  [-733.756,-531.23],[-740.75,-532.697],dapiHall,[-771.78,-532.622]]
+travel(prayerWalk)
+travel(prayerWalk.toReversed(),.37,1.82,.739)
+travel([[-721.625,-563.375],[-724.75,-617.875]],.915)
+const yardWays=data.ways.filter(f=>f.type===19&&f.left> -574&&f.right<-480&&f.top< -518&&f.bottom> -552)
+assert.equal(yardWays.length,3)
+for(const f of yardWays){
+  const p=f.pts
+  travel(Array.from({length:p.length/2},(_,i)=>[p[i*2],p[i*2+1]]),1.04,3.4)
+}
+const courtyards=data.quarter.paths.filter(p=>p.kind==='court'&&p.from[1]< -496&&p.from[1]> -584)
+for(const p of courtyards)travel([p.from,p.to],.396)
 const pitches=platforms.flatMap(t=>t.shops??[]).filter(s=>s.street===dapi.name)
 // Seven named businesses. The dumpling shop is marked at the
 // back of its plot and its sign stands on the lane-facing wall.
@@ -349,6 +363,29 @@ for(const level of [-2,-1,0,1,2]){
     const sight=new Raycaster(eye,new Vector3(Math.sin(angle),0,-Math.cos(angle)),0,3.11)
     const wall=sight.intersectObject(street).find(h=>h.object.geometry.attributes.inlay?.getW(h.face.a)!==2)
     assert.ok(wall?.distance>1.89,'Sealed kitchen at '+[level,shop.name])
+  }
+  for(const [x,z] of [[-551.178,-546.493],[-551.08,-548.996],[-550.819,-515.312]]){
+    assert.ok(Math.abs(roof(x,z)-data.ground(x,z))<.105,'Courtyard roof mismatch at '+[level,x,z])
+  }
+  const portal=floor(-527.166,-554.944)
+  assert.ok(!ray(-527.166,portal+1.69,-560,0,0,1,25.76),'Sealed no. 38 at '+level)
+  const dapiRaised=space.ground(...dapiHall,data.land(...dapiHall)+.796)
+  const entrance=floor(...streetGate)
+  assert.ok(!ray(-719.143,entrance+1.653,-557.489,0,0,1,26.72),'Sealed street entrance at '+level)
+  assert.ok(!ray(-737.061,dapiRaised+1.567,-532.821,-1,0,0,34.897),'Closed Dapiyuan hall at '+level)
+  for(const [x,z] of [streetGate,dapiHall,[-766.4,-532.877],[-778.181,-531.013]]){
+    const top=roof(x,z),height=data.ground(x,z)
+    // Coarser meshes omit the narrow ridge beams.
+    assert.ok(Math.abs(top-height)<(level===2?.123:.248),'Dapiyuan roof at '+[level,x,z,top,height])
+  }
+  if(level===2){
+    const gate=ray(-719.143,entrance+4.233,-556.841,0,0,1,6.461)
+    const north=ray(-723.1,entrance+3.137,-576.683,-1,0,0,5.121)
+    const sign=ray(-527.166,portal+4.38,-561.664,0,0,1,7.219)
+    assert.equal(sign?.object.geometry.attributes.inlay?.getX(sign.face.a),guangji.dapi,'Missing compound number')
+    for(const tag of [gate,north]){
+      assert.equal(tag?.object.geometry.attributes.inlay?.getX(tag.face.a),guangji.dapi,'Missing mosque tablet')
+    }
   }
   const gateFloor=floor(...gate)
   assert.ok(!ray(gate[0],gateFloor+1.62,-688.641,0,0,1,13.55),'Sealed north gate at '+level)

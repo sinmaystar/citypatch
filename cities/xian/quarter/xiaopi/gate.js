@@ -9,6 +9,7 @@ const lattice=paint(0x889186,.592,15,.179)
 const red=paint(0x733120,.43,3,.31)
 const ivory=paint(0xf1e8d6,.65,3,.15)
 const sign=paint(0xfffaf3,1.24,guangji.lane,.27)
+const dapi=paint(0xfffaf3,1.19,guangji.dapi,.23)
 
 // A deep gate passage runs through the north range. Keep the door
 // leaves folded back, under the lintel, on both sides of the opening.
@@ -60,7 +61,7 @@ export function northDoor(batch,letters,s){
     }
     const tablet=letters.facade(s)
     f.box(0,t+.294,d+.348,3.606,.972,.167,wood)
-    tablet.wall(-1.74,t+.348,1.74,t+1.212,d+.441,sign,[.004,-.621,.996,-.371])
+    tablet.wall(-1.74,t+.348,1.74,t+1.212,d+.441,s.dapi?dapi:sign,[.004,-.621,.996,-.371])
     if(f.level<1)continue
     for(const x of [-1.241,1.241]){
       f.rod([x,t+1.236,d+.339],[x,eave-.387,d+.221],.039,wood,5)
@@ -96,11 +97,27 @@ export function streetWall(batch,letters,s){
     for(const u of [x-r,x,x+r])g.box(u,2.031,v+.047,.068,1.27,.062,green)
     g.box(x,2.914,v+.053,r*2,.066,.065,green)
   }
-  if(s.x< -550){
+  if(!s.dapi&&s.x< -550){
     const t=letters.facade(s,2),u=w-.897
     g.box(u,1.313,v+.039,1.244,.482,.079,ivory)
     t.wall(u-.587,1.34,u+.587,1.768,v+.087,sign,[.004,-.362,.996,-.007])
   }
+}
+
+// A single entrance bay in the long east elevation of the north court.
+export function northEntry(batch,letters,s){
+  if(batch.level<0)return
+  const g=batch.facade(s),x=s.northEntry,d=s.d
+  g.box(x,.071,d-.244,2.546,3.018,.556,green)
+  for(const u of [x-1.274,x,x+1.274])g.box(u,.109,d+.057,.122,2.727,.125,wood)
+  for(const side of [-1,1]){
+    const a=x+side*.634
+    g.wall(a-.47,.467,a+.47,2.239,d+.064,red)
+    g.wall(a-.472,2.318,a+.472,2.728,d+.064,lattice,[0,0,1.639,.692])
+    if(g.level===2)g.rod([x+side*.209,1.097,d+.065],[x+side*.209,1.497,d+.127],.034,M.bronze,5)
+  }
+  g.box(x,2.821,d+.165,2.972,.811,.187,wood)
+  letters.facade(s).wall(x-1.436,2.869,x+1.436,3.582,d+.272,dapi,[.004,-.876,.996,-.634])
 }
 
 function tip(g,y){

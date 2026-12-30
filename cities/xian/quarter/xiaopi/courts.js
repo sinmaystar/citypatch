@@ -33,12 +33,15 @@ function cover(q,s,bottom,shape){
       const u=w-a<d-b?b/(d-offset):a/(w-offset)
       return base+rise*t*(.32+.68*t)+kick*u**8*(1-t)**2
     }
+    // The ridge beam in the detailed hall mesh is 153 mm either
+    // side of the centre and projects 160 mm above the tiles.
+    if(b<.153)return s.y+peak+.16+.26*(a/(w-run))**8
     const t=1-b/(d-run)
     return base+rise+(peak-eave-rise)*t*(.38+.62*t)+.26*t**3*(a/(w-run))**8
   }
 }
 
-function passage(q,s){
+export function passage(q,s){
   const {w,d,outer}=s
   s.open=outer?1.427:1.953
   s.lintel=outer?3.481:3.651
@@ -66,9 +69,10 @@ function pavilion(q,s){
 // The long front of the prayer hall looks east. The narrower rear
 // extension shares the full-width hall's centre line. Each tread and
 // all supporting posts are used by both the mesh and the walking model.
-function sanctuary(q,s){
+export function sanctuary(q,s){
   const {w,d}=s
-  const back=20.945,half=6.382,deck=.468,front=d+4.826
+  const back=s.dapi?20.286:20.945,half=s.dapi?10.347:6.382
+  const deck=.468,front=d+(s.dapi?2.487:4.826)
   const entry=2.327
   Object.assign(s,{back,half,deck,front,entry,slabs:[],posts:[]})
   function plinth(x,z,w,d,h){
@@ -85,6 +89,13 @@ function sanctuary(q,s){
   s.annex={x,z,id:s.id,angle:s.angle,y:s.y}
   cover(q,s,6.41,{w:w+1.12,d:d+1.09,eave:6.956,rise:1.683,run:3.285,kick:.48,peak:10.675})
   cover(q,s.annex,6.07,{w:half+.7,d:(back-d)/2+.788,eave:6.428,rise:1.47,run:2.762,kick:.39,peak:9.82})
+  if(s.dapi){
+    // The projecting back room is offset two metres from the main axis.
+    const [x,z]=position(face(s,0),-1.872,-back-4.798)
+    s.rear={x,z,id:s.id,angle:s.angle,y:s.y,w:4.265,d:4.798}
+    q.block(s.rear,0,0,4.265,4.798,5.366)
+    cover(q,s.rear,5.27,{w:4.963,d:5.363,eave:5.578,rise:1.029,run:2.163,kick:.26,peak:7.342})
+  }
   q.block(s,0,d-1.613,entry,.179,6.51,4.188)
   for(const sign of [-1,1]){
     q.block(s,sign*w,0,.162,d,6.57)
@@ -105,9 +116,9 @@ function sanctuary(q,s){
   }
 }
 
-export function northCourt(data,q){
+export function ranges(q){
   function place(kind,x,z,w,d,angle=0){
-    const s={x,z,w,d,y:q.grade(x,z),id:'hall',kind,angle}
+    const s={x,z,w,d,y:q.grade(x,z),id:'hall',kind,angle,piyuan:true}
     q.add('courts',s)
     return s
   }
@@ -122,6 +133,11 @@ export function northCourt(data,q){
     q.block(s,0,0,w,d,5.921)
     return s
   }
+  return {place,wall,lodge}
+}
+
+export function northCourt(data,q){
+  const {place,wall,lodge}=ranges(q)
   // The side rooms on the east and the north-facing main entrance
   // have different alignments. Keep the through passage under the latter.
   const entry=place('northDoor',-530.938,-681.833,2.374,3.337,PI)

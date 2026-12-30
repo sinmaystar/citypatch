@@ -55,7 +55,7 @@ function material(uniforms){
  const relief=masonryMap()
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{relief:{value:relief},sgNight:uniforms.sgNight,sgWet:uniforms.sgWet,
-   sgLightDir:uniforms.sgLightDir,skyTime:uniforms.skyTime})
+   sgLightDir:uniforms.sgLightDir,sgDirect:uniforms.sgDirect,skyTime:uniforms.skyTime})
   shader.vertexShader=`
    attribute vec3 finish;
    varying vec3 site,coat;
@@ -84,7 +84,7 @@ function material(uniforms){
   shader.fragmentShader=`
    varying vec3 site,coat;
    varying vec2 brickST;
-   uniform float sgNight,sgWet;
+   uniform float sgNight,sgWet,sgDirect;
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
    ${brickBond}
@@ -107,13 +107,16 @@ function material(uniforms){
    float grain=1.;
    float gloss=0.;
    vec3 baseColor=diffuseColor.rgb;
-   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=27.;
+   bool built=style==32.||style==1.||style==5.||style==6.||style>=20.&&style<=27.;
    if(built){
     vec3 tint=bond(style,-vViewPosition,underpass,normal);
     diffuseColor.rgb*=tint;
     grain=dot(tint,vec3(.30,.59,.11));
     gloss=(style==21.||style==22.)?.046:.011;
-    if(style==6.)light+=pow(.5+.5*cos(.48*brickST.x+.27),1.85)*(.38+.86*min(1.,coat.z));
+    if(style==6.){
+     float wash=.5+.5*cos(.48*brickST.x+.27);
+     light+=.084+pow(wash,1.13)*(.533+1.23*min(1.,coat.z));
+    }
    }
   `).replace('#include <opaque_fragment>',`
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
@@ -144,6 +147,17 @@ function material(uniforms){
     outgoingLight*=1.-.21*wet;
     outgoingLight+=vec3(1.,.938,.865)*(gloss+.46*wet)*pow(sun,46.)*grain*(1.-sgNight);
     outgoingLight+=wet*pow(1.-abs(dot(eye,n)),3.)*vec3(.15,.185,.205)*(1.-.85*sgNight);
+   }
+   if(style==6.||style==32.){
+    // Pale facing on the restored towers returns more diffuse skylight.
+    // On the older curtain preserve the warm sunlit face and cool shadow.
+    float direct=sgDirect*(1.-sgNight);
+    float sunlit=smoothstep(.004,.44,dot(n,sgLightDir));
+    if(style==32.)outgoingLight+=reflectedLight.indirectDiffuse*(.441+.316*sunlit)*direct;
+    else{
+     vec3 tint=mix(vec3(.635,.716,.811),vec3(1.442,1.373,1.297),sunlit);
+     outgoingLight*=mix(vec3(1.),tint,direct);
+    }
    }
    if(square)outgoingLight+=polished(eye,n,grain);
    if(style==26.||style==27.){

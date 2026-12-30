@@ -9,6 +9,8 @@ const bracket=paint(0x35536d,8,.85),blue=paint(0x2d4363,8,.91)
 const trim=paint(0x957548,10,1.26),inlay=paint(0x538070,8,.73)
 const glass=paint(0x221e20,0,.29),screen=paint(0x432925,0,.51),light=paint(0x392c2c,0,-.225)
 const recess=0x231e1c
+const chalk=paint(0xd7d1cc,32,.942),washed=paint(0xbebabe,32,.773)
+const lintel=paint(0x813b39,8,.824),shutterWood=paint(0x372129,8,.061)
 
 function facade(frame,s,end,v){
  const {k,p,box}=frame
@@ -315,10 +317,17 @@ function yongning(wall,span,n,top){
 
 // On the oblique approach along the curtain the brick cheeks hide the
 // shutter. From the court the opening reads as a deep, dark rectangle.
-function embrasure({k,panel,q},a,b,y,t){
+function embrasure({k,panel,q},a,b,y,t,facing,south){
  const depth=-.566
- panel(0x321d1a,a,b,y,t,depth)
- for(const x of [a,b])k.face(brick,q(x,y,0),q(x,t,0),q(x,t,depth),q(x,y,depth),.69)
+ panel(south?shutterWood:0x321d1a,a,b,y,t,depth)
+ if(south){
+  for(let i=1;i<5;i++){
+   const x=a+(b-a)*i/5
+   panel(recess,x-.011,x+.011,y,t,depth+.006)
+  }
+  for(const h of [y+.254,t-.254])panel(recess,a,b,h-.027,h+.027,depth+.016)
+ }
+ for(const x of [a,b])k.face(facing,q(x,y,0),q(x,t,0),q(x,t,depth),q(x,y,depth),.69)
  k.face(rust,q(a,t,0),q(b,t,0),q(b,t,depth),q(a,t,depth),.42)
  k.face(limestone,q(a,y,0),q(b,y,0),q(b,y,depth),q(a,y,depth),.81)
 }
@@ -327,49 +336,59 @@ function battery(frame,w,d,h,outer,side){
  const {k,box}=frame
  // Yongning’s steep hip remains visible above the eave from ground
  // level in the inner court. Keep the other archers’ towers shallower.
- const rows=outer?2:4,fall=outer?4.314:side==='S'?7.46:5.22
+ const south=side==='S',facing=south?outer?washed:chalk:brick
+ const rows=outer?2:4,fall=outer?4.314:south?7.46:5.22
  const top=h-fall
  const hollow=k.fine&&!outer
  if(hollow){
   const {p}=frame
-  for(const y of [0,top])k.face(brick,p(-w/2,y,-d/2),p(w/2,y,-d/2),p(w/2,y,d/2),p(-w/2,y,d/2))
- }else box(brick,0,top*.5,0,w,top,d)
+  for(const y of [0,top])k.face(facing,p(-w/2,y,-d/2),p(w/2,y,-d/2),p(w/2,y,d/2),p(-w/2,y,d/2))
+ }else box(facing,0,top*.5,0,w,top,d)
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
-  if(hollow&&!end&&s<0)wall.panel(brick,-width/2,width/2,0,top,0)
-  if(!end&&s<0&&(side==='N'||side==='S'&&!outer)){
-   rearGallery(wall,w,top,side==='S')
+  if(hollow&&!end&&s<0)wall.panel(facing,-width/2,width/2,0,top,0)
+  if(!end&&s<0&&(side==='N'||south&&!outer)){
+   rearGallery(wall,w,top,south)
    continue
   }
   const {block,panel,q}=wall
-  const count=end?3:outer?6:12,spacing=width/(count+.476)
+  // At Yongning the front shows four rows of twelve shutters. Each
+  // side has only the upper three rows, with three openings apiece.
+  const count=end?3:outer?6:12
+  const first=south&&end&&!outer?1:0
+  const spacing=width/(count+(!end&&south?outer?.83:1:.476))
   cornice(wall,width,top,count,.37)
   const l=width*.5
   k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,top-2.71,.197),q(-l,top-2.71,.197),.69)
   const recessed=hollow&&(end||s>0)
   let base=0
-  for(let j=0;j<rows;j++){
-   const y=1.931+(top-2.85)*j/rows
-   const size=(top-2.02)/rows*.497
-   block(rust,0,y+size+.143,.124,width*.985,.263,.27)
-   if(recessed)panel(brick,-l,l,base,y,0)
+  for(let j=first;j<rows;j++){
+   const y=south?outer?1.923+3.012*j:1.931+2.921*j:1.931+(top-2.85)*j/rows
+   const size=south?outer?1.398:1.481:(top-2.02)/rows*.497
+   const rail=south?outer?.875:.932:.985
+   block(south?lintel:rust,0,y+size+.143,.124,width*rail,.263,.27)
+   if(south&&k.near){
+    block(rust,0,y+size+.016,.083,width*rail,.047,.209)
+    for(const s of [-1,1])block(rust,s*(width*rail*.5-.063),y+size+.144,.263,.119,.249,.033)
+   }
+   if(recessed)panel(facing,-l,l,base,y,0)
    base=y+size
-   const half=min(.71,spacing*.206)
+   const half=south?.621:min(.71,spacing*.206)
    let start=-l
    for(let i=0;i<count;i++){
     const u=(i-(count-1)/2)*spacing
-    if(outer||s<0&&!end)lattice(wall,u,y,spacing*.484,size,!outer)
+    if(outer||s<0&&!end)lattice(wall,u,y,spacing*(south?.39:.484),size,!outer)
     else if(!recessed)panel(recess,u-half,u+half,y,base,.032)
     else{
-     panel(brick,start,u-half,y,base,0)
-     embrasure(wall,u-half,u+half,y,base)
+     panel(facing,start,u-half,y,base,0)
+     embrasure(wall,u-half,u+half,y,base,facing,south)
      start=u+half
     }
    }
-   if(recessed)panel(brick,start,l,y,base,0)
+   if(recessed)panel(facing,start,l,y,base,0)
   }
-  if(recessed)panel(brick,-l,l,base,top,0)
+  if(recessed)panel(facing,-l,l,base,top,0)
  }
  roof(frame,w+3.6,d+3.7,top,outer?3.64:fall-.94,outer?.94:1.09,true)
 }

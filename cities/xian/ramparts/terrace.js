@@ -3,7 +3,7 @@ import {paint} from './materials.js'
 
 const {min,max}=Math
 const riser=.118,going=.482
-const grey=paint(0x8b8c8a,16,.164),granite=paint(0xc4c0b7,16,.263)
+const grey=paint(0x777875,16,.135),granite=paint(0xcbc7bb,16,.292)
 const lip=paint(0x666864,2,.141),pale=paint(0xd8d3c9,2,.216),iron=paint(0x554a3a,9,.089)
 const glow=paint(0xffdd9a,0,-1.135)
 

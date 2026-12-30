@@ -71,7 +71,7 @@ export const brickBond=`
   float foot=mix(.26,.56,sand)*max(lip.x,lip.y);
 
   float mortar=deck?.435:blocks?.523:mix(.542,1.84,age)*(.79+.44*vein);
-  float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
+  float strength=deck?.31:blocks?.278:sill?.813:.257+.197*age;
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
   vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
   vec3 base=mix(vec3(1.),clay,(deck||blocks)?.41:1.)*color;
@@ -89,6 +89,14 @@ export const brickBond=`
   float abrasion=.45*(dust-.5)+.391*(sand-.5)+.375*(grit.r-.5)+.264*(grainMap.r-.5);
   float speck=1.-.32*loss*(1.-recess)*face+abrasion*(.52+.62*age)+age*(.46*salt-.227*(1.-pits));
   float wash=deck?.624+.402*stain+.31*vein:.972-.34*damp+.189*(vein-.5);
+  // Raking light catches the horizontal lip of a bed joint. Filter the
+  // two sides together once a course is less than two pixels high.
+  if(style==6.||style==32.||style==24.){
+   float course=1.-smoothstep(.028,.082,span.y);
+   float vertical=6.2831853*pos.y;
+   float ridge=sin(vertical)*(.163+.121*rough)-.086*cos(vertical);
+   material*=1.+ridge*course;
+  }
   vec2 slopeST=sign(.5-pos)*max(vec2(0.),lip)*.862;
   float height=.0031*dust+.0017*sand;
   float edge=1.;

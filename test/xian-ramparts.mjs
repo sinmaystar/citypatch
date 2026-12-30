@@ -28,6 +28,40 @@ function isolatedWall(){
   ground:data.ground.bind(data),push:data.push.bind(data),trace:data.trace.bind(data)
  })
  verifyWalks(data,world,surface,true)
+ checkArrowWindows(data)
+}
+
+// With the visitor high enough to see the sides, the restored south
+// tower shows 48 openings to the south and nine on each flank. Check
+// the shutter recesses against the unbroken piers in the same mesh.
+function checkArrowWindows(data){
+ const root=new Group(),tiles=new Map()
+ for(const [key,pieces] of data.ramparts.tiles){
+  const south=pieces.filter(p=>p.kind==='tower'&&p.role==='archers'&&p.side==='S')
+  if(south.length)tiles.set(key,south)
+ }
+ drawRamparts(root,{ramparts:{tiles}},{x:-256,z:768},2,{})
+ const opaque=root.children.filter(m=>!m.material.transparent)
+ const deck=data.surface(-63,910)
+ const cast=(x,h,z,dx,dz)=>{
+  const ray=new Raycaster(new Vector3(x,deck+h,z),new Vector3(dx,0,dz),0,5)
+  return ray.intersectObjects(opaque)[0]?.distance
+ }
+ for(const h of [2.73,5.83,8.87,11.93]){
+  const front=x=>cast(x,h,920,0,-1)
+  for(let i=0;i<12;i++){
+   const x=-63+(i-5.5)*3.385
+   assert.ok(front(x)-front(x+1.27)>.42,'filled aperture at '+[x,h])
+  }
+  for(const s of [-1,1]){
+   const side=z=>cast(-63+s*25,h,z,-s,0)
+   for(const z of [905.98,909.86,913.75]){
+    const reveal=side(z)-side(z+1.42)
+    assert.ok(h<3?Math.abs(reveal)<.02:reveal>.42,'side aperture at '+[s,h,z])
+   }
+  }
+ }
+ for(const m of root.children)m.geometry.dispose()
 }
 
 function verifyWalks(data,world,surface,isolated=false){

@@ -22,6 +22,14 @@ In the 960 × 530 daylight image linked below, the six bases fall near row 437 a
 
 The light granite platform sits about 35 cm above the path. Three low steps wrap around it. The two side flights, clipped hedges, grilles, notice board and trees follow the visible groups in the daylight and evening views. Their heights and planting are estimates. The rectangle near (−23, 1040) lies on the east lawn. The strip west of the wall near (−123, 940) carries trees. These two shapes in the footprint data have no building labels. The model leaves both open to the sky.
 
+## The arrow tower
+
+[The archive of the city wall](https://www.weibo.com/ttarticle/p/show?id=2309405133920718160071) records the 2014 reconstruction and 66 openings. Count 48 on the south face and nine at either end. The [conservation plan](https://www.chinanews.com/cul/2012/10-10/4237657.shtml) describes a lightweight reconstruction. The pale brick facing and the darker, weathered curtain have different finishes in the model.
+
+In the visitor's photograph looking up from the outer court, the 12 openings in each row fall about 67, 69, 72 and 75 pixels apart from top to bottom in the 1280 × 960 image. Their dark interiors cover about 32 to 36 percent of that interval. Allowing for the two margins gives 13 intervals across the face. We use the existing 44 m tower width and an estimated shutter recess of 57 cm. There is no measured section through the openings.
+
+To see the woodwork on the back, enter the inner court and turn south. The [concert stage](https://www.sohu.com/a/883825531_121443915) has movable steps. The daily route keeps that part of the court clear.
+
 ## Visual checks
 
 The [daylight view from the south](https://github.com/66SHUN66/china-anime-pilgrimage-map/blob/bc04a2e405992c28894214f9617f4e4a3f4b1248/assets/img/bld_xian_real.jpg) shows both sides of the moat. Compare the gate, the angled stone banks and the open lawns. Start at X −69, Z 1141, about 70 m above the square. Face 1.7° east of north and tilt down 17.6°. At 850 × 469 use a 64.6° horizontal field of view. The viewpoint comes from a perspective fit to the gate and two sets of road arches. The fit cannot establish exact dimensions or a capture date.

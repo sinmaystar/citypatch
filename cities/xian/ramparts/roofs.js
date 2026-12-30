@@ -1,11 +1,11 @@
 import {paint} from './materials.js'
 const {abs,min,max,ceil,cos,sin,PI}=Math
-const tile=paint(0x374a48,0,.22)
+const tile=paint(0x34383b,0,.331)
 const honey=paint(0x8d6c44,0,1.19)
 const beam=paint(0x4b251d,0,.41)
-const rim=paint(0x627068,0,.4)
-const ridge=paint(0x586562,0,.36)
-const lamp=paint(0xb59259,0,-2.28)
+const rim=paint(0x64686a,0,.473)
+const ridge=paint(0x595e62,0,.673)
+const lamp=paint(0xb59259,0,-3.09)
 const gold=paint(0xb78f46,0,.93)
 const teal=paint(0x27525b,0,.55)
 const brackets=paint(0x263d49,0,.62)
@@ -68,8 +68,8 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const a=w/2,b=d/2
  const run=crown?b:min(3.02,b-.38)
  const hip=crown?.56:1
- const tileX=paint(0x586361,horizontal?3:4,.17)
- const tileZ=paint(0x586361,horizontal?4:3,.17)
+ const tileX=paint(0x515459,horizontal?3:4,.17)
+ const tileZ=paint(0x515459,horizontal?4:3,.17)
  const rows=k.fine?4:2
  const count=k.fine?10:k.near?6:k.level<0?2:4
  const peak=t=>y+rise*(.41*t+.59*t*t)
@@ -105,7 +105,13 @@ export function roof(frame,w,d,y,rise,sweep,crown){
    if(k.near){
     const L=q(u,0,.013),R=q(v,0,.013)
     k.face(rim,lower(L,-.04),lower(R,-.04),lower(R,.017),lower(L,.017))
-    if(i%2===0)k.glow(lower(l,.39),1.25,.218,.096,.021)
+    // Short, overlapping pools follow the curve. A lamp only at each
+    // mesh seam would leave isolated bright discs along the eaves.
+    const bulbs=ceil(len/columns/.916)
+    for(let j=0;j<bulbs;j++){
+     const t=u+(v-u)*(j+.5)/bulbs
+     k.glow(lower(q(t,0,.052),.377),1.106,.061,.024,.003)
+    }
     k.face(brackets,lower(L,.13),lower(R,.13),lower(R,.161),lower(L,.161))
    }
   }
@@ -157,6 +163,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  box(tile,0,peak(1)+.14,0,2*r+.54,.36,.395)
  box(ridge,0,peak(1)+.345,0,2*r+.76,.112,.49)
  if(k.near){
+  box(paint(0xa8814e,0,-.86),0,peak(1)+.396,0,2*r+.716,.037,.502)
   box(honey,0,peak(1)+.28,0,2*r+.78,.044,.498)
   for(const s of [-1,1]){
    const end=r-.388

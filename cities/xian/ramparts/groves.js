@@ -20,7 +20,7 @@ export function gatePark(data,grade){
  const trees=[]
  const draw=random(1411195)
  function plant(x,z,kind,h,y,width=1){
-  const tint=[.84+.13*draw(),.947+.16*draw(),.825+.15*draw()]
+  const tint=[.89+.124*draw(),1.29+.287*draw(),.423+.147*draw()]
   trees.push({x,y,z,kind,h,width,tint})
  }
  for(const [x,z,kind,h] of gate){

@@ -2,9 +2,9 @@ import {paint} from './materials.js'
 
 const {PI,sin,cos,hypot,min}=Math
 const light=paint(0xe2d7c1,2,.216),foot=paint(0xb3a990,5,.164)
-const bronze=paint(0x544e43,10,.187),dark=paint(0x403b33,10,.146)
+const bronze=paint(0x6c5940,10,.088),dark=paint(0x403b33,10,.146)
 const gilt=paint(0xb8975d,10,1.63),ridge=paint(0x8b7445,10,.904)
-const lamp=paint(0xb9ad99,0,-1.52)
+const lamp=paint(0x80755f,0,-1.47)
 const bird=paint(0x92723d,10,2.08),plume=paint(0xb79158,10,2.32)
 
 // Two groups of three Zhuque lantern columns. The ground contacts
@@ -27,31 +27,35 @@ export function standards(data,place,grade){
 function tracery(k,p){
  const width=PI*.283,height=1.59
  const at=(x,y,r)=>p(r*sin(x/.566),.687+y,r*cos(x/.566))
- function strip(x,y,steps,curve){
+ function strip(x,y,steps,curve,lift=0,tone=bronze){
   let prev
   for(let i=0;i<=steps;i++){
    const t=i/steps,[a,b,w]=curve(t),[u,v]=curve(t+.001)
    const f=w/hypot(u-a,v-b),du=f*(v-b),dv=f*(a-u)
-   const point=(s,r)=>at(x+a+s*du,y+b+s*dv,r)
+   const point=(s,r)=>at(x+a+s*du,y+b+s*dv,r+lift)
    const row=[point(-1,.592),point(1,.592),point(1,.548),point(-1,.548)]
    if(prev){
-    k.face(bronze,prev[0],prev[1],row[1],row[0])
-    if(k.fine)for(const j of [0,1])k.face(j?ridge:dark,prev[j],prev[3-j],row[3-j],row[j])
+    k.face(tone,prev[0],prev[1],row[1],row[0])
+    if(k.fine&&lift<.02)for(const j of [0,1])k.face(j?ridge:dark,prev[j],prev[3-j],row[3-j],row[j])
    }
    prev=row
   }
  }
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
   const x=i*width,y=j*height
-  strip(x,y,k.fine?14:7,t=>[width*(.5+.26*sin(t*2*PI)),t*height,.044+.024*sin(PI*t)**2])
+  strip(x,y,k.fine?14:7,t=>[width*(.5+.26*sin(t*2*PI)),t*height,.053+.029*sin(PI*t)**2])
   for(const s of [-1,1]){
    const u=x+width*(.5-s*.204),v=y+height*(.5-s*.24)
-   strip(u,v,k.fine?17:10,t=>{
+   strip(u,v,k.fine?18:10,t=>{
     const theta=2*PI*t,r=.344-.271*t
-    return [s*r*cos(theta),s*r*sin(theta)*1.14,.046-.029*t]
-   })
+    return [s*r*cos(theta),s*r*sin(theta)*1.14,.059-.024*t]
+   },.008)
    if(k.fine)for(const edge of [-1,1]){
-    strip(u,v,6,t=>[s*(.281*t-.109),s*edge*(.173*t+.043),.048*sin(t*PI)+.002])
+    strip(u,v,6,t=>[s*(.281*t-.109),s*edge*(.173*t+.043),.054*sin(t*PI)+.002],.023,ridge)
+    // Narrow vanes following the scrolls link the four vertical panels.
+    const d=x+width*(s<0?.935:.065)
+    strip(d,y,9,t=>[edge*.086*sin(PI*t),height*(j%2?.5:0)+.794*t,.029],.028,dark)
+    strip(d,y,9,t=>[edge*.103*sin(PI*t),height*(j%2?0:.5)+.794*t,.031],.022,ridge)
    }
   }
  }
@@ -126,8 +130,8 @@ export function column(k,{x,y,z}){
    k.rod(dark,at(.219),at(.294),.094,.083,7)
    k.rod(lamp,at(.295),at(.303),.079,.009,7)
   }
-  for(let i=0;i<5;i++)k.glow(p(.541*s,1.37+1.961*i,.37),1.934,.163,.066,.016)
+  for(let i=0;i<8;i++)k.glow(p(.541*s,1.176+1.235*i,.37),1.95,.056,.021,.005)
  }
- k.glow(p(0,11.364,.54),1.693,.439,.238,.084)
- k.glow(p(0,.042,0),-5.8,.576,.265,.055)
+ k.glow(p(0,11.364,.54),1.513,.218,.119,.046)
+ k.glow(p(0,.042,0),-5.49,.465,.202,.047)
 }

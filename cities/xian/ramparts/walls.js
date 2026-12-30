@@ -5,7 +5,7 @@ import {tablet} from './tablet.js'
 
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
-const brick=paint(0x868586,6,.11),base=paint(0x9b9994,5,.18),stone=paint(0x918f8b,1,.13)
+const brick=paint(0xaca192,6,.176),base=paint(0xb4ad9e,5,.235),stone=paint(0x918f8b,1,.13)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
@@ -171,13 +171,13 @@ function vault(k,data,{points,arch}){
   k.face(plinth,q(x,-15,0),q(x,-15,frontFace),q(x,end,frontFace),q(x,start,0),.78,falloff)
   k.face(iron,q(x,sill-.174,0),q(x,sill-.174,frontFace),q(x,sill-.08,frontFace),q(x,sill-.08,0))
   for(let z=2.35;z<frontFace;z+=4.55){
-   k.glow(q(x*.921,sill-.18,z),.78)
+   k.glow(q(x*.921,sill-.18,z),.728,.157,.085,.043)
    k.face(lamp,q(x,sill-.24,z-.35),q(x,sill-.24,z+.35),q(x,sill-.121,z+.35),q(x,sill-.121,z-.35))
   }
  }
  // Carry the running distance over the curve so the lining keeps its
  // bond at the crown. The same distance indexes the radial rings.
- const lining=paint(0x686663,25),ring=paint(0x8b8986,24)
+ const lining=paint(0x686663,25),ring=paint(0xa29a8b,24)
  const band=min(.929,(arch.halfPier??1)-.038)
  const rings=round(band/.31)
  const step=k.near?.032:0
@@ -419,8 +419,8 @@ function cloudEnd(k,p,dir,beam,height,scale){
 export function drawbridge(k,y){
  const foot=(u,h,z=0)=>[-63+u,y+h,980+z]
  const p=(u,h,z=0)=>foot(u,h+1.19,z)
- const grey=paint(0x404457,9,.357)
- const timber=paint(0x363b50,8,.246)
+ const grey=paint(0x494e62,9,.414)
+ const timber=paint(0x424966,8,.35)
  k.glow(foot(0,.13,1),-4.4,.271,.133,.037)
  for(const [h,w] of [[7.71,14],[10.72,15.8]]){
   k.box(timber,...p(0,h),w,.717,.63)

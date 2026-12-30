@@ -1,5 +1,6 @@
+import {ShapeUtils,Vector2} from 'three'
 import {paint} from '../../heritage/finishes.js'
-import {cap,side,frame} from '../../zhonglou/architecture.js'
+import {side,frame} from '../../zhonglou/architecture.js'
 import {west,paper} from '../print.js'
 import {windows,pipe,utility,fittings} from './hardware.js'
 import {entrance,washing} from '../xiaopi/doors.js'
@@ -10,6 +11,7 @@ const parapet=paint(0xb9b3a8,.161,west.stucco,.16)
 const lintel=paint(0x968e80,.18,west.stucco,.12)
 const concrete=paint(0xb7b7b0,.19,west.stucco,.17)
 const tar=paint(0x817c79,.19,west.stucco,.21)
+const sheet=paint(0x607e9a,.184,paper.shutter,.394)
 const opening=paint(0x55606b,.187,west.glazing,.399)
 const bronze=paint(0x716146,.129,0,.67)
 const blue=paint(0x42638b,.257,0,.47)
@@ -83,10 +85,17 @@ function passage(batch,home,site,detail,step){
   near.rod([u,1.73,.112],[u,lintel,.046],.021,iron,4,.021,false)
 }
 
-function cover(batch,y,pts,top){
-  const ring=[]
-  for(let i=0;i<pts.length;i+=2)ring.push([pts[i],pts[i+1]])
-  cap(frame(batch,0,y,0),ring,top,tar)
+// Scale the roof finish in metres across the whole block. A
+// separate square per triangle stretches into fans at the corners.
+function cover(batch,y,pts,top,finish=tar){
+  const g=frame(batch,0,y,0),ring=[]
+  for(let i=0;i<pts.length;i+=2)ring.push(new Vector2(pts[i],pts[i+1]))
+  for(const [i,j,k] of ShapeUtils.triangulateShape(ring,[])){
+    const a=ring[i],b=ring[j],c=ring[k]
+    const scale=finish===sheet?.48:.284
+    g.quad(finish,[a.x,top,a.y],[b.x,top,b.y],[c.x,top,c.y],[c.x,top,c.y],
+      [a.x*scale,a.y*scale,b.x*scale,b.y*scale,c.x*scale,c.y*scale,c.x*scale,c.y*scale])
+  }
 }
 
 // The tiled bay projects ahead of the adjoining kitchen. Its shallow
@@ -237,7 +246,7 @@ function building(batch,home,detail,lights){
 
 export function drawWest(batch,homes,lights,detail){
   for(const home of homes){
-    cover(batch,home.y,home.pts,home.h)
+    cover(batch,home.y,home.pts,home.h,home.sheet?sheet:tar)
     if(home.row){
       cover(batch,home.y,home.podium.pts,home.podium.h)
       for(const bay of home.corners??[])cover(batch,home.y,bay.pts,bay.h)

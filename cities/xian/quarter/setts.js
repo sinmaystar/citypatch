@@ -86,14 +86,18 @@ export function paving(root,data,lanes,u){
     const {length,inner,outer,id}=lane
     const count=Math.ceil(length/2.8)
     const cuts=lane.cuts??Array.from({length:count+1},(_,i)=>i*length/count)
-    const restrained=id==='xiaopi'||id==='northCourt'||id==='dapi'||id==='yard'
+    const restrained=id==='xiaopi'||id==='xuexi'||id==='northCourt'||id==='dapi'||id==='yard'
     const grey=id==='guangji'||restrained
     const stone=grey?0x747472:id==='lane'?0x999389:0x81776f
     // Smaller grey setts in the lane and lighter flags at shop doors.
     const scale=restrained?1.191:grey?1.57:1
     function p(t,v,lift=0){
       if(lane.apron&&v===outer)v+=lane.apron(t)
-      const inset=t===0?lane.enter:t>=length-.0001?lane.exit:0
+      // At the right-angle turns of Xiaoxuexi a mitre can be
+      // longer than the first flagstone. Distribute the skew over
+      // the whole run so the inside edge never doubles back.
+      const inset=id==='xuexi'?lane.enter+(lane.exit-lane.enter)*t/length:
+        t===0?lane.enter:t>=length-.0001?lane.exit:0
       const [x,z]=lane.at(t+v*(inset??0),v)
       // A negative third coordinate selects the quieter colour
       // range of the residential flagstones without a separate batch.

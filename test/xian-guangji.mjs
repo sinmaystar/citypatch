@@ -9,6 +9,7 @@ import {layer} from '../cities/xian/layers/urban-roads.js'
 import {laneOffset} from '../plugins/road-transit/lanes.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 import trades from '../cities/xian/quarter/trades.json' with {type:'json'}
+import xuexi from '../cities/xian/quarter/xuexi.json' with {type:'json'}
 import xiao from '../cities/xian/quarter/xiaopi/names.json' with {type:'json'}
 import titles from '../cities/xian/quarter/guangji/inscriptions.json' with {type:'json'}
 import {drawBlocks} from '../cities/xian/blocks/view.js'
@@ -232,6 +233,39 @@ for(const rain of [0,.72]){
   assert.ok(walking,'Missing shoppers at rain '+rain)
 }
 
+// A vehicle following the original dog-legs needs space to turn at
+// the shared nodes. Connect consecutive perpendicular offsets and
+// run the actual body along both sides of each bend. The fitted
+// carriageway here is 3.99 m wide on the integrated road survey.
+const bends=data.ways.find(f=>f.type===18&&f.name===xuexi.street)
+const doglegs=[-1175.25,-415.75,-1176.875,-390,-1182.25,-390.125,-1185.5,-386.5,
+  -1192,-386.125,-1193.375,-367.125,-1191.5,-365.25,-1192.5,-350.375,-1201.625,-350.625,-1202.25,-304.75]
+assert.deepEqual([...bends.pts.slice(0,doglegs.length)],doglegs)
+function around(side,d,p){
+  const route=[]
+  for(let i=2;i<p.length;i+=2){
+    const dx=p[i]-p[i-2],dz=p[i+1]-p[i-1]
+    const r=side*d/Math.hypot(dx,dz)
+    route.push([p[i-2]-dz*r,p[i-1]+dx*r],[p[i]-dz*r,p[i+1]+dx*r])
+  }
+  return route
+}
+for(const side of [-1,1]){
+  travel(around(side,3.99/4,doglegs),1.09,3.412)
+  travel(around(side,3.99/2-.18,doglegs),.415,1.86)
+  travel(around(side,2.22,doglegs),.38)
+}
+const sidePaths=data.quarter.paths.filter(s=>s.street===xuexi.street)
+for(const path of sidePaths)travel([path.from,path.to],.375,1.86)
+const grill=platforms.flatMap(t=>t.shops??[]).find(s=>s.street===xuexi.street&&s.kitchen)
+assert.ok(grill&&Math.hypot(grill.x+1170.3,grill.z+410.2)<1,'Grill by the Miaohou Street junction')
+named.push(grill)
+const corners=platforms.flatMap(t=>t.rows??[]).flatMap(h=>h.stores).filter(s=>s.streetPlate)
+assert.equal(corners.length,2)
+for(const h of platforms.flatMap(t=>t.rows??[])){
+  for(const s of h.stores.filter(s=>s.rail))assert.ok(s.y+s.rail.y<h.y+h.h,'Unattached drying rail at '+[s.x,s.z])
+}
+
 // The residential lane runs from North Guangji east to Maixian Street.
 // In the fitted survey the 3.48 m carriageway has two walking strips.
 const alley=data.ways.find(f=>f.type===18&&f.name===xiao.street)
@@ -337,6 +371,21 @@ for(const level of [-2,-1,0,1,2]){
       assert.ok(Math.abs(top-y)<.025,'Road surface mismatch at '+[level,z])
     }
   }
+  if(level>=0){
+    // A square-cut paving strip used to fold back on itself on the
+    // inside of the first bend. A foot should find just one surface.
+    const x=-1179.912,z=-393.077,y=floor(x,z)
+    const down=new Raycaster(new Vector3(x,y+.116,z),new Vector3(0,-1,0),0,.286)
+    const hits=down.intersectObject(street).filter(hit=>hit.object.geometry.attributes.joint)
+    assert.equal(hits.length,1,'Folded pavement at '+[level,x,z])
+    assert.ok(Math.abs(hits[0].point.y-y)<.022)
+  }
+  if(level===2)for(const s of corners){
+    const [x,z]=position(face(s,0),.838-s.w,1.586)
+    const hit=ray(x,s.y+2.39,z,Math.sin(s.angle),0,-Math.cos(s.angle),1.582)
+    assert.equal(hit?.object.geometry.attributes.inlay?.getX(hit.face.a),guangji.dapi,'Missing turning sign at '+[x,z])
+    assert.ok(hit.uv.y<-.887)
+  }
   if(level===2)for(const shop of stores.filter(s=>s.post?.plate)){
     const {angle,post:{u,v}}=shop
     for(const side of [-1,1]){
@@ -427,4 +476,4 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(Math.abs(roof(-794,z)-data.ground(-794,z))<.06,'Roof and collision disagree at '+[level,z])
   }
 }
-console.log('North Guangji Street, Dapiyuan, Xiaopiyuan, the two gateways, covered passages, shoppers, scooters and roofs')
+console.log('North Guangji Street, Dapiyuan, Xiaopiyuan, Xiaoxuexi, the two gateways, covered passages, shoppers, scooters and roofs')

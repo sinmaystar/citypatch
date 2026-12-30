@@ -180,10 +180,22 @@ export function fittings(g,s){
   const {w,counter,lintel,shade,seed}=s
   if(s.insulator){
     const {u,y}=s.insulator
+    // A low shop carries its service drop on a steel mast clamped
+    // to the lintel. On a two-storey facade it fixes to the wall.
+    if(!s.upper){
+      g.rod([u,s.h-.287,.109],[u,y+.104,.109],.047,steel,6)
+      for(const h of [s.h-.246,s.h+.084])g.box(u,h,.088,.15,.092,.187,iron)
+    }
     g.box(u,y-.173,.12,.113,.334,.232,iron)
     g.rod([u,y,.098],[u,y,.759],.034,steel,5)
     g.rod([u,y-.134,.157],[u,y,.535],.021,rust,3,.021,false)
     g.rod([u,y,.658],[u,y,.759],.078,dark,5)
+  }
+  if(s.streetPlate){
+    const plate=paint(0xffffff,.427,guangji.dapi,.364)
+    const x=.838-w
+    g.box(x,2.27,.172,1.308,.268,.054,rim)
+    g.wall(x-.647,2.28,x+.647,2.532,.201,plate,[.004,-.997,.758,-.887])
   }
   if(s.number){
     const plate=paint(0xffffff,.451,guangji.lane,.316)

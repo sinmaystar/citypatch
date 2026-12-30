@@ -1,3 +1,4 @@
+import xuexi from '../xuexi.json' with {type:'json'}
 import dapi from '../dapi/names.json' with {type:'json'}
 import lane from '../xiaopi/names.json' with {type:'json'}
 import text from './inscriptions.json' with {type:'json'}
@@ -205,7 +206,10 @@ export function lettering(kit,paper){
     frame('#e7b86f',5,y+5,310,73,6,2)
     mark(title,'#f9d699',24,y+14,272,54,true)
   }
-  rect('#144531',0,283,320,37)
+  rect('#174670',0,283,320,37)
+  frame('#f4f5f1',3,285,236,33,3,1.5)
+  mark(xuexi.street,'#f4f6fd',14,287,107,29,false)
+  mark(xuexi.roman,'#e5eaf3',126,293,106,16,false)
   store(paper.dapi,11)
   produce(kit)
   store(paper.goods,14)

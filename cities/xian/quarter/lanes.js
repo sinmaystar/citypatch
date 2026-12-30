@@ -9,6 +9,7 @@ import {distribution} from './guangji/utility.js'
 import {residentialYard} from './dapi/yard.js'
 import {dapiCourt} from './dapi/court.js'
 import {northCourt} from './xiaopi/courts.js'
+import xuexi from './xuexi.json' with {type:'json'}
 import {installPiyuan,piyuanStreet} from './piyuan.js'
 import {shoppers} from './guangji/shoppers.js'
 import {oldStreet,installRows} from './guangji/rows.js'
@@ -38,7 +39,7 @@ const entrances=[
 ]
 const approach=(x,z,r)=>entrances.some(([a,b,d])=>(x-a)**2+(z-b)**2<(r+d)**2)
 const crossings={beiyuan:[203,207,216,260,302,346,369,414,433,465],sajin:[409,538,582,715,740,805,936,953]}
-const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101,xiaopi:.087,northCourt:.103,yard:.083}
+const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101,xiaopi:.087,xuexi:.087,northCourt:.103,yard:.083}
 
 // Use the same mitres and lowered kerbs for the mesh and walking surface.
 // Each kiosk spans a 2.5 m frontage. Carry the apron up to its wheels.
@@ -323,6 +324,13 @@ export function marketPlan(data,q){
   const axis=roads.map(f=>['guangji',f.h/2,9.44,f.pts])
   const alleyRoad=piyuanStreet(data)
   const dapi=piyuanStreet(data,streets.dapi)
+  const bends=data.ways.find(f=>f.type===18&&f.name===xuexi.street)
+  // Begin the apron on the south side of Miaohou Street and keep the
+  // two dog-legs. The road survey continues well beyond the last bend.
+  const p=bends.pts.slice(0,20)
+  p[0]=-1175.445
+  p[1]=-412.661
+  axis.push(['xuexi',bends.h/2,3.74,p])
   axis.push(['dapi',dapi.h/2,10.22,dapi.pts])
   axis.push(['xiaopi',alleyRoad.h/2,4.01,alleyRoad.pts])
   axis.push(['northCourt',2.88,18.51,[-625.866,-666.63,-513.31,-666.63]])
@@ -334,7 +342,7 @@ export function marketPlan(data,q){
   northCourt(data,q)
   dapiCourt(data,q)
   residentialYard(data,q)
-  const [local,market]=installPiyuan(data,q,alleyRoad,dapi)
+  const [local,market]=installPiyuan(data,q,alleyRoad,dapi,bends)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)

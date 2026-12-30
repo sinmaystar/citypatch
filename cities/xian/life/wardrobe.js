@@ -1,9 +1,9 @@
 import {BufferAttribute,Color,MathUtils,Vector3} from 'three'
 import {random,tau} from '../../../src/engine/sampling.js'
 import {extraLayers,outerwear,coatShadow} from './outerwear.js'
+import {head} from './head.js'
 import {walkMesh} from '../../../src/models/people/model.js'
 import {railHand} from '../../../src/models/people/hands.js'
-import {fabricDepth} from '../../../src/models/people/tailoring.js'
 
 const {sin,cos,abs,sign,PI}=Math
 const {smoothstep:S}=MathUtils
@@ -88,7 +88,8 @@ export function dress(actor,season=0){
   palette[35]=+(rand()<(cut.specs??0))
   palette[46]=body.height/body.width
   palette[47]=+body.fitted
-  palette[48]=rand()<.36?1:0
+  const part=rand()
+  palette[48]=part<.24?1:part<.432?2:0
   palette[49]=style===1||style===16?Math.floor(rand()*3):0
   palette[50]=rand()*2-1
   palette[51]=rand()*2-1
@@ -145,59 +146,6 @@ function windbreaker({set,loft,middle,surface}){
   }
 }
 
-// Rings are in millimetres at the heights of the brow, eyelids, cheeks,
-// lips and jaw of the close portrait. Project the brows and lids onto
-// this lower-resolution surface so they stay on the face in profile.
-function profile(b,style,fitted){
-  const {set,surface,loft,ell}=b
-  set(1)
-  const start=b.idx.length
-  const rings=[[99,31,36,43],[79,57,66,71],[49,71,87,89],[16,74,93,92],[5,74,89,94],
-    [-8,74,90,91],[-19,75,93,86],[-31,74,96,81],[-44,73,95,73],[-58,67,99,58],
-    [-68,62,103,39],[-79,57,99,22],[-93,50,96,-4],[-104,41,95,-24],
-    [-113,31,87,-43],[-117,0,63,-63]]
-  const soft=(x,r)=>Math.exp(-((x/r)**2))
-  const levels=[0,1,2,3,5,7,9,11,12,14,15]
-  surface(1,14,levels.length,(u,t,i,j)=>{
-    const [h,r,front,back]=rings[levels[j]]
-    const a=tau*u,c=cos(a),x=r*sin(a)
-    const z=.5*(back-front+(front+back)*sign(c)*abs(c)**.817)
-    const socket=c<0?soft(abs(x)-32,23)*soft(h,12):0
-    const shade=.873-.381*socket-.174*S(h,31,67)-.157*S(-h,72,104)
-    return [.001*x,.001*h,.001*z+.009*socket,shade]
-  })
-  const depth=fabricDepth(b,start)
-  for(const side of [-1,1]){
-    ell([1,.769,0xffe2dc],.075*side,-.015,.001,.013,.024,.014,7)
-    for(const brow of [true,false]){
-      surface([0,1,brow?0x49332c:0x381f1b],6,2,(u,t)=>{
-        const x=.033*side+(u-.5)*(brow?.04:.023),arch=sin(u*PI)
-        const y=(brow?.013:-.0024)+.0017*arch+(t-.5)*arch**.69*(brow?.004:.0078)
-        return [x,y,depth(x,y)-.0013,brow?1-.25*arch:1+9*S(abs(u-.5),.17,.381)]
-      },false)
-    }
-  }
-  surface([1,1,0xbc7c77],10,3,(u,t)=>{
-    const x=(u-.5)*.048,y=(fitted?-.068:-.071)+(t-.5)*.008*sin(PI*u)
-    return [x,y,depth(x,y)-.0011,.217+1.31*abs(t-.5)]
-  },false)
-  loft(1,[[.012,.007,.008],[-.019,.009,.017],[-.032,.012,.024],[-.038,.016,.023],
-    [-.044,.017,.015,0,0,.671],[-.048,.007,.008,0,0,.53]],0,0,-.09,8)
-  const combed=style===0||style===7
-  surface(2,16,7,(u,t)=>{
-    const a=tau*u,c=cos(a),edge=(combed?.929:fitted?.981:1.067)+.026*sin(4*a+.71)
-    const phi=Math.min(t*1.125,1)*(edge+(1.542-edge)*S(c,-.897,-.26)+.718*S(c,.019,.747))
-    const w=sin(phi)*(1-.123*S(t,.909,1))
-    return [.083*sin(a)*w,.013+.111*cos(phi),.006+.112*c*w,.94+.137*cos(11*a)]
-  })
-  if(style===3)ell(2,0,-.039,.069,.087,.13,.077,15)
-  else if(fitted)ell(14,.005,-.083,.137,.029,.121,.034,10)
-  if(style===2||style===22){
-    loft(7,[[.147,0],[.143,.058],[.111,.089,.102],[.051,.094,.107]],0,0,0,20)
-    ell(7,0,.051,-.087,.092,.008,.099,14)
-  }
-}
-
 function palms({set,loft,ell,rod},style){
   for(const s of [-1,1]){
     if(style===23){
@@ -247,43 +195,12 @@ function satchel({set,surface,loft,box,middle}){
   box([10,1.33,0xffffff],-.054,.177,.251,.141,.005,.008,.008,0,.024)
 }
 
-function layers({set,surface,ell,middle},fitted){
-  set(1)
-  const n=middle?12:33,h=middle?4:9
-  const fringe=(s,t,ripple=0)=>{
-    const a=(s-.5)*2.263-.271*(1-t),lift=sin(t*PI)
-    const part=.026*Math.exp(-(((s-.256)/.081)**2))
-    const end=.034+part+.011*cos(5.2*s)+.0027*sin(21*s)
-    const y=.108+(end-.108)*t
-    const w=.048+.038*sin(t*1.733)+.003*lift
-    const r=.051+.051*sin(t*1.71)+.002*lift
-    return [w*sin(a),y,-(r+ripple)*cos(a),.913+.136*sin(27.2*s),undefined,.031+.22*s,t]
-  }
-  surface(11,n,h,(u,t)=>fringe(1-u,t),false)
-  if(!middle)for(let i=0;i<15;i++){
-    const stop=.947+.118*sin(i*3.66)
-    surface(11,2,6,(u,t)=>fringe(.081+.055*i+.051*(1-u)*(1-.86*t),.244+t*(stop-.244),.0022),false)
-  }
-  if(!fitted)return
-  ell(13,.004,.033,.121,.042,.041,.038,14)
-  surface(12,n+4,h+2,(u,t)=>{
-    const a=(u-.5)*(3.507+.476*S(t,.572,1))
-    const s=sin(a),c=cos(a)
-    const curl=.0041*sin(12*a+3*t)*S(t,.36,.78)
-    const radius=.021+.074*sin(t*2.36+.211)+curl
-    const edge=.019*cos(7*a)-.041*S(abs(a),1.193,2)
-    return [(radius+.007*sin(t*6.17))*s,.093-(.251+edge)*t,.01+(.023+radius)*c-.013*t,
-      .876+curl*38-.34*t**8,undefined,.124+.192*u,t]
-  },false)
-}
-
 function accessories(b,style,cut,season){
   const {set,rod}=b
   const start=b.pos.length/3
-  if(b.middle){
-    profile(b,style,cut.fitted)
-    palms(b,style)
-  }else if(style!==23&&style!==7&&style!==8){
+  head(b,style,cut.fitted)
+  if(b.middle)palms(b,style)
+  else if(style!==23&&style!==7&&style!==8){
     // The pole and free hand travel in the same outfit. Opening an
     // umbrella must not allocate a second portrait, wardrobe and skeleton.
     set(13)
@@ -291,7 +208,6 @@ function accessories(b,style,cut,season){
     b.ell(1,.017,-.016,.064,.021,.023,.019,11)
   }
   if(cut.specs)frames(b)
-  if([0,1,4,6,12,16,17].includes(style))layers(b,style===1||style===16)
   if(cut.skirt)pleats(b)
   if(cut.satchel)satchel(b)
   if(cut.jacket)windbreaker(b)
@@ -321,12 +237,11 @@ export function garment(style,middle,season=0){
   const geometry=walkMesh(style,middle,style===23?'driver':false,{dress:b=>{start=accessories(b,style,cut,season)}})
   trimHidden(geometry,start,cut,middle,season,style)
   shapeClothing(geometry,style,start,cut,season)
-  if(season)packGarment(geometry)
+  if(season||middle)packGarment(geometry)
   return geometry
 }
 
-// A coat replaces both sleeves and much of the torso. Leave their unused
-// vertices out of the GPU buffers when the shadow proxy is appended.
+// Drop the replaced head or underlayers before appending the shadow proxy.
 function packGarment(geometry){
   const {attributes,index}=geometry
   const map=new Uint32Array(attributes.position.count)
@@ -353,6 +268,9 @@ function packGarment(geometry){
 function trimHidden(geometry,start,cut,middle,season,style){
   const {position:p,swatch:c,jointID:j}=geometry.attributes
   const triangles=geometry.index.array
+  // At a closed tip adjacent rings fan into coincident vertices. Keep
+  // only the triangle with area. Only the middle mesh has no comb motion.
+  const same=(a,b)=>abs(p.getX(a)-p.getX(b))<1e-7&&abs(p.getY(a)-p.getY(b))<1e-7&&abs(p.getZ(a)-p.getZ(b))<1e-7
   let keep=0
   for(let i=0;i<triangles.length;i+=3){
     const k=triangles[i],slot=c.getX(k),joint=j.getX(k)
@@ -368,7 +286,7 @@ function trimHidden(geometry,start,cut,middle,season,style){
         if(joint===1&&style===8&&slot===7)continue
         if((joint===2||joint===3)&&(style===2||style===22||style===23))continue
       }
-      if(middle&&joint===1&&(slot===1||slot===2))continue
+      if(middle&&joint===1&&(slot===1||slot===2||slot===7&&(style===2||style===22)))continue
       if(middle&&(joint===10||joint===11)&&slot===1)continue
       if(cut.jacket&&(joint===8||joint===9)&&slot===1&&
         Math.max(p.getY(k),p.getY(triangles[i+1]),p.getY(triangles[i+2]))>-.475)continue
@@ -379,9 +297,11 @@ function trimHidden(geometry,start,cut,middle,season,style){
       }
       if(cut.skirt&&(joint===2||joint===3)&&p.getY(k)>-.32)continue
     }
+    const a=triangles[i+1],b=triangles[i+2]
+    if(middle&&(same(k,a)||same(a,b)||same(b,k)))continue
     triangles[keep++]=k
-    triangles[keep++]=triangles[i+1]
-    triangles[keep++]=triangles[i+2]
+    triangles[keep++]=a
+    triangles[keep++]=b
   }
   if(keep<triangles.length)geometry.setIndex(new BufferAttribute(triangles.slice(0,keep),1))
 }
@@ -438,6 +358,11 @@ function shapeClothing(geometry,style,start,cut,season){
     }else if(!comb&&joint===11&&slot===2){
       x*=1.19
       z*=1.13
+    }else if(!comb&&joint===0&&slot===1){
+      const shade=S(y,.54,.619)
+      x*=.967
+      z-=.005*shade
+      gain=.86-.236*shade-.129*S(-z,.008,.049)
     }else if(joint===1&&slot===1){
       gain=1-.23*S(-y,.085,.164)
     }else if(joint===0&&(style===7||style===8)&&z<-.09&&(slot===0||slot===7)){

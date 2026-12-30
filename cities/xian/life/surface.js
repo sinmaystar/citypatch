@@ -2,6 +2,7 @@ import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {groundLights,relief as sky} from '../render/roofs.js'
 import {prints,transfers} from './prints.js'
+import {middlePigment} from './head.js'
 import {skinFrame} from '../../../src/models/people/arms.js'
 import {cheeks,relief} from '../../../src/models/people/expression.js'
 import {complexion} from '../../../src/models/actors/rig-portrait-atlas.js'
@@ -27,10 +28,9 @@ ${skinFrame}
 `
 const varyings=`
 varying vec3 rawGarment;
-flat varying vec4 xaDye,xaPart;
+flat varying vec4 xaDye,xaPart,xaFace;
 #ifdef DISTRICT_PORTRAIT
   varying vec2 xaFlow;
-  flat varying vec4 xaFace;
 #endif
 `
 
@@ -51,7 +51,7 @@ const portrait=`
       float cheek=fore*smoothstep(.017,.043,x)*(1.-smoothstep(.007,.026,abs(y+.032)));
       float corner=smoothstep(.009,.02,x)*(1.-smoothstep(.023,.034,x));
       float lip=fore*(1.-smoothstep(.004,.019,abs(y+.069)));
-      transformed.x+=position.x*(.092*shape*bridge+.046*jaw*cheek);
+      transformed.x+=position.x*(.097*shape*bridge+.042*jaw*cheek);
       transformed.z+=(.0032+.0025*shape)*bridge-.0036*jaw*cheek+.003*lip;
       transformed.y+=.0018*shape*bridge+lip*corner*(.0016+.0013*mood-.001*age);
       float speak=palette(3).a*smoothstep(.066,.076,-y)*fore;
@@ -60,8 +60,8 @@ const portrait=`
       vColor.rgb*=vec3(.972,.922,.903)-.031*age;
     }
     if(comb.x< -2.1&&comb.x> -3.2){
-      vColor.rgb*=palette(2).rgb+vec3(.023,.016,.011);
-      transformed.y+=shape*.0019+.0018*mood*(1.-smoothstep(.019,.043,x));
+      vColor.rgb*=.72*palette(2).rgb+vec3(.03,.021,.017);
+      transformed.y+=shape*.0016+.0021*mood*(1.-smoothstep(.019,.043,x))+.0018*jaw*smoothstep(.029,.054,x);
     }
     float blink=palette(0).a;
     if(comb.x== -1.)transformed.z+=.009*smoothstep(.82,.991,blink);
@@ -71,7 +71,7 @@ const portrait=`
       bool lower=comb.x< -1.815&&comb.x> -1.84;
       float height=top?.0083:lower?-.0063:comb.x< -1.996?-.0016:0.;
       float seam=-.0021+.071*dx+comb.y*height;
-      float change=.055+.081*age+.047*mood-19.*xaFace.y;
+      float change=.123+.119*age+.047*mood-19.*xaFace.y+.042*shape;
       float k=mix(change,1.,blink)*(1.-smoothstep(.009,.013,abs(dx)));
       if(top||lower)k*=1.-smoothstep(.46,1.,comb.y);
       float h=mix(y,seam,k);
@@ -90,7 +90,7 @@ const portrait=`
         float lengthChange=jaw*.079+.034*age;
         transformed.x+=tip*tip*(.024*sin(1.417*time-1.6*tip)+.029*shape);
         transformed.y+=tip*lengthChange;
-        transformed.z+=tip*(.013*cos(1.351*time-tip)-.151*bone[1].z);
+        transformed.z+=tip*(.013*cos(1.351*time-tip)+.142*bone[1].z);
       }else if(comb.y>=1.28){
         float edge=smoothstep(1.894,2.226,comb.y);
         vColor.rgb=mix(vColor.rgb,palette(1).rgb,.147*edge*edge);
@@ -124,14 +124,27 @@ const deform=`
     transformed.x*=mix(1.,palette(11).z*(1.004+jaw*(.029+.045*lower)),skull);
     transformed.y*=1.+skull*shape*.024;
     float chin=smoothstep(.014,.121,-position.y)*smoothstep(-.018,.072,-position.z);
-    transformed.y+=chin*(.012+.002*cut.w);
-    if(swatch==11.)transformed.y+=.014*cut.w;
-    if(swatch==12.)transformed.y+=smoothstep(.041,.137,-position.y)*.049*cut.w;
+    transformed.y+=chin*(.009+.0037*cut.w);
+    float mask=1.-smoothstep(.011,.038,abs(position.y+.08));
+    transformed.x*=1.+chin*(.032*shape+.043*cut.w)*mask;
+    transformed.z+=chin*(.0042*jaw-.0024*shape);
+    if(swatch==11.){
+      float ends=1.-smoothstep(.022,.104,position.y);
+      float shortCut=step(1.5,cut.x);
+      float swept=1.-smoothstep(.016,.081,abs(position.x));
+      transformed.y+=ends*(.008*cut.w-.002+shortCut*(.015-.024*swept));
+      transformed.x+=ends*(.004*shape-.005*shortCut)*swept;
+    }
+    if(swatch==12.){
+      float tip=smoothstep(.013,.218,-position.y);
+      transformed.y+=tip*.057*cut.w;
+      transformed.z+=tip*.146*bone[1].z;
+    }
     if(swatch==15.){
       transformed.xz*=1.-.197*smoothstep(.076,.16,length(position.xz))*cut.z;
       if(palette(13).y==0.)transformed=vec3(0.);
     }
-    if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||
+    if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||swatch==7.&&cut.y!=0.||
        swatch==13.&&cut.y!=2.||swatch==14.&&cut.y!=0.)transformed=vec3(0.);
     transformed.z*=mix(1.,.52+.48*palette(11).z,skull);
     transformed*=1.+.109*palette(14).w;
@@ -194,6 +207,13 @@ const tint=`
   rawGarment=position;
   xaPart=vec4((swatch==19.||swatch==20.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
   xaDye=vec4(palette(10).rgb,palette(6).a);
+  #ifndef DISTRICT_PORTRAIT
+    // The face uses the ink channels for blink, speech, brow and expression.
+    if(jointID.x==1.&&swatch==1.){
+      xaFace=vec4(palette(11).xy,outfit<0.?palette(5).a:-1.,palette(11).w);
+      xaDye=vec4(palette(0).a,palette(3).a,palette(2).a,palette(12).z);
+    }
+  #endif
   ${portrait}
 `
 
@@ -211,18 +231,32 @@ const pigment=`
     diffuseColor.rgb=mix(brown,vec3(.487,.424,.382),smoothstep(5.17,5.93,r));
     float wet=1.-smoothstep(.381,1.19,length(iris-vec2(-1.86,2.01)));
     diffuseColor.rgb*=.89-.18*smoothstep(-.002,.002,rawGarment.y);
-    totalEmissiveRadiance+=.538*wet;
+    totalEmissiveRadiance+=.471*wet*(1.-xaNight*.733);
   }else if(surfaceKind==1.){
     float age=xaFace.z,fitted=xaFace.w;
     vec3 q=rawGarment*1000.;
     vec2 uvSkin=(q.xy+vec2(.63,-.53)*q.z)/92.+vec2(age,-age);
     vec4 dermis=texture2D(follicles,uvSkin);
     float sharp=1.-smoothstep(.74,2.61,length(vViewPosition));
-    diffuseColor.rgb*=1.+.28*(dermis.g-.473)-dermis.a*(.116+.204*age);
+    diffuseColor.rgb*=1.+.314*(dermis.g-.473)-dermis.a*(.116+.204*age);
     if(xaPart.y==1.){
       float x=abs(q.x),y=q.y;
       float fore=smoothstep(39.,74.,-q.z);
       ${cheeks}
+      float wing=length(vec2((x-9.1)*.92,(y+41.4)*1.49));
+      float hollow=1.-smoothstep(.97,4.17,wing);
+      float underNose=1.-smoothstep(.3,7.4,abs(y+46.4));
+      diffuseColor.rgb*=1.-fore*(.354*hollow+.131*underNose*(1.-smoothstep(8.,17.,x)));
+      float eye=x-32.7;
+      float lowerLid=1.-smoothstep(.46,2.88,abs(y+7.1-eye*eye*.013));
+      float foldLine=1.-smoothstep(.26,2.11,abs(y-6.42+eye*eye*.017));
+      float orb=1.-smoothstep(6.,16.,abs(eye));
+      diffuseColor.rgb*=1.-fore*orb*((.061+.186*age)*lowerLid+.166*foldLine);
+      float smileLine=1.-smoothstep(.24,4.9,abs(x-17.+(y+42.)*.421));
+      smileLine*=smoothstep(38.,52.,-y)*(1.-smoothstep(59.,83.,-y));
+      float lipTone=1.-smoothstep(.43,4.62,abs(lips.y-3.9));
+      diffuseColor.rgb*=1.-fore*(.237*age*smileLine+.181*lipTone*mouth);
+      diffuseColor.rgb*=1.+fore*vec3(.068,-.058,-.049)*tinge;
       float beardZone=smoothstep(47.,82.,-y)*(1.-smoothstep(111.,127.,-y));
       float growth=beardZone*(1.-fitted)*(1.-mouth)*(.201+.6*age);
       diffuseColor.rgb*=1.-growth*(.116+1.21*dermis.r);
@@ -240,6 +274,8 @@ const pigment=`
     float root=cos(.341*wave+.683*sin(.182*wave));
     diffuseColor.rgb*=1.+.218*root+.181*cos(wave)+.283*(thread.a-.5);
   }
+#else
+  ${middlePigment}
 #endif
 `
 
@@ -249,6 +285,12 @@ const finish=`
   vec4 thread=texture2D(xaTwill,tile);
   ${pigment}
   ${prints}
+  #ifndef DISTRICT_PORTRAIT
+  if(xaPart.x==2.&&xaPart.y==1.){
+    float strand=atan(rawGarment.x,rawGarment.z)*34.+rawGarment.y*45.;
+    diffuseColor.rgb*=1.+.182*sin(strand)+.127*cos(1.87*strand);
+  }
+  #endif
   if(xaPart.x>=3.)diffuseColor.rgb*=1.+.227*(thread.a-.5)+.15*(thread.b-.5);
   totalEmissiveRadiance+=diffuseColor.rgb*(xaLight+xaNight*(vec3(.24,.17,.12)+xaPart.w*vec3(.54,.37,.236)));
 `
@@ -293,7 +335,11 @@ export function fabric(texture,u,layer,detail,shadow,mask){
           material.specularColor=vec3(.012,.009,.007);
           material.specularShininess=24.;
         }
-        if(xaPart.x==2.)material.specularColor=vec3(.009);
+        if(xaPart.x==2.){
+          float glow=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+          material.specularColor=vec3(.022,.019,.018)*(.577+glow);
+          material.specularShininess=26.;
+        }
         if(xaPart.x==3.&&xaDye.a>=9.&&xaDye.a!=10.){
           material.specularColor=vec3(.009+.022*xaWet);
           material.specularShininess=26.+19.*xaWet;

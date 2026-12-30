@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {Matrix4,Scene,Vector3} from 'three'
+import {Matrix4,Ray,Scene,Triangle,Vector3} from 'three'
 import {gait} from '../src/models/actors/rig-gait.js'
 import {crowdBatch,figure} from '../cities/xian/life/batch.js'
 import {gear} from '../cities/xian/life/props.js'
@@ -123,11 +123,42 @@ function costs(distance){
   assert.equal(people,visitors.length)
   return {colour,depth,draws,bytes}
 }
+// Compare a cross-section through both slopes of the nose when the street
+// model takes over. A separate nose cone used to end in a ledge at the cheek.
+function profiles(){
+  const ray=new Ray(),hit=new Vector3(),triangle=new Triangle()
+  const scans=new Map()
+  for(const mesh of scene.children){
+    if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
+    const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
+    const points=[-.01,.01].map(x=>{
+      ray.origin.set(x,-.031,-.24)
+      ray.direction.set(0,0,1)
+      let depth=0
+      for(let i=0;i<drawRange.count;i+=3){
+        const a=index.getX(i)
+        if(jointID.getX(a)!==1||swatch.getX(a)!==1)continue
+        triangle.setFromAttributeAndIndices(position,a,index.getX(i+1),index.getX(i+2))
+        if(ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,hit))depth=Math.max(depth,-hit.z)
+      }
+      assert.ok(depth>.1&&depth<.128,mesh.name+' lost the slope of the nose')
+      return depth
+    })
+    scans.set(mesh.name,points)
+  }
+  return scans
+}
+
 const near=costs(2),meshes=scene.children.length
+const portraits=profiles()
 for(const visitor of visitors)if(visitor.role==='visitor')visitor.umbrella=!visitor.umbrella
 assert.deepEqual(costs(2),near)
 assert.equal(scene.children.length,meshes,'Opening umbrellas allocated new portraits')
 const street=costs(8)
+for(const [name,scan] of profiles()){
+  const close=portraits.get(name)
+  assert.ok(scan.every((d,i)=>Math.abs(d-close[i])<.008),name+' changed profile across the street')
+}
 assert.ok(near.colour>street.colour*4,'No close-up detail')
 assert.ok(near.depth<near.colour*.1,'Portrait detail leaked into street shadows')
 assert.ok(street.depth<street.colour*.5,'Oversized background shadows')

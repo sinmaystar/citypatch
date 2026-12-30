@@ -12,6 +12,7 @@ export function contains(f,x,z){
  let inRing=false
  for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)
    if((a[i+1]>z)!==(a[j+1]>z)&&x<a[i]+(z-a[i+1])*(a[j]-a[i])/(a[j+1]-a[i+1]))inRing=!inRing
+ if(inRing&&f.innerRings)for(const hole of f.innerRings)if(contains(hole,x,z))return false
  return inRing
 }
 // Closest point for a projected line or closed ring. Also used by route
@@ -30,7 +31,27 @@ export function closest(f,x,z,best=Infinity,ring=false,out={}){
   best=d2;out.x=px;out.z=pz;out.f=f;out.d2=best;out.i=i;out.t=t
   hit=true
  }
+ // Return the ring owning the edge so callers can also index its vertices.
+ if(ring&&f.innerRings)for(const hole of f.innerRings){
+  if(!closest(hole,x,z,best,true,out))continue
+  best=out.d2
+  hit=true
+ }
  return hit?out:null
+}
+
+// A courtyard has its own vertical faces. Bridging it to the exterior
+// would introduce a camera obstruction and a collision edge at that seam.
+function traceEdges(a,o,d,bottom,roof,len){
+ for(let u=0,v=a.length-2;u<a.length;v=u,u+=2){
+  const dx=a[u]-a[v],dz=a[u+1]-a[v+1],det=d.x*dz-d.z*dx
+  if(abs(det)<1e-9)continue
+  const sx=a[v]-o.x,sz=a[v+1]-o.z,t=(sx*dz-sz*dx)/det
+  if(t<0||t>=len||o.y+t*d.y<bottom||o.y+t*d.y>roof)continue
+  const along=(sx*d.z-sz*d.x)/det
+  if(along>=0&&along<=1)len=t
+ }
+ return len
 }
 function insert(map,i,j,f){
  const k=key(i,j),items=map.get(k)
@@ -303,15 +324,8 @@ export class Survey{
      const time=((d.y<0?roof:bottom)-o.y)/d.y
      if(time>0&&time<len&&contains(f,o.x+time*d.x,o.z+time*d.z))len=time
     }
-    const a=f.pts
-    for(let u=0,v=a.length-2;u<a.length;v=u,u+=2){
-     const dx=a[u]-a[v],dz=a[u+1]-a[v+1],det=d.x*dz-d.z*dx
-     if(abs(det)<1e-9)continue
-     const sx=a[v]-o.x,sz=a[v+1]-o.z,t=(sx*dz-sz*dx)/det
-     if(t<0||t>=len||o.y+t*d.y<bottom||o.y+t*d.y>roof)continue
-     const along=(sx*d.z-sz*d.x)/det
-     if(along>=0&&along<=1)len=t
-    }
+    len=traceEdges(f.pts,o,d,bottom,roof,len)
+    if(f.innerRings)for(const hole of f.innerRings)len=traceEdges(hole.pts,o,d,bottom,roof,len)
    }
   }
   return len

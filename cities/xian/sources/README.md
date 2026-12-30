@@ -25,6 +25,14 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 区域扩展保留原有主城区测绘。地形覆盖平原、骊山与秦岭北麓，远景山脊只作背景。水位、地表材质和楼层推断属于游戏中的估计，无法据此精确定位住户。扩展数据库与原测绘包一起提供下载。
 
 
+### Night sky
+
+`geo/radiance.json` is a crop of the 2025 annual [NASA Black Marble VJ146A4](https://landweb.modaps.eosdis.nasa.gov/data/userguide/BlackMarbleUserGuide_Collection2.0_20241203.pdf#page=6) observations from VIIRS on NOAA-20. We use the numerical aggregate published by [MZqk](https://github.com/MZqk/nightlights-china/tree/5fbdd497e2b6b6afb1445ede92bbe118ab831ecb) via lightpollutionmap.info. Each integer approximates the mean of the nonzero samples in a 120 arcsecond cell, in nW cm⁻² sr⁻¹. At the survey origin those cells span about 3.07 km east and 3.70 km south. Coordinates start at the northwest corner. Rows run south.
+
+The satellite measures upward light. We use relative intensity to weight scattered light along the view direction, so the glow over the plain can be visible from the mountains. The air profile, hue and cloud response are artistic estimates. This layer has no per-building lighting or hour-by-hour readings.
+
+To verify the crop in the source checkout, install Pillow and pass the pinned repository's `output/中国夜间灯光变化地图.html` to `python3 cities/xian/geo/radiance.py PATH --check`. The extractor verifies the SHA-256 of the 2025 numerical layer before reading any cells. No basemap, labels or artwork are included.
+
 ### Surface cover
 
 Contains modified Copernicus Sentinel data 2025. The six [Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) scenes from 16 June (48SYC, 48SYD, 49SBT, 49SBU, 49SCT and 49SCU) cover the plain and the surrounding ridges. The regional importer uses the [rectified observations](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/src/xian) via Kyrie’s AI Lab. Field boundaries derived from 2024 and 2025 data are credited to Taylor Geospatial, [Fields of The World Global Data 2nd Edition](https://source.coop/ftw/global-data-2e), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

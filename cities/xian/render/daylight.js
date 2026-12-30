@@ -7,6 +7,7 @@ import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
+import {nightAtlas,skyglow} from './skyglow.js'
 import {roofField} from './roofs.js'
 import {calendar} from './climate.js'
 import {streetLife} from '../life/view.js'
@@ -96,6 +97,7 @@ function skyDome(scene,skyMap,u){
       uniform sampler2D skyMap;
       ${clouds}
       ${evening}
+      ${skyglow}
       void main(){
         vec3 d=normalize(viewRay);
         float h=max(0.,d.y);
@@ -150,6 +152,7 @@ function skyDome(scene,skyMap,u){
           vec3 deck=mix(vec3(.453,.565,.75),vec3(1.14,1.221,1.411),shadow);
           sky=mix(sky,deck,valley*stratus*.79);
         }
+        sky+=cityGlow(d,cover);
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>
@@ -210,6 +213,9 @@ export function daylight(scene,renderer,map,touch,software){
   const roofs=roofField(map.data,u)
   const residents=streetLife(scene,map.data,u,software||touch)
   const trains=railTraffic(scene,map.data,u)
+  const atlas=nightAtlas()
+  u.xaRadiance={value:atlas.texture}
+  u.xaLightGrid={value:atlas.axes}
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
   const wet=rain(scene,{...u,cover},'uniform float cover; float rainCeiling(vec2 p){return cover;}',software?6144:16384)
@@ -245,6 +251,19 @@ export function daylight(scene,renderer,map,touch,software){
     const residual=T.MathUtils.smoothstep(altitude,-.177,-.047)*(1-T.MathUtils.smoothstep(altitude,-.019,.043))
     u.sgAir.value.lerp(dusty,.78*warm).lerp(horizon,.59*late).lerp(steel,.81*residual*(1-state.cover))
     u.sgZenith.value.lerp(steel,.66*warm)
+    // The long view over the plain and the first metres of fog must
+    // meet the sky at its lower edge, including when crossing the foothills.
+    if(state.night>.002){
+      const district=atlas.radiance(local.x,local.z)/68
+      const night=state.night*(1-T.MathUtils.smoothstep(altitude,-.164,-.022))
+      const localLight=district*(1-T.MathUtils.smoothstep(u.xaVisitor.value.y,862,1930))
+      const scattered=localLight*night*(.29+.71*state.cover)
+      const air=u.sgAir.value
+      air.multiplyScalar(1-.39*night*(1-Math.min(1,localLight)))
+      air.r+=.022*scattered
+      air.g+=.016*scattered
+      air.b+=.024*scattered
+    }
     scene.fog.color.copy(u.sgAir.value)
     const morning=state.hour<12?Math.exp(-.5*((altitude-.055)/.154)**2):0
     const height=Math.max(0,local.y)

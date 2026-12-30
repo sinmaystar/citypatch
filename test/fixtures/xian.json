@@ -4,7 +4,8 @@
     "test/regional/xian-climate.test.mjs": {},
     "test/regional/xian-terrain.test.mjs": {},
     "test/regional/xian-paving.test.mjs": {},
-    "test/regional/xian-ranges.test.mjs": {}
+    "test/regional/xian-ranges.test.mjs": {},
+    "test/regional/xian-skyglow.test.mjs": {}
   },
   "flight": {
     "test/xian-airport.mjs": {},

@@ -53,7 +53,13 @@ The 41 survey vertices around (−11034, 13503) define the 40,264 m² platform. 
 
 ## Shidai Guangchang
 
-The eastbound sightline from the Gaoxin SkyShuttle platform crosses the bend above the square. OpenStreetMap way 246285613 is a public square. Its centre was covered by a generated 22.5 m block. The model opens the crossing, follows the oval and places trees on the lawn away from the guideway. The radial walks, benches and lower portions of the white cable frame are estimates. The [platform photograph by Takatsuki225](https://github.com/kirklandwaterbot/metro-memory/blob/b99b6310797eab11522fcab559e68455c85f1939/public/images/asia/china/xian-byd/opengraph-image.jpg) shows the masts and upper ties behind the train.
+The eastbound sightline from the Gaoxin SkyShuttle platform crosses the bend above the square. OpenStreetMap way 246285613 is a public square. Its centre was covered by a generated 22.5 m block. The model opens the crossing, follows the oval and places trees on the lawn away from the guideway. The radial walks, benches and lower portions of the white cable frame are estimates. The [platform photograph by Takatsuki225](https://github.com/kirklandwaterbot/metro-memory/blob/b99b6310797eab11522fcab559e68455c85f1939/public/images/asia/china/xian-byd/opengraph-image.jpg) (CC BY 4.0) shows the masts and upper ties behind the train.
+
+In the gaps between masts the photograph shows both broad crowns and
+pointed evergreens. Two pines and a plane tree rise above the lower
+planting. Their species, positions and heights of about 19–21 m are
+estimated. The model keeps them off the footpaths and checks the space
+between their crowns and the tracks.
 
 The rounded glazed corner east of the square is Chongli Wanhui Centre.
 [Way 1015411628](https://www.openstreetmap.org/way/1015411628) fixes the

@@ -17,15 +17,25 @@ function meadow(site){
     roofY:(x,z)=>height(site,x,z)}
   site.yards.push({...garden,w:179,d:121,deck})
   const rails=data.ways.filter(f=>f.left< -7103&&f.right> -7347&&f.top<10377&&f.bottom>10154)
+  // Keep crowns out of the path of trains over the north lawn.
+  function clear(x,z,r){
+    return contains(deck,x,z)&&!data.inside(x,z)&&!rails.some(f=>closest(f,x,z,(f.h*.5+r)**2))
+  }
+  // Taller trees break the skyline beyond the low planting by the track.
+  for(const [u,v,h,kind,width] of [
+    [-51,-13,20,'plane',.84],[44,42,19.3,'pine',.76],[44,7,20.6,'pine',.78]
+  ]){
+    const [x,z]=position(u,v)
+    if(!clear(x,z,h*.5))continue
+    site.trees.push({x,z,y:height(site,x,z)-.071,h,kind,width,tint:[.86,.9,.84]})
+  }
   const rnd=random(246285613)
   for(let i=-11;i<=11;i++)for(let j=-7;j<=7;j++){
     const u=(i+rnd()*.68-.34)*7.94,v=(j+rnd()*.79-.395)*7.74
     const r=hypot(u/89,v/60)
     if(r>.973||r<.467||abs(r-.73)<.06||abs(u)<4||abs(v)<4)continue
     const [x,z]=position(u,v)
-    if(!contains(deck,x,z)||data.inside(x,z))continue
-    // Keep crowns out of the path of the trains over the north lawn.
-    if(rails.some(f=>closest(f,x,z,(f.h*.5+6.2)**2)))continue
+    if(!clear(x,z,6.2))continue
     const y=height(site,x,z)-.071
     const k=rnd(),kind=k<.28?'pine':k<.55?'scholar':k<.77?'plane':'ginkgo'
     const opening=u<0&&v<0&&v> -37

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Vector3} from 'three'
-import {Survey} from '../src/engine/survey/data.js'
+import {closest,Survey} from '../src/engine/survey/data.js'
 import {Space} from '../src/engine/space.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {plain} from '../cities/xian/geo/grade.js'
@@ -44,6 +44,14 @@ const path=(u,v)=>[-7234+u*Math.cos(.647)+v*Math.sin(.647),10266-u*Math.sin(.647
 walk(...path(-87,0),...path(87,0))
 walk(...path(0,-59),...path(0,59))
 assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
+const canopy=modern.trees.filter(t=>t.h>19&&Math.hypot(t.x+7234,t.z-10266)<90)
+const routes=data.ways.filter(f=>f.left< -7100&&f.right> -7370&&f.top<10400&&f.bottom>10130)
+assert.ok(canopy.some(t=>t.kind==='pine')&&canopy.some(t=>t.kind==='plane'),'mixed skyline over the square')
+for(const tree of canopy){
+  assert.ok(!data.inside(tree.x,tree.z),'trunk clear of structures')
+  // Half the tree's height covers the spread of either species here.
+  assert.ok(!routes.some(f=>closest(f,tree.x,tree.z,((tree.h+f.h)*.5)**2)),'crown clear of tracks and streets')
+}
 assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
 walk(-6804.96,10186.81,-6791.81,10201.64)
 walk(-6761.33,10162.6,-6813.71,10209.04)

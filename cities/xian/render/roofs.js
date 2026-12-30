@@ -55,7 +55,10 @@ function patch(data,x,z){
       for(let k=1;k<xs.length;k+=2){
         const right=col(xs[k])
         for(let i=col(xs[k-1]);i<right;i++){
-          const y=f.roofY?f.roofY(x+(i+.5)*cell,v):h
+          const u=x+(i+.5)*cell,y=f.roofY?f.roofY(u,v):h
+          // A concourse ceiling is a collision platform. Only its
+          // exposed sections belong in the outdoor shadow map.
+          if(f.platform&&y<=data.grade(u,v))continue
           set(4*(j*width+i),y,255)
         }
       }

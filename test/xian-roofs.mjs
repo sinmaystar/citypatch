@@ -5,7 +5,7 @@ import {castDistrict,districtShadow} from '../cities/xian/render/district-shadow
 import {roofField} from '../cities/xian/render/roofs.js'
 
 const walls=new Map(),groves=new Map()
-const data={walls,base:f=>f.baseY,plants:{cached:id=>groves.get(id)}}
+const data={walls,grade:()=>414,base:f=>f.baseY,plants:{cached:id=>groves.get(id)}}
 const u={},update=roofField(data,u)
 const map=u.xaRoof.value
 function sample(x,z){
@@ -23,12 +23,20 @@ index(walls,lot,2)
 const returnWing={pts:[-23,-13,31,-13,31,7,-23,7],baseY:412,h:51,
   top:-13,left:-23,right:31,bottom:7,roofY:x=>463-Math.abs(x)*.25}
 index(walls,returnWing,2)
+const passage={pts:[43,-41,73,-41,73,17,43,17],platform:true,baseY:408.25,h:3.68,
+  top:-41,left:43,right:73,bottom:17}
+const ramp={...passage,h:9,roofY:x=>414+(x-61)*.18}
+index(walls,passage,2)
+index(walls,ramp,2)
 update({x:0,z:0})
 assert.deepEqual(sample(-67,-63),[448.25,255,255])
 assert.deepEqual(sample(-35,-63),[0,0,0])
 assert.deepEqual(sample(11,5),[460.25,255,255])
 assert.deepEqual(sample(1,-1),[462.75,255,255])
 assert.deepEqual(sample(255,19),[0,0,0])
+assert.deepEqual(sample(47,3),[0,0,0],'Buried concourse cannot shadow the plaza')
+assert.deepEqual(sample(61,3),[0,0,0],'Ramp reaches street grade')
+assert.deepEqual(sample(71,3),[415.8125,255,255],'Keep the exposed part of the ramp')
 const version=map.version
 update({x:35,z:3})
 assert.equal(map.version,version)

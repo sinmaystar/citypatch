@@ -57,6 +57,13 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
       const tip=flare*abs(u)**5*max(0,1-t/end)**2
       return [u*(across?b:a),height(t)+tip+delta,across?a:b]
     }
+    // Hang fittings from the chord on the built eave, not the curve
+    // between its vertices. The two differ most at a raised corner.
+    function eave(t,dy=0){
+      const step=2/nx,u=1-step*Math.ceil((1-t)/step)
+      const a=at(u,0,dy),b=at(u+step,0,dy)
+      return [a[0]+(b[0]-a[0])*(t-u)/step,a[1]+(b[1]-a[1])*(t-u)/step,a[2]]
+    }
     function panel(u,v,t,r){
       const a=at(u,t),b=at(v,t),c=at(v,r),d=at(u,r)
       const scale=across?reach:length
@@ -83,14 +90,14 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
       const n=round((across?d:w)/.184)
       for(let i=0;i<=n;i++){
         const t=2*i/n-1
-        const [x,h,z]=at(t,0)
+        const [x,h,z]=eave(t)
         f.rod([x,h,z+.075],[x,h,z-.14],.076,roll,level===2?7:4,.074)
         if(full&&!skirt){
           f.rod([x,h,z+.076],[x,h,z+.094],.05,P.gold,7)
           f.wall(x-.051,h-thick+.021,x+.051,h-.076,z+.008,P.gilt)
         }
       }
-      if(gilded&&!skirt)chime(f,...at(.94,0,-thick),min(.128,half*.025))
+      if(gilded&&!skirt)chime(f,...eave(.94,-thick),min(.128,half*.025))
     }
     if(!across){
       for(const k of [-1,1]){
@@ -100,8 +107,13 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
             cut(f,thick*.42,at(k,rows[j-1],.081),at(k,rows[j],.081),-.074,.052,roll)
           }
           if(full)for(let j=0;j<4;j++){
-            const [x,h,z]=at(k,.042+j*.065,.19)
-            f.rod([x,h,z],[x+k*.043,h+.17,z+.041],.069,roll,5,.047)
+            const [x,h,z]=at(k,.042+j*.065,.081)
+            const tip=[x+k*.043,h+.231,z+.041]
+            f.rod([x,h,z],tip,.074,roll,5,.052)
+            if(!skirt){
+              f.rod(tip,[x+k*.075,h+.286,z+.089],.064,roll,5,.036)
+              f.rod([x,h+.115,z],[x-k*.071,h+.214,z-.085],.042,roll,5,.013)
+            }
           }
         }
         if(!skirt&&level>=0)for(let j=1;j<rows.length;j++){

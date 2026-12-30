@@ -8,10 +8,16 @@ const {cos,sin,PI}=Math
 // bays and equipment faces are inferred from the opposite ridge.
 export function mast(f){
   const stages=[.76,3.05,5.51,7.93,10.22,12.66,15.5]
-  const radius=h=>1.13-.047*h
+  // Fit the four shoes on the 1.86 m square concrete footing.
+  const radius=h=>.855-.029*h
   const pt=(i,h,r=radius(h))=>[cos(i*PI*.5)*r,h,sin(i*PI*.5)*r]
   f.box(0,0,0,1.86,.76,1.86,P.wall)
   for(let i=0;i<4;i++){
+    if(f.level>0){
+      const [x,,z]=pt(i,.76)
+      f.box(x,.756,z,.19,.041,.19,zinc)
+      f.rod(pt(i,.795),pt(i,.991),.092,zinc,7,.088)
+    }
     f.rod(pt(i,.76),pt(i,15.5),.082,zinc,4,.046,false)
     for(let j=1;j<stages.length;j++){
       const y=stages[j-1],h=stages[j]

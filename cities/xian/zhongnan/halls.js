@@ -6,8 +6,14 @@ const shade=[.84,.87,.68,.61]
 const under=[.48,.48,.34,.34]
 
 export function sign(f,name,w,h,y,v){
-  f.box(0,y-.095,v,w+.2,h+.19,.114,P.oxblood)
-  f.box(0,y-.041,v+.066,w+.082,h+.082,.048,P.gilt)
+  // From across the saddle a gold backing 4 mm behind the lettering
+  // shares depth samples with it. Keep the gold only on the four edges.
+  f.box(0,y-.095,v-.112,w+.2,h+.19,.114,P.oxblood)
+  for(const k of [-1,1]){
+    if(f.level>0)f.box(k*w*.35,y+.4*h,v-.265,.086,.061,.238,P.dark)
+    f.box(k*(w+.041)*.5,y,v+.019,.041,h,.15,P.gilt)
+    f.box(0,y+(k>0?h:-.041),v+.019,w+.082,.041,.15,P.gilt)
+  }
   f.wall(-w*.5,y,w*.5,y+h,v+.094,tablet(name),[.006,.008,.994,.992])
 }
 
@@ -32,7 +38,7 @@ function cornice(f,w,h,z,n,r){
   const beam=h-r*.84,span=w/n
   f.box(0,beam,z,w+.4*r,.447*r,.31*r,P.blue)
   f.wall(-w*.5,beam+.012,w*.5,beam+.426*r,z+.16*r,
-    P.frieze,[0,0,n,1],[.92,.92,.83,.8])
+    P.frieze,[0,0,max(n,round(w/(2.36*r))),1],[.92,.92,.83,.8])
   f.box(0,beam-.059*r,z,w+.16*r,.057*r,.256*r,P.rust)
   if(f.level<1)return
   f.box(0,beam,z+.124*r,w+.44*r,.035*r,.092*r,P.gilt)

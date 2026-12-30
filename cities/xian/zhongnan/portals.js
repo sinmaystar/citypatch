@@ -94,13 +94,31 @@ export function lion(f,site){
     f.rod([0,.58,.146],[0,1.468,-.109],.317,P.cream,6,.214)
     return
   }
+  if(f.level===2){
+    for(const k of [-1,1]){
+      const x=k*.341
+      f.quad(P.carving,[x,.157,-.348],[x,.157,.348],[x,.451,.348],[x,.451,-.348])
+    }
+    f.box(0,.124,0,.709,.028,.856,P.sill)
+    f.box(0,.46,0,.717,.036,.868,P.stone)
+  }
   guardian(f,sign)
 }
 
 export function guardian(f,sign,u=0,h=0,scale=1,dir=1){
   const point=(x,y,z)=>[u+scale*x,h+scale*y,dir*scale*z]
-  const n=scale<1?5:8
+  const n=scale<1?5:8,close=f.level===2&&scale===1
   function mass(x,y,z,r,h,p=P.cream){
+    if(close){
+      let base=point(x,y-h,z),radius=0
+      for(let j=1;j<=5;j++){
+        const angle=j*PI/5,next=point(x,y-h*cos(angle),z),width=r*sin(angle)
+        f.rod(base,next,radius,p,n,width,false)
+        base=next
+        radius=width
+      }
+      return
+    }
     f.rod(point(x,y-h,z),point(x,y,z),r*.53*scale,p,n,r*scale,false)
     f.rod(point(x,y,z),point(x,y+h,z),r*scale,p,n,r*.228*scale)
   }
@@ -119,6 +137,26 @@ export function guardian(f,sign,u=0,h=0,scale=1,dir=1){
     mass(k*.194,1.239,.021,.122,.126)
     mass(k*.102,1.355,-.31,.033,.032,P.sill)
     mass(k*.106,1.404,-.284,.079,.034)
+  }
+  if(close){
+    for(const k of [-1,1]){
+      for(let i=-1;i<=1;i++)mass(k*.161+i*.061,.652,-.253,.041,.061)
+      mass(k*.076,1.285,-.371,.064,.043)
+      mass(k*.102,1.355,-.338,.018,.021,P.dark)
+      mass(k*.062,1.201,-.362,.063,.038)
+      mass(k*.147,1.255,-.275,.067,.056)
+      f.rod(point(k*.099,1.25,-.368),point(k*.086,1.215,-.374),.017,P.cream,6,.012)
+      for(let j=0;j<5;j++){
+        const a=(j+.4)*PI/5
+        mass(k*.183,1.362+.139*cos(a),.028+.089*sin(a),.071,.073,P.stone)
+      }
+      for(let j=0;j<5;j++){
+        const a=(j+.41)*PI/10
+        mass(k*.216*sin(a),1.008+.126*(1-cos(a)),.041-.224*cos(a),.043,.041,P.stone)
+      }
+    }
+    mass(0,.957,-.194,.066,.09)
+    mass(0,1.274,-.414,.047,.031,P.sill)
   }
   mass(sign*.166,.707,-.282,.107,.117,P.stone)
   if(f.level===2)for(let i=0;i<9;i++){

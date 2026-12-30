@@ -14,7 +14,7 @@ export const M={
  office:paint(0x154265,.1,1,.62),bay:paint(0x254b61,.1,1,.39),curve:paint(0x184773,.14,1,.66),
  panel:paint(0x606a6f,.137),ochre:paint(0xca8e4d,.33),
  display:paint(0x223443,.12,1,.28),top:paint(0xafa69b,0,3),street:paint(0xada8a0,.18,3),
- alloy:paint(0xb0b6b5,.22,0,.61),charcoal:paint(0x252f39,.09,0,.38),
+ satin:paint(0x969da1,.19,9,.55),alloy:paint(0xb0b6b5,.22,0,.61),charcoal:paint(0x252f39,.09,0,.38),
  amber:light(0xffac57,2.48),white:light(0xfff1d9,3.55),cove:light(0xffdbad,1.88),
  cool:light(0xd7f3ff,2.4),rose:light(0xff2040,2.85),red:light(0xff3124,2.74),
  floor:room(0xd4cabc,.43,4),contact:room(0xd4cabc,.43,16),

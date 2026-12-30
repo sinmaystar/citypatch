@@ -118,9 +118,11 @@ function shaft(shell,e,levels,col,u){
 }
 
 export function fitHomes(shell,item){
-  const {edge:e,levels,tower,n,pitch,doors,front,wall,stacks,compact,sunny,blank}=item
+  const {edge:e,levels,tower,n,pitch,doors,podium,trim,front,wall,stacks,compact,sunny,blank}=item
   const {base,first,top,count}=levels
   const step=(top-first)/max(1,count-1)
+  const start=first+(podium-1)*step
+  if(podium>1&&e.w>4.4)shell.panel(e,0,e.w,start-.18,start+.088,.059,PAINT,trim)
   if(!front)for(let j=0;j<doors.length;j++)lobby(shell,e,item,(doors[j]+.5)*pitch,j)
   if(!front&&!tower&&count>1&&e.w>5.6&&!stacks[0]){
     shaft(shell,e,levels,pick(pipe,seed(e.x,e.z)),.194)
@@ -150,9 +152,9 @@ export function fitHomes(shell,item){
     const {d,kind}=stack
     if(kind===BAY.stairs||kind===BAY.utility)continue
     if(!compact)for(const x of [u-pitch*.5+.048,u+pitch*.5-.048]){
-      shell.band(e,x-.045,x+.045,first,top,d-.004,d+.062,0xa9a598,true)
+      shell.band(e,x-.045,x+.045,start,top,d-.004,d+.062,0xa9a598,true)
     }
-    for(let k=1;k<min(count,compact?6:14);k++){
+    for(let k=podium;k<min(count,compact?6:14);k++){
       const y=first+(k-1)*step
       const q=seed(e.x-u,e.z+k*1.37)
       shell.band(e,u-pitch*.5,u+pitch*.5,y,y+.121,d-.03,d+.119,0xb5b1a6)

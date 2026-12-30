@@ -138,7 +138,7 @@ export function paintHome(kind,variant,t){
     rect(0,0,256,256,loggia?'#dad7d1':'#dfdcd7')
     const h=loggia?203:158
     window(t,13,18,230,h,loggia?4:5,loggia,variant)
-    if(variant===3||variant===5)clothes(t,24+random()*66,87,3)
+    if(variant===5||!loggia&&variant===3)clothes(t,24+random()*66,87,3)
     if(variant===4||variant===7){
       for(let i=0;i<4;i++)garden(t,42+i*44,h+13)
     }
@@ -161,19 +161,28 @@ export function paintHome(kind,variant,t){
     rect(124,0,1.41,97,'#51463840')
     const louvre=variant>=4
     if(louvre){
-      rect(12,0,33,256,'#9a9691')
-      for(let y=8;y<250;y+=5.5){
-        rect(15,y,27,2.8,'#454544')
-        rect(15,y+2.8,27,1,'#bbb9af')
+      rect(9,0,237,256,'#898783')
+      rect(10,0,46,256,'#565853')
+      for(let y=0;y<256;y+=5.33){
+        rect(14,y,37,2.6,'#27292b')
+        rect(14,y+2.6,37,1,'#b2b6b1')
       }
+      rect(55,0,5,256,'#e3e0dc')
+      rect(62,0,169,256,'#a89f92')
+      rect(65,0,168,256,'#7a7975')
+      rect(232,0,4,256,'#4a4c4a')
+      rect(237,0,5,256,'#e6e2dc')
+      rect(10,227,232,6,'#b8b8af')
+      rect(10,233,232,2,'#363330')
+      shadow(56,0,182,26)
     }else{
       rect(34,22,188,199,'#dfdbd6')
       rect(40,27,176,184,'#ece8e1')
       shadow(35,220,186,15)
     }
-    const x=louvre?71:47,w=louvre?154:162
-    window(t,x,38,w,150,3,true,variant)
-    ledge(x-9,191,w+18,8,'#e3e1d8')
+    const x=louvre?70:42,w=louvre?157:172
+    window(t,x,louvre?29:35,w,louvre?162:156,3,true,variant)
+    ledge(x-8,192,w+16,7,louvre?'#b5b4ac':'#e3e1d8')
     streaks(x,200,w,56)
     return
   }

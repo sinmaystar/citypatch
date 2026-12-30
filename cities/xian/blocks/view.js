@@ -17,6 +17,7 @@ const {floor,round,min,max,abs}=Math
 const cache=new WeakMap()
 const old=[0xb6a699,0xc7b4a2,0xb3aea3,0xd5cbbd,0xbcb8b0,0xbea68e,0xa79d90,0xc5b5aa]
 const stone=[0xe4d5be,0xdcd9d0,0xc4bdb1,0xd3c7ba,0xc1c2ba,0xe3d7c7]
+const apartment=[0xc0b9b0,0xd9c4b0,0xb3aba1,0xd3d0c8,0xcdb299,0xe5dccb,0xb5b3b1,0xc2b297]
 const clay=[0xdaae98,0xd9c2b2,0xe4b9a9,0xe3c6b7,0xd7bbab]
 const metals=[0x969e9f,0xb5bdc2,0x6b8a9c,0x9dacae,0x929999]
 const porcelain=[0xebe4da,0xf7ebe3,0xd8dedc,0xe6d9c9,0xd4c8b5,0xc2b6aa]
@@ -36,7 +37,7 @@ const styles={
   brick:  {wall:'barred',step:3.15,bay:3.47,colors:clay},
   slab:   {wall:'lane',step:3.12,bay:3.46,colors:porcelain},
   campus: {wall:'campus',step:3.58,bay:4.26,colors:stone},
-  tower:  {wall:'apartment',step:3.05,bay:3.63,colors:stone},
+  tower:  {wall:'apartment',step:3.05,bay:3.63,colors:apartment},
   office: {wall:'office',step:3.92,bay:3.25,colors:curtain},
   mall:   {wall:'hotel',step:4.43,bay:3.74,colors:stone}
 }
@@ -177,6 +178,11 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
     const {c,s}=edge
     const adjacent=data.inside(x+c*w*.5-s*.36,z+s*w*.5+c*.36)
     if(adjacent&&adjacent!==f&&adjacent.h>=m.height-.06)separate=false
+  }
+  // At the last detailed level, flatten the balcony returns but keep
+  // the same window grid and stairwells on high-rise apartments.
+  if(level===0&&m.style==='tower'&&!elevated&&w>1.48&&count>2){
+    return residential(shell,edge,m,levels,detail,false,col,phase)
   }
   const home=separate&&!m.venue&&(skin.row||m.style==='lane')
   const y=separate?first:bottom

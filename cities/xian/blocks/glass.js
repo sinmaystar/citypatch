@@ -108,7 +108,7 @@ const shading=`
     if(code>=${BAY.retail}&&code<${varied})layer=float(code*4)+mod(id.x,4.);
     layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
     if(code==${BAY.apartment}){
-      layer=float(code*8)+floor(roll*4.)+step(.72,column)*4.;
+      layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }
     vec4 paint=textureGrad(xaBays,vec3(uv.x,-uv.y,layer),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));

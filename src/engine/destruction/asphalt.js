@@ -38,7 +38,7 @@ export function asphaltField(){
     return result
   }
   const at=(x,z)=>cells.get(cellKey(floor(x/cellSize),floor(z/cellSize)))
-  function stamp({x,z,radius,depth,angle},height){
+  function stamp({x,z,radius,depth,angle},height,minFloor){
     const changed=[]
     const c=cos(angle),s=sin(angle)
     const reach=radius*1.17
@@ -69,6 +69,16 @@ export function asphaltField(){
       }
       if(patch){
         extendBase(patch,max(0,lo-1),min(segments,hi+1),max(0,up-1),min(segments,down+1),height)
+        if(minFloor){
+          const {depths,floors}=patch.base
+          for(let b=up;b<=down;b++)for(let a=lo;a<=hi;a++){
+            const n=(b-patch.top)*patch.width+a-patch.left
+            const room=max(0,floors[n]-minFloor(wx+a*spacing,wz+b*spacing))
+            if(depths[n]>room)depths[n]=room
+          }
+          patch.deep=false
+          for(let k=0;k<depths.length;k++)if(depths[k]>gradeClearance){patch.deep=true;break}
+        }
         changed.push(patch)
       }
     }

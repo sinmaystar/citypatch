@@ -105,11 +105,13 @@ export function asphalt({data,space,scene,solids,emit,undercut}){
     if(owners.delete(scar))solids.set(scar,[])
   }
 
+  const minFloor=typeof data.water==='function'?(x,z)=>data.water(x,z)+.22:null
+
   function strike(shape){
     const {x,z,radius}=shape
     sampling=true
     try{
-      for(const cell of field.stamp(shape,undamaged)){
+      for(const cell of field.stamp(shape,undamaged,minFloor)){
         cuts.add(cell)
         dirty.add(cell)
       }

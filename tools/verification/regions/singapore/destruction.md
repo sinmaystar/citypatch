@@ -6,6 +6,10 @@
 - `collapse` continues the same attack with a grenade and tank rounds, then returns on foot to the rubble.
 - `keyboard` repeats the route in English at a second desktop resolution.
 - `touch` uses the Traditional Chinese action deck, equipment selector and movement stick in landscape.
+- `bombing` dispatches the Singapore VTOL from the Padang in Simplified Chinese, bombs the North Bridge Road corridor and buildings with impact camera tracking, returns to the carrier and revisits the persistent craters and damage on foot.
+- `fixtures` uses English controls and the weather menu at North Bridge Road to compare daytime and night-time street lamps, signs and street trees before and after tank destruction.
+- `crater-traffic` tests Simplified Chinese driving over a shallow grenade crater, blasting a deep tank crater on North Bridge Road and observing oncoming traffic halting and pedestrians avoiding the pit.
+- `chain-melee` uses Traditional Chinese controls at Jalan Molek to shatter a ground-floor window with melee, park a car beside the facade and trigger chain collapse across neighbouring blocks.
 
 ## How to get to it (user POV)
 
@@ -28,6 +32,10 @@ Run `npm run verify -- run destruction`. In an existing session, use `npm run ve
 - `npm run verify -- drive tour01 destruction/collapse`
 - `npm run verify -- drive tour01 destruction/keyboard`
 - `npm run verify -- drive tour01 destruction/touch`
+- `npm run verify -- drive tour01 destruction/bombing`
+- `npm run verify -- drive tour01 destruction/fixtures`
+- `npm run verify -- drive tour01 destruction/crater-traffic`
+- `npm run verify -- drive tour01 destruction/chain-melee`
 
 After cleanup run `npm run verify -- evidence tour01 destruction`.
 

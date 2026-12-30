@@ -6,6 +6,7 @@ import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
+import {paintedDuration} from '../../tools/verification/pacing.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
 function interact(ui){
@@ -93,6 +94,8 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
  if(patrol){
    await command('C')
    await state(p,text.cockpit)
+   // Cockpit view animates eyeTravel over 0.274 s; wait for the transition to settle.
+   await paintedDuration(p,450)
    checkPanel(ui.root,await snap('cockpit'))
  }
  await walkTo(ui,free)

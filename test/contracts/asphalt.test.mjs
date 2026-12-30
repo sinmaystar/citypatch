@@ -418,3 +418,15 @@ test('blasts high above a road, and direct hits on an overpass, leave the ground
   assert.equal(space.height(20,0),overpass)
   assert(space.height(20,0,road+.2)<road-1)
 })
+
+
+test('coastal dry-land bomb craters stay above the water surface so sea planes do not clip through',()=>{
+  const field=asphaltField()
+  const ground=()=>[2.1,2.2]
+  const water=()=>0
+  field.stamp({x:0,z:0,radius:8.8,angle:0,depth:3.15},ground,(x,z)=>water(x,z)+.22)
+  const cell=field.at(0,0)
+  const depth=depthAt(cell,0,0),floor=floorAt(cell,0,0,depth)
+  assert.ok(depth>1.8&&depth<=2.0,'crater remains deep on coastal ground: '+depth)
+  assert.ok(floor>=.219,'crater floor stays above sea wave height: '+floor)
+})

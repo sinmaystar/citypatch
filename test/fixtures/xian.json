@@ -87,6 +87,13 @@
       ]
     },
     "test/xian-infill.mjs": {},
+    "test/xian-wei.mjs": {
+      "plugins": [
+        "cycling",
+        "fishing",
+        "photography"
+      ]
+    },
     "test/xian-chanba.mjs": {
       "plugins": [
         "fishing"

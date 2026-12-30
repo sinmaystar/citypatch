@@ -100,7 +100,7 @@ test('a regional survey can list more stops without relaxing individual entries 
   const survey=ajv.compile(schema('survey-map.schema.json'))
   const local=ajv.getSchema('map.schema.json#/properties/stops')
   const spawn={x:0,z:0,yaw:0,pitch:0,name:'Central'}
-  const stops=Array.from({length:96},(_,i)=>({...spawn,x:i*200,id:'site-'+i,description:'Entrance'}))
+  const stops=Array.from({length:128},(_,i)=>({...spawn,x:i*200,id:'site-'+i,description:'Entrance'}))
   assert.ok(local(stops.slice(0,36)))
   assert.ok(!local(stops.slice(0,37)))
   assert.ok(survey({spawn,stops}),ajv.errorsText(survey.errors))

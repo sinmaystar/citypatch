@@ -32,7 +32,7 @@ Use the matching local file for the example or substitute your folder and PBF. O
 
 ## Release a preview
 
-A survey can offer up to 96 named arrival points in `map.json`. Choose a small set of distinct stops for each area and write the name and directions in each city catalog. Test the whole list on a narrow screen. The district format still has a limit of 36. Ordinary streets and buildings with survey names also appear in search.
+A survey can offer up to 128 named arrival points in `map.json`. Choose a small set of distinct stops for each area and write the name and directions in each city catalog. Test the whole list on a narrow screen. The district format still has a limit of 36. Ordinary streets and buildings with survey names also appear in search.
 
 Choose a safe spawn. Set `status` to `preview`, add a small selection of real stops and opt-in activities and test them. Recheck approaches after changing ground levels. Replace only a named original under a model anchor via `replaces`. The match must be unique. A parcel already claimed by authored scenery needs an edit to that model. Replacing a name in the survey cannot remove a second model. The building remains in the original survey for attribution. The game removes its geometry and collision before placing the replacement. Place the model at the actual local floor height, preserving its entrance path. Survey coordinates are absolute metres. No Blender file is executed on the client.
 

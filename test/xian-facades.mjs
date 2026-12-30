@@ -24,14 +24,15 @@ function sample(data,level,compact){
   const root=new Group()
   drawBlocks(root,data,data,level,{compact:{value:compact}})
   const {left,right,top,bottom,h}=data.buildings[0]
-  const walls=[]
+  const walls=[],eye=411.6
   for(const side of [-1,1]){
     const z=side>0?bottom+4:top-4
-    for(const y of [420,410+h-5]){
+    for(const y of [eye,420,410+h-5]){
       for(let x=left+.61;x<right;x+=1.48){
         const ray=new Raycaster(new Vector3(x,y,z),new Vector3(0,0,-side),0,5)
         const hit=ray.intersectObject(root)[0]
         assert.ok(hit,'Gap in the apartment wall')
+        if(y===eye)continue // Entries need coverage but can simplify at distance.
         const {uv,object,face}=hit
         const paint=object.geometry.attributes.coat
         walls.push([uv.x,uv.y,paint.getW(face.a),paint.getX(face.a),paint.getY(face.a),paint.getZ(face.a)])
@@ -42,15 +43,15 @@ function sample(data,level,compact){
 }
 
 const towers=[estate(-4551,5080,71,78,true),estate(-1061,-9332,38.5,33,false),estate(-4556,5132,91,81,false)]
-const walkup=estate(3286,2755,30.4,18.9,false,14)
-for(const data of [...towers,walkup])for(const compact of [true,false]){
+// Include a brick walk-up, a long slab and a short mixed-use lane.
+// Even a one-bay rounding difference shifts lit rooms along the wall.
+const walkups=[estate(3286,2755,30.4,18.9,false,14),estate(99,5590,66,24,false,17),estate(-5860,4572,15,11.9,true,9)]
+for(const data of [...towers,...walkups])for(const compact of [true,false]){
   const near=sample(data,2,compact)
-  if(data!==walkup)assert.ok(new Set(near.map(p=>p[2])).size>=3,'Missing stair or balcony bays')
+  if(towers.includes(data))assert.ok(new Set(near.map(p=>p[2])).size>=3,'Missing stair or balcony bays')
   for(const level of [1,0]){
     const distant=sample(data,level,compact)
     for(const [i,[u,v,...panels]] of near.entries()){
-      // Only the flat south wall of the walk-up keeps its full grid.
-      if(data===walkup&&i<near.length/2)continue
       const [a,b,...coat]=distant[i]
       assert.ok(Math.abs(a-u)<.002&&Math.abs(b-v)<.005,'Shifted window at level '+level)
       assert.deepEqual(coat,panels,'Changed apartment finish at level '+level)

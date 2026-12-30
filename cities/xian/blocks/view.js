@@ -179,12 +179,12 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
     const adjacent=data.inside(x+c*w*.5-s*.36,z+s*w*.5+c*.36)
     if(adjacent&&adjacent!==f&&adjacent.h>=m.height-.06)separate=false
   }
-  // At the last detailed level, flatten the balcony returns but keep
-  // the same window grid and stairwells on high-rise apartments.
-  if(level===0&&m.style==='tower'&&!elevated&&w>1.48&&count>2){
+  // Flatten the returns at distance without re-spacing the rooms.
+  const housing=!m.venue&&(skin.row||m.style==='lane')
+  if(level===0&&housing&&!elevated&&w>1.48&&count>2){
     return residential(shell,edge,m,levels,detail,false,col,phase)
   }
-  const home=separate&&!m.venue&&(skin.row||m.style==='lane')
+  const home=separate&&housing
   const y=separate?first:bottom
   const v=separate?1:count-(top-y)/max(.1,h)
   // The curved corners here are many short survey edges. Carry one

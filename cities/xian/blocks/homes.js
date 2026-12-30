@@ -81,7 +81,11 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const flat=detail.level===0
   const continuous=flat||podium>1&&!doors.length&&!front
   const step=(top-first)/max(1,count-1)
-  const start=first+(podium-1)*step
+  // Distant walk-ups omit the entry panels. Extend the upper strips
+  // down to the footing, keeping their first window at the same height.
+  const fullHeight=flat&&podium===1
+  const start=fullHeight?bottom:first+(podium-1)*step
+  const from=fullHeight?1-(first-bottom)/step:podium
   if(front){
     shell.panel(edge,0,w,bottom,first,0,BAY.stone,0x534e49,n,1,0,-1)
   }else if(!continuous){
@@ -126,7 +130,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   let prev=0
   function fill(r){
     if(prev===r)return
-    shell.panel(edge,pitch*prev,pitch*r,start,top,0,clad(m,upper),col,phase+r,count,phase+prev,podium)
+    shell.panel(edge,pitch*prev,pitch*r,start,top,0,clad(m,upper),col,phase+r,count,phase+prev,from)
   }
   for(let i=0;i<n;i++){
     const stair=doors.includes(i)||spine&&i===floor((n-1)*.5)
@@ -138,7 +142,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     const kind=stair?BAY.stairs:serviceBay?BAY.utility:face
     if(stacks)stacks[i]={d,kind}
     stack(shell,edge,i*pitch,(i+1)*pitch,start,top,flat?0:d,kind,
-      stair||serviceBay?trim:roomColor,phase+i,podium,count,serviceBay?baseColor:trim)
+      stair||serviceBay?trim:roomColor,phase+i,from,count,serviceBay?baseColor:trim)
     prev=i+1
   }
   fill(n)

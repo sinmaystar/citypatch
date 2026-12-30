@@ -226,7 +226,7 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const letters=signs(data)
     cache.set(uniforms,state={letters,material:glazing(uniforms,letters)})
   }
-  const shell=new Shell(),detail={level,close:level===2,compact:!!uniforms.compact?.value,emitters:root.userData.emitters??=[]}
+  const shell=new Shell(),detail={data,level,close:level===2,compact:!!uniforms.compact?.value,emitters:root.userData.emitters??=[]}
   if(detail.close)detail.local=localFittings(root,state.material,detail.compact)
   for(const f of tile.buildings){
     if(level===-2&&f.h<24)continue

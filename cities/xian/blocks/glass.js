@@ -8,7 +8,7 @@ import {openings} from './rooms.js'
 import {reveals} from './reveals.js'
 import {lettering,traditionalSlots} from './letters.js'
 
-export const FLAT_DECK=176,PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
+export const FLAT_DECK=176,DOORSTEP=236,PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
 
 const vertex=`
   varying vec4 xaCoat;
@@ -150,6 +150,22 @@ const shading=`
     totalEmissiveRadiance+=mirror*(.24+.46*pane+.42*rim*rim)+sgSunTint*sgDirect*gleam*.91;
     weather=1.;
     relief=.0;
+  }else if(code==${DOORSTEP}){
+    // Worn cement down the middle, damp edges and two narrow scores
+    // near the nose of each tread. UV y runs from nose to riser.
+    float offset=abs(uv.x-.5+.094*rock.r+.05*mottling);
+    float worn=1.-smoothstep(.073,.34,offset);
+    float stain=smoothstep(-.14,.11,mottling+.56*rock.g);
+    float lip=1.-smoothstep(.012,.037,uv.y+.085*rock.r);
+    float rear=smoothstep(.87,1.,uv.y+.034*rock.g);
+    float edge=1.-smoothstep(.012,.121,min(uv.x,1.-uv.x)+.058*rock.b);
+    float joint=min(abs(uv.y-.049),abs(uv.y-.079));
+    float aa=clamp(abs(dx.y)+abs(dy.y),.004,.042);
+    float score=1.-smoothstep(.005-aa,.005+aa,joint);
+    weather*=.98+.17*worn-.29*stain*(1.-worn)+(.34-.31*stain)*lip;
+    weather*=1.-.42*rear-.19*edge-.47*score*(1.-smoothstep(.01,.04,aa));
+    float wet=sgWet*max(0.,1.+dot(n,ray));
+    totalEmissiveRadiance+=sgAir*sgDay*wet*wet*(.009+.056*worn);
   }else if(code==${WASH}){
     float cone=.165+.94*pow(max(.0,1.-uv.y),2.2)+.35*uv.y;
     totalEmissiveRadiance+=(base*1.66+vec3(.21,.055,.017))*cone*sgNight;

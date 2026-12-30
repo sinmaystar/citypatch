@@ -129,6 +129,41 @@ for(const compact of [true,false]){
   }
 }
 
+// A shallow landing meets a walk-up door and follows the grade.
+// A footpath clipping one corner must still keep the whole slab out.
+for(const reverse of [true,false])for(const compact of [true,false]){
+  const data=estate(3286,2755,30.4,18.9,reverse,14)
+  const {right,top}=data.buildings[0]
+  const x=right-2.5*30.4/9
+  data.land=(a,b)=>410+(a-x)*.02+(b-top)*.012
+  const ray=(root,a,d)=>{
+    const pos=new Vector3(a,411,top-d)
+    return new Raycaster(pos,new Vector3(0,-1,0),0,1.4).intersectObject(root)[0]?.point.y
+  }
+  const open=nearFlats(data,compact)
+  const from=new Vector3(x,411.52,top-2.15)
+  const door=new Raycaster(from,new Vector3(0,0,1),0,2.16).intersectObject(open)[0]
+  assert.equal(door.object.geometry.attributes.coat.getW(door.face.a),BAY.entry)
+  assert.equal(ray(open,x+1.42,.8),undefined,'Landing should fit the threshold width')
+  for(const a of [x-1.24,x,x+1.24]){
+    for(const d of [.34,.93,1.5]){
+      const h=ray(open,a,d)-data.ground(a,top-d,410.35)
+      assert.ok(h>.02&&h<.05,'Landing must sit on the terrain')
+    }
+    assert.ok(ray(open,a,.306)>ray(open,a,.34),'Retain the threshold')
+    assert.equal(ray(open,a,1.58),undefined,'Landing should stop outside the door')
+  }
+  const left=x+1.22,z=top-2
+  const lane={left,right:left+6,top:z,bottom:z,pts:[left,z,left+6,z],type:20,h:1,flags:0}
+  index(data.lines,lane,.9)
+  const blocked=nearFlats(data,compact)
+  assert.equal(ray(blocked,x,.8),undefined,'Do not project onto a footpath')
+  assert.ok(ray(blocked,x,.25)>410,'Keep the doorstep at a constrained entrance')
+  data.lines.clear()
+  data.obstacle([left,z,left+.8,z,left+.8,z+.65,left,z+.65],410,.65)
+  assert.equal(ray(nearFlats(data,compact),x,.8),undefined,'Avoid the adjacent wall')
+}
+
 // Sight through an ajar casement on each long wall. Both the outside
 // and the side facing the recess should reflect light.
 for(const reverse of [false,true])for(const compact of [false,true]){

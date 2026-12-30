@@ -1,5 +1,6 @@
 import {BAY} from './atlas.js'
 import {LAMP,PAINT,WINDSCREEN} from './glass.js'
+import {landing} from './landing.js'
 import {point} from './mesh.js'
 import {seed} from './layout.js'
 import {openings} from './rooms.js'
@@ -27,7 +28,9 @@ function lobby(shell,e,item,u,i){
     shell.band(e,x-frame*.5,x+frame*.5,base-.25,h,0,.186,jamb,true,BAY.stone)
     if(tower)shell.panel(e,x-.026,x+.026,base+.3,h-.14,.197,LAMP,0xffcb84)
   }
-  shell.band(e,left-.126,right+.126,base-.134,base+.081,0,.327,0x77746f,true)
+  if(tower||!landing(shell,item.data,e,u,w+.126,base)){
+    shell.band(e,left-.126,right+.126,base-.134,base+.081,0,.327,0x77746f,true)
+  }
   shell.band(e,u-.391,u+.391,h-.136,h-.048,.08,.364,0x5d5954,true)
   shell.panel(e,u-.354,u+.354,h-.127,h-.06,.377,LAMP,0xffedce)
   plaque(shell,e,u,h-.498,.091,.64,i)

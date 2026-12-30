@@ -85,6 +85,12 @@ To check the switch to the skyline model, use a 765 × 510 frame in compact mode
 
 Use a 765 × 510 frame in compact mode. Set the camera directly to `(-7425.39, 463.77, 10299.24)` in east, elevation, south order, with yaw 1.388, pitch 0.016, vertical FOV 11.51° and clear skies in June at 16:48. Look at the apartment towers behind 时代广场. To check for shimmer, add `atan(2 * p * tan(11.51 * π / 360) / 510)` to the original yaw for `p = 0.5` and `p = 1`. These yaw offsets shift the centre of the frame by half a pixel and a pixel. Check the thin window frames for flicker. Zoom in on the stairwells with elevation 455.77 m, yaw 1.309, pitch 0.026 and FOV 6.23°. The window columns should run continuously down each wall.
 
+### Walk-up entrances
+
+A [西安晚报 report](https://lianhu.xiancity.cn/system/2024/12/17/031176094.shtml) describes a cement approach to an older unit entrance in 北关街道. [华商报](https://m.sohu.com/a/1019929217_119659) describes how individual high steps in 陕汽万寿小区 gave way to ramps and smaller steps. The [landing](landing.js) represents a low, worn concrete tread. Its dimensions and finish are estimates. It extends 1.2 m beyond the threshold wherever the grade and clearance permit. Wall and road clearance checks include footpaths. The 27–46 mm finish follows the ground, which remains the walking surface.
+
+At 131号家属院, look towards the third entrance from (330.1875, 3810.02), 1.62 m above ground, with yaw 3.036276, pitch −0.166 and a vertical field of view of 56°. Use 608 × 456, clear September weather at 14:00 and 20:24. The cement should be brighter down the middle, with fine grooves near the outer edge. The [façade test](../../../test/xian-facades.mjs) checks the fit on sloping ground and the response to an adjacent wall or footpath.
+
 ### Comparing the historical window rows
 
 In the [2010 brick walk-up](https://commons.wikimedia.org/wiki/File:Old_apartment_building_-_panoramio.jpg), the openings near the right corner are about 46–54 pixels wide in a 960 × 720 copy. They are about 74–80 pixels tall, with a little over 130 pixels from one storey to the next. The game gives these timber casements 37.5% of the bay width and about 59% of the storey height. Look for the transom and an occasional open leaf above the sill. The projecting leaf appears only on the nearby lower storeys. The screen behind it stays visible at a distance and lets light through at night.

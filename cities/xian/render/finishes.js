@@ -44,6 +44,15 @@ const asphalt=`
  vec3 ambient=vec3(.105,.092,.084)+vec3(.131,.14,.171)*flood;
  totalEmissiveRadiance+=sgNight*diffuseColor.rgb*(ambient+paint*.085);
 `
+// A dry plane still reflects a band of twilight at grazing angles.
+// White paint and raised lane reflectors retain their separate finish.
+const roadTwilight=`
+ float civil=smoothstep(-.158,-.069,sgSolar.y)*(1.-smoothstep(-.016,.057,sgSolar.y));
+ float blacktop=1.-smoothstep(.104,.221,diffuseColor.r);
+ float blue=civil*blacktop*(1.-sgOvercast)*(1.-.74*sgWet);
+ outgoingLight*=mix(vec3(1.),vec3(.39,.676,.872),blue);
+ outgoingLight+=sgAir*blue*(.024+.068*grazing*grazing)*(.86+grains.b*.48);
+`
 const stone=`
  vec2 p=xaPoint.xz;
  vec3 wall=abs(cross(dFdx(xaPoint),dFdy(xaPoint)));
@@ -106,6 +115,7 @@ function ground(uniforms,kind){
           outgoingLight+=vec3(.008,.012,.04)*duskDust*grazing*(1.-xaSunVisibility);
           outgoingLight+=xaSunVisibility*sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
+          ${road||kind==='asphalt'?roadTwilight:''}
           #include <opaque_fragment>
           #ifndef TONE_MAPPING
             gl_FragColor.a=.125;

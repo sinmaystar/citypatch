@@ -33,6 +33,11 @@ export const towerLight=/* glsl */`
     vec3 glaze=light*mix(vec3(.97,.59,.282),vec3(.85,.916,.893),civil);
     float base=(.57+.714*slope)*(.66+.341*exp(-.238*drop));
     float beam=lip*(.67+.39*throwLight)+side*(1.115+.17*lip);
+    // The strip along the hip is narrower and brighter than the pool
+    // reflected by the glazed barrel tiles on either side.
+    float ridge=exp(-5.18*diagonal);
+    beam+=civil*(1.67*ridge+lip*(.56+.36*throwLight));
+    glaze+=civil*vec3(.074,.071,.064)*slope;
     vec3 lamp=mix(vec3(1.,.715,.157),vec3(.849,1.,.74),civil);
     float outer=smoothstep(11.57,12.85,max(plan.x,plan.y));
     vec3 wash=glaze*base+(glaze*1.21+lamp*.31)*beam;
@@ -48,13 +53,16 @@ export const towerLight=/* glsl */`
       float energy=light.r*mix(1.486,1.02,heat);
       float north=1.-smoothstep(1.44,2.02,power);
       vec3 gold=vec3(1.,mix(.414,.645,heat),mix(.044,.014,heat));
-      vec3 neutral=mix(vec3(.895,.596,.53),vec3(1.,.75,.545),heat);
+      vec3 neutral=mix(vec3(.966,.591,.458),vec3(1.13,.766,.469),heat);
       float pool=.5+.5*cos(.874*(point.x+point.z));
       float focus=pool*pool*pool;
       float beam=mix(.516+.633*focus,1.043,height);
+      beam=mix(beam,.843+.177*focus+.716*heat+.11*pool,civil);
       float trace=1.-smoothstep(.13,.43,abs(uv.x*4.-4.86));
       beam*=1.-trace*.256;
-      energy*=beam*(.906+.224*heat-.181*civil);
+      float recess=smoothstep(.759,1.,height);
+      beam*=1.-civil*.31*recess;
+      energy*=beam*(.906+.224*heat+.036*civil);
       vec3 stair=light*mix(vec3(1.124,1.014,.514),vec3(1.17,1.15,.99),civil);
       gold=mix(gold,neutral,civil);
       return mix(energy*gold,stair,north*.947)*(1.-.057*north);
@@ -65,9 +73,10 @@ export const towerLight=/* glsl */`
       if(power<3.)return light*vec3(1.41,1.5,.531)*(.58+.42*arch);
       vec3 wash=mix(vec3(.762,.517,.731),vec3(1.16,.772,.135),mouth);
       vec3 amber=mix(light*wash,light.r*vec3(1.014,.525,.083),.819*mouth);
-      return mix(amber,light*vec3(1.3,1.31,1.21),civil)*(.61+.39*arch);
+      return mix(amber,light*vec3(2.35,2.36,1.53),civil)*(.61+.39*arch);
     }
     if(lamp>4.5&&lamp<5.5){
+      light*=1.+.289*civil;
       float upright=1.-abs(normal.y);
       float shadow=1.-.25*max(0.,-normal.y);
       return light*vec3(.626,.743,.864)*shadow*(.64+.356*upright);
@@ -103,6 +112,6 @@ export const towerLight=/* glsl */`
       warmth=mix(warmth,vec3(1.51,1.271,.173),hue);
       light.r+=max(0.,light.g-light.r*.586)*.943;
     }
-    return light*mix(warmth,vec3(1.38,1.21,.88),civil*.737)*lit*accent;
+    return light*mix(warmth,vec3(1.74,1.496,1.118),civil*.737)*lit*accent;
   }
 `

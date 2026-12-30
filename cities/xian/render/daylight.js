@@ -64,12 +64,16 @@ const evening=`
     float altitude=max(0.,ray.y);
     float facing=max(0.,dot(sgSolar,ray));
     float high=smoothstep(-.155,-.031,sgSolar.y);
-    vec3 horizon=mix(vec3(.026,.078,.157),vec3(.138,.278,.417),high);
-    vec3 zenith=mix(vec3(.004,.022,.06),vec3(.034,.129,.268),high);
+    vec3 horizon=mix(vec3(.026,.078,.157),vec3(.095,.263,.441),high);
+    vec3 zenith=mix(vec3(.004,.022,.06),vec3(.014,.174,.377),high);
     vec3 clear=mix(zenith,horizon,exp(-altitude*5.1));
     float cloud=dot(photo,vec3(.34,.51,.15));
-    vec3 shade=clear*vec3(.783,.664,.663)+vec3(.067,.057,.061)*cloud;
+    vec3 shade=clear*vec3(.747,.806,.819)+vec3(.035,.044,.059)*cloud;
     vec3 blue=mix(clear,shade,cover);
+    // Near the anti-solar horizon blue scattered light outlasts
+    // the warm strip in the west, even under a thin layer of cloud.
+    float away=max(0.,-dot(sgSolar,ray));
+    blue+=away*high*vec3(.002,.016,.035)*exp(-1.33*altitude);
     float aureole=exp(-7.89*(1.-facing)-10.4*altitude);
     blue+=vec3(.615,.196,.068)*high*aureole;
     return mix(sky,blue,strength*(.983-.482*pow(facing,8.)));

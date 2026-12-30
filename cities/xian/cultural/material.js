@@ -127,16 +127,27 @@ export function material(u){
       float rim=pow(max(0.,1.-dot(normal,eye)),3.3);
       float shine=gloss+sgWet*.18;
       outgoingLight+=shine*(1.-sgNight*.89)*(.57*spec*vec3(1.,.91,.69)+rim*vec3(.149,.16,.18));
-      if(treatment==8.&&sgNight>.002){
+      if(sgNight>.002&&treatment!=7.){
         vec2 origin=vec2(${lane.west}.,${lane.north}.);
         vec2 size=vec2(${lane.width}.,${lane.length}.);
         vec2 street=(point.xz-origin)/size;
-        vec3 light=texture(patterns,vec3(street,${L.pools}.)).rgb;
-        vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-        vec2 wetUV=street+ray.xz*min(12.,2.433/max(.139,ray.y))/size;
-        vec3 reflected=texture(patterns,vec3(clamp(wetUV,.005,.995),${L.pools}.)).rgb;
-        float hourFactor=sgHour>=12.?1.:.26;
-        outgoingLight+=(light*rgb*.512+reflected*rim*(.138+.397*sgWet))*sgNight*hourFactor;
+        float edge=max(abs(street.x-.5),abs(street.y-.5));
+        if(edge<.5){
+          float night=sgNight*(1.-smoothstep(.409,.5,edge));
+          float hourFactor=sgHour>=12.?1.:.26;
+          vec3 light=texture(patterns,vec3(street,${L.pools}.)).rgb;
+          if(treatment==8.){
+            vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+            vec2 wetUV=street+ray.xz*min(14.,2.824/max(.147,ray.y))/size;
+            vec3 reflected=textureLod(patterns,vec3(clamp(wetUV,.005,.995),${L.pools}.),1.5).rgb;
+            outgoingLight*=mix(vec3(1.),vec3(.68,.61,.78),night);
+            outgoingLight+=(light*sqrt(rgb)*.468+reflected*rim*(.194+.459*sgWet))*night*hourFactor;
+          }else{
+            vec3 ambient=power>2.5?vec3(.93,.86,.93):vec3(.251,.272,.48);
+            outgoingLight*=mix(vec3(1.),ambient,night);
+            outgoingLight+=light*sqrt(rgb)*.291*night*hourFactor;
+          }
+        }
       }
       if(glass||water){
         vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);

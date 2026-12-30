@@ -22,10 +22,10 @@ function blades(q,shops){
     const wide=id==='5528000328'
     const tall=id==='5527986533'
     if(s.shut||!wide&&!tall&&!id&&s.seed%3===0)continue
-    const w=wide?.926:tall?.508:.373
+    const w=wide?1.113:tall?.359:.373
     const d=.248+w
-    const y=wide?2.718:tall?2.415:2.571+.157*(s.seed%4)
-    const h=wide?1.314:tall?3.347:1.634
+    const y=wide?3.251:tall?2.416:2.571+.157*(s.seed%4)
+    const h=wide?1.851:tall?2.137:1.634
     const x=(s.w-.624)*(wide||tall||s.seed%2?1:-1)
     const kind=wide?'gable':tall?'sail':s.stock
     s.blade={x,d,w,y,h,kind}
@@ -41,7 +41,7 @@ export function defu(q,east,west){
   sidewalk(q,1,544.95,601.61,1.024)
   blades(q,east)
   blades(q,west)
-  for(const [a,lengths] of [[-1,[558,571.46,583.91,597.88,610.43]],[1,[553.04,566.39,578.71,588.18,599.15]]]){
+  for(const [a,lengths] of [[-1,[558,575.315,583.91,597.88,610.43]],[1,[553.04,566.39,574.667,588.18,599.15]]]){
     for(const v of lengths){
       const x=centre(v)+a*(kerb+.437)
       q.tree(x,v,9.44,'ginkgo',walk)
@@ -57,10 +57,10 @@ export function defu(q,east,west){
     s.side=side
     return s
   }
-  for(const [side,v] of [[1,554.82],[1,574.338],[-1,554.43],[-1,601.127]]){
+  for(const [side,v] of [[1,554.82],[1,568.413],[-1,554.43],[-1,601.127]]){
     fixture('parasol',side,.723,v,.307,.311,2.383)
   }
-  for(const [side,v] of [[1,575.329],[-1,592.279],[-1,611.833]]){
+  for(const [side,v] of [[1,572.024],[-1,592.279],[-1,611.833]]){
     fixture('railPlanter',side,.471,v,.83,.248,.773)
   }
   for(const [side,v] of [[-1,583.014],[1,560.06],[-1,599.643]]){
@@ -69,7 +69,7 @@ export function defu(q,east,west){
   for(const [side,v] of [[1,548.38],[1,573.571],[1,582.46],[-1,586.27],[-1,577.014],[-1,589.241],[-1,613.414]]){
     fixture('kerbPost',side,.162,v,.09,.09,.576)
   }
-  for(const [side,v] of [[1,567.223],[-1,578.672],[-1,599.028]]){
+  for(const [side,v] of [[1,567.223],[-1,570.371],[-1,599.028]]){
     fixture('sconce',side,.273,v,.103,.103,5.073)
   }
   q.path([centre(600)+2.312,600],[centre(550)+2.312,550],'market',11.87,12,24)

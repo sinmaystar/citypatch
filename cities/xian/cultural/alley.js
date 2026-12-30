@@ -26,7 +26,7 @@ export function blade(g,s){
     else{
       const j=kind==='records'?3:kind==='cafe'?1:kind==='tea'?2:0
       const v=1-.25*j
-      const uv=[1,v,1,v-.25,0,v-.25,0,v]
+      const uv=[1,v-.25,1,v,0,v,0,v-.25]
       q.wall(.018-w,y+.026,w-.018,y+h-.022,.106,print,uv)
     }
     for(const a of sides){
@@ -45,18 +45,18 @@ export function blade(g,s){
 }
 
 function lights(g,s){
-  const neon=paint(s.cool?0x8653ff:0xb3b5ff,s.cool?3.747:2.912,0,.26,7)
+  const neon=paint(s.cool?0x8461ff:0xb3b5ff,s.cool?5.637:3.312,0,.26,7)
   for(const a of sides){
     g.rod([a*.193,.029,0],[a*.193,2.146,0],.012,steel,5)
     g.rod([0,.029,a*.193],[0,2.146,a*.193],.012,steel,5)
   }
   const point=(i,h)=>{
-    const a=i*2*PI/14,y=.22+1.916*i/112
+    const a=i*2*PI/14,y=.22+1.979*i/112
     const r=.266-.026*y
     return [r*cos(a),y+h,r*sin(a)]
   }
   for(let j=0;j<112;j++){
-    g.quad(neon,point(j,0),point(j+1,0),point(j+1,.023),point(j,.023))
+    g.quad(neon,point(j,0),point(j+1,0),point(j+1,.038),point(j,.038))
     g.quad(steel,point(j,-.012),point(j+1,-.012),point(j+1,0),point(j,0))
   }
   for(const y of [.193,2.108])band(g,0,0,y,[.214,.021,.216],steel,12)

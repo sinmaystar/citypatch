@@ -113,12 +113,41 @@ function divider(q,rails,raw){
   }
 }
 
+// On the east curve of Shidai Guangchang the survey leaves 67 m between
+// points. Blending a straight line into the stop over only part of that
+// chord creates a second, reverse bend. Fit a tangent parabola to the
+// first two offsets from the straight boarding edge, then rejoin the main.
+function eastCurve(site,f){
+  const samples=[]
+  for(let i=0;i<f.pts.length;i+=2){
+    const [u,v]=local(site,f.pts[i],f.pts[i+1])
+    if(u>24&&u<145&&abs(v)<72)samples.push([u,v])
+  }
+  samples.sort((a,b)=>a[0]-b[0])
+  if(samples.length!==3)return
+  const [[a,r],[b,s],[c,t]]=samples
+  const centre=site.center[r<0?0:1]
+  const ratio=Math.sqrt((centre-r)/(centre-s))
+  const start=max(site.platforms[0].w*.5,(a-ratio*b)/(1-ratio))
+  const k=(s-centre)/(b-start)**2
+  return u=>{
+    if(u<=b)return centre+k*max(0,u-start)**2
+    const l=c-b,v=(u-b)/l
+    return s+v*(t-s)+v*(1-v)**2*(2*k*(b-start)*l-(t-s))
+  }
+}
+
 function align(site,f,middle,centers){
   // Tight turns on the short guideway often begin within 60 m of a stop.
   const run=site.line?115:43
+  const bend=site.id===137883?eastCurve(site,f):null
   const out=[],p=f.pts,reach=site.w*.5+run+5
   function sample(x,z){
     const [u,v]=local(site,x,z)
+    if(bend&&u>=0&&u<133&&abs(v)<70){
+      out.push(...position(site,u,bend(u)))
+      return
+    }
     if(abs(u)>=reach||abs(v)>site.d*.5+43){out.push(x,z);return}
     const slot=v<middle(u)?0:1
     // Match both arms of the scissors at Chuangxingang to the same
@@ -131,10 +160,10 @@ function align(site,f,middle,centers){
   for(let i=2;i<p.length;i+=2){
     const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z
     const [a]=local(site,x,z),[b]=local(site,x+dx,z+dz)
-    const n=ceil(hypot(dx,dz)/9)
+    const n=ceil(hypot(dx,dz)/(bend&&a+b>0&&a+b<280?4.1:9))
     for(let k=1;k<n;k++){
       const u=a+(b-a)*k/n
-      if(abs(u)<reach+8)sample(x+dx*k/n,z+dz*k/n)
+      if(abs(u)<reach+8||bend&&u>0&&u<140)sample(x+dx*k/n,z+dz*k/n)
     }
     sample(p[i],p[i+1])
   }

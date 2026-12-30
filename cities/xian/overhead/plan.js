@@ -4,7 +4,7 @@ const {min,max,abs}=Math
 
 export function railPlan(site){
   site.track=site.datum+.065-site.y
-  site.low=site.track<10.55||site.line===0
+  site.low=site.track<10.55
   site.underside=site.track-(site.low?1.34:5.51)
   site.platform=site.track+(site.line?1.24:1.02)
   site.eave=site.track+(site.line?6.62:5.67)

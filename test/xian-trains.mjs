@@ -5,6 +5,7 @@ import {Scene,Group,Vector3,MeshLambertMaterial} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+import {approaches} from './support/xian-shuttle.mjs'
 import {running} from './support/xian-running.mjs'
 import {service} from '../cities/xian/trains/path.js'
 import {coach,pose} from '../cities/xian/trains/model.js'
@@ -12,7 +13,7 @@ import {railTraffic} from '../cities/xian/trains/view.js'
 
 const {hypot,min,max,abs}=Math
 const layout=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),description)
-layout.createSpace(map)
+const space=layout.createSpace(map)
 const {data}=layout,remote={x:0,y:410,z:0}
 const count=()=>Array.from(data.walls.values()).reduce((n,cell)=>n+cell.length,0)
 const cells=count()
@@ -135,5 +136,6 @@ for(const track of data.stations.tracks){
   assert.equal(count(),cells)
   assert.ok(scene.children.every(group=>!group.visible))
 }
+approaches(data,space)
 running(data,count)
 console.log('Both yards stay intact through 20 / 60 Hz traffic, obstruction, departure and unloading')

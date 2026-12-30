@@ -3,7 +3,7 @@ import {METAL,EDGE,SHEET,GLASS,LIGHT,CAST} from './finish.js'
 const {round,max}=Math
 const silver=0xc3c5c0,frame=0x727974,cladding=0xa0a6a2
 
-function gallery(m,start,end,a,b,d,height,hall,accent){
+function gallery(m,start,end,a,b,d,height,hall,accent,open=false){
   const n=max(1,round((end-start)/(hall?4.74:2.67)))
   const r=d/2,sill=.87
   function shelf(v,x,y){
@@ -39,7 +39,7 @@ function gallery(m,start,end,a,b,d,height,hall,accent){
   }
   shelf(r+.181,SHEET,height)
   m.face([start,a,-r],[end,b,-r],[end,b,r],[start,a,r],CAST,0x99998b)
-  for(const t of [0,1]){
+  for(const t of open?[]:[0,1]){
     const x=t?end:start,y=t?b:a
     m.face([x,y,-r],[x,y,r],[x,y+height,r],[x,y+height,-r],
       hall?GLASS:METAL,hall?0x63777b:0xb0b3ae,1,1,!!t)
@@ -60,7 +60,7 @@ export function galleries(m,q,accent){
     if(!ramp)gallery(m,0,w,y,y,d,hall?4.63:3.57,hall,accent)
     else{
       const {start,end,h}=ramp
-      gallery(m,start,end,h,y,d,3.5,false,accent)
+      gallery(m,start,end,h,y,d,3.5,false,accent,q.shuttle)
       gallery(m,end,w,y,y,d,3.5,false,accent)
       if(m.detail){
         for(const side of [-1,1]){

@@ -21,7 +21,7 @@ export function reserveOverhead(data,claimed){
   claimed.add(strip)
   for(const q of sites)claimed.add(q.f)
   reserveAccess(data,sites,claimed)
-  data.overhead={sites,tiles:new Map(),gates:new Map(),
+  data.overhead={sites,tiles:new Map(),gates:new Map(),arrivals:[],
     onPlaza:forecourts(data,sites),covered:coveredPaths(data,sites)}
 }
 

@@ -18,11 +18,15 @@ function fence(m,q,p,s,accent){
   const {u,w,d,v}=p
   const y=q.platform,z=v+s*(d*.5-.088)
   const h=q.line?1.54:2.13
-  m.slab(u,z,w,.115,y,y+h,0x657982,DOORS)
+  if(q.line===0){
+    m.pane(u,z,w,y+.182,y+h,s)
+    m.slab(u,z,w,.115,y,y+.195,0x78868a)
+  }else m.slab(u,z,w,.115,y,y+h,0x657982,DOORS)
   m.slab(u,z,w,.19,y+h,y+h+.112,0xc6c8c3)
   if(!m.detail)return
   m.slab(u,z,w,.154,y+.15,y+.27,0xcac8bf)
-  m.slab(u,z,w,.152,y+.897,y+.947,accent,EDGE)
+  const band=q.line===0?1.538:.897
+  m.slab(u,z,w,.152,y+band,y+band+.05,accent,EDGE)
   m.flat(u,z-s*.66,w-.39,.238,y+.014,0xc3983e,FLOOR)
   m.flat(u,z-s*.38,w-.39,.078,y+.015,0xecc32b,EDGE)
   m.slab(u,z-s*.89,w-.48,.39,q.eave-1.47,q.eave-1.18,0x878a80)
@@ -90,10 +94,23 @@ export function platforms(m,q,accent){
         m.slab(u,z,w,.184,y+.94,y+1.04,0xc8cacc)
       }
       const x=u+s*(w*.5-.095)
-      m.slab(x,v,.14,d-.13,y,y+1.378,0x666e69,METAL)
-      if(m.detail){
-        m.slab(x,v,.184,d-.15,y+1.378,y+1.491,0xe1e1d5)
-        legend(m,'security',x+.08*s,v,y+.76,.206,2*s,0xf4dfac,min(1.48,d-.19))
+      if(q.line===0){
+        m.pane(x,v,d-.13,y+.183,y+1.66,2*s)
+        m.slab(x,v,.124,d-.13,y,y+.202,0x707d7d)
+        m.slab(x,v,.144,d-.13,y+1.643,y+1.714,0xd0d2ce)
+        if(m.detail){
+          for(const side of [-1,1])m.slab(x,v+side*d*.242,.102,.08,y+.193,y+1.666,0x788589)
+          m.slab(x,v,.137,1.72,y+.547,y+.992,0x364146)
+          for(const side of [-1,1]){
+            legend(m,'security',x+.074*side,v,y+.76,.204,2*side,0xf4dfac,1.48)
+          }
+        }
+      }else{
+        m.slab(x,v,.14,d-.13,y,y+1.378,0x666e69,METAL)
+        if(m.detail){
+          m.slab(x,v,.184,d-.15,y+1.378,y+1.491,0xe1e1d5)
+          legend(m,'security',x+.08*s,v,y+.76,.206,2*s,0xf4dfac,min(1.48,d-.19))
+        }
       }
     }
     if(m.detail)furniture(m,q,p)

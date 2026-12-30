@@ -24,6 +24,24 @@ Chuangxingang and Zhaohuiguangchang it changes direction at the platform.
 A train that leaves the visible system through a portal returns from below
 ground after a gap. The six operating cycles are independent.
 
+## Gaoxin SkyShuttle entrances and the eastern bend
+
+Each of the 18 stops has two street approaches. The A entrance at Yuhuazhai
+follows OpenStreetMap node 12124527998 within 2.5 m. Both Ziwei Tianyuan Dushi
+approaches use nodes 14152789227–28. Both Shidai Guangchang approaches are
+within 1 m of nodes 14156261616–17. Street clearance and canal banks determine
+the other 31 locations. The entrance letters at those stops, bridge spans,
+shelters and gates are estimates. A small building at the Ziwei entrance
+is represented by the new station structure. At Xichao and Tiangu Silu the
+opposite access is across the canal.
+
+From the platform at Shidai Guangchang the [train photograph][bus] shows a
+continuous bend. The tracks on ways 1205394629 and 1239652834 join the long
+chords east of the stop with a curve tangent to the platform. The four
+survey points near the curve are within 20 cm of the model in plan.
+Run `node test/xian-trains.mjs` to check this, the curve direction, the
+stair footprints and 7,488 steps from the street towards the ticket gates.
+
 ## Operating assumptions
 
 Six 19 or 19.5 m metro cars occupy 115 m, including couplings. The shuttle

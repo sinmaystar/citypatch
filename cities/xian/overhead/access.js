@@ -1,3 +1,4 @@
+import {shuttleAccess,shuttleGate} from './shuttle.js'
 import records from './access.json' with {type:'json'}
 import {closest} from '../../../src/engine/survey/data.js'
 import {approachRoads,position,local} from './survey.js'
@@ -6,7 +7,7 @@ import {room,column,slab} from './foundations.js'
 const {min,max,hypot,round,ceil,atan2,abs}=Math
 
 export function reserveAccess(data,sites,claimed){
-  for(const [id,code,replace,ways,spans,stairs,halls] of records){
+  for(const [id,code,replace,ways,spans,stairs,halls] of [...records,...shuttleAccess(sites)]){
     const q=sites.find(s=>s.id===id)
     q.access={code,ways,spans,stairs,halls}
     for(const index of replace){
@@ -37,9 +38,10 @@ function rise(data,q,s,ref,code,roads){
   const [x,z]=position(s,-2.63,0),[a,b]=position(s,3.37,0)
   const h=data.surface(a,b,data.land(a,b)+.79)-q.y
   const yaw=atan2(s.c,-s.s)
-  data.overhead.gates.set(code+'-'+ref,{x,z,yaw,rising:true})
+  if(!q.shuttle)data.overhead.gates.set(code+'-'+ref,{x,z,yaw,rising:true})
   const start=6.29,end=s.w-2.67
   s.ramp={start,end,h,ref}
+  if(q.shuttle)shuttleGate(data,q,s,ref)
   for(const side of [1,-1]){
     const v=3.33*side
     const [x,z]=position(s,-.79,v)

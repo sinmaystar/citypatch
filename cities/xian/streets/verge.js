@@ -19,6 +19,7 @@ export function entrances(data,map,approaches){
     }
   }
   for(const p of [map.spawn,...map.stops,...map.vehicles??[],...map.piers??[],...approaches])open(p.x,p.z,6)
+  for(const p of data.overhead?.arrivals??[])open(p.x,p.z,5.93)
   for(const [x,z,kind] of data.places)if(kind==='subway_entrance')open(x,z,4)
   if(data.kerbside)for(const list of data.kerbside.tiles.values()){
     for(const p of list)open(p.x,p.z,p.kind===2?4.86:2.23)

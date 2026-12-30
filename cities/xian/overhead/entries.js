@@ -1,4 +1,5 @@
 import {closest} from '../../../src/engine/survey/data.js'
+import {vestibule} from './vestibule.js'
 import {legend} from './signs.js'
 import {position,approachRoads} from './survey.js'
 import {PAVING,EDGE,CAST,LIGHT,VENT} from './finish.js'
@@ -7,7 +8,7 @@ import {PAVING,EDGE,CAST,LIGHT,VENT} from './finish.js'
 function marker(m,{u,v,y},line,ref){
   m.slab(u,v,.591,.592,y-.237,y+.456,0x636966,CAST)
   m.slab(u,v,.51,.514,y+.456,y+3.86,0x465359)
-  m.slab(u,v,.558,.558,y+3.72,y+4.647,0xb63036,EDGE)
+  m.slab(u,v,.558,.558,y+3.72,y+4.647,line?0xb63036:0x205e91,EDGE)
   m.slab(u,v,.588,.588,y+4.644,y+4.691,0xadad9e)
   for(const s of [-1,1]){
     const x=u+s*.264,z=v+s*.264
@@ -17,11 +18,11 @@ function marker(m,{u,v,y},line,ref){
     legend(m,ref,u,z+s*.013,y+3.405,.401,s,0x202925,.432)
     if(!m.detail)continue
     m.facing(x,v,.486,y+2.477,y+3.037,2*s,line===3?0xb96b93:0x466579,EDGE)
-    legend(m,String(line),x+s*.018,v,y+2.762,.422,2*s,0xf4f6ef,.363)
+    legend(m,line?String(line):'shuttle',x+s*.018,v,y+2.762,.422,2*s,0xf4f6ef,.363)
     m.facing(x+s*.027,v,.379,y+4.103,y+4.316,2*s,0xfdfbf1,LIGHT)
     m.facing(x+s*.028,v,.153,y+4.094,y+4.214,2*s,0xb12c32,EDGE)
     for(let i=-2;i<=2;i++)m.facing(x+s*.027,v+i*.081,.047,y+4.289,y+4.366,2*s,0xfdfbf1,LIGHT)
-    legend(m,'metro',x+s*.03,v,y+3.891,.137,2*s,0xfff7e8,.457)
+    legend(m,line?'metro':'shuttle',x+s*.03,v,y+3.891,.137,2*s,0xfff7e8,.457)
     m.facing(x,v,.445,y+.568,y+.958,2*s,0x374440,VENT)
   }
 }
@@ -64,6 +65,7 @@ export function entries(m,q,data){
     if(!s.ramp)continue
     m.site=s
     square(m,s,data,roads)
+    if(q.shuttle)vestibule(m,q,s)
     if(s.pylon)marker(m,s.pylon,q.line,s.ramp.ref)
     const {h}=s.ramp
     if(m.detail){

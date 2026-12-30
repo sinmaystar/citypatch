@@ -1,4 +1,4 @@
-import {Float16BufferAttribute,DataUtils} from 'three'
+import {Float16BufferAttribute,DataUtils,MeshPhongMaterial,DoubleSide} from 'three'
 import {Fabric} from '../stations/mesh.js'
 import {finish} from './material.js'
 import {entries} from './entries.js'
@@ -12,6 +12,8 @@ import {CAST,PIER,STRIPE,DECK} from './finish.js'
 
 const {toHalfFloat}=DataUtils
 const {abs}=Math
+const clear=new MeshPhongMaterial({color:0x94b9c3,specular:0x9eafbd,shininess:81,side:DoubleSide,
+  depthWrite:false,transparent:true,opacity:.092,forceSinglePass:true})
 
 // All dimensions are in the local frame of a survey rectangle. Keep a
 // second pair of surface coordinates for continuous finish across panels.
@@ -24,7 +26,16 @@ class Works extends Fabric{
     const flat=abs(ny)>.62
     this.metres.push(toHalfFloat(flat||abs(nz)>abs(nx)?x:z),toHalfFloat(flat?z:y))
   }
+  pane(x,z,w,lo,hi,side){
+    this.clear??=new Fabric(this.site,this.level)
+    this.clear.site=this.site
+    this.clear.facing(x,z,w,lo,hi,side,0xffffff)
+  }
   mount(root,u){
+    if(this.clear){
+      const pane=this.clear.put(root,clear,-1)
+      pane.name='SkyShuttle platform glass'
+    }
     const mesh=this.put(root,finish(u),this.level)
     if(!mesh)return
     mesh.name='Xi’an elevated station and toll structures'

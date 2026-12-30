@@ -1,6 +1,6 @@
 import {index} from '../../../src/engine/survey/data.js'
 
-const {PI,abs,atan2,cos,hypot,max,min,round,sin}=Math
+const {PI,abs,atan2,cos,hypot,max,min,sin}=Math
 
 // OSM 479211671–679 and 479211681–690. The three irregular footprints
 // use separate roof spans over one surveyed collision outline.
@@ -25,17 +25,37 @@ function spans(p){
   return [[(p[0]+p[4])/2,(p[1]+p[5])/2,max(w,d),min(w,d),angle]]
 }
 
+// Place a threshold on the uphill side. A centre door repeated on both
+// façades can lead out onto a drop of several metres.
+function threshold(area,site){
+  const bays=site.bays=max(2,Math.round(site.w/3.38))
+  let best=Infinity
+  for(const k of [-1,1])for(let i=0;i<bays;i++){
+    const u=site.w*((i+.5)/bays-.5)
+    const [a,b]=area.point(site,u*k,k*(site.d*.5+1.32))
+    const height=abs(area.soil(a,b)-site.y)
+    const cost=height+abs(u)*.079
+    if(height>.28||cost>=best)continue
+    site.front=k>0?0:2
+    site.entry=i
+    best=cost
+  }
+}
+
 export function courtsAlongSteps(area){
+  const houses=[]
   const {data}=area
   for(const f of data.buildings){
     if(!claimsZhongnan(f))continue
-    const y=courts.get(f.pts[0]),floors=max(1,round(f.h/3.66))
-    const eaves=max(3.48,f.h)-.18
+    const first=f.pts[0],y=courts.get(first)
+    const floors=first===2713.125?3:[2677.75,2642.5,2671.875].includes(first)?2:1
+    const eaves=floors*3.41+.24
     const wall=data.obstacle(f.pts,y,eaves+1.9)
     for(const [x,z,w,d,angle] of spans(f.pts)){
       const c=cos(angle),s=sin(angle)
       const rise=min(2.7,d*.246)
       const site=area.add('house',x,z,{angle,w,d,y,eaves,rise,floors})
+      houses.push(site)
       area.plot(site,w+4.1,d+4.1)
       index(area.cuts,{...wall,x,z,w,d,c,s,y:y+.44,rise:0},10)
       const awning=area.block(site,0,0,w+.79,d+.79,eaves+rise,eaves-.18)
@@ -43,4 +63,5 @@ export function courtsAlongSteps(area){
       area.shelter(awning)
     }
   }
+  for(const site of houses)threshold(area,site)
 }

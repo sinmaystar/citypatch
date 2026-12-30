@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {sweepContact,sweepLength} from '../plugins/driving/contact.js'
+import {utility} from '../plugins/driving/fleet.js'
+import {response} from '../plugins/driving/powertrain.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
@@ -52,3 +55,44 @@ walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875
 walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
 walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
 assert.equal(space.height(2919.36,30062.43),1688)
+
+function alignment(x,z,end){
+  const line=[]
+  for(let j=0;x!==end&&j<30;j++){
+    const {pts}=data.ways.find(f=>f.type===18&&f.pts[0]===x&&f.pts[1]===z)
+    for(let i=0;i<pts.length-2;i+=2)line.push([pts[i],pts[i+1]])
+    x=pts.at(-2)
+    z=pts.at(-1)
+  }
+  assert.equal(x,end)
+  line.push([x,z])
+  return line
+}
+
+function wheelSweep(points){
+  const ground=space.ground.bind(space)
+  const {width,height}=utility
+  let distance=0
+  const [[x,z]]=points,p={x,z,y:space.height(x,z)}
+  for(const [a,b] of points.slice(1)){
+    const d=Math.hypot(a-p.x,b-p.z)
+    const yaw=Math.atan2(a-p.x,p.z-b)
+    const steps=Math.ceil(d/sweepLength)
+    for(let i=steps;i>0;i--){
+      const from={...p}
+      const hit=space.move(p,(a-p.x)/i,(b-p.z)/i,width*.494,height+.026,response(utility).threshold,'ground')
+      const wheels=sweepContact(ground,utility,from,yaw,p,yaw)
+      if(hit||!wheels)assert.fail('Blocked on the pass '+JSON.stringify({from,yaw,hit}))
+      p.y=wheels.height
+    }
+    distance+=d
+  }
+  assert.ok(Math.abs(distance-9284.965)<.005)
+}
+
+// Check the roadbed under all four tyres at the driving plug-in's
+// actual sweep distance. Each new survey chord sets a new heading.
+const road=alignment(2208.5,26702.875,2724)
+wheelSweep(road)
+wheelSweep(road.toReversed())
+console.log('Nanwutai ascent and descent, 9.285 km each way')

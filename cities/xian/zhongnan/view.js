@@ -2,6 +2,7 @@ import {Masonry} from '../heritage/mesh.js'
 import {finishTrail} from '../cuihua/finishes.js'
 import {boardwalk} from '../cuihua/boardwalk.js'
 import {P,finish} from './finishes.js'
+import {verge,parking} from './verge.js'
 import {house} from './houses.js'
 
 function terrace(batch,site){
@@ -24,6 +25,8 @@ export function drawZhongnan(root,data,tile,level,uniforms){
     if(site.kind==='terrace')terrace(batch,site)
     if(site.kind==='house'&&level>=-1)house(batch,site)
     if(level<0)continue
+    if(site.kind==='court')parking(batch.facade(site),site)
+    if(site.kind==='verge')verge(batch,site,data)
     if(site.kind==='deck'||site.kind==='stair')boardwalk(paths.facade(site),site,data)
   }
   for(const [group,material,name] of [[paths,finishTrail,'trails'],[batch,finish,'terraces']]){

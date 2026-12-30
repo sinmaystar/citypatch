@@ -14,12 +14,18 @@ The [Xi’an survey](../sources/README.md) uses metres east (X) and south (Z) fr
 
 The footpath between the upper parking court and the summit trail has no surveyed centreline in this extract. A [2021 trip account](https://github.com/wang1212/wang1212.github.io/blob/1487379469571150e14c3fed6d318a60f7c3bb9e/src/content/docs/blog/life/tourism/2021-04-08-tourism-nanwutai.md) and [visitor descriptions](https://github.com/GigaBin-y/Gigabin-travel-agent/blob/2ce23777b6e7673a7aaeec153f593e4388ffbf09/data/scenic_spots/spot_307/all_reviews.json) describe the road approach and split at Zizhulin. The model takes the left branch to the saddle below Lingying and the right branch to the west ridge below Guanyin. Both alignments, the exact fork location, gradients, landings, rails and tread counts are gameplay estimates.
 
+## Shuttle road
+
+[293253927](https://www.openstreetmap.org/way/293253927) and [582092611](https://www.openstreetmap.org/way/582092611) form a 9.285 km approach with a 243 m [service branch](https://www.openstreetmap.org/way/293254236). The imported horizontal alignment is unchanged. Roads occupy only part of a DEM cell. The raw elevation rises nearly 7 m across the final 9 m into the car park. The roadbed uses a distance-weighted profile over 106 m either side of each point, anchored at the two through junctions, entrance and car park. Grade limits of 15.1% along the approach and 22.4% on the last 635 m and branch are simulation constraints. They allow for short, level transitions across the tightest bends. The upper stretch still climbs steeply.
+
+Shoulders, retaining walls, safety barriers and stalls are estimates derived from grades and pavement widths. No change to road access or directional rules is implied. The four-wheel sweep checks an SUV following each survey segment, including continuous contact between positions, without simulating steering lock at the corners.
+
 ## Visual checks
 
 - The [south-facing view of Lingying](https://github.com/Campus-Copilots/Qwen-app_Student_Work/blob/3349381e7d4c654f271bfbeca48e5ed97058d694/images/西安/南五台（终南山）/西安_南五台终南山_山景_001.jpg) shows the successive platforms. Matching the horizon to rays over the SRTM field gives a viewing azimuth near 165°. The [reverse view](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_c100e7ff.jpg) shows the summit above the exposed face.
 - The [Nanwutai visitor photographs](https://github.com/xxy1103/spots/tree/5ec111c39bf5793fdeda8993c7713c3e50ded560/data/scenic_spots/spot_307/images) show the long axis in both directions (8_3, 9_1), Lingying from the side and front (0_1, 0_2, 0_5, 5_6), the Wenshu complex (1_3), the Zizhulin marker (4_7), the Yuanguang gate (9_0), exposed rock (3_2, 4_0, 4_4) and canopy composition (4_3, 8_3). Viewpoints, reconstructed dimensions and relative levels are approximate.
 - The photographs and accounts are comparison references only. No pixels, recordings or review text are included. Geometry and surface patterns are procedural and use the existing Xi’an brushwork and licensed project materials.
 
-Run `node test/xian-zhongnan.mjs` from the repository root. It walks the survey route and both ascents in each direction against the game’s movement and height queries.
+Run `node test/xian-zhongnan.mjs` from the repository root. It walks the survey route and both ascents in each direction against the game’s movement and height queries, then performs both road sweeps.
 
 山脊采用原测绘路径，观音台顶高程取自山峰节点。停车场至紫竹林及两侧上山路的具体走向、各台之间的高差、局部崖面、寺院细节和进出方式均按地形、照片与游记推估。此模型仅用于游戏，不能作为实地导航或通行依据。

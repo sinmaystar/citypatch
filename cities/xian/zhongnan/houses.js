@@ -1,7 +1,7 @@
 import {P} from './finishes.js'
 import {roof} from './roofs.js'
 
-const {min,max,round}=Math
+const {min}=Math
 
 function opening(f,x,y,z,w,h,door){
   const shade=[.77,.78,.64,.64]
@@ -23,7 +23,7 @@ function opening(f,x,y,z,w,h,door){
 }
 
 export function house(batch,site){
-  const {w,d,eaves,rise,floors}=site
+  const {w,d,eaves,rise,floors,bays}=site
   const level=batch.level
   const wall=floors===1?P.chalk:P.marl
   const f=batch.facade(site)
@@ -41,10 +41,11 @@ export function house(batch,site){
       continue
     }
     if(level<0)continue
-    const bays=max(2,round(w/3.38)),span=w/bays
+    const span=w/bays
     for(let j=0;j<floors;j++){
       for(let k=0;k<bays;k++){
-        const door=j===0&&k===Math.floor(bays/2)
+        const door=j===0&&i===site.front&&k===site.entry
+        if(door)g.box(span*(k+.5)-a,-.59,b+.43,2.11,.61,.864,P.stone)
         const y=high*j+(door?.08:.87)
         opening(g,span*(k+.5)-a,y,b,min(span*.64,door?1.71:1.58),min(door?2.51:1.47,high-.98),door)
       }

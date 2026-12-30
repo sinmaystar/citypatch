@@ -1,3 +1,5 @@
+import {court} from './parking.js'
+import {mountainRoad} from './road.js'
 import {TrailSystem} from '../cuihua/trails.js'
 import {blend} from '../geo/grade.js'
 import {contains} from '../../../src/engine/survey/data.js'
@@ -25,7 +27,7 @@ function relief(x,z,y){
 
 class Range extends TrailSystem{
   terrain(x,z,y=this.data.grade(x,z)){
-    return relief(x,z,y)
+    return relief(x,z,this.road(x,z,y))
   }
   land(x,z,y){
     return super.land(x,z,this.terrain(x,z,y))
@@ -47,8 +49,10 @@ export {claimsZhongnan} from './courts.js'
 export function installZhongnan(data){
   if(data.zhongnan)return data.zhongnan
   const area=new Range(data)
+  const parking=mountainRoad(area)
+  court(area,parking)
   const crest=traverse(area)
-  approach(area,crest)
+  approach(area,crest,parking)
   sanctuaries(area,crest)
   courtsAlongSteps(area)
   return data.zhongnan=area

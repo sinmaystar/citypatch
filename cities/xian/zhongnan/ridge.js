@@ -23,10 +23,10 @@ export function traverse(area){
 
 // No surveyed centreline between the parking court and the fork. Fit
 // the two reported ascents to the contour breaks and gaps between halls.
-export function approach(area,crest){
+export function approach(area,crest,parking){
   const fork=[2708.5,29884,1503.5]
-  const y=area.data.grade(2724,29674.625)+.12
-  climb(area,[[2724,29674.625,y],[2719.4,29682.6],[2708,29682.5],
+  const y=parking+.05
+  climb(area,[[2724,29674.625,y,4.14],[2719.4,29682.6],[2708,29682.5],
     [2684.5,29689.4],[2661,29692],[2641,29693],[2637.1,29698.1],
     [2638,29709.6],[2651,29724],[2668.5,29732],[2676,29747],[2674,29764],
     [2676,29788],[2682,29814],[2686,29831.5],[2686.8,29848.25],

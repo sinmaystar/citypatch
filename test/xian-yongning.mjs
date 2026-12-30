@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster} from 'three'
 import {pedestrians} from '../cities/xian/life/flow.js'
+import {terrain} from '../cities/xian/terrain/ground.js'
 import {drawRamparts} from '../cities/xian/ramparts/view.js'
 import {drawYongning} from '../cities/xian/yongning/view.js'
 import {V} from '../src/engine/math.js'
@@ -181,6 +182,21 @@ for(const ref of ['A2','D2']){
     const [block]=ray.intersectObject(model,true)
     assert(!block,ref+' obscured by '+block?.object.name+' at '+block?.point.toArray())
   }
+}
+
+// From the lower D2 turn, both ground tiles meet between the player
+// and the exit sign. The terrain must stay above the sightline.
+for(const step of [4,8,16])for(const x of [-512,0]){
+  const ground=new Group()
+  terrain(ground,data,x,1024,step,{})
+  ray.far=4
+  for(const z of [1195.7,1197]){
+    ray.set(V(-2.2,gate.y+1.6,z),V(.775,.287,-.633).normalize())
+    assert(!ray.intersectObject(ground,true).length,'Terrain across the D2 landing at '+[x,z,step])
+  }
+  ray.set(V(-2.2,data.land(0,1195.7)-.7,1195.7),V(1,0,0))
+  assert(ray.intersectObject(ground,true).length,'Open ground seam at '+[x,step])
+  ground.traverse(o=>o.geometry?.dispose())
 }
 
 console.log('Yongningmen underground link, road above and rendered stairs. Triangles by level',near)

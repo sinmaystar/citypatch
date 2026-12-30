@@ -149,9 +149,13 @@ export function joinBorders(g,data,n){
     const a=data.land(x-5,z)-data.land(x+5,z)
     const b=data.land(x,z-5)-data.land(x,z+5)
     const d=Math.hypot(a,10,b)
+    // Border skirts hide cracks between ground tiles. At X=0 they
+    // would otherwise hang through the ceiling across the D2 landing.
+    const hall=data.pedestrianHall?.(x,z),skirt=n*n+k
+    if(hall&&position.getY(skirt)<hall.roof)position.setY(skirt,min(position.getY(i),hall.roof+.08))
     normal.setXYZ(i,a/d,10/d,b/d)
-    normal.setXYZ(n*n+k,a/d,10/d,b/d)
-    landUse.copyAt(n*n+k,landUse,i)
+    normal.setXYZ(skirt,a/d,10/d,b/d)
+    landUse.copyAt(skirt,landUse,i)
   }
 }
 

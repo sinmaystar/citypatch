@@ -4,7 +4,9 @@ import {V,dir,delta,clamp,ease} from '../../src/engine/math.js'
 import {chaseClearance} from './roadside.js'
 
 const {abs,min,max}=Math
-export const viewNames=[msg('chaseView'),msg('driverView'),msg('hoodView')]
+const rightViews=[msg('chaseView'),msg('driverView'),msg('hoodView')]
+const leftViews=[msg('chaseView'),msg('leftDriverView'),msg('hoodView')]
+export const viewNames=spec=>spec.eye[0]<0?leftViews:rightViews
 
 export function chaseCamera(ctx,cover){
   const eye=V(),rotation=new T.Quaternion(),pan=new T.Euler(0,0,0,'YXZ')

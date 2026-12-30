@@ -47,14 +47,14 @@ function paintShop(state,glass,labels){
      varying vec3 skin,locus;
      mat2 wheel(float a){float x=cos(a),y=sin(a);return mat2(x,y,-y,x);}
      vec3 motion(vec3 p){
-       if(door>.0)p.xz=wheel(-hinge.w*door)*p.xz;
+       if(door*hinge.w>0.)p.xz=wheel(-hinge.w)*p.xz;
        else if(abs(pivot.w-2.)<.4)p.xz=wheel(drive.y)*p.xz;
        return p;
      }
     `+s.vertexShader
     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=motion(objectNormal);')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
-      vec3 centre=door>.0?hinge.xyz:pivot.xyz;
+      vec3 centre=door*hinge.w>0.?vec3(door*hinge.x,hinge.yz):pivot.xyz;
       transformed=motion(position-centre)+centre;
       skin=treatment;locus=position;`)
    s.fragmentShader=`
@@ -182,7 +182,7 @@ function photoBooth(render,kit,environment,selectedColour,large){
    o.traverse(o=>{if(o.isMesh){o.material=o.material.transparent?a:m;o.castShadow=false}})
    scene.add(o)
    const y=s.height*.486,d=max(s.length*1.293,5.82)
-   portrait.position.set(d,y+d*.148,-d*.46);portrait.lookAt(0,y,0)
+   portrait.position.set(Math.sign(s.eye[0])*d,y+d*.148,-d*.46);portrait.lookAt(0,y,0)
    portrait.updateProjectionMatrix()
    let url
    try{
@@ -218,7 +218,7 @@ function inspection(render,kit,environment,photo,element,street,actual){
  const outside=new T.PerspectiveCamera(76,1,.048,14812)
  const streetOrigin=new T.Vector3(street.x,street.y,street.z)
  const pose=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-street.yaw)
- let car,spec,paint,glass,cab=false,show=false,angle=0,el=.176,lens=1,theta=2.194,tilt=.176,zoom=1,head=.194,sight=-.386
+ let car,spec,paint,glass,cab=false,show=false,angle=0,el=.176,lens=1,theta,tilt=.176,zoom=1,head,sight,side
  let closed=false
  function destroy(){
    if(!car)return
@@ -226,9 +226,15 @@ function inspection(render,kit,environment,photo,element,street,actual){
    car.userData.dispose();paint.dispose();glass.dispose()
    car=null
  }
+ function resetHead(){
+   head=side*.194;sight=-.386
+ }
+ function reset(){
+   theta=side*2.194;el=.176;zoom=1;resetHead()
+ }
  function select(s,hex){
    destroy()
-   spec=s
+   spec=s;side=Math.sign(s.eye[0])
    car=makeMotor(s,hex,kit)
    car.userData.refresh()
    paint=paintShop(car.userData.state,false,kit.signs)
@@ -237,11 +243,9 @@ function inspection(render,kit,environment,photo,element,street,actual){
    scene.add(car)
    floor.material.uniforms.shape.value.set(s.width*.5,s.length*.492,s.frontZ,s.rearZ)
    floor.material.uniforms.rims.value.set(s.track*.5,s.radius)
-   if(!cab){theta=2.194;el=.176;zoom=1;tilt=el;lens=zoom}
-   head=.194;sight=-.386;angle=show?1.047:0
- }
- const external=()=>{
-    cab=false;head=.194;sight=-.386
+   if(!cab){reset();tilt=el;lens=zoom}
+   else resetHead()
+   angle=show?1.047:0
  }
  function move(dx,dy){
    if(cab){
@@ -260,7 +264,7 @@ function inspection(render,kit,environment,photo,element,street,actual){
    angle=damp(angle,show?1.063:0,12,dt)
    if(abs(angle-(show?1.063:0))<.001)angle=show?1.063:0
    u.driverDoor(angle);u.interior(cab)
-   u.state.drive.value.y=cab?0:-.178
+   u.state.drive.value.y=cab?0:-.178*side
    tilt=damp(tilt,el,18,dt);lens=damp(lens,zoom,16,dt)
    if(cab){
      camera.position.fromArray(spec.eye)
@@ -307,9 +311,9 @@ function inspection(render,kit,environment,photo,element,street,actual){
    select,draw,move,photo,
    zoom:n=>{zoom=clamp(zoom*exp(n*.0018),.592,1.295)},
    paint:c=>car?.userData.pigment(c),
-   enter:on=>{if(!on)external();else{head=.194;sight=-.386;cab=true}},
-   door:on=>{show=on;if(on&&!cab&&sin(theta)<.47)theta=2.21},
-   reset(){theta=2.194;el=.176;zoom=1;head=.194;sight=-.386},
+   enter:on=>{cab=on;resetHead()},
+   door:on=>{show=on;if(on&&!cab&&side*sin(theta)<.47)theta=side*2.21},
+   reset,
    close(){closed=true;destroy();floor.dispose();floor.geometry.dispose()}
  }
 }

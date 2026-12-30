@@ -221,13 +221,13 @@ export function create(ctx,{fleet,geometry}){
     car.lastLook=ctx.time
     ctx.avatar.pose({yaw:car.yaw,pitch:[-.217,-.143,-.09][car.view]})
     ctx.camera.cut()
-    ctx.notify(viewNames[car.view])
+    ctx.notify(viewNames(car.spec)[car.view])
   }
   function view(){
     const car=active
     if(!car)return
     const boarding=car.rider.crossing
-    const next=((boarding?car.queuedView:car.view)+1)%viewNames.length
+    const next=((boarding?car.queuedView:car.view)+1)%viewNames(car.spec).length
     if(boarding)car.queuedView=next
     else setView(car,next)
   }
@@ -369,7 +369,7 @@ export function create(ctx,{fleet,geometry}){
     roadSound,audio:motionAudio(ctx,roadSound,drivingVoice),
     summary:()=>record.record.trips.metres?msg('tripDistance',{metres:record.record.trips.metres}):'',
     record:()=>structuredClone(record.record),
-    status:()=>active?[msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames[active.view]}),guide()].filter(Boolean).join(' · '):'',
+    status:()=>active?[msg('roadStatus',{speed:Math.round(Math.abs(active.speed)*3.6),view:active.rear?msg('rearView'):viewNames(active.spec)[active.view]}),guide()].filter(Boolean).join(' · '):'',
     get state(){
       return {active:active?.spec.id??null,view:active?.view??null,speed:active?.speed??null,
         yaw:active?.yaw??null,yawRate:active?.motor?.yawRate??0,

@@ -2,7 +2,7 @@ import {t as msg} from './messages.js'
 import * as T from 'three'
 const {cos,sin,abs,PI,min,max,round}=Math
 const inks=['#f2f9ff','#a4bdc9','#63d8e1','#c8ef86','#ff7348']
-// One atlas contains both the right-hand cluster and the route display.
+// One atlas contains both the instrument cluster and the route display.
 // Keep it small enough to refresh in a moving vehicle on an integrated GPU.
 export function instruments(spec,cityName){
  const panel=document.createElement('canvas')
@@ -90,15 +90,17 @@ export function instruments(spec,cityName){
    }
    const gear=engine?.reverse||speed<0?'R':v<=1?'P':spec.ev||!engine?'D':'D'+engine.gear
    last=time
-   // Single-display cabins have no separate binnacle. Keep the navigation
-   // view clear of the driver readout on its right-hand side.
+   // In a single-display cabin, put the readout beside the driver.
    if(spec.displays?.length===1){
-     ctx.fillStyle='#0c1925';ctx.fillRect(383,38,129,173)
-     label(gear,446,64,26,speed<0?4:3,700)
-     label(v,446,115,v>99?48:56,0,700)
-     label('km/h',446,153,20,1)
-     line(406,169,82,1.6,2)
-     label(braking?msg('panelBrake'):boost?msg('panelSport'):msg('panelReady'),446,190,19,braking?4:3,700)
+     ctx.save()
+     ctx.translate(spec.eye[0]<0?0:383,0)
+     ctx.fillStyle='#0c1925';ctx.fillRect(0,38,129,173)
+     label(gear,63,64,26,speed<0?4:3,700)
+     label(v,63,115,v>99?48:56,0,700)
+     label('km/h',63,153,20,1)
+     line(23,169,82,1.6,2)
+     label(braking?msg('panelBrake'):boost?msg('panelSport'):msg('panelReady'),63,190,19,braking?4:3,700)
+     ctx.restore()
      texture.needsUpdate=true
      return
    }

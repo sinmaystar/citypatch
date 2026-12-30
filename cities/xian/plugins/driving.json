@@ -3,6 +3,7 @@
   "priority": -2,
   "config": {
     "platePrefix": "XA",
+    "driverSide": "left",
     "fleet": [
       "ioniq5", "altis", "camry", "civic", "mazda3", "bmw3", "e200", "fit",
       "golf", "rav4", "cx5", "model3", "seal", "dolphin", "atto3", "alphard"

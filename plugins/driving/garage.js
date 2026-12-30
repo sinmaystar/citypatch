@@ -103,7 +103,8 @@ export function carLibrary(el,{close},garage,{selected,paint:colourFor,canCall,c
     $('#motMake').textContent=make(spec)
     $('#motModel').textContent=model(spec)
     const order=garage.indexOf(spec)+1
-    $('#motClass').innerHTML='<b>'+count(order)+'</b> / '+count(garage.length)+'<i></i>'+escapeText(categories[spec.category])+'<i></i>'+escapeText(msg(spec.ev?'rightDriveEv':'rightDrive'))
+    const drive=spec.eye[0]<0?msg(spec.ev?'leftDriveEv':'leftDrive'):msg(spec.ev?'rightDriveEv':'rightDrive')
+    $('#motClass').innerHTML='<b>'+count(order)+'</b> / '+count(garage.length)+'<i></i>'+escapeText(categories[spec.category])+'<i></i>'+escapeText(drive)
     dims.innerHTML=[msg('length'),msg('width'),msg('height'),msg('wheelbase')].map((title,n)=>'<div><dt>'+escapeText(title)+'</dt><dd>'+Math.round([spec.length,spec.width,spec.height,spec.wheelbase][n]*1000)+'<sub> mm</sub></dd></div>').join('')
     swatches.innerHTML=[[msg('originalPaint'),s.paint],...colours].map(([title,v])=>'<button title="'+escapeText(title)+'" aria-label="'+escapeText(title)+'" data-hex="'+v+'"><i style="--hue:'+hex(v)+'"></i></button>').join('')
     const c=pending[s.id]??colourFor(s)

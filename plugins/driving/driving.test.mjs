@@ -208,6 +208,7 @@ test('the left seat and hands track the wheel while steering stays in road coord
     const {parent:seat,pose:{contacts}}=city.seat
     const [spec]=kit.fleet
     assert(camera.position.x*side>.3&&seat.position.x*side>.3)
+    assert(api.status().includes(side<0?'驾驶席 · 左舵':'驾驶席 · 右舵'))
     for(const direction of [-1,1]){
       let blink=false
       for(let i=0;i<60;i++){
@@ -486,12 +487,12 @@ test('a finished trip and improved bay score survive a new plugin instance',()=>
   assert.equal(parkingPose(v,bay).fit,false)
 })
 
-for(const level of [0,431.8])test('borrowing replaces the parked collider at '+level+' m elevation',t=>{
+for(const [level,kit] of [[0,library],[431.8,library],[431.8,left]])test('borrowing replaces the parked collider at '+level+' m elevation, '+(kit===left?'LHD':'RHD'),t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
   t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
   const fixed={x:6,y:level,z:-7,yaw:0,width:2.8,length:6,key:'lot:3',label:'P03',fixed:true,model:'ioniq5'}
-  const city=environment('Region D '+level,{height:()=>level,layers:{'driving-scene':{
+  const city=environment('Region D '+level,{kit,height:()=>level,layers:{'driving-scene':{
     slots:()=>[fixed],covered:()=>0,parking:()=>false
   }}})
   city.ctx.terrain.land=()=>level
@@ -506,6 +507,10 @@ for(const level of [0,431.8])test('borrowing replaces the parked collider at '+l
   assert.equal(city.api.state.active,'ioniq5')
   assert.equal(city.bodies.has('lot:3'),false)
   assert(city.bodies.has('borrowed-0'))
+  city.api.view()
+  city.api.eye(city.camera,1/60)
+  assert((city.camera.position.x-city.api.body.position.x)*(kit===left?-1:1)>.3)
+  assert(city.api.status().includes(kit===left?'左舵':'右舵'))
   city.ctx.focus.end('dispose')
   city.api.dispose()
   assert.equal(city.bodies.size,0)

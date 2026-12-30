@@ -29,15 +29,15 @@ function wiperVertices(mesh,spec){
 function flip(mesh,body){
   const {position,normal,pivot,door,treatment}=mesh.attributes
   const faces=mesh.index.array,near=body&&wiperVertices(mesh,body)
-  const moved=new Uint8Array(position.count)
+  const moved=body&&new Uint8Array(position.count)
   for(let i=0;i<faces.length;i+=3){
     const a=faces[i],b=faces[i+1],c=faces[i+2]
     if(near&&!(near[a]&&near[b]&&near[c]))continue
     faces[i+1]=c;faces[i+2]=b
-    moved[a]=moved[b]=moved[c]=1
+    if(moved)moved[a]=moved[b]=moved[c]=1
   }
   for(let i=0;i<position.count;i++){
-    if(!moved[i])continue
+    if(moved&&!moved[i])continue
     position.setX(i,-position.getX(i))
     normal.setX(i,-normal.getX(i))
     pivot.setX(i,-pivot.getX(i))

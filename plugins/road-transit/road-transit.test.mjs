@@ -466,3 +466,28 @@ test('a parallel driver clears the tail of a coach as their exit lanes straighte
   }
   assert(coach.s>25&&car.s>25,'both traffic streams must restart')
 })
+
+test('a left-turning coach clears one divided junction and stops at the next light',()=>{
+  const south={...f,oneWay:true,points:[-14,-120,-14,-7,-14,7]}
+  const east={...south,points:[-14,7,14,7,81,7,163,7]}
+  const box={arms:[{x:-14,z:-7,yaw:Math.PI,stop:9.6}]}
+  const map={...road,way:i=>i?east:south,
+    junction:(x,z,pad=0)=>Math.abs(x)<24+pad&&Math.abs(z)<17+pad?box:null,
+    signal:(x,z)=>z===7||z===-7,
+    signalPhase:(x,z,yaw)=>Math.abs(Math.sin(yaw))>.9?'red':'green'}
+  const route=busRoute(map,{ways:[[0],[1]],stops:[]},[])
+  const {ctx}=setup()
+  ctx.player={x:62,z:70,y:10}
+  const sim=traffic(ctx,map,[],1)
+  const coach=vehicle(1,()=>.45,route)
+  coach.s=55
+  coach.end=route.path.at(-1).s-7
+  locate(map,coach)
+  sim.vehicles.push(coach)
+  for(let i=0;i<600;i++){
+    ctx.time+=.05
+    sim.step(.05)
+  }
+  assert.ok(coach.p.x>60,'stopped in the middle of the intersection')
+  assert.ok(coach.p.x+coach.length/2<=77.01&&coach.speed<.1)
+})

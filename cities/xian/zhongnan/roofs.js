@@ -84,7 +84,7 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
         const t=2*i/n-1
         const [x,h,z]=at(t,0)
         f.rod([x,h,z+.075],[x,h,z-.14],.076,roll,full?7:4,.074)
-        if(full){
+        if(full&&!skirt){
           f.rod([x,h,z+.076],[x,h,z+.094],.05,P.gold,7)
           f.wall(x-.051,h-thick+.021,x+.051,h-.076,z+.008,P.gilt)
         }

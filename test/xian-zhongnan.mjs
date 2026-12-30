@@ -54,6 +54,23 @@ walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875
   [2905.593,30061.109],[2907.6,30061.4],[2909.34,30049.4],[2922.16,30051.39],[2919.36,30062.43]])
 walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
 walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
+const east=(u,v)=>[3139.2+u*Math.cos(.189)+v*Math.sin(.189),29763-u*Math.sin(.189)+v*Math.cos(.189)]
+const spiral=Array.from({length:33},(_,i)=>{
+  const a=1.5*Math.PI*i/32
+  return east(-3.88+2.03*Math.cos(a),-20.35+2.03*Math.sin(a))
+})
+walk('Lingying spiral and upper balcony',[[3132.25,29726.66],east(0,-31),east(0,-25.4),
+  east(0,-23.7),east(-1.85,-22.55),...spiral,east(0,-22.38),east(0,-19.85),
+  east(0,-14.25),east(0,-13.45),east(0,-7.1),east(0,-5.84),east(5.77,-5.84),
+  east(5.77,5),east(0,5),east(-5.75,5),east(-5.75,-5.84),east(0,-5.84)])
+const [entryX,entryZ]=east(0,-23.74)
+assert.equal(space.height(entryX,entryZ),1656)
+assert.equal(space.ground(entryX,entryZ,1651),1650.4)
+assert.ok(data.zhongnan.indoors({x:entryX,z:entryZ,y:1651}))
+assert.ok(!data.zhongnan.indoors({x:entryX,z:entryZ,y:1656.5}))
+const [railX,railZ]=east(6,-5)
+const atRail={x:railX,z:railZ,y:1664.65}
+assert.ok(space.move(atRail,.43,-.082,.36,1.8,.34,'pedestrian'))
 assert.equal(space.height(2919.36,30062.43),1688)
 
 function alignment(x,z,end){

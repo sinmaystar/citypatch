@@ -118,7 +118,7 @@ export function bridges(data){
     }
   }
   fair(nodes)
-  if(data.overhead)gradeTracks(data,decks)
+  if(data.overhead)gradeTracks(data,decks,rails)
   const ramps=new Set(decks.filter(d=>d.ramp).map(d=>d.f))
   headroom(data,decks,rails,f=>{
     if(ramps.has(f))return

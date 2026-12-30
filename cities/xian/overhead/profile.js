@@ -1,3 +1,4 @@
+import {sharedBed} from '../railway/crossfall.js'
 import {local} from './survey.js'
 
 const {abs,min,max}=Math
@@ -44,6 +45,7 @@ function approach(p,line){
   // the two tracks at Linwan Lu should not add another six metres.
   const east=line===5&&p.x>9560&&p.z>3800
   let rise=east?12.16:min(p.lift,12.16)
+  if(line===10&&p.z< -28920&&abs(p.x-14919)<23)rise=12.16
   if(line===14&&abs(p.x+8164)<85&&abs(p.z+15762)<85)rise=7.35
   if(line===14&&abs(p.x+13806)<60&&abs(p.z+19487)<23){
     // The last approach to the airport tunnel passes below Dizhang St.
@@ -66,7 +68,7 @@ function climb(nodes){
   }
 }
 
-export function gradeTracks(data,decks){
+export function gradeTracks(data,decks,rails){
   const queue=[],nodes=[],tracks=new Map()
   for(const {f,points} of decks){
     if(f.rapid==null)continue
@@ -99,5 +101,6 @@ export function gradeTracks(data,decks){
     }
     for(const p of movable)p.y=p.next
   }
+  sharedBed(decks,rails)
   climb(nodes)
 }

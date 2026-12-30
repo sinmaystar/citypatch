@@ -12,6 +12,7 @@ from axes import HERE
 from footprints import coordinates, key, relative, save, source
 from read_region import read as regional
 from routes import core, vectors
+from medians import approaches
 from lane_fit import fit, limits, widths_at_walls
 
 
@@ -123,6 +124,7 @@ def compile_cuts(buildings, roads, observations):
         else:
             additions.append(row)
     limits(roads, additions, adjustments)
+    approaches(roads, additions, lines, adjustments)
     save('lane_fit', adjustments)
     moved = {j for j,*_ in adjustments}
     extra = sh.STRtree(footprints[core_count:])

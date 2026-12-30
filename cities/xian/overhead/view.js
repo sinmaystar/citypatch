@@ -2,6 +2,7 @@ import {Float16BufferAttribute,DataUtils} from 'three'
 import {Fabric} from '../stations/mesh.js'
 import {finish} from './material.js'
 import {entries} from './entries.js'
+import {mouth} from '../railway/mouth.js'
 import {box} from '../railway/box.js'
 import {railSigns} from '../railway/signs.js'
 import {station} from './station.js'
@@ -76,6 +77,7 @@ export function drawOverhead(root,data,tile,level,u){
     if(q.panels){box(m,q);continue}
     if(q.road){railSigns(m,q);continue}
     m.site=q
+    if(q.portal){mouth(m,q);continue}
     supports(m,q)
     if(q.line<0)plaza(m,q)
     else{

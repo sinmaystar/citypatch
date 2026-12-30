@@ -22,7 +22,15 @@ def shapes(lines, polygon):
 
 def existing(layers):
     houses, streets, widths, divided = [], [], [], []
+    fitted = json.loads((HERE/'lane_fit.json').read_text())
+    flared = {i: (width, np.reshape(points[0][1:], (-1,2)))
+              for i, width, *points in fitted if points and points[0][0] == -1}
+    j = -1
     for kind, flags, width, path in chain(core(), vectors(layers['routes'])):
+        if kind >= 16:
+            j += 1
+            if j in flared:
+                width, path = flared[j]
         if kind < 16:
             houses.append(path)
         elif kind <= 22 and not flags & 2:

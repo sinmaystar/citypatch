@@ -75,7 +75,11 @@ export function transitDeck(k,at,part,f,a,b,level,raised){
     return
   }
   const station=inside(f,span)
-  const edges=station?0:f.flanks[part.i/2]
+  const hood=f.hoods?.some(q=>{
+    const [x,,z]=span.at((a+b)*.5,0)
+    return local(q,x,z)[0]<q.w+2.25
+  })
+  const edges=station||hood?0:f.flanks[part.i/2]
   plinths(k,span,level)
   if(raised)concrete(f,span,level,edges)
   catenary(k,f,span,edges,level,part.offset,station,raised)

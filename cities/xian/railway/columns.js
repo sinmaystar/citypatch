@@ -2,6 +2,7 @@ import {key,closest} from '../../../src/engine/survey/data.js'
 import {onApproach} from '../metro/layout.js'
 import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {routes,point} from './routes.js'
+import {railPortals} from './portals.js'
 import {depth} from './pairs.js'
 
 const {abs,hypot,ceil,floor,atan2,cos,sin,min,max,PI}=Math
@@ -121,6 +122,7 @@ function register(data,tiles,q){
 
 export function railColumns(data,tiles,rails){
   const lines=data.railLines=routes(data)
+  railPortals(data,rails)
   for(const run of lines){
     if(!run.outbound)continue
     const back=lines.find(q=>q.line===run.line&&!q.outbound&&q.eastern===run.eastern)

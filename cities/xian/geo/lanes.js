@@ -13,8 +13,12 @@ export function blockFor(data,x,z){
 
 function moveLine(data,f,width,nodes){
   const old=blockFor(data,f.x,f.z)
+  // A flare alongside a rail portal can need extra points between
+  // the existing junctions. Other corrections replace single nodes.
+  const replace=nodes[0]?.[0]===-1
+  if(replace)f.pts=Float32Array.from(nodes[0].slice(1))
   const p=f.pts
-  for(const [i,x,z] of nodes){p[i*2]=x;p[i*2+1]=z}
+  if(!replace)for(const [i,x,z] of nodes){p[i*2]=x;p[i*2+1]=z}
   let sx=0,sz=0
   f.left=f.right=p[0];f.top=f.bottom=p[1]
   for(let i=0;i<p.length;i+=2){

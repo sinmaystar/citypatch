@@ -1,4 +1,7 @@
 import {rectangle,local,position} from './survey.js'
+import {separateTracks} from '../railway/separation.js'
+import {curveTracks} from '../railway/curves.js'
+import {turnouts} from '../railway/turnouts.js'
 import {classifyTracks} from './routes.js'
 
 const {min,max,abs,ceil,hypot}=Math
@@ -118,10 +121,9 @@ function align(site,f,middle,centers){
     const [u,v]=local(site,x,z)
     if(abs(u)>=reach||abs(v)>site.d*.5+43){out.push(x,z);return}
     const slot=v<middle(u)?0:1
-    // Chuangxingang has scissors crossovers off the west end of its
-    // short platform. Let both lines return to their original points
-    // before the first turnout.
-    const t=site.id===-501&&u<0?min(1,max(0,(79+u)/24)):min(1,(reach-abs(u))/run)
+    // Match both arms of the scissors at Chuangxingang to the same
+    // approach. End the transition before the depot branch.
+    const t=site.id===-501&&u<0?min(1,max(0,(129+u)/74)):min(1,(reach-abs(u))/run)
     const lateral=v+(centers[slot]-v)*t*t*(3-2*t)
     out.push(...position(site,u,lateral))
   }
@@ -168,4 +170,7 @@ export function alignTracks(data){
     q.rails=[...main,...q.sidings]
     for(const f of q.rails)(f.stops??=[]).push(q)
   }
+  curveTracks(exposed)
+  separateTracks(exposed,data.ways)
+  data.turnouts=turnouts(rails)
 }

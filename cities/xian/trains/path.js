@@ -1,7 +1,7 @@
-import {key} from '../../../src/engine/survey/data.js'
+import {movingBody} from './collider.js'
 import {old,north} from '../stations/survey.js'
 
-const {hypot,sqrt,max,min,abs,floor}=Math
+const {hypot,sqrt,max,min,abs}=Math
 // Continue the station tracks to the next surveyed switch. Stop inside
 // the clear envelope, before the western hut and the eastern road pier.
 const schedules={
@@ -71,51 +71,6 @@ function outline(car){
     a*nose,w*.42,(a-d*.23)*nose,w*.81,(a-d)*nose,w,-a*nose,w]
 }
 
-// Reuse the survey's normal wall, camera and roof queries. Reindex a
-// carriage only when one of the four bounds crosses a movement cell.
-function collider(data,car){
-  const shape=outline(car)
-  const f={pts:new Float32Array(shape.length),h:car.express?4.31:4.52,bot:.244}
-  const occupied=[]
-  let left,top,right,bottom
-  function clear(){
-    for(const cell of occupied){
-      const entries=data.walls.get(cell)
-      const i=entries.indexOf(f)
-      if(i>=0)entries.splice(i,1)
-      if(!entries.length)data.walls.delete(cell)
-    }
-    occupied.length=0
-  }
-  function update(){
-    const {x,z,y,c,s}=car
-    f.left=f.top=Infinity
-    f.right=f.bottom=-Infinity
-    f.baseY=y-.23
-    for(let j=0;j<shape.length;j+=2){
-      const u=shape[j],v=shape[j+1]
-      const a=f.pts[j]=x+u*c-v*s,b=f.pts[j+1]=z+u*s+v*c
-      f.left=min(f.left,a)
-      f.right=max(f.right,a)
-      f.top=min(f.top,b)
-      f.bottom=max(f.bottom,b)
-    }
-    const l=floor((f.left-2.65)/64),r=floor((f.right+2.65)/64)
-    const t=floor((f.top-2.65)/64),b=floor((f.bottom+2.65)/64)
-    if(occupied.length&&l===left&&t===top&&r===right&&b===bottom)return
-    clear()
-    left=l;top=t;right=r;bottom=b
-    for(let i=l;i<=r;i++)for(let j=t;j<=b;j++){
-      const cell=key(i,j)
-      const entries=data.walls.get(cell)
-      if(entries)entries.push(f)
-      else data.walls.set(cell,[f])
-      occupied.push(cell)
-    }
-  }
-  return {update,clear}
-}
-
 export function service(data,{id,pts}){
   const spec=schedules[id],{site,pitch,cars:count}=spec
   const sample=alignment(data,[...spec.from,...pts,...spec.to],site)
@@ -133,7 +88,7 @@ export function service(data,{id,pts}){
     const car={express,end,power,length,width:express?3.36:3.105,number:i+1,
       center:rear+span/2+end*inset/2,separation:express?17.8:power?9:18,inset}
     rear+=span
-    car.body=collider(data,car)
+    car.body=movingBody(data,car,outline(car),express?4.31:4.52)
     coaches.push(car)
   }
   let clock=0,pace=1

@@ -1,4 +1,5 @@
 import {Group,Vector4} from 'three'
+import {metroTraffic} from '../railway/fleet.js'
 import {service} from './path.js'
 import {trainPaint} from './paint.js'
 import {coach,pose} from './model.js'
@@ -38,10 +39,12 @@ export function railTraffic(scene,data,u){
   // segments for the moving shadow and extinguish them outside the yard.
   u.xaRear={value:new Vector4()}
   u.xaNose={value:new Vector4()}
+  const metro=metroTraffic(scene,data,u)
   const routes=data.stations.tracks.map(track=>station(scene,data,u,track))
   return (t,p)=>{
     u.xaRear.value.setScalar(80000)
     u.xaNose.value.setScalar(80000)
     for(const route of routes)route(t,p)
+    metro(t,p)
   }
 }

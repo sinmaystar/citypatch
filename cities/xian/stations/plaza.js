@@ -3,6 +3,14 @@ import {STONE,GLASS,LIGHT,AMBER,BOARD,PANEL,SOFFIT,GRILLE,ASPHALT,WOOD,GUIDE,CAR
 const {cos,sin,PI}=Math
 const bronze=0x67574b,ink=0x242a2e,teal=0x187172
 
+export function bollard(m,{x,z}){
+  m.post(x,z,.11,.94,.116,0xabb1af)
+  if(!m.detail)return
+  m.post(x,z,.128,.19,.161,0x686964)
+  m.post(x,z,.74,.811,.12,0xb82b1a)
+  m.post(x,z,.93,.99,.119,0xd6d7cf,PANEL,.026)
+}
+
 export function planter(m,{x,z,w,d,y}){
   m.slab(x,z,w-.18,d-.18,y-.13,y+.44,0x938675,STONE)
   m.slab(x,z,w,d,y+.39,y+.54,0xb1a390,STONE)
@@ -191,16 +199,18 @@ export function ellipse(m,{x,z}){
   }
 }
 
-export function guidance(m,{x,z,side,post:b,offset}){
-  const old=m.site.id==='old',d=old?42:114
+export function guidance(m,{x,side,post:b,offset,lane,walkTo,door}){
+  const old=m.site.id==='old'
+  const start=door-side*12,d=walkTo-start
   for(const sign of signs){
-    const u=x+sign*(old?8.48:13.48)
+    const u=x+sign*lane
     const at=(x,z)=>[x,ground(m.site,x,z)+.019,z]
-    const n=old&&side>0?12:1
+    const n=old&&side>0?24:1
     for(let i=0;i<n;i++){
-      const v=z+d*(i/n-.5),t=v+d/n
-      m.face(at(u-.26,t),at(u+.26,t),at(u+.26,v),at(u-.26,v),GUIDE,0xc3a168)
+      const v=start+d*i/n,t=v+d/n
+      m.face(at(u-.24,t),at(u+.24,t),at(u+.24,v),at(u-.24,v),GUIDE,0xb99a5c,1,1,side<0)
     }
+    for(const v of [door+side*1.34,start])m.flat(u,v,.93,.61,.162,0xc9ac69,GUIDE)
     const a=x+sign*offset,base=ground(m.site,a,b)
     m.post(a,b,base-.04,base+4.34,.097,bronze)
     const local=side>0?['bus','central']:['bridge','park']

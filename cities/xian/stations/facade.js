@@ -1,10 +1,26 @@
 import {signs} from './plan.js'
 import {hipRise,tilt} from './frontage.js'
-import {STONE,GLASS,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,CLOCK,BOARD,WOOD,ROOF} from './finishes.js'
+import {STONE,GLASS,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,FACADE_CLOCK,BOARD,WOOD,ROOF,SMOKED} from './finishes.js'
 
 const {abs,round}=Math
 const bronze=0x875132,cream=0xe5cfaa,band=0xdca570
-const jade=0x325451,roof=0x385656,red=0xe61c11,iron=0x3d4549
+const red=0xd41c20,iron=0x3d4549
+
+function southGate(m,x,z,span,entry){
+  m.slab(x,z,span,.33,3.36,4.32,0x14283c,BOARD)
+  m.type(entry?'entry':'arrivals',x+.24,z+.2,1.78,3.99,.54)
+  m.type(entry?'entryEn':'arrivalsEn',x+.24,z+.2,1.13,3.62,.265)
+  m.type('ahead',x-1.06,z+.2,.49,3.84,.64)
+  if(entry){
+    m.facing(x,z,span,4.31,5.12,1,0x697778,SMOKED)
+    m.type('south',x,z-.2,2.96,3.84,.57,-1)
+  }
+  if(!m.detail)return
+  for(const sign of signs){
+    m.slab(x+sign*span*.38,z,.091,.12,4.3,5.33,iron)
+    m.slab(x+sign*1.69,z+.18,.028,.031,3.52,4.17,0x9dadae)
+  }
+}
 
 export function doors(m,{x,z,w,side,fixed}){
   m.facing(x,z,w,3.53,6.22,side,0x758b96,GLASS)
@@ -12,14 +28,20 @@ export function doors(m,{x,z,w,side,fixed}){
     const u=x+sign*w*(1-fixed)*.5
     m.facing(u,z,w*fixed,.1,3.65,side,0x72818c,GLASS)
     if(m.detail){
-      m.slab(u,z,w*fixed,.09,1.07,1.21,0x754230)
+      m.slab(u,z,w*fixed,.09,1.12,1.19,0x8c4337)
       m.slab(u,z,w*fixed,.09,.09,.34,0x778181)
       m.slab(x+sign*w*(.5-fixed),z,.105,.24,.09,3.7,0x9fa6a7)
       m.slab(x+sign*w*.48,z,.115,.25,.08,5.86,0xaeb1ae)
+      if(m.close){
+        const handle=x+sign*(w*(.5-fixed)+.16)
+        m.post(handle,z+side*.16,.93,1.61,.026,0xc9caca)
+        for(const h of [1,1.48])m.slab(handle,z+side*.092,.054,.14,h,h+.042,0xa0a6a7)
+      }
     }
   }
   m.slab(x,z,w,.35,3.35,3.61,0x9da39d)
   m.slab(x,z+side*.11,w*.58,.53,3.28,3.34,0xffedd0,LIGHT)
+  if(m.site.id==='old'&&side===1&&abs(x)>18)southGate(m,x,z+.26,w-.16,false)
 }
 
 function signframe(m,n,gap,z,y,h,side,brush){
@@ -41,12 +63,14 @@ function signframe(m,n,gap,z,y,h,side,brush){
 
 // Two eave profiles meet along each hip. Lift the corners over the
 // last bay and keep the gutter, soffit, ridge and upturned ends in step.
-export function hipped(m,{x,z,w,d,y,h}){
+export function hipped(m,{x,z,w,d,y,h,hip}){
   const r=w*.5
+  const historic=z>0
+  const jade=historic?0x375646:0x325451,roof=historic?0x506944:0x385656
   const lift=u=>h*tilt(u/r)
   const pitch=t=>h*hipRise(t)
   const n=m.close?16:8,steps=m.close?4:2
-  const point=(u,t,side)=>[x+u*(r-t*d*.35),y+pitch(t)+lift(u*r)*(1-t),z+side*d*.5*(1-t)]
+  const point=(u,t,side)=>[x+u*(r-t*hip),y+pitch(t)+lift(u*r)*(1-t),z+side*d*.5*(1-t)]
   for(const side of signs){
     for(let i=0;i<n;i++){
       const a=i*2/n-1,b=(i+1)*2/n-1
@@ -68,9 +92,11 @@ export function hipped(m,{x,z,w,d,y,h}){
       m.beam(p,q,.27,jade)
       m.beam(p,[edge+side*.59,y+lift(r)+.24,p[2]+dir*.24],.31,jade)
     }
-    const u=x+side*(r-d*.35)
-    m.beam([u-side*1.49,y+h,z],[u+side*.1,y+h+.43,z],.45,jade)
-    m.beam([u+side*.1,y+h+.43,z],[u-side*.26,y+h+.96,z],.38,jade)
+    const u=x+side*(r-hip)
+    if(hip>d*.125){
+      m.beam([u-side*1.49,y+h,z],[u+side*.1,y+h+.43,z],.45,jade)
+      m.beam([u+side*.1,y+h+.43,z],[u-side*.26,y+h+.96,z],.38,jade)
+    }
   }
   m.beam(point(-1,1,1),point(1,1,1),.48,jade)
   m.slab(x,z,w-.16,d-.09,y-.32,y-.06,bronze,SOFFIT)
@@ -88,71 +114,126 @@ function bracket(m,x,z,y,side){
   }
 }
 
-export function historic(m){
-  const z=154
-  m.slab(0,115,142,26,19.72,23.4,0xb8aa91,SOFFIT)
-  m.slab(0,141,142,26,19.72,20.34,cream,SOFFIT)
-  m.slab(0,148,22.8,12,21,24.2,0x263c3b,TILE)
-  signframe(m,2,9.1,155.8,23.31,6.83,1,true)
-  const bay=6.57
-  for(let i=-9;i<=9;i++){
-    const x=i*bay
-    m.facing(x,z-.12,bay,5.18,19.43,1,0x778787,GLASS)
-    m.slab(x,z+.15,bay,.64,18.8,19.83,cream,STONE)
-    if(m.detail){
-      for(const offset of [-1.61,1.61])m.slab(x+offset,z,.145,.31,5.34,18.8,0xa6a8a3)
-      for(const y of [8.22,11.05,13.88,16.71,18.75])m.slab(x,z+.09,bay,.23,y,y+.132,0x9b9d9c)
-      m.slab(x,z+.08,bay,.64,19.86,20.1,0xffd29a,AMBER)
+function fret(m,x){
+  const alloy=0xa6a294
+  for(const u of [-1.28,1.28])m.slab(x+u,154.16,.113,.18,6.04,17.6,alloy)
+  if(!m.close)return
+  // Pairs of opposing hooked returns share a vertical stile.
+  const bar=(a,b,y,h)=>m.facing(x+(a+b)*.5,154.26,abs(b-a),y,h,1,alloy)
+  bar(-.04,.04,6.04,17.6)
+  for(const dir of signs)for(let row=0;row<5;row++){
+    const y=6.1+row*2.28
+    bar(0,dir*1.28,y,y+.077)
+    for(const end of signs){
+      const at=t=>dir*(.64+end*t)
+      const h=y+(end>0?.27:1.39)
+      bar(at(-.59),at(.31),h,h+.08)
+      bar(at(.23),at(.31),h+.08,h+.67)
+      bar(at(-.33),at(.31),h+.67,h+.75)
+      bar(at(-.33),at(-.25),h+.33,h+.67)
+      bar(at(-.25),at(.02),h+.33,h+.41)
     }
   }
-  for(let j=-10;j<10;j++){
-    const x=(j+.5)*bay
-    m.slab(x,z,.83,.94,5.86,19.49,0xcdb795,STONE)
-    if(m.close)bracket(m,x,z+.73,20.13,1)
+}
+
+function clockWindow(m){
+  m.slab(0,154.25,4.57,.62,14.49,17.58,0x544634)
+  m.slab(0,154.58,4.43,.093,14.56,17.51,0xa99c7e)
+  m.facing(0,154.65,4.28,14.65,17.42,1,0xe9e9da,FACADE_CLOCK)
+  for(const sign of signs){
+    for(const x of [2.25,3.03])m.slab(sign*x,154.18,.138,.28,6.12,17.71,0x8e9088)
+    if(m.detail)for(let i=0;i<8;i++){
+      const y=8.72+i*1.11
+      for(const dir of signs){
+        const x=sign*2.64
+        m.beam([x,y,154.24],[x+.3*dir,y+.52,154.24],.067,0xbebaa9)
+        m.beam([x+.3*dir,y+.52,154.24],[x,y+1.04,154.24],.067,0xbebaa9)
+      }
+    }
+  }
+}
+
+function corbel(m,x,z,y){
+  m.slab(x,z,1.14,.81,y,y+.24,0xcba679,STONE)
+  for(const sign of signs){
+    m.slab(x+sign*.4,z+.16,.32,.93,y+.23,y+.54,cream,STONE)
+    m.slab(x+sign*.72,z+.34,.76,.86,y+.52,y+.68,0xe4be87,STONE)
+    m.slab(x+sign*.96,z+.52,.26,.87,y+.67,y+.86,cream,STONE)
+  }
+}
+
+function frontWindows(m,w){
+  m.slab(0,154,w,1.03,17.57,19.89,0xe4c894,STONE)
+  m.slab(0,154.61,w,.87,17.84,18.06,cream)
+  m.slab(0,155.24,w+1.04,1.89,19.29,19.81,0xd7b071,STONE)
+  const bay=6.4,center=10.5
+  for(let i=-9;i<=9;i++){
+    const x=i===0?0:Math.sign(i)*(center*.5+(abs(i)-.5)*bay)
+    const width=i===0?center:bay
+    m.facing(x,153.94,width,6.13,17.59,1,0x59625d,SMOKED)
+    if(m.detail){
+      for(let j=0;j<5;j++){
+        const y=6.25+2.27*j
+        m.slab(x,154.02,width,.17,y,y+.079,0x747972)
+      }
+      if(i!==0)fret(m,x)
+    }
   }
   for(const sign of signs){
-    m.slab(sign*66.7,z,8.6,1,5.43,19.75,0xd4bf9d,STONE)
-    m.slab(sign*59,z,24,1,0,5.43,0xcab492,STONE)
-    for(const x of [5.1,12,17,28,40])m.slab(sign*x,z,.94,1.23,.05,6.02,0xc2ac8d,STONE)
-    for(const x of [6.6,15.5]){
+    for(let j=0;j<=9;j++){
+      const x=sign*(center*.5+j*bay)
+      m.slab(x,154.08,.86,.98,5.47,17.87,0xdbc69e,STONE)
+      if(!m.detail)continue
+      corbel(m,x,155.21,18.52)
+      if(j>0)for(const dir of signs){
+        const u=x-sign*bay*.5
+        m.beam([u+dir*1.03,18.12,154.67],[u,18.97,154.67],.13,0xc9a678)
+      }
+    }
+    m.slab(sign*67.1,154,8.6,1,5.4,17.64,0xd4bf9d,STONE)
+    m.slab(sign*(w/2-.24),128,.48,52,18.72,19.97,cream,STONE)
+  }
+  clockWindow(m)
+}
+
+export function historic(m,{w,columns}){
+  m.slab(0,115,w,26,19.72,23.4,0xb8aa91,SOFFIT)
+  m.slab(0,141,w,26,19.72,20.34,cream,SOFFIT)
+  m.slab(0,148,22.8,12,21,23.52,0x263c3b,TILE)
+  signframe(m,2,9.1,155.8,23.31,6.83,1,true)
+  m.post(0,155.29,21,33.18,.078,0xbfc1b8)
+  frontWindows(m,w)
+  m.slab(0,154,94,1.22,5.82,6.31,cream,STONE)
+  m.slab(0,160,36,12,7.46,7.84,0xb19164,SOFFIT)
+  m.slab(0,164,36,1.1,5.08,7.46,0xe1cda8,STONE)
+  m.slab(0,164.64,36,.69,5.83,6.02,0xbc935b)
+  m.slab(0,165.12,36,2.15,6.81,7.49,0xd5b178,STONE)
+  southGate(m,0,164,2*columns[0],true)
+  for(const sign of signs){
+    southGate(m,sign*(columns[0]+columns[1])*.5,164,columns[1]-columns[0],true)
+    m.slab(sign*59.2,154,24.4,1,0,5.43,0xcab492,STONE)
+    for(const x of [5.1,12,17,28,40])m.slab(sign*x,154,.94,1.23,.05,6.02,0xd6c3a1,STONE)
+    for(const x of columns){
       const u=x*sign
-      m.slab(u,164,1.12,1.12,0,6.83,0xd2b791,STONE)
-      m.slab(u,164,1.32,1.32,.06,.87,0x8d7762,STONE)
-      if(m.close)bracket(m,u,164.4,6.65,1)
+      m.slab(u,164,.97,.97,0,5.62,0xe2d6c0,STONE)
+      m.slab(u,164,1.14,1.14,.06,.97,0x786f68,STONE)
+      m.slab(u,164,1.08,1.08,.97,1.07,0xbeb4a6)
+      if(m.detail)corbel(m,u,164.81,5.99)
     }
     const x=sign*44
     m.slab(x,158,54,8,5.22,5.75,0xc2a784,SOFFIT)
     for(let i=0;i<7;i++){
       const u=sign*(21+7.5*i)
       m.slab(u,161,.72,.72,0,5.31,0xc3aa84,STONE)
-      if(m.close)bracket(m,u,161.1,5.48,1)
+      if(m.close)corbel(m,u,161.1,4.45)
     }
-    m.slab(sign*31,162.13,25,.44,4.06,5.54,0x1b2326,BOARD)
-    m.type(sign<0?'journey':'motto',sign*31,162.37,sign<0?9.9:18.4,4.8,1.13,1,0xffbe59)
-    m.type(sign<0?'tickets':'arrivals',sign*59,154.56,8.5,3.37,1.64,1,0xb52719)
-    if(m.detail){
-      for(const x of [5.42,18.45,47.21,65.22]){
-        m.slab(x*sign,154.78,.68,.37,2.55,4.4,0x543c2c)
-        m.slab(x*sign,154.98,.46,.11,2.76,4.22,0xffcd84,LIGHT)
-      }
+    m.type(sign>0?'tickets':'help',sign*59,154.56,8.5,3.37,1.64,1,0x99261b)
+    if(!m.detail)continue
+    for(const u of [5.1,17,47.42,65.22]){
+      m.slab(u*sign,154.69,.68,.53,2.55,4.4,0x543c2c)
+      m.slab(u*sign,154.98,.46,.11,2.76,4.22,0xffcd84,LIGHT)
     }
-  }
-  m.slab(0,154,37,1.22,5.82,6.31,cream,STONE)
-  m.slab(0,160,36,12,6.72,7.1,0xb7855d,SOFFIT)
-  m.slab(0,165.5,30,.64,4.55,6.63,0x202327,BOARD)
-  m.type('entry',0,165.86,7.63,5.79,1.64,1,0xff6034)
-  m.type('entryEn',0,165.86,3.42,4.93,.46)
-  for(const x of [-9.7,9.7])m.type(x<0?'welcome':'direction',x,165.86,6.22,5.58,.84,1,0xfcb962)
-  m.slab(0,154.37,4.7,.43,14.05,18.76,0x90806a)
-  m.facing(0,154.6,4.48,14.16,18.64,1,0xe6e3d7,CLOCK)
-  if(m.detail){
-    for(const x of [-2.86,2.86])for(let i=0;i<9;i++){
-      const y=9.37+i*.99
-      for(const side of signs){
-        m.beam([x,y,154.53],[x+.27*side,y+.47,154.53],.055,cream)
-        m.beam([x+.27*side,y+.47,154.53],[x,y+.94,154.53],.055,cream)
-      }
-    }
+    for(const u of [4,12])m.slab(u*sign,159,6.34,.19,7.37,7.48,0xffefd4,LIGHT)
   }
 }
 

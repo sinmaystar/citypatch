@@ -76,6 +76,12 @@ function transfer(anchor,path,h=1.43){
   near(y-data.land(x,z),h)
 }
 transfer(old,[[0,211],[0,63.5],[-65,63.5],[-65,61.28],[-98,61.28],[-98,59.2],[-119,59.2]])
+for(const side of [-1,1]){
+  transfer(old,[[0,211],[0,203],[7.7*side,203],[7.7*side,138],[6.94*side,138],[6.94*side,101]],9.3)
+  transfer(old,[[6.94*side,101],[6.94*side,138],[7.7*side,138],[7.7*side,203],[0,203],[0,211]],.13)
+  transfer(old,[[10.1*side,-284],[10.1*side,-146]],.13)
+  for(const v of [-255,250])transfer(north,[[7.7*side,Math.sign(v)*390],[7.7*side,v-Math.sign(v)*12]],.13)
+}
 transfer(north,[[0,367],[0,79.6],[-55,79.6],[-55,77.15],[-85,77.15],[-85,79.6],[-139,79.6]])
 
 // The eastern walkway has a separately mapped flight of stairs.
@@ -124,7 +130,11 @@ for(const code of ['414','203','401','1410']){
     walk([x,z],[x+2.5*Math.sin(yaw),z-2.5*Math.cos(yaw)])
   }
 }
-assert.ok(data.inside(...old(6.6,164)),'portico column')
+for(const side of [-1,1]){
+  for(const x of [4.9,12.3])assert.ok(data.inside(...old(side*x,164)),'portico column')
+  assert.ok(!data.inside(...old(side*6.6,164)),'side entrance')
+  assert.ok(data.inside(...old(side*2.76,167.75)),'forecourt bollard')
+}
 assert.ok(data.inside(...north(4,-260)),'north entrance column')
 assert.ok(!data.inside(...old(0,195)),'Jiefangmen forecourt')
 assert.ok(!data.inside(...north(0,-334)),'north plaza')
@@ -173,6 +183,11 @@ for(const level of [2,1,0,-1,-2]){
     }
   }
   if(level===2){
+    const [x,z]=old(.5,148)
+    near(top([x,z],52)-data.land(x,z),27.7,.08)
+    near(data.ground(x,z),top([x,z],52),.02)
+    const porch=old(0,164)
+    near(top(porch,12),data.ground(...porch),.1)
     for(const [[x,z],[u,v]] of drives){
       for(let i=0;i<=10;i++){
         const [a,b]=north(x+(u-x)*i/10,z+(v-z)*i/10)

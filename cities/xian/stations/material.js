@@ -4,7 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {lighting,irradiance} from './lighting.js'
 import {lettering,signUv} from './lettering.js'
 import {old,north} from './survey.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF} from './finishes.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED} from './finishes.js'
 
 const materials=new WeakMap()
 const fields=`
@@ -117,25 +117,31 @@ const texture=`
     if(alpha<.33)discard;
     float paint=smoothstep(.26,.55,alpha);
     totalEmissiveRadiance+=tint*paint*(.19+sgNight*(tint.g<.05?1.27:2.36));
-  }else if(kind==${CLOCK}){
+  }else if(kind==${CLOCK}||kind==${FACADE_CLOCK}){
     vec2 xy=railUv-.5;
     float r=length(xy),t=atan(xy.x,xy.y)*1.909859;
     float dist=abs(fract(t+.5)-.5);
     float fine=abs(fract(t*5.+.5)-.5);
     float mark=step(.325,r)*step(r,.448)*step(dist,.061);
     mark=max(mark,step(.404,r)*step(r,.438)*step(fine,.038));
+    if(kind==${FACADE_CLOCK}){
+      float border=max(abs(xy.x),abs(xy.y));
+      mark=step(.268,border)*step(border,.434)*step(dist,.082);
+      xy.x*=4.28/2.77;
+    }
     mark=max(mark,1.-smoothstep(.03,.042,r));
     float hands=max(clockHand(xy,sgHour/12.,.236,.022),clockHand(xy,sgHour,.344,.013));
     tint=mix(tint,vec3(.18,.028,.013),max(mark,hands));
     totalEmissiveRadiance+=tint*(.16+.84*lit);
   }else if(kind==${LIGHT}||kind==${AMBER}){
     totalEmissiveRadiance+=tint*(kind==${LIGHT}?.66+2.37*lit:.11+1.96*lit);
-  }else if(kind==${GLASS}||kind==${OFFICE}){
+  }else if(kind==${GLASS}||kind==${OFFICE}||kind==${SMOKED}){
     bool office=kind==${OFFICE};
     vec2 cell=p/(office?vec2(1.74,3.61):vec2(1.33,1.83));
     float thick=divisions(cell,vec2(.052,.084));
     float interior=abs(n.y)<.1&&dot(railPoint.xz-(downtown?vec2(${old.x},${old.z}):vec2(${north.x},${north.z})),n.xz)<0.?1.:0.;
-    totalEmissiveRadiance+=glazing(cell,ray,n,tint,office?1.:0.,interior)*(office?1.-.96*thick:1.);
+    float transmission=kind==${SMOKED}?.31+.43*lit:office?1.-.96*thick:1.;
+    totalEmissiveRadiance+=glazing(cell,ray,n,tint,office?1.:0.,interior)*transmission;
     totalEmissiveRadiance+=spec*sgSunTint*1.1;
     tint*=office?.047+.87*thick:.026;
   }else if(kind==${STONE}){

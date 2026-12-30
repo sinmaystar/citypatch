@@ -39,8 +39,12 @@ function rank(s,x,z,n,side,bus=true){
 function directions(s,z,side){
   const old=s.id==='old'
   const offset=old?18.56:16.25,post=z+side*(old?7:1)
+  const lane=old&&side<0?10.1:7.7
+  const walkTo=old?(side>0?203:-284):side*390
+  const door=side>0?s.south:-s.north
   for(const sign of signs)s.block(sign*offset,post,.22,.22,0,4.48)
-  s.part('guidance',0,z,{side,offset,post})
+  s.part('guidance',0,z,{side,offset,post,lane,walkTo,door})
+  for(const sign of signs)s.path(sign*lane,walkTo,sign*lane,door+side*2,null,old&&side>0?3.32:4.7)
 }
 
 function jiefang(s){
@@ -61,7 +65,10 @@ function jiefang(s){
     for(const x of [32,46,75,86])plant(s,sign*x,171,8.2,4.5,x===32?5:8.2)
     for(const x of [28,48,76,87])plant(s,sign*x,206,8,6)
     kiosk(s,sign*68,181,1)
-    s.path(sign*12,216,sign*12,164,null,3.32)
+    for(const x of [2.76,4.9,6.32,9.52,10.91,12.3,14.53]){
+      s.block(sign*x,167.75,.24,.24,0,.98)
+      s.part('bollard',sign*x,167.75)
+    }
   }
   for(const z of [187,197,213])s.path(-90,z,90,z,null,3.8)
   s.path(74,161,239,161,null,5.1)
@@ -99,7 +106,7 @@ function danfeng(s){
   for(const x of [-92,-76,73,89,172,189,224,242,266]){
     for(const z of [-198,-213,-244])plant(s,x,z,9,6,7.25)
   }
-  for(const x of [-10,14,133,151])s.path(x,-174,x,-284,null,4.9)
+  for(const x of [133,151])s.path(x,-174,x,-284,null,4.9)
   directions(s,-226,-1)
   kiosk(s,-57,-174,-1)
   kiosk(s,56,-174,-1)
@@ -112,7 +119,6 @@ function express(s){
   s.plaza(213,-343.5,152,137)
   s.plaza(175,-221.5,100,33)
   for(const side of signs){
-    const v=side===1?250:255
     for(const sign of signs){
       light(s,sign*49,side*290,true)
       light(s,sign*93,side*323,true)
@@ -122,7 +128,6 @@ function express(s){
         for(const x of [35,72,110])plant(s,x*sign,z*side,7,9,9)
       }
       kiosk(s,sign*42,side*277,side)
-      s.path(sign*6,side*(v+2),sign*6,side*401,null,4.3)
       s.path(sign*55,side*301,sign*55,side*393,null,7)
     }
     for(const z of [282,303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)

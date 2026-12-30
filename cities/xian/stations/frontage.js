@@ -4,15 +4,16 @@ import {STONE,OFFICE,PAVING} from './finishes.js'
 export const hipRise=t=>.58*t+.42*t*t
 export const tilt=u=>.095*Math.max(0,(Math.abs(u)-.86)/.14)**2
 
-function roof(s,x,z,w,d,y,h){
+function roof(s,x,z,w,d,y,h,hip=d*.35){
   const r=w*.5
   const wall=s.block(x,z,w,d,y-.32,y+h)
   wall.roofY=(a,b)=>{
     const u=Math.abs(s.across(a,b)-x),v=Math.abs(s.along(a,b)-z)
-    const t=Math.max(0,Math.min(1-v*2/d,(r-u)/(.35*d)))
-    return s.y+y+h*(hipRise(t)+tilt(u/(r-t*d*.35))*(1-t))
+    const t=Math.max(0,Math.min(1-v*2/d,(r-u)/hip))
+    return s.y+y+h*(hipRise(t)+tilt(u/(r-t*hip))*(1-t))
   }
-  s.part('hipped',x,z,{w,d,y,h})
+  s.block(x,z,w-2*hip,.48,y+h-.24,y+h+.24)
+  s.part('hipped',x,z,{w,d,y,h,hip})
 }
 
 function doors(s,x,z,w,side=1){
@@ -44,24 +45,29 @@ function shops(s,x,sign){
   s.path(x-31,152,x+31,152,null,4.7)
 }
 
+// 陕西省志 铁路志 p.99 records the original 142.8 × 52 m envelope.
+// The clock bay and porch have different column pitches.
 function historic(s){
-  s.part('historic',0,154)
-  s.block(0,141,142,26,19.72,20.34)
+  const w=142.8,columns=[4.9,12.3]
+  s.part('historic',0,154,{w,columns})
+  s.block(0,141,w,26,19.72,20.34)
   roof(s,0,143,147,28,20.43,2.78)
-  roof(s,0,148,25.8,14,23.58,3.15)
-  roof(s,0,160,38.7,14.3,7.1,1.52)
+  roof(s,0,148,23.4,14,23.58,3.87,1.04)
+  roof(s,0,160,38.7,14.3,7.84,1.52)
   doors(s,0,154,9.3)
-  s.block(0,115,142,26,19.72,23.4)
-  s.block(0,160,36,12,6.72,7.1)
-  s.block(0,154,142,.58,5.8,20.3)
+  s.block(0,115,w,26,19.72,23.4)
+  s.block(0,160,36,12,7.46,7.84)
+  s.block(0,164,36,1.1,5.08,7.46)
+  s.block(0,164,2*columns[1],.41,3.36,5.08)
+  s.block(0,154,w,.58,5.8,20.3)
   for(const sign of signs){
     roof(s,sign*44,158,54,9,5.67,1.38)
     for(const [a,w] of [[8.55,6.1],[14.5,4],[22.5,10],[34,11],[43.5,6.4]])doors(s,sign*a,154,w)
-    s.block(sign*59,154,24,.5,0,6)
+    s.block(sign*59.2,154,24.4,1,0,6)
     for(const x of [5.1,12,17,28,40]){
       s.block(x*sign,154,.94,1.23,0,6)
     }
-    for(const x of [6.6,15.5])s.block(x*sign,164,1.12,1.12,0,6.8)
+    for(const x of columns)s.block(x*sign,164,1.14,1.14,0,6.8)
     s.block(sign*44,158,54,8,5.22,6.12)
     for(let i=0;i<7;i++)s.block(sign*(21+7.5*i),161,.72,.72,0,5.41)
     // The flanking buildings stop before the Tianjie access on the east.

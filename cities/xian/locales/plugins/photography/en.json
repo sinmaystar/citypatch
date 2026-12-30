@@ -41,5 +41,7 @@
   "config.landmarks.snnu-hall.name": "Shaanxi Normal University Library",
   "config.landmarks.snnu-hall.detail": "The roofline and entrance beyond the garden",
   "config.landmarks.xisu-library.name": "XISU Library",
-  "config.landmarks.xisu-library.detail": "The curved façade across Fountain Square"
+  "config.landmarks.xisu-library.detail": "The curved façade across Fountain Square",
+  "config.landmarks.lingying.name": "Lingying Terrace Gate, Nanwutai",
+  "config.landmarks.lingying.detail": "The stone reliefs below the central eaves"
 }

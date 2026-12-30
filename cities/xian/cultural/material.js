@@ -119,10 +119,10 @@ export function material(u){
           vec2 pane=fract(coords);
           float shade=.275+.725*smoothstep(.01,.327,pane.y);
           shade*=.667+.333*smoothstep(.006,.122,min(pane.x,1.-pane.x));
-          vec2 reflected=.57*vec2(ray.x-ray.z,ray.y)+vec2((point.x+point.z)*.076,.548);
+          vec2 reflected=vec2(.632*(ray.x-ray.z)+.073*(point.x+point.z),.587-.643*ray.y);
           vec3 trees=texture(patterns,vec3(reflected,${L.foliage}.)).rgb;
-          sky=.092*sky+.708*trees;
-          outgoingLight*=shade;
+          sky=.132*sky+1.198*trees;
+          outgoingLight*=shade*vec3(.744,.931,1.);
           sky*=shade;
         }
         outgoingLight+=sky*(.17+.56*rim)*mix(1.,.13,sgNight);

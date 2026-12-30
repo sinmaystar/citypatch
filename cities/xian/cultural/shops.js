@@ -1,7 +1,7 @@
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
-import {studio} from './studio.js'
+import {studio,ceramicsEntry} from './studio.js'
 import {tabletop} from './display.js'
 import {layers as L,trade,board,plaque} from './prints.js'
 import {sides,lantern,band,inset,scallop} from './timber.js'
@@ -138,7 +138,7 @@ function cables(g,s){
   const {w,d,h}=s
   const p=paint(0x2b2a2a,.093,0,.19)
   const x=w-.174
-  const strands=s.studio?4:2
+  const strands=s.studio?3:2
   for(let k=0;k<strands;k++){
     let previous
     for(let j=0;j<=9;j++){
@@ -182,7 +182,25 @@ function tiledRoof(g,s,pier){
     g.rod([x,h+.37,d+.06],[x,peak+.33,d-1.83],.131,M.cap,4,.131,false)
     g.rod([x,h+.21,-d],[x,peak+.33,d-1.83],.124,M.cap,4,.124,false)
   }
-  g.floor(-w,front,w,d-1.9,h-.191,M.brown)
+  g.floor(-w,front,w,d-1.9,h-.191,s.studio?M.carbon:M.brown)
+  if(s.studio||s.redDoor){
+    const top=h+(s.studio?1.227:.658)
+    const z=d-.727
+    g.box(0,h+.118,z,2*w-.548,top-h-.117,.372,pier)
+    g.wall(-w+.27,h+.116,w-.27,top,z+.195,pier,[0,0,w*.971,.481],[.74,.73,.936,.932])
+    g.box(0,top-.111,z+.047,2*w-.376,.138,.524,M.dark)
+    g.box(0,top+.015,z+.057,2*w-.423,.059,.594,M.cap)
+    if(g.level>0)for(const a of sides){
+      const x=a*(w-.237)
+      g.box(x,h-.039,d+.079,.367,.809,.367,pier)
+      g.box(x,h+.739,d+.113,.413,.091,.459,M.cap)
+      for(let j=0;j<5;j++){
+        const u=a*(w-.634-j*.085),v=d+.158
+        const y=h+.171+.028*j
+        g.quad(M.grass,[u,y,v],[u+.031,y,v],[u+.12,y+.28,v+.057],[u+.057,y+.136,v+.079])
+      }
+    }
+  }
 }
 
 function canopy(g,{w,d,seed,bar}){
@@ -214,7 +232,7 @@ function balcony(g,s,wood){
   const n=round((2*w-.44)/(studio?1.031:.913)),width=(2*w-.44)/n
   const balcony=d+.229,z=d-.74
   const sash=bar?wood:shadowWood
-  const light=paint(bar?0xffe9c8:0xb8c5cd,bar?1.47:.279,bar&&seed%3?L.window:L.upper,.215,3)
+  const light=paint(bar?0xffe9c8:0x9fb8c8,bar?1.47:.279,bar&&seed%3?L.window:L.upper,.215,3)
   g.wall(-w+.2,3.39,w-.2,h-.1,z,light,[0,0,n,1],edge)
   g.box(0,h-.43,z+.13,2*w-.43,.201,.211,sash)
   g.box(0,h-.912,z+.029,2*w-.43,.081,.071,sash)
@@ -424,7 +442,8 @@ export function shop(batch,s){
     if(shut)g.wall(-w+.16,2.39,w-.16,2.97,d+.039,M.blind,[0,0,2,.51])
     return
   }
-  if(!s.studio)door(g,s,timber)
+  if(s.redDoor)ceramicsEntry(g,s)
+  else if(!s.studio)door(g,s,timber)
   if(!shut){
     rack(g,s)
     counter(g,s)
@@ -438,7 +457,7 @@ export function shop(batch,s){
   }
   if(s.awning)canopy(g,s)
   if(bar||seed%6===4)lantern(g,-side*(w-.64),2.515,d+.51,bar?.296:.25,bar?M.lamp:M.lantern)
-  if(!bar&&!s.studio&&seed%4!==1&&!shut){
+  if(!bar&&!s.studio&&!s.redDoor&&seed%4!==1&&!shut){
     const turn=inset(s,-side*(w-.082),d+.575,PI/2)
     const panel=batch.facade(turn)
     panel.box(0,2.03,0,.587,.926,.06,timber)
@@ -501,6 +520,7 @@ export function shopDetail(batch,s){
   g.box(x0,3.48,d+.153,.135,.305,.097,M.stone)
   if(s.shut||s.studio)return
   tabletop(g,s,rand)
+  if(s.redDoor)return
   const hanging=x+Math.sign(x)*.14
   if(!bar){
     scroll(g,hanging,1.27,d-1.875,.69,1.47,L.ink+name%8)

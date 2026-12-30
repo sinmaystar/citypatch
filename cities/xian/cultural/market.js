@@ -170,7 +170,7 @@ function stallRoof(g,s){
   g.box(0,.142,0,2*w-.162,.669,d*2-.121,frame)
   g.box(0,.652,0,w*2+.017,.141,d*2+.02,s.image%2?M.vermilion:M.cloth)
   for(let j=0;j<14;j++)g.box((j-6.5)*w*.129,.166,d-.048,.114,.48,.074,j%3?frame:M.wood)
-  if(s.image%2===0)return
+  if(s.beads||s.image%2===0)return
   const beads=[M.cedar,M.patina,M.vellum,M.latch]
   for(let j=0;j<9;j++){
     const x=(j-4)*w*.194,y=1.741+.16*sin(j*1.67)
@@ -181,6 +181,56 @@ function stallRoof(g,s){
     band(g,x,d-.031,y-.125,[.009,.067,.037,.053,.01],p,7)
     tube(g,j%2?M.cedar:frame,c,[x,y-.194,d-.031],.006)
   }
+}
+
+const bracelets=paint(0xf7f4ec,.614,L.beads,.28,1)
+const necklace=paint(0xffffff,.61,L.necklace,.37,1)
+const counterCloth=paint(0xf4f5f4,.59,L.counterCloth,.042,1)
+const velvet=paint(0x922226,.43,L.mottle,.067)
+
+function lowTray(g,x){
+  g.box(x,.145,.427,.384,.428,1.195,M.beam)
+  g.box(x,.538,.427,.395,.114,1.213,velvet)
+  g.floor(x-.177,-.132,x+.177,.991,.655,bracelets,[0,0,1,3])
+  for(const a of sides)for(const b of sides){
+    const u=x+a*.147,z=.427+b*.514
+    g.rod([u-.024,.07,z],[u+.024,.07,z],.069,tyre,7)
+    g.box(u,.063,z,.029,.121,.03,rim)
+  }
+}
+
+function jewellery(g,s){
+  const {w,d,beads,tray}=s
+  const cloth=[M.pale,velvet,paint(0xc89b28,.31,L.mottle,.076)][beads-1]
+  g.box(0,.656,0,w*2+.018,.266,d*2+.018,cloth)
+  if(beads===1)g.wall(-w+.036,.174,w-.036,.869,d+.032,counterCloth)
+  for(let i=-1;i<=1;i++){
+    const x=i*w*.623
+    g.box(x,.914,.069,.594,.027,.603,M.bronze)
+    g.floor(x-.278,-.209,x+.278,.343,.944,bracelets)
+    for(let j=0;j<3;j++){
+      const u=x+.166*(j-1)
+      g.box(u,.948,.373,.072,.028,.062,M.vellum)
+      band(g,u,-.296,.896,[.064,.027,.066,.087,.041,.063,.031,.027,.046],j===i?M.patina:M.latch,7)
+    }
+  }
+  const z=d-.083
+  for(let i=0;i<13;i++){
+    const x=(i-6)*.142,h=.69+.273*sin(1.67*i+beads),y=2.141-h
+    const u=(i+beads)%6
+    g.wall(x-.077,y,x+.077,2.141,z,necklace,[u/6+.004,0,(u+1)/6-.004,1])
+    if(i%2===0){
+      g.rod([x,y+.154,z-.013],[x,y+.154,z+.024],.046,i%3?M.patina:M.latch,9)
+      g.rod([x,y+.154,z+.021],[x,y+.154,z+.027],.017,M.bronze,7)
+    }
+  }
+  for(const a of sides)for(let j=0;j<4;j++){
+    const u=a>0?j+1:4-j
+    const x=(w-.076)*a,z=-.329+j*.183
+    const y=1.486+.198*cos(j+beads)
+    g.quad(necklace,[x,y,z+.08],[x,y,z-.08],[x,2.239,z-.08],[x,2.239,z+.08],[u/6,0,(u+1)/6,1])
+  }
+  if(tray)lowTray(g,tray)
 }
 
 function cart(g,s){
@@ -194,6 +244,7 @@ function cart(g,s){
     if(b>0)g.box(u,.139,0,.038,.031,d*2-.083,M.beam)
   }
   g.box(0,.842,0,w*2,.071,2*d,M.pine)
+  if(s.beads)return jewellery(g,s)
   g.floor(-w,-d,w,d,.92,M.cloth)
   const pigment=[M.vellum,M.pale,M.ink,blanket]
   for(let i=0;i<6;i++){

@@ -1,8 +1,9 @@
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {layers as L,trade} from './prints.js'
-import {sides,band} from './timber.js'
+import {sides,band,inset} from './timber.js'
 
+export const worn=paint(0xfff2ec,.406,L.weathered,.124)
 const aged=paint(0x976250,.51,L.lacquer,.18)
 const frame=paint(0x595556,.41,L.mottle,.52)
 const celadon=paint(0x668d83,.77,0,.315,1)
@@ -10,13 +11,68 @@ const porcelain=paint(0xe6d8bf,.711,0,.307,1)
 const glaze=[celadon,paint(0x92784a,.416,0,.616),porcelain,
   paint(0xa4422d,.71,0,.34),paint(0x3d6756,.59,0,.264)]
 
+function horse(g,x,y,z,p,k){
+  const a=k%2?1:-1
+  const leg=(u,v)=>[x+u*a,y+v,z]
+  g.rod(leg(-.054,.104),leg(.032,.111),.034,p,7,.039)
+  g.rod(leg(.038,.097),leg(.05,.173),.033,p,7,.018,false)
+  g.rod(leg(.04,.169),leg(.093,.151),.024,p,6,.013)
+  g.rod(leg(.048,.17),leg(.032,.204),.009,p,5,.003,false)
+  g.rod(leg(-.063,.122),leg(-.089,.051),.014,M.brown,5,.006,false)
+  for(const b of sides){
+    for(const c of sides){
+      g.rod([x+c*.04,y+.119,z+.015*b],[x+c*.05+.014*b,y+.017,z+.022*b],.011,p,5,.008,false)
+    }
+  }
+  g.box(x,y,z,.181,.019,.074,M.bronze)
+  g.box(x-.009,y+.132,z,.05,.014,.067,M.cedar)
+}
+
+function figure(g,x,y,z,p,i){
+  band(g,x,z,y,[.061,.026,.069,.068,.031,.038,.052,.027,.021],p,8)
+  g.rod([x,y+.156,z],[x,y+.208,z],.03,porcelain,7,.035)
+  g.rod([x,y+.197,z],[x,y+.238,z],.041,i%2?M.bronze:M.ink,7,.013)
+  for(const a of sides){
+    g.rod([x+a*.042,y+.121,z],[x+a*.066,y+.072,z+.038],.017,p,6,.024,false)
+    g.rod([x+a*.058,y+.074,z+.037],[x+a*.024,y+.103,z+.059],.023,p,5,.014)
+    g.box(x+a*.014,y+.183,z+.033,.007,.009,.006,M.ink)
+  }
+  g.rod([x,y+.079,z+.048],[x,y+.121,z+.06],.019,M.latch,6,.024)
+}
+
+function ornament(g,x,y,z,k){
+  const p=glaze[(k+Math.floor(k/5))%glaze.length]
+  switch(k%5){
+    case 0:return horse(g,x,y,z,p,k)
+    case 1:return figure(g,x,y,z,p,k)
+    case 2:
+      band(g,x,z,y,[.043,.021,.063,.088,.056,.057,.021,.024,.032],p,9)
+      g.rod([x,y+.187,z],[x,y+.209,z],.034,M.bronze,7,.029)
+      break
+    case 3:
+      g.box(x,y,z,.126,.036,.126,M.deep)
+      g.rod([x,y+.029,z],[x,y+.121,z],.042,M.latch,6,.027)
+      g.rod([x,y+.139,z-.019],[x,y+.139,z+.019],.086,p,10)
+      g.rod([x,y+.139,z+.018],[x,y+.139,z+.028],.056,M.bronze,9)
+      break
+    case 4:
+      band(g,x,z,y,[.041,.031,.061,.046,.063,.033,.031,.023,.034],p,7)
+      g.rod([x,y+.129,z],[x,y+.148,z],.037,M.latch,7,.021)
+      g.rod([x,y+.148,z],[x,y+.172,z],.016,M.bronze,6,.009)
+      g.rod([x-.031,y+.079,z],[x-.084,y+.112,z],.021,p,6,.012)
+      g.rod([x+.048,y+.084,z],[x+.081,y+.114,z],.013,p,5,.009)
+      g.rod([x+.081,y+.114,z],[x+.043,y+.05,z],.009,p,5,.012)
+      break
+  }
+}
+
 // The fronts remain open between the corner mouldings. The dark backing,
 // shelves and polished edges reflect light behind the objects.
 function cabinet(g,x,z,k){
   const metal=paint(0xbeb9ab,.48,L.mottle,.71)
-  g.box(x,.016,z,.736,.257,.42,M.deep)
+  g.box(x,.016,z,.736,.257,.42,k?M.deep:M.pine)
   g.box(x,2.249,z,.738,.085,.416,frame)
-  g.box(x,.239,z-.18,.727,2.02,.049,M.glass)
+  g.box(x,.239,z-.18,.727,2.02,.049,paint(0x142125,.16,0,.44,3))
   for(const a of sides){
     g.box(x+.356*a,.245,z+.197,.023,2.029,.021,metal)
     g.box(x+.356*a,.216,z-.196,.023,2.029,.021,frame)
@@ -26,25 +82,18 @@ function cabinet(g,x,z,k){
     const y=.268+j*.326
     g.box(x,y,z,.704,.018,.417,frame)
     g.wall(x-.35,y+.009,x+.35,y+.023,z+.213,metal)
-    const n=(j+k)%3===1?4:3
+    const n=(j+k*2)%4===1?4:3
     for(let i=0;i<n;i++){
       const u=x+(i-(n-1)*.5)*.696/n
-      const p=glaze[(3*i+j+k)%glaze.length]
-      if((j+i+k)%4===0){
-        band(g,u,z,y+.018,[.068,.031,.071,.081,.033,.038,.056,.02,.024],p,7)
-        g.rod([u,y+.184,z],[u,y+.236,z],.036,porcelain,7,.039)
-        g.rod([u,y+.22,z],[u,y+.266,z],.044,M.brown,7,.013)
-        for(const a of sides)g.rod([u+a*.043,y+.155,z],[u+a*.042,y+.124,z+.049],.021,p,6)
-      }else if(n===4){
-        band(g,u,z+.037,y+.018,[.044,.024,.057,.077,.048,.037,.021,.018,.036],p,7)
-        g.rod([u,y+.172,z+.037],[u+.013,y+.204,z+.037],.031,M.bronze,6,.024)
-      }else{
-        band(g,u,z,y+.018,[.043,.053,.065,.061,.066,.044,.021,.051,.032],p,7)
-        g.rod([u,y+.227,z],[u,y+.241,z],.034,M.latch,7,.036)
-      }
+      const key=i*2+j*3+k*7
+      ornament(g,u,y+.018,z+.044*Math.sin(2.13*key),key)
+      if((j+i+k)%3===2)g.box(u+.036,y+.021,z+.157,.067,.037,.007,M.vellum)
+    }
+    if(j%2===k){
+      g.rod([x-.326,y+.026,z+.181],[x+.238,y+.028,z+.184],.004,M.pale,4,.005,false)
     }
   }
-  g.box(x,2.213,z+.139,.612,.033,.055,M.led)
+  g.box(x,2.213,z+.139,.612,.018,.051,paint(0xbcddd6,1.617,0,.17,1))
   for(let j=0;j<6;j++){
     const u=x-.264+j*.102
     const y=.833+(j%3)*.034
@@ -56,15 +105,15 @@ function cabinet(g,x,z,k){
 function framed(g,x,y,z,w,h,layer){
   g.box(x,y,z,w,h,.064,M.brown)
   g.wall(x-w*.47,y+.024,x+w*.47,y+h-.024,z+.038,M.cloth)
-  g.wall(x-w*.409,y+h*.12,x+w*.409,y+h*.889,z+.046,paint(0xffffff,.84,layer,.117,1))
+  g.wall(x-w*.409,y+h*.12,x+w*.409,y+h*.889,z+.046,paint(0xe1d6c4,.722,layer,.083,1))
 }
 
 export function studio(g,s){
   const {w,d,cases,counter,counterZ}=s
   g.box(.12,0,d-.121,.325,3.014,.298,aged)
-  g.wall(-.042,.012,.282,3,d+.033,aged,[0,0,0,.28,2.07,.28,2.07,0])
-  g.box(.12,1.264,d+.072,.365,1.267,.117,M.deep)
-  trade(g,s,.12,1.294,d+.138,.317,1.197)
+  g.wall(-.042,.012,.282,3,d+.033,worn,[.14,.71,.14,.003,1.305,.003,1.305,.71])
+  g.box(.12,1.409,d+.072,.365,1.267,.117,M.deep)
+  trade(g,s,.12,1.439,d+.138,.317,1.197)
   for(const [k,x] of cases.entries())cabinet(g,x,d-.133,k)
   const u=.673-w
   g.box(u,.013,d-.212,.481,2.989,.241,aged)
@@ -74,8 +123,13 @@ export function studio(g,s){
   framed(g,u+.539,.532,d-.122,.539,.894,L.ink)
   framed(g,u+.539,1.552,d-.111,.531,.762,L.ink+3)
   g.box(0,2.491,d-.096,w*2-.476,.521,.209,M.deep)
-  g.wall(-w+.246,2.535,w-.246,2.831,d+.024,M.fret,[0,0,6,1])
+  g.wall(-w+.246,2.509,w-.246,2.881,d+.024,M.brown,[0,0,6,1],[.51,.5,.264,.278])
+  const board=paint(0xd6cbbc,.316,L.stock,.084)
+  g.wall(-2.195,2.548,-.716,2.826,d+.031,board,[0,.505,1,.996],[.74,.78,.61,.64])
+  g.wall(.716,2.549,1.896,2.827,d+.031,board,[0,.006,1,.493],[.82,.81,.61,.61])
   g.box(0,2.862,d+.021,w*2-.453,.147,.193,aged)
+  g.wall(-w+.229,3.016,w-.229,3.412,d+.273,worn,[0,0,2.136,1],[.683,.716,.969,.992])
+  g.wall(-.056,4.081,.292,s.h-.321,d-.309,worn,[0,0,0,.486,1.013,.486,1.013,0],[.791,.711,.374,.369])
   // Narrow frames, binding tapes and an unfinished mounting on the table.
   const z=counterZ
   g.box(counter,.909,z,1.628,.044,.698,M.pine)
@@ -93,5 +147,46 @@ export function studio(g,s){
     const y=.146+j*.105
     g.box(counter,y,z+.487,1.439,.089,.033,aged)
     for(const a of sides)g.box(counter+a*.446,y+.041,z+.519,.093,.021,.04,M.bronze)
+  }
+}
+
+const rosewood=paint(0xa14b2b,.437,L.grain,.173)
+const joint=paint(0x7e361d,.416,L.grain,.181)
+const glass=paint(0x253138,.267,0,.41,3)
+
+function glazedLeaf(g,x,z,width,handle){
+  const half=width*.5
+  g.box(x,.036,z,width-.006,.721,.077,rosewood)
+  g.wall(x-half+.032,.084,x+half-.032,.674,z+.043,joint,[0,0,0,1,1,1,1,0])
+  g.wall(x-half+.064,.096,x+half-.064,.658,z+.049,rosewood,[0,0,0,1,1,1,1,0])
+  g.box(x,.719,z,width-.005,1.629,.039,glass)
+  for(const a of sides)g.box(x+(half-.035)*a,.035,z,.061,2.326,.112,joint)
+  for(const h of [.696,2.271])g.box(x,h,z,width,.098,.115,rosewood)
+  if(handle){
+    const u=x+handle*(half-.09)
+    g.box(u,1.094,z+.058,.062,.197,.044,M.bronze)
+    g.rod([u,1.105,z+.089],[u,1.272,z+.089],.013,M.latch,6)
+    g.box(x,1.528,z+.027,.107,.126,.015,M.pale)
+    g.wall(x-.041,1.541,x+.041,1.636,z+.039,M.grate,[0,0,.731,.589])
+  }
+}
+
+export function ceramicsEntry(g,s){
+  const {d,w}=s,z=d-.178
+  g.box(0,2.391,z,2*w-.388,.611,.236,M.deep)
+  g.wall(.243-w,2.519,w-.243,2.939,z+.124,M.blind,[0,0,1.96,.37],[.676,.703,.332,.328])
+  g.box(0,2.328,z+.023,2*w-.47,.063,.244,rosewood)
+  for(const a of sides){
+    const u=a*(w-.284)
+    g.box(u,-.011,z,.117,2.46,.359,joint)
+    for(let j=0;j<2;j++)glazedLeaf(g,a*(.582+(j+.5)*.485),z,.486,0)
+    const leaf=g.batch.facade(inset(s,a*.59,z-.333,a*Math.PI/2))
+    glazedLeaf(leaf,a*.014,0,.651,-a)
+    for(const h of [.261,2.147])g.box(a*.608,h,z+.046,.064,.125,.041,M.latch)
+    g.box(a*1.071,.619,z+.103,.918,.041,.201,M.deep)
+    for(let i=0;i<3;i++){
+      const x=a*(.759+i*.286)
+      band(g,x,z+.122,.661,[.041,.029,.063,.136,.054,.035,.023,.022,.027],glaze[i+1],7)
+    }
   }
 }

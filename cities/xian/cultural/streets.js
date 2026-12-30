@@ -35,13 +35,14 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
     const h=(bar?6.89:6.46)+rand()*.47
     const [,,stock,mapped]=names[name]
     const studio=stock==='studio'
-    const shut=!studio&&!mapped&&seed%7===3
+    const redDoor=stock==='vase'&&w<2
+    const shut=!studio&&!redDoor&&!mapped&&seed%7===3
     const sign=seed%2?1:-1
     const counter=shut?0:studio?-1.98:sign*w*.61
-    const counterZ=d-(studio?2.68:.45)
+    const counterZ=d-(studio?2.68:redDoor?1.796:.45)
     const awning=!studio&&w>=2&&seed%5===1
     const edge=j===0?1:j===count-1?3:0
-    Object.assign(s,{seed,name,stock,bay,h,shut,counter,counterZ,awning,bar,edge,studio})
+    Object.assign(s,{seed,name,stock,bay,h,shut,counter,counterZ,awning,bar,edge,studio,redDoor})
     const gap=shut?0:bay
     q.solid(s,0,-gap/2,w,d-gap/2,h)
     if(!shut){
@@ -54,6 +55,12 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
         for(const u of s.cases)q.solid(s,u,d-.133,.369,.216,2.34)
         q.solid(s,.12,d-.127,.164,.151,3.01)
         q.solid(s,.949-w,d-.183,.538,.154,3.01)
+      }else if(redDoor){
+        for(const a of [-1,1]){
+          const span=w-.855
+          q.solid(s,a*(.585+span*.5),d-.169,span*.5,.154,2.421)
+          q.solid(s,a*.59,d-.546,.047,.359,2.421)
+        }
       }else if(bar||w<2||seed%4!==1){
         const span=w-.995-(seed%3)*.073
         const x=-sign*(w-.28-span*.5)
@@ -87,12 +94,12 @@ function lane(q,x,z,u,v,w,finish='lane'){
   q.paving((x+u)/2,(z+v)/2,hypot(u-x,v-z)/2,w,atan2(v-z,u-x),finish)
 }
 
-function treeLine(q,x,z,u,v,seed,step=14.7){
+function treeLine(q,x,z,u,v,seed,step=14.7,firstX){
   const n=ceil(hypot(u-x,v-z)/step)
   const rand=random(seed)
   for(let i=0;i<n;i++){
     const t=(i+.5+.17*(rand()-.5))/n
-    const a=x+(u-x)*t,b=z+(v-z)*t
+    const a=i===0&&firstX!==undefined?firstX:x+(u-x)*t,b=z+(v-z)*t
     const kind=seed%3===1?'ginkgo':'scholar'
     q.tree(a,b,7.8+rand()*3.9,kind)
     q.site('pit',a,b,.69,.69,atan2(v-z,u-x))
@@ -146,7 +153,8 @@ function shuyuan(q){
     q.solid(s,0,0,w,d,h)
   }
   treeLine(q,43,724.03,97,724.02,2)
-  treeLine(q,57,716.09,132,716.12,3)
+  // Put the first grate at the party wall, clear of the paired shop doors.
+  treeLine(q,57,716.09,132,716.12,3,14.7,64.5)
   treeLine(q,106,724.08,156,724.04,2)
   treeLine(q,181,715.97,284,718.11,4)
   treeLine(q,188,724.25,219,725.02,8)
@@ -244,6 +252,7 @@ function displays(q){
     const s=q.site(kind,x,z,w,d,angle,.14+extra)
     s.image=image
     q.solid(s,0,0,w,d,h)
+    return s
   }
   for(const [x,z,a] of [[55.124,715.763,-.049],[141.87,724.56,PI+.017],[272.33,717.63,-.091]]){
     stand('cycle',x,z,a,1.312,.49,1.04)
@@ -254,7 +263,12 @@ function displays(q){
     [194.51,716.119,-.175],[229.8,717.19,.082],[133.91,723.982,PI-.09]
   ].entries())stand('cart',x,z,a,.989,.476,2.72,i)
   for(const [i,[x,z]] of [[34.14,724.22],[36.731,724.25],[39.32,724.16],[243.858,725.62],[246.45,725.76],[266.75,726.14],[269.33,726.23]].entries()){
-    stand('cart',x,z,PI+.006,1.054,.497,2.72,i+1)
+    const cart=stand('cart',x,z,PI+.006,1.054,.497,2.72,i+1)
+    if(i<3)cart.beads=i+1
+    if(i===1){
+      cart.tray=cart.w+.241
+      q.solid(cart,cart.tray,.428,.198,.608,.672)
+    }
     if(i%2)q.staff.push({x:x+.294,z:z+.958,y:q.land(x,z+.958)+.193,yaw:-.341,role:'vendor',style:8,seed:spotSeed(x,z),start:8.5,end:19})
   }
   for(const [i,[x,z,a]] of [

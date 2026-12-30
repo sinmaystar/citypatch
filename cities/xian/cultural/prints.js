@@ -30,7 +30,12 @@ layers.academy=layers.veranda+1
 layers.balcony=layers.academy+1
 layers.parking=layers.balcony+1
 layers.lesson=layers.parking+1
-const total=layers.lesson+4
+layers.weathered=layers.lesson+4
+layers.stock=layers.weathered+1
+layers.beads=layers.stock+1
+layers.necklace=layers.beads+1
+layers.counterCloth=layers.necklace+1
+const total=layers.counterCloth+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -472,8 +477,8 @@ export function prints(){
   }
   const sky=g.createLinearGradient(0,0,32,256)
   sky.addColorStop(0,'#607274')
-  sky.addColorStop(.403,'#263236')
-  sky.addColorStop(1,'#13181b')
+  sky.addColorStop(.403,'#17292f')
+  sky.addColorStop(1,'#0c171c')
   rect(sky)
   for(let i=0;i<16;i++){
     rect('#cec3ad20',i*16,0,rand()*6+2,256)
@@ -657,6 +662,74 @@ export function prints(){
     chop(11,213,22)
     store(layers.lesson+j,13)
   }
+  rect('#805047')
+  for(let i=0;i<730;i++){
+    const x=rand()*256,y=rand()*256
+    line(i%5?'#361f1d26':'#efcea459',rand()*2+.34,x,y,x+19,y+rand(),x+83*rand(),y+rand()*3)
+  }
+  for(let i=0;i<94;i++){
+    const x=rand()*256,y=i%3?2+rand()*29:rand()*256
+    const d=rand()*9+1
+    for(let j=0;j<25;j++){
+      const u=x+(rand()-.5)*d*2.39,v=y+(rand()-.5)*d*5
+      const w=rand()*d*.244+.6,h=rand()*d*.477+.4
+      oval('#422f29c9',u,v,w+.4,h+1)
+      oval(i%5?j%2?'#8c8271ec':'#bea485e9':'#a2b2ad',u+.3,v+1,w,h)
+    }
+  }
+  for(let j=0;j<13;j++)rect('#130d0b23',0,j*1.9,256,1.94)
+  rect('#24191665',0,198,256,4)
+  rect('#cdad8173',0,202,256,2)
+  store(layers.weathered,41)
+  for(const [j,label] of [text.trades[7][1],text.trades[13][0]].entries()){
+    const y=j*128
+    rect(j?'#ac8859':'#786652',0,y,256,128)
+    frame('#4a3022',4,6,y+9,244,106)
+    letters(label,ink,28,y+22,196,84)
+  }
+  store(layers.stock,26)
+  const beadColors=['#425f4c','#b1221d','#4f2317','#d8ddd1','#878667','#bf8636','#26576b','#2f201e','#7e435b']
+  function bead(x,y,r,c){
+    oval('#15100e88',x+.84,y+.96,r*1.12,r*1.06)
+    oval(c,x,y,r)
+    oval('#faf6cda9',x-r*.28,y-r*.37,r*.391)
+  }
+  rect('#623331')
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    const x=i*64+31,y=j*64+31
+    frame('#b77953',1.3,x-31,y-31,63,63)
+    for(let k=0;k<14;k++){
+      const a=k*PI/7
+      bead(x+21*sin(a),y+21*cos(a),5.42,beadColors[(i*2+j*5+(k===7?1:0))%9])
+    }
+  }
+  store(layers.beads,23)
+  for(let j=0;j<6;j++){
+    const x=256*(j+.5)/6
+    line('#4a372a',1.48,x-12,0,x-9,88,x-6,169,x,204,x+6,169,x+9,88,x+12,0)
+    for(const a of [-1,1])for(let k=0;k<29;k++){
+      const u=k/28,r=k%3===2?3.47:2.69
+      bead(x+a*12*(1-u*u*.96),u*202,r,beadColors[(j*3+k%2)%9])
+    }
+    bead(x,208,6.41,beadColors[(j+4)%9])
+    for(let i=-3;i<=3;i++)line(j%3?'#942b1e':'#dbb540',1.38,x,211,x+i*3.04,244+5*rand())
+  }
+  store(layers.necklace,12)
+  rect('#e9dfd0')
+  frame('#aa3a2b',2.4,4,4,248,248)
+  letters(text.jewellery[0],cinnabar,16,14,224,27)
+  for(let i=0;i<4;i++){
+    const x=10+i*60
+    letters(text.jewellery[i+1],i%2?'#71422a':'#263842',x,61,53,21)
+    for(let k=0;k<25;k++){
+      const a=k*2*PI/25
+      bead(x+27+19*sin(a),126+34*cos(a),3.69,beadColors[(i*2+k%2)%9])
+    }
+    for(let j=0;j<6;j++)for(let k=0;k<8;k++){
+      rect(beadColors[(j+i+k)%9],x+6.26*k+rand(),174+j*11,4+rand(),8)
+    }
+  }
+  store(layers.counterCloth,17)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

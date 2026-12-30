@@ -128,33 +128,63 @@ export function margin(k,data,piece){
  }
 }
 
-function transom(k,q,r,sill,rise,z,low){
+function transom(k,q,r,sill,rise,z,{bar:low,depth}){
  const teak=paint(0x462c28,11,.39),trim=paint(0x4a4141,9,.41)
  const point=(x,y,d=0)=>q(x,y,z+d)
  const bound=x=>sill+rise*Math.sqrt(max(0,1-(x/r)**2))
- const n=k.fine?26:10
+ const half=r*Math.sqrt(1-((low-sill)/rise)**2)
+ const n=k.fine?30:12
  for(let i=0;i<n;i++){
-  const a=2*r*i/n-r,b=2*r*(i+1)/n-r
+  const a=2*half*i/n-half,b=2*half*(i+1)/n-half
   const h=bound(a),j=bound(b)
   k.face(teak,point(a,low),point(b,low),point(b,j),point(a,h))
-  k.face(teak,point(a,low),point(b,low),point(b,low,-.24),point(a,low,-.24))
-  k.face(teak,point(a,low,-.24),point(b,low,-.24),point(b,j,-.24),point(a,h,-.24))
+  k.face(teak,point(a,low),point(b,low),point(b,low,-depth),point(a,low,-depth))
+  k.face(teak,point(a,low,-depth),point(b,low,-depth),point(b,j,-depth),point(a,h,-depth))
  }
  if(!k.near)return
  const strip=(color,l,r,y,h,d)=>k.face(color,point(l,y,d),point(r,y,d),point(r,h,d),point(l,h,d))
  strip(trim,-r,r,low,low+.099,.022)
  strip(iron,-.033,.033,low,bound(0),.037)
- for(let j=0;j<2;j++)for(let i=-5;i<5;i++){
-  const x=(i+.5)*.37,y=low+.22+j*.41
-  if(Math.abs(x)>r-.1)continue
-  if(y+.078>bound(x))continue
-  k.rod(honey,point(x,y),point(x,y,.076),.069,.031,6)
+ for(let j=0;j<3;j++)for(let i=-6;i<6;i++){
+  const x=(i+.5)*.352,y=low+.284+j*.551
+  if(y+.08>bound(x)||j===2&&Math.abs(x)<.487)continue
+  k.rod(honey,point(x,y),point(x,y,.063),.056,.028,7)
  }
  for(const s of [-1,1]){
   const x=s*.282
-  const rim=i=>point(x+.118*cos(i*PI*.2),low+.439+.164*sin(i*PI*.2),.095)
+  const pivot=low+1.469
+  k.rod(honey,point(x,pivot),point(x,pivot,.108),.109,.061,8)
+  const rim=i=>point(x+.119*cos(i*PI*.2),pivot-.127+.154*sin(i*PI*.2),.102)
   for(let i=0;i<10;i++)k.rod(honey,rim(i),rim(i+1),.023,.022,4)
   strip(iron,1.3*s,1.65*s,low-.193,low,.031)
+  if(!k.fine)continue
+  for(let i=1;i<=8;i++){
+   const u=.252*i
+   strip(iron,s*(u-.007),s*(u+.007),low+.102,bound(u)-.044,.012)
+  }
+ }
+}
+
+// Close the step between the larger interior vault and the outer
+// throat. The two barrels meet square at the iron gate.
+function rebate(k,q,inside,r,sill,rise,count){
+ const joint=paint(0x625e59,1,.067)
+ const pt=(radius,y,h,t)=>q(radius*cos(t),y+h*sin(t),0)
+ const a=t=>pt(r,sill,rise,t)
+ const b=t=>pt(inside.r,inside.sill,inside.rise,t)
+ for(let i=0;i<count;i++){
+  const l=i*PI/count,u=(i+1)*PI/count
+  k.face(joint,a(l),a(u),b(u),b(l))
+ }
+ for(const dir of [-1,1]){
+  const x=dir*r,w=dir*inside.r
+  k.face(joint,q(x,-15,0),q(w,-15,0),q(w,inside.sill,0),q(x,sill,0))
+  if(!k.near)continue
+  k.rod(iron,q(x,-13,-.079),q(x,sill,-.079),.073,.084,5)
+  for(let i=0;i<6;i++){
+   const y=sill-.17-.539*i
+   k.rod(honey,q(x,y,-.076),q(x,y,-.194),.064,.047,6)
+  }
  }
 }
 
@@ -169,8 +199,9 @@ function vault(k,data,{points,arch}){
  }
  const sill=arch.profile?.sill??(arch.court?-8.16:-6.88),rise=arch.profile?.rise??min(3.24,r*.78)
  const count=k.fine?24:k.near?12:6
- const frontFace=arch.transom?depth-1.28:depth
- const inset=arch.transom?arch.profile.bar+4.41:0
+ if(arch.rebate)rebate(k,q,arch.rebate,r,sill,rise,count)
+ const frontFace=depth-(arch.transom?.recess??0)
+ const inset=arch.transom?.top??0
  if(arch.transom){
   for(const u of [-r,r]){
    const shoulder=footing(data,q(u,0,depth))
@@ -179,7 +210,7 @@ function vault(k,data,{points,arch}){
   }
   k.face(mortar,q(-r,inset,frontFace),q(r,inset,frontFace),q(r,inset,depth),q(-r,inset,depth))
   k.face(brick,q(-r,inset,depth),q(r,inset,depth),q(r,0,depth),q(-r,0,depth),1,fall(inset,inset))
-  transom(k,q,r,sill,rise,frontFace-.546,arch.profile.bar)
+  transom(k,q,r,sill,rise,depth-arch.transom.offset,arch.transom)
  }
  const dark=paint(0x716e6b,17),plinth=paint(0x837f79,18,.18)
  const falloff=[0,1,1,0]

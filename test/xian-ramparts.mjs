@@ -64,7 +64,8 @@ function checkArrowWindows(data){
  }
  // The nearer tower has two rows of six on the front but just
  // two openings per row on each side, set behind brick reveals.
- for(const h of [2.596,5.513]){
+ for(const height of [3.349,6.341]){
+  const h=height+data.surface(-63,971)-deck
   const front=x=>cast(x,h,976.48,0,-1)
   for(let i=0;i<6;i++){
    const x=-63+(i-2.5)*2.84
@@ -153,6 +154,13 @@ function verifyWalks(data,world,surface,isolated=false){
     previous=y
    }
   }
+ }
+ // The west and east galleries continue towards the river. An old
+ // building footprint used to cut through the east walk at Z 945.
+ for(const x of [-111.3,-11.6]){
+  const walk=[[x,927.5],[x,951.5]]
+  travel(walk,foot)
+  travel(walk.toReversed(),cycle)
  }
  // Independent waypoints on the surveyed parapet, using the outer apron to
  // pass the four cardinal gatehouses. Close the circuit back at the bike.
@@ -375,6 +383,46 @@ function verifyWalks(data,world,surface,isolated=false){
   assert.ok(highest>11,'missed ascent at '+circuit[0])
   assert.ok(p.y-data.land(p.x,p.z)<.2,'missed return to court at '+circuit.at(-1))
  }
+ // The rampart passage widens to five metres on the inside.
+ for(const dir of [-1,1]){
+  const x=-63+dir*2.104
+  const p={x,y:data.land(x,971)+.105,z:971}
+  assert.ok(world.move(p,0,0,...foot),'outer gate throat too wide')
+  const v={x,y:data.land(x,966)+.105,z:966}
+  assert.ok(!world.move(v,0,0,...foot),'inner gate throat too narrow')
+ }
+ // Follow the surveyed path from the bridge. Between the gate
+ // leaves the walking and cycling cameras must clear the timber
+ // transom. A steeper look down should pull in the camera instead.
+ const tunnel=[[-63,982.1],[-63,953.7]]
+ for(const path of [tunnel,tunnel.toReversed()]){
+  const direction=Math.sign(path[0][1]-path[1][1])
+  for(const body of [foot,cycle]){
+   const ride=body===cycle
+   const orbit=ride?new Vector3(0,.86,5.9*direction):new Vector3(0,.13,direction)
+   const reach=ride?orbit.length():4.53
+   orbit.normalize()
+   travel(path,body,(_,p)=>{
+    if(isolated)return
+    const base=new Vector3(p.x,p.y+(ride?1.46:1.56),p.z)
+    const room=world.cameraClearance(base,orbit,reach)
+    assert.ok(room>reach-.013,'camera caught the lintel at '+p.z)
+   })
+  }
+  if(!isolated){
+   const base=new Vector3(-63,data.land(-63,973.32)+1.65,973.32-direction*2)
+   const high=new Vector3(0,.84,direction).normalize()
+   const stop=world.cameraClearance(base,high,5)
+   assert.ok(stop>2.18&&stop<2.56,'camera passed through the wooden transom')
+  }
+ }
+ // Cross the top of the moon gate, including both sloped wings.
+ const crest=[[-112,916],[-112,940],[-112,957],[-87,957],
+  [-73,960.6],[-53,960.6],[-39,957],[-9,957],[-9,940],[-9,916]]
+ for(const path of [crest,crest.toReversed()]){
+  travel(path,foot,dy=>assert.ok(dy>9.36&&dy<13.4,'break in moon gate walk '+dy))
+  travel(path,cycle,dy=>assert.ok(dy>9.36&&dy<13.4,'break in moon gate cycle path '+dy))
+ }
  // The apron is narrowest in front of the arrow tower. Both ends
  // open onto the gallery where the crenels flank the plain screen.
  const apron=[[-101,916.35],[-25,916.35]]
@@ -538,11 +586,24 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(rear?.z<-1888&&rear.z>-1902,'expected view to north archers’ gallery')
    // Check the headroom in the middle and near both haunches. The
    // survey collision must follow the vault, including the camera arc.
-   for(const [x,z] of [[-63,971],[-64.75,971],[-61.25,971],[-63,973.32]]){
+   for(const [x,z] of [[-63,971],[-64.75,971],[-61.25,971],[-63,972.91]]){
     const base=data.land(x,z)
     const soffit=ray(x,base+1.6,z,0,1,0,12)
     assert.ok(soffit?.y>base+4.1,'blocked outer gate')
     assert.ok(Math.abs(data.soffit(x,z,base)-soffit.y)<.29,'southern arch clearance '+[x,z])
+   }
+   const invert=data.land(-63,973.32)
+   const gate=ray(-63,invert+1.6,973.32,0,1,0,12)
+   const clear=gate?.y-invert-.105
+   assert.ok(clear>3.1&&clear<3.4,'wooden transom height '+clear)
+   assert.ok(Math.abs(data.soffit(-63,973.32,invert)-gate.y)<.01,'transom collider')
+   for(const z of [959.3,964.45,969.4,969.57,971.81]){
+    for(const x of [-63,-61.49,-64.51]){
+     const y=data.land(x,z)
+     const h=ray(x,y+1.5,z,0,1,0,12)?.y
+     assert.ok(Math.abs(data.soffit(x,z,y)-h)<.29,'gate throat '+[x,z])
+     if(x===-63)assert.ok(Math.abs(h-y-(z<969.47?6.61:5.046))<.22,'gate barrel '+[z,h-y])
+    }
    }
    // Both passage roofs meet their level extension at Z 900.36.
    for(const mid of [-110.5,-11.875])for(const z of [864,883,899.86,901.36,916]){
@@ -568,8 +629,10 @@ function verifyWalks(data,world,surface,isolated=false){
   for(const x of [-65.66,-60.34]){
    const y=data.land(-63,971)+2
    assert.ok(ray(x,y,982,0,0,-1,8),'gap in bridge portal')
-   assert.ok(ray(x,y,942,0,0,1,5.5),'gap behind bridge portal')
+   assert.ok(Math.abs(ray(x,y,942,0,0,1,17)?.z-958.2)<.071,'gap behind bridge portal')
   }
+  const eye=data.land(-63,973.32)+1.73
+  assert.equal(ray(-63,eye,981,0,0,-1,47),undefined,'closed view into the moon court')
   assert.ok(ray(-63,surface(-63,971)-7.21,998,0,0,-1,28),'missing transom')
   for(const side of [-1,1]){
    const z=968.75,x=-63+side*(side<0?16:16.5)

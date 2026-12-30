@@ -42,6 +42,24 @@ The conifers along the bank reach about the height of the sides of the wall. Tal
 
 Two rows of six grilles face the drawbridge. Two rows of two look out from each end, bringing the total to twenty. The upper and lower doors on the court side each have five windows to the left and five to the right. Compare the [description of the gate](https://wapbaike.baidu.com/item/永宁门/2345879) with the [approach in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html). The flared roof follows the photograph. The depth of the window reveals and the height of the door leaves are estimates.
 
+### The outer ward (月城)
+
+The [city gazetteer, p. 188](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923626369225675.pdf#page=188) dates the rebuilding of this court, its tower and the drawbridge to May 1989 through September 1990. [古朴遗风](https://m.shuoxu.com/library/chapter/206473/7.html) gives the wall height as 9.5 m, width at the top as 8.5 m, and a 15.2 m passage with a smaller arch outside. The [2014 reopening report](https://www.dailyqd.com/2014-09/07/content_123623.htm) mentions work on the square and the arrow tower. It does not establish whether the outer passage changed.
+
+[Passage 551324827](https://www.openstreetmap.org/way/551324827) runs about 17.25 m from (−62.75, 975.45) to (−63.29, 958.20). The outer vault starts 1.28 m back from the bridge wall. The inner vault reaches the northern endpoint, giving 15.77 m of covered passage. The inside is 5 m wide and 6.7 m high. The outer 4.5 m is 4.59 m wide, compared with the 4 m in the historical description. Its estimated crown is 5.07 m above grade. The studded wooden transom leaves about 3.16 m clear above the paving.
+
+The height varies along the parapet. Four sets of image points locate the tower, the sloping sides, the chains and the brick openings in the two pedestrian views, the September 2015 photograph and the daylight aerial view. Fitting a camera to each set gives the following root mean square errors in pixels per image coordinate.
+
+| Shape | By the bridge, 19 points | 2015, 14 | Across the square, 28 | Aerial, 26 |
+| --- | ---: | ---: | ---: | ---: |
+| Prior single level and 29 m passage | 12.48 | 16.87 | 17.81 | 3.36 |
+| 9.5 m throughout, 4 m opening | 18.13 | 26.00 | 18.87 | 3.33 |
+| Separate heights and wider opening | 8.55 | 14.74 | 9.01 | 3.05 |
+
+The model uses about 10.38 m for the wings and 11.79 m at the centre, measured above grade at the arch. The fit uses selected landmarks, including roof corners that are hard to locate. It cannot establish absolute elevations. Using a lower camera height in the square changes the last fit there from 9.01 to 9.34 pixels. At the bridge, including the distant drum and omitting the obscured post bases puts the lens about 2.7 m above the current approach. It projects the bottom of the transom near row 672 of 960 and the drum base near 716, compared with 672 and 714 in the photograph. The actual camera height remains uncertain.
+
+Two unlabelled building outlines cut through the masonry. About 225 of 243 square metres of the eastern strip lie inside the side wall. The other footprint crosses the back of the arch near (−51.5, 957.19). The [earlier view across the court](https://4travel.jp/travelogue/10424877) shows an uninterrupted wall beside the gate. Both outlines are part of the ramparts in the game.
+
 ## The arrow tower
 
 [The archive of the city wall](https://www.weibo.com/ttarticle/p/show?id=2309405133920718160071) records the 2014 reconstruction and 66 openings. Count 48 on the south face and nine at either end. The [conservation plan](https://www.chinanews.com/cul/2012/10-10/4237657.shtml) describes a lightweight reconstruction. The pale brick facing and the darker, weathered curtain have different finishes in the model.

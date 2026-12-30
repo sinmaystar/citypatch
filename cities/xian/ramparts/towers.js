@@ -345,7 +345,7 @@ function apertureRun(width,top,south,outer,end){
  }
  if(south)return {
   count,spacing:end?spacing:width/6.83,first:0,rows:2,
-  sill:1.92,pitch:2.916,size:1.354,half:end?.681:.619,rail:.875
+  sill:2.672,pitch:2.992,size:1.354,half:end?.681:.619,rail:.875
  }
  const rows=outer?2:4
  return {
@@ -359,8 +359,8 @@ function apertureRun(width,top,south,outer,end){
 function winchGallery(wall,w,h){
  const {block}=wall,spacing=(w-.87)/11
  cornice(wall,w,h,6,.37,true)
- block(posts,0,3.744,.13,w+.08,.223,.32)
- for(const y of [.306,3.866]){
+ block(posts,0,4.375,.13,w+.08,.223,.32)
+ for(const y of [.506,4.55]){
   studdedDoor(wall,0,y,1.581,2.49)
   for(const s of [-1,1])for(let i=1;i<=5;i++)lattice(wall,s*i*spacing,y+.92,1.239,1.532,true)
  }
@@ -371,7 +371,7 @@ function battery(frame,w,d,h,outer,side){
  // Yongning’s steep hip remains visible above the eave from ground
  // level in the inner court. Keep the other archers’ towers shallower.
  const south=side==='S'
- const fall=outer?4.314:south?5.27:5.22
+ const fall=outer?3.906:south?5.27:5.22
  const top=h-fall
  const restored=south&&!outer
  const facing=restored?{...chalk,eave:frame.p(0,top,0)}:south?washed:brick
@@ -430,7 +430,7 @@ function battery(frame,w,d,h,outer,side){
   if(recessed)panel(facing,-l,l,base,top,0)
  }
  if(restored)roof(frame,w+2*yongning.gable,d+2*yongning.eave,top,fall-.38,1.091,true)
- else roof(frame,w+3.6,d+3.7,top,outer?3.64:fall-.94,outer?.94:1.09,true)
+ else roof(frame,w+(outer?4.36:3.6),d+3.7,top,outer?3.526:fall-.94,outer?1.131:1.09,true)
 }
 
 function booth(frame,w,d){

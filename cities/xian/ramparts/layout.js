@@ -4,6 +4,7 @@ import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
 import {checkpoint} from './entry.js'
 import {yongning} from './arrow.js'
+import {moonCourt} from './moon.js'
 import {southwest,stairHead,citySteps} from './southwest.js'
 import {screen} from './drum.js'
 import {approach} from './bridge.js'
@@ -36,6 +37,12 @@ export function claimsRamparts(f){
  // An unlabelled block built against the west wing interrupts the
  // planted verge visible between the wall and the road.
  if(f.left===-127.125&&f.top===925.5&&f.right===-119.25&&f.bottom===957)return true
+ // The matching eastern polygon overlaps 225 of its 243 square
+ // metres with the side wall. Its western edge cuts into the court.
+ if(f.left===-16.625&&f.top===927&&f.right===-7.625&&f.bottom===957.875)return true
+ // This footprint straddles the rear face of the gate. A second
+ // building here would protrude through the masonry into the yard.
+ if(f.left===-55.5&&f.top===953.125&&f.right===-47.875&&f.bottom===961.125)return true
  // OSM building parts on the rampart include unnamed guard houses.
  if(!(f.flags&2))return false
  return f.x>=-2132&&f.x<=2252&&f.z>=-1910&&f.z<=976&&
@@ -145,8 +152,9 @@ function masonry(data){
    const back=t=>between(c,b,t/span)
    // Only the wooden lintel limits headroom here. The passage behind
    // it follows the curve of the brick barrel vault.
-   data.obstacle(footprint([front(1.826),back(1.826),back(2.066),front(2.066)]),
-    a[1]-height,height,height+profile.bar)
+   const {offset,depth,bar}=arch.transom
+   data.obstacle(footprint([front(offset),back(offset),back(offset+depth),front(offset+depth)]),
+    a[1]-height,height,height+bar)
   }
   // Subdivide the cross section for the vault, then along the
   // slope for the camera. Survey.trace uses each prism's high end.
@@ -196,13 +204,21 @@ function masonry(data){
    const spread=ax*nx+az*nz
    // Neighbouring returns only extend along their own face.
    if(spread>0){
-    const roof=(x,z)=>a[1]-((x-a[0])*nx+(z-a[2])*nz)/spread
     const foot=([x,y,z],dx,dz,h)=>[x+h*dx,y-h,z+h*dz]
-    // The lens sees the bounding prisms, so keep the horizontal
-    // difference between adjacent sections below about 25 cm.
-    for(let h=0;h<16;h+=2){
-     const ring=[foot(a,ax,az,h),foot(b,bx,bz,h),foot(b,bx,bz,h+2),foot(a,ax,az,h+2)]
-     const f=data.obstacle(footprint(ring),a[1]-h-2,2)
+    // The two gate cheeks are inclined along their length. Subtract
+    // the flare before projecting the contact back onto that line.
+    const roof=(x,z)=>{
+     const h=((x-a[0])*nx+(z-a[2])*nz)/spread
+     const t=((x-a[0]-h*ax)*dx+(z-a[2]-h*az)*dz)/(len*len)
+     return lerp(a[1],b[1],t)-h
+    }
+    // The lens sees the bounding prisms. Limit overshoot to about
+    // 25 cm across the face and 32 cm up the slope.
+    for(let h=0;h<16;h+=2)for(let i=0;i<n;i++){
+     const point=(j,drop)=>between(foot(a,ax,az,drop),foot(b,bx,bz,drop),j/n)
+     const l=point(i,h),r=point(i+1,h)
+     const ring=[l,r,point(i+1,h+2),point(i,h+2)]
+     const f=data.obstacle(footprint(ring),min(l[1],r[1])-2,2+abs(l[1]-r[1]))
      f.roofY=roof
      index(floors,f,0)
     }
@@ -394,7 +410,6 @@ function gateCourt(kit,run,y,grade){
  const {side,gate,court,face,pos,sign,horizontal}=run
  const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
  const south=side==='S',north=side==='N',axis=south?yongning.axis:c
- const gateRadius=2.295
  const end=court.out-front,arrow=south?yongning.arrow:end-9,stop=arrow-9
  const outer=arrow+yongning.apron,inner=16
  // The south wall and the central arrow tower both stand twelve
@@ -413,13 +428,11 @@ function gateCourt(kit,run,y,grade){
  }
  const slab=(a,b,v,w,arch)=>kit.slab([p(a,v),p(b,v),p(b,w),p(a,w)],'wall',arch)
  const ramp=[a+16.5,a+24.5],stair=[b-24.5,b-16.5]
- const portal=(a,b,c,v,w,name,transom=false)=>{
-  const radius=transom?gateRadius:3
-  const [x,,z]=p(c,w)
-  const ground=grade(x,z)-level(w)
-  const profile=transom?{sill:ground+3.48,rise:2.177,bar:ground+4.48}:north&&v>0?{sill:-6.13,rise:3.32}:null
+ const portal=(a,b,c,v,w,name)=>{
+  const radius=3
+  const profile=north&&v>0?{sill:-6.13,rise:3.32}:null
   slab(a,c-radius,v,w)
-  slab(c-radius,c+radius,v,w,{name,court:true,transom,profile})
+  slab(c-radius,c+radius,v,w,{name,court:true,profile})
   slab(c+radius,b,v,w)
  }
  portal(a,b,c,-width,10,name)
@@ -513,13 +526,11 @@ function gateCourt(kit,run,y,grade){
   slab(a,a+4,v,w)
   slab(b-4,b,v,w)
  }
- slab(a,a+11,turn,end-16);slab(b-11,b,turn,end-16)
- for(const [v,w] of [[10,inner],[inner,stop],[stop,end-16]]){
+ for(const [v,w] of [[10,inner],[inner,stop],[stop,turn]]){
   edge(p(a,v),p(a,w),'outer')
   edge(p(b,w),p(b,v),'outer')
  }
  edge(p(a+11,stop),p(a+11,inner));edge(p(b-11,inner),p(b-11,stop))
- edge(p(a+11,end-16),p(a+11,turn));edge(p(b-11,turn),p(b-11,end-16))
  slab(a+11,b-11,stop,crest)
  edge(p(b-11,stop),p(a+11,stop),'gallery')
  const faceSlope=setback/height
@@ -529,7 +540,8 @@ function gateCourt(kit,run,y,grade){
  across(axis-shoulder,axis+shoulder,'screen')
  across(axis+shoulder,b-11,'wing')
  kit.tower(p(axis,arrow+.5),side,'archers',yongning.width,yongning.depth,yongning.height)
- yard(outer,end-16)
+ const rear=moonCourt(kit,grade,{axis,a,b,end,turn,p})
+ yard(outer,rear)
  const z=front+outer+1.5
  kit.screen(axis,z,grade(axis,z)+.073)
  for(const dir of [-1,1]){
@@ -538,25 +550,4 @@ function gateCourt(kit,run,y,grade){
  }
  kit.guide(-104,grade(-104,899),899,-1,-1)
  kit.guide(-17,grade(-17,894),894,-1,1)
- over(b-11,a+11,end-16,axis,'inner',gateRadius)
- edge(p(a,end-16),p(a,end),'outer');edge(p(b,end),p(b,end-16),'outer')
- const far=end+13
- slab(a,axis-22,end-16,end);slab(axis+23,b,end-16,end)
- // The bridge photographs put the width of the base about 14 percent
- // above that along the coping. Keep the vault and the deck unchanged.
- const flare=.117
- kit.edge(p(a,end),p(axis-22,end),'parade',s,false,[0,-flare])
- kit.edge(p(axis+23,end),p(b,end),'parade',s,false,[flare,0])
- for(const dir of [-1,1]){
-  const l=axis+dir*(dir<0?22:23),r=axis+dir*10
-  kit.slab([p(l,end-16),p(r,end-16),p(r,far),p(l,end)])
-  if(dir<0)kit.edge(p(l,end),p(r,far),'parade',s,false,[-flare,-flare])
-  else kit.edge(p(r,far),p(l,end),'parade',s,false,[flare,flare])
- }
- portal(axis-10,axis+10,axis,end-16,far,null,true)
- const west=p(axis-gateRadius,far),east=p(axis+gateRadius,far)
- kit.edge(p(axis-10,far),west,'inner',s,false,[-flare,0])
- kit.edge(west,east,'inner',s,true)
- kit.edge(east,p(axis+10,far),'inner',s,false,[0,flare])
- kit.tower(p(axis,end+6.5),side,'outerGate',19.4,9.6,12.16)
 }

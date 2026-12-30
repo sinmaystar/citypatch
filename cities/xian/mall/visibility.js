@@ -9,11 +9,20 @@ function boundary(g,vertex,from=0){
  return vertex===g.attributes.position.count?g.index.count:g.index.array.indexOf(vertex,from)
 }
 
-export function limitPlants(mesh,first){
+// Put the stacked escalators and basement plants at opposite ends of
+// the same mesh. Neither needs its own draw call or texture bindings.
+export function limitGallery(mesh,afterFlights,firstPlant){
  const g=mesh.geometry,positions=g.attributes.position
- const end=boundary(g,first)
- const box=new Box3(),point=new Vector3()
- for(let i=first;i<positions.count;i++)box.expandByPoint(point.fromBufferAttribute(positions,i))
+ const point=new Vector3()
+ function bounds(first,last){
+  const b=new Box3()
+  for(let i=first;i<last;i++)b.expandByPoint(point.fromBufferAttribute(positions,i))
+  return b
+ }
+ const start=boundary(g,afterFlights),end=boundary(g,firstPlant,start)
+ const box=bounds(firstPlant,positions.count)
+ // The drive slides treads by up to half a step either way.
+ const runs=bounds(0,afterFlights).expandByScalar(.5)
  // From above ground, even the highest leaves are behind the slab
  // unless a ray can cross one of the two ground-floor openings.
  function throughSlab(eye){
@@ -25,9 +34,11 @@ export function limitPlants(mesh,first){
  const view=new Frustum(),projection=new Matrix4()
  mesh.onBeforeRender=(_renderer,_scene,camera)=>{
   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  const visible=view.setFromProjectionMatrix(projection).intersectsBox(box)&&
+  view.setFromProjectionMatrix(projection)
+  const from=view.intersectsBox(runs)?0:start
+  const visible=view.intersectsBox(box)&&
    (!camera.isPerspectiveCamera||throughSlab(point.setFromMatrixPosition(camera.matrixWorld)))
-  g.setDrawRange(0,visible?g.index.count:end)
+  g.setDrawRange(from,(visible?g.index.count:end)-from)
  }
 }
 

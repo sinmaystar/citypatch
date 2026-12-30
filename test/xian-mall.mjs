@@ -200,8 +200,8 @@ assert.ok(roofAt(45.4).object.material.transparent)
 assert.ok(!roofAt(44.67).object.material.transparent)
 
 // The display mesh may omit sales floors hidden by solid slabs. A shop
-// window, the first kiosks on each floor and the planting below the
-// atrium must hit the same surfaces with and without trimming the mesh.
+// window, the first kiosks on each floor, the west escalators and the
+// plants below the atrium must hit the same surfaces after trimming.
 function visible(camera){
  return [[0,0],[-.38,-.19],[.37,.16]].map(([x,y])=>{
   ray.setFromCamera({x,y},camera)
@@ -210,6 +210,7 @@ function visible(camera){
 }
 for(const [from,to] of [
  [[36.5,419.5,4004],[36.5,419.5,4028]],[[53,419.5,3997],[53,414.77,3962.7]],
+ [[27.8,410.06,3993.97],[21,416.1,3982]],[[24.6,419.5,3994.6],[21,429,3981]],
  [[71,419.5,3985],[126,444.65,3985]],[[62,449.53,3982],[46,410.06,3989]],
  [[46,410.06,3989],[61,449.53,3982]],[[37.5,410.06,3986.5],[41,410.68,3986.6]],
  [[52.4,419.5,4040.68],[50,410.8,3976]],[[53,419.5,3996.67],[50,412.2,3976]],

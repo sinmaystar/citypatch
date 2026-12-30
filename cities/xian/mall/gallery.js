@@ -2,6 +2,7 @@ import {frame} from '../zhonglou/architecture.js'
 import {paint} from '../heritage/finishes.js'
 import {write,directory} from './art.js'
 import {concourse} from './concourse.js'
+import {west} from './layout.js'
 import {M,room,light} from './material.js'
 import words from './inscriptions.json' with {type:'json'}
 
@@ -328,10 +329,13 @@ function wayfinding(batch,m,site){
 
 export function gallery(batch,clear,site){
  const m=frame(batch,0,0,0),g=frame(clear,0,0,0)
+ for(const f of site.runs)if(f.r<=west[2])escalator(m,g,f)
+ const afterFlights=batch.used
+ for(const f of site.runs)if(f.r>west[2])escalator(m,g,f)
  for(const f of site.rails)balustrade(batch,clear,f)
- for(const f of site.runs)escalator(m,g,f)
  columns(m,site)
  platform(m,g,site)
  wayfinding(batch,m,site)
  concourse(batch,clear,site.floors[0].y)
+ return afterFlights
 }

@@ -22,7 +22,9 @@ export const P={
   lacquer:paint(0xe53547,1.23,0,.41),enamel:paint(0x247ec8,1.14,0,.28),
   shell:paint(0xe5d3ce,2.13,40,.41,3),warmMarble:paint(0xd9bfa9,1.13,2,.33,3),
   unionStep:paint(0xddd8cc,.982,17,.234,3),worn:paint(0xf4f1e9,.944,39,.141,3),
-  litBridge:paint(0x88c5e6,.436,26,.521),transom:paint(0x6ca6c6,.347,26,.44),
+  litBridge:paint(0x88c5e6,.436,26,.521),
+  skyGlass:paint(0x91b9c4,.334,43,.451),pineGlass:paint(0x254044,.209,43,.278),
+  transom:paint(0x6895a1,.268,44,.421),sage:paint(0xabbbad,.327,1,.217),
   carmine:paint(0xc82826,.41,1,.125),
   redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
   cobalt:paint(0x5dafe6,.51,26,.61),
@@ -210,7 +212,8 @@ const surface=/* glsl */`
   if(stepStone)k=5.;
   bool slab=k==5.;
   bool walkway=k==41.;
-  bool gymGlass=k==26.||walkway;
+  bool portico=k==43.||k==44.;
+  bool gymGlass=k==26.||walkway||portico;
   bool glass=k==9.||k==16.||k==20.||gymGlass;
   vec3 lamp=vec3(1.,.795,.53);
   if(k==22.){
@@ -359,6 +362,24 @@ const reflections=/* glsl */`
       float skyView=smoothstep(-.06,.18,ray.y);
       mirror=mix(vec3(.06,.121,.158),sky*vec3(.5,1.02,1.52),skyView);
       reflectance=(.24+.429*fresnel)*clamp(colorant.b*1.6,.31,1.);
+    }
+    if(portico){
+      float crown=trees-.056+.21*speck.g+.124*coarse.b;
+      float openSky=smoothstep(crown-.026,crown+.032,ray.y);
+      vec3 leaves=vec3(.046,.089,.049)*(.94+speck.r*2.71);
+      mirror=mix(leaves,sky*vec3(.82,1.06,1.13),openSky);
+      reflectance=.198+.311*fresnel;
+      if(k==44.){
+        // Project the reflected grid onto a horizontal plane so the
+        // frame moves across the glass as the observer climbs the steps.
+        vec2 plane=sitePos.xz+ray.xz*(443.35-sitePos.y)/max(ray.y,.083);
+        vec2 cells=(plane-vec2(-6828.,13496.625))/vec2(1.83,3.27);
+        vec2 chord=score(cells,vec2(.021,.035));
+        vec2 web=score(vec2(cells.x+.78*cells.y,cells.x-.78*cells.y),vec2(.015));
+        float grid=max(max(chord.x,chord.y),max(web.x,web.y));
+        mirror=mix(mirror,vec3(.068,.109,.12),grid*.917);
+        outgoingLight*=1.-.339*grid*(1.-sgNight);
+      }
     }
     outgoingLight+=mirror*reflectance*(1.-sgNight*.89);
   }else if(k==29.){

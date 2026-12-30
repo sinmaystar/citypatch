@@ -5,7 +5,7 @@ import {languageLab,facultyDoor} from './seminar.js'
 import {offset} from './campus.js'
 import {grove,pavers,limewash} from './glade.js'
 import {accessSlope,studentCentre,latticeGlass} from './union.js'
-import {unionWing,studentServices,cardOffice,unionShop} from './kiosks.js'
+import {unionWing,studentServices,cardOffice,cardTerminal,unionShop} from './kiosks.js'
 import {pitch,goal,corner} from './pitch.js'
 import {workout,bleacherRail} from './fitness.js'
 import {arena} from './arena.js'
@@ -41,7 +41,7 @@ import {reading,classroom} from './inside.js'
 const draw={
   faculty,languageLab,facultyDoor,palmCourt,
   grove,pavers,limewash,
-  accessSlope,unionWing,studentServices,studentCentre,cardOffice,unionShop,
+  accessSlope,unionWing,studentServices,studentCentre,cardOffice,cardTerminal,unionShop,
   pitch,goal,corner,workout,bleacherRail,
   arena,teamBench,bleachers,kitRoom,
   directory,noticeCase,pot,drinksMachine,
@@ -59,7 +59,7 @@ const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:tru
 const minLevel={
   facultyDoor:0,languageLab:0,palmCourt:0,
   grove:0,pavers:0,limewash:1,
-  cardOffice:0,unionShop:0,
+  cardOffice:0,cardTerminal:0,unionShop:0,
   goal:0,corner:0,workout:0,bleacherRail:0,
   arena:0,teamBench:0,bleachers:0,kitRoom:0,
   directory:0,noticeCase:0,pot:0,drinksMachine:0,

@@ -95,8 +95,21 @@ function cardReader(g,x){
   g.box(x-.293,1.063,-.033,.016,.023,.188,P.ink)
 }
 
+export function cardTerminal(g){
+  g.box(0,.041,0,1.312,.073,1.059,P.frame)
+  g.box(0,1.976,.039,1.296,.217,1.054,P.silver)
+  g.wall(-.563,.284,.572,1.942,.514,P.sage)
+  g.wall(-.494,.991,.136,1.794,.538,P.ink)
+  g.wall(-.443,1.133,.077,1.731,.554,P.screen)
+  g.box(-.191,.932,.548,.61,.065,.149,P.steel)
+  g.box(.376,.041,.512,.268,1.878,.143,P.amber)
+  g.box(.366,1.362,.597,.163,.112,.079,P.iron)
+  g.box(.622,.107,.119,.093,1.825,.721,P.amber)
+  letters(g,'payCard',-.171,1.996,.581,.606,.167,P.ink)
+}
+
 export function cardOffice(g){
-  letters(g,'cardOffice',0,2.813,.263,2.315,.472,P.light)
+  letters(g,'cardOffice',0,2.813,.263,2.315,.472,P.ink)
   g.box(0,2.652,.08,5.81,.057,.141,P.light)
   g.box(0,3.39,-.031,5.963,.26,.234,P.ivory)
   g.box(0,1.025,0,.06,1.68,.314,P.ivory)

@@ -93,8 +93,8 @@ function colonnade(g){
     g.box(x,10.439,-3.75,.258,.268,7.26,P.ivory)
     g.box(x,3.642,-7.426,.554,7.06,.276,P.warmMarble)
   }
-  g.wall(-8.24,4.321,8.24,7.102,-7.454,P.upperBand,[0,0,14,4])
-  g.wall(-8.24,7.842,8.24,10.448,-7.454,P.entryGlass,[0,0,14,4])
+  g.wall(-8.24,4.321,8.24,7.102,-7.454,P.pineGlass,[0,0,14,4])
+  g.wall(-8.24,7.842,8.24,10.448,-7.454,P.pineGlass,[0,0,14,4])
   g.wall(8.24,4.321,-8.24,10.914,-36.26,P.cobalt,[0,0,14,8])
   if(g.level<0)return
   for(let i=0;i<5;i++){
@@ -114,15 +114,15 @@ function colonnade(g){
     for(let j=0;j<14;j++){
       const l=-8.24+j*16.48/14
       if(y<7&&j>1&&j<13){
-        g.wall(l,y,l+1.173,y+2.733,-7.403,P.litBridge,[0,0,1,4])
-        if([4,6,7,9,11].includes(j))g.wall(l,y+.688,l+1.173,y+1.354,-7.374,P.upperBand)
+        g.wall(l,y,l+1.173,y+2.733,-7.403,P.skyGlass,[0,0,1,4])
+        if([4,6,7,9,11].includes(j))g.wall(l,y+.688,l+1.173,y+1.354,-7.374,P.pineGlass)
         if(j>3&&j<12){
-          g.wall(l,y,l+1.173,y+.679,-7.374,P.upperBand)
+          g.wall(l,y,l+1.173,y+.679,-7.374,P.pineGlass)
           g.wall(l,y+1.456,l+1.173,y+2.426,-7.374,P.transom)
           g.box(l+.59,y+1.879,-7.338,1.173,.044,.098,P.silver)
         }
       }
-      if(y>7&&j>2&&j<13)g.wall(l,y,l+1.173,y+.666,-7.403,P.litBridge)
+      if(y>7&&j>2&&j<13)g.wall(l,y,l+1.173,y+.666,-7.403,P.skyGlass)
       g.box(l,y,-7.355,.048,2.765,.05,P.frame)
     }
     for(let j=0;j<=4;j++)g.box(0,y+j*.681,-7.347,16.48,.046,.042,P.iron)
@@ -146,21 +146,32 @@ function balconies(g,s){
   for(const side of [1,3]){
     const h=g.batch.facade(s,side)
     const l=side===1?-7.46:.286,r=side===1?-.286:7.46
-    if(side===1)h.wall(-36.18,.032,-7.82,3.319,-8.19,P.entryGlass,[0,0,19,3])
-    else h.wall(7.82,.032,36.18,3.319,-8.19,P.entryGlass,[0,0,19,3])
-    h.wall(l,.08,r,3.41,-8.165,P.slate,[0,0,6,2])
+    if(side===1)h.wall(-36.18,.032,-7.82,3.319,-8.13,P.pineGlass,[0,0,19,3])
+    else h.wall(7.82,.032,36.18,3.319,-8.13,P.pineGlass,[0,0,19,3])
+    h.wall(l,.08,r,3.41,-8.132,P.pineGlass,[0,0,6,2])
+    for(let i=0;i<=6;i++){
+      const u=l+(r-l)*i/6
+      h.box(u,.061,-8.099,.068,3.39,.141,P.frame)
+    }
+    h.box((l+r)/2,2.411,-8.094,r-l,.061,.16,P.silver)
+    h.box((l+r)/2,3.36,-8.067,r-l,.274,.19,P.lime)
     for(const y of [3.68,7.13]){
-      h.wall(l,y+.131,r,y+3.22,-8.202,P.entryGlass,[0,0,6,3])
+      h.wall(l,y+.131,r,y+3.22,-8.131,P.pineGlass,[0,0,6,3])
       h.box((l+r)/2,y,-7.76,r-l,.346,.961,P.ivory)
       guard(h,l,r,y+.336,-7.306)
     }
-    h.box((l+r)/2,3.994,-7.777,3.452,5.797,1.011,P.ivory)
+    h.box((l+r)/2,3.994,-7.777,3.452,6.681,1.011,P.lime)
+    for(const u of [l+.071,r-.071])h.box(u,3.52,-7.852,.179,7.168,.686,P.lime)
     if(side===1){
       bulletins(h)
       for(let i=0;i<2;i++){
-        const y=4.647+i*.592
-        h.box(l+.69,y,-7.81,1.023,.54,.645,P.ivory)
-        h.rod([l+.549,y+.27,-7.482],[l+.549,y+.27,-7.449],.218,P.alloy,10)
+        const y=4.872+i*.687,x=l+1.038
+        h.box(x,y,-7.729,1.286,.629,.715,P.sage)
+        h.rod([x-.144,y+.318,-7.363],[x-.144,y+.318,-7.31],.263,P.frame,16)
+        h.rod([x-.144,y+.318,-7.306],[x-.144,y+.318,-7.269],.085,P.silver,12)
+        for(let j=-4;j<=4;j++)h.box(x-.144,y+.316+j*.049,-7.296,.513,.014,.029,P.silver)
+        for(let j=0;j<6;j++)h.box(x+.223+j*.048,y+.063,-7.351,.029,.49,.044,P.iron)
+        h.box(x,y-.043,-7.724,1.338,.048,.816,P.steel)
       }
       h.box(-3.622,4.527,-7.241,1.57,1.27,.078,P.indigo)
       h.box(-3.622,4.702,-7.192,1.528,.938,.043,P.paper)

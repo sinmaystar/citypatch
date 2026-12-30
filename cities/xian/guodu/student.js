@@ -83,12 +83,12 @@ function atrium(q){
       q.solid(s,x,0,v,.527,3.648,.561,'warmMarble')
     }
   }
-  const reader=q.place('drinksMachine',place(-6835.53,13520.52,-PI/2),1.26,1)
-  q.solid(reader,0,.012,0,1.26,2.15,1,'indigo')
+  const reader=q.place('cardTerminal',place(-6835.53,13520.52,-PI/2),1.26,1)
+  q.solid(reader,0,.012,0,1.26,2.15,1,'iron')
   const desk=q.place('cardOffice',place(-6834.45,13531.71,-PI/2),6.2,1.81)
-  q.solid(desk,0,0,0,5.93,.954,.71,'indigo')
+  q.solid(desk,0,0,0,5.93,.954,.71,'sage')
   q.solid(desk,0,.954,0,6.04,.071,.803,'beech')
-  q.solid(desk,0,2.71,.023,6.01,.68,.432,'indigo')
+  q.solid(desk,0,2.71,.023,6.01,.68,.432,'lime')
   for(const sign of [-1,1]){
     q.solid(desk,sign*2.97,0,-.666,.128,3.648,2.15,'ivory')
     q.attendant(desk,sign*1.32,-1.07,8,18,sign<0?3:0)

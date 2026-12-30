@@ -30,6 +30,7 @@ export function distantMaterial(u,ranges){
       varying vec4 canopy;
       varying vec3 light;
       varying float energy;
+      varying vec3 sunlight;
       varying vec4 palette;
       varying vec4 bare;
       void main(){
@@ -99,9 +100,15 @@ export function distantMaterial(u,ranges){
         float match=max(aerial,smoothstep(.53,.875,edge))*step(.002,survey.g);
         energy=reach*(.36+.78*cloud)*(1.-bare.z);
         float beam=max(0.,dot(ground,sgLightDir));
+        // Skirts of a large crown sit in its own shadow. The folded
+        // top and the lit flank receive direct light from the same sun.
+        float season=kind==4.?.47:1.-max(xaSeason.x,xaSeason.y);
+        sunlight.x=sgDay*sgDirect*season*(1.-bare.z)*(1.-match)*(1.-.73*sgWet);
         float grove=.49+.25*sin(dot(location.xz,vec2(.099,.071)))
           +.24*cos(dot(location.xz,vec2(.091,-.117)));
         float high=seed*.51+grove*.49;
+        sunlight.z=h;
+        sunlight.y=clamp((h-.34)*1.38+1.69*sun+.39*beam+.27*(high-.5),0.,1.);
         float openSky=mix(.47+.63*ground.y,.3+1.04*beam,sgDirect);
         float shapeLight=.28+.78*h+.1*max(0.,dot(side,sgLightDir.xz));
         palette=vec4(0.);
@@ -120,6 +127,7 @@ export function distantMaterial(u,ranges){
       varying vec4 canopy;
       varying vec3 light;
       varying float energy;
+      varying vec3 sunlight;
       varying vec4 palette;
       varying vec4 bare;
       void main(){
@@ -156,7 +164,12 @@ export function distantMaterial(u,ranges){
           color=mix(color,color.g*vec3(1.87,1.74,1.42),bare.w*green);
         }
         color*=1.-.314*fruitScale*min(1.,1.62*bare.z);
-        float haze=energy*.34;
+        float green=smoothstep(.954,1.16,leaf.g/max(.001,leaf.r))*smoothstep(.2,.36,sunlight.z);
+        float facing=smoothstep(.21,.93,sunlight.y);
+        float glint=smoothstep(.027,.124,leaf.g)*facing;
+        vec3 response=vec3(.086,.092,.113)+glint*vec3(2.99,3.26,.556);
+        color*=mix(vec3(1.),response,sunlight.x*green);
+        float haze=energy*.34*(1.-sunlight.x*.77);
         color=mix(color,vec3(dot(color,vec3(.28,.62,.10))),haze);
         float grain=clamp(.49+leaf.g*6.52,.57,1.62);
         color=mix(color,grain*palette.rgb,palette.a);

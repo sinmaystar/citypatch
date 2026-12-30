@@ -120,9 +120,11 @@ function exitClearance(traffic,p){
 export function dismount(ctx,car,covered){
   const {p,yaw}=car,{terrain,roads,physics,vehicles}=ctx
   const traffic=vehicles.nearby(p.x,p.z,48).filter(v=>v.id!==car.id).map(lane)
+  // Prefer the driver door on equal ground. Traffic and kerb clearance still take priority.
+  const side=Math.sign(car.spec.eye[0])
   let spot,best=-Infinity
   for(let k=0;k<12;k++){
-    const a=yaw+Math.PI/2+k*Math.PI/6
+    const a=yaw+side*Math.PI/2+side*k*Math.PI/6
     const foot=p.clone().addScaledVector(dir(a),2.18+abs(cos(a-yaw))*1.04)
     const {x,z}=foot,{west,east,north,south}=terrain.bounds
     if(x<west||x>east||z<north||z>south)continue

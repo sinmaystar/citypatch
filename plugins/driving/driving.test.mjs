@@ -318,6 +318,37 @@ test('door crossing keeps the car parked, including when a camera change is requ
   assert.equal(api.directPointer,false)
 })
 
+test('entry follows the nearest door and only the passenger-side route crosses the cabin',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  for(const [kit,driver] of [[left,-1],[library,1]])for(const approach of [-1,1]){
+    const city=environment('Board '+driver+approach,{animate:true,kit})
+    const {api,step,player}=city
+    t.after(()=>api.dispose())
+    assert(api.destinations[0].x*driver>2)
+    city.ctx.avatar.pose({position:V(approach*2.4,0,0)})
+    api.near().fn()
+    const {handle,parent}=city.seat,rig=parent.parent.parent.userData
+    let opened=false,crossed=false
+    for(let i=0;i<240&&handle.crossing;i++){
+      step(['KeyW'])
+      const angle=rig.state.hinge.value.w
+      assert(angle*approach>=0)
+      opened||=Math.abs(angle)>1
+      crossed||=rig.crossing?.shift<1
+      assert.equal(api.body.speed,0)
+    }
+    assert(opened&&!handle.crossing)
+    assert.equal(crossed,approach!==driver)
+    assert.equal(rig.state.hinge.value.w,0)
+    api.near().fn()
+    assert(player.x*driver>2)
+    for(let i=0;i<240;i++)step()
+    assert.equal(rig.state.hinge.value.w,0)
+  }
+})
+
 test('dispatch rejects an enclosed street and then summons the selected model outside',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})

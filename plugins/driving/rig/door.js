@@ -17,9 +17,10 @@ function prepareDoor(j){
  const wall=spec.width*.5,rear=spec.length*.5
  const route=[j.start.clone().multiply(seat.scale).add(seat.position)]
  const initial=route[0]
- // The seat is offset on a right-hand drive car. Decide the door from
- // the pavement point in the body frame, never from seat-local x.
+ // The pavement point in the body frame determines which door is nearer.
  const door=j.doorSide=initial.x<j.transition.centreX?-1:1
+ j.driverSide=Math.sign(x)
+ j.passenger=door!==j.driverSide
  const entryX=wall+.503,entryZ=spec.latch+.157
  const add=(x,z)=>{
     const q=route[route.length-1]
@@ -42,7 +43,7 @@ function prepareDoor(j){
  j.length=j.path.getLength()
  j.path.arcLengthDivisions=64
  j.approachTime=Math.max(.136,Math.min(1.624,.035+j.length*.211))
- j.shiftTime=door<0?.734:0
+ j.shiftTime=j.passenger?.734:0
  j.time=j.approachTime+1.279+j.shiftTime
  j.fraction=j.approachTime/j.time
  j.stepCount=Math.max(1,Math.round(j.length/.714))
@@ -55,7 +56,7 @@ function prepareDoor(j){
  if(spec.pullAxis){
     const [hx,,hz]=spec.hinge,[gx,gy,gz]=spec.pull
     const [dx,dz]=[gx-hx,gz-hz]
-    const sx=x+.16,sy=y+.594*seat.scale.y,sz=z-.136
+    const sx=abs(x)+.16,sy=y+.594*seat.scale.y,sz=z-.136
     let lo=.446,hi=j.angleDoor
     for(let n=0;n<11;n++){
        const a=(lo+hi)*.5,c=cos(a),s=sin(a)
@@ -72,9 +73,9 @@ function throughDoor(root,{start,progress:r,facing:face},j){
  const door=j.doorSide
  const cabin=clamp((r-j.fraction)/(1-j.fraction),0,1)*(1+j.shiftTime/1.279)
  const t=j.u=clamp(cabin,0,1)
- // On the kerb side the driver puts both feet in the passenger footwell
+ // From the other door, put both feet in the passenger footwell
  // first. Lift over the armrest, tuck the chin, then reach the pedals.
- const shift=j.shift=door<0?clamp((cabin-.716)/.855,0,1):1
+ const shift=j.shift=j.passenger?clamp((cabin-.716)/.855,0,1):1
  const cross=j.cross=S(shift,.146,.81)
  const arch=j.arch=roll(shift,.088,.341,.629,.942)
  const route=j.walk=clamp(r/j.fraction,0,1)
@@ -112,7 +113,7 @@ function throughDoor(root,{start,progress:r,facing:face},j){
  root.scale.set(1,j.shrink,1)
  const yaw=turn(face,atan2(-aim.x,-aim.z),S(route,.013,.219))
  const headed=turn(yaw,door*1.218,arrive)
- const angle=turn(turn(headed,-door*.387,turnOut),0,S(t,.54,.811))+.193*arch
+ const angle=turn(turn(headed,-door*.387,turnOut),0,S(t,.54,.811))+j.driverSide*.193*arch
  root.rotation.set(0,angle,0)
  const lateral=pathPoint.x-door*(.069*lean+.13*S(t,.238,.364)+.117*latch*(1-S(t,.112,.156)))
  const longitudinal=pathPoint.z+.267*pulse(t,.113,.304)-.101*S(t,.215,.388)
@@ -153,13 +154,13 @@ function doorPosture(j,pelvis,body,head){
  head.rotation.y-=d*.611*pull
  head.rotation.z+=d*.247*pull
  head.position.y-=.063*brace+.034*pull
- if(d<0){
+ if(j.passenger){
     const dip=roll(shift,.018,.276,.679,.996)
     body.rotation.x-=j.transition.crossCabinDip*dip
-    body.rotation.y+=.413*dip
-    body.rotation.z+=.139*dip
+    body.rotation.y+=j.driverSide*.413*dip
+    body.rotation.z+=j.driverSide*.139*dip
     head.rotation.x+=.486*dip
-    head.rotation.y-=.257*dip
+    head.rotation.y-=j.driverSide*.257*dip
     head.position.y-=.043*arch
  }
 }
@@ -189,8 +190,8 @@ function doorFoot(j,{side,contact:foot,pitch},out){
  const spot=free?j.entryZ-.421*S(t,.087,.242):L(j.entryZ-.069,j.seatZ-.123,step)
  const inside=bodyPoint(j,j.doorSide*(j.wall+pad),.116+(free?.071*pulse(t,.076,.216):.104*pulse(t,.179,.351)),spot)
  aim.lerp(inside,plant)
- if(foot&&j.doorSide<0){
-    const a=side>0?.018:.318,b=side>0?.686:.976
+ if(foot&&j.passenger){
+    const a=free?.018:.318,b=free?.686:.976
     const lift=roll(j.shift,a,a+.232,b-.237,b)
     const slide=S(j.shift,a+.083,b-.054)
     const contact=bodyPoint(j,L(-j.seatX+side*.122,j.seatX+foot.x,slide),
@@ -241,15 +242,17 @@ function doorHand(j,hand,side,control,pelvis,inverse){
     // Catch the near side of the steering rim (or the matching dash on
     // the passenger side) while the outside hand draws the door inward.
     const {wheel,wheelRadius}=j.geometry
-    const abutment=bodyPoint(j,d*(wheel[0]+wheelRadius*.853),wheel[1]+.067,wheel[2]+.062)
+    const abutment=bodyPoint(j,d*(abs(wheel[0])+wheelRadius*.853),wheel[1]+.067,wheel[2]+.062)
     abutment.sub(pelvis).applyQuaternion(inverse)
     last.set(.202*side,.508,0)
     abutment.sub(last).clampLength(0,.614).add(last)
     aim.lerp(abutment,secure)
  }
- if(d<0){
-    const reach=side===1?S(t,.477,.706):S(t,.803,.991)
-    const handhold=bodyPoint(j,side>0?L(-.096,j.seatX+.212,j.cross):L(-j.seatX-.174,.015,j.cross),
+ if(j.passenger){
+    const near=side===j.driverSide
+    const reach=near?S(t,.477,.706):S(t,.803,.991)
+    const x=near?L(-j.driverSide*.096,j.seatX+j.driverSide*.212,j.cross):L(-j.seatX-j.driverSide*.174,j.driverSide*.015,j.cross)
+    const handhold=bodyPoint(j,x,
        j.seatY+.228+.127*j.arch,j.seatZ-.268-.138*j.arch)
     handhold.sub(pelvis).applyQuaternion(inverse)
     last.set(.201*side,.503,0)
@@ -303,7 +306,7 @@ function followPull(j,d,elbow,inverse,wheel){
  // reproducible plane for that motion before the grip starts to open.
  const local=(x,z)=>temp.set(x*cos(y)-z*sin(y),0,x*sin(y)+z*cos(y)).applyQuaternion(inverse).applyQuaternion(forearm)
  const open=1-S(t,.432,.507)*(1-S(t,.734,.809))
- const bank=t<.64?.802:d>0?-.359:j.transition.pullBank
+ const bank=t<.64?.802:j.passenger?j.transition.pullBank:-.359
  // An open wrist has a well-defined roll even at zero distance. Taking
  // the angle from the instantaneous hand-to-handle vector here would
  // introduce a singularity at contact on the way in and on release.
@@ -326,7 +329,7 @@ function followPull(j,d,elbow,inverse,wheel){
  frame(hold)
  if(amount<1){
    end.identity()
-   if(t>.71&&d>0){
+   if(t>.71&&!j.passenger){
       Z.copy(wheel)
       Y.set(0,1,0).lerp(local(0,1),1-S(t,.879,.975))
       frame(end)
@@ -378,7 +381,7 @@ export function doorCrossing(geometry,open){
  const tall=category==='mpv'||category==='van'
  const low=category==='sports'||category==='coupe'
  return {
-    create:crossingMotion,duration:0,geometry,open,centreX:-.067,returnWindow:tall?[.473,.656]:[.444,.64],
+    create:crossingMotion,duration:0,geometry,open,centreX:-.067*Math.sign(driverSeat[0]),returnWindow:tall?[.473,.656]:[.444,.64],
     doorClearance:tall?.049:.024,roofDip:low?.033:.014,crossCabinDip:low?.948:.842,
     outsideStep:low?.071:.039,pullBank:low?-1.128:driverSeat[1]>.564?-.655:-.883,
     prepare:prepareDoor,transform:throughDoor,retime,finish:()=>open(0),

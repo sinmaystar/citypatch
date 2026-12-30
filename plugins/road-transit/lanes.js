@@ -107,7 +107,7 @@ export function roadGraph(map){
     return choice
   }
 
-  function seeds(p,radius,rng,altitude=0){
+  function seeds(p,radius,rng,altitude=0,demand){
     const candidates=[],seen=new Set()
     // Streets that pass the observer stay visible for several blocks.
     // At altitude the surrounding street grid comes into view too.
@@ -117,7 +117,8 @@ export function roadGraph(map){
       for(const f of map.cell(i,j)){
         if(seen.has(f))continue
         seen.add(f)
-        const spacing=f.ring?42:f.type===18?114:37
+        const rate=demand?.road(f)
+        const spacing=(rate?.spacing??1)*(f.ring?42:f.type===18?114:37)
         for(const leg of legs(f)){
           const across=abs((leg.x-p.x)*leg.fz-(leg.z-p.z)*leg.fx)
           for(let rank=0;rank<count(f);rank++){
@@ -125,7 +126,8 @@ export function roadGraph(map){
               const x=leg.x+leg.fx*s,z=leg.z+leg.fz*s
               const d=hypot(x-p.x,z-p.z)
               if(d>=radius)continue
-              const score=(d+weight*across)*(.42+.94*rng())
+              const inbound=demand&&(p.x-x)*leg.fx+(p.z-z)*leg.fz>0
+              const score=(d+weight*across)*(rate?.priority??1)*(.42+.94*rng())*(inbound?demand.incoming:1)
               candidates.push({leg,s,rank,d,score})
             }
           }

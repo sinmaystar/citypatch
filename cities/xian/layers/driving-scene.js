@@ -1,5 +1,6 @@
 import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
 import {weatherUniforms} from '../../../src/models/atmosphere/weather.js'
+import {lighting} from '../parking/glazing.js'
 import {registrations} from '../parking/plates.js'
 
 export function layer(map){
@@ -12,6 +13,7 @@ export function layer(map){
   }
   return {
     registrations,
+    lighting:()=>lighting(map),
     covered:p=>map.underpass?.(p.x,p.z,p.y)?1:0,
     parking:(x,z)=>!!area.at(x,z),
     slots:area.slots,

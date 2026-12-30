@@ -224,10 +224,12 @@ export function traffic(ctx,map,lines,capacity){
         if(v){dock(v,stop);v.depart=12;v.doors=1}
       }else if(!traffic.some(v=>v.line===line&&abs(v.s-s)<412))coach(line,s,others)
     }
-    if(traffic.length>=capacity)return
-    const seeds=graph.seeds(p,radius-48,rng,altitude)
+    const demand=map.demand?.()
+    const target=Math.ceil(capacity*(demand?.volume??1))
+    if(traffic.length>=target)return
+    const seeds=graph.seeds(p,radius-48,rng,altitude,demand)
     for(const seed of seeds){
-      if(traffic.length>=capacity)break
+      if(traffic.length>=target)break
       if(seed.d<(reset?9:147))continue
       const v=vehicle(++serial,rng)
       if(!graph.start(v,seed,rng)||v.end!=null)continue
@@ -267,9 +269,12 @@ export function traffic(ctx,map,lines,capacity){
         if(x*x+z*z<13**2)close.push(b)
         if(!v.scan||abs(v.p.y-b.p.y)>2.15)continue
         const safe=follow(v,b)
-        // At a stopped merge a car can be waiting for a bumper already
-        // behind its own. Inch past it only while the swept body is clear.
-        const creep=b.id&&v.wait>2.6&&b.wait>1.1&&b.speed<.3&&abs(v.fx*b.fz-v.fz*b.fx)>.25
+        // On a shallow turn a coach's rear corner can sweep across
+        // a car running alongside. The car must pull forward even
+        // though it sees the coach's front bumper ahead of its own.
+        const beside=b.pinned===v.id&&ctx.time-b.pinnedAt<.75&&abs(x*v.rx+z*v.rz)>(v.width+b.width)*.4
+        const creep=b.id&&v.wait>2.6&&b.wait>1.1&&b.speed<.3&&
+          (beside||abs(v.fx*b.fz-v.fz*b.fx)>.25)
         v.pace=min(v.pace,creep?max(safe,.78):safe)
       }
     }
@@ -294,14 +299,20 @@ export function traffic(ctx,map,lines,capacity){
       if(conflict||obstructed(v)){
         // A trailer corner sweeping across a taper can pin two stopped
         // vehicles. Let the rear driver open the gap at walking speed.
+        if(conflict?.id){v.pinned=conflict.id;v.pinnedAt=ctx.time}
         if(conflict?.id&&v.wait>1&&conflict.wait>1){
           const x=conflict.p.x-v.p.x,z=conflict.p.z-v.p.z
           const rear=x*v.fx+z*v.fz>0?v:conflict
           const sign=rear===v?1:-1
           // Beside a turning bus the way out can be forwards. Backing
           // into its tail would keep both drivers pinned indefinitely.
-          if(!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<-.08){
-            rear.reverse=1.55;rear.hold=2.4
+          // A coach can foul the side of the adjacent car with its
+          // rear overhang. Back past that corner even when the side
+          // is almost exactly parallel to the retreating lane.
+          const tail=rear!==v&&(v.line||v.f.ring&&rear.wait>4)
+          if(!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<(tail?.018:-.08)){
+            rear.reverse=tail?2.6:1.55
+            rear.hold=rear.reverse+(tail?.9:.85)
           }
         }
         v.s=prev;v.speed=0;v.brake=true

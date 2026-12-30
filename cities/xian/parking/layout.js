@@ -6,6 +6,15 @@ const {abs,floor,min,max,cos,sin,round}=Math
 export const lift=.052
 const number=i=>String(i+1).padStart(3,'0')
 
+// A different permutation of the 16-car pool per row. Keeping the stride
+// odd visits every model before repeating. Selection is independent of
+// the order in which the camera brings bays into range.
+function modelSeed(osm,x,z){
+  const seed=Math.imul(osm,195101)+Math.imul(round(x*8),8069)+round(z*8)
+  const base=Math.imul(seed^(seed>>>15),0x7feb352d)>>>0
+  return k=>((base+k*((base>>>17)|1))^(base>>>9))>>>0
+}
+
 function group(index,id,row){
   if(!index.has(id))index.set(id,[])
   index.get(id).push(row)
@@ -34,7 +43,7 @@ export function parkingAreas(data){
     const span=(n-1)*width
     const endX=x+c*span,endZ=z+s*span
     const row={osm,method,x,z,yaw,c,s,dx:c*width,dz:s*width,n,width,length,offset,span,
-      approach:method===2?2.94:0}
+      variant:modelSeed(osm,x,z),approach:method===2?2.94:0}
     rows.push(row)
     for(let i=floor((min(x,endX)-8)/64);i<=floor((max(x,endX)+8)/64);i++){
       for(let j=floor((min(z,endZ)-8)/64);j<=floor((max(z,endZ)+8)/64);j++)group(cells,key(i,j),row)
@@ -82,10 +91,11 @@ export function parkingAreas(data){
             if((a-x)**2+(b-z)**2>radius*radius)return
             const index=k+offset
             const y=method===4?data.guodu.grade(a,b):data.land(a,b)+lift
-            // The blue visitor car is a persistent street vehicle. Its
-            // original stall can be used again once it has driven away.
-            const fixed=method===4&&round(a*100)===-706885&&round(b*100)===1351428
-            result.push({x:a,z:b,y,width,length,yaw,fixed,key:osm+':'+index,label:'P'+number(index),
+            // Keep the two street cars' home bays clear when the
+            // ambient fleet streams back in after a drive.
+            const fixed=osm===401414290&&index===69||
+              method===4&&round(a*100)===-706885&&round(b*100)===1351428
+            result.push({x:a,z:b,y,width,length,yaw,fixed,variant:row.variant(k),key:osm+':'+index,label:'P'+number(index),
               lotX:row.x,lotZ:row.z,pavement:y-data.land(a,b)})
           })
         }

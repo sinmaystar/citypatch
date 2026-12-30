@@ -27,6 +27,7 @@ export function vehicle(id,rng,line){
     p:{},front:{},rear:{},ahead:{},yaw:0,roll:0,pitch:0,spin:0,steer:0,
     speed:0,scale:.82+.28*rng(),plate:id%11,brake:false,wait:0,hold:0,
     red:Infinity,bend:0,joining:false,reverse:0,born:null,retiring:null,
+    pinned:null,pinnedAt:-Infinity,
     trace:null,x0:0,x1:0,z0:0,z1:0,
     reaction:id%13*.012,pace:Infinity,scan:true,distant:false,
     doors:0,doorSound:false,served:null,next:null,depart:0

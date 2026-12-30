@@ -1,10 +1,13 @@
+import {lighting} from '../parking/glazing.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {laneCount,signalPhase,usableLanes} from '../transit/signals.js'
+import {demand} from '../transit/demand.js'
 import {marketLane} from '../transit/market.js'
 
 const empty=Object.freeze([])
 
-export function layer({data}){
+export function layer(map){
+  const {data}=map
   const observations=new WeakMap(),sources=new WeakMap()
   function observe(f){
     if(observations.has(f))return observations.get(f)
@@ -26,6 +29,8 @@ export function layer({data}){
   }
   return Object.freeze({
     cell,
+    lighting:()=>lighting(map),
+    demand:()=>map.weather&&demand(map.weather.hour),
     way(id){const f=data.ways[id];if(street(f))return observe(f)},
     roadY:(way,x,z)=>data.roadY(sources.get(way),x,z),
     obstructed(x,z,h){

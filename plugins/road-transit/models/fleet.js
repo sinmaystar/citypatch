@@ -109,7 +109,7 @@ function film(lighting,atlas,inside){
 export function fleet(ctx,map,lines,models,capacity){
   const uniforms={sgSolar:{value:new T.Vector3()},sgSunTint:{value:new T.Vector3()}}
   for(const key of ['sgNight','sgDay','sgRain','sgWet','sgDirect','cloud'])uniforms[key]={value:0}
-  const lighting={fragment,bind:s=>Object.assign(s.uniforms,uniforms)}
+  const lighting=map.lighting?.()??{fragment,bind:s=>Object.assign(s.uniforms,uniforms)}
   const atlas=printSheet(ctx.config,lines)
   const routes=new Map()
   for(const {number} of lines){

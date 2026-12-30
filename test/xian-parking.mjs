@@ -45,7 +45,11 @@ for(const p of campus){
   assert.ok(Math.abs(p.pavement-.128)<.02)
 }
 const sample=parking.slots(-147,158,76)
-assert.ok(sample.some(p=>p.key.startsWith('401414290:')))
+const reserved=sample.filter(p=>p.fixed)
+assert.deepEqual(reserved.map(p=>p.key),['401414290:69'])
+const pickup=driving.vehicles.find(v=>v.id===2)
+assert.ok(Math.hypot(reserved[0].x-pickup.x,reserved[0].z-pickup.z)<.001)
+assert.ok(Math.abs(reserved[0].yaw-pickup.yaw)<.001)
 assert.equal(new Set(sample.map(p=>p.key)).size,sample.length)
 for(const p of sample){
   assert.ok(Math.abs(space.ground(p.x,p.z,p.y+.2)-p.y)<.026,p.key)
@@ -108,8 +112,13 @@ if(driving.enabled){
   const {assets}=await import('../plugins/driving/build.mjs')
   const {prepare}=await import('../plugins/driving/index.js')
   const {config,vehicles}=driving
+  assert.equal(config.fleet.length,16)
   const bytes=assets({map:driving,config,asset:(_name,data)=>data})
   const {geometry,fleet}=await prepare({assets:bytes,config,vehicles})
+  for(const p of campus)for(const q of campus){
+    const d=Math.hypot(p.x-q.x,p.z-q.z)
+    if(d>0&&d<=2.72)assert.notEqual(p.variant%fleet.length,q.variant%fleet.length)
+  }
   const root=new Group()
   const stage={add(mesh){root.add(mesh);return mesh},remove(mesh){root.remove(mesh)},quality:true}
   const ctx={stage,sites:[],terrain:space,vehicles:{nearby:()=>[],add:()=>({remove(){}})}}

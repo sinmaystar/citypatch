@@ -438,3 +438,31 @@ test('a through taxi clears the swinging tail of a right-turning bus',()=>{
   }
   assert(coach.p.z< -20&&taxi.p.x< -20)
 })
+
+test('a parallel driver clears the tail of a coach as their exit lanes straighten',()=>{
+  // Signed arc lengths relative to the stopped front seat. The coach
+  // takes the tighter exit, the inside lane opens out slightly later.
+  const path=points=>points.map(([s,x,z])=>({s,x,z,f}))
+  const coach=vehicle(2,()=>.5,{path:path([
+    [-6.61,2.56,-4.92],[-3.35,-.02,-2.93],[-2.19,-.14,-1.78],
+    [7.62,-9.25,1.88],[17.75,-19.125,4.125],[37.99,-39.25,6.125]
+  ]),stops:[]})
+  const car=vehicle(3,()=>.51)
+  car.path=path([
+    [-6.37,6.2,-3.61],[-.17,1.34,.23],[7.41,-5.04,4.31],
+    [14.89,-11.69,7.76],[37.3,-33.18,13.9]
+  ])
+  const {ctx}=setup()
+  const flow=traffic(ctx,road,[],2)
+  for(const v of [coach,car]){
+    v.end=32
+    locate(road,v)
+    flow.vehicles.push(v)
+  }
+  for(let i=0;i<240;i++){
+    ctx.time+=.05
+    flow.step(.05,coach)
+    assert(!overlap(coach,car,.075))
+  }
+  assert(coach.s>25&&car.s>25,'both traffic streams must restart')
+})

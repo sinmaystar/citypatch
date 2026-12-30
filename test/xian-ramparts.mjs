@@ -288,14 +288,23 @@ function verifyWalks(data,world,surface,isolated=false){
  }
  const headroom=data.soffit(-63,984.79,surface(-63,984.79))-surface(-63,984.79)
  assert.ok(headroom>8.3&&headroom<8.9,'height of drawbridge crossbeam')
- // An open centre line, one ticket channel under the canopy and a
- // second channel on the east. The scanner cabinets remain solid.
- for(const x of [-69,-63,-57]){
+ // The open centre, four lanes under the west canopy and three
+ // lanes to the east pass between the scanners and the kiosks.
+ for(const x of [-75,-73,-71,-69,-63,-57,-55,-53]){
   travel([[x,1014],[x,1007],[-63,1005.1],[-63,994]],foot)
  }
- for(const x of [-70,-68,-58,-56]){
+ for(const x of [-78.92,-70,-68,-58,-56,-47.16]){
   const p={x,y:surface(x,1010.42),z:1010.42}
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
+ }
+ for(const x of [-81.23,-44.82]){
+  const y=surface(x,1010.42)
+  const roof=data.soffit(x,1010.42,y)-y
+  assert.ok(roof>3.09&&roof<3.26,'ticket kiosk roof '+[x,roof])
+  const path=[[x,1013],[x,1009.16]]
+  travel(path,foot)
+  travel(path.toReversed(),foot)
+  assert.ok(world.move({x,y,z:1007.98},0,0,...foot),'missing rail behind kiosk '+x)
  }
  // The square has two short flights beside the bridgeheads, a
  // three-step central platform and a level path past all six plinths.

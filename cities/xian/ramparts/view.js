@@ -30,7 +30,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'roadBridge':archedDeck(k,piece);break
    case 'bank':revetment(k,piece);break
    case 'promenade':promenade(k,piece);break
-   case 'entry':arrival(k,data,piece);break
+   case 'entry':arrival(k,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break
    case 'standard':courtStandard(k,piece);break

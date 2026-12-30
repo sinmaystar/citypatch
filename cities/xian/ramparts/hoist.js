@@ -5,7 +5,8 @@ const {PI,cos,sin,atan2}=Math
 const base=paint(0xb4ad9e,5,.235),mortar=paint(0x706e69,1,.062)
 const iron=paint(0x3b3e45,9,.16),honey=paint(0x977846,10,.61)
 const grey=paint(0x494e62,9,.414)
-const reach=12.234,sag=.672
+// Both chains descend to the last timber at the south landing.
+const reach=14.06,sag=.798
 const axis=-63,capital=16.246
 
 function suspension(north,y,bridgeY,half,dir){
@@ -66,7 +67,7 @@ function capstan(k,foot,u){
 }
 
 function chain(k,p,u,{link:at,rise:fall,dir:side}){
- const n=k.fine?88:9
+ const n=k.fine?94:11
  for(let i=0;i<n;i++){
   if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.069,.071,5);continue}
   const t=(i+.5)/n,s=i%2===0?-1:1

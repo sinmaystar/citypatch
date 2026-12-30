@@ -30,6 +30,14 @@ The light granite platform sits about 35 cm above the path. Three low steps wrap
 
 The [winter visit in 2023](https://amber-hist-lang-travel.hatenablog.com/entry/2024/04/24/205130) shows a pale carved stone panel where the axis meets the steps. A sloping panel covers the three risers and meets the upper landing at Z 1042.84. The game models the curls in low relief. Their layout is an interpretation.
 
+### The ticket checks
+
+In the 960 × 530 daylight photograph the two small flat roofs span about 25 and 27 pixels around columns 414 and 570. At the mapped row of ticket checks that gives widths near 4.7 and 5.1 m. The game places the west kiosk at (−78.92, 1010.42), within a metre of the ticket shop node, and the east kiosk at (−47.16, 1010.42). Both keep their roof overhangs above a walk beside the lawn. The smaller footprints, glazing and signs are estimates.
+
+The fabric covers vary between the [pedestrian view](https://item.btime.com/40qd7a03ab18sj97m504980t2ba) and [a February 2025 visit](https://gs.ctrip.com/html5/you/travels/7/4157220.html). The west row has a canopy. The middle aisle stays open for visitors crossing the bridge. The two chains meet the last timber at Z 999.24. Their estimated sag is 0.80 m below a straight line between the anchors.
+
+The conifers along the bank reach about the height of the sides of the wall. Taller crowns in the court rise above the parapet. The trees along the river follow the open ground between the road, water and ramparts. The heights and species are estimates from the silhouettes.
+
 ## The outer gate
 
 Two rows of six grilles face the drawbridge. Two rows of two look out from each end, bringing the total to twenty. The upper and lower doors on the court side each have five windows to the left and five to the right. Compare the [description of the gate](https://wapbaike.baidu.com/item/永宁门/2345879) with the [approach in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html). The flared roof follows the photograph. The depth of the window reveals and the height of the door leaves are estimates.

@@ -9,7 +9,7 @@ import {dress} from '../cities/xian/life/wardrobe.js'
 
 function actor(style,role,seed){
   const person={...figure(style,seed),role,x:0,y:411,z:0,yaw:0,speed:0,phase:0}
-  const state={...person,step:{},feet:[{side:-1},{side:1}]}
+  const state=dress(person)
   const rows=new Float32Array(224)
   const matrix=new Matrix4()
   const point=(bone,y=0,z=0)=>new Vector3(0,y,z).applyMatrix4(matrix.fromArray(rows,bone*16))

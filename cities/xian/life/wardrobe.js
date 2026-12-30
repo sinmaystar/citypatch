@@ -57,6 +57,18 @@ export function courierColour(seed){
   return seed%3?0xffc92e:0x1497cb
 }
 
+// Walkers, runners and waiting passengers all use the same state
+// layout. A corner or the first step should only change its values.
+function foot(side){
+  return {
+    side,previous:undefined,duration:0,swing:0,reach:0,flying:0,lift:0,roll:0,lastLift:0,
+    x:0,y:0,z:0,yaw:0,wx:0,wy:0,wz:0,hipX:0,hipZ:0,angle:0,
+    grade:0,height:0,level:undefined,swingLift:0,
+    dx:undefined,dz:0,da:0,stance:false,locked:false,plantedX:undefined,plantedY:0,plantedZ:0,
+    delay:0,restX:0,restZ:0,restYaw:0,restLift:0,restRoll:0,heading:0,spin:0,rise:0
+  }
+}
+
 // The walk rig uses swatches 0..7. Original Xi'an frames, skirt and
 // print ink occupy 8..10. Rows 11..14 hold face, hair, props and winter layers.
 // The final row adjusts the shirt, hem, sleeve and trouser width.
@@ -118,7 +130,14 @@ export function dress(actor,season=0){
   }
   if(!season&&style===17)palette[60]=.43
   if(!season&&cut.ease)palette[63]=.01*(2*rand()-1)
-  const state={...body,age,palette,step:{},feet:[{side:-1},{side:1}]}
+  const state={
+    ...body,age,palette,step:{},feet:[foot(-1),foot(1)],
+    season,child:false,hand:undefined,at:undefined,sample:undefined,detail:false,far:false,
+    chat:0,photo:0,order:0,turn:0,gazeX:undefined,gazeY:undefined,
+    speed:undefined,phase:undefined,stride:0,side:0,heading:undefined,
+    trackX:undefined,trackZ:undefined,waistY:undefined,offset:0,
+    stop:undefined,stopPulse:0,stopRun:0,stopAmplitude:0,turnFoot:undefined,transfer:0
+  }
   extraLayers(state,actor,season)
   return state
 }

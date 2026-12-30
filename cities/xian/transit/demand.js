@@ -16,7 +16,8 @@ export function demand(hour){
   const ring={spacing:roundabout,priority}
   const shopping={
     spacing:blend(.365,.31,rush)+1.45*night,priority:blend(.865,.81,rush),
-    incoming:blend(.79,.72,rush),gap:4+5*night,recycle:420
+    incoming:blend(.79,.72,rush),gap:4+5*night,recycle:420,
+    kerb:{bus:.14*(1-night),scooter:.2*(1-.6*night)}
   }
   return {
     volume:1-.61*night,

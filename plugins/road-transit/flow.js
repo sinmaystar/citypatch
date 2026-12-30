@@ -5,7 +5,8 @@ import {ceiling,radius,vehicle} from './vehicles.js'
 
 const {abs,min,max,sqrt,sin,cos,atan2}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
-const limit=v=>v.f.ring?8:v.f.type===16?19:v.line?11:v.f.type===17?13:8
+// The fastest electric rider (1.1 times nominal) stays below 15 km/h.
+const limit=v=>v.kind==='scooter'?3.78:v.f.ring?8:v.f.type===16?19:v.kind==='bus'?11:v.f.type===17?13:8
 const bin=(x,z)=>Math.floor(x/32)+4096*Math.floor(z/32)
 
 function obstacle(position,width,length,height,yaw=0,speed=0){
@@ -33,7 +34,7 @@ export function overlap(a,b,pad=0){
 }
 
 function lookAhead(v){
-  const n=v.line?4:2.55
+  const n=v.kind==='bus'?4:2.55
   const trace=v.trace??=[]
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
   v.joining=false
@@ -72,7 +73,7 @@ function separation(v,b){
   if(!b.id||abs(u)>25||!merging&&c>.98&&abs(v.bend)<.04&&abs(b.bend)<.04)return Infinity
   const touch=(v.width+b.width)*.5+.77
   if(v.x0>b.x1+touch||b.x0>v.x1+touch||v.z0>b.z1+touch||b.z0>v.z1+touch)return Infinity
-  const n=v.line?4:2.55,m=b.line?4:2.55
+  const n=v.kind==='bus'?4:2.55,m=b.kind==='bus'?4:2.55
   // Pick the same conflict point for both drivers, even on a curved
   // approach. Compare the distances of both front bumpers to that point.
   let priority=Infinity,ours,other
@@ -142,7 +143,7 @@ function desired(map,v,time){
   }
   gap=min(gap,v.red)
   if(v.hold>0||v.depart>0)return 0
-  target=min(target,sqrt(max(0,(v.line?4.6:6.4)*gap)),max(0,gap*1.8))
+  target=min(target,sqrt(max(0,(v.kind==='bus'?4.6:6.4)*gap)),max(0,gap*1.8))
   return target
 }
 
@@ -154,7 +155,7 @@ export function traffic(ctx,map,lines,capacity){
   const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
     const {id,kind,p,yaw,speed,width,length,height,model:m}=v
     return {type:'vehicle',waterborne:false,id,kind,position:{x:p.x,y:p.y,z:p.z},yaw,speed,width,length,height,
-      beam:[-m.headZ,m.headX,m.headY,v.line?2.45:1.97]}
+      beam:[-m.headZ,m.headX,m.headY,v.kind==='bus'?2.45:1.97]}
   })
 
   function obstructed(v){
@@ -231,10 +232,14 @@ export function traffic(ctx,map,lines,capacity){
     for(const seed of seeds){
       if(traffic.length>=target)break
       if(seed.d<(reset?9:147))continue
-      const v=vehicle(++serial,rng)
+      const kerb=seed.rank===0&&!seed.leg.f.bridge&&seed.rate?.kerb
+      const v=vehicle(++serial,rng,null,kerb)
       if(!graph.start(v,seed,rng)||v.end!=null)continue
       locate(map,v,seed.d>140)
-      if(map.junction?.(v.p.x,v.p.z)&&(v.f.type===18||map.signalPhase(v.p.x,v.p.z,v.yaw,ctx.time)!=='green'))continue
+      // Loading a red approach with the front bumper beyond the line
+      // would commit that driver to crossing against moving traffic.
+      if(map.junction?.(v.p.x,v.p.z,v.length*.5)&&
+        (v.f.type===18||map.signalPhase(v.p.x,v.p.z,v.yaw,ctx.time)!=='green'))continue
       if(!clear(v,traffic,seed.rate?.gap)||!clear(v,others))continue
       v.speed=min(desired(map,v,ctx.time),limit(v)*(.45+rng()*.41))
       if(!reset)v.born=ctx.time
@@ -281,7 +286,7 @@ export function traffic(ctx,map,lines,capacity){
     }
     target=min(v.pace,target)
     const prev=v.s
-    const speed=v.speed+clamp(target-v.speed,-dt*(v.line?4:6),dt*(v.line?1.89:2.87))
+    const speed=v.speed+clamp(target-v.speed,-dt*(v.kind==='bus'?4:6),dt*(v.kind==='bus'?1.89:2.87))
     v.brake=target<v.speed-.3||speed<.25
     v.speed=max(0,speed)
     const gap=min(v.red,(v.next?.s??v.end??Infinity)-v.s)
@@ -310,7 +315,7 @@ export function traffic(ctx,map,lines,capacity){
           // A coach can foul the side of the adjacent car with its
           // rear overhang. Back past that corner even when the side
           // is almost exactly parallel to the retreating lane.
-          const tail=rear!==v&&(v.line||v.f.ring&&rear.wait>4)
+          const tail=rear!==v&&(v.kind==='bus'||v.f.ring&&rear.wait>4)
           if(!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<(tail?.018:-.08)){
             rear.reverse=tail?2.6:1.55
             rear.hold=rear.reverse+(tail?.9:.85)

@@ -3,8 +3,8 @@ import test from 'node:test'
 import {busRoute,laneOffset,roadGraph,locate,sample} from './lanes.js'
 import {traffic,overlap} from './flow.js'
 import {create} from './index.js'
-import {vehicle,cars} from './vehicles.js'
-import {coach,distantCar,distantCoach,taxi} from './models/coach.js'
+import {vehicle,cars,scooter} from './vehicles.js'
+import {coach,distantCar,distantCoach,electricScooter,taxi} from './models/coach.js'
 import {lenses} from './models/lenses.js'
 import {lowBeams} from './models/low-beams.js'
 import {inflate} from '../../src/engine/archive.js'
@@ -490,4 +490,69 @@ test('a left-turning coach clears one divided junction and stops at the next lig
   }
   assert.ok(coach.p.x>60,'stopped in the middle of the intersection')
   assert.ok(coach.p.x+coach.length/2<=77.01&&coach.speed<.1)
+})
+
+test('a kerb rider yields to a pedestrian and red light on the same street as coaches',()=>{
+  const avenue={type:17,points:[-900,0,0,0,700,0,1400,0,2100,0],width:7.2,oneWay:true,lanes:2}
+  let phase='red'
+  const map={...road,cell:()=>[avenue],signal:x=>x===0,signalPhase:()=>phase,
+    roadY:(_,x,z)=>10+.002*x+.01*z}
+  const rng=()=>.55,kerb={bus:.2,scooter:.3}
+  const graph=roadGraph(map)
+  const seed=graph.seeds({x:-50,z:0},82,rng).find(q=>q.rank===0&&q.leg.x===-900)
+  const v=vehicle(1,rng,null,kerb)
+  assert.equal(v.kind,'scooter')
+  graph.start(v,{...seed,s:850},rng)
+  locate(map,v)
+  const coach=vehicle(2,()=>.88,null,kerb)
+  graph.start(coach,{...seed,s:830},rng)
+  locate(map,coach)
+  assert.equal(coach.kind,'bus')
+  assert(!coach.line)
+  assert(v.p.z>coach.p.z&&v.p.z+v.width/2<avenue.width/2)
+
+  const {ctx}=setup()
+  ctx.player={x:-49,z:12,y:10}
+  const crossing=[{x:-18,z:v.p.z,y:10}]
+  ctx.physics.bystanders=()=>crossing
+  const flow=traffic(ctx,map,[],1)
+  flow.reset(v)
+  function drive(seconds){
+    for(let i=0;i<seconds*20;i++){
+      ctx.time+=.05
+      flow.step(.05)
+      assert(v.speed<=15/3.6)
+      assert(Math.abs(v.roll)<.001)
+    }
+  }
+  drive(16)
+  assert(v.speed<.1&&v.p.x< -18.9&&v.p.x> -24)
+  crossing.length=0
+  drive(10)
+  assert(Math.abs(v.p.x+v.length/2+4)<.1&&v.speed<.1)
+  phase='green'
+  drive(5)
+  assert(v.p.x>3)
+  assert.equal(flow.bodies(v.p.x,v.p.z,2)[0].kind,'scooter')
+})
+
+test('the helmeted rider, lights and turning wheels fit the same body at both distances',()=>{
+  for(const near of [true,false]){
+    const g=electricScooter(near)
+    g.computeBoundingBox()
+    const {min,max}=g.boundingBox
+    assert.equal(min.y,0)
+    assert(max.y>1.6&&max.y<scooter.height)
+    assert(max.x-min.x<=scooter.width)
+    assert(max.z-min.z<=scooter.length)
+    const {treatment,pivot}=g.attributes
+    const surfaces=new Set(),axles=new Set()
+    for(let i=0;i<treatment.count;i++){
+      surfaces.add(treatment.getX(i))
+      axles.add(pivot.getW(i))
+    }
+    for(const id of [1,4,5])assert(surfaces.has(id))
+    for(const id of [1,2])assert(axles.has(id))
+    g.dispose()
+  }
 })

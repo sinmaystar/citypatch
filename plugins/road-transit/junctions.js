@@ -1,6 +1,6 @@
 import {distance2,sample} from './lanes.js'
 
-const {abs,max,sin,cos}=Math
+const {abs,max,min,sqrt,sin,cos}=Math
 
 export function stopAt(map,signal,time,d,speed){
   const {x,z,yaw}=signal
@@ -43,20 +43,24 @@ function approach(map,v){
 function conflict(v,b){
   const a=v.crossing,c=b.crossing
   if(a.axis===c.axis&&!a.left&&!c.left)return false
-  let until=a.releases.get(c)
-  if(until===undefined){
-    until=-Infinity
+  let gap=a.releases.get(c)
+  if(!gap){
+    gap={first:Infinity,last:-Infinity}
     const reach=((v.width+b.width)*.5+.85)**2
-    for(let i=c.path.length-1;i>=0;i--){
-      const q=c.path[i]
-      if(a.path.some(p=>distance2(p,q)<reach)){
-        until=q.s+b.length*.5
-        break
-      }
+    for(const q of c.path)for(const p of a.path){
+      if(distance2(p,q)>=reach)continue
+      gap.first=min(gap.first,p.s-v.length*.5)
+      gap.last=max(gap.last,q.s+b.length*.5)
     }
-    a.releases.set(c,until)
+    a.releases.set(c,gap)
   }
-  return b.s<=until
+  if(b.s>gap.last)return false
+  // A stopped car at the opposite stop line takes several seconds
+  // to reach the last lane. Permit a start once the other driver's
+  // rear bumper will clear it, allowing for moderate braking.
+  if(!c.entered||b.speed<3||b.pace<b.speed||v.s>=gap.first)return true
+  const t=min(2,(sqrt(v.speed*v.speed+6*(gap.first-v.s))-v.speed)/3)
+  return b.s+t*max(0,b.speed-1.5*t)<=gap.last
 }
 
 export function junctionTraffic(map){
@@ -67,7 +71,7 @@ export function junctionTraffic(map){
       const a=v.crossing??=approach(map,v)
       if(!a)continue
       const gap=a.line-v.s
-      if(gap< -11&&!map.junction(v.p.x,v.p.z)){
+      if(gap< -11&&!map.junction(v.p.x,v.p.z,v.length*.5)){
         v.crossing=null
         continue
       }

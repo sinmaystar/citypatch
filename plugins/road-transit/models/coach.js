@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {CityKit,rgb,tau} from '../../../src/models/structures/kit.js'
 import {walkMesh} from '../../../src/models/people/model.js'
-import {bus} from '../vehicles.js'
+import {bus,scooter} from '../vehicles.js'
 
 const {cos,sin}=Math
 const glass=0x203941,silver=0xa3adaf,red=0xce1d19,white=0xf1fcff,amber=0xe88425
@@ -153,8 +153,8 @@ function wheel(k,side,z,front,detail){
   k.pivot=fixed
 }
 
-function seated(k,x,y,z,shirt,driver=false){
-  const g=walkMesh(driver?3:5,true)
+function seated(k,x,y,z,shirt,driver=false,rider=false){
+  const g=walkMesh(rider?23:driver?3:5,true)
   const {position:p,color,swatch,jointID,link}=g.attributes
   const palette=[0xffffff,0xcf946d,0x282322,shirt,0x25333e,0x181b1d,0x665248,0x199797].map(rgb)
   const start=k.p.length/3
@@ -192,6 +192,63 @@ function seated(k,x,y,z,shirt,driver=false){
     if(jointID.getX(index[i])>=12)continue
     k.ix.push(start+index[i],start+index[i+1],start+index[i+2])
   }
+}
+
+// The courier, steering fork, wheel pivots and cargo share one instance.
+// The rider grips sit on the same hand targets as the coach steering rim.
+export function electricScooter(close){
+  const k=new Body(),{radius,frontZ,rearZ}=scooter
+  const n=close?14:6
+  for(const z of [frontZ,rearZ]){
+    k.pivot=[0,radius,z,z===frontZ?2:1]
+    const hub=(x,r,a)=>[x,radius+r*cos(a),z+r*sin(a)]
+    for(let j=0;j<n;j++){
+      const a=tau*j/n,b=tau*(j+1)/n
+      k.face(rubber,hub(-.049,radius,a),hub(-.049,radius,b),hub(.049,radius,b),hub(.049,radius,a))
+      for(const side of [-1,1]){
+        const h=(r,t)=>hub(side*.049,r,side*t)
+        k.face(rubber,h(radius,a),h(radius,b),h(.157,b),h(.157,a))
+        if(close&&j%2===0)k.face(silver,h(.175,a),h(.175,a+.18),h(.059,b),h(.059,b-.18))
+      }
+    }
+    if(close)k.rod(trim,[-.064,radius,z],[.064,radius,z],.077,.077,8)
+    k.pivot=fixed
+  }
+  k.box(ink,0,.289,-.069,.342,.115,.855)
+  k.rod(teal,[0,.289,-.451],[0,.972,-.534],.081,.134,n)
+  k.rod(teal,[0,.341,.155],[0,.69,.155],.202,.182,n)
+  k.box(ink,0,.722,.137,.286,.081,.48)
+  k.box(teal,0,.871,.59,.522,.399,.477)
+  k.box(white,0,1.019,-.64,.164,.084,.062)
+  k.box(red,0,.583,.784,.224,.074,.064)
+  if(close){
+    k.box(ink,0,.65,.536,.418,.056,.487)
+    k.rod(ink,[-.312,1.142,-.352],[.312,1.142,-.352],.023,.023,9)
+    k.rod(ink,[0,.937,-.531],[0,1.142,-.352],.038,.038,8)
+    k.box(teal,0,1.024,-.512,.313,.16,.214)
+    k.box(trim,0,1.081,.583,.543,.033,.493)
+    k.box(cream,0,.908,.83,.438,.047,.009)
+    for(const s of [-1,1]){
+      k.rod(silver,[s*.082,radius,frontZ],[s*.082,.611,-.517],.024,.024,6)
+      k.rod(trim,[s*.128,.51,.218],[s*.162,.65,.642],.029,.019,5)
+      k.rod(ink,[s*.065,radius,rearZ],[s*.075,.574,.241],.031,.031,6)
+      k.rod(ink,[s*.159,1.142,-.352],[s*.246,1.284,-.521],.009,.009,5)
+      k.box(silver,s*.251,1.299,-.523,.106,.053,.032)
+      k.box(cream,s*.262,.908,.59,.008,.047,.404)
+      k.box(amber,s*.102,.967,-.624,.05,.035,.036)
+    }
+    seated(k,0,.829,.099,0x304564,true,true)
+  }else{
+    k.box(0x344764,0,1.087,.096,.398,.56,.269)
+    k.rod(0xd19777,[0,1.366,.08],[0,1.546,.08],.092,.119,6)
+    k.rod(cream,[0,1.556,.08],[0,1.69,.08],.124,.083,6)
+    for(const s of [-1,1]){
+      k.rod(0x344764,[s*.18,1.273,.059],[s*.21,1.142,-.352],.062,.034,4)
+      k.box(trim,.101*s,.775,-.154,.122,.176,.432)
+      k.box(trim,.101*s,.553,-.289,.129,.418,.145)
+    }
+  }
+  return k.geometry()
 }
 
 function cabinFit(k){

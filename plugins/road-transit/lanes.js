@@ -86,12 +86,14 @@ export function roadGraph(map){
     return open
   }
 
-  function next(last,rank,rng){
+  function next(last,rank,rng,kind){
     const {f}=last
     const junction=branches(last)
     let choice,weight=0
     for(const e of junction){
       const align=last.fx*e.fx+last.fz*e.fz
+      if(kind==='scooter'&&(e.f.type!==17||e.f.ring||e.f.bridge||align<.75))continue
+      if(kind==='bus'&&(e.f.type!==17||count(e.f)<2||align<.75))continue
       if(!through(e))continue
       const turn=last.fx*e.fz-last.fz*e.fx
       if(f.ring&&!e.f.ring&&rank>=count(e.f))continue
@@ -110,8 +112,9 @@ export function roadGraph(map){
   function seeds(p,radius,rng,altitude=0,demand){
     const candidates=[],seen=new Set()
     // Streets that pass the observer stay visible for several blocks.
+    // A wide divided junction also exposes the opposite approach.
     // At altitude the surrounding street grid comes into view too.
-    const weight=3/(1+max(0,altitude-30)/120)
+    const weight=(map.junction?.(p.x,p.z,80)?1:3)/(1+max(0,altitude-30)/120)
     for(let i=floor((p.x-radius)/64);i<=floor((p.x+radius)/64);i++)
     for(let j=floor((p.z-radius)/64);j<=floor((p.z+radius)/64);j++){
       for(const f of map.cell(i,j)){
@@ -137,11 +140,11 @@ export function roadGraph(map){
     return candidates.sort((a,b)=>a.score-b.score)
   }
 
-  function extend(v,rng){
+  function extend(v,rng,look=132){
     const path=v.path
     if(v.i>60){path.splice(0,v.i-4);v.i=4}
-    while(!v.end&&path.at(-1).s<v.s+132){
-      const e=next(v.leg,v.rank,rng)
+    while(!v.end&&path.at(-1).s<v.s+look){
+      const e=next(v.leg,v.rank,rng,v.kind)
       if(!e){
         // A service lane with no onward connection can end in the
         // middle of another carriageway. Park before the junction.
@@ -150,15 +153,15 @@ export function roadGraph(map){
       }
       if(v.leg.f.ring&&e.f.ring&&v.rank>0&&rng()<.026)v.rank--
       v.rank=min(v.rank,count(e.f)-1)
-      append(map,path,e,v.rank)
+      append(map,path,e,v.rank,v.kind)
       v.leg=e
     }
   }
 
   function start(v,seed,rng){
     v.s=seed.s;v.leg=seed.leg;v.rank=seed.rank
-    append(map,v.path,v.leg,v.rank)
-    extend(v,rng)
+    append(map,v.path,v.leg,v.rank,v.kind)
+    extend(v,rng,v.kind==='bus'?530:v.kind==='scooter'?350:132)
     return through(seed.leg)
   }
   return {seeds,extend,start}
@@ -195,10 +198,17 @@ function signal(map,e,path){
   last.signal={x:X,z:Z,yaw:atan2(fx,-fz),stop}
 }
 
-function append(map,path,e,rank,coach=false){
+function append(map,path,e,rank,kind){
+  const coach=kind==='bus'
   const {x,z,X,Z,fx,fz,length,f}=e
-  const outside=laneOffset(f,rank)-(rank?0:kerb(map,f))
+  const outside=laneOffset(f,rank)-(rank?0:kerb(map,f))+(kind==='scooter'?.63:0)
   function offset(d){
+    // A long right turn exits in the second lane. Return to the kerb
+    // over the next block after the rear axle has cleared the corner.
+    if(e.fromTurn!==undefined){
+      const t=min(1,max(0,(d+e.fromTurn-18)/62))
+      return outside+(laneOffset(f,1)-outside)*(1-t*t*(3-2*t))
+    }
     if(e.turnAt===undefined)return outside
     const t=min(1,max(0,(d+218-e.turnAt)/165))
     return outside+(laneOffset(f,count(f)-1)-outside)*t*t*(3-2*t)
@@ -246,10 +256,11 @@ function append(map,path,e,rank,coach=false){
       // Swing a long wheelbase clear of the inside kerb at a square
       // turn between avenues, keeping within the width of the lane.
       const wide=coach&&map.junction?.(x,z)
-      const swing=coach&&cross>.91&&last.f.width>9&&f.width>9?(wide?.92:.48):0
-      const ix=last.x+ax*t+swing*(ax-fx),iz=last.z+az*t+swing*(az-fz)
+      const swing=coach&&cross>.91&&last.f.width>9&&f.width>9?(wide?.93:.48):0
+      const side=e.fromTurn===0?-.17:swing
+      const ix=last.x+ax*(t+swing)-fx*side,iz=last.z+az*(t+swing)-fz*side
       const start=(ix-x-u)*fx+(iz-z-w)*fz
-      const lead=wide?(cross>0?6.4:13.5):swing?5.1:cross>0?4.65:7.1
+      const lead=wide?(cross>0?8.2:13.5):swing?5.1:cross>0?4.65:7.1
       const trim=min(lead,distance+t-.2,length-start-.2)
       if(trim>1.5&&abs(start)<12&&abs(t)<12){
         last.x=ix-ax*trim;last.z=iz-az*trim
@@ -302,6 +313,7 @@ export function nearest(path,p){
 
 export function busRoute(map,line,sites){
   const path=[],legs=[]
+  let fromTurn=Infinity
   for(const [index,first=0,last] of line.ways){
     const f=map.way(index)
     if(!f)throw Error('Missing bus way '+index)
@@ -332,12 +344,21 @@ export function busRoute(map,line,sites){
           b.turnAt=distance
         }
       }
+      // The rear corner of a right-turning coach can otherwise sweep
+      // through a neighbouring queue when both lanes get green.
+      if(previous&&map.junction?.(e.x,e.z)&&previous.fx*e.fz-previous.fz*e.fx>.91&&count(f)>=3){
+        fromTurn=0
+      }
+      if(fromTurn<80){
+        e.fromTurn=fromTurn
+        fromTurn+=e.length
+      }
       legs.push(e)
     }
   }
   for(const e of legs){
     if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+e.index)
-    append(map,path,e,0,true)
+    append(map,path,e,0,'bus')
   }
   const stops=line.stops.map(id=>{
     const site=sites.find(site=>site.id===id)
@@ -386,7 +407,7 @@ export function locate(map,v,distant=false){
   const u=v.rx*track*.5,w=v.rz*track*.5
   const fl=map.roadY(a.f,a.x-u,a.z-w),fr=map.roadY(a.f,a.x+u,a.z+w)
   const bl=map.roadY(b.f,b.x-u,b.z-w),br=map.roadY(b.f,b.x+u,b.z+w)
-  v.roll=atan2(fr+br-fl-bl,2*track)
+  v.roll=track?atan2(fr+br-fl-bl,2*track):0
   v.pitch=atan2(fl+fr-bl-br,2*(rearZ-frontZ))
   p.y=max(map.roadY(v.f,p.x,p.z)-.065,((fl+fr)*rearZ-(bl+br)*frontZ)*.5/(rearZ-frontZ))+.009
 }

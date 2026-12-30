@@ -32,7 +32,7 @@ export function fleetView(){
       if(d>22**2&&!other&&!mounted)return -1
       if(mounted||!other)return d<22**2?1:0
     }
-    return v.line?+(d<cabin):d<near?2:d<mid?1:0
+    return v.kind==='bus'?+(d<cabin):d<near?2:d<mid?1:0
   }
   function coverage(v,range,d,time){
     const {smoothstep}=T.MathUtils

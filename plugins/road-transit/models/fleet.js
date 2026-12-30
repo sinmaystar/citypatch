@@ -3,7 +3,7 @@ import {finish} from '../../../src/models/vehicles/fleet/finish.js'
 import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
 import {rgb} from '../../../src/models/structures/kit.js'
 import {distance2} from '../lanes.js'
-import {coach,distantCar,distantCoach,taxi} from './coach.js'
+import {coach,distantCar,distantCoach,electricScooter,taxi} from './coach.js'
 import {display} from './display.js'
 import {fleetView} from './visibility.js'
 import {lowBeams} from './low-beams.js'
@@ -37,6 +37,8 @@ function printSheet({prefix,name},lines){
     for(let u=0;u<384;u+=4)c.fillRect(u,y,1,64)
     for(let w=0;w<64;w+=4)c.fillRect(0,y+w,384,1)
   }
+  // The last slot is reserved for through buses without a boarding stop.
+  row(38,name,'#101517','#ffad2e',51)
   const atlas=new T.CanvasTexture(sheet)
   atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4
   return atlas
@@ -121,16 +123,20 @@ export function fleet(ctx,map,lines,models,capacity){
   const halos=lenses(ctx.stage,capacity+8)
   const batches=new Map(),frame=new T.Object3D()
   function batch(v,lod,distant){
+    if(v.kind==='scooter'){
+      const key=lod?'rider':'distant rider'
+      return batches.get(key)??instances(key,{solid:electricScooter(lod>0)},lod>0)
+    }
     const cab=v.kind==='taxi'
     const wagon=v.model.kind==='estate'
     if(distant){
-      const key=v.line?'distant bus':'distant '+(wagon?'estate':'saloon')+(cab?' cab':'')
+      const key=v.kind==='bus'?'distant bus':'distant '+(wagon?'estate':'saloon')+(cab?' cab':'')
       if(batches.has(key))return batches.get(key)
-      return instances(key,v.line?distantCoach():{solid:distantCar(wagon,cab?v.model:null)},false)
+      return instances(key,v.kind==='bus'?distantCoach():{solid:distantCar(wagon,cab?v.model:null)},false)
     }
     const key=(v.kind==='taxi'?(v.yellow?'yellow-cab':'taxi'):v.model.id)+lod
     if(batches.has(key))return batches.get(key)
-    const body=v.line?coach(lod):{solid:models.roadCar(v.model.id,lod).clone()}
+    const body=v.kind==='bus'?coach(lod):{solid:models.roadCar(v.model.id,lod).clone()}
     if(v.kind==='taxi')body.solid=taxi(body.solid,v.model,v.yellow)
     return instances(key,body,lod>0)
   }
@@ -175,20 +181,22 @@ export function fleet(ctx,map,lines,models,capacity){
       const alpha=view.coverage(v,range,d,ctx.time)
       if(!alpha)continue
       const colour=rgb(v.line?routes.get(v.line.number):v.paint)
-      const distant=view.distant(v.line?d*.25:d)
-      if(distant&&!v.line)frame.scale.set(v.width,v.model.height,v.length)
+      const coach=v.kind==='bus'
+      const distant=view.distant(coach?d*.25:d)
+      if(distant&&!coach&&v.kind!=='scooter')frame.scale.set(v.width,v.model.height,v.length)
       else frame.scale.setScalar(1)
       frame.position.copy(v.p)
-      frame.rotation.set(v.pitch,-v.yaw,v.roll,'YXZ')
+      const lean=v.kind==='scooter'?T.MathUtils.clamp(v.bend*v.speed*.054,-.23,.23):0
+      frame.rotation.set(v.pitch,-v.yaw,v.roll-lean,'YXZ')
       frame.updateMatrix()
       if(rider?.v===v)board.draw(rider,frame)
       const turn=Math.abs(v.bend)>.31?Math.sign(v.bend):0
       const phase=ctx.time*(1.31+v.plate*.013)+v.plate*.17
       const blink=phase%1<.5?turn:0
-      const plate=v.model.ev||v.line?v.plate%5:5+v.plate%6
+      const plate=v.model.ev||coach?v.plate%5:5+v.plate%6
       // The sign shares the plate attribute. Use the middle of its
       // fractional slot so interpolation never crosses a row boundary.
-      const row=v.line?(lines.indexOf(v.line)+.5)/8:0
+      const row=coach?((v.line?lines.indexOf(v.line):7)+.5)/8:0
       for(const mesh of batch(v,level,distant)){
         const index=mesh.count++
         mesh.setMatrixAt(index,frame.matrix)

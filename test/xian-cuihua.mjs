@@ -5,6 +5,7 @@ import {Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+import boating from '../cities/xian/plugins/boating.json' with {type:'json'}
 import {landingPoint} from '../plugins/boating/waterfront.js'
 import {checkLayout} from '../plugins/fishing/build.mjs'
 import fishing from '../cities/xian/plugins/fishing.json' with {type:'json'}
@@ -124,7 +125,12 @@ checkLayout({space,sites})
 
 // The starboard dismount is on dry boards. The bow clears the end of
 // the platform and the swimmer access before reaching open water.
-const boat={p:new Vector3(6133,tianchi,30756.9),yaw:Math.PI/2}
+const berth=boating.vehicles.find(v=>v.kind==='boat'&&v.z>30000)
+const pier=map.stops.find(s=>s.id==='tianchi-pier')
+assert.ok(Math.hypot(berth.x-pier.x,berth.z-pier.z)<4.35)
+assert.ok(Math.abs(space.height(pier.x,pier.z)-tianchi-.64)<.01)
+assert.ok(Math.cos(berth.yaw-Math.PI/2)>.999)
+const boat={p:new Vector3(berth.x,tianchi,berth.z),yaw:berth.yaw}
 const ctx={
   terrain:{bounds:data.bounds,ground:space.ground.bind(space)},water:{level:water,canFloat:()=>true},
   physics:{move:space.move.bind(space)},vehicles:{nearby:()=>[]}

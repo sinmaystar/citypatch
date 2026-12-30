@@ -174,5 +174,7 @@
   "map.stops.nanshaomen.name": "南稍门 · 中贸广场",
   "map.stops.nanshaomen.description": "从长安北路穿过折面玻璃雨棚，沿连廊走进中贸广场。往南经过地铁 G 口，就到友谊路口。",
   "map.stops.shajing.name": "沙井村商业街",
-  "map.stops.shajing.description": "从菜摊和早餐铺之间走进巷子，穿过小院，顺楼梯登上晾衣的屋顶。"
+  "map.stops.shajing.description": "从菜摊和早餐铺之间走进巷子，穿过小院，顺楼梯登上晾衣的屋顶。",
+  "map.stops.tianchi-pier.name": "天池游船码头",
+  "map.stops.tianchi-pier.description": "从浮桥北边登船，向东驶离码头，再转向南边的湖心岛。"
 }

@@ -14,6 +14,7 @@ export const p={
   opal:paint(0xc0b8a7,.49,13,.21),asphalt:paint(0x8f8e87,.172,14,.16),
   pavers:paint(0xb7afa3,.19,15,.19),walk:paint(0xaba196,.21,16,.11),
   shadeCloth:paint(0xc9967c,.32,1),plumCloth:paint(0x8e2926,.29,1),
+  cable:paint(0x252224,.115,5,.112),
   chrome:paint(0xbcc2c3,.26,5,.83),cast:paint(0x454245,.12,5,.51),
   rind:paint(0xdf8531,.21,1),apple:paint(0xbb251e,.21,1),lime:paint(0x96a44c,.19,1),
   flour:paint(0xefd099,.33,1),crust:paint(0xc9823f,.26,1),

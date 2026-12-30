@@ -1,12 +1,13 @@
 import {Group} from 'three'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
+import {span} from './services.js'
 import {cart} from './carts.js'
 import {arcade} from './arcade.js'
 import {block,house,paving} from './shells.js'
 import {material} from './material.js'
 
-const draw={block,arcade,cart,house,walk:paving}
+const draw={block,arcade,span,cart,house,walk:paving}
 const distant=new Set(['block','house','arcade'])
 
 function model(items,level,u){

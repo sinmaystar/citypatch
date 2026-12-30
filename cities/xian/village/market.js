@@ -16,10 +16,17 @@ function arcade(area){
     const t=(Math.cos(s.angle)*(x-s.x)+Math.sin(s.angle)*(z-s.z))*2/w
     return s.y+profile(t)
   }
+  return s
 }
 
 export function market(area){
-  arcade(area)
+  const shelter=arcade(area)
+  for(const [u,v,w,h,sag,drop] of [
+    [9.27,-37.28,11.1,6.23,.85],
+    [25.2,-37.28,11.1,5.93,.93,true],
+    [45.51,-37.32,10.74,5.66,.744,true],
+    [68.81,-37.2,10.68,5.98,1.09,true]
+  ])area.site('span',u,v,w,.27,Math.PI/2,{h,sag,drop,y:shelter.y})
   // Lower handcarts occupy breaks in the column line. Keep a clear
   // crossing opposite both side passages and a bay for the food kiosk.
   for(const [trade,u,v,facing,w] of [

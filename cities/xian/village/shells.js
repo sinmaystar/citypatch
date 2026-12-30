@@ -1,4 +1,5 @@
 import {ShapeUtils,Vector2} from 'three'
+import {feeder} from './services.js'
 import {storefront} from './storefront.js'
 import {cladding,p,sheeting} from './palette.js'
 import {shopHeight,dwellingHeight} from './plan.js'
@@ -31,6 +32,7 @@ export function block(batch,s){
 
 export function house(batch,s){
   const g=batch.facade(s),a=s.w*.5,b=s.d*.5
+  feeder(g,s)
   if(s.trade&&g.level>=0)storefront(g,s)
   const roof=sheeting(s.street?12:13,s.seed)
   g.floor(-a,-b,a,b,s.h+.36,roof)

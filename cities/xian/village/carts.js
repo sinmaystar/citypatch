@@ -2,6 +2,7 @@ import {p} from './palette.js'
 import {board,words} from './lettering.js'
 
 const sides=[-1,1]
+const lower={drinks:'iced',skewers:'pancake',cold:'meal'}
 
 function thermos(g,x,y,z,r,h,tone){
   g.rod([x,y,z],[x,y+h,z],r,tone,7,r*.97)
@@ -148,7 +149,7 @@ export function cart(batch,s){
   g.wall(-a,.919,a,1.968,-.409,p.cover)
   if(full){
     g.box(0,.298,.437,s.w-.213,.511,.036,tone)
-    words(g,s.trade,0,.351,.463,s.w-.29,.377)
+    words(g,lower[s.trade],0,.351,.463,s.w-.29,.377)
     g.box(0,1.774,.548,s.w+.056,.037,.113,p.chrome)
   }
   if(s.trade==='drinks')drinks(g,a)

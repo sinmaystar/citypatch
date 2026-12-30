@@ -2,13 +2,13 @@ import {p} from './palette.js'
 import {board,bladeWords,words} from './lettering.js'
 
 const signs={
-  rooms:['innTall',1.46,3.41,5.04],hotpot:['hotpotTall',.94,3.29,4.21],
-  market:['hotel',1.33,3.53,5.65],stay:['roomsTall',.89,3.06,5.12],
-  rice:['meals',1.16,2.62,4.38],breakfast:['roomsTall',1.12,3.29,4.61]
+  breakfast:['innTall',1.46,3.41,5.16,.51],hotpot:['hotpotTall',.94,3.29,4.21,.1],
+  dumplings:['hotel',1.33,3.53,5.65,.32],stay:['roomsTall',.89,3.06,5.12,.12],
+  rice:['meals',1.16,2.62,4.38,.089],phone:['roomsTall',1.12,3.29,4.61,.13]
 }
 
-function blade(g,s,[key,w,h,y],z){
-  const x=-s.w*.5+.37,v=z+w/2+.31
+function blade(g,s,[key,w,h,y,t],z){
+  const x=(t-.5)*s.w,v=z+w/2+.31
   g.box(x,y,v,.171,h,w,board(key))
   for(const dir of [-1,1])bladeWords(g,key,x+dir*.099,y+.04,v,w-.035,h-.08,dir)
   for(const a of [y-.067,y+h]){
@@ -16,7 +16,7 @@ function blade(g,s,[key,w,h,y],z){
     g.box(x,a,z+.048,.237,.235,.124,p.lead)
     g.rod([x,a+.02,z+.733],[x,a+.308,z+.112],.023,p.steel,5,.023,false)
   }
-  if(s.trade==='rooms'){
+  if(s.trade==='breakfast'){
     g.box(x,y-.906,v,.184,.815,w+.54,board('internet'))
     for(const i of [1,-1])bladeWords(g,'internet',x+.099*i,y-.89,v,w+.48,.79,i,false)
   }

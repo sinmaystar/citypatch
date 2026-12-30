@@ -1,3 +1,4 @@
+import {outerRidge} from './tracks.js'
 import {outcrops} from './outcrops.js'
 import {solid} from './structures.js'
 import {court} from './parking.js'
@@ -15,6 +16,8 @@ const {abs,hypot,max,min}=Math
 // underlying valleys and long ridges beyond the summit shoulders.
 function relief(x,z,y){
   if(z<29400||x<2650||x>3330||z>30230)return y
+  const west=hypot(x-2721,(z-30116)*1.13)
+  if(west<68)y=max(y,blend(1647.1-.824*max(0,west-12),y,(west-44)/24))
   // Carry the narrow west shoulder beneath the summit stair. Both
   // flanks drop away before the lower trail turns around the spur.
   const a=x-2914.5,b=z-30062.4
@@ -70,6 +73,7 @@ export function installZhongnan(data){
   court(area,parking)
   const crest=traverse(area)
   approach(area,crest,parking)
+  outerRidge(area,crest)
   sanctuaries(area,crest)
   courtsAlongSteps(area)
   outcrops(area)

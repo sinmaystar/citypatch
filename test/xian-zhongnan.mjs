@@ -35,13 +35,24 @@ function walk(name,points){
   console.log(name)
 }
 
-const ridge=[]
-for(const [a,b] of [[2855.5,30242.875],[2850.875,30074.25],[3151.5,29803.125],[3363.125,29557.625]]){
-  const {pts}=data.ways.find(f=>f.type===20&&f.pts[0]===a&&f.pts[1]===b)
-  if(ridge.length)assert.deepEqual(ridge.at(-1),[a,b])
-  for(let i=ridge.length?2:0;i<pts.length;i+=2)ridge.push([pts[i],pts[i+1]])
+function footpath(from,to,count){
+  const route=[]
+  let [x,z]=from
+  while(x!==to[0]||z!==to[1]){
+    const {pts:p}=data.ways.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+    for(let i=route.length?2:0;i<p.length;i+=2)route.push([p[i],p[i+1]])
+    assert.ok(route.length<=count)
+    x=p.at(-2)
+    z=p.at(-1)
+  }
+  assert.equal(route.length,count)
+  return route
 }
-walk('South trail and northeast ridge',ridge)
+const south=[3191.5,30372]
+walk('South trail and northeast ridge',footpath(south,[5168.75,27680.25],335))
+walk('East return',footpath([4578.125,29684.375],south,123))
+walk('Southern loop',footpath([3293.375,30221.75],south,47))
+walk('South spur',footpath([3346.625,30467.25],[3448.875,30541.5],21))
 const fork=[2708.5,29884]
 walk('Upper parking court to Zizhulin',[[2724,29674.625],[2719.4,29682.6],
   [2708,29682.5],[2684.5,29689.4],[2661,29692],[2641,29693],[2637.1,29698.1],
@@ -67,6 +78,10 @@ walk('Yuanguang return steps',[peak(-53.62,16),peak(-43.05,14.8),peak(-43.05,12)
   peak(-43.05,3.5),peak(-43.05,0)])
 walk('Approach to the south shelf',[peak(-43.05,14.49),peak(-35.28,14.49),peak(-19,16.86),
   peak(-16.1,16.86),peak(.47,16.86)])
+const west=(u,v)=>[2721+u*Math.cos(.17)+v*Math.sin(.17),30116-u*Math.sin(.17)+v*Math.cos(.17)]
+walk('Western shoulder',[[2775.25,30101.875],west(44.72,-1.5),west(34,2.97),west(24.6,3.65),
+  west(17.33,5.37),west(9.19,5.37),west(-7.54,5.37),west(-7.54,-7.43),
+  west(7.51,-7.43),west(7.51,5.37)])
 walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
 walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
 const courtyard=(u,v)=>[2970.7+u*Math.cos(.699)+v*Math.sin(.699),29978.9-u*Math.sin(.699)+v*Math.cos(.699)]

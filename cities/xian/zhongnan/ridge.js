@@ -3,10 +3,9 @@ import {climb,trail} from './flights.js'
 // OSM 835738485 crosses the shoulder west of Yuanguang, traverses the
 // saddle below Wenshu, then passes the east wall of Lingying.
 export function traverse(area){
-  const crest=trail(area.data,[2855.5,30242.875],[2850.875,30074.25],
-    [3151.5,29803.125],[3363.125,29557.625])
+  const crest=trail(area.data,[2855.5,30242.875],[3626,29321.25])
   const anchors=[
-    [0,area.data.grade(...crest[0])+.065],[26,1617.8],[36,1664.2],[37,1668.8],
+    [0,area.data.grade(...crest[0])+.065],[24,1621.86],[26,1617.8],[36,1664.2],[37,1668.8],
     [40,1656.1],[47,1644.8],[55,1631.35],[66,1637.1],[67,1647],
     [crest.length-1,area.data.grade(...crest.at(-1))+.065]
   ]

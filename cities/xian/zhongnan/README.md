@@ -7,7 +7,7 @@ The [Xi’an survey](../sources/README.md) uses metres east (X) and south (Z) fr
 | Control | How it constrains the model |
 | --- | --- |
 | [Peak 10313079757](https://www.openstreetmap.org/node/10313079757) | Guanyin summit at X 2919.36, Z 30062.43. The tagged 1688 m spot height is about 48 m above the interpolated 32 m height field. |
-| [Ridge 835738485](https://www.openstreetmap.org/way/835738485) | The route from X 2855.5, Z 30242.875 to X 3626, Z 29321.25 retains the survey vertices, including the return bends. Recheck station numbers in [ridge.js](ridge.js) if the source split points change. |
+| [Ridge 835738485](https://www.openstreetmap.org/way/835738485) | The 5.342 km path from X 3191.5, Z 30372 to X 5168.75, Z 27680.25 retains all 335 survey vertices, including the return bends. Recheck station numbers in [ridge.js](ridge.js) if the source split points change. |
 | [Terrace 293254238](https://www.openstreetmap.org/way/293254238) and [1471685612](https://www.openstreetmap.org/way/1471685612) | The north-facing compound at Lingying and the path along its eastern edge. The narrow, high shoulder on the western side is inferred from views across the saddle. |
 | [293254237](https://www.openstreetmap.org/way/293254237) and [582092610](https://www.openstreetmap.org/way/582092610) | Compound and parking court. The nineteen imported footprints 479211671–679 and 479211681–690 keep their survey collision outlines. Local retaining courses, earthworks, roof and façade styles, storeys and openings are estimates. |
 | Regional building survey | Projected footprints near X 2914.4, Z 30062.5, X 2903.0, Z 30087.1 and X 2869.2, Z 30082.8 locate the summit group. The long rectangle at X 2970.7, Z 29978.9 sets the axis of the intermediate terrace. |
@@ -31,6 +31,12 @@ Oblique views from both ends of the ridge (2_5, 4_4, 8_3, 9_1) constrain the ver
 The summit terrace is level at the tagged peak height of 1688 m. The main hall follows the 19.5 × 10.4 m roof outline. Views 2_5, 5_6 and 8_3 place a tall lattice mast near the end of the red roof. The 19.68 m height, lattice divisions, panels, wall colours and ornament are estimates. A second group of weathered tile roofs occupies the L-shaped footprint on the shelf to the south. The intervening steps, retaining courses and cuts into the slope are inferred. The round stone posts, swags and folded red wishing bands follow view 5_7.
 
 [Node 7800593688](https://www.openstreetmap.org/node/7800593688) identifies Yuanguang Temple at X 2859.3, Z 30101.5, near the back of the modelled compound. The long wing follows the nearby footprint. The entrance on the ridge side has the brick buttresses, swept gables, pierced opening, dark plaque and studded door leaves visible in 9_0. The exact position of that gate, the steps, the walls around the court and the rear hall are estimates. The plaque reads from right to left. No attempt was made to transcribe illegible side lettering.
+
+## Western shoulder and outer trails
+
+Views 2_5 and 8_3 show an orange roof on the shoulder farther west. View 7_2 shows its gable and red posts above the treetops. [Clearing 1471687752](https://www.openstreetmap.org/way/1471687752) bounds a likely footprint. The polygon is tagged as a farmyard. The identification, platform height, roof, columns and short approach from the ridge are inferences. The game leaves this structure unnamed.
+
+The outer trails follow [835738488](https://www.openstreetmap.org/way/835738488) back to the southern junction of [835738485](https://www.openstreetmap.org/way/835738485), [835738487](https://www.openstreetmap.org/way/835738487) around the southern loop and [835738486](https://www.openstreetmap.org/way/835738486) to the end of the mapped spur. The four paths together measure 8.081 km horizontally. Landings at the junctions share elevations. Widths, weathered treads on steep ground and the way the track is cut into the slope are estimated.
 
 ## Shuttle road
 

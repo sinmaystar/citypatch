@@ -56,14 +56,18 @@ export function climb(area,line,width=2.14,guard=2){
 
 // Survey imports split a single way at tile boundaries. Retain the source
 // line in data.ways, replacing only its draped surface and road query.
-export function trail(data,...starts){
+export function trail(data,from,to){
   const line=[]
-  for(const [x,z] of starts){
+  let [x,z]=from
+  while(x!==to[0]||z!==to[1]){
     const list=data.lines.get(key(floor(x/64),floor(z/64)))
-    const f=list.find(q=>q.type===20&&q.pts[0]===x&&q.pts[1]===z)
-    const p=f.pts
+    const way=list?.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+    if(!way)throw Error('Lost mountain trail at '+x+','+z)
+    const p=way.pts
     for(let i=line.length?2:0;i<p.length;i+=2)line.push([p[i],p[i+1]])
-    unindexWay(data,f)
+    unindexWay(data,way)
+    x=p.at(-2)
+    z=p.at(-1)
   }
   return line
 }

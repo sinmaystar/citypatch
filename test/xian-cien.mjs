@@ -2,6 +2,9 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {Group,Vector3,Raycaster} from 'three'
+import {onFoot} from '../src/client/on-foot.js'
+import {create as swimming} from '../plugins/swimming/index.js'
+import settings from '../cities/xian/plugins/swimming.json' with {type:'json'}
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
@@ -50,9 +53,40 @@ for(const route of routes)for(const points of [route,route.slice().reverse()]){
       const stop=space.move(p,(a-p.x)/k,(b-p.z)/k,.34,1.74,.21,'pedestrian')
       const top=space.ground(p.x,p.z,p.y+.21)
       assert.ok(!stop&&Math.abs(top-p.y)<.19&&!inPool(p.x,p.z),'Blocked or wet '+[p.x,p.z,top])
-      if(onBridge(p.x,p.z))assert.ok(top>data.water(p.x,p.z)+.9)
+      if(onBridge(p.x,p.z)){
+        const depth=top-data.water(p.x,p.z)
+        assert.ok(depth>.135&&depth<.42,'Bridge freeboard '+depth)
+      }
       p.y=top
     }
+  }
+}
+
+// Use the actual walking and swim controllers to cross from dry land
+// and climb out again. A height query alone misses the vertical step back.
+function crossPond(x,z,hz,dry=false){
+  const p=new Vector3(x,space.height(x,z),z),vel=new Vector3()
+  const g={space,p,vel,yaw:Math.PI/2,face:Math.PI/2,t:0,fx:{plumes:{emit(){}}},audio:{play(){}}}
+  const swim=swimming({config:settings.config,focus:{},available:true,get time(){return g.t},
+    avatar:{locomotion:()=>Symbol()},save:{read:()=>({})},sound(){}})
+  g.plugins={movement:(intent,dt)=>swim.movement({...p,velocity:vel},intent,dt)??{},
+    emit(){},canFloat:swim.buoyancy,contact:(_,q)=>q}
+  const input={keys:new Set(['KeyW']),taps:new Set()}
+  let wet=false
+  assert.ok(!inPool(p.x,p.z))
+  for(let j=0;j<2*hz;j++){
+    g.t+=1/hz
+    onFoot(g,1/hz,input,{speed:3.2})
+    if(g.swim)wet=true
+    if(dry)assert.ok(!inPool(p.x,p.z)&&!g.swim&&!g.air)
+  }
+  assert.equal(wet,!dry)
+  assert.ok(!inPool(p.x,p.z)&&!g.air&&!g.swim&&p.x>x+6,'Stuck on the bank at '+[x,z,hz])
+}
+for(const hz of [30,60]){
+  crossPond(1567,4832.81,hz,true)
+  for(const [x,z] of [[1550,4794],[1564.26,4819],[1571.83,4819],[1567.65,4824],[1566.91,4840],[1565.16,4844]]){
+    crossPond(x,z,hz)
   }
 }
 

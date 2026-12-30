@@ -30,7 +30,8 @@ export class Patches{
     const rings=[points(f),...(f.innerRings??[]).map(points)]
     const faces=ShapeUtils.triangulateShape(rings[0],rings.slice(1))
     const wet=f.kind==='pond'
-    const top=wet?()=>this.data.cien.waterY:this.data.cien.top
+    const y=wet?this.data.cien.pondLevel(f):0
+    const top=wet?()=>y:this.data.cien.top
     const tint=rgb(colour[f.kind])
     const verts=rings.flat(),indices=[]
     const step=this.stride**2

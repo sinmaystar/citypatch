@@ -1,7 +1,8 @@
+import {pools} from './water.js'
 import {plantCourts} from './groves.js'
-import {surfaces,walls,reliefWall,inCourt,besidePool,inPool,onBridge} from '../geo/precinct.js'
+import {surfaces,walls,reliefWall,inCourt,inPool} from '../geo/precinct.js'
 
-const {atan2,min,max,hypot,ceil}=Math
+const {atan2,max,hypot,ceil}=Math
 
 function wall(data,put,x,z,u,v,h,carved){
   const len=hypot(u-x,v-z)
@@ -21,12 +22,16 @@ function wall(data,put,x,z,u,v,h,carved){
   }
 }
 
-function walks(data){
+function walks(data,top){
   const paved=new Set()
   for(const f of data.ways){
     if(f.type<18||f.type>20||f.flags&3)continue
     if(f.left<1430||f.right>1599||f.top<4448||f.bottom>4886)continue
-    if(inCourt(f.pts[0],f.pts[1])&&inCourt(f.pts.at(-2),f.pts.at(-1)))paved.add(f)
+    if(!inCourt(f.pts[0],f.pts[1])||!inCourt(f.pts.at(-2),f.pts.at(-1)))continue
+    paved.add(f)
+    // A survey centreline has a default 75 cm clearance over water.
+    // These footways already have a measured deck polygon.
+    if(f.type===20)f.civicY=top
   }
   return paved
 }
@@ -47,16 +52,8 @@ export function precinct(data){
     for(let i=2;i<line.length;i+=2)wall(data,put,line[i-2],line[i-1],line[i],line[i+1],height,carved)
   }
   plantCourts(data)
-  const waterY=data.shore.level(1562,4860)
   const top=(x,z)=>data.grade(x,z)+.079
-  return {tiles,top,waterY,paved:walks(data),reserve:inCourt,
-    land(x,z,y){
-      if(!besidePool(x,z))return y
-      return inPool(x,z)||onBridge(x,z)?min(waterY-.59,y):data.grade(x,z)
-    },
-    water(x,z){
-      if(besidePool(x,z))return inPool(x,z)||onBridge(x,z)?waterY:0
-    },
+  return {tiles,top,...pools(data,top),paved:walks(data,top),reserve:inCourt,
     surface(x,z,maxY,y){
       if(!inCourt(x,z))return y
       if(inPool(x,z))return data.land(x,z)

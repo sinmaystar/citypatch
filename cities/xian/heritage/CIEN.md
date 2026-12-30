@@ -17,3 +17,5 @@ The [Qujiang administration](https://qjxq.xa.gov.cn/zjqj/gyqj/tsqj/5df21c5c65cbd
 ## Colour comparison
 
 For the pose above, project sample points on the second through seventh storeys of the pagoda. Exclude the arched opening and the corners. At 16:33 under clear June light, match the warmer west wall separately from the shaded north wall. The reference JPEG cannot establish an absolute material reflectance. Use it to check the difference between the two faces. Check the same brick on the terrace, under cloud cover and at night. The inclined masonry courses on the eaves and the crown share a surface treatment. The crown continues the horizontal bond across slope changes.
+
+The south garden pool is too narrow for a single regional water sample. It left the far bank up to 1.5 m above a swimmer. The four mapped faces now take separate horizontal levels between the crossings. Their estimated levels leave roughly 12–38 cm of exposed stone margin. The exact depth and drainage under the bridges are unknown. A pedestrian approaching the water, the swimming controller and a direct landing use the same visible deck, including where a centreline path crosses the pool.

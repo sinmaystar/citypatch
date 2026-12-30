@@ -1,7 +1,7 @@
 import {P,lettering} from './finishes.js'
 import {horse,cavalry,warrior,stele,pagoda} from './figures.js'
 import {turned} from '../tang/carpentry.js'
-import {carve,lobe} from './carving.js'
+import {carve,lobe} from '../render/carve.js'
 
 const {sin,cos,PI}=Math
 const tau=PI*2

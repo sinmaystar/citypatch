@@ -1,6 +1,6 @@
 import {P} from './finishes.js'
 import {turned} from '../tang/carpentry.js'
-import {carve,lobe} from './carving.js'
+import {carve,lobe} from '../render/carve.js'
 
 const signs=[-1,1]
 

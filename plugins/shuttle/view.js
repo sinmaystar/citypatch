@@ -30,7 +30,9 @@ export function sit(r){
   if(r.phase!=='riding')return
   r.seated=!r.seated
   if(r.seated){
-    r.seatX=r.u< -1.06?-2.37:1.465
+    // Sit on an individual moulding, with a clear line of sight past
+    // the two window mullions. Leave the end beside the call box free.
+    r.seatX=r.u< -1.06?(r.u< -2.467?-2.698:-2.236):(r.u>1.638?2.099:1.175)
     r.seatZ=r.v>=0?.639:-.639
     r.aim=r.seatZ>0?-1.23:1.23
   }
@@ -92,13 +94,21 @@ export function observer(ctx){
           r.fromX=r.u
           r.fromZ=r.phase==='boarding'?stop.side*2.654:r.v
           r.fromYaw=yaw
+          r.fromSeat=r.sit
         }
         const boarding=r.phase==='boarding',t=ease(r.transfer)
         const target=heading+stop.side*(boarding?-1:1)*PI/2
-        const approach=ease(min(1,1.9*r.transfer))
+        const delay=boarding?0:.237*r.fromSeat
+        const rise=ease(r.transfer/.25)
+        const approach=ease((r.transfer-delay)/(.54-delay*.51))
         r.u=r.fromX+(r.line.door-r.fromX)*approach
-        r.v=r.fromZ+((boarding?0:stop.side*2.654)-r.fromZ)*(boarding?t:ease((r.transfer-.36)/.64))
-        r.sit*=1-approach
+        if(boarding)r.v=r.fromZ*(1-t)
+        else{
+          // Move into the aisle before passing the vertical grab rails.
+          const aisle=r.fromZ*(1-rise)
+          r.v=aisle+(stop.side*2.654-aisle)*ease((r.transfer-.48)/.52)
+        }
+        r.sit=r.fromSeat*(1-rise)
         const angle=r.fromYaw+delta(target,r.fromYaw)*approach
         yaw=angle+(boarding?delta(heading,angle)*ease((r.transfer-.62)/.38):0)
         pitch=-.106

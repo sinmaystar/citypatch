@@ -68,7 +68,7 @@ export function create(ctx){
     ctx.camera.cut()
     return true
   }
-  function near(){
+  function interaction(){
     if(r){
       if(r.phase==='platform')return {text:t('street')+' · '+r.gate.toUpperCase(),fn:()=>ctx.focus.end('street')}
       if(r.phase==='riding'&&!r.jump&&!r.leave&&r.next)return {text:info.leaving(r),fn:()=>advance(r,true)}
@@ -82,6 +82,9 @@ export function create(ctx){
       }
     }
   }
+  // Hidden controls leave the viewport clear for photographs. The
+  // interaction remains available from the keyboard and touch deck.
+  function near(){return r?.hidden?undefined:interaction()}
   function photo(ride){
     ctx.media.capture('window',src=>{
       if(!src||r!==ride)return
@@ -94,6 +97,10 @@ export function create(ctx){
   function update(dt,input){
     if(!r)return
     const {taps}=input
+    if(r.hidden&&taps.has('KeyE')){
+      const action=interaction()
+      if(action){action.fn();return}
+    }
     r.flash=max(0,r.flash-dt)
     if(taps.has('KeyC'))r.hidden=!r.hidden
     if(!r.jump&&(r.phase==='riding'||r.phase==='platform')){

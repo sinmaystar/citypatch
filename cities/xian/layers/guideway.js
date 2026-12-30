@@ -20,7 +20,7 @@ function viewpoint(leg,stop){
   }
   return Object.freeze({
     x:-7421.728,y:stop.station.y+stop.station.platform+1.024,z:10298.017,
-    yaw:1.378,pitch:-.00418,fov:10.58,second:finish
+    yaw:1.3614,pitch:-.00158,fov:10.82,second:finish
   })
 }
 

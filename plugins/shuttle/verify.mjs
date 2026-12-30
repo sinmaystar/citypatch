@@ -55,9 +55,13 @@ async function ride(ui){
   await state(p,text.ride,65000)
   await snap('boarded')
   await state(p,text.next,65000)
+  await control('q','KeyQ')
   await control('Space','Space')
   if(mobile)await p.getByRole('button',{name:text.stand,exact:true}).waitFor()
   await control('f','KeyF')
+  // Allow enough distance to pass the platform wind screens before
+  // framing the street. Use the displayed speed, including touch runs.
+  await state(p,/\b(?:3[6-9]|[4-7]\d) km\/h/,85000)
   await snap('side-window')
   await control('j','Mouse0')
   await state(p,text.shot,35000)

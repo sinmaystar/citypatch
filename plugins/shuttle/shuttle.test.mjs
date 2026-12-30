@@ -201,6 +201,19 @@ test('platform focus, picture persistence and a normal street exit without board
   ride.dispose()
 })
 
+test('a hidden station prompt still accepts the street command',()=>{
+  const sdk=setup(),ride=sdk.use(create)
+  assert.ok(ride.near().fn())
+  sdk.input.taps.add('KeyC')
+  assert.equal(sdk.step(),true)
+  assert.equal(ride.near(),undefined)
+  sdk.input.taps.add('KeyE')
+  assert.equal(sdk.step(),false)
+  assert.ok(sdk.state.visible)
+  assert.equal(ride.state,null)
+  ride.dispose()
+})
+
 test('fail before taking focus if a line has an unlabelled stop or missing street exit',()=>{
   const sdk=setup()
   sdk.ctx.sites.pop()

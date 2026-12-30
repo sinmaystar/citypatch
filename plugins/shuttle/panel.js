@@ -26,7 +26,8 @@ export function panel(t,names){
     const here=callAt(r)||!r.next
     const phase=t(here?'stopped':'moving',{name:name(here?r.current:r.next)})
     if(!r.next)return phase
-    return phase+' · '+t('selected',{name:name(r.calls[r.selected])})
+    return phase+' · '+t('selected',{name:name(r.calls[r.selected])})+
+      (here?'':' · '+round(r.pose.speed*3.6)+' km/h')
   }
   function buttons(r){
     if(!r)return {}
@@ -94,13 +95,16 @@ export function panel(t,names){
     })
     if(!here)box(c,s(r.i+at)-3,y+65,6,6,3,paper)
     if(touch)return
-    const actions=Object.entries(buttons(r))
+    // Desktop already has a persistent E prompt. Keep the other
+    // shortcuts above it even on a shallow landscape screen.
+    const actions=Object.entries(buttons(r)).filter(([code])=>code!=='KeyE')
     if(!actions.length)return
     const hints=actions.map(([code,label])=>(code==='Space'?t('space'):key[code])+' '+label).join('    ')
     c.font='550 13px "Avenir Next","PingFang SC",sans-serif'
     const cw=min(w-32,c.measureText(hints).width+32)
-    box(c,(w-cw)*.5,h-51,cw,32,8,'rgba(12,31,41,.86)')
-    text(hints,w*.5,h-35,13,paper,cw-22,550,'center')
+    const bottom=h*.94-56
+    box(c,(w-cw)*.5,bottom-16,cw,31,8,'rgba(12,31,41,.86)')
+    text(hints,w*.5,bottom,13,paper,cw-22,550,'center')
   }
   return {leaving,status,draw,buttons,name}
 }

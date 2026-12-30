@@ -38,7 +38,7 @@ export function viewpoint(r){
   if(r.phase!=='platform'||r.queued||!r.current.view)return false
   r.lens=!r.lens
   r.reset=true
-  if(r.lens)r.second=r.current.view.second-1.26
+  if(r.lens)r.second=r.current.view.second-.457
   return true
 }
 
@@ -98,7 +98,7 @@ function travel(r,state,elapsed){
   if(r.phase==='platform'){
     const {current:q}=r
     const slow=r.lens&&r.second<q.view.second+1.01
-    r.second+=elapsed*(slow?.286:1)
+    r.second+=elapsed*(slow?.229:1)
     if(r.queued&&r.second>=q.at+1.82)crossing(r,'boarding')
     if(!r.queued&&r.second>q.depart+19)r.passive=true
     return

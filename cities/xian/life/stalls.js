@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {CityKit,random,tau} from '../../../src/models/structures/kit.js'
 import {Cook} from '../../../src/models/structures/cook.js'
+import {lightBoxes} from './light-box.js'
+import {marketCart} from './market-cart.js'
 import {cabinet,steelTop} from './counter.js'
 import {porcelain,riceCakes} from './ware.js'
 import signs from './inscriptions.json' with {type:'json'}
@@ -227,9 +229,11 @@ function kiosk(scene,stall,data){
   root.rotation.y=-yaw
   scene.add(root)
   const body=new CityKit(),light=new CityKit(),closed=new CityKit()
-  cart(body,tint)
+  const boxes=id==='xiaozhai'
+  if(boxes)marketCart(body,light)
+  else cart(body,tint)
   const steam=cabinet(root,body,id)
-  lights(light)
+  if(!boxes)lights(light)
   closed.box(0x585e5e,0,1.54,-.829,2.287,1.214,.043)
   for(let i=0;i<21;i++)closed.box(0x777977,0,.959+.056*i,-.862,2.299,.044,.03)
   const material=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x171617,shininess:27})
@@ -268,8 +272,10 @@ function kiosk(scene,stall,data){
   const lamp=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   light.put(root,'Kiosk / lanterns',false,lamp)
   const [name,short,extra]=signs[id]
-  const head=signboard(root,name,tint,2.342,-.986,2.508,.424,.81)
-  const label=signboard(root,short+'   ·   '+extra,tint,.56,-.957,2.317,.406,.593)
+  const [head,label]=boxes?lightBoxes(root):[
+    signboard(root,name,tint,2.342,-.986,2.508,.424,.81),
+    signboard(root,short+'   ·   '+extra,tint,.56,-.957,2.317,.406,.593)
+  ]
   const poolMaterial=new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{level},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -299,7 +305,7 @@ function kiosk(scene,stall,data){
     if(open)stock(p)
     steam?.(t,open&&close)
     shutter.visible=!open
-    const value=open?1+.46*night:.68-.48*night
+    const value=open?(boxes?.92+.22*night:1+.46*night):.68-.48*night
     head.color.setScalar(value)
     label.color.setScalar(value)
     lamp.color.setScalar(open?1+1.77*night:.52-.43*night)

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
+import {CityKit} from '../src/models/structures/kit.js'
+import {marketCart} from '../cities/xian/life/market-cart.js'
 import {Cook,aroma} from '../src/models/structures/cook.js'
 import {porcelain,riceCakes} from '../cities/xian/life/ware.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
@@ -44,6 +46,31 @@ for(const coarse of [false,true]){
     assert.ok(down(x,z)>1.073&&down(x,z)<1.081)
     assert.ok(down(x-.034,z)<1.046)
   }
+  mesh.geometry.dispose()
+}
+
+// The caster rims bear on the ground. A shopper can look through the
+// window and past the two insulated urns, with space for the cook.
+{
+  const body=new CityKit(),bulbs=new CityKit()
+  marketCart(body,bulbs)
+  const root=new Group()
+  const mesh=body.put(root,'Cart')
+  const bounds=mesh.geometry.boundingBox
+  assert.ok(bounds.min.y>-.003&&bounds.max.y<=2.64)
+  const up=new Vector3(0,1,0),across=new Vector3(0,0,1)
+  const hit=(x,y,z,d,far)=>new Raycaster(new Vector3(x,y,z),d,0,far)
+    .intersectObject(mesh)[0]?.point
+  for(const x of [-1.127,1.127])for(const z of [-.746,.759]){
+    assert.ok(Math.abs(hit(x,-.03,z,up,.12)?.y)<.003)
+  }
+  for(const x of [-.93,0,.83]){
+    assert.ok(hit(x,.51,-1,across,.14))
+    assert.ok(hit(x,2.24,-1,across,.14))
+    assert.equal(hit(x,1.583,-1.26,across,2.19),undefined)
+    assert.ok(hit(x,1.61,0,up,1.04)?.y>1.98)
+  }
+  assert.equal(hit(0,.928,-.035,up,1.04),undefined)
   mesh.geometry.dispose()
 }
 

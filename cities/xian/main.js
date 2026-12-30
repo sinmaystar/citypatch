@@ -12,13 +12,15 @@ import {XiAnTiles} from './render/tiles.js'
 import {prepareSigns} from './quarter/print.js'
 import enamel from './quarter/signs.webp'
 import album from './zhonglou/studio.webp'
+import menu from './life/menu.webp'
+import {prepareMenu} from './life/light-box.js'
 import {preparePrints} from './zhonglou/artwork.js'
 import {canopyReady} from './canopy/render.js'
 
 start(async pack=>{
   const [core,extra,homes,levels,heights,piers]=await Promise.all([
     inflate(pack.survey.url),inflate(source),inflate(neighbourhoods),inflate(roadbeds),inflate(estimates),
-    inflate(supports),canopyReady(),prepareSigns(enamel),preparePrints(album)
+    inflate(supports),canopyReady(),prepareSigns(enamel),preparePrints(album),prepareMenu(menu)
   ])
   const layout=layoutSurface(new Uint8Array(core),pack.survey,new Uint8Array(extra),
     new Uint8Array(homes),new Uint8Array(levels),new Uint8Array(heights),{piers})

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "menu.webp",
+    "sha256": "80a3d1b1ec1a4bfa0a338ccb62224125d47ff065233a32e718957218dc9c705f",
+    "source": "cities/xian/life/menu.py",
+    "credit": "CityPatch contributors. Original Blender models and lighting.",
+    "rights": "Original procedural models, materials and render under the project license.",
+    "changes": "A Cycles still of steamed rice cakes, bamboo steamers and iced plum drinks for the Xiaozhai street cart."
+  }
+]

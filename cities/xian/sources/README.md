@@ -237,6 +237,10 @@ The eight prints inside the photo studio come from original in-engine views of t
 
 ## Interpreted street furniture
 
+### Xiaozhai rice cakes
+
+A [street photograph in Xi’an](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/强生买镜糕.webp) shows dark metal tubing, small casters, moulded roof tiles, lit white panels and a pair of hot drink urns. It informed the cart type. The Xiaozhai stand, its location, hours and menu are fictional. [Xi’an science outreach](https://www.xakpw.com/single/20456) describes a cake 5–6 cm across and about 3 cm thick. The food on the tray, the hand-held serving and the steamers use that scale. We rendered the display photographs from original Blender models in `life/menu.py`.
+
 The arched covers at the two South Street stairs use the profiles visible in [Daugilas’s 2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) as a reference. On the photo the near roof widths are about 18 percent of the distance between the two stair axes. The game uses the axes in the survey, about 46 m apart, with a narrower flight beside the hotel fence. The stair near the east corner of Kaiyuan follows [way 971995921](https://www.openstreetmap.org/way/971995921) up to [entrance 5](https://www.openstreetmap.org/node/8996182109). The glass cover and lamps follow a [blue-hour view across the roundabout](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/spot1.png). Widths, heights, glazing bars and signage are estimates. In-game exit IDs identify paths in the game. These two photos serve as visual references only and are not included.
 
 At the lower edge of that hotel view, two dark bronze lamp heads stand out against the road. Their four upturned arms, amber diffusers and the pairs of red pendants informed the six southern fittings. The height and orientation of each bracket are estimates, with clearance for the curved approach and the underground passage.

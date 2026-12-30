@@ -1,5 +1,5 @@
 import {P,tablet} from './finishes.js'
-import {roof,pointedRoof} from './roofs.js'
+import {roof,barrelRoof,pointedRoof} from './roofs.js'
 
 const {min,max,round}=Math
 const shade=[.84,.87,.68,.61]
@@ -100,17 +100,18 @@ function opening(f,w,z,h,door){
 export function hall(batch,site){
   const {w,d,h,rise,bays,glaze,overhang,skirt,door}=site
   const r=min(1,h*.274)
-  const simple=glaze==='plain'
+  const barrel=glaze==='barrel',simple=glaze==='plain'
   const head=h-(simple?.26:.89*r)
   for(let i=0;i<4;i++){
     const f=batch.facade(site,i),span=f.frame.w,z=f.frame.d*.5
     const n=i%2?max(1,round(span/3.08)):bays
+    const wall=i&&site.plaster?P.cream:P.rust
     if(skirt)f.wall(-span*.5,h,span*.5,h+rise,z,P.oxblood,undefined,under)
     if(i===0&&door)opening(f,w,z,h,door)
-    else f.wall(-span*.5,0,span*.5,h,z,P.rust,undefined,shade)
+    else f.wall(-span*.5,0,span*.5,h,z,wall,undefined,shade)
     if(simple&&i%2)f.quad(P.rust,[-span/2,h,z],[span/2,h,z],[0,h+rise,z],[0,h+rise,z])
     if(f.level<0)continue
-    if(!i){
+    if(!i&&!barrel){
       for(let j=0;j<n;j++){
         if(door&&j===(n-1)*.5)continue
         const x=span*((j+.5)/n-.5)
@@ -126,6 +127,7 @@ export function hall(batch,site){
   }
   const f=batch.facade(site)
   if(!skirt)f.floor(-w*.5,-d*.5,w*.5,d*.5,h-.186,P.larch,undefined,under)
+  if(barrel)return barrelRoof(f,site)
   roof(batch,site,w+2*overhang,d+2*overhang,h,rise,glaze,skirt)
 }
 
@@ -164,4 +166,21 @@ export function drum(f){
     const h=i*.77
     f.rod([0,h,0],[0,h+.061,0],.874,i&&i<7?P.bronze:P.gilt,18)
   }
+}
+
+export function gazebo(f,{r,h,rise}){
+  const {PI,sin,cos}=Math
+  const at=(i,y,k=1)=>[r*k*cos(i*PI/3),y,r*k*sin(i*PI/3)]
+  for(let i=0;i<6;i++){
+    f.rod(at(i,0),at(i,.36),.294,P.stone,8,.24)
+    f.rod(at(i,.351),at(i,h),.152,P.cream,8,.132)
+    f.rod(at(i,h-.327),at(i,h-.18),.185,P.stone,8,.251)
+    f.rod(at(i,h-.178),at(i+1,h-.178),.196,P.cream,6)
+    if(f.level<0)continue
+    for(const k of [-1,1]){
+      f.rod(at(i,h-.94),at(i+.31*k,h-.24),.059,P.cream,5)
+      f.rod(at(i,h-.44),at(i,h,.673),.12,P.stone,5)
+    }
+  }
+  pointedRoof(f,6,r+1.45,h,rise)
 }

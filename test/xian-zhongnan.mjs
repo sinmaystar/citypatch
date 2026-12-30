@@ -59,6 +59,9 @@ walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875
   [2905.593,30061.109],[2907.6,30061.4],[2909.34,30049.4],[2922.16,30051.39],[2919.36,30062.43]])
 walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
 walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
+const courtyard=(u,v)=>[2970.7+u*Math.cos(.699)+v*Math.sin(.699),29978.9-u*Math.sin(.699)+v*Math.cos(.699)]
+walk('Wenshu court and rear gallery',[courtyard(12.37,0),courtyard(10,0),courtyard(.84,0),
+  courtyard(.84,-5.05),courtyard(-11.22,-5.05),courtyard(-11.22,5.05),courtyard(.84,5.05),courtyard(.84,0)])
 const east=(u,v)=>[3139.2+u*Math.cos(.189)+v*Math.sin(.189),29763-u*Math.sin(.189)+v*Math.cos(.189)]
 const spiral=Array.from({length:33},(_,i)=>{
   const a=1.5*Math.PI*i/32

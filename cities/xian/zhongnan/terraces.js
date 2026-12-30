@@ -1,8 +1,8 @@
 import {lingyingTower} from './lingying.js'
-import {climb} from './flights.js'
+import {middle} from './wenshu.js'
 
 export const guanyin={x:2914.5,z:30062.4,angle:.144}
-export const wenshu={x:2970.7,z:29978.9,angle:-.699}
+export {wenshu} from './wenshu.js'
 export {lingying} from './lingying.js'
 
 function summit(area,crest){
@@ -15,14 +15,6 @@ function summit(area,crest){
   area.terrace(guanyin,-48.9,30,22,36,1664.2,12)
   area.path([crest[36],at(-56,16,1664.2)],2.64,'ridge')
   area.terrace(guanyin,-8,26.5,22,23,1671.2,16)
-}
-
-function middle(area,crest){
-  const at=(u,v,h)=>[...area.point(wenshu,u,v),h]
-  area.terrace(wenshu,0,0,25,12,1650.2,14)
-  climb(area,[crest[47],at(16,-7,1647.8),at(16.2,0,1650.2),at(12.5,0,1650.2)],2.08)
-  const [x,z,y]=crest[55]
-  area.terrace({x,z,angle:-.58},0,0,5.75,5.75,y,6)
 }
 
 export function sanctuaries(area,crest){

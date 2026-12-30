@@ -25,7 +25,7 @@ function relief(x,z,y){
   const run=max(0,-v-37)
   const east=1645.7-max(0,v+36,run*.98)-max(0,abs(u-13-run*.75)-5.8)*1.26
   const crown=max(east,1683.5-.91*max(0,summit-15),1663.4-.65*max(0,cloister-26),
-    1647.1-.48*max(0,saddle-15),1622.9-.54*max(0,rim-5),1644.8-.94*cliff)
+    1647.1-.48*max(0,saddle-15),1629.85-.59*max(0,rim-5),1644.8-.94*cliff)
   return max(y,blend(crown,y,(min(summit,cloister,saddle,rim,cliff)-72)/60))
 }
 

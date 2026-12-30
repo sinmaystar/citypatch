@@ -1,6 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {granite} from '../cuihua/facets.js'
-import {hall,shelter,screen,drum} from './halls.js'
+import {hall,shelter,screen,drum,gazebo} from './halls.js'
 import {gate,arch,lion,bastion,trestle} from './portals.js'
 import {rail,stair} from './rails.js'
 import {Masonry} from '../heritage/mesh.js'
@@ -56,6 +56,7 @@ export function drawZhongnan(root,data,tile,level,uniforms){
     if(site.kind==='terrace')terrace(batch,site)
     if(site.kind==='house'&&level>=-1)house(batch,site)
     if(site.kind==='hall')hall(batch,site)
+    if(site.kind==='gazebo')gazebo(batch.facade(site),site)
     if(site.kind==='shelter')shelter(batch,site)
     if(site.kind==='gate')gate(batch,site)
     if(site.kind==='bastion')bastion(batch.facade(site),site)

@@ -142,3 +142,21 @@ export function pointedRoof(f,n,r,h,rise,p=P.cream){
   }
   f.rod([0,h+rise-.04,0],[0,h+rise+.54,0],.217,p,8,.036)
 }
+
+// A rounded ridge flows across the two small wing halls without a finial.
+export function barrelRoof(f,site){
+  const {w,d,h,rise,overhang}=site
+  const n=f.level<1?8:16,half=w*.5+overhang,edge=d*.5+overhang
+  const shape=t=>h+rise*(.49+.51*cos(t*Math.PI))
+  for(let i=0;i<n;i++){
+    const a=i*2/n-1,b=a+2/n
+    const point=(t,k)=>[half*t,shape(t)+.24*abs(t)**5,k*edge]
+    const left=point(a,-1),right=point(b,-1),back=point(b,1),front=point(a,1)
+    f.quad(P.gold,left,right,back,front,[-edge,a*half,-edge,b*half,edge,b*half,edge,a*half])
+    for(const k of [-1,1]){
+      const low=point(a,k),high=point(b,k)
+      f.rod(low,high,.084,P.roll,6,.084,false)
+      f.quad(P.rust,[w*a/2,h,d*k*.5],[w*b/2,h,d*k*.5],high,low)
+    }
+  }
+}

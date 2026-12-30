@@ -112,6 +112,12 @@ export function margin(k,data,piece){
   const n=ceil(len/6.25)
   for(let i=0;i<n;i++)standard(k,p,(i+.5)*len/n)
  }
+ if((style==='wing'||style==='gallery')&&k.level>=0){
+  const n=style==='wing'?2:round(len/11.5)
+  const height=style==='wing'?.735:.849
+  const post=(u,h,v)=>p(u,h*height,v*.414)
+  for(let i=0;i<n;i++)standard(k,post,(i+.42)*len/n)
+ }
  if(style==='flags'&&k.near&&len>8){
   const n=round(len/11.5)
   for(let i=0;i<n;i++)standard(k,p,(i+.46)*len/n)

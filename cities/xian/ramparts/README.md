@@ -30,6 +30,10 @@ The light granite platform sits about 35 cm above the path. Three low steps wrap
 
 The [winter visit in 2023](https://amber-hist-lang-travel.hatenablog.com/entry/2024/04/24/205130) shows a pale carved stone panel where the axis meets the steps. A sloping panel covers the three risers and meets the upper landing at Z 1042.84. The game models the curls in low relief. Their layout is an interpretation.
 
+## The outer gate
+
+Two rows of six grilles face the drawbridge. Two rows of two look out from each end, bringing the total to twenty. The upper and lower doors on the court side each have five windows to the left and five to the right. Compare the [description of the gate](https://wapbaike.baidu.com/item/永宁门/2345879) with the [approach in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html). The flared roof follows the photograph. The depth of the window reveals and the height of the door leaves are estimates.
+
 ## The arrow tower
 
 [The archive of the city wall](https://www.weibo.com/ttarticle/p/show?id=2309405133920718160071) records the 2014 reconstruction and 66 openings. Count 48 on the south face and nine at either end. The [conservation plan](https://www.chinanews.com/cul/2012/10-10/4237657.shtml) describes a lightweight reconstruction. The pale brick facing and the darker, weathered curtain have different finishes in the model.
@@ -43,6 +47,8 @@ In the visitor's 1280 × 960 photograph looking up from the outer court, the 12 
 To compare proportions, fit the camera to the outer and central pairs of openings, eaves, corners, wall base and paving, plus the drum, stands and lanterns. The prior model measured 44 × 13.5 × 22.97 m. The root mean square error per image coordinate on the wall fell from 16.0 to 5.6 pixels after the change in proportions and platform level. Using 53 m for the brickwork gave 16.7 pixels. Apertures near the edges and camera height both influence the result.
 
 The wall walk above the main gate and the arrow tower platform each stand 12 m above the local grade. The two side galleries fall about 1.05 m over 37.8 m between these landings. Both vaults follow the slope and level out at Z 900.36. The outer gate still takes its headroom from the paving beneath it. The slope is inferred from the game terrain. There is no surveyed elevation profile of either gallery here.
+
+The low screen below the arrow tower continues as a battlement on each wing. In the same photograph the left gaps reach columns 65 and 127 and the right gap spans about 1223 to 1232. A 1.11 m setback from the base places the parapet just below the lowest openings. The model uses seven merlons to the west and nine to the east. Much of each wing lies outside the frame, so the end counts and dimensions remain estimates.
 
 At the bottom of that photograph, the stone drum and base cover about 136 pixels from the top of the disc to the paving. The base spans about 97 pixels. A perspective fit to the tower places the photographer near X −63, Z 945. At that distance the base is about 3.15 m wide and the drum stands about 4.34 m above the paving. The four dark stands beside it rise to about 2.1 m and 3.2 m. The local paving line is the datum for these estimates. The carvings on the drum and bronze ornaments are too small in the photograph to recover their exact design.
 

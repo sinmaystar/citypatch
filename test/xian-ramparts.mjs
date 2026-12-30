@@ -38,7 +38,7 @@ function isolatedWall(){
 function checkArrowWindows(data){
  const root=new Group(),tiles=new Map()
  for(const [key,pieces] of data.ramparts.tiles){
-  const south=pieces.filter(p=>p.kind==='tower'&&p.role==='archers'&&p.side==='S')
+  const south=pieces.filter(p=>p.kind==='tower'&&p.side==='S'&&(p.role==='archers'||p.role==='outerGate'))
   if(south.length)tiles.set(key,south)
  }
  drawRamparts(root,{ramparts:{tiles}},{x:-256,z:768},2,{})
@@ -59,6 +59,21 @@ function checkArrowWindows(data){
    for(const z of [906.41,909.86,913.315]){
     const reveal=side(z)-side(z+1.42)
     assert.ok(h<3?Math.abs(reveal)<.02:reveal>.42,'side aperture at '+[s,h,z])
+   }
+  }
+ }
+ // The nearer tower has two rows of six on the front but just
+ // two openings per row on each side, set behind brick reveals.
+ for(const h of [2.596,5.513]){
+  const front=x=>cast(x,h,976.48,0,-1)
+  for(let i=0;i<6;i++){
+   const x=-63+(i-2.5)*2.84
+   assert.ok(front(x)-front(x+1.09)>.16,'outer gate grille '+[x,h])
+  }
+  for(const s of [-1,1]){
+   const side=z=>cast(-63+s*12,h,z,-s,0)
+   for(const z of [966.81,970.69]){
+    assert.ok(side(z)-side(968.75)>.16,'outer gate side grille '+[z,h])
    }
   }
  }
@@ -351,6 +366,11 @@ function verifyWalks(data,world,surface,isolated=false){
   assert.ok(highest>11,'missed ascent at '+circuit[0])
   assert.ok(p.y-data.land(p.x,p.z)<.2,'missed return to court at '+circuit.at(-1))
  }
+ // The apron is narrowest in front of the arrow tower. Both ends
+ // open onto the gallery where the crenels flank the plain screen.
+ const apron=[[-101,916.35],[-25,916.35]]
+ travel(apron,foot,dy=>assert.ok(dy>10&&dy<14,'arrow tower apron'))
+ travel(apron.toReversed(),foot)
  const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
  assert.ok(climb.p.y-data.land(-97,842)>11)
  const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
@@ -486,6 +506,12 @@ function verifyWalks(data,world,surface,isolated=false){
    const crown=ray(-63,data.land(-63,971)+2,971,0,1,0,8).y
    const recess=h=>ray(-63,crown+h,977.5,0,0,-1,6)?.z
    assert.ok(recess(.69)-recess(1.22)>.016,'missing outer ring at the crown')
+   // The covered screen has shallow crenels on the two wings.
+   const cap=x=>ray(x,surface(-63,910)+.857,919,0,0,-1,2.13)
+   for(const [gap,merlon] of [[-89.23,-90.72],[-37.02,-38.38]]){
+    assert.ok(!cap(gap)&&cap(merlon),'missing low battlement '+gap)
+   }
+   assert.ok(!cap(-63),'merlon in front of arrow tower')
    const gallery=surface(-63,910)+2.7
    const arrow=x=>ray(x,gallery,922,0,0,-1,9)?.z
    const reveal=arrow(-63)-arrow(-61.24)

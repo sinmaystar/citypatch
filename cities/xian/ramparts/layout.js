@@ -177,7 +177,7 @@ function masonry(data){
   const nx=-side*dz/len,nz=side*dx/len
   const outer=style==='outer'||style==='parade'
   const wide=outer?.68:style==='rail'?.28:.46
-  const high=outer?1.34:1.04
+  const high=outer?1.34:style==='screen'?.76:1.04
   const offset=p=>[p[0]-wide*nx,p[1],p[2]-wide*nz]
   const n=ceil(abs(a[1]-b[1])/.32)||1
   const roofY=(x,z)=>high+a[1]+(b[1]-a[1])*((x-a[0])*dx+(z-a[2])*dz)/(len*len)
@@ -512,18 +512,22 @@ function gateCourt(kit,run,y,grade){
  }
  // At Yongningmen the pedestrian lines turn at the screen wall and
  // go through passageways under each wing (not under the arrow tower).
+ // The moon court photograph shows the crenels barely above the
+ // screening wall. Set back the coping but keep the foot, platform
+ // height and the positions of the bronze stands and stone drum.
+ const setback=1.11,crest=outer-setback
  const turn=outer+7
  const wing=(left,right,open,dir)=>{
   const profile={sill:-8.16,rise:(right-left)*.39}
   slab(left,right,inner,stop,{court:true,joinsEnd:true,profile})
-  slab(left,right,stop,outer,{court:true,joinsStart:true,profile})
+  slab(left,right,stop,crest,{court:true,joinsStart:true,profile})
   const elbow=(v,w,back)=>{
    const points=[p(left,v),p(right,v),p(right,w),p(left,w)]
    kit.slab(points,'elbow',{back,dir})
    kit.edge(p(open,dir<0?w:v),p(open,dir<0?v:w),'inner',s,true)
   }
   elbow(10,inner,true)
-  elbow(outer,turn,false)
+  elbow(crest,turn,false)
  }
  wing(a+4,a+11,a+11,-1)
  wing(b-11,b-4,b-11,1)
@@ -538,8 +542,14 @@ function gateCourt(kit,run,y,grade){
  }
  edge(p(a+11,stop),p(a+11,inner));edge(p(b-11,inner),p(b-11,stop))
  edge(p(a+11,end-16),p(a+11,turn));edge(p(b-11,turn),p(b-11,end-16))
- slab(a+11,b-11,stop,outer)
- edge(p(b-11,stop),p(a+11,stop));edge(p(a+11,outer),p(b-11,outer))
+ slab(a+11,b-11,stop,crest)
+ edge(p(b-11,stop),p(a+11,stop),'gallery')
+ const faceSlope=setback/height
+ const across=(l,r,style)=>kit.edge(p(l,crest),p(r,crest),style,s,false,[0,0,faceSlope,faceSlope])
+ const shoulder=yongning.width*.5+.395
+ across(a+11,axis-shoulder,'wing')
+ across(axis-shoulder,axis+shoulder,'screen')
+ across(axis+shoulder,b-11,'wing')
  kit.tower(p(axis,arrow+.5),side,'archers',yongning.width,yongning.depth,yongning.height)
  yard(outer,end-16)
  const z=front+outer+1.5

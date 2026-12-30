@@ -320,10 +320,11 @@ function yongningGallery(wall,span,n,top){
 
 // On the oblique approach along the curtain the brick cheeks hide the
 // shutter. From the court the opening reads as a deep, dark rectangle.
-function embrasure({k,panel,q},a,b,y,t,facing,south){
- const depth=-.566
- panel(south?shutterWood:0x321d1a,a,b,y,t,depth)
- if(south){
+function embrasure({k,panel,q},a,b,y,t,facing,south,grille){
+ const depth=grille?-.267:-.566
+ if(grille)lattice(grille,(a+b)*.5,y,b-a,t-y,false)
+ else panel(south?shutterWood:0x321d1a,a,b,y,t,depth)
+ if(south&&!grille){
   for(let i=1;i<5;i++){
    const x=a+(b-a)*i/5
    panel(recess,x-.011,x+.011,y,t,depth+.006)
@@ -336,7 +337,7 @@ function embrasure({k,panel,q},a,b,y,t,facing,south){
 }
 
 function apertureRun(width,top,south,outer,end){
- const count=end?3:outer?6:12
+ const count=end?(south&&outer?2:3):outer?6:12
  const spacing=width/(count+.476)
  if(south&&!outer)return {
   count,spacing:end?spacing:width/13,first:end?1:0,rows:4,
@@ -344,12 +345,24 @@ function apertureRun(width,top,south,outer,end){
  }
  if(south)return {
   count,spacing:end?spacing:width/6.83,first:0,rows:2,
-  sill:1.92,pitch:2.916,size:1.354,half:0,rail:.875
+  sill:1.92,pitch:2.916,size:1.354,half:end?.681:.619,rail:.875
  }
  const rows=outer?2:4
  return {
   count,spacing,first:0,rows,sill:1.931,pitch:(top-2.85)/rows,
   size:(top-2.02)/rows*.497,half:min(.71,spacing*.206),rail:.985
+ }
+}
+
+// The rear faces the stone drum across the moon court. A central
+// door and five windows to a side replace the defensive openings.
+function winchGallery(wall,w,h){
+ const {block}=wall,spacing=(w-.87)/11
+ cornice(wall,w,h,6,.37,true)
+ block(posts,0,3.744,.13,w+.08,.223,.32)
+ for(const y of [.306,3.866]){
+  studdedDoor(wall,0,y,1.581,2.49)
+  for(const s of [-1,1])for(let i=1;i<=5;i++)lattice(wall,s*i*spacing,y+.92,1.239,1.532,true)
  }
 }
 
@@ -362,7 +375,7 @@ function battery(frame,w,d,h,outer,side){
  const top=h-fall
  const restored=south&&!outer
  const facing=restored?{...chalk,eave:frame.p(0,top,0)}:south?washed:brick
- const hollow=k.fine&&!outer
+ const hollow=k.fine&&(!outer||south)
  if(hollow){
   const {p}=frame
   for(const y of [0,top])k.face(facing,p(-w/2,y,-d/2),p(w/2,y,-d/2),p(w/2,y,d/2),p(-w/2,y,d/2))
@@ -371,6 +384,10 @@ function battery(frame,w,d,h,outer,side){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
   if(hollow&&!end&&s<0)wall.panel(facing,-width/2,width/2,0,top,0)
+  if(!end&&s<0&&south&&outer){
+   winchGallery(wall,w,top)
+   continue
+  }
   if(!end&&s<0&&(side==='N'||south&&!outer)){
    rearGallery(wall,w,top,south)
    continue
@@ -386,6 +403,7 @@ function battery(frame,w,d,h,outer,side){
    k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,falloff,.197),q(-l,falloff,.197),.69)
   }
   const recessed=hollow&&(end||s>0)
+  const grille=outer&&recessed?facade(frame,s,end,(end?w:d)*.5-.267):null
   let base=0
   for(let j=first;j<rows;j++){
    const y=sill+j*pitch
@@ -399,11 +417,11 @@ function battery(frame,w,d,h,outer,side){
    let start=-l
    for(let i=0;i<count;i++){
     const u=(i-(count-1)/2)*spacing
-    if(outer||s<0&&!end)lattice(wall,u,y,spacing*(south?.39:.484),size,!outer)
+    if(!recessed&&(outer||s<0&&!end))lattice(wall,u,y,south?half*2:spacing*.484,size,!outer)
     else if(!recessed)panel(restored?shutterWood:recess,u-half,u+half,y,base,.032)
     else{
      panel(facing,start,u-half,y,base,0)
-     embrasure(wall,u-half,u+half,y,base,facing,south)
+     embrasure(wall,u-half,u+half,y,base,facing,south,grille)
      start=u+half
     }
    }

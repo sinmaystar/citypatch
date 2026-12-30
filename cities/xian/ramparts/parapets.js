@@ -12,14 +12,14 @@ const gap=(1-merlonWidth)*.5
 const outerSpan=[gap,1-gap,1-gap,gap]
 const drain=paint(0xc7c3bd,13,.12)
 
-function merlon(k,p,l,r,h,wide,station){
+function merlon(k,p,l,r,h,wide,station,rise){
  const front=.012,back=-wide
  const corners=[[l,front],[r,front],[r,back],[l,back]]
- const top=h+.864,cap=top-.109
+ const top=h+rise,cap=top-.109
  for(let i=0;i<4;i++){
   const [x,z]=corners[i],[u,v]=corners[(i+1)%4]
   const shade=i%2?.83:.96
-  const span=i===0?outerSpan:null
+  const span=i===0&&rise>.8?outerSpan:null
   const along=[station(x),station(u),station(u),station(x)]
   k.face(span?litParapet:parapet,p(x,h,z),p(u,h,v),p(u,cap,v),p(x,cap,z),shade,[h,h,cap,cap],span)
   k.face(span?litHeader:header,p(x,cap,z),p(u,cap,v),p(u,top,v),p(x,top,z),shade,span?[cap,cap,top,top]:along,span)
@@ -28,10 +28,12 @@ function merlon(k,p,l,r,h,wide,station){
 }
 
 export function parapets(k,p,{len,wide,style,opening},station){
- const outer=style==='outer'||style==='parade',h=outer?1.21:1
- const count=outer?round(len/2.58):0
+ const outer=style==='outer'||style==='parade',wing=style==='wing'
+ const h=outer?1.21:wing?.387:style==='screen'?.76:1
+ const rise=wing?.637:.864
+ const count=outer?round(len/2.58):wing?round(len/2.84):0
  const crown=k.near?h-(outer?.085:.125):h
- const slots=k.fine?count:0
+ const slots=k.fine&&outer?count:0
  const pitch=len/(count||1)
  const sill=.025
  const front={z:.012,cap:.026,half:.087,head:.25}
@@ -39,7 +41,7 @@ export function parapets(k,p,{len,wide,style,opening},station){
  const across=[station(0),station(len),station(len),station(0)]
  for(const {z,cap,half,head} of [front,back]){
   const face=(x,u,a,b)=>k.face(parapet,p(x,a,z),p(u,a,z),p(u,b,z),p(x,b,z),1,[a,a,b,b])
-  const span=z>0&&count&&k.level>=0?[0,count,count,0]:null
+  const span=z>0&&count&&outer&&k.level>=0?[0,count,count,0]:null
   if(!k.near&&span)k.face(litParapet,p(0,0,z),p(len,0,z),p(len,h,z),p(0,h,z),1,[0,0,h,h],span)
   else face(0,len,slots?head:-.045,crown)
   if(slots){
@@ -53,9 +55,14 @@ export function parapets(k,p,{len,wide,style,opening},station){
    span?[crown,crown,h,h]:across,span)
  }
  if(k.level>=0)for(let i=0;i<count;i++){
-  const u=len*(i+.5)/count,w=len/count*merlonWidth
-  if(k.near)merlon(k,p,u-w/2,u+w/2,h,wide,station)
-  else k.face(litParapet,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.864),p(u-w/2,h+.864),1,[h,h,h+.864,h+.864],outerSpan)
+  const u=len*(i+.5)/count,w=len/count*(wing?.814:merlonWidth)
+  if(k.near)merlon(k,p,u-w/2,u+w/2,h,wide,station,rise)
+  else k.face(wing?parapet:litParapet,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+rise),p(u-w/2,h+rise),1,[h,h,h+rise,h+rise],outerSpan)
+ }
+ // The final half merlon returns around the end of each wing.
+ // From the court the last gap falls just beyond each tower corner.
+ if(style==='screen'&&k.level>=0){
+  for(const u of [0,len-1.427])merlon(k,p,u,u+1.427,h,wide,station,.264)
  }
  if(!k.near){
   k.face(header,p(0,h,front.z),p(len,h,front.z),p(len,h,back.z),p(0,h,back.z),1,across)
@@ -63,7 +70,7 @@ export function parapets(k,p,{len,wide,style,opening},station){
  }
  k.face(header,p(0,h,front.cap),p(len,h,front.cap),p(len,h,back.cap),p(0,h,back.cap),1,across)
  k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
- if(style==='inner'&&k.fine&&!opening)drains(k,p,len,wide)
+ if((style==='inner'||style==='gallery')&&k.fine&&!opening)drains(k,p,len,wide)
  // Close the exposed ends beside stairs and on the returns to the towers.
  for(const u of [0,len]){
   k.face(parapet,p(u,0,front.z),p(u,0,back.z),p(u,h,back.z),p(u,h,front.z),.93,[0,0,h,h])

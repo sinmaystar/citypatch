@@ -1,3 +1,4 @@
+import {obstructions} from '../render/roofs.js'
 import {joints,courses} from './cladding.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -13,6 +14,9 @@ const vertex=`
   varying vec2 xaUV;
 `
 const wall=`
+  ${obstructions}
+  uniform float xaHeightAGL;
+  uniform vec3 xaVisitor;
   uniform highp sampler2DArray xaBays;
   uniform sampler2D xaRock,xaSky,xaSign,xaTitle;
 
@@ -21,15 +25,37 @@ const wall=`
     h+=dot(h,h.yzx+33.33);
     return fract((h.x+h.y)*h.z);
   }
-  vec3 reflectedCity(vec3 ray,vec3 n,float floorY,float office,float jitter){
+  // Stay within the live 512 m half-width even before a roof-field
+  // refresh (148 m drift + 222 m to the glass + 102 m along the ray).
+  vec2 acrossStreet(vec3 r,vec3 n,float cosine,float level){
+    float hit=0.,trees=0.;
+    for(int i=0;i<6;i++){
+      float k=float(i);
+      float d=6.5+5.5*k+2.7*k*k;
+      vec3 p=xaPoint+r*d+n*max(0.,2.8-cosine*d);
+      vec4 top=textureLod(xaRoof,xaRoofUV(p),max(0.,.019*d-.39));
+      float weight=(1.-hit)*xaBlock(top,p.y+.47,1.55+.047*d)*smoothstep(-.65,.94,level+r.y*d);
+      hit+=weight;
+      trees+=weight*(1.-smoothstep(.55,.83,top.a));
+    }
+    return vec2(hit,trees);
+  }
+  vec3 reflectedCity(vec3 ray,vec3 n,float floorY,float office,float jitter,float pane){
     vec3 r=reflect(ray,n);
+    float influence=(1.-smoothstep(138.,222.,length(xaPoint-cameraPosition)))
+      *(1.-smoothstep(241.,306.,xaHeightAGL))*smoothstep(.012,.25,pane)*smoothstep(.035,.29,sgDay);
+    float warp=(jitter-.5)*.013+(fract(floorY)-.5)*.005;
+    r.y+=warp*influence*office;
     float cosine=max(.14,dot(r,n));
     vec3 tangent=vec3(n.z,0.,-n.x);
     vec2 mirror=vec2(dot(xaPoint,tangent),3.38*floorY)+vec2(dot(r,tangent),r.y)*32./cosine;
     float tower=sampleBay(vec2(floor(mirror.x*.036),38.));
     float edge=mirror.y-7.-tower*tower*51.+jitter*.74;
     float above=smoothstep(-1.8,3.2,edge);
-    vec2 skyUV=vec2(atan(r.x,-r.z)*.159155+1.033+sgTime*.000047,max(0.,r.y)*.65);
+    float h=max(0.,r.y);
+    float motion=mix(1.,smoothstep(.015,.38,h),influence);
+    float latitude=mix(h*.65,asin(min(1.,h))*.63661977,influence);
+    vec2 skyUV=vec2(atan(r.x,-r.z)*.159155+1.033+sgTime*.000047*motion,latitude);
     vec3 cloud=textureLod(xaSky,skyUV,3.4).rgb;
     vec3 env=mix(sgAir,sgZenith,smoothstep(.0,.57,r.y));
     env=mix(env,cloud,.73*sgDay*(1.-sgOvercast));
@@ -39,9 +65,26 @@ const wall=`
     vec3 opposite=vec3(.096,.089,.081)*(.84+1.4*tower-.74*pattern)*sgDay;
     opposite+=vec3(.033,.021,.014)*sgNight*pattern*tower;
     vec3 reflection=mix(opposite,env,above);
-    float sunDisk=pow(max(0.,dot(r,sgSolar)),350.);
-    reflection+=sgSunTint*sgDirect*sunDisk*(.6+1.7*office);
-    return reflection*vec3(.73,.88,.97)*(.104+.12*office+.44*pow(1.-min(1.,cosine),4.));
+    float openSky=1.;
+    if(influence>.001){
+      float level=xaHeightAGL+xaPoint.y-xaVisitor.y;
+      vec2 cover=acrossStreet(r,n,cosine,level);
+      float facing=.5+.5*dot(r,sgSolar);
+      vec3 amber=vec3(.964,.467,.201)*(.63+.74*cloud.r);
+      env=mix(env,amber,sgDusk*(1.-sgOvercast)*(.23+.51*facing));
+      vec3 facade=vec3(.194,.183,.172)*(.98+.27*tower-.39*pattern);
+      facade*=.79+.66*max(0.,-dot(n,sgLightDir));
+      vec3 block=mix(facade,vec3(.072,.116,.045),cover.y)*sgDay;
+      vec3 pavement=vec3(.139,.13,.119)*sgDay;
+      float sky=smoothstep(-.067,.133,r.y+.0071*level);
+      vec3 local=mix(mix(pavement,env,sky),block,cover.x);
+      reflection=mix(reflection,local,influence);
+      openSky=mix(1.,(1.-cover.x)*sky,influence);
+    }
+    float sunDisk=pow(clamp(dot(r,sgSolar),0.,1.),350.);
+    reflection+=sgSunTint*sgDirect*sunDisk*(.6+1.7*office)*openSky;
+    float reflectance=.104+.12*office+influence*(.037+.148*office);
+    return reflection*vec3(.73,.88,.97)*(reflectance+.44*pow(1.-min(1.,cosine),4.));
   }
 `
 const shading=`
@@ -90,7 +133,7 @@ const shading=`
   }else if(code==${PAINTWORK}||code==${WINDSCREEN}){
     float pane=code==${WINDSCREEN}?1.:0.;
     float rim=1.-max(0.,-dot(n,ray));
-    vec3 mirror=reflectedCity(ray,n,.62,.49,.5);
+    vec3 mirror=reflectedCity(ray,n,.62,.49,.5,.0);
     float gleam=pow(max(.0,dot(reflect(ray,n),sgSolar)),165.);
     totalEmissiveRadiance+=mirror*(.24+.46*pane+.42*rim*rim)+sgSunTint*sgDirect*gleam*.91;
     weather=1.;
@@ -154,7 +197,7 @@ const shading=`
       }
       totalEmissiveRadiance+=glass*litLevel*color*room*(.96+shop*.96);
       totalEmissiveRadiance+=shop*base*(.104+.164*sgNight);
-      vec3 reflection=reflectedCity(ray,n,uv.y,office,roll);
+      vec3 reflection=reflectedCity(ray,n,uv.y,office,roll,glass);
       vec3 filterColor=mix(vec3(1.),mix(vec3(.21),xaCoat.rgb,.79),office*.61);
       if(home){
         float daylight=.68+.49*variation;
@@ -184,7 +227,7 @@ const shading=`
     }
     if(code==${BAY.guard}){
       totalEmissiveRadiance+=base*glass*sgNight*vec3(1.2,.94,.68);
-      totalEmissiveRadiance+=reflectedCity(ray,n,.39,.0,.5)*.51;
+      totalEmissiveRadiance+=reflectedCity(ray,n,.39,.0,.5,.0)*.51;
     }
     if(code==${BAY.earth}){
       float stain=texture2D(xaRock,p*.056).b-.501;

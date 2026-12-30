@@ -90,13 +90,11 @@ function cuttings(u){
   return m
 }
 
-function patch(root,sector,y,profile,colors,m){
-  const rand=random(4016+sector)
+export function cutFlowerBed(rand){
   const positions=[],tints=[],uv=[],tips=[],indices=[]
   const tone=new T.Color()
-  function sprig(a,r,h,w,bend,flower,tint,edge=0){
+  function plant(a,x,z,y,h,w,bend,flower,tint,edge=0){
     const count=tips.length
-    const x=cx+cos(a)*r,z=cz+sin(a)*r
     const angle=a+(rand()-.5)*(flower?PI:edge?.11:.96)
     const u=rand()<.5?0:.5,v=flower?0:.5
     const top=y+h+(.035+rand()*.093)*(flower?.83:1)
@@ -126,6 +124,33 @@ function patch(root,sector,y,profile,colors,m){
       indices.push(count,count+1+i,count+1+(i+1)%4)
     }
   }
+  function put(root,u,name){
+    if(!tips.length)return
+    const m=cuttings(u)
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    g.setAttribute('tip',new T.Float32BufferAttribute(tips,1))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    const normals=g.attributes.normal
+    for(let i=0;i<normals.count;i++){
+      const x=normals.getX(i)*.51,z=normals.getZ(i)*.51
+      normals.setXYZ(i,x,Math.sqrt(1-x*x-z*z)*Math.sign(normals.getY(i)||1),z)
+    }
+    const branches=new T.Mesh(g,m)
+    branches.name=name
+    branches.receiveShadow=true
+    root.add(branches)
+  }
+  return {plant,put}
+}
+
+function patch(root,sector,y,profile,colors,u){
+  const rand=random(4016+sector)
+  const bed=cutFlowerBed(rand)
+  const sprig=(a,r,...params)=>bed.plant(a,cx+cos(a)*r,cz+sin(a)*r,y,...params)
   const cells=52
   for(let i=0;i<cells;i++){
     const a=-PI/2+(sector+(i+.5)/cells)*tau/16
@@ -145,26 +170,10 @@ function patch(root,sector,y,profile,colors,m){
       }
     }
   }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
-  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  g.setAttribute('tip',new T.Float32BufferAttribute(tips,1))
-  g.setIndex(indices)
-  g.computeVertexNormals()
-  const normals=g.attributes.normal
-  for(let i=0;i<normals.count;i++){
-    const x=normals.getX(i)*.51,z=normals.getZ(i)*.51
-    normals.setXYZ(i,x,Math.sqrt(1-x*x-z*z)*Math.sign(normals.getY(i)||1),z)
-  }
-  const branches=new T.Mesh(g,m)
-  branches.name='Roundabout planting'
-  branches.receiveShadow=true
-  root.add(branches)
+  bed.put(root,u,'Roundabout planting')
 }
 
 export function raisedBeds(root,y,profile,colors,u){
-  const m=cuttings(u)
   for(let j=0;j<16;j++){
     const a=-PI/2+(j+.5)*tau/16
     const lod=new T.LOD(),near=new T.Group()
@@ -174,7 +183,7 @@ export function raisedBeds(root,y,profile,colors,u){
     lod.addLevel(new T.Object3D(),43,.06)
     lod.update=camera=>{
       T.LOD.prototype.update.call(lod,camera)
-      if(near.visible&&!near.children.length)patch(near,j,y,profile,colors,m)
+      if(near.visible&&!near.children.length)patch(near,j,y,profile,colors,u)
     }
     root.add(lod)
   }

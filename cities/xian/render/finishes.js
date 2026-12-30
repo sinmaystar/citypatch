@@ -79,13 +79,15 @@ const stone=`
  diffuseColor.rgb*=mix(vec3(.973,.992,1.009),vec3(1.028,1.,.984),pattern);
 `
 
-function ground(uniforms,kind){
-  return cached(uniforms,kind,()=>{
+function ground(uniforms,kind,apron=false){
+  return cached(uniforms,apron?'circle':kind,()=>{
     const road=kind==='street'
     const portal=kind==='stone-cut'
     const finish=road?surfacePaint:portal?'if(bellOpening(xaPoint))discard;\n'+stone:kind==='stone'?stone:asphalt
+    // At the Bell Tower the surveyed road continues underneath the
+    // flared paving. Two extra depth units keep it hidden from above.
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
-      polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:-.8})
+      polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:apron?-2.8:-.8})
     if(road)mat.defaultAttributeValues={waymarks:[0,0,0,0]}
     mat.customProgramCacheKey=()=>kind
     mat.onBeforeCompile=s=>{
@@ -134,7 +136,7 @@ function ground(uniforms,kind){
   })
 }
 
-export const bitumen=u=>ground(u,'asphalt')
+export const bitumen=(u,apron=false)=>ground(u,'asphalt',apron)
 export const granite=(u,portal=false)=>ground(u,portal?'stone-cut':'stone')
 export const roadway=u=>ground(u,'street')
 

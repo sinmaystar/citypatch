@@ -95,3 +95,20 @@ The bicycle stencil is half a lane wide, following
 The arrows, exact stroke shapes, 52 m stretches of paint, border colour
 and placement are visual estimates. They do not establish current traffic
 restrictions.
+
+## Bell Tower roundabout
+
+The flared approach pavement covers the four pairs of through roads.
+Their short guide stripes follow the [surveyed bends](../geo/roundabout.js)
+as far as the yellow hatching. On the south side, the
+[view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg)
+shows a pair of forward arrows on the approach from 南大街.
+[The incoming road](https://www.openstreetmap.org/way/28258941)
+carries two lanes in the model. The stripe width of 15 cm,
+1.43 m dashes and 6 m arrows are estimates. The short markings
+and planted dividers leave the existing turning paths intact.
+
+North and east of the circle, the asphalt under the median fence
+extends by 73 cm and 9 cm respectively to meet the roundabout.
+Those distances close gaps between model surfaces. The in-game
+survey records centrelines in 12.5 cm steps.

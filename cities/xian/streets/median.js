@@ -1,4 +1,5 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
+import {circle,mouths} from '../geo/roundabout.js'
 import {bitumen} from '../render/finishes.js'
 import {repairs} from '../xiaozhai/repairs.js'
 import {junction} from '../xiaozhai/islands.js'
@@ -77,11 +78,26 @@ function planting(k,{a,b,i,lane,start,end},close){
   }
 }
 
+// The straight north and east divider surveys end 73 cm and 9 cm
+// short of the flared paving. Only extend the asphalt beneath the rail.
+function apronJoint(q){
+  if(Math.abs(q.x-circle.x)>100||Math.abs(q.z-circle.z)>100)return q
+  const d=q.across?q.x-circle.x:q.z-circle.z
+  const mouth=mouths[q.across?d>0?0:2:d>0?1:3]
+  const gap=Math.abs(d)-mouth.end
+  if(gap<=0||gap>1)return q
+  const shift=Math.sign(d)*gap
+  return q.across?{...q,x:q.x-shift}:{...q,z:q.z-shift}
+}
+
 function seams(k,p,detail){
   const {a,b,lane,rail}=p
   const width=q=>q.width*.5+.096
   const at=(q,s)=>point(q,s*width(q),-.005)
-  if(!p.approach)k.bed.band(p.asphalt??0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.across?a.x:a.z,b.across?b.x:b.z,width(a),0,7,0)
+  if(!p.approach){
+    const l=lane===1?apronJoint(a):a,r=lane===1?apronJoint(b):b
+    k.bed.band(p.asphalt??0x64625f,at(l,-1),at(r,-1),at(r,1),at(l,1),a.across?a.x:a.z,b.across?b.x:b.z,width(a),0,7,0)
+  }
   if(!detail||lane!==1||!rail)return
   for(const s of sides){
     const ink=(q,d)=>point(q,s*(min(.531,q.width*.38)+d),.04)

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Triangle,Vector3,Vector4} from 'three'
-import {index,Survey} from '../src/engine/survey/data.js'
+import {CityKit} from '../src/models/structures/kit.js'
+import {ringLines} from '../cities/xian/streets/ring-lines.js'
+import {turnout} from '../cities/xian/geo/roundabout.js'
+import {bitumen,roadway} from '../cities/xian/render/finishes.js'
+import {closest,index,Survey} from '../src/engine/survey/data.js'
 import {junctions} from '../cities/xian/streets/junctions.js'
 import {crossingPlan} from '../cities/xian/streets/landings.js'
 import {marks} from '../cities/xian/streets/arrows.js'
@@ -138,4 +142,46 @@ for(const [x,z,d] of service){
   }
 }
 assert.equal(surface(0)(257,308).flags,0)
+
+// The southern through road bends twice before it enters the ring.
+// Its old constant offset missed the divider by over a metre here.
+{
+  const road={
+    h:7.5,type:17,flags:4,left:-58,right:-53,top:70,bottom:90,
+    pts:[-57.75,90,-56.875,83.25,-55.25,76.625,-53,70.875]
+  }
+  const data={lines:new Map(),grade:(x,z)=>400+.003*x-.012*z}
+  index(data.lines,road,4)
+  const k=new CityKit()
+  ringLines(k,data,1)
+  const sides=new Set()
+  let start=Infinity,end=-Infinity
+  for(let i=0;i<k.p.length;i+=3){
+    const [x,y,z]=k.p.slice(i,i+3)
+    const q=closest(road,x,z)
+    const offset=Math.sqrt(q.d2)
+    assert(Math.abs(y-data.grade(x,z)-turnout)<.015,'Floating paint at the Bell Tower')
+    if(offset<1){
+      assert(Math.abs(offset-.075)<.002,'Lane stripe lost the curve')
+      start=Math.min(start,z)
+      end=Math.max(end,z)
+    }else{
+      assert(Math.abs(offset-1.875)<.46,'Arrow left its lane')
+      sides.add(Math.sign(q.x-x))
+    }
+  }
+  assert(start<75&&end>89,'Short guide row')
+  assert.equal(sides.size,2,'Both lanes need a guide arrow')
+}
+// The apron and other asphalt can share a shader program. They need
+// their own depth state even when tiles load in the opposite order.
+for(const first of [false,true]){
+  const uniforms={}
+  const cached=bitumen(uniforms,first)
+  const regular=bitumen(uniforms),apron=bitumen(uniforms,true)
+  assert.equal(cached,first?apron:regular)
+  assert.equal(regular.customProgramCacheKey(),apron.customProgramCacheKey())
+  assert.equal(regular.polygonOffsetUnits,roadway(uniforms).polygonOffsetUnits)
+  assert(apron.polygonOffsetUnits<regular.polygonOffsetUnits)
+}
 console.log('Xi’an graded lane paint follows the direction of travel and crosses the tile seam')

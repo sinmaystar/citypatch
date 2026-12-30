@@ -1,3 +1,4 @@
+import {ringLines} from './ring-lines.js'
 import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
 import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
@@ -169,14 +170,11 @@ function approach(road,stone,i,y,level,data){
       }
       a=b
     }
-    if(level!==2)continue
-    for(let j=0;j<4;j++){
-      const at=(d,u)=>point(d,mouth.middle+side*5.12+u,.097)
-      const t=79.53+j*2.87
-      road.face(0xefe5cd,at(t,-.075),at(t,.075),at(t+1.43,.075),at(t+1.43,-.075))
-    }
   }
-  if(level>0)hatching(road,angle,y+.097,mouth.middle)
+  if(level>0){
+    ringLines(road,data,i)
+    hatching(road,angle,y+.097,mouth.middle)
+  }
 }
 
 function trafficCircle(road,stone,hardware,lights,y,level,data){
@@ -246,7 +244,7 @@ export function drawRoundabout(root,data,tile,level,u){
       emitters.push({x,z,y,r:11.6,k:0,gain:.67})
     }
   }
-  road.put(root,'Bell Tower roundabout',false,bitumen(u))
+  road.put(root,'Bell Tower roundabout',false,bitumen(u,true))
   stone.put(root,'Island paving',false,granite(u,true))
   soil.put(root,'Seasonal flower beds',true,blossoms(u))
   iron.put(root,'Edge lamps',level===2)

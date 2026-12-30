@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
+import {sculpture,score,packRubbing} from './rubbing.js'
 import {mounting,inscription} from './mounting.js'
 import {nightPrints} from './night-prints.js'
 import text from './words.json' with {type:'json'}
@@ -14,7 +15,7 @@ export const layers={
 }
 const gates=Object.keys(text.gates),roads=Object.keys(text.streets)
 const signs=[...text.trades,...text.cafes]
-const gateBase=layers.verse+text.verses.length
+export const gateBase=layers.verse+text.verses.length
 const roadBase=gateBase+ceil(gates.length/2)
 const boardBase=roadBase+ceil(roads.length/2)
 const sideBase=boardBase+ceil(signs.length/4)
@@ -43,7 +44,8 @@ layers.neon=layers.gable+1
 layers.pools=layers.neon+1
 layers.plaster=layers.pools+1
 layers.mounting=layers.plaster+1
-const total=layers.mounting+1
+layers.sculpture=layers.mounting+1
+const total=layers.sculpture+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -388,15 +390,16 @@ export function prints(){
     store(layers.ink+k,18)
   }
   function carving(name,str,chalk){
-    rect(chalk?'#141414':'#635e53')
+    rect(chalk?'#141414':'#615e5c')
     if(!chalk)frame('#958c7d',2,4,4,248,248)
     vertical(name,chalk?white:'#d5cdba',222,17,23,min(189,name.length*20))
     const count=ceil(str.length/13)
+    if(!chalk)score(count,{line,oval},random(str.charCodeAt(0)+str.length*321))
     for(let i=0;i<count;i++){
       const col=str.slice(13*i,(i+1)*13)
       const x=210-198*(i+1)/count
-      vertical(col,'#191816',x+1.09,16,193/count,17.34*col.length)
-      vertical(col,chalk?white:'#beb7ab',x,15.31,193/count,17.34*col.length)
+      vertical(col,'#191816',x+1.09,16,Math.min(38,193/count),17.34*col.length)
+      vertical(col,chalk?white:'#beb7ab',x,15.31,Math.min(38,193/count),17.34*col.length)
     }
     if(chalk)chop(223,218,18)
     for(let j=0;j<780;j++)oval('#1a161132',256*rand(),256*rand(),rand()*2,rand()*.88+.26)
@@ -405,10 +408,13 @@ export function prints(){
     carving(...text.verses[6+j],true)
     store(layers.rubbing+j,29)
   }
+  canvas.width=canvas.height=496
+  g.scale(496/256,496/256)
   for(const [i,verse] of text.verses.entries()){
     carving(...verse,false)
-    store(layers.verse+i,39)
+    packRubbing(g.getImageData(0,0,496,496).data,bytes,layers.verse+i)
   }
+  canvas.width=canvas.height=size
   for(const [i,key] of gates.entries()){
     const v=i%2*128
     const modern=['museumGate','north','tower','horse','bell','standing','sitting'].includes(key)
@@ -753,6 +759,8 @@ export function prints(){
   store(layers.plaster,26)
   mounting(g,{rect,line,oval})
   store(layers.mounting,27)
+  sculpture(g,{rect,line,oval})
+  store(layers.sculpture,34)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

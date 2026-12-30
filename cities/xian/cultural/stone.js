@@ -1,4 +1,4 @@
-import words from './words.json' with {type:'json'}
+import {filial,scripts} from './stonework.js'
 import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {layers as L} from './prints.js'
@@ -8,7 +8,6 @@ import {sides,band} from './timber.js'
 const {PI,sin,cos,min,atan2,hypot}=Math
 const carving=paint(0x847d70,.49,L.mottle,.059)
 const ash=paint(0x615d53,.43,L.mottle,.21)
-const scripts=words.verses.map((_,i)=>paint(0xe4dfd2,.74,L.verse+i,.17))
 
 // Rings run through the long axis of each carving. Changing the centre as
 // well as the radii defines the relief, necks, sleeves and facial profiles.
@@ -108,7 +107,13 @@ export function tablet(batch,s){
   if(batch.level===0)return
   g.box(0,.014,0,w*2,foot-.013,d*2,M.limestone)
   for(const i of [0,2]){
-    batch.facade(s,i).wall(-width*.92,foot+.072,width*.92,high-.059,edge+.006,scripts[verse])
+    const f=batch.facade(s,i)
+    f.wall(-width*.943,foot+.056,width*.943,high-.048,edge+.011,scripts[verse])
+    if(batch.level===2)for(const a of sides){
+      const x=a*width
+      f.quad(carving,[x,foot+.03,edge],[x*.943,foot+.056,edge+.011],
+        [x*.943,high-.048,edge+.011],[x,high-.021,edge])
+    }
   }
   if(batch.level!==2)return
   g.box(0,foot-.091,0,w*2+.042,.057,d*2+.043,carving)
@@ -159,38 +164,6 @@ function turtle(batch,s){
   g.box(0,4.025,-.117,1.374,.131,.516,carving)
   carvingRings(g,ash,[[4.13,0,-.117,.74,.253],[4.39,0,-.117,.527,.193],[4.55,0,-.117,0,0]],10)
   g.wall(-.141,4.123,.141,4.398,.146,M.relief)
-}
-
-function filial(batch,s){
-  const g=batch.facade(s)
-  for(let j=0;j<3;j++){
-    const w=1.79-.254*j
-    g.box(0,j*.274,0,2*w,.274,2*w,carving)
-    g.box(0,j*.274+.158,0,2*w+.091,.082,2*w+.091,M.limestone)
-  }
-  g.box(0,.822,0,1.92,3.56,1.92,ash)
-  g.box(0,4.32,0,2.22,.217,2.22,M.limestone)
-  if(batch.level===0)return
-  for(let i=0;i<4;i++){
-    const f=batch.facade(s,i)
-    f.wall(-.876,1.063,.876,4.22,.973,scripts[5])
-    f.box(0,.948,1.002,.418,.171,.131,M.bronze)
-    for(const a of sides)f.box(a*.918,.826,.968,.068,3.449,.057,M.limestone)
-    for(let j=-2;j<=2;j++){
-      const x=j*.453
-      f.wall(x-.157,.588,x+.157,.721,1.29,M.relief)
-    }
-  }
-  band(g,0,0,4.465,[1.31,.166,1.13,.238,.972,.149,.673,.18,.82,.22,.52,.306,.128],M.limestone,12)
-  if(batch.level<2)return
-  for(let j=0;j<12;j++){
-    const a=j*PI/6
-    const pt=(r,y)=>[r*cos(a),y,r*sin(a)]
-    for(const [r,y] of [[1,4.73],[.721,5.166]]){
-      g.rod(pt(r-.316,y-.11),pt(r+.214,y+.294),.204,carving,6,.057,false)
-      g.rod(pt(r-.216,y-.047),pt(r+.251,y+.311),.051,ash,5,.039,false)
-    }
-  }
 }
 
 function huabiao(g){

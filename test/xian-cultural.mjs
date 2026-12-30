@@ -214,3 +214,11 @@ assert.ok(temple(-314.73,752.61,1.38,[1,0,0],2.15).length,'painted leaf')
 assert.ok(temple(-314.73,742.94,1.09,[0,0,-1],1.38).length,'bronze rim')
 assert.ok(temple(-308.38,745.91,1.64,[0,-1,0],1.94).length,'well water')
 assert.equal(temple(-317.1,747.64,1.61,[0,0,-1],12).length,0,'temple footway')
+walk('filial passage',[[472.7,593.85],[472.7,589.19],[470.23,589.19],[470.23,584.481],[472.6,584.481],[472.6,580.84]])
+for(const a of [-1,1]){
+  const x=472.7+a*27.48
+  walk('inscriptions '+a,[[x,696.16],[x,702.75]])
+  const wall=visible(x,699,2)
+  assert.ok(wall(x,699.413,1.28,[a,0,0],2.91).length,'tablet in brick wall')
+}
+assert.ok(gallery(472.6,589.19,4.892,[0,0,-1],1.489).length,'carved stone crown')

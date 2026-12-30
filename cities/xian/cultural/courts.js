@@ -17,6 +17,7 @@ function wall(q,x,z,u,v,h=2.56,tint='brick'){
   const s=q.site('wall',(x+u)/2,(z+v)/2,hypot(u-x,v-z)/2,.206,atan2(v-z,u-x))
   Object.assign(s,{h,tint})
   q.solid(s,0,0,s.w,s.d,h)
+  return s
 }
 
 function hall(q,x,z,w,d,sign,style='gallery',angle=0,h=4.4){
@@ -324,7 +325,8 @@ function beilin(q){
     }
     for(const [i,z] of [681.87,661.12,635.59].entries())octagon(q,axis+11.81*a,z,'turtle',6+i+(left?0:3))
     const edge=axis+a*30.48
-    wall(q,edge,685.26,edge,704.55,3.2)
+    const gallery=wall(q,edge,685.26,edge,704.55,3.2)
+    gallery.rowOfStones=left?'standing':'horizontal'
     q.tree(edge-a*.643,687.91,9.96,'scholar')
     q.tree(edge-a*.673,695.05,8.34,'pine')
     const shed=hall(q,axis+a*25.91,691.49,3.16,3.18,null,'cloister',0,4.03)

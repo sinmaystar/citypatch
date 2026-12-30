@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {bounds as lane} from './night-prints.js'
 import {paint} from '../heritage/finishes.js'
-import {layers as L,prints} from './prints.js'
+import {layers as L,prints,gateBase} from './prints.js'
 
 export const M={
   brick:paint(0x9e9b95,.46,L.brick,.047),dark:paint(0x716963,.19,L.brick),
@@ -57,10 +57,18 @@ export function material(u){
       float treatment=floor(coat.w+.5);
       bool water=abs(treatment-5.)<.5;
       bool glass=abs(treatment-3.)<.5;
-      bool board=layer>=40.&&layer<${L.upper}.;
+      bool board=layer>=${gateBase}.&&layer<${L.upper}.;
       vec2 st=coords;
       if(water)st+=.008*vec2(cos(point.z*5.+skyTime),sin(point.x*7.3+skyTime*1.5));
-      vec4 field=texture(patterns,vec3(st,layer));
+      vec4 field;
+      if(layer>=${L.verse}.&&layer<${gateBase}.){
+        vec2 block=fract(st)*2.;
+        vec2 page=(fract(block)*248.+4.)/256.;
+        vec4 tones=textureGrad(patterns,vec3(page,layer),dFdx(st)*(496./256.),dFdy(st)*(496./256.));
+        vec2 pair=block.y<1.?tones.rg:tones.ba;
+        float value=block.x<1.?pair.x:pair.y;
+        field=vec4(vec3(1.,.991,.97)*value,1.);
+      }else field=texture(patterns,vec3(st,layer));
       if(layer==${L.granite}.){
         vec3 stone=point*1.354;
         vec3 weight=abs(cross(dFdx(point),dFdy(point)));
@@ -69,6 +77,12 @@ export function material(u){
           +texture(patterns,vec3(stone.xz,layer)).rgb*weight.y
           +texture(patterns,vec3(stone.xy,layer)).rgb*weight.z;
         field.rgb=mix(grain,vec3(.719),.246);
+      }
+      if(treatment==9.){
+        vec2 face=vec2(point.x+point.z,point.y);
+        float speck=texture(patterns,vec3(face*1.637,${L.granite}.)).r;
+        field.rgb*=.667+.58*speck;
+        field.rgb+=.083*smoothstep(.641,.899,speck);
       }
       if(field.a<.34)discard;
       float gloss=coat.z;
@@ -118,7 +132,7 @@ export function material(u){
       vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);
       vec3 r1=cross(b,normal),r2=cross(normal,a);
       float det=max(abs(dot(a,r1)),.0000001);
-      float depth=layer==4.?.038:weathered?.016:water?.024:.0023;
+      float depth=layer==4.?.038:weathered?.016:water?.024:treatment==9.?-.0067:.0023;
       normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
     `).replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);

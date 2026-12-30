@@ -1,6 +1,7 @@
 import {face,position} from '../heritage/layout.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
+import {wallStones} from './stonework.js'
 import {plaster} from './xiangzi.js'
 import {roadName,plaque,layers as L} from './prints.js'
 import {sides,lantern,band} from './timber.js'
@@ -88,6 +89,7 @@ export function boundary(batch,s){
       v.wall(-w,h+.013,w,h+.152,d+.217,M.drip,[0,0,w*2.26,1])
     }
     v.quad(M.roof,[-w,h+.151,d+.215],[w,h+.151,d+.215],[w,h+.37,0],[-w,h+.37,0],[0,0,w*1.41,.34])
+    if(s.rowOfStones&&i===(s.rowOfStones==='standing'?2:0)&&g.level>0)wallStones(v,s)
     if(tint==='screen'&&g.level>=0){
       const width=2.21
       v.box(0,.93,d+.046,2*width,2.91,.21,M.stone)

@@ -316,17 +316,58 @@ export function prints(){
  }
  store(11)
 
+ // The bowls on the counter use the same central crops as the menu.
+ function dish(i,x,y){
+  if(i===3){
+   oval(x+8,y+4,38,39,'#72371c')
+   g.strokeStyle='#d4ac7c'
+   g.lineWidth=7
+   g.beginPath();g.ellipse(x+34,y+2,11,17,0,0,PI*2);g.stroke()
+   oval(x-1,y,34,38,fade(x-34,y,x+34,y,'#b2885e','#fff1b9','#b47d52'))
+   oval(x-1,y,29,32,'#4b290f')
+   oval(x-2,y-2,27,30,fade(x-26,y-22,x+21,y+24,'#8b4210','#da8425','#864719'))
+   for(let j=0;j<4;j++)oval(x-12+7*j,y-14+5*j,4,12,j%2?'#3e4621':'#544d14',j*1.92)
+   return
+  }
+  oval(x+1,y+4,58,47,'#602210')
+  oval(x,y,58,47,fade(x-20,y-38,x+23,y+38,'#fffcec','#d8b888','#f6eacf'))
+  oval(x,y,53,42,'#d9c699')
+  oval(x,y,51,40,i===0?'#bb8d51':i===1?'#ad3511':'#99623d')
+  if(i===0){
+   for(let j=0;j<9;j++){
+    const a=j*PI*.25,u=x+(j?34*cos(a):0),v=y+(j?24*sin(a):0)
+    oval(u,v+3,15,8,'#945527',a)
+    oval(u,v,15,9,fade(u-7,v-7,u+7,v+7,'#fff6dc','#efbc6b'),a)
+    for(let k=-2;k<3;k++)oval(u+4*k*cos(a),v+4*k*sin(a),1,4,'#daa968',a+.22*k)
+   }
+  }else if(i===1){
+   for(let j=0;j<34;j++){
+    const a=j*1.76
+    g.strokeStyle=j%3?'#f5b956':'#ffd28e'
+    g.lineWidth=1+j%4
+    g.beginPath();g.moveTo(x+40*cos(a),y+32*sin(a))
+    g.bezierCurveTo(x+48*cos(j),y+45*sin(j),x-34*sin(j),y-45*cos(j),x+36*cos(a+2),y+31*sin(a+2))
+    g.stroke()
+   }
+  }else{
+   for(let j=0;j<51;j++){
+    const r=5.84*Math.sqrt(j),a=j*2.4
+    const u=x+r*cos(a),v=y+.76*r*sin(a)
+    rect(u-4,v-3,10,8,j%6?'#ebcd94':'#653825')
+    rect(u-4,v-3,8,2,'#ffeeaf')
+   }
+  }
+  for(let j=0;j<31;j++){
+   const a=j*2.4
+   oval(x+38*cos(a)*sin(j+1),y+24*sin(a),j%2?3:2,2,j%3?'#4f712f':'#ad230a',j)
+  }
+ }
  rect(0,0,w,h,'#2e130a')
  for(let i=0;i<4;i++){
   const y=i*128
   rect(2,y+5,w-4,118,fade(0,0,w,0,'#63190c','#ae3a17','#c56025'))
   rect(9,y+11,w-18,1,'#e9ad68');rect(9,y+116,w-18,1,'#e9ad68')
-  const x=82
-  oval(x,y+65,58,48,'#f9dfb7');oval(x,y+64,49,39,i%2?'#e9b476':'#a04f1b')
-  for(let j=0;j<30;j++){
-   const u=x+34*cos(j)*cos(j*49),v=y+61+27*sin(j*9)
-   oval(u,v,j<15?13:4,j<15?7:4,j<15?'#ffe2ac':j%2?'#548233':'#b12816',j*17)
-  }
+  dish(i,82,y+64)
   type(g,[words.dumpling,words.noodle,words.paomo,words.drinks][i],246,y+57,149,39,'#ffedc9',1)
   type(g,words.art.menu,246,y+93,114,13,'#dda05f',2)
  }

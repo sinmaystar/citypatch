@@ -1,9 +1,11 @@
 import {frame} from '../zhonglou/architecture.js'
-import {M,room,light} from './material.js'
+import {M,room} from './material.js'
 import {write,poster} from './art.js'
 
 const head=room(0x17282d)
-const yellow=light(0xffdf69,1.7)
+const floor=room(0x797978,.59,4)
+const yellow=room(0xf7bc54,.17)
+const ridge=room(0xf8d880,.31)
 const red=room(0xcf1b2f,.19),pink=room(0xc74a98,.17)
 
 function sign(m,z){
@@ -25,11 +27,30 @@ function sign(m,z){
  }
 }
 
+function grille(m){
+ m.floor(-2.91,-9.88,2.91,0,3.768,M.ceiling)
+ for(let i=-7;i<=7;i++){
+  const x=i*.356
+  m.box(x,3.455,-4.95,.036,.124,9.74,M.edge)
+  if(i%3===0)m.box(x+.178,3.694,-4.95,.205,.037,9.74,M.white)
+ }
+ for(let i=0;i<24;i++){
+  m.box(0,3.45,-.41*i-.286,5.46,.13,.045,M.steel)
+ }
+}
+
+function lightbox(m,s){
+ const x=s*1.917
+ m.box(x,.087,-.229,1.238,2.655,.169,M.steel)
+ m.wall(x-.564,.153,x+.564,2.687,-.134,poster(s>0?4:6,1.71))
+ for(const side of [-1,1])m.box(x+side*.591,.123,-.114,.027,2.6,.038,M.cool)
+}
+
 export function concourse(batch,clear,y){
  const m=frame(batch,5.97,y,3997,-Math.PI/2),g=frame(clear,5.97,y,3997,-Math.PI/2)
  m.wall(-2.93,0,2.93,4.127,-9.88,M.column)
- m.floor(-2.91,-9.88,2.91,.124,.021,M.floor)
- m.floor(-2.91,-9.88,2.91,0,3.768,M.ceiling)
+ m.floor(-2.91,-9.88,2.91,.124,.021,floor)
+ grille(m)
  m.wall(-2.94,3.752,2.94,4.128,0,M.column)
  for(const s of [-1,1]){
   m.box(s*2.836,0,-4.97,.208,4.13,9.94,M.column)
@@ -39,7 +60,9 @@ export function concourse(batch,clear,y){
   m.box(s*2.828,0,.124,.231,2.802,.25,M.steel)
   m.box(s*2.62,0,.143,.094,2.785,.148,M.cool)
   m.wall(s*1.04,.654,s*2.49,2.622,-9.8,poster(s>0?4:3))
-  m.box(s*1.197,.031,-4.94,.32,.058,9.861,yellow)
+  lightbox(m,s)
+  m.box(s*1.197,.023,-4.94,.32,.017,9.861,yellow)
+  for(let k=-2;k<=2;k++)m.box(s*1.197+k*.057,.04,-4.94,.026,.015,9.85,ridge)
   for(let i=0;i<3;i++){
    const z=-7.75+i*.587
    m.box(s*.804,0,z,.734,.824,.312,M.steel)
@@ -50,12 +73,14 @@ export function concourse(batch,clear,y){
  m.wall(-.862,.44,.862,2.646,-9.813,head)
  write(m,'inward',0,1.646,-9.72,1.152,.431,0xffdf69)
  write(m,'trains',0,1.127,-9.72,.931,.204)
+ m.box(0,2.714,.083,5.44,.066,.217,M.steel)
  sign(m,.094)
  sign(m,-5.02)
  g.wall(-2.59,.014,2.59,2.83,.065,M.glass)
  for(let j=-2;j<=2;j++)m.box(1.281*j,0,.074,.068,2.789,.118,M.steel)
  for(const s of [-1,1]){
-  m.box(s*.137,1.006,.17,.048,.796,.056,M.champagne)
+  m.box(s*.137,1.006,.195,.048,.796,.056,M.champagne)
+  for(const v of [1.074,1.704])m.box(s*.137,v,.13,.069,.062,.143,M.steel)
   m.wall(s*.25,1.208,s*2.515,1.447,.143,red)
   write(m,'metro',s*1.374,1.261,.151,1.635,.137)
   m.wall(s*.067,.134,s*2.572,.219,.123,M.steel)

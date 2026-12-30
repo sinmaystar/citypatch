@@ -1,13 +1,13 @@
 import {frame,turn} from '../zhonglou/architecture.js'
 import {M,room,light} from './material.js'
-import {brand,poster,write} from './art.js'
+import {brand,poster,posterStart,write} from './art.js'
 
 const {sin,cos,round,PI,min}=Math
 const fabric=[0x54678b,0xe7bc85,0xb1513d,0xfff3dc,0x40434a,0xca695f,0x50747a].map(c=>room(c,0,23))
 const flasks=[0xd89868,0xf0bb9f,0x5a709d,0xe47d58,0xe4debd,0x8d4e48,0x87bdb2].map(c=>room(c,.29,22))
 const aster=room(0xa5d3e4,.67),crystal=room(0xdbfcff,.61)
 const velvet=room(0x473239),leather=room(0x693929),red=room(0xac3a24)
-const milk=room(0xf8e2c4),egg=room(0xe69e3b),sand=room(0xe4c295,.14,8)
+const milk=room(0xf8e2c4),dish=room(0xffffff,.16,posterStart+12),sand=room(0xe4c295,.14,8)
 const glow=light(0xffac60,1.86)
 const panel=[M.dark,M.ivory,M.teak,M.lacquer,M.board,red,M.column,room(0x314451),room(0x243934)]
 const lacquer=[M.board,M.ivory,velvet,M.teak,sand,M.brass]
@@ -49,19 +49,24 @@ function gem(m,x,y,z,r){
  }
 }
 
-function meal(m,x,y,z,r){
- m.rod([x,y,z],[x,y+.123,z],r*.58,milk,7,r,false)
- const top=y+.121
- for(let k=0;k<7;k++){
-  const p=a=>[x+cos(a)*r,top,z+sin(a)*r]
-  m.quad(k%3?egg:red,[x,top,z],p(k*.8976),p((k+1)*.8976),[x,top,z])
+// The print array is stored upside down relative to a wall. Sample the
+// centre of the chosen bowl and fit the rim to the eight sides of the dish.
+function meal(m,x,y,z,r,item){
+ m.rod([x,y,z],[x,y+.123,z],r*.58,milk,8,r,false)
+ const top=y+.122
+ const point=a=>[x+cos(a)*r,top,z-sin(a)*r]
+ const uv=a=>[(82+56*cos(a))/384,(448-item*128+45*sin(a))/512]
+ for(let j=1;j<7;j+=2){
+  const a=j*PI/4,b=(j+1)*PI/4,c=(j+2)*PI/4
+  m.quad(dish,point(0),point(a),point(b),point(c),[...uv(0),...uv(a),...uv(b),...uv(c)])
  }
- for(const v of [.026,.061]){
-  m.quad(M.teak,[x-r,top+.012,z-v],[x+r+.14,top+.023,z+v],[x+r+.14,top+.023,z+v+.012],[x-r,top+.012,z-v+.012])
+ for(const d of [-.014,.014]){
+  const stick=(u,v)=>[x+u,top+.013,z+u*.166+d+v]
+  m.quad(M.teak,stick(-r,-.004),stick(r+.083,-.007),stick(r+.083,.007),stick(-r,.004))
  }
 }
 
-function food(m,x,z,w){
+function food(m,x,z,w,item){
  const r=w*.417
  m.box(x,0,z,w*.62,.753,.48,M.board)
  m.box(x,.732,z,w*.77,.08,1.07,M.teak)
@@ -69,7 +74,7 @@ function food(m,x,z,w){
   m.box(x+r*s,0,z,w*.157,.54,1.15,leather)
   m.box(x+w*.482*s,.519,z,.107,.414,1.15,leather)
  }
- meal(m,x+.19,.812,z,.169)
+ meal(m,x+.19,.812,z,.169,item)
  m.floor(x-.56,z-.233,x-.09,z+.26,.818,milk)
 }
 
@@ -81,8 +86,9 @@ function display(m,x,z,w,d,h,shop,rear,seed){
   hanging(m,x,z,w-.143,fabric[seed%fabric.length])
   return
  }
+ const item=(seed+(x<0?1:0))%3
  if(dining&&rear){
-  food(m,x,z,w)
+  food(m,x,z,w,item)
   return
  }
  const stone=lacquer[(seed+i)%lacquer.length]
@@ -104,7 +110,7 @@ function display(m,x,z,w,d,h,shop,rear,seed){
    m.quad(j%2?M.cool:glow,[a-.078,t+.023,v],[a+.078,t+.023,v],[a+.078,t+.26,v-.11],[a-.078,t+.26,v-.11])
   }
  }else if(dining){
-  meal(m,x,t,z,.24)
+  meal(m,x,t,z,.24,item)
   for(const s of [-1,1]){
    const c=x+s*w*.276
    m.wall(c-.2,t,c+.2,t+.55,z,poster(5))
@@ -151,8 +157,8 @@ function kitchen(m,shop,board,end){
   for(let i=0;i<n;i++){
    const v=-2.04-i*(d-3.22)/n,a=v-(d-3.22)/n
    m.quad(base,[u,.132,a],[u,.132,v],[u,3.455,v],[u,3.455,a])
-   m.quad(poster(13,1.24),[u-s*.024,1.08,a+.141],[u-s*.024,1.08,v-.141],
-    [u-s*.024,3.03,v-.141],[u-s*.024,3.03,a+.141])
+   m.quad(poster(13,.89),[u-s*.024,1.08,a+.141],[u-s*.024,1.08,v-.141],
+    [u-s*.024,3.03,v-.141],[u-s*.024,3.03,a+.141],[i/n,.183,(i+1)/n,.877])
    m.quad(glow,[u-s*.043,3.114,a+.098],[u-s*.043,3.114,v-.098],
     [u-s*.043,3.154,v-.098],[u-s*.043,3.154,a+.098])
   }
@@ -214,7 +220,9 @@ function endWindow(m,shop,side,name,print){
  face.wall(-l,.188,l,.274,.041,M.steel)
  face.wall(-l,3.047,l,3.119,.045,M.white)
  if(d<7){
-  face.wall(-l+.28,.41,l-.28,2.88,.048,poster(dining?13:print))
+  const half=min(l-.28,dining?1.713:.941)
+  face.wall(-half-.07,.336,half+.07,2.953,.04,M.edge)
+  face.wall(-half,.41,half,2.88,.048,poster(dining?13:print))
   return
  }
  for(const s of [-1,1]){
@@ -226,7 +234,8 @@ function endWindow(m,shop,side,name,print){
  face.wall(-panel,.4,panel,2.79,.034,M.board)
  face.wall(-panel,.739,panel,.772,.053,M.amber)
  face.wall(-panel,2.459,panel,2.49,.053,M.amber)
- write(face,name,0,1.42,.053,panel*1.643,.39)
+ const h=min(.744,.39*panel)
+ write(face,name,0,1.61-h*.5,.053,min(panel*1.643,h*name.length*1.171),h)
 }
 
 function stall(batch,clear,shop){
@@ -262,7 +271,7 @@ function stall(batch,clear,shop){
   const pic=s*w*.386
   if(s===1||seed%3===0){
    m.wall(pic-printWidth*.543,.22,pic+printWidth*.543,2.689,.038,M.edge)
-   m.wall(pic-printWidth*.5,.29,pic+printWidth*.5,2.612,.046,poster(print))
+   m.wall(pic-printWidth*.5,.29,pic+printWidth*.5,2.612,.046,poster(s>0?print:dining?12:0))
   }
   display(m,s*w*.32,-1.19,w*.28,1.37,1.01,shop,false,seed)
   display(m,s*w*.24,-d*.59,w*.205,1.27,dining?.96:1.32,shop,true,seed+1)
@@ -270,7 +279,7 @@ function stall(batch,clear,shop){
   const lamp=s*w*.24,v=-d*.59
   m.wall(lamp-.023,2.36,lamp+.023,h,v,M.edge)
   m.rod([lamp,2.239,v],[lamp,2.62,v],.327,seed%2?M.lacquer:M.teak,6,.091,false)
-  m.wall(lamp-.218,2.153,lamp+.218,2.245,v,M.cove)
+  m.floor(lamp-.211,v-.211,lamp+.211,v+.211,2.242,M.cove)
  }
  m.wall(-l,entrance,l,h,0,tone)
  const y=entrance+.143

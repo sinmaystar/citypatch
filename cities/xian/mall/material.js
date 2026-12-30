@@ -19,7 +19,7 @@ export const M={
  cool:light(0xd7f3ff,2.4),rose:light(0xff2040,2.85),red:light(0xff3124,2.74),
  floor:room(0xd4cabc,.43,4),contact:room(0xd4cabc,.43,16),
  ceiling:room(0xe0d8cd,0,5),column:room(0xc9c0b9,.23,8),
- board:room(0x302529,.1),ivory:room(0xf6f1e7,.15),base:room(0x736963),
+ fascia:room(0xe7e6e2,.15,2),board:room(0x302529,.1),ivory:room(0xf6f1e7,.15),base:room(0x736963),
  lacquer:room(0x811e16,.36),teak:room(0x805135,.16,8),edge:room(0x353334,.41),
  mirror:room(0x584c47,.14,40),steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
  dark:room(0x1e1c1d,.15),frost:room(0x739b9f,.32),pool:room(0x245355,.33,10),
@@ -144,12 +144,16 @@ const shade=`
   float tone=cell(floor(tile));
   float joint=seam(tile,.0054);
   float lip=seam(tile,.011);
-  if(k==8&&metal>.195){
+  if(k==2&&room){
+   float u=.78*mapPoint.x;
+   float panel=band(fract(u)-.5,.004)*(1.-smoothstep(.14,.7,fwidth(u)));
+   albedo*=.973+.046*tone-.312*panel;
+  }else if(k==8&&metal>.195){
    float trace=abs(mineral+.26*grain-.094);
    float vein=1.-smoothstep(.002,.023+fwidth(trace),trace);
    albedo*=.914+.4*mineral+.36*grain+.162*vein-.375*joint;
   }else albedo*=clamp(1.+1.05*grain+mineral*1.48,.71,1.23)*(.86+.17*tone+.12*lip-.51*joint);
-  if(k==2){
+  if(k==2&&!room){
    float cone=pow(.5+.5*cos(1.75*mapPoint.x),2.);
    light*=.68+1.17*cone+.45*pow(clamp(1.-uv.y,0.,1.),3.);
   }
@@ -166,8 +170,8 @@ const shade=`
   if(k!=17){
    albedo*=field+.38*line;
    vec2 bounce=p.xz+look.xz*4.37/max(.075,-look.y);
-   vec4 lamps=recessed(bounce,.028);
-   float sky=1.-smoothstep(-2.3,1.3,nearestRim(bounce));
+   vec4 lamps=recessed(bounce,p.y,.028);
+   float sky=1.-smoothstep(-2.3,1.3,nearestRim(bounce,p.y));
    float glint=.36*lamps.x+.068*lamps.y+.237*lamps.z;
    float shop=exp(-min(abs(bounce.y-4011.),abs(bounce.y-3959.))*1.18);
    float sign=shop*cell(vec2(floor(.127*bounce.x),.5));
@@ -189,7 +193,7 @@ const shade=`
    albedo=mix(albedo,vec3(.92,.75,.43),max(divider,stripe)*step(-4.,p.x)*step(p.x,132.));
   }
  }else if(k==5){
-  vec4 lamps=recessed(p.xz,0.);
+  vec4 lamps=recessed(p.xz,p.y,0.);
   albedo*=.947+grain*.28-.64*lamps.w-.164*seam(p.xz/3.64,.0032);
   extra+=indoor*vec3(1.,.864,.727)*(5.97*lamps.x+.062*lamps.y+.893*lamps.z);
  }else if(k==6||k==7){
@@ -341,7 +345,7 @@ const shade=`
 const finish=`
  if(room){
   vec3 ray=reflect(look,n);
-  float rim=nearestRim(p.xz);
+  float rim=nearestRim(p.xz,p.y);
   float atriumLight=1.-smoothstep(.31,8.2,rim);
   float upper=smoothstep(423.57,454.,p.y);
   float daylight=sgDay*atriumLight*(.019+upper*1.184);
@@ -352,7 +356,7 @@ const finish=`
   if(k==19||k==14)wash+=vec3(.224,.207,.189)*indoor;
   if(k==4||k==16){
    wash*=1.36-.51*well;
-   wash+=.075*vec3(1.,.783,.634)*recessed(p.xz,0.).y;
+   wash+=.075*vec3(1.,.783,.634)*recessed(p.xz,p.y,0.).y;
   }
   float court=1.-smoothstep(.32,5.7,rimDistance(p.xz,mainWell));
   wash+=sgDay*court*vec3(.203,.291,.346);

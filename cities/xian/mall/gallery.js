@@ -30,7 +30,7 @@ function newel(m,g,x,y,z,dir,enter){
  const centre=[x,y+.662,z]
  for(let j=0;j<6;j++){
   const a=point(j*PI/6),b=point((j+1)*PI/6)
-  g.quad(M.glass,a,b,centre,centre)
+  g.quad(M.glass,centre,a,b,centre)
   m.rod(a,b,.049,rubber,5,.049,false)
  }
  const front=x+dir*.106
@@ -43,6 +43,27 @@ function newel(m,g,x,y,z,dir,enter){
  }else{
   m.rod([x+dir*.098,y+.127,z],[front,y+.127,z],.055,M.rose,8)
   m.quad(M.white,pointAt(-.04,-.009),pointAt(.04,-.009),pointAt(.04,.009),pointAt(-.04,.009))
+ }
+}
+
+// Only the slope carries riders. The fixed deck reaches the comb plate
+// on each end, with the same rail line and clearance as the walkway.
+function landing(m,g,l,r,y,z,w){
+ const length=r-l
+ if(length<.01)return
+ m.floor(l,z-w/2,r,z+w/2,y,M.floor)
+ m.floor(l,z-w/2,r,z+w/2,y-.56,M.ceiling)
+ for(const sign of [-1,1]){
+  const v=z+sign*(w/2-.072)
+  m.wall(l,y-.56,r,y,z+sign*w/2,M.fascia)
+  m.beam(l,y,r,y,v,.096,.127,M.steel)
+  m.beam(l,y+1.112,r,y+1.112,v,.049,.083,M.champagne)
+  const count=ceil(length/1.74)
+  g.wall(l,y+.072,r,y+1.116,v,M.glass,[0,0,count,1])
+  for(let j=0;j<=count;j++){
+   const u=l+length*j/count
+   m.wall(u-.018,y+.088,u+.018,y+1.116,v,M.steel)
+  }
  }
 }
 
@@ -72,7 +93,11 @@ function escalator(m,g,f){
  }
  const fascia=stairs?M.column:enamel
  const sill=stairs?.22:.384
- for(const [x,u,y,v] of [[l,start,a,a],[start,end,a,b],[end,r,b,b]]){
+ const left=moving?Math.max(l,start-1.46):l
+ const right=moving?Math.min(r,end+1.46):r
+ landing(m,g,l,left,a,z,w)
+ landing(m,g,right,r,b,z,w)
+ for(const [x,u,y,v] of [[left,start,a,a],[start,end,a,b],[end,right,b,b]]){
   const low=y-.56,high=v-.56
   m.beam(x,low,u,high,z,.35,w-.22,stairs?M.steel:M.mirror)
   if(y===v)m.beam(x,y-.226,u,v-.226,z,.226,w-.239,M.tread)
@@ -100,7 +125,7 @@ function escalator(m,g,f){
    }
   }
  }
- for(const [x,y,dir] of [[l,a,-1],[r,b,1]]){
+ for(const [x,y,dir] of [[left,a,-1],[right,b,1]]){
   for(const s of [-1,1]){
    const offset=z+s*(k-.072)
    m.box(x,y+.01,offset,.146,1.092,.15,M.steel)
@@ -157,6 +182,11 @@ function entry(batch,lift,f){
   }
   m.box(u,.005,.116,1.85,.039,.238,M.steel)
   m.wall(u-.871,2.586,u+.871,2.633,.08,M.cove)
+  for(const d of [-1,1]){
+   const x=u+d*.886
+   m.wall(x-.029,.02,x+.029,2.664,.096,M.champagne)
+   m.floor(u-.842,.129+d*.036,u+.842,.137+d*.036,.046,M.edge)
+  }
   m.wall(u-.453,2.853,u+.453,3.316,.039,M.board)
   write(m,words.floor[f.i],u,2.939,.047,.474,.294,0xffb043,3.71)
   m.box(s*2.516,.012,.045,.093,h-.023,.103,M.champagne)
@@ -169,6 +199,7 @@ function entry(batch,lift,f){
   const y=1.274+.14*s
   m.wall(-.107,y-.104,.107,y+.106,.146,M.steel)
   m.wall(-.091,y-.091,.091,y+.089,.154,M.dark)
+  for(let i=-1;i<=1;i++)m.wall(.039*i-.008,y-.077,.039*i+.008,y-.061,.161,M.champagne)
   const lamp=f.i===0&&s<0||f.i===8&&s>0?M.base:M.amber
   for(const t of [-1,1])m.beam(t*.063,y-.033*s,0,y+.035*s,.168,.017,.014,lamp)
  }

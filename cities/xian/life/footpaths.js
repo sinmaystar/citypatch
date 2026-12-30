@@ -148,6 +148,7 @@ export function routes(data,p,radius,hour,extent){
     const start=1.38+rng()*min(len-3,spacing)
     for(let at=start;at<len-1.4;at+=spacing*(.72+.7*rng())){
       const a=x+dx*at,b=z+dz*at
+      if(!deck&&data.overhead?.onPlaza(a,b,4))continue
       const y=deck?.height?.(a,b)??deck?.y??streetLevel
       const range=(a-p.x)**2+(b-p.z)**2
       const d2=range+layerCost(y-p.y,deck)

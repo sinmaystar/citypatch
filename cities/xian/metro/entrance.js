@@ -37,8 +37,11 @@ function fascia(root,g,colours){
   c.fillStyle='#cfcec4';c.fillRect(0,160,1024,352)
   c.fillStyle='#242f35';c.fillRect(0,163,1024,198)
   c.strokeStyle='#ffdf69';c.lineWidth=17
+  c.save()
+  if(g.rising){c.translate(0,512);c.scale(1,-1)}
   c.beginPath();c.moveTo(48,218);c.lineTo(124,294)
   c.moveTo(52,294);c.lineTo(124,294);c.lineTo(124,222);c.stroke()
+  c.restore()
   type(signs.inward,273,229,190,81)
   type(signs.trains,273,314,194,43)
   for(const [i,n] of g.lines.entries()){
@@ -61,7 +64,7 @@ function fascia(root,g,colours){
   geo.addEventListener('dispose',()=>{map.dispose();mat.dispose()})
   if(colours){
     const way=new T.Mesh(patch(3.86,1.327,163,512),mat)
-    way.position.set(0,1.633,-8.698)
+    way.position.set(0,g.rising?1.959:1.633,-8.698)
     root.add(way)
   }
   for(const [x,z,yaw] of [[0,-2.674,0],[-2.286,-5.98,-Math.PI/2],[2.286,-5.98,Math.PI/2]]){
@@ -104,14 +107,16 @@ function pavilion(root,g,level,u,colours){
       for(const y of [.33,.635,.91,2.366])block(0x777d79,0,y,-8.709,4.208,.027,.027)
       for(let j=0;j<12;j++){
         const d=-4.39-j*.316
-        block(j%2?0x626965:0x5c6462,0,.209-j*.003,d,4.18,.053,.311)
-        block(0xe5b754,1.1,.239-j*.003,d,1.36,.012,.017)
+        const top=g.rising?.244+.091*j:.235-j*.003
+        const depth=g.rising?.105:.053
+        block(j%2?0x626965:0x5c6462,0,top-depth*.5,d,4.18,depth,.311)
+        block(0xe5b754,1.1,top+.004,d,1.36,.012,.017)
       }
       for(const x of [-1.95,-.023,.22,1.95]){
         block(trim,x,.56,-5.18,.13,.91,1.66)
         block(night,x,1.047,-5.18,.166,.084,1.84)
-        panes.face(0x9db0ab,[x,.16,-5.78],[x,.16,-8.45],[x,.26,-8.45],[x,1,-5.78])
-        built.rod(night,[x,1.05,-5.97],[x,.24,-8.5],.052,.052,8)
+        panes.face(0x9db0ab,[x,.16,-5.78],[x,.16,-8.45],[x,g.rising?2.16:.26,-8.45],[x,1,-5.78])
+        built.rod(night,[x,1.05,-5.97],[x,g.rising?2.18:.24,-8.5],.052,.052,8)
         lights.box(0x7dedbf,x,.835,-4.337,.09,.07,.02)
       }
       for(const x of [-1.52,-.5,.65,1.52]){

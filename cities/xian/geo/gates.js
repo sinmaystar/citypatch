@@ -19,11 +19,13 @@ export function gates(data){
     f.gate=true
     index(data.lines,f,Math.min(34,f.h*.5+.4))
   }
-  // The modelled bridge carries pedestrians into the Yongning barbican.
+  // The packed bus itineraries address the way table after the barbican
+  // correction. Keep its offsets stable when replacing surveyed galleries.
+  data.ways=data.ways.filter(f=>!footbridge.has(f))
+  for(const f of data.overhead?.covered??[])footbridge.add(f)
   const keep=f=>!footbridge.has(f)
   for(const tile of data.blocks.values())if(tile.ways.some(f=>footbridge.has(f)))tile.ways=tile.ways.filter(keep)
   for(const map of [data.lines,data.bridges])for(const [id,group] of map){
     if(group.some(f=>footbridge.has(f)))map.set(id,group.filter(keep))
   }
-  data.ways=data.ways.filter(keep)
 }

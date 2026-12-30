@@ -39,7 +39,7 @@ function sections(data,f,i){
   const l=-uz*w,r=ux*w
   for(let j=0;j<n;j++){
     const a=x+dx*(j+.5)/n,b=z+dz*(j+.5)/n
-    if(abs(a+61.5)<100&&abs(b)<100&&(range(a,b)<82||apron(a,b,1.9))){
+    if(data.overhead?.onPlaza(a,b,.48)||abs(a+61.5)<100&&abs(b)<100&&(range(a,b)<82||apron(a,b,1.9))){
       result[j]=7
       continue
     }

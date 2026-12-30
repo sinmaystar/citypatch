@@ -29,6 +29,8 @@ import {installKerbside} from './kerbside/layout.js'
 import {refineBlocks} from './blocks/layout.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
+import {alignTracks} from './overhead/tracks.js'
+import {reserveOverhead,installOverhead} from './overhead/layout.js'
 import {installLife} from './life/layout.js'
 import {southCorner} from './streets/southCorner.js'
 import {garden} from './geo/parterre.js'
@@ -129,6 +131,7 @@ function reserve(data){
   const claimed=new Set(data.buildings.filter(f=>
     claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
     claimsMall(f)||claimsDistrict(f)||claimsAvenue(f)||claimsNandajie(f)))
+  reserveOverhead(data,claimed)
   const cuts=prepareCuts(data,claimed)
   const free=f=>!claimed.has(f)&&!cuts.split.has(f)
   for(const tile of data.blocks.values()){
@@ -151,6 +154,7 @@ export function layoutSurface(bytes,description,extra,homes){
   cuts.install()
   gates(data)
   roundabout(data)
+  alignTracks(data)
   bridges(data)
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
@@ -168,6 +172,7 @@ export function layoutSurface(bytes,description,extra,homes){
   data.life.paths.push(...passage.paths,...sites.paths,...data.zhonglou.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
+  installOverhead(data)
   data.supports=supports(data)
   installMetro(data)
   passage.foundations()

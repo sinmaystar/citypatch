@@ -88,10 +88,10 @@ export function bridges(data){
     decks.push({f,points,starts,ramp})
   }
   for(const f of data.ways){
-    if(f.flags&1&&!(f.flags&34))deck(f,false)
+    if(f.flags&1&&!(f.flags&34)&&!data.overhead?.covered.has(f))deck(f,false)
   }
   for(const f of data.ways){
-    if(f.flags&3)continue
+    if(f.flags&3||f.type===20&&data.overhead?.covered.has(f))continue
     for(let j=0,p=f.pts;j<p.length;j+=2){
       const v=joints.get(vertex(p[j],p[j+1]))
       if(v)v.end=true

@@ -1,3 +1,4 @@
+import {overheadChecks} from './support/xian-overhead.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -56,4 +57,5 @@ for(const [x,z] of [[-6440,2652],[-6330,2732.625],[-5890,4571.5],[-5735,4573.25]
 // wholesale, even though only a narrow margin at the side required a trim.
 const hall=data.buildings[118625]
 assert.ok(data.inside(hall.x,hall.z))
+overheadChecks(data,reserved)
 console.log('Two street portals, an open roof well, housing rows and Tanhua Road')

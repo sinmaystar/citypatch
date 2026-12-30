@@ -1,4 +1,5 @@
 import {closest,key,index} from '../../../src/engine/survey/data.js'
+import {onApproach} from '../metro/layout.js'
 import {freeOfWalls} from '../streets/verge.js'
 import {balustrades} from './ribbon.js'
 
@@ -22,7 +23,7 @@ function support(data,tiles,f,x,z,dx,dz){
   const foot=f.type===20
   const y=data.land(x,z),h=data.roadY(f,x,z)-y
   if(h<2.64||h>48||abs(x+61)<71&&z>820&&z<1056)return false
-  if(under(data,f,x,z,y,y+h)||!freeOfWalls(data,x,z,1.65))return false
+  if(onApproach(x,z,radius)||under(data,f,x,z,y,y+h)||!freeOfWalls(data,x,z,1.65))return false
   const id=key(floor(x/256),floor(z/256))
   if(!tiles.has(id))tiles.set(id,[])
   const posts=tiles.get(id)

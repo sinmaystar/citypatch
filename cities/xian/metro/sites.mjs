@@ -122,7 +122,16 @@ for(const [name,peers] of interchanges){
   // Test all platforms at an interchange, including the staggered north exits.
   const exits=(byName.get(name)??[]).filter(e=>!indoor.some(g=>g.ref===e.ref)&&
     peers.some(p=>hypot(e.x-p.x,e.z-p.z)<450))
+  // A paired stair can have mouths much closer than the separation
+  // used when searching for two unrelated street pavilions.
+  const attached=[]
+  for(const stop of peers)for(const [key,p] of data.overhead.gates){
+    const [code,ref]=key.split('-')
+    if(code!==stop.code)continue
+    attached.push({stop,ref,x:snap(p.x),z:snap(p.z),yaw:snap(p.yaw,10000)})
+  }
   const options=exits.flatMap(source=>{
+    if(attached.some(p=>p.ref===source.ref))return []
     const spot=choose(source,17)
     return spot?[{...spot,ref:source.ref,source}]:[]
   })
@@ -132,6 +141,7 @@ for(const [name,peers] of interchanges){
     gates.push({...gate,code:stop.code,name,english:stop.english,
       lines:[route,...peers.map(q=>q.line).filter(v=>v!==route)].map(v=>v.number)})
   }
+  for(const {stop,...entry} of attached)accept(stop,entry)
   for(const [code,ref,x,z,yaw] of forecourts){
     const station=peers.find(p=>p.code===code)
     if(station)accept(station,{ref,x,z,yaw})

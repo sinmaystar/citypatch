@@ -4,7 +4,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {atlas,BAY,varied,homes} from './atlas.js'
-import {lettering} from './letters.js'
+import {lettering,traditionalSlots} from './letters.js'
 
 export const PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
 
@@ -117,14 +117,19 @@ const shading=`
     vec2 words=high?textureGrad(xaTitle,st,dx*size,dy*size).rg:textureGrad(xaSign,st,dx*size,dy*size).rg;
     float ink=code==${VERTICAL}?words.g:words.r;
     vec3 text=mod(slot,3.)<1.?vec3(.98,.86,.61):vec3(.99,.62,.24);
-    if(base.g>.4)text=vec3(.149,.032,.023);
+    if(!high&&slot>=${traditionalSlots}.){
+      if(mod(slot,4.)<2.)text=vec3(.91,.914,.857);
+      if(base.g>.39)text=mod(slot,3.)>1.?vec3(.006,.041,.097):vec3(.276,.008,.002);
+    }else if(base.g>.4)text=vec3(.149,.032,.023);
     if(high)text=mix(vec3(1.,.87,.71),vec3(.96,.126,.044),step(.5,mod(slot,2.)));
     float shade=.68+.36*box.y;
-    weather=mix(1.,weather,.28);
+    if(!high)shade*=1.-.09*smoothstep(.04,.147,-mottling-.32*rock.b);
+    weather=mix(1.,weather,high?.28:.41);
+    float lightbox=!high&&base.g>.39?1.:0.;
     base=mix(base*shade,text,ink);
     float open=smoothstep(5.6,7.1,sgHour)*(1.-smoothstep(22.,24.,sgHour));
     float power=(.34+.66*open)*(.76+.43*sampleBay(vec2(slot,2.)));
-    totalEmissiveRadiance+=sgNight*power*(text*ink*1.12+.29*base);
+    totalEmissiveRadiance+=sgNight*power*(text*ink*(1.12-.97*lightbox)+(.29+.109*lightbox)*base);
     relief=.09;
   }else if(code==${LAMP}){
     float power=mix(1.57,.18,smoothstep(119.,476.,length(xaPoint-cameraPosition)));
@@ -194,6 +199,12 @@ const shading=`
       if(home){
         float through=clamp(.42+paint.b*2.4,.48,1.);
         room*=through*mix(1.,.64+.45*fract(uv.y),clear);
+      }
+      if(code>=${BAY.retail}){
+        litLevel*=.91;
+        float light=mix(.64,1.27,smoothstep(.32,.94,fract(uv.y)));
+        room=vec3(.006)+paint.rgb*light;
+        color=mix(color,vec3(.94,.871,.737),.34);
       }
       totalEmissiveRadiance+=glass*litLevel*color*room*(.96+shop*.96);
       totalEmissiveRadiance+=shop*base*(.104+.164*sgNight);

@@ -1,12 +1,13 @@
 import {BAY} from './atlas.js'
 import {PAINT,LAMP,SIGN,VERTICAL,WASH} from './glass.js'
+import {doorPost} from './interiors.js'
 import {seed} from './layout.js'
-import {display,localName} from './letters.js'
+import {display,localName,shopDoor} from './letters.js'
 import {point} from './mesh.js'
 
 const {abs,min,max,round,floor}=Math
 const red=[0x9a3126,0x512a1d,0x275345,0x8c4723,0x4c281e,0x812b22,0x263740]
-const shop=[0x7f211c,0xd9cab1,0x123c41,0x355244,0x2d2924,0x263a56,0x792c1b,0x514238,0xa34024,0x335153]
+const shop=[0x9f231c,0xe5dbc7,0x123c41,0x21643d,0x2d2924,0x174376,0x9c3021,0xc9cac7,0x952c28,0x335153]
 const lit=[0xffdb99,0xf6f3db,0xffb96c]
 
 function awning(shell,edge,l,r,y,old,color){
@@ -35,7 +36,7 @@ function joinery(shell,edge,a,b,y,h,kind,door,color,q){
   const w=b-a,height=h-y
   const timber=kind==='curio',food=kind==='counter'||kind==='pastry'
   const frame=timber?0x673b29:food?0x523328:0x34332e
-  const center=a+w*(door%2?.612:.368)
+  const center=a+w*(doorPost(door)+2.75)/256
   if(timber){
     for(let i=1;i<6;i+=2){
       const x=a+w*i/6
@@ -44,7 +45,7 @@ function joinery(shell,edge,a,b,y,h,kind,door,color,q){
     shell.band(edge,a,b,y+height*.25,y+height*.275,.01,.166,frame)
     shell.band(edge,a,b,y+height*.76,y+height*.793,.02,.133,0x7a4a2b)
   }else{
-    const mullion=door%2?center-w*.19:center+w*.19
+    const mullion=door%2?center-w*49/256:center+w*49/256
     for(const x of [center,mullion])shell.band(edge,x-.029,x+.029,y,h,.02,.107,frame,true)
     shell.band(edge,a,b,y+height*.78,y+height*.802,.018,.126,frame)
     if(food){
@@ -55,7 +56,7 @@ function joinery(shell,edge,a,b,y,h,kind,door,color,q){
         shell.panel(edge,x-.015,x+.015,y,counter-.056,.074,PAINT,0x3b2820)
       }
     }else{
-      const latch=center+.095
+      const latch=center+w*8.25/256
       shell.band(edge,latch-.015,latch+.015,y+.8,y+1.34,.03,.16,0xb3ac8d,true)
     }
   }
@@ -74,7 +75,6 @@ function trade(shell,edge,m,base,first,names,slots,compact,close){
   const n=max(1,round(w/(busy?4.78:m.style==='mall'?7.05:5.66)))
   const pitch=w/n
   const signHeight=min(1.12,(first-base)*.26)
-  const h=first-signHeight-.15
   const salt=seed(x,z)
   const used=m.assigned??new Set()
   for(let i=0;i<n;i++){
@@ -92,9 +92,18 @@ function trade(shell,edge,m,base,first,names,slots,compact,close){
     for(let j=0;j<(m.promenade?18:4)&&!measured&&used.has(text);j++)text=localName(m,food,(r+j*.149)%1)
     used.add(text)
     const slot=slots.get(text),kind=display(text,m,r)
-    const door=floor(q*173)
+    const door=shopDoor(text,kind,q)
+    const h=max(base+1.97,first-signHeight*(.93+.21*q)-.15)
     shell.panel(edge,l,end,base,h,.032,BAY[kind],0xe8ded1,door+1,1,door)
     const front=close?.124:.066
+    if(close&&compact){
+      shell.panel(edge,l,end,h,first-.068,.061,PAINT,0x362d29)
+      shell.panel(edge,l-.052,l+.047,base,h,.071,PAINT,old?0x5c3429:0x817667)
+      if(kind==='counter'||kind==='pastry'){
+        const sill=base+(h-base)*.354
+        shell.band(edge,l,end,sill-.064,sill,.029,.146,0x8f7b65)
+      }
+    }
     if(close&&!compact){
       joinery(shell,edge,l,end,base,h,kind,door,color,q)
       shell.band(edge,l,end,h,first-.068,.023,front,0x352b27,true)

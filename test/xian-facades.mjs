@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Vector3} from 'three'
 import {Survey,index} from '../src/engine/survey/data.js'
+import {storefront} from '../cities/xian/blocks/fronts.js'
+import {Shell} from '../cities/xian/blocks/mesh.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 
 function estate(x,z,w,h,reverse){
@@ -74,4 +76,32 @@ function deck(measured){
 
 assert.equal(deck(true),0,'Keep the surveyed roof free of inferred equipment')
 assert.ok(deck(false)>0,'Expected low vent covers on a long flat roof')
-console.log('Xi’an apartments retain their window grids, surveyed roof heights and walkable decks')
+
+// Cast through a named shop window. Each bay uses one of four atlas
+// panels for its contents, independently of the door lighting.
+function windowPanels(name,detail={close:false}){
+  const result=new Set()
+  for(let x=0;x<24;x++){
+    const root=new Group(),shell=new Shell(),f={bot:0}
+    const edge={x,z:0,w:5.66,c:1,s:0,end:2}
+    const letters={byBuilding:new Map([[f,[{name,i:2,t:.5}]]]),slots:new Map([[name,0]])}
+    assert.ok(storefront(shell,{inside:()=>false},edge,f,{},0,3.4,detail,letters))
+    shell.put(root,undefined,1)
+    const ray=new Raycaster(new Vector3(x+1,1.5,2),new Vector3(0,0,-1))
+    const {uv,object,face}=ray.intersectObject(root)[0]
+    const kind=object.geometry.attributes.coat.getW(face.a)
+    result.add(kind*4+Math.floor(uv.x)%4)
+  }
+  return result
+}
+
+const produce=windowPanels('蔬菜水果')
+for(const label of ['生鲜超市','社区菜店'])assert.deepEqual(windowPanels(label),produce)
+assert.deepEqual(windowPanels('辣子疙瘩'),windowPanels('油泼面'))
+assert.deepEqual(windowPanels('鲜榨石榴汁'),windowPanels('咖啡'))
+for(const [shop,other] of [['蔬菜水果','家常菜'],['修鞋配钥匙','便利店'],['咖啡','水饺馆']]){
+  const panels=windowPanels(shop)
+  for(const compact of [true,false])assert.deepEqual(windowPanels(shop,{close:true,compact}),panels)
+  for(const id of windowPanels(other))assert.ok(!panels.has(id),shop+' and '+other+' share the same shop window')
+}
+console.log('Xi’an apartment sightlines, flat roofs and shop displays by trade')

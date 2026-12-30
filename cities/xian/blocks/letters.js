@@ -2,12 +2,18 @@ import * as T from 'three'
 import {key,closest,contains} from '../../../src/engine/survey/data.js'
 import labels from './inscriptions.json' with {type:'json'}
 
+const traditional=new Set([...labels.bazaar,...labels.craft])
+export const traditionalSlots=traditional.size
 const shops=new Set(['shop','restaurant','fast_food','cafe','pharmacy','marketplace'])
 const category=new RegExp(labels.survey)
 const title=new RegExp(labels.title)
 const qujiang=new Set(labels.qujiang)
 const studio=new RegExp(labels.studio)
 const cakes=new RegExp(labels.cakes)
+const produce=new RegExp(labels.produce)
+const repairs=new RegExp(labels.repairs)
+const cafe=new RegExp(labels.cafe)
+const tables=new RegExp(labels.tables)
 const dining=new RegExp(labels.dining)
 const pastry=new RegExp(labels.pastry)
 const {floor,ceil}=Math
@@ -31,7 +37,7 @@ function frontage(data,x,z){
 
 export function signs(data){
   const byBuilding=new Map(),slots=new Map(),counts=new Map()
-  for(const group of [labels.bazaar,labels.craft,labels.kitchen,labels.everyday,labels.retail]){
+  for(const group of [traditional,labels.kitchen,labels.everyday,labels.retail]){
     for(const text of group)if(!slots.has(text))slots.set(text,slots.size)
   }
   for(const [,,kind,name] of data.places)if(shops.has(kind))counts.set(name,(counts.get(name)??0)+1)
@@ -67,8 +73,23 @@ export function display(text,m,r){
   if(m.promenade&&studio.test(text))return 'curio'
   if(m.promenade&&cakes.test(text))return 'pastry'
   if(m.bazaar&&pastry.test(text))return 'pastry'
+  if(produce.test(text)||repairs.test(text))return 'retail'
+  if(cafe.test(text)||tables.test(text))return 'dining'
   if(dining.test(text))return r<.48?'counter':'dining'
   return m.scholars||labels.craft.includes(text)?'curio':'retail'
+}
+
+// Each shop has four interior panels. Keep the upper bits of the
+// doorway index for the window lighting and the low bits for stock.
+export function shopDoor(text,kind,q){
+  const door=floor(q*173),first=door-door%4
+  if(kind==='retail'){
+    if(produce.test(text))return first+2
+    if(repairs.test(text))return first+3
+    return first+door%2
+  }
+  if(kind==='dining')return first+(cafe.test(text)?2:0)+door%2
+  return door
 }
 
 // Two channels hold the horizontal and upright typesetting. High lettering
@@ -86,23 +107,24 @@ export function lettering(slots,high=false){
     ctx.fillRect(0,0,canvas.width,canvas.height)
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='white'
     for(const [text,i] of slots){
-      const serif=!high&&(i%3||i<44)
+      const serif=!high&&(i<traditionalSlots||i%4===1)
       const x=(i*w)%canvas.width,y=floor(i*w/canvas.width)*h
-      const size=Math.min(h*.72,w*.84/text.length)
-      const dx=Math.min(h*.89,w*.9/text.length)
+      const size=Math.min(h*(high||k||serif?.72:.77),w*.84/text.length)
+      const dx=Math.min(h*.89,w*.9/text.length)*(high||k?1:.88)
       ctx.font='bold '+size+'px '+(serif?'"Noto Serif CJK SC",STSong,serif':'"Noto Sans CJK SC","Microsoft YaHei",sans-serif')
       for(let j=0;j<text.length;j++){
         const u=x+w/2+dx*(j-(text.length-1)/2)
         ctx.save()
         ctx.translate(u,y+h*.52)
         if(k)ctx.rotate(-Math.PI/2)
+        else if(!high)ctx.scale(.71,1)
         ctx.fillText(text[j],0,0)
         ctx.restore()
       }
       if(high)continue
       ctx.lineWidth=1.65;ctx.strokeStyle='#dfdfdf'
-      if(i%3!==1)ctx.strokeRect(x+5,y+5,w-10,h-10)
-      if(i%4===2)ctx.strokeRect(x+9,y+9,w-18,h-18)
+      if(k||serif)ctx.strokeRect(x+5,y+5,w-10,h-10)
+      if(i%4===1||i<traditionalSlots&&i%3===1)ctx.strokeRect(x+9,y+9,w-18,h-18)
     }
     const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data
     for(let i=0;i<rgba.length;i+=4)bytes[i/4*layers+k]=rgba[i]

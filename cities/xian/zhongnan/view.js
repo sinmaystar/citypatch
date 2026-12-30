@@ -55,6 +55,9 @@ export function drawZhongnan(root,data,tile,level,uniforms){
   const sites=data.zhongnan.tiles.get(tile.id)
   if(!sites||level< -2)return
   const batch=new Masonry(level),paths=new Masonry(level)
+  // A cut between grid nodes can stand metres above the two terrain
+  // triangles seen from below. Extend each footing into those triangles.
+  const bed={land:(x,z)=>data.zhongnan.soil(x,z)}
   for(const site of sites){
     if(site.kind==='escarpment')cliff(paths.facade(site),site)
     if(site.kind==='rock')granite(paths.facade(site),site)
@@ -84,7 +87,7 @@ export function drawZhongnan(root,data,tile,level,uniforms){
     if(site.kind==='court')parking(batch.facade(site),site)
     if(site.kind==='verge')verge(batch,site,data)
     if(site.style==='steps')stair(batch.facade(site),site)
-    else if(site.kind==='deck'||site.kind==='stair')boardwalk(paths.facade(site),site,data)
+    else if(site.kind==='deck'||site.kind==='stair')boardwalk(paths.facade(site),site,bed)
   }
   for(const [group,material,name] of [[paths,finishTrail,'trails'],[batch,finish,'terraces']]){
     if(!group.used)continue

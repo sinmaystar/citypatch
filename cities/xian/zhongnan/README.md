@@ -68,6 +68,10 @@ The 449 m [Shengshou service lane](https://www.openstreetmap.org/way/835738484) 
 
 Shoulders, retaining walls, safety barriers and stalls are estimates derived from grades and pavement widths. No change to road access or directional rules is implied. The drive test uses the driving plug-in’s SUV motor and full hull. A pure pursuit controller follows the live centreline on an empty road under throttle and braking. It checks for open shoulder seams, then tests continuous turns and tyre contact up the dry road and down the wet one. The four service lanes are driven in both directions with a shorter steering lookahead and a target bend speed of 2.4 m/s. The driven distance differs from the surveyed length because the rear axle rounds the bends.
 
+## Slope and foundations
+
+The close view uses two triangles per 4 m terrain cell. A narrow road cut or a tread can run above a triangle even when its ends meet the underlying height field. Stair walls and road shoulders extend below the triangle surface. The last hairpin needs more than 2 m of extra footing where the adjacent cut approaches. The geometry check sampled the bottom edges at changes of terrain triangle. Distant levels use a coarser ground mesh and omit minor detail.
+
 ## Visual checks
 
 - The [south-facing view of Lingying](https://github.com/Campus-Copilots/Qwen-app_Student_Work/blob/3349381e7d4c654f271bfbeca48e5ed97058d694/images/西安/南五台（终南山）/西安_南五台终南山_山景_001.jpg) shows the successive platforms. Matching the horizon to rays over the SRTM field gives a viewing azimuth near 165°. The [reverse view](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_c100e7ff.jpg) shows the summit above the exposed face.

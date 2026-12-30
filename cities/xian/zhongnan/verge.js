@@ -19,7 +19,9 @@ export function verge(batch,s,data){
   }
   function base(u,v,h){
     const [x,,z]=sample(u,v)
-    return min(h-1.38,data.zhongnan.soil(x,z)-s.y-1.1)
+    // The terrain edge at the last return drops 2.02 m below the line
+    // between two shoulder samples where the next cut approaches.
+    return min(h-1.38,data.zhongnan.soil(x,z)-s.y-2.17)
   }
   for(const k of [-1,1]){
     const side=(half+.59)*k

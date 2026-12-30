@@ -260,7 +260,22 @@ for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]])
    }else assert.ok(Math.abs(door.distance-2)<.12,'Unexpected side door')
   }
   if(level<1)continue
+  const [u,v]=position(site.base,site.w-.17,site.d-.156)
+  const corner=new Raycaster(new Vector3(u,ground+site.deck+1.35,v),new Vector3(0,-1,0),0,.347)
+  const [post,extra]=corner.intersectObject(root)
+  assert.ok(post&&(!extra||extra.distance-post.distance>.003),'Overlapping or missing stone cap at the corner')
+  const [ax,az]=position(site.base,4.12,site.d-.18)
+  const rail=new Raycaster(new Vector3(ax,ground+site.deck+1.35,az),new Vector3(0,-1,0),0,.62)
+  const [handhold]=rail.intersectObject(root)
+  assert.ok(handhold&&Math.abs(handhold.point.y-data.ground(ax,az))<.072,'Handrail and barrier heights differ')
   for(const [i,[base,r]] of site.tiers.entries()){
+   if(i>0){
+    const [u,v]=position(site.base,.14,r+1)
+    const eye=new Vector3(u,ground+base+(large?1.19:.28),v)
+    const inward=new Vector3(site.base.s,0,-site.base.c)
+    const [recess]=new Raycaster(eye,inward,0,2.2).intersectObject(root)
+    assert.ok(recess&&recess.distance>1.25,'Upper opening missing its reveal at '+[site.id,i])
+   }
    // Walk out over the roof pitch, beyond the walls of this storey.
    const [a,b]=position(site.base,1.49,r+.23)
    const above=ground+(site.tiers[i+1]?.[0]??h)

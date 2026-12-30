@@ -4,6 +4,9 @@ import {M,paint,lightKind} from './finishes.js'
 const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
 const stoneTrim=paint(0xb3a28b,.69,3,.08)
+const weathered=paint(0x948b7d,.51,3,.073)
+const oldPaving=paint(0x837b6c,.31,11,.087,lightKind.flagstone)
+const diamond=paint(0xbcad99,.58,M.lattice.layer,.04,lightKind.stoneRail)
 const tunnel=paint(0x978976,3.31,1,.015,4)
 const northVault=paint(0x978976,2.54,1,.015,4)
 const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
@@ -114,6 +117,8 @@ function stairs(batch,site){
     g.quad(M.coping,[x,y,outer],[x,y,inner],[x,t,inner],[x,t,outer],[0,0,1,.06])
    }
   }
+  // Straight flights finish flush against the pagoda platform wall.
+  if(site.tiers)continue
   for(const [x,h] of [[start,low],[end,high]]){
    if(site.id==='bell'&&Math.abs(x)===site.arch)continue
    if(h>0)g.quad(site.id==='bell'?shaded:M.brick,[x,-1,inner],[x,-1,outer],[x,h,outer],[x,h,inner],masonry(inner,-1,outer,h))
@@ -123,7 +128,7 @@ function stairs(batch,site){
 
 function railings(batch,site){
  const {id,deck}=site
- const great=id==='great'
+ const great=id==='great',pagoda=!!site.tiers
  for(const rail of site.rails){
   const {frame,start,end,v,low,high,height,bays:n}=rail
   const g=batch.facade(site,frame.i),length=Math.abs(end-start)
@@ -133,25 +138,31 @@ function railings(batch,site){
   }
   const slope=low!==high
   const parapet=height<1
-  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:handrail
+  const p=parapet?parapetLight:great?stoneTrim:id==='little'?weathered:handrail
   if(g.level<0){
    g.quad(p,[start,low,v],[end,high,v],[end,high+height*.76,v],[start,low+height*.76,v])
    continue
   }
   g.beam(start,low-.06,end,high-.06,v,parapet?height:.47,.17,p,[0,0,length/4,.27])
-  g.beam(start,low+height-.29,end,high+height-.29,v,.12,.21,p)
+  const grip=height-(pagoda?.12:.29)
+  g.beam(start,low+grip,end,high+grip,v,.12,.21,p)
   if(parapet)continue
   if(great&&!slope){
-   g.wall(start,deck+.23,end,deck+.73,v,M.lattice,[0,0,length*1.37,.56])
+   g.wall(start,deck+.41,end,deck+grip,v,diamond,[0,0,length,grip-.41])
   }
   if(g.level>0)for(let k=0;k<=n;k++){
    const x=start+(end-start)*k/n,y=low+(high-low)*k/n
-   g.box(x,y-.024,v,.21,1.03,.21,p)
+   if(g.level===2&&k<n){
+    g.box(x+(end-start)*.5/n,y+(pagoda?.405:.44)+(high-low)*.5/n,v,.114,pagoda?grip-.395:.295,.14,p)
+   }
+   // The east and west runs own the corners. The inclined rails
+   // already have posts where the stair meets the landing.
+   if(pagoda&&!slope&&frame.i%2===0&&(k===0||k===n))continue
+   g.box(x,y-.024,v,.21,pagoda&&g.level===2?.845:1.03,.21,p)
    if(g.level===2){
     g.box(x,y+.8,v,.255,.068,.255,p)
     g.box(x,y+.86,v,.24,.205,.24,p)
-    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,stoneTrim)
-    if(k<n)g.box(x+(end-start)*.5/n,y+.44+(high-low)*.5/n,v,.114,.295,.14,p)
+    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,pagoda?weathered:stoneTrim)
    }
   }
  }
@@ -194,7 +205,26 @@ export function terrace(batch,site){
   g.floor(-arch,edge,arch,edge+2.7,deck,M.walk,masonry(-arch,edge,arch,edge+2.7))
   if(!bell)g.wall(-arch,-1,arch,deck,edge+2.7,M.brick,masonry(-arch,-1,arch,deck))
  }
- front.floor(-w,-d,w,d,deck,M.walk,masonry(-w,-d,w,d))
+ if(site.tiers){
+  const half=site.tiers[0][1]
+  // The deck uses the same stone course across the diagonal joins.
+  // Concentrate the contact shadow at the wall and the parapet.
+  const rings=[[half,half,.48],[half+.66,half+.66,1],[w-.37,d-.37,1],[w,d,.66]]
+  for(let j=1;j<rings.length;j++){
+   const [a,b,s]=rings[j-1],[u,v,t]=rings[j]
+   for(const side of [-1,1]){
+    const strips=[
+     [[-a,side*b],[a,side*b],[u,side*v],[-u,side*v]],
+     [[side*a,-b],[side*a,b],[side*u,v],[side*u,-v]]
+    ]
+    for(const row of strips){
+     const points=row.map(([x,z])=>[x,deck,z])
+     front.quad(oldPaving,...points,row.flat().map(x=>x*.335),[s,s,t,t])
+    }
+   }
+  }
+  front.floor(-half,-half,half,half,deck,oldPaving,[-half*.335,half*.335,half*.335,-half*.335],[.48,.48,.48,.48])
+ }else front.floor(-w,-d,w,d,deck,M.walk,masonry(-w,-d,w,d))
  stairs(batch,site)
  railings(batch,site)
 }

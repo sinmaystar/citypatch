@@ -4,6 +4,8 @@ import halls from './halls.json' with {type:'json'}
 import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
+import {pagodaBrick} from './pagoda-brick.js'
+import {stonePrints} from './engravings.js'
 import {paintedBays} from './painting.js'
 import {letterPrint} from './blessing.js'
 import {eavePrints} from './tiles.js'
@@ -15,7 +17,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -23,7 +25,11 @@ const storyLayer=beamLayer+4
 const castingLayer=storyLayer+16
 const eaveLayer=castingLayer+1
 const letterLayer=eaveLayer+2
-const layerCount=letterLayer+2
+const stoneLayer=letterLayer+2
+const layerCount=stoneLayer+3
+export const lintelStone=paint(0xbfb09d,.82,stoneLayer,.123)
+export const steleStone=[lightKind.eastStele,lightKind.westStele].map(side=>
+ [1,2].map(half=>paint(0x807567,.58,stoneLayer+half,.128,side)))
 export const festivalLetters=paint(0xfff9ed,1.86,letterLayer,.114,lightKind.lightBox)
 export const festivalTower=paint(0xffeedc,1.71,letterLayer+1,.174,lightKind.lightBox)
 export const bellMetal=paint(0x836749,.521,castingLayer,.657,lightKind.bronze)
@@ -59,7 +65,7 @@ export const M={
  apron:paint(0xffefcc,2.02,beamLayer+3,.23,lightKind.gilding),
  shutter:paint(0xffefce,1.29,beamLayer+2,.106),
  brick:paint(0xbab7af,.73,1,.09,1),rampart:paint(0xbab7af,2.03,1,.09,1),dark:paint(0x54493f,.1,1),
- loess:paint(0xd6b991,1.5,2,.03,2),ash:paint(0xc1b8ab,.78,2,.035,2),
+ loess:paint(0xc4a68d,1.5,2,.03,2),ash:paint(0xc3b6a2,.64,2,.035,2),
  coping:paint(0xa59686,.6,1,.06),stone:paint(0xc7bba7,.82,3,.11),
  marble:paint(0xe6dbc2,1.23,3,.12),walk:paint(0xa59785,.39,11,.12),
  emerald:paint(0x356456,1.28,4,.55,lightKind.roof),slate:paint(0x726e68,.13,4,.21),
@@ -338,6 +344,7 @@ function prints(){
  chasing(g,store,castingLayer)
  eavePrints(g,store,eaveLayer)
  letterPrint(g,store,letterLayer)
+ stonePrints(g,store,stoneLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -394,6 +401,7 @@ export function finish(uniforms){
    uniform float sgNight,sgWet,sgDirect;
    uniform vec3 sgLightDir,sgSolar;
    ${brickwork}
+   ${pagodaBrick}
    ${towerLight}
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    float layer=xaFinish.x;
@@ -406,9 +414,26 @@ export function finish(uniforms){
    bool casting=abs(lamp-${lightKind.bronze}.)<.5;
    bool lacquer=abs(lamp-${lightKind.lacquer}.)<.5;
    bool calligraphy=abs(lamp-${lightKind.scroll}.)<.5;
+   if(abs(lamp-${lightKind.eastStele}.)<.5)art.rgb=art.rrr;
+   if(abs(lamp-${lightKind.westStele}.)<.5)art.rgb=art.ggg;
+   if(abs(lamp-${lightKind.stoneRail}.)<.5){
+    float width=fwidth(xaUV.x);
+    art.a=mix(smoothstep(.047,.232,art.r),1.,smoothstep(.023,.072,width));
+    art.rgb=vec3(.24+art.r*.94);
+   }
+   if(abs(lamp-${lightKind.flagstone}.)<.5){
+    float cloud=texture(xaPrint,vec3(xaUV*.37,3.)).r;
+    float marks=texture(xaPrint,vec3(xaUV*1.49,3.)).r;
+    float stone=firing(floor(xaUV*4.));
+    art.rgb*=.47+.33*cloud+.31*marks+.34*stone;
+   }
    if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
    if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
    if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
+   // Only the stepped corbels carry a slope normal on the clay layer.
+   bool courses=abs(layer-2.)<.5&&dot(xaNormal,xaNormal)>.36;
+   float merge=courses?smoothstep(.009,.027,fwidth(xaUV.x)):0.;
+   if(courses)art.rgb=mix(art.rgb,vec3(.49/max(.5,xaTint.a)),merge*.91);
    vec3 tint=xaTint.rgb*art.rgb;
    bool glazed=abs(lamp-${lightKind.roof}.)<.5&&abs(layer-4.)<.5;
    float distantGlaze=glazed?smoothstep(.111,.384,8.*fwidth(xaUV.x)):0.;
@@ -424,10 +449,14 @@ export function finish(uniforms){
     float bloom=texture(xaPrint,vec3(uv*.39,3.)).r;
     tint*=.64+.36*stain+.18*bloom;
     if(lamp>1.5){
-     float dust=texture(xaPrint,vec3(uv*vec2(.032,.237),3.)).r;
-     tint*=1.-.72*smoothstep(.49,.81,1.-dust*.39-stain*.17-bloom*.44);
-     power*=.83+.17*cos(uv.x*1.65);
-     lampColor=vec3(1.,.47,.108);
+     vec2 wall=vec2(xaUV.x,-xaUV.y);
+     art.rgb=vec3(1.);
+     tint=xaTint.rgb;
+     bedding.x=firedClay(tint,wall,uv,stain,bloom);
+     float uplight=exp(-wall.y*.62);
+     float pool=.5+.5*cos(wall.x*1.86);
+     power*=.73+.18*pool+uplight*(.08+.42*pool);
+     lampColor=vec3(1.04,.49,.138);
     }else{
      float pool=.5+.5*cos(uv.x*.8);
      float height=platformHeight(xaUV);
@@ -545,7 +574,7 @@ export function finish(uniforms){
    if(lamp>2.5&&lamp<3.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   if(dot(xaNormal,xaNormal)>.36)normal=normalize(mix(normal,xaNormal,glazed?.31+.69*distantGlaze:.91));
+   if(dot(xaNormal,xaNormal)>.36)normal=normalize(mix(normal,xaNormal,courses?merge:glazed?.31+.69*distantGlaze:.91));
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);

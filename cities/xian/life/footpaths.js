@@ -216,6 +216,7 @@ export function routes(data,p,radius,hour,extent){
       // A parallel offset on the summit road would put pedestrians on
       // the far side of the guard rail. Use the signed walking trails.
       if(seen.has(f)||f.arc||f.zhongnanProfile||f.type<=16||f.type>20)continue
+      if(f.type===20&&data.wei?.paved.has(f))continue
       const bridge=f.type===20&&f.profile
       if(!bridge&&f.flags&3)continue
       seen.add(f)

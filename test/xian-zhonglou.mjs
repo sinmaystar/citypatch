@@ -167,6 +167,27 @@ for(const z of [137.333,126.92]){
  assert(!data.inside(-90.34,z),'column extends onto the footway')
 }
 assert.ok(data.inside(19,-76),'post office')
+
+const stop=layer.coach
+const gate=(u,v)=>position(stop.frame,u,v)
+const apron=stop.frame.site.y
+for(const [u,v,a,b] of [[0,6,0,.3],[0,.3,0,-2.25],[0,-2.25,2.49,-2.25],
+ [2.49,-2.25,-3.56,-2.25],[-3.56,-2.25,0,-2.25],[0,-2.25,0,6]]){
+ walk(...gate(u,v),...gate(a,b))
+}
+assert.ok(!layer.inside({x:-186.375,z:188.625,y:apron}))
+assert.ok(layer.inside({x:-186.1,z:195.25,y:apron}))
+for(const [u,v] of [[-2,0],[2.53,-3.56],[2.78,3.86],[-2,-4.67],[-2.61,1.03]]){
+ const [x,z]=gate(u,v)
+ assert.ok(data.push({x,z},apron,.32,1.81,.18),'ticket hall obstruction missing at '+[u,v])
+}
+const onDuty=[]
+stop.vendors(onDuty,{x:-186,z:195,y:apron},1)
+assert.equal(onDuty.length,0)
+stop.vendors(onDuty,{x:-186,z:195,y:apron},8)
+assert.equal(onDuty.length,1)
+assert.ok(!data.push({...onDuty[0]},apron,.38,1.81,.18))
+assert.ok(layer.inside(onDuty[0]))
 // Tile evictions can rebuild these meshes at any viewing distance.
 const totals=[],uniforms={},near=[],lamps=[]
 for(const level of [2,1,0,-1,-2]){
@@ -194,6 +215,12 @@ for(const level of [2,1,0,-1,-2]){
  totals.push(total)
 }
 assert.ok(totals.at(-1)<totals[0])
+for(const [u,v] of [[-3,-2],[0,0],[0,3.86],[0,4.11],[0,4.42],[0,4.731]]){
+ const [x,z]=gate(u,v)
+ const ray=new Raycaster(new Vector3(x,apron+.47,z),new Vector3(0,-1,0),.001,.76)
+ const y=ray.intersectObjects(near,false)[0]?.point.y
+ assert.ok(Math.abs(space.ground(x,z,apron+.14)-y)<.009,'ticket hall floor at '+[u,v])
+}
 // A landing can touch the ridge, tiles, an overhanging corner or a fan.
 // Cast from above both storeys so a missing collision cannot hide the mesh.
 for(const [x,z,tolerance=.047] of [

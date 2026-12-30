@@ -79,7 +79,7 @@ function table(m,y,h,w,d){
   book.box(0,y+h+.037,0,.242,.033,.317,P.enamel)
 }
 
-function cases(m,y,h,w,d){
+export function cases(m,y,h,w,d){
   const n=w>1?3:2
   const dx=w/n
   for(let i=0;i<n;i++){

@@ -9,6 +9,7 @@ import {square} from './square.js'
 import {northShops} from './beidajie.js'
 import {paveNorth} from './northPaving.js'
 import {commercialFront} from './commercial.js'
+import {coachOffice,coachStore} from './coach-office.js'
 import {southShops} from './nandajie.js'
 
 const plaza=new Set(['court','lightwell','terrace','diamond','lantern'])
@@ -19,6 +20,8 @@ function street(root,data,sites,level,uniforms,lights){
  batch.lights=lights
  for(const site of sites){
   if(plaza.has(site.id))square(batch,site)
+  else if(site.id==='coachOffice')coachOffice(batch,glass,site)
+  else if(site.id==='coachStore')coachStore(batch,site)
   else if(site.id==='promenade')paveNorth(batch,site)
   else if(site.commercial)commercialFront(batch,glass,site,data)
   else if(northShops.has(site.id))northShops.get(site.id)(batch,glass,site,data)

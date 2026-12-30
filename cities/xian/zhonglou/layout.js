@@ -1,5 +1,6 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
 import {face,position} from '../heritage/layout.js'
+import {installCoachStop} from './coach-stop.js'
 import {installCourt} from './court.js'
 import {northPromenade,onPromenade,walkLevel} from './northWalk.js'
 import {installHotel} from './hotel-floor.js'
@@ -31,6 +32,8 @@ const lots=new Map([
  [-150,-99.5,'cafe',6.6],
  [-149.875,-107.5,'tea',5.1],
  [-122.875,-99.5,'juice',4.6],
+ [-191.125,192.75,'coachOffice',7.08],
+ [-180.75,193,'coachStore',3.9],
  [-371.375,-40.125,'arcade',6.1],
  [-324.875,-82.25,'kiosk',4.5],[-189.5,-26.25,'kiosk',4.5],
  [-237,-22.375,'kiosk',4.3],[-187.125,-64,'ginwa',4.3],
@@ -197,7 +200,7 @@ export function installZhonglou(data){
   if(!tiles.has(id))tiles.set(id,[])
   tiles.get(id).push(site)
  }
- let store,porch,retail,foyer
+ let store,porch,retail,foyer,coach
  for(const f of data.buildings){
   if(!claimsZhonglou(f))continue
   const [id,h,x=f.x,z=f.z,angle=0]=lots.get(key(f.left,f.top))
@@ -208,6 +211,7 @@ export function installZhonglou(data){
   anchor(site)
   if(id==='kaiyuan')store=mall(data,site,trees)
   else if(id==='seasons')retail=installStores(data,site)
+  else if(id==='coachOffice')coach=installCoachStop(data,site,rect)
   else if(id==='hotel'){
    porch=portico(data,site)
    foyer=installHotel(data,site,rect)
@@ -239,9 +243,11 @@ export function installZhonglou(data){
   }
   return false
  }
- return data.zhonglou={tiles,trees,reserve,land:court.land,retail,foyer,paths:[...foyer?.paths??[],...retail?.paths??[],...store?.paths??[]],
- inside(p){return !!(store?.inside(p)||retail?.inside(p)||foyer?.inside(p))},
+ return data.zhonglou={tiles,trees,reserve,land:court.land,retail,foyer,coach,
+ paths:[...coach?.paths??[],...foyer?.paths??[],...retail?.paths??[],...store?.paths??[]],
+ inside(p){return !!(store?.inside(p)||retail?.inside(p)||foyer?.inside(p)||coach?.inside(p))},
  surface(x,z,upTo,y){
+  if(coach&&x> -192&&x< -180&&z>187&&z<200)y=coach.surface(x,z,upTo,y)
   if(x> -114&&x< -103&&z> -213&&z< -173){
    const room=retail?.room(x,z)
    if(room&&room.y<=upTo)return max(y,room.y)

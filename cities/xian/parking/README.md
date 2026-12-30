@@ -59,3 +59,20 @@ estimate for that way and the remaining 538. Individual spaces outside these
 outlines do not imply a larger paved area. Stops, joints and wear are inferred.
 The unpacked ground surface follows the outlines across 256 m tiles. Both
 levels of detail are checked against the area of each original ring.
+
+## The Bell Tower Hotel yard
+
+[Way 401414290](https://www.openstreetmap.org/way/401414290) supplies the
+parking outline. [Node 10820054905](https://www.openstreetmap.org/node/10820054905)
+marks a bus platform at its southwest edge. Its tags do not name a route.
+An [archived opening notice](https://github.com/haowg/sentiments_annotation/blob/d14683a658421d7b98413df4f14057058d61418d/datas/n_xbj.tsv)
+places the airport coach ticket room in the hotel car park. A [local travel
+report](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/听陕西/18526)
+lists the hotel, Xishaomen and the airport in that order.
+
+The game reconstructs that service as a historical scene. The ticket room
+uses the nearest footprint, [way 1290155661](https://www.openstreetmap.org/way/1290155661).
+The adjoining service building follows [way 1290155467](https://www.openstreetmap.org/way/1290155467).
+Both ways are simply tagged as buildings. Their assignment, heights, windows,
+doorway, furniture, signs and staff are inferred. The public counter is
+scenery. There is no live airport schedule or ticket sale here.

@@ -1,5 +1,6 @@
 import {contains,closest} from '../../../src/engine/survey/data.js'
 import {landUse,revise,neighbourhoodHeight} from './profile.js'
+import {xianghuwan} from '../chanba/skyline.js'
 import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
@@ -209,7 +210,7 @@ export function fitInfill(data,f){
 export function estimateBlocks(data,reserved,apply){
   function set(f,m,match){
     const mean=match===undefined&&m.area>330&&m.width>10?data.blockHeight?.(f.x,f.z):0
-    const h=match??revise(f,m,estimate(f,m,mean))
+    const h=xianghuwan(f)??match??revise(f,m,estimate(f,m,mean))
     apply(f,m,round(h*10)/10)
   }
   const plan=housing(data.blockHeight)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {laneCount} from '../../cities/xian/transit/signals.js'
+import {xianghuwan} from '../../cities/xian/chanba/skyline.js'
 import {guangyunSpan} from '../../cities/xian/chanba/guangyun.js'
 
 const {abs,cos,sin,hypot}=Math
@@ -23,7 +24,32 @@ function cross(data,f){
   return samples
 }
 
+function skyline(data){
+  const c=cos(.9475),s=sin(.9475),cp=cos(.033),sp=sin(.033)
+  const roofs=[],focal=480/Math.tan(Math.PI/9)
+  // Projection uses the rendered footprint, including any trims at road edges.
+  for(const original of data.buildings){
+    const height=xianghuwan(original)
+    if(height===undefined)continue
+    assert.equal(xianghuwan({...original,flags:original.flags|4}),undefined)
+    assert.equal(xianghuwan({...original,bot:1}),undefined)
+    const tile=data.tile(original.x,original.z)
+    const f=tile.buildings.find(b=>hypot(b.x-original.x,b.z-original.z)<.25)
+    assert.ok(f&&abs(f.h-height)<.051)
+    const x=f.x-9047.15,z=f.z+6586.54,y=data.base(f)+f.h-395.61
+    const along=x*s-z*c,scale=focal/(along*cp+y*sp)
+    roofs.push([640+scale*(x*c+z*s),480+scale*(along*sp-y*cp)])
+  }
+  roofs.sort((a,b)=>a[0]-b[0])
+  assert.equal(roofs.length,19)
+  // The first five roofs form a shorter group to the left of a notch.
+  assert.ok(roofs[0][0]>25&&roofs[4][0]<86&&roofs[5][0]>104)
+  assert.ok(roofs.at(-1)[0]>330&&roofs.at(-1)[0]<342)
+  for(const [,y] of roofs)assert.ok(y>483&&y<497)
+}
+
 export function bahe(data,cluster,below){
+  skyline(data)
   const spans=[...data.chanba.tiles.values()].flat().filter(p=>p.kind==='guangyun')
   assert.equal(spans.length,3)
   let tested=0,over=0,beams=0

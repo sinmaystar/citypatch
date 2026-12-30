@@ -3,6 +3,7 @@ import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {Survey,index,key} from '../src/engine/survey/data.js'
 import {storefront} from '../cities/xian/blocks/fronts.js'
 import {BAY} from '../cities/xian/blocks/atlas.js'
+import {WINDSCREEN} from '../cities/xian/blocks/glass.js'
 import {Shell} from '../cities/xian/blocks/mesh.js'
 import {refineWing} from '../cities/xian/blocks/layout.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
@@ -125,6 +126,24 @@ for(const compact of [true,false]){
     const ray=new Raycaster(below,new Vector3(side,0,0),0,.46)
     const support=ray.intersectObject(root)[0]
     assert.ok(support&&support.distance>.12,'Missing condenser bracket')
+  }
+}
+
+// Sight through an ajar casement on each long wall. Both the outside
+// and the side facing the recess should reflect light.
+for(const reverse of [false,true])for(const compact of [false,true]){
+  const data=estate(3286,2755,30.4,18.9,reverse,14)
+  const root=nearFlats(data,compact)
+  const {top,bottom}=data.buildings[0]
+  const windows=[[3286.5,415.15,top,-1],[3285.53,415.15,bottom,1]]
+  if(!compact)windows.push([3295.75,424.65,top,-1])
+  for(const [x,y,z,side] of windows){
+    for(const [offset,direction] of [[.78,-side],[.03,side]]){
+      const pos=new Vector3(x,y,z+side*offset)
+      const hit=new Raycaster(pos,new Vector3(0,0,direction),0,.67).intersectObject(root)[0]
+      assert.ok(hit&&hit.distance>.07,'Missing angled timber casement')
+      assert.equal(hit.object.geometry.attributes.coat.getW(hit.face.a),WINDSCREEN)
+    }
   }
 }
 

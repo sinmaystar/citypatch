@@ -5,6 +5,27 @@ import {openings} from './rooms.js'
 const cut=({x,y,w,h})=>`vec4(${x-2}.,${y-2}.,${x+w+2}.,${y+h+2}.)`
 
 export const reveals=/* glsl */`
+  float windowPattern(int code,vec2 id,float row,float column,float roll,inout bool flip){
+    // A step to the next bay or floor increases its shift by 0 or 1.
+    // With zero increment the pattern changes parity. With one, both
+    // neighbours sample the same pair and their slots differ by two.
+    vec2 shift=floor((id+vec2(column,row))*vec2(.414,.382));
+    float pair=step(.5,sampleBay(id-shift));
+    float decor=mod(id.x+id.y+shift.x+shift.y+2.*pair,4.);
+    if(code==${BAY.barred}||code==${BAY.lane}){
+      // On the ground floor only slots 0–4 have room for a grille.
+      if(compact||id.y!=0.||decor==0.)decor+=step(.5,roll)*4.;
+      if(code==${BAY.barred}&&id.y>0.){
+        if(mod(id.x+id.y*${openings.barred.stagger}.,${openings.barred.spacing}.)==0.){
+          decor=0.;
+          flip=mod(id.y,2.)>0.;
+        }else if(decor==0.)decor=4.;
+      }
+    }
+    if(code==${BAY.apartment})decor+=step(.56,column)*4.;
+    return decor;
+  }
+
   // A single anisotropic lookup spanning opposite UV directions can
   // leave dotted seams at bay boundaries, even with explicit gradients.
   vec4 panel(vec2 uv,float layer,bool flip,vec2 dx,vec2 dy){

@@ -23,12 +23,12 @@ const wall=`
   uniform highp sampler2DArray xaBays;
   uniform sampler2D xaRock,xaSky,xaSign,xaTitle;
 
-  ${reveals}
   float sampleBay(vec2 p){
     vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
     h+=dot(h,h.yzx+33.33);
     return fract((h.x+h.y)*h.z);
   }
+  ${reveals}
   // Stay within the live 512 m half-width even before a roof-field
   // refresh (148 m drift + 222 m to the glass + 102 m along the ray).
   vec2 acrossStreet(vec3 r,vec3 n,float cosine,float level){
@@ -157,24 +157,24 @@ const shading=`
     vec2 id=floor(uv);
     float roll=sampleBay(id);
     float variation=sampleBay(id+vec2(17.126,20.785));
-    float row=sampleBay(vec2(floor(uv.x*.045),id.y+8.4));
+    float row=sampleBay(vec2(code<=${BAY.utility}?0.:floor(uv.x*.045),id.y+8.4));
     float column=sampleBay(vec2(id.x,3.43));
     if(code==${BAY.apartment}&&column<.21)code=${BAY.utility};
     float layer=code<${varied}?float(code*4)+floor(roll*4.):float(code+${3*varied});
     if(code>=${BAY.retail}&&code<${varied})layer=float(code*4)+mod(id.x,4.);
-    layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
+    layer+=${4*homes}.;
     bool casement=code==${BAY.barred}||code==${BAY.lane};
-    if(casement&&id.y==0.&&!compact)layer=float(code*8)+floor(roll*5.);
     if(code==${BAY.loggia}||code==${BAY.enclosed}){
       // A golden-angle step with less than one slot of jitter keeps the
       // same laundry or plant arrangement off the next two storeys.
       float decor=fract(column+id.y*.381966+roll*.08);
       layer=float(code*8)+floor(decor*8.);
     }
-    if(code==${BAY.apartment}){
-      layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
-    }
     bool flip=(casement||code==${BAY.loggia}||code==${BAY.enclosed})&&variation>.5;
+    if(casement||code==${BAY.apartment}||code==${BAY.utility}){
+      float decor=windowPattern(code,id,row,column,roll,flip);
+      layer=(code==${BAY.utility}?${BAY.utility*4+4*homes}.:float(code*8))+decor;
+    }
     vec4 paint=bayPaint(code,uv,layer,flip,dx,dy,n,ray);
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));
     float glass=paint.a;

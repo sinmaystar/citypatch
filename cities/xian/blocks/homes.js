@@ -120,7 +120,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   if(detail.close&&w>3.16){
     stacks=[]
     detail.local(edge.x+edge.c*w*.5,base,edge.z+edge.s*w*.5,fitHomes,
-      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,shijia,stacks,compact:detail.compact,sunny,blank,lane,upper,rim})
+      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,phase,wall,shijia,stacks,compact:detail.compact,sunny,blank,lane,upper,rim})
   }
   if(count<=1)return
   if(shijia)return shijiaWall(shell,m.shijia,levels,detail,start,podium,phase,stack)

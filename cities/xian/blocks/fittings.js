@@ -1,5 +1,5 @@
 import {BAY} from './atlas.js'
-import {LAMP,PAINT} from './glass.js'
+import {LAMP,PAINT,WINDSCREEN} from './glass.js'
 import {point} from './mesh.js'
 import {seed} from './layout.js'
 import {openings} from './rooms.js'
@@ -101,6 +101,32 @@ function upright(shell,e,x,b,h,d){
   shell.face(...cap,null,PAINT,rail)
 }
 
+// Outward-opening timber leaf on an upper floor. The wall opening and
+// its hinge share the window painter’s transom and reflected handedness.
+function casement(shell,e,u,y,pitch,step,k,r){
+  const {w,h,y:head}=openings.barred
+  const side=k%2?-1:1
+  const hinge=u+side*(w*.5-2)*pitch/256
+  const width=(w*.5-4)*pitch/256
+  const sill=y+step*(1-(head+h-2)/256)
+  const top=y+step*(1-(head+h*openings.barred.transom+4)/256)
+  const angle=.68+r*.72
+  const along=-side*Math.cos(angle),out=Math.sin(angle)
+  const [x,,z]=point(e,hinge,0,0)
+  const c=e.c*along-e.s*out,s=e.s*along+e.c*out
+  const face={x,z,c,s}
+  const timber=r<.55?0x704c35:0x594737
+  shell.box(face,0,width,sill,top,-.019,.019,timber)
+  const pane=r<.3?0x293432:0x343738
+  for(const sign of [1,-1]){
+    const edge=sign>0?face:{x,z,c:-c,s:-s}
+    const a=sign>0?.041:.041-width,b=sign>0?width-.041:-.041
+    shell.panel(edge,a,b,sill+.048,top-.047,.027,WINDSCREEN,pane)
+    const bar=sill+(top-sill)*.47
+    shell.panel(edge,a,b,bar,bar+.034,.034,PAINT,timber)
+  }
+}
+
 function awning(shell,e,u,y,w,r){
   const ink=pick(shades,r)
   const a=point(e,u-w,y,.58),b=point(e,u+w,y,.58)
@@ -174,7 +200,7 @@ function shaft(shell,e,levels,col,u){
 }
 
 export function fitHomes(shell,item){
-  const {edge:e,levels,tower,n,pitch,doors,podium,trim,front,wall,stacks,compact,sunny,blank}=item
+  const {edge:e,levels,tower,n,pitch,doors,podium,trim,front,phase,wall,stacks,compact,sunny,blank}=item
   const {base,first,top,count}=levels
   const step=(top-first)/max(1,count-1)
   const start=first+(podium-1)*step
@@ -215,6 +241,10 @@ export function fitHomes(shell,item){
         const k=tower&&j>=4?4+floor((j-4+r)*(count-4)/(limit-4)):j
         const q=seed(e.x+u,e.z+k*19)
         const y=first+(k-1)*step
+        const {stagger,spacing}=openings.barred
+        if(kind===BAY.barred&&(phase+i+k*stagger)%spacing===0){
+          casement(shell,e,u,y,pitch,step,k,q)
+        }
         if(q<chance&&step>(tower?2.94:2.57))air(shell,e,u+shift,y+.102,q/chance,compact||k>=5,stack?.d)
         else if(!tower&&!compact&&q>.89)awning(shell,e,u,y+step*.88,pitch*(wall===BAY.barred?.32:.395),q*9%1)
       }

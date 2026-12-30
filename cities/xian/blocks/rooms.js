@@ -9,7 +9,7 @@ const pots=['#744938','#a68779','#d2c1a5','#7b8282','#472f24']
 // The shader and street fittings use the same opening as the painter.
 // y is measured from the ceiling in a 256-unit storey.
 export const openings={
-  barred:{x:70,y:35,w:116,h:145,panes:2},
+  barred:{x:80,y:35,w:96,h:150,panes:2,transom:.30,spacing:12,stagger:5},
   lane:{x:48,y:48,w:160,h:131,panes:3},
   utility:{x:76,y:44,w:104,h:118,panes:2},
   apartment:{x:42,y:35,w:172,h:156,panes:3},
@@ -50,12 +50,12 @@ function clothes({rect,ramp,random},x,y,count){
 
 function window(t,x,y,w,h,panes,modern,variant,brick=false){
   const {rect,ramp,frame,shadow,random}=t
-  const metal=brick&&variant!==2&&variant!==6?'#714c34':modern?'#c1c5c5':variant===4?'#494849':'#cecfca'
+  const metal=brick&&variant!==2&&variant!==6?'#825738':modern?'#c1c5c5':variant===4?'#494849':'#cecfca'
   const tint=fabrics[Math.floor(random()*fabrics.length)]
   const pitch=w/panes
   rect(x-5,y-4,w+10,h+9,'#afa79d')
   ramp(x-3,y-3,w+6,h+6,'#282626','#77716b')
-  ramp(x,y,w,h,brick?'#464340':modern?'#75828a':'#607079',brick?'#211c19':modern?'#373b42':'#282b2e',false,true)
+  ramp(x,y,w,h,brick?'#585249':modern?'#75828a':'#607079',brick?'#303030':modern?'#373b42':'#282b2e',false,true)
   rect(x+11,y,w*.28,h,'#1e242843')
   if(variant===3||variant===7){
     const width=x+w*.57
@@ -85,18 +85,34 @@ function window(t,x,y,w,h,panes,modern,variant,brick=false){
   rect(x,y,w,h,brick?'#39230a42':'#57708025')
   shadow(x,y,w,h*(brick?.38:.23),0)
   ramp(x,y,w*.11,h,'#14181755','#14181700',true)
-  const v=y+h*(modern?.74:.238)
+  const v=y+h*(modern?.74:brick?openings.barred.transom:.238)
+  if(brick){
+    rect(x,y,w,v-y,variant%3===0?'#c4b8a13d':'#91a4902c')
+    ramp(x+3,y+2,w-6,4,'#241d196b','#281e1300')
+  }
   for(let i=1;i<panes;i++){
     const u=x+pitch*i
+    ramp(u+1,y,4,h,'#1815106b','#211c1500',true)
     rect(u-2.5,y,5,h,'#252827',false)
     rect(u-1.6,y,3.2,h,metal)
     rect(u-1.6,y,.85,h,brick?'#b39877':'#f3f0e8')
     if(i===1&&(variant===1||!modern&&variant===4||brick&&variant===0)){
-      const a=u+pitch*(brick?.91:variant===1?.59:.34)
+      const screen=brick&&variant===0
+      const a=u+pitch*(screen?.91:variant===1?.59:.34)
       const start=modern?y:v,end=modern?v:y+h
-      rect(u+2,start,a-u-2,end-start,'#1c1815f5',false)
+      // A screen behind the open timber leaf transmits the room light.
+      // The edges and latch stay opaque.
+      const shade=screen?'#79664c':brick?'#483d32':'#33383c'
+      ramp(u+2,start,a-u-2,end-start,screen?'#372d22':'#211d19',shade,false,screen)
+      ramp(u+2,start,a-u-2,end-start,'#20181588','#372d2711',true)
       rect(a,start,3,end-start,metal,false)
       rect(a+3,start,1,end-start,'#282b2a',false)
+      rect(a+.4,start,1,end-start,brick?'#b39877':'#f0eadf')
+      if(!screen){
+        const mid=(start+end)*.5
+        rect(a-2,mid-1.5,5,3,'#403d37',false)
+        rect(a-1,mid-1,1.5,8,'#aca69b',false)
+      }
     }
   }
   frame(x+w*.5,y+h*.5,w,h,metal,5)
@@ -104,6 +120,12 @@ function window(t,x,y,w,h,panes,modern,variant,brick=false){
   rect(x,v,w,5,'#3e4140',false)
   rect(x,v+1,w,3,metal)
   rect(x,v+1,w,1.15,brick?'#b39877':'#f0eadf')
+  if(brick){
+    for(const u of [x,x+w-2]){
+      rect(u,y,1.1,h,'#eed5aa73')
+      for(const a of [v+12,y+h-21])rect(u-1.1,a,4,7,'#57483b',false)
+    }
+  }
 }
 
 function cage(t,x,y,w,h){

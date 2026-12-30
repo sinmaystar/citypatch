@@ -93,12 +93,12 @@ export const brickBond=`
   // Raking light catches the horizontal lip of a bed joint. Filter the
   // two sides together once a course is less than two pixels high.
   if(style==6.||style==32.||style==24.){
-   float contrast=1.-smoothstep(.037,.077,span.y);
+   float contrast=1.-smoothstep(.046,.091,span.y);
    float joints=seam(dist,span,joint+.0027).y;
    float lipLight=sign(pos.y-.5)*lip.y*(.231+.096*rough);
-   material*=1.+(lipLight-.446*joints)*contrast;
+   material*=1.+(lipLight-.494*joints)*contrast;
    // Salt collects in patches, but only some beds turn white.
-   speck=mix(1.,speck,.661);
+   speck=mix(1.,speck,.797);
    wash=mix(.898,wash,.684);
   }
   vec2 slopeST=sign(.5-pos)*max(vec2(0.),lip)*.862;

@@ -70,6 +70,8 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const a=w/2,b=d/2
  const run=crown?b:min(3.02,b-.38)
  const hip=crown?.56:1
+ const blue=frame.south&&frame.role==='archers'
+ const fascia=blue?paint(0x49516b,8,.75):timber
  const tileX=paint(0x515459,horizontal?3:4,.17)
  const tileZ=paint(0x515459,horizontal?4:3,.17)
  const rows=k.fine?4:2
@@ -85,7 +87,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const at=t=>crown?t<.5?2*t*hip:hip+2*(t-.5)*(1-hip):t
  for(const s of [-1,1])for(const end of [false,true]){
   const q=(u,t,offset=0)=>point(u,t,s,end,offset)
-  const rafters=paint(0x58332c,end===horizontal?15:14,.57)
+  const rafters=paint(blue?0x44516e:0x58332c,end===horizontal?15:14,.57)
   const columns=end||k.level<0?count:count+2,len=end?d:w
   for(let i=0;i<columns;i++){
    const u=2*i/columns-1,v=2*(i+1)/columns-1
@@ -100,7 +102,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
     continue
    }
    k.face(tile,l,r,lower(r,.19),lower(l,.19))
-   k.face(timber,lower(l,.19),lower(r,.19),lower(r,.34),lower(l,.34))
+   k.face(fascia,lower(l,.19),lower(r,.19),lower(r,.34),lower(l,.34))
    k.face(lamp,lower(l,.34),lower(r,.34),lower(r,.405),lower(l,.405))
    const inside=x=>end?p(s*(a-2.17),y-.225,x*(b-2.17)):p(x*(a-2.17),y-.225,s*(b-2.17))
    k.face(rafters,lower(l,.405),lower(r,.405),inside(v),inside(u))

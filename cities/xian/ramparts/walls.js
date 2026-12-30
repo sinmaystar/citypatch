@@ -192,14 +192,16 @@ function vault(k,data,{points,arch}){
  const band=min(.929,(arch.halfPier??1)-.038)
  const rings=round(band/.31)
  const step=k.near?.032:0
+ const start=arch.joinsStart?0:-step,end=arch.joinsEnd?frontFace:frontFace+step
  let arc=0
  for(let i=0;i<count;i++){
   const A=PI*i/count,B=PI*(i+1)/count
   const pt=(angle,z,thickness=0)=>q((r+thickness)*cos(angle),sill+(rise+thickness)*sin(angle),z)
   const next=arc+hypot(r*(cos(B)-cos(A)),rise*(sin(B)-sin(A)))
   const distance=[arc,next,next,arc]
-  k.face(lining,pt(A,-step),pt(B,-step),pt(B,frontFace+step),pt(A,frontFace+step),.83,[0,0,1,1],distance)
+  k.face(lining,pt(A,start),pt(B,start),pt(B,end),pt(A,end),.83,[0,0,1,1],distance)
   for(const front of [0,frontFace]){
+   if(front===0?arch.joinsStart:arch.joinsEnd)continue
    const ext=front===0?-1:1
    const cap=front>0?inset:0
    k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front),1,
@@ -224,7 +226,7 @@ function vault(k,data,{points,arch}){
  }
  if(arch.court){
   pavement(k,data,points,paint(0x6f6659,2,.23),.105)
-  if(k.near)for(const dir of [-1,1]){
+  if(k.near&&!arch.joinsStart)for(const dir of [-1,1]){
    const x=dir*(r-.112)
    k.face(wood,q(x,-12,.9),q(x,-12,3.4),q(x,sill,3.4),q(x,sill,.9),.47)
    if(k.fine)for(let i=0;i<6;i++)for(let j=0;j<5;j++){

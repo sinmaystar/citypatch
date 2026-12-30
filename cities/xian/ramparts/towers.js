@@ -1,3 +1,4 @@
+import {yongning} from './arrow.js'
 import {paint} from './materials.js'
 import {angleHouse} from './angle-house.js'
 import {roof} from './roofs.js'
@@ -10,8 +11,8 @@ const bracket=paint(0x35536d,8,.85),blue=paint(0x2d4363,8,.91)
 const trim=paint(0x957548,10,1.26),inlay=paint(0x538070,8,.73)
 const glass=paint(0x221e20,0,.29),screen=paint(0x432925,0,.51),light=paint(0x392c2c,0,-.225)
 const recess=0x231e1c
-const chalk=paint(0xd7d1cc,32,.942),washed=paint(0xbebabe,32,.773)
-const lintel=paint(0x813b39,8,.824),shutterWood=paint(0x372129,8,.061)
+const chalk=paint(0xccc6bc,33),washed=paint(0xbebabe,32,.773)
+const lintel=paint(0x813b39,8,.824),shutterWood=paint(0x735b62,8,.043)
 
 function facade(frame,s,end,v){
  const {k,p,box}=frame
@@ -65,7 +66,8 @@ function studdedDoor(wall,x,y,w,h){
  }
 }
 
-function cornice(wall,w,y,bays,projection,crown){
+function cornice(wall,w,y,bays,projection,crown,restored=false){
+ const stripe=restored?paint(0x486080,8,.73):inlay
  const {k,block,panel,q}=wall
  const ext=projection*1.1
  block(blue,0,y-.52,projection*.6,w+.38,.59,projection+.32)
@@ -73,7 +75,7 @@ function cornice(wall,w,y,bays,projection,crown){
  block(trim,0,y-.78,projection*.74,w+.59,.054,projection+.41)
  if(crown){
   block(bracket,0,y-1.075,projection*.682,w+.21,.541,projection+.419)
-  block(inlay,0,y-1.326,projection*.69,w+.36,.073,projection+.477)
+  block(stripe,0,y-1.326,projection*.69,w+.36,.073,projection+.477)
  }
  if(!k.fine)return
  function arm(x,h,r,d,tone){
@@ -84,7 +86,7 @@ function cornice(wall,w,y,bays,projection,crown){
  }
  for(let j=0;j<=bays;j++){
   const x=(j/bays-.5)*w
-  block(inlay,x,y-.533,ext+.164,.323,.446,.424)
+  block(stripe,x,y-.533,ext+.164,.323,.446,.424)
   arm(x,y-.374,.405,.457,bracket)
   arm(x,y-.217,.591,.594,posts)
   panel(trim,x-.104,x+.104,y-.459,y-.317,ext+.538)
@@ -96,14 +98,14 @@ function cornice(wall,w,y,bays,projection,crown){
   const a=x+.34,b=x+w/bays-.34,m=(a+b)/2
   panel(bracket,a,b,y-.688,y-.388,ext+.177)
   panel(trim,a,b,y-.594,y-.556,ext+.184)
-  panel(inlay,m-.22,m+.22,y-.648,y-.446,ext+.191)
+  panel(stripe,m-.22,m+.22,y-.648,y-.446,ext+.191)
   if(crown){
    const pt=(u,v,d=0)=>q(m+u,y-1.06+v,ext+.286+d)
    k.face(blue,pt(-1.12,0),pt(0,.214),pt(1.12,0),pt(0,-.214))
    k.face(trim,pt(-.189,0,.011),pt(0,.123,.011),pt(.189,0,.011),pt(0,-.123,.011))
    for(const s of [-1,1]){
     const u=m+s*.65
-    panel(inlay,u-.123,u+.123,y-1.082,y-1.011,ext+.3)
+    panel(stripe,u-.123,u+.123,y-1.082,y-1.011,ext+.3)
    }
   }
  }
@@ -180,7 +182,7 @@ function shutter({k,panel,block},u,step,upper,south=false){
  const edge=paint(south?0xc4a27b:0x655447,11,.241)
  const beam=paint(0x403633,8,.256)
  const height=south?1.48:upper?1.51:1.818
- const mid=south?(upper?11.94:7.44):(upper?11.12:6.43)
+ const mid=south?(upper?11.456:7.44):(upper?11.12:6.43)
  const a=u-step*.5,b=u+step*.5,l=a+.149,r=b-.149
  const y=mid-height*.5,h=mid+height*.5
  panel(beam,a,b,y-.61,h+.33,.101)
@@ -228,7 +230,7 @@ function rearGallery(wall,w,top,south){
  const wood=south?posts:paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
  const span=w-.69,n=south?12:13,step=span/n
  const left=-span/2,right=span/2
- const eaves=south?[4.58,10.36,top]:[4.23,8.94,top]
+ const eaves=south?[4.58,9.916,top]:[4.23,8.94,top]
  for(const y of eaves){
   cornice(wall,span,y,n,.54,true)
   k.shadow(q(left,y-1.351,.314),q(right,y-1.351,.314),
@@ -264,7 +266,7 @@ function rearGallery(wall,w,top,south){
    }
   }
  }
- if(south)return yongning(wall,span,n,top)
+ if(south)return yongningGallery(wall,span,n,top)
  for(let i=0;i<=n;i++){
   const x=left+i*step
   block(wood,x,1.82,.208,.32,3.62,.458)
@@ -281,29 +283,29 @@ function rearGallery(wall,w,top,south){
 
 // Seen across the court from the south gatehouse. The two centre bays
 // divide into three, directly over the door. The rear has no name board.
-function yongning(wall,span,n,top){
+function yongningGallery(wall,span,n,top){
  const {k,block,panel}=wall
  const step=span/n,half=span/2
  const lacquer=paint(0x8f3e34,11,.473)
  const azure=paint(0x274b78,8,.741)
  panel(doors,-half,half,4.62,top-1.34,.024)
- panel(azure,-half,half,12.96,top-1.34,.172)
+ panel(azure,-half,half,12.466,top-1.34,.172)
  panel(screen,-half,half,5.21,6.23,.087)
  block(lacquer,0,6.27,.217,span+.31,.584,.426)
  block(doors,0,8.32,.216,span+.17,.207,.44)
- block(blue,0,13.19,.196,span,.37,.352)
+ block(blue,0,12.706,.196,span,.37,.352)
  for(const offset of [-3.5,0,3.5])studdedDoor(wall,offset*step,.47,step*.79,2.69)
  const bay=(x,w)=>{
   shutter(wall,x,w,false,true)
   shutter(wall,x,w,true,true)
   block(lacquer,x-w/2,7.68,.236,.24,2.31,.35)
-  block(lacquer,x-w/2,11.91,.236,.219,1.84,.316)
+  block(lacquer,x-w/2,11.426,.236,.219,1.84,.316)
   if(!k.near)return
   const r=w*.463
-  panel(inlay,x-r,x+r,13.29,13.36,.39)
-  panel(bracket,x-r,x+r,13.47,14.56,.219)
-  panel(azure,x-r+.13,x+r-.13,13.58,14.45,.233)
-  panel(trim,x-.176,x+.176,13.94,14.054,.267)
+  panel(inlay,x-r,x+r,12.806,12.876,.39)
+  panel(bracket,x-r,x+r,12.986,14.076,.219)
+  panel(azure,x-r+.13,x+r-.13,13.096,13.966,.233)
+  panel(trim,x-.176,x+.176,13.456,13.57,.267)
  }
  for(let i=0;i<=n;i++){
   const u=i*step-half
@@ -313,7 +315,7 @@ function yongning(wall,span,n,top){
  }
  for(let i=-1;i<=1;i++)bay(i*step*2/3,step*2/3)
  block(lacquer,half,7.68,.236,.24,2.31,.35)
- block(lacquer,half,11.91,.236,.219,1.84,.316)
+ block(lacquer,half,11.426,.236,.219,1.84,.316)
 }
 
 // On the oblique approach along the curtain the brick cheeks hide the
@@ -338,7 +340,7 @@ function apertureRun(width,top,south,outer,end){
  const spacing=width/(count+.476)
  if(south&&!outer)return {
   count,spacing:end?spacing:width/13,first:end?1:0,rows:4,
-  sill:2.282,pitch:2.697,size:1.462,half:.646,rail:.932
+  sill:2.233,pitch:2.677,size:1.472,half:.678,rail:.932
  }
  if(south)return {
   count,spacing:end?spacing:width/6.83,first:0,rows:2,
@@ -356,9 +358,10 @@ function battery(frame,w,d,h,outer,side){
  // Yongning’s steep hip remains visible above the eave from ground
  // level in the inner court. Keep the other archers’ towers shallower.
  const south=side==='S'
- const facing=south?(outer?washed:chalk):brick
- const fall=outer?4.314:south?7.46:5.22
+ const fall=outer?4.314:south?5.27:5.22
  const top=h-fall
+ const restored=south&&!outer
+ const facing=restored?{...chalk,eave:frame.p(0,top,0)}:south?washed:brick
  const hollow=k.fine&&!outer
  if(hollow){
   const {p}=frame
@@ -376,10 +379,12 @@ function battery(frame,w,d,h,outer,side){
   // At Yongning the front shows four rows of twelve shutters. Each
   // side has only the upper three rows, with three openings apiece.
   const {count,spacing,first,rows,sill,pitch,size,half,rail}=apertureRun(width,top,south,outer,end)
-  cornice(wall,width,top,count,.37,south)
+  cornice(wall,width,top,count,.37,south,restored)
   const l=width*.5
-  const falloff=top-(south?outer?6.14:8.763:2.71)
-  k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,falloff,.197),q(-l,falloff,.197),.69)
+  if(!restored){
+   const falloff=top-(south?6.14:2.71)
+   k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,falloff,.197),q(-l,falloff,.197),.69)
+  }
   const recessed=hollow&&(end||s>0)
   let base=0
   for(let j=first;j<rows;j++){
@@ -395,7 +400,7 @@ function battery(frame,w,d,h,outer,side){
    for(let i=0;i<count;i++){
     const u=(i-(count-1)/2)*spacing
     if(outer||s<0&&!end)lattice(wall,u,y,spacing*(south?.39:.484),size,!outer)
-    else if(!recessed)panel(recess,u-half,u+half,y,base,.032)
+    else if(!recessed)panel(restored?shutterWood:recess,u-half,u+half,y,base,.032)
     else{
      panel(facing,start,u-half,y,base,0)
      embrasure(wall,u-half,u+half,y,base,facing,south)
@@ -406,7 +411,8 @@ function battery(frame,w,d,h,outer,side){
   }
   if(recessed)panel(facing,-l,l,base,top,0)
  }
- roof(frame,w+3.6,d+3.7,top,outer?3.64:fall-.94,outer?.94:1.09,true)
+ if(restored)roof(frame,w+2*yongning.gable,d+2*yongning.eave,top,fall-.38,1.091,true)
+ else roof(frame,w+3.6,d+3.7,top,outer?3.64:fall-.94,outer?.94:1.09,true)
 }
 
 function booth(frame,w,d){
@@ -432,7 +438,7 @@ export function tower(k,{center,side,role,w,d,h}){
  const yaw=atan2(uz,ux)
  const p=(u,v,t)=>[x+ux*u-uz*t,y+v,z+uz*u+ux*t]
  const box=(tone,u,v,t,w,h,d)=>k.box(tone,...p(u,v,t),w,h,d,yaw)
- const frame={k,p,box,role,horizontal:!!ux}
+ const frame={k,p,box,role,horizontal:!!ux,south:side==='S'}
  box(limestone,0,.224,0,w+.115,.509,d+.115)
  if(k.near){
   for(const s of [-1,1]){

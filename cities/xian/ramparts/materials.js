@@ -1,3 +1,4 @@
+import {yongning} from './arrow.js'
 import * as T from 'three'
 import {CityKit,random,mesh} from '../../../src/models/structures/kit.js'
 import {courtInlay} from './inlay.js'
@@ -92,6 +93,8 @@ function material(uniforms){
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
+   bool battery=style==33.;
+   if(battery)style=32.;
    bool square=style==29.;
    if(square)style=16.;
    bool vault=style==25.;
@@ -102,6 +105,7 @@ function material(uniforms){
    // The vault and its radial facing use the glow channel for
    // running distance. The jamb uses height from the spring line.
    float light=(vault||underpass&&style==1.)?.054:ring?.147:coat.y;
+   if(battery)light=.988;
    if(style==26.||style==27.)light=.153;
    if(style==28.)light=0.;
    float grain=1.;
@@ -153,7 +157,27 @@ function material(uniforms){
     // On the older curtain preserve the warm sunlit face and cool shadow.
     float direct=sgDirect*(1.-sgNight);
     float sunlit=smoothstep(.004,.37,dot(n,sgLightDir));
-    if(style==32.)outgoingLight+=reflectedLight.indirectDiffuse*(.324+.287*sunlit)*direct;
+    if(style==32.){
+     outgoingLight+=reflectedLight.indirectDiffuse*(.324+.287*sunlit)*direct;
+     if(battery){
+      // The deep overhang excludes part of the warm courtyard bounce.
+      // Project its edge down the wall with the sun. Use the full face
+      // normal so the mortar relief does not break the shadow line.
+      vec3 plane=normalize(cross(dFdx(site),dFdy(site)));
+      float incidence=dot(plane,sgLightDir);
+      bool endFace=abs(plane.x)>.81;
+      float reach=endFace?${yongning.gable}:${yongning.eave};
+      float halfSpan=endFace?${yongning.depth*.5+yongning.eave}:${yongning.width*.5+yongning.gable};
+      float across=endFace?sgLightDir.z:sgLightDir.x;
+      float contact=coat.y+across*max(0.,coat.z-.405)/max(.08,sgLightDir.y);
+      float drop=.405+reach*sgLightDir.y/max(.105,incidence);
+      float shade=(1.-smoothstep(drop-.38,drop+.38,coat.z))*smoothstep(.01,.142,incidence);
+      shade*=1.-smoothstep(halfSpan-.27,halfSpan+.27,abs(contact));
+      float shelter=1.-smoothstep(.4,3.8,coat.z);
+      outgoingLight*=mix(vec3(1.),vec3(.603,.724,.782),direct*shade);
+      outgoingLight*=1.-.112*shelter*direct;
+     }
+    }
     else{
      vec3 tint=mix(vec3(.418,.513,.657),vec3(1.364,1.329,1.305),sunlit);
      outgoingLight*=mix(vec3(1.),tint,direct);
@@ -364,6 +388,14 @@ export class Stonework extends CityKit{
   const t=typeof tone==='number'?null:tone
   super.face(t?.color??tone,a,b,c,d,shade)
   const style=t?.style??0,glow=t?.glow??0
+  // On the arrow tower finish.yz locate a brick relative to the
+  // centre of the roof edge, horizontally and below the overhang.
+  if(t?.eave){
+   const points=d?[a,b,c,d]:[a,b,c]
+   const axis=a[0]===b[0]&&a[0]===c[0]?2:0
+   along=points.map(p=>p[axis]-t.eave[axis])
+   freedom=points.map(p=>t.eave[1]-p[1])
+  }
   for(let j=0;j<(d?4:3);j++)this.finish.push(style,along?along[j]:glow,freedom?freedom[j]:+(j<2))
  }
  glow(p,radius,r=.35,g=.13,b=.027){

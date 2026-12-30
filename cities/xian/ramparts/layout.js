@@ -2,6 +2,7 @@
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
+import {yongning} from './arrow.js'
 import {southwest,stairHead,citySteps} from './southwest.js'
 import {screen} from './drum.js'
 import {approach} from './bridge.js'
@@ -125,36 +126,47 @@ function masonry(data){
  // Slabs descend along a single axis. Keep the same height function for
  // walking, the collision lid and the mesh even at a tile or mitre seam.
  function slab(points,kind='wall',arch=null){
-  const [a,b,c]=points
-  const axis=abs(b[0]-a[0])>abs(b[2]-a[2])?0:2
-  const slope=(b[1]-a[1])/(b[axis]-a[axis])
-  const top=max(a[1],b[1]),base=min(a[1],b[1])-height
+  const [a,b,c,d]=points
+  // On the covered side passages the walk slopes along the vault,
+  // perpendicular to its span. Keep the bend in the lid and soffit
+  // at the same station where the gallery becomes level.
+  const lengthwise=d&&a[1]===b[1]&&a[1]!==d[1]
+  const end=lengthwise?d:b
+  const axis=abs(end[0]-a[0])>abs(end[2]-a[2])?0:2
+  const slope=(end[1]-a[1])/(end[axis]-a[axis])
+  const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
   const bot=arch?5.2:kind==='bridge'?height-1.1:0
-  // Survey.trace intersects each prism at its highest corner. Subdivide
-  // steep flights so the camera can follow the ascent from street level.
   const profile=arch?.profile
-  const n=profile?24:ceil(abs(a[1]-b[1])/.32)||1
   if(arch?.transom){
    const span=hypot(c[0]-b[0],c[2]-b[2])
-   const front=t=>between(points[3],a,t/span)
+   const front=t=>between(d,a,t/span)
    const back=t=>between(c,b,t/span)
    // Only the wooden lintel limits headroom here. The passage behind
    // it follows the curve of the brick barrel vault.
    data.obstacle(footprint([front(1.826),back(1.826),back(2.066),front(2.066)]),
-    base,top-base,height+profile.bar)
+    a[1]-height,height,height+profile.bar)
   }
-  const [,,right,left]=points
-  const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
-  for(let i=0;i<n;i++){
-   const section=n===1?points:[
-    between(a,b,i/n),between(a,b,(i+1)/n),between(left,right,(i+1)/n),between(left,right,i/n)
-   ]
-   const roof=n===1?top:max(section[0][1],section[1][1])
-   const edge=2*max(abs(i/n-.5),abs((i+1)/n-.5))
+  // Subdivide the cross section for the vault, then along the
+  // slope for the camera. Survey.trace uses each prism's high end.
+  function part(points,i,n){
+   if(n===1)return points
+   const [a,b,c,d]=points
+   return [between(a,b,i/n),between(a,b,(i+1)/n),between(d,c,(i+1)/n),between(d,c,i/n)]
+  }
+  const ribs=profile?24:1,n=ceil(abs(a[1]-end[1])/.32)||1
+  for(let j=0;j<ribs;j++){
+   const row=part(points,j,ribs)
+   const lid=lengthwise?[row[0],row[3],row[2],row[1]]:row
+   const edge=2*max(abs(j/ribs-.5),abs((j+1)/ribs-.5))
    const clear=profile?height+profile.sill+profile.rise*Math.sqrt(1-edge*edge):bot
-   const f=data.obstacle(footprint(section),base,roof-base,clear)
-   f.roofY=roofY
-   index(floors,f,0)
+   for(let i=0;i<n;i++){
+    const section=part(lid,i,n)
+    const h=section[0][1],k=section[1][1]
+    const base=(lengthwise?min(h,k):min(a[1],b[1]))-height
+    const f=data.obstacle(footprint(section),base,max(h,k)-base,clear)
+    f.roofY=roofY
+    index(floors,f,0)
+   }
   }
   place(between(a,c),{kind,points,arch})
  }
@@ -385,9 +397,16 @@ function curtain(kit,run,grade,houses){
 function gateCourt(kit,run,y,grade){
  const {side,gate,court,face,pos,sign,horizontal}=run
  const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
- const south=side==='S',north=side==='N',axis=south?-63:c
+ const south=side==='S',north=side==='N',axis=south?yongning.axis:c
  const gateRadius=2.295
- const p=(u,v,h=y)=>pos(u,front+v,h)
+ const end=court.out-front,arrow=south?yongning.arrow:end-9,stop=arrow-9
+ const outer=arrow+yongning.apron,inner=16
+ // The south wall and the central arrow tower both stand twelve
+ // metres above their local grade. Follow the fall of the site
+ // between the two flat platforms over the covered side passages.
+ const landing=south?grade(axis,front+outer)+height:y
+ const level=v=>v<=inner?y:v>=stop?landing:lerp(y,landing,(v-inner)/(stop-inner))
+ const p=(u,v,h=level(v))=>pos(u,front+v,h)
  const edge=(a,b,style='inner')=>kit.edge(a,b,style,s)
  function over(left,right,v,u,style='inner',radius=3){
   const half=left<right?radius:-radius
@@ -397,12 +416,11 @@ function gateCourt(kit,run,y,grade){
   edge(r,p(right,v),style)
  }
  const slab=(a,b,v,w,arch)=>kit.slab([p(a,v),p(b,v),p(b,w),p(a,w)],'wall',arch)
- const end=court.out-front,arrow=south?62.8:end-9,stop=arrow-9
  const ramp=[a+16.5,a+24.5],stair=[b-24.5,b-16.5]
  const portal=(a,b,c,v,w,name,transom=false)=>{
   const radius=transom?gateRadius:3
   const [x,,z]=p(c,w)
-  const ground=grade(x,z)-y
+  const ground=grade(x,z)-level(w)
   const profile=transom?{sill:ground+3.48,rise:2.177,bar:ground+4.48}:north&&v>0?{sill:-6.13,rise:3.32}:null
   slab(a,c-radius,v,w)
   slab(c-radius,c+radius,v,w,{name,court:true,transom,profile})
@@ -476,9 +494,11 @@ function gateCourt(kit,run,y,grade){
  }
  // At Yongningmen the pedestrian lines turn at the screen wall and
  // go through passageways under each wing (not under the arrow tower).
- const outer=arrow+9,inner=16,turn=outer+7
+ const turn=outer+7
  const wing=(left,right,open,dir)=>{
-  slab(left,right,inner,outer,{court:true})
+  const profile={sill:-8.16,rise:(right-left)*.39}
+  slab(left,right,inner,stop,{court:true,joinsEnd:true,profile})
+  slab(left,right,stop,outer,{court:true,joinsStart:true,profile})
   const elbow=(v,w,back)=>{
    const points=[p(left,v),p(right,v),p(right,w),p(left,w)]
    kit.slab(points,'elbow',{back,dir})
@@ -489,14 +509,20 @@ function gateCourt(kit,run,y,grade){
  }
  wing(a+4,a+11,a+11,-1)
  wing(b-11,b-4,b-11,1)
- slab(a,a+4,10,turn);slab(b-4,b,10,turn)
+ for(const [v,w] of [[10,inner],[inner,stop],[stop,turn]]){
+  slab(a,a+4,v,w)
+  slab(b-4,b,v,w)
+ }
  slab(a,a+11,turn,end-16);slab(b-11,b,turn,end-16)
- edge(p(a,10),p(a,end-16),'outer');edge(p(b,end-16),p(b,10),'outer')
+ for(const [v,w] of [[10,inner],[inner,stop],[stop,end-16]]){
+  edge(p(a,v),p(a,w),'outer')
+  edge(p(b,w),p(b,v),'outer')
+ }
  edge(p(a+11,stop),p(a+11,inner));edge(p(b-11,inner),p(b-11,stop))
  edge(p(a+11,end-16),p(a+11,turn));edge(p(b-11,turn),p(b-11,end-16))
  slab(a+11,b-11,stop,outer)
  edge(p(b-11,stop),p(a+11,stop));edge(p(a+11,outer),p(b-11,outer))
- kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,22.97)
+ kit.tower(p(axis,arrow+.5),side,'archers',yongning.width,yongning.depth,yongning.height)
  yard(outer,end-16)
  const z=front+outer+1.5
  kit.screen(axis,z,grade(axis,z)+.073)

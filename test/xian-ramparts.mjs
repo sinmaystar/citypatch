@@ -48,15 +48,15 @@ function checkArrowWindows(data){
   const ray=new Raycaster(new Vector3(x,deck+h,z),new Vector3(dx,0,dz),0,5)
   return ray.intersectObjects(opaque)[0]?.distance
  }
- for(const h of [2.96,5.66,8.35,11.03]){
+ for(const h of [2.969,5.646,8.323,11]){
   const front=x=>cast(x,h,920,0,-1)
   for(let i=0;i<12;i++){
-   const x=-63+(i-5.5)*3.385
+   const x=-63+(i-5.5)*3.519
    assert.ok(front(x)-front(x+1.27)>.42,'filled aperture at '+[x,h])
   }
   for(const s of [-1,1]){
    const side=z=>cast(-63+s*25,h,z,-s,0)
-   for(const z of [905.98,909.86,913.75]){
+   for(const z of [906.41,909.86,913.315]){
     const reveal=side(z)-side(z+1.42)
     assert.ok(h<3?Math.abs(reveal)<.02:reveal>.42,'side aperture at '+[s,h,z])
    }
@@ -116,6 +116,29 @@ function verifyWalks(data,world,surface,isolated=false){
   return {distance,p}
  }
 
+ // The grade changes on the way to the level platform at Yongning.
+ // Follow both transitions to catch a vertical seam at the abutments.
+ if(!isolated){
+  const base=data.grade(-63,918.36)
+  assert.ok(Math.abs(surface(-63,910)-base-12)<.02,'arrow tower platform')
+  for(const x of [-111,-10.96]){
+   let previous=surface(x,855)
+   for(let i=1;i<=440;i++){
+    const z=855+i*.15,y=surface(x,z)
+    assert.ok(Math.abs(previous-y)<.012,'disconnected gallery slope '+[x,z,y])
+    previous=y
+   }
+   assert.ok(Math.abs(previous-base-12)<.02,'uneven south apron at '+x)
+  }
+  for(const start of [-251,-5]){
+   let previous=surface(start,841)
+   for(let i=1;i<=720;i++){
+    const x=start+i*.15625,y=surface(x,841)
+    assert.ok(Math.abs(previous-y)<.028,'steep curtain joint at '+[x,y])
+    previous=y
+   }
+  }
+ }
  // Independent waypoints on the surveyed parapet, using the outer apron to
  // pass the four cardinal gatehouses. Close the circuit back at the bike.
  const path=[
@@ -394,14 +417,16 @@ function verifyWalks(data,world,surface,isolated=false){
    // path. Over the outer brick face only the crown roof projects.
    const y=surface(-63,910)
    const canopy=(z,above)=>ray(-57.62,y+above,z,0,1,0,17)?.y-y
-   const low=canopy(901.81,1.1),high=canopy(901.81,6.8)
+   const low=canopy(902.56,1.1),high=canopy(902.56,6.8)
    assert.ok(low>4.1&&low<5.4,'missing gallery roof above the timber doors')
    assert.ok(high>9.7&&high<11.2,'missing eaves above the lattice')
-   const slope=.62,unit=1/Math.hypot(1,slope)
+   // At 30.3 degrees from the court path a sliver of the hip
+   // is visible between the lower eave and the 20.1 m ridge.
+   const slope=.584,unit=1/Math.hypot(1,slope)
    const hip=ray(-61.1,y-10.4,858.4,0,slope*unit,unit,68)
    assert.ok(hip?.z>904&&hip.z<909.8,'main roof hidden behind the eave from the courtyard')
-   const front=canopy(917.91,1.1)
-   assert.ok(front>15&&front<17,'gallery on the arrow slit face')
+   const front=canopy(917.16,1.1)
+   assert.ok(front>14.3&&front<16,'gallery on the arrow slit face')
   }
   if(level===2){
    // Look through a low opening in the south parapet, then turn
@@ -440,6 +465,16 @@ function verifyWalks(data,world,surface,isolated=false){
     const soffit=ray(x,base+1.6,z,0,1,0,12)
     assert.ok(soffit?.y>base+4.1,'blocked outer gate')
     assert.ok(Math.abs(data.soffit(x,z,base)-soffit.y)<.29,'southern arch clearance '+[x,z])
+   }
+   // Both passage roofs meet their level extension at Z 900.36.
+   for(const mid of [-110.5,-11.875])for(const z of [864,883,899.86,901.36,916]){
+    for(const x of [mid-1.48,mid,mid+1.48]){
+     const base=data.land(x,z)
+     const soffit=ray(x,base+1.73,z,0,1,0,10)
+     const clearance=data.soffit(x,z,base)
+     assert.ok(soffit?.y>base+5.63,'blocked side passage '+[x,z])
+     assert.ok(Math.abs(soffit.y-clearance)<.423,'side vault section '+[x,z,clearance,soffit.y])
+    }
    }
    for(const x of [-41.46,-39,-36.54]){
     const start=data.land(x,-1896)+2

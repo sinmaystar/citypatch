@@ -45,7 +45,7 @@ function arcade(area){
     [61.04,5,'shoes',5.96],[68.74,4,'buns'],[76.06,6,'tea'],[81.68,5,'bakery']
   ],true)
   terrace(area,north,5.52,lane+5.57,11.87,[
-    [13.8,4,'market'],[21.31,5,'dumplings'],[27.05,4,'barber'],[35.35,5,'pharmacy']
+    [13.8,4,'dumplings'],[21.31,5,'market'],[27.05,4,'barber'],[35.35,5,'pharmacy']
   ],true)
   terrace(area,north,38.52,lane+5.35,12.09,[
     [46.14,4,'rice'],[53.09,4,'stay'],[60.88,5,'clothing']

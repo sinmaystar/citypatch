@@ -18,6 +18,9 @@ export function tenancy(area,s){
   const through=s.trade==='tailor'||s.trade==='shoes'
   const d=through?s.d:Math.min(s.d-.277,type==='dining'?7.52:4.756+(s.seed%7)*.215)
   const shop={x,z,y:area.grade(x,z)+.071,angle:s.angle,d,w:s.w,trade:s.trade,type,seed:s.seed,through,items:[]}
+  // The public food cart occupies the left half of the hotpot
+  // frontage. Its entry comes from the clear right side of the apron.
+  shop.entry=s.trade==='hotpot'?1.234:0
   const a=s.w/2
   s.y=shop.y
   s.shop=shop

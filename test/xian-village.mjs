@@ -92,8 +92,33 @@ for(const [u,v] of [[10.45,-38.09],[12.406,-33.79],[47.52,-52.27],[59.82,-53.42]
   const [x,z]=local(u,v)
   assert.ok(data.push({x,z},data.surface(x,z),.29,1.78,.19),'furnishing '+[u,v])
 }
+// The four Keji entrances are angled towards the footbridge. These
+// other 24 doors follow the village grid, with one facing east.
+function entrance(points){
+  route('shop entrance',points)
+  const [x,z]=local(...points.at(-1))
+  const y=data.surface(x,z,data.land(x,z)+.39)
+  const staff=[]
+  data.districts.vendors(staff,{x,z,y},13)
+  assert.ok(staff.some(a=>Math.hypot(a.x-x,a.z-z)<4.84),'staff '+[x,z])
+  assert.ok(scene.enclosed({x,z,y}))
+}
+for(const [outside,inside,doors] of [
+  [-42.19,-45.76,[16.54,24.225,33.469]],
+  [-42.05,-45.53,[41.37,46.36,51.365]],
+  [-41.9,-45.56,[57.53,64.89,72.4,78.87]],
+  [-32.37,-28.62,[9.66,17.555,24.18,31.2]],
+  [-32.59,-28.79,[42.33,56.985]],
+  [-32.5,-28.77,[67.24,73.495,78.405]],
+  [-59.98,-63.56,[9.545,31.805]],
+  [-7.25,-11.2,[8.93]],[-7.48,-11.4,[57.255]]
+])for(const u of doors)entrance([[u,outside],[u,inside]])
+entrance([[-4.53,-42.865],[-8.52,-42.865]])
+
 route('breakfast',[[16.54,-40.23],[16.54,-47.46]])
-route('dumplings',[[17.55,-34.83],[17.55,-25.65]])
+route('dumplings',[[9.66,-34.83],[9.66,-25.65]])
+route('general store',[[17.55,-34.83],[17.55,-28.66]])
+route('hotpot',[[33.47,-39.28],[33.47,-45.89],[32.23,-46.12]])
 route('fruit',[[51.41,-40.35],[51.41,-45.66]])
 route('laundry',[[31.69,-58.61],[31.69,-63.78]])
 for(const [u,v] of [[46.33,-45],[57.63,-46.31],[17.55,-30.19],[31.69,-63.1]]){

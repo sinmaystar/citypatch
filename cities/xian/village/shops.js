@@ -60,8 +60,8 @@ export function shop(batch,r){
     g.box(0,ceiling-.136,v,2.297,.039,.121,p.strip)
   }
   if(g.level<2)return
-  g.box(0,.001,-.339,1.595,.018,.608,r.seed%2?p.plum:p.lead)
-  for(const x of [-.73,.73])g.box(x,.021,-.34,.037,.005,.529,p.stone)
+  g.box(r.entry,.001,-.339,1.595,.018,.608,r.seed%2?p.plum:p.lead)
+  for(const x of [-.73,.73])g.box(r.entry+x,.021,-.34,.037,.005,.529,p.stone)
   if(r.type==='dining'||r.type==='steamer'){
     g.rod([0,ceiling-.358,-d*.473],[0,ceiling,-d*.473],.037,p.steel)
     g.rod([0,ceiling-.455,-d*.473],[0,ceiling-.317,-d*.473],.124,p.lead,8)

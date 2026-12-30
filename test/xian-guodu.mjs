@@ -71,6 +71,27 @@ walk('classroom',[[-6594.84,12739],[-6594.84,12723.01],[-6599.74,12723.01]])
 assert.ok(scene.enclosed({x:-6594.84,z:12726,y:data.surface(-6594.84,12726)+1.4}))
 obstacle(-6601.76,12724.91)
 
+// Both OSM footways split around the reservoirs and continue beside
+// the lawn. The service road curls around the apron of the library.
+walk('west fountain walk',[[-4973.22,11353.36],[-4969.14,11369.47],[-4971.25,11424.04],
+  [-4988.73,11461.14],[-4993.59,11587.28]],.53)
+walk('east fountain walk',[[-4948.37,11353.96],[-4942.41,11370.88],[-4944.87,11424.6],
+  [-4929.98,11463.07],[-4932.22,11589.79]],.53)
+walk('library service lane',[[-5070.75,11583.875],[-5040.75,11608.375],[-5015.25,11616.75],
+  [-4919.125,11620.75],[-4886.75,11613.875],[-4856.375,11592.625]],1.25,3.01)
+walk('central garden',[[-4959,11450],[-4952,11465],[-4950,11483],[-4961.94,11507.38],
+  [-4963,11581],[-4963,11634],[-4963.81,11653.25],[-4963.95,11656.87]])
+for(const sign of [-1,1]){
+  walk('new books',[[-4963.57,11650.75],[-4963.57+sign*13.4,11650.75+sign*.54]])
+  walk('loans',[[-4963.95,11656.87],[-4963.95+sign*9,11656.87+sign*.37]])
+  obstacle(-4963.63+sign*9,11649.07+sign*.36)
+}
+obstacle(-4957,11410)
+obstacle(-4958.37,11478.37)
+obstacle(-4978.11,11399.02)
+assert.ok(scene.stairs({x:-4963,z:11628,y:data.surface(-4963,11628)}))
+assert.ok(scene.enclosed({x:-4963.81,y:data.surface(-4963.81,11653.25)+1.53,z:11653.25}))
+
 for(const route of campus.paths)walk('student path '+route.from,[route.from,route.to],.32,1.78,.245)
 
 const camera=new PerspectiveCamera(59,16/9,.094,22000)
@@ -97,14 +118,22 @@ function geometry(level){
   const rooftop=ray(-6781,12822,500,down,50)
   const grade=data.grade(-6781,12822)
   assert.ok(rooftop&&rooftop.point.y-grade>44&&rooftop.point.y-grade<48,'seven storeys at NWU')
+  const ridge=ray(-4963.8,11653.25,520,down,120)
+  const stone=data.grade(-4963.8,11653.25)
+  assert.ok(ridge&&ridge.point.y-stone>48&&ridge.point.y-stone<51,'normal university hip roof')
+  for(const [x,z] of [[-4796.3,11616.88],[-5121.99,11601.88]]){
+    const top=ray(x,z,510,down,80)
+    assert.ok(top&&top.point.y-data.grade(x,z)>29,'academic roof at '+[x,z])
+  }
   if(level>=0){
     for(const [x,z] of [[-6738,12772],[-6738,12775],[-6738,12781],[-6738,12787],
-      [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729]]){
+      [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
+      [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649]]){
       const y=data.surface(x,z)
       const floor=ray(x,z,y+.27,down,.52)
       assert.ok(floor&&Math.abs(floor.point.y-y)<.032,'floor mismatch at '+[x,z,level])
     }
-    for(const [x,z] of [[-6721,12821],[-6594.84,12729]]){
+    for(const [x,z] of [[-6721,12821],[-6594.84,12729],[-4963.6,11649]]){
       const y=data.surface(x,z)
       const ceiling=ray(x,z,y+1.4,up,6)
       assert.ok(ceiling&&Math.abs(ceiling.point.y-data.soffit(x,z,y))<.12,'ceiling mismatch at '+[x,z,level,ceiling?.point.y,data.soffit(x,z,y)])
@@ -117,6 +146,10 @@ function geometry(level){
     const wall=ray(-6649,12732.55,data.surface(-6649,12732.55)+1.6,new Vector3(1,0,0),12)
     assert.ok(!wall,'open west end of lecture arcade')
     assert.ok(ray(-6712,12815,y,south,3),'missing glass beside door')
+    const entrance=data.surface(-4963.23,11637)+1.64
+    assert.ok(!ray(-4963.23,11637,entrance,south,6),'open lobby')
+    assert.ok(!ray(-4975.17,11632,entrance,south,4),'open colonnade')
+    assert.ok(ray(-4957.32,11637,entrance,south,6),'glass lobby enclosure')
     const desk=ray(-6717.12,12827.67,y,down,1.07)
     assert.ok(desk&&desk.point.y-y>-.89,'desk contact')
   }

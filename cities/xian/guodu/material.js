@@ -13,7 +13,8 @@ export const P={
   tread:paint(0xaa9d89,.19,17,.07),granite:paint(0xada89f,.13,5,.18),paving:paint(0xb5b0a4,.13,5,.25),
   dark:paint(0x65645e,.14,5,.17),trim:paint(0x797672,.16,5,.18),
   marble:paint(0xb7ab99,.45,5,.38),tile:paint(0x596068,.09,4,.33),
-  hedge:paint(0x42512a,.12,8),lawn:paint(0x838444,.12,8),
+  boulder:paint(0xd4baa0,.23,1,.17),shingle:paint(0x495562,.11,19,.31),
+  striped:paint(0xccc5b8,.18,21,.22),hedge:paint(0x42512a,.12,8),lawn:paint(0x838444,.12,8),
   brush:paint(0x758237,.14,8),water:paint(0x456861,.09,11,.64),
   oak:paint(0x996740,.5,13,.24),beech:paint(0xbc9866,.55,13,.27),
   walnut:paint(0x73452e,.44,13,.31),paper:paint(0xeee5ce,.36,0,.03),
@@ -33,7 +34,7 @@ export const P={
 
 const names=Object.keys(words)
 const span=text=>Math.min(1,text.length/7)
-const script=new Set(['tu','shu','guan','northwest','nw','library','xisu','snnu'])
+const script=new Set(['tu','shu','guan','northwest','nw','library','xisu','snnu','maxim','alumni'])
 export function letters(g,name,x,y,z,w,h,p=P.ink){
   const i=names.indexOf(name)
   if(i===-1)throw Error(name)
@@ -101,6 +102,13 @@ const surface=/* glsl */`
   float rough=0.;
   float lit=finish.y;
   bool stepStone=k==17.;
+  bool roofTile=k==19.;
+  if(roofTile)k=4.;
+  if(k==21.){
+    float x=(uvw.x+.039*uvw.y)/2.31;
+    base*=.813+.186*smoothstep(-fwidth(x),fwidth(x)+.0001,sin(x*3.14159));
+    k=5.;
+  }
   if(stepStone)k=5.;
   bool slab=k==5.;
   bool glass=k==9.||k==16.||k==20.;
@@ -114,7 +122,7 @@ const surface=/* glsl */`
     base*=clamp(1.+speck.r*.38+coarse.g*.55,.61,1.38);
     rough=.017*speck.g;
     if(k>1.){
-      vec2 q=uvw/(slab?vec2(.824,.612):k==2.?vec2(1.195,.89):k==3.?vec2(.235,.081):vec2(.219,.347));
+      vec2 q=(roofTile?bay:uvw)/(slab?vec2(.824,.612):k==2.?vec2(1.195,.89):k==3.?vec2(.235,.081):vec2(.219,.347));
       if(k==3.)q.x+=.5*mod(floor(q.y),2.);
       vec2 seams=score(q,k==3.?vec2(.023,.059):k==4.?vec2(.047,.066):vec2(.0065,.007));
       float joint=max(seams.x,seams.y);

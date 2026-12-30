@@ -4,11 +4,18 @@ import {Masonry} from '../heritage/mesh.js'
 import {contacts} from '../cultural/shade.js'
 import {P,material} from './material.js'
 import {pad,deck,step,bench,hedge,lamp} from './courts.js'
+import {academicFace} from './wing-view.js'
+import {snnu,lobby} from './normal-library.js'
+import {pool,fan,islet,boulder,stoneBook,mast} from './garden.js'
 import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
-const draw={pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom}
-const minLevel={pad:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0}
+const draw={
+  pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
+  snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
+}
+const rooms=new Set(['reading','classroom','lobby'])
+const minLevel={pad:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0}
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
   for(const s of sites){
@@ -35,7 +42,7 @@ export function drawGuodu(root,data,tile,level,uniforms){
   const emitters=root.userData.emitters??=[]
   for(const s of sites){
     const {x,y,z,kind}=s
-    const room=kind==='reading'||kind==='classroom'
+    const room=rooms.has(kind)
     const id=room?kind:Math.floor(x/64)+4096*Math.floor(z/64)
     if(!groups.has(id))groups.set(id,[])
     groups.get(id).push(s)
@@ -49,7 +56,7 @@ export function drawGuodu(root,data,tile,level,uniforms){
   contacts(root,data,shade)
   for(const list of groups.values()){
     const near=batch(list,2,uniforms)
-    const room=list[0].kind==='reading'||list[0].kind==='classroom'
+    const room=rooms.has(list[0].kind)
     const mid=batch(list,room?1:0,uniforms)??new Group()
     root.add(siteDetail(near,mid,uniforms.xaRaster,room?.096:.244))
   }

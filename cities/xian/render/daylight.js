@@ -107,7 +107,13 @@ function skyDome(scene,skyMap,u){
         vec2 uv=vec2(angle+sgTime*.000047*smoothstep(.015,.38,h),lat);
         vec2 dx=dFdx(uv),dy=dFdy(uv);
         dx.x-=round(dx.x);dy.x-=round(dy.x);
-        vec3 photo=textureGrad(skyMap,uv,dx,dy).rgb;
+        // Some anisotropic samplers use the unwrapped step across due south
+        // even with explicit gradients. Select the mip with the short arc.
+        vec2 grid=vec2(textureSize(skyMap,0));
+        dx*=grid;
+        dy*=grid;
+        float level=.5*log2(max(1.,max(dot(dx,dx),dot(dy,dy))));
+        vec3 photo=textureLod(skyMap,uv,level).rgb;
         float cover=smoothstep(.027,.56,photo.r-.19*photo.b);
         vec3 sky=seasonalSky(d,photo*vec3(.93,.965,1.065));
         sky=evening(sky,d,photo,cover);

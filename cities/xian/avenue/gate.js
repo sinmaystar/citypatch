@@ -1,3 +1,4 @@
+import {international} from './changan.js'
 import {P,paint} from '../zhonglou/material.js'
 import {eachWall,frame,shell,tablet} from '../zhonglou/architecture.js'
 import {bronze,dark,limestone,sand,smoke,rooms,ledge,shops} from './elevation.js'
@@ -14,15 +15,14 @@ const gold=paint(0xcfac78,.6,0,.54)
 const steel=paint(0x393d43,.12,0,.53)
 const cream=paint(0xe0dbc9,.21,1,.14)
 const lamp=paint(0xffe49d,2.98,0,.42)
-const light=paint(0xf4f2dd,2.36,0,.28)
 
 // On the shared podium the glazed shafts begin just below the roof.
 // A full-height tower on a separate footprint carries its own ground floor.
 function tower(batch,site){
   const {id,base,h,floors}=site
-  const west=id==='changan',black=id==='cinema'
-  const glass=west?sky:black?tint:cool
-  const panel=west?zinc:black?slate:pewter
+  const black=id==='cinema'
+  const glass=black?tint:cool
+  const panel=black?slate:pewter
   const lower=base??(black?29.65:5.6),crown=h-2.82
   shell(batch,site,panel,base??-2)
   eachWall(batch,site,(m,w,i)=>{
@@ -43,10 +43,10 @@ function tower(batch,site){
     }
     for(let j=0;j<floors;j++){
       const y=lower+j*t
-      m.wall(-edge,y,edge,y+(west?.764:.51),.208,panel)
-      if(m.level>0)m.wall(-edge,y+.056,edge,y+.146,.221,west?pewter:steel)
+      m.wall(-edge,y,edge,y+.51,.208,panel)
+      if(m.level>0)m.wall(-edge,y+.056,edge,y+.146,.221,steel)
     }
-    m.wall(-edge,h-.39,edge,h-.26,.329,west?light:lamp)
+    m.wall(-edge,h-.39,edge,h-.26,.329,lamp)
     m.box(0,crown-.17,.142,w+.084,.31,.474,panel)
     if(m.level===0)return
     for(let j=0;j<=n;j++){
@@ -57,11 +57,6 @@ function tower(batch,site){
       if(base||black)continue
       m.wall(x-.063,-1,x+.063,lower-.24,.27,zinc)
     }
-    if(!west||w<12)return
-    const x=w*.336
-    m.wall(x-.71,lower,x+.71,crown,.304,slate)
-    for(const sign of [-1,1])m.box(x+sign*.708,lower,.291,.238,crown-lower,.285,pewter)
-    m.wall(x-.62,h-2.37,x+.62,h-.78,.315,smoke)
   })
 }
 
@@ -189,7 +184,8 @@ function podium(batch,panes,site){
 }
 
 export function gateway(batch,panes,site){
-  if(site.floors)tower(batch,site)
+  if(site.id==='changan'||site.id==='oct')international(batch,site)
+  else if(site.floors)tower(batch,site)
   else if(site.id==='castle')castle(batch,panes,site)
   else podium(batch,panes,site)
 }

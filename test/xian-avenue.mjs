@@ -171,11 +171,12 @@ for(const [x,z,min] of [[-98.04,238.55,32],[-23.24,407.83,30],[-111.64,466.92,28
   assert.ok(hit&&hit.point.y>y+min)
   assert.ok(Math.abs(hit.point.y-data.ground(x+.38,z))<.89)
 }
-// The paired towers rise well above both podiums. Between the four
-// western towers the podium roof should still be exposed.
+// The view from the square separates the western slab from four shorter
+// blocks above the shop. Between them the podium roof is exposed.
 for(const [x,z,low,high] of [
   [-220,1149,42,50],[-245,1122,42,50],[-220,1212,42,50],
-  [-177,1260,85,94],[-127,1260,85,94],[-175,1337,85,94],[-130,1337,85,94],
+  [-224,1278,89,96],[-227,1335,89,96],
+  [-177,1260,37,43],[-127,1260,43,49],[-175,1337,39,49],[-130,1337,44,52],
   [-153,1299,21,26],[95,1274,72,87],[86,1360,72,87],[8,1305,26,33]
 ]){
   const y=data.land(x,z)

@@ -67,7 +67,8 @@ const pigment=`
  float kind=shopProps.x,power=shopProps.y,metal=shopProps.z;
  bool lit=shopProps.w>1.5&&shopProps.w<3.5,room=abs(shopProps.w-3.)<.5;
  bool glazing=kind>1.5&&kind<3.5;
- bool suite=glazing&&shopProps.w>5.5;
+ bool office=glazing&&shopProps.w>=11.5;
+ bool suite=glazing&&!office&&shopProps.w>5.5;
  bool rock=abs(kind-1.)<.5||abs(kind-4.)<.5||abs(kind-6.)<.5||abs(kind-7.)<.5;
  vec2 uv=shopUV;
  vec3 dye=shopPaint.rgb;
@@ -145,7 +146,30 @@ const pigment=`
   dye*=max(.24,mix(.97,patina,fade)+.77*grain.b+1.28*soot);
   metal+=cap*fade*sheen*.38;
  }else if(glazing){
-  if(suite){
+  if(office){
+   // Several adjacent panes look into one room. Blinds, reflected sky
+   // and illuminated ceiling strips can still vary inside the same bay.
+   vec2 bay=fract(uv),id=floor(uv);
+   float wing=randCell(vec2(floor((uv.x+mod(id.y,4.))/5.),id.y));
+   float pane=randCell(id);
+   float activeWing=smoothstep(.63,.712,wing);
+   if(shopProps.w>13.5)activeWing*=smoothstep(.71,.887,wing);
+   else if(shopProps.w>12.5)activeWing=.866+.119*wing;
+   float focus=1.-smoothstep(.083,.54,max(fwidth(uv.x),fwidth(uv.y)));
+   float sash=joinery(uv,.031);
+   float depth=dot(geoNormal,normalize(cameraPosition-shopPos));
+   float facing=clamp(abs(depth),.1,1.);
+   float blind=smoothstep(.89-.57*pane,.92-.57*pane,bay.y);
+   float ceiling=1.-smoothstep(.009,.041,abs(bay.y-.72-.055*facing));
+   float seat=1.-smoothstep(.22,.401+.124*pane,bay.y);
+   float clear=1.-.71*sash-.26*focus*seat;
+   dye*=clear*(.591+.524*pane+.26*wing);
+   dye+=vec3(.179,.183,.21)*(.55+.38*pane)*blind*clear;
+   float glow=(.49+.47*facing)*(1.-.55*blind)*(1.-.5*seat);
+   dye+=night*activeWing*clear*(glow+.93*focus*ceiling);
+   lamp=mix(vec3(.527,.65,.864),vec3(1.04,.757,.423),smoothstep(.51,.81,randCell(id.yy)));
+   power*=.13+.794*activeWing;
+  }else if(suite){
    vec2 bay=fract(uv);
    vec2 id=floor(uv);
    float people=randCell(id+12.87);

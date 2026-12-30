@@ -1,5 +1,5 @@
-// The glass towers at Yongningmen are distinct survey parts. The four
-// Chang’an shafts are estimated from 22 floors including the podium.
+// Separate the 22-storey western slab from the four low frontages above
+// Wangfujing. The paired roof levels are inferred from the northeast view.
 export const gatePlans=[
   {west:-267,north:1110.625,id:'castle',h:41.66,
     shops:{20:['grandPark'],35:['cafe'],40:['grandPark']},
@@ -17,10 +17,11 @@ export const gatePlans=[
   {west:-195.5,north:1241.375,id:'wang',h:23.64,
     shops:{1:['cafe','fashion','beauty','art','wang','silk','crystal','gifts','gem','gold'],
       2:['clothing','beauty','wang','crystal','jewelry']}},
-  {west:-191.75,north:1243.375,id:'changan',h:89.36,base:22,floors:17},
-  {west:-145.375,north:1243.5,id:'changan',h:88.9,base:22,floors:17},
-  {west:-193.125,north:1322.375,id:'changan',h:89.36,base:22,floors:17},
-  {west:-146.25,north:1323.875,id:'changan',h:88.9,base:22,floors:17},
+  {west:-191.75,north:1243.375,id:'changan',h:39.81,base:22,floors:3,bank:true},
+  {west:-145.375,north:1243.5,id:'changan',h:45.63,base:22,floors:5,corner:true},
+  {west:-193.125,north:1322.375,id:'changan',h:43.35,base:22,floors:4},
+  {west:-146.25,north:1323.875,id:'changan',h:47.82,base:22,floors:5},
+  {west:-239,north:1264.875,id:'oct',h:92.76,floors:22},
   {west:-18.5,north:1254.125,id:'skp',h:29.65,
     shops:{0:['skp','jewelry','beauty','gold','silk','paris'],
       9:['crystal','skp','beauty','silk','art','cafe','jewelry','skp','paris','gold']}},

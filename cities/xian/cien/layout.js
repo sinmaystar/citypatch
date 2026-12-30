@@ -1,3 +1,4 @@
+import {crossings} from './crossings.js'
 import {pools} from './water.js'
 import {plantCourts} from './groves.js'
 import {surfaces,walls,reliefWall,inCourt,inPool} from '../geo/precinct.js'
@@ -53,6 +54,7 @@ export function precinct(data){
   }
   plantCourts(data)
   const top=(x,z)=>data.grade(x,z)+.079
+  crossings(data,put,top)
   return {tiles,top,...pools(data,top),paved:walks(data,top),reserve:inCourt,
     surface(x,z,maxY,y){
       if(!inCourt(x,z))return y

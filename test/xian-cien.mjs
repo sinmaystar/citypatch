@@ -42,6 +42,15 @@ const routes=[
   [[1554.4,4856.17],[1562.7,4860.69],[1561.98,4862],[1576,4869.62]],
   [[1512.75,4841],[1521,4841],[1521,4825],[1504.2,4825],[1504.2,4841],[1512.75,4841],[1512.75,4835]]
 ]
+const rails=Array.from(cien.tiles.values()).flat().filter(s=>s.kind==='balustrade')
+assert.equal(rails.length,10)
+const fence={x:1572.1,z:4830.5}
+const walking={x:fence.x,z:4832.8,y:space.height(fence.x,4832.8)}
+assert.ok(data.inside(fence.x,fence.z))
+for(let i=0;i<30;i++)space.move(walking,0,-.1,.34,1.74,.21,'pedestrian')
+assert.ok(Math.abs(walking.z-fence.z-.448)<.005)
+const railY=space.ground(fence.x,fence.z,431)
+assert.ok(Math.abs(railY-cien.top(fence.x,fence.z)-.917)<.002)
 let metres=0
 for(const route of routes)for(const points of [route,route.slice().reverse()]){
   const [[x,z]]=points
@@ -103,6 +112,9 @@ for(const level of [2,1,0,-1,-2]){
   const root=new Group()
   for(const id of cien.tiles.keys())drawPrecinct(root,data,{id},level,u)
   root.traverse(checkVertices)
+  const down=new Raycaster(new Vector3(fence.x,431,fence.z),new Vector3(0,-1,0))
+  const [rail]=down.intersectObject(root)
+  assert.ok(rail&&Math.abs(rail.point.y-railY)<(level<0?.105:.005),'Bridge rail '+level)
   const stories=new Set()
   for(let i=0;i<17;i++){
     const x=1457.375+109.875*(i+.5)/17+.374

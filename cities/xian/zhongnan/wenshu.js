@@ -6,24 +6,31 @@ export const wenshu={x:2970.7,z:29978.9,angle:-.699}
 
 function court(area,join){
   const at=(u,v,h)=>[...area.point(wenshu,u,v),h]
-  const foot={...wenshu,y:1650.2},axis=wenshu.angle-PI*.5
-  const upper={...wenshu,y:1655.7}
-  climb(area,[join,at(16,-7,1647.8),at(16.2,0,foot.y),at(12.5,0,foot.y)],2.08)
+  const foot={...wenshu,y:1651.34},axis=wenshu.angle-PI*.5
+  const upper={...wenshu,y:1654.65}
+  // In 1_3 the two-tier eaves below the wings face the same direction
+  // as the main building. The approach turns onto the axis at the gate.
+  const landing={...wenshu,y:1649.58}
+  climb(area,[join,at(19.34,-7,1647.43),[...at(19.35,-2.02,landing.y),.86]],2.08)
+  plinth(area,landing,15.16,20.6,-2.41,2.38,14)
+  rail(area,landing,[[18.12,-2.26],[15.32,-2.26],[15.32,-1.27]])
+  rail(area,landing,[[15.32,1.27],[15.32,2.24],[20.47,2.24],[20.47,-2.31]])
+  templeStairs(area,at(15.16,0,landing.y),at(12.5,0,foot.y),2.41,10)
   area.plot(wenshu,53,13)
-  const gate=shelter(area,{...wenshu,y:1648.41},16.09,-5,3.11,1.36,3.17,1.016)
+  const gate=shelter(area,landing,17.17,.02,3.86,1.26,2.89,1.02,{angle:axis})
   area.plot(gate,15.4,13.1)
   plinth(area,foot,3.1,12.5,-6,6,14)
   for(const k of [-1,1]){
-    hall(area,foot,7.467,3.64*k,3.574,5.46,2.78,1.073,
+    hall(area,foot,7.467,3.64*k,3.574,5.46,3.28,1.21,
       {angle:axis,bays:1,overhang:.414,glaze:'barrel'})
     rail(area,foot,[[12.33,1.12*k],[12.33,5.84*k],[3.16,5.84*k]])
     rail(area,upper,[[2.94,1.49*k],[2.94,5.83*k],[-12.31,5.83*k]],'votive')
   }
   plinth(area,upper,-12.5,3.1,-6,6,18)
   rail(area,upper,[[-12.31,-5.83],[-12.31,5.83]])
-  templeStairs(area,at(11.27,0,foot.y),at(3.1,0,upper.y),2.612,32)
+  templeStairs(area,at(11.27,0,foot.y),at(3.1,0,upper.y),2.612,19)
   visitors(area,upper,1.14,-4.62,1.14,4.62)
-  hall(area,upper,-5.317,0,8.72,7.086,5.38,3.82,{angle:axis,sign:'wenshu',overhang:1.85,plaster:true})
+  hall(area,upper,-5.317,0,8.72,7.086,5.28,3.81,{angle:axis,sign:'wenshu',overhang:2.14,plaster:true})
 }
 
 // Three approaches pass between the columns. Keep the north fork and

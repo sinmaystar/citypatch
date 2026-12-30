@@ -3,8 +3,7 @@ import {contains} from '../../../src/engine/survey/data.js'
 import {escarpment} from './escarpment.js'
 import {slab} from '../cuihua/stone.js'
 import {brush} from '../cuihua/woods.js'
-import {guanyin} from './guanyin.js'
-import {lingying} from './lingying.js'
+import {guanyin,lingying,wenshu,western} from './terraces.js'
 import exposures from './exposures.json' with {type:'json'}
 
 const {min,max,floor,atan2,hypot}=Math
@@ -80,6 +79,37 @@ function spur(area){
   }
 }
 
+// In both 2_5 and 8_3, foliage reaches the eaves but leaves three
+// distinct roofs in view. Keep the low growth on these exposed lips.
+function skyline(area){
+  function stand(site,u,v,w,d,high,positions){
+    const [x,z]=area.point(site,u,v)
+    area.plot({x,z,angle:site.angle},w,d)
+    for(const [a,b,kind,ceiling=high] of positions){
+      const [x,z]=area.point(site,a,b)
+      if(!area.clear(x,z,1.3))continue
+      const h=min(13.4,ceiling-area.soil(x,z))
+      if(h>3)area.tree(x,z,h,kind)
+    }
+  }
+  stand(wenshu,31,-4.7,11,21,1648,[
+    [29.9,2.1,'oak'],[31.1,-3.7,'oak'],[33.4,-12.6,'oak']
+  ])
+  stand(wenshu,14.5,-.12,17.5,23,1658.1,[
+    [18.3,10.3,'oak',1656.4],[6.6,-10.8,'tabuliformis',1659.9],
+    [13.2,-8.95,'tabuliformis'],[15.49,-5.66,'oak',1651.3]
+  ])
+  stand(western,16,-7.1,8,12.8,1653.5,[
+    [14.2,-3.1,'tabuliformis'],[16.3,-9.2,'tabuliformis']
+  ])
+  stand(guanyin,10.75,-15.82,21.5,20,1686.2,[
+    [.52,-25.1,'tabuliformis'],[3.3,-19.6,'tabuliformis'],
+    [15.6,-18.4,'tabuliformis'],[18.2,-7.6,'tabuliformis'],
+    [14.4,-10.63,'tabuliformis',1689.1],[14.8,-5.3,'oak',1688.4],
+    [8.9,-16.9,'tabuliformis',1685.8]
+  ])
+}
+
 function shoulder(area){
   const seed=random(30062)
   for(let j=0;j<261;j++){
@@ -125,5 +155,6 @@ export function outcrops(area){
   faces(area)
   spur(area)
   shoulder(area)
+  skyline(area)
   undergrowth(area)
 }

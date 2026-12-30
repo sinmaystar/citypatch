@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {wheelStations} from '../plugins/driving/contact.js'
 import {driveMotor} from '../plugins/driving/drive.js'
 import {roadBlocked} from '../src/engine/hulls.js'
+import {onFoot} from '../src/client/on-foot.js'
 import {V} from '../src/engine/math.js'
 import {kerbSection} from '../src/engine/survey/kerbs.js'
 import {profile} from '../cities/xian/geo/ribbon.js'
@@ -34,6 +35,7 @@ function walk(name,points){
     assert.ok(Math.abs(p.y-space.height(u,v))<.18,name)
   }
   console.log(name)
+  return points
 }
 
 function footpath(from,to,count,firstExit){
@@ -51,7 +53,7 @@ function footpath(from,to,count,firstExit){
   return route
 }
 const south=[3191.5,30372]
-walk('South trail and northeast ridge',footpath(south,[5168.75,27680.25],335))
+const mainTrail=walk('South trail and northeast ridge',footpath(south,[5168.75,27680.25],335))
 walk('East return',footpath([4578.125,29684.375],south,123))
 walk('Southern loop',footpath([3293.375,30221.75],south,47))
 walk('South spur',footpath([3346.625,30467.25],[3448.875,30541.5],21))
@@ -84,21 +86,21 @@ walk('Shengshou west wing',[around(-8.1,7.52),around(-8.1,10.24),temple(1428.37,
 walk('Shengshou north wing',[around(8.15,-7.72),around(8.15,-13),[1460.73,28087.74],[1461.04,28076.1],
   temple(1480.58,28060.53,-.125)(-18.07,4.87),temple(1480.58,28060.53,-.125)(16.54,4.87)])
 const fork=[2708.5,29884]
-walk('Upper parking court to Zizhulin',[[2724,29674.625],[2719.4,29682.6],
+const ascent=walk('Upper parking court to Zizhulin',[[2724,29674.625],[2719.4,29682.6],
   [2708,29682.5],[2684.5,29689.4],[2661,29692],[2641,29693],[2637.1,29698.1],
   [2638,29709.6],[2651,29724],[2668.5,29732],[2676,29747],[2674,29764],
   [2676,29788],[2682,29814],[2686,29831.5],[2686.8,29848.25],
   [2681,29857],[2681.5,29865],[2690.5,29866.6],[2700,29868.8],[2701.5,29878],fork])
 walk('Zizhulin marker and lotus basins',[fork,[2709.91,29885.56],[2710.96,29886.26],
   [2714.86,29884.38],[2714.86,29883.33],[2708.07,29883.33],fork])
-walk('Right ascent to the west ridge',[fork,[2708,29900],[2717,29921],[2715.7,29931],
+const right=walk('Right ascent to the west ridge',[fork,[2708,29900],[2717,29921],[2715.7,29931],
   [2700,29949],[2694,29962],[2699,29968],[2721,29967.5],[2733,29973],[2737,29986],
   [2728,30006],[2729.5,30021],[2745,30030],[2753,30046],[2764.625,30055]])
-walk('Left ascent to the saddle',[fork,[2725,29884],[2745,29874],[2765,29869],[2788,29863],
+const left=walk('Left ascent to the saddle',[fork,[2725,29884],[2745,29874],[2765,29869],[2788,29863],
   [2804,29847],[2817.5,29844],[2858,29855],[2873,29865],[2892,29867],
   [2908,29878],[2925,29872],[2944,29870],[2967,29859],[2997,29856],
   [3022,29844],[3041,29842],[3052,29846],[3067.25,29861.5]])
-walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875.904,30056.803],
+const summit=walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875.904,30056.803],
   [2905.593,30061.109],[2907.6,30061.4],[2909.34,30049.4],[2922.16,30051.39],[2919.36,30062.43]])
 const peak=(u,v)=>[2914.5+u*Math.cos(.144)-v*Math.sin(.144),30062.4+u*Math.sin(.144)+v*Math.cos(.144)]
 walk('Guanyin parapet',[peak(-7.29,0),peak(-7.29,-11.8),peak(6,-11.8),peak(6,11.8),
@@ -114,17 +116,18 @@ const west=(u,v)=>[2721+u*Math.cos(.17)+v*Math.sin(.17),30116-u*Math.sin(.17)+v*
 walk('Western shoulder',[[2775.25,30101.875],west(44.72,-1.5),west(34,2.97),west(24.6,3.65),
   west(17.33,5.37),west(9.19,5.37),west(-7.54,5.37),west(-7.54,-7.43),
   west(7.51,-7.43),west(7.51,5.37)])
-walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
-walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
+const forecourt=walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
 const courtyard=(u,v)=>[2970.7+u*Math.cos(.699)+v*Math.sin(.699),29978.9-u*Math.sin(.699)+v*Math.cos(.699)]
-walk('Wenshu court and rear gallery',[courtyard(12.37,0),courtyard(10,0),courtyard(.84,0),
+const approach=walk('Wenshu from the north bend',[[2972.625,29956.75],courtyard(19.34,-7),courtyard(19.35,-2.02),
+  courtyard(19.35,0),courtyard(17.17,0),courtyard(12.37,0)])
+const gallery=walk('Wenshu court and rear gallery',[courtyard(12.37,0),courtyard(10,0),courtyard(.84,0),
   courtyard(.84,-5.05),courtyard(-11.22,-5.05),courtyard(-11.22,5.05),courtyard(.84,5.05),courtyard(.84,0)])
 const east=(u,v)=>[3139.2+u*Math.cos(.189)+v*Math.sin(.189),29763-u*Math.sin(.189)+v*Math.cos(.189)]
 const spiral=Array.from({length:33},(_,i)=>{
   const a=1.5*Math.PI*i/32
   return east(-3.88+2.03*Math.cos(a),-20.35+2.03*Math.sin(a))
 })
-walk('Lingying spiral and upper balcony',[[3132.25,29726.66],east(0,-31),east(0,-25.4),
+const balcony=walk('Lingying spiral and upper balcony',[[3132.25,29726.66],east(0,-31),east(0,-25.4),
   east(0,-23.7),east(-1.85,-22.55),...spiral,east(0,-22.38),east(0,-19.85),
   east(0,-14.25),east(0,-13.45),east(0,-7.1),east(0,-5.84),east(5.77,-5.84),
   east(5.77,5),east(0,5),east(-5.75,5),east(-5.75,-5.84),east(0,-5.84)])
@@ -137,6 +140,52 @@ const [railX,railZ]=east(6,-5)
 const atRail={x:railX,z:railZ,y:1664.65}
 assert.ok(space.move(atRail,.43,-.082,.36,1.8,.34,'pedestrian'))
 assert.equal(space.height(2919.36,30062.43),1688)
+
+// Same acceleration, stair assistance, gravity and collision as KeyW
+// on foot. Plug-in contacts and effects are inactive in this diagnostic.
+function hike(route,sprint){
+  const [[x,z]]=route,dt=1/20
+  const g={space,t:0,p:V(x,space.height(x,z),z),vel:V(),yaw:0,face:0,casual:true,
+    plugins:{movement:()=>({}),contact:(_,state)=>state,emit(){},canFloat:()=>false},
+    audio:{play(){}},fx:{plumes:{emit(){}}}}
+  const input={keys:new Set(sprint?['KeyW','ShiftLeft']:['KeyW']),taps:new Set()}
+  const {p,vel}=g
+  let metres=0,frames=0
+  for(const [a,b] of route){
+    let last=Infinity,stuck=0
+    const distance=()=>Math.hypot(p.x-a,p.z-b)
+    // Release the current waypoint within a stride so momentum can
+    // carry the walker through the spiral and short switchbacks.
+    while(distance()>Math.max(.184,Math.hypot(vel.x,vel.z)*dt*.79)){
+      const y=p.y
+      g.yaw=Math.atan2(a-p.x,p.z-b)
+      g.t=frames++*dt
+      metres+=onFoot(g,dt,input)
+      if(distance()<last-.005){last=distance();stuck=0}else stuck++
+      if(stuck*dt>2||Math.abs(p.y-y)>.46||g.swim)assert.fail('Lost trail '+JSON.stringify({p,a,b,sprint}))
+    }
+  }
+  assert.ok(metres>2500&&metres<2700)
+  assert.ok(Math.hypot(p.x-x,p.z-z,p.y-space.height(x,z))<.26)
+  console.log('Circuit',sprint?'sprint':'walk',frames+' frames,',Math.round(metres)+' m')
+}
+
+if(process.argv.includes('--circuit')){
+  function ridge(from,to){
+    const at=([x,z])=>mainTrail.findIndex(([a,b])=>a===x&&b===z)
+    assert.ok(at(from)>=0&&at(to)>at(from))
+    return mainTrail.slice(at(from),at(to)+1)
+  }
+  const back=route=>route.toReversed().slice(1)
+  const loop=(...legs)=>[...legs.flat(),...back(legs.flat())]
+  const route=[
+    ...ascent,...right,...ridge(right.at(-1),summit[0]),
+    ...loop(summit),...ridge(summit[0],approach[0]),...loop(approach,gallery),
+    ...ridge(approach[0],left.at(-1)),...loop(ridge(left.at(-1),forecourt[0]),forecourt.slice(0,2),balcony),
+    ...back(left),...back(ascent)
+  ]
+  for(const path of [route,route.toReversed()])for(const sprint of [false,true])hike(path,sprint)
+}
 
 const {min,hypot,cos,sin,abs,atan,atan2,ceil,floor}=Math
 function alignment(x,z,end,service,live){

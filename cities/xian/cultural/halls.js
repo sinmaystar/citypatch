@@ -133,6 +133,16 @@ function newWing(batch,s){
 }
 
 function lecture(g,s){
+  if(g.level>=2)for(const i of [1,3]){
+    const f=g.batch.facade(s,i)
+    for(let j=-1;j<=1;j++){
+      const x=j*1.647,z=s.w-.363
+      f.box(x,.817,z+.057,1.16,1.923,.046,M.deep)
+      f.wall(x+.541,.871,x-.541,2.676,z+.026,M.vellum)
+      f.wall(x+.411,.967,x-.411,2.571,z+.019,paint(0xf2e3c8,.684,L.ink+(i+j)%4,.089))
+      for(const h of [.781,2.706])f.rod([x-.681,h,z],[x+.681,h,z],.043,M.wood,8)
+    }
+  }
   const z=-s.front+.29
   if(s.sign==='lecture'){
     g.box(0,.48,z,3.66,2.19,.22,M.deep)

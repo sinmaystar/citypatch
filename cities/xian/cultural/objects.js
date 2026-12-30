@@ -56,6 +56,17 @@ function desk(g,s){
     g.box(x,.21,0,.069,.061,d*2-.117,M.deep)
     g.box(0,h-.249,a*(d-.077),2*w-.113,.143,.056,M.beam)
   }
+  if(s.stool){
+    const {x,z}=s.stool
+    g.box(x,.409,z,1.012,.062,.302,M.wood)
+    g.box(x,.342,z,.909,.067,.223,M.deep)
+    for(const a of sides){
+      const u=x+a*.386
+      g.box(u,.005,z,.063,.354,.224,M.beam)
+      g.box(u,.006,z,.117,.056,.279,M.deep)
+    }
+    g.box(x,.126,z,.803,.053,.071,M.wood)
+  }
   if(g.level<2)return
   const j=s.lesson??3
   for(const a of sides){

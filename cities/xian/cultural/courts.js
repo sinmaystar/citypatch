@@ -91,7 +91,8 @@ function forecourt(q,x){
     q.solid(arch,a*1.947,-.651,.339,.271,1.276)
     q.paving(x+a*4.857,705.035,2.67,7.298,0,'verge',.223).inward=-a
     const side=hall(q,x+a*10.27,699.914,7.142,3.164,null,'faculty',a*PI/2,7.16)
-    hall(q,x+a*10.77,710.248,3.23,3.114,null,'faculty',0,7.26)
+    const corner=hall(q,x+a*10.77,710.248,3.23,3.114,null,'faculty',0,7.26)
+    corner.returnFace=a<0?3:1
     for(let j=0;j<3;j++){
       const screen=marker(q,side,'tablet',(j-1)*4.74,-1.66,.81,.259,2.37)
       screen.verse=5+j
@@ -129,6 +130,8 @@ function academy(q){
     for(const k of [0,1,2])for(const v of [-.35,1.83]){
       const desk=marker(q,lecture,'desk',a*(2.38+k*2.65),v,1.02,.43,.79)
       desk.lesson=k+(a>0?3:0)+(v>0?6:0)
+      desk.stool={x:.172*sin(desk.lesson*3.66),z:.721}
+      q.solid(desk,desk.stool.x,desk.stool.z,.507,.152,.471)
     }
     hall(q,x+a*11.6,675.09,10.35,2.5,null,'cloister',a*PI/2,3.87)
     hall(q,x+a*11.62,633.18,14.5,2.31,null,'cloister',a*PI/2,3.81)

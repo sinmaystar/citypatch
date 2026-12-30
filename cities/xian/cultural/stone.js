@@ -12,19 +12,37 @@ const scripts=words.verses.map((_,i)=>paint(0xe4dfd2,.74,L.verse+i,.17))
 
 // Rings run through the long axis of each carving. Changing the centre as
 // well as the radii defines the relief, necks, sleeves and facial profiles.
+function profileNormals(rings,k,n){
+  const [,,,w,d]=rings[k]
+  const lo=rings[k-1]??rings[k],hi=rings[k+1]??rings[k]
+  return Array.from({length:n},(_,i)=>{
+    if(!w&&!d)return [0,k?1:-1,0]
+    const angle=(i+.5)*2*PI/n,c=cos(angle),s=sin(angle)
+    const dx=hi[1]-lo[1]+s*(hi[3]-lo[3])
+    const dz=hi[2]-lo[2]+c*(hi[4]-lo[4])
+    const dy=hi[0]-lo[0]
+    const a=d*s*dy,b=-d*s*dx-w*c*dz,h=w*c*dy
+    const r=hypot(a,b,h)||1
+    return [a/r,b/r,h/r]
+  })
+}
+
 export function carvingRings(g,p,rings,n=9){
-  let prev
-  for(const [y,x,z,w,d] of rings){
+  let prev,last
+  for(const [k,[y,x,z,w,d]] of rings.entries()){
     const ring=[]
+    const normals=p.layer===L.granite?profileNormals(rings,k,n):null
     for(let i=0;i<n;i++){
       const a=(i+.5)*2*PI/n
       ring.push([x+w*sin(a),y,z+d*cos(a)])
     }
     if(prev)for(let i=0;i<n;i++){
       const j=(i+1)%n
-      g.quad(p,prev[i],prev[j],ring[j],ring[i],[i/n,0,(i+1)/n,1])
+      const normal=normals?[last[i],last[j],normals[j],normals[i]]:undefined
+      g.quad(p,prev[i],prev[j],ring[j],ring[i],[i/n,0,(i+1)/n,1],undefined,normal)
     }
     prev=ring
+    last=normals
   }
 }
 

@@ -26,9 +26,46 @@ function rafters(f,w,d,h){
   }
 }
 
+function cornerWindow(f,s){
+  const {d,w,h}=s
+  const z=w+.031,bay=s.front-.167
+  f.wall(-bay,.456,bay,3.064,z,academyWindow,[0,0,3,1],[.674,.677,.394,.442])
+  f.wall(-bay,3.468,bay,h-.485,z,academyWindow,[0,0,4,1],[.826,.862,.47,.43])
+  f.box(0,2.787,z+.092,bay*2,.513,.216,dry)
+  f.wall(-bay+.067,2.838,bay-.064,3.241,z+.208,M.fret,[0,0,4,1])
+  f.box(0,3.292,z+.137,bay*2+.345,.151,.322,slate)
+  f.wall(-bay,3.471,bay,4.341,z+.241,rail,[0,0,5,1])
+  f.box(0,4.296,z+.246,bay*2+.064,.078,.108,dry)
+  for(const a of sides){
+    const u=a*(bay-.019)
+    f.rod([u,.21,z+.031],[u,h-.481,z+.031],.151,slate,12,.141)
+    f.box(u,.001,z+.027,.334,.372,.332,pale)
+    f.box(u*.41,.417,z+.021,.091,2.452,.136,slate)
+  }
+  f.rod([0,5.943,z+.341],[0,h-.201,z+.341],.013,steelCord,5)
+  lantern(f,0,5.838,z+.341,.273,lanternRed)
+  if(s.returnFace===3){
+    f.box(0,2.326,z+.063,2.513,.435,.216,M.carbon)
+    f.wall(-1.14,2.379,1.14,2.716,z+.177,paint(0xff975d,1.811,L.stock,.131,1),[0,.501,1,.996])
+  }else{
+    f.rod([0,2.49,z+.136],[0,2.49,z+.246],.304,pale,18)
+    f.rod([0,2.49,z+.238],[0,2.49,z+.271],.266,M.wall,18)
+    columnText(f,26,0,2.243,z+.277,.269,.472,.487)
+  }
+  rafters(f,d,w,h)
+}
+
+const steelCord=paint(0x242220,.114,0,.286)
+
+function crossingWire(g){
+  const point=i=>[(i/4-1)*7.596,6.8+.062*(i-4)**2,11.74]
+  for(let i=0;i<8;i++)g.rod(point(i),point(i+1),.012,steelCord,4,.012,false)
+}
+
 export function upperRoom(batch,s){
   const {w,d,h,row}=s
   const g=batch.facade(s)
+  if(s.returnFace)cornerWindow(batch.facade(s,s.returnFace),s)
   g.box(0,3.061,0,w*2,.376,d*2+.162,M.slab)
   const n=round(w*1.6)
   for(const i of [0,2]){
@@ -89,7 +126,10 @@ function pier(g,x){
 export function academyGate(batch,s){
   const g=batch.facade(s)
   for(const x of s.posts)pier(g,x)
-  if(batch.level>0)for(const a of sides)foldingGate(g,a)
+  if(batch.level>0){
+    crossingWire(g)
+    for(const a of sides)foldingGate(g,a)
+  }
   for(const x of [-3.951,0,3.951]){
     const y=x?4.037:4.674,w=x?1.453:2.487
     const height=x?.834:1.247

@@ -199,3 +199,5 @@ for(const [x,z] of [[-334.21,574.338],[-342.25,583.014],[-342.63,590.9]]){
   const y=space.height(x,z)
   assert.ok(y>data.land(x,z)+.16,'missing footway '+[x,z])
 }
+walk('lecture aisle',[[172.79,659.99],[172.79,657.214],[182.147,657.214],[164.11,657.214]],true)
+assert.ok(data.push({x:175.23,z:656.63},space.height(175.23,656.63),.37,1.82,.34),'bench')

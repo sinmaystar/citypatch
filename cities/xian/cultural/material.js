@@ -39,10 +39,11 @@ export function material(u){
     texture??=prints()
     const {sgNight,sgWet,sgLightDir,sgHour,skyTime}=u
     Object.assign(s.uniforms,{sgNight,sgWet,sgLightDir,sgHour,skyTime,patterns:{value:texture}})
-    const varying='varying vec4 coat,tint;varying vec3 point;varying vec2 coords;\n'
+    const varying='varying vec4 coat,tint;varying vec3 point,stoneNormal;varying vec2 coords;\n'
     s.vertexShader=varying+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       point=position;
+      stoneNormal=normalMatrix*normal;
       coords=vec2(uv.x,-uv.y);
       tint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
       coat=inlay*vec4(1.,.05,.00392157,1.);
@@ -60,6 +61,15 @@ export function material(u){
       vec2 st=coords;
       if(water)st+=.008*vec2(cos(point.z*5.+skyTime),sin(point.x*7.3+skyTime*1.5));
       vec4 field=texture(patterns,vec3(st,layer));
+      if(layer==${L.granite}.){
+        vec3 stone=point*1.354;
+        vec3 weight=abs(cross(dFdx(point),dFdy(point)));
+        weight/=max(1e-9,weight.x+weight.y+weight.z);
+        vec3 grain=texture(patterns,vec3(stone.yz,layer)).rgb*weight.x
+          +texture(patterns,vec3(stone.xz,layer)).rgb*weight.y
+          +texture(patterns,vec3(stone.xy,layer)).rgb*weight.z;
+        field.rgb=mix(grain,vec3(.719),.246);
+      }
       if(field.a<.34)discard;
       float gloss=coat.z;
       float power=coat.y;
@@ -104,6 +114,7 @@ export function material(u){
       totalEmissiveRadiance=rgb*power*lamp*tint.a*mix(board?.129:.081,1.,sgNight);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
+      if(layer==${L.granite}.&&dot(stoneNormal,stoneNormal)>.36)normal=normalize(mix(normal,stoneNormal,.853));
       vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);
       vec3 r1=cross(b,normal),r2=cross(normal,a);
       float det=max(abs(dot(a,r1)),.0000001);

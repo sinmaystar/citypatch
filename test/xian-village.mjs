@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
+import {layer} from '../cities/xian/layers/crowd-actors.js'
 import {claimsVillage} from '../cities/xian/village/layout.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
@@ -151,7 +152,35 @@ for(const p of staff){
   assert.ok(Math.abs(data.surface(p.x,p.z,p.y+.18)-p.y)<.02)
   assert.ok(!data.push({x:p.x,z:p.z},p.y,.276,1.81,.17))
 }
+// Step directly across both drip lines. The open-sided arcade ends at
+// the roof edge, leaving the outer parts of the footpaths uncovered.
+for(const [side,covered] of [[-2.53,false],[-2.12,true],[2.12,true],[2.53,false]]){
+  const [x,z]=local(20.53,-37.3+side)
+  const p={x,z,y:data.surface(x,z)}
+  assert.equal(!!scene.enclosed(p),covered)
+  if(covered)assert.ok(scene.ceiling(p)>p.y+3.64)
+}
 const [u,v]=local(20.5,-37.3)
 assert.ok(data.soffit(u,v,y)>y+3.52)
 assert.ok(Math.abs(data.ground(u,v)-y-4.54)<.19)
-console.log('Shajingcun carriageways, staffed market and adjoining lanes passed')
+// Approach the public food counter from the arcade. The vendor should
+// answer from behind the counter only while it is open.
+const [kx,kz]=local(31.55,-38.75)
+const visitor={x:kx,z:kz,y:data.surface(kx,kz)}
+const crowd=layer({data})
+let previous
+for(const [hour,open] of [[5.99,false],[6,true],[12,true],[22.99,true],[23,false]]){
+  data.life.trading(visitor,hour)
+  const trader=crowd.nearby('vendors',visitor,3.6).find(o=>o.read().traits.counter==='shajing')
+  assert.equal(!!trader,open,'counter at '+hour)
+  if(!trader)continue
+  const vendor=trader.read()
+  assert.ok(Math.abs(vendor.y-visitor.y)<.05)
+  const dx=visitor.x-vendor.x,dz=visitor.z-vendor.z,d=Math.hypot(dx,dz)
+  assert.ok(Math.abs(d-2.91)<.014)
+  assert.ok((dx*Math.sin(vendor.yaw)-dz*Math.cos(vendor.yaw))/d>.999)
+  assert.ok(trader.respond({kind:'speak',time:hour*3600,seconds:4}))
+  previous=trader
+}
+assert.equal(previous.respond({kind:'speak',time:23*3600,seconds:4}),false)
+console.log('Shajingcun streets, market, lodging, footbridge and public food counter passed')

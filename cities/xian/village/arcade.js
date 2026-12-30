@@ -10,7 +10,7 @@ function fascia(g,a,z){
     g.beam(a*x,profile(x),a*b,profile(b),z+.022,.138,.174,p.rust)
   }
   g.box(0,eave-.179,z-.099,2*a,.057,.344,p.iron)
-  words(g,'gate',0,eave-.126,z+.009,2.81,.363)
+  words(g,'gate',0,eave-.126,z+.009,2.72,.329)
 }
 
 function bow(g,a,z,full){

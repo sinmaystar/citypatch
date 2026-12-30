@@ -1,6 +1,7 @@
 import {MeshLambertMaterial,DoubleSide} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {faceDirection} from '../render/face.js'
+import {runoff} from './runoff.js'
 import {boards} from './lettering.js'
 import {turn} from './plan.js'
 
@@ -151,7 +152,8 @@ const surface=/* glsl */`
     vec2 grille=bars(panel,vec2(.05,.031));
     if(max(grille.x,grille.y)<.34)discard;
   }
-  if(k==13.){
+  if(k==31.&&(sgHour<6.||sgHour>=23.))lamp=0.;
+  else if(k==13.||k==31.){
     dye*=.73+.35*stain;
     spill+=dye*.77*(1.-sgNight);
   }
@@ -242,7 +244,8 @@ const surface=/* glsl */`
     dye*=max(.27,1.+stain+.71*grunge+.151*(scatter(floor(q))-.5)-joint*.47);
     relief=.008*(grain.b+.61*grunge)-joint*.006;
   }
-  float wet=sgWet*(paving?1.:.17);
+  float wet=sgWet*(paving?1.:.17),film=.125;
+  ${runoff}
   diffuseColor.rgb=dye*base.a*(1.-wet*.276);
   totalEmissiveRadiance=spill+dye*lamp*mix(.11,1.,sgNight)*base.a;
 `
@@ -262,7 +265,7 @@ const sheen=/* glsl */`
   }
   #include <opaque_fragment>
   #ifndef TONE_MAPPING
-    if(paving&&N.y>.82)gl_FragColor.a=.125;
+    if(paving&&N.y>.82)gl_FragColor.a=film;
   #endif
 `
 

@@ -51,6 +51,18 @@ const surface=`
     if(kind>9.5){
       vec2 ink=vec2(chart.x,1.-chart.y);
       dye*=texture(ornament,vec3(ink,kind-10.),kind>16.5?-1.42:-.28).rgb*mix(1.,weather,.48);
+    }else if(kind>7.5){
+      // Narrow gold selvedge and lobed knots on some votive bands.
+      float weave=cos(chart.x*202.)*(1.-smoothstep(.004,.023,fwidth(chart.x)));
+      dye*=.93+.085*weather+.079*weave;
+      if(kind<8.5){
+        vec2 q=vec2(abs(chart.x-.5),abs(fract(chart.y*4.73)-.5));
+        float edge=abs(q.x-.421);
+        float loop=abs(length(q-vec2(.103))-.101);
+        float pixel=max(fwidth(chart.x),4.73*fwidth(chart.y));
+        float floss=1.-smoothstep(.006,.024+pixel*.42,min(edge,loop));
+        dye=mix(dye,vec3(.915,.459,.102),floss*(1.-smoothstep(.046,.179,pixel))*.85);
+      }
     }else if((kind>5.5&&kind<6.5)||(kind>1.5&&kind<3.5)){
       vec2 tile=kind>5.5?vec2(.285,.079):kind<2.5?vec2(.612,.296):vec2(.77,.52);
       vec2 cell=chart/tile+worn.xy*.015;

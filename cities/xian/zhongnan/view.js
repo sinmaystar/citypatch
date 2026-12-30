@@ -15,7 +15,7 @@ import {pagoda,timberGate} from './pagoda.js'
 import {mast} from './mast.js'
 import {house} from './houses.js'
 
-const quartz=[0xdfc9ad,0xb9afa1,0xcabda6].map((rgb,i)=>paint(rgb,0,6,.038,7+i))
+const quartz=[0xf9eada,0xb9ada1,0xead3bd].map((rgb,i)=>paint(rgb,0,6,.038,7+i))
 
 function cliff(f,site){
   const {cols,rows,step,cells,levels,shades,tones}=site

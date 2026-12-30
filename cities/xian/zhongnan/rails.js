@@ -6,8 +6,7 @@ import {P} from './finishes.js'
 
 const {ceil,min}=Math
 const silk=[0xeb2724,0xae0e15,0xec412a,0xd32318,0xb6171c,0xcf504b,0xed7467]
-  .map(color=>paint(color,.15,1,.24,12))
-const sewn=paint(0xffcd5a,.19,1,.31,12)
+  .map((color,i)=>paint(color,.15,i===1||i===5?8:9,.24,12))
 
 // Wrap each band over the rail. Only the free ends take the wind.
 // Separate UV lengths let the two tails move with different amplitudes.
@@ -21,30 +20,54 @@ function knot(f,x,r,round=false){
   const light=[.91,.96,.68,.73]
   const roll=(k,a=0)=>[x+width*k,y,v+a*spread]
   const edge=(k,a)=>[x+width*k,y-.057,v+a*(spread+.014)]
-  if(f.level>1)f.quad(shade,roll(-1,-1),roll(1,-1),roll(1,1),roll(-1,1),[0,0,1,0])
+  if(f.level>1&&!round)f.quad(shade,roll(-1,-1),roll(1,-1),roll(1,1),roll(-1,1),[0,0,1,0])
   for(const k of [-1,1]){
     const fall=.234+.323*r(),z=v+(.163+r()*.111)*k
     const a=x+lean+.114*(r()-.5)
-    const dx=(a-x)*.41
     const bottom=[a+width*.93,y-fall,z],side=[a-width,y-fall+.016,z-.016*k]
     if(f.level<2){
       f.quad(shade,roll(-1),roll(1),bottom,side)
       continue
     }
-    f.quad(shade,roll(-1,k),roll(1,k),edge(1,k),edge(-1,k),[0,0,1,0],light)
-    const pleat=(u,t)=>[x+dx*t+u*width*(1-.28*t),y-.057-fall*.31*t,
-      v+(spread+.014+.02*t+u*.018*t)*k]
-    f.quad(shade,edge(-1,k),edge(1,k),pleat(1,1),pleat(-1,1),[0,0,1,.22])
-    f.quad(shade,pleat(-1,1),pleat(1,1),bottom,side,[0,.22,1,.87],light)
-    if(width>.043){
-      const stamp=(u,t)=>{
-        const p=pleat(u,t)
-        p[2]+=.002*k
-        return p
+    if(round){
+      const arc=(u,i)=>[x+width*u,y-.057*(1-Math.cos(i*Math.PI/6)),
+        v+k*(spread+.014)*Math.sin(i*Math.PI/6)]
+      for(let i=0;i<3;i++){
+        f.quad(shade,arc(-1,i),arc(1,i),arc(1,i+1),arc(-1,i+1),[0,i*.039,1,(i+1)*.039])
       }
-      f.quad(sewn,stamp(0,.14),stamp(.58,.36),stamp(0,.57),stamp(-.58,.36),
-        [0,.03,.58,.079,0,.125,-.58,.079])
+    }else f.quad(shade,roll(-1,k),roll(1,k),edge(1,k),edge(-1,k),[0,0,1,.117],light)
+    const fold=(u,t)=>{
+      const hem=t*t,pleat=Math.sin(t*Math.PI)
+      const depth=(z-v)*t+(1-t)*k*(spread+.014)
+      return [x+(a-x)*(.63*t+.37*hem)+width*u*(1-.27*pleat),
+        y-.057-(fall-.057)*t-.011*u*hem,v+depth+k*(.019*pleat+.021*u*(hem-pleat))]
     }
+    for(let i=0;i<4;i++){
+      const t=i*.25,w=t+.25
+      f.quad(shade,fold(-1,t),fold(1,t),fold(1,w),fold(-1,w),[0,.117+t*.77,1,.117+w*.77],light)
+    }
+  }
+}
+
+// Neighbouring links turn through 90 degrees about the falling chord.
+// The two eyes overlap along the sag and alternate in depth.
+function links(f,x,span){
+  const n=ceil(span/.096),step=span/n
+  const loop=t=>[x+span*t,.65-.182*(1-(t*2-1)**2),0]
+  if(f.level<2){
+    for(let j=0;j<6;j++)f.rod(loop(j/6),loop((j+1)/6),.018,P.bronze,4,.018,false)
+    return
+  }
+  for(let i=0;i<n;i++){
+    const k=i%2?-1:1
+    const ring=(j,edge)=>{
+      const a=Math.PI*j/4
+      const t=(i+.5+Math.cos(a)*(.62+edge*.062))/n
+      const [u,h]=loop(t),v=Math.sin(a)*(.238+.046*edge)*step
+      return [u,h+v,v*k]
+    }
+    for(let j=0;j<8;j++)f.quad(j<4?P.bronze:P.dark,
+      ring(j,-1),ring(j,1),ring(j+1,1),ring(j+1,-1))
   }
 }
 
@@ -54,15 +77,18 @@ function chain(f,site){
   const r=random(spotSeed(site.x,site.z))
   for(let i=0;i<=n;i++){
     const x=first+i*span
-    f.rod([x,0,0],[x,1.096,0],.131,P.cream,f.level>0?9:5,.122)
+    f.rod([x,0,0],[x,1.096,0],.131,P.cream,f.level===2?16:f.level>0?9:5,.122)
+    if(f.level>0){
+      const y=.954+r()*.03
+      f.rod([x,y,0],[x,y+.044,0],.128,silk[2],12,.127,false)
+    }
     if(i===n)break
     f.rod([x,.946,0],[x+span,.946,0],.053,P.stone,6,.053,false)
     if(f.level<0)continue
-    const loop=t=>[x+span*t,.65-.182*(1-(t*2-1)**2),0]
-    for(let j=0;j<6;j++)f.rod(loop(j/6),loop((j+1)/6),.021,P.bronze,4,.021,false)
+    links(f,x,span)
     if(f.level===0)continue
-    const count=ceil(span*(5.7+4.1*r()))
-    for(let j=0;j<count;j++)knot(f,x+.106+(span-.212)*(j+r())/count,r,true)
+    const count=ceil(span*(11.2+4.7*r()))
+    for(let j=0;j<count;j++)knot(f,x+.171+(span-.342)*(j+r())/count,r,true)
   }
 }
 

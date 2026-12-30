@@ -179,7 +179,7 @@ export function roadSurvey(bytes,description,extra,homes,heights){
   return {data,cabinets,reserved,districtsByTile}
 }
 
-export function layoutSurface(bytes,description,extra,homes,roadbeds,heights){
+export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{piers,record}={}){
   const {data,cabinets,reserved,districtsByTile}=roadSurvey(bytes,description,extra,homes,heights)
   const rails=bridges(data,roadbeds)
   data.junctions=junctions(data)
@@ -200,7 +200,9 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights){
   airfieldFixtures(data)
   installOverhead(data)
   boxes(data)
-  data.supports=supports(data,rails)
+  const saved=piers&&JSON.parse(new TextDecoder().decode(piers))
+  const plan=saved?.version===1&&saved.survey===description.sha256?saved:undefined
+  data.supports=supports(data,rails,{plan,record})
   installMetro(data)
   passage.foundations()
   installCourtyards(data)

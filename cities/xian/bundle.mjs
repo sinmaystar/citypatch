@@ -9,7 +9,8 @@ export function layoutSurface(bytes,description){
   const homes=gunzipSync(readFileSync(new URL('geo/infill.gz',import.meta.url)))
   const levels=gunzipSync(readFileSync(new URL('geo/roadbeds.gz',import.meta.url)))
   const heights=gunzipSync(readFileSync(new URL('blocks/levels.gz',import.meta.url)))
-  return layout(bytes,description,extra,homes,levels,heights)
+  const piers=gunzipSync(readFileSync(new URL('geo/piers.gz',import.meta.url)))
+  return layout(bytes,description,extra,homes,levels,heights,{piers})
 }
 
 export const archive={

@@ -9,6 +9,10 @@ import {depth} from './pairs.js'
 
 const {abs,hypot,ceil,floor,atan2,cos,sin,min,max,PI}=Math
 const shifts=[0,-2.7,2.7,-5.2,5.2,-8.1,8.1]
+const median=Array.from({length:19},(_,k)=>ceil(k*.5)*.54*(k%2?1:-1))
+const edges=[]
+for(let t=5.06;t<26.5;t+=.65)edges.push(t)
+const radius=frame=>frame.rapid===0?.656:frame.river?1.498:.818
 
 // Intersect a normal to the outbound alignment with the return track.
 // The chainages diverge at tight curves. Do not assume equal lengths.
@@ -52,10 +56,9 @@ function seat(data,rails,frame,r,offset){
 // One column on the median is preferred. If both tracks are above
 // through lanes, try a portal using the first free strip on each side.
 function locate(data,rails,frame,portal){
-  const r=frame.rapid===0?.656:frame.river?1.498:.818
+  const r=radius(frame)
   if(!portal){
-    for(let k=0;k<19;k++){
-      const v=ceil(k*.5)*.54*(k%2?1:-1)
+    for(const v of median){
       const q=seat(data,rails,frame,r,v)
       if(q)return [q]
     }
@@ -63,7 +66,7 @@ function locate(data,rails,frame,portal){
   }
   const pair=[]
   for(const side of [-1,1]){
-    for(let t=5.06;t<26.5;t+=.65){
+    for(const t of edges){
       const q=seat(data,rails,frame,r+.105,side*t)
       if(q){pair.push(q);break}
     }
@@ -72,15 +75,40 @@ function locate(data,rails,frame,portal){
   return pair
 }
 
+function section(run,back,t,separate){
+  const frame=cross(run,back,t,separate)
+  if(frame?.twin&&baSpan(run,t)){frame.river=true;frame.haunch=1.6}
+  return frame
+}
+
+// Store offsets by index so the replay uses the solver's exact doubles,
+// even after several additions of the 65 cm step on a portal approach.
+function choice(d,q){
+  if(!q)return null
+  const shift=shifts.findIndex(delta=>d+delta===q.d)
+  const [a,b]=q.columns
+  return b?[shift,edges.indexOf(-a.offset),edges.indexOf(b.offset)]:[shift,median.indexOf(a.offset)]
+}
+
+function restore(data,rails,run,back,d,separate,row){
+  if(!row||!Number.isFinite(shifts[row[0]]))return
+  const q=section(run,back,d+shifts[row[0]],separate)
+  if(!q)return
+  const offsets=row.length===2?[median[row[1]]]:[-edges[row[1]],edges[row[2]]]
+  if(!offsets.every(Number.isFinite))return
+  const r=radius(q)+(offsets.length===2?.105:0)
+  q.columns=offsets.map(v=>seat(data,rails,q,r,v))
+  if(q.columns.every(Boolean))return q
+}
+
 function place(data,rails,run,back,d,separate){
   const choices=[]
   for(const delta of shifts){
     const t=d+delta
     if(t<0||t>run.distance)continue
     if(run.stops.some(q=>abs(t-q.d)<q.station.w/2+1.8))continue
-    const frame=cross(run,back,t,separate)
+    const frame=section(run,back,t,separate)
     if(!frame||frame.y<data.land(frame.x,frame.z)+1.61)continue
-    if(baSpan(run,t)&&frame.twin){frame.river=true;frame.haunch=1.6}
     choices.push(frame)
     const pcs=locate(data,rails,frame,false)
     if(pcs){
@@ -123,25 +151,38 @@ function register(data,tiles,q){
   tiles.get(id).push(q)
 }
 
-export function railColumns(data,tiles,rails,tracks=data.ways){
+export function railColumns(data,tiles,rails,tracks=data.ways,frames,record){
   const lines=data.railLines=routes(data,tracks)
   bankShuttle(lines,tracks)
   railPortals(data,rails)
+  let slot=0
   for(const run of lines){
     if(!run.outbound)continue
     const back=lines.find(q=>q.line===run.line&&!q.outbound&&q.eastern===run.eastern)
     const count=ceil(run.distance/(run.line===0?27.5:31.5))
     const river=[]
+    function choose(d,separate){
+      if(frames){
+        const row=frames[slot++]
+        if(row===null)return
+        const q=restore(data,rails,run,back,d,separate,row)
+        if(q)return q
+        frames=undefined
+      }
+      const q=place(data,rails,run,back,d,separate)
+      if(record)record.push(choice(d,q))
+      return q
+    }
     let previous=-100
     for(let i=0;i<count;i++){
       const d=run.distance*(i+.5)/count
       if(baSpan(run,d)&&clearOpening(d))continue
-      const q=place(data,rails,run,back,d)
+      const q=choose(d)
       if(!q||q.d<previous+13.6)continue
       register(data,tiles,q)
       if(q.river)river.push(q)
       if(!q.twin){
-        const other=place(data,rails,run,back,d,true)
+        const other=choose(d,true)
         if(other)register(data,tiles,other)
       }
       previous=q.d

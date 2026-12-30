@@ -2,6 +2,7 @@ import {daylight} from './render/daylight.js'
 import {start} from '../../src/client/start.js'
 import source from './geo/region.gz'
 import roadbeds from './geo/roadbeds.gz'
+import supports from './geo/piers.gz'
 import estimates from './blocks/levels.gz'
 import neighbourhoods from './geo/infill.gz'
 import {inflate} from '../../src/engine/archive.js'
@@ -15,12 +16,12 @@ import {preparePrints} from './zhonglou/artwork.js'
 import {canopyReady} from './canopy/render.js'
 
 start(async pack=>{
-  const [core,extra,homes,levels,heights]=await Promise.all([
+  const [core,extra,homes,levels,heights,piers]=await Promise.all([
     inflate(pack.survey.url),inflate(source),inflate(neighbourhoods),inflate(roadbeds),inflate(estimates),
-    canopyReady(),prepareSigns(enamel),preparePrints(album)
+    inflate(supports),canopyReady(),prepareSigns(enamel),preparePrints(album)
   ])
   const layout=layoutSurface(new Uint8Array(core),pack.survey,new Uint8Array(extra),
-    new Uint8Array(homes),new Uint8Array(levels),new Uint8Array(heights))
+    new Uint8Array(homes),new Uint8Array(levels),new Uint8Array(heights),{piers})
   const {data,reserved}=layout
   replaceFootprints(data,pack.placements,reserved)
   return {

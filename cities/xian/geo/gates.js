@@ -12,9 +12,12 @@ export function gates(data){
       footbridge.add(f)
       continue
     }
-    if(f.type>19||!(f.flags&2))continue
+    if(f.type>19||!(f.flags&2)&&!f.gate)continue
     const yuxiang=f.type===18&&Math.abs(f.x+2059)<34&&Math.abs(f.z+1135)<22
     if(!yuxiang&&(Math.hypot(f.right-f.left,f.bottom-f.top)>=32||!closest(ring,f.x,f.z,16**2,true)))continue
+    // Some building passages have already been reopened and indexed.
+    f.rampart=true
+    if(f.gate)continue
     f.flags&=~2
     f.gate=true
     index(data.lines,f,Math.min(34,f.h*.5+.4))

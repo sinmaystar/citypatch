@@ -12,7 +12,7 @@ from axes import HERE
 from footprints import coordinates, key, relative, save, source
 from read_region import read as regional
 from routes import core, vectors
-from lane_fit import fit
+from lane_fit import fit, limits, widths_at_walls
 
 
 # Grade-separated stations and tolls have purpose-built decks. Their eaves
@@ -21,7 +21,7 @@ SPECIAL = {row[0] for row in json.loads((HERE.parent/'overhead/sites.json').read
 
 
 def observed(path):
-    decks, passages, shelters = set(), set(), set()
+    decks, passages, shelters, marked = set(), set(), set(), set()
     for obj in osmium.FileProcessor(path).with_locations():
         if not obj.is_way():
             continue
@@ -29,12 +29,14 @@ def observed(path):
         if 'highway' in t:
             covered = t.get('covered') == 'yes'
             passage = t.get('tunnel') == 'building_passage'
+            if ('width' in t or 'lanes' in t) and all(n.location.valid() for n in obj.nodes):
+                marked.add(key(coordinates(obj.nodes)))
             if (passage or covered) and all(n.location.valid() for n in obj.nodes):
                 (passages if passage else shelters).add(key(coordinates(obj.nodes)))
         elif 'building' in t and t.get('layer', '') in ('1','2','3'):
             if all(n.location.valid() for n in obj.nodes):
                 decks.add(key(coordinates(obj.nodes)))
-    return decks, passages, shelters
+    return decks, passages, shelters, marked
 
 
 def plan(outline, courts):
@@ -68,12 +70,11 @@ def split(p, streets, anchor):
 def conflict(line, outline, typ, flags, width, known):
     gap = line.distance(outline)
     # Use the measured carriageway or an estimate on the imported axis.
-    # The cut starts only if the player cannot fit along that axis. On a
-    # named highway reserve the outer lanes, too. Dead-end walks legitimately
-    # stop at a door and are never extended through a building.
+    # Reserve the outer lanes on roads that carry through traffic.
+    # Dead-end walks can stop at a door. Never extend them through a building.
     if flags & 1 and typ == 20:
         return
-    near = 1.11 if typ == 19 else 1.42 if typ == 18 else width*.5
+    near = 1.11 if typ == 19 else width*.5
     if gap > (.23 if typ == 20 else near):
         return
     cut = line.intersection(outline)
@@ -90,24 +91,31 @@ def conflict(line, outline, typ, flags, width, known):
 
 
 def compile_cuts(buildings, roads, observations):
-    decks, tunnels, covered = observations
+    decks, tunnels, covered, marked = observations
     wells = {i:h for i,_,*h in json.loads((HERE/'courts.json').read_text())}
     footprints = [plan(p,wells.get(i,[])) for i,(_,_,_,p) in enumerate(buildings)]
     tree = sh.STRtree(footprints)
     observed_ids = {j for j,(t,flags,_,coords) in enumerate(roads)
                     if t<=20 and key(coords) in (tunnels if flags&2 else covered)}
     lines = [sh.LineString(row[3]) for row in roads]
+    locked = {j for j, (t, _, w, coords) in enumerate(roads)
+              if t == 18 and w == 6.4 and key(coords) in marked}
     fixed = {tuple(pt) for i in wells for pt in buildings[i][3]}
     adjustments = fit(roads, lines, footprints, tree, observed_ids, fixed)
-    save('lane_fit', adjustments)
+    widths_at_walls(roads, lines, tree, adjustments, observed_ids | locked)
     # Small parts in the second extract were cleared against the earlier
     # linework. Recheck both extracts at the newly fitted locations.
     core_count = len(footprints)
     _, blocks = regional()
+    additions = []
     for row in vectors(blocks['routes']):
         if row[0] < 16:
             buildings.append(row)
             footprints.append(plan(row[3], []))
+        else:
+            additions.append(row)
+    limits(roads, additions, adjustments)
+    save('lane_fit', adjustments)
     moved = {j for j,*_ in adjustments}
     extra = sh.STRtree(footprints[core_count:])
     opened, cuts = [], defaultdict(list)
@@ -123,7 +131,7 @@ def compile_cuts(buildings, roads, observations):
         known = tunnel or key(coords) in covered
         distance = min(14,width*.5+.46)
         sites = list(tree.query(shape, predicate='dwithin', distance=distance))
-        if j in moved or tunnel:
+        if j in moved or tunnel or t <= 18:
             sites.extend(extra.query(shape,predicate='dwithin',distance=distance)+core_count)
         for i in sites:
             i = int(i)

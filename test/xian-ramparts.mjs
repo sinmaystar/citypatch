@@ -249,7 +249,7 @@ for(const tree of data.plants.trunks(-39,-1864,42)){
 // Follow the surveyed turns on both approaches, far enough to cross the
 // first bridge joint. A straight extension can run into trees on the verge.
 const {hypot,min,abs}=Math
-const gates=data.ways.filter(f=>f.gate)
+const gates=data.ways.filter(f=>f.rampart)
 const idAt=(x,z)=> (x+2**20*z)
 const joints=new Map()
 function add(x,z,u,v){

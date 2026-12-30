@@ -58,10 +58,19 @@ function fit(site,rails){
   site.d=max(site.d,2*(abs(mid)+r+gap+.49))
   const stops=site.platforms=[]
   const width=site.w-1.16
+  // A few OSM platform ways describe only the shelter. Keep their
+  // transverse position but allow all six cars to open their doors.
+  // At Chuangxingang board just east of the scissors crossover.
+  const usable=small?18:111.6
+  const target=site.id===-501?6.63:platforms.reduce((a,p)=>a+p.u,0)/max(1,platforms.length)
+  const centre=max((usable-width)/2,min((width-usable)/2,target))
+  site.halt=centre
   function add(i,lo,hi,left,right){
     const surveyed=platforms[i]
-    const w=min(width,surveyed?.w??width*(small?.9:.88))
-    const u=max((w-width)/2,min((width-w)/2,surveyed?.u??0))
+    const w=min(width,max(usable,surveyed?.w??width*(small?.9:.88)))
+    const extra=(w-usable)*.5
+    const desired=max(centre-extra,min(centre+extra,surveyed?.u??0))
+    const u=max((w-width)/2,min((width-w)/2,desired))
     if(hi-lo<1.22)throw Error('Narrow boarding edge '+site.id)
     stops.push({u,w,v:(lo+hi)*.5,d:hi-lo,left,right})
   }
@@ -110,7 +119,7 @@ function align(site,f,middle,centers){
     // Chuangxingang has scissors crossovers off the west end of its
     // short platform. Let both lines return to their original points
     // before the first turnout.
-    const t=site.id===-501&&u<0?min(1,max(0,(81+u)/33)):min(1,(reach-abs(u))/run)
+    const t=site.id===-501&&u<0?min(1,max(0,(79+u)/24)):min(1,(reach-abs(u))/run)
     const lateral=v+(centers[slot]-v)*t*t*(3-2*t)
     out.push(...position(site,u,lateral))
   }
@@ -151,5 +160,6 @@ export function alignTracks(data){
       for(const f of q.sidings)align(q,f,split,q.branch)
     }
     q.rails=[...main,...q.sidings]
+    for(const f of q.rails)(f.stops??=[]).push(q)
   }
 }

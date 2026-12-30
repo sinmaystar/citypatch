@@ -8,6 +8,10 @@ import {drawOverhead} from '../../cities/xian/overhead/view.js'
 
 function boardingEdges(data,q){
   let checked=0
+  for(const p of q.platforms){
+    const half=q.line?55.8:9
+    assert.ok(Math.abs(p.u-q.halt)+half<=p.w*.5+.001,'Short boarding edge at '+q.id)
+  }
   for(const p of q.platforms)for(const s of [-1,1]){
     if(s>0?!p.right:!p.left)continue
     const v=p.v+s*(p.d/2+(q.line?1.65:1.24))

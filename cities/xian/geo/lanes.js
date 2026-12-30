@@ -44,5 +44,6 @@ export function courtLanes(data){
     const list=data.lines.get(cell)
     if(list)data.lines.set(cell,list.filter(f=>!affected.has(f)))
   }
-  for(const f of affected)index(data.lines,f,f.h/2+.4)
+  // The gate and passage passes index underground links when they open.
+  for(const f of affected)if(!(f.flags&2))index(data.lines,f,f.h/2+.4)
 }

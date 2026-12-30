@@ -56,6 +56,84 @@ def intrusion(tree, footprints, line):
     return cost
 
 
+def widths_at_walls(roads, lines, tree, adjustments, locked):
+    """Fit unmarked streets where a row of houses follows one kerb.
+
+    Moving the centre requires observations on both sides. A persistent
+    near wall on just one side can still bound the usable width. Ignore
+    lone doorways and the mouths of connecting streets.
+    """
+    by_id = {row[0]: row for row in adjustments}
+    for j, (typ, flags, width, pts) in enumerate(roads):
+        if typ != 18 or flags & 7 or width != 6.4 or j in locked:
+            continue
+        line = lines[j]
+        if line.length < 10 or not len(tree.query(line, predicate='dwithin', distance=3.2)):
+            continue
+        n = max(6, ceil(line.length/3))
+        points = sh.line_interpolate_point(line, (np.arange(n)+.5)/n, normalized=True)
+        _, gaps = tree.query_nearest(points, return_distance=True, all_matches=False)
+        near = gaps[(gaps > 1.42) & (gaps < 3.2)]
+        if len(near) < max(4, n*.14):
+            continue
+        # Leave a shoulder beside the masonry. Keep space for a vehicle
+        # and suppress paired traffic lanes on single-track alleys.
+        w = round(max(3.48, 2*np.percentile(near, 20)-.68), 2)
+        roads[j] = typ, flags, w, pts
+        if j in by_id:
+            by_id[j][1] = w
+        else:
+            adjustments.append([j, w])
+    adjustments.sort(key=lambda row: row[0])
+
+
+# Usable asphalt at an individual opening can be much narrower than the
+# cross-section of the approach. The other arches keep their own paths.
+# Each tuple checks the first point in the frozen survey before applying
+# a local width. The two radial road records are in the regional supplement.
+LIMITS = {
+    # South wall, then west wall and north wall.
+    32642: (-1469.375, 837.375, 6.71), 32643: (-1357.125, 851.875, 5.88),
+    32692: (-1477.5, 837.375, 5.06), 32901: (1450.375, 830, 4.87),
+    32682: (-1350.125, 852, 4.41), 32707: (-1068.875, 849.5, 7.52),
+    32859: (579.5, 832.25, 7.69), 32866: (589.375, 847.75, 7.69),
+    32895: (1430.25, 815.125, 9.72), 32893: (1442.625, 830.25, 7.12),
+    27413: (-2040, -1140.375, 6.81), 27412: (-2059.25, -1131.375, 6.88),
+    27419: (-2059.375, -1151.625, 5.03), 27426: (-2040.125, -1152.125, 5.03),
+    25548: (-1351.25, -1813.125, 4.96), 25549: (-1343.375, -1795.625, 6.79),
+    25812: (1617.375, -1838, 7.46), 25832: (2136, -1834, 7.46),
+    25808: (1617.5, -1857.25, 8.57),
+    # East wall, the two openings at Zhongshan Gate.
+    28837: (2170.125, -556.125, 8.78), 29300: (2155.75, -511.5, 8.17),
+    # Two marked lanes on Dianzi 5th and 6th Roads, OSM 245404537 and
+    # 1333752200. The 15 m overall width includes the margins in this model.
+    45765: (-2579.125, 6301.375, 7.17), 46308: (-2879.375, 6412, 7.17),
+    46314: (-2867.5, 6531.25, 7.17),
+    # Beside the Renyi Road gallery, Damai Street market stalls and three
+    # footbridge approaches. Preserve their footprints and stair landings.
+    33650: (-56.5, 1234.125, 6.78), 29783: (-1391.625, -409, 7.37),
+    20910: (9187.25, -4296.125, 5.35), 37085: (3089.375, 2498.625, 5.36),
+    53016: (-4632.75, 11252.125, 4.51),
+    # Airport frontage and Balizhuang Road at the western survey seam.
+    70615: (-15090.25, -21934.5, 4.69), 88455: (-20118.75, -3779, 4.39)
+}
+
+
+def limits(roads, additions, adjustments):
+    by_id = {row[0]: row for row in adjustments}
+    for j, (x, z, width) in LIMITS.items():
+        t, flags, _, pts = roads[j] if j < len(roads) else additions[j-len(roads)]
+        if tuple(pts[0]) != (x, z) or t not in (17, 18):
+            raise ValueError('Road survey changed at way ' + str(j))
+        if j < len(roads):
+            roads[j] = t, flags, width, pts
+        if j in by_id:
+            by_id[j][1] = width
+        else:
+            adjustments.append([j, width])
+    adjustments.sort(key=lambda row: row[0])
+
+
 # Two estates contain staggered rows separated by short cross streets.
 # The opposing façades change at those intersections. Use the observed
 # half-gaps for each leg instead of fitting one long line across the step.

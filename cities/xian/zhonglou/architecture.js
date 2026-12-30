@@ -1,6 +1,6 @@
 import {ShapeUtils,Vector2} from 'three'
 import {position} from '../heritage/layout.js'
-import {fanPlan,tileLift} from './roofs.js'
+import {courses,fanPlan,halfBays,tileLift} from './roofs.js'
 import {P,paint} from './material.js'
 import {sign} from './artwork.js'
 
@@ -192,7 +192,24 @@ export function storefront(m,g,x,v,w,base,h,id,tone,index=0,display){
 const fired=paint(0x504e4a,.104,0,.427)
 const drip=paint(0x605e58,.116,0,.315)
 const bead=paint(0x94856e,.21,0,.37)
+const eavesChannel=paint(0x474342,3.1,0,.25,8)
 const moduleWidth=.281
+const profile=Array.from({length:8},(_,i)=>[cos(i*PI/4),sin(i*PI/4)])
+
+function endTile(f,x,y,z,length,back,mat,rosette){
+ // The plate and pan tiles cover the underside of the barrel. Its visible
+ // half and the round antefix can share their rim.
+ const edge=profile.map(([u,v])=>[x+u*.086,y+v*.086,z+.137])
+ const foot=i=>[x+profile[i][0]*.065,back+profile[i][1]*.065,z-length]
+ for(let i=0;i<4;i++)f.quad(mat,edge[i],foot(i),foot(i+1),edge[i+1])
+ const lip=[.72,.93,1,.9]
+ if(!rosette){
+  for(let i=1;i<4;i++)f.quad(drip,edge[0],edge[2*i-1],edge[2*i],edge[2*i+1],undefined,lip)
+ }else{
+  const tip=[x,y,z+.166]
+  for(let i=0;i<8;i+=2)f.quad(bead,tip,edge[i],edge[i+1],edge[(i+2)%8])
+ }
+}
 
 function eaveTiles(f,half,run,y,height,inset){
  const n=floor(half/moduleWidth)
@@ -203,9 +220,7 @@ function eaveTiles(f,half,run,y,height,inset){
   const dy=y+tileLift(height,x/half,0)
   const length=Math.min(row,half-Math.abs(x)-.12)
   const rear=y+tileLift(height,x/(half-length),length/inset)
-  f.rod([x,rear+.043,run-length],[x,dy+.034,run+.099],.065,j%4?fired:drip,6,.081,false)
-  f.rod([x,dy+.034,run+.073],[x,dy+.034,run+.137],.086,drip,7)
-  if(j%5===0)f.rod([x,dy+.034,run+.137],[x,dy+.034,run+.161],.04,bead,7)
+  endTile(f,x,dy+.034,run,length,rear+.043,j%4?fired:drip,j%5===0)
  }
 }
 
@@ -218,15 +233,15 @@ export function drumRoof(m,{x=0,z=0,base:y,w,d,rise:height,eave:overhang}){
   const half=(dir?w:d)/2+overhang,run=(dir?d:w)/2+overhang
   const ridge=max(0,half-run),inset=min(half,run)
   if(m.level>=2)eaveTiles(f,half,run,y,height,inset)
-  const segments=m.level>0?10:4
+  const segments=m.level===2?2*halfBays:m.level>0?12:4
+  const spans=m.level===2?courses:3
   const point=(u,t)=>[u*(half-inset*t),y+tileLift(height,u,t),run-inset*t]
   for(let i=0;i<segments;i++){
    const a=i*2/segments-1,b=a+2/segments
    const p=point(a,0),q=point(b,0)
-   f.beam(p[0],p[1]-.26,q[0],q[1]-.26,run,.28,.21,P.steel)
-   if(m.level>=0)f.beam(p[0],p[1]-.21,q[0],q[1]-.21,run+.12,.036,.065,P.strip)
-   for(let j=0;j<3;j++){
-    const c=j/3,e=c+1/3
+   f.beam(p[0],p[1]-.26,q[0],q[1]-.26,run,.28,.21,P.steel,undefined,m.level>=0?eavesChannel:P.steel)
+   for(let j=0;j<spans;j++){
+    const c=j/spans,e=(j+1)/spans
     const lower=(half-inset*c)/moduleWidth,upper=(half-inset*e)/moduleWidth
     f.quad(P.slate,point(a,c),point(b,c),point(b,e),point(a,e),
      [a*lower,c*inset*3,b*lower,c*inset*3,b*upper,e*inset*3,a*upper,e*inset*3])

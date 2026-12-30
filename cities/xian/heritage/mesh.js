@@ -139,9 +139,9 @@ class Facade{
   }
  }
  // Extrude a rectangular beam along a run in the facade plane.
- beam(x1,y1,x2,y2,v,h,d,p,uv){
+ beam(x1,y1,x2,y2,v,h,d,p,uv,front=p){
   const f=v+d/2,b=v-d/2
-  this.quad(p,[x1,y1,f],[x2,y2,f],[x2,y2+h,f],[x1,y1+h,f],uv)
+  this.quad(front,[x1,y1,f],[x2,y2,f],[x2,y2+h,f],[x1,y1+h,f],uv)
   this.quad(p,[x1,y1,b],[x2,y2,b],[x2,y2+h,b],[x1,y1+h,b],uv)
   this.quad(p,[x1,y1+h,f],[x2,y2+h,f],[x2,y2+h,b],[x1,y1+h,b])
   this.quad(p,[x1,y1,f],[x2,y2,f],[x2,y2,b],[x1,y1,b])

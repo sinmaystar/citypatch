@@ -3,8 +3,8 @@ import {face,position} from '../heritage/layout.js'
 const {abs,min,max,hypot,atan2,PI,cos,sin,floor}=Math
 
 export const tileLift=(rise,u,t)=>.25+rise*(.37*t+.63*t*t)+.68*u**8*(1-t)**2
+export const halfBays=12,courses=4
 
-// Sample the same three courses and ten divisions as the close roof.
 // At each hip the shorter run determines which of the four faces is above
 // the player. The vertical component interpolates across the quad diagonal.
 function pitch(roof,x,z){
@@ -17,14 +17,14 @@ function pitch(roof,x,z){
   const inset=min(a,b)
   const span=max(0,min(a-u,b-v))
   const t=span/inset
-  const low=min(2,floor(t*3)),p=low/3,q=(low+1)/3,f=t*3-low
+  const low=min(courses-1,floor(t*courses)),p=low/courses,q=(low+1)/courses,f=t*courses-low
   const unit=cross/max(.0001,half-span)
-  const l=min(4,floor(unit*5))/5,r=l+.2
+  const l=min(halfBays-1,floor(unit*halfBays))/halfBays,r=l+1/halfBays
   const next=l*(half-inset*p)*(1-f)+r*(half-inset*q)*f
   const h0=tileLift(rise,l,p),h1=tileLift(rise,r,q)
   let y=h0+(h1-h0)*f
-  if(cross>next)y+=(cross-next)/(.2*(half-inset*p))*(tileLift(rise,r,p)-h0)
-  else if(q<1||half>inset)y+=(next-cross)/(.2*(half-inset*q))*(tileLift(rise,l,q)-h1)
+  if(cross>next)y+=(cross-next)*halfBays/(half-inset*p)*(tileLift(rise,r,p)-h0)
+  else if(q<1||half>inset)y+=(next-cross)*halfBays/(half-inset*q)*(tileLift(rise,l,q)-h1)
   if(a!==b&&inset-span<.275&&cross<half-inset+.294)y=.51+rise
   else if(abs((a-u)-(b-v))<.155)y+=.124
   return site.y+roof.base+max(.4,y)

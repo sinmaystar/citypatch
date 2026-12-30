@@ -123,13 +123,20 @@ export function dress(actor,season=0){
   return state
 }
 
-function frames({set,rod,middle}){
+function frames({set,rod,middle,surface}){
   set(1)
   const count=middle?8:14
   const curve=x=>sign(x)*abs(x)**.76
   for(const s of [-1,1]){
     const point=a=>[s*(.033+.024*curve(cos(a))),-.002+.017*curve(sin(a)),-.099+.006*cos(a)]
-    for(let i=0;i<count;i++)rod(8,point(i*tau/count),point((i+1)*tau/count),.0015,.0015,4)
+    // At street distance the 3 mm wire is thinner than a pixel.
+    // Keep the elliptical contour and the three-dimensional temples.
+    if(middle)surface(8,count,3,(u,t)=>{
+      const a=tau*u*s
+      const w=.0035*(.5-t)
+      return [s*(.033+(.024+w)*curve(cos(a))),-.002+(.017+w)*curve(sin(a)),-.098+.006*cos(a)-.0035*sin(PI*t)]
+    })
+    else for(let i=0;i<count;i++)rod(8,point(i*tau/count),point((i+1)*tau/count),.0015,.0015,4)
     rod(8,point(0),[s*.069,.003,-.083],.0019)
     rod(8,[s*.069,.003,-.083],[s*.075,.002,.008],.0018)
     rod(8,[s*.011,.003,-.104],[0,.005,-.105],.0014)

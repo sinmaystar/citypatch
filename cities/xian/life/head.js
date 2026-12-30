@@ -12,7 +12,7 @@ const sections=[
   [-57,68,101,55],[-70,63,104,35],[-80,59,102,21],[-89,55,98,6],
   [-102,47,96,-19],[-114,31,86,-38],[-119,0,62,-62]
 ]
-const arc=[0,.13,.231,.429,.642,.828,.952,1]
+const arc=[0,.13,.262,.461,.703,.921,1]
 const falloff=(x,r)=>exp(-x*x/(r*r))
 
 const ear=[[0,-7,.41],[1,-2,.89],[.953,2,1.07],[.654,3,.68],[0,0,.384]]
@@ -20,10 +20,10 @@ const ear=[[0,-7,.41],[1,-2,.89],[.953,2,1.07],[.654,3,.68],[0,0,.384]]
 function middleHead({surface},fitted){
   // More of the samples face forward to keep a continuous curve from the
   // bridge into the sockets. The remaining six spans round the skull.
-  surface(1,20,sections.length,(u,t,i,j)=>{
+  surface(1,18,sections.length,(u,t,i,j)=>{
     const [h,w,front,back,nose=0]=sections[j]
-    const k=abs(i-10),side=i<10?1:-1
-    const x=k<=7?arc[k]:cos((k-7)*tau/12)
+    const k=abs(i-9),side=i<9?1:-1
+    const x=k<=6?arc[k]:cos((k-6)*tau/12)
     const r=w*(1-(fitted?.081:0)*S(-h,29,97))
     const width=x*r
     const socket=falloff(width-32,22)*falloff(h,14)
@@ -31,14 +31,14 @@ function middleHead({surface},fitted){
     const muzzle=falloff(width,21)*falloff(h+68,13)
     const wing=falloff(width-14,5)*falloff(h+38,5)
     const temple=-51*S(-h,57,122)
-    const z=k>7?temple+(back-temple)*sin((k-7)*tau/12):
+    const z=k>6?temple+(back-temple)*sin((k-6)*tau/12):
       temple-(front+temple)*(1-x*x)**.414+6*socket-2.1*malar-1.6*muzzle-4.1*wing-nose*(1-S(width,4,18.5))
     const shade=.947-.263*S(h,32,71)-.21*S(-h,72,109)-.089*S(width,49,72)
-    const ao=k<=7?.224*socket+.168*wing+.261*falloff(h+46,7)*falloff(width,15):.19*S(-h,15,53)
+    const ao=k<=6?.224*socket+.168*wing+.261*falloff(h+46,7)*falloff(width,15):.19*S(-h,15,53)
     return [.001*side*width,.001*h,.001*z,shade-ao]
   })
   for(const side of [-1,1]){
-    surface([1,1,0xffdcd8],8,ear.length,(u,t,i,j)=>{
+    surface([1,1,0xffdcd8],6,ear.length,(u,t,i,j)=>{
       const [radius,out,tone]=ear[j]
       const a=tau*u*side
       const d=radius*cos(a)*(13+2.5*sin(a))
@@ -63,7 +63,7 @@ function fringe({surface,middle}){
     const z=.006-(.108+lift)*cos(a)*sin(phi)
     return [x,y,z,.941+wave*43-.246*part,undefined,.094+.256*s+.0027*sin(8*t+31*s),t]
   }
-  surface(11,middle?17:38,middle?5:10,(u,t)=>guide(1-u,t),false)
+  surface(11,middle?14:38,middle?4:10,(u,t)=>guide(1-u,t),false)
   if(!middle)for(let i=0;i<51;i++){
     const fine=i>=28
     const stop=.976+(fine?.154:.109)*sin(i*4.091)**2
@@ -90,7 +90,7 @@ function bob({surface,middle},slot){
   }
   surface(slot,middle?15:34,middle?7:13,(u,t)=>guide(u,t),false)
   // The inner layer remains visible between the ends and the neck.
-  surface([slot,.54,0xffffff],middle?13:29,middle?4:8,(u,t)=>guide(1-u,.234+.766*t,-.009),false)
+  surface([slot,.54,0xffffff],middle?10:29,middle?3:8,(u,t)=>guide(1-u,.234+.766*t,-.009),false)
   if(!middle)for(let j=0;j<24;j++){
     const start=.077+.051*cos(7*j)
     const stop=1+.055*sin(4.43*j)
@@ -108,7 +108,7 @@ function middleHair(b,style,fitted){
   const short=style===4||style===6||style===12||style===17||swept
   const cropped=style===6||style===17||style===12||style===23||cap
   const long=fitted&&style!==3
-  surface(2,20,8,(u,t)=>{
+  surface(2,16,8,(u,t)=>{
     const a=tau*u,c=cos(a),s=sin(a)
     const nape=S(c,.013,short?.612:.747)
     const fore=1-S(c,-.918,-.283)

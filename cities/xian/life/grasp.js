@@ -128,8 +128,13 @@ function smallPalm({surface},kind,side,fitted){
   profile(palmLine,[17,22,19,14,0],[22,30,42,39,0],6)
   for(const [finger,joints] of digits.entries()){
     const r=finger===4?9.6:finger===0?7.3:8.4
-    const rings=[r,r*.971,r*.872,r*.643,0]
-    profile(joints,rings,rings,rail||finger===0?3:4)
+    if(finger===4){
+      const rings=[r,r*.971,r*.872,r*.643,0]
+      profile(joints,rings,rings,rail?3:4)
+    }else{
+      const rings=[1.13*r,1.104*r,.986*r,.758*r,0]
+      profile(joints,rings,rings,3)
+    }
   }
 }
 

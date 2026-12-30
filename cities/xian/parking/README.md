@@ -39,7 +39,7 @@ node cities/xian/geo/parking.mjs "$DATA" --check
 node test/xian-parking.mjs
 ```
 
-Omit `--check` to replace `rows.json` and then run the check again. The first
+Omit `--check` to replace `rows.json` and `courts.json` and then check both. The first
 pass fits candidate rows inside the polygons. The second checks the assembled
 city and clips rows at walls, reservations, roads, water, slopes and other
 spaces. It honours numeric capacity limits.
@@ -50,3 +50,12 @@ count, and optional width and depth in millimetres. Defaults are 2640 and 5320.
 A 6.04 m drive aisle separates estimated facing rows. Row transforms generate
 the paint, parked vehicles and borrowing positions. The driving plugin loads a
 local sample. The cars, occupancy and registration numbers are fictional.
+
+The second file keeps the perimeter of each accepted lot in eighths of a
+metre. In the initial fit the 607 outlines cover about 4.21 square kilometres
+in total, counting each outline separately. 21 ways specify asphalt, 46
+concrete and one stone. One simply says paved. Plain grey pavement is an
+estimate for that way and the remaining 538. Individual spaces outside these
+outlines do not imply a larger paved area. Stops, joints and wear are inferred.
+The unpacked ground surface follows the outlines across 256 m tiles. Both
+levels of detail are checked against the area of each original ring.

@@ -6,6 +6,8 @@ import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/driving-scene.js'
 import {eachBay,lift} from '../cities/xian/parking/layout.js'
 import {occupancy} from '../cities/xian/parking/fit.js'
+import {base,strips} from '../cities/xian/parking/courts.js'
+import {contains} from '../src/engine/survey/data.js'
 import {drawBays} from '../cities/xian/parking/paving.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
@@ -49,14 +51,54 @@ for(const p of sample){
   assert.ok(Math.abs(space.ground(p.x,p.z,p.y+.2)-p.y)<.026,p.key)
   assert.ok(Math.abs(p.pavement-lift)<.001)
 }
-for(const [x,z] of [[-147,158],[1767,5182.75]]){
-  let painted=0
-  drawBays(data,data.tile(x,z),2,{band(t,a,b,c,d,from,to,width,lanes){
-    assert.ok(t&&to>from&&width>1)
-    for(const [x,y,z] of [a,b,c,d])assert.ok(Math.abs(y-data.land(x,z)-lift)<.02)
-    if(lanes<0)painted++
-  }})
+// Preserve the area of every mapped court across concavities, LOD
+// changes and tile boundaries. Reject triangles outside the outline.
+const {lots,tiles}=areas.plots
+assert.ok(lots.size>=600)
+for(const step of [4,8]){
+  const totals=new Map()
+  for(const [id,list] of tiles){
+    const j=Math.round(id/4096)
+    const tile={x:(id-j*4096)*256,z:j*256}
+    for(const lot of list)strips(lot,tile,step,points=>{
+      const [x,z]=points[0]
+      let area=0
+      for(let i=1;i<points.length-1;i++){
+        const [a,b]=points[i],[c,d]=points[i+1]
+        const cross=(b-z)*(c-x)-(a-x)*(d-z)
+        assert.ok(cross>0)
+        assert.ok(contains(lot,(x+a+c)/3,(z+b+d)/3))
+        area+=cross*.5
+      }
+      totals.set(lot,(totals.get(lot)??0)+area)
+    })
+  }
+  for(const lot of lots.values()){
+    const p=lot.pts
+    let expected=0
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      expected+=(p[i]*p[j+1]-p[j]*p[i+1])*.5
+    }
+    assert.ok(Math.abs(Math.abs(expected)-totals.get(lot))<1e-5,lot.id)
+  }
+}
+// Individual roadside spaces have paint but no mapped lot surface.
+for(const [x,z,enclosed] of [[-147,158,true],[1767,5182.75,false]]){
+  let painted=0,paved=0
+  drawBays(data,data.tile(x,z),2,{
+    court(t,points){
+      assert.ok(t&&points.length>2)
+      for(const [x,y,z] of points)assert.ok(Math.abs(y-data.land(x,z)-base)<.001)
+      paved++
+    },
+    band(t,a,b,c,d,from,to,width,lanes){
+      assert.ok(t&&to>from&&width>1)
+      for(const [x,y,z] of [a,b,c,d])assert.ok(Math.abs(y-data.land(x,z)-lift)<.001)
+      if(lanes<0)painted++
+    }
+  })
   assert.ok(painted>0)
+  assert.equal(paved>0,enclosed)
 }
 console.log('Surface car parks',ids.size,'source counts',counts)
 

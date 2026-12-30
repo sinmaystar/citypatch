@@ -1,6 +1,5 @@
 import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
 import {weatherUniforms} from '../../../src/models/atmosphere/weather.js'
-import {lift} from '../parking/layout.js'
 import {registrations} from '../parking/plates.js'
 
 export function layer(map){
@@ -9,7 +8,7 @@ export function layer(map){
   function floor(x,z){
     const row=area.at(x,z)
     if(row?.method===4)return data.guodu.grade(x,z)
-    return data.land(x,z)+(row?lift:0)
+    return data.land(x,z)+area.surface(x,z)
   }
   return {
     registrations,

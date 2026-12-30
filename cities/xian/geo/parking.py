@@ -194,7 +194,8 @@ def parking_grid(outline, angle):
 
 
 def plans(folder):
-    lots, marked, aisles = extract(source(folder))
+    observed = source(folder)
+    lots, marked, aisles = extract(observed)
     streets = sh.STRtree(aisles)
     surveys = []
     for osm, lot, limit in marked:
@@ -213,7 +214,11 @@ def plans(folder):
             candidates = (parking_grid(lot, angle+k*pi/2) for k in range(2))
             rows = max(candidates, key=lambda g: sum(q[3] for q in g))
         if rows:
-            surveys.append([osm, method, limit, rows])
+            tags, coords = observed[osm]
+            surface = {'asphalt': 1, 'concrete': 2, 'paving_stones': 3, '石砖': 3}
+            border = [surface.get(tags.get('surface'), 0)]
+            border += [round(p*8) for pair in coords[:-1] for p in pair]
+            surveys.append([osm, method, limit, rows, border])
     return sorted(surveys, key=lambda g: ((0, 2, 3, 1)[g[1]], g[0]))
 
 

@@ -31,7 +31,8 @@ export const surfacePaint=`
  diffuseColor.rgb*=bitumen;
  // Off-street rows share the graded asphalt. Their side stripes and
  // rear line use the same antialiasing, wear and wet-light response.
- bool bay=run.w< -90.;
+ bool yard=run.w< -105.;
+ bool bay=!yard&&run.w< -90.;
  float width=run.z,lanes=bay?1.:max(1.,abs(run.w));
  float scale=width/lanes,across=run.x,dist=run.y;
  float field=across+.5*width;
@@ -43,7 +44,8 @@ export const surfacePaint=`
  float tar=texture2D(xaFine,vec2(.37*across+.004*dist,.016*dist)).b-.5;
  float shoulder=smoothstep(.11,.59,edge);
  float old=smoothstep(.12,.28,abs(track))*(1.-smoothstep(.26,.71,abs(track)));
- diffuseColor.rgb*=wear*(.89+.11*shoulder)*(1.-.122*streak*fade+.052*old+.28*tar);
+ diffuseColor.rgb*=wear;
+ if(!yard)diffuseColor.rgb*=(.89+.11*shoulder)*(1.-.122*streak*fade+.052*old+.28*tar);
  float stripe=abs(abs(track)-.5*scale);
  float withoutMedian=step(-.5,run.w);
  float side=across<0.?clearPaint.x:clearPaint.y;
@@ -59,9 +61,30 @@ export const surfacePaint=`
    white=max(xaLine(edge-.72,.17),xaLine(across,.365)*step(17.,mod(dist,43.)));
    median=0.;
  }
+ if(yard||bay){
+   float surface=(yard?-110.:-100.)-run.w;
+   if(yard){
+     median=0.;
+     white=0.;
+   }else{
+     // Dark tyre paths and deposits under the engine bay. The grain
+     // follows the world through the open aisle between facing rows.
+     float oil=1.-smoothstep(.08,.76,abs(across)+.38*abs(dist-3.93)+.65*crack);
+     diffuseColor.rgb*=1.-.27*oil*smoothstep(.36,.6,binder);
+   }
+   if(surface>1.5){
+     // The source distinguishes sawn concrete from individual setts.
+     vec2 size=surface>2.5?vec2(.56,.28):vec2(4.65,4.1);
+     vec2 joint=(.5-abs(fract(p/size)-.5))*size;
+     vec2 stepSize=max(fwidth(p),vec2(.003));
+     vec2 seam=1.-smoothstep(vec2(.007)-stepSize*.5,vec2(.007)+stepSize*.5,joint);
+     seam*=min(vec2(1.),.019/stepSize);
+     diffuseColor.rgb*=1.-.48*max(seam.x,seam.y);
+   }
+ }
  if(bay){
-   float tail=xaLine(dist-.082,.056);
-   float bars=xaLine(edge-.058,.052);
+   float tail=xaLine(dist-.066,.051);
+   float bars=xaLine(edge-.032,.031);
    float ends=(1.-smoothstep(.05,.164,abs(dist-.31)))*(1.-smoothstep(.35,.46,edge));
    white=max(max(bars,tail),ends);
    median=0.;

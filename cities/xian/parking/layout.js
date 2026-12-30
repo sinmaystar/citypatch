@@ -1,4 +1,5 @@
 import {key} from '../../../src/engine/survey/data.js'
+import {courts,base} from './courts.js'
 import plans from './rows.json' with {type:'json'}
 
 const {abs,floor,min,max,cos,sin,round}=Math
@@ -10,12 +11,12 @@ function group(index,id,row){
   index.get(id).push(row)
 }
 
-function covers(row,x,z,pad){
+function covers(row,x,z,pad,approach=row.approach){
   const a=x-row.x,b=z-row.z
   const u=a*row.c+b*row.s
   if(u<-row.width/2-pad||u>row.span+row.width/2+pad)return false
   const v=b*row.c-a*row.s
-  return v<=row.length/2+pad&&v>=-row.length/2-pad-row.approach
+  return v<=row.length/2+pad&&v>=-row.length/2-pad-approach
 }
 
 export function eachBay(row,visit){
@@ -26,6 +27,7 @@ export function eachBay(row,visit){
 // Store one record per row. Expand only inside the player's parking
 // search radius. Lines, tyres and painted boxes share these transforms.
 export function parkingAreas(data){
+  const plots=courts()
   const cells=new Map(),tiles=new Map(),rows=[]
   function add(osm,method,x,z,yaw,n,width,length,offset){
     const c=cos(yaw),s=sin(yaw)
@@ -61,6 +63,11 @@ export function parkingAreas(data){
     const cell=cells.get(key(floor(x/64),floor(z/64)))
     if(cell)for(const row of cell)if(covers(row,x,z,pad))return row
   }
+  function surface(x,z){
+    const row=at(x,z)
+    if(row&&covers(row,x,z,0,0))return lift
+    return plots.at(x,z)?base:0
+  }
   function slots(x,z,radius){
     const result=[],seen=new Set()
     for(let i=floor((x-radius)/64);i<=floor((x+radius)/64);i++){
@@ -86,5 +93,5 @@ export function parkingAreas(data){
     }
     return result
   }
-  return {at,tiles,rows,slots}
+  return {at,tiles,rows,slots,plots,surface}
 }

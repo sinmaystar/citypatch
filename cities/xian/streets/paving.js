@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {drawBays} from '../parking/paving.js'
 import {Wires} from '../stations/contact.js'
-import {CityKit,hash} from '../../../src/models/structures/kit.js'
+import {CityKit,hash,rgb} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
 import {granite,roadway,luminous} from '../render/finishes.js'
 import {Ballast} from '../trains/bed.js'
@@ -36,6 +36,18 @@ class Roadbed extends CityKit{
       }else this.lights.push(row?(along-row.phase)/row.step:0,row?.strength??0)
       this.gaps.push(l,u,c,usable)
     }
+  }
+  court(tint,points,kind){
+    const n=this.p.length/3
+    const {r,g,b}=rgb(tint)
+    for(const p of points){
+      this.p.push(...p)
+      this.c.push(r,g,b)
+      this.lanes.push(p[0],p[2],1,-110-kind)
+      this.lights.push(0,0)
+      this.gaps.push(0,0,0,0)
+    }
+    for(let i=1;i<points.length-1;i++)this.ix.push(n,n+i,n+i+1)
   }
   draw(root,u){
     const node=this.put(root,'Asphalt, tyre wear and lane paint',false,roadway(u))
@@ -143,7 +155,7 @@ export function drawPaving(root,data,tile,level,u){
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }
-  drawBays(data,tile,level,k.bed)
+  drawBays(data,tile,level,k.bed,k.iron)
   drawDividers(root,data,tile,level,u,k)
   k.bed.draw(root,u)
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))

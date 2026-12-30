@@ -22,9 +22,15 @@ for(const name of readdirSync(plans).sort()){
   sites.push(...plan.vehicles??[],...plan.sites??[])
 }
 const {lots,summary}=fit(data,candidates,entrances(data,map,sites))
-const file=new URL('../parking/rows.json',import.meta.url)
-const encoded='[\n'+lots.map(v=>JSON.stringify(v)).join(',\n')+'\n]\n'
-if(argv.includes('--check')){
-  if(readFileSync(file,'utf8')!==encoded)throw Error('Parking rows have changed')
-}else writeFileSync(file,encoded)
-console.log({lots:lots.length,bytes:encoded.length,...summary})
+const borders=new Map(candidates.map(([id,,,,border])=>[id,border]))
+const courts=lots.filter(([id])=>borders.get(id)).map(([id])=>[id,...borders.get(id)])
+function store(name,plans){
+  const file=new URL('../parking/'+name+'.json',import.meta.url)
+  const encoded='[\n'+plans.map(v=>JSON.stringify(v)).join(',\n')+'\n]\n'
+  if(argv.includes('--check')){
+    if(readFileSync(file,'utf8')!==encoded)throw Error('Parking '+name+' have changed')
+  }else writeFileSync(file,encoded)
+  return encoded.length
+}
+const bytesUsed=store('rows',lots)+store('courts',courts)
+console.log({lots:lots.length,courts:courts.length,bytes:bytesUsed,...summary})

@@ -23,7 +23,7 @@ import {streetPlan} from './streets/fixtures.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
-import {parkingAreas,lift as lotPaving} from './parking/layout.js'
+import {parkingAreas} from './parking/layout.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 import {installCourtyards} from './courtyards/layout.js'
 import {installKerbside} from './kerbside/layout.js'
@@ -121,8 +121,9 @@ class Xian extends Survey{
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-159&&x<=33&&z>=-96&&z<=91)y=Math.max(y,plaza(x,z,this.land(x,z)))
-    if(this.parking?.at(x,z)){
-      const pad=this.land(x,z)+lotPaving
+    const parking=this.parking?.surface(x,z)
+    if(parking){
+      const pad=this.land(x,z)+parking
       if(pad<=upTo)y=Math.max(y,pad)
     }
     if(this.avenue)y=this.avenue.surface(x,z,y,upTo)

@@ -128,7 +128,7 @@
   },
   "screen": {
     "dry": 920494,
-    "open": 919380,
+    "open": 919364,
     "footprints": 762061,
     "roads": 699279,
     "fortification": 699250,
@@ -1095,5 +1095,5 @@
     "covered": 1466
   },
   "bytes": 13098744,
-  "sha256": "2de70506c264ac8e3a6bf3f731716b1426c2a996c48672ddffcdbaf11c01abc3"
+  "sha256": "613a363cd5df21a4949ef5a5c1b99813fa1d0e47ce196dd72c0bd593c7334b97"
 }

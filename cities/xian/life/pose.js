@@ -1,11 +1,15 @@
-import {Euler,Matrix4,Quaternion,Vector3} from 'three'
+import {Euler,MathUtils,Matrix4,Quaternion,Vector3} from 'three'
+import {screenFrame} from './grasp.js'
 import {cadence,walkingFeet} from './footwork.js'
 
-const {abs,cos,sin,sqrt,min,max,PI}=Math
+const {abs,cos,sin,sqrt,min,max,PI,atan2,hypot,asin}=Math
+const {clamp,smoothstep}=MathUtils
 const angles=new Euler(0,0,0,'YXZ'),rotation=new Quaternion(),rest=new Quaternion()
 const down=new Vector3(0,-1,0),axis=new Vector3(),bend=new Vector3(),mid=new Vector3()
 const base=new Vector3(),tip=new Vector3(),joint=new Matrix4()
 const bones=Array.from({length:14},()=>new Matrix4())
+const display=new Vector3().setFromMatrixColumn(screenFrame(false),0)
+const tilt=asin(display.y)
 
 function aim(bone,from,to,mix){
   rotation.setFromUnitVectors(down,axis.subVectors(to,from).normalize())
@@ -29,10 +33,27 @@ function limb(i,span,side,end=span,mix=1){
   if(mix<1)bones[i+2].setPosition(mid.set(0,-span,0).applyMatrix4(bones[i]))
 }
 
+// The left wrist uses the free bag joint. Pronation aligns the
+// forearm, then the palm tilts about the cuff to meet the line of sight.
+function phoneGrip(body,photo){
+  const arm=bones[10],hand=bones[12]
+  axis.set(0,.641,-.105).applyMatrix4(body).sub(tip).normalize()
+  axis.lerp(base.set(0,0,1),photo).normalize()
+  const x=axis.dot(mid.setFromMatrixColumn(arm,0))
+  const y=axis.dot(mid.setFromMatrixColumn(arm,1))
+  const z=axis.dot(mid.setFromMatrixColumn(arm,2))
+  arm.multiply(joint.makeRotationY(atan2(-z,x)))
+  hand.multiplyMatrices(arm,joint.makeRotationZ(clamp(asin(clamp(y,-1,1))-tilt,-.43,.43)))
+  hand.multiply(joint.makeRotationAxis(display,.169+.052*photo))
+  base.set(0,-.229,0).applyMatrix4(arm)
+  hand.setPosition(base.addScaledVector(mid.setFromMatrixColumn(hand,1),.229))
+}
+
 function arms(person,body,state,stride,t,seated){
   const {style,role,umbrella,grip}=person
   const phone=style===1||style===4,bag=style===11||style===12||style===3
-  const {fitted,rhythm,height,width,step,chat,order,photo}=state
+  const {fitted,rhythm,height,width,step,chat,order}=state
+  const photo=smoothstep(state.photo,0,1)
   const beat=sin(t*2.4+rhythm),wave=cos(t*4.6+rhythm)
   const run=role==='runner'?step.pulse:0
   for(let i=0;i<2;i++){
@@ -50,8 +71,12 @@ function arms(person,body,state,stride,t,seated){
       const prep=.5+.5*sin(2.84*t+rhythm+i)
       tip.set((.165-.057*prep)*side+.049*beat,1.026+.118*prep,-.283-.131*prep)
       if(i)tip.y+=chat*(.067+.039*beat)
-    }else if(!i&&phone)tip.set(-.113+.014*beat+.045*photo,seated?.847:1.283+.254*photo,-.369+.016*beat-.022*photo)
-    else if(seated){
+    }else if(!i&&phone){
+      const hand=mid.set(0,.38,-.017).applyMatrix4(body)
+      const carry=.612*(1-photo)
+      const lift=seated?hand.y+.031:1.267+.239*photo-.137*chat+carry*(hand.y-1.283)
+      tip.set(-.102+.013*beat+.067*photo+carry*hand.x,lift+.008*wave,-.395+.014*beat-.064*photo+.077*chat)
+    }else if(seated){
       const along=.061*sin(rhythm+.6)+side*.068*cos(rhythm*3)
       tip.set(.009*side,-.313+along,-.106+.004*beat).applyMatrix4(bones[2+i])
     }else if(!i&&bag)tip.set(-.268+.008*beat,.806+.026*stride*stride,-.048+.112*stride)
@@ -75,7 +100,7 @@ function arms(person,body,state,stride,t,seated){
       continue
     }
     limb(8+i,.292,side,role==='courier'?.302:.292)
-    if(!i&&phone&&!seated)bones[10].multiply(joint.makeRotationY(.398-.431*photo))
+    if(!i&&phone)phoneGrip(body,photo)
     if(role==='courier'){
       bones[10+i].multiply(joint.makeRotationY(PI*.5*side))
       bones[12+i].copy(bones[10+i]).setPosition(tip)
@@ -99,7 +124,7 @@ export function pose(person,state,t,rows,start){
   const change=min(1,elapsed*7)
   state.at=t
   const chat=state.chat=max(0,min(1,(state.chat??0)+(person.chatUntil>t?change:-change)))
-  const photo=state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
+  state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
   const order=state.order=max(0,min(1,(state.order??0)+(person.ordering?change:-change)))
   const speed=person.carried||bike?0:person.speed??0,step=state.step
   const phase=state.phase=cadence(state,person,elapsed,speed)
@@ -133,16 +158,31 @@ export function pose(person,state,t,rows,start){
   const roll=.034*shift+.024*idle
   const yaw=.103*stride+.043*idle
   const torso=bones[0].makeRotationFromEuler(angles.set(lean+.012*breath,yaw,roll)).setPosition(sway,waist,0)
-  const glance=.157*sin(t*.82+rhythm)+.093*idle+.079*sin(.53*t+2.57*rhythm)
-  const friend=(person.glance??0)*max(0,sin(t*.874+rhythm))
-  state.turn=(state.turn??0)*(1-change)+friend*change
-  const look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance*(1-.78*photo)+state.turn-.142*photo)
-  const pitch=style===1||style===4?-.516+.485*photo:role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
-  const nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch*(1-abs(state.turn))
-  joint.makeRotationFromEuler(angles.set(nod-.63*lean+.021*breath,look-.82*yaw,-.74*roll))
-  bones[1].multiplyMatrices(torso,joint.setPosition(0,.697,-.022))
   bones[12].identity()
   bones[13].identity()
   arms(person,torso,state,stride,t,seated)
+  const glance=.157*sin(t*.82+rhythm)+.093*idle+.079*sin(.53*t+2.57*rhythm)
+  const friend=(person.glance??0)*max(0,sin(t*.874+rhythm))
+  state.turn=(state.turn??0)*(1-change)+friend*change
+  let look=chat*.061*sin(t*5.74+rhythm)-(1-chat)*(glance+state.turn)
+  const pitch=role==='vendor'?-.206-.091*breath:order*(-.176-.093*breath)
+  let nod=chat*.067*sin(t*6.41+rhythm)+(1-chat)*pitch*(1-abs(state.turn))
+  const phone=style===1||style===4
+  const focus=phone?(1-chat)*max(0,1-1.61*abs(state.turn)):0
+  if(phone){
+    tip.setFromMatrixPosition(screenFrame(state.fitted)).applyMatrix4(bones[12])
+    axis.subVectors(tip,base.set(0,.697,-.022).applyMatrix4(torso))
+    look+=focus*(.78*atan2(-axis.x,-axis.z)-look)
+    nod+=focus*(.78*atan2(axis.y,hypot(axis.x,axis.z))-nod)
+  }
+  joint.makeRotationFromEuler(angles.set(nod-.63*lean+.021*breath,look-.82*yaw,-.74*roll))
+  bones[1].multiplyMatrices(torso,joint.setPosition(0,.697,-.022))
+  if(phone){
+    axis.subVectors(tip,base.set(0,0,-.092).applyMatrix4(bones[1])).normalize()
+    const dx=axis.dot(mid.setFromMatrixColumn(bones[1],0))
+    const dy=axis.dot(mid.setFromMatrixColumn(bones[1],1))
+    state.gazeX=focus*clamp(.012*dx,-.0031,.0031)
+    state.gazeY=focus*clamp(.012*dy,-.0033,.0019)-.00096*(1-focus)
+  }
   for(let i=0;i<bones.length;i++)bones[i].toArray(rows,start+16*i)
 }

@@ -40,7 +40,7 @@ flat varying vec4 xaDye,xaPart,xaFace;
 const portrait=`
 #ifdef DISTRICT_PORTRAIT
   xaFlow=comb;
-  if(jointID.x==10.&&swatch==1.&&comb.y>0.){
+  if(jointID.x==12.&&swatch==1.&&comb.y>0.){
     float beat=fract(palette(9).a*.086);
     float lift=smoothstep(.103,.172,beat)*(1.-smoothstep(.172,.244,beat));
     float flick=smoothstep(.041,.116,beat)*(1.-smoothstep(.162,.237,beat));
@@ -120,7 +120,7 @@ const normals=`
     vec3 sweep=normalize(vec3(position.x*1.31,(position.y+.016)*.791,position.z));
     objectNormal=normalize(mix(objectNormal,sweep,.421*mask));
   }
-  if(swatch==1.&&jointID.x>=8.&&jointID.x<=11.){
+  if(swatch==1.&&jointID.x>=8.&&jointID.x<=12.){
     float y=position.y+(jointID.x<10.?.292:0.);
     float edge=1.-smoothstep(.004,.022,abs(y+.238));
     vec3 radial=normalize(vec3(position.x,.001,position.z));

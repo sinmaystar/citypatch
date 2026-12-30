@@ -6,6 +6,10 @@ const {smoothstep:S,lerp:L}=MathUtils
 const {sin,cos,abs,sign,max}=Math
 const device=new Matrix4().makeRotationFromEuler(new Euler(.128,.035,.27)).setPosition(-.0009,-.305,-.014)
 const inverse=device.clone().invert()
+const upright=device.clone()
+  .multiply(new Matrix4().makeTranslation(0,-.035,.009))
+  .multiply(new Matrix4().makeRotationX(-Math.PI*.5))
+export const screenFrame=fitted=>fitted?upright:device
 const curves=new Map()
 
 // Keep the thumb on the display and wrap the remaining fingers behind
@@ -18,7 +22,7 @@ function phoneHand(mesh,fitted){
     const thumb=S(x-.31*a,.025,.038)*S(a,.022,.071)
     point.fromArray(position).applyMatrix4(inverse)
     const reach=1-S(point.y,.032,.064)
-    const back=Math.min(-.0053,-.0068+.463*point.x)
+    const back=Math.min(-.0067,-.0084+.266*point.x)
     const finger=max(.0053,.0094+.657*point.x)
     point.x=L(point.x,L(back,finger,thumb),reach)
     point.y+=.009*S(a,.127,.201)*(1-thumb)
@@ -27,8 +31,9 @@ function phoneHand(mesh,fitted){
   }},-1,'phone',fitted)
 }
 
-function handset({surface,middle,set}){
-  set(10)
+function handset({surface,middle,set},fitted){
+  const device=screenFrame(fitted),edge=fitted?1:-1
+  set(12)
   const point=new Vector3(),n=middle?10:20
   const bezel=[22,1,0x29282b],glass=[22,1,0x15202b]
   const round=v=>sign(v)*abs(v)**.307
@@ -50,13 +55,13 @@ function handset({surface,middle,set}){
     point.set(.0053,.033*a,-.069*b).applyMatrix4(device)
     return [point.x,point.y,point.z,1,undefined,a,b]
   })
-  if(middle)lens([[-8,0,glass],[-8,9,glass],[-4,10,bezel]],21,-54)
+  if(middle)lens([[-8,0,glass],[-8,9,glass],[-4,10,bezel]],21*edge,-54)
   else{
     for(const z of [-56,-37]){
       const ring=[22,1,0x65676c]
-      lens([[-9,0,glass],[-9,6,glass],[-8,7.8,ring],[-4,8,bezel]],21,z)
+      lens([[-9,0,glass],[-9,6,glass],[-8,7.8,ring],[-4,8,bezel]],21*edge,z)
     }
-    lens([[-6,0,[22,1,0xd6ccae]],[-6,3,[22,1,0xc4b990]],[-4,3.2,bezel]],7,-54)
+    lens([[-6,0,[22,1,0xd6ccae]],[-6,3,[22,1,0xc4b990]],[-4,3.2,bezel]],7*edge,-54)
   }
 }
 
@@ -138,10 +143,11 @@ export function grasp(b,style,fitted){
     b.set(joint)
     if(replacesHand(style,side)){
       const kind=side<0?'phone':'walk'
+      if(kind==='phone')b.set(12)
       if(b.middle)smallPalm(b,kind,side,fitted)
       else if(kind==='phone')phoneHand(b,fitted)
       else citizenHand(b,side,kind,fitted)
-      if(kind==='phone')handset(b)
+      if(kind==='phone')handset(b,fitted)
     }else if(b.middle&&style===23){
       b.set(joint+2)
       smallPalm(b,'rider',side,fitted)

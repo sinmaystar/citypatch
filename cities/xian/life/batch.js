@@ -159,8 +159,9 @@ export function crowdBatch(scene,limit,u,layer=0){
       palette[15]=chatUntil>t?.36+.24*sin(20*t+rhythm)+.17*cos(27*t):0
       palette[31]=actor.opacity??1
       palette[39]=rhythm+t*3
-      palette[44]=.0011*sin(t*1.9+rhythm)
-      palette[45]=-.00096-.0018*(style===1||style===4?1-state.chat:0)
+      const glance=sin(t*1.9+rhythm)
+      palette[44]=state.gazeX===undefined?.0011*glance:state.gazeX+.00074*glance
+      palette[45]=state.gazeY??-.00096
       palette[52]=style!==5&&(actor.umbrella||actor.grip||style===23)?1:0
       palette[55]=state.far?actor.style:-1
       mesh.userData.hands|=palette[52]?2:1

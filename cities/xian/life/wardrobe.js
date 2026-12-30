@@ -292,7 +292,7 @@ function trimHidden(geometry,start,end,cut,middle,season,style){
 }
 
 function shapeClothing(geometry,style,start,cut,season){
-  const {position:p,swatch:c,jointID:j,color,comb}=geometry.attributes
+  const {position:p,swatch:c,jointID:j,color,comb,link}=geometry.attributes
   for(let i=0;i<p.count;i++){
     const joint=j.getX(i),slot=c.getX(i)
     let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
@@ -361,6 +361,13 @@ function shapeClothing(geometry,style,start,cut,season){
       if(joint===8&&(style===1||style===4))x-=.006*wrist
       x*=1-.243*wrist
       z*=1-.191*wrist
+    }else if(joint===12&&slot===1&&(style===1||style===4)&&y>-.262){
+      const edge=S(y,-.262,-.231)
+      j.setY(i,10)
+      link.setXYZW(i,0,0,0,edge)
+      x*=1+.097*edge
+      z*=1+.079*edge
+      y+=.009*edge
     }else if(!comb&&joint===11&&slot===2){
       x*=1.19
       z*=1.13

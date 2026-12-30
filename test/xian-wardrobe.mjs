@@ -221,9 +221,55 @@ function front(mesh,joint,x,y,slot){
   return depth
 }
 
+// Follow the actual glass as the walker stops to photograph a landmark.
+// Screen and lens point in opposite directions.
+function checkPhone(mesh,style){
+  const {position,normal,swatch,jointID}=mesh.geometry.attributes
+  const glass=new Vector3(),front=new Vector3(),v=new Vector3()
+  let count=0,hand
+  for(let i=0;i<swatch.count;i++){
+    if(swatch.getX(i)!==25)continue
+    hand=jointID.getX(i)
+    glass.add(v.fromBufferAttribute(position,i))
+    front.add(v.fromBufferAttribute(normal,i))
+    count++
+  }
+  assert.ok(count)
+  glass.divideScalar(count)
+  front.normalize()
+  const p={...figure(style,57811),role:'visitor',x:0,y:0,z:0,yaw:0,phase:.42}
+  const state=dress(p),rows=new Float32Array(224)
+  const palm=new Matrix4(),head=new Matrix4(),arm=new Matrix4()
+  let previous
+  for(let i=0;i<100;i++){
+    p.speed=i<19?1.19:0
+    p.z-=p.speed/60
+    p.phase=(p.phase+gait({},p.speed,0,p.width,true).hz/60)%1
+    p.photo=i>=19&&i<67
+    pose(p,state,i/60,rows,0)
+    head.fromArray(rows,16)
+    arm.fromArray(rows,160)
+    palm.fromArray(rows,hand*16)
+    const cuff=new Vector3(0,-.229,0)
+    assert.ok(cuff.clone().applyMatrix4(arm).distanceTo(cuff.applyMatrix4(palm))<.001,'Unconnected phone hand')
+    const center=glass.clone().applyMatrix4(palm)
+    const facing=front.clone().transformDirection(palm)
+    const eye=new Vector3(0,0,-.092).applyMatrix4(head)
+    const target=center.clone().sub(eye).normalize()
+    if(i<19)assert.ok(target.dot(facing)<-.96,'Screen tilted away from the reader')
+    if(i>=53&&i<67)assert.ok(facing.z>.99,'Raised camera missed the landmark')
+    const gaze=new Vector3(state.gazeX??0,state.gazeY??0,-.012).transformDirection(head)
+    assert.ok(gaze.dot(target)>.988,'Eyes did not follow the phone')
+    if(previous)assert.ok(center.distanceTo(previous)<.036,'Phone jumped while being raised')
+    previous=center
+  }
+  return hand
+}
+
 // Scan across the phone below the heel of the palm. Fingers should
 // support the back. Only a thumb should reach over the display.
 function phoneGrip(mesh){
+  const hand=checkPhone(mesh,mesh.name==='Residents / 1'?1:4)
   const ray=new Ray(),hit=new Vector3(),triangle=new Triangle()
   const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
   let thumb=0,fingers=0
@@ -233,7 +279,7 @@ function phoneGrip(mesh){
     let back=Infinity,glass=-Infinity,low=Infinity,high=-Infinity
     for(let k=drawRange.start;k<drawRange.start+drawRange.count;k+=3){
       const a=index.getX(k)
-      if(jointID.getX(a)!==10)continue
+      if(jointID.getX(a)!==hand)continue
       triangle.setFromAttributeAndIndices(position,a,index.getX(k+1),index.getX(k+2))
       if(!ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,hit))continue
       if(swatch.getX(a)===1){

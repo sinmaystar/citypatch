@@ -17,6 +17,7 @@ import {nearby as airfield} from '../airport/layout.js'
 import {guideLines,groundEquipment} from '../airport/apron.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
+import {guides,section,writeGuide} from './guides.js'
 import {lampRow} from './lamp-rows.js'
 import {drawDividers} from './median.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
@@ -28,11 +29,13 @@ class Roadbed extends CityKit{
   lanes=[]
   gaps=[]
   lights=[]
-  band(tint,p,q,r,s,a,b,w,lanes,bits,usable,row){
+  band(tint,p,q,r,s,a,b,w,lanes,bits,usable,row,marks){
     this.face(tint,p,q,r,s)
+    const guide=marks&&section(marks,a,b)
     const l=+!(bits&leftGap),u=+!(bits&rightGap),c=+!(bits&unpainted)
     for(let i=0;i<4;i++){
       const along=i===1||i===2?b:a
+      if(this.paint)writeGuide(this.paint,guide,along)
       this.lanes.push(i<2?-w:w,along,w*2,lanes)
       if(row?.tunnel){
         this.lights.push(along/7.4-.5,-1-min(1,along/8,(row.tunnel-along)/8))
@@ -40,15 +43,26 @@ class Roadbed extends CityKit{
       this.gaps.push(l,u,c,usable)
     }
   }
-  court(tint,points,kind){
+  court(tint,points,kind,entry){
+    const arm=entry&&this.guides?.get(entry.f)?.find(q=>q.entry===entry)
     const n=this.p.length/3
     const {r,g,b}=rgb(tint)
     for(const p of points){
       this.p.push(...p)
       this.c.push(r,g,b)
-      this.lanes.push(p[0],p[2],1,-110-kind)
       this.lights.push(0,0)
-      this.gaps.push(0,0,0,0)
+      if(arm){
+        // A negative code keeps the shared turning area free of tyre tracks.
+        const {x,z,ux,uz,stop,f}=entry
+        const dx=p[0]-x,dz=p[2]-z,along=ux*dx+uz*dz,count=laneCount(f)
+        this.lanes.push(ux*dz-uz*dx,along,f.h,count)
+        this.paint.push(Math.round(-100*(along+stop)),0,0,-arm.code)
+        this.gaps.push(0,0,0,count)
+      }else{
+        this.lanes.push(p[0],p[2],1,-110-kind)
+        this.paint?.push(0,0,0,0)
+        this.gaps.push(0,0,0,0)
+      }
     }
     for(let i=1;i<points.length-1;i++)this.ix.push(n,n+i,n+i+1)
   }
@@ -56,6 +70,7 @@ class Roadbed extends CityKit{
     const node=this.put(root,'Asphalt, tyre wear and lane paint',false,roadway(u))
     if(!node)return
     const g=node.geometry
+    if(this.paint)g.setAttribute('waymarks',new T.Int16BufferAttribute(this.paint,4))
     g.setAttribute('ribbon',new T.Float32BufferAttribute(this.lanes,4))
     g.setAttribute('gaps',new T.Uint8BufferAttribute(this.gaps,4))
     g.setAttribute('lampRow',new T.Float32BufferAttribute(this.lights,2))
@@ -113,11 +128,12 @@ function road(data,f,part,level,k){
   const detail=level>0,at=profile(data,f,part)
   const edged=detail&&hasKerb(f)
   if(detail&&f.type===19)hotelDrive(k.iron,f,part,at,level)
-  const marked=runway?w>=11?12:0:!path&&f.type<19&&w>2.6&&!marketLane(f)?laneCount(f)*(f.flags&4?1:-1):0
+  const marked=runway?w>=11?12:0:f.type<19&&!marketLane(f)?laneCount(f)*(f.flags&4?1:-1):0
   const usable=marked>1&&!runway?usableLanes(data,f):abs(marked)
-  const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
+  const cuts=detail&&!bridge&&(edged||marked&&w>2.6&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69
   const stride=detail||bridge||f.profile?1:4
+  const marks=k.bed.guides?.get(f)
   const row=f.bore?{tunnel:f.boxLength}:lampRow(f,part.x,part.z)
   for(let j=first;j<last;j+=stride){
     const a=j*step,b=min(j+stride,last)*step
@@ -135,7 +151,7 @@ function road(data,f,part,level,k){
     else if(rail)railway(k.ballast,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
-      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable,row)
+      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,w<=2.6?7:mask,usable,row,marks)
       if(edged&&!raised){
         kerb(k.stone,at,a,b,w,mask,f.x+offset)
         if(level===2&&!f.profile&&!f.bore)utilities(k.iron,at,a,b,w,mask,f.x+offset)
@@ -148,10 +164,15 @@ function road(data,f,part,level,k){
 
 export function drawPaving(root,data,tile,level,u){
   const k={bed:new Roadbed(),stone:new CityKit(),deck:new Decks(),ballast:new Ballast(),iron:new CityKit(),strip:new CityKit()}
+  const ways=data.junctions.ways(tile)
+  if(level>0){
+    k.bed.guides=guides(data,tile,ways)
+    if(k.bed.guides.size)k.bed.paint=[]
+  }
   k.wires=new Wires({x:0,y:0,z:0,c:1,s:0})
   piers(root,data,tile,level)
   if(data.airfield&&airfield(tile.x,tile.z))groundEquipment(root,data,tile,level,u,k)
-  for(const f of data.junctions.ways(tile)){
+  for(const f of ways){
     if(f.type>22||f.flags&2||f.arc)continue
     if(f.type===20&&data.wei?.paved.has(f))continue
     if(f.type===21&&airfield(f.x,f.z)){

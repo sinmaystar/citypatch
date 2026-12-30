@@ -86,12 +86,13 @@ function ground(uniforms,kind){
     const finish=road?surfacePaint:portal?'if(bellOpening(xaPoint))discard;\n'+stone:kind==='stone'?stone:asphalt
     const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
       polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:-.8})
+    if(road)mat.defaultAttributeValues={waymarks:[0,0,0,0]}
     mat.customProgramCacheKey=()=>kind
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,uniforms,{xaFine:{value:plate('asphalt')},xaChip:{value:plate('rock')}})
-      const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps; attribute vec2 lampRow;\n':''
+      const attr=road?layers+'attribute vec4 ribbon; attribute vec4 gaps; attribute vec2 lampRow; attribute vec4 waymarks;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;litRow=lampRow;':''))
+        '#include <begin_vertex>\nxaPoint=position;'+(road?'run=ribbon;clearPaint=gaps;litRow=lampRow;guide=waymarks;':''))
       s.fragmentShader=(road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
         .replace('#include <common>','#include <common>\n'+cloudReflection)
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)

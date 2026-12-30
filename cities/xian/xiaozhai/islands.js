@@ -40,11 +40,13 @@ export function overpass(x,z){
 export function junction(data,bed){
   const at=(x,z)=>[x,data.land(x,z)+.085,z]
   const left=-124.23,right=-52.193
+  const arms=data.crossings.get(data.tile(-88,4060)).lights.filter(q=>q.overpass&&Math.abs(q.ux)>.99)
   const count=8
   for(let j=0;j<count;j++)for(let i=0;i<count;i++){
     const u=left+(right-left)*i/count,v=left+(right-left)*(i+1)/count
     const a=4048.025+24.2*j/count,b=4048.025+24.2*(j+1)/count
-    bed.court(0x595959,[at(u,a),at(u,b),at(v,b),at(v,a)],0)
+    const entry=arms.find(q=>Math.abs((a+b)*.5-q.z)<q.half)
+    bed.court(0x595959,[at(u,a),at(u,b),at(v,b),at(v,a)],0,entry)
   }
 }
 

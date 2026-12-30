@@ -1,13 +1,11 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
-import {luminous,bitumen} from '../render/finishes.js'
-import {laneCount,usableLanes} from '../transit/signals.js'
+import {luminous} from '../render/finishes.js'
 import {lantern as lightFootprint} from '../render/spill.js'
 import {knotLamp} from './knot-lamp.js'
 import {StreetLights} from './lighting.js'
 
-const {min,max,cos,sin,floor,PI}=Math
+const {min,cos,sin,PI}=Math
 const iron=0x34393d,brass=0xb99452,tin=0x858c8c,lead=0x626769,black=0x222829
-const snow=0xe2e1d3
 
 function frame(kit,{x,y,z,yaw}){
   const c=cos(yaw),s=sin(yaw)
@@ -125,48 +123,9 @@ function signal(k,d,close){
   }
 }
 
-function paint(k,data,q){
-  const {x,z,ux,uz,stop,half,f}=q
-  const at=(r,s)=>{
-    const a=x+r*(-uz)+s*ux,b=z+r*ux+s*uz
-    return [a,data.roadY(f,a,b)+.032,b]
-  }
-  const mark=(l,r,a,b)=>k.face(snow,at(l,a),at(r,a),at(r,b),at(l,b))
-  const n=laneCount(f),width=f.h/n
-  const available=q.divided?usableLanes(data,f):n*.5
-  const left=stop?half-available*width:-half
-  if(stop&&(q.crossing||q.overpass&&q.span>=stop+.43))mark(left+.12,half-.12,-.43-stop,-.056-stop)
-  if(q.crossing){
-    const c=q.crossing
-    for(const {from,to,f:floorWay} of c.surfaces){
-      const count=max(1,floor((to-from-.14)/.907))
-      const pitch=(to-from-.21)/count
-      const start=(to+from)*.5-(count-1)*pitch*.5
-      const edge=(r,s)=>{
-        const a=c.x-r*uz+s*ux,b=c.z+r*ux+s*uz
-        return [a,data.roadY(floorWay,a,b)+.032,b]
-      }
-      for(let i=0;i<count;i++){
-        const r=start+i*pitch,l=r-.227,u=r+.227
-        k.face(snow,edge(l,-c.depth),edge(u,-c.depth),edge(u,c.depth),edge(l,c.depth))
-      }
-    }
-  }
-  if(!stop||q.span<stop+10.3||width<2.55)return
-  for(let j=0;j<available;j++){
-    const m=half-(j+.5)*width,s=-stop-5.11
-    mark(m-.135,m+.135,s-3.52,s)
-    k.face(snow,at(m-.48,s-.33),at(m+.48,s-.33),at(m,s+1.3))
-    if(j===0&&available>1&&f.type===17){
-      k.face(snow,at(m,s-2.1),at(m,s-1.68),at(m+.477,s-1.22),at(m+.672,s-1.22))
-      k.face(snow,at(m+.47,s-1.53),at(m+1.12,s-1.04),at(m+.486,s-.716))
-    }
-  }
-}
-
 export function drawHardware(root,data,tile,level,u){
   const plan=data.furniture.get(tile),close=level>=2
-  const k={objects:new CityKit(),bright:new CityKit(),lights:new StreetLights(),mark:new CityKit()}
+  const k={objects:new CityKit(),bright:new CityKit(),lights:new StreetLights()}
   for(const d of plan.props){
     if(d.kind==='signal'){
       signal(k,d,close)
@@ -180,8 +139,6 @@ export function drawHardware(root,data,tile,level,u){
     const power=.974+.134*hash(d.x,d.z)
     k.lights.pool(data,x,z,d.y,d.height*1.14*power,warm?0xffba6c:0xffe4b9)
   }
-  for(const group of [plan.lights,plan.stripes])for(const q of group)paint(k.mark,data,q)
-  k.mark.put(root,'Stop bars, arrows and pedestrian crossings',false,bitumen(u))
   k.objects.put(root,'Avenue lanterns, lamps and signal masts',close)
   k.bright.put(root,'Street lamp diffusers',false,luminous(u,4.5))
   k.lights.draw(root,u)

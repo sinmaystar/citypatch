@@ -1,7 +1,11 @@
+import {arrows,directions} from './arrows.js'
+
 // x = signed metres from centre, y = station in the original way.
 // Signed lane counts distinguish two-way centre lines from lane dividers.
 export const layers=`
+ ${arrows}
  varying vec4 run;
+ varying vec4 guide;
  varying vec4 clearPaint;
  varying vec2 litRow;
 `
@@ -45,7 +49,7 @@ export const surfacePaint=`
  float shoulder=smoothstep(.11,.59,edge);
  float old=smoothstep(.12,.28,abs(track))*(1.-smoothstep(.26,.71,abs(track)));
  diffuseColor.rgb*=wear;
- if(!yard)diffuseColor.rgb*=(.89+.11*shoulder)*(1.-.122*streak*fade+.052*old+.28*tar);
+ if(!yard&&guide.w>=0.)diffuseColor.rgb*=(.89+.11*shoulder)*(1.-.122*streak*fade+.052*old+.28*tar);
  float stripe=abs(abs(track)-.5*scale);
  float withoutMedian=step(-.5,run.w);
  float side=across<0.?clearPaint.x:clearPaint.y;
@@ -89,7 +93,18 @@ export const surfacePaint=`
    white=max(max(bars,tail),ends);
    median=0.;
  }
- float paint=max(white,median)*fade*step(.1,abs(run.w));
+ white*=step(.1,abs(run.w));
+ median*=step(.1,abs(run.w));
+ float litSpan=length(cameraPosition-xaPoint);
+ // Fade before even the nearest corner of a coarse 256 m tile.
+ if(guide.w!=0.&&litSpan<264.){
+   vec2 base=vec2(white,median);
+   ${directions}
+   float fog=smoothstep(184.,264.,litSpan);
+   white=mix(white,base.x,fog);
+   median=mix(median,base.y,fog);
+ }
+ float paint=max(white,median)*fade;
  vec3 ink=mix(vec3(.714,.7,.611),vec3(.905,.524,.055),step(white+.001,median));
  float scar=smoothstep(.045,.174,.43*chips-grains.b-crack*.78);
  ink*=.94+grains.z*1.85;
@@ -98,7 +113,6 @@ export const surfacePaint=`
  totalEmissiveRadiance+=sgNight*diffuseColor.rgb*vec3(.086,.069,.061);
  // Beyond the footprint lights, retain their spacing on both sides
  // of the carriageway. Integrate the pools when they become subpixel.
- float litSpan=length(cameraPosition-xaPoint);
  float turn=abs(fract(litRow.x+.5)-.5);
  float pool=max(0.,1.-2.7*turn);
  float repeatWidth=fwidth(litRow.x);

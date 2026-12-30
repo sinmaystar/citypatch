@@ -102,6 +102,10 @@ def compile_cuts(buildings, roads, observations):
               if t == 18 and w == 6.4 and key(coords) in marked}
     fixed = {tuple(pt) for i in wells for pt in buildings[i][3]}
     adjustments = fit(roads, lines, footprints, tree, observed_ids, fixed)
+    # The north Guangji shopfronts and the corner of Dapiyuan have their
+    # own setbacks. Their old outlines cannot constrain both the street
+    # width and the new facades, which already follow its fitted kerb.
+    locked.update([28714, 28720])
     widths_at_walls(roads, lines, tree, adjustments, observed_ids | locked)
     # Small parts in the second extract were cleared against the earlier
     # linework. Recheck both extracts at the newly fitted locations.

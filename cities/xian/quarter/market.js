@@ -2,7 +2,7 @@ import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
 import {sign} from './enamel.js'
 import {service,hatch} from './west/services.js'
-import {paper,west} from './print.js'
+import {paper,west,guangji} from './print.js'
 
 const {min}=Math
 const iron=paint(0x393833,.09,0,.55),steel=paint(0x969b96,.39,0,.83)
@@ -14,6 +14,11 @@ const afterHours=paint(0x8e918d,.23,paper.shutter,.24,2)
 const canvas=[0x893223,0x657d72,0x483932,0x765b46,0x3a4960,0xa6563c,0xb99a68,0x515861]
 const rib=paint(0x534c44,.32,paper.eave,.34)
 const title=[.007,-.217,.993,-.008],label=[.327,-.476,.989,-.232],menu=[.327,-.99,.989,-.497]
+
+function boardPrint(s){
+  if(s.id==='damai')return west.boards.get(s.name)
+  if(s.id==='guangji'&&s.street)return guangji.boards.get(s.name)??west.boards.get(s.name)
+}
 
 function canopy(g,s,y,near=g){
   const {w,shade,seed}=s
@@ -109,7 +114,7 @@ function display(g,s,y,near=g){
   g.box(0,-.09,.209,w*2,.18,.14,paint(0x5b5751,.23))
   g.wall(a,.071,b,y-.42,.203,paint(0x805d43,.62,paper.window+2,.71))
   g.box(b-opening*.137,.92,.294,.033,.49,.056,steel)
-  if(w>1.54&&!s.counter&&!(s.id==='damai'&&s.kind==='house')){
+  if(w>1.54&&!s.counter&&!((s.id==='damai'||s.street)&&s.kind==='house')){
     const mid=b+opening*.458
     g.wall(mid-.333,1.18,mid+.333,1.976,.324,paint(0xffffff,.7,dish+1,.06),menu)
     g.box(mid-.04,2.02,.317,.68,.023,.062,lamp)
@@ -117,14 +122,14 @@ function display(g,s,y,near=g){
   const l=opening>0?b:-w,r=opening>0?w:b
   g.wall(l,.011,r,.69,.222,wood,[0,0,2,1])
   g.box((l+r)*.5,.7,.26,r-l,.062,.205,trim)
-  if(s.id==='damai')hatch(g,s,l,r,opening)
+  if(s.id==='damai'||s.street)hatch(g,s,l,r,opening)
   if(s.work&&r-l>1.39)scrolls(g,s,opening>0?l+.924:l+.053,opening>0?r-.053:r-.924,y)
   else g.box((l+r)*.5,1.72,.259,r-l,.058,.12,trim)
 }
 
 function counter(g,s,near=g){
   const {u,d,half:w}=s.counter
-  const print=s.id==='damai'&&west.boards.get(s.name)
+  const print=boardPrint(s)
   const m=paint(0xffffff,1.12,print?.layer??s.title+1,.07,1)
   const f=s.seed%2?frame:steel
   g.box(u,.07,d-.42,2*w,.876,.84,f)
@@ -160,9 +165,9 @@ export function showcase(batch,s,lights,detail){
   const {y,w,h,seed,id}=s
   const g=batch.facade(s),near=detail?.facade(s)
   const broad=id==='beiyuan'||id==='yang'||id==='sajin'
-  const top=id==='damai'?h:min(h+.177,3.8+seed%7*.063)
+  const top=id==='damai'||s.street?h:min(h+.177,3.8+seed%7*.063)
   const sill=s.lintel
-  const print=s.id==='damai'&&west.boards.get(s.name)
+  const print=boardPrint(s)
   const ink=paint(0xffffff,broad?1.29:1.04,print?.layer??s.title+1,.21,1)
   const board=seed%2?frame:iron
   if(g.level===2)g.box(0,sill-.04,.16,w*2,top-sill+.085,.279,board)
@@ -174,7 +179,7 @@ export function showcase(batch,s,lights,detail){
     }
   }else g.wall(-w+.014,sill,w-.014,top,.311,ink,title)
   if(g.level<1)return
-  const closed=seed%14===9&&!s.counter&&!s.post&&!s.service
+  const closed=seed%14===9&&!s.street&&!s.counter&&!s.post&&!s.service
   if(closed)g.wall(-w,-.1,w,sill,.169,shutter)
   else{
     display(g,s,sill,near)

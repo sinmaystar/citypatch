@@ -156,7 +156,7 @@ function building(batch,home,detail,lights){
   const {seed,y,pts,h,wall,shopHeight,floors}=home
   const color=home.marquee||home.gable?0xfffefd:facings[wall][seed%5]
   const tone=paint(color,wall==='stucco'?.298:.374,west[wall],wall==='tile'?.407:.085)
-  const step=(h-shopHeight-.42)/(floors-1)
+  const step=(h-shopHeight-.42)/max(floors-1,1)
   for(let i=0,j=pts.length-2;i<pts.length;j=i,i+=2){
     const g=side(batch,y,pts[j],pts[j+1],pts[i],pts[i+1])
     const w=g.span,a=-w/2,b=w/2

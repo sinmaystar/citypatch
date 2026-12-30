@@ -4,6 +4,7 @@ import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {position,face} from '../heritage/layout.js'
 import titles from './trades.json' with {type:'json'}
 import {board} from './patterns.js'
+import {oldStreet,installRows} from './guangji/rows.js'
 import {browsing} from './customers.js'
 
 const {abs,atan2,ceil,floor,hypot,min,max,round}=Math
@@ -31,7 +32,7 @@ const entrances=[
 ]
 const approach=(x,z,r)=>entrances.some(([a,b,d])=>(x-a)**2+(z-b)**2<(r+d)**2)
 const crossings={beiyuan:[203,207,216,260,302,346,369,414,433,465],sajin:[409,538,582,715,740,805,936,953]}
-const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083}
+const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101}
 
 // Use the same mitres and lowered kerbs for the mesh and walking surface.
 // Each kiosk spans a 2.5 m frontage. Carry the apron up to its wheels.
@@ -65,9 +66,9 @@ function pavement(lane,previous){
   }
 }
 
-function tracks(data,q){
+function tracks(data,q,axis){
   const bins=new Map(),all=[]
-  for(const [id,inner,outer,p] of routes){
+  for(const [id,inner,outer,p] of routes.concat(axis)){
     let offset=0,previous
     for(let i=2;i<p.length;i+=2){
       const x=p[i-2],z=p[i-1],a=p[i],b=p[i+1]
@@ -76,7 +77,7 @@ function tracks(data,q){
       lane.at=(t,v)=>[x+c*t-s*v,z+s*t+c*v]
       pavement(lane,previous)
       previous=lane
-      all.push(lane)
+      if(id!=='guangji')all.push(lane)
       q.add('lanes',lane,(x+a)/2,(z+b)/2)
       for(let j=floor((min(x,a)-18)/64);j<=floor((max(x,a)+18)/64);j++){
         for(let k=floor((min(z,b)-18)/64);k<=floor((max(z,b)+18)/64);k++){
@@ -177,6 +178,7 @@ function shops(data,q,bins,houses){
   const sample=(x,z,c,s)=>{
     let best,dist=Infinity
     for(const road of bins.get(bin(x,z))??[]){
+      if(road.id==='guangji')continue
       const t=(x-road.x)*road.c+(z-road.z)*road.s
       if(t< -1||t>road.length+1||abs(c*road.c+s*road.s)<.89)continue
       const v=((x-road.x)*road.s-(z-road.z)*road.c)/(c*road.c+s*road.s)
@@ -309,8 +311,13 @@ function fixtures(data,q,lanes,sites){
 }
 
 export function marketPlan(data,q){
-  const {all,bins,height}=tracks(data,q)
+  const roads=oldStreet(data)
+  // Carry the paving across the forecourts. The clinic's threshold
+  // lies 9.2 metres from the axis.
+  const axis=roads.map(f=>['guangji',f.h/2,9.44,f.pts])
+  const {all,bins,height}=tracks(data,q,axis)
   q.lift=height
+  installRows(data,q,roads)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)

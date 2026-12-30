@@ -58,7 +58,7 @@ function marketRing(road,f){
 
 // A party wall has no openings. Stop following a visible side elevation
 // once it recedes behind the next row of houses.
-function passageWalls(data,road,home){
+export function passageWalls(data,road,home){
   const p=home.pts
   const faces=home.returns=[]
   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){

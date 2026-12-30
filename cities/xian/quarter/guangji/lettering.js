@@ -1,10 +1,13 @@
 import text from './inscriptions.json' with {type:'json'}
+import trades from './trades.json' with {type:'json'}
 
 const signs=Object.entries(text.boards)
+for(const [name,[caption,style]] of Object.entries(trades.shops))signs.push([name,[name,caption,style]])
 const colours=[
   ['#153e35','#ffedbb','#ddc793'],['#792019','#ffe186','#d5a355'],
   ['#26252c','#e1d8c7','#dad4ce'],['#9d251d','#fff5cb','#fbddbc'],
-  ['#eaf2ea','#a52420','#194166'],['#f1d168','#402b20','#af2811']
+  ['#eaf2ea','#a52420','#194166'],['#f1d168','#402b20','#af2811'],
+  ['#e0f0ef','#126754','#313a55'],['#234588','#fffdf9','#eaebf4']
 ]
 
 // Four sign strips share a layer of the market texture array.

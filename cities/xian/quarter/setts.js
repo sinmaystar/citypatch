@@ -5,7 +5,10 @@ import {CityKit} from '../../../src/models/structures/kit.js'
 const materials=new WeakMap()
 function setts(u){
   if(materials.has(u))return materials.get(u)
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  // Match the roadbed depth bias. Otherwise its markings reappear
+  // through the unmarked stone at low viewing angles.
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:-.47,polygonOffsetUnits:-.8})
   mat.customProgramCacheKey=()=> 'quarter-setts'
   mat.onBeforeCompile=s=>{
     const {sgNight,sgWet,sgLightDir,compact}=u
@@ -82,12 +85,15 @@ export function paving(root,data,lanes,u){
     const {length,inner,outer,id}=lane
     const count=Math.ceil(length/2.8)
     const cuts=lane.cuts??Array.from({length:count+1},(_,i)=>i*length/count)
-    const stone=id==='lane'?0x999389:id==='dapi'?0x787773:0x81776f
+    const grey=id==='guangji'
+    const stone=grey?0x747472:id==='lane'?0x999389:id==='dapi'?0x787773:0x81776f
+    // Smaller grey setts in the lane and lighter flags at shop doors.
+    const scale=grey?1.57:1
     function p(t,v,lift=0){
       if(lane.apron&&v===outer)v+=lane.apron(t)
       const inset=t===0?lane.enter:t>=length-.0001?lane.exit:0
       const [x,z]=lane.at(t+v*(inset??0),v)
-      uv.push(v,t+lane.offset,inner)
+      uv.push(v*scale,(t+lane.offset)*scale,inner*scale)
       return [x,data.land(x,z)+lane.base+lift,z]
     }
     for(let i=1;i<cuts.length;i++){
@@ -98,7 +104,7 @@ export function paving(root,data,lanes,u){
         const v=inner*side,b=v+.2*side,w=outer*side
         kit.face(0x81766c,p(t,v,y),p(a,v,h),p(a,b,h),p(t,b,y))
         if(y+h)kit.face(0x645949,p(t,v),p(a,v),p(a,v,h),p(t,v,y))
-        kit.face(0x968674,p(t,b,y),p(a,b,h),p(a,w,h),p(t,w,y))
+        kit.face(grey?0x86827c:0x968674,p(t,b,y),p(a,b,h),p(a,w,h),p(t,w,y))
         kit.face(0x776d64,p(t,w,y),p(a,w,h),p(a,w,-.04),p(t,w,-.04))
       }
     }

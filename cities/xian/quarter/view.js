@@ -33,6 +33,7 @@ function closeDetail(root,sites,u,street,lights){
   for(const s of sites.parked??[])parked(street,s,batch)
   if(sites.guangji)drawGuangji(street,sites.guangji[0],lights,batch)
   if(sites.west)drawWest(street,sites.west,lights,batch)
+  if(sites.rows)drawWest(street,sites.rows,lights,batch)
   for(const s of sites.shops??[]){
     const near=batch(s.x,s.z)
     showcase(street,s,lights,near)
@@ -118,7 +119,7 @@ export function drawQuarter(root,data,tile,level,u){
   const sites=data.quarter?.tiles.get(tile.id)
   if(!sites)return
   if(level>=0&&sites.houses)drawBlocks(root,data,{buildings:sites.houses},level,u)
-  if(level<0&&!sites.gate&&!sites.courts&&!sites.west&&!sites.guangji)return
+  if(level<0&&!sites.gate&&!sites.courts&&!sites.west&&!sites.rows&&!sites.guangji)return
   if(level>=0&&sites.lanes)paving(root,data,sites.lanes,u)
   const batch=new Masonry(level)
   const lights=root.userData.emitters??=[]
@@ -134,6 +135,7 @@ export function drawQuarter(root,data,tile,level,u){
   if(sites.courts)precinct(root,sites.courts,batch,lights,u)
   if(level!==2&&sites.guangji)drawGuangji(batch,sites.guangji[0],lights)
   if(level!==2&&sites.west)drawWest(batch,sites.west,lights)
+  if(level!==2&&sites.rows)drawWest(batch,sites.rows,lights)
   if(level===2){
     closeDetail(root,sites,u,batch,lights)
     if(sites.guangji||sites.parked)contacts(root,data,sites)

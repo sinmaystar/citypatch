@@ -46,22 +46,35 @@ function lobby(shell,e,item,u,i){
   }
 }
 
+function bracket(shell,e,x,y,d,iron,compact){
+  // A pressed bracket touches both the wall and the condenser.
+  // The top is hidden by the case apart from the rear service gap.
+  const a=x-.025,b=x+.025
+  const l=point(e,a,y-.298,d),r=point(e,b,y-.298,d)
+  const p=point(e,a,y,d+.343),q=point(e,b,y,d+.343)
+  const u=point(e,a,y,d),v=point(e,b,y,d)
+  shell.face(l,r,q,p,PAINT,iron)
+  shell.face(l,p,u,null,PAINT,iron)
+  shell.face(r,v,q,null,PAINT,iron)
+  if(compact)return
+  shell.panel(e,a-.017,b+.017,y-.322,y+.074,d+.009,PAINT,iron)
+  shell.face(u,point(e,a,y,d+.057),point(e,b,y,d+.057),v,PAINT,iron)
+}
+
 function air(shell,e,u,y,r,compact,d=0){
   const w=.397+r*.08,h=.548+r*.073
   const cover=r>.6?0xece9df:r<.23?0xb9b5a4:0xd6d1bf
-  shell.band(e,u-w,u+w,y,y+h,d+.057,d+.382,cover,true,BAY.fan)
-  shell.band(e,u-w-.015,u+w+.018,y-.047,y,d,d+.411,0x777977)
+  shell.box(e,u-w,u+w,y,y+h,d+.057,d+.382,cover,BAY.fan)
+  const iron=r<.29?0x775c49:r>.67?0x878988:0x5c5f60
+  bracket(shell,e,u-w+.106,y,d,iron,compact)
+  bracket(shell,e,u+w-.106,y,d,iron,compact)
   if(compact)return
+  const [x,,z]=point(e,u-w-.009,0,0)
+  shell.panel({x,z,c:-e.s,s:e.c},d+.095,d+.339,y+.062,y+h-.059,0,BAY.vent,0xabaea7)
   const a=u+w+.081
   const hose=r<.35?0xa79d89:0xd7d3c8
   shell.band(e,a-.021,a+.021,y+.175,y+h-.018,d,d+.088,hose)
   shell.panel(e,u+w,a-.021,y+.175,y+.219,d+.086,PAINT,hose)
-  for(const x of [u-w+.106,u+w-.106]){
-    const l=point(e,x-.023,y-.277,d),r=point(e,x+.023,y-.277,d)
-    const p=point(e,x-.023,y-.047,d+.326),q=point(e,x+.023,y-.047,d+.326)
-    shell.face(l,r,q,p,PAINT,0x5d5040)
-    shell.face(p,q,r,l,PAINT,0x766e62)
-  }
 }
 
 function awning(shell,e,u,y,w,r){

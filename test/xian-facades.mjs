@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {Survey,index,key} from '../src/engine/survey/data.js'
 import {storefront} from '../cities/xian/blocks/fronts.js'
+import {BAY} from '../cities/xian/blocks/atlas.js'
 import {Shell} from '../cities/xian/blocks/mesh.js'
 import {refineWing} from '../cities/xian/blocks/layout.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
@@ -101,6 +102,29 @@ for(const compact of [true,false]){
         assert.ok(wall&&wall.distance>1.8,'Found a gap or suspended awning on a blank end wall')
       }
     }
+  }
+}
+
+// Look into the narrow space behind a condenser on the north wall.
+// Both the fan side and the back of the casing must be closed.
+for(const compact of [true,false]){
+  const data=estate(3286,2755,30.4,18.9,false,14)
+  const root=nearFlats(data,compact)
+  const {top}=data.buildings[0]
+  function housing(offset,direction){
+    const ray=new Raycaster(new Vector3(3276.55,417,top-offset),new Vector3(0,0,direction),0,.8)
+    return ray.intersectObject(root)[0]
+  }
+  const face=housing(1,1)
+  assert.equal(face.object.geometry.attributes.coat.getW(face.face.a),BAY.fan)
+  const rear=housing(.015,-1)
+  assert.ok(rear&&rear.distance<.1,'Missing back of the air conditioner')
+  for(const side of [-1,1]){
+    // The sloping supports should meet the casing on both sides.
+    const below=new Vector3(3276.55,416.58,top-.13)
+    const ray=new Raycaster(below,new Vector3(side,0,0),0,.46)
+    const support=ray.intersectObject(root)[0]
+    assert.ok(support&&support.distance>.12,'Missing condenser bracket')
   }
 }
 

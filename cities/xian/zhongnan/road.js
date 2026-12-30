@@ -45,25 +45,31 @@ function align(ways){
 
 // Filter along the road, never across the intervening valley or the
 // next hairpin. Pin the two junctions and the top parking court.
-function levels(data,legs,start,end,beside){
+function levels(data,legs,start,end,beside,share=102,reverse=false){
+  const last=legs.at(-1),length=last.length+last.d
   const points=[],fixed=[0]
   for(const leg of legs){
     leg.offset=points.length
-    const {x,z,ux,uz,step,n,length,d}=leg
+    const {x,z,ux,uz,step,n,d}=leg
     if(!beside&&(x===1837.625&&z===27698.5||x===1442.5&&z===28809))fixed.push(points.length)
     for(let i=0;i<n;i++){
-      const s=length+step*i,raw=data.grade(x+ux*i*step,z+uz*i*step)+.065
+      const s=leg.length+step*i,raw=data.grade(x+ux*i*step,z+uz*i*step)+.065
       const limit=!beside&&s<8650?.151:.224
-      const next=beside?.(x+ux*i*step,z+uz*i*step)
+      const offset=reverse?length-s:s
+      const fade=(offset-share)/min(54,share*1.5)
+      const next=fade<1?beside?.(x+ux*i*step,z+uz*i*step):null
       const low=max(i*step,leg.entry??0),high=min((i+1)*step,d-(leg.exit??0))
-      const allowed=leg===legs.at(-1)&&!beside?0:max(0,high-low)*limit
-      points.push({s,raw:next==null?raw:blend(next,raw,(s-102)/54),change:allowed})
+      // Keep the two arms of the narrow Y junction level until their
+      // inside tyres have left the overlap.
+      const fork=leg.f.type===19&&hypot(x+ux*i*step-1777.125,z+uz*i*step-27974.25)<4.55
+      const allowed=fork||leg===last&&!beside?0:max(0,high-low)*limit
+      points.push({s,raw:next==null?raw:blend(next,raw,fade),pinned:beside&&offset<share+7,change:allowed})
     }
   }
-  const last=legs.at(-1)
   fixed.push(points.length)
   points.push({s:last.length+last.d,raw:end,change:0})
-  const h=points.map(({s,raw},i)=>{
+  const h=points.map(({s,raw,pinned},i)=>{
+    if(pinned)return raw
     let sum=raw,w=1
     for(const dir of [-1,1]){
       for(let j=i+dir;j>=0&&j<points.length;j+=dir){
@@ -80,7 +86,6 @@ function levels(data,legs,start,end,beside){
     const slack=points[min(i,j)].change
     h[i]=max(h[j]-slack,min(h[j]+slack,h[i]))
   }
-  if(beside)for(let i=0;i<points.length&&points[i].s<109;i++)h[i]=points[i].raw
   h[0]=start
   for(let k=1;k<fixed.length;k++){
     const a=fixed[k-1],b=fixed[k]
@@ -176,15 +181,32 @@ export function mountainRoad(area){
   levels(data,main,bottom,top)
   for(const p of main)index(bins,p,22)
   const lookup=(x,z)=>nearest(bins,x,z)??data.grade(x,z)+.065
-  const turn=data.lines.get(cell(2518.125,29485.875)).find(f=>f.type===19&&f.pts[0]===2518.125)
+  function service(x,z){
+    return data.lines.get(cell(x,z)).find(f=>f.type===19&&f.pts[0]===x&&f.pts[1]===z)
+  }
+  const turn=service(2518.125,29485.875)
   const branch=align([turn])
   levels(data,branch,lookup(2518.125,29485.875),data.grade(2540.25,29640.5)+.065,lookup)
   for(const p of branch)index(bins,p,22)
-  for(const f of [...survey,...ways,turn]){
+  // Shengshou lies down a pair of narrow service ways. Share the
+  // height at each mouth before following its own side of the ridge.
+  const path=[service(1752.625,28122.75),service(1834.375,27715.25)]
+  const side=service(1777.125,27974.25)
+  const tracks=fillets(data,path),bend=fillets(data,[side])
+  const access=align(tracks),spur=align(bend)
+  // Level the two ends beside the footways for a car length so the
+  // rear bumper clears the first stair before the front tyres descend.
+  access[0].entry=4.55
+  spur.at(-1).exit=4.55
+  levels(data,access,data.grade(1752.625,28122.75)+.065,lookup(1837.625,27698.5),lookup,12,true)
+  for(const p of access)index(bins,p,22)
+  levels(data,spur,lookup(1777.125,27974.25),data.grade(1727,27857.625)+.065,lookup,6.5)
+  for(const p of spur)index(bins,p,22)
+  for(const f of [...survey,...ways,turn,...path,side,...tracks,...bend]){
     f.zhongnanProfile=lookup
     f.noKerb=true
   }
   area.road=(x,z,y)=>nearest(bins,x,z,y)
-  verges(area,[...main,...branch])
+  verges(area,[...main,...branch,...access,...spur])
   return top
 }

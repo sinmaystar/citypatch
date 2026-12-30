@@ -18,9 +18,6 @@ function corner(x,z,a,b,u,v,first,last,r,curve){
   }
 }
 
-// Thread a circle through the mapped apex. Fit both tangents back to
-// the approach with zero lateral velocity where the alignment rejoins.
-// Holding the apex avoids shortening the hairpin by tens of metres.
 function turnAt(p,i){
   if(i<2||i>=p.length-2)return 0
   const x=p[i],z=p[i+1]
@@ -28,7 +25,7 @@ function turnAt(p,i){
   return atan2(b*u-a*v,-a*u-b*v)
 }
 
-function bend(p,i,curve){
+function bend(p,i,curve,service){
   const x=p[i],z=p[i+1]
   const a=p[i-2]-x,b=p[i-1]-z,u=p[i+2]-x,v=p[i+3]-z
   const first=hypot(a,b),last=hypot(u,v)
@@ -47,9 +44,12 @@ function bend(p,i,curve){
     corner(x,z,a,b,u,v,first,last,min(9.4,budget(first,i-2),budget(last,i+2)),curve)
     return true
   }
-  // The SUV needs about 3.92 m at full lock. Leave room to ease the
-  // steering in and out while keeping the original 5.7 m road width.
-  const r=5.78
+  // Thread a circle through the mapped apex. Fit both tangents back to
+  // the approach with zero lateral velocity where the alignment rejoins.
+  // Holding the apex avoids shortening the hairpin by tens of metres.
+  // The SUV needs about 3.92 m at full lock. Only 12 m separate the
+  // bends on the narrower service lane. Use more of both tangents there.
+  const r=service?4.16:5.78
   const bisector=atan2(b/first+v/last,a/first+u/last)
   const dx=cos(bisector),dz=sin(bisector)
   function arc(t){
@@ -63,7 +63,8 @@ function bend(p,i,curve){
     const [X,Z]=arc(side)
     const len=side<0?first:last
     const e=(side<0?a:u)/len,f=(side<0?b:v)/len
-    const blend=min(len*.466-extent,6.3+gap*3.11)
+    const budget=len*(service?.849:.466)
+    const blend=min(budget-extent,6.3+gap*3.11)
     const steps=ceil(blend/3.07)
     if(side===1)for(let j=1-n;j<n;j++)curve.push(...arc(j/n))
     for(let j=0;j<=steps;j++){
@@ -85,8 +86,9 @@ export function fillets(data,ways){
   }
   p.push(...ways.at(-1).pts.subarray(-2))
   const curve=[p[0],p[1]]
+  const service=ways[0].type===19
   for(let i=2;i<p.length-2;i+=2){
-    if(!bend(p,i,curve))curve.push(p[i],p[i+1])
+    if(!bend(p,i,curve,service))curve.push(p[i],p[i+1])
   }
   curve.push(p.at(-2),p.at(-1))
   const roads=[],points=[]

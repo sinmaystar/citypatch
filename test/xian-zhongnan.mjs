@@ -107,18 +107,20 @@ assert.ok(space.move(atRail,.43,-.082,.36,1.8,.34,'pedestrian'))
 assert.equal(space.height(2919.36,30062.43),1688)
 
 const {min,hypot,cos,sin,abs,atan,atan2,ceil,floor}=Math
-function alignment(x,z,end,live){
+function alignment(x,z,end,service,live){
+  const type=service?19:18,width=service?4:5.7
   const line=[],edges=[]
   for(let j=0;x!==end&&j<40;j++){
     const ways=live?data.lines.get(key(floor(x/64),floor(z/64))):data.ways
-    const way=ways.find(f=>f.type===18&&f.pts[0]===x&&f.pts[1]===z)
-    assert.ok(way&&Math.abs(way.h-5.7)<.001)
+    const way=ways.find(f=>f.type===type&&f.pts[0]===x&&f.pts[1]===z)
+    assert.ok(way&&Math.abs(way.h-width)<.001)
     const p=way.pts
     if(live)for(let i=2;i<p.length;i+=2){
       const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,d=hypot(dx,dz)
       const step=d/ceil(d/kerbSection)
       const at=profile(data,way,{x,z,i,d,step,ux:dx/d,uz:dz/d})
-      for(const [k,edge] of [-3.44,3.44].entries()){
+      const side=width*.5+.59
+      for(const [k,edge] of [-side,side].entries()){
         const [a,b,c]=at(0,edge)
         if(edges[k]){
           const [u,v,w]=edges[k]
@@ -135,9 +137,9 @@ function alignment(x,z,end,live){
   return line
 }
 
-function checkedRoad(){
-  const line=alignment(2208.5,26702.875,2724,true)
-  const survey=alignment(2208.5,26702.875,2724,false)
+function checkedRoad(x,z,end,metres,service=false){
+  const line=alignment(x,z,end,service,true)
+  const survey=alignment(x,z,end,service,false)
   let source=0,length=0
   for(const [a,b] of line){
     if(a!==survey[source][0]||b!==survey[source][1])continue
@@ -145,7 +147,7 @@ function checkedRoad(){
     source++
   }
   assert.equal(source,survey.length,'The live road must pass each surveyed vertex in order')
-  assert.ok(abs(length-9284.965)<.005)
+  assert.ok(abs(length-metres)<.005)
   return line
 }
 
@@ -171,7 +173,7 @@ function stations(points){
 // An empty road with the game's tyres, chassis, terrain and drive motor.
 // Pure pursuit steers towards a point ahead of the rear axle. The test
 // only sets the initial heading. Every change after that needs grip.
-function drive(points,wet){
+function drive(points,wet,service=false){
   const path=stations(points),[start,next]=path,end=path.at(-1),dt=1/20
   const p=V(start.x,space.height(start.x,start.z),start.z)
   const car={p,spec:utility,yaw:atan2(next.x-start.x,start.z-next.z),speed:0,turn:0,
@@ -194,10 +196,10 @@ function drive(points,wet){
     while(j+1<path.length&&distance(path[j+1])<=distance(path[j]))j++
     const s=path[j].s
     if(end.s-s<utility.rearZ+.35)break
-    const look=3.91+car.speed*.273
+    const look=service?3.08+car.speed*.219:3.91+car.speed*.273
     let target=end,limit=7.4
     for(let k=j;k<path.length&&path[k].s-s<15;k++){
-      if(path[k].slow)limit=2.68
+      if(path[k].slow)limit=service?2.4:2.68
       if(path[k].s-s>=look&&target===end)target=path[k]
     }
     if(end.s-s<4)limit=1.18
@@ -207,14 +209,25 @@ function drive(points,wet){
     if(brake)brakes++
     ctx.time=frame*dt
     driveMotor(ctx,car,dt,{x:steer/lock,z:car.speed<limit?.78:0,brake},cover)
-    assert.ok(!car.impacts&&distance(path[j])<3,'Blocked on the pass '+JSON.stringify({p,s,wet}))
+    assert.ok(!car.impacts&&distance(path[j])<(service?2.3:3),'Blocked on the pass '+JSON.stringify({p,s,wet}))
     if(car.speed>1&&car.motor.yawRate)radius=min(radius,abs(car.speed/car.motor.yawRate))
   }
-  assert.ok(brakes>0&&radius>3.6&&radius<6.8)
-  assert.ok(hypot(p.x-end.x,p.z-end.z)<.85&&car.mileage>9200)
-  console.log(wet?'Wet descent':'Dry ascent',Math.round(car.mileage)+' m, minimum radius '+radius.toFixed(2)+' m')
+  assert.ok(brakes>0&&radius>3.6&&radius<(service?15:6.8))
+  assert.ok(hypot(p.x-end.x,p.z-end.z)<.85&&car.mileage>end.s*.98)
+  console.log(wet?'Wet return':'Dry run',Math.round(car.mileage)+' m, minimum radius '+radius.toFixed(2)+' m')
 }
 
-const road=checkedRoad()
+const road=checkedRoad(2208.5,26702.875,2724,9284.965)
 drive(road,0)
 drive(road.toReversed(),.8)
+
+for(const [x,z,end,d] of [
+  [2518.125,29485.875,2540.25,243.249],
+  [1752.625,28122.75,1837.625,449.131],
+  [1777.125,27974.25,1727,219.506]
+]){
+  const service=checkedRoad(x,z,end,d,true)
+  walk('Service lane at '+x+','+z,service)
+  drive(service,0,true)
+  drive(service.toReversed(),.8,true)
+}

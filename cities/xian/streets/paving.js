@@ -125,6 +125,9 @@ function elevation(k,at,a,b,w,level,foot){
 function road(data,f,part,level,k){
   const {first,last,step,i,offset}=part,w=f.h*.5
   const bridge=!!(f.flags&1),runway=f.type===21,rail=f.type===22,path=f.type===20
+  // Yongning's paired paths and roads share one arched deck.
+  const shoulder=bridge?data.ramparts?.bridgeWays.get(f):undefined
+  if(shoulder===0)return
   const detail=level>0,at=profile(data,f,part)
   const edged=detail&&hasKerb(f)
   if(detail&&f.type===19)hotelDrive(k.iron,f,part,at,level)
@@ -156,6 +159,11 @@ function road(data,f,part,level,k){
         kerb(k.stone,at,a,b,w,mask,f.x+offset)
         if(level===2&&!f.profile&&!f.bore)utilities(k.iron,at,a,b,w,mask,f.x+offset)
       }
+    }
+    if(shoulder){
+      const l=shoulder<0?-w+shoulder:w,r=shoulder<0?-w:w+shoulder
+      k.bed.band(tint,at(a,l),at(b,l),at(b,r),at(a,r),a+offset,b+offset,abs(shoulder)*.5,1,7,1,row)
+      continue
     }
     if(raised&&path&&level>0)railing(k,at,f,part,a,b,w,level>=2)
     if(raised)elevation(k,at,a,b,w,level,path)

@@ -11,6 +11,8 @@ The [core extract](../geo/inputs.json) is © OpenStreetMap contributors, ODbL 1.
 | [Drawbridge 369790057](https://www.openstreetmap.org/way/369790057) runs from (−63.44, 999.45) to (−63.16, 984.79). [Path 447563411](https://www.openstreetmap.org/way/447563411) continues to (−62.75, 975.45). | The bridge follows the gate axis at X −63. The timber stretch covers the 14.66 m over water. A stone landing joins it to the portal at Z 975.25. |
 | [Ticket shop 5662337022](https://www.openstreetmap.org/node/5662337022) lies at (−79.79, 1010.42). | Its northing sets the row of checks across the approach. The handrails, awning and clearance for a bicycle are estimates. |
 | [Moat 369790055](https://www.openstreetmap.org/way/369790055) and [park 548956664](https://www.openstreetmap.org/way/548956664) share the waterline. | The north wall and the lawn terrace follow the bends at the water. The sloping stonework covers the coarse shore mesh. The crest and slope are estimated, with extra width beside the checks. The city uses an estimated water level 2.65 m below street grade. |
+| [West road bridge 1411195212](https://www.openstreetmap.org/way/1411195212) is 25.14 m across and [east bridge 1411195211](https://www.openstreetmap.org/way/1411195211) is 25.35 m. | The deck edges follow those outlines. The 9.8 m carriageways and both footway routes keep their survey coordinates. A 4.1 m east shoulder leaves at least 1.3 m clear to the western walking line. |
+| The daylight view shows the light stone facing, dark opening and red flowers along the street. | The arch curve, headroom, flowers, railings and night lighting are estimates. A 12 m transition connects the pavements to the existing paths at the edge of the water. |
 
 ## Visual checks
 

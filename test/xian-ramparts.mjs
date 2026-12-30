@@ -80,6 +80,33 @@ function verifyWalks(data,world,surface,isolated=false){
   for(const z of west)travel([[-2030,z],[-2080,z]],car,under)
   for(const z of east)travel([[2150,z],[2190,z]],car,under)
  }
+ // On each side of the visitor bridge a street, two walks and the
+ // east shoulder all crest over the same single arch. Start and end
+ // on dry ground to catch the old abrupt drop at the bridgeheads.
+ if(!isolated){
+  const crossing=(rise,p)=>{
+   const grade=p.y-data.grade(p.x,p.z)
+   assert.ok(grade>=-.03&&grade<.9,'lost roadway over moat at '+JSON.stringify(p))
+  }
+  for(const x of [-137.5,6.125]){
+   for(const dx of [-3.27,0,3.27]){
+    const route=[[x+dx,952],[x+dx,1021]]
+    travel(x<0?route:route.toReversed(),car,crossing)
+   }
+   travel([[x+6.96,956],[x+6.96,1019]],cycle,crossing)
+  }
+  for(const path of [
+   [[-143.875,952],[-143.875,966.25],[-144.625,1003.875],[-144.75,1017]],
+   [[19.5,955],[19.5,960.125],[17.125,968.875],[16.875,1007.25],[17.375,1014.125],[17.8,1021]]
+  ]){
+   travel(path,foot,crossing)
+   travel(path.toReversed(),cycle,crossing)
+  }
+  for(const [x,z] of [[-147.14,985],[-122.43,985],[-3.876,988],[21.04,988]]){
+   const y=surface(x,z)
+   assert.ok(world.move({x,y,z},0,0,...foot),'missing stone rail at '+[x,z])
+  }
+ }
  // The footbridge ends on the north tip of the lawn terrace. Both
  // sloping quays rise over the moat bed, independently of the road deck.
  assert.ok(Math.abs(surface(-63,999.44)-surface(-63,999.46))<.03,'ledge at bridge approach')
@@ -180,6 +207,16 @@ function verifyWalks(data,world,surface,isolated=false){
    const deck=hit(x,y+1.1,z,0,-1,0,2)
    assert.ok(Math.abs(deck?.point.y-y)<.055,'missing tread at '+[x,z,level])
    assert.ok(deck.face.normal.y>.9,'paving receives sun on its underside at '+[x,z,level])
+  }
+  if(!isolated){
+   for(const [x,z] of [[-144.2,985],[-125.1,985],[-1.7,988],[17,988]]){
+    const y=surface(x,z),water=data.water(x,z)
+    const seen=ray(x,y+.5,z,0,-1,0,1)?.y
+    assert.ok(Math.abs(y-seen)<.045,'invisible walk over water at '+[x,z,level])
+    const vault=ray(x,water+.26,z,0,1,0,4)?.y
+    assert.ok(vault>water+2.09,'blocked moat at '+[x,z,level])
+    assert.ok(Math.abs(vault-data.soffit(x,z,water))<.13,'clearance at '+[x,z,level])
+   }
   }
   if(level>=0){
    for(const x of [-70,-54]){

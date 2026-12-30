@@ -2,6 +2,7 @@
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,landing,checkPoint} from './moat.js'
+import {vehicleBridges} from './crossings.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
 import plaques from './inscriptions.json' with {type:'json'}
@@ -246,6 +247,7 @@ function masonry(data){
   }
   data.obstacle([x-5,z-1.93,x+5,z-1.93,x+5,z+1.93,x-5,z+1.93],y(x),3.616,2.944)
   place(canopy,{kind:'entry',gates,posts,barriers,canopy})
+  return vehicleBridges(data,floors,place)
  }
  function guide(x,y,z,face,arrow){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
@@ -259,6 +261,7 @@ function masonry(data){
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
  function reserve(x,z){
+  if(x>=-150&&x<=23&&z>=953&&z<=1019)return true
   if(onAxis(x,z)||x>=-132&&x<=0&&z>=961&&z<=1133)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
@@ -284,8 +287,8 @@ export function installRamparts(data){
  const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
- kit.southEntrance(grade)
- return data.ramparts={tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
+ const bridgeWays=kit.southEntrance(grade)
+ return data.ramparts={bridgeWays,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
 function corner(kit,x,y,z,sx,sz,side){

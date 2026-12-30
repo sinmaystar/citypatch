@@ -382,15 +382,19 @@ test('a finished trip and improved bay score survive a new plugin instance',()=>
   assert.equal(parkingPose(v,bay).fit,false)
 })
 
-test('borrowing replaces the parked collider with a drivable car',t=>{
+for(const level of [0,431.8])test('borrowing replaces the parked collider at '+level+' m elevation',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
   t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
-  const fixed={x:6,y:0,z:-7,yaw:0,width:2.8,length:6,key:'lot:3',label:'P03',fixed:true,model:'ioniq5'}
-  const city=environment('Region D',{layers:{'driving-scene':{
+  const fixed={x:6,y:level,z:-7,yaw:0,width:2.8,length:6,key:'lot:3',label:'P03',fixed:true,model:'ioniq5'}
+  const city=environment('Region D '+level,{height:()=>level,layers:{'driving-scene':{
     slots:()=>[fixed],covered:()=>0,parking:()=>false
   }}})
-  Object.assign(city.player,{x:8.6,z:-7})
+  city.ctx.terrain.land=()=>level
+  Object.assign(city.player,{x:8.6,y:level+155,z:-7})
+  city.api.idle(1/60)
+  assert.equal(city.bodies.has('lot:3'),false)
+  city.player.y=level
   city.api.idle(1/60)
   assert(city.bodies.has('lot:3'))
   assert.match(city.api.near().text,/IONIQ 5/)

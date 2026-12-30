@@ -118,7 +118,9 @@ export function parking(ctx,art,kit,fleet,progress){
     anchor.copy(p);quality=level
     const nearby=[],limit=quality?108:54
     const actors=ctx.vehicles.nearby(p.x,p.z,quality?155:106)
-    if(visual&&p.y<146){
+    // Cities use metres above sea level. A pedestrian on the plateau is
+    // as close to the bays as a pedestrian at the coast.
+    if(visual&&p.y-ctx.terrain.land(p.x,p.z)<146){
       const visible=[]
       for(const b of slots(p,quality?153:102)){
         if(abs(b.y-p.y)>76)continue

@@ -2,7 +2,13 @@
   "entrance":"楼门",
   "repair":"修车",
   "grocer":"便利店",
+  "labels":["红枣","核桃","葡萄干","杏干"],
+  "halal":"清真",
+  "dairy":"鲜奶  酸奶",
   "windows":{
+    "鲜果":"fruit","辣子":"spice","干果":"dried","奇珍干果行":"dried",
+    "便利店":"drinks","奶铺":"milk","牛羊肉铺":"butcher","服装修补":"tailor",
+    "手机维修":"phones","烟酒":"drinks",
     "维娜诊所":"clinic","大药房":"pharmacy","公共卫生间":"wc",
     "瑞幸咖啡":"coffee","日丰管":"tools","五金":"tools","鞋店":"shoes","补鞋":"shoes",
     "悦顺民宿":"hotel","理发":"hair"

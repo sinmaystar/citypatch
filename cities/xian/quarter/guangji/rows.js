@@ -108,7 +108,7 @@ export function shopFrontage(data,q,axis,home,i,names,road=text.street){
     const [,,,kind,,work]=market.dishes[dish]
     const lintel=max(2.689,h-min(.978,max(.749,w*.46)))
     const dealer=trades.shops[name]&&!trades.shops[name][2]
-    const window=trades.windows[name]
+    const window=home.serve===name?undefined:trades.windows[name]
     const shade=corner?.644:dealer||seed%11===4?.311:min(clear-.316,.816+.139*(seed%9))
     const s={x,y,z,angle,w,h,seed,kind,dish,work,name,title:dish,shade,lintel,
       id:'guangji',street:road,upper:home.floors>1,corner,window,service:name===trades.repair}

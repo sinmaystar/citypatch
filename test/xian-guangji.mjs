@@ -355,6 +355,19 @@ for(const level of [-2,-1,0,1,2]){
     assert.equal(layer,board.layer,'Wrong plate at '+shop.name)
     assert.ok(hit.uv.y>board.uv[1]&&hit.uv.y<board.uv[3],'Wrong sign at '+shop.name)
   }
+  // Look from the pavement past the daytime shutter into the mapped
+  // nut shop and the dairy on Dapiyuan. Allow for the door mullions.
+  if(level===2)for(const kind of ['dried','milk']){
+    const s=pitches.find(s=>s.window===kind)
+    const dir=new Vector3(Math.sin(s.angle),0,-Math.cos(s.angle))
+    const visible=[0,.25,.5].some(u=>{
+      const [x,z]=position(face(s,0),u*s.w,1.65)
+      const hits=new Raycaster(new Vector3(x,s.y+1.167,z),dir,0,1.65).intersectObject(street)
+      const hit=hits.find(h=>h.object.geometry.attributes.inlay?.getW(h.face.a)!==2)
+      return hit?.object.geometry.attributes.inlay?.getX(hit.face.a)===guangji.goods
+    })
+    assert.ok(visible,'Missing stock at '+s.name)
+  }
   if(level>=1)for(const shop of named.filter(s=>s.kitchen)){
     const {counter:{u,d},angle,y}=shop
     const [x,z]=position(face(shop,0),u,d+.414)

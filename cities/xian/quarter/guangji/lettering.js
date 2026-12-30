@@ -21,7 +21,7 @@ export function guangjiPaper(first){
   }
   const tools=first+Math.ceil(signs.length/4)
   const road=tools+1
-  return {first,boards,tools,road,lane:road+1,dapi:road+2,layers:road+3}
+  return {first,boards,tools,road,lane:road+1,dapi:road+2,goods:road+3,layers:road+4}
 }
 
 // Wheel, community notice case and shop tools occupy one square.
@@ -76,6 +76,64 @@ function workshop({rect,line,disc,mark,frame}){
     rect(i%2?'#444c4c':'#923428',x-9,291,18,17)
     rect('#c4ada2',x-8,294,16,7)
   }
+}
+
+// A single square contains twelve varieties of loose produce, bottles
+// in a refrigerated case, four enamel labels and two strips for the shop windows.
+function produce({rect,disc,line,frame,mark,rand}){
+  const colours=[
+    ['#531814','#9f3121','#cc6139'],['#8a5026','#c58c49','#f3d099'],
+    ['#5d3929','#493a32','#796454'],['#ae6217','#ef9629','#f2ce72'],
+    ['#8b261b','#d04827','#fc9a62'],['#48742a','#98b333','#d8eb7e'],
+    ['#b05c19','#fa951e','#ffdb71'],['#573f52','#9b537d','#df9ede'],
+    ['#661a0e','#a52a1a','#ca5626'],['#57200e','#982914','#cd5319'],
+    ['#554027','#8d6229','#ceb175'],['#413d18','#8e793f','#b69f5a']
+  ]
+  for(const [i,[dark,mid,light]] of colours.entries()){
+    const x=(i%4)*80,y=Math.floor(i/4)*60
+    const r=i<4?4.731:i<8?7.715:2.237
+    rect(dark,x,y,80,60)
+    for(let j=0;j<4200/(r*r);j++){
+      const u=x+r+rand()*(80-r*2),v=y+r+rand()*(60-r*2)
+      if(i===8){
+        line(mid,3.4,u,v,u+4*rand()-2,v-4*rand())
+        continue
+      }
+      const b=i===2||i===0?r*.68:r*.921
+      disc('#150a086b',u+.419,v+.911,r,b)
+      disc(j%4?mid:dark,u,v,r*.898,b*.932)
+      disc(light,u-r*.293,v-r*.247,r*.325,b*.231)
+      if((i===1||i===5)&&j%3===1)line(dark,1.32,u,v-r*.78,u+r*.158,v,u,v+r*.644)
+      if(i>=4&&i<8&&j%2===0)disc('#364f20',u,v-3.421,2.791,1.134)
+    }
+    frame('#513721',x+1,y+1,78,58,0,3)
+  }
+  rect('#394745',0,180,320,140)
+  for(let k=0;k<2;k++){
+    const x=k*160
+    for(let i=0;i<8;i++){
+      const u=x+i*20,v=183+i%3*3
+      const body=k?'#e7e5df':['#973223','#873c25','#c7882b','#f0b92c'][i%4]
+      const ink=k?i%3?'#298080':'#3462a3':i%3?'#c24223':'#235672'
+      rect(body,u+6,v+2,8,12)
+      rect(ink,u+5,v+1,10,4)
+      rect(body,u+2,v+14,16,46-i%3*3)
+      disc(body,u+10,v+14,8,5)
+      rect(ink,u+2,v+23,16,21)
+      rect('#fffee9',u+4,v+27,12,6)
+      rect('#eee5d266',u+3,v+14,2,38)
+    }
+  }
+  rect('#202627',0,244,320,76)
+  for(const [i,word] of trades.labels.entries()){
+    const x=i*80
+    rect('#f0e8d6',x+1,246,78,29)
+    mark(word,'#542514',x+7,247,67,26,false)
+  }
+  rect('#0c5048',0,277,320,43)
+  mark(trades.halal,'#f9e6b8',12,278,92,39,false)
+  rect('#a12a1b',117,277,203,43)
+  mark(trades.dairy,'#fff5db',122,278,190,39,false)
 }
 
 export function lettering(kit,paper){
@@ -149,4 +207,6 @@ export function lettering(kit,paper){
   }
   rect('#144531',0,283,320,37)
   store(paper.dapi,11)
+  produce(kit)
+  store(paper.goods,14)
 }

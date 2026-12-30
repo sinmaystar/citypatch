@@ -1,3 +1,4 @@
+import {wares} from './wares.js'
 import {paint} from '../../heritage/finishes.js'
 import {guangji,paper,west} from '../print.js'
 
@@ -186,5 +187,5 @@ export function frontage(g,s,h,near){
     near.rod([left+.335,1.132,.216],[left+.335,1.186,.216],.016,brass,7)
     const panel=guangji.boards.get(s.name)
     near.wall(left+.162,1.616,r-.172,2.081,.147,paint(0xffffff,1.117,panel.layer,.111,1),panel.uv)
-  }
+  }else if(r-left>.518)wares(near,s,left,r)
 }

@@ -1,6 +1,6 @@
 import {lighting} from '../parking/glazing.js'
 import {key} from '../../../src/engine/survey/data.js'
-import {laneCount,signalPhase,usableLanes} from '../transit/signals.js'
+import {junctions,laneCount,signalPhase,usableLanes} from '../transit/signals.js'
 import {demand} from '../transit/demand.js'
 import {marketLane} from '../transit/market.js'
 
@@ -39,6 +39,6 @@ export function layer(map){
       const floor=data.land(x,z),base=data.base(wall)
       return base<floor+h&&base+wall.h>floor+.13
     },
-    signal:data.junctions.signal,signalPhase
+    signal:data.junctions.signal,signalPhase,junction:junctions(data)
   })
 }

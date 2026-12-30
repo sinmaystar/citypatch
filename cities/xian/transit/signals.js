@@ -20,6 +20,18 @@ export function signalPhase(x,z,yaw,time){
   return phase<14?'green':phase<17?'amber':'red'
 }
 
+// The five entries under the Xiaozhai bridge share the same paved area.
+// Take their limits from the painted stop lines, including the oblique
+// slip lane which has no separate traffic-light node in the survey.
+export function junctions(data){
+  const lights=data.crossings.get(data.tile(-88,4060)).lights.filter(a=>a.overpass)
+  const arms=lights.map(({x,z,yaw,stop})=>Object.freeze({x,z,yaw,stop}))
+  const junction=Object.freeze({arms:Object.freeze(arms)})
+  const x=lights.map(a=>a.x-a.ux*a.stop),z=lights.map(a=>a.z-a.uz*a.stop)
+  const west=Math.min(...x),east=Math.max(...x),north=Math.min(...z),south=Math.max(...z)
+  return (x,z,pad=0)=>x>west-pad&&x<east+pad&&z>north-pad&&z<south+pad?junction:null
+}
+
 const usable=new WeakMap()
 const {abs,ceil,floor,hypot,min}=Math
 

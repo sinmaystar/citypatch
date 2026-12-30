@@ -169,6 +169,12 @@ export function roadGraph(map){
 function signal(map,e,path){
   const {f,X,Z,fx,fz}=e
   if(f.bridge||f.ring||!map.signalPhase)return
+  const junction=map.junction?.(X,Z)
+  if(junction){
+    const arm=junction.arms.find(a=>a.x===X&&a.z===Z&&fx*Math.sin(a.yaw)-fz*Math.cos(a.yaw)>.99)
+    if(arm)path.at(-1).signal={...arm,junction}
+    return
+  }
   let stop=map.signal(X,Z)?4:0
   if(f.type<=18){
     for(const street of map.cell(floor(X/64),floor(Z/64))){
@@ -328,7 +334,11 @@ export function locate(map,v,distant=false){
   v.fz=dz/length;v.rx=-v.fz
   v.yaw=atan2(dx,-dz)
   v.i=centre.i;v.f=centre.f;v.frontWay=a.f;v.rearWay=b.f
-  p.x=p.x*.5+.25*(a.x+b.x);p.z=p.z*.5+.25*(a.z+b.z)
+  // The front and rear axles on the coach sit at different distances
+  // from its centre. Keep the bumper at the measured stop line.
+  const front=.5*rearZ/(rearZ-frontZ)
+  p.x=p.x*.5+a.x*front+b.x*(.5-front)
+  p.z=p.z*.5+a.z*front+b.z*(.5-front)
   if(distant&&!centre.f.bridge&&!a.f.bridge&&!b.f.bridge){
     p.y=map.roadY(v.f,p.x,p.z)+.009
     v.roll=v.pitch=0

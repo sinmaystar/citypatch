@@ -182,12 +182,17 @@ function finish(kind,t){
     }
     frame(128,128,251,251,'#aea69e',6)
   }else if(kind==='extract'){
-    oval(128,128,117,117,'#404347')
+    rect(0,0,256,256,'#a9a69d')
+    rect(6,5,244,246,'#efede3')
+    frame(128,128,223,223,'#888881',4)
+    for(const x of [19,237])for(const y of [19,237])oval(x,y,4,4,'#565559')
+    oval(128,128,114,114,'#b0ada4')
+    oval(128,128,105,105,'#35373b')
     for(let i=0;i<8;i++){
       g.save();g.translate(128,128);g.rotate(i*Math.PI/4)
-      oval(61,4,48,19,'#868681');g.restore()
+      oval(55,4,44,17,'#777772');g.restore()
     }
-    for(let i=12;i<120;i+=8){
+    for(let i=12;i<108;i+=8){
       g.beginPath();g.arc(128,128,i,0,Math.PI*2)
       g.lineWidth=2;g.strokeStyle='#363a3a';g.stroke()
     }

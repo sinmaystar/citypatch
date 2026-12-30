@@ -173,6 +173,15 @@ const shading=`
       float grain=texture2D(xaRock,xaPoint.xz*.036).b-.501;
       weather*=clamp(1.+grain*1.55,.76,1.24);
     }
+    if(code==${BAY.roof}){
+      vec2 pad=uv*vec2(.74,.97);
+      float cut=masonry(pad,vec2(1.),vec2(.013,.018),0.);
+      float repair=sampleBay(floor(pad)+floor(97.*xaCoat.rg));
+      float visibility=1.-smoothstep(.096,.44,max(length(dx),length(dy)));
+      float stain=1.-smoothstep(.018,.113,abs(fract(pad.y+.5)-.5));
+      float seal=smoothstep(.77,.91,repair)*smoothstep(-.034,.044,mottling+.32*rock.r);
+      weather*=1.+visibility*((repair-.5)*.184-.243*cut-.093*stain-.224*seal);
+    }
     if(code==${BAY.guard}){
       totalEmissiveRadiance+=base*glass*sgNight*vec3(1.2,.94,.68);
       totalEmissiveRadiance+=reflectedCity(ray,n,.39,.0,.5)*.51;

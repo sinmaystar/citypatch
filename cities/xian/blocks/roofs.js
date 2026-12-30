@@ -115,6 +115,48 @@ function cap(shell,f,m,y,kind,color,under){
   }
 }
 
+function housing(shell,frame,w,d,y,top,n,paint,cover){
+  const a=point(frame,-w,y,d),b=point(frame,w,y,d)
+  const c=point(frame,w,y,-d),e=point(frame,-w,y,-d)
+  const p=point(frame,-w,top,d),q=point(frame,w,top,d)
+  const r=point(frame,w,top,-d),s=point(frame,-w,top,-d)
+  shell.face(a,b,q,p,BAY.vent,paint,n)
+  shell.face(b,c,r,q,PAINT,paint)
+  shell.face(c,e,s,r,BAY.vent,paint,n)
+  shell.face(e,a,p,s,PAINT,paint)
+  shell.face(p,q,r,s,cover,cover===BAY.extract?0xc8c8c1:0xb7b2a7,n)
+}
+
+// Deck hardware stays below the step height. Reserve the existing
+// penthouse and leave surveyed heights and courtyards untouched.
+function ventilation(shell,f,m,y,level){
+  const {style,length,width,plant,c,s}=m
+  if(level<1||f.bot||f.innerRings||f.flags&4||width<9.4||length<(level===1?40:15.5))return
+  if(style!=='tower'&&style!=='office'&&style!=='campus')return
+  const rows=length>49?2:1
+  const v=width*(m.group<.42?-.153:.153)
+  const primary=style==='office'?4:m.r<.53?2:3
+  const d=.69
+  for(let i=0;i<rows;i++){
+    const n=i?(m.r>.25?2:1):primary
+    const w=n*d
+    const side=i>0||rows===1&&m.r<.42?1:-1
+    const u=side*length*(.237+.077*m.r)
+    if(plant&&Math.abs(u)<plant.w+w+.7)continue
+    const x=f.x+u*c-v*s,z=f.z+u*s+v*c
+    if(!contains(f,x,z)||closest(f,x,z,(w+.81)**2,true))continue
+    const frame={x,z,c,s}
+    housing(shell,frame,w,d,y,y+.22,n,0x706e69,i&&m.r<.39?BAY.vent:BAY.extract)
+    if(i||plant||level<2)continue
+    const span=min(length*.082,3.69)
+    const u0=side*(w-span),v0=v<0?.94:-.94
+    const a=x+u0*c-v0*s,b=z+u0*s+v0*c
+    if(contains(f,a,b)&&!closest(f,a,b,(span+.41)**2,true)){
+      shell.box(frame,u0-span,u0+span,y,y+.123,v0-.25,v0+.25,0xa8a598,BAY.vent)
+    }
+  }
+}
+
 function plant(shell,f,m,top,level,compact){
   const {w,d}=m.plant
   const frame={x:f.x,z:f.z,c:m.c,s:m.s}
@@ -122,16 +164,7 @@ function plant(shell,f,m,top,level,compact){
   const home=m.style==='tower'||m.style==='slab'||m.style==='brick'
   const masonry=home&&m.group>.58?0xbeb6a7:0xb8b5ac
   if(compact||level<2){
-    const y=top-m.rise
-    const a=point(frame,-w,y,d),b=point(frame,w,y,d)
-    const c=point(frame,w,y,-d),e=point(frame,-w,y,-d)
-    const p=point(frame,-w,top,d),q=point(frame,w,top,d)
-    const r=point(frame,w,top,-d),s=point(frame,-w,top,-d)
-    shell.face(a,b,q,p,home?BAY.plaster:BAY.vent,masonry)
-    shell.face(b,c,r,q,PAINT,0xb8b5ac)
-    shell.face(c,e,s,r,PAINT,0xb8b5ac)
-    shell.face(e,a,p,s,PAINT,0xb8b5ac)
-    shell.face(p,q,r,s,PAINT,0xb7b2a7)
+    housing(shell,frame,w,d,top-m.rise,top,max(1,Math.round(w/3.5)),masonry,PAINT)
     return
   }
   const h=top-.16
@@ -249,6 +282,7 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   if(m.rise&&!m.plant)ridge(shell,f,m,level,top,color,wall)
   else{
     cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
+    ventilation(shell,f,m,top-m.rise,level)
     if(m.plant)plant(shell,f,m,top,level,compact)
     else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
         ['lane','brick','slab'].includes(m.style)){

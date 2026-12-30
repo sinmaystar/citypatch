@@ -50,4 +50,28 @@ for(const data of towers)for(const compact of [true,false]){
     }
   }
 }
-console.log('Xi’an apartment windows and stair bays keep their place across streamed levels')
+
+function deck(measured){
+  const data=estate(-4550.65625,5079.75,71,78,true)
+  const f=data.buildings[0]
+  f.flags=measured?4:0
+  const root=new Group()
+  drawBlocks(root,data,data,2,{compact:{value:true}})
+  const y=410+f.h
+  let count=0
+  for(let x=f.left+1;x<f.right-1;x+=.75){
+    for(let z=f.top+1;z<f.bottom-1;z+=.75){
+      const ray=new Raycaster(new Vector3(x,y+4,z),new Vector3(0,-1,0),0,6)
+      const hit=ray.intersectObject(root)[0]
+      assert.ok(hit,'Gap in apartment roof')
+      const rise=hit.point.y-y
+      assert.ok(rise>=-.001&&rise<=.221,'Deck should remain walkable')
+      if(rise>.05)count++
+    }
+  }
+  return count
+}
+
+assert.equal(deck(true),0,'Keep the surveyed roof free of inferred equipment')
+assert.ok(deck(false)>0,'Expected low vent covers on a long flat roof')
+console.log('Xi’an apartments retain their window grids, surveyed roof heights and walkable decks')

@@ -15,7 +15,7 @@ function guards(data,f){
   f.sign=len-6.06
   data.obstacle(rect(f.sign-.11,f.sign+.11,-half,half),base,street-base+.462,street-base-.168)
   if(!f.covered){
-    f.marker=-half-.813
+    f.marker=-half-1.46
     data.obstacle(rect(len-.35,len-.21,f.marker-.799,f.marker+.799),street,1.564,.023)
     return
   }

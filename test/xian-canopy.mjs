@@ -416,14 +416,16 @@ async function inspect(){
   photo.setClearColor(0,0)
   scene.background=null
   camera=new T.OrthographicCamera(-6,6,6,-6,.1,2000)
-  for(const samples of [0,4,0]){
-    const target=new T.WebGLRenderTarget(size,size,{samples})
-    photo.setRenderTarget(target)
-    for(const distance of [17,150]){
-      camera.position.copy(tip);camera.position.z+=distance
-      camera.lookAt(tip)
+  for(const distance of [17,150]){
+    camera.position.copy(tip);camera.position.z+=distance
+    camera.lookAt(tip)
+    for(const samples of [0,4,0]){
+      const target=new T.WebGLRenderTarget(size,size,{samples})
+      photo.setRenderTarget(target)
       photo.render(scene,camera)
+      photo.setRenderTarget(null)
       photo.readRenderTargetPixels(target,0,0,size,size,pixels)
+      target.dispose()
       let visible=0,fringe=0
       for(let i=3;i<pixels.length;i+=4){
         if(pixels[i])visible++
@@ -431,8 +433,6 @@ async function inspect(){
       }
       coverage.push({distance,samples,visible,fringe})
     }
-    photo.setRenderTarget(null)
-    target.dispose()
   }
   // Match small projected crowns on either side of the compact handover.
   // With a black background, integrated brightness also detects thinning

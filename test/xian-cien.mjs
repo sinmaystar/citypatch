@@ -50,6 +50,14 @@ for(const [x,y,z] of [[1515.012,428.72,4855.36],[1509.749,428.936,4867.93]]){
     assert.ok(run>tree.h*.36,'Crown blocking the pagoda '+[tree.x,tree.z])
   }
 }
+const belfries=data.heritage.filter(s=>s.belfry)
+assert.deepEqual(belfries.map(s=>s.sign).sort(),['鐘樓','鼓樓'])
+for(const {x,z,b} of belfries){
+  const dir=Math.sign(x-1512.6875)
+  const p={x:x-dir*4,z:z+.985,y:space.height(x-dir*4,z+.985)}
+  for(let i=0;i<22;i++)space.move(p,.084*dir,0,.34,1.74,.21,'pedestrian')
+  assert.ok(Math.abs(Math.abs(p.x-x)-b-.34)<.013,'Instrument room '+[x,p.x])
+}
 const gates=data.heritage.filter(s=>s.portal)
 assert.equal(gates.length,3)
 const stones=gates.find(s=>s.portal.main).portal.guardians
@@ -233,6 +241,21 @@ for(const level of [2,1,0,-1,-2]){
   const halls=new Group()
   for(const x of [1479,1544])for(const z of [4586,4735])drawHeritage(halls,data,data.tile(x,z),level,u)
   halls.traverse(checkVertices)
+  if(level>0)for(const {x,y,z,b} of belfries){
+    const dir=Math.sign(x-1512.6875)
+    for(const [dx,dz] of [[.37,1.914],[.627,2.983],[2.975,.902],[1.737,.693]]){
+      const down=new Raycaster(new Vector3(x+dx,y+8,z+dz),new Vector3(0,-1,0),0,5)
+      const [hit]=down.intersectObject(halls)
+      const top=space.ground(x+dx,z+dz,y+8)
+      assert.ok(hit&&Math.abs(hit.point.y-top)<.116,'Tower roof '+[x,dx,dz,top,hit?.point.y])
+    }
+    const forward=new Vector3(dir,0,0)
+    for(const [offset,near,far] of [[.985,b-.207,b-.115],[.477,.15,1]]){
+      const ray=new Raycaster(new Vector3(x-dir*4,y+1.43,z+offset),forward,0,4.5)
+      const [hit]=ray.intersectObject(halls)
+      assert.ok(hit&&4-hit.distance>=near&&4-hit.distance<=far,'Bars and instrument '+[x,offset,hit?.distance])
+    }
+  }
   for(const {x,y,z,s} of stones){
     const ray=new Raycaster(new Vector3(x,y+3,z),new Vector3(0,-1,0),0,3)
     const [hit]=ray.intersectObject(halls)

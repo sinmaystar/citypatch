@@ -22,6 +22,13 @@ export function plantCourts(data){
     if(z>4782&&z<4873&&x>1492.5&&x<1533)return
     if(z>4754&&z<4766&&(abs(x-1498.5)<2.53||abs(x-1526.875)<2.53))return
     const soft=kind==='shrub'
+    // The flanking gables show above the low roofs on the South Square view.
+    if(!soft&&z>4717&&z<4757){
+      const side=x<1512.6875?-1:1
+      const span=13.125*(1-(z-4721.6875)/140)
+      const clearance=(kind==='cypress'? .218:.338)*h+3.22
+      if(abs(x-1512.6875-side*span)<clearance)return
+    }
     if(!freeOfWalls(data,x,z,soft?.61:1.32)||!clearOfRoads(data,x,z,soft?.51:.724))return
     for(const p of trees)if(abs(x-p.x)<gap&&hypot(x-p.x,z-p.z)<gap)return
     trees.push({x,z,kind,h,width,tint:palette[kind],y:data.grade(x,z)+.076})

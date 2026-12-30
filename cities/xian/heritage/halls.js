@@ -1,6 +1,7 @@
 import {M,paint,tablet} from './finishes.js'
 import {column,lantern} from './towers.js'
 import {pitched} from './pitched.js'
+import {pairedTower} from './belfry.js'
 import {shanmen} from './shanmen.js'
 import {roof} from './roof.js'
 
@@ -147,7 +148,8 @@ function distantHall(batch,site){
 
 export function hall(batch,site){
  if(site.portal)return shanmen(batch,site)
- const {w,d,a,b,h,colY,stacked,lanternTower,gate,sign,depository}=site
+ if(site.belfry)return pairedTower(batch,site)
+ const {w,d,a,b,h,colY,stacked,gate,sign,depository}=site
  if(batch.level<=0)return distantHall(batch,site)
  const core=batch.facade(site)
  if(!gate){
@@ -181,9 +183,8 @@ export function hall(batch,site){
  else if(stacked)roof(batch,site,{w,d,eave:colY+.025,run:min(w*.37,d*.42),rise:.83,kick:.49})
  const out=stacked?.899:1
  const extW=w*out,extD=depository?d*.804:d*out
- const run=extD*(lanternTower?.932:.316)
+ const run=extD*.316
  const peak=h-(depository?1:sign?.82:.54)
- const rise=lanternTower?h-eave-.54:(peak-eave)*(depository?.68:.38)
- roof(batch,site,{w:extW,d:extD,eave,run,rise,kick:min(.81,d*.115),peak:lanternTower?null:peak})
- if(lanternTower)core.rod([0,h-.65,0],[0,h,0],.23,M.bronze,8,.062)
+ const rise=(peak-eave)*(depository?.68:.38)
+ roof(batch,site,{w:extW,d:extD,eave,run,rise,kick:min(.81,d*.115),peak})
 }

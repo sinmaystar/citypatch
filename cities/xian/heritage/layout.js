@@ -1,3 +1,4 @@
+import {belfry} from './belfry-plan.js'
 import {templeGate} from './gatehouse.js'
 import {joinery} from './storeys.js'
 import {quarterAt,quarters} from './quarters.js'
@@ -293,19 +294,19 @@ function temple(data,f,[,,h,sign,gate,style]){
  const side=depth>width,angle=side?(x<1513?-1:1)*Math.PI/2:0
  const w=Math.max(width,depth),d=Math.min(width,depth)
  const a=w*.79,b=d*.71
- const lanternTower=d>2.8&&w<3
- const stacked=lanternTower||x<0&&w>9||h>14
+ const stacked=x<0&&w>9||h>14
  const bays=2*Math.max(1,Math.round((2*a/3.23-1)/2))+1
  const colY=Math.max(gate?2.95:0,stacked?h*.427:h*.58)
  const columns=[]
- if(w>3||lanternTower){
+ if(w>3){
   for(let j=0;j<=bays;j++){
    const u=(j*2/bays-1)*a
    if(!gate||Math.abs(u)>1.42)columns.push(u)
   }
  }
- const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY,depository:style==='depository',pitched:style==='gable'}
+ const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,columns,colY,depository:style==='depository',pitched:style==='gable'}
  if(style==='shanmen')return templeGate(data,site)
+ if(style==='drum'||style==='bell')return belfry(data,site,style)
  const frame=face(site,0)
  for(const x of columns){
   for(const side of [-1,1])obstacle(data,frame,x,side*d*.87,.142,.142,colY)

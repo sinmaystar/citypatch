@@ -13,13 +13,16 @@ export function roofLevel(site,x,z){
   if(dz<.149)return y+h+.039+max(0,1-(w-dx)/.88)*.33
   return y+eave+(h-eave-.37)*straightRise(1-dz/d)
  }
- const {run,rise,kick,peak}=roof
+ return y+hipLevel(roof,dx,dz)
+}
+
+export function hipLevel({w,d,eave,run,rise,kick,peak},dx,dz){
  const inset=min(w-dx,d-dz)
  if(inset<run){
   const ratio=w-dx<d-dz?dz/(d-inset):dx/(w-inset)
-  return y+eave+upsweep(inset/run,ratio,rise,kick)
+  return eave+upsweep(inset/run,ratio,rise,kick)
  }
  const t=1-dz/(d-run)
  const cap=eave+rise+(peak-eave-rise)*gableRise(t)
- return y+cap+.26*t**3*(dx/(w-run))**8+(dz<.15?.166:0)
+ return cap+.26*t**3*(dx/(w-run))**8+(dz<.15?.166:0)
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import {Group,Raycaster,Vector3} from 'three'
-import {Survey,contains} from '../src/engine/survey/data.js'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {massing} from '../cities/xian/terrain/massing.js'
+import {key,Survey,contains} from '../src/engine/survey/data.js'
 import {refineBlocks,refineWing} from '../cities/xian/blocks/layout.js'
 import {footprintOrder,restoreBlocks,signature} from '../cities/xian/blocks/levels.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
@@ -34,6 +35,31 @@ header.setUint32(12,1,true)
 header.setUint16(16,Math.round(original.f.h*10),true)
 restoreBlocks(replay.data,()=>false,bytes)
 assert.deepEqual(replay.f.shijia,original.f.shijia)
+{
+  // A long view should keep the pair of stairs when the full tile unloads.
+  const {data,f}=replay
+  const id=key(Math.floor(f.x/256),Math.floor(f.z/256))
+  data.blocks=new Map([[id,{buildings:[f]}]])
+  data.grade=data.land
+  const {node,cover}=massing(data,{},false)
+  const eye=new PerspectiveCamera(50,1,.2,11000)
+  eye.position.set(f.x,510,f.z-1700)
+  eye.lookAt(f.x,454,f.z)
+  eye.updateMatrixWorld()
+  node.update(eye)
+  const {geometry:g}=node.children[0]
+  const {details,base}=g.attributes
+  assert.equal(g.instanceCount,5)
+  assert(details.getX(0)<=0)
+  for(let i=1;i<5;i++){
+    const rise=details.getX(i)
+    assert(Math.abs(rise-(i%2?4.42:5.04))<.01)
+    assert.ok(contains(f,base.getX(i),base.getZ(i)))
+  }
+  cover(id,true)
+  node.update(eye)
+  assert.equal(g.instanceCount,0)
+}
 for(const extra of [
   {name:name.replace('A区','B区')},{name:name.replace('40','43')},
   {x:-6200},{flags:4},{bot:8},{type:3}

@@ -1,3 +1,4 @@
+import {point} from '../blocks/mesh.js'
 import {edgeOf} from '../blocks/bays.js'
 import {classify} from '../blocks/layout.js'
 import {deck,housingColors,roofTone,facadeTone} from '../blocks/cladding.js'
@@ -279,6 +280,19 @@ function page(data,tile){
     if(room){
       const [x,z,a,b,k]=room
       rows.push([score,x,y,z,f.h,a,b,k,seed,0xb8b5ac,0xb7b2a7,f.blockRoof.h-f.h,0])
+    }
+    if(f.shijia){
+      const {front,stair,cores}=f.shijia
+      const {span,face,rear,rise,cap,hood}=stair
+      const a=2*span*front.c,b=2*span*front.s
+      for(const u of cores){
+        const box=(lo,hi,top,tint)=>{
+          const [x,,z]=point(front,u,0,(lo+hi)*.5)
+          rows.push([score,x,y,z,f.h,a,b,(hi-lo)/(2*span),seed,tint,tint,top,0])
+        }
+        box(rear,face,rise,0x89675c)
+        box(hood,rear,cap,0xc8c4bc)
+      }
     }
   }
   rows.sort((a,b)=>b[0]-a[0])

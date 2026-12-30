@@ -172,9 +172,12 @@ const shading=`
     if(code==${BAY.apartment}){
       layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }
-    float flip=(casement||code==${BAY.loggia}||code==${BAY.enclosed})&&variation>.5?-1.:1.;
-    vec2 scale=vec2(flip,-1.);
-    vec4 paint=textureGrad(xaBays,vec3(uv*scale,layer),dx*scale,dy*scale);
+    // A single anisotropic lookup spanning opposite UV directions can
+    // leave dotted seams at the bay boundaries, even with explicit gradients.
+    bool flip=(casement||code==${BAY.loggia}||code==${BAY.enclosed})&&variation>.5;
+    vec4 paint;
+    if(flip)paint=textureGrad(xaBays,vec3(-uv,layer),-dx,-dy);
+    else paint=textureGrad(xaBays,vec3(uv.x,-uv.y,layer),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));
     float glass=paint.a;
     base=paint.rgb*mix(base,vec3(1.),glass*.58);

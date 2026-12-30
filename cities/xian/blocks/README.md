@@ -64,6 +64,7 @@ For the table below, use a 704 × 396 frame in September with the clock paused a
 | 禾盛京广中心 at dusk and night | −5154, 3310 | 72 | −1.53, 0.089 | 53 | 18:06 and 20:42 |
 
 - At 131号家属院, inspect the lower windows beside the entrance. Each grille should frame one window. At 东八里小区, look along a stack of enclosed balconies. Check that the side pane lights up with its front window after dark.
+- At 南窑头东区, inspect the gaps between the ground-floor grilles. The plaster should have uninterrupted joints and runoff marks. Move along the wall to check that reversing the order of the panes does not leave dotted seams.
 - At 陈家庄, look for produce crates behind 蔬菜水果 and tools behind 修鞋配钥匙. Both are generated shops.
 - At 西大附中浐灞中学, the survey marks a school at 5843.25, −7080.5. Try both clear weather and cloud at this north-facing camera. The view is an approximation from 24 corresponding points on the roofs in the photograph and the map. Building heights come from the map. The sports field, grounds, trees and neighbouring housing can differ substantially from the photograph.
 - At the Gaoxin offices, switch the weather from `clear` to `cloud` and `squall`. Check that the reflected sky still darkens behind the outlines of nearby buildings.

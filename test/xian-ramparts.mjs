@@ -168,6 +168,25 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(front>15&&front<17,'gallery on the arrow slit face')
   }
   if(level===2){
+   // Look through a low opening in the south parapet, then turn
+   // towards the jamb. There should still be solid brick above it.
+   const deck=surface(-164.59,841)
+   const slit=(x,h,dx=0)=>ray(x,deck+h,847.05,dx,0,Math.sqrt(1-dx*dx),1.45)
+   assert.equal(slit(-164.59,.145),undefined,'filled lower opening')
+   const jamb=slit(-164.7,.145,.252)
+   assert.ok(jamb?.z>847.55&&jamb.z<848.1,'missing inside return')
+   assert.ok(slit(-164.28,.145)&&slit(-164.59,.52)&&slit(-164.59,1.51),'missing solid brick')
+
+   // The arch ring projects beyond the spandrel at Yongning. Above
+   // the court the arrow shutters sit well behind the brick piers.
+   const crown=ray(-63,data.land(-63,971)+2,971,0,1,0,8).y
+   const recess=h=>ray(-63,crown+h,977.5,0,0,-1,6)?.z
+   assert.ok(recess(.69)-recess(1.22)>.016,'missing outer ring at the crown')
+   const gallery=surface(-63,910)+2.7
+   const arrow=x=>ray(x,gallery,922,0,0,-1,9)?.z
+   const reveal=arrow(-63)-arrow(-61.24)
+   assert.ok(reveal>.26&&reveal<1,'flat archery opening at Yongning')
+
    assert.equal(ray(-2016,data.land(-2048,2)+2,2,-1,0,0,124),undefined)
    for(const [x,z] of [[-1999,2],[-2023,16],[-2150,4]]){
     const y=surface(x,z)

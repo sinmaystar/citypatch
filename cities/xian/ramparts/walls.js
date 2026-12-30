@@ -4,7 +4,7 @@ import {tablet} from './tablet.js'
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0x868586,6,.11),base=paint(0x9b9994,5,.18),stone=paint(0x918f8b,1,.13)
-const parapet=paint(0x757372,20,.153)
+const parapet=paint(0x76726d,20,.153)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
@@ -94,7 +94,85 @@ function balustrade(k,p,len,yaw){
  }
 }
 
-export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
+const header=paint(0x85817c,23,.219)
+const ash=paint(0x4a4541,1,.027)
+const chase=paint(0x6e6a61,0,-1.26)
+const drain=paint(0xc7c3bd,13,.12)
+
+function merlon(k,p,l,r,h,wide,origin){
+ const front=.012,back=-wide
+ const corners=[[l,front],[r,front],[r,back],[l,back]]
+ const top=h+.864,cap=top-.109
+ for(let i=0;i<4;i++){
+  const [x,z]=corners[i],[u,v]=corners[(i+1)%4]
+  const shade=i%2?.83:.96
+  k.face(parapet,p(x,h,z),p(u,h,v),p(u,cap,v),p(x,cap,z),shade,[h,h,cap,cap])
+  k.face(header,p(x,cap,z),p(u,cap,v),p(u,top,v),p(x,top,z),shade,[origin+x,origin+u,origin+u,origin+x])
+ }
+ k.face(header,p(l,top,front),p(r,top,front),p(r,top,back),p(l,top,back),1,[origin+l,origin+r,origin+r,origin+l])
+ k.face(chase,p(l,h+.726,.016),p(r,h+.726,.016),p(r,h+.779,.016),p(l,h+.779,.016))
+}
+
+function parapets(k,p,len,count,h,wide,origin){
+ const crown=k.near?h-(count?.085:.125):h
+ const slots=k.fine?count:0
+ const pitch=len/(count||1)
+ const sill=.025
+ const front={z:.012,cap:.026,half:.087,head:.25}
+ const back={z:-wide,cap:-wide-.014,half:.115,head:.37}
+ const across=[origin,origin+len,origin+len,origin]
+ for(const {z,cap,half,head} of [front,back]){
+  const face=(x,u,a,b)=>k.face(parapet,p(x,a,z),p(u,a,z),p(u,b,z),p(x,b,z),1,[a,a,b,b])
+  face(0,len,slots?head:-.045,crown)
+  if(slots){
+   face(0,len,-.045,sill)
+   for(let i=0;i<=slots;i++){
+    const l=i===0?0:(i-.5)*pitch+half,r=i===slots?len:(i+.5)*pitch-half
+    face(l,r,sill,head)
+   }
+  }
+  if(k.near)k.face(header,p(0,crown,z),p(len,crown,z),p(len,h,cap),p(0,h,cap),1,across)
+ }
+ if(!k.near){
+  k.face(coping,p(0,h,front.z),p(len,h,front.z),p(len,h,back.z),p(0,h,back.z))
+  return
+ }
+ k.face(header,p(0,h,front.cap),p(len,h,front.cap),p(len,h,back.cap),p(0,h,back.cap),1,across)
+ k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
+ // Close the exposed ends beside stairs and on the returns to the towers.
+ for(const u of [0,len]){
+  k.face(parapet,p(u,0,front.z),p(u,0,back.z),p(u,h,back.cap),p(u,h,front.cap),.93,[0,0,h,h])
+ }
+ // The openings flare towards the walk. Keep the lower course continuous
+ // until the tile at the camera is ready.
+ for(let i=0;i<slots;i++){
+  const u=(i+.5)*pitch
+  const q=({z,half,head},side,top)=>p(u+side*half,top?head:sill,z)
+  for(const s of [-1,1])k.face(ash,q(back,s,0),q(front,s,0),q(front,s,1),q(back,s,1),.57)
+  for(const t of [0,1])k.face(ash,q(back,-1,t),q(front,-1,t),q(front,1,t),q(back,1,t),t?.31:.87)
+ }
+}
+
+function drains(k,p,len,wide){
+ const n=round(len/16)
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*len/n
+  const q=(x,z,h=.009)=>p(u+x,h,-wide-.279-z)
+  k.face(drain,q(-.33,-.159),q(.33,-.159),q(.33,.159),q(-.33,.159))
+  for(let j=0;j<4;j++){
+   const x=(j-1.5)*.139
+   k.face(0x302e2c,q(x-.019,-.093,.013),q(x+.019,-.093,.013),q(x+.019,.093,.013),q(x-.019,.093,.013))
+  }
+ }
+}
+
+// The bridge deck falls away from the gate. Measure the stone footing
+// above grade, before the moat cuts into the bank.
+function footing(data,[x,y,z]){
+ return (data.grade?.(x,z)??data.land(x,z))+1.934-y
+}
+
+export function margin(k,data,{a,b,len,style,nx,nz,wide,opening,batter}){
  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,dz=(b[2]-a[2])/len
  const p=(u,h,v=0)=>{
   const shift=batter&&h<0?-h*(batter[0]+u/len*(batter[1]-batter[0])):0
@@ -103,29 +181,28 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
  const yaw=atan2(dz,dx)
  if(style==='rail'){balustrade(k,p,len,yaw);return}
  const outer=style==='outer'||style==='parade',h=outer?1.21:1
- const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1),1,
-  tone===parapet?[y0,y0,y1,y1]:null)
+ const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1))
  if(!opening){
-  strip(brick,-17,.025,0)
-  if(k.level>=0){
-   strip(base,-14,-10.02,.053,.046)
-   strip(mortar,-10.1,-10.04,.069)
+  if(k.level<0)strip(brick,-17,.025,0)
+  else{
+   const l=style==='cheek'?-10.02:footing(data,a)
+   const r=style==='cheek'?-10.02:footing(data,b)
+   // Set the base flush with the battered wall. Even a small offset
+   // would move the visible slope away from its collision surface.
+   k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
+   k.face(mortar,p(0,l),p(len,r),p(len,r+.027),p(0,l+.027))
+   k.face(brick,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025))
   }
  }
- strip(parapet,-.065,h,.012)
- strip(parapet,-.03,h,-wide)
- if(!k.near)strip(coping,h,h,.012,-wide)
+ const count=outer?round(len/2.58):0
+ const origin=a[0]*dx+a[2]*dz
+ parapets(k,p,len,count,h,wide,origin)
+ if(style==='inner'&&k.fine&&!opening)drains(k,p,len,wide)
  if(k.level>=0){
-  strip(mortar,-.34,-.22,.056)
+  strip(mortar,-.34,-.235,0,.11)
   strip(coping,-.235,-.075,.11)
-  strip(coping,-.076,-.025,.11,0)
-  strip(lamp,-.232,-.166,.114)
-  if(k.near){
-   strip(coping,h-.086,h,.048)
-   strip(coping,h-.086,h,-wide-.036)
-   strip(top,h,h,.049,-wide-.037)
-   k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
-  }
+  strip(coping,-.075,-.025,.11,0)
+  strip(chase,-.232,-.166,.114)
  }
  if(style==='parade'&&k.level>=0){
   const n=ceil(len/6.25)
@@ -136,23 +213,10 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
   for(let i=0;i<n;i++)standard(k,p,(i+.46)*len/n)
  }
  if(!outer||k.level<0)return
- const count=round(len/2.58)
  for(let i=0;i<count;i++){
-  const u=len*(i+.5)/count,w=len/count*.698
-  if(k.near){
-   k.box(stone,...p(u,h+.417,-wide/2),w,.835,wide,yaw)
-   k.box(coping,...p(u,h+.829,-wide/2),w+.056,.084,wide+.067,yaw)
-   k.face(lamp,p(u-w/2,h+.755,.037),p(u+w/2,h+.755,.037),p(u+w/2,h+.816,.037),p(u-w/2,h+.816,.037))
-   if(k.fine){
-    const l=u-.125,r=u+.125
-    for(const v of [.011,-wide-.012]){
-     k.face(0x34322e,p(l,h+.091,v),p(r,h+.091,v),p(r,h+.379,v),p(l,h+.379,v))
-     k.face(mortar,p(l-.03,h+.086,v),p(r+.03,h+.086,v),p(r,h+.135,v),p(l,h+.135,v))
-    }
-   }
-  }else{
-   k.face(stone,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.79),p(u-w/2,h+.79))
-  }
+  const u=len*(i+.5)/count,w=len/count*.747
+  if(k.near)merlon(k,p,u-w/2,u+w/2,h,wide,origin)
+  else k.face(stone,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.86),p(u-w/2,h+.86))
  }
  if(style!=='parade'&&k.near&&len>8){
   const poles=max(1,round(len/15))
@@ -205,41 +269,56 @@ function vault(k,data,{points,arch}){
  const inset=arch.transom?arch.profile.bar+4.41:0
  if(arch.transom){
   for(const u of [-r,r]){
-   k.face(brick,q(u,-15,frontFace),q(u,-15,depth),q(u,inset,depth),q(u,inset,frontFace))
+   const shoulder=footing(data,q(u,0,depth))
+   k.face(brick,q(u,shoulder,frontFace),q(u,shoulder,depth),q(u,inset,depth),q(u,inset,frontFace))
+   k.face(base,q(u,-15,frontFace),q(u,-15,depth),q(u,shoulder,depth),q(u,shoulder,frontFace))
   }
   k.face(mortar,q(-r,inset,frontFace),q(r,inset,frontFace),q(r,inset,depth),q(-r,inset,depth))
   k.face(brick,q(-r,inset,depth),q(r,inset,depth),q(r,0,depth),q(-r,0,depth))
   transom(k,q,r,sill,rise,frontFace-.546,arch.profile.bar)
  }
- const dark=paint(0x534f49,17,.054),plinth=paint(0x837f79,18,.18)
+ const dark=paint(0x716e6b,17),plinth=paint(0x837f79,18,.18)
  const falloff=[0,1,1,0]
  for(const dir of [-1,1]){
   const d=dir*r
-  k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0),1,falloff)
+  k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0),1,falloff,[-16-sill,-16-sill,0,0])
   if(!k.near)continue
   const x=dir*(r-.052)
-  k.face(plinth,q(x,-15,0),q(x,-15,frontFace),q(x,-10,frontFace),q(x,-10,0),.496,falloff)
+  const start=footing(data,q(d,0,0)),end=footing(data,q(d,0,depth))
+  k.face(plinth,q(x,-15,0),q(x,-15,frontFace),q(x,end,frontFace),q(x,start,0),.78,falloff)
   k.face(iron,q(x,sill-.174,0),q(x,sill-.174,frontFace),q(x,sill-.08,frontFace),q(x,sill-.08,0))
   for(let z=2.35;z<frontFace;z+=4.55){
    k.glow(q(x*.921,sill-.18,z),.78)
    k.face(lamp,q(x,sill-.24,z-.35),q(x,sill-.24,z+.35),q(x,sill-.121,z+.35),q(x,sill-.121,z-.35))
   }
  }
+ // Carry the running distance over the curve so the lining keeps its
+ // bond at the crown. The same distance indexes the radial rings.
+ const lining=paint(0x686663,25),ring=paint(0x8b8986,24)
+ const band=min(.929,(arch.halfPier??1)-.038)
+ const rings=round(band/.31)
+ const step=k.near?.032:0
+ let arc=0
  for(let i=0;i<count;i++){
   const A=PI*i/count,B=PI*(i+1)/count
   const pt=(angle,z,thickness=0)=>q((r+thickness)*cos(angle),sill+(rise+thickness)*sin(angle),z)
-  k.face(dark,pt(A,0),pt(B,0),pt(B,frontFace),pt(A,frontFace),.75)
+  const next=arc+hypot(r*(cos(B)-cos(A)),rise*(sin(B)-sin(A)))
+  const distance=[arc,next,next,arc]
+  k.face(lining,pt(A,-step),pt(B,-step),pt(B,frontFace+step),pt(A,frontFace+step),.83,[0,0,1,1],distance)
   for(const front of [0,frontFace]){
    const ext=front===0?-1:1
    const cap=front>0?inset:0
    k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front))
    if(!k.near)continue
-   const outer=front+ext*.037
-   k.face(mortar,pt(A,outer),pt(B,outer),pt(B,outer,.51),pt(A,outer,.51))
-   k.face(arch.profile?brick:i%3===0?stone:base,pt(A,outer+ext*.01),pt(B-.013,outer+ext*.01),
-    pt(B-.013,outer+ext*.01,.465),pt(A,outer+ext*.01,.465))
-   k.face(iron,pt(A,outer,.472),pt(B,outer,.472),pt(B,outer,.51),pt(A,outer,.51))
+   const outer=front+ext*step
+   if(!i||i===count-1){
+    const end=i?B:A
+    k.face(mortar,pt(end,front),pt(end,outer),pt(end,outer,band),pt(end,front,band+.026),.81)
+   }
+   k.face(ring,pt(A,outer),pt(B,outer),pt(B,outer,band),pt(A,outer,band),1,[0,0,rings,rings],distance)
+   k.face(mortar,pt(A,outer,band),pt(B,outer,band),pt(B,front,band+.026),pt(A,front,band+.026),.84)
   }
+  arc=next
  }
  if(arch.name){
   const facing=Math.sign((b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]))

@@ -338,6 +338,12 @@ function curtain(kit,run,grade,houses){
  }
  const p=(u,v=0)=>pos(u,outer(u)+v,top(u))
  const portals=openings.map(([u,w,name])=>({lo:u-w/2,hi:u+w/2,name}))
+ // Adjacent arch rings share a pier. Bound their facing stones
+ // without moving the surveyed edges of the openings.
+ for(const [i,p] of portals.entries()){
+  const left=portals[i-1]?.hi??lo,right=portals[i+1]?.lo??hi
+  p.halfPier=.5*min(p.lo-left,right-p.hi)
+ }
  const stops=[lo,hi,...flat.map(q=>q.lo)]
  for(const spur of spurs)stops.push(spur.lo,spur.hi)
  for(const [u] of run.line)if(u>=lo&&u<=hi)stops.push(u)

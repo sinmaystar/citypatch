@@ -69,6 +69,7 @@ function material(uniforms){
    tangent*=inversesqrt(max(.000001,dot(tangent,tangent)));
    if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
+   if(finish.x==25.)brickST=vec2(dot(tangent,site.xz),finish.y);
    if(finish.x==7.){
     float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
     transformed.xz+=normal.xz*(.114*finish.z*ripple);
@@ -85,14 +86,18 @@ function material(uniforms){
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
-   bool underpass=style==17.||style==18.;
+   bool vault=style==25.;
+   bool ring=style==24.;
+   bool underpass=style==17.||style==18.||vault;
    if(style==17.)style=1.;
    if(style==18.)style=5.;
-   float light=coat.y;
+   // The vault and its radial facing use the glow channel for
+   // running distance. The jamb uses height from the spring line.
+   float light=(vault||underpass&&style==1.)?.054:ring?.147:coat.y;
    float grain=1.;
    float gloss=0.;
    vec3 baseColor=diffuseColor.rgb;
-   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=22.;
+   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=25.;
    if(built){
     vec3 tint=bond(style,-vViewPosition,underpass,normal);
     diffuseColor.rgb*=tint;
@@ -186,7 +191,7 @@ function material(uniforms){
    }
    if(underpass){
     float opening=abs(2.*coat.z-1.);
-    float bounce=.137+.57*opening*opening*opening;
+    float bounce=.367+.584*opening*opening;
     outgoingLight*=mix(bounce,.903,sgNight);
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(baseColor*.89+.038);
@@ -277,11 +282,11 @@ export class Stonework extends CityKit{
   this.fine=level>=2
   this.near=level>=1
  }
- face(tone,a,b,c,d,shade=1,freedom=null){
+ face(tone,a,b,c,d,shade=1,freedom=null,arc=null){
   const t=typeof tone==='number'?null:tone
   super.face(t?.color??tone,a,b,c,d,shade)
   const style=t?.style??0,glow=t?.glow??0
-  for(let j=0;j<(d?4:3);j++)this.finish.push(style,glow,freedom?freedom[j]:+(j<2))
+  for(let j=0;j<(d?4:3);j++)this.finish.push(style,arc?arc[j]:glow,freedom?freedom[j]:+(j<2))
  }
  glow(p,radius,r=.35,g=.13,b=.027){
   if(!this.near)return

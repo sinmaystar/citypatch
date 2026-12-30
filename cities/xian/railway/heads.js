@@ -41,6 +41,28 @@ function pier(k,q,p,top,level){
   }
 }
 
+function crosshead(k,q,y,d){
+  const {x,z,c,s,a,b,thick}=q
+  const foot=y-thick
+  const point=(u,t,h)=>[x+c*u-s*t,h,z+s*u+c*t]
+  const edge=d*.5
+  const start=a-.16,end=b+.16
+  const pigment=0xcac4b3
+  for(const t of [-edge,edge]){
+    const A=point(a,t,y),B=point(b,t,y),C=point(end,t,foot),D=point(start,t,foot)
+    k.face(pigment,A,B,C,D)
+    for(let u=a+.65;u<b-.65;u+=1.64){
+      const f=t*1.006
+      k.face(0xa6a399,point(u,f,y),point(u+.015,f,y),point(u+.015,f,foot),point(u,f,foot))
+    }
+  }
+  for(const [u,v] of [[a,start],[b,end]]){
+    k.face(0xc6c1b4,point(u,edge,y),point(u,-edge,y),point(v,-edge,foot),point(v,edge,foot))
+  }
+  k.face(pigment,point(a,edge,y),point(b,edge,y),point(b,-edge,y),point(a,-edge,y))
+  k.face(0x888478,point(start,edge,foot),point(end,edge,foot),point(end,-edge,foot),point(start,-edge,foot))
+}
+
 export function drawColumn(k,q,level){
   if(q.river)return riverColumn(k,q,level)
   const {x,y,z,yaw,columns,twin,rapid,a,b,thick}=q
@@ -49,8 +71,10 @@ export function drawColumn(k,q,level){
   for(const p of columns)pier(k,q,p,top-thick,level)
   const span=b-a,middle=(a+b)*.5
   const u=x+q.c*middle,v=z+q.s*middle
-  k.box(cap,u,top-thick*.5,v,span,thick,depth,yaw)
-  if(level>0){
+  const flared=thin&&span<9&&thick>.87
+  if(flared)crosshead(k,q,top,depth)
+  else k.box(cap,u,top-thick*.5,v,span,thick,depth,yaw)
+  if(level>0&&!flared){
     k.box(0xc0beb5,u,top-.078,v,span+.047,.137,depth+.077,yaw)
     k.box(0x878980,u,top-thick+.049,v,span+.018,.066,depth+.044,yaw)
   }

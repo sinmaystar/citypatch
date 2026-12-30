@@ -19,8 +19,8 @@ function viewpoint(leg,stop){
     else finish=t
   }
   return Object.freeze({
-    x:-7421.728,y:stop.station.y+stop.station.platform+1.024,z:10298.017,
-    yaw:1.3614,pitch:-.00158,fov:10.82,second:finish
+    x:-7421.434,y:stop.station.y+stop.station.platform+.938,z:10298.842,
+    yaw:1.3497,pitch:-.00245,fov:12.3,second:finish+.521
   })
 }
 

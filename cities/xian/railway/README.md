@@ -119,3 +119,19 @@ trains follow their ordinary timetable.
 `node test/xian-trains.mjs` checks the two door leaves from both sides
 of the line at every station. It also checks the visible formation,
 switches, the return to ordinary service and unloading of collision hulls.
+
+### Shidai Guangchang bend
+
+The telephoto view in the SkyShuttle photo register shows a deep plate
+girder with an exposed stiffener at close intervals. Its profile follows
+the two tracks through the bend. Use the bearing line for the cross
+section on both sides, so the beam, pier head and obstacle overhead all
+meet. The 1.39 m approach, 2.58 m web and 3.60 m haunch over the roughly
+56 m opening are silhouette estimates relative to the coach, not shop
+drawings. The web shader integrates the rib shadows at distance.
+
+The boarding regression looks through the end of the platform towards
+this curve and checks sight lines at three coach positions. The track
+regression checks the underside against the clearance available to road
+users below. A high camera outside the platform will miss the roof lip
+and can make the rear track look disconnected.

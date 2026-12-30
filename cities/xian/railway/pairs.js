@@ -43,6 +43,20 @@ export function guideways(data,rails){
   }
 }
 
-export function depth(f){
-  return f.rapid==null?.63:f.rapid===0?1.39:1.19
+function ease(t){
+  const u=Math.min(1,Math.max(0,t))
+  return u*u*(3-2*u)
+}
+
+// The Shidai bend clears two carriageways in a single 56 m span. The
+// silhouette of its welded webs deepens above the east bearing. Project
+// onto the span chord so both tracks share the same support profile.
+export function depth(f,x,z){
+  if(f.rapid==null)return .63
+  if(f.rapid!==0)return 1.19
+  if(!(x> -7441&&x< -7260&&z>10194&&z<10335))return 1.39
+  const d=(x+7342.1)*.923-(z-10277.4)*.384
+  const span=ease((d+81)/39)*ease((56-d)/37)
+  const haunch=ease((36-abs(d))/36)
+  return 1.39+span*1.186+haunch*1.026
 }

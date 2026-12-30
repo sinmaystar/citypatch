@@ -79,10 +79,11 @@ const colour=`
       shine+=outer*.158*min(1.,ink.r*9.);
       bool front=kind==${HEAD}.;
       if(carSign==0.){
-        tint*=mix(vec3(1.),vec3(.272,.243,.409),outer);
+        tint*=mix(vec3(1.),vec3(.227,.173,.291),outer);
         float cheek=1.-smoothstep(.69,1.062,abs(carLocal.z));
-        float lip=smoothstep(.18,.76,carLocal.y);
-        tint*=mix(.194,1.07,lip)*(.74+.26*cheek);
+        float lip=smoothstep(.225,.777,carLocal.y);
+        tint*=mix(.112,1.51,lip)*(.749+.251*cheek);
+        tint*=1.-.231*outer;
         if(front&&range<115.&&uv.y<258.&&uv.y>114.){
           vec2 offset=carEye.zy/max(.51,abs(carEye.x));
           vec2 look=vec2(carLocal.z-.55,carLocal.y-2.046)-offset*.421;
@@ -94,7 +95,13 @@ const colour=`
             tint=mix(tint,face+.006,image.a*pane*(1.-smoothstep(53.,101.,range)));
           }
         }
-        shine*=mix(1.,.592,outer);
+        shine*=mix(.93,.588,outer);
+        if(front){
+          vec2 head=vec2(abs(uv.x-512.),uv.y-312.);
+          head.x=min(abs(head.x-104.),abs(head.x-135.));
+          float spill=dot(head,head);
+          light+=vec3(.32,.412,.703)*exp(-.0033*spill)*(.428+sgNight);
+        }
       }
       vec3 bulbs=front?lamps.r*vec3(1.05,1.142,1.274):lamps.g*vec3(1.2,.022,.009);
       float lens=smoothstep(210.,232.,uv.y)*(1.-smoothstep(338.,350.,uv.y));
@@ -164,9 +171,35 @@ const finishColour=`
     }
     if(carSign==0.){
       float rims=pow(max(0.,1.-abs(dot(view,normal))),2.);
-      float flash=exp(-abs(r.y-.054-.097*street)*41.);
-      bounce*=vec3(.274,.288,.406)+.53*rims;
-      bounce+=vec3(.194,.201,.22)*flash*sgDay*(.135+street*.865);
+      float flash=exp(-abs(r.y-.054-.097*street)*33.);
+      bounce*=vec3(.219,.202,.295)+.595*rims;
+      #ifdef XA_ROOF
+        // The front glass is wrapped around the cab. Cast the reflected
+        // ray into the same city height field used by apartment windows.
+        if(range<141.&&carLocal.y>.77){
+          float occupied=0.;
+          for(int i=0;i<4;i++){
+            float stepMetres=9.+6.2*float(i*i);
+            vec3 at=carWorld+r*stepMetres;
+            vec4 roof=textureLod(xaRoof,xaRoofUV(at),.2+.019*stepMetres);
+            occupied=max(occupied,xaBlock(roof,at.y,1.46+.042*stepMetres));
+          }
+          vec2 uvBlock=vec2(.724*hit.x-.69*hit.z,hit.y)/vec2(3.24,3.11);
+          vec2 edge=abs(fract(uvBlock)-.5);
+          float wall=smoothstep(.302,.393,max(edge.x,edge.y));
+          float angle=1.-smoothstep(.39,.928,abs(r.y));
+          float fade=1.-smoothstep(77.,141.,range);
+          vec3 local=vec3(.09,.089,.081)*(.243+.82*wall)*sgDay;
+          local+=vec3(.168,.102,.056)*sgNight*street*(1.-wall);
+          bounce=mix(bounce,local,occupied*angle*fade);
+          // Strong low-angle highlights are confined to the radiused
+          // bottom of the windshield where it turns towards the sky.
+          float ring=exp(-8.7*abs(carLocal.y-1.117));
+          float highlight=exp(-28.*abs(r.y-.069-.034*street));
+          bounce+=vec3(1.,.929,.879)*ring*(.154+highlight)*sgDay*fade*(1.-.71*occupied);
+        }
+      #endif
+      bounce+=vec3(.328,.335,.364)*flash*sgDay*(.122+street*.878);
       float glint=smoothstep(-.105,-.035,r.y)*(1.-smoothstep(-.034,.132,r.y));
       float crease=1.-smoothstep(.013,.027,abs(fract(hit.x*.215+hit.z*.162)-.5));
       bounce+=vec3(.199,.214,.242)*sgDay*glint*(.075+street*street)*(1.-.643*crease);

@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
-import {Group,Scene} from 'three'
+import {Group,PerspectiveCamera,Raycaster,Scene} from 'three'
 import {layer} from '../../cities/xian/layers/guideway.js'
 import {drawOverhead} from '../../cities/xian/overhead/view.js'
 import {metroTraffic} from '../../cities/xian/railway/fleet.js'
 
 const away={x:0,y:410,z:0}
+
+// The near screen jamb can fall outside a portrait frame yet block
+// the approach from the same spot on a landscape phone.
+function clearView(root,view){
+  const camera=new PerspectiveCamera(view.fov,2.24,.038,30)
+  camera.position.set(view.x,view.y,view.z)
+  camera.rotation.set(view.pitch,-view.yaw,0,'YXZ')
+  camera.updateMatrixWorld()
+  root.updateMatrixWorld()
+  const ray=new Raycaster()
+  ray.near=camera.near
+  ray.far=9
+  for(const x of [-1,-.8,-.5,0,.5,.8,1])for(const y of [-1,0,1]){
+    ray.setFromCamera({x,y},camera)
+    const opaque=ray.intersectObject(root,true).find(hit=>!hit.object.material.transparent)
+    assert.ok(!opaque,'obstructed platform view at '+[x,y])
+  }
+}
 
 export function boarding(data,count){
   let dispose
@@ -22,6 +40,7 @@ export function boarding(data,count){
     const [id]=[...data.overhead.tiles].find(([,sites])=>sites.includes(q))
     const root=new Group()
     drawOverhead(root,data,{id},2,{})
+    if(call.view)clearView(root,call.view)
     const doors=()=>root.children.filter(c=>c.position.length()>.05)
     assert.equal(doors().length,0)
     assert.equal(line.follow(forward,at-.78,true).aperture,0)

@@ -24,13 +24,12 @@ function cross(run,back,d,separate){
   const split=abs(a.y-b.y)>.7||span>14.75
   if(separate&&!split||span<1)return
   const rapid=run.line
-  const low=depth({rapid})
   if(split){
     const p=separate?b:a
-    return {x:p.x,z:p.z,y:p.y+.008-low,c:-v,s:u,twin:0,rapid,d,diff:0}
+    return {x:p.x,z:p.z,y:p.y+.008-depth({rapid},p.x,p.z),c:-v,s:u,twin:0,rapid,d,diff:0}
   }
   const x=.5*(a.x+b.x),z=.5*(a.z+b.z)
-  const y=min(a.y,b.y)+.008-low
+  const y=min(a.y,b.y)+.008-depth({rapid},x,z)
   return {x,z,y,c:-v,s:u,twin:span,rapid,d,diff:a.y-b.y}
 }
 
@@ -109,7 +108,8 @@ function register(data,tiles,q){
   const reach=twin*.5+(rapid===0?1.054:1.554)
   q.a=min(-reach,columns[0].offset-1.038)
   q.b=max(reach,columns.at(-1).offset+1.038)
-  q.thick=min(max(.628,.28+(q.b-q.a)*.054),1.735,y-max(...columns.map(p=>p.y))-1.12)
+  const crown=rapid===0?.628+.347*(depth(q,q.x,q.z)-1.39):.628
+  q.thick=min(max(crown,.28+(q.b-q.a)*.054),1.735,y-max(...columns.map(p=>p.y))-1.12)
   for(const p of columns){
     const pts=[]
     for(let i=0;i<10;i++){

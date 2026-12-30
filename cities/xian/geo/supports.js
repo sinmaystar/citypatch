@@ -50,7 +50,7 @@ function support(data,rails,tiles,f,x,z,dx,dz,twin){
     const a=i*Math.PI/4
     pts.push(x+r*Math.cos(a),z+r*Math.sin(a))
   }
-  const beam=depth(f)
+  const beam=depth(f,x,z)
   data.obstacle(pts,y,h-beam+.15)
   posts.push({x,y,z,h,r,yaw:atan2(dx,-dz),w:f.h,foot,beam,twin:abs(twin),rapid:f.rapid})
   return true
@@ -93,7 +93,7 @@ export function underside(data,x,z,y){
   let limit=Infinity
   for(const f of decks){
     if(!closest(f,x,z,(f.h*.5)**2))continue
-    const low=data.roadY(f,x,z)+.008-depth(f)
+    const low=data.roadY(f,x,z)+.008-depth(f,x,z)
     if(low>y+1.47)limit=min(limit,low)
   }
   if(limit<Infinity)return max(y,limit)

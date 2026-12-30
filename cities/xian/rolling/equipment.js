@@ -176,6 +176,16 @@ export function equipment(m,car){
     if(m.detail){
       m.slab(0,0,5.975,.625,.153,.364,dark)
       m.flat(0,0,5.975,.625,.153,dark)
+      if(car.cab){
+        m.slab(3.058,0,.34,.497,.127,.316,iron)
+        m.slab(3.195,0,.17,.249,.038,.24,dark)
+        if(m.close){
+          m.slab(3.273,0,.057,.326,.072,.136,steel)
+          for(const side of [-1,1]){
+            m.beam([3.305,.116,.12*side],[3.32,.116,.12*side],.021,zinc)
+          }
+        }
+      }
       m.flat(-.53,0,2.842,.962,3.287,steel,VENT)
       m.slab(-.53,0,1.171,.75,3.278,3.332,zinc)
     }

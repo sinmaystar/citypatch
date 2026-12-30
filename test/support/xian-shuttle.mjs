@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {position,approachRoads} from '../../cities/xian/overhead/survey.js'
+import {depth} from '../../cities/xian/railway/pairs.js'
 import {closest} from '../../src/engine/survey/data.js'
 
 function shidai(data){
@@ -21,6 +22,15 @@ function shidai(data){
     points.sort((a,b)=>a[0]-b[0])
     const headings=points.slice(1).map(([x,z],i)=>Math.atan2(z-points[i][1],x-points[i][0]))
     assert.ok(headings[0]>.01&&headings.at(-1)< -.72)
+    const girder=points.filter(([x])=>x> -7408)
+    const webs=girder.map(([x,z])=>depth(line,x,z))
+    assert.ok(Math.max(...webs)-Math.min(...webs)>1.3)
+    for(const [k,[x,z]] of girder.entries()){
+      const ground=data.land(x,z)
+      const soffit=data.roadY(line,x,z)+.008-webs[k]
+      assert.ok(soffit-ground>8.5)
+      assert.ok(Math.abs(data.soffit(x,z,ground)-soffit)<.002,'Clearance below Shidai')
+    }
     for(let i=1;i<headings.length;i++){
       assert.ok(headings[i]-headings[i-1]<.006,'reverse bend at Shidai')
     }

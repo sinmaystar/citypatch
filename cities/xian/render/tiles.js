@@ -7,6 +7,7 @@ import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
+import {forestEdge} from '../canopy/edge.js'
 import {outlook} from '../terrain/outlook.js'
 import {massing} from '../terrain/massing.js'
 import {drawCanopy} from '../canopy/render.js'
@@ -89,7 +90,8 @@ export class XiAnTiles extends SurveyStream{
     const {tile,x,z,level}=job
     const root=job.root=new Group(),data=this.survey
     if(!tile){
-      terrain(root,data,x,z,level,this.uniforms)
+      const {width,vertices}=terrain(root,data,x,z,level,this.uniforms)
+      forestEdge(root,data,this.uniforms,width,level,vertices)
       return
     }
     if(data.anchors.has(tile.id)){

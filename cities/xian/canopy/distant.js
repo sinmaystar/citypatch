@@ -2,7 +2,7 @@ import {seasonLight} from './woods.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {canopyShade} from './shade.js'
 import {leafYear,orchardYear} from './year.js'
-import {treeRadius,flightRadius,ceiling} from './horizon.js'
+import {treeRadius,streamLimit,ceiling} from './horizon.js'
 import * as T from 'three'
 import {crownDither} from '../../../src/models/plants/lod.js'
 import {species,trees,view} from './model.js'
@@ -56,7 +56,7 @@ export function distantMaterial(u,ranges){
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
         // The stream follows the ground footprint, even in flight. Taper
         // at its edge independently of the vertical sample distance.
-        float limit=mix(xaTreeLimit,min(${flightRadius}.,xaTreeLimit),smoothstep(264.,434.,xaHeightAGL));
+        float limit=${streamLimit};
         float seed=fract(shape.x*16.197);
         float edge=length(eye.xz)/limit;
         float scale=(1.-smoothstep(.68+.113*seed,.943+.057*seed,edge))

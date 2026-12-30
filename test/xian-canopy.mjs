@@ -239,6 +239,17 @@ async function inspect(){
     camera.position.copy(tip);camera.position.z+=d;camera.lookAt(tip)
     skyline.push(silhouette('skyline'+d))
   }
+  // A stream anchored at 441 m can still have high-altitude tiles
+  // after descending 119 m and crossing a steep slope. A crown outside
+  // those tiles should grow into view only after they are replaced.
+  const descent=[]
+  distant.xaTreeLimit.value=1990
+  camera.position.copy(tip);camera.position.z+=1450;camera.lookAt(tip)
+  for(const h of [322,245,199,171,142]){
+    distant.xaHeightAGL.value=h
+    descent.push(silhouette('descent'+h).area)
+  }
+  distant.xaTreeLimit.value=1060;distant.xaHeightAGL.value=0
   load([])
   const ridge=[]
   const site={software:true,region:{biome:()=>1},zone:()=>7}
@@ -394,7 +405,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,cull,crops,seasons,skyline,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -434,6 +445,9 @@ try{
   for(const {holes,area} of [solid,edge,taper])
     assert.ok(holes<.025*area,'Screen-space holes punched through the crown')
   assert.ok(edge.area>taper.area&&taper.area>tip.area&&absent.area===0,'Crown failed to taper')
+  const [high,slope,reveal,lower,low]=result.descent
+  assert.ok(high===0&&slope===0,'Trees extended beyond the high-flight stream during descent')
+  assert.ok(reveal>0&&lower>reveal&&low>=lower&&low>.76*solid.area,'Skipped the tree transition during descent')
   const [near,mid,far]=result.ridge
   assert.ok(mid.area>1000&&near.area===0&&far.area===0,'Wooded ridge failed to enter or leave the view')
   assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')

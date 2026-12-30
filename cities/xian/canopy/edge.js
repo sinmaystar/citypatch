@@ -3,7 +3,7 @@ import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {coverage,textures} from './material.js'
 import {trees} from './model.js'
-import {flightRadius} from './horizon.js'
+import {streamLimit} from './horizon.js'
 import {woodland,seasonLight} from './woods.js'
 import {haze} from '../terrain/outlook.js'
 import {leafYear} from './year.js'
@@ -29,7 +29,7 @@ function groups(u){
       void main(){
         vec3 eye=cameraPosition-foot.xyz;
         float d=max(1.,length(eye.xz));
-        float limit=mix(xaTreeLimit,min(${flightRadius}.,xaTreeLimit),smoothstep(264.,434.,xaHeightAGL));
+        float limit=${streamLimit};
         float farEdge=xaTreeLimit<1200.?${compactEdge}.:${nativeEdge}.;
         float shape=smoothstep(limit*.51,limit*.85,d)*(1.-smoothstep(farEdge*.73,farEdge,d));
         shape*=1.-smoothstep(.55,1.26,abs(eye.y)/d);

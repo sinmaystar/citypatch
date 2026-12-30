@@ -364,6 +364,27 @@ for(const compact of [true,false]){
   console.log('People on South Street and in the square',compact?'compact':'full',avenue.length,square.length)
 }
 
+for(const compact of [true,false]){
+  const flow=pedestrians(data,compact)
+  const p={x:-129.67,z:4064.26,y:data.xiaozhai.bridge.y}
+  for(let i=0;i<=24;i++){
+    flow.update(i*.121,p,16.1,0)
+    if(i%8)continue
+    const people=[...life.walkers,...flow.distant]
+    const level=people.filter(a=>a.x> -49&&a.x<11&&a.z>4028&&a.z<4100&&a.y<420)
+    assert.ok(level.filter(a=>a.z<4048).length>=22,'Missing ground traffic outside SAGA')
+    assert.ok(level.filter(a=>a.z>4072).length>=22,'Empty pavement outside Trade Centre')
+    for(const a of level){
+      assert.ok(Math.abs(a.y-space.height(a.x,a.z,a.y+.174))<.15)
+      assert.ok(!data.push({x:a.x,z:a.z},a.y,.29,1.79,.17))
+    }
+    assert.ok(people.filter(a=>a.x> -46&&a.x< -39&&a.z>4041&&a.z<4080&&Math.abs(a.y-p.y)<.14).length>18)
+    assert.ok(!people.some(a=>a.y<420&&a.x> -109&&a.x< -66&&a.z>4048&&a.z<4072))
+    assert.ok(life.walkers.length<=flow.limit&&flow.distant.length<=flow.farLimit)
+  }
+}
+console.log('Xiaozhai’s eastern span and both shopping pavements stay busy and clear of the junction')
+
 const mallJourney=[
   [53,4042,417.5],[53,3998,417.94],[25,3992,408.5],
   [71,3985,417.94],[70,3985,443.09],[7.92,3997,408.5]

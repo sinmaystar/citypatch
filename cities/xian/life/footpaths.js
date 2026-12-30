@@ -178,9 +178,10 @@ export function routes(data,p,radius,hour,extent){
       found.push({route:lane,at,x:lane.x+dx*at,z:lane.z+dz*at,seed,d2,near,range,farScore,score:priority(d2,deck)})
     }
   }
-  for(const deck of data.life.paths){
-    if(hour>=deck.open&&hour<deck.close){
-      line(...deck.from,...deck.to,deck.spacing,deck.kind,deck.street,0,deck,deck.social,deck.waiting)
+  for(const path of data.life.paths){
+    if(hour>=path.open&&hour<path.close){
+      const deck=path.pavement?null:path
+      line(...path.from,...path.to,path.spacing,path.kind,path.street,0,deck,path.social,path.waiting)
     }
   }
   for(const path of paths)line(...path)

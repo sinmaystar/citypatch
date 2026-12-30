@@ -45,7 +45,8 @@ layers.pools=layers.neon+1
 layers.plaster=layers.pools+1
 layers.mounting=layers.plaster+1
 layers.sculpture=layers.mounting+1
-const total=layers.sculpture+1
+layers.refreshments=layers.sculpture+1
+const total=layers.refreshments+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -761,6 +762,19 @@ export function prints(){
   store(layers.mounting,27)
   sculpture(g,{rect,line,oval})
   store(layers.sculpture,34)
+  for(const [i,row] of text.refreshments.entries()){
+    const y=i*64,c=i<2?white:ink
+    rect(['#342925','#203732','#d6bf96','#e6d9c4'][i],0,y,256,64)
+    frame(c,.91,4,y+4,248,56)
+    for(const [j,t] of row.entries()){
+      if(!j)letters(t,i<2?gold:cinnabar,13,y+12,63,41)
+      else{
+        line(c,.84,25+j*56,y+19,25+j*56,y+46)
+        letters(t,c,33+j*56,y+22,43,23)
+      }
+    }
+  }
+  store(layers.refreshments,18)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

@@ -219,6 +219,15 @@ for(const a of [-1,1]){
   const x=472.7+a*27.48
   walk('inscriptions '+a,[[x,696.16],[x,702.75]])
   const wall=visible(x,699,2)
-  assert.ok(wall(x,699.413,1.28,[a,0,0],2.91).length,'tablet in brick wall')
+  assert.ok(wall(x,699.413,1.28,[a,0,0],2.763).length,'tablet in brick wall')
 }
 assert.ok(gallery(472.6,589.19,4.892,[0,0,-1],1.489).length,'carved stone crown')
+walk('coffee service',[[-220.147,719.44],[-220.101,715.597],[-220.37,712.797],[-219.31,712.603]],true)
+walk('tea service',[[-234.49,719.82],[-234.49,716.78],[-234.79,714.11],[-233.94,714.144]],true)
+walk('noodle service',[[-214.1,719],[-214.01,714.728],[-214.291,712.034],[-214.987,712.16]],true)
+for(const [x,z] of [[-218.335,712.5],[-215.989,712.247],[-232.923,714.073]]){
+  assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing table '+[x,z])
+}
+const coffee=visible(-220.057,715.218,2)
+assert.ok(coffee(-218.41,712.508,1.35,[0,-1,0],.49).length,'latte')
+assert.equal(coffee(-218.8,716.61,1.56,[-.107,0,-.994],2.44).length,0,'open shop window')

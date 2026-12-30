@@ -17,6 +17,18 @@ export function streetLot({left:l,right:r,top:t,bottom:b}){
   return shops.has(l)&&t>=522&&t<735&&b>540&&b<=748
 }
 
+function windowSeat(q,s,side){
+  const {w,d,stock}=s
+  if(!s.bar||s.bay<4.7||w<=2.72)return
+  const menu=['cafe','tea','food','dessert'].indexOf(stock)
+  if(menu<0)return
+  const x=side*(w-1.18),z=d-2.519
+  s.table={x,z,menu}
+  const cafe=stock==='cafe',stool=stock==='food'
+  q.solid(s,x,z,cafe?.333:.445,cafe?.333:.36,stool?1.103:.888)
+  for(const a of [-1,1])q.solid(s,x,z+a*.694,.218,.216,stool?.495:.884)
+}
+
 function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
   const angle=atan2(z1-z0,x1-x0),length=hypot(x1-x0,z1-z0)
   const rand=random(spotSeed(x0,z0))
@@ -42,7 +54,7 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
     const sign=seed%2?1:-1
     const counter=shut?0:studio?-1.98:sign*w*.61
     const counterZ=d-(studio?2.68:redDoor?1.796:.45)
-    const awning=!studio&&w>=2&&seed%5===1
+    const awning=!studio&&w>=2&&(seed%5===1||bar&&(name===2||name===3))
     const edge=j===0?1:j===count-1?3:0
     Object.assign(s,{seed,name,stock,bay,h,shut,counter,counterZ,awning,bar,edge,studio,redDoor})
     const gap=shut?0:bay
@@ -69,7 +81,13 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
         const span=w-.995-(seed%3)*.073
         const x=-sign*(w-.28-span*.5)
         s.panel={x,span}
-        q.solid(s,x,d-.12,span*.5,.111,2.674)
+        windowSeat(q,s,-sign)
+        if(s.table){
+          q.solid(s,x,d-.12,span*.5,.111,.817)
+          q.solid(s,x,d-.12,span*.5,.111,2.674,2.007)
+          const n=round(span/.89)
+          for(let j=0;j<=n;j++)q.solid(s,x+(j/n-.5)*span,d-.12,.036,.078,2.013,.794)
+        }else q.solid(s,x,d-.12,span*.5,.111,2.674)
         q.solid(s,x+sign*(span-.077)*.5,d-.516,.07,.349,2.674)
       }
       q.solid(s,0,d-bay+.21,w-.18,.21,2.23)
@@ -100,12 +118,12 @@ function lane(q,x,z,u,v,w,finish='lane'){
   q.paving((x+u)/2,(z+v)/2,hypot(u-x,v-z)/2,w,atan2(v-z,u-x),finish)
 }
 
-function treeLine(q,x,z,u,v,seed,step=14.7,firstX){
+function treeLine(q,x,z,u,v,seed,step=14.7,fixed=[]){
   const n=ceil(hypot(u-x,v-z)/step)
   const rand=random(seed)
   for(let i=0;i<n;i++){
     const t=(i+.5+.17*(rand()-.5))/n
-    const a=i===0&&firstX!==undefined?firstX:x+(u-x)*t,b=z+(v-z)*t
+    const [a,b]=fixed[i]??[x+(u-x)*t,z+(v-z)*t]
     const kind=seed%3===1?'ginkgo':'scholar'
     q.tree(a,b,7.8+rand()*3.9,kind)
     q.site('pit',a,b,.69,.69,atan2(v-z,u-x))
@@ -160,7 +178,7 @@ function shuyuan(q){
   }
   treeLine(q,43,724.03,97,724.02,2)
   // Put the first grate at the party wall, clear of the paired shop doors.
-  treeLine(q,57,716.09,132,716.12,3,14.7,64.5)
+  treeLine(q,57,716.09,132,716.12,3,14.7,[[64.5,716.093]])
   treeLine(q,106,724.08,156,724.04,2)
   treeLine(q,181,715.97,284,718.11,4)
   treeLine(q,188,724.25,219,725.02,8)
@@ -201,7 +219,7 @@ function west(q){
   defu(q,east,west)
   treeLine(q,-164,711.42,-147,711.42,4,13)
   treeLine(q,-133,711.4,-101,711.4,4,13)
-  treeLine(q,-237,718,-192,713.03,5,13)
+  treeLine(q,-237,718,-192,713.03,5,13,[null,[-216.874,716.74]])
   q.path([-333,716.2],[-255,719.79],'market',6.25,12,24)
   q.path([-231,719.6],[-185,714.4],'street',7.1,7,23)
   arch(q,-251.94,724.12,PI/2+.155,'defu')

@@ -51,6 +51,7 @@ export function contacts(root,data,sites){
         if(!s.shut){
           patch(s.counter,s.counterZ,w*.432,.917,.233,y)
           patch(0,d-s.bay+.421,w*1.131,.536,.351,y)
+          if(s.table)patch(s.table.x,s.table.z,.674,1.247,.294,y)
           if(s.studio)for(const u of s.cases)patch(u,d-.143,.553,.487,.329,y)
         }
         break

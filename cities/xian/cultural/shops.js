@@ -3,6 +3,7 @@ import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {blade} from './alley.js'
 import {studio,ceramicsEntry} from './studio.js'
+import {tables} from './tables.js'
 import {tabletop} from './display.js'
 import {layers as L,trade,board,plaque} from './prints.js'
 import {sides,lantern,band,inset,scallop} from './timber.js'
@@ -205,10 +206,10 @@ function tiledRoof(g,s,pier){
   }
 }
 
-function canopy(g,{w,d,seed,bar}){
+function canopy(g,{w,d,seed,bar,table}){
   const colors=bar?tarp:[0xd2bf99,0x987963,0xdcc9a1,0xb79468,0x846451,0xbeab88]
   const shade=paint(colors[(seed>>7&7)%colors.length],.39,L.mottle)
-  const edge=d+1.505+(seed%4)*.117
+  const edge=table?d+1.12:d+1.505+(seed%4)*.117
   const span=w-.132
   g.quad(shade,[-span,2.57,edge],[span,2.57,edge],[span,3.04,d],[-span,3.04,d],[0,0,2,1])
   g.rod([-span,2.552,edge],[span,2.552,edge],.036,M.steel,6,.036,false)
@@ -319,7 +320,12 @@ function door(g,s,wood){
   g.box(x,.018,lip-.011,span,kick,.134,wood)
   g.wall(left+.051,.095,right-.051,kick-.064,lip+.071,s.stock==='bar'?M.bar:M.fret,[0,0,count,1])
   g.box(x,kick-.023,lip,span,.069,.228,wood)
-  g.wall(left,kick,right,height,lip-.041,seed%2?M.glass:M.window,[0,0,count,1],edge)
+  if(s.table){
+    g.box(x,kick,lip,span,.156,.168,wood)
+    g.box(x,kick+.148,lip+.043,span+.071,.052,.271,M.pine)
+    g.wall(left,2.043,right,height,lip-.041,M.window,[0,0,count,1],edge)
+    g.box(x,2.007,lip,span,.059,.151,wood)
+  }else g.wall(left,kick,right,height,lip-.041,seed%2?M.glass:M.window,[0,0,count,1],edge)
   for(let i=0;i<=count;i++)g.box(left+i*step,.037,lip,.071,height-.069,.153,wood)
   // A pair of folded leaf doors sit against the inner jamb.
   const back=lip-.399
@@ -372,7 +378,7 @@ function rack(g,s){
     const drinks=stock==='bar'||stock==='cafe'
     const layer=drinks?L.shelfBar:
       stock==='books'||stock==='records'?L.books:
-      stock==='vase'||stock==='tea'||stock==='food'?L.ceramics:L.shelf
+      stock==='vase'||stock==='tea'||stock==='dessert'||stock==='food'?L.ceramics:L.shelf
     const art=paint(0xfff5e2,bar?1.09:.89,layer,.149,bar?2:1)
     const n=2+seed%2
     const step=(w*2-.6)/n
@@ -449,6 +455,7 @@ export function shop(batch,s){
   if(!shut){
     rack(g,s)
     counter(g,s)
+    if(s.table)tables(g,s)
   }
   const side=seed%2?1:-1
   const x=side*(w-.25)

@@ -56,18 +56,27 @@ function books(g,x,z,seed){
   }
 }
 
-function latte(g,x,z){
+export function latte(g,x,z,base=.969,leaf=false){
   const milk=paint(0xffebc7,.86)
   const foam=paint(0xc7874a,.64,L.mottle,.266)
-  band(g,x,z,.969,[.035,.106,.046,.003,.049,.005,.047],white,14)
-  g.rod([x,1.076,z],[x,1.079,z],.045,foam,14)
+  const y=base+.111
+  band(g,x,z,base,[.034,.013,.034,.09,.046,.003,.049,.005,.047,-.004,.043],white,14)
+  g.rod([x,y-.004,z],[x,y-.001,z],.045,foam,14)
+  if(leaf){
+    for(const a of sides)for(let j=-3;j<=3;j++){
+      const w=a*(.03-.002*j*j),u=z+.008*j
+      g.quad(milk,[x,y,u],[x+w*.684,y,u-.001],[x+w,y,u-.013],[x,y,u-.005])
+    }
+    g.rod([x,y,z-.03],[x,y,z+.033],.001,milk,4)
+    return
+  }
   for(const a of sides){
     // Twin curves in the crema.
-    let p=[x,1.08,z+.029]
+    let p=[x,y,z+.029]
     for(let i=1;i<=13;i++){
       const t=PI*i/13
-      const q=[x+a*.028*sin(t)**3,1.08,z+.023*cos(t)+.01*cos(t*2)]
-      g.quad(milk,[x,1.08,p[2]],p,q,[x,1.08,q[2]])
+      const q=[x+a*.028*sin(t)**3,y,z+.023*cos(t)+.01*cos(t*2)]
+      g.quad(milk,[x,y,p[2]],p,q,[x,y,q[2]])
       p=q
     }
   }
@@ -91,7 +100,7 @@ function drinks(g,x,z,pot){
     for(const a of sides)g.box(u+a*.067,1.267,z+.153,.04,.025,.023,a>0?M.cafe:M.ink)
   }
   if(pot)for(let j=0;j<3;j++)cup(g,x+.057+.119*j,z+.041*cos(j*2),j===1?blue:white,.97)
-  else for(const a of sides)latte(g,x+.174+a*.061,z+.079*a)
+  else for(const a of sides)latte(g,x+.174+a*.061,z+.079*a,.969,a<0)
 }
 
 function food(g,x,z){
@@ -231,7 +240,7 @@ export function tabletop(g,s,rand){
     case 'paper':return paper(g,x,z)
     case 'fan':return fan(g,x,z,L.ink+3)
     case 'books':return books(g,x,z,s.seed)
-    case 'tea':return drinks(g,x,z,true)
+    case 'dessert':case 'tea':return drinks(g,x,z,true)
     case 'cafe':return drinks(g,x,z,false)
     case 'food':return food(g,x,z)
     case 'records':return records(g,x,z)

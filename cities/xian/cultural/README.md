@@ -32,7 +32,9 @@ At 17:00 go north through the gate at X −314.73, Z 751.75 and walk to the left
 
 ## Xiangzimiao Street and Defu Lane
 
-The road survey shows [the bend in 湘子庙街](https://www.openstreetmap.org/way/277672353) and [the temple footprint](https://www.openstreetmap.org/way/258742297). The [same guide](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/food-1.html) associates a [photograph of two takeaway coffees](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/drink12.jpg) with 湘子庙街 25 号. The tapered paper cups and foam shapes inform the model's café counters. The photograph does not establish the shopfront or the current occupant of that address.
+The road survey shows [the bend in 湘子庙街](https://www.openstreetmap.org/way/277672353) and [the temple footprint](https://www.openstreetmap.org/way/258742297). The [same guide](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/food-1.html) associates a [photograph of two takeaway coffees](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/drink12.jpg) with 湘子庙街 25 号. The round perforated table, tapered paper cups and two foam patterns inform the model's café tables and counters. The photograph does not establish the shopfront or the current occupant of that address.
+
+At 13:30 look north from X −217.76, Z 720.43. Enter the café at X −220.06, Z 715.22, then turn right toward the table by the open window. Two nearby doors lead to the tea table at X −232.92, Z 714.07 and the noodle shop at X −215.99, Z 712.25. The game places tables only in deep shops with enough space beside the counter. Their positions, chairs, serving equipment and sample menus are illustrative. The photograph does not locate the café within the street.
 
 Three map records date from 4 April 2018. Their English tags give Mark Wine, Old Captain Bar and Mido Bar. The model places each sign on a shop in the same row. These records do not verify the current business or the decoration inside.
 

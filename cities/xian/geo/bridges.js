@@ -2,6 +2,7 @@ import {closest,index} from '../../../src/engine/survey/data.js'
 import {passages} from '../railway/passages.js'
 import {crossings} from '../railway/crossings.js'
 import {headroom} from './headroom.js'
+import {guideways} from '../railway/pairs.js'
 import {gradeTracks} from '../overhead/profile.js'
 
 const {hypot,min,max,floor,ceil}=Math
@@ -127,7 +128,11 @@ export function bridges(data){
     f.profile={y,starts,ramp}
     if(f.type===20)landings(f,points,starts)
   })
-  if(data.overhead)crossings(data,rails)
+  if(data.overhead){
+    crossings(data,rails)
+    guideways(data,rails)
+  }
+  return rails
 }
 
 function landings(f,points,starts){

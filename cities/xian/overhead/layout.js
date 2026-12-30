@@ -8,6 +8,17 @@ const {abs,max,min,cos,PI}=Math
 
 export function reserveOverhead(data,claimed){
   const sites=surveyOverhead(data)
+  // On Zhangba 4th Rd the survey tags an entire office compound as
+  // a building, including the four individual blocks and the guideway.
+  const mobile=data.buildings[133418]
+  if(mobile.name!=='中国移动陕西省公司')throw Error('Misregistered Zhangba site')
+  claimed.add(mobile)
+  data.buildings[133419].name=mobile.name
+  // A second narrow polygon follows the median north of Shuangzhai,
+  // on top of the running lines. It is absent in the regional survey.
+  const strip=data.buildings[155200]
+  if(strip.pts[0]!==8608.75||strip.pts[1]!==-12767)throw Error('Shuangzhai median')
+  claimed.add(strip)
   for(const q of sites)claimed.add(q.f)
   reserveAccess(data,sites,claimed)
   data.overhead={sites,tiles:new Map(),gates:new Map(),
@@ -29,8 +40,19 @@ function station(data,q,roads){
     const [x,z]=position(q,k*q.w*.48,s*q.d*.41)
     q.underside=max(q.underside,min(q.track-1.2,data.grade(x,z)-q.y+5.92))
   }
-  bents(data,q,roads)
-  connect(data,q,roads)
+  if(q.gallery){
+    // At this ground-level stop the access bridges meet the concourse
+    // above the tracks. Only the bridges need free-standing piers.
+    q.posts=[]
+    q.beams=[]
+    const upper={...q,underside:q.gallery}
+    connect(data,upper,roads)
+    q.links=upper.links
+    slab(data,q,0,0,q.w,q.d,q.gallery,q.gallery+.52)
+  }else{
+    bents(data,q,roads)
+    connect(data,q,roads)
+  }
   slab(data,q,0,0,q.w,q.d,q.underside,q.track-.12)
   for(const p of q.platforms)slab(data,q,p.u,p.v,p.w,p.d,q.track-.12,q.platform)
   for(const s of [-1,1]){

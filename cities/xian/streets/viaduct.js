@@ -1,4 +1,5 @@
 import {CityKit} from '../../../src/models/structures/kit.js'
+import {drawColumn} from '../railway/heads.js'
 import {railSpan} from '../geo/ribbon.js'
 
 const {abs,ceil,min,max,cos,sin}=Math
@@ -7,14 +8,20 @@ export function piers(root,data,tile,level){
   const sites=data.supports?.get(tile.id)
   if(!sites)return
   const k=new CityKit()
-  for(const {x,y,z,h,r,yaw,w,foot} of sites){
-    const below=y+h-.599
-    const beam=min(foot?1.9:8.4,w*.785)
-    const top=below-(foot?.28:.614)
+  for(const q of sites){
+    if(q.columns){drawColumn(k,q,level);continue}
+    const {x,y,z,h,r,yaw,w,foot,beam:depth,twin,rapid}=q
+    const below=y+h-depth+.031
+    const beam=rapid==null?min(foot?1.9:8.4,w*.785):twin+(rapid===0?2.18:3.03)
+    const top=below-(foot?.28:rapid===0?.537:.614)
     k.rod(0x9e9e92,[x,y-.12,z],[x,top+.025,z],r,r,level>0?8:4)
     k.box(0x8a8c82,x,(top+below)*.5,z,beam,below-top,2*r+.13,yaw)
     if(level<1)continue
     const run=(beam-r)*.435
+    if(rapid!=null){
+      k.box(0xb9b7a8,x,top+.04,z,beam+.053,.135,1.697,yaw)
+      k.box(0x47443c,x,below-.041,z,beam-.26,.12,1.38,yaw)
+    }
     for(const sign of [-1,1]){
       const a=sign*run
       k.rod(0x959889,[x,y+h*.54,z],[x+a*cos(yaw),top,z+a*sin(yaw)],

@@ -8,6 +8,10 @@ export function railPlan(site){
   site.underside=site.track-(site.low?1.34:5.51)
   site.platform=site.track+(site.line?1.24:1.02)
   site.eave=site.track+(site.line?6.62:5.67)
+  if(site.id===70){
+    site.gallery=site.track+6.35
+    site.eave=site.gallery+4.74
+  }
   site.rise=min(site.line===14?4.63:site.line?3.18:1.83,site.d*.118)
 }
 

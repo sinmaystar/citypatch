@@ -63,7 +63,7 @@ export function shelter(m,q){
       for(let i=0;i<=runs;i++){
         const x=(i/runs-.5)*(q.w-.66),v=sign*(q.d*.5-.465)
         m.slab(x,v,.43,.38,q.track+.68,q.eave-.096,0xc8c7bc)
-        if(m.close)m.beam([x,foot-1.42,v],[x,foot,v-sign*1.61],.142,0x949991)
+        if(m.close)m.beam([x,foot-1.42,v],[x,foot,v-sign*(q.line===10?.717:1.61)],.142,0x949991)
       }
     }
   }

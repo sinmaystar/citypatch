@@ -25,11 +25,13 @@ def existing(layers):
     for kind, flags, width, path in chain(core(), vectors(layers['routes'])):
         if kind < 16:
             houses.append(path)
-        elif kind <= 21 and not flags & 2:
+        elif kind <= 22 and not flags & 2:
             if carriageways(kind, flags):
                 divided.append((len(streets), width))
             streets.append(path)
-            widths.append(max(1.5, width*.5 + (.68 if kind <= 19 else .42)))
+            # Multi-track approaches and platform alignments move laterally
+            # between survey points. Keep roof estimates off the running line.
+            widths.append(max(3.85 if kind == 22 else 1.5, width*.5 + (.68 if kind <= 19 else .42)))
     lines = shapes(streets, False)
     keys, lanes = zip(*divided)
     return shapes(houses, True), lines, np.asarray(widths), (lines[list(keys)], np.asarray(lanes))

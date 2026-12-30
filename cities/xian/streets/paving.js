@@ -1,9 +1,11 @@
 import * as T from 'three'
+import {Wires} from '../stations/contact.js'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
 import {granite,roadway,luminous} from '../render/finishes.js'
 import {Ballast} from '../trains/bed.js'
 import {profile} from '../geo/ribbon.js'
+import {transitDeck} from '../railway/metro.js'
 import {levelDeck} from '../railway/level.js'
 import {walkway,railing,piers} from './viaduct.js'
 import {cutTile} from '../passage/openings.js'
@@ -107,6 +109,10 @@ function road(data,f,part,level,k){
       const [x,y,z]=at(.5*(a+b),0)
       raised=y-data.land(x,z)>.21
     }
+    if(f.rapid!=null){
+      transitDeck(k,at,part,f,a,b,level,raised)
+      continue
+    }
     if(f.planks&&levelDeck(k,at,part,f,a,b,level))continue
     if(path)walkway(k,f,at,a,b,w,level)
     else if(rail)railway(k.ballast,at,a,b,offset,w,level)
@@ -122,6 +128,7 @@ function road(data,f,part,level,k){
 
 export function drawPaving(root,data,tile,level,u){
   const k={bed:new Roadbed(),stone:new CityKit(),deck:new CityKit(),ballast:new Ballast(),iron:new CityKit(),strip:new CityKit()}
+  k.wires=new Wires({x:0,y:0,z:0,c:1,s:0})
   piers(root,data,tile,level)
   if(data.airfield&&airfield(tile.x,tile.z))groundEquipment(root,data,tile,level,u,k)
   for(const f of data.junctions.ways(tile)){
@@ -140,6 +147,7 @@ export function drawPaving(root,data,tile,level,u){
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))
   k.deck.put(root,'Bridge decks and guard rails',level>0)
   k.strip.put(root,'Walkway lighting',false,luminous(u,1.53))
+  k.wires.put(root,u)
   k.ballast.draw(root,u)
   k.iron.put(root,'Stair nosings and median barriers',false)
 }

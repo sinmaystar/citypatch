@@ -55,7 +55,9 @@ function fit(site,rails){
   const margin=max(0,far-gap-r)
   const mid=max(-margin,min(margin,v))
   centers[0]=mid-r;centers[1]=mid+r
-  site.d=max(site.d,2*(abs(mid)+r+gap+.49))
+  // Keep the end columns clear of the shuttle's swept envelope.
+  const marginAtEnd=small?.947:.62
+  site.d=max(site.d,2*(abs(mid)+r+gap+marginAtEnd))
   const stops=site.platforms=[]
   const width=site.w-1.16
   // A few OSM platform ways describe only the shelter. Keep their
@@ -145,7 +147,7 @@ function align(site,f,middle,centers){
 export function alignTracks(data){
   const exposed=data.ways.filter(f=>f.type===22&&!(f.flags&2))
   classifyTracks(exposed)
-  const rails=exposed.filter(f=>f.flags&1)
+  const rails=exposed.filter(f=>f.flags&1||f.rapid===14)
   for(const q of data.overhead.sites){
     if(q.line<0)continue
     const nearby=rails.filter(f=>f.right>q.f.left-172&&f.left<q.f.right+172&&
@@ -155,6 +157,10 @@ export function alignTracks(data){
     const raw=fit(q,main)
     const mid=divider(q,main,raw)
     for(const f of main)align(q,f,mid,q.center)
+    if(q.id===70){
+      // A facing crossover starts 112 m east of Qinhanxincheng.
+      for(const f of nearby)if(!f.name)align(q,f,mid,q.center)
+    }
     if(q.branch){
       const split=divider(q,q.sidings,q.branch)
       for(const f of q.sidings)align(q,f,split,q.branch)

@@ -4,11 +4,15 @@ import {trackProfiles} from './xian-track-profile.mjs'
 import {Group,Raycaster,Vector3} from 'three'
 import {closest} from '../../src/engine/survey/data.js'
 import {approachRoads,local,position} from '../../cities/xian/overhead/survey.js'
+import {screenDoors} from '../../cities/xian/overhead/platform.js'
 import {drawOverhead} from '../../cities/xian/overhead/view.js'
 
 function boardingEdges(data,q){
   let checked=0
+  const doors=screenDoors(q)
+  assert.equal(doors.length,q.line?24:2)
   for(const p of q.platforms){
+    for(const x of doors)assert.ok(Math.abs(x-p.u)+1.06<p.w/2)
     const half=q.line?55.8:9
     assert.ok(Math.abs(p.u-q.halt)+half<=p.w*.5+.001,'Short boarding edge at '+q.id)
   }
@@ -68,7 +72,7 @@ export function overheadChecks(data,reserved){
   const {sites,covered,onPlaza}=data.overhead
   let edges=0,points=0
   assert.equal(sites.filter(q=>q.line===0).length,18)
-  assert.equal(sites.filter(q=>q.line>0).length,32)
+  assert.equal(sites.filter(q=>q.line>0).length,33)
   assert.equal(sites.filter(q=>q.line<0).length,22)
   const exits=data.metro.stops.get('319')
   const north=exits.find(t=>t.ref==='B1'),south=exits.find(t=>t.ref==='B2')
@@ -87,7 +91,7 @@ export function overheadChecks(data,reserved){
       assert.ok(q.booths.length>=2)
     }else edges+=boardingEdges(data,q)
     points+=coveredRoads(data,q)
-    if([12235,142037,132663,-1017,326].includes(q.id)){
+    if([70,12235,142037,132663,-1017,326].includes(q.id)){
       for(const level of [-1,0,1,2])sight(data,q,level)
     }
   }

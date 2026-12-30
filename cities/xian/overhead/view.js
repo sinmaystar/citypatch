@@ -33,7 +33,7 @@ class Works extends Fabric{
 }
 
 function supports(m,q){
-  const {posts,underside:y}=q
+  const {posts}=q,y=q.gallery??q.underside
   const toll=q.line<0
   for(const {u,v,foot,r,cap} of posts){
     const top=toll?y-.96:y-2.48

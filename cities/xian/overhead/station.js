@@ -118,6 +118,20 @@ export function station(m,q){
   const accent=colors[q.line]
   galleries(m,q,accent)
   hall(m,q,accent)
+  if(q.gallery){
+    const h=q.gallery
+    m.slab(0,0,q.w,q.d,h,h+.52,0xc6c6bc,CAST)
+    for(const s of [-1,1]){
+      const x=s*(q.w/2-.162),z=s*q.d/2
+      m.slab(x,0,.29,q.d,h+.52,q.eave-.87,0x526c79,GLASS)
+      m.slab(x,0,.51,q.d,h,h+.61,shell)
+      m.slab(0,z,q.w+.16,.63,h,h+.77,shell)
+      m.slab(0,z,q.w+.12,.68,h+.09,h+.28,accent,EDGE)
+      if(m.detail)for(let i=-5;i<=5;i++){
+        m.slab(x,i*q.d/11,.38,.135,h+.53,q.eave-.84,0xa1a6a4)
+      }
+    }
+  }
   for(const s of [-1,1])fascia(m,q,s,accent)
   platforms(m,q,accent)
   shelter(m,q)
@@ -126,11 +140,11 @@ export function station(m,q){
     const x=(q.w/2+.118)*s,top=q.eave-1.37
     const floor=q.track
     for(const j of [-1,1]){
-      const v=(q.d/2-.476)*j
-      m.slab(x,v,.553,.956,floor-.28,top+.24,shell,METAL)
+      const v=(q.d/2-.314)*j
+      m.slab(x,v,.553,.678,floor-.28,top+.24,shell,METAL)
       if(m.detail){
-        m.slab(x,v,.634,.971,floor+1.01,floor+1.34,accent,EDGE)
-        m.beam([x,floor+3.51,v],[x,top+.35,v-j*min(1.43,q.d*.057)],.163,0xabb2ae)
+        m.slab(x,v,.634,.692,floor+1.01,floor+1.34,accent,EDGE)
+        m.beam([x,floor+3.51,v],[x,top+.35,v-j*min(q.line===10?.719:1.43,q.d*.057)],.163,0xabb2ae)
       }
     }
   }

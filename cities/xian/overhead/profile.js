@@ -27,7 +27,10 @@ function stoppingLevel(site,tracks,queue){
     }
   }
   const levels=stop.map(p=>p.y).sort((a,b)=>a-b)
-  site.datum=min(cap,levels[levels.length>>1])
+  // Either main at Qinhanxincheng is surveyed at grade. Raise the bed
+  // above the highest ground sample to keep both edges level and dry.
+  const level=site.id===70?levels.at(-1)+.21:levels[levels.length>>1]
+  site.datum=min(cap,level)
   for(const p of stop){
     p.stop=true
     p.cap=site.datum

@@ -1,7 +1,18 @@
+import {doors,lengths} from '../rolling/formation.js'
 import {legend} from './signs.js'
 import {CAST,FLOOR,LIGHT,DOORS,EDGE,METAL} from './finish.js'
 
-const {floor,min,max,round}=Math
+const {floor,min,max}=Math
+
+export function screenDoors(q){
+  const sizes=lengths(q.line),offsets=doors(q.line),openings=[]
+  let x=q.halt+sizes.reduce((a,b)=>a+b,0)*.5
+  for(let i=0;i<sizes.length;i++){
+    for(const h of offsets[i])openings.push(x-sizes[i]*.5+h)
+    x-=sizes[i]
+  }
+  return openings.sort((a,b)=>a-b)
+}
 
 function fence(m,q,p,s,accent){
   const {u,w,d,v}=p
@@ -16,13 +27,14 @@ function fence(m,q,p,s,accent){
   m.flat(u,z-s*.38,w-.39,.078,y+.015,0xecc32b,EDGE)
   m.slab(u,z-s*.89,w-.48,.39,q.eave-1.47,q.eave-1.18,0x878a80)
   m.slab(u,z-s*.89,w-.78,.195,q.eave-1.5,q.eave-1.462,0xf4e9ca,LIGHT)
-  const n=max(2,round(w/4.66))
+  const stops=screenDoors(q),n=stops.length
+  const jamb=q.line?.84:.93
   for(let i=0;i<=n;i++){
-    const x=u+w*(i/n-.5)
+    const x=i===0?u-w*.5+.105:i===n?u+w*.5-.105:.5*(stops[i-1]+stops[i])
     m.slab(x,z,.147,.216,y+.012,y+h+.115,0xc0bfaf)
     if(m.close&&i<n){
-      const mid=x+.5*w/n
-      for(const delta of [-.71,.71])m.slab(mid+delta,z,.047,.18,y+.17,y+h,0xa3a6a2)
+      const mid=stops[i]
+      for(const delta of [-jamb,jamb])m.slab(mid+delta,z,.047,.18,y+.17,y+h,0xa3a6a2)
       m.facing(mid,z+s*.083,.066,y+.28,y+h,s,0x444c4d)
       m.facing(mid,z+s*.114,.38,y+h+.01,y+h+.077,s,
         (n+i)%4?0x76d090:0xeaa049,LIGHT)

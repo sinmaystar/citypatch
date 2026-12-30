@@ -160,7 +160,7 @@ export function layoutSurface(bytes,description,extra,homes){
   gates(data)
   roundabout(data)
   alignTracks(data)
-  bridges(data)
+  const rails=bridges(data)
   data.junctions=junctions(data)
   data.openKerb=data.junctions.open
   data.crossings=crossingPlan(data)
@@ -179,7 +179,7 @@ export function layoutSurface(bytes,description,extra,homes){
   airfieldFixtures(data)
   installOverhead(data)
   boxes(data)
-  data.supports=supports(data)
+  data.supports=supports(data,rails)
   installMetro(data)
   passage.foundations()
   installCourtyards(data)

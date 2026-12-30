@@ -27,7 +27,7 @@ export class TrailSystem extends District{
       const margin=max(abs(v)-p.d*.5,abs(u)-p.w*.5)
       if(margin>9)continue
       const deck=p.y+p.rise*max(0,min(1,u/p.w+.5))
-      if(p.style==='ridge'){
+      if(p.style==='ridge'||p.style==='track'){
         const lip=deck-.78
         fill=max(fill,blend(lip-1.43*max(0,margin),y,margin/6))
         grade=min(grade,blend(lip+.43*max(0,margin-1.54),y,(margin-2)/6))
@@ -44,10 +44,10 @@ export class TrailSystem extends District{
       const w=hypot(b[0]-a[0],b[1]-a[1]),rise=b[2]-a[2]
       const n=b[3]??(abs(rise)>.24?round(abs(rise)/.176):0)
       const run=this.add(n?'stair':'deck',(a[0]+b[0])*.5,(a[1]+b[1])*.5,
-        {angle,w,d,start,end,y:a[2],c:cos(angle),s:sin(angle),rise,n,style,guard})
+        {angle,w,d,start,end,y:a[2],c:cos(angle),s:sin(angle),rise,n,style,guard:b[4]??guard})
       if(style==='ridge'){
-        run.afterTurn=i>1&&runs.at(-1).w>.78
-        run.last=i===points.length-1
+        run.afterTurn=i>1&&runs.at(-1).guard&&runs.at(-1).w>.78
+        run.last=i===points.length-1||points[i+1][4]===0
       }
       this.register(run)
       if(!rise&&spacing&&w>=7){
@@ -75,7 +75,7 @@ export class TrailSystem extends District{
       wall.roofY=lift?(x,z)=>at(x,z)+lift:at
       // A projecting toe on the upper landing can otherwise stop a
       // hiker two treads early. Guard rails still use the full radius.
-      if(style==='ridge'&&!lift)wall.roofY=(x,z)=>contains(wall,x,z)?at(x,z):-Infinity
+      if((style==='ridge'||style==='track')&&!lift)wall.roofY=(x,z)=>contains(wall,x,z)?at(x,z):-Infinity
       wall.noLens=lift>0||n>0
       wall.platform=!lift
       return wall

@@ -18,7 +18,7 @@ function point(run,t,v,h){
 // A transverse riser meets the last tread exactly even at a bend. The
 // side walls use world height in their stone coursing so they don't tilt.
 function stairs(f,run,base){
-  const {d,w,rise,style}=run,b=d*.5,ridge=style==='ridge'
+  const {d,w,rise,style}=run,b=d*.5,ridge=style==='ridge'||style==='track'
   const count=f.level>0?run.n:0,n=count||1
   for(let i=0;i<n;i++){
     const a=i/n,c=(i+1)/n,y=rise*a,end=rise*c,h=count?y:end
@@ -48,7 +48,7 @@ function stairs(f,run,base){
 }
 
 function deck(f,run,base,wood){
-  const {d,w,style}=run,b=d*.5,pontoon=style==='pontoon',ridge=style==='ridge'
+  const {d,w,style}=run,b=d*.5,pontoon=style==='pontoon',ridge=style==='ridge'||style==='track'
   const h=pontoon?-.47:wood?-.27:base
   const p=point(run,0,b,0),q=point(run,1,b,0),r=point(run,1,-b,0),s=point(run,0,-b,0)
   f.quad(ridge?M.stair:wood?M.slats:M.flags,p,q,r,s,

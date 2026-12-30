@@ -13,11 +13,11 @@ export function shoulder(x,z,y){
 
 // Leave the turns level. A run starts beyond both mitred sides, even
 // at the tight hairpins where the inside landing nearly disappears.
-function flights(path,width,limit){
+function flights(path,width,limit,approach,junctions){
   const landings=path.map((a,i)=>{
-    if(!i||i===path.length-1)return 1.78
+    if(!i||i===path.length-1)return approach
     const turn=angle(a,path[i+1])-angle(path[i-1],a)
-    return .094+width*.5*abs(tan(turn*.5))
+    return max(junctions.includes(a)?1.28:0,.094+width*.5*abs(tan(turn*.5)))
   })
   return path.slice(1).map((b,i)=>{
     const a=path[i],d=length(a,b)
@@ -54,12 +54,12 @@ function profile(legs,h){
 
 // The summit boards give totals, not individual riser positions.
 // Apportion treads by vertical gain while keeping the flat passages.
-function treads(legs,heights,total){
+function treads(legs,heights,total,threshold){
   let height=0
   for(const [i,p] of legs.entries()){
     p.dy=heights[i+1]-heights[i]
     const rise=abs(p.dy)
-    p.climb=rise>.178&&rise>.107*p.run?rise:0
+    p.climb=rise>.178&&rise>threshold*p.run?rise:0
     height+=p.climb
   }
   const wanted=total||round(height/.167)
@@ -82,19 +82,31 @@ function treads(legs,heights,total){
   }
 }
 
-function climb(area,path,start,end,total=0,limit=.717,width=1.72){
-  const legs=flights(path,width,limit)
+function climb(area,path,start,end,options={}){
+  const {total=0,limit=.717,width=1.57,rails=false,junctions=[]}=options
+  const legs=flights(path,width,limit,rails?1.78:.36,junctions)
   const raw=path.map(([x,z])=>shoulder(x,z,area.data.grade(x,z))+.41)
-  raw[0]=start
-  raw[raw.length-1]=end
+  raw[0]=start??raw[0]
+  raw[raw.length-1]=end??raw.at(-1)
   const h=profile(legs,raw)
-  treads(legs,h,total)
+  // A new branch meets the previous route at its *fitted* elevation.
+  // Preserve that joint even if the DEM curves through the landing.
+  for(const dir of [1,-1]){
+    const k=dir===1?0:legs.length
+    h[k]=raw[k]
+    for(let i=k+dir;i>=0&&i<=legs.length;i+=dir){
+      const cap=legs[min(i,i-dir)].cap
+      h[i]=min(h[i-dir]+cap,max(h[i-dir]-cap,h[i]))
+    }
+  }
+  treads(legs,h,total,rails?.107:.205)
   const line=[[...path[0],h[0]]]
   for(const [i,p] of legs.entries()){
     const {a,b,d,low,high,stops,run,dy,n}=p
-    const push=(u,y,count=0)=>line.push([a[0]+(b[0]-a[0])*u/d,a[1]+(b[1]-a[1])*u/d,y,count])
+    const entry=i===0||junctions.includes(a),exit=i===legs.length-1||junctions.includes(b)
+    const push=(u,y,count=0,open=false)=>line.push([a[0]+(b[0]-a[0])*u/d,a[1]+(b[1]-a[1])*u/d,y,count,open?0:undefined])
     if(abs(dy)>.0001){
-      push(low,h[i])
+      push(low,h[i],0,entry)
       let tread=0
       for(let j=1;j<=stops+1;j++){
         const along=j/(stops+1),at=low+run*along+(j-1)*.94
@@ -104,12 +116,9 @@ function climb(area,path,start,end,total=0,limit=.717,width=1.72){
         tread=next
       }
     }
-    line.push([...b,h[i+1],0])
+    line.push([...b,h[i+1],0,exit||entry&&abs(dy)<=.0001?0:undefined])
   }
-  // Keep the flat approaches open where the next trail crosses.
-  area.path(line.slice(0,2),width,'ridge')
-  area.path(line.slice(1,-1),width,'ridge',2)
-  area.path(line.slice(-2),width,'ridge')
+  area.path(line,width,rails?'ridge':'track',rails?2:0)
   return h
 }
 
@@ -124,13 +133,61 @@ function summit(area){
   area.block(sign,.07,.03,1.04,.143,2.81)
 }
 
+// A mapped path ends on the road centreline. Stop the paving at the
+// kerb, at the actual local elevation there, and leave the lane clear.
+function kerb(area,path,i){
+  const [x,z]=path[i],[a,b]=path[i===0?1:i-1]
+  const {data}=area
+  let lo=0,hi=1
+  for(let n=0;n<14;n++){
+    const t=(lo+hi)*.5
+    const road=data.road(x+t*(a-x),z+t*(b-z),8)
+    if(road&&road.d<road.f.h*.5+.12)lo=t
+    else hi=t
+  }
+  const u=x+(a-x)*lo,v=z+(b-z)*lo
+  path[i]=[u,v]
+  return data.roadY(data.road(u,v,8).f,u,v)+.062
+}
+
+function junction(path,[x,z]){
+  return path.findIndex(([a,b])=>a===x&&b===z)
+}
+
+function branches(area,take,foot,head,damToe){
+  const route=(...parts)=>parts.flatMap((p,i)=>take(...p).slice(i?1:0))
+  // The loop at the foot of the eastern descent (408666177) reaches
+  // the service road via 835713683. The longer trail (835720712)
+  // returns around the landslide deposits to the northern hairpin.
+  const loop=take(5774.875,30964.875),east=take(5833.25,30971.75)
+  const h=climb(area,loop,foot,foot)
+  const ridge=route([5910.75,30975.75],[5923.875,30647.875],[5717,30666.25])
+  const k=junction(east,ridge[0])
+  const spur=climb(area,east,h[junction(loop,east[0])],kerb(area,east,east.length-1),{width:2.06})
+  climb(area,ridge,spur[k],kerb(area,ridge,ridge.length-1))
+
+  // Eighteen Coils (408666158) and the path through the gully
+  // (835713676) join twice with the paths below Bishan Dam.
+  const coils=route([6091,30252.5],[5910.125,30216],[5831.625,30005])
+  const gully=route([5828.125,30558],[5804.125,30251.875])
+  const lower=take(5571.25,29812.875),toe=take(5550.75,29787.625)
+  const bottom=junction(coils,lower[0]),turn=junction(coils,gully.at(-1))
+  const level=climb(area,coils,kerb(area,coils,0),undefined,{width:1.93})
+  climb(area,gully,kerb(area,gully,0),level[turn])
+  const valley=climb(area,lower,level[bottom],kerb(area,lower,lower.length-1),{width:2.12})
+  climb(area,toe,valley[junction(lower,toe[0])],damToe,{width:1.9})
+  // The lower bypass (408666166) passes under the face of the dam.
+  const direct=take(5482.625,29792.5,2)
+  climb(area,direct,damToe,head,{width:1.92})
+}
+
 export function climbs(area){
   const {data}=area,claimed=new Set()
   // Rejoin the split OSM steps in order. Keep the original data.ways for
   // names and inspection, but replace their plain ribbons in the street bins.
-  function take(x,z){
+  function take(x,z,length){
     const bucket=data.lines.get(key(floor(x/64),floor(z/64)))
-    const f=bucket.find(q=>q.type===20&&q.pts[0]===x&&q.pts[1]===z)
+    const f=bucket.find(q=>q.type===20&&q.pts[0]===x&&q.pts[1]===z&&(!length||q.pts.length===length*2))
     claimed.add(f)
     const p=[]
     for(let i=0;i<f.pts.length;i+=2)p.push([f.pts[i],f.pts[i+1]])
@@ -140,11 +197,17 @@ export function climbs(area){
   for(const start of [[5540.75,30147.75],[5571.75,30390.5],[5505,30751.875],[5490.875,31010.625]]){
     spine.push(...take(...start).slice(1))
   }
-  const peak=take(5486.5,30811.75)
-  const fork=spine.findIndex(([x,z])=>x===peak[0][0]&&z===peak[0][1])
+  const peak=take(5486.5,30811.75),fork=junction(spine,peak[0])
   const crest=1412.91,head=937.36,foot=1199.18
-  climb(area,spine.slice(0,fork+1),head,crest,3333-7)
-  climb(area,spine.slice(fork),crest,foot,1088-7,.81)
+  const lookout=take(5644.5,30296.5),ledge=take(5495.25,30802.5)
+  const i=junction(spine,lookout[0]),j=junction(spine,ledge[0])
+  const main={rails:true,width:1.72}
+  const climbY=climb(area,spine.slice(0,fork+1),head,crest,
+    {...main,total:3333-7,junctions:[spine[i],spine[j]]})
+  climb(area,spine.slice(fork),crest,foot,{...main,total:1088-7,limit:.81})
+  const side=climb(area,lookout,climbY[i])
+  climb(area,take(5661.75,30277.625),undefined,side[3])
+  climb(area,ledge,climbY[j],climbY[j])
   const dam=area.data.shore.level(5400,29855)+1.43
   area.path([[5535.09,29862.36,dam],[5541.78,29854.91,head]],2.24,'ridge',2)
   area.path([[5541.3,29853.25,head],[5545.2,29853.25,head]],3.36,'ridge')
@@ -156,6 +219,7 @@ export function climbs(area){
   // by high canopy between the platform and the fall of the ridge.
   area.plot({x:5503,z:30815,angle:-.14},58,46)
   summit(area)
+  branches(area,take,foot,head,data.shore.height(5482.625,29792.5)+.94)
   for(const f of claimed){
     for(let i=floor((f.left-3)/64);i<=floor((f.right+3)/64);i++){
       for(let j=floor((f.top-3)/64);j<=floor((f.bottom+3)/64);j++){

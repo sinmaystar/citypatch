@@ -40,9 +40,13 @@ export function lowBeams(stage,map,capacity){
           s=.45*exp(-d*28.)+.13*exp(-d*5.);
         }else{
           float depth=beam.y;
-          float r=(abs(beam.x)-beam.z)/(.36+.15*depth);
+          float width=.337+.139*depth;
+          float r=(abs(beam.x)-beam.z)/width;
           float focus=exp(-r*r)*smoothstep(.08,2.6,depth);
-          s=focus*.211*(1.-smoothstep(3.3,12.,depth));
+          // Widening cones share the same light. Let a stopped queue
+          // retain the darker asphalt between adjacent pairs of lamps.
+          float spread=.91/(.51+width);
+          s=focus*spread*.107*(1.-smoothstep(3.3,12.,depth));
         }
         gl_FragColor=vec4(vec3(.83,.938,1.),s*strength*reach);
       }

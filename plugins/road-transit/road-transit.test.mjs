@@ -299,6 +299,31 @@ test('a car already ahead of a ring taxi clears the merge without reversing into
   assert(lead.p.x>taxi.p.x&&taxi.p.x>10)
 })
 
+test('zoom and distance choose body detail without toggling at the same boundary',async()=>{
+  const {PerspectiveCamera}=await import('three')
+  const {fleetView}=await import('./models/visibility.js')
+  const view=fleetView(),camera=new PerspectiveCamera(66,16/9,.05,512)
+  const ctx={camera:{view:camera},stage:{resolution:{width:960,height:540},quality:true},available:true}
+  const v=vehicle(1,()=>.32)
+  v.p.x=v.p.y=0
+  const sample=z=>{
+    v.p.z=-z
+    return view.level(v,z*z)
+  }
+  view.begin(ctx,{},null,0)
+  assert.equal(sample(10),2)
+  assert.equal(sample(12),2)
+  assert.equal(sample(13),1)
+  assert.equal(sample(12),1)
+  assert.equal(sample(51),0)
+  camera.zoom=2
+  camera.updateProjectionMatrix()
+  view.begin(ctx,{},null,0)
+  assert.equal(sample(51),1)
+  assert.equal(sample(18),2)
+  assert.equal(sample(-11),1)
+})
+
 test('culling keeps the coach, near shadows and driving mirrors while reducing distant detail',async()=>{
   const {PerspectiveCamera}=await import('three')
   const {fleetView}=await import('./models/visibility.js')

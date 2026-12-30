@@ -2,6 +2,10 @@
 
 [The city survey](../sources/README.md) supplies land use, roads, water, walls and terrain. The regional extract dated 19 December 2026 is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The land cover and summer colours contain modified Copernicus Sentinel data 2025. Individual tree heights, ages, spacing and species are estimates. Coordinates below are metres east (X) and south (Z) of the city origin.
 
+## Street trees
+
+Roadside rows carry weathered lime wash on roughly the lowest 1.2 m of the trunk. It brightens towards winter with the game calendar. The height and renewal cycle are estimates. Trees in parks and forests keep exposed bark.
+
 ## Forest and park
 
 At [Tianchi](../cuihua/README.md#ground-photographs), compare the broken line of the ridge, shaded shoreline and patches of sun on the crowns in photographs 4 and 10. The 32 m summer land cover helps distinguish continuous woods, clearings and rock. The model uses mixed broad crowns and pines, with more conifers at altitude. The choice of forms draws on [Qinling forest stands](https://doi.org/10.5846/stxb201509151898). Higher ground greens later and loses leaves earlier, following [the regional spring and autumn trends](https://github.com/DreamBlooms/ChinaXiv-201601-to-202209/blob/b13a740d2705c884af43414b8399202fbc996858/md/ChinaXiv-202108.00076V1.md). Exact thresholds and proportions are artistic choices.

@@ -88,7 +88,11 @@ const matrix=new T.Matrix4(),scale=new T.Vector3(),color=new T.Color()
 function put(mesh,{p,tint,angle,width}){
   matrix.makeRotationY(angle).scale(scale.set(width,p.h*.1,width)).setPosition(p.x,p.y,p.z)
   mesh.setMatrixAt(mesh.count,matrix)
-  mesh.setColorAt(mesh.count,color.setRGB(...tint))
+  // Tint is positive. The sign distinguishes avenue trunks in the
+  // colour pass without another instance buffer for every species.
+  color.setRGB(...tint)
+  if(p.origin==='avenue')color.g=-color.g
+  mesh.setColorAt(mesh.count,color)
   mesh.count++
 }
 

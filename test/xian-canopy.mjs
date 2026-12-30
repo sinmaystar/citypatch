@@ -193,6 +193,31 @@ async function inspect(){
   for(const d of [35,39,44,95,116,137])frame('range'+d,d)
   load([plant('scholar')],1)
   frame('distant',137)
+  // Hold the species, seed, light and month fixed. Street lime wash
+  // should brighten the base without changing the leaves or upper bark.
+  // The 12 m view starts 1 m below the root. Check up to 1.5 m of trunk.
+  const wash=[],limit=size*4*Math.ceil(size*2.5/12)
+  for(const month of [7,1]){
+    const season=month===1?'jan':'jul'
+    globalThis.canopy.growthPhase(uniforms.xaSeason.value,month)
+    uniforms.xaMonth.value=month
+    const p=plant('ginkgo')
+    for(const d of [17,60]){
+      load([p])
+      const plain=frame('grove-'+season+'-'+d,d)
+      load([{...p,origin:'avenue'}])
+      const avenue=frame('avenue-'+season+'-'+d,d)
+      let lower=0,upper=0
+      for(let i=0;i<plain.length;i+=4){
+        if(i<limit)lower+=avenue[i+1]-plain[i+1]
+        else for(let j=i;j<i+4;j++)upper+=Math.abs(avenue[j]-plain[j])
+      }
+      wash.push({d,month,lower,upper})
+    }
+  }
+  uniforms.xaMonth.value=7
+  uniforms.xaSeason.value.set(0,0,0)
+
   // An oblique bank over the river and a near-vertical view of the same
   // grove must still show foliage when the terrain stream changes modes.
   const altitude={value:0},overhead=[]
@@ -462,7 +487,7 @@ async function inspect(){
     small[kind]=brightness(85)/middle
   }
   photo.dispose()
-  return {images,coverage,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,wash,coverage,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -477,6 +502,11 @@ try{
     writeFileSync(folder+name+'.png',Buffer.from(url.split(',')[1],'base64'))
   writeFileSync(folder+'result.json',JSON.stringify({...result,errors,browser:browser.version()},null,2))
   assert.deepEqual(errors,[])
+  for(const d of [17,60]){
+    const [summer,winter]=result.wash.filter(p=>p.d===d)
+    assert.ok(summer.lower>1000&&winter.lower>summer.lower,'Street trunks lost their seasonal lime wash')
+    assert.ok(!summer.upper&&!winter.upper,'Lime wash changed a branch or leaf')
+  }
   assert.equal(result.error,0)
   const {shaded,one,both,turnAround,rebuilt}=result.cull
   assert.ok(shaded>500,'A tree behind the camera failed to cast a shadow ahead')

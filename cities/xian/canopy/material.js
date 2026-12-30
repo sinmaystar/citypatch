@@ -73,7 +73,13 @@ const vertex=shadow=>/* glsl */`
   }
   transformed.x+=wind;transformed.z+=.52*wind;
   transformed.y+=flutter*.37*sin(skyTime*4.12-phase*7.73+position.y);
-  blade=vec3(growth.x*(1.+.41*twig),growth.z,position.y);
+  blade=vec4(growth.x*(1.+.41*twig),growth.z,position.y,2.);
+  ${shadow?'':`
+    if(vColor.g<0.){
+      vColor.g=-vColor.g;
+      blade.w=position.y*instanceMatrix[1].y+.09*sin(seed);
+    }
+  `}
 `
 
 const map=/* glsl */`
@@ -139,6 +145,16 @@ const map=/* glsl */`
       float mint=smoothstep(.607,.67,crust+.19*grit);
       bark=mix(bark,vec3(.28,.31,.226),.36*mint);
     }
+    // Road crews renew the lime wash in the cold season. A summer
+    // residue remains on the lower bark. Heights are in world metres.
+    if(blade.w<1.5){
+      float fresh=smoothstep(.04,.71,xaSeason.y+.45*xaSeason.x);
+      float edge=1.-smoothstep(1.19,1.24,blade.w+.17*crust-.09*relief);
+      float wear=smoothstep(.07,.36,relief+.24*crust);
+      float coat=mix(.13+.63*wear,.91,fresh)*edge;
+      vec3 chalk=vec3(.82,.811,.742)*(.43+.79*relief+.35*crust);
+      bark=mix(bark,chalk,coat);
+    }
     diffuseColor.rgb*=bark*(1.-sgWet*(.44-.4*relief));
   }
   diffuseColor.rgb*=blade.x;
@@ -203,7 +219,7 @@ export function materials(u,eye,ranges,near){
     target.customProgramCacheKey=()=>shadow?'xian-tree-shadow':'xian-tree'
     target.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{xaRaster:{value:720},xaMonth:{value:7}},u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
-      const shared='varying vec3 blade; varying vec2 band;\n'
+      const shared='varying vec4 blade; varying vec2 band;\n'
       s.vertexShader=shared+leafYear+orchardYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex(shadow))
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`

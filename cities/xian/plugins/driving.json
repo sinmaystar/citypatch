@@ -1,7 +1,13 @@
 {
   "enabled": true,
   "priority": -2,
-  "config": {"platePrefix": "XA"},
+  "config": {
+    "platePrefix": "XA",
+    "fleet": [
+      "ioniq5", "altis", "camry", "civic", "mazda3", "bmw3", "e200", "fit",
+      "golf", "rav4", "cx5", "model3", "seal", "dolphin", "atto3", "alphard"
+    ]
+  },
   "vehicles": [
     {"id": 2, "kind": "car", "fleet": "ioniq5", "x": -80.8, "z": 138.5, "yaw": 3.13},
     {"id": 6, "kind": "car", "fleet": "ioniq5", "x": -7068.85, "z": 13514.28, "yaw": 0}

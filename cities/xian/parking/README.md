@@ -1,0 +1,52 @@
+# Surface parking in Xi’an
+
+The parking map uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+under the ODbL. See the [survey notes](../sources/README.md) and
+[checksums](../geo/inputs.json) for both extracts. Geometry is in city metres.
+Keep the source way IDs when regenerating.
+
+## What the rows mean
+
+The December 2026 extracts give a few individual spaces and many lot outlines.
+The generation pass accepts 636 OSM ways. The Guodu entrance adds one more
+way at runtime. Some ways belong to the same car park.
+
+| Method | Evidence | Usable game positions in the first fit |
+| --- | --- | ---: |
+| 0 | Individual space, trimmed inside its boundary if the road is wider in the game | 13 |
+| 1 | Estimated rows alongside mapped parking aisles | 5,386 |
+| 2 | Estimated rows on the dominant axis of a mapped lot | 120,354 |
+| 3 | Subdivision of a long mapped parking strip | 408 |
+| 4 | Existing Guodu forecourt paint, fitted separately to a photograph | 50 |
+
+These counts describe potential positions. Most have no surveyed bay or
+reliable capacity tag. They cannot establish the real number of spaces, the
+position of a particular car or legal access. The generator skips covered,
+underground and explicitly restricted lots. It never moves a road or building
+to fit a vehicle. Gaps include entrances, unmodelled lots, uneven ground,
+conflicts with other mapped features and clearance for gameplay sites.
+Road access to every interior row has not been traced.
+
+## Rebuilding
+
+Use the survey Python environment and the two PBFs in the same directory.
+Rebuild infill first. From the repository root, with DATA set to that directory,
+run
+
+```sh
+python3 cities/xian/geo/parking.py "$DATA"
+node cities/xian/geo/parking.mjs "$DATA" --check
+node test/xian-parking.mjs
+```
+
+Omit `--check` to replace `rows.json` and then run the check again. The first
+pass fits candidate rows inside the polygons. The second checks the assembled
+city and clips rows at walls, reservations, roads, water, slopes and other
+spaces. It honours numeric capacity limits.
+
+Each record starts with the OSM way ID and method, followed by rows. A row
+stores the first centre in millimetres east and south, yaw in microradians,
+count, and optional width and depth in millimetres. Defaults are 2640 and 5320.
+A 6.04 m drive aisle separates estimated facing rows. Row transforms generate
+the paint, parked vehicles and borrowing positions. The driving plugin loads a
+local sample. The cars, occupancy and registration numbers are fictional.

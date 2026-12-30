@@ -1,0 +1,30 @@
+// Compile only after the registered infill, bridges, designed districts and
+// street approaches are up to date. No parking plans are used as inputs.
+import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {gunzipSync} from 'node:zlib'
+import {layoutSurface} from '../layout.js'
+import {entrances} from '../streets/verge.js'
+import {fit} from '../parking/fit.js'
+import map from '../map.json' with {type:'json'}
+import survey from '../survey.json' with {type:'json'}
+
+const {argv}=process
+const candidates=JSON.parse(readFileSync(join(argv[2],'parking-candidates.json')))
+const bytes=file=>gunzipSync(readFileSync(new URL(file,import.meta.url)))
+const layout=layoutSurface(bytes('../survey.bin.gz'),survey,bytes('region.gz'),bytes('infill.gz'))
+const {data}=layout
+const sites=[...data.metro.gates,...map.courts]
+const plans=new URL('../plugins/',import.meta.url)
+for(const name of readdirSync(plans).sort()){
+  if(!name.endsWith('.json'))continue
+  const plan=JSON.parse(readFileSync(new URL(name,plans)))
+  sites.push(...plan.vehicles??[],...plan.sites??[])
+}
+const {lots,summary}=fit(data,candidates,entrances(data,map,sites))
+const file=new URL('../parking/rows.json',import.meta.url)
+const encoded='[\n'+lots.map(v=>JSON.stringify(v)).join(',\n')+'\n]\n'
+if(argv.includes('--check')){
+  if(readFileSync(file,'utf8')!==encoded)throw Error('Parking rows have changed')
+}else writeFileSync(file,encoded)
+console.log({lots:lots.length,bytes:encoded.length,...summary})

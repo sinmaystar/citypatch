@@ -23,6 +23,7 @@ import {streetPlan} from './streets/fixtures.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
+import {parkingAreas,lift as lotPaving} from './parking/layout.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
 import {installCourtyards} from './courtyards/layout.js'
 import {installKerbside} from './kerbside/layout.js'
@@ -120,6 +121,10 @@ class Xian extends Survey{
   surface(x,z,upTo=Infinity){
     let y=super.surface(x,z,upTo)
     if(x>=-159&&x<=33&&z>=-96&&z<=91)y=Math.max(y,plaza(x,z,this.land(x,z)))
+    if(this.parking?.at(x,z)){
+      const pad=this.land(x,z)+lotPaving
+      if(pad<=upTo)y=Math.max(y,pad)
+    }
     if(this.avenue)y=this.avenue.surface(x,z,y,upTo)
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
@@ -197,6 +202,7 @@ export function layoutSurface(bytes,description,extra,homes){
   surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)||data.platforms.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
+    data.parking??=parkingAreas(data)
     const space=districtSpace(plan,data,surface)
     data.streetVehicles=()=>space.vehicles
     data.life.fixturesAt=space.cells.get.bind(space.cells)

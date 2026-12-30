@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {finish} from '../../src/models/vehicles/fleet/finish.js'
 
-export function parkedModels(stage,{lighting,signs,geometry:{roadCar}}){
+export function parkedModels(stage,{lighting,signs,registration,geometry:{roadCar}}){
   const batches=new Map()
   const material=finish(lighting,signs)
   const rotation=new T.Euler(0,0,0,'YXZ'),matrix=new T.Matrix4()
@@ -42,7 +42,7 @@ export function parkedModels(stage,{lighting,signs,geometry:{roadCar}}){
       const {paint,drive,fleet}=mesh.geometry.attributes
       paint.setXYZW(i,car.paint.r,car.paint.g,car.paint.b,1)
       drive.setXYZW(i,0,0,-1,0)
-      fleet.setXY(i,car.seed%11,0)
+      fleet.setXY(i,registration?registration(car.spec,car.seed):car.seed%11,0)
       matrix.makeRotationFromEuler(rotation.set(car.pitch,-car.yaw,car.roll,'YXZ'))
       matrix.setPosition(car.p)
       mesh.setMatrixAt(i,matrix)

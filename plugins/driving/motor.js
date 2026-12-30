@@ -34,7 +34,7 @@ function part(root,g,material,shadow=true){
  root.add(m)
  return m
 }
-export function makeMotor(id,colour,{lighting,signs,cityName,geometry:{roadCar,cabin}}){
+export function makeMotor(id,colour,{lighting,signs,cityName,registration,geometry:{roadCar,cabin}}){
  const spec=carSpec(id),outer=roadCar(id,2)
  const root=new T.Group(),seat=new T.Group(),frame=new T.Group(),lod=new T.LOD()
  root.name=spec.title;seat.name='Right-hand drive'
@@ -45,7 +45,7 @@ export function makeMotor(id,colour,{lighting,signs,cityName,geometry:{roadCar,c
  const state={...wiperRig(spec),
    rearFeed:uniform(null),mirrorLive:uniform(0),reverseLens:uniform(new T.Vector4(spec.width*.5,spec.tailY+.077,spec.wheelbase,spec.length*.5+.067-spec.rearZ)),reverseMode:uniform(0),dashboard:uniform(dial.texture),drive:uniform(drive),
    paint:uniform(new T.Vector4()),springLoad:uniform(new T.Vector4(0,0,0,0)),
-   fleet:uniform(new T.Vector2(garage.indexOf(spec)%11,0)),steering:uniform(new T.Vector2(sin(spec.wheelTilt),cos(spec.wheelTilt))),
+   fleet:uniform(new T.Vector2(registration?registration(spec,garage.indexOf(spec)):garage.indexOf(spec)%11,0)),steering:uniform(new T.Vector2(sin(spec.wheelTilt),cos(spec.wheelTilt))),
    axleSpan:uniform(spec.wheelbase),wheelTurn:uniform(0),driverEye:uniform(0),hinge:uniform(hinge)
  }
  const solid=finish(lighting,signs,state),glass=finish(lighting,signs,state,true)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {drawBays} from '../parking/paving.js'
 import {Wires} from '../stations/contact.js'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
@@ -142,6 +143,7 @@ export function drawPaving(root,data,tile,level,u){
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }
+  drawBays(data,tile,level,k.bed)
   drawDividers(root,data,tile,level,u,k)
   k.bed.draw(root,u)
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))

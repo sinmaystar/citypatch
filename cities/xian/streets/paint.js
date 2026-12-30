@@ -29,7 +29,10 @@ export const asphaltGrain=`
 export const surfacePaint=`
  ${asphaltGrain}
  diffuseColor.rgb*=bitumen;
- float width=run.z,lanes=max(1.,abs(run.w));
+ // Off-street rows share the graded asphalt. Their side stripes and
+ // rear line use the same antialiasing, wear and wet-light response.
+ bool bay=run.w< -90.;
+ float width=run.z,lanes=bay?1.:max(1.,abs(run.w));
  float scale=width/lanes,across=run.x,dist=run.y;
  float field=across+.5*width;
  float edge=.5*width-abs(across);
@@ -54,6 +57,13 @@ export const surfacePaint=`
  if(run.w>0.&&clearPaint.w<lanes)white*=step(width-scale*clearPaint.w+.53,field);
  if(run.w>10.5){
    white=max(xaLine(edge-.72,.17),xaLine(across,.365)*step(17.,mod(dist,43.)));
+   median=0.;
+ }
+ if(bay){
+   float tail=xaLine(dist-.082,.056);
+   float bars=xaLine(edge-.058,.052);
+   float ends=(1.-smoothstep(.05,.164,abs(dist-.31)))*(1.-smoothstep(.35,.46,edge));
+   white=max(max(bars,tail),ends);
    median=0.;
  }
  float paint=max(white,median)*fade*step(.1,abs(run.w));

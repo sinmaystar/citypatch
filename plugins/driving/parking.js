@@ -42,6 +42,9 @@ function carFor(terrain,b,fleet,compact){
  const front=(hash(seed+8)%200-100)*min(.00139,max(.00018,(b.length-spec.length)*.003))
  const x=b.x+side*cos(yaw)+front*sin(yaw),z=b.z+side*sin(yaw)-front*cos(yaw)
  const pose=b.fixed?{y:b.y,pitch:0,roll:0}:parkedPose(terrain,x,z,yaw,spec)
+ // Regional courts can sit above the bare elevation raster. Preserve
+ // the four contact samples when applying the surveyed surface rise.
+ if(!b.fixed&&b.pavement)pose.y+=b.pavement
  const colour=b.paint??(seed%7<2||b.fixed?spec.paint:colours[hash(seed+3)%colours.length])
  return {slot:b,seed,spec,p:new T.Vector3(x,pose.y,z),yaw,pitch:pose.pitch,roll:pose.roll,kind:'car',paint:new T.Color(colour),parked:true}
 }

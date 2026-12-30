@@ -36,6 +36,7 @@
     "test/xian-quarter.mjs": {},
     "test/xian-guangji.mjs": {},
     "test/xian-guodu.mjs": {},
+    "test/xian-parking.mjs": {"plugins": ["driving"]},
     "test/xian-west.mjs": {
       "plugins": [
         "road-transit"

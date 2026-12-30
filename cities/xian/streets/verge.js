@@ -31,7 +31,7 @@ export function entrances(data,map,approaches){
   return function inUse(x,z){
     const areas=keep.get(bin(x,z))
     if(areas)for(const a of areas)if((x-a.x)**2+(z-a.z)**2<a.r)return true
-    return !!data.crossings?.at(x,z)
+    return !!(data.crossings?.at(x,z)||data.parking?.at(x,z,.656))
   }
 }
 

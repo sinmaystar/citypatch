@@ -12,6 +12,10 @@ function plates(prefix,registrations){
   c.textBaseline='middle'
   for(let row=9;row<31;row++){
     const y=sheet.height-64*(row+1)
+    if(registrations?.print){
+      registrations.print(c,(row-9)%11,y)
+      continue
+    }
     c.fillStyle=row<20?'#eeeede':'#ffca37'
     c.fillRect(0,y,384,64)
     c.fillStyle='#0d151a'
@@ -52,5 +56,6 @@ export function streetFinish(prefix,weather,registrations){
     wet.value=current.wet
     rain.value=current.rain
   }
-  return {lighting:{fragment,bind},signs:plates(prefix,registrations),update}
+  return {lighting:{fragment,bind},signs:plates(prefix,registrations),update,
+    registration:registrations?.number??((spec,serial)=>serial%11)}
 }

@@ -125,7 +125,7 @@ export function create(ctx,{fleet,geometry}){
         borrowed.push(car)
       }
       car.bay=parked.slot.key
-      car.model.userData.state.fleet.value.x=seed%11
+      car.model.userData.state.fleet.value.x=kit.registration(spec,seed)
       bays.refresh(true)
     }else if(!car||!cars.includes(car)||car.p.distanceTo(player)>(car===called?5.38:4.37))return false
     active=car

@@ -42,15 +42,46 @@ function sample(data,level,compact){
 }
 
 const towers=[estate(-4551,5080,71,78,true),estate(-1061,-9332,38.5,33,false),estate(-4556,5132,91,81,false)]
-for(const data of towers)for(const compact of [true,false]){
+const walkup=estate(3286,2755,30.4,18.9,false,14)
+for(const data of [...towers,walkup])for(const compact of [true,false]){
   const near=sample(data,2,compact)
-  assert.ok(new Set(near.map(p=>p[2])).size>=3,'Missing stair or balcony bays')
+  if(data!==walkup)assert.ok(new Set(near.map(p=>p[2])).size>=3,'Missing stair or balcony bays')
   for(const level of [1,0]){
     const distant=sample(data,level,compact)
     for(const [i,[u,v,...panels]] of near.entries()){
+      // Only the flat south wall of the walk-up keeps its full grid.
+      if(data===walkup&&i<near.length/2)continue
       const [a,b,...coat]=distant[i]
       assert.ok(Math.abs(a-u)<.002&&Math.abs(b-v)<.005,'Shifted window at level '+level)
       assert.deepEqual(coat,panels,'Changed apartment finish at level '+level)
+    }
+  }
+}
+
+function nearFlats(data,compact){
+  const root=new Group(),camera=new PerspectiveCamera()
+  drawBlocks(root,data,data,2,{compact:{value:compact}})
+  const {x,bottom}=data.buildings[0]
+  camera.position.set(x,412,bottom+2)
+  camera.updateMatrixWorld()
+  root.updateMatrixWorld()
+  root.traverse(o=>{if(o.isLOD)o.update(camera)})
+  root.updateMatrixWorld()
+  return root
+}
+
+for(const compact of [true,false]){
+  const data=estate(3285,2755,30.4,18.9,false,14)
+  const root=nearFlats(data,compact)
+  const {left,right,top,bottom}=data.buildings[0]
+  for(const side of [-1,1]){
+    const x=side>0?right:left
+    for(let z=top+1;z<bottom-1;z++){
+      for(let y=414;y<426;y+=.5){
+        const ray=new Raycaster(new Vector3(x+side*2,y,z),new Vector3(-side,0,0),0,2.05)
+        const wall=ray.intersectObject(root)[0]
+        assert.ok(wall&&wall.distance>1.8,'Found a gap or suspended awning on a blank end wall')
+      }
     }
   }
 }

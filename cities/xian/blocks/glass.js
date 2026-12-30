@@ -4,6 +4,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {atlas,BAY,varied,homes} from './atlas.js'
+import {openings} from './rooms.js'
 import {lettering,traditionalSlots} from './letters.js'
 
 export const FLAT_DECK=176,PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
@@ -87,12 +88,15 @@ const wall=`
     return reflection*vec3(.73,.88,.97)*(reflectance+.44*pow(1.-min(1.,cosine),4.));
   }
 `
+const frame=({x,y,w,h})=>`vec4(${x-5}.,${y-4}.,${x+w+5}.,${y+h+8}.)`
+
 const shading=`
   int code=int(xaCoat.w+.5);
   int clad=0;
   if(code>=48&&code<176){
     clad=(code-48)/16+1;
     code=(code-48)%16;
+    if(code==${BAY.timber})code=${BAY.plaster};
   }
   vec3 base=xaCoat.rgb;
   vec2 uv=xaUV.xy,dx=dFdx(uv),dy=dFdy(uv);
@@ -152,13 +156,18 @@ const shading=`
     float variation=sampleBay(id+vec2(17.126,20.785));
     float row=sampleBay(vec2(floor(uv.x*.045),id.y+8.4));
     float column=sampleBay(vec2(id.x,3.43));
+    if(code==${BAY.apartment}&&column<.21)code=${BAY.utility};
     float layer=code<${varied}?float(code*4)+floor(roll*4.):float(code+${3*varied});
     if(code>=${BAY.retail}&&code<${varied})layer=float(code*4)+mod(id.x,4.);
     layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
+    bool casement=code==${BAY.barred}||code==${BAY.lane};
+    if(casement&&id.y==0.)layer=float(code*8)+floor(roll*5.);
     if(code==${BAY.apartment}){
       layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }
-    vec4 paint=textureGrad(xaBays,vec3(uv.x,-uv.y,layer),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));
+    float flip=(casement||code==${BAY.loggia}||code==${BAY.enclosed})&&variation>.5?-1.:1.;
+    vec2 scale=vec2(flip,-1.);
+    vec4 paint=textureGrad(xaBays,vec3(uv*scale,layer),dx*scale,dy*scale);
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));
     float glass=paint.a;
     base=paint.rgb*mix(base,vec3(1.),glass*.58);
@@ -192,11 +201,33 @@ const shading=`
         float warm=sampleBay(id+vec2(1.49,32.3));
         vec3 tint=mix(vec3(.72,.84,1.),vec3(1.,.81,.62),warm);
         base=mix(base,paint.rgb*tint*(.72+variation*.46),glass*.83);
-        if(code==${BAY.barred})base*=mix(1.32,1.,glass);
-        if(code==${BAY.barred}||code==${BAY.lane}||code==${BAY.enclosed}){
-          float runoff=smoothstep(.023,.137,-mottling-.27*rock.b);
-          float damp=1.-smoothstep(.04,.26,fract(uv.y));
-          base*=1.-(1.-glass)*clear*(.136*runoff+.098*damp);
+        if(code==${BAY.apartment}||code==${BAY.loggia}){
+          vec2 q=fract(uv);
+          if(code==${BAY.loggia}||column>.56||abs(q.x-.5)<.36&&q.y>.21&&q.y<.88){
+            clad=0;
+            base=mix(base,paint.rgb,clear*(1.-glass)*.48);
+          }
+        }
+        if(casement||code==${BAY.utility}){
+          bool old=code==${BAY.barred};
+          vec4 frame=old?${frame(openings.barred)}:casement?${frame(openings.lane)}:${frame(openings.utility)};
+          vec2 q=vec2(fract(uv.x),1.-fract(uv.y))*256.;
+          bool sash=all(greaterThanEqual(q,frame.xy))&&all(lessThanEqual(q,frame.zw));
+          bool beam=old&&q.y>=229.&&q.y<249.;
+          if(old&&clad==0)clad=1;
+          if(sash||beam){
+            clad=0;
+            base=mix(base,paint.rgb*(beam?.74:.83),clear*(1.-glass));
+          }
+          if(casement){
+            float runoff=smoothstep(.023,.17,-mottling-.27*rock.b);
+            float stain=smoothstep(.021,.18,.55*rock.b-mottling);
+            float below=smoothstep(frame.w-3.,frame.w,q.y);
+            float drip=1.-smoothstep(.0,23.,abs(abs(q.x-128.)-(128.-frame.x)));
+            float damp=1.-smoothstep(0.,45.,q.y);
+            float age=.41+.59*column;
+            base*=1.-(1.-glass)*clear*age*(.15*runoff+stain*(.08+.225*damp+.42*below*drip));
+          }
         }
       }
       float litLevel=level*(.35+.81*roll)*sgNight;
@@ -216,7 +247,7 @@ const shading=`
       vec3 reflection=reflectedCity(ray,n,uv.y,office,roll,glass);
       vec3 filterColor=mix(vec3(1.),mix(vec3(.21),xaCoat.rgb,.79),office*.61);
       if(home){
-        float daylight=.68+.49*variation;
+        float daylight=code==${BAY.barred}?.16+.23*variation:.53+.68*variation;
         reflection*=vec3(.93,.93,.9)*daylight;
       }
       totalEmissiveRadiance+=filterColor*glass*reflection*(1.-shop*.21+.16*sgWet)*fade;

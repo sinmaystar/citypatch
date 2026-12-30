@@ -1,10 +1,10 @@
-import {clad} from './cladding.js'
+import {clad,solid} from './cladding.js'
 import {BAY} from './atlas.js'
 import {LAMP,PAINT} from './glass.js'
 import {point} from './mesh.js'
 import {fitHomes} from './fittings.js'
 import {seed} from './layout.js'
-import {frontage} from './bays.js'
+import {frontage,plainWalkup} from './bays.js'
 
 const {min,max,floor}=Math
 const frames=[0xb4aea0,0x746e64,0xa99d8d,0x797973,0xccbdac,0x858884,0x9c948c,0xb4aca2]
@@ -63,7 +63,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const estate=tower&&pick(estates,q)
   const trim=tower?estate[0]:pick(frames,q),baseColor=tower?estate[1]:pick(masonry,q)
   const roomColor=tower?estate[2]:brick?0xe8e4d9:q>.74?0xded9ce:col
-  const plain=brick?BAY.brick:BAY.plaster
+  const plain=brick?solid(m):BAY.plaster
   const service=!sunny&&!brick&&!tower&&m.r<.36
   const blank=w<2.14||end&&(w<4.6||!tower&&w<8.7||!tower&&m.r<.35)
   const wall=blank?plain:end||service?BAY.utility:brick?BAY.barred:tower?BAY.apartment:BAY.lane
@@ -98,24 +98,24 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     shell.panel(edge,0,w,continuous?bottom:first,start,0,clad(m,kind),baseColor,
       phase+n,podium,phase,continuous?(bottom-base)*podium/(start-base):1)
   }
+  const upper=end?(tower&&w>9&&n>=3?BAY.utility:plain):wall
   let stacks
   if(detail.close&&w>3.16){
     stacks=[]
     detail.local(edge.x+edge.c*w*.5,base,edge.z+edge.s*w*.5,fitHomes,
-      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane})
+      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane,upper})
   }
   if(count<=1)return
   const broad=n>2&&w>8.3
   const spine=end&&w>6.7&&(tower||m.r>.52)
   const cadence=tower?q>.42?3:4:lane?4:m.r>.29?3:4
   const face=tower?BAY.loggia:BAY.enclosed
-  const project=sunny&&!end&&(broad||tower&&w>3.22&&m.r<.66)
-  const normal=end?(tower&&w>9&&n>=3?BAY.utility:plain):wall
+  const project=sunny&&!end&&!plainWalkup(m)&&(broad||tower&&w>3.22&&m.r<.66)
   const depth=tower?.73+q*.35:lane?.56+m.r*.19:.75+m.r*.33
   let prev=0
   function fill(r){
     if(prev===r)return
-    shell.panel(edge,pitch*prev,pitch*r,start,top,0,clad(m,normal),col,phase+r,count,phase+prev,podium)
+    shell.panel(edge,pitch*prev,pitch*r,start,top,0,clad(m,upper),col,phase+r,count,phase+prev,podium)
   }
   for(let i=0;i<n;i++){
     const stair=doors.includes(i)||spine&&i===floor((n-1)*.5)

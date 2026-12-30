@@ -1,5 +1,5 @@
 import {chanbaSchool,schoolWall} from './chanba-school.js'
-import {housingColors,clad,facadeTone} from './cladding.js'
+import {housingColors,clad,facadeTone,solid} from './cladding.js'
 import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
@@ -8,7 +8,7 @@ import {glazing,LAMP,PAINT,TITLE} from './glass.js'
 import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
 import {localFittings} from './local.js'
-import {edgeOf} from './bays.js'
+import {edgeOf,plainWalkup} from './bays.js'
 import {arcade} from './arcades.js'
 import {residential} from './homes.js'
 import {roofs} from './roofs.js'
@@ -33,7 +33,7 @@ const styles={
   lane:   {wall:'lane',step:3.2,bay:3.37,colors:old},
   avenue: {wall:'avenue',step:3.5,bay:3.72,colors:porcelain},
   gallery:{wall:'campus',step:3.65,bay:4.54,colors:stone},
-  brick:  {wall:'barred',step:3.15,bay:3.47,colors:clay},
+  brick:  {wall:'barred',step:3.15,bay:3.38,colors:clay},
   slab:   {wall:'lane',step:3.12,bay:3.46,colors:porcelain},
   campus: {wall:'campus',step:3.58,bay:4.26,colors:stone},
   tower:  {wall:'apartment',step:3.05,bay:3.63,colors:apartment},
@@ -100,7 +100,7 @@ function facade(m,edge){
   const bays=max(1,round(w/type.bay))
   let wall=BAY[type.wall]
   if(style==='ruin')return {wall,bays}
-  if(w<1.51||end||m.height<2.53||style==='court'&&w<2.89)wall=style==='brick'||style==='court'?BAY.brick:BAY.plaster
+  if(w<1.51||end||m.height<2.53||style==='court'&&w<2.89)wall=style==='brick'?solid(m):style==='court'?BAY.brick:BAY.plaster
   else if(style==='office'){
     if(m.finish===3)wall=BAY.office
     else if(m.finish===4)wall=BAY.metal
@@ -115,7 +115,7 @@ function facade(m,edge){
   else if(style==='lane'&&r>.67)wall=BAY.barred
   else if(style==='mall')wall=r>.79?BAY.ribbon:r>.61?BAY.metal:r>.42?BAY.campus:BAY.hotel
   else if(style==='tower'&&c>.36&&m.group<.42)wall=BAY.loggia
-  else if(row&&style!=='tower'&&c>.57&&r<.46)wall=BAY.enclosed
+  else if(row&&style!=='tower'&&c>.57&&r<.46&&!plainWalkup(m))wall=BAY.enclosed
   return {wall,bays,end,row}
 }
 

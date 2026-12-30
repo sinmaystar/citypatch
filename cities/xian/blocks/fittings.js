@@ -2,6 +2,7 @@ import {BAY} from './atlas.js'
 import {LAMP,PAINT} from './glass.js'
 import {point} from './mesh.js'
 import {seed} from './layout.js'
+import {openings} from './rooms.js'
 
 const {floor,min,max}=Math
 const laundry=[0xcdc7b9,0x668399,0xd3baa4,0xa14d42,0xbcc2c3,0x415372,0xb29287,0x717e80]
@@ -149,15 +150,15 @@ export function fitHomes(shell,item){
     const r=seed(e.x+u,e.z+21)
     const stack=stacks[i]
     if(!front&&!blank&&!doors.includes(i)){
-      const narrow=tower||wall===BAY.utility
-      const y=base+(first-base)*(narrow?.366:.295)
-      const h=base+(first-base)*.823,w=pitch*(narrow?.24:.329)
+      const frame=tower||wall===BAY.utility?openings.utility:wall===BAY.barred?openings.barred:openings.lane
+      const y=first-(first-base)*(frame.y+frame.h+1)/256
+      const h=first-(first-base)*(frame.y-4)/256,w=pitch*(frame.w+8)/512
       shell.band(e,u-w-.043,u+w+.043,y-.075,y,0,.154,0xada79e)
       if(!compact&&r<(tower?.13:.42))grate(shell,e,u,y,h,w)
       if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,r)
     }
     if(!stack){
-      if(blank||tower)continue
+      if(tower||item.upper!==BAY.barred&&item.upper!==BAY.lane&&item.upper!==BAY.utility)continue
       for(let k=1;k<min(count,compact?4:8);k++){
         const q=seed(e.x+u,e.z+k*19)
         const y=first+(k-1)*step

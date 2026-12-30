@@ -6,14 +6,23 @@ const fabrics=['#d8d1be','#a29b95','#dfd9d4','#98807c','#b08e75','#909ca8','#899
 const laundry=['#e7decb','#51576a','#b6594b','#e4e8e9','#748ca1','#6c7d6d','#433b42','#bd8a76']
 const pots=['#744938','#a68779','#d2c1a5','#7b8282','#472f24']
 
+// The shader and street fittings use the same opening as the painter.
+// y is measured from the ceiling in a 256-unit storey.
+export const openings={
+  barred:{x:70,y:35,w:116,h:145,panes:2},
+  lane:{x:48,y:48,w:160,h:131,panes:3},
+  utility:{x:76,y:44,w:104,h:118,panes:2}
+}
+
 function garden({oval,ramp,rect,random},x,y){
   const size=10+random()*11
   const h=size*(.78+random()*.58)
+  rect(x-1,y-1.94*h,2,h,'#4b472e',false)
   for(let i=0;i<28;i++){
-    const u=x+(random()-.5)*size*1.64
-    const v=y-h*(1+random()*1.14)
-    const light=Math.floor(random()*54)
-    oval(u,v,size*random()*.21,1+size*random()*.33,'rgb('+(44+light)+','+(58+light)+','+(28+light)+')')
+    const v=random(),spread=(.8-v*.4)*size
+    const u=x+(random()*2-1)*spread
+    const light=Math.floor(random()*45+v*26)
+    oval(u,y-h*(1+v*1.28),1+size*random()*.23,1+size*random()*.22,'rgb('+(34+light)+','+(51+light)+','+(11+light)+')',false)
   }
   ramp(x-size*.5,y-h,size,h,'#45382c',pots[Math.floor(random()*pots.length)],true,false)
   rect(x-size*.57,y-h,size*1.14,3,'#be9b7d',false)
@@ -37,14 +46,14 @@ function clothes({rect,ramp,random},x,y,count){
   }
 }
 
-function window(t,x,y,w,h,panes,modern,variant){
+function window(t,x,y,w,h,panes,modern,variant,brick=false){
   const {rect,ramp,frame,shadow,random}=t
-  const dark=modern||variant===4,metal=dark?'#494849':'#cecfca'
+  const metal=brick&&variant!==2&&variant!==6?'#714c34':modern?'#c1c5c5':variant===4?'#494849':'#cecfca'
   const tint=fabrics[Math.floor(random()*fabrics.length)]
   const pitch=w/panes
   rect(x-5,y-4,w+10,h+9,'#afa79d')
   ramp(x-3,y-3,w+6,h+6,'#282626','#77716b')
-  ramp(x,y,w,h,modern?'#75828a':'#607079',modern?'#373b42':'#282b2e',false,true)
+  ramp(x,y,w,h,brick?'#464340':modern?'#75828a':'#607079',brick?'#211c19':modern?'#373b42':'#282b2e',false,true)
   rect(x+11,y,w*.28,h,'#1e242843')
   if(variant===3||variant===7){
     const width=x+w*.57
@@ -71,27 +80,28 @@ function window(t,x,y,w,h,panes,modern,variant){
   if(variant===3||variant===6){
     for(let i=0;i<2;i++)garden(t,x+w*(.31+.27*i),y+h-3)
   }
-  rect(x,y,w,h,'#57708025')
-  shadow(x,y,w,h*.23,0)
+  rect(x,y,w,h,brick?'#39230a42':'#57708025')
+  shadow(x,y,w,h*(brick?.38:.23),0)
   ramp(x,y,w*.11,h,'#14181755','#14181700',true)
+  const v=y+h*(modern?.74:.238)
   for(let i=1;i<panes;i++){
     const u=x+pitch*i
     rect(u-2.5,y,5,h,'#252827',false)
     rect(u-1.6,y,3.2,h,metal)
-    rect(u-1.6,y,.85,h,'#f3f0e8')
-    if(i===1&&variant%3===1){
-      const a=u+pitch*.28
-      rect(u+2,y,a-u-2,h,'#0a131ada')
-      rect(a,y,3,h,metal,false)
-      rect(a+3,y,1,h,'#282b2a',false)
+    rect(u-1.6,y,.85,h,brick?'#b39877':'#f3f0e8')
+    if(i===1&&(variant===1||!modern&&variant===4||brick&&variant===0)){
+      const a=u+pitch*(brick?.91:variant===1?.59:.34)
+      const start=modern?y:v,end=modern?v:y+h
+      rect(u+2,start,a-u-2,end-start,'#1c1815f5',false)
+      rect(a,start,3,end-start,metal,false)
+      rect(a+3,start,1,end-start,'#282b2a',false)
     }
   }
   frame(x+w*.5,y+h*.5,w,h,metal,5)
   frame(x+w*.5,y+h*.5,w+6,h+6,'#434446',1.7)
-  const v=y+h*(modern?.74:.238)
   rect(x,v,w,5,'#3e4140',false)
   rect(x,v+1,w,3,metal)
-  rect(x,v+1,w,1.15,'#f0eadf')
+  rect(x,v+1,w,1.15,brick?'#b39877':'#f0eadf')
 }
 
 function cage(t,x,y,w,h){
@@ -130,19 +140,19 @@ function lobby(t,variant){
 }
 
 export function paintHome(kind,variant,t){
-  const {rect,ledge,shadow,streaks,bricks,random}=t
+  const {rect,ledge,shadow,streaks,random}=t
   rect(0,0,256,256,'#f6f4f0')
   if(kind==='stairs')return lobby(t,variant)
   const loggia=kind==='loggia',enclosed=kind==='enclosed',tower=kind==='apartment'
   if(enclosed||loggia){
     rect(0,0,256,256,loggia?'#dad7d1':'#dfdcd7')
     const h=loggia?203:158
-    window(t,13,18,230,h,loggia?4:5,loggia,variant)
+    window(t,13,18,230,h,4,loggia,variant)
     if(variant===5||!loggia&&variant===3)clothes(t,24+random()*66,87,3)
     if(variant===4||variant===7){
       for(let i=0;i<4;i++)garden(t,42+i*44,h+13)
     }
-    if(loggia||variant===2)cage(t,12,145,232,h-126)
+    if(loggia&&variant%3===0||variant===2)cage(t,12,145,232,h-126)
     else if(variant===0)cage(t,12,18,232,h)
     ledge(5,h+19,246,8,'#efeee9')
     if(!loggia){
@@ -186,10 +196,13 @@ export function paintHome(kind,variant,t){
     streaks(x,200,w,56)
     return
   }
-  const brick=kind==='barred',utility=kind==='utility'
+  const brick=kind==='barred'
   if(brick){
-    bricks(false)
-    rect(0,230,256,19,'#a1b4c0')
+    rect(0,0,256,256,'#dedbd3')
+    for(let y=0;y<230;y+=10)for(let i=0;i<7;i++){
+      rect(random()*256,y+random()*10,.6+random()*3,.7+random()*1.8,'#392d2166')
+    }
+    rect(0,230,256,19,'#b0ada2')
     rect(0,229,256,2,'#716e66')
     rect(0,232,256,1.7,'#cccac0')
     rect(0,247,256,2.3,'#717070')
@@ -203,25 +216,25 @@ export function paintHome(kind,variant,t){
       rect(j%2?20:148,y,1.4,64,'#39231b26')
     }
   }
-  const x=utility?69:48,w=256-x*2,h=utility?113:131
+  const {x,y,w,h,panes}=openings[kind]
   if(variant===0||variant===5){
     const side=variant===5?x-10:x+w-25
-    streaks(side,54+h,32,84)
-    streaks(side+5,54+h,8,78)
+    streaks(side,y+6+h,32,84)
+    streaks(side+5,y+6+h,8,78)
   }
   if(!brick&&variant===3)rect(33,31,177,178,'#51493322')
-  window(t,x,48,w,h,utility?2:3,false,variant)
-  ledge(x-8,49+h,w+16,7,'#e2ded3')
-  streaks(x-7,56+h,w+14,67)
+  window(t,x,y,w,h,panes,false,variant,brick)
+  ledge(x-8,y+h+1,w+16,7,brick?'#bab2a4':'#e2ded3')
+  streaks(x-7,y+h+8,w+14,67)
   if(variant===7||brick&&variant===2){
-    rect(x-3,48,w+6,8,'#6e7779',false)
-    shadow(x-4,54,w+7,22)
-    rect(x-7,44,w+14,4,'#dad9d6')
+    rect(x-3,y,w+6,8,'#6e7779',false)
+    shadow(x-4,y+6,w+7,22)
+    rect(x-7,y-4,w+14,4,'#dad9d6')
   }
-  if(variant===2||variant===6||brick&&variant===3)cage(t,x-3,44,w+6,h+8)
+  if(variant>=5)cage(t,x-3,y-4,w+6,h+8)
   if(variant===4){
-    rect(x-7,40,w+14,8,'#55757e',false)
-    shadow(x-6,48,w+12,51)
+    rect(x-7,y-8,w+14,8,'#55757e',false)
+    shadow(x-6,y,w+12,51)
   }
   shadow(0,0,256,11,0)
 }

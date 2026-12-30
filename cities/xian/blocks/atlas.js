@@ -38,9 +38,13 @@ function tools(g,mask){
     g.strokeStyle=color;g.strokeRect(x,y,w,h)
     mask.strokeStyle='black';mask.strokeRect(x,y,w,h)
   }
-  function oval(x,y,w,h,c){
+  function oval(x,y,w,h,c,glass){
     g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2)
     g.fillStyle=c;g.fill()
+    if(glass!==undefined){
+      mask.beginPath();mask.ellipse(x,y,w,h,0,0,Math.PI*2)
+      mask.fillStyle=glass?'white':'black';mask.fill()
+    }
   }
   function shadow(x,y,w,h,pad=4){
     ramp(x-pad,y,w+pad*2,h,'#150b02ac','#1d100200')
@@ -81,10 +85,10 @@ function tools(g,mask){
     frame(x+w/2,y+h/2,w,h,'#343736',thick+1)
     frame(x+w/2,y+h/2,w+3,h+3,'#b9b9ad',1.45)
   }
-  function bricks(dark){
-    const rows=dark?36:46,cols=dark?11:13
+  function bricks(){
+    const rows=36,cols=11
     const h=256/rows,w=256/cols
-    rect(0,0,256,256,dark?'#aea99f':'#bcb5aa')
+    rect(0,0,256,256,'#aea99f')
     for(let j=0;j<rows;j++)for(let i=-1;i<cols;i++){
       const x=(i+j%2*.5)*w,y=j*h
       const v=Math.floor(157+random()*61)
@@ -125,7 +129,7 @@ function finish(kind,t){
       oval(random()*256,y,random()*63,random()*23,'#583d2208')
       streaks(random()*256,y,50,25)
     }
-  }else if(kind==='brick')bricks(true)
+  }else if(kind==='brick')bricks()
   else if(kind==='stone'||kind==='roof'){
     const dy=kind==='stone'?32:64
     for(let y=0;y<256;y+=dy)for(let x=0;x<256;x+=64){
@@ -347,7 +351,7 @@ function upper(kind,variant,t){
   if(kind==='timber'||kind==='avenue'){
     const wood=kind==='timber'
     const lacquer=wood?'#62372b':'#7b453c'
-    if(wood)bricks(true)
+    if(wood)bricks()
     rect(13,0,230,256,wood?'#513e32':'#835752')
     glass(22,31,212,147,4,3)
     ledge(21,66,214,5,lacquer)

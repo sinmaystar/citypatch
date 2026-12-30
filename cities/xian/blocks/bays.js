@@ -1,5 +1,9 @@
 const {abs,min,max,round,floor,hypot}=Math
 
+export function plainWalkup(m){
+  return m.style==='brick'&&m.finish<=1&&m.r<.4
+}
+
 // A staircase faces the access lane. On the sunward long wall, living
 // rooms and enclosed balconies take its place. The long eave may face
 // either way in the source ring, so choose the sunny side in world space.

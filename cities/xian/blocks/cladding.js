@@ -14,7 +14,7 @@ const hues=[
 
 export const housingColors={
   tower:[0xc0b9b0,0xd9c4b0,0xb3aba1,0xd3d0c8,0xcdb299,0xe5dccb,0xb5b3b1,0xc2b297],
-  brick:[0xdaae98,0xd9c2b2,0xe4b9a9,0xe3c6b7,0xd7bbab],
+  brick:[0xcd925e,0xc7a180,0xe4b9a9,0xe3c6b7,0xd7bbab],
   slab:[0xebe4da,0xf7ebe3,0xd8dedc,0xe6d9c9,0xd4c8b5,0xc2b6aa]
 }
 export const deck=[0xada69a,0x99988f,0xa7a59d,0xb2ab9e,0x97928b,0xa09a91]
@@ -44,8 +44,12 @@ export function roofTone(f,palette,color){
   return tint(color,rgb,.77)
 }
 
-// Codes 48..175 carry a cladding and the underlying window or door bay
-// together in the existing byte. Glazing and shutters keep their masks.
+// Timber (bay 8) never takes cladding. Its packed slot can therefore
+// identify a blank wall with the same finish as the neighbouring bays.
+export function solid(m){
+  return 48+((m.finish||1)-1)*16+8
+}
+
 export function clad(m,kind){
   if(!m.finish||kind>=16||kind===8)return kind
   return 48+(m.finish-1)*16+kind
@@ -84,9 +88,15 @@ export const courses=/* glsl */`
       float bond=clad==1?.5:0.;
       vec2 id=floor(p/pitch+vec2(bond*mod(floor(p.y/pitch.y),2.),.0));
       float variance=sampleBay(mod(id,317.))-.5;
-      float distanceFade=1.-smoothstep(.08,.58,max(fwidth(p.x),fwidth(p.y))/pitch.y);
-      float contrast=clad==1?.19:.092;
-      base*=1.+clearWall*(variance*contrast*distanceFade-line*(clad==7?.26:.39));
+      vec2 footprint=fwidth(p)/pitch;
+      float distanceFade=1.-smoothstep(.18,.93,max(footprint.x,footprint.y));
+      if(clad==1){
+        float firing=sampleBay(mod(id+vec2(17.,2.),287.))-.5;
+        base*=1.+clearWall*distanceFade*(variance*.57+firing*vec3(.12,-.13,-.28));
+        base=mix(base,vec3(.124,.097,.077),line*.63*clearWall);
+      }else{
+        base*=1.+clearWall*(variance*.092*distanceFade-line*(clad==7?.26:.39));
+      }
     }else if(clad==2){
       float seam=masonry(p,vec2(2.44,1.22),vec2(.003,.007),0.);
       weather*=1.+clearWall*(age*.21-.152*seam);

@@ -11,6 +11,7 @@ export function traverse(area){
     [crest.length-1,area.data.grade(...crest.at(-1))+.065]
   ]
   for(const [i,h] of anchors)crest[i][2]=h
+  crest[36][3]=3.65
   crest[37][3]=7.2
   crest[55][3]=4.3
   for(let i=1;i<anchors.length;i++){

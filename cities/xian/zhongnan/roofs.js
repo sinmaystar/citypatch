@@ -36,7 +36,7 @@ function cut(f,edge,a,b,h,d,p){
 // The swept corner is shared by the long eave and the short return.
 // Standing gables start at the break. A skirt stops at an open balcony.
 export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
-  const gilded=kind==='gold',simple=kind==='plain',level=batch.level
+  const red=kind==='russet',gilded=kind==='gold',simple=kind==='plain',level=batch.level
   const full=gilded&&level===2
   const nx=level<0?4:level===0?6:full?14:8
   const rows=level<0?[0,.46,1]:level>0?[0,.13,.28,.46,.69,1]:[0,.24,.46,1]
@@ -45,7 +45,8 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
   const reach=skirt?half-skirt[0]:simple?0:min(depth*1.24,half*1.08)
   const length=skirt?depth-skirt[1]:depth
   const flare=min(w,d)*(gilded?.092:simple?.017:.056)
-  const board=gilded?P.rust:P.larch,tile=gilded?P.gold:P.ash,roll=gilded?P.roll:P.edge
+  const board=gilded?P.rust:P.larch,tile=gilded?P.gold:red?P.clay:site.aged?P.slate:P.ash
+  const roll=gilded?P.roll:red?P.terracotta:P.edge
   const thick=min(.221,max(.115,d*.023))
   const height=t=>y+rise*t*(.415+.585*t)
   for(let side=0;side<4;side++){
@@ -78,7 +79,7 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
         cut(f,0,[x,h,z+.015],[X,H,z+.015],-.065,.029,roll)
       }
     }
-    if(level>0&&gilded){
+    if(level>0&&(gilded||red)){
       const n=round((across?d:w)/.184)
       for(let i=0;i<=n;i++){
         const t=2*i/n-1
@@ -89,7 +90,7 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
           f.wall(x-.051,h-thick+.021,x+.051,h-.076,z+.008,P.gilt)
         }
       }
-      if(!skirt)chime(f,...at(.94,0,-thick),min(.128,half*.025))
+      if(gilded&&!skirt)chime(f,...at(.94,0,-thick),min(.128,half*.025))
     }
     if(!across){
       for(const k of [-1,1]){

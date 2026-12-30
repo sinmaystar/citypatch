@@ -8,6 +8,8 @@ import {finishTrail} from '../cuihua/finishes.js'
 import {boardwalk} from '../cuihua/boardwalk.js'
 import {P,finish} from './finishes.js'
 import {verge,parking} from './verge.js'
+import {enclosure,portal} from './brickgate.js'
+import {mast} from './mast.js'
 import {house} from './houses.js'
 
 const quartz=[0xdfc9ad,0xb9afa1,0xcabda6].map((rgb,i)=>paint(rgb,0,6,.038,7+i))
@@ -55,6 +57,9 @@ export function drawZhongnan(root,data,tile,level,uniforms){
     if(site.kind==='rock')granite(paths.facade(site),site)
     if(site.kind==='terrace')terrace(batch,site)
     if(site.kind==='house'&&level>=-1)house(batch,site)
+    if(site.kind==='mast')mast(batch.facade(site))
+    if(site.kind==='portal')portal(batch.facade(site))
+    if(site.kind==='enclosure')enclosure(batch.facade(site),site)
     if(site.kind==='hall')hall(batch,site)
     if(site.kind==='gazebo')gazebo(batch.facade(site),site)
     if(site.kind==='shelter')shelter(batch,site)

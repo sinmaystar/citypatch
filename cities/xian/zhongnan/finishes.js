@@ -7,6 +7,8 @@ import {groundLights,relief} from '../render/roofs.js'
 import {marks,page} from './patterns.js'
 
 export const P={
+  slate:paint(0x716c61,.045,7,.08),
+  clay:paint(0xa4463a,.061,4,.24),terracotta:paint(0x8b4135,.075,1,.21),
   ash:paint(0x7b7973,.03,4,.22),lead:paint(0x494847,0,4,.19),
   gold:paint(0xf8ae38,.09,4,.6),roll:paint(0xfec753,.11,1,.51),
   edge:paint(0x999388,.035,1,.25),gilt:paint(0xe2b45c,.13,1,.64),
@@ -49,7 +51,7 @@ const surface=`
     if(kind>9.5){
       vec2 ink=vec2(chart.x,1.-chart.y);
       dye*=texture(ornament,vec3(ink,kind-10.),kind>15.5?-1.42:-.28).rgb*mix(1.,weather,.48);
-    }else if(kind>5.5||(kind>1.5&&kind<3.5)){
+    }else if((kind>5.5&&kind<6.5)||(kind>1.5&&kind<3.5)){
       vec2 tile=kind>5.5?vec2(.285,.079):kind<2.5?vec2(.612,.296):vec2(.77,.52);
       vec2 cell=chart/tile+worn.xy*.015;
       cell.x+=.5*mod(floor(cell.y),2.);
@@ -57,11 +59,17 @@ const surface=`
       float stone=fract(52.982*fract(dot(floor(cell),vec2(.06711,.00584))))-.5;
       dye*=weather*(1.+.217*stone)*(1.-gap*.51);
       return (worn+fine)*.38+.065*gap;
-    }else if(kind>4.5){
+    }else if(kind>4.5&&kind<5.5){
       vec3 grain=texture2D(wood,uv*vec2(1.43,.37)).rgb;
       dye*=clamp(.76+.72*grain.g+.11*weather,.59,1.39);
     }else if(kind>3.5){
       vec2 tiles=chart/vec2(.184,.307);
+      if(kind>6.5){
+        float crust=texture2D(grit,uv*.136).g;
+        float specks=fract(52.982*fract(dot(floor(tiles),vec2(.06711,.00584))));
+        dye*=mix(vec3(.76),vec3(1.2),specks);
+        dye=mix(dye,vec3(.089,.111,.031),smoothstep(.51,.79,crust+.54*worn.b));
+      }
       float sharp=1.-smoothstep(.16,.79,fwidth(tiles.x));
       float ridge=6.28318*tiles.x;
       float rib=cos(ridge)*sharp;

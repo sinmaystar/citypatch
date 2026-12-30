@@ -54,3 +54,8 @@ export function shelter(area,tier,u,v,w,d,h,rise,options={}){
   area.roof(s,0,0,w+1.2,d+1.2,h+rise+.23,h-.18)
   return s
 }
+
+export function visitors(area,site,u,v,x,z){
+  area.paths.push({from:area.point(site,u,v),to:area.point(site,x,z),
+    kind:'park',y:site.y,spacing:6.3,open:8,close:18.5})
+}

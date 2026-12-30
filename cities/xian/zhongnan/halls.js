@@ -105,11 +105,14 @@ export function hall(batch,site){
   for(let i=0;i<4;i++){
     const f=batch.facade(site,i),span=f.frame.w,z=f.frame.d*.5
     const n=i%2?max(1,round(span/3.08)):bays
-    const wall=i&&site.plaster?P.cream:P.rust
+    const wall=site.aged?P.marl:i&&site.plaster?P.cream:P.rust
     if(skirt)f.wall(-span*.5,h,span*.5,h+rise,z,P.oxblood,undefined,under)
     if(i===0&&door)opening(f,w,z,h,door)
-    else f.wall(-span*.5,0,span*.5,h,z,wall,undefined,shade)
-    if(simple&&i%2)f.quad(P.rust,[-span/2,h,z],[span/2,h,z],[0,h+rise,z],[0,h+rise,z])
+    else f.wall(-span*.5,0,span*.5,h,z,wall,[0,0,span,h],shade)
+    if(simple&&i%2){
+      f.quad(site.aged?P.marl:P.rust,[-span/2,h,z],[span/2,h,z],[0,h+rise,z],[0,h+rise,z],
+        [0,0,span,0,span*.5,rise,span*.5,rise],under)
+    }
     if(f.level<0)continue
     if(!i&&!barrel){
       for(let j=0;j<n;j++){
@@ -119,7 +122,10 @@ export function hall(batch,site){
       }
       if(site.sign)sign(f,site.sign,min(2.45,span/n-.28),.69,h-.973,z+.371)
     }
-    for(let j=0;j<=n;j++){
+    if(site.aged){
+      f.wall(-span/2,0,span/2,.43,z+.017,P.wall,[0,0,span,.43])
+      f.box(0,h-.19,z,span,.148,.19,P.larch)
+    }else for(let j=0;j<=n;j++){
       if(i%2&&(j===0||j===n))continue
       pillar(f,span*(j/n-.5),z,h-.36*r,.196*r)
     }

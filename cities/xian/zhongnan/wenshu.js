@@ -1,5 +1,5 @@
 import {climb} from './flights.js'
-import {hall,piece,plinth,rail,shelter,solid,templeStairs} from './structures.js'
+import {hall,piece,plinth,rail,shelter,solid,templeStairs,visitors} from './structures.js'
 
 const {cos,sin,PI}=Math
 export const wenshu={x:2970.7,z:29978.9,angle:-.699}
@@ -22,6 +22,7 @@ function court(area,join){
   plinth(area,upper,-12.5,3.1,-6,6,18)
   rail(area,upper,[[-12.31,-5.83],[-12.31,5.83]])
   templeStairs(area,at(11.27,0,foot.y),at(3.1,0,upper.y),2.612,32)
+  visitors(area,upper,1.14,-4.62,1.14,4.62)
   hall(area,upper,-5.317,0,8.72,7.086,5.38,3.82,{angle:axis,sign:'wenshu',overhang:1.85,plaster:true})
 }
 

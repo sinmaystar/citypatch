@@ -1,5 +1,5 @@
 import {contains} from '../../../src/engine/survey/data.js'
-import {hall,piece,plinth,rail,shelter,solid,templeStairs} from './structures.js'
+import {hall,piece,plinth,rail,shelter,solid,templeStairs,visitors} from './structures.js'
 
 const {PI,cos,sin}=Math
 export const lingying={x:3139.2,z:29763,angle:-.189}
@@ -66,6 +66,7 @@ function upper(area,point){
   const top={...tier,y:1664.65}
   plinth(area,top,-6.67,6.67,-7.1,5.97,4.65)
   rail(area,top,[[-1.31,-6.96],[-6.54,-6.96],[-6.54,5.84],[6.54,5.84],[6.54,-6.96],[1.31,-6.96]],'ribbons')
+  visitors(area,top,5.65,-5.57,5.65,4.62)
   hall(area,top,0,0,9.49,8.06,4.43,3.51,{overhang:2.31,main:true})
 }
 

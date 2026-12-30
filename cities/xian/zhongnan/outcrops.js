@@ -3,6 +3,7 @@ import {contains} from '../../../src/engine/survey/data.js'
 import {escarpment} from './escarpment.js'
 import {slab} from '../cuihua/stone.js'
 import {brush} from '../cuihua/woods.js'
+import {guanyin} from './guanyin.js'
 import {lingying} from './lingying.js'
 import exposures from './exposures.json' with {type:'json'}
 
@@ -79,6 +80,25 @@ function spur(area){
   }
 }
 
+function shoulder(area){
+  const seed=random(30062)
+  for(let j=0;j<261;j++){
+    const u=seed()*58-51,v=seed()*37-19
+    const [x,z]=area.point(guanyin,u,v)
+    if(!area.clear(x,z,.48))continue
+    const rise=area.soil(x,z)
+    const space=min(1688-rise,9.47)
+    if(space<.3)continue
+    if(seed()<.24&&area.clear(x,z,2.24)){
+      const h=space*(.84+seed()*.51)
+      area.tree(x,z,h,seed()<.56?'tabuliformis':'oak')
+    }else{
+      const h=min(space,1.38+seed()*3.12)
+      brush(area,x,z,'shrub',h,.84)
+    }
+  }
+}
+
 function undergrowth(area){
   const seed=random(835738485)
   for(const sites of area.tiles.values())for(const s of sites){
@@ -102,5 +122,6 @@ function undergrowth(area){
 export function outcrops(area){
   faces(area)
   spur(area)
+  shoulder(area)
   undergrowth(area)
 }

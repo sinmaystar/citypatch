@@ -57,6 +57,16 @@ walk('Left ascent to the saddle',[fork,[2725,29884],[2745,29874],[2765,29869],[2
   [3022,29844],[3041,29842],[3052,29846],[3067.25,29861.5]])
 walk('Guanyin from the west stairs',[[2866.625,30055.75],[2868.97,30055.8],[2875.904,30056.803],
   [2905.593,30061.109],[2907.6,30061.4],[2909.34,30049.4],[2922.16,30051.39],[2919.36,30062.43]])
+const peak=(u,v)=>[2914.5+u*Math.cos(.144)-v*Math.sin(.144),30062.4+u*Math.sin(.144)+v*Math.cos(.144)]
+walk('Guanyin parapet',[peak(-7.29,0),peak(-7.29,-11.8),peak(6,-11.8),peak(6,11.8),
+  peak(-7.29,11.8),peak(-7.29,0)])
+walk('Yuanguang through the open gate',[[2850.875,30074.25],peak(-56,17.5),peak(-53.62,16),
+  peak(-53.62,18.7),peak(-53.62,20.12),peak(-53.62,24.1),peak(-53.62,41.2),
+  peak(-45,39.4),peak(-38.35,39.4)])
+walk('Yuanguang return steps',[peak(-53.62,16),peak(-43.05,14.8),peak(-43.05,12),
+  peak(-43.05,3.5),peak(-43.05,0)])
+walk('Approach to the south shelf',[peak(-43.05,14.49),peak(-35.28,14.49),peak(-19,16.86),
+  peak(-16.1,16.86),peak(.47,16.86)])
 walk('Wenshu from the north bend',[[2972.625,29956.75],[2978.44,29963.6],[2983.1,29968.47],[2979.88,29971.18]])
 walk('Lingying forecourt and gate',[[3144.5,29723.875],[3132.25,29726.66],[3134.43,29738.06]])
 const courtyard=(u,v)=>[2970.7+u*Math.cos(.699)+v*Math.sin(.699),29978.9-u*Math.sin(.699)+v*Math.cos(.699)]

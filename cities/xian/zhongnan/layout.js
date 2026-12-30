@@ -15,6 +15,12 @@ const {abs,hypot,max,min}=Math
 // underlying valleys and long ridges beyond the summit shoulders.
 function relief(x,z,y){
   if(z<29400||x<2650||x>3330||z>30230)return y
+  // Carry the narrow west shoulder beneath the summit stair. Both
+  // flanks drop away before the lower trail turns around the spur.
+  const a=x-2914.5,b=z-30062.4
+  const along=a*.98965+b*.1435,across=b*.98965-a*.1435
+  const spine=min(1685,1667.7+.657*max(0,along+39))
+  y=max(y,spine-1.56*max(0,abs(across)-3,(along+9)*1.4,(-along-43)*1.72))
   const summit=hypot((x-2917)*1.19,z-30063)
   const cloister=hypot(x-2872,z-30087)
   const saddle=hypot((x-2971)*.88,z-29978)

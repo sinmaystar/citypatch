@@ -8,6 +8,7 @@ import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
+import {riverSeason} from '../terrain/sediment.js'
 import {uplight} from './uplight.js'
 import {nightAtlas,skyglow,lowCloud} from './skyglow.js'
 import {roofField} from './roofs.js'
@@ -212,10 +213,12 @@ export function daylight(scene,renderer,map,touch,software){
   u.xaMonth=map.data.displayMonth??{value:date.month}
   u.xaSeason={value:new T.Vector3()}
   u.xaGrain={value:new T.Vector2()}
+  u.xaFlood={value:0}
   function season(){
     u.xaMonth.value=date.month
     growthPhase(u.xaSeason.value,date.month)
     grainPhase(u.xaGrain.value,date.month)
+    u.xaFlood.value=riverSeason(date.month)
   }
   season()
   u.compact={value:software}

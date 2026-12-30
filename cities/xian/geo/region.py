@@ -22,6 +22,7 @@ from biomes import landcover
 from orchards import supplement as orchards
 from canopy import city_cover
 from fieldwork import fieldwork
+from alluvium import alluvium
 
 
 def sources(folder, fetch, layers=("elevations", "vectors", "districts", "habitats")):
@@ -157,6 +158,7 @@ def main():
     meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'], cover)
     meta['cityCover'], layers['cityCover'] = city_cover(args.folder, layers['shore'])
     meta['fields'], layers['fields'] = fieldwork(args.folder, ground, land, cover[0], layers['overview'])
+    meta['alluvium'], layers['alluvium'] = alluvium(args.folder, land, layers['shore'], layers['overview'])
     pack(meta, layers)
 
 

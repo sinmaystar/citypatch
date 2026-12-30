@@ -95,10 +95,9 @@ export function waterways(region){
   }
   function land(x,z){
     const d=signed(x,z),y=grade(x,z)
-    if(d>=24)return y
-    const top=level(x,z)
-    if(d<0)return top+d*(.292+.24*d/64)
-    return bank(y,top,d)
+    if(d<0)return level(x,z)+d*(.292+.24*d/64)
+    const h=d>=24?y:bank(y,level(x,z),d)
+    return region.floodplain&&d>3?h-region.floodplain.hollow(x,z,d):h
   }
   function height(x,z){
     const d=signed(x,z)

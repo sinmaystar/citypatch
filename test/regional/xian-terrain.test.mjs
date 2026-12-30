@@ -1,3 +1,5 @@
+import {alluvium} from '../../cities/xian/geo/alluvium.js'
+import {channels,riverSeason} from '../../cities/xian/terrain/sediment.js'
 import {index} from '../../src/engine/survey/data.js'
 import {flightSheet} from '../../cities/xian/terrain/footprints.js'
 import {fields,grainPhase} from '../../cities/xian/terrain/cropland.js'
@@ -22,7 +24,33 @@ const up=new T.Vector3(-.016,1,.037).normalize()
 const uniforms={}
 const survey=atlas(data)
 assert.equal(atlas(data),survey,'Distant terrain and all ground tiles need the same sampler bindings')
-for(const channel of ['xaPlan','xaBasin','xaStreets','xaDistrict','xaPlots'])assert.ok(survey[channel].value.isTexture)
+for(const channel of ['xaPlan','xaBasin','xaStreets','xaDistrict','xaPlots','xaChannel'])assert.ok(survey[channel].value.isTexture)
+{
+  const meta={west:-256,north:-256,size:512,alluvium:{step:16,tile:16,width:36,height:20,count:2}}
+  const pixels=new Uint8Array(36*20*4)
+  pixels[0]=1
+  pixels[4]=2
+  const east=4*(16+3*36)
+  // A dry strip meets a dark cell at the tile seam. The two repeated
+  // samples are the neighbouring slot's border and the shared gutter.
+  pixels[east+1]=255
+  pixels[east+9]=255
+  const floodplain=alluvium({meta,blocks:{alluvium:pixels}})
+  assert.equal(floodplain.sand(-8,-248),1)
+  assert.equal(floodplain.sand(0,-248),.5)
+  assert.equal(floodplain.sand(8,-248),0)
+  assert.equal(floodplain.sand(0,8),0)
+  assert.equal(floodplain.sand(-265,-248),0)
+  assert.equal(floodplain.hollow(-8,-248,0),0)
+  assert(floodplain.hollow(-8,-248,31)>0)
+  const texture=channels({floodplain})
+  assert.equal(texture.image.data,pixels)
+  assert.equal(texture.minFilter,T.LinearFilter)
+  assert.throws(()=>alluvium({meta,blocks:{alluvium:pixels.subarray(1)}}),/alluvial grid/)
+  assert.equal(survey.xaChannel.value.image.width,1)
+  assert(riverSeason(8)>riverSeason(5)&&riverSeason(5)>riverSeason(2))
+  assert(riverSeason(7)>.85&&riverSeason(9)>.85&&riverSeason(12)<.1)
+}
 {
   const meta={size:128,fields:{step:64,bins:32}}
   const packed=new Uint8Array([31,255,0,187,14,17,0,0])

@@ -1601,6 +1601,13 @@
     "bins": 32,
     "cells": 590578
   },
+  "alluvium": {
+    "step": 16,
+    "tile": 16,
+    "count": 1876,
+    "width": 648,
+    "height": 1274
+  },
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
@@ -1612,8 +1619,9 @@
     "zones": 26214400,
     "overview": 26214400,
     "cityCover": 2396800,
-    "fields": 3276800
+    "fields": 3276800,
+    "alluvium": 3302208
   },
-  "bytes": 22696597,
-  "sha256": "30d48c3dc549290df2088bc9a0f62762d6d47b282575e4d7308a1fb65b5c023e"
+  "bytes": 23057631,
+  "sha256": "ad56dc26d77742a8a1fb96c5f87718a57ea8cdbe04295c7154f0f6401b300bf4"
 }

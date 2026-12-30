@@ -137,6 +137,16 @@ Open-water elevation and depth are gameplay estimates. Each lake’s surface use
 
 地理数据提供水岸轮廓。水位、水深、护坡、部分渠道宽度及桥面净空依据地形和通行需求估计。
 
+#### Sediment and the Jing–Wei confluence
+
+The [Gaoling county gazetteer](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923619020709431.pdf#page=91) describes a July–September flood season and a December–March low stage. The Jing can run clearer than the Wei and vice versa. See the [April 2021 hydrologist interview](https://sx.sina.com.cn/news/b/2021-04-11/detail-ikmyaawa8976079.shtml), [February aerial](https://www.chinaqw.com/qx/hd2011/2019/02-03/30171.shtml) and a [discussion of changing river conditions](https://www.china.com.cn/cppcc/2017-08/03/content_41338997.htm). These are seasonal tendencies. The relative turbidity and length of the mixing zone can vary on any day.
+
+The [alluvium importer](../geo/alluvium.py) uses the Jing, Wei, Ba, Chan and Feng polygons together with the four-metre water grid. It classifies sandy returns from the June mosaic only in groups that reach a mapped channel. In the fork, the divide runs from the southern lip of the Jing to the first full section of the Wei. It follows the north bank east through the bend. The first few kilometres of mixing, local wetness, fine relief and sediment streaks are inferred. Changes of month do not move fishing spots, crossings or the shoreline.
+
+Each `alluvium` slot covers 256 m. Two little-endian address bytes in RG select a one-based slot after the index. Zero means no data. One 16 m guard cell surrounds the 16 × 16 interior. R holds the fraction of wet channel samples. G estimates exposed or shallow sediment. B estimates silt in the water and distance from the channel on exposed sand. A encodes the contribution from the Jing (64–255 in the Wei system, 12 in the other three rivers). Values are relative weights, without units of concentration.
+
+泾渭汇流口的清浊、滩面和树木随地表分类和季节变化。卫星观测只能说明当日地表的颜色特征。水色、混合带宽度和沙洲浅沟是估算，不能作为实测水情或涉水依据。
+
 ### Height corrections
 
 The original archive records 800 m on a 56 × 48 m research institute footprint at −6537, 4950. A [separate height audit](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/audit/heights_report.md#L423) flags both the 800 m and 330 m labels. Its point projects to −6537.69, 4949.61 and the area also matches. We use the reported 12.6 m low-rise estimate. The correction in `geo/labels.json` matches the name, first vertex and original height together. This height still needs field verification.

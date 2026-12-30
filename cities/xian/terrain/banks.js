@@ -68,14 +68,24 @@ function liquid(data,u,nearTheatre,id,bank,hill){
         vec3 fill=mix(vec3(.0011,.005,.009),vec3(.042,.088,.066),sgDay);
         float humus=texture2D(xaCurrent,wp.xz*.022).b;
         fill=mix(fill,vec3(.098,.125,.076)*(.045+.93*sgDay),edge*humus);
+        vec4 bar=channelAt(wp.xz);
+        if(bar.r>.001){
+          vec3 river=streamColour(bar,wp.xz,humus-.5);
+          float light=.031+.691*sgDay+.299*sgDirect+.223*sgOvercast*sgDay;
+          fill=mix(fill,river*light,smoothstep(.0,.42,bar.r));
+        }
         float sun=max(0.,dot(normal,normalize(eye+sgLightDir)));
         float ripple=pow(sun,264.)+1.6*pow(sun,1373.);
         float band=1.-smoothstep(95.,420.,d);
         vec3 color=mix(fill*(.79+humus*.33),sky*.43,fresnel);
+        if(bar.r>.0){
+          float gloss=smoothstep(.17,.74,bar.r)*(1.-smoothstep(.147,.923,dotNE));
+          color=mix(color,sky*(.844+.384*motion.x),gloss*(.537+.076*humus));
+        }
         color+=sgSunTint*sgDirect*ripple*(.078+.96*band);
         color+=sgAir*edge*.027*(1.+motion.x);
         ${lake?'color=lakeReflection(color,wp,eye,motion);':''}
-        vec3 farTint=topography(wp,vec3(0.,1.,0.),motion);
+        vec3 farTint=topography(wp,vec3(0.,1.,0.),motion,bar);
         color=airColor(mix(color,farTint,smoothstep(651.,1390.,d)),wp,d);
         gl_FragColor=vec4(color,1.);
         #ifndef TONE_MAPPING

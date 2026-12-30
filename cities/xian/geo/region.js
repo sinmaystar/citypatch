@@ -1,3 +1,4 @@
+import {alluvium} from './alluvium.js'
 import {blend} from './grade.js'
 import {airfield} from '../airport/layout.js'
 const {floor,min,max,abs}=Math
@@ -81,7 +82,9 @@ export function region(bytes,plain){
     if(use)return 2
     return z>15000&&grade(x,z)>710?3:1
   }
-  return {cover,biome,zone,bounds,grade:airfield(grade),meta,blocks,samples:height.samples,distant:horizon.samples}
+  const floodplain=alluvium({meta,blocks})
+  return {cover,biome,zone,bounds,grade:airfield(grade),meta,blocks,
+    floodplain,samples:height.samples,distant:horizon.samples}
 }
 
 export function overview(data){

@@ -530,6 +530,33 @@ assert(colours.size>48,'The wall ring hides the old town from the air')
   }
 }
 {
+  const {floodplain}=district
+  const cell=(x,z)=>{
+    const k=floodplain.at(x,z)
+    assert(k>=0,'Missing river tile at '+[x,z])
+    return blocks.alluvium.subarray(k,k+4)
+  }
+  assert.equal(cell(11352,-23192)[3],255,'Upstream Jing')
+  assert.equal(cell(11272,-22696)[3],64,'Upstream Wei')
+  assert(cell(11464,-23064)[3]<78,'The tributary turns back into the upstream Wei')
+  assert(cell(11464,-23160)[3]>226,'The Jing stops short of its own bank')
+  // Downstream the north bank keeps the tributary's colour. The
+  // cross-channel gradient should attenuate towards the next bend.
+  const contrast=(x,n,s)=>cell(x,n)[3]-cell(x,s)[3]
+  assert(contrast(12024,-23080,-22952)>155)
+  assert(contrast(14600,-22936,-22840)<30)
+  assert.equal(cell(9960,-6425)[3],12,'Ba outside the confluence')
+  assert.equal(floodplain.sand(0,0),0)
+  assert.equal(floodplain.sand(3130,6110),0,'No river bars on Qujiang Pool')
+  assert(floodplain.sand(264,-16904)>.97)
+  assert(data.land(264,-16904)<data.grade(264,-16904))
+  assert(data.land(264,-16904)>data.water(264,-16904))
+  assert(data.land(280,-16776)<data.water(280,-16776))
+  for(let z=-16937;z< -16856;z+=.5){
+    assert(Math.abs(data.land(256-.01,z)-data.land(256+.01,z))<.03,'Hollow breaks at a tile edge')
+  }
+}
+{
   const {west,north,width,height,step,classes}=meta.cityCover
   assert.equal(blocks.cityCover.length*2,width*height)
   const surface=(x,z)=>{

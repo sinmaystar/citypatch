@@ -65,6 +65,17 @@ function soil(data,u,portal,field){
         diffuseColor.rgb*=1.+vec3(.055,.012,-.063)*tone*focus*flags;
         ${field?'vec3 pools;float coverage=xaField(p,vec3(fine.b,deep.b,mineral),diffuseColor.rgb,built,pools);totalEmissiveRadiance+=pools*sgNight;':''}
         float rows=cropRows(p,sampleWidth,xaZone.w*(1.-built),deep.b+mineral,diffuseColor.rgb);
+        vec4 bar=channelAt(p);
+        float bank=sandCover(bar,mineral+.58*deep.b);
+        if(bank>.001){
+          vec3 sand=bankColour(bar,p,mineral+.31*deep.b+.38*fine.b,xaZone.y);
+          vec2 bars=p*mat2(.714,.7,-.7,.714);
+          float streak=sin(29.1*bars.x+6.39*mineral+2.73*deep.b+1.59*sin(1.97*bars.y));
+          float ripple=(1.-smoothstep(.017,.125,max(sampleWidth.x,sampleWidth.y)))*streak;
+          sand*=1.+.117*ripple+.071*tone;
+          diffuseColor.rgb=mix(diffuseColor.rgb,sand,bank);
+          built*=1.-bank;
+        }
         diffuseColor.rgb*=1.-.21*damp;
         vec2 lip=sign(fract(grid)-.5)*seam;
         vec2 bump=mix(.73*fine.xy+.42*deep.xy+rows,mix(stone.xy*.35,.149*fine.xy,flags)+lip*.165,built);
@@ -91,9 +102,9 @@ function soil(data,u,portal,field){
         float distanceToSoil=distance(cameraPosition,xaWorld);
         float broad=smoothstep(398.,1460.-436.*xaFrame.w,distanceToSoil);
         ${field?'broad*=1.-coverage*(1.-smoothstep(6950.,9600.,distanceToSoil));':''}
-        vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b));
+        vec3 worldTint=topography(xaWorld,gl_FrontFacing?wn:-wn,vec2(mineral,deep.b),bar);
         outgoingLight=mix(outgoingLight,worldTint,broad);
-        float grove=xaZone.z*(1.-built)*(1.-broad);
+        float grove=xaZone.z*(1.-built)*(1.-broad)*(1.-bank);
         if(grove>.001){
           // In a forest the visible patches through the branches are
           // leaf litter and shadow. Mottle them over several tree widths

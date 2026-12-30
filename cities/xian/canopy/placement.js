@@ -171,6 +171,7 @@ function grove(data,tile,plant,inside){
     const density=wood?.984:bank?.69:district===5?.465:district===6?.297:
       district===4?.225:district===9?.026:district===1?.182:quiet?scarcity:old?.048:code===2?.089:.043
     if(test>density)continue
+    if(region?.floodplain&&region.floodplain.sand(x,z)>.31)continue
     const kind=bank?k<.7?'willow':k<.85?'poplar':'plane':
       wood?k<.39?'pine':k<.74?'scholar':k<.9?'poplar':'plane':
       k<.36?'scholar':k<.63?'plane':k<.85?'ginkgo':k<.92?'pine':'poplar'
@@ -186,6 +187,7 @@ function grove(data,tile,plant,inside){
     if(cover===5||cover===6||cover===2&&shore>9||data.zone(x,z)===9||data.zone(x,z)===8)continue
     const belt=cover===1&&data.zone(x,z)===0?region?.biome(x,z)??0:0
     if(belt>=4&&shore>9)continue
+    if(region?.floodplain&&region.floodplain.sand(x,z)>.53)continue
     const kind=shore<4||scatter()<.69?'grass':'shrub'
     const scale=kind==='grass'?(shore<4?.68:.35):1.14
     const a=scatter()*Math.PI*2,u=Math.cos(a),v=Math.sin(a)

@@ -1,4 +1,5 @@
 import {forestMap,forestRelief} from '../canopy/relief.js'
+import {alluvial,channels} from './sediment.js'
 import {stratus} from '../render/stratus.js'
 import {mountainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
@@ -31,7 +32,9 @@ export function atlas(data){
   const u={xaForest:{value:forestMap()},xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
   const sheet=flightSheet(data,data.software)
   const district=cityCover(data.region)
-  Object.assign(u,sheet.uniforms,district.uniforms,{xaPlots:{value:fields(data.region)}})
+  Object.assign(u,sheet.uniforms,district.uniforms,{
+    xaPlots:{value:fields(data.region)},xaChannel:{value:channels(data.region)}
+  })
   function move(p,force){
     sheet.move(p,force)
     if(u.xaFrame.value.w>0)district.prepare()
@@ -75,8 +78,9 @@ export const bearing=`
   ${mapStreets}
   ${urbanLand}
   ${tillage}
+  ${alluvial}
   ${forestRelief}
-  vec3 topography(vec3 p,vec3 n,vec2 grain){
+  vec3 topography(vec3 p,vec3 n,vec2 grain,vec4 bar){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
     vec4 plan=texture2D(xaPlan,uv);
     float rim=smoothstep(0.,.025,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
@@ -107,6 +111,7 @@ export const bearing=`
     field*=smoothstep(368.,402.,distance(cameraPosition,p));
     field*=1.-smoothstep(.06,.148,plan.a);
     cropRows(p.xz,footprint,field,grain.x+grain.y,plan.rgb);
+    if(bar.r+bar.g>.01)riverBasin(plan.rgb,wooded,bar,p.xz,grain.x+.56*grain.y,plan.a);
     float visibility=streets(p,grain,plan);
     vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
     float sky=smoothstep(.12,.91,sgOvercast)*smoothstep(.03,.368,sgSolar.y);
@@ -275,7 +280,7 @@ export function outlook(scene,data,u,compact){
         vec2 grain=texture2D(xaNoise,wp.xz*.00018).bg-.5;
         grain+=.63*(texture2D(xaNoise,wp.zx*.00079).br-.5);
         vec3 n=normalize(normalWorld+vec3(grain.x,0.,grain.y)*.23);
-        vec3 color=topography(wp,n,grain);
+        vec3 color=topography(wp,n,grain,channelAt(wp.xz));
         float d=distance(wp,cameraPosition);
         color=airColor(color,wp,d);
         color=mountainLight(color,cameraPosition,wp,d);

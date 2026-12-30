@@ -3,7 +3,9 @@ import {tablet} from './tablet.js'
 
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
-const brick=paint(0x888889,6,.11),base=paint(0x92908c,5,.18),stone=paint(0x918f8b,1,.13)
+const brick=paint(0x868586,6,.11),base=paint(0x9b9994,5,.18),stone=paint(0x918f8b,1,.13)
+const parapet=paint(0x757372,20,.153)
+const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
 const honey=paint(0x977846,10,.61),red=paint(0xb03a28,12,2.45),wood=paint(0x503328,11,.26)
@@ -101,7 +103,8 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
  const yaw=atan2(dz,dx)
  if(style==='rail'){balustrade(k,p,len,yaw);return}
  const outer=style==='outer'||style==='parade',h=outer?1.21:1
- const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1))
+ const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1),1,
+  tone===parapet?[y0,y0,y1,y1]:null)
  if(!opening){
   strip(brick,-17,.025,0)
   if(k.level>=0){
@@ -109,8 +112,8 @@ export function margin(k,{a,b,len,style,nx,nz,wide,opening,batter}){
    strip(mortar,-10.1,-10.04,.069)
   }
  }
- strip(stone,-.065,h,.012)
- strip(mortar,-.03,h,-wide)
+ strip(parapet,-.065,h,.012)
+ strip(parapet,-.03,h,-wide)
  if(!k.near)strip(coping,h,h,.012,-wide)
  if(k.level>=0){
   strip(mortar,-.34,-.22,.056)
@@ -356,7 +359,8 @@ export function paving(k,data,piece){
    k.face(coping,x,y,R,L)
   }
  }else{
-  k.face(top,a,b,c,d)
+  const deck=Math.abs(b[0]-a[0])>Math.abs(b[2]-a[2])?eastWest:northSouth
+  k.face(kind==='wall'||kind==='ramp'?deck:top,a,b,c,d)
  }
  if(arch)vault(k,data,piece)
 }

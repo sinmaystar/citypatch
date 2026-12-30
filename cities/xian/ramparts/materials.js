@@ -1,28 +1,29 @@
 import * as T from 'three'
 import {CityKit,random,mesh} from '../../../src/models/structures/kit.js'
+import {brickBond} from './bond.js'
 import plaques from './inscriptions.json' with {type:'json'}
 
 const {min,max,abs,floor,sin,cos,PI}=Math
 const worldMaterials=new WeakMap()
 
-// The channels hold the relief of fired bricks, larger paving slabs,
-// overlapping tile rolls and broad weathering. All four repeat seamlessly.
+// Fine grit and one seed per brick share red. Green holds the court
+// paving, blue the roof tiles, and alpha the broad weathering.
 function masonryMap(){
- const n=512,bytes=new Uint8Array(n*n*4),rng=random(1368)
+ const n=512,bytes=new Uint8Array(n*n*4),rng=random(1368),kiln=random(1370)
  const field=Float32Array.from({length:256*256},rng)
  function noise(x,y,w){
   const mask=w-1,a=floor(x),b=floor(y),u=x-a,v=y-b
   const i=a&mask,j=(a+1)&mask,k=(b&mask)*256,l=((b+1)&mask)*256
   return (1-v)*((1-u)*field[i+k]+u*field[j+k])+v*((1-u)*field[i+l]+u*field[j+l])
  }
- function course(x,y,rows,stone,warp){
+ function slab(x,y,warp){
+  const rows=11
   const b=floor(y*rows),u=8*x+(b%2)*.5,a=floor(u),v=y*rows-b
   const tone=field[b*256+(a%8)]
   const dx=(.5-abs(u-a-.5))*64,dz=(.5-abs(v-.5))*n/rows
   const dist=min(dx,dz)+warp
-  const joint=stone?.28:.274
-  const fill=stone?.66+.306*tone:.617+.391*tone
-  if(dist<1.11)return joint
+  const fill=.66+.306*tone
+  if(dist<1.11)return .28
   if(dist<2.4)return (v>.5&&dz<dx||u-a>.5&&dx<dz)?fill+.22:fill-.277
   return fill
  }
@@ -33,8 +34,8 @@ function masonryMap(){
   const warp=.8*(mid-.5)+1.75*grit
   const roll=cos(PI*32*x),rib=.6+.245*roll+.13*sin(PI*32*x)
   const tile=(y*8)%1<.055?.38:(y*8)%1<.077?1.08:.93
-  bytes[k]=min(255,max(0,255*(course(x,y,20,false,warp)+grit)))
-  bytes[k+1]=min(255,max(0,255*(course(x,y,11,true,warp)+grit*.72)))
+  bytes[k]=floor(kiln()*256)
+  bytes[k+1]=min(255,max(0,255*(slab(x,y,warp)+grit*.72)))
   bytes[k+2]=min(255,max(0,255*(rib*tile+grit*.33)))
   bytes[k+3]=255*(.55*low+.23*mid+.14*coarse+.08*rng())
  }
@@ -80,83 +81,47 @@ function material(uniforms){
    uniform float sgNight,sgWet;
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
+   ${brickBond}
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   if(abs(coat.x-6.)<.5||abs(coat.x-1.)<.5){
-    // Centimetre-deep lime joints. Reduce the relief as a course
-    // approaches pixel size, keeping the colour visible farther away.
-    float depth=texture2D(relief,brickST/vec2(3.16,2.4)).r;
-    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
-    vec3 u=cross(dy,normal),v=cross(normal,dx);
-    float det=dot(dx,u);
-    float gain=.024*(1.-smoothstep(.038,.158,length(fwidth(brickST))));
-    vec3 slope=(dFdx(depth)*u+dFdy(depth)*v)*gain*sign(det)/max(1.e-10,abs(det));
-    normal=normalize(normal-slope*min(1.,.52/max(.001,length(slope))));
-   }
-  `).replace('#include <opaque_fragment>',`
    float style=floor(coat.x+.5);
    bool underpass=style==17.||style==18.;
-   if(underpass)style=style==17.?1.:5.;
+   if(style==17.)style=1.;
+   if(style==18.)style=5.;
    float light=coat.y;
+   float grain=1.;
+   float gloss=0.;
+   vec3 baseColor=diffuseColor.rgb;
+   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=22.;
+   if(built){
+    vec3 tint=bond(style,-vViewPosition,underpass,normal);
+    diffuseColor.rgb*=tint;
+    grain=dot(tint,vec3(.30,.59,.11));
+    gloss=(style==21.||style==22.)?.046:.011;
+    if(style==6.)light+=pow(.5+.5*cos(.48*brickST.x+.27),1.85)*(.38+.86*coat.z);
+   }
+  `).replace('#include <opaque_fragment>',`
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
    vec3 eye=normalize(cameraPosition-site);
    vec3 warm=vec3(1.,.455,.137);
-   float grain=1.;
-   float gloss=0.;
-   if((style>.5&&style<6.5)||style==16.){
-    vec2 st=brickST;
-    bool floorStone=style==2.||style==16.;
-    bool tile=style==3.||style==4.;
-    if(tile)st=style==3.?site.xz:site.zx;
-    vec2 pitch=floorStone?vec2(4.08,2.8):tile?vec2(3.1,2.9):vec2(3.16,2.4);
-    if(style==5.)pitch=vec2(7.2,4.4);
-    if(style==16.){
-     st=site.zx;
-     pitch=vec2(9.6,6.6);
-    }
-    vec4 pattern=texture2D(relief,st/pitch);
-    float stain=texture2D(relief,st*vec2(.044,.022)).a;
-    if(tile){
-     grain=.38+pattern.b*1.11;
-     gloss=.14;
-    }else{
-     grain=(floorStone?pattern.g:pattern.r)*1.212;
-     gloss=floorStone?.047:.01;
-    }
-    grain*=.62+.49*stain+.24*pattern.a;
-    if(floorStone){
-     grain*=.89+.21*texture2D(relief,st*vec2(.136,.071)).a;
-     light*=.69+.82*stain;
-    }
-    outgoingLight*=grain;
-    if(style==6.){
-     float damp=texture2D(relief,st*vec2(.073,.011)).a;
-     float leak=texture2D(relief,st*vec2(.31,.027)+vec2(.016*pattern.a,.07)).a;
-     float flow=smoothstep(.47,.73,.58*damp+.31*leak+.11*pattern.a);
-     float soot=flow*(.56+.44*(1.-smoothstep(.17,.62,coat.z)));
-     float edge=(1.-smoothstep(.0,.09,coat.z))+.58*smoothstep(.44,.69,coat.z);
-     // Break the eight-brick repeat with individually fired faces,
-     // lime deposits and dark joints. Filter it out with distance.
-     vec2 bed=st*vec2(8./3.16,20./2.4);
-     vec2 pixel=fwidth(bed);
-     bed.x+=.5*mod(floor(bed.y),2.);
-     vec2 id=floor(bed);
-     vec2 sampleAt=(mat2(137.,-89.,257.,51.)*mod(id,512.)+.5)/512.;
-     float firing=textureLod(relief,sampleAt,0.).a;
-     float batch=textureLod(relief,sampleAt.yx-vec2(.299,.248),0.).a;
-     float face=1.-smoothstep(.39,1.56,max(pixel.x,pixel.y));
-     float seam=abs(fract(bed.y)-.5);
-     float joint=smoothstep(.412-.5*pixel.y,.494+.5*pixel.y,seam)-.107;
-     float granite=texture2D(relief,st*vec2(.42,.71)).a;
-     float salt=smoothstep(.597,.752,.34*granite+.26*pattern.r+.24*firing+.16*batch-.15*flow);
-     vec3 glaze=mix(vec3(.78,.856,.903),vec3(1.18,1.135,1.008),batch);
-     float bleaching=.49+firing*.993+.291*(pattern.r-.736)+.174*(granite-.5);
-     outgoingLight*=mix(vec3(1.),glaze*(bleaching-.46*joint),face);
-     vec3 mineral=mix(vec3(.988,.991,1.023),vec3(1.067,.999,.933),smoothstep(.37,.65,stain));
-     outgoingLight*=mineral*(1.061+.48*salt*face-.217*edge-.379*soot);
-     outgoingLight+=diffuseColor.rgb*salt*face*.137*(1.-sgNight);
-     float fan=pow(.5+.5*cos(.48*st.x+.27),1.85);
-     light+=fan*(.38+.86*coat.z);
+   if(built||(style>=2.&&style<=4.)||style==16.){
+    if(!built){
+     bool tile=style==3.||style==4.;
+     vec2 st=tile?(style==3.?site.xz:site.zx):style==16.?site.zx:brickST;
+     vec2 pitch=tile?vec2(3.1,2.9):style==16.?vec2(9.6,6.6):vec2(4.08,2.8);
+     vec4 pattern=texture2D(relief,st/pitch);
+     float stain=texture2D(relief,st*vec2(.044,.022)).a;
+     if(tile){
+      grain=.38+pattern.b*1.11;
+      gloss=.14;
+     }else{
+      grain=pattern.g*1.212;
+      gloss=.047;
+      grain*=.89+.21*texture2D(relief,st*vec2(.136,.071)).a;
+      light*=.69+.82*stain;
+     }
+     grain*=.62+.49*stain+.24*pattern.a;
+     outgoingLight*=grain;
     }
     float wet=sgWet*(.29+.71*abs(n.y));
     float sun=max(0.,dot(n,normalize(eye+sgLightDir)));
@@ -224,7 +189,7 @@ function material(uniforms){
     float bounce=.137+.57*opening*opening*opening;
     outgoingLight*=mix(bounce,.903,sgNight);
    }
-   if(light>0.)outgoingLight+=sgNight*light*grain*warm*(diffuseColor.rgb*.89+.038);
+   if(light>0.)outgoingLight+=sgNight*light*grain*warm*(baseColor*.89+.038);
    if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);
    #include <opaque_fragment>
   `)

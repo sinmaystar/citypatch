@@ -102,6 +102,15 @@ const surfaces=/* glsl */`
   if(type==11.){
     float alpha=texture2D(nsLetters,panel).a;
     if(alpha<.41)discard;
+  }else if(type==19.){
+    // Curtain-wall cassettes follow arc length, even as the brushed
+    // metal swings past the major axis of the building.
+    vec2 px=max(fwidth(panel),vec2(.00001));
+    float joint=seams(panel,px,vec2(.009,.0037));
+    float age=nsHash(floor(panel));
+    float variation=(age-.5)*(1.-smoothstep(.28,.88,px.x));
+    dye*=clamp(.973+.24*stain+variation*.087,.69,1.36)*(1.-.54*joint);
+    elevation=.0024*streak-.003*joint;
   }else if(type==18.){
     vec2 q=panel-.5;
     float r=length(q);

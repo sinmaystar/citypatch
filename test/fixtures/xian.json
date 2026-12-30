@@ -59,6 +59,7 @@
     "test/xian-museums.mjs": {},
     "test/xian-daming.mjs": {},
     "test/xian-mall.mjs": {},
+    "test/xian-xiaozhai.mjs": {},
     "test/xian-lifts.mjs": {
       "plugins": [
         "lifts"

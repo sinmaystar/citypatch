@@ -1,4 +1,9 @@
 import {CityKit} from '../../../src/models/structures/kit.js'
+import {Masonry} from '../heritage/mesh.js'
+import {material} from '../nanshaomen/finish.js'
+import {envelope} from './bays.js'
+import {crescent} from './crescent.js'
+import {signage} from './display.js'
 import {granite,luminous} from '../render/finishes.js'
 
 const {abs,ceil,hypot}=Math
@@ -96,6 +101,16 @@ function flyover(root,bridge,lod,u){
 }
 
 export function drawXiaozhai(root,data,tile,lod,u){
-  const bridge=data.xiaozhai.tiles.get(tile.id)
-  if(bridge)flyover(root,bridge,lod,u)
+  const {tiles,bridge,trade}=data.xiaozhai
+  const site=tiles.get(tile.id)
+  if(site===bridge)flyover(root,bridge,lod,u)
+  if(site!==trade)return
+  const batch=new Masonry(lod),screen=new Masonry(lod)
+  envelope(batch,trade)
+  crescent(batch.facade(trade),screen.facade(trade),trade)
+  const building=batch.mesh(material(u)),letters=screen.mesh(signage(u))
+  building.name='Xi’an International Trade Centre'
+  letters.name='Xiaozhai curved LED screen and fascia'
+  letters.castShadow=letters.receiveShadow=false
+  root.add(building,letters)
 }

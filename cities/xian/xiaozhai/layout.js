@@ -1,3 +1,4 @@
+import {tradeCentre} from './trade-plan.js'
 import {footbridge} from './bridge.js'
 
 const {PI,cos,sin}=Math
@@ -51,6 +52,7 @@ function reserve(x,z){
 export function installXiaozhai(data){
   const bridge=footbridge(data)
   bridge.piers=support(data,bridge)
-  const tiles=new Map([[data.tile(-88,4060).id,bridge]])
-  return data.xiaozhai={tiles,bridge,trees:data.avenue.trees,paths:paths(bridge),surface:bridge.surface,reserve,signal}
+  const trade=tradeCentre(data)
+  const tiles=new Map([[data.tile(-88,4060).id,bridge],[data.tile(-16,4112).id,trade]])
+  return data.xiaozhai={tiles,bridge,trade,trees:data.avenue.trees,paths:paths(bridge),surface:bridge.surface,reserve,signal}
 }

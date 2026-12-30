@@ -1,3 +1,4 @@
+import {claimsTrade} from './xiaozhai/trade-plan.js'
 import {installXiaozhai} from './xiaozhai/layout.js'
 import {claimsGuodu,installGuodu} from './guodu/layout.js'
 import {claimsZhongnan,installZhongnan} from './zhongnan/layout.js'
@@ -25,7 +26,7 @@ export function claimsDistrict(f){
     claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)||
     claimsChanba(f)||claimsLintong(f)||claimsXingqing(f)||claimsFangzhi(f)||
     claimsNanshaomen(f)||claimsVillage(f)||claimsCuihua(f)||claimsZhongnan(f)||
-    claimsDongdajie(f)||claimsGuodu(f)
+    claimsDongdajie(f)||claimsGuodu(f)||claimsTrade(f)
 }
 
 // A district owns the physical site even when none of its meshes are

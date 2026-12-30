@@ -10,6 +10,7 @@ import {Districts} from '../render/batch.js'
 import {X,Z,W,H} from '../map/data.js'
 import {buildBlock,buildIcons} from '../places/buildings/index.js'
 import {streetLayers,initStreets} from '../streets/street.js'
+import {plantTile} from '../places/plants/flora.js'
 import {eventPlaza} from '../places/bay/spectra.js'
 import {poolWater} from '../activities/swim/pool.js'
 import {download} from '../map/model-load.js'
@@ -303,6 +304,15 @@ export class CityRenderer extends SurveyStream{
  update(force=false){
   const {g}=this,{sg,p}=g
   force=this.advance(p,force)
+  const canopy=sg.destruction?.dirtyCanopy
+  if(canopy?.size){
+    for(const id of canopy){
+      const resident=this.tiles.get(id)
+      const tile=resident?.root.userData.canopyTile
+      if(tile&&resident.level>=0)plantTile(resident.root,sg,tile,resident.level)
+    }
+    canopy.clear()
+  }
   this.districts.flush(force)
   surveyGlass(sg,p,g.t,force)
   this.landmarks.update(p)

@@ -1,17 +1,21 @@
-import {Group,InstancedMesh,Matrix4,Quaternion,Vector3} from 'three'
+import {Color,Group,InstancedMesh,Matrix4,Quaternion,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {closest,ringContains} from '../../engine/survey/data.js'
 import {random,spotSeed} from '../../engine/sampling.js'
+import {rimScale} from '../../engine/destruction/asphalt.js'
 import {riseAt} from '../../engine/destruction/solids.js'
 import {breachSteps,wallPosition} from '../../engine/destruction/structure-layout.js'
 import {ruinPassage} from '../../engine/destruction/structure-ruin.js'
 import {grain} from '../materials/stone.js'
 import {rubbleAssetUrls} from './rubble-urls.js'
 
-const {abs,cos,floor,hypot,max,min,sin}=Math
+const {abs,atan2,cos,floor,hypot,max,min,sin}=Math
 const tau=2*Math.PI
 const UP=new Vector3(0,1,0)
+const WHITE=new Color(0xffffff)
 const RING=Array.from({length:6},(_,i)=>[cos(i*tau/6),sin(i*tau/6)])
+const CRATER_TINT=0x565350
+const FIXTURE_KERB_TINT=0x8d8b84
 
 export const RUBBLE_KINDS=Object.freeze(['pillar','slab','window','pole','chunk'])
 
@@ -25,8 +29,8 @@ export const RUBBLE_SPEC=Object.freeze({
 
 export function rubbleBudget(compact=false){
   return compact
-    ?{maxTotal:64,maxPerKind:16,maxPerRuin:10,maxPerDamaged:4,cullDistance:34}
-    :{maxTotal:160,maxPerKind:40,maxPerRuin:22,maxPerDamaged:8,cullDistance:48}
+    ?{maxTotal:64,maxPerKind:16,maxPerRuin:10,maxPerDamaged:4,maxPerCrater:2,maxPerFixture:1,cullDistance:34}
+    :{maxTotal:160,maxPerKind:40,maxPerRuin:22,maxPerDamaged:8,maxPerCrater:4,maxPerFixture:2,cullDistance:48}
 }
 
 function decodeDataUrl(url){
@@ -59,12 +63,14 @@ function extractParts(scene){
     const baseMat=Array.isArray(node.material)?node.material[0]:node.material
     const material=baseMat.clone()
     material.name=(baseMat.name||'Rubble')+' · instanced'
-    // Apply CityPatch triplanar rock relief to matte concrete/masonry/brick;
-    // keep metallic steel/rebar/aluminum and broken glass shaders crisp.
-    if((material.metalness??0)<.25&&(material.roughness??1)>.45){
+    // Apply CityPatch triplanar rock relief and subtle facade tinting to matte
+    // concrete/masonry/plaster; keep metallic steel/rebar/aluminum and broken glass crisp.
+    const isMasonry=(material.metalness??0)<.25&&(material.roughness??1)>.45
+    const tintWeight=!isMasonry?0:/brick/i.test(baseMat.name||'')?.14:.26
+    if(isMasonry){
       grain(material,'rock',.24)
     }
-    parts.push({geometry,material})
+    parts.push({geometry,material,tintWeight})
   })
   return parts
 }
@@ -98,13 +104,13 @@ function coveredAbove(rubbleParts,ignore,x,z,y){
   return false
 }
 
-function groundSurface(ground,x,z,radius){
-  const r=max(.22,radius*.78)
+function groundSurface(ground,x,z,radius,maxSlope=.34){
+  const r=max(.16,radius*.78)
   const y0=ground(x,z)
   const xp=ground(x+r,z),xm=ground(x-r,z)
   const zp=ground(x,z+r),zm=ground(x,z-r)
   const gx=(xp-xm)/(2*r),gz=(zp-zm)/(2*r)
-  if(hypot(gx,gz)>.34)return null
+  if(hypot(gx,gz)>maxSlope)return null
   const low=min(y0,xp,xm,zp,zm)
   if(y0-low>.14)return null
   const len=hypot(gx,1,gz)
@@ -136,6 +142,7 @@ function placeOnRuin(record,ground,limit){
   const {plan,walls,loose,entry}=record
   if(!walls?.length)return []
   const line=ruinPassage(plan,entry)
+  const tint=plan.style?.color??null
   const rng=random(spotSeed(plan.f.x*31,plan.f.z*31)^0x5b31)
   const rubbleParts=walls.filter(p=>p.kind==='rubble'&&!p.spall&&!loose?.has(p))
   const sorted=[...rubbleParts].sort((a,b)=>{
@@ -165,7 +172,7 @@ function placeOnRuin(record,ground,limit){
     const embed=spec.embed*scale
     placed.push({
       kind,x:px-nx*embed,y:y-ny*embed,z:pz-nz*embed,
-      nx,ny,nz,yaw:tau*rng(),scale,radius,source:'rubble'
+      nx,ny,nz,yaw:tau*rng(),scale,radius,source:'rubble',tint
     })
     return true
   }
@@ -211,7 +218,7 @@ function placeOnRuin(record,ground,limit){
     const embed=spec.embed*scale
     placed.push({
       kind,x:px-surf.nx*embed,y:surf.y-surf.ny*embed,z:pz-surf.nz*embed,
-      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw:stub.edge.yaw+(rng()-.5)*1.4,scale,radius,source:'stub'
+      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw:stub.edge.yaw+(rng()-.5)*1.4,scale,radius,source:'stub',tint
     })
   }
   return placed
@@ -219,6 +226,7 @@ function placeOnRuin(record,ground,limit){
 
 function placeOnDamaged(record,ground,limit){
   const {plan,openings}=record
+  const tint=plan.style?.color??null
   const rng=random(spotSeed(plan.f.x*37,plan.f.z*37)^0x3a91)
   const placed=[],counts={}
   const pushGround=(kind,px,pz,yaw,source)=>{
@@ -232,7 +240,7 @@ function placeOnDamaged(record,ground,limit){
     const embed=spec.embed*scale
     placed.push({
       kind,x:px-surf.nx*embed,y:surf.y-surf.ny*embed,z:pz-surf.nz*embed,
-      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw,scale,radius,source
+      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw,scale,radius,source,tint
     })
   }
 
@@ -265,6 +273,73 @@ function placeOnDamaged(record,ground,limit){
   return placed
 }
 
+function inPassage(passages,x,z,radius){
+  for(const line of passages)if(line.distance(x,z)<1.45+radius)return true
+  return false
+}
+
+function placeOnCraterRim(scar,ground,depression,limit,passages,existing){
+  if(!(scar.depth>.35)||limit<=0||!ground)return []
+  const rng=random(spotSeed(scar.x*29,scar.z*29)^0x4c17)
+  const target=min(limit,scar.depth>1?limit:max(1,floor(limit*.65)))
+  const c=cos(scar.angle),s=sin(scar.angle)
+  const placed=[]
+  const attempts=target*4
+  for(let i=0;i<attempts&&placed.length<target;i++){
+    const theta=(i+rng()*.68)*tau/target
+    const reach=scar.radius*rimScale(scar.angle,theta)*(1.04+rng()*.16)
+    const dx=cos(theta)*reach,dz=sin(theta)*reach/1.23
+    const px=scar.x+dx*c-dz*s,pz=scar.z+dx*s+dz*c
+    if(depression&&depression(px,pz)>.32)continue
+    const scale=.42+rng()*.26
+    const radius=RUBBLE_SPEC.chunk.radius*scale
+    if(inPassage(passages,px,pz,radius))continue
+    if(overlap(existing,px,pz,radius)||overlap(placed,px,pz,radius))continue
+    const surf=groundSurface(ground,px,pz,radius,.42)
+    if(!surf)continue
+    const embed=RUBBLE_SPEC.chunk.embed*scale
+    placed.push({
+      kind:'chunk',x:px-surf.nx*embed,y:surf.y-surf.ny*embed,z:pz-surf.nz*embed,
+      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw:tau*rng(),scale,radius,
+      source:'crater',tint:CRATER_TINT,tintWeight:.52
+    })
+  }
+  return placed
+}
+
+function placeOnFixtureBase(base,surface,limit,passages,existing){
+  if((base.kind!=='lamp'&&base.kind!=='signal')||limit<=0||!surface)return []
+  const rng=random(spotSeed(base.x*41,base.z*41)^0x6e23)
+  const localGround=(x,z)=>surface(x,z,base.y+.45)
+  const placed=[]
+  const fx=base.fallX??1,fz=base.fallZ??0
+  const baseYaw=atan2(-fz,fx)
+  const add=(kind,px,pz,scale,yaw,tint,tintWeight)=>{
+    if(placed.length>=limit)return
+    const spec=RUBBLE_SPEC[kind]
+    const radius=spec.radius*scale
+    if(inPassage(passages,px,pz,radius))return
+    if(overlap(existing,px,pz,radius)||overlap(placed,px,pz,radius))return
+    const surf=groundSurface(localGround,px,pz,radius,.38)
+    if(!surf||abs(surf.y-base.y)>.45)return
+    const embed=spec.embed*scale
+    placed.push({
+      kind,x:px-surf.nx*embed,y:surf.y-surf.ny*embed,z:pz-surf.nz*embed,
+      nx:surf.nx,ny:surf.ny,nz:surf.nz,yaw,scale,radius,
+      source:'fixture',tint,tintWeight
+    })
+  }
+  // Sheared metal pole collar & bent stub right at the broken lamp/signal base.
+  const shift=.08+rng()*.10
+  add('pole',base.x+fx*shift,base.z+fz*shift,.46+rng()*.16,baseYaw+(rng()-.5)*.55,FIXTURE_KERB_TINT,.24)
+  if(limit>=2){
+    const side=rng()<.5?1:-1
+    const off=.44+rng()*.18
+    add('chunk',base.x-fz*side*off+fx*.12,base.z+fx*side*off+fz*.12,.36+rng()*.14,tau*rng(),FIXTURE_KERB_TINT,.34)
+  }
+  return placed
+}
+
 export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=defaultLoadBytes,onReady}={}){
   const budget=rubbleBudget(compact)
   const loader=new GLTFLoader()
@@ -274,6 +349,7 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
   let activeCount=0,activeByKind={},lastPlacements=[]
   const pos=new Vector3(),normal=new Vector3(),scaleVec=new Vector3()
   const qSlope=new Quaternion(),qYaw=new Quaternion(),mat4=new Matrix4()
+  const tintColor=new Color(),targetTint=new Color()
 
   function ensureLoaded(){
     if(templates||loading||failed||disposed)return loading
@@ -347,6 +423,7 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
       pools[kind]=parts.map((part,idx)=>{
         const mesh=new InstancedMesh(part.geometry,part.material,budget.maxPerKind)
         mesh.name=`Close rubble · ${kind} #${idx}`
+        mesh.userData.tintWeight=part.tintWeight
         mesh.count=0
         mesh.visible=false
         mesh.castShadow=!compact
@@ -360,12 +437,13 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
     return pools
   }
 
-  function collect(visible,eye,groundFor){
-    const candidates=[]
+  function collect(visible,eye,groundFor,extras){
+    const candidates=[],passages=[]
     const maxDist2=budget.cullDistance*budget.cullDistance
     for(const r of visible){
       if(!r.art?.fine)continue
       if(r.phase!=='ruin'&&r.phase!=='open'&&r.phase!=='straining')continue
+      if(r.phase==='ruin')passages.push(ruinPassage(r.plan,r.entry))
       const ground=(x,z)=>groundFor(r,x,z)
       const list=r.phase==='ruin'
         ?placeOnRuin(r,ground,budget.maxPerRuin)
@@ -374,6 +452,29 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
         const d2=(item.x-eye.x)**2+(item.z-eye.z)**2
         if(d2>maxDist2)continue
         candidates.push({...item,d2})
+      }
+    }
+    if(extras?.craters){
+      const scars=extras.craters(eye,budget.cullDistance)
+      for(const scar of scars){
+        const list=placeOnCraterRim(scar,extras.ground,extras.depression,budget.maxPerCrater,passages,candidates)
+        for(const item of list){
+          const d2=(item.x-eye.x)**2+(item.z-eye.z)**2
+          if(d2>maxDist2)continue
+          candidates.push({...item,d2})
+        }
+      }
+    }
+    if(extras?.fixtures){
+      const bases=extras.fixtures(eye,budget.cullDistance)
+      const surface=extras.surface??extras.ground
+      for(const base of bases){
+        const list=placeOnFixtureBase(base,surface,budget.maxPerFixture,passages,candidates)
+        for(const item of list){
+          const d2=(item.x-eye.x)**2+(item.z-eye.z)**2
+          if(d2>maxDist2)continue
+          candidates.push({...item,d2})
+        }
       }
     }
     candidates.sort((a,b)=>a.d2-b.d2)
@@ -386,6 +487,19 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
       chosen.push(item)
     }
     return chosen
+  }
+
+  function applyTint(mesh,index,item){
+    const baseWeight=mesh.userData.tintWeight??0
+    if(!(baseWeight>0))return
+    if(item.tint==null){
+      mesh.setColorAt(index,WHITE)
+      return
+    }
+    const w=item.tintWeight!=null?(baseWeight<.2?item.tintWeight*.78:item.tintWeight):baseWeight
+    targetTint.setHex(item.tint)
+    tintColor.copy(WHITE).lerp(targetTint,min(.65,max(0,w)))
+    mesh.setColorAt(index,tintColor)
   }
 
   function upload(placements){
@@ -422,20 +536,27 @@ export function rubbleProps({root,compact=false,urls=rubbleAssetUrls,loadBytes=d
         qSlope.multiply(qYaw)
         scaleVec.setScalar(item.scale)
         mat4.compose(pos,qSlope,scaleVec)
-        for(const mesh of meshes)mesh.setMatrixAt(i,mat4)
+        for(const mesh of meshes){
+          mesh.setMatrixAt(i,mat4)
+          applyTint(mesh,i,item)
+        }
       }
-      if(list.length)for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true
+      if(list.length)for(const mesh of meshes){
+        mesh.instanceMatrix.needsUpdate=true
+        if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+      }
     }
   }
 
-  function sync(visible,eye,groundFor){
+  function sync(visible,eye,groundFor,extras){
     if(disposed)return
-    if(!eye||!visible.size){
+    const hasExtras=!!(extras?.craters||extras?.fixtures)
+    if(!eye||(!visible?.size&&!hasExtras)){
       lastPlacements=[]
       releaseGpu()
       return
     }
-    upload(collect(visible,eye,groundFor))
+    upload(collect(visible??[],eye,groundFor,extras))
   }
 
   function stats(){

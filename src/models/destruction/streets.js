@@ -146,7 +146,7 @@ export function streets({data,space,solids,emit}){
  const grounded=new Set()
  const dirty=new Set()
  const surface=(x,z,upTo)=>space.map.surface(x,z,upTo)
- let lightVersion=0,clock=0
+ let lightVersion=0,downVersion=0,clock=0
 
  function placeMesh(fixture,state){
    if(!state.mesh){
@@ -168,18 +168,23 @@ export function streets({data,space,solids,emit}){
    const layer=root.userData[tileFixtures]
    if(!layer||mounted.get(layer.id)===layer)return
    mounted.set(layer.id,layer)
+   let mountedDown=false
    for(const fixture of layer.fixtures.values()){
      const state=states.get(fixture.id)
      if(!fixture.show&&!state?.pose)continue
      live.set(fixture.id,fixture)
-     if(state?.pose&&!moving.has(state)){
-       const support=streetSettlement(fixture,state.pose,surface)
-       if(support)state.pose.position.y-=support.gap
-       grounded.add(fixture)
+     if(state?.pose){
+       if(fixture.kind==='lamp'||fixture.kind==='signal')mountedDown=true
+       if(!moving.has(state)){
+         const support=streetSettlement(fixture,state.pose,surface)
+         if(support)state.pose.position.y-=support.gap
+         grounded.add(fixture)
+       }
      }
      register(fixture,state?.pose,moving.has(state))
      if(moving.has(state))placeMesh(fixture,state)
    }
+   if(mountedDown)downVersion++
    paint(layer,states,moving)
  }
 
@@ -188,17 +193,20 @@ export function streets({data,space,solids,emit}){
    if(!layer||mounted.get(layer.id)!==layer)return
    mounted.delete(layer.id)
    dirty.delete(layer)
+   let droppedDown=false
    for(const fixture of layer.fixtures.values()){
      if(live.get(fixture.id)!==fixture)continue
      live.delete(fixture.id)
      grounded.delete(fixture)
      solids.set(fixture,[])
      const state=states.get(fixture.id)
+     if(state?.pose&&(fixture.kind==='lamp'||fixture.kind==='signal'))droppedDown=true
      if(state?.mesh){
        release(state.mesh)
        state.mesh=undefined
      }
    }
+   if(droppedDown)downVersion++
    release(layer.batch)
    layer.batch=null
  }
@@ -219,9 +227,13 @@ export function streets({data,space,solids,emit}){
    state.damage+=damage
    if(state.damage<durability[fixture.kind])return false
    state.pose=streetFall(fixture,direction,force,surface)
+   const horiz=Math.hypot(direction?.x??0,direction?.z??0)
+   state.fallX=horiz>1e-4?direction.x/horiz:1
+   state.fallZ=horiz>1e-4?direction.z/horiz:0
    state.fixture=fixture
    moving.add(state)
    if(fixture.kind==='lamp')lightVersion++
+   if(fixture.kind==='lamp'||fixture.kind==='signal')downVersion++
    emit(fixture.kind==='sign'?'metal':'creak',position,.7,direction)
    if(!fixture.layer)return true
    live.set(fixture.id,fixture)
@@ -289,6 +301,7 @@ export function streets({data,space,solids,emit}){
      state.pose=support.fall
      moving.add(state)
      dirty.add(fixture.layer)
+     if(fixture.kind==='lamp'||fixture.kind==='signal')downVersion++
    }
  }
 
@@ -370,9 +383,24 @@ export function streets({data,space,solids,emit}){
    repaint()
  }
 
+ function downedBases(eye,radius){
+   if(!eye||!live.size)return []
+   const max2=radius*radius,list=[]
+   for(const fixture of live.values()){
+     if(fixture.kind!=='lamp'&&fixture.kind!=='signal')continue
+     const state=states.get(fixture.id)
+     if(!state?.pose)continue
+     const {x,y,z}=fixture.origin
+     if((x-eye.x)**2+(z-eye.z)**2>max2)continue
+     list.push({id:fixture.id,kind:fixture.kind,x,y,z,fallX:state.fallX??1,fallZ:state.fallZ??0})
+   }
+   return list
+ }
+
  return {
-   attach,drop,impact,explode,ram,step,undercut,
+   attach,drop,impact,explode,ram,step,undercut,downedBases,
    isDown:(tile,kind,{x,y,z})=>!!states.get(keyOf(tile,kind,x,y,z))?.pose,
-   get lightVersion(){return lightVersion}
+   get lightVersion(){return lightVersion},
+   get downVersion(){return downVersion}
  }
 }

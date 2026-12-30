@@ -190,9 +190,26 @@ export function asphalt({data,space,scene,solids,emit,undercut}){
     emit('gravel',contact,min(3,.65+strength*spec.depth))
   }
 
+  function deepCraters(eye,radius){
+    if(!field.cells.size||!eye)return []
+    const reach=radius+maxRadius
+    const list=[]
+    for(let j=floor((eye.z-reach)/cellSize);j<=floor((eye.z+reach)/cellSize);j++)
+    for(let i=floor((eye.x-reach)/cellSize);i<=floor((eye.x+reach)/cellSize);i++){
+      const cell=field.cells.get(cellKey(i,j))
+      if(!cell?.scars.length)continue
+      for(const scar of cell.scars){
+        if(scar.depth<=.35)continue
+        if(hypot(scar.x-eye.x,scar.z-eye.z)>radius+scar.radius*1.25)continue
+        list.push(scar)
+      }
+    }
+    return list
+  }
+
   function step(dt,p){
     if(field.cells.size)sync(p)
   }
 
-  return {impact,explode,step,depression,elevation,deepCutsIn:field.deepCutsIn,trace:field.trace,get revision(){return revision}}
+  return {impact,explode,step,grade,depression,elevation,deepCraters,deepCutsIn:field.deepCutsIn,trace:field.trace,get revision(){return revision}}
 }

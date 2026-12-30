@@ -54,7 +54,7 @@ function slabIntersects(f,x,z,w,l,c,s){
 export function destructionSolids(data){
   const owners=new Map(),bins=new Map()
   const footprints=new WeakMap()
-  let barriers=0
+  let barriers=0,ignored=null
 
   function cells(f,add,left=cell(f.left-.01),right=cell(f.right+.01),top=cell(f.top-.01),bottom=cell(f.bottom+.01)){
     for(let i=left;i<=right;i++)
@@ -269,6 +269,7 @@ export function destructionSolids(data){
     const top=min(z,w)-1e-6,bottom=max(z,w)+1e-6
     const low=min(y,v)-1e-6,high=max(y,v)+1e-6
     for(const f of bin){
+      if(f.owner===ignored)continue
       if(f.minY>high||f.maxY<low||f.left>right||f.right<left||f.top>bottom||f.bottom<top)continue
       len=tracePiece(f,o,d,len)
     }
@@ -307,5 +308,10 @@ export function destructionSolids(data){
     if(rotation)hit.normal.transformDirection(rotation)
     return hit
   }
-  return {set,refit,footprint,ground,soffit,inside,push,blocksHull,trace,contact,barriersIn,get hasBarriers(){return barriers>0}}
+  function without(owner,fn){
+    const previous=ignored
+    ignored=owner
+    try{return fn()}finally{ignored=previous}
+  }
+  return {set,refit,footprint,ground,soffit,inside,push,blocksHull,trace,contact,barriersIn,without,get hasBarriers(){return barriers>0}}
 }

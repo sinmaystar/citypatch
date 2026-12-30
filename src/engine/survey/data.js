@@ -274,7 +274,7 @@ export class Survey{
   const dd=d.x*d.x+d.z*d.z
   if(dd>1e-8&&this.streetTrees)for(const tree of this.streetTrees){
    const x=o.x-tree.x,z=o.z-tree.z,s=x*d.x+z*d.z
-   if(s>=0||-s>dd*len+tree.radius||tree.noLens)continue
+   if(s>=0||-s>dd*len+tree.radius||tree.noLens||tree.disabled)continue
    const disc=s*s-dd*(x*x+z*z-tree.radius*tree.radius)
    if(disc<0)continue
    const t=(-s-sqrt(disc))/dd,y=o.y+t*d.y

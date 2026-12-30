@@ -116,7 +116,8 @@ function neighbourhood(street){
   assert.equal(blasts,street?4:data.buildings.length*4)
   assert.equal(shocks,street?1:data.buildings.length)
   assert.equal(scene.getObjectByName('Airborne shards').count,0)
-  assert.equal(fx.plumes.live.length,0)
+  assert(!fx.plumes.live.some(s=>s.type===3))
+  assert(fx.plumes.live.length<=64)
   assert(peakShards<=180&&peakPlumes<=420)
   const road=street?14:19
   const before=space.ground(16,road)
@@ -127,6 +128,7 @@ function neighbourhood(street){
   assert(!scene.getObjectByName('Block 0'))
   assert(!scene.getObjectByName('Crater · broken roadbed'))
   const away=run(300)
+  assert.equal(fx.plumes.live.length,0)
   p.copy(start)
   run(6)
   assert(scene.getObjectByName('Block 0'))

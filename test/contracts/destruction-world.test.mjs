@@ -415,6 +415,10 @@ test('nearby collapse feedback reuses a bounded mesh, cooldowns and smoke clear 
     effects.tremor(camera)
     assert.equal(camera.position.length(),0)
     assert.equal(mesh.count,0)
+    assert(!player.fx.plumes.live.some(s=>s.type===3),'open flames subside after the initial burn')
+    assert(player.fx.plumes.live.length>0,'long-tail embers and lingering smoke remain active at 9 s')
+    for(let i=0;i<1560;i++)step()
+    assert.equal(effects.activeFires(),0)
     assert.equal(player.fx.plumes.live.length,0)
     effects.emit('glass',V(0,7,1),1.1,V(1,0,0))
     step()
@@ -422,6 +426,90 @@ test('nearby collapse feedback reuses a bounded mesh, cooldowns and smoke clear 
     assert(mesh.count>0)
     assert.equal(played.at(-1)[0],'shatter')
   }
+})
+
+test('collapse crushes a curbside vehicle into secondary explosion and domino-collapses a weakened neighbour',()=>{
+  const {data,space,player,camera,frames}=site()
+  const {damage}=player
+  const weakB=data.obstacle([-7,16,7,16,7,26,-7,26],6,9.3)
+  Object.assign(weakB,{name:'Weakened neighbour',x:0,z:21,type:1,flags:0})
+  data.buildings.push(weakB)
+  const intactFar=data.obstacle([-7,35,7,35,7,45,-7,45],6,9.3)
+  Object.assign(intactFar,{name:'Far intact block',x:0,z:40,type:1,flags:0})
+  data.buildings.push(intactFar)
+  const car={p:V(0,6,13.1),parked:true,yaw:0,speed:0,spec:{width:2,height:1.5,length:4}}
+  const blasts=[]
+  damage.register({onBlast(e){blasts.push(e.kind)}})
+  const fleet=fleetDamage({
+    physics:{damage},
+    stage:{burst(){},plume(){}},
+    sound(){},
+    time:0
+  },visit=>visit(car))
+  // Pre-damage B on its opposite side so it is weakened while the parked car stays untouched.
+  for(const x of [-4,0,4])damage.blast({kind:'shell',position:V(x,7.2,26.15),radius:7.5,damage:140,force:10})
+  for(let i=0;i<60;i++){
+    damage.step(1/60)
+    fleet.step(1/60)
+    player.destruction.step(1/60,player.p)
+    player.fx.update(camera,1/60)
+  }
+  assert(!car.damage,'parked vehicle intact before collapse')
+  assert(space.ground(0,21)>14.5,'weakened B still stands before A falls')
+  // Collapse House A toward +z where the parked vehicle and weakened B sit.
+  for(const x of [0,-4,4])damage.blast({kind:'shell',position:V(x,7,-.16),radius:8,damage:246,force:15})
+  for(let i=0;i<620;i++){
+    damage.step(1/60)
+    fleet.step(1/60)
+    player.destruction.step(1/60,player.p)
+    player.fx.update(camera,1/60)
+  }
+  assert.equal(car.damage?.phase,'wreck','collapse shock ignited and detonated the curbside vehicle')
+  assert(blasts.includes('vehicle'),'crushed vehicle triggered secondary vehicle explosion')
+  assert(blasts.filter(k=>k==='collapse').length>=2,'A collapse + vehicle blast domino-collapsed weakened B')
+  assert(space.ground(0,21)<10,'weakened neighbour B collapsed into rubble')
+  assert.equal(space.ground(0,40),15.3,'intact distant block stayed standing')
+  fleet.dispose()
+  frames(1)
+})
+
+test('ruin embers smoothly decay over 15-30 s, clear immediately on leaving, and degrade for compact and reducedMotion',()=>{
+  // Desktop: long-tail embers & lingering smoke persist at 14 s and clear by 34 s; leaving clears immediately.
+  const desktop=site()
+  const fxDesk=destructionEffects(desktop.player)
+  const stepDesk=(n,view)=>{
+    for(let i=0;i<n;i++){fxDesk.step(1/60,view);desktop.player.fx.update(desktop.camera,1/60)}
+  }
+  fxDesk.emit('collapse',V(0,7,1),1.8)
+  stepDesk(2)
+  assert.equal(fxDesk.activeFires(),1)
+  assert(desktop.player.fx.plumes.live.some(s=>s.type===3),'initial open flames present')
+  stepDesk(840) // 14 s
+  assert.equal(fxDesk.activeFires(),1,'collapse ruin still smolders past 14 s')
+  assert(!desktop.player.fx.plumes.live.some(s=>s.type===3),'active flames transitioned into smolder')
+  assert(desktop.player.fx.plumes.live.some(s=>s.type===0||s.type===4),'smoldering ash smoke or embers active')
+  // Moving far away immediately retires active fires and drains remaining plumes.
+  stepDesk(1,V(2000,7,2000))
+  assert.equal(fxDesk.activeFires(),0,'leaving the district immediately retires active fires')
+  stepDesk(200,V(2000,7,2000))
+  assert.equal(desktop.player.fx.plumes.live.length,0,'plumes drain completely after leaving')
+
+  // Reduced motion: zero camera tremor, tighter fire cap (<=3), no flickering type-4 embers, faster calm decay.
+  const calm=site()
+  const fxCalm=destructionEffects({...calm.player,reducedMotion:true})
+  for(let i=0;i<8;i++)fxCalm.emit('collapse',V(i*6,7,1),2)
+  assert(fxCalm.activeFires()<=3,'reducedMotion caps concurrent fires at 3')
+  calm.camera.position.set(0,0,0)
+  fxCalm.tremor(calm.camera)
+  assert.equal(calm.camera.position.length(),0,'reducedMotion suppresses camera tremor')
+  for(let i=0;i<240;i++){
+    fxCalm.step(1/60)
+    calm.player.fx.update(calm.camera,1/60)
+    assert(!calm.player.fx.plumes.live.some(s=>s.type===4),'reducedMotion omits flickering incandescent embers')
+  }
+  for(let i=0;i<420;i++){fxCalm.step(1/60);calm.player.fx.update(calm.camera,1/60)}
+  assert.equal(fxCalm.activeFires(),0,'reducedMotion fires finish calmly within 11 s')
+  assert.equal(calm.player.fx.plumes.live.length,0)
 })
 
 test('vehicle ram through damageWorld knocks down street lamps, extinguishes night light and persists after travel',()=>{

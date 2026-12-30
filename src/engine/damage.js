@@ -56,7 +56,7 @@ function reach(parts){
 
 export function damageWorld(cover,scenery){
   const owners=new Set(),ids=new WeakMap(),struck=new WeakMap()
-  const pending=[]
+  const pending=[],maxPending=64
   let sequence=0,time=0,budget=8,draining=false,pedestrians
 
   function register(owner){
@@ -154,9 +154,9 @@ export function damageWorld(cover,scenery){
       }
     }finally{draining=false}
   }
-  function blast({kind,position,radius,damage,selfDamage,force=13,sourceAt}){
-    if(!(radius>0&&damage>0))return
-    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force,sourceAt})
+  function blast({kind,position,radius,damage,selfDamage,force=13,sourceAt,chain,originOwner}){
+    if(!(radius>0&&damage>0)||pending.length>=maxPending)return
+    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force,sourceAt,chain,originOwner})
     drain()
   }
 

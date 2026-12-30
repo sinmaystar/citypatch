@@ -3,16 +3,19 @@ import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import test from 'node:test'
-import {Matrix4,Quaternion,Scene,Vector3} from 'three'
+import {Color,Group,Matrix4,Quaternion,Scene,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {validateBytes} from 'gltf-validator'
 import {V} from '../../src/engine/math.js'
 import {Space} from '../../src/engine/space.js'
-import {Survey} from '../../src/engine/survey/data.js'
+import {Survey,index} from '../../src/engine/survey/data.js'
 import {surveySurface} from '../../src/engine/survey/surface.js'
 import {damageWorld,scaledDamage} from '../../src/engine/damage.js'
 import {destructionSolids,riseAt} from '../../src/engine/destruction/solids.js'
+import {streetBox} from '../../src/engine/destruction/street-parts.js'
 import {ruinPassage} from '../../src/engine/destruction/structure-ruin.js'
+import {asphalt} from '../../src/models/destruction/asphalt.js'
+import {streetFixtureLayer,streets} from '../../src/models/destruction/streets.js'
 import {structures} from '../../src/models/destruction/structures.js'
 import {RUBBLE_KINDS,RUBBLE_SPEC,rubbleBudget,rubbleProps} from '../../src/models/destruction/rubble-props.js'
 import {rubbleAssetUrls} from '../../src/models/destruction/rubble-urls.js'
@@ -285,4 +288,154 @@ test('instance budgets cap dense ruin clusters and leaving the area fully dispos
     structure.rubble.dispose()
     assert.equal(structure.rubble.stats().cachedAssets,0)
   }
+})
+
+test('masonry rubble instances tint 20-30% toward building facade colour while metal, rebar and glass remain untinted',async()=>{
+  const root=new Scene()
+  const manager=rubbleProps({root,loadBytes:async url=>fileBytes(url)})
+  const makeRuin=(cx,color)=>{
+    const part={
+      kind:'rubble',x:cx,z:0,y:2,top:3.0,w:6.2,d:5.6,yaw:0,pile:true,plate:true,
+      pts:[cx-3.1,-2.8,cx+3.1,-2.8,cx+3.1,2.8,cx-3.1,2.8],riseX:0,riseZ:0,grade:2,variant:.4
+    }
+    const edge={x:cx-8,z:-8,dx:1,dz:0,nx:0,nz:-1,width:16}
+    return {
+      phase:'ruin',
+      art:{fine:true,detail:true},
+      plan:{
+        f:{x:cx,z:0,left:cx-8,right:cx+8,top:-8,bottom:8,pts:[cx-8,-8,cx+8,-8,cx+8,8,cx-8,8]},
+        area:256,edges:[edge],
+        style:{windows:1,color}
+      },
+      entry:{edge,u:1.5},
+      walls:[part],openings:[]
+    }
+  }
+  const warm=makeRuin(-9,0xe88b5a),cool=makeRuin(9,0x588cb4)
+  const visible=new Set([warm,cool])
+  const eye=V(0,4,-8)
+  manager.sync(visible,eye,()=>2)
+  await manager.ensureLoaded()
+  manager.sync(visible,eye,()=>2)
+
+  const group=root.getObjectByName('Close rubble props')
+  assert(group)
+  const meshes=group.children.filter(c=>c.isInstancedMesh)
+  let checkedTinted=0,checkedUntinted=0
+  const m=new Matrix4(),p=new Vector3(),q=new Quaternion(),s=new Vector3(),c=new Color()
+  for(const mesh of meshes){
+    if(mesh.count===0)continue
+    const weight=mesh.userData.tintWeight??0
+    if(weight===0){
+      assert.equal(mesh.instanceColor,null,mesh.name+' metallic/glass part must stay untinted')
+      checkedUntinted++
+      continue
+    }
+    assert(mesh.instanceColor,'masonry part '+mesh.name+' must populate instanceColor')
+    const warmSamples=[],coolSamples=[]
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,m);m.decompose(p,q,s)
+      mesh.getColorAt(i,c)
+      // Subtle blend stays strictly between neutral white and saturated facade pigment.
+      assert(c.r>.5&&c.g>.5&&c.b>.5,'tint should remain light and subtle, got '+c.getHexString())
+      assert(c.r<.995||c.g<.995||c.b<.995,'tinted concrete should differ from pure white')
+      if(p.x<0)warmSamples.push(c.clone())
+      else coolSamples.push(c.clone())
+    }
+    if(warmSamples.length&&coolSamples.length){
+      assert(warmSamples[0].r-warmSamples[0].b>coolSamples[0].r-coolSamples[0].b+.04,
+        'warm facade rubble must shift warmer than cool facade rubble on '+mesh.name)
+      checkedTinted++
+    }
+  }
+  assert(checkedTinted>=2,'expected multiple concrete/slab masonry meshes with facade tinting')
+  assert(checkedUntinted>=2,'expected metallic rebar/frame/glass meshes to stay untinted')
+  manager.dispose()
+})
+
+test('deep road craters and knocked-down lamp or signal bases mount close props within unified budgets and dispose on leave',async()=>{
+  let loads=0
+  const loader=async url=>{loads++;return fileBytes(url)}
+  const data=new Survey(new Uint8Array(8200),{grid:{x:-256,z:-256,width:64,height:64,step:8},projection:{}})
+  data.land=()=>4
+  const road={type:16,flags:0,pts:[-60,0,60,0],h:10,top:0,bottom:0,left:-60,right:60}
+  index(data.lines,road,6)
+  const solids=destructionSolids(data),scene=new Scene(),space=new Space(surveySurface({},data))
+  const shared={data,space,scene,solids,emit(){},blast(){},refresh(){}}
+  const buildings=structures({...shared,rubbleLoader:loader})
+  const fixtures=streets(shared)
+  const roads=asphalt({...shared,undercut(x,z,r){fixtures.undercut(x,z,r);buildings.undercut(x,z,r)}})
+  data.destruction={solids,structures:buildings,streets:fixtures,asphalt:roads}
+  const extras={
+    get craterRevision(){return roads.revision},
+    get fixtureRevision(){return fixtures.downVersion},
+    craters:(eye,radius)=>roads.deepCraters(eye,radius),
+    fixtures:(eye,radius)=>fixtures.downedBases(eye,radius),
+    ground:(x,z)=>roads.grade(x,z),
+    depression:(x,z)=>roads.depression(x,z),
+    surface:(x,z,upTo)=>space.map.surface(x,z,upTo)
+  }
+
+  // Mount a lamp, a signal and a sign along the road (no damaged buildings at all!).
+  const tile={id:0,x:0,z:0},tileRoot=new Group()
+  const layer=streetFixtureLayer(tileRoot,tile,'Street fixtures')
+  const lamp={kind:'lamp',x:-4,y:4,z:5.6,height:8,heel:.15,
+    parts:[streetBox(-4,8,5.6,.18,8,.18)],draw(kit){kit.box(0x889999,-4,8,5.6,.18,8,.18)}}
+  const signal={kind:'signal',x:4,y:4,z:5.6,height:4.2,heel:.16,
+    parts:[streetBox(4,6.1,5.6,.18,4.2,.18)],draw(kit){kit.box(0x667777,4,6.1,5.6,.18,4.2,.18)}}
+  const sign={kind:'sign',x:10,y:4,z:5.6,height:3,heel:.1,
+    parts:[streetBox(10,5.5,5.6,.12,3,.12)],draw(kit){kit.box(0x446655,10,5.5,5.6,.12,3,.12)}}
+  layer.add(lamp);layer.add(signal);layer.add(sign);layer.finish()
+  scene.add(tileRoot);fixtures.attach(tileRoot)
+
+  const eye=V(0,5.5,-6)
+  // Shallow bullet chip on road does not trigger crater rubble or load GLBs.
+  roads.impact({kind:'bullet',position:V(0,4.02,0),direction:V(0,-1,0),damage:22})
+  buildings.present(eye,extras)
+  assert.equal(loads,0,'shallow bullet chip must not trigger GLB load or crater chunks')
+  assert.equal(buildings.rubble.stats().activeCount,0)
+
+  // Deep shell crater + knocking down lamp, signal and sign mounts crater rim chunks & fixture base stubs.
+  roads.explode({kind:'shell',position:V(0,4.15,0),radius:10.75,damage:230})
+  fixtures.explode({kind:'shell',position:V(0,5,5.5),radius:14,damage:260,force:16})
+  buildings.present(eye,extras)
+  await buildings.rubble.ensureLoaded()
+  buildings.present(eye,extras)
+
+  const stats=buildings.rubble.stats()
+  const craterProps=stats.placements.filter(item=>item.source==='crater')
+  const fixtureProps=stats.placements.filter(item=>item.source==='fixture')
+  assert(craterProps.length>=1&&craterProps.length<=stats.budget.maxPerCrater,
+    'expected deep crater rim chunks, got '+craterProps.length)
+  assert(craterProps.every(item=>item.kind==='chunk'&&item.scale>=.40&&item.scale<=.70&&roads.depression(item.x,item.z)<=.35),
+    'crater props must be compact chunks grounded on the rim lip')
+  assert(fixtureProps.some(item=>item.kind==='pole'&&Math.hypot(item.x+4,item.z-5.6)<1),
+    'knocked-down lamp must get bent metal pole stub at its base')
+  assert(fixtureProps.some(item=>item.kind==='pole'&&Math.hypot(item.x-4,item.z-5.6)<1),
+    'knocked-down signal must get bent metal pole stub at its base')
+  assert(!fixtureProps.some(item=>Math.hypot(item.x-10,item.z-5.6)<1.2),
+    'light sign should not mount heavy lamp/signal base stub')
+  assert(stats.activeCount<=stats.budget.maxTotal)
+
+  // Moving away disposes all GPU pools; returning reuses cached bytes without refetching.
+  const group=scene.getObjectByName('Close rubble props')
+  assert(group)
+  let geoDisposed=0,matDisposed=0
+  for(const mesh of group.children){
+    const og=mesh.geometry.dispose.bind(mesh.geometry),om=mesh.material.dispose.bind(mesh.material)
+    mesh.geometry.dispose=()=>{geoDisposed++;og()}
+    mesh.material.dispose=()=>{matDisposed++;om()}
+  }
+  buildings.present(V(1800,5,1800),extras)
+  assert.equal(buildings.rubble.stats().activeCount,0)
+  assert.equal(buildings.rubble.stats().groupAttached,false)
+  assert(geoDisposed>0&&matDisposed>0)
+
+  const loadsBefore=loads
+  buildings.present(eye,extras)
+  await buildings.rubble.ensureLoaded()
+  buildings.present(eye,extras)
+  assert.equal(loads,loadsBefore,'returning must not re-fetch rubble GLBs')
+  assert.equal(buildings.rubble.stats().activeCount,stats.activeCount)
+  buildings.rubble.dispose()
 })

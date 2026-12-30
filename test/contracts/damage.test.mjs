@@ -61,10 +61,11 @@ test('swept vehicle impacts respect direction, other floors and sustained contac
   assert.equal(hits.length,2)
   assert.ok(hits[1].direction.z>0)
 })
-test('nested blasts are processed in order with a frame budget and are cleared on travel',()=>{
+test('nested blasts are processed in order with a frame budget, queue cap and travel clear',()=>{
   const world=damageWorld(clear),events=[]
-  const ignite=x=>world.blast({kind:'vehicle',position:V(x,0,0),damage:200,radius:8})
-  world.register({onBlast({position}){
+  const ignite=x=>world.blast({kind:'vehicle',position:V(x,0,0),damage:200,radius:8,chain:x})
+  world.register({onBlast({position,chain}){
+    assert.equal(chain,position.x)
     events.push(position.x)
     if(position.x<20)ignite(position.x+1)
   }})
@@ -75,6 +76,25 @@ test('nested blasts are processed in order with a frame budget and are cleared o
   world.clear()
   world.step(.02)
   assert.equal(events.length,16)
+  // Pathological queue floods cap cleanly without dropping the per-tick budget.
+  const capped=damageWorld(clear)
+  let drained=0
+  capped.register({onBlast(){
+    drained++
+    for(let i=0;i<10;i++)capped.blast({kind:'vehicle',position:V(drained,0,i),damage:120,radius:6})
+  }})
+  capped.blast({kind:'vehicle',position:V(0,0,0),damage:120,radius:6})
+  assert.equal(drained,8)
+  capped.clear()
+  for(let i=0;i<100;i++)capped.blast({kind:'vehicle',position:V(i,0,0),damage:120,radius:6})
+  let total=0
+  const fresh=damageWorld(clear)
+  fresh.register({onBlast(){total++}})
+  // First 8 execute synchronously; remaining queue caps at 64.
+  for(let i=0;i<120;i++)fresh.blast({kind:'vehicle',position:V(i,0,0),damage:120,radius:6})
+  assert.equal(total,8)
+  for(let tick=0;tick<20;tick++)fresh.step(.02)
+  assert.equal(total,72)
 })
 
 test('only a committed scenery strike applies range falloff, using a snapshot of the hit',()=>{

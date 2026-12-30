@@ -21,11 +21,12 @@ import {attachQuays} from './quays.js'
 import {tactileMarkers} from './kerbs.js'
 import {Paving} from './paving.js'
 import {infrastructure,signalTime,singaporeStreetFixtures} from './hardware.js'
-import {forest,plantTile,streetBeds} from '../places/plants/flora.js'
+import {forest,plantTile,singaporeTrees,streetBeds} from '../places/plants/flora.js'
 
 import {installLaneSurvey} from './survey.js'
 export function initStreets(sg,scene,coat){
  sg.destructionStreetFixtures=(tile,layer)=>singaporeStreetFixtures(sg,tile,layer)
+ sg.destructionTrees=(tile,visit)=>singaporeTrees(sg,tile,visit)
  installLaneSurvey(sg)
  installRails(sg)
  installPlatforms(sg)

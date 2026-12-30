@@ -94,7 +94,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
   scene.add(root)
   const styleFor=f=>data.destructionBuildingStyle?data.destructionBuildingStyle(f):
     blockStyle(f,data.software||data.compact?1:2)
-  let lastEye,propsDirty=false
+  let lastEye,propsDirty=false,lastCraterRev=0,lastFixtureRev=0
   const rubble=rubbleProps({
     root,
     compact:!!(data.compact||data.software),
@@ -269,6 +269,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
       r.leanGoal=r.maxLean*(.14+(ratio-.54)*.66)
       if(ratio>=1){
         r.phase='failing';r.age=0;r.leanGoal=r.maxLean
+        r.chainDepth=event.kind==='collapse'?(event.chain??0)+1:0
         if(!r.entry&&edge&&!edge.pier)r.entry={edge,u:point.u}
       }
       moving.add(r)
@@ -383,7 +384,8 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
 
   function explode(event){
     if(!(event.radius>0&&event.damage>0))return
-    const contacts=blastContacts(data,space,records,styleFor,event)
+    const run=()=>blastContacts(data,space,records,styleFor,event)
+    const contacts=event.originOwner&&solids.without?solids.without(event.originOwner,run):run()
     for(const {point,style} of contacts){
       const r=recordFor(point.f,style)
       if(r)damage(r,{...event,direction:point.direction},point,true)
@@ -443,27 +445,37 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     dirty.add(r)
   }
 
-  function shock(r){
+  function shock(r,wave=0){
     const {plan,direction}=r
     const edge=plan.edges.reduce((a,b)=>a.nx*direction.x+a.nz*direction.z>b.nx*direction.x+b.nz*direction.z?a:b)
-    const [x,,z]=wallPosition(edge,edge.width*.5,0,.84)
+    const span=min(38,sqrt(plan.area)),height=min(90,plan.roof-plan.floor0)
+    const out=wave?min(5.2,1.5+max(0,height-24)*.08):.84
+    const [x,,z]=wallPosition(edge,edge.width*.5,0,out)
     const position=new Vector3(x,space.height(x,z,plan.floor0+.53)+1.06,z)
-    const span=sqrt(plan.area),height=plan.roof-plan.floor0
-    const radius=min(17,7.7+span*.28)
-    const damage=min(132,54+span*1.6+height*.8)
-    emit('collapse',position,min(3,1.02+plan.f.h/24),new Vector3(direction.x,.18,direction.z).normalize())
+    const chain=r.chainDepth??0
+    const atten=.85**min(4,chain)
+    const baseRadius=min(22,8.8+span*.28+min(6,height*.085))
+    const baseDamage=min(285,138+span*2.4+height*1.35)*atten
+    const baseForce=min(32,13+height*.24)*atten
+    const radius=wave?baseRadius*.88:baseRadius
+    const damage=wave?baseDamage*.58:baseDamage
+    const force=wave?baseForce*.72:baseForce
+    emit('collapse',position,min(3,(wave?.82:1.02)+plan.f.h/24),new Vector3(direction.x,.18,direction.z).normalize())
     // A falling storey lands on occupants even at the sheltered end of
     // the building. Use one event so nobody also takes the street shock.
-    function sourceAt({x,y,z}){
+    const sourceAt=wave?undefined:({x,y,z})=>{
       if(y>plan.roof+.4||!contains(plan.f,x,z))return
       const bottom=plan.f.bot?plan.floor0:min(plan.floor0,data.land(x,z))
       if(y<bottom-.45)return
       return new Vector3(x-direction.x*.18,y+1.24,z-direction.z*.18)
     }
-    blast({kind:'collapse',position,radius,damage,force:min(24,11+height*.18),sourceAt})
+    const dispatch=()=>blast({kind:'collapse',position,radius,damage,force,sourceAt,chain,originOwner:plan.f})
+    if(solids.without)solids.without(plan.f,dispatch)
+    else dispatch()
   }
 
   function finishFall(r){
+    const {f,roof,floor0}=r.plan
     r.phase='ruin';r.pose=identity
     lastEye=undefined
     r.walls=r.drop.ruin;r.solidPieces=r.walls.concat(r.floors)
@@ -473,6 +485,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     if(!r.loose)moving.delete(r)
     dirty.add(r)
     publish(r)
+    emit('ember',new Vector3(f.x,support(r,f.x,f.z)+.24,f.z),min(2.2,.85+(roof-floor0)/36))
   }
 
   function stepCollapse(r,dt){
@@ -506,14 +519,18 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     const stage=!drop.landed?0:fraction<.42?1:fraction<.84?2:3
     const settled=stage!==drop.stage
     drop.stage=stage
+    const second=settled&&stage>=2&&!drop.aftershock&&(r.plan.roof-r.plan.floor0)>=24&&(r.chainDepth??0)<2
+    if(second)drop.aftershock=true
     if(drop.landed===drop.sections.length){
       finishFall(r)
-      if(first)shock(r)
+      if(first)shock(r,0)
+      else if(second)shock(r,1)
       return
     }
     if(settled)publish(r)
     else solids.refit(r.plan.f)
-    if(first)shock(r)
+    if(first)shock(r,0)
+    else if(second)shock(r,1)
     dirty.add(r)
   }
 
@@ -545,10 +562,19 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     }
   }
 
-  function present(p){
-    if(!p||!records.size)return
+  function present(p,extras){
+    if(!p)return
+    const craterRev=extras?.craterRevision??0
+    const fixtureRev=extras?.fixtureRevision??0
+    const hasExtras=craterRev>0||fixtureRev>0
+    if(!records.size&&!hasExtras)return
+    if(craterRev!==lastCraterRev||fixtureRev!==lastFixtureRev){
+      lastCraterRev=craterRev
+      lastFixtureRev=fixtureRev
+      propsDirty=true
+    }
     if(!lastEye||lastEye.distanceToSquared(p)>8**2){
-      cull(p)
+      if(records.size)cull(p)
       lastEye=new Vector3().copy(p)
       propsDirty=true
     }
@@ -562,13 +588,13 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     }
     if(propsDirty){
       propsDirty=false
-      rubble.sync(visible,p,(r,x,z)=>support(r,x,z))
+      rubble.sync(visible,p,(r,x,z)=>support(r,x,z),extras)
     }
   }
 
-  function step(dt,p){
+  function step(dt,p,extras){
     advance(dt)
-    present(p)
+    present(p,extras)
   }
 
   function encloses(f,y=-Infinity){

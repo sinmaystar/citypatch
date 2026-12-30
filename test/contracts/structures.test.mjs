@@ -727,3 +727,35 @@ test('melee strikes shatter glass panes without breaching load-bearing walls or 
   assert.equal(shocks.length,0)
   assert.equal(space.ground(0,5),10.7,'roof height stays unchanged with zero structural stress')
 })
+
+test('a tall building collapse triggers a two-stage shock that domino-collapses a weakened neighbour without avalanching intact blocks',()=>{
+  const {space,structure,building,explode,frames,shocks}=district()
+  building('Tower A',[-8,0,8,0,8,12,-8,12],28)
+  building('Weakened B',[-11,17,-1,17,-1,27,-11,27],9.3)
+  building('Intact C',[1,17,11,17,11,27,1,27],9.3)
+  const distantD=building('Distant D',[-7,36,7,36,7,46,-7,46],9.3)
+  // Pre-weaken B on its far side into straining phase while leaving symmetric neighbour C intact.
+  for(const x of [-9,-6,-3])explode({kind:'shell',position:V(x,3.2,27.15),radius:6.5,damage:145,force:10})
+  frames(60)
+  assert.equal(shocks.length,0,'weakened B stands before A falls')
+  assert(space.ground(-6,22)>10.5,'weakened B remains upright (straining) before A falls')
+  assert.equal(space.ground(6,22),11.3,'symmetric neighbour C is intact before A falls')
+  // Bring Tower A down toward +z (onto the street facing both B and C).
+  for(const x of [-5,-2,1,4,-4,0,4])explode({kind:'bomb',position:V(x,3.4,-.15),radius:11,damage:270,force:16})
+  frames(520)
+  // Tower A (height 28 >= 24) emits a two-stage shock, and weakened B domino-collapses as well.
+  assert(shocks.length>=3,'expected two-stage shock from tall A plus domino collapse shock from B, got '+shocks.length)
+  assert(shocks.some(s=>(s.chain??0)===0)&&shocks.some(s=>(s.chain??0)===1),'domino collapse tracks chain depth')
+  assert(space.ground(0,6)<8,'Tower A reduced to ruin')
+  assert(space.ground(-6,22)<6,'pre-damaged neighbour B domino-collapsed')
+  // Intact symmetric neighbour C and distant D must not avalanche uncontrollably.
+  assert(space.ground(6,22)>10.5,'intact neighbour C survives the collapse shock without avalanching')
+  assert.equal(space.ground(0,41),11.3,'distant intact D stays standing')
+  assert(!structure.hides(distantD),'distant D unaffected by bounded collapse chain')
+  // Single ordinary shell on intact D cannot topple intact structures.
+  const before=shocks.length
+  explode({kind:'shell',position:V(0,3.2,35.85),radius:10.75,damage:230,force:13})
+  frames(240)
+  assert.equal(shocks.length,before,'a single shell must not topple an intact building')
+  assert(space.ground(0,41)>10.5)
+})

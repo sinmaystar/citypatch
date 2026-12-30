@@ -362,3 +362,47 @@ test('Block 91 loses a pier without filling in the open gallery or the neighbour
   assert(!blocked(next))
   assert(blocked(lift))
 })
+
+test('felling a real Singapore street tree updates canopy impostor counts and persists across tile reload',async t=>{
+  const textures=registerHooks({load(url,context,next){
+    if(url.endsWith('?texture'))return {format:'module',shortCircuit:true,source:'export default import.meta.url'}
+    return next(url,context)
+  }})
+  t.after(()=>textures.deregister())
+  const {plantTile,singaporeTrees}=await import('../../cities/singapore/places/plants/flora.js')
+  const {destructibleTrees}=await import('../../src/models/destruction/trees.js')
+  const {scene,space,solids}=site()
+  const dirtyCanopy=new Set()
+  const trees=destructibleTrees({data:sg,space,scene,solids,emit(){},dirtyCanopy})
+  sg.destruction.trees=trees
+  sg.destruction.dirtyCanopy=dirtyCanopy
+  sg.destructionTrees=(tile,visit)=>singaporeTrees(sg,tile,visit)
+  t.after(()=>{delete sg.destructionTrees})
+
+  // Find a real surveyed Singapore tile containing street/park trees.
+  const tile=sg.tile(-3390,-1950)
+  const candidates=[]
+  singaporeTrees(sg,tile,tree=>candidates.push(tree))
+  assert(candidates.length>0,'expected real Singapore trees in surveyed tile')
+  const target=candidates[0]
+
+  const root=new Group()
+  plantTile(root,sg,tile,2)
+  const beforeCount=root.userData.canopy.geometry.instanceCount
+  assert.equal(beforeCount,candidates.length)
+
+  trees.explode({kind:'bomb',position:V(target.x,target.y+1.2,target.z),radius:6,damage:336,force:18})
+  assert.equal(trees.isDown(target.x,target.z),true)
+  assert(dirtyCanopy.has(tile.id),'dirtyCanopy marks the affected Singapore tile')
+
+  // Rebuilding the tile canopy removes the felled tree(s) cleanly without touching other layers.
+  plantTile(root,sg,tile,2)
+  const afterCount=root.userData.canopy.geometry.instanceCount
+  assert(afterCount<beforeCount,'canopy impostor count decreases after felling')
+
+  // Fresh tile reload preserves the exact reduced canopy count.
+  const reloaded=new Group()
+  plantTile(reloaded,sg,tile,2)
+  assert.equal(reloaded.userData.canopy.geometry.instanceCount,afterCount)
+  trees.dispose()
+})

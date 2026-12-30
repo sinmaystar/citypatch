@@ -23,14 +23,18 @@ function aerialShade(sg,bounds,inventory){
    }
    return Int32Array.from(q)
  })
- let cx=1e5,cz=1e5,ax=1e3,az=1e3
+ let cx=1e5,cz=1e5,ax=1e3,az=1e3,treeVersion=0
  return (p,dx,dz)=>{
-   if(abs(cx-p.x)<183&&abs(cz-p.z)<183&&hypot(dx-ax,dz-az)<.211)return
+   const ver=sg.destruction?.trees?.version??0
+   if(abs(cx-p.x)<183&&abs(cz-p.z)<183&&hypot(dx-ax,dz-az)<.211&&ver===treeVersion)return
+   treeVersion=ver
    cx=round(p.x/256)*256;cz=round(p.z/256)*256;ax=dx;az=dz
    skyOrigin.value.set(cx,cz);data.fill(0)
+   const downed=sg.destruction?.trees
    for(const b of inventory(sg).values()){
      if(abs(b.x+128-cx)>1816||abs(b.z+128-cz)>1816)continue
      for(const o of b.trees){
+       if(downed?.isDown(o.x,o.z))continue
        const depth=o.yScale*bounds[o.plate][1]*.713
        const x=round((o.x+dx*depth-cx)*.25+skySide*.5-.5)
        const z=round((o.z+dz*depth-cz)*.25+skySide*.5-.5)
@@ -90,7 +94,7 @@ export function shadeField(sg,scene,material,bounds,populate,map,inventory){
  g.addColorStop(0,'rgba(0,255,0,.97)');g.addColorStop(.24,'rgba(0,255,0,.79)');g.addColorStop(1,'rgba(0,255,0,0)')
  fog.fillStyle=g;fog.fillRect(0,0,64,64)
  const sun=scene.children.find(m=>m.isDirectionalLight)
- let px=.65333,pz=-.52
+ let px=.65333,pz=-.52,treeVersion=0
  return p=>{
    if(!map.image)return
    if(!discs.length){
@@ -107,16 +111,20 @@ export function shadeField(sg,scene,material,bounds,populate,map,inventory){
    const sz=sy>2?max(-1.17,min(1.17,(sun.target.position.z-sun.position.z)/sy)):pz
    aerial(p,sx,sz)
    if(p.y>280)return
-   if(abs(center.value.x-p.x)<51&&abs(center.value.y-p.z)<51&&hypot(sx-px,sz-pz)<.14)return
+   const ver=sg.destruction?.trees?.version??0
+   if(abs(center.value.x-p.x)<51&&abs(center.value.y-p.z)<51&&hypot(sx-px,sz-pz)<.14&&ver===treeVersion)return
+   treeVersion=ver
    px=sx;pz=sz
    const x=round(p.x/64)*64,z=round(p.z/64)*64
    center.value.set(x,z)
    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,side,side)
    const tx=floor(x/256)*256,tz=floor(z/256)*256,instances=[],beds=[]
+   const downed=sg.destruction?.trees
    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
      const block=sg.tile(tx+256*i+1,tz+256*j+1)
      const {trees,beds:shrubs}=populate(sg,block)
      for(const o of trees){
+       if(downed?.isDown(o.x,o.z))continue
        const X=o.x+half-x,Z=o.z+half-z
        if(X<-32||X>side+32||Z<-32||Z>side+32)continue
        instances.push(o)

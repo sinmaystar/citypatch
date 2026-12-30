@@ -8,7 +8,7 @@ export const blocks=[
     0:['teaHouse','sweets','opera','stage','souvenir']
   }],
   [239.375,-90.375,'seventh',29.28,5,{
-    19:['noodles','audiology','sport'],0:['seventh'],
+    17:['copy','dumpling'],19:['noodles','audiology','sport'],0:['seventh'],
     2:['shoes','comfort','fashion','phone']
   }],
   [310.125,-81,'department',24.4,5,{
@@ -43,12 +43,29 @@ export const blocks=[
   [501,11.75,'pink',18.51,4,{5:['silk','embroidery']}],
   [517.75,16,'corner',17.25,3,{8:['child','dictionary','pen'],7:['flute']}],
   [534.625,35.125,'ivory',13.25,2,{1:['magazine']}],
-  [518.125,49.875,'zhonglou',19.05,4,{8:['library']}]
+  [518.125,49.875,'zhonglou',19.05,4,{8:['library']}],
+  [629.375,-240.25,'qunguang',24.68,5,{
+    31:['outdoors','teaRoom','boutique','mallWest'],
+    3:['jeweller'],7:['beauty','perfume','qunguang','bagShop','timepiece'],11:['handicraft']
+  }]
 ]
 
 export const interiors={
   sanbao:'gift',xinhua:'book',tim:'cafe',stage:'mask',noodles:'meal',seventh:'shoe',
   fashion:'coat',watch:'gold',pastry:'gift',lamb:'meal',silver:'gold',craft:'mask',porcelain:'gift',
   snow:'cafe',optical:'optics',tea:'cafe',coffee:'cafe',minsheng:'coat',luckin:'cafe',
-  gold:'gold',sports:'shoe',dictionary:'book',library:'book'
+  gold:'gold',sports:'shoe',dictionary:'book',library:'book',boutique:'coat',qunguang:'gift'
+}
+
+export const plantRooms={
+  fanghui:[[100.12,-49.68,8.32,5.27,1.68]],
+  tim:[[174.89,-47.33,2.38,1.7,.88]],
+  opera:[[152.13,-94.71,12.41,5.08,1.93]],
+  seventh:[[269.54,-62.48,14.17,8.52,2.86],[295.74,-71.48,10.42,6.57,2.19]],
+  department:[[337.1,-67.81,15.6,8.14,2.62]],
+  hotel:[[469.32,-58.24,9.86,8.38,2.07]],
+  jindi:[[151.17,38.57,9.21,7.23,1.79]],
+  minsheng:[[279.51,47.26,22.44,7.9,2.95],[315.36,76.48,26.21,12,3.7]],
+  wanxing:[[485.41,40.15,12.71,6.74,2.08]],
+  qunguang:[[683.19,-73.91,21.16,10.47,2.49],[710.17,-194.27,23.46,9.57,3.61]]
 }

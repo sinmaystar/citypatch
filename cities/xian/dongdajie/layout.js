@@ -1,14 +1,15 @@
+import {amenities} from './walks.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {District} from '../tang/layout.js'
 import {at,frame} from '../modern/plan.js'
-import {blocks,interiors} from './blocks.js'
+import {blocks,interiors,plantRooms} from './blocks.js'
 
 const {PI,atan2,hypot}=Math
 const parcel=(x,z)=>x+z*8192
 const records=new Map(blocks.map(([x,z,id,h,levels,fronts])=>[parcel(x,z),{id,h,levels,fronts}]))
 
 export function claimsDongdajie(f){
-  return f.left>75&&f.right<565&&f.top>=-109&&f.bottom<160&&records.has(parcel(f.left,f.top))
+  return f.left>75&&f.right<743&&f.top>=-241&&f.bottom<160&&records.has(parcel(f.left,f.top))
 }
 
 class Street extends District{
@@ -49,7 +50,11 @@ function fitOut(street,s){
   fit('counter',till,1.56-d,food?w*.76:w*.39,.81,1.02)
   for(const sign of [-1,1]){
     fit('case',sign*(w*.5-.486),-(d*.5-.39),.583,d-1.29,2.33)
-    fit(food?'table':'display',sign*(w*.277),-2.18,Math.min(2.42,w*.207),1.05,food?.81:.91)
+    const stand=(u,width)=>fit(food?'table':'display',sign*u,-2.18,width,1.05,food?.81:.91)
+    if(w>15.6){
+      stand(2.69,1.72)
+      stand(w*.325,2.42)
+    }else stand(w*.277,Math.min(2.42,w*.207))
   }
   const [cx,cz]=map(till,.623-d)
   const open=food?7.5:9,close=food?22.5:21.5
@@ -67,7 +72,12 @@ function building(street,f,{id,h,levels,fronts}){
   const base=data.grade(f.x,f.z)+.16
   const head=base+4.21
   const edges=[]
-  const site=street.add('block',f.x,f.z,{id,f,y:base,h,levels,edges})
+  const site=street.add('block',f.x,f.z,{id,y:base,h,levels,edges,plant:[]})
+  for(const [x,z,w,d,rise] of plantRooms[id]??[]){
+    const item={x,z,w,d,rise,y:base+h,angle:0}
+    site.plant.push(item)
+    street.block({...item,y:base},0,0,w,d,h+rise,h)
+  }
   if(id==='minsheng'){
     const clock=site.clock={x:259.18,z:51.42,angle:0,y:base+h}
     street.block({...clock,y:base},0,0,10.31,10.31,h+9.37,h)
@@ -75,6 +85,10 @@ function building(street,f,{id,h,levels,fronts}){
   if(id==='seventh'){
     const billboard=site.billboard={x:247.18,z:-57.94,angle:PI*.5,y:base+h}
     street.block({...billboard,y:base},0,0,22.63,1.28,h+6.54,h)
+  }
+  if(id==='qunguang'){
+    const letters=site.letters={x:649.64,z:-56.37,angle:PI*.5,y:base+h}
+    street.block({...letters,y:base},0,0,10.14,.87,h+5.034,h)
   }
   const body=[],pts=f.pts
   street.shelter(data.obstacle(pts,base,h,head-base))
@@ -99,6 +113,7 @@ function building(street,f,{id,h,levels,fronts}){
       edge.shops.push(s)
       street.block(s,0,.51,w+.18,1.19,3.19,3.04)
       if(!trade)continue
+      street.block(s,.913-w*.5,.91,.161,1.514,4.006,2.98)
       const l=(i+.5)*step-w*.5,r=l+w
       body.push(...at(line,l,0),...at(line,l,-d),...at(line,r,-d),...at(line,r,0))
       fitOut(street,s)
@@ -115,11 +130,13 @@ function forecourts(street){
     [362.5,-34.51,406,-27.28],[406,-34.55,457.74,-30.67],
     [457.74,-40.4,501,-31.85],[501,-43.84,557.76,-33.2],[557.76,-83,571.52,-34.81],
     [125.71,9.29,219.32,26.1],[125.71,26.1,128.3,61],
-    [219.32,6.77,241.5,119],[241.5,6.77,268.1,38],
+    [219.32,6.77,242.53,119],[242.53,6.77,268.1,38],
     [268.1,4.09,391.4,25.21],
     [401,7.18,439.79,17.84],[401,17.84,414.78,86],
     [439.79,6.48,517.7,16.94],[517.7,5.51,568.51,16.78],
-    [552.72,16.78,568.51,35.5],[560.72,35.5,568.51,86.61]
+    [552.72,16.78,568.51,35.5],[560.72,35.5,568.51,86.61],
+    [619.12,-119.41,631.12,-37.17],[631.12,-59.84,636.13,-37.17],
+    [636.13,-54.62,742.47,-45.31],[636.13,-45.31,669.97,-37.17],[680.29,-45.31,742.47,-37.17]
   ]){
     const w=r-l,d=f-b
     const s=street.add('paving',(l+r)*.5,(f+b)*.5,{w,d,height:street.paving})
@@ -129,7 +146,8 @@ function forecourts(street){
     [108,-28.73,0,6.42],[158,-46.8,PI*.5,6.81],[185,-43.6,0,8.61],
     [204,-65.39,PI*.5,8.32],[141,-73.81,0,6.53],[255,-27.75,0,6.48],
     [316,-28.03,0,4.82],[488,-33.56,0,4.21],[547,-37.86,0,5.12],
-    [165,9.54,0,5.3],[247,21.71,PI*.5,7.43],[372,16.35,0,6.25],[406,48,PI*.5,8.63]
+    [165,9.54,0,5.3],[247,21.71,PI*.5,7.43],[372,16.35,0,6.25],[406,48,PI*.5,8.63],
+    [620.79,-88.6,PI*.5,8.41],[657.39,-39.26,0,8.83],[703.28,-39.26,0,8.83]
   ]){
     const s=street.add('bench',x,z,{w:length,d:1.42,y:street.paving(x,z),angle})
     street.block(s,0,0,length,1.42,.67)
@@ -150,7 +168,8 @@ function forecourts(street){
     [238,12,272,11.5,4.5],[254,25.88,264,25.88,3.4],
     [299,9.72,365,9.6,5.4],[300,14.34,359,15.7,4.7],
     [405,11.21,437,11.21,5.48],[411,20,411,82.3,5.35],
-    [442,9.4,515,8.55,7.31],[520,11.55,557,12.21,6.25],[566,20.6,566,82,5.29]
+    [442,9.4,515,8.55,7.31],[520,11.55,557,12.21,6.25],[566,20.6,566,82,5.29],
+    [625.53,-117,624.74,-45,5.3],[624.8,-46.53,727,-46.76,6.07],[657,-50.23,709,-50.3,6.12]
   ])street.footpath([x,z],[a,b],gap)
 }
 
@@ -164,5 +183,6 @@ export function installDongdajie(data){
   building(street,{x:171,z:-46,pts:[164,-42,178,-42,178,-50,164,-50]},
     {id:'tim',levels:0,h:4.86,fronts:{0:['tim']}})
   forecourts(street)
+  amenities(street)
   return data.dongdajie=street
 }

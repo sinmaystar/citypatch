@@ -8,6 +8,25 @@ const underside=paint(0x413024,.96,3)
 const endgrain=paint(0xb08545,1.97,3,.15)
 const half=[.82,.82,.48,.48]
 
+// 雀替. The scalloped underside meets the column below the tie.
+// Paint both exposed faces because the gallery is open to pedestrians.
+export function spandrel(g,x,y,z,side){
+ const profile=g.level===2?[[0,.319],[.16,.226],[.29,.176],[.47,.151],[.61,.166],
+  [.72,.203],[.756,.251],[.815,.225],[1,.02]]:[[0,.319],[.45,.143],[.77,.243],[1,.02]]
+ const at=(t,h,d)=>[x+side*(.169+t*.532),y-h,z+d]
+ const depth=.123
+ for(let j=1;j<profile.length;j++){
+  const [a,h]=profile[j-1],[b,k]=profile[j]
+  for(const d of [depth,-depth]){
+   const coords=[a,1.-h*3,b,1.-k*3,b,1,a,1]
+   g.quad(M.apron,at(a,h,d),at(b,k,d),at(b,0,d),at(a,0,d),coords)
+   if(g.level===2)g.quad(edges,at(a,h,d*1.057),at(b,k,d*1.057),
+    at(b,k-.019,d*1.057),at(a,h-.019,d*1.057))
+  }
+  g.quad(underside,at(a,h,-depth),at(b,k,-depth),at(b,k,depth),at(a,h,depth))
+ }
+}
+
 // From the great bearing block up through three courses of projecting
 // arms. The narrow inclined members are seen end-on from the street.
 export function brackets(g,x,y,z,s,upper){

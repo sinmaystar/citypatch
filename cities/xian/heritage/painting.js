@@ -54,6 +54,17 @@ export function paintedBays(g,store,start,seed){
    },1.9)
   })
  }
+ function panelEnd(){
+  band('#692f21',89,-16,17,32)
+  for(let j=0;j<8;j++){
+   band(j%2?leaf:gold,91,j*4-15,13,1.25)
+   band(ink,95,j*4-13.3,5,1.08)
+  }
+  g.translate(128,0)
+  panel(20,17,jade)
+  petals(0,0,15,14,gold)
+  petals(0,0,8,7,ink)
+ }
  function vine(w,tone){
   double(()=>{
    gild(()=>{
@@ -96,13 +107,33 @@ export function paintedBays(g,store,start,seed){
   }
   panel(80,17,horizontal?'#15477a':'#6f583e')
   vine(78,bright)
+  if(horizontal){
+   double(()=>{
+    g.translate(22,0)
+    for(let k=0;k<4;k++){
+     const x=k*14
+     for(const s of [-1,1]){
+      const y=s*(12.67-1.65*Math.sin(k*2.48+s*.784))
+      stroke(k%2?gold:leaf,.807,()=>{
+       g.moveTo(x-9,y)
+       g.bezierCurveTo(x-5,y-s*4,x+5,y+s*2,x+5.13,y-s*2)
+       g.quadraticCurveTo(x+5,y-4*s,x+2.6,y-s*1.75)
+      })
+     }
+    }
+   })
+  }
   double(()=>{
    band(gold,84,-16,1,32)
    band(ink,85,-16,2,32)
    band(bright,87,-16,.8,32)
-   g.translate(108,0)
-   panel(17,17,horizontal?jade:'#5b492f')
-   petals(0,0,12,10,bright)
+   if(horizontal){
+    panelEnd()
+   }else{
+    g.translate(108,0)
+    panel(17,17,'#5b492f')
+    petals(0,0,12,10,bright)
+   }
   })
   for(const side of [-1,1]){
    band(bright,-128,side*(h-2)-.51,256,1)
@@ -150,4 +181,15 @@ export function paintedBays(g,store,start,seed){
   g.restore()
  }
  store(start+2,14)
+ band('#24544a',0,0,256,256)
+ for(let j=0;j<2;j++){
+  g.save()
+  g.translate(119,56+j*109)
+  g.scale(1,2.63)
+  vine(107,leaf)
+  g.restore()
+ }
+ for(const y of [4,13,21])band(y===13?ink:gold,0,y,256,4)
+ for(const x of [3,12,19])band(x===12?ink:gold,x,0,4,256)
+ store(start+3,29)
 }

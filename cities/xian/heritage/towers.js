@@ -2,7 +2,7 @@ import {suspendedBell} from './jingyun.js'
 import {woodwork} from './carpentry.js'
 import {posts} from './layout.js'
 import {lightKind,M,paint,scroll,tablet,carving} from './finishes.js'
-import {brackets} from './dougong.js'
+import {brackets,spandrel} from './dougong.js'
 import {pull} from './leaves.js'
 import {roof} from './roof.js'
 
@@ -185,7 +185,11 @@ function gallery(g,y,upper){
    }
    if(g.level>0){
     g.box(x,y+h-.03,z-1.15,.24,.31,2.62,M.walnut)
-    g.wall(left,y+h,x,y+h+.54,z+.238,upper?M.brocade:drum?M.beam:M.azure,[0,0,drum?2:1,1])
+    g.wall(left,y+h,x,y+h+.54,z+.238,upper?M.brocade:drum?M.beam:M.lintel,[0,0,drum?2:1,1])
+    if(!drum&&!upper){
+     spandrel(g,left,y+h,z,1)
+     spandrel(g,x,y+h,z,-1)
+    }
     if(drum&&k>1&&k<locations.length-1){
      lantern(g,mid,y+h-.65,z+.28,upper?.355:.386)
     }
@@ -213,7 +217,7 @@ function gallery(g,y,upper){
  g.box(0,y+h+1.45,z+.82,span*2+1.94,.42,.38,M.walnut)
  if(g.level>0)g.wall(-span-.97,y+h+1.45,span+.97,y+h+1.62,z+1.02,M.brocade,[0,0,span*.77,1])
  if(g.level>=0){
-  const count=drum&&!(g.frame.i%2)?21:13
+  const count=drum?(g.frame.i%2?13:21):upper?14:16
   for(let i=0;i<count;i++){
    const a=(i/(count-1)*2-1)*span
    if(g.level>0)bracket(g,a,y+h+.55,z+.04,.9)

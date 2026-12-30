@@ -111,7 +111,8 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
     }
    }
    const x=a*span,y=b*span
-   g.quad(M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),[x*1.12,0,y*1.12,1])
+   const trim=glazed?[(x*tile+shift)*4,0,(y*tile+shift)*4,1]:[x*1.12,0,y*1.12,1]
+   g.quad(glazed?M.eave:M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),trim)
    if(level>0&&large)crest(g,point(a,0),point(b,0),.043,glazed?tileCap:grey)
    if(details)crest(g,point(a,0,-thickness),point(b,0,-thickness),.031,M.bronze)
   }
@@ -129,9 +130,15 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    for(let k=0;k<n;k++){
     const u=(k+.5)/n*2-1
     const [x,y,z]=point(u,0)
-    g.quad(glazed?tileCap:grey,[x-.066,y-.025,z-.017],[x+.066,y-.025,z-.017],
-     [x+.054,y-.058,z+.11],[x-.054,y-.058,z+.11])
-    g.wall(x-.054,y-.163,x+.054,y-.057,z+.11,cap)
+    if(glazed){
+     g.quad(green,[x-.068,y+.019,z-.038],[x+.068,y+.019,z-.038],
+      [x+.057,y-.015,z+.095],[x-.057,y-.015,z+.095])
+     g.wall(x-.073,y-.127,x+.073,y+.019,z+.098,M.terminal)
+    }else{
+     g.quad(grey,[x-.066,y-.025,z-.017],[x+.066,y-.025,z-.017],
+      [x+.054,y-.058,z+.11],[x-.054,y-.058,z+.11])
+     g.wall(x-.054,y-.163,x+.054,y-.057,z+.11,cap)
+    }
     if(glazed){
      // Tile rolls rise out of each eaves disc and meet the diagonal hip.
      const end=Math.min((span-Math.abs(x)-.12)/run,run>7?1:.62)

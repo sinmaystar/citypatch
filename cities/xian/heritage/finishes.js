@@ -5,6 +5,7 @@ import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {paintedBays} from './painting.js'
+import {eavePrints} from './tiles.js'
 import {chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
 
@@ -13,13 +14,14 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
-const storyLayer=beamLayer+3
+const storyLayer=beamLayer+4
 const castingLayer=storyLayer+16
-const layerCount=castingLayer+1
+const eaveLayer=castingLayer+1
+const layerCount=eaveLayer+2
 export const bellMetal=paint(0x836749,.521,castingLayer,.657,lightKind.bronze)
 export function carving(g,id,a,b,y,h,z){
  const story=g.frame.i*16+id
@@ -49,6 +51,8 @@ export function tablet(text){
 
 export const M={
  azure:paint(0xfffbea,2.93,beamLayer,.176),frieze:paint(0xfbe9bf,2.1,beamLayer+1,.053),
+ lintel:paint(0xfff8e9,2.46,beamLayer,.26,lightKind.gilding),
+ apron:paint(0xffefcc,2.02,beamLayer+3,.23,lightKind.gilding),
  shutter:paint(0xffefce,1.29,beamLayer+2,.106),
  brick:paint(0xbab7af,.73,1,.09,1),rampart:paint(0xbab7af,2.03,1,.09,1),dark:paint(0x54493f,.1,1),
  loess:paint(0xd6b991,1.5,2,.03,2),ash:paint(0xc1b8ab,.78,2,.035,2),
@@ -57,6 +61,8 @@ export const M={
  emerald:paint(0x356456,1.28,4,.55,lightKind.roof),slate:paint(0x726e68,.13,4,.21),
  beam:paint(0xffffff,3.25,5,.19),brocade:paint(0xd9caa8,2.37,6,.12),
  screen:paint(0xffe9cf,1.46,7,.09),fret:paint(0xded2a6,1.7,8,.2),
+ eave:paint(0xffedc9,2.13,eaveLayer,.139,lightKind.gilding),
+ terminal:paint(0xe1e7ca,.743,eaveLayer+1,.435,lightKind.roof),
  drip:paint(0xffffff,2.22,9,.16),teeth:paint(0xc8b098,.87,10),
  border:paint(0xc9bca7,.87,12),scroll:paint(0xecc479,2.74,12,.17),
  gable:paint(0xffffff,1.65,13),drum:paint(0xffe495,2.07,14),lattice:paint(0xe1d2bf,.9,15),
@@ -326,6 +332,7 @@ function prints(){
  paintedBays(g,store,beamLayer,random)
  reliefs(g,store,storyLayer)
  chasing(g,store,castingLayer)
+ eavePrints(g,store,eaveLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -478,6 +485,15 @@ export function finish(uniforms){
      lampColor=vec3(1.12,.522,.117);
     }else tint*=clamp(1.267-.65*pits-.293*grain,.48,1.49);
    }
+   if(abs(lamp-${lightKind.gilding}.)<.5){
+    float leaf=smoothstep(.027,.617,art.r);
+    float gold=layer<${eaveLayer}.?(.154+.355*leaf+.147*art.g):(.018+.47*art.r+.185*art.g);
+    float wear=texture(xaPrint,vec3((xaWorld.xy+xaWorld.zy)*.75,3.)).r;
+    tint=mix(tint,vec3(gold,gold*.606,gold*.059),.94*sgNight);
+    tint*=.691+.482*wear;
+    lampColor=vec3(1.098,.897,.155);
+    gloss=.05+.371*leaf;
+   }
    if(calligraphy){
     float paper=1.-step(1.,abs(layer-${cedarLayer+2}.5));
     float ink=smoothstep(.145,.515,art.r);
@@ -579,12 +595,17 @@ export function finish(uniforms){
     float sky=smoothstep(-.38,.31,worldRay.y);
     float glow=pow(max(0.,dot(worldRay,sgLightDir)),6.);
     float peak=pow(max(0.,dot(worldRay,sgLightDir)),52.);
-    float light=.055+.34*sky+sgDirect*(2.83*glow+5.3*peak);
+    float light=.022+.187*sky+sgDirect*(1.81*glow+3.82*peak);
     outgoingLight+=vec3(1.,.675,.23)*light*(1.-sgNight);
    }
    float shininess=16.+gloss*90.;
    float spec=pow(max(0.,dot(normal,normalize(sun+eye))),shininess);
    float rim=pow(max(0.,1.-dot(eye,normal)),4.);
+   if(glazed){
+    float wetGlaze=1.+.31*sgWet;
+    spec*=.71*wetGlaze;
+    rim*=.65*wetGlaze;
+   }
    float coat=(gloss+sgWet*.34)*(1.-.33*distantGlaze);
    outgoingLight+=coat*(1.-sgNight)*(vec3(1.,.87,.69)*spec*.53+vec3(.13,.2,.26)*rim);
    if(bell){

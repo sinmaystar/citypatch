@@ -1,5 +1,5 @@
 import {Euler,Matrix4,Quaternion,Vector3} from 'three'
-import {gait,gaitFoot,footprint,groundPatch,rollSole} from '../../../src/models/actors/rig-gait.js'
+import {cadence,walkingFeet} from './footwork.js'
 
 const {abs,cos,sin,sqrt,min,max,PI}=Math
 const angles=new Euler(0,0,0,'YXZ'),rotation=new Quaternion(),rest=new Quaternion()
@@ -27,28 +27,6 @@ function limb(i,span,side,end=span,mix=1){
   aim(bones[i],base,mid,mix)
   aim(bones[i+2],mid,tip,mix)
   if(mix<1)bones[i+2].setPosition(mid.set(0,-span,0).applyMatrix4(bones[i]))
-}
-
-function walkingFeet(person,state,height,width,sway,step,phase,waist,twist){
-  let limit=Infinity
-  const stagger=.027+.035*cos(state.rhythm)
-  for(const foot of state.feet){
-    const side=foot.side
-    gaitFoot(foot,step,phase)
-    footprint(foot,side*(.092-.024*step.pulse),-foot.reach+side*stagger*(1-step.pulse),
-      -side*(.115-.065*step.pulse),person.x,person.z,-person.yaw,width,width,step.pulse>.24)
-    groundPatch(foot,.065*width,-.187*width,person.y,person.floorAt)
-    foot.grade*=width/height
-    foot.height/=height
-    rollSole(foot,.089,.065,-.187)
-    foot.hipX=sway+side*.084*cos(twist)
-    foot.hipZ=-side*.084*sin(twist)
-    const d2=(foot.hipX-foot.x)**2+(foot.hipZ-foot.z)**2
-    limit=min(limit,foot.y+sqrt(max(.05,.835**2-d2)))
-  }
-  // Soften the transition to full leg extension as the heel takes weight.
-  const radius=.009+.011*step.pulse
-  return min(waist,limit)-max(0,radius-abs(waist-limit))**2/(4*radius)
 }
 
 function arms(person,body,state,stride,t,seated){
@@ -123,10 +101,8 @@ export function pose(person,state,t,rows,start){
   const chat=state.chat=max(0,min(1,(state.chat??0)+(person.chatUntil>t?change:-change)))
   const photo=state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
   const order=state.order=max(0,min(1,(state.order??0)+(person.ordering?change:-change)))
-  const step=gait(state.step,person.carried||bike?0:person.speed??0,0,width,true)
-  // Shorter legs turn over faster for a companion matching an adult's pace.
-  let phase=person.phase??0
-  if(state.child)phase=state.phase=state.phase===undefined?phase:(state.phase+step.hz*elapsed)%1
+  const speed=person.carried||bike?0:person.speed??0,step=state.step
+  const phase=state.phase=cadence(state,person,elapsed,speed)
   const wave=phase*2*PI
   const stride=step.pulse*cos(wave-.291)
   const shift=step.pulse*sin(wave-.318)
@@ -137,8 +113,8 @@ export function pose(person,state,t,rows,start){
   if(seated||bike)waist=((bike?.749:person.seatHeight)+.083)/height
   else{
     const rise=-cos(2*wave-.63)
-    waist=walkingFeet(person,state,height,width,sway,step,phase,
-      .916-.024*step.pulse-.063*step.run+step.amplitude*rise+.003*breath,-.112*stride)
+    waist=walkingFeet(person,state,sway,
+      .916-.024*step.pulse-.063*step.run+step.amplitude*rise+.003*breath,-.112*stride,elapsed)
   }
   for(let i=0;i<2;i++){
     const f=feet[i],side=f.side

@@ -44,6 +44,65 @@ for(const [style,role,speed] of [[6,'neighbour',1.3],[16,'visitor',.95],[22,'run
   assert.ok(forward>20&&back>20,'Right arm did not follow the opposite leg')
 }
 
+// Walk around someone, then move back onto the original line while
+// still facing along the path. A locked stance must yield laterally.
+for(const direction of [-1,1]){
+  const {person,frame,point}=actor(6,'visitor',3513766839)
+  person.speed=.854
+  const hz=gait({},person.speed,0,person.width,true).hz
+  let waist
+  for(let i=0;i<45;i++){
+    person.phase=(.743+i*hz/30)%1
+    person.z=-person.speed*i/30
+    person.x=direction*1.42*Math.min(i,12,Math.max(0,30-i))/30
+    frame(i/30)
+    for(const end of [-.187,.065]){
+      const separation=point(7,-.089,end).x-point(6,-.089,end).x
+      assert.ok(separation>.084,'Shoe crossed the opposite foot in a sidestep')
+    }
+    const y=point(0).y
+    if(waist)assert.ok(Math.abs(y-waist)<.064,'Pelvis dropped during a sidestep')
+    waist=y
+  }
+}
+
+// A sudden obstacle can cut the route speed to zero at any point in
+// a stride. Check the last half-step, an early restart and a reversal.
+for(const [style,role,speed] of [[6,'visitor',1.39],[22,'runner',2.8]]){
+  for(const delay of [10,72])for(const phase of [.13,.42,.67,.92]){
+    const {person,frame,point}=actor(style,role,398843)
+    person.phase=phase
+    let before,turnSteps=0
+    const dt=1/60
+    for(let i=-32;i<113;i++){
+      const turn=delay===72&&i>16
+      if(turn)person.yaw=Math.min(Math.PI,person.yaw+3.88*dt)
+      person.speed=i<0?speed:Math.min(speed,Math.max(0,3*(i-delay)*dt))
+      person.z-=Math.cos(person.yaw)*person.speed*dt
+      person.x+=Math.sin(person.yaw)*person.speed*dt
+      person.phase=(person.phase+dt*gait({},person.speed,0,person.width,true).hz)%1
+      frame((i+32)*dt)
+      const toes=[point(6,-.089,-.187),point(7,-.089,-.187)]
+      const soles=toes.map((toe,j)=>Math.min(toe.y,point(6+j,-.089,.065).y))
+      assert.ok(Math.min(...soles)>-.001,'A sole passed through level pavement')
+      assert.ok(toes[1].x-toes[0].x>.081,'Feet crossed while turning')
+      if(i>=25&&i<delay){
+        assert.ok(Math.min(...soles)<.002,'Both shoes left the ground during a standing turn')
+        if(Math.max(...soles)>.012)turnSteps++
+      }
+      const palm=point(11,-.303),head=point(1)
+      if(before){
+        // A normal swing covers up to 12 cm in one 60 Hz frame.
+        for(let j=0;j<2;j++)assert.ok(toes[j].distanceTo(before.toes[j])<.16,'Shoe jumped during a stop or restart')
+        assert.ok(palm.distanceTo(before.palm)<.092,'Arm snapped back to a resting pose')
+        assert.ok(head.distanceTo(before.head)<.056,'Head jumped on the last step')
+      }
+      before={toes,palm,head}
+    }
+    if(delay===72)assert.ok(turnSteps>5,'Both feet slid around a standing turn')
+  }
+}
+
 for(const style of [0,1,3,4,6,16,17]){
   const {person,point,frame}=actor(style,'commuter',17298*style+114)
   person.grip=1

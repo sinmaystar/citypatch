@@ -34,9 +34,9 @@ export function grove(area,marker){
   area.tree(...area.point(marker,-2.48,-6.13),12.74,'oak')
   area.tree(...area.point(marker,3.54,-7.12),14.13,'tabuliformis')
   area.tree(...area.point(marker,0,-9.75),9.68,'oak')
-  area.tree(2718.14,29877.3,15.87,'oak')
-  area.tree(2706.47,29877.58,14.86,'oak')
-  area.tree(2701.17,29881.84,16.93,'tabuliformis')
+  brush(area,2718.14,29871.3,'oak',16.87,.84)
+  brush(area,2709.47,29871.14,'oak',15.86,.75)
+  brush(area,2695.17,29886.84,'tabuliformis',16.93,.83)
   for(let i=0;i<6;i++){
     const x=2707.76+i*1.53,z=29879.93+i%2*.176
     const y=area.soil(x,z)-.14

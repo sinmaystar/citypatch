@@ -16,6 +16,7 @@ const water=(x,z)=>data.water(x,z)
 const tianchi=water(6214,30714),bishan=water(5400,29855)
 assert.ok(tianchi>bishan+200)
 assert.equal(water(5388,29798),bishan)
+assert.equal(water(6324,31332),tianchi)
 
 function walk(name,points){
   for(const route of [points,points.toReversed()]){
@@ -24,7 +25,8 @@ function walk(name,points){
       for(let n=Math.ceil(Math.hypot(a-p.x,b-p.z)/.13);n>0;n--){
         const hit=space.move(p,(a-p.x)/n,(b-p.z)/n,.36,1.8,.34,'pedestrian')
         const y=space.ground(p.x,p.z,p.y+.34)
-        if(hit||Math.abs(y-p.y)>.34||y<=water(p.x,p.z))assert.fail(name+' '+JSON.stringify({p,y,hit}))
+        const lake=water(p.x,p.z)
+        if(hit||Math.abs(y-p.y)>.34||y<=lake)assert.fail(name+' '+JSON.stringify({p,y,lake,hit}))
         p.y=y
       }
     }
@@ -36,16 +38,39 @@ function walk(name,points){
 // Approach on foot, including the two places where the old stair
 // centreline ran through the road or behind the dam.
 walk('Tianchi north stair',[[6074,30649.5],[6110,30663.67],[6115,30665]])
+walk('Tianchi north point',[[6115,30665],[6117.7,30662.3],[6130,30663.88],[6132,30669],[6136.6,30673.61]])
+walk('Tianchi east and south walk',[[6117.7,30662.3],[6141,30665.3],[6163,30692],[6209,30701],
+  [6253,30696],[6286,30684],[6317,30681],[6359,30709],[6362,30743],[6368.4,30766],
+  [6387,30785],[6394.6,30806.5],[6412,30801],[6427,30822],[6472,30948],
+  [6441,31005],[6427,31077],[6414,31092],[6393,31141],[6398.5,31164],
+  [6390,31190],[6391,31218],[6379,31286],[6361,31311],[6324,31332],
+  [6278,31317],[6276.7,31271],[6291.5,31220],[6293.6,31088],[6286.4,31063],
+  [6276.5,31047],[6269,31042],[6258,31043],[6242,31056],[6228,31057],
+  [6218,31053],[6207,31045],[6197,31019.5],[6181,31026],[6154,31012],
+  [6138.6,30981],[6136.4,30956],[6136,30955]])
 walk('Tianchi west walk and landing',[[6115,30665],[6113.7,30667.5],[6108,30680.4],
   [6106,30692],[6107.5,30704.6],[6111.9,30730.5],[6105.1,30742.1],[6094,30756.4],
   [6092,30760.35],[6133,30760.35],[6133,30759.1]])
 walk('Tianchi covered tour launch',[[6133,30759.1],[6135.64,30760.35],[6135.64,30768.8]])
+walk('Tianchi between the two piers',[[6092,30760.35],[6090.4,30763],[6088,30774.3],
+  [6089,30802.9],[6096.8,30820.4],[6107.5,30836],[6120.6,30855],[6128.5,30862.3],
+  [6134.3,30867.1],[6138.1,30879.8],[6141.1,30894.4],[6141.1,30904.5],[6140.6,30921.1],
+  [6137.8,30935.8],[6135.3,30944.5],[6136.7,30955.1]])
 walk('Tianchi canopy fleet',[[6141.1,30894.4],[6141.1,30904.5],[6179,30904.5]])
 walk('Tianchi south stair',[[6109,30925.2],[6112.51,30929.22],[6134.8,30954.2],[6136,30955]])
+walk('Tianchi south pavilion',[[6265.757,31068.972],[6272,31060.5],[6273.51,31058.46]])
+walk('Tianchi bridge to the island',[[6398.5,31164],[6390,31190],[6390,31192],[6330,31252],
+  [6328,31254],[6312.9,31258.4],[6306,31257.2]])
 walk('Bishan approach and dam crest',[[5482.625,29792.5],[5474.34,29806.51],
   [5475,29812],[5481.2,29817.89],[5531.6,29862.38],[5532.1,29865.5]])
 walk('Bishan fishing walk',[[5532.1,29865.5],[5518.4,29875.7],[5482,29895.5],[5466,29889.7],
   [5457,29907],[5441.7,29920.7],[5417.4,29925.1],[5395.4,29951.6],[5392,29952],[5388,29952]])
+walk('Bishan western arm and return to the dam',[[5388,29952],[5384,29952],[5372.2,29954.2],
+  [5331,29996.7],[5274,30054.2],[5228,30071],[5218.8,30064.6],[5236.3,30026],
+  [5259.4,30006],[5282.5,29971.5],[5294.3,29958.1],[5310.1,29927],[5319,29913.8],
+  [5333.2,29900.5],[5350.1,29880.4],[5354.3,29870.3],[5366.7,29857.3],[5371.4,29838.3],
+  [5379.8,29830.6],[5386.3,29815.1],[5404.9,29811.9],[5411.3,29816.7],[5431.1,29820.6],
+  [5455.8,29817.7],[5468,29807.5],[5475,29812]])
 
 // Use the original survey split points. Both climbs share the same
 // last seven steps and must work in either direction, including the Y.
@@ -104,6 +129,13 @@ for(let i=0;i<400;i++){
   assert.equal(water(boat.p.x,boat.p.z),tianchi)
 }
 console.log('Tianchi boarding and departure')
+const keel=new Vector3(6354.5,tianchi,31217.5)
+for(let i=0;i<64;i++){
+  assert.equal(space.move(keel,.15625,.15625,1.28,1.68,.02,'water'),false)
+  assert.equal(water(keel.x,keel.z),tianchi)
+}
+assert.ok(data.soffit(6359.5,31222.5,tianchi)-tianchi>2.83)
+console.log('Tianchi island span clearance')
 
 // At these road bends a plain bilinear sample used to pitch one lane
 // several metres below the other. A turn must support the full axle.

@@ -208,6 +208,9 @@ export function climbs(area){
     for(let i=0;i<f.pts.length;i+=2)p.push([f.pts[i],f.pts[i+1]])
     return p
   }
+  // The Tianchi shore walk and both access stairs are already built
+  // from 408666180. The generic path shows through beneath the planks.
+  take(6073,30649.125)
   const spine=take(5543.5,29853.25)
   for(const start of [[5540.75,30147.75],[5571.75,30390.5],[5505,30751.875],[5490.875,31010.625]]){
     spine.push(...take(...start).slice(1))

@@ -56,6 +56,14 @@ const finish=`
       albedo=texture2D(boards,(sheet+.01+.98*uv)*vec2(.5,.25)).rgb;
       return vec3(0.);
     }
+    if(kind>15.5){
+      vec3 flake=stone(q*6.2,wt);
+      vec3 wash=stone(q*.96,wt);
+      float chalk=smoothstep(.111,.281,wash.r+.73*flake.y);
+      albedo=mix(albedo,vec3(.42,.37,.27),chalk*.39);
+      albedo*=clamp(1.+.76*wash.b+1.2*flake.b,.48,1.37);
+      return vec3(flake.x,flake.z,flake.y)*.48;
+    }
     if(kind>14.5){
       vec3 bed=stone(q*.88,wt);
       vec3 sand=stone(q*4.12,wt);
@@ -158,7 +166,7 @@ const finish=`
       vec2 cell=kind<2.5?trail/vec2(.62,.263):trail/vec2(.83,.41);
       cell.x+=.5*mod(floor(cell.y),2.);
       float edge=lines(cell,.009);
-      if(part.w>.5){
+      if(abs(part.w-1.)<.5){
         edge=lines(vec2(.5,trail.y/.61),.006);
         float grip=1.-smoothstep(.003,.007,abs(fract(trail.x/.031+.5)-.5)*.031);
         edge=max(edge,.71*grip*(1.-smoothstep(.004,.018,fwidth(trail.x))));
@@ -222,7 +230,8 @@ export function finishTrail(u){
         float damp=sgWet*.26;
         diffuseColor.rgb=hue*dye.a*(1.-damp);
         normal=normalize(normal+mat3(viewMatrix)*bump);
-        totalEmissiveRadiance+=dye.rgb*part.y*.079*sgNight;
+        if(abs(part.w-16.)<.5)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.79,.56)*part.y*.0037*sgNight;
+        else totalEmissiveRadiance+=dye.rgb*part.y*.079*sgNight;
       `)
       .replace('#include <lights_fragment_begin>',`
         vec2 xaShade=xaProjection(world);

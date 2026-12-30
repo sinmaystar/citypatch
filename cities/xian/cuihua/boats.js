@@ -1,18 +1,20 @@
 import {M} from './finishes.js'
+import {moor} from './moorings.js'
 import {paint} from '../heritage/finishes.js'
 
 const {sin,cos,PI,abs}=Math
 const sides=[-1,1]
-const gold=paint(0xf6b723,0,0,.42)
-const honey=paint(0xffce42,0,0,.14)
-const trim=paint(0xe5a53e,0,0,.27)
+const gold=paint(0xf6b723,0,16,.42)
+const honey=paint(0xffce42,0,16,.14)
+const trim=paint(0xe5a53e,0,16,.27)
 const rope=paint(0xcabfa5,0,5)
-const vermilion=paint(0x9a3322,0,0,.22)
+const vermilion=paint(0x9a3322,0,16,.22)
 const orange=paint(0xf05526,0,0,.12)
-const hullRed=paint(0x611f1f,0,0,.31)
+const hullRed=paint(0x611f1f,0,16,.31)
 const pewter=paint(0xb5bbc1,0,0,.91)
 const sea=paint(0x345776,0,0,.31)
-const canvas=paint(0xb3c7d2,0,0,.24)
+const canvas=paint(0xb3c7d2,0,16,.24)
+const silk=paint(0xbd2130,0,10,.11,12)
 const life=paint(0xffe5c3,0,0,.13)
 const boards=paint(0x916142,0,4)
 const teak=paint(0x874133,0,5,.11)
@@ -92,7 +94,6 @@ function pedal(f,site){
   if(f.level===2){
     for(const k of sides){
       buoy(f,1.43,.59,k*.575,.207,-k*PI*.27)
-      f.rod([-.87,.417,k*.818],[-1.97,.576,k*.921],.017,rope,4,.017,false)
       f.rod([.71,.517,k*.48],[.491,.809,k*.48],.027,M.iron)
     }
     f.rod([.48,.817,-.744],[.48,.817,-.233],.038,M.black)
@@ -105,7 +106,7 @@ function launch(f,site){
   for(const k of sides){
     const v=k*1.415
     for(let i=-3;i<=2;i++){
-      if(f.level===0&&i!==-3&&i!==2)continue
+      if(f.level<=0&&i!==-3&&i!==2)continue
       f.rod([i,.607,v],[i,2.61,v],.049,M.ivory,5,.049,false)
     }
     if(f.level<1)continue
@@ -117,7 +118,6 @@ function launch(f,site){
     if(f.level===2){
       buoy(f,-1.47,1.33,k*1.518,.279)
       buoy(f,2.11,1.33,k*1.521,.28)
-      f.rod([-3.63,.63,k*1.2],[-4.15,.596,k*1.44],.026,rope)
     }
   }
   if(f.level>0){
@@ -147,7 +147,10 @@ function gildedRoof(f){
   for(const k of sides){
     f.rod(at(k,0),[k*3.71,3.764,0],.094,honey,7,.056)
     for(const v of sides){
-      f.quad(trim,at(k,0),at(k,v),[k*3.46,3.01,1.83*v],[k*3.46,3.01,0])
+      for(let i=0;i<3;i++){
+        const a=i*v/3,b=(i+1)*v/3
+        f.quad(trim,at(k,a),at(k,b),[k*3.46,3.01,1.83*b],[k*3.46,3.01,1.83*a])
+      }
       f.rod(at(k,v),[3.71*k,3.794,1.961*v],.092,gold,7,.036)
     }
   }
@@ -186,29 +189,37 @@ function passenger(f,site){
         f.rod([x,2.29,side],[x,2.456,side],.177,M.lamp,10)
       }
     }
-    f.rod([-3.737,.636,k*1.364],[-4.31,.707,k*1.632],.026,rope,5,.026,false)
   }
   f.box(3.48,.629,0,.46,.816,2.882,vermilion)
   if(f.level>0){
     f.box(3.48,1.416,0,.494,.059,2.952,trim)
     f.rod([-2.71,2.853,0],[2.71,2.853,0],.042,M.lamp)
     buoy(f,3.793,1.141,0,.291,PI*.5)
+    f.rod([3.68,1.416,-.865],[3.966,3.638,-.865],.021,trim)
+    const at=(t,h)=>[3.957+.8*t-.044*h,3.555-.414*h+.112*t,-.865+.13*sin(t*5.9)]
+    for(let i=0;i<5;i++){
+      const a=i*.2,b=a+.2
+      f.quad(silk,at(a,0),at(a,1),at(b,1),at(b,0),[0,a,1,b])
+    }
   }
 }
 
 export function craft(f,site){
-  if(f.level<0)return
   const {batch}=f,start=batch.used
   if(site.kind==='pedal')pedal(f,site)
   if(site.kind==='launch')launch(f,site)
   if(site.kind==='passenger')passenger(f,site)
   // The walkable launch is secured to the pier. The smaller craft
   // bob about their own centres, with both ends tethered.
-  if(site.kind==='passenger')return
-  for(let i=start;i<batch.used;i++){
-    const j=i*5
-    batch.attrs[j+3]=batch.attrs[j]-site.x
-    batch.attrs[j+4]=batch.attrs[j+2]-site.z
-    batch.finish[i*8+7]=32+site.i
+  function bob(from,to=batch.used){
+    if(site.kind==='passenger')return
+    for(let i=from;i<to;i++){
+      const j=i*5
+      batch.attrs[j+3]=batch.attrs[j]-site.x
+      batch.attrs[j+4]=batch.attrs[j+2]-site.z
+      batch.finish[i*8+7]=32+site.i
+    }
   }
+  bob(start)
+  moor(f,site,bob)
 }

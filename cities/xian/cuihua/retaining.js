@@ -68,9 +68,6 @@ function cut(area,u,v,dx,dz,length,width,h,rise){
   index(area.cuts,{x:u,z:v,w:length,d:width,c:dx,s:dz,y:h,rise,
     left:u-r,right:u+r,top:v-r,bottom:v+r},10)
 }
-
-
-
 // These two tertiary roads sit on the uncut DEM. Match the edge of the
 // street ribbon, including its mitres. Widening the terrain itself here
 // would engulf the low walk between the wall and Tianchi.
@@ -125,11 +122,22 @@ function verge(area,wall,i){
   const cx=(x+u)*.5,cz=(z+v)*.5
   const drop=max(y-a,h-b)
   if(drop<1.42)return
-  const site=area.add('barrier',cx,cz,{y,angle:atan2(v-z,u-x),length,rise:h-y})
+  const site=area.add('barrier',cx,cz,{y,angle:atan2(v-z,u-x),length,rise:h-y,drop})
   const rail=area.block(site,0,-.083,length,.164,max(0,h-y)+.79)
   rail.noLens=true
   rail.roofY=(x,z)=>y+.79+(h-y)*max(0,min(1,.5+((x-cx)*(u-cx)+(z-cz)*(v-cz))*2/(length*length)))
   const seed=random(spotSeed(x*32,z*32))
+  if(drop>7.5&&seed()<.64){
+    // Between the wall and the inside of the low path there is often
+    // only a metre of soil. Leave the trunk clear of both, and let the
+    // crown rise above the guard without crossing the lane.
+    const d=.85+seed()*.53
+    const a=cx+nx*d,b=cz+nz*d
+    const size=min(18.54,drop+seed()*5.86)
+    if(area.clear(a,b,.81)&&area.soil(a,b)>area.data.shore.level(a,b)-.32){
+      brush(area,a,b,seed()<.22?'poplar':'scholar',size,.61)
+    }
+  }
   for(let j=0;j<3;j++){
     const t=(j+seed())/3
     const d=.59+seed()*.88

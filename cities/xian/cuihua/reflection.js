@@ -30,11 +30,31 @@ function relief(data,origin){
 const code=`
   uniform vec3 cuiOrigin;
   uniform sampler2D cuiRidges;
+  vec3 rapids(vec3 base,vec2 p){
+    // A stretch of the outflow below Bishan falls about 30 cm per
+    // metre. Break up the surface and carry the foam north, following
+    // the bend of the river instead of the wind on the open pool.
+    vec2 stream=vec2(p.x-5394.,29792.-p.y);
+    stream.x-=.078*stream.y;
+    float fall=smoothstep(-2.,4.,stream.y)*(1.-smoothstep(44.,78.,stream.y));
+    fall*=1.-smoothstep(8.4,12.7,abs(stream.x));
+    if(fall<.005)return base;
+    vec2 drift=vec2(.0,2.31*sgTime);
+    vec2 channels=texture2D(xaCurrent,stream*.061).gb-.5;
+    vec2 froth=texture2D(xaCurrent,(stream-drift)*vec2(.27,.094)+.32*channels).rg-.5;
+    vec2 spray=texture2D(xaCurrent,(stream-1.41*drift)*vec2(.63,.23)+froth*.42).br-.5;
+    float bank=smoothstep(3.2,9.,abs(stream.x)+channels.x*3.7);
+    float foam=smoothstep(-.073,.283,channels.y+froth.x+.85*spray.x+.38*spray.y+.184*bank);
+    vec3 tint=mix(vec3(.015,.063,.072),vec3(.77,.87,.88),foam);
+    vec3 moving=tint*(.023+.55*sgDay)+sgAir*(.097+.24*foam);
+    return mix(base,moving,fall*.88);
+  }
   vec3 lakeReflection(vec3 color,vec3 wp,vec3 eye,vec2 motion){
+    if(cuiOrigin.y<1000.&&wp.z<29794.&&wp.z>29714.)return rapids(color,wp.xz);
     if(abs(wp.y-cuiOrigin.y)>.16||eye.y>.69||eye.y<=0.)return color;
     vec2 xz=wp.xz-cuiOrigin.xz;
-    vec2 capillary=texture2D(xaCurrent,xz*vec2(.62,1.35)+vec2(.072,.17)*sgTime).rg-.5;
-    vec2 wave=motion*.84+capillary*.92;
+    vec2 capillary=texture2D(xaCurrent,xz*vec2(.38,.948)+vec2(.051,.143)*sgTime).rg-.5;
+    vec2 wave=motion*.88+capillary*.87;
     vec2 side=normalize(-eye.xz+wave*.196);
     float slope=max(.0,eye.y/length(eye.xz)+wave.y*1.26);
     float cover=.0;
@@ -63,14 +83,14 @@ const code=`
     vec3 reflected=mix(sgAir*(.41+.29*ripple),bank,cover);
     // Near the viewer, small changes of slope alternate the reflected
     // sky with the lake bed. Fade before the ripples become subpixel.
-    float resolve=1.-smoothstep(.11,.54,length(fwidth(xz)));
-    float glint=smoothstep(-.023,.095,wave.y+wave.x*.61);
-    float sheen=smoothstep(.042,.366,eye.y)*resolve;
+    float resolve=1.-smoothstep(.198,.846,length(fwidth(xz)));
+    float glint=smoothstep(-.017,.093,wave.y+wave.x*.52);
+    float sheen=smoothstep(.041,.323,eye.y)*resolve;
     reflected=mix(reflected,sgAir*(.45+.68*glint),glint*.85*resolve);
-    color+=sgAir*(.038+.92*glint)*sheen;
+    color+=sgAir*(.056+1.04*glint)*sheen;
     float power=pow(1.-eye.y,3.4)*(.56+.11*sgOvercast);
     vec3 tint=mix(vec3(.89,.98,1.01),vec3(1.08,1.05,1.018),ripple);
-    return mix(color*tint,reflected,power)+sgAir*(.029+.39*glint)*sheen*sgOvercast;
+    return mix(color*tint,reflected,power)+sgAir*(.051+.46*glint)*sheen*sgOvercast;
   }
 `
 

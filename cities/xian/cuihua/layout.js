@@ -1,11 +1,16 @@
+import {lookout} from './lookout.js'
+import {willowPoint} from './point.js'
+import {crossing} from './crossing.js'
+import {apron,tailwater} from './reservoir.js'
 import {cottages} from './cottages.js'
-export {claimsCuihua} from './cottages.js'
 import {outcrops} from './outcrops.js'
 import {collapse} from './collapse.js'
 import {thickets} from './woods.js'
 import {climbs} from './climbs.js'
 import {retainRoads,verges} from './retaining.js'
 import {TrailSystem} from './trails.js'
+
+export {claimsCuihua} from './cottages.js'
 
 const {hypot}=Math
 
@@ -35,7 +40,7 @@ function tianchi(area){
   area.path([[6076.85,30650.65,top(6076.85,30650.65)],a],3.28,'stone')
   descent(area,a,[6110,30663.67,y],3.28,5)
   const north=[[6110,30664],[6118,30664]]
-  const flat=(points,w,style,rail,space)=>area.path(points.map(p=>[...p,y]),w,style,rail,space)
+  const flat=(points,w,style,rail,space)=>area.path(points.map(([a,b,side])=>[a,b,y,0,side]),w,style,rail,space)
   flat(north,5.94,'stone')
   flat([[6113.93,30666.75],[6113.18,30668.46]],3.36,'wood')
   flat([[6113.18,30668.46],[6108,30680.4],[6106,30692],[6107.5,30704.6],
@@ -55,23 +60,27 @@ function tianchi(area){
 
   // The thin band visible across the water continues under the eastern
   // bluffs. Only the west side has a surveyed pedestrian centreline.
-  flat([[6117.7,30662.3],[6141,30665.3],[6163,30692],[6209,30701],[6253,30696],
+  flat([[6117.7,30662.3],[6141,30665.3,0],[6163,30692],[6209,30701],[6253,30696],
     [6286,30684],[6317,30681],[6359,30709],[6362,30743],[6368.4,30766],
     [6387,30785],[6394.6,30806.5],[6412,30801],[6427,30822],[6472,30948],
     [6441,31005],[6427,31077],[6414,31092],[6393,31141],[6398.5,31164],
-    [6390,31190],[6391,31218],[6379,31286],[6361,31311],[6324,31332],
+    [6390,31190],[6390,31192,0],[6390.2,31197.2,0],[6391,31218],[6379,31286],[6361,31311],[6324,31332],
     [6278,31317],[6276.7,31271],[6291.5,31220],[6293.6,31088],[6286.4,31063],
     [6276.5,31047],[6269,31042],[6258,31043],[6242,31056],[6228,31057],
     [6218,31053],[6207,31045],[6197,31019.5],[6181,31026],[6154,31012],
     [6138.6,30981],[6136.4,30956]],2.44,'plank',1)
   marina(area,water,y)
-  for(const [x,z,h] of [[6128.5,30667.3,10.8],[6137,30671.8,8.7],[6107.8,30673.1,11.3],
+  crossing(area,y)
+  willowPoint(area,y)
+  for(const [x,z,h] of [[6107.8,30673.1,11.3],
     [6104,30721,11.6],[6084.4,30796,12.4],[6132,30886,11.9],[6131,30940,12.6],
     [6163,30688,9.2],[6257,30689,10.8],[6268,31050.8,9.4]])area.tree(x,z,h,'willow')
 }
 
 function marina(area,water,y){
   const deck=water+.64,z=30760.35
+  const sign=area.add('boatSign',6096.27,30758.83,{angle:Math.PI*.5,y})
+  area.block(sign,0,0,.98,.141,1.838)
   area.path([[6094.9,z,y],[6097,z,y],[6099.45,z,deck],[6102,z,deck]],3.68,'pontoon',2)
   // Leave the north face clear for a motor launch. The rental pedal
   // boats face out from the other side, away from the bathing stairs.
@@ -118,11 +127,11 @@ function passenger(area,x,z,y,i){
 
 function bishan(area){
   const water=area.data.shore.level(5400,29855),y=water+1.43
-  const flat=(points,d,style,guard,space)=>area.path(points.map(p=>[...p,y]),d,style,guard,space)
+  const flat=(points,d,style,guard,space)=>area.path(points.map(([a,b,side])=>[a,b,y,0,side]),d,style,guard,space)
   // Align the walk with the dam (835713692). The fishing station sits
   // on the shoulder at its north end, in the opening before the parapet.
   flat([[5467.5,29805.8],[5481.2,29817.89]],8,'stone')
-  flat([[5481.2,29817.89],[5531.6,29862.38]],8,'dam',2,11)
+  const [crest]=flat([[5481.2,29817.89],[5531.6,29862.38]],8,'dam',2,11)
   flat([[5529.9,29860.8],[5534.1,29864.5]],8.1,'stone')
   // The lower face of the dam steepens below the landing. A straight
   // diagonal cuts below the water datum even on the dry side.
@@ -140,9 +149,10 @@ function bishan(area){
     [5310.1,29927],[5319,29913.8],[5333.2,29900.5],[5350.1,29880.4],
     [5354.3,29870.3],[5366.7,29857.3],[5371.4,29838.3],[5379.8,29830.6],
     [5386.3,29815.1],[5404.9,29811.9],[5411.3,29816.7],[5431.1,29820.6],
-    [5455.8,29817.7],[5468,29807.5]],2.46,'plank',1)
+    [5455.8,29817.7],[5464.3,29810.6],[5468,29807.5,0]],2.46,'plank',1)
   for(const [x,z,h] of [[5379,29955.5,12.6],[5400.2,29951,11.3],[5451,29814.2,11.2],
     [5483.5,29813.2,8.6],[5370,29834.4,10.5],[5343.7,29879.5,12]])area.tree(x,z,h,'willow')
+  apron(area,crest)
 }
 
 export function installCuihua(data){
@@ -151,8 +161,10 @@ export function installCuihua(data){
   tianchi(area)
   bishan(area)
   const loop=climbs(area)
+  tailwater(area)
   retainRoads(area)
   cottages(area)
+  lookout(area)
   collapse(area,loop)
   thickets(area)
   outcrops(area)

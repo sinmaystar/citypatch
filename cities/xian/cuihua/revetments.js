@@ -1,5 +1,6 @@
 import {M} from './finishes.js'
 import {paint} from '../heritage/finishes.js'
+import {random,spotSeed} from '../../../src/engine/sampling.js'
 
 const {max,hypot}=Math
 const joint=paint(0x61594f,0,1)
@@ -37,6 +38,41 @@ const amber=paint(0xe59232,.16,0,.48)
 const profile=[[-.165,.745],[-.065,.699],[-.057,.653],[-.127,.61],
   [-.057,.56],[-.074,.487],[-.164,.446]]
 
+const leaves=[0x424628,0x4a582d,0x556535,0x717336].map(v=>paint(v,0,1))
+const stem=paint(0x58473b,0,5)
+
+function creeper(f,site){
+  const {length,rise,drop}=site
+  const seed=random(spotSeed(site.x*32,site.z*32))
+  if(drop<3.24||seed()>.61)return
+  const root=(seed()-.5)*length*.68
+  const height=drop*(.36+.49*seed())
+  const near=f.level===2
+  const count=near?4:2
+  for(let j=0;j<count;j++){
+    const step=near?.236:.49,y=rise*(.5+root/length)
+    let a=[root,y-.16,-.033]
+    const n=Math.ceil(height*(.48+.62*seed())/step)
+    const lean=length*(seed()-.5)*.62
+    for(let i=1;i<=n;i++){
+      const x=root+lean*i/n+.13*(seed()-.5),z=-.129-.148*seed()
+      const b=[x,y-.19-i*step,z]
+      if(near)f.rod(a,b,.016,stem,4,.011,false)
+      const r=step*(1-i/n*.63)*(.77+.49*seed())
+      for(const k of [-1,1]){
+        const h=.09+.24*seed(),d=k*r,w=(near?.105:.22)*seed()
+        const tip=[x+d,b[1]-h,z-w]
+        const tint=leaves[Math.floor(4*seed())]
+        f.quad(tint,a,[x+d*.79,a[1]-.016,z+.041],tip,b,undefined,[.62,.96,.99,.56])
+        if(near){
+          f.quad(tint,[x,b[1]+.07,z],tip,[x+d*.52,b[1]-h-.153,z-w-.095],b,undefined,[.81,.72,.66,.52])
+        }
+      }
+      a=b
+    }
+  }
+}
+
 export function barrier(f,site){
   const {length,rise}=site
   const l=length*.5+.077
@@ -44,6 +80,7 @@ export function barrier(f,site){
     f.beam(-l,.44,l,.44+rise,-.09,.3,.092,zinc)
     return
   }
+  creeper(f,site)
   for(let i=1;i<profile.length;i++){
     const [a,h]=profile[i-1],[b,y]=profile[i]
     f.quad(zinc,[-l,h,a],[l,h+rise,a],[l,y+rise,b],[-l,y,b],undefined,

@@ -132,7 +132,7 @@ export function collapse(area,loop){
     brush(area,x,z,kind,kind==='shrub'?1.1+seed()*1.3:7+seed()*4.8,.84)
   }
   for(const sites of area.tiles.values())for(const rock of sites){
-    if(rock.kind!=='rock'||rock.height<4.6||seed()<.47)continue
+    if(rock.kind!=='rock'||rock.x>5900||rock.x<5700||rock.height<4.6||seed()<.47)continue
     const {x,z}=rock
     if(!area.clear(x,z,.76))continue
     const y=rock.roof(x,z)

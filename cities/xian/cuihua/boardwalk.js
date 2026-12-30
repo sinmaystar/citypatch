@@ -1,4 +1,5 @@
 import {station} from './trails.js'
+import {walkway} from './lamps.js'
 import {M} from './finishes.js'
 import {paint} from '../heritage/finishes.js'
 
@@ -56,7 +57,8 @@ function deck(f,run,base,wood){
   const {d,w,style}=run,b=d*.5,pontoon=style==='pontoon',ridge=style==='ridge'||style==='track'
   const h=pontoon?-.47:wood?-.27:base
   const p=point(run,0,b,0),q=point(run,1,b,0),r=point(run,1,-b,0),s=point(run,0,-b,0)
-  f.quad(stepsMaterial(run,wood?M.slats:M.flags),p,q,r,s,
+  if(wood||style==='dam')walkway(f,run,wood?M.slats:M.flags)
+  else f.quad(stepsMaterial(run,M.flags),p,q,r,s,
     ridge?[b,0,b,1,-b,1,-b,0]:[p[0],b,q[0],b,r[0],-b,s[0],-b])
   for(const k of [-b,b]){
     const a=point(run,0,k,h),e=point(run,1,k,h)
@@ -150,7 +152,7 @@ function branchFence(f,run,k){
 function handrail(f,run,k){
   const {d,w,rise,style}=run
   if(style==='ridge'&&f.level>0)return branchFence(f,run,k)
-  const pale=style==='plank'||style==='dam'||style==='pontoon'
+  const pale=style==='plank'||style==='dam'||style==='pontoon'||style==='span'
   const close=f.level>=2,far=f.level<=0
   const v=k*(d*.5-.125)
   const length=w+v*(run.end-run.start)
@@ -170,6 +172,7 @@ function handrail(f,run,k){
   const spacing=far?max(1,round(n/1.7)):n
   for(let i=0;i<=spacing;i++){
     const t=i/spacing,p=smooth(t,0),[u,y]=p
+    if(!i&&style==='span'&&run.offset>w)continue
     if(far){
       f.wall(u-.076,y,u+.076,y+1,v,pole)
       continue
@@ -202,8 +205,31 @@ function handrail(f,run,k){
   }
 }
 
+function span(f,run){
+  const {w,rise,pier}=run,r=w*.5,b=run.d*.5
+  walkway(f,run,M.slats)
+  f.quad(M.edge,[-r,-.182,-b],[r,rise-.182,-b],[r,rise-.182,b],[-r,-.182,b],[0,0,w,2*b],under)
+  for(const k of [-1,1]){
+    const v=k*b
+    f.quad(dry,[-r,-.182,v],[r,rise-.182,v],[r,rise,v],[-r,0,v],[-r,-.182,r,0])
+    f.beam(-r,-.511,r,rise-.511,k*.91,.339,.287,M.edge,[-r,0,r,.34])
+    if(!pier)continue
+    f.rod([-r,-6.82,k*.91],[-r,-.63,k*.91],.24,M.concrete,f.level>0?10:5)
+    if(f.level>0){
+      f.rod([-r,-1.63,k*.91],[-r+1.72,-.52+rise*.33,k*.91],.084,M.drift)
+      f.rod([-r,-1.63,k*.91],[-r-1.72,-.52-rise*.33,k*.91],.084,M.drift)
+    }
+  }
+  if(pier)f.box(-r,-.805,0,.524,.301,2.49,M.concrete)
+}
+
 export function boardwalk(f,run,data){
   const {x,z,d,w,c,s,guard,style,rise}=run
+  if(style==='span'){
+    span(f,run)
+    if(guard)for(const k of [-1,1])handrail(f,run,k)
+    return
+  }
   const wood=style==='wood'||style==='plank'||style==='pontoon'
   let base=min(0,rise)-1.92
   if(style!=='pontoon'){
@@ -216,7 +242,7 @@ export function boardwalk(f,run,data){
   }
   if(rise)stairs(f,run,base)
   else deck(f,run,base,wood)
-  if(f.level>=0)for(const k of [-1,1]){
+  if(f.level>=0||style==='plank'||style==='dam')for(const k of [-1,1]){
     if(guard===k||guard===2)handrail(f,run,k)
   }
 }

@@ -71,7 +71,10 @@ export class TrailSystem extends District{
     const at=(a,b)=>y+profile(a,b)
     const slab=(v1,v2,lift)=>{
       const ring=outlines(run,v1,v2).flatMap(([u,v])=>this.point(run,u,v))
-      const wall=this.data.obstacle(ring,y,max(0,rise)+lift)
+      const h=max(0,rise)+lift
+      const wall=style==='span'?this.data.obstacle(ring,y-4,h+4,3.36+min(0,rise)):
+        this.data.obstacle(ring,y,h)
+      if(style==='span'&&!lift)this.shelter(wall)
       wall.roofY=lift?(x,z)=>at(x,z)+lift:at
       // A projecting toe on the upper landing can otherwise stop a
       // hiker two treads early. Guard rails still use the full radius.
@@ -99,7 +102,7 @@ export class TrailSystem extends District{
   }
   tree(x,z,h,kind){
     const tint=kind==='willow'?[.69,.9,1.08]:undefined
-    this.trees.push({x,z,y:this.land(x,z,this.data.shore.land(x,z)),kind,h,tint})
+    this.trees.push({x,z,y:this.soil(x,z)-.065,kind,h,tint})
   }
   // Roots and scree sit on the same pair of triangles as the 4 m
   // mountain grid. The raw DEM can differ by metres beside the cut.

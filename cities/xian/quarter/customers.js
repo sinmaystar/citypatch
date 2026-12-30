@@ -13,7 +13,7 @@ export function browsing(data,q,shops,height=q.grade,street,gap=.606){
       !q.trees.some(t=>(t.x-x)**2+(t.z-z)**2<.921**2)
   }
   for(const site of shops){
-    if(!site.counter||!seeds.has(site.seed)||!['beiyuan','yang','sajin','damai'].includes(site.id))continue
+    if(!site.counter||!seeds.has(site.seed)||!['beiyuan','yang','sajin','damai','guangji'].includes(site.id))continue
     const {d,u}=site.counter
     const frame=face(site,0)
     const shift=site.marquee?(site.juice?-.287:.72):(site.seed%8-3.5)*.114

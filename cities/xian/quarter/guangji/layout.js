@@ -1,4 +1,5 @@
 import {face,position} from '../../heritage/layout.js'
+import {refreshment,errands} from './errands.js'
 import {plant} from './plant.js'
 import {spotSeed} from '../../../../src/engine/sampling.js'
 import titles from './inscriptions.json' with {type:'json'}
@@ -58,8 +59,11 @@ function row(data,q,site,wall,names){
       const dish=trades.dishes.findIndex(([item])=>item===menu)
       const kind=trades.dishes[dish][3]
       const shade=.942+.113*(seed%5),lintel=2.79+.083*(seed%3)
-      q.block(s,0,shade/2,w,shade/2,lintel+.038,lintel-.6)
-      q.add('shops',{...s,id:'guangji',dish,kind,shade,lintel,title:dish})
+      const food={...s,id:'guangji',dish,kind,shade,lintel,title:dish}
+      refreshment(data,q,food)
+      q.block(s,0,food.shade/2,w,food.shade/2,lintel+.038,lintel-.6)
+      q.add('shops',food)
+      site.food.push(food)
     }else site.stores.push(s)
   }
 }
@@ -80,7 +84,7 @@ export function installGuangji(data,q){
   const [court]=house.innerRings,[west,east]=house.arcade
   const {x,z,h,bot}=house,y=data.base(house)
   const site={x,z,y,h,bot,house,court,roof:roof(house,court),plant:plant(q,y,h),
-    rows:[],stores:[],walls:[],passages:[],soffits:[]}
+    rows:[],stores:[],food:[],walls:[],passages:[],soffits:[]}
   const w=i=>point(west,i),e=i=>point(east,i)
   // The two long sides of a tunnel run in opposite directions. A positive
   // offset always points out of the building and into the public space.
@@ -111,5 +115,6 @@ export function installGuangji(data,q){
     q.trees.push({x,z,y,h,kind})
     q.add('pits',{x,z,y,h,angle:0,seed:2})
   }
+  errands(data,q,site)
   q.add('guangji',site)
 }

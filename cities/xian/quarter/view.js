@@ -1,4 +1,6 @@
 import {Object3D,LOD} from 'three'
+import {contacts} from './guangji/contact.js'
+import {parked} from './guangji/bikes.js'
 import {drawGuangji} from './guangji/view.js'
 import {drawWest} from './west/houses.js'
 import {glassScreen,clearPane} from './west/enclosure.js'
@@ -28,6 +30,7 @@ function closeDetail(root,sites,u,street,lights){
     if(!cells.has(id))cells.set(id,{x:(i+.5)*49,z:(j+.5)*49,batch:new Masonry(2)})
     return cells.get(id).batch
   }
+  for(const s of sites.parked??[])parked(street,s,batch)
   if(sites.guangji)drawGuangji(street,sites.guangji[0],lights,batch)
   if(sites.west)drawWest(street,sites.west,lights,batch)
   for(const s of sites.shops??[]){
@@ -131,12 +134,15 @@ export function drawQuarter(root,data,tile,level,u){
   if(sites.courts)precinct(root,sites.courts,batch,lights,u)
   if(level!==2&&sites.guangji)drawGuangji(batch,sites.guangji[0],lights)
   if(level!==2&&sites.west)drawWest(batch,sites.west,lights)
-  if(level===2)closeDetail(root,sites,u,batch,lights)
-  else if(level>=0){
+  if(level===2){
+    closeDetail(root,sites,u,batch,lights)
+    if(sites.guangji||sites.parked)contacts(root,data,sites)
+  }else if(level>=0){
     if(sites.tea)dining(batch,sites.tea[0],lights)
     for(const shop of sites.shops??[])showcase(batch,shop,lights)
   }
   if(level>0){
+    if(level===1)for(const s of sites.parked??[])parked(batch,s)
     for(const s of sites.pitches??[])pitch(batch,s,lights)
     for(const s of sites.pits??[])pit(batch,s)
     for(const s of sites.lamps??[])hardware(batch,s,lights)

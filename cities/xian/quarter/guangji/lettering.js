@@ -14,14 +14,37 @@ export function guangjiPaper(first){
     const top=i%4*.25
     boards.set(name,{layer:first+Math.floor(i/4),uv:[.009,-top-.241,.991,-top-.009]})
   }
-  const tools=first+Math.ceil((signs.length+2)/4)-1
+  const tools=first+Math.ceil(signs.length/4)
   const road=tools+1
   return {first,boards,tools,road,layers:road+1}
 }
 
-// A rack of spanners, pliers and awls hangs behind the two workshop
-// benches. The spare half layer is adjacent to the final fascia row.
-function workshop({rect,line,disc}){
+// Wheel, community notice case and shop tools occupy one square.
+function workshop({rect,line,disc,mark,frame}){
+  rect('#232224',0,0,160,160)
+  disc('#3b3a3b',80,80,71)
+  disc('#b6b3ad',80,80,61)
+  disc('#38373b',80,80,56)
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5
+    const x=80+Math.cos(a)*57,y=80+Math.sin(a)*57
+    line('#c7c6be',6,80,80,x,y)
+    line('#79797c',2,83,82,x+2,y+2)
+  }
+  disc('#918e88',80,80,29)
+  disc('#272526',80,80,23)
+  disc('#a19e97',80,80,16)
+  rect('#2e4958',160,0,160,160)
+  frame('#d0cab9',165,5,150,150,2,2)
+  mark(text.notice,'#f3f2e9',183,12,114,26,false)
+  for(let i=0;i<3;i++){
+    for(let j=0;j<2;j++){
+      const u=174+i*45,v=45+j*51
+      rect((i+j)%3?'#f6f2e6':'#e2bdaf',u,v,38,45)
+      rect('#863831',u+3,v+3,32,5)
+      for(let row=0;row<8;row++)rect('#706460',u+4,v+11+row*4,25+row%3*3,1)
+    }
+  }
   rect('#ac9170',0,160,320,160)
   for(let x=4;x<320;x+=8)for(let y=166;y<320;y+=8)disc('#392b24',x,y,1.09)
   rect('#745343',0,189,320,6)
@@ -67,7 +90,7 @@ export function lettering(kit,paper){
     mark(name,ink,x,y+7,w,43,style<3)
     mark(caption,style===4?'#ffffff':trim,27,y+54,266,17,false)
     const layer=paper.first+Math.floor(i/4)
-    if(i%4===3||i===signs.length-1&&layer!==paper.tools)store(layer,16)
+    if(i%4===3||i===signs.length-1)store(layer,16)
   }
   workshop(kit)
   store(paper.tools,14)

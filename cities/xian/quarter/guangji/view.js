@@ -1,6 +1,7 @@
 import {ShapeUtils,Vector2} from 'three'
 import {spotSeed} from '../../../../src/engine/sampling.js'
 import {paint} from '../../heritage/finishes.js'
+import {roast} from './roast.js'
 import {plantRoom} from './plant.js'
 import {shop} from './displays.js'
 import {frame,side,turn} from '../../zhonglou/architecture.js'
@@ -19,7 +20,7 @@ const slate=paint(0x83777a,.208,paper.eave,.224)
 const steel=paint(0x797879,.188,0,.553)
 const iron=paint(0x383538,.105,0,.33)
 const wood=paint(0x78433b,.168,0,.29)
-const mirror=paint(0x3e4b55,.173,0,.832)
+const mirror=paint(0x3e4b55,.221,0,.746)
 const glass=[
   paint(0xb4bdc1,.27,west.glazing,.53),paint(0x84959e,.242,west.glazing,.552),
   paint(0xbbbbbd,.22,west.glazing,.52),paint(0xd6b797,1.248,west.glazing,.445)
@@ -131,7 +132,7 @@ function elevation(batch,site,facade,detail){
       const portal=opening&&!j&&Math.abs(a+span/2-middle)<opening.w+span/2
       if(!street&&!portal&&i%3===1){
         const center=a+span/2
-        windows(turn(g,center,0),near&&turn(near,center,0),span/2,v,rise,s,false)
+        windows(turn(g,center,0),near&&turn(near,center,0),span/2,v,rise,s,j>0)
         continue
       }
       const wide=street||kind==='side'||s%6===1
@@ -209,5 +210,8 @@ export function drawGuangji(batch,site,lights,detail){
   if(batch.level>=0)for(const unit of site.plant)plantRoom(batch,unit,site.h,detail)
   for(const wall of site.walls)elevation(batch,site,wall,detail)
   for(const [i,wall] of site.passages.entries())tunnel(batch,wall,site.bot,lights,detail,i)
-  if(batch.level>=0)for(const s of site.stores)shop(batch,s,lights,detail)
+  if(batch.level>=0){
+    if(site.roast)roast(batch,site.roast,lights,detail)
+    for(const s of site.stores)shop(batch,s,lights,detail)
+  }
 }

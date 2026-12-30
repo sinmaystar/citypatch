@@ -11,6 +11,7 @@ const silver=paint(0xc1bfb7,.252,0,.69)
 const pane=paint(0x2c3131,.147,0,.815)
 const shutter=paint(0xa3a29b,.214,paper.shutter,.23,2)
 const tube=paint(0xfff3d5,2.46,0,.13,1)
+const green=paint(0x385641,.417,0,.476,1)
 const steel=paint(0x747375,.165,0,.613)
 const dark=paint(0x27272a,.163,0,.204)
 const drab=paint(0x97816a,.135,west.stucco,.093)
@@ -23,11 +24,25 @@ function stair(g,near,w){
   g.wall(-.974,.051,.974,2.627,.151,pane)
   g.box(0,2.733,.456,2.864,.178,1.046,paint(0xe1dcd1,.223))
   if(!near)return
+  const notice=paint(0xf8efdc,.586,guangji.tools,.288)
+  near.box(-1.899,1.014,.157,1.272,1.195,.126,steel)
+  near.wall(-2.516,1.047,-1.281,2.175,.231,notice,[.505,-.496,.996,-.003])
+  near.box(1.917,.869,.147,.729,1.086,.151,steel)
+  for(const u of [1.745,2.077]){
+    near.rod([u,1.936,.163],[u,3.526,.163],.024,steel,5,.024,false)
+    for(const v of [1.011,1.32,1.636]){
+      near.wall(u-.139,v,u+.139,v+.225,.235,silver)
+      near.wall(u-.098,v+.084,u+.074,v+.166,.245,dark)
+      near.wall(u+.078,v+.153,u+.111,v+.178,.251,trim)
+    }
+  }
   for(const x of [-.935,0,.935])near.box(x,-.13,.204,.089,2.81,.09,steel)
   for(const y of [.208,1.1,2.163])near.wall(-.979,y,.984,y+.098,.237,steel)
   for(let i=-6;i<=6;i++)near.wall(.14*i-.012,.32,.14*i+.012,2.157,.229,steel)
   near.box(.131,.821,.262,.057,.448,.066,silver)
   near.box(1.18,1.332,.211,.178,.294,.082,iron)
+  near.box(1.922,3.489,.149,.582,.144,.189,steel)
+  near.rod([1.633,3.551,.162],[-w,3.551,.162],.023,iron,5,.023,false)
   near.box(0,2.674,.386,.607,.065,.119,tube)
 }
 
@@ -130,11 +145,24 @@ function cobbler(g,a,b){
   }
 }
 
+function tins(g,a,b){
+  const red=paint(0x8d3027,.417,0,.427,1)
+  const n=Math.round((b-a)/.309),pitch=(b-a)/n
+  g.box((a+b)/2,.353,-.386,b-a,.478,.445,wood)
+  g.box((a+b)/2,.826,-.35,b-a+.016,.047,.538,brass)
+  for(let i=0;i<n;i++){
+    const x=a+(i+.5)*pitch,h=i%4?.318:.457
+    g.rod([x,.875,-.332],[x,.875+h,-.332],.122,i%4?green:red,8)
+    g.rod([x,.874+h,-.332],[x,.912+h,-.332],.128,brass,8)
+    g.wall(x-.043,.927,x+.043,.868+h,-.203,trim)
+  }
+}
+
 function alcove(g,a,b,t,style,s){
   const {name,seed}=s
   const gift=name==='pastry',silk=name==='cloth'||name==='tailor'
   const workshop=name==='hardware'||name==='repair'
-  const room=gift||silk||workshop?paper.window+2:paper.window+seed%2
+  const room=gift||silk||workshop?paper.window+2:paper.window+(name==='fruit'?1:0)
   const card=paint(name==='pharmacy'?0xf8ffff:0xfff2d8,1.08,room,.369,1)
   const height=workshop?1.968:t-.475
   const plinth=workshop?.088:.341
@@ -152,6 +180,14 @@ function alcove(g,a,b,t,style,s){
     g.quad(drab,[u,.01,.06],[u,.01,-1.054],[u,t,-1.054],[u,t,.06],undefined,[.732,.364,.551,.963])
   }
   g.box(x,t-.16,-.193,w*.817,.051,.085,tube)
+  if(name==='pharmacy'){
+    g.box(x,.352,-.401,w-.054,.522,.508,stone)
+    g.box(x,.855,-.366,w-.04,.056,.626,silver)
+    for(let i=0;i<9;i++){
+      const u=a+(i+.5)*w/9
+      for(let j=0;j<2+(i%3);j++)g.box(u,.912+j*.089,-.363,w*.102,.081,.149,j%3?trim:green)
+    }
+  }
   g.wall(a,height,b,height+.062,.038,style)
   const n=Math.max(1,Math.round(w/1.408))
   for(let j=1;j<n;j++){
@@ -164,6 +200,7 @@ function alcove(g,a,b,t,style,s){
     else cloth(g,a+.083,b-.083,seed)
   }
   if(gift)confectionery(g,a+.068,b-.068,seed)
+  if(name==='tea')tins(g,a+.061,b-.061)
   if(name==='hardware')hardware(g,a+.054,b-.054)
   if(name==='repair')cobbler(g,a+.054,b-.054)
 }

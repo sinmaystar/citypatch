@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
+import {face,position} from '../cities/xian/heritage/layout.js'
+import {pedestrians} from '../cities/xian/life/flow.js'
+import titles from '../cities/xian/quarter/guangji/inscriptions.json' with {type:'json'}
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -36,6 +39,46 @@ for(const sign of [-1,1]){
   travel(shifted(1.53),1.085,3.33)
   travel(shifted(2.93),.382,1.85)
   for(const [i,j] of [[2,4],[4,6]])travel(shifted(3.76).slice(i,j),.346)
+}
+
+// The survey's roast stall marker is on the customer side. Leave room to
+// approach it from West Street and walk past the scooters and cart bays.
+const visits=data.quarter.paths.filter(({from:[x,z]})=>x> -817&&x< -772&&z> -113&&z< -31)
+for(const {from,to} of visits)travel([from,to],.425)
+const [x,z]=data.places.find(([,,kind,name])=>kind==='restaurant'&&name===titles.boards.roast[0])
+travel([[x,-30],[x,z]])
+assert.ok(data.push({x,z:z-1.09},floor(x,z),.36,1.77,.17),'Kiosk counter')
+const bikes=data.quarter.tiles.get(tile.id).parked
+for(const bike of bikes){
+  assert.ok(data.push({x:bike.x,z:bike.z},bike.y,.34,1.78,.17),'Walked into a parked scooter')
+  for(const [i,u] of [-.526,.559].entries()){
+    const [x,z]=position(face(bike,0),u,0)
+    assert.ok(Math.abs(floor(x,z)-bike.y-bike.grade[i])<.01,'Tyre height at '+[x,z])
+  }
+}
+
+// Watch the queue from the pavement and wait by the stalls in the
+// court. Test both dry weather and the extra room taken by umbrellas.
+for(const rain of [0,.78]){
+  const crowd=pedestrians(data,true)
+  const local=a=>visits.includes(a.route.deck)
+  let customer=false,waiting=false,moving=false
+  for(let i=0;i<140;i++){
+    const t=i*.125
+    const x=i<70?-783:-804,z=i<70?-34:-94
+    crowd.update(t,{x,y:floor(x,z),z},13.45,rain)
+    for(const a of data.life.walkers.filter(local)){
+      const p={x:a.x,z:a.z}
+      assert.ok(!data.push(p,a.y,a.r,1.86,.17),'Customer blocked at '+[a.x,a.z])
+      assert.ok(Math.abs(a.x+793.875)>3.62+a.r,'Customer on the carriageway')
+      if(a.speed>.1&&(!rain||a.umbrella))moving=true
+      if(a.route.waiting!=null&&a.wait>t&&Math.cos(a.yaw-a.route.waiting)>.87)waiting=true
+      if(a.route.deck.browse&&a.wait>t)customer=true
+    }
+  }
+  assert.ok(customer&&moving&&waiting,'Market customers or queue missing at rain '+rain)
+  crowd.update(17.5,{x,y:floor(x,z),z},1)
+  assert.ok(!data.life.walkers.some(local),'Queue at the closed stall')
 }
 
 const house=data.buildings[72639]
@@ -77,10 +120,19 @@ for(const level of [-2,-1,0,1,2]){
     const threshold=ray(-782,front+1.62,-53,0,0,-1,3)
     assert.ok(threshold&&threshold.distance>1.85&&threshold.distance<2.43,'Shop front at '+level)
   }
+  if(level>=1){
+    const bike=bikes.find(s=>s.z< -79)
+    for(const u of [-.526,.559]){
+      const [x,z]=position(face(bike,0),u,0)
+      const ground=floor(x,z)
+      const hit=ray(x,ground-.126,z,0,1,0,.25)
+      assert.ok(hit&&Math.abs(hit.point.y-ground)<.01,'Floating tyre at '+[level,x,z])
+    }
+  }
   const peak=roof(-794,-65),eave=roof(-794,-55.52)
   assert.ok(peak-eave>1,'Flat roof over the south passage at level '+level)
   for(const z of [-57.2,-62,-68,-77.4,-120]){
     assert.ok(Math.abs(roof(-794,z)-data.ground(-794,z))<.06,'Roof and collision disagree at '+[level,z])
   }
 }
-console.log('North Guangji Street traffic, both covered passages, the open court and its roofs')
+console.log('North Guangji Street traffic, both covered passages, the open court, vendors, scooters and roofs')

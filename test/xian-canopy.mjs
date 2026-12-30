@@ -203,6 +203,56 @@ async function inspect(){
     trial.empty=render(17)
     trials.push(trial)
   }
+
+  // A low sun behind the player casts the shadow of an unseen tree
+  // into view. The colour pass should draw only the trees in front.
+  const occluder=plant('scholar')
+  occluder.z+=31
+  const ground=new T.Mesh(new T.PlaneGeometry(88,146),new T.MeshLambertMaterial({color:0xc3c3c3}))
+  ground.rotation.x=-Math.PI/2
+  ground.position.copy(base)
+  ground.receiveShadow=true
+  scene.add(ground)
+  camera.position.copy(base);camera.position.y+=3
+  camera.lookAt(base.x,base.y-1,base.z-22)
+  sun.shadow.camera.left=sun.shadow.camera.bottom=-36
+  sun.shadow.camera.right=sun.shadow.camera.top=36
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(512,512)
+  sun.shadow.bias=-.00016
+  sun.target.position.copy(base)
+  sun.position.copy(base).add(new T.Vector3(0,33,190))
+  sun.intensity=9
+  fill.intensity=.22
+  sun.castShadow=true
+  function exposure(list,shadow){
+    renderer.shadowMap.enabled=shadow
+    load(list)
+    renderer.render(scene,camera)
+    const pixels=new Uint8Array(size*size*4)
+    gl.readPixels(0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    return {pixels,triangles:renderer.info.render.triangles}
+  }
+  const unshaded=exposure([],true)
+  const projected=exposure([occluder],true)
+  images.caster=renderer.domElement.toDataURL()
+  let shaded=0
+  for(let i=0;i<projected.pixels.length;i+=4)
+    if(unshaded.pixels[i+1]-projected.pixels[i+1]>25)shaded++
+  const street=[{...occluder,z:base.z-52},{...occluder,z:base.z+52,kind:'willow'}]
+  const visible=exposure([street[0]],false)
+  const culled=exposure(street,false)
+  camera.lookAt(base.x,base.y-1,base.z+22)
+  renderer.render(scene,camera)
+  const turnAround=renderer.info.render.triangles
+  const rebuilt=exposure(street,false)
+  const cull={shaded,one:visible.triangles,both:culled.triangles,turnAround,rebuilt:rebuilt.triangles}
+  sun.castShadow=false
+  scene.remove(ground)
+  ground.geometry.dispose()
+  ground.material.dispose()
+  load([])
+  render(17)
   const error=gl.getError()
   renderer.dispose()
 
@@ -219,7 +269,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,cull,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -235,6 +285,11 @@ try{
   writeFileSync(folder+'result.json',JSON.stringify({...result,errors,browser:browser.version()},null,2))
   assert.deepEqual(errors,[])
   assert.equal(result.error,0)
+  const {shaded,one,both,turnAround,rebuilt}=result.cull
+  assert.ok(shaded>500,'A tree behind the camera failed to cast a shadow ahead')
+  // One distant crown and a ground contact quad may share the visible tile.
+  assert.ok(one>0&&both<=one+12,'A hidden tree submitted its middle mesh for colour')
+  assert.ok(turnAround>0&&turnAround===rebuilt,'Turning in place left a stale tree selection')
   for(const [name,gain] of Object.entries(result.turn)){
     if(name.startsWith('pine'))assert.ok(Math.abs(gain-1)<.025,name+' should stay green')
     else assert.ok(gain>1.26,name+' did not turn gold: '+gain)

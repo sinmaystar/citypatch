@@ -8,6 +8,9 @@ import crownsURL from './crowns.webp'
 import barkURL from '../../../art/sg-flora/bark.jpg'
 
 export const overlap=16
+// Keep individual twigs in the shadow map for the canopy overhead.
+// Beyond that distance the same forks carry broader sprays.
+export const depthRadius=17
 let maps
 export function textures(){
   if(!maps){
@@ -28,11 +31,12 @@ export function textures(){
   return maps
 }
 
-const vertex=/* glsl */`
+const vertex=shadow=>/* glsl */`
   #include <begin_vertex>
   vec3 root=instanceMatrix[3].xyz;
   float range=distance(root,eye);
-  float mid=smoothstep(ranges.x-${meshBand},ranges.x+${meshBand},range);
+  float cut=${shadow?depthRadius+'.':'ranges.x'};
+  float mid=smoothstep(cut-${meshBand},cut+${meshBand},range);
   float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
   vec3 branch=(instanceMatrix*vec4(position,1.)).xyz;
@@ -136,7 +140,7 @@ export function materials(u,eye,ranges,near){
       Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec3 blade; varying vec2 band;\n'
       s.vertexShader=shared+leafYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
-        s.vertexShader.replace('#include <begin_vertex>',vertex)
+        s.vertexShader.replace('#include <begin_vertex>',vertex(shadow))
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>
         if(growth.z>.5){

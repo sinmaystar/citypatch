@@ -2,13 +2,14 @@ import * as T from 'three'
 import {random,spotSeed,tau} from '../../../src/engine/sampling.js'
 import {meshBand} from '../../../src/models/plants/lod.js'
 import {species,specimen} from './model.js'
-import {materials,textures,overlap} from './material.js'
+import {materials,textures,overlap,depthRadius} from './material.js'
 import {distantMaterial,distantTrees} from './distant.js'
 
 export function canopyReady(){return textures().ready}
 
 const worlds=new WeakMap(),models=new Map()
-const refresh=2
+const refresh=1.4,turn=.058
+const heading=Math.cos(turn/2)
 const contact=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2)
 contact.userData.shared=true
 
@@ -73,6 +74,8 @@ function batch(root,kind,count,surface,near){
   mesh.castShadow=mesh.receiveShadow=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.visible=false
+  mesh.onBeforeShadow=()=>{mesh.count=mesh.shadowCount}
+  mesh.onAfterShadow=()=>{mesh.count=mesh.screenCount}
   root.add(mesh)
   return mesh
 }
@@ -85,9 +88,27 @@ function put(mesh,{p,tint,angle,width}){
   mesh.count++
 }
 
+function reach(mesh){
+  const {center,radius}=mesh.geometry.boundingSphere
+  return radius+Math.hypot(center.x,center.y-5,center.z)
+}
+
+function publish(mesh){
+  mesh.visible=mesh.count>0
+  mesh.castShadow=mesh.shadowCount>0
+  if(!mesh.visible)return
+  for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
+    attr.clearUpdateRanges()
+    attr.addUpdateRange(0,attr.itemSize*mesh.count)
+    attr.needsUpdate=true
+  }
+  mesh.computeBoundingSphere()
+  mesh.count=mesh.screenCount
+}
+
 // Three runs LOD.update before collecting the colour and shadow passes.
-// Compact the two pools only after a move. The extra two metres at each
-// edge keep every branch in both pools throughout the shader transition.
+// Share the front of each instance buffer between passes. The close mesh
+// gets extra visible crowns, the middle mesh gets offscreen shadow casters.
 function localPlants(root,records,world){
   const stand=new T.LOD(),groups=new Map()
   for(const record of records){
@@ -98,13 +119,14 @@ function localPlants(root,records,world){
   for(const [kind,list] of groups){
     const near=batch(stand,kind,list.length,world.near,true)
     const mid=batch(stand,kind,list.length,world.mid,false)
-    pools.push({list,near,mid})
+    pools.push({list,near,mid,radius:Math.max(reach(near),reach(mid))})
   }
   const last=new T.Vector3(1e6,0,1e6)
   const frustum=new T.Frustum()
   const lens=new T.Matrix4(),clip=new T.Matrix4(),sphere=new T.Sphere()
   const direction=new T.Quaternion(),rotation=new T.Quaternion()
   let previous
+  const beyond=[],hidden=[]
   stand.update=camera=>{
     const compact=world.mode.value
     if(previous!==compact){
@@ -114,35 +136,33 @@ function localPlants(root,records,world){
     const {x:close,y:middle}=world.ranges.value
     const eye=world.eye.value.setFromMatrixPosition(camera.matrixWorld)
     const nearby=eye.distanceToSquared(last)<refresh*refresh
-    if(compact){
-      // Only the software tier can omit trees outside the view. In the
-      // shadow pass those trees may still shade the street ahead.
-      rotation.setFromRotationMatrix(camera.matrixWorld)
-      if(nearby&&lens.equals(camera.projectionMatrix)&&Math.abs(rotation.dot(direction))>.998)return
-      direction.copy(rotation);lens.copy(camera.projectionMatrix)
-      frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse))
-    }else if(nearby)return
+    rotation.setFromRotationMatrix(camera.matrixWorld)
+    if(nearby&&lens.equals(camera.projectionMatrix)&&Math.abs(rotation.dot(direction))>heading)return
+    direction.copy(rotation);lens.copy(camera.projectionMatrix)
+    frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse))
     last.copy(eye)
-    for(const {list,near,mid} of pools){
+    for(const {list,near,mid,radius} of pools){
+      beyond.length=hidden.length=0
       near.count=mid.count=0
       for(const record of list){
         const d=eye.distanceToSquared(record.p)
         if(d>(middle+overlap+refresh)**2)continue
-        if(compact){
-          sphere.center.copy(record.p);sphere.center.y+=record.p.h*.5
-          // Pad the crown for the two metres and ~7 degrees between updates.
-          sphere.radius=Math.max(record.p.h,record.width*12)+refresh+.14*Math.sqrt(d)
-          if(!frustum.intersectsSphere(sphere))continue
-        }
-        if(d<(close+meshBand+refresh)**2)put(near,record)
-        if(d>(close-meshBand-refresh)**2)put(mid,record)
+        sphere.center.copy(record.p);sphere.center.y+=record.p.h*.5
+        // Pad for translation and rotation until the next upload.
+        sphere.radius=radius*Math.max(record.width,record.p.h*.1)+refresh+turn*eye.distanceTo(sphere.center)
+        const visible=frustum.intersectsSphere(sphere)
+        if(!compact&&d<(depthRadius+meshBand+refresh)**2)put(near,record)
+        else if(visible&&d<(close+meshBand+refresh)**2)beyond.push(record)
+        if(visible&&d>(close-meshBand-refresh)**2)put(mid,record)
+        else if(!compact&&d>(depthRadius-meshBand-refresh)**2)hidden.push(record)
       }
-      for(const mesh of [near,mid]){
-        mesh.visible=mesh.count>0
-        if(!mesh.visible)continue
-        mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
-        mesh.computeBoundingSphere()
-      }
+      near.shadowCount=near.count
+      mid.screenCount=mid.count
+      for(const record of beyond)put(near,record)
+      for(const record of hidden)put(mid,record)
+      near.screenCount=near.count
+      mid.shadowCount=mid.count
+      publish(near);publish(mid)
     }
   }
   root.add(stand)

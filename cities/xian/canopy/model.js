@@ -175,7 +175,8 @@ function broad(m){
       const E=at(p,b-.23,ext*.38,up*.33)
       const F=at(p,b+.11,ext*.71,up*.62)
       const G=at(p,b,ext,up)
-      m.wood([p,E,F,G],[.055,.043,.029,.014],near?5:3)
+      if(near)m.wood([p,E,F,G],[.055,.043,.029,.014],5)
+      else m.wood([p,G],[.054,.015],3)
       for(let k=0;k<4;k++){
         const q=[E,F,G,G][k],c=b+[-1.06,1.15,.05,-1.7][k]+r()*.62
         const reach=.41+.61*r(),lift=.24+r()*.84-(k===0?.64:0)
@@ -188,7 +189,7 @@ function broad(m){
         if(near){
           m.wood([H,K],[.012,.002],3)
           m.wood([H,L],[.013,.003],3)
-        }else m.wood([q,I],[.024,.004],3)
+        }else if(k===2)m.wood([q,I],[.024,.004],3)
         const points=[I,K,L,I,H,K,L,q]
         const scale=.82*(plane?.91:1)*(willow?.93:1)
         for(let l=0;l<points.length;l++){
@@ -198,7 +199,7 @@ function broad(m){
           const w=(1.67+.66*f())*scale
           const roll=(f()-.5)*2.13,lux=gain*(.81+.39*f())
           const alt=!willow&&f()<.51?1:0
-          m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.35,l<4?1.27:0)
+          m.spray(points[l],d,run,dy,w,roll,lux,alt,run*.35,l<3?1.37:0)
         }
         if(willow&&k!==0){
           const drop=min(I[1]-.56,2.26+3.95*r())
@@ -234,7 +235,8 @@ function upright(m){
     const B=at(p,a+.15,d*.67,rise*.65-.14)
     const C=at(p,a,d,rise)
     const size=R*(.36-.22*t)
-    m.wood([p,A,B,C],[size,.79*size,.53*size,.006],near?6:3)
+    if(near)m.wood([p,A,B,C],[size,.79*size,.53*size,.006],6)
+    else m.wood([p,C],[size,.011],3)
     for(let j=0;j<4;j++){
       const q=[A,B,C,C][j],b=a+[-1.02,1.11,.35,-.94][j]+.49*r()
       const length=(.3+.52*r())*taper
@@ -242,7 +244,7 @@ function upright(m){
       const D=at(q,b+.24,length*.7,lift*.37)
       const E=at(q,b,length,lift)
       if(near)m.wood([q,D,E],[.019,.012,.002],3)
-      else m.wood([q,E],[.024,.005],3)
+      else if(j===2)m.wood([q,E],[.024,.005],3)
       const brightness=.82+.39*r()
       const s=(poplar?.69:1)*(.97-.37*t)
       for(let k=0;k<5;k++){
@@ -250,7 +252,7 @@ function upright(m){
         const run=pine?.74+.73*f():.37+.69*f()
         const dir=b+k*2.41+f()*.55,w=(1.13+.8*f())*s,roll=(f()-.5)*(pine?1.06:2.19)
         const lux=brightness*(.83+f()*.36),alt=f()<.5?0:1
-        m.spray(k%2===1?D:E,dir,run*s,h*s,w,roll,lux,alt,.22*s,k<3?(poplar?1.18:1.12):0)
+        m.spray(k%2===1?D:E,dir,run*s,h*s,w,roll,lux,alt,.22*s,k<2?(poplar?1.31:1.26):0)
       }
     }
   }

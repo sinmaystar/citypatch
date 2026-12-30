@@ -127,6 +127,10 @@ The description identifies 64 carved scenes. The game uses original interpretati
 
 钟楼门扇共做了 64 幅木刻，其中 6 幅取材于有文字记录的故事，包括木兰从军、嫦娥奔月、西厢听琴、伯乐相马、柳毅传书、八仙过海。其余 58 幅为原创山水和人物，构图、排序及所在门扇均为推演。
 
+The west and southwest photographs show 24 posts across the uninterrupted front, including both corners. The model fits 23 intervals over the 35.14 m between the end post axes. It uses the same interval on the other uninterrupted sides and fits a whole number of shorter panels at the stairs. The clear spans around the door are estimated from the column positions in both photographs. [The bell and the stone screen at night](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183648.png) show the long red beam facing west. The model places the replica in the northwest corner. The six curves at the mouth, 2.47 m casting height and 1.65 m diameter follow a [secondary description of the original at Beilin](https://github.com/tsb-19/Chinese-Museum/blob/e2dce079afd0322c275017ff2423850d85d22452/museum/xian-beilin.html). The 1997 copy may differ. The contours, metalwork and finish are approximations.
+
+两张西面照片中连续一面的石栏可辨认出含两端在内的 24 根望柱，模型按 23 个开间排布。另两面连续石栏沿用此间距。楼梯分段、抱柱楹联位置及景云钟复制品的尺寸由照片与原钟资料推算。
+
 ### Xi’an and Xi’an North railway stations
 
 See [Xi’an from Jiefangmen](https://github.com/Piasy/LoveStory/blob/7ef5249458c81d5fc3b8b5db16f044b3ba445848/img/45.jpg) for the tall windows and roof of the south front. The entrance piers, façade louvers and projecting roof tubes take their proportions from [a Xi’an North entrance](https://github.com/mimiaomc/mimiaomc/blob/01e98a0238481bdf97eccbbd1dc0411f90fcd71a/西安北站.jpg). The main plans, public roads and station track alignments in `stations` and `trains/path.js` follow the OpenStreetMap extract credited above. Cross sections of the track fans set the width of the yards. Where streets pass through the footprint of a car park the game puts the deck above the road.

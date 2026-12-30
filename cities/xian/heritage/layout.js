@@ -18,6 +18,13 @@ const towers=[
    [31.53,3.96,.93],[33.99,3.68,.89],[36.35,3.38,.84],[38.59,3.08,.79],[40.69,2.76,.75]]}
 ]
 
+export const bellTower=towers[0]
+export const stoneBays=23,stoneCap=1.146
+export const bellStand={
+ side:1,u:-14.1,v:14.1,span:1.31,depth:.632,beam:3.54,
+ lip:.683,radius:.825,casting:2.47
+}
+
 // W/N corner of the original ring, ridge height, inscription and entrance.
 // Include the small pavilions flanking the stairs. Leave ticket booths intact.
 const corner=(x,z)=>x+z*524288
@@ -51,6 +58,7 @@ function obstacle(data,frame,x,z,w,d,top,bottom=0){
 
 export function posts({site,i}){
  const w=i%2?site.colZ:site.colX,d=i%2?site.colX:site.colZ
+ if(site.id==='bell')return {w,d,row:[-w,2.3-w,-3.91,-1.44,1.44,3.91,w-2.3,w]}
  const n=7
  const step=(w*2-4.6)/(n-2)
  const row=[-w]
@@ -74,17 +82,30 @@ function flight(data,site,i,start,end,v,depth,low,high,n){
 
 function balustrades(data,site){
  const {deck,arch,entry,landing,stairs}=site
- const pieces=[]
+ const pieces=[],joints=new Set()
  const span=(side,start,end,v,low,high=low)=>{
   const frame=face(site,side)
   const x=(start+end)/2,w=Math.abs(end-start)/2
-  const height=site.id==='drum'&&low===deck&&high===deck?.72:1
+  const bell=site.id==='bell'
+  const height=bell?.677:site.id==='drum'&&low===deck&&high===deck?.72:1
   const rail=obstacle(data,frame,x,v,w,.1,Math.max(low,high)+height,Math.min(low,high))
   if(high!==low){
    rail.roofY=(x,z)=>site.y+height+low+(high-low)*(((x-site.x)*frame.c+(z-site.z)*frame.s-start)/(end-start))
    rail.noLens=true
   }
-  pieces.push({frame,start,end,v,low,high,height})
+  const pitch=bell?(2*site.w-.36)/stoneBays:1.83
+  const bays=Math.max(1,Math.round(2*w/pitch))
+  const piers=[]
+  if(bell)for(let i=0;i<=bays;i++){
+   const u=start+(end-start)*i/bays,y=low+(high-low)*i/bays
+   const pin=position(frame,u,v).map(x=>x.toFixed(3)).join(':')
+   if(joints.has(pin))continue
+   joints.add(pin)
+   piers.push({u,y})
+   const cap=obstacle(data,frame,u,v,.119,.119,y+stoneCap,y)
+   if(low!==high)cap.noLens=true
+  }
+  pieces.push({frame,start,end,v,low,high,height,bays,piers})
  }
  for(let i=0;i<4;i++){
   const {w,d}=face(site,i)
@@ -107,6 +128,22 @@ function balustrades(data,site){
   }
  }
  return pieces
+}
+
+function installBell(data,site){
+ const {side,u,v,span,depth,beam,lip,radius,casting}=bellStand
+ const frame=face(site,side),deck=site.deck
+ for(const sign of [-1,1]){
+  for(const dir of [-1,1])obstacle(data,frame,u+span*sign,v+depth*dir,.143,.143,deck+beam,deck)
+  obstacle(data,frame,u+span*sign,v,.143,depth+.15,deck+beam,deck+beam-.51)
+ }
+ obstacle(data,frame,u,v,span+.32,.162,deck+beam+.21,deck+beam-.24)
+ const section=[]
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12
+  section.push(...position(frame,u+radius*Math.cos(a),v+radius*Math.sin(a)))
+ }
+ data.obstacle(section,site.y,deck+lip+casting,deck+lip)
 }
 
 function installTower(data,site){
@@ -145,7 +182,7 @@ function installTower(data,site){
     obstacle(data,base,0,13.15*sign,15.5,.55,deck+2.2,deck)
     for(const x of [-12.3,12.3])obstacle(data,base,x,0,.85,1.8,deck+3.45,deck)
    }
-  }else obstacle(data,base,-14.1,-14.1,1.9,1,deck+3.6,deck)
+  }else installBell(data,site)
  }else{
   obstacle(data,base,0,0,w,d,deck)
   for(const [i,[y,r]] of site.tiers.entries()){

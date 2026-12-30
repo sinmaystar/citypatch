@@ -1,3 +1,4 @@
+import {suspendedBell} from './jingyun.js'
 import {woodwork} from './carpentry.js'
 import {posts} from './layout.js'
 import {lightKind,M,paint,scroll,tablet,carving} from './finishes.js'
@@ -243,34 +244,6 @@ function waist(g,y,h,inset,top){
  if(drum&&top&&g.frame.i%2===0){
   g.box(0,y+.27,z+1.11,8.24,2.18,.27,M.gilt)
   g.wall(-4,y+.37,4,y+2.35,z+1.261,tablet(g.frame.i?'drumNorth':'drumSouth'))
- }
-}
-
-function suspendedBell(batch,site){
- const g=batch.facade(site),y=site.deck,x=-14.1,z=-14.1
- for(const side of [-1,1]){
-  for(const a of [-1,1])g.box(x+side*1.51,y,z+a*.64,.21,3.61,.21,M.lacquer)
-  g.box(x+side*1.51,y+3.4,z,.265,.256,1.69,M.red)
-  for(const a of [-1,1]){
-   g.box(x+side*1.51,y,z+a*.64,.37,.24,.37,M.stone)
-   g.beam(x+side*1.51,y+2.64,x+side*.85,y+3.32,z+a*.64,.14,.17,M.red)
-  }
-  g.box(x,y+3.26,z+side*.64,3.7,.26,.25,M.red)
- }
- g.box(x,y+3.45,z,3.84,.33,.29,M.lacquer)
- g.rod([x,y+3.25,z],[x,y+3.56,z],.09,M.metal,6)
- const rings=[[.31,1.01],[.58,.96],[1.32,.89],[2.23,.78],[2.64,.67],[2.91,.48],[3.09,.18],[3.32,.11]]
- for(let i=1;i<rings.length;i++){
-  const [a,r]=rings[i-1],[b,end]=rings[i]
-  g.rod([x,y+a,z],[x,y+b,z],r,M.metal,18,end,false)
-  if(i<6)g.rod([x,y+a,z],[x,y+a+.039,z],r+.022,darkGold,18,r+.018,false)
- }
- if(g.level===2)for(let i=0;i<12;i++){
-  const u=Math.cos(i*Math.PI/6),v=Math.sin(i*Math.PI/6)
-  for(const [h,r] of [[.39,.99],[1.12,.913],[2.44,.73]]){
-   g.rod([x+r*u,y+h,z+r*v],[x+(r+.043)*u,y+h,z+(r+.043)*v],.064,darkGold,5,.053)
-  }
-  g.rod([x+.963*u,y+.59,z+.963*v],[x+.784*u,y+2.24,z+.784*v],.012,darkGold,4,.012,false)
  }
 }
 

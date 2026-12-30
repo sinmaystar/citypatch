@@ -1,17 +1,18 @@
 import {LOD} from 'three'
 import {M,finish,lightKind,paint} from './finishes.js'
 import {Masonry} from './mesh.js'
+import {stoneBays,stoneCap} from './layout.js'
 import {lantern} from './towers.js'
 
 const silk=paint(0xd11c17,.61,3,.12,lightKind.banner)
 
 function pennants(g,d,deck){
  // The poles sit on existing rail piers. Keep the stair landing open.
- for(const side of [-1,1])for(const m of [1,3,5,7,9]){
-  const x=side*m*17.57/9.5
+ for(const side of [-1,1])for(const m of [3,7,11,15,19]){
+  const x=side*m*(g.frame.w-.18)/stoneBays
   const v=d-.18
   const y=deck+3.32
-  g.rod([x,deck+1,v],[x,y+.1,v],.032,M.metal,5,.019)
+  g.rod([x,deck+stoneCap-.04,v],[x,y+.1,v],.032,M.metal,5,.019)
   g.rod([x,y+.092,v],[x,y+.187,v],.047,M.gilt,5,.009)
   const point=(t,k)=>[x+1.43*t,y-1.04*k-.19*t+.075*Math.sin(t*8.3)*t,v+.27*t+.086*Math.sin(t*11)]
   for(let j=0;j<8;j++){

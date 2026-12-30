@@ -1,4 +1,5 @@
-import {M,paint,lightKind} from './finishes.js'
+import {stoneRailing} from './parapet.js'
+import {M,paint} from './finishes.js'
 
 const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
@@ -8,12 +9,9 @@ const northVault=paint(0x978976,2.54,1,.015,4)
 const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
 const shaded=paint(0xbab7af,1.43,1,.09,1)
 const handrail=paint(0xe6dbc2,1.07,3,.12,5)
-const alabaster=paint(0xe2ded4,.89,3,.18,5)
 const gate=paint(0x332e2a,.29,3,.36)
 const slate=paint(0x636266,1.02,3,.28)
 const patina=paint(0x9a8b73,1.31,3,.51)
-const medallion=paint(0x948672,.48,3,.17)
-const strip=paint(0xf5f4dd,5.48,0,.04,lightKind.strip)
 
 function fittings(g,entrance){
  const {d,site}=g.frame
@@ -125,12 +123,16 @@ function stairs(batch,site){
 function railings(batch,site){
  const {id,deck}=site
  const great=id==='great'
- for(const {frame,start,end,v,low,high,height} of site.rails){
+ for(const rail of site.rails){
+  const {frame,start,end,v,low,high,height,bays:n}=rail
   const g=batch.facade(site,frame.i),length=Math.abs(end-start)
-  const n=Math.max(1,Math.round(length/1.83))
+  if(id==='bell'){
+   stoneRailing(g,rail)
+   continue
+  }
   const slope=low!==high
   const parapet=height<1
-  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:id==='bell'?alabaster:handrail
+  const p=parapet?parapetLight:great?stoneTrim:id==='little'?M.marble:handrail
   if(g.level<0){
    g.quad(p,[start,low,v],[end,high,v],[end,high+height*.76,v],[start,low+height*.76,v])
    continue
@@ -144,24 +146,10 @@ function railings(batch,site){
   if(g.level>0)for(let k=0;k<=n;k++){
    const x=start+(end-start)*k/n,y=low+(high-low)*k/n
    g.box(x,y-.024,v,.21,1.03,.21,p)
-   if(id==='bell'&&k<n){
-    const dx=(end-start)/n,dy=(high-low)/n
-    g.beam(x+dx*.057,y+dy*.057+.298,x+dx*.943,y+dy*.943+.298,v+.092,.064,.024,strip)
-   }
    if(g.level===2){
     g.box(x,y+.8,v,.255,.068,.255,p)
     g.box(x,y+.86,v,.24,.205,.24,p)
-    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,id==='bell'?medallion:stoneTrim)
-    if(id==='bell'){
-     g.rod([x,y+.958,v+.122],[x,y+.958,v+.147],.055,stoneTrim,8,.047)
-     if(k<n){
-      const a=x+(end-start)*.11/n,b=x+(end-start)*.89/n,h=(high-low)/n
-      for(const t of [.105,.325]){
-       const u=y+t+h*.11,w=y+t+h*.89,z=v+.087
-       g.quad(medallion,[a,u,z],[b,w,z],[b,w+.032,z],[a,u+.032,z])
-      }
-     }
-    }
+    g.wall(x-.066,y+.882,x+.066,y+1.032,v+.123,stoneTrim)
     if(k<n)g.box(x+(end-start)*.5/n,y+.44+(high-low)*.5/n,v,.114,.295,.14,p)
    }
   }

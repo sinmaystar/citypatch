@@ -395,7 +395,7 @@ export function finish(uniforms){
    float distantGlaze=glazed?smoothstep(.111,.384,8.*fwidth(xaUV.x)):0.;
    if(glazed){
     float tile=dot(art.rgb,vec3(.32,.53,.15));
-    tint=xaTint.rgb*vec3(.4+tile*.643);
+    tint=xaTint.rgb*(.373+tile*.671)*rolledTiles(xaUV,8.*fwidth(xaUV));
    }
    vec2 bedding=vec2(0.);
    vec3 lampColor=vec3(1.,.61,.218);
@@ -489,8 +489,10 @@ export function finish(uniforms){
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
    if(lamp>.5&&lamp<1.5){
-    float lit=smoothstep(-.139,.31,dot(normal,sun));
-    outgoingLight*=1.-(1.-lit)*sgDirect*(1.-sgNight)*.49;
+    float front=dot(normal,sun);
+    float lit=smoothstep(-.139,.31,front);
+    float graze=(1.-smoothstep(.12,.44,sgLightDir.y))*smoothstep(.15,.46,front);
+    outgoingLight*=1.+(.72*graze-(1.-lit)*.315)*sgDirect*(1.-sgNight);
    }
    if(abs(lamp-${lightKind.plaster}.)<.5){
     // Bounce from the broad stone terrace below the projecting eaves.

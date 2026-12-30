@@ -153,6 +153,16 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
     const axis=new Vector3(base.c*dx-base.s*dz,dy,base.c*dz+base.s*dx)
     return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
    }
+   if(level===2&&h===36){
+    for(let mark=0;mark<=46;mark++){
+     const u=(mark/23-1)*17.57,v=17.57
+     const [px,pz]=position(base,u,v)
+     const [hit]=probe(u,v,deck+1.4,0,-1,0,1.5)
+     const at=site.y+deck+(mark%2?.677:1.146)
+     assert.ok(hit&&Math.abs(hit.point.y-at)<.008,'South rail or coping missing at mark '+mark)
+     assert.ok(Math.abs(data.ground(px,pz)-at)<.01,'Gallery railing and collision heights differ at '+mark)
+    }
+   }
    for(const y of [deck+1.6,deck+10.61]){
     if(leaves){
      const a=leaves.geometry.attributes.position

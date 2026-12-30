@@ -95,7 +95,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    return [-dx/length,1/length,dz/length]
   }
   const rolls=Math.round(span*2/.224),pitch=rolls/(16*span)
-  const tile=glazed?pitch:.57
+  const tile=glazed?pitch:.57,shift=glazed&&rolls%2?.0625:0
   for(let j=0;j<cols;j++){
    const a=j*2/cols-1,b=(j+1)*2/cols-1
    for(let k=0;k<rows;k++){
@@ -103,7 +103,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
     const A=point(a,t),B=point(b,t),C=point(b,s),D=point(a,s)
     const u=t*run*.5,v=s*run*.5
     const shade=[1-.18*t,1-.18*t,1-.18*s,1-.18*s]
-    g.quad(skin,A,B,C,D,[A[0]*tile,u,B[0]*tile,u,C[0]*tile,v,D[0]*tile,v],shade,
+    g.quad(skin,A,B,C,D,[A[0]*tile+shift,u,B[0]*tile+shift,u,C[0]*tile+shift,v,D[0]*tile+shift,v],shade,
      glazed?[slope(a,t),slope(b,t),slope(b,s),slope(a,s)]:null)
     if((large||level===2)&&(k<3||run<6)){
      g.quad(M.soffit,point(a,t,-thickness),point(b,t,-thickness),
@@ -141,7 +141,7 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
       const a=slope(x/(span-run*t),t),b=slope(x/(span-run*v),v)
       const light=[1-.18*t,1-.18*t,1-.18*v,1-.18*v]
       for(const side of [-.063,.063]){
-       const outer=(x+side)*tile,axis=x*tile,lo=t*run*.5,hi=v*run*.5
+       const outer=(x+side)*tile+shift,axis=x*tile+shift,lo=t*run*.5,hi=v*run*.5
        g.quad(skin,at(t,side,-.02),at(t,0,.078),at(v,0,.078),at(v,side,-.02),
         [outer,lo,axis,lo,axis,hi,outer,hi],light,[a,a,b,b])
       }

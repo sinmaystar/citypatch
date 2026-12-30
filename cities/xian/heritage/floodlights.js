@@ -1,20 +1,55 @@
+import {bellTower} from './layout.js'
+
+const c=Math.cos(bellTower.angle),s=Math.sin(bellTower.angle)
+
 // North stairs and the three open faces use different lighting. Below
 // the balcony, the cooler wash during twilight gives way to an amber
 // flood. The stone railing and the gold eaves have separate lamps.
 export const towerLight=/* glsl */`
+  vec2 towerPlan(vec3 p){
+    return abs(mat2(${c},${-s},${s},${c})*(p.xz-vec2(${bellTower.x},${bellTower.z})));
+  }
+
+  // Eight tile courses across each repeat. Resolve each lapped edge at
+  // street level, then retain the broader streaks from repairs and runoff.
+  float rolledTiles(vec2 uv,vec2 footprint){
+    vec2 course=uv*8.;
+    float x=course.x*6.2831853;
+    float visible=1.-smoothstep(.36,1.,footprint.x);
+    float broad=sin(x*.137+.09*course.y)*.082+cos(x*.041-.036*course.y)*.057;
+    float overlap=cos(course.y*6.2831853);
+    float wear=firing(floor(vec2(course.x,-course.y*.34)));
+    return 1.+broad+visible*(-.43*cos(x)+.315*sin(x))
+      +(wear*.21-.134*overlap)*(1.-smoothstep(.34,.94,max(footprint.x,footprint.y)));
+  }
+
+  vec3 washTiles(vec3 light,vec2 uv,vec3 point,vec3 normal,float civil){
+    vec2 plan=towerPlan(point);
+    float diagonal=abs(plan.x-plan.y)*.707107;
+    float drop=abs(uv.y)*2.;
+    float lip=exp(-1.46*drop),side=exp(-2.43*diagonal);
+    float throwLight=.5+.5*cos(5.04*min(plan.x,plan.y));
+    float slope=.52+.48*dot(normal,vec3(-.47,.44,.74));
+    vec3 glaze=light*mix(vec3(.97,.59,.282),vec3(.85,.916,.893),civil);
+    float base=(.57+.714*slope)*(.66+.341*exp(-.238*drop));
+    float beam=lip*(.67+.39*throwLight)+side*(1.115+.17*lip);
+    vec3 lamp=mix(vec3(1.,.715,.157),vec3(.849,1.,.74),civil);
+    return glaze*base+(glaze*1.21+lamp*.31)*beam;
+  }
+
   vec3 illumination(vec3 light,float lamp,float layer,float power,vec2 uv,vec3 point,vec3 normal){
     vec3 warmth=vec3(1.34,1.263,.323);
     float civil=smoothstep(-.156,-.077,sgSolar.y);
     if(lamp>.5&&lamp<1.5){
       float height=clamp(-uv.y*.458,0.,1.);
       float heat=1.-smoothstep(.12,.876,height);
-      float energy=pow(max(.001,light.r),.938)*(1.659+.893*heat);
+      float energy=pow(max(.001,light.r),.982)*(1.47+.42*heat);
       float north=1.-smoothstep(1.44,2.02,power);
       vec3 gold=vec3(1.,mix(.427,.694,heat),mix(.059,.016,heat));
-      vec3 neutral=mix(vec3(.892,.614,.51),vec3(1.,.799,.613),heat);
+      vec3 neutral=mix(vec3(.895,.596,.53),vec3(1.,.75,.545),heat);
       float pool=.5+.5*cos(.874*(point.x+point.z));
       float focus=pool*pool*pool;
-      float beam=mix(.611+.8*focus,.937,height);
+      float beam=mix(.515+1.18*focus,.928,height);
       energy*=beam*(.846+.403*heat-.227*civil);
       vec3 stair=light*mix(vec3(1.124,1.014,.514),vec3(1.17,1.15,.99),civil);
       gold=mix(gold,neutral,civil);
@@ -28,18 +63,30 @@ export const towerLight=/* glsl */`
       vec3 amber=mix(light*wash,light.r*vec3(2.21,1.297,.047),.819*mouth);
       return mix(amber,light*vec3(1.3,1.31,1.21),civil)*(.61+.39*arch);
     }
-    if(lamp>4.5&&lamp<5.5)return light*vec3(.49,.475,.427);
+    if(lamp>4.5&&lamp<5.5){
+      float upright=1.-abs(normal.y);
+      float shadow=1.-.25*max(0.,-normal.y);
+      return light*vec3(.96,1.086,1.237)*shadow*(.82+.23*upright);
+    }
     if(lamp>7.5&&lamp<8.5){
+      if(layer>3.5)return washTiles(light,uv,point,normal,civil);
       float slope=.5+.5*dot(normal,vec3(-.47,.44,.74));
       vec3 tile=light*mix(vec3(.92,.637,.31),vec3(.876,.917,1.08),civil);
       return tile*(.71+.54*slope)+vec3(.082,.117,.092)*civil*slope;
     }
-    if(lamp>8.5&&lamp<9.5)return light*mix(vec3(1.12,.759,.317),vec3(1.51,1.36,1.034),civil);
-    if(lamp>9.5&&lamp<10.5)return light*vec3(1.16,1.31,.615);
-    if(lamp>10.5&&lamp<11.5)return light*vec3(.426,.373,.138);
+    if(lamp>8.5&&lamp<9.5){
+      float edge=smoothstep(2.13,2.4,power);
+      return light*mix(vec3(1.12,.759,.317),vec3(1.51,1.36,1.034),civil)
+        +edge*mix(vec3(.68,.49,.042),vec3(.94,1.13,.56),civil);
+    }
+    if(lamp>9.5&&lamp<10.5)return light*mix(vec3(.91,1.12,.52),vec3(1.84,1.28,1.15),civil);
+    if(lamp>10.5&&lamp<11.5){
+      float highlight=pow(max(0.,dot(normal,vec3(.30,.07,.951))),14.);
+      return light*vec3(.273,.253,.094)*(1.+1.71*highlight);
+    }
     if(lamp>11.5&&lamp<12.5)return light*mix(vec3(1.71,1.561,.053),vec3(1.74,1.62,.82),civil);
     if(lamp>14.5)return light*vec3(1.21,.809,.474);
-    if(lamp>13.5)return light*vec3(1.,1.04,.81);
+    if(lamp>13.5)return light*vec3(.37,.396,.452);
     if(lamp>12.5||lamp>6.5&&lamp<7.5)return light;
     float turn=dot(normal,normalize(vec3(.46,-.91,.33)));
     float lit=.875+.196*turn;

@@ -8,7 +8,7 @@ import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
 import {drawRoundabout} from '../../cities/xian/streets/plaza.js'
-import {Group,PerspectiveCamera} from 'three'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
 
 const read=file=>readFileSync('cities/xian/'+file)
 const map=JSON.parse(read('map.json'))
@@ -41,6 +41,38 @@ for(let i=0;i<4;i++){
   if(i!==3)assert(!data.push(lane,floor,.39,1.81,.18),'Blocked Bell Tower service path')
   assert(space.ground(flowers.x,flowers.z)>floor+.5,'Missing sloped bed')
   assert(data.push(flowers,floor,.39,1.81,.18),'Walked into a flower bed')
+}
+{
+  const island=new Group(),camera=new PerspectiveCamera()
+  const month=data.displayMonth
+  drawRoundabout(island,data,data.tile(circle.x,circle.z),1,{xaMonth:month})
+  island.updateMatrixWorld(true)
+  const lights=island.getObjectByName('Flower festival lights')
+  const floor=data.grade(circle.x,circle.z)
+  for(const [m,lit] of [[9,false],[10,true],[2,true],[6,false],[9,false]]){
+    month.value=m
+    lights.parent.update(camera)
+    assert.equal(lights.visible,lit)
+    for(const deg of [21,73,142,165,232,326]){
+      const a=deg*Math.PI/180
+      for(const u of [-4.27,-2.36,0,2.36,4.27]){
+        const x=circle.x+41.17*Math.cos(a)+u*Math.sin(a)
+        const z=circle.z+41.17*Math.sin(a)-u*Math.cos(a)
+        const roof=space.ground(x,z)
+        if(!lit){
+          assert(Math.abs(roof-floor-.676)<.02,'Removed display still blocks the hedge')
+          continue
+        }
+        const drop=new Raycaster(new Vector3(x,floor+5,z),new Vector3(0,-1,0),0,5)
+        const [hit]=drop.intersectObject(lights,false)
+        assert(hit&&Math.abs(roof-hit.point.y)<.025,'Lamp display and collision differ at '+[deg,u,roof,hit?.point.y])
+      }
+    }
+    for(let i=0;i<4;i++)for(let r=40;r<46;r+=.5){
+      const lane={x:circle.x+Math.cos(i*Math.PI/2)*r,z:circle.z+Math.sin(i*Math.PI/2)*r}
+      assert(!data.push(lane,floor+.158,.42,1.86,.18),'Festival stand blocks service lane '+[m,i,r])
+    }
+  }
 }
 for(const row of data.southCorner.fences){
   for(const [i,p] of row.entries()){

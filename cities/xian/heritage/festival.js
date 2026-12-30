@@ -1,3 +1,4 @@
+import {festivalMonth} from '../geo/displays.js'
 import {LOD} from 'three'
 import {M,finish,lightKind,paint} from './finishes.js'
 import {Masonry} from './mesh.js'
@@ -42,7 +43,7 @@ export function celebration(site,u){
  group.layers.enableAll()
  group.update=()=>{
   const month=u.xaMonth.value
-  illumination.visible=month===2||month===10
+  illumination.visible=festivalMonth(month)
   banners.visible=month===10
  }
  group.update()

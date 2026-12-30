@@ -1,3 +1,4 @@
+import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
 import {CityKit,hash,tau} from '../../../src/models/structures/kit.js'
 import {circle,edge,mouths,start,tangent} from '../geo/roundabout.js'
@@ -236,6 +237,7 @@ export function drawRoundabout(root,data,tile,level,u){
   const road=new CityKit(),stone=new CityKit(),soil=new CityKit(),iron=new CityKit(),lights=new CityKit()
   trafficCircle(road,stone,iron,lights,y,level,data)
   parterre(soil,stone,iron,lights,y,level,root,u)
+  drawDisplays(root,y,level,u)
   drawCorners(data.southCorner,iron,soil,level)
   if(level>=1){
     const emitters=root.userData.emitters??=[]

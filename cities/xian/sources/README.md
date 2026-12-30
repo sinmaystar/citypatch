@@ -131,6 +131,12 @@ The west and southwest photographs show 24 posts across the uninterrupted front,
 
 两张西面照片中连续一面的石栏可辨认出含两端在内的 24 根望柱，模型按 23 个开间排布。另两面连续石栏沿用此间距。楼梯分段、抱柱楹联位置及景云钟复制品的尺寸由照片与原钟资料推算。
 
+The [night close-up](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183607.png) shows a continuous run of brackets and paired curved supports by the columns. Comparing the spacing with the west elevation gives about fifteen intervals across the lower eave. The [rafter ends](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183546.png) show staggered rows below the tiles. The interlocking laths, carved metal, flower studs and worn bricks here are interpretations drawn for this model.
+
+A [festival view from the southeast](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/spot1.png) shows cream and purple flower beds with freestanding displays. The [daytime view](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_b9b0d270.jpg) shows lanterns at the corners and flags by the stone rail. The four service paths stay open for access in the game. The six display positions, seasonal planting, illuminated tower pattern and greetings are estimates or original designs. February and October are game settings for showing the decorations. The photographs do not establish the current schedule.
+
+据西面日景和檐下夜景推算，钟楼下檐一面约有十五个斗拱间隔。雀替、彩画、瓦当、椽头、钟体铸纹与砖面的修补痕迹均由程序绘制。环岛花带和节庆灯组参考了历史照片，花色、摆位、纹样和展期按游戏体验设计。游戏保留四条通行路线。
+
 ### Xi’an and Xi’an North railway stations
 
 See [Xi’an from Jiefangmen](https://github.com/Piasy/LoveStory/blob/7ef5249458c81d5fc3b8b5db16f044b3ba445848/img/45.jpg) for the tall windows and roof of the south front. The entrance piers, façade louvers and projecting roof tubes take their proportions from [a Xi’an North entrance](https://github.com/mimiaomc/mimiaomc/blob/01e98a0238481bdf97eccbbd1dc0411f90fcd71a/西安北站.jpg). The main plans, public roads and station track alignments in `stations` and `trains/path.js` follow the OpenStreetMap extract credited above. Cross sections of the track fans set the width of the yards. Where streets pass through the footprint of a car park the game puts the deck above the road.

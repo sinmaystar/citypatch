@@ -1,3 +1,4 @@
+import {planting} from './season.js'
 import * as T from 'three'
 import {random,tau} from '../../../src/models/structures/kit.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -49,11 +50,12 @@ export function blossoms(uniforms){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   m.onBeforeCompile=s=>{
     petals??=groundcover()
-    Object.assign(s.uniforms,{petals:{value:petals},chip:{value:plate('rock')},
+    Object.assign(s.uniforms,{xaMonth:uniforms.xaMonth,petals:{value:petals},chip:{value:plate('rock')},
       sgNight:uniforms.sgNight,sgWet:uniforms.sgWet})
     s.vertexShader='varying vec3 spot;\n'+s.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nspot=position;')
     s.fragmentShader=`
+      ${planting}
       uniform float sgNight,sgWet;
       uniform sampler2D petals,chip;
       varying vec3 spot;
@@ -67,12 +69,12 @@ export function blossoms(uniforms){
       float flower=step(.24,diffuseColor.r);
       vec3 base=mix(diffuseColor.rgb,vec3(.057,.094,.024),flower);
       vec3 bush=base*(.283+1.268*dotting.g);
-      vec3 bloom=diffuseColor.rgb*(.491+dotting.g*.808);
+      vec3 bloom=inflorescence(diffuseColor.rgb)*(.538+dotting.g*.816);
       vec3 tint=mix(bush,bloom,flower*raised);
       diffuseColor.rgb=tint*max(.26,1.+cluster*1.6+erode*1.2)*(1.-sgWet*.19);
-      float radius=length(spot.xz-vec2(-61.494,-.272));
-      float uplight=.22+.7*exp(-.245*abs(radius-42.8))+.5*exp(-.18*abs(radius-20.));
-      totalEmissiveRadiance=sgNight*diffuseColor.rgb*uplight*vec3(.761,.552,.462);
+      float uplight=bedLamps(spot);
+      vec3 lamp=mix(vec3(.347,.261,.215),vec3(.631,.542,.536),flower);
+      totalEmissiveRadiance=sgNight*diffuseColor.rgb*uplight*lamp;
     `)
   }
   finishes.set(uniforms,m)

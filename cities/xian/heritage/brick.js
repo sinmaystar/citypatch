@@ -23,9 +23,13 @@ export const brickwork=/* glsl */`
   float lot=firing(floor((id+vec2(1.5*fleck,.63*cloud))/vec2(5.,7.)));
   float wear=smoothstep(.38,.76,1.-fleck*.58-cloud*.42);
   vec2 opening=vec2(.0102,.037)*(.69+.76*wear+.43*variation+.58*grit);
-  vec2 brick=1.-smoothstep(.5-opening-.5*gradient,.5-opening+.5*gradient,q);
-  vec2 resolve=1.-smoothstep(vec2(.23),vec2(.96),gradient);
-  vec2 seam=resolve*(1.-brick);
+  // Integrate the mortar over the pixel. A smoothed step alone lets a
+  // sub-pixel joint cover half a pixel every time it crosses the centre.
+  vec2 halfPixel=gradient*.5;
+  vec2 distanceToJoint=.5-q;
+  vec2 seam=clamp((opening+halfPixel-distanceToJoint)/gradient,vec2(0.),min(vec2(1.),opening*2./gradient));
+  vec2 resolve=1.-smoothstep(vec2(.172),vec2(.774),gradient);
+  seam*=resolve;
   float groove=max(seam.x,seam.y);
   float bond=variation*(1.-smoothstep(.42,1.42,max(gradient.x,gradient.y)));
   float repair=lot*(1.-smoothstep(1.6,5.2,max(gradient.x,gradient.y)));
@@ -44,12 +48,18 @@ export const brickwork=/* glsl */`
   float washout=.24*foot+.18*shadow+.12*wear+drip+.151*patching+.163*erosion;
   washout+=.211*deposit+.084*smoothstep(.47,.85,1.-cloud);
   tint*=vec3(.795,.764,.686)*(1.+repair*.145+bond*.201+.119*grit+.176*crumble);
-  float edge=smoothstep(.351,.488,max(q.x,q.y))*resolve.y;
+  float edge=smoothstep(.351,.488,max(q.x,q.y))*resolve.y*resolve.y;
   float spall=smoothstep(.22,.496,.03-grit*.461-.437*crumble+.17*edge-.412*bond)*resolve.y;
   float efflorescence=smoothstep(.32,.657,.03+crumble+.624*grit-.572*bond);
   tint*=1.-min(.604,washout+.257*spall);
   tint+=vec3(.181,.174,.152)*efflorescence*(.116+deposit+.28*edge+.41*wash);
-  float rim=sign(fract(coursing.y)-.5)*smoothstep(.375,.481,q.y)*resolve.y;
+  // The lit arris and its shadow touch across the seam. Integrate each
+  // side separately so the sign change also cancels at long range.
+  float d=fract(coursing.y+.5)-.5;
+  vec2 flank=abs(vec2(d+.072,d-.072));
+  float width=gradient.y+.046;
+  vec2 bandLight=clamp((.046+.5*width-flank)/width,0.,min(1.,.092/width));
+  float rim=(bandLight.x-bandLight.y)*(1.-smoothstep(.104,.47,gradient.y));
   tint=mix(tint,mix(vec3(.046,.043,.039),vec3(.257,.234,.183),.429*sgNight),.77*groove);
   // Uplights pick up broken lower edges under the corbelled courses.
   tint*=1.+(.084-.67*sgNight)*rim;

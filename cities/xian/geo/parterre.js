@@ -1,3 +1,4 @@
+import {installDisplays} from './displays.js'
 import {circle} from './roundabout.js'
 
 const {sin,cos,abs,min,max,hypot,PI}=Math
@@ -23,6 +24,7 @@ export function bedHeight(radius){
 // lamp channel. Leave a wider approach for the steps on the north face.
 export function garden(data){
   const base=data.grade(cx,cz)
+  installDisplays(data,base)
   const point=(a,r)=>[cx+cos(a)*r,cz+sin(a)*r]
   const surface=(x,z)=>base+bedHeight(hypot(x-cx,z-cz))
   for(let i=0;i<96;i++){

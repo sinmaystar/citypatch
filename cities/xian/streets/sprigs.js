@@ -1,3 +1,4 @@
+import {planting} from './season.js'
 import * as T from 'three'
 import {random,tau} from '../../../src/models/structures/kit.js'
 import {circle} from '../geo/roundabout.js'
@@ -63,25 +64,26 @@ function cuttings(u){
   let atlas
   m.onBeforeCompile=s=>{
     atlas??=nursery()
-    Object.assign(s.uniforms,{xaNursery:{value:atlas},sgWet:u.sgWet,sgTime:u.sgTime,sgNight:u.sgNight})
-    s.vertexShader='attribute float tip;varying vec2 plant;uniform float sgTime;\n'+s.vertexShader
+    Object.assign(s.uniforms,{xaMonth:u.xaMonth,xaNursery:{value:atlas},sgWet:u.sgWet,sgTime:u.sgTime,sgNight:u.sgNight})
+    s.vertexShader='attribute float tip;varying vec2 plant;varying vec3 cluster;uniform float sgTime;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         plant=uv;
+        cluster=position;
         float retreat=smoothstep(13.,25.,distance(position,cameraPosition));
         transformed.y-=retreat*.17;
         transformed.x+=tip*.012*sin(position.z*.86+position.x*.73+sgTime*1.67);
       `)
-    s.fragmentShader='varying vec2 plant;uniform float sgNight,sgWet;uniform sampler2D xaNursery;\n'+s.fragmentShader
+    s.fragmentShader=planting+'varying vec3 cluster;varying vec2 plant;uniform float sgNight,sgWet;uniform sampler2D xaNursery;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec4 leaf=texture2D(xaNursery,plant);
         diffuseColor.a*=leaf.a;
         vec3 tint=diffuseColor.rgb;
         vec3 green=mix(tint,vec3(.076,.104,.023),step(.22,tint.r));
-        diffuseColor.rgb=(tint*(.53*leaf.r+.79*leaf.r*leaf.r)+green*leaf.g*1.49+
+        diffuseColor.rgb=(inflorescence(tint)*(.53*leaf.r+.79*leaf.r*leaf.r)+green*leaf.g*1.49+
           vec3(.48,.24,.03)*leaf.b)*(1.-sgWet*.16);
-        totalEmissiveRadiance+=diffuseColor.rgb*(.055+.333*sgNight);
+        totalEmissiveRadiance+=diffuseColor.rgb*(.055+.57*sgNight*bedLamps(cluster));
       `)
   }
   cache.set(u,m)

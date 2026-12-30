@@ -5,6 +5,7 @@ import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {paintedBays} from './painting.js'
+import {letterPrint} from './blessing.js'
 import {eavePrints} from './tiles.js'
 import {chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
@@ -14,14 +15,17 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
 const storyLayer=beamLayer+4
 const castingLayer=storyLayer+16
 const eaveLayer=castingLayer+1
-const layerCount=eaveLayer+2
+const letterLayer=eaveLayer+2
+const layerCount=letterLayer+2
+export const festivalLetters=paint(0xfff9ed,1.86,letterLayer,.114,lightKind.lightBox)
+export const festivalTower=paint(0xffeedc,1.71,letterLayer+1,.174,lightKind.lightBox)
 export const bellMetal=paint(0x836749,.521,castingLayer,.657,lightKind.bronze)
 export function carving(g,id,a,b,y,h,z){
  const story=g.frame.i*16+id
@@ -333,6 +337,7 @@ function prints(){
  reliefs(g,store,storyLayer)
  chasing(g,store,castingLayer)
  eavePrints(g,store,eaveLayer)
+ letterPrint(g,store,letterLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -493,6 +498,12 @@ export function finish(uniforms){
     tint*=.691+.482*wear;
     lampColor=vec3(1.098,.897,.155);
     gloss=.05+.371*leaf;
+   }
+   if(abs(lamp-${lightKind.lightBox}.)<.5){
+    vec2 cell=fract(xaUV*(layer>${letterLayer}.5?1.:4.))-.5;
+    float paper=texture(xaPrint,vec3(vec2(xaWorld.x+xaWorld.z,xaWorld.y)*1.13,3.)).r;
+    power*=(.891+.223*paper)*(1.243-dot(cell,cell));
+    lampColor=mix(vec3(1.334,.435,.146),vec3(1.427,1.072,.829),smoothstep(.082,.286,art.g));
    }
    if(calligraphy){
     float paper=1.-step(1.,abs(layer-${cedarLayer+2}.5));

@@ -172,7 +172,8 @@ export function daylight(scene,renderer,map,touch,software){
   const u=state.uniforms
   u.airMass={value:cloudField()}
   u.skyTime=u.sgTime
-  u.xaMonth={value:date.month}
+  u.xaMonth=map.data.displayMonth??{value:date.month}
+  u.xaMonth.value=date.month
   u.xaSeason={value:new T.Vector3()}
   growthPhase(u.xaSeason.value,date.month)
   u.compact={value:software}

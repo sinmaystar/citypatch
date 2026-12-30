@@ -124,9 +124,9 @@ class Plant{
   spray(p,a,d,h,w,roll,lux,variant,arch=.24,coverage=1){
     const {cell,spread}=this.info
     const tile=cell+variant,whip=tile===7
-    // Ground cover and stacked needle whorls receive light from above
-    // even at the foot of the plant, unlike the inside of a round crown.
-    const layered=!this.info.stem||cell===species.pine.cell
+    // A ginkgo exposes most of its fans on short shoots along spaced
+    // tiers. Light reaches the lower tiers, as on pines and ground cover.
+    const layered=!this.info.stem||cell===species.pine.cell||cell===species.ginkgo.cell
     const base=whip?.032:.024
     // A whole spray drops at once, in the same order on both meshes.
     const order=sin(p[0]*5.13+p[1]*17.12+p[2]*.941+a*71.1)*7131.76

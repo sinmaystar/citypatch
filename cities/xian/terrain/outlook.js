@@ -1,4 +1,5 @@
 import {forestMap,forestRelief} from '../canopy/relief.js'
+import {mountainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
 import {mapStreets} from './streets.js'
@@ -103,18 +104,19 @@ export const bearing=`
   }
 `
 
-// Concentric square rings share coordinates at each resolution change.
-// The edge vector is nonzero only at an odd vertex on a fine outer rim.
-// Interpolate those vertices down to the chord of the coarser neighbour.
+// Concentric square rings over the 32 m survey. Each vertex also stores
+// its two parent samples and the interval over which it joins that mesh.
 export function mountains(compact){
-  const points=[],seams=[],indices=[]
+  const points=[],bands=[],indices=[]
   function annulus(step,radius,voidRadius){
     const n=radius/step,m=voidRadius/step,w=n*2+1,start=points.length/3
+    // The grid can trail the eye by 512 m in either axis. In the part
+    // shared by adjacent grid origins, both draw the coarser triangles.
+    const end=radius-512,begin=Math.max(voidRadius+512,end-radius*.24)
     for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
       points.push(i*step,step,j*step)
-      const x=abs(j)===n&&i%2!==0?step:0
-      const z=abs(i)===n&&j%2!==0?step:0
-      seams.push(x,z)
+      // The parent diagonal runs NE to SW, as in square() below.
+      bands.push(abs(i%2)*step,-abs(j%2)*step,begin,end)
     }
     // Painter order from outside in. The usual camera depth buffer is
     // reserved for the streets and stops well before the mountain ridges.
@@ -130,11 +132,13 @@ export function mountains(compact){
   annulus(1024,86016,40960)
   annulus(512,40960,20480)
   annulus(256,20480,10240)
-  annulus(128,10240,compact?1024:5120)
-  if(!compact)annulus(64,5120,1024)
+  const middle=compact?5120:7168,near=middle/2
+  annulus(128,10240,middle)
+  annulus(64,middle,near)
+  annulus(32,near,1024)
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  geometry.setAttribute('edge',new T.Float32BufferAttribute(seams,2))
+  geometry.setAttribute('ridgeBand',new T.Float32BufferAttribute(bands,4))
   geometry.setIndex(indices)
   return geometry
 }
@@ -195,7 +199,7 @@ export function outlook(scene,data,u,compact){
     uniforms:{...u,...atlas(data),xaHeight:{value:elevation(samples)},xaDistance:{value:elevation(distant)},
       xaOrigin:{value:new T.Vector2(meta.backdrop.west,meta.backdrop.north)},xaNoise:{value:plate('rock')}},
     vertexShader:`
-      attribute vec2 edge;
+      attribute vec4 ridgeBand;
       uniform highp usampler2D xaHeight,xaDistance;
       uniform vec3 xaArea;
       uniform vec2 xaOrigin;
@@ -217,23 +221,36 @@ export function outlook(scene,data,u,compact){
         float highY=.5*float(texelFetch(xaHeight,ivec2(local/32.),0).r);
         return mix(farY,highY,smoothstep(.0,1024.,e));
       }
+      vec4 sampleRidge(vec2 p,float spacing){
+        vec2 stride=vec2(spacing,0.);
+        vec2 delta=vec2(heightOf(p-stride.xy)-heightOf(p+stride.xy),heightOf(p-stride.yx)-heightOf(p+stride.yx));
+        return vec4(normalize(vec3(delta.x,2.*spacing,delta.y)),heightOf(p));
+      }
+      vec4 ridge(vec2 p,vec2 span){
+        float stride=position.y;
+        float d=max(abs(span.x),abs(span.y));
+        if(stride>=1024.||d<=ridgeBand.z)return sampleRidge(p,stride);
+        vec2 offset=ridgeBand.xy;
+        vec4 parent=sampleRidge(p-offset,2.*stride);
+        if(dot(offset,offset)>0.)parent=.5*(parent+sampleRidge(p+offset,2.*stride));
+        if(d>=ridgeBand.w)return parent;
+        return mix(sampleRidge(p,stride),parent,smoothstep(ridgeBand.z,ridgeBand.w,d));
+      }
       void main(){
         vec2 center=floor(cameraPosition.xz/1024.+.5)*1024.;
         vec2 p=center+position.xz;
-        float h=heightOf(p);
-        vec2 stride=vec2(position.y,0.);
-        vec2 delta=vec2(heightOf(p-stride.xy)-heightOf(p+stride.xy),heightOf(p-stride.yx)-heightOf(p+stride.yx));
-        normalWorld=normalize(vec3(delta.x,2.*position.y,delta.y));
-        if(dot(edge,edge)>0.)h=.5*(heightOf(p-edge)+heightOf(p+edge));
         vec2 span=p-cameraPosition.xz;
+        vec4 surface=ridge(p,span);
+        normalWorld=surface.xyz;
         float curve=max(0.,dot(span,span)-64000000.)/12742000.;
-        wp=vec3(p.x,h-curve-1.,p.y);
+        wp=vec3(p.x,surface.w-curve-1.,p.y);
         vec4 projected=projectionMatrix*viewMatrix*vec4(wp,1.);
         gl_Position=projected.xyww;
       }`,
     fragmentShader:`
       ${atmosphereFields}
       ${haze}
+      ${mountainAir}
       ${bearing}
       uniform sampler2D xaNoise;
       varying vec3 wp,normalWorld;
@@ -244,6 +261,7 @@ export function outlook(scene,data,u,compact){
         vec3 color=topography(wp,n,grain);
         float d=distance(wp,cameraPosition);
         color=airColor(color,wp,d);
+        color=mountainLight(color,cameraPosition,wp,d);
         gl_FragColor=vec4(mix(color,sgAir,smoothstep(62600.,84500.,d)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

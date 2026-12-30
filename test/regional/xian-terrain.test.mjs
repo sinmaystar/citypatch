@@ -87,15 +87,33 @@ for(const step of [4,8,16,32,64]){
 }
 for(const compact of [true,false]){
   const grid=mountains(compact)
-  const {position:p,edge:e}=grid.attributes
-  let area=0,midpoints=0
+  const {position:p,ridgeBand:b}=grid.attributes
+  let area=0,midpoints=0,diagonals=0
+  const levels=new Map()
   for(let i=0;i<p.count;i++){
-    if(e.getX(i)||e.getY(i)){
-      const step=p.getY(i)
-      assert.equal(Math.abs(e.getX(i)+e.getY(i)),step)
-      assert.equal((Math.abs(p.getX(i))+Math.abs(p.getZ(i)))/step%2,1)
-      midpoints++
+    const step=p.getY(i),x=p.getX(i),z=p.getZ(i)
+    const dx=b.getX(i),dz=b.getY(i)
+    // A parent sample lies on the next grid even on a diagonal.
+    assert(dx===0||dx===step)
+    assert(dz===0||dz===-step)
+    for(const side of [-1,1]){
+      assert((x+side*dx)%(step*2)===0)
+      assert((z+side*dz)%(step*2)===0)
     }
+    if(dx&&dz)diagonals++
+    else if(dx||dz)midpoints++
+    if(!levels.has(step))levels.set(step,{start:b.getZ(i),end:b.getW(i),radius:0})
+    const level=levels.get(step)
+    level.radius=Math.max(level.radius,Math.abs(x),Math.abs(z))
+    assert(b.getZ(i)===level.start&&b.getW(i)===level.end)
+  }
+  assert(midpoints>0&&diagonals>0)
+  assert(levels.has(32))
+  for(const [step,{start,end,radius}] of levels){
+    // When the origin snaps by 1 km, no changed strip may be in the
+    // middle of a transition, even with the camera half a grid off axis.
+    const inside=levels.get(step/2)?.radius??1024
+    assert(start>=inside+512&&start<end&&end<=radius-512)
   }
   for(let i=0;i<grid.index.count;i+=3){
     const a=grid.index.getX(i),b=grid.index.getX(i+1),c=grid.index.getX(i+2)
@@ -103,7 +121,6 @@ for(const compact of [true,false]){
     assert(d>0)
     area+=d*.5
   }
-  assert(midpoints>0)
   assert.equal(area,4*(86016**2-1024**2),'Overlapping or absent ridges')
   const original=grid.index.array.slice()
   const update=ridgeView(grid)

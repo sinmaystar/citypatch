@@ -1,7 +1,22 @@
+// Clouds between two slopes scatter light well above the aerosol layer.
+// The horizon mesh has no scene depth, so it also calls this directly.
+export const mountainAir=`
+  vec3 mountainLight(vec3 colour,vec3 eye,vec3 p,float range){
+    float hill=smoothstep(686.,1120.,min(eye.y,p.y));
+    float deck=sgOvercast*(1.-.78*sgRain)*smoothstep(.036,.36,sgSolar.y);
+    if(hill*deck<.001)return colour;
+    float path=range*smoothstep(59.,466.,range);
+    float mist=hill*deck*(1.-exp(-path*.00088));
+    vec3 diffuse=mix(sgAir,vec3(.423,.623,.907),.8);
+    return mix(colour,diffuse,.613*mist);
+  }
+`
+
 // The survey is roughly 400 m above sea level. The low, dusty layer is
 // measured from the plain so it fades on a climb into the Qinling.
 export const colour=`
   uniform sampler2D airMass;
+  ${mountainAir}
   vec3 streetscape(vec3 colour, float z) {
     vec3 ray=mat3(world)*beam(coord);
     vec3 eye=world[3].xyz;
@@ -28,6 +43,7 @@ export const colour=`
       float close=smoothstep(12.,139.,range)*mix(.265,1.,smoothstep(64.,420.,range));
       close=mix(close,smoothstep(7.,128.,range),max(sgRain,sgOvercast*.76));
       colour=mix(colour,haze,film*close*(.44+.56*sgDay)*(1.-.54*sgRain));
+      colour=mountainLight(colour,eye,p,range);
     }else{
       float day=sgDay*(1.-sgDusk)*(1.-sgOvercast);
       colour=mix(colour,sgAir,.061*day*(1.-smoothstep(.41,.95,l)));

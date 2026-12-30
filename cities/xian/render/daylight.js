@@ -127,7 +127,18 @@ function skyDome(scene,skyMap,u){
         // cloud field and its motion visible through the sunlit underside.
         float stratus=sgOvercast*(1.-sgRain)*smoothstep(.039,.364,sgSolar.y);
         vec3 scatter=vec3(.315,.28,.268)+sky*vec3(1.21,1.046,.953);
-        sky+=scatter*stratus*(1.-.575*smoothstep(.147,.759,h));
+        float valley=smoothstep(690.,1210.,cameraPosition.y);
+        sky+=scatter*stratus*(1.-.575*smoothstep(.147,.759,h))*(1.-.94*valley);
+        if(stratus*valley>.002){
+          // Viewed from the mountains the sky is close to the cloud base.
+          // Sample its lower layers rather than bleaching out the gaps.
+          vec2 nearCloud=(cameraPosition.xz+d.xz*(586./sqrt(.023+h*h))+
+            sgTime*vec2(-5.636,2.86))*.00032;
+          float density=mass(nearCloud);
+          float shadow=smoothstep(.33,.673,density);
+          vec3 deck=mix(vec3(.423,.522,.708),vec3(.933,1.016,1.283),shadow);
+          sky=mix(sky,deck,valley*stratus*.79);
+        }
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));
         gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>

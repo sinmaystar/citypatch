@@ -31,6 +31,7 @@ import {drawTang} from '../tang/view.js'
 import {drawCultural} from '../cultural/view.js'
 import {drawMuseums} from '../museums/view.js'
 import {drawDaming} from '../daming/view.js'
+import {drawWei} from '../wei/view.js'
 import {drawChanba} from '../chanba/view.js'
 import {drawLintong} from '../lintong/view.js'
 import {drawFangzhi} from '../fangzhi/view.js'
@@ -61,7 +62,7 @@ export class XiAnTiles extends SurveyStream{
       [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
       [data.southShops,drawAvenue],[data.stations,drawStations],[data.cultural,drawCultural],
       [data.museums,drawMuseums],[data.daming,drawDaming],
-      [data.chanba,drawChanba],[data.lintong,drawLintong],[data.xingqing,drawXingqing],
+      [data.chanba,drawChanba],[data.wei,drawWei],[data.lintong,drawLintong],[data.xingqing,drawXingqing],
       [data.xiaozhai,drawXiaozhai],[data.fangzhi,drawFangzhi],[data.nanshaomen,drawNanshaomen],[data.village,drawVillage],
       [data.cuihua,drawCuihua],[data.dongdajie,drawDongdajie],[data.overhead,drawOverhead],
       [data.guodu,drawGuodu],[data.zhongnan,drawZhongnan]

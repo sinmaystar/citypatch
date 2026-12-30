@@ -17,6 +17,7 @@ import {installTang,claimsTang} from './tang/layout.js'
 import {installCultural,claimsCultural} from './cultural/layout.js'
 import {installMuseums,claimsMuseums} from './museums/layout.js'
 import {installDaming,claimsDaming} from './daming/layout.js'
+import {installWei} from './wei/layout.js'
 import {installChanba,claimsChanba} from './chanba/layout.js'
 import {installLintong,claimsLintong} from './lintong/layout.js'
 
@@ -37,7 +38,7 @@ export function districts(data){
     installQuarter(data),installAirport(data),installTang(data),installStations(data),
     installCultural(data),installMuseums(data),installDaming(data),installChanba(data),
     installLintong(data),installXingqing(data),installFangzhi(data),installNanshaomen(data),installVillage(data),
-    installCuihua(data),installZhongnan(data),installDongdajie(data),installGuodu(data),installXiaozhai(data)
+    installWei(data),installCuihua(data),installZhongnan(data),installDongdajie(data),installGuodu(data),installXiaozhai(data)
   ]
   const neighbors=new Map()
   for(const area of areas){

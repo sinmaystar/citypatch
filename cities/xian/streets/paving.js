@@ -153,6 +153,7 @@ export function drawPaving(root,data,tile,level,u){
   if(data.airfield&&airfield(tile.x,tile.z))groundEquipment(root,data,tile,level,u,k)
   for(const f of data.junctions.ways(tile)){
     if(f.type>22||f.flags&2||f.arc)continue
+    if(f.type===20&&data.wei?.paved.has(f))continue
     if(f.type===21&&airfield(f.x,f.z)){
       guideLines(k.deck,data,f,tile,level)
       continue

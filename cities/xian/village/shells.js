@@ -2,7 +2,6 @@ import {staircase} from './staircase.js'
 import {shop} from './shops.js'
 import {ceiling} from './tenancies.js'
 import {frontage} from './fronts.js'
-import {ShapeUtils,Vector2} from 'three'
 import {feeder} from './services.js'
 import {storefront} from './storefront.js'
 import {cladding,p,sheeting} from './palette.js'
@@ -12,16 +11,17 @@ const {round,hypot}=Math
 const floor=(y)=>y<shopHeight?y/shopHeight:1+(y-shopHeight)/dwellingHeight
 
 export function block(batch,s){
-  const g=batch.facade(s),ring=[]
-  for(let i=0;i<s.pts.length;i+=2)ring.push(new Vector2(s.pts[i]-s.x,s.pts[i+1]-s.z))
+  const g=batch.facade(s),{pts,starts,tris}=s
   const roof=sheeting(s.roof,s.id)
   const wall=cladding(s.id,g.level<0?1:7)
-  const vertex=({x,y})=>[x,s.h+.34,y]
-  for(const [a,b,c] of ShapeUtils.triangulateShape(ring,[])){
-    g.quad(roof,vertex(ring[a]),vertex(ring[b]),vertex(ring[c]),vertex(ring[a]))
+  const vertex=i=>[pts[2*i]-s.x,s.h+.34,pts[2*i+1]-s.z]
+  for(let i=0;i<tris.length;i+=3){
+    const a=vertex(tris[i])
+    g.quad(roof,a,vertex(tris[i+1]),vertex(tris[i+2]),a)
   }
-  for(let i=0;i<ring.length;i++){
-    const {x:u,y:v}=ring[i],{x,y:z}=ring[(i+1)%ring.length]
+  for(let j=1;j<starts.length;j++)for(let i=starts[j-1];i<starts[j];i++){
+    const k=i+1===starts[j]?starts[j-1]:i+1
+    const [u,,v]=vertex(i),[x,,z]=vertex(k)
     const length=hypot(x-u,z-v),bays=round(length/3.29)
     const side=(bot,top,color,uv)=>g.quad(color,[u,bot,v],[x,bot,z],[x,top,z],[u,top,v],uv)
     if(g.level<0||length<2.21){

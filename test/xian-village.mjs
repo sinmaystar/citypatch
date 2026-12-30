@@ -35,6 +35,20 @@ const old=data.buildings.filter(claimsVillage)
 assert.equal(old.length,83)
 for(const f of old)assert.ok(scene.reserved(f))
 
+// Each mapped light well has a clear floor and sky above its centre.
+// Check a second point in the masonry just beyond its east edge.
+for(const [u,v,wall] of [
+  [101.63,-81.17,103.63],[143.1,-78,145.98],[179.92,-75.97,182.54],
+  [35.87,-182.53,38.82],[-49.93,-182.44,-47.96],[-35.83,-182.12,-33.74],
+  [-29.61,-181.52,-27.16],[-18.37,-181.91,-16.02],[-10.25,-183.07,-6.31],
+  [-14.52,99.64,-7.56],[-250.91,109.91,-238],[-235.92,93.67,-216.34]
+]){
+  const [x,z]=local(u,v),[a,b]=local(wall,v)
+  assert.equal(data.inside(x,z),null,'well '+[u,v])
+  assert.ok(Math.abs(data.ground(x,z)-data.surface(x,z))<.02,'sky '+[u,v])
+  assert.ok(data.inside(a,b)&&data.ground(a,b)>data.surface(a,b)+11,'wall '+[wall,v])
+}
+
 // These are the road centre lines through the neighbourhood. Both must
 // remain passable even where a source footprint reached into the asphalt.
 walk([[-3525.375,3855.75],[-3519.625,3957.75],[-3508.75,4119.375],

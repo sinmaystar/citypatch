@@ -12,9 +12,11 @@ The [north](https://www.openstreetmap.org/way/1413302372) and [south](https://ww
 
 Each row of `blocks.json` contains an OpenStreetMap way ID, the first vertex in the packed survey in east and south metres, and an estimated storey count. Where the packed road width cuts into a building, the fifth item gives its trimmed ring in centimetres relative to that vertex. A quarter metre nominal margin keeps the walls clear of vehicles. The string `market` marks the building groups subdivided in the detailed plan.
 
+The [building relations](https://www.openstreetmap.org/relation/19335526) often include small interior light wells. The packed survey retained the outside of each block. In `wells.json`, each row gives the outer way ID, inner way ID and alternating east/south centimetres relative to the first packed vertex of the outer way. We projected 12 inner rings from the same extract into the six affected blocks outside the market. The roof and the collision volume use the same triangulation. The [two](https://www.openstreetmap.org/way/1413302370) [wells](https://www.openstreetmap.org/way/1413302369) behind the shops and [one](https://www.openstreetmap.org/way/1413302364) west of the north–south street inform the more detailed plan. The model widens some gaps for pedestrian access.
+
 The 83 outlines include whole terraces drawn as single buildings. The unmodified game assigned dozens of them heights of 80–104 m. For a scale check, we projected the project's [secondary building survey](../geo/inputs.json) (`xian-survey-2026.parquet`) onto the same grid. For each block, we averaged the available height estimates, weighted by overlapping area. The median was about 15 m. Storeys assume about 3.1 m each with a higher shop floor and parapet. Individual units vary. The data cannot resolve each adjoining roof or private courtyard.
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and the project’s [building sources](../sources/README.md), including CBMF v2 and East Asian Buildings with CNBH-10m. The adapted map data in `blocks.json` is available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and the project’s [building sources](../sources/README.md), including CBMF v2 and East Asian Buildings with CNBH-10m. The adapted map data in `blocks.json` and `wells.json` is available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Street photograph
 

@@ -1,7 +1,8 @@
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {District} from '../tang/layout.js'
 import blocks from './blocks.json' with {type:'json'}
-import {eaves,point,turn} from './plan.js'
+import {outline} from './outline.js'
+import {point,turn} from './plan.js'
 import {yards} from './yards.js'
 import {rows} from './rows.js'
 import {market} from './market.js'
@@ -50,11 +51,7 @@ function neighbourhood(area){
   for(const f of area.data.buildings){
     if(!claimsVillage(f))continue
     const [id,x,z,n,edge]=plots.get(index(f.pts[0],f.pts[1]))
-    if(edge==='market')continue
-    const pts=edge?edge.map((value,i)=>(i%2?z:x)+value*.01):Array.from(f.pts)
-    const h=eaves(n)
-    const s=area.add('block',f.x,f.z,{id,n,h,pts,roof:f.profile>>>20&31})
-    area.data.obstacle(pts,s.y,h+.34)
+    if(edge!=='market')outline(area,f,id,x,z,n,edge)
   }
 }
 

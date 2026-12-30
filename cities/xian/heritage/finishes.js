@@ -5,12 +5,13 @@ import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {pagodaBrick} from './pagoda-brick.js'
-import {stonePrints} from './engravings.js'
+import {memorialPrints,stonePrints} from './engravings.js'
 import {paintedBays} from './painting.js'
 import {letterPrint} from './blessing.js'
 import {eavePrints} from './tiles.js'
 import {chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
+import {templePrints} from './temple-painting.js'
 import {marketPrints} from '../cien/markets.js'
 
 const {PI,cos,sin}=Math
@@ -18,7 +19,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29,leaf:30}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -28,7 +29,12 @@ const eaveLayer=castingLayer+1
 const letterLayer=eaveLayer+2
 const stoneLayer=letterLayer+2
 const marketLayer=stoneLayer+3
-const layerCount=marketLayer+10
+const memorialLayer=marketLayer+10
+const canopyLayer=memorialLayer+4
+const layerCount=canopyLayer+2
+export const brocade=paint(0xfff4e5,1.04,canopyLayer,.095)
+export const spring=paint(0xfff2dd,1.26,canopyLayer+1,.126)
+export const memorial=(east,half)=>paint(0xfff8dd,1.86,memorialLayer+(east?0:2)+half,.068)
 export const marketStone=n=>paint(0xdfd6c9,.72,marketLayer+(n>>1),.158,lightKind.carving)
 export const lintelStone=paint(0xbfb09d,.82,stoneLayer,.123)
 export const steleStone=[lightKind.eastStele,lightKind.westStele].map(side=>
@@ -303,7 +309,8 @@ function prints(){
  for(let i=0;i<messages.length;i++){
   const text=[...messages[i]].reverse()
   rect(gold)
-  rect(messages[i]==='大慈恩寺'?'#181c1d':'#12244d',4,6,248,244)
+  const dark=['大慈恩寺','大雄寶殿','兜率','正法久住','人天歡喜'].includes(messages[i])
+  rect(dark?'#181c1d':'#12244d',4,6,248,244)
   g.font='bold 80px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
   g.textAlign='center'
   g.textBaseline='middle'
@@ -349,6 +356,8 @@ function prints(){
  letterPrint(g,store,letterLayer)
  stonePrints(g,store,stoneLayer)
  marketPrints(g,store,marketLayer)
+ memorialPrints(g,store,memorialLayer)
+ templePrints(g,store,canopyLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -693,6 +702,20 @@ export function finish(uniforms){
     vec3 flood=vec3(.48,.317,.126)*(.071*band+.19*low)*sgNight*fill;
     vec3 metal=casting?vec3(1.,.83,.564):vec3(.867,.706,.572);
     outgoingLight=glow*outgoingLight+gloss*metal*(sky+flood);
+   }
+   if(abs(lamp-${lightKind.leaf}.)<.5){
+    vec3 n=inverseTransformDirection(normal,viewMatrix);
+    vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+    vec3 lampDir=normalize(vec3(-.52,.78,.54));
+    float wash=max(0.,dot(n,lampDir));
+    float pool=.071+.765*wash+.103*max(0.,n.z);
+    float glint=pow(max(0.,dot(ray,lampDir)),31.);
+    float side=pow(max(0.,dot(ray,normalize(vec3(.791,.133,.47)))),26.);
+    float rear=pow(max(0.,dot(ray,normalize(vec3(-.83,.25,-.773)))),13.);
+    float burnish=texture(xaPrint,vec3(xaWorld.xy*4.38+xaWorld.z*vec2(.92,-2.32),3.)).r;
+    outgoingLight*=.164+.451*wash;
+    outgoingLight+=tint*(pool+gloss*vec3(1.,1.384,2.272)*(1.76*glint+1.34*side+.827*rear)*(.806+.186*burnish));
+    gloss*=.055;
    }
    if(abs(lamp-${lightKind.copper}.)<.5){
     vec3 worldRay=inverseTransformDirection(reflect(-eye,normal),viewMatrix);

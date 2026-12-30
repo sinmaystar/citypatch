@@ -1,3 +1,4 @@
+import {sanctuary} from './sanctuary-plan.js'
 import {belfry} from './belfry-plan.js'
 import {templeGate} from './gatehouse.js'
 import {joinery} from './storeys.js'
@@ -306,6 +307,7 @@ function temple(data,f,[,,h,sign,gate,style]){
  }
  const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,columns,colY,depository:style==='depository',pitched:style==='gable'}
  if(style==='shanmen')return templeGate(data,site)
+ if(style==='mahavira'||style==='tusita')return sanctuary(data,site,style)
  if(style==='drum'||style==='bell')return belfry(data,site,style)
  const frame=face(site,0)
  for(const x of columns){
@@ -367,7 +369,7 @@ export function installHeritage(data){
    if(wing)quarters(data,f,wing)
   }
  }
- const rooms=platforms.map(site=>site.rooms).filter(Boolean)
+ const rooms=data.heritage.map(site=>site.rooms).filter(Boolean)
  // The paired pines frame Jianfu's depository. Slender conifers in
  // Ci'en break the ridge line seen past Xuanzang from the south plaza.
  // The ages, offsets and heights of these plantings are estimates.

@@ -4,7 +4,7 @@ import {plan} from './plan.js'
 import {castDistrict} from './district-shadow.js'
 import {litDistrict} from './spill.js'
 import {drawPrecinct} from '../cien/view.js'
-import {drawHeritage} from '../heritage/view.js'
+import {heritageLayers} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {terrain} from '../terrain/ground.js'
@@ -100,7 +100,7 @@ export class XiAnTiles extends SurveyStream{
       return
     }
     if(data.anchors.has(tile.id)){
-      drawHeritage(root,data,tile,level,this.uniforms)
+      yield* heritageLayers(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
       const hall=this.halls.get(tile.id)
       if(hall){

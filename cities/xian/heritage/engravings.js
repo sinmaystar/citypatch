@@ -1,3 +1,4 @@
+import memorials from './memorials.json' with {type:'json'}
 import steles from './steles.json' with {type:'json'}
 
 // Seventh-century preface and response as transmitted in the biography
@@ -66,6 +67,38 @@ function lintels(g){
   g.restore()
  }
  g.restore()
+}
+
+export function memorialPrints(g,store,first){
+ const rows=14
+ for(const [i,{text,heading}] of memorials.entries()){
+  const columns=[heading]
+  for(let k=0;k<text.length;k+=rows)columns.push(text.slice(k,k+rows))
+  if(columns.length%2)columns.push('')
+  const half=columns.length/2
+  for(let j=0;j<2;j++){
+   g.fillStyle='#372f26'
+   g.fillRect(0,0,256,256)
+   g.save()
+   g.translate(0,5)
+   g.scale(256/(18*half),246/(18*rows))
+   g.font='16px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
+   g.textAlign='center'
+   g.textBaseline='middle'
+   for(let k=0;k<half;k++){
+    const col=columns[j*half+k]
+    for(let m=0;m<col.length;m++){
+     const x=18*(half-k-.5),y=18*m+9
+     g.fillStyle='#160d06'
+     g.fillText(col[m],x+.91,y+.96)
+     g.fillStyle='#debb7d'
+     g.fillText(col[m],x,y)
+    }
+   }
+   g.restore()
+   store(first+i*2+j,17)
+  }
+ }
 }
 
 export function stonePrints(g,store,first){

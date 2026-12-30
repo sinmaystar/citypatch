@@ -68,7 +68,13 @@ for(const {x,z,d,angle} of stones){
   for(let i=0;i<18;i++)space.move(p,.085*a,-.085*c,.34,1.74,.21,'pedestrian')
   assert.ok(Math.abs(Math.hypot(p.x-x,p.z-z)-d-.34)<.014,'Foot of guardian '+[x,z,p.x,p.z])
 }
+const sanctuaries=data.heritage.filter(s=>s.sanctuary)
+assert.equal(sanctuaries.length,2)
 const routes=[
+  ...sanctuaries.flatMap(({x,z})=>[-1.326,0,1.326].map(u=>[
+    [x+u,z+12.4],[x+u,z+1.56],[x+4.675,z+1.56],[x+4.675,z-3.91],
+    [x-4.675,z-3.91],[x-4.675,z+1.56],[x+u,z+1.56],[x+u,z+12.4]
+  ])),
   ...gates.flatMap(({x,z,portal})=>{
     const outer=portal.approach.d+1.5
     return [-.43,0,.43].map(u=>[[x+u,z+outer],[x+u,z-outer]])
@@ -110,6 +116,29 @@ for(const route of routes)for(const points of [route,route.slice().reverse()]){
         assert.ok(depth>.135&&depth<.42,'Bridge freeboard '+depth)
       }
       p.y=top
+    }
+  }
+}
+
+for(const {x,y,z,sanctuary:{deck}} of sanctuaries){
+  for(const hz of [30,60])for(const u of [-1.246,1.246]){
+    const p=new Vector3(x+u,space.height(x+u,z+12),z+12)
+    const g={space,p,vel:new Vector3(),yaw:0,face:0,t:0,plugins:{
+      movement:()=>({}),emit(){},contact:(_,q)=>q
+    }}
+    const input={keys:new Set(['KeyW']),taps:new Set()}
+    for(const side of [-1,1]){
+      for(let i=0;i<hz*5;i++){
+        g.t+=1/hz
+        onFoot(g,1/hz,input,{speed:3.2})
+        const floor=space.ground(p.x,p.z,p.y+.31)
+        assert.ok(Math.abs(floor-p.y)<.039&&!g.air,'Temple tread '+[x,z,hz,side,p.z,p.y,floor])
+        if(side<0?p.z<z+2:p.z>z+12)break
+      }
+      if(side<0){
+        assert.ok(space.map.enclosed(p)&&p.z<z+2&&Math.abs(p.y-y-deck)<.006,'Hall entrance')
+        g.yaw=Math.PI
+      }else assert.ok(!space.map.enclosed(p)&&p.z>z+12,'Temple exit')
     }
   }
 }
@@ -241,6 +270,50 @@ for(const level of [2,1,0,-1,-2]){
   const halls=new Group()
   for(const x of [1479,1544])for(const z of [4586,4735])drawHeritage(halls,data,data.tile(x,z),level,u)
   halls.traverse(checkVertices)
+  if(level===2){
+    const camera=new PerspectiveCamera(60,1.5)
+    const rooms=halls.children.filter(s=>s.isLOD)
+    assert.equal(rooms.length,2)
+    // Pass both shrines, pause inside the hysteresis band and back away.
+    for(const [z,n] of [[4751,0],[4701,0],[4691,1],[4701,1],[4646,2]]){
+      camera.position.set(1512.69,429.12,z)
+      camera.updateMatrixWorld(true)
+      let close=0
+      for(const lod of rooms){
+        lod.update(camera)
+        const visible=lod.children.filter(child=>child.visible)
+        assert.equal(visible.length,1)
+        const triangles=lod.children.map(child=>child.geometry.index.count/3)
+        assert.ok(Math.max(...triangles)>2*Math.min(...triangles))
+        if(visible[0].geometry.index.count===Math.max(...triangles)*3)close++
+      }
+      assert.equal(close,n,'Temple detail at '+z)
+    }
+  }
+  for(const {x,y,z,w,d,b,sanctuary:{deck,stair,main}} of sanctuaries){
+    const points=[b+.36,b-.41,2.015]
+    for(let n=0;n<stair.risers;n++)points.push(stair.entrance-(n+.5)*stair.going)
+    for(const v of points){
+      const foot=space.ground(x+1.224,z+v,y+deck+.281)
+      const down=new Raycaster(new Vector3(x+1.224,y+deck+.32,z+v),new Vector3(0,-1,0),0,1.371)
+      const [hit]=down.intersectObject(halls)
+      assert.ok(hit&&Math.abs(foot-hit.point.y)<.004,'Treads and gallery '+[level,v,foot,hit?.point.y])
+    }
+    const start=new Vector3(x,y+deck+1.58,z+b+1)
+    const eye=new Vector3(x,y+deck+(main?3.761:3.57),z-1.72)
+    const front=new Raycaster(start,eye.sub(start).normalize(),0,11)
+    const [face]=front.intersectObject(halls)
+    assert.ok(face&&face.point.z<z-1.114&&face.point.z>z-2,'Plaque across sightline '+[main,level,face?.point.z])
+    if(level>0){
+      for(const [u,v] of [[.101,.134],[.328,.44],[.435,.865],[.913,.218]]){
+        const X=x+u*w,Z=z-v*d
+        const top=space.ground(X,Z,y+13)
+        const ray=new Raycaster(new Vector3(X,y+14,Z),new Vector3(0,-1,0),0,9)
+        const [tile]=ray.intersectObject(halls)
+        assert.ok(tile&&Math.abs(tile.point.y-top)<.121,'Roof above hall '+[x,u,v,level,top,tile?.point.y])
+      }
+    }
+  }
   if(level>0)for(const {x,y,z,b} of belfries){
     const dir=Math.sign(x-1512.6875)
     for(const [dx,dz] of [[.37,1.914],[.627,2.983],[2.975,.902],[1.737,.693]]){

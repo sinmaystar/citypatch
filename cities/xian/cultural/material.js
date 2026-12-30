@@ -137,15 +137,18 @@ export function material(u){
           float hourFactor=sgHour>=12.?1.:.26;
           vec3 light=texture(patterns,vec3(street,${L.pools}.)).rgb;
           if(treatment==8.){
-            vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+            vec3 up=mat3(viewMatrix)*vec3(0.,1.,0.);
+            vec3 flag=normalize(mix(up,normal,.132));
+            vec3 ray=inverseTransformDirection(reflect(-eye,flag),viewMatrix);
+            float grazing=pow(max(0.,1.-dot(flag,eye)),2.68);
             vec2 wetUV=street+ray.xz*min(14.,2.824/max(.147,ray.y))/size;
-            vec3 reflected=textureLod(patterns,vec3(clamp(wetUV,.005,.995),${L.pools}.),1.5).rgb;
+            vec3 reflected=textureLod(patterns,vec3(clamp(wetUV,.005,.995),${L.pools}.),1.881).rgb;
             outgoingLight*=mix(vec3(1.),vec3(.68,.61,.78),night);
-            outgoingLight+=(light*sqrt(rgb)*.468+reflected*rim*(.194+.459*sgWet))*night*hourFactor;
+            outgoingLight+=(light*sqrt(rgb)*.353+reflected*grazing*(.142+.382*sgWet))*night*hourFactor;
           }else{
-            vec3 ambient=power>2.5?vec3(.93,.86,.93):vec3(.251,.272,.48);
+            vec3 ambient=power>2.5?vec3(.93,.86,.93):vec3(.228,.241,.461);
             outgoingLight*=mix(vec3(1.),ambient,night);
-            outgoingLight+=light*sqrt(rgb)*.291*night*hourFactor;
+            outgoingLight+=light*sqrt(rgb)*.223*night*hourFactor;
           }
         }
       }

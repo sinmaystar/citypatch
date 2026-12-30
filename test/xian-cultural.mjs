@@ -190,6 +190,7 @@ assert.equal(paper(62.625,715.7,1.55,[0,0,-1],4.4).length,0,'open pair of leaves
 walk('jewellery row',[[31.64,721.25],[40.98,721.42],[40.98,724.31]])
 assert.ok(data.push({x:35.43,z:723.84},space.height(35.43,723.84),.29,1.82,.34),'low tray between stalls')
 
+walk('Defu at night',[[-340.84,589.32],[-340.27,581.46],[-339.91,573.14],[-338.38,566.48]])
 walk('Defu east edge',[[-337.05,600],[-334.75,550]])
 walk('Defu west edge',[[-339.68,555],[-342.073,607]])
 walk('Defu west doorway',[[-338.59,581.46],[-343.92,581.46],[-346.5,581.46]],true)

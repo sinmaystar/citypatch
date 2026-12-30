@@ -83,8 +83,8 @@ export function installCultural(data){
   function stairs({x,z}){
     return !!floors.get(bin(x,z))?.some(f=>f.step&&contains(f,x,z))
   }
-  function tree(x,z,h,kind='scholar',lift=.14){
-    trees.push({x,z,h,kind,y:land(x,z)+lift})
+  function tree(x,z,h,kind='scholar',lift=.14,width){
+    trees.push({x,z,h,kind,y:land(x,z)+lift,width})
   }
   function path(from,to,kind='temple',spacing=8,open=8,close=18){
     paths.push({from,to,kind,spacing,open,close,height:(x,z)=>surface(x,z,Infinity,land(x,z))})

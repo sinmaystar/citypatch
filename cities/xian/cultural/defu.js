@@ -41,10 +41,10 @@ export function defu(q,east,west){
   sidewalk(q,1,544.95,601.61,1.024)
   blades(q,east)
   blades(q,west)
-  for(const [a,lengths] of [[-1,[558,575.315,583.91,597.88,610.43]],[1,[553.04,566.39,574.667,588.18,599.15]]]){
+  for(const [a,lengths] of [[-1,[558,574.391,597.88,610.43]],[1,[553.04,564.452,570.926,588.18,599.15]]]){
     for(const v of lengths){
       const x=centre(v)+a*(kerb+.437)
-      q.tree(x,v,9.44,'ginkgo',walk)
+      q.tree(x,v,10.24,'ginkgo',walk,.797)
       q.site('pit',x,v,.375,.386,angle,.109)
       const s=q.site('stringLights',x,v,.262,.262,angle,walk)
       s.cool=a>0
@@ -69,8 +69,8 @@ export function defu(q,east,west){
   for(const [side,v] of [[1,548.38],[1,573.571],[1,582.46],[-1,586.27],[-1,577.014],[-1,589.241],[-1,613.414]]){
     fixture('kerbPost',side,.162,v,.09,.09,.576)
   }
-  for(const [side,v] of [[1,567.223],[-1,570.371],[-1,599.028]]){
-    fixture('sconce',side,.273,v,.103,.103,5.073)
+  for(const [side,v] of [[1,567.223],[-1,576.654],[-1,599.028]]){
+    fixture('sconce',side,.273,v,.103,.103,4.278)
   }
   q.path([centre(600)+2.312,600],[centre(550)+2.312,550],'market',11.87,12,24)
   q.path([centre(555)-2.387,555],[centre(607)-2.387,607],'market',12.38,18,23.5)

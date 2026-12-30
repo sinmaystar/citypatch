@@ -116,9 +116,9 @@ export function prints(){
     g.fillStyle=c
     g.fill()
   }
-  function letters(str,color,x,y,w,h,roman=false){
+  function letters(str,color,x,y,w,h,roman=false,weight='bold'){
     g.save()
-    g.font='bold 64px '+(roman?'"Noto Sans CJK SC",sans-serif':'STKaiti,KaiTi,"Noto Serif CJK SC",serif')
+    g.font=weight+' 64px '+(roman?'"Noto Sans CJK SC",sans-serif':'STKaiti,KaiTi,"Noto Serif CJK SC",serif')
     g.textBaseline='middle';g.textAlign='center'
     const metrics=g.measureText(str)
     g.translate(x+w*.5,y+h*.5)
@@ -126,9 +126,9 @@ export function prints(){
     g.fillStyle=color;g.fillText(str,0,-2)
     g.restore()
   }
-  function vertical(str,c,x,y,w,h){
+  function vertical(str,c,x,y,w,h,weight){
     const step=h/str.length
-    for(let i=0;i<str.length;i++)letters(str[i],c,x,y+step*i,w,step)
+    for(let i=0;i<str.length;i++)letters(str[i],c,x,y+step*i,w,step,false,weight)
   }
   function blossom(x,y,r,a,b){
     for(let i=0;i<8;i++){
@@ -399,8 +399,16 @@ export function prints(){
     for(let i=0;i<count;i++){
       const col=str.slice(13*i,(i+1)*13)
       const x=210-198*(i+1)/count
-      vertical(col,'#191816',x+1.09,16,Math.min(38,193/count),17.34*col.length)
-      vertical(col,chalk?white:'#beb7ab',x,15.31,Math.min(38,193/count),17.34*col.length)
+      const h=17.34*col.length,w=min(38,(chalk?193:174)/count)
+      if(chalk){
+        vertical(col,'#191816',x+1.09,16,w,h)
+        vertical(col,white,x,15.31,w,h)
+      }else{
+        // A recessed stroke catches light at its lower lip.
+        const u=x+12/count
+        vertical(col,'#1c1b1a',u-.339,14.68,w,h,'normal')
+        vertical(col,'#c7bfb7',u,15.32,w,h,'normal')
+      }
     }
     if(chalk)chop(223,218,18)
     for(let j=0;j<780;j++)oval('#1a161132',256*rand(),256*rand(),rand()*2,rand()*.88+.26)

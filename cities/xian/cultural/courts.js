@@ -160,7 +160,10 @@ function xiangzi(q){
   q.paving(-314.261,735.34,20.036,12.74,0,'brick')
   q.paving(-323.1,751.31,10.71,3.23,0,'brick')
   q.paving(-309.83,749.69,2.56,1.61,0,'brick')
-  const gate=hall(q,x,751.75,4.35,2.27,'xiangzi','gate',-.067,3.64)
+  // The street swings away from the south wing. The walk ends 5.17 m
+  // from the surveyed centreline, outside the 9.80 m road and 27 cm kerb.
+  q.paving(-314.656,752.621,22.756,3.824,-.385055,'brick',.119)
+  const gate=hall(q,x,750.963,4.35,2.27,'xiangzi','gate',-.067,3.64)
   gate.tao=true
   const shrine=hall(q,x,731.2,6.26,3.33,'immortal','sanctuary',-.055,4.33)
   marker(q,shrine,'altar',0,-1.11,2.94,.89,2.79)
@@ -180,7 +183,11 @@ function xiangzi(q){
   ]
   for(let j=1;j<boundary.length;j++){
     if(j===2)continue
-    wall(q,...boundary[j-1],...boundary[j],j===1||j>=13?3.05:2.75,'ochre')
+    const s=wall(q,...boundary[j-1],...boundary[j],j===1||j>=13?3.05:2.75,'ochre')
+    if(j>13){
+      s.pier=true
+      q.solid(s,-s.w,0,.25,.25,s.h)
+    }
   }
   // The south wing and well shelter face a small court. Their rectangular
   // eaves approximate the stepped edges of ways 1290155774 and 1290155885.

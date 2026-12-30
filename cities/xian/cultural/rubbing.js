@@ -54,10 +54,10 @@ export function score(n,{line,oval},rand){
     line('#2624209d',.64,x+1,7,x+1,249)
   }
   for(let i=0;i<14;i++)line('#f6f5e72f',.73,10,15+i*17.32,215,15+i*17.32)
-  for(let i=0;i<33;i++){
+  for(let i=0;i<107;i++){
     const x=rand()*256,y=rand()*256
     const a=rand()*Math.PI,b=rand()*89+8
-    line(i%5?'#fffdf560':'#0d111576',i%3?.52:.81,x,y,x+b*Math.cos(a),y+b*Math.sin(a))
+    line(i%6?'#fffdf54c':'#0d111576',i%3?.37:.67,x,y,x+b*Math.cos(a),y+b*Math.sin(a))
   }
   for(let i=0;i<71;i++){
     const x=rand()*256,y=rand()*256

@@ -81,6 +81,11 @@ export function boundary(batch,s){
   const p=tint==='ochre'?plaster:tint==='red'||tint==='screen'?M.vermilion:M.brick
   g.box(0,-.71,0,2*w,h+.71,2*d,p)
   g.box(0,h-.04,0,2*w+.07,.168,2*d+.188,M.dark)
+  if(s.pier){
+    g.box(-w,-.21,0,.506,h+.21,.506,p)
+    g.box(-w,-.32,0,.535,.969,.535,M.brick)
+    g.box(-w,h-.047,0,.58,.171,.58,M.dark)
+  }
   for(const i of [0,2]){
     const v=batch.facade(s,i)
     if(g.level>=0){

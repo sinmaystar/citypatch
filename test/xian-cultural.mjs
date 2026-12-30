@@ -206,11 +206,11 @@ walk('lecture aisle',[[172.79,659.99],[172.79,657.214],[182.147,657.214],[164.11
 assert.ok(data.push({x:175.23,z:656.63},space.height(175.23,656.63),.37,1.82,.34),'bench')
 walk('well porch',[[-314.73,748],[-311.74,747.8],[-309.73,747.08],[-307.29,747.13],[-307.21,745.96]],true)
 walk('street wing',[[-317.11,746.1],[-318.04,746.94],[-323.65,746.87],[-328.45,748.61],[-327.48,753.43]],true)
-for(const [x,z] of [[-320.537,740.605],[-308.38,745.91],[-312.619,752.61]]){
+for(const [x,z] of [[-320.537,740.605],[-308.38,745.91],[-312.619,751.82]]){
   assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing temple fixture '+[x,z])
 }
 const temple=visible(-314.73,749,2)
-assert.ok(temple(-314.73,752.61,1.38,[1,0,0],2.15).length,'painted leaf')
+assert.ok(temple(-314.73,751.82,1.38,[1,0,0],2.15).length,'painted leaf')
 assert.ok(temple(-314.73,742.94,1.09,[0,0,-1],1.38).length,'bronze rim')
 assert.ok(temple(-308.38,745.91,1.64,[0,-1,0],1.94).length,'well water')
 assert.equal(temple(-317.1,747.64,1.61,[0,0,-1],12).length,0,'temple footway')
@@ -231,3 +231,12 @@ for(const [x,z] of [[-218.335,712.5],[-215.989,712.247],[-232.923,714.073]]){
 const coffee=visible(-220.057,715.218,2)
 assert.ok(coffee(-218.41,712.508,1.35,[0,-1,0],.49).length,'latte')
 assert.equal(coffee(-218.8,716.61,1.56,[-.107,0,-.994],2.44).length,0,'open shop window')
+walk('temple footway',[[-332.22,762.546],[-294.95,747.441]])
+for(const [x,z] of [[-328.99,761.67],[-314.73,755.91],[-298.97,749.43]]){
+  assert.ok(space.height(x,z)>data.land(x,z)+.091,'temple paving '+[x,z])
+}
+assert.ok(space.height(-314.73,758.27)<data.land(-314.73,758.27)+.091,'street clear of paving')
+walk('cafes on the bend',[[-236.02,718.991],[-190.51,713.879]])
+walk('outer shop path',[[-231,719.6],[-185,714.4]])
+// Keep to the shop side of the existing traffic signal at the junction.
+walk('cafes on Xiangzimiao Street',[[-163.76,711.859],[-145.25,711.855],[-133.4,711.568],[-129.98,711.568],[-124.2,711.762],[-101.2,711.649]])

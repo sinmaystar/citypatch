@@ -28,7 +28,9 @@ At X 172.65, Z 658.95, look east across the writing desks. The open books use ex
 
 A [July 2024 account](https://github.com/gmh1627/Blog/blob/548c71e2e4619aa9b261ecdad8c5640bb2f6415c/source/_posts/%E9%95%BF%E5%AE%89%E4%B8%80%E7%89%87%E6%9C%88%EF%BC%8C%E5%90%B9%E6%A2%A6%E5%88%B0%E8%A5%BF%E6%B4%B2%EF%BC%9A%E8%A5%BF%E5%AE%89%E4%B8%80%E6%B8%B8%EF%BC%8C%E5%85%BC%E8%AE%B0%E5%92%B8%E9%98%B3%E8%BF%90%E5%9F%8E.md#L216) calls the temple a 道观. The survey's religion tag differs. The game keeps the earlier scene's hall, well and incense burner. A [travel compilation](https://github.com/aimer-rhythm/trip-weaver/blob/7acd0998ce79c7e07d53c18e68ee073f200074ee/.trellis/tasks/archive/2026-10/10-09-attraction-top30-governance/%E4%B8%83%E5%9F%8E%E6%9C%AC%E8%BD%AE%E5%8E%9F%E6%96%87%E5%A4%8D%E6%A0%B8.md#L136) mentions cypresses. The sources provide no verified photograph of the entrance. The gate location, wall colours, heights, door fittings, shrine, plantings, tablets and well setting are interpretations.
 
-At 17:00 go north through the gate at X −314.73, Z 751.75 and walk to the left of the burner. Game visitors use this passage from 08:00 to 18:00. Turn east at Z 748 for the covered well or west at Z 746.94 for the street building. The game routes do not establish which areas currently admit visitors.
+At 17:00 go north through the gate at X −314.73, Z 750.96 and walk to the left of the burner. Game visitors use this passage from 08:00 to 18:00. Turn east at Z 748 for the covered well or west at Z 746.94 for the street building. The game routes do not establish which areas currently admit visitors.
+
+The road runs from X −336.375, Z 771.125 to X −251.25, Z 736.625 in the game survey. The paving below the gate follows this slope. It meets the outside of the existing 27 cm kerb, 5.17 metres from the centre of the 9.8 metre road. The gate platform, tea tables and lamps leave room for the game's existing pavement traffic on the north side. These dimensions describe the model.
 
 ## Xiangzimiao Street and Defu Lane
 

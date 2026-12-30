@@ -128,6 +128,35 @@ for(const compact of [true,false]){
   }
 }
 
+// Check the cornice from the side and from directly below. The first
+// balcony and its sill meet at an edge without sharing a bottom face.
+for(const reverse of [true,false])for(const compact of [true,false]){
+  const data=estate(3530,2960,45.2,67,reverse,14)
+  const {left,bottom}=data.buildings[0],root=nearFlats(data,compact)
+  const origin=new Vector3(left+5,422,bottom+2)
+  const glass=new Raycaster(origin,new Vector3(0,0,-1),0,2).intersectObject(root)[0]
+  assert.equal(glass.object.geometry.attributes.coat.getW(glass.face.a),BAY.loggia)
+  const z=glass.point.z
+  for(const [x,dx] of [[3,1],[7.5,-1]]){
+    const eye=new Vector3(left+x,422.55,z+.1)
+    const hit=new Raycaster(eye,new Vector3(dx,0,0),0,1).intersectObject(root)[0]
+    assert.ok(hit&&Math.abs(hit.distance-.5)<.05,'Missing end of the balcony sill')
+  }
+  const eye=new Vector3(left+5,416,z-.014)
+  const hits=new Raycaster(eye,new Vector3(0,1,0),0,.64).intersectObject(root)
+  assert.equal(hits.length,1,'The soffit should appear only once')
+
+  // The ground-floor sill has a shallower, sloping section.
+  const base=new Vector3(left+5,410.1,bottom+.127)
+  const slab=new Raycaster(base,new Vector3(0,1,0),0,1.8).intersectObject(root)[0]
+  assert.ok(slab,'Missing underside of stone sill')
+  for(const [x,dx] of [[3.7,1],[6.8,-1]]){
+    const pos=new Vector3(left+x,slab.point.y+.018,base.z)
+    const end=new Raycaster(pos,new Vector3(dx,0,0),0,1.3).intersectObject(root)[0]
+    assert.ok(end&&end.distance>.45,'Missing end of stone sill')
+  }
+}
+
 function skylineGeometry(data,compact=true){
   const {x,z}=data.buildings[0]
   const tile=key(Math.floor(x/256),Math.floor(z/256))

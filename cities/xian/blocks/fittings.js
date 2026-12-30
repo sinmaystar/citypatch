@@ -77,6 +77,30 @@ function air(shell,e,u,y,r,compact,d=0){
   shell.panel(e,u+w,a-.021,y+.175,y+.219,d+.086,PAINT,hose)
 }
 
+// A shallow sill falls outwards about 13 mm to shed rain. Its cement bedding
+// tapers into the wall. The front edge and both ends remain closed.
+function stoneSill(shell,e,l,r,y){
+  const tone=0xada79e
+  const a=point(e,l,y+.011,-.116),b=point(e,r,y+.011,-.116)
+  const c=point(e,l,y-.075,.154),d=point(e,r,y-.075,.154)
+  const g=point(e,l,y-.012,.154),h=point(e,r,y-.012,.154)
+  shell.face(c,d,h,g,PAINT,tone)
+  shell.face(a,b,d,c,PAINT,tone)
+  shell.face(g,h,b,a,PAINT,tone)
+  shell.face(a,c,g,null,PAINT,tone)
+  shell.face(d,b,h,null,PAINT,tone)
+}
+
+// A folded angle catches light on both sides without a narrow, almost
+// edge-on face. Its foot sits inside the first projecting sill.
+function upright(shell,e,x,b,h,d){
+  const rail=0xa9a598
+  const section=y=>[point(e,x-.045,y,d),point(e,x,y,d+.036),point(e,x+.045,y,d)]
+  const foot=section(b),cap=section(h)
+  for(let i=0;i<2;i++)shell.face(foot[i],foot[i+1],cap[i+1],cap[i],PAINT,rail)
+  shell.face(...cap,null,PAINT,rail)
+}
+
 function awning(shell,e,u,y,w,r){
   const ink=pick(shades,r)
   const a=point(e,u-w,y,.58),b=point(e,u+w,y,.58)
@@ -175,7 +199,7 @@ export function fitHomes(shell,item){
       const frame=tower||wall===BAY.utility?openings.utility:wall===BAY.barred?openings.barred:openings.lane
       const y=base+storey*(1-(frame.y+frame.h+1)/256)
       const h=base+storey*(1-(frame.y-4)/256),w=pitch*(frame.w+8)/512
-      shell.band(e,u-w-.043,u+w+.043,y-.075,y,0,.154,0xada79e)
+      stoneSill(shell,e,u-w-.043,u+w+.043,y)
       if(!compact&&r<(tower?.13:.42))grate(shell,e,u,y,h,w)
       if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,seed(e.x-u,e.z))
     }
@@ -199,12 +223,14 @@ export function fitHomes(shell,item){
     const {d,kind}=stack
     if(kind===BAY.stairs)continue
     if(!compact)for(const x of [u-pitch*.5+.048,u+pitch*.5-.048]){
-      shell.band(e,x-.045,x+.045,start,top,d-.004,d+.062,0xa9a598,true)
+      upright(shell,e,x,start+.074,top,d)
     }
     for(let k=podium;k<min(count,compact?6:14);k++){
       const y=first+(k-1)*step
       const q=seed(e.x-u,e.z+k*1.37)
-      shell.band(e,u-pitch*.5,u+pitch*.5,y,y+.121,d-.03,d+.119,0xb5b1a6)
+      // Join the soffit at its edge. Closing the ends avoids an open
+      // slot along the side without drawing over the first soffit.
+      shell.band(e,u-pitch*.5,u+pitch*.5,y,y+.121,d,d+.119,0xb5b1a6,true)
       if(sunny&&q<(tower?.063:.213))airing(shell,e,u,y+step*.643,d,q*4.23)
     }
   }

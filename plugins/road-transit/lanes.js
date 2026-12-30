@@ -197,7 +197,13 @@ function signal(map,e,path){
 
 function append(map,path,e,rank,coach=false){
   const {x,z,X,Z,fx,fz,length,f}=e
-  const k=laneOffset(f,rank)-(rank?0:kerb(map,f)),u=-fz*k,w=fx*k
+  const outside=laneOffset(f,rank)-(rank?0:kerb(map,f))
+  function offset(d){
+    if(e.turnAt===undefined)return outside
+    const t=min(1,max(0,(d+218-e.turnAt)/165))
+    return outside+(laneOffset(f,count(f)-1)-outside)*t*t*(3-2*t)
+  }
+  const k=offset(0),u=-fz*k,w=fx*k
   let last=path.at(-1)
   function put(x,z){
     const s=last?last.s+hypot(x-last.x,z-last.z):0
@@ -239,17 +245,20 @@ function append(map,path,e,rank,coach=false){
       const t=((x+u-last.x)*fz-(z+w-last.z)*fx)/cross
       // Swing a long wheelbase clear of the inside kerb at a square
       // turn between avenues, keeping within the width of the lane.
-      const swing=coach&&cross>.91&&last.f.width>9&&f.width>9?.48:0
+      const wide=coach&&map.junction?.(x,z)
+      const swing=coach&&cross>.91&&last.f.width>9&&f.width>9?(wide?.92:.48):0
       const ix=last.x+ax*t+swing*(ax-fx),iz=last.z+az*t+swing*(az-fz)
       const start=(ix-x-u)*fx+(iz-z-w)*fz
-      const trim=min(swing?5.1:cross>0?4.65:7.1,distance+t-.2,length-start-.2)
+      const lead=wide?(cross>0?6.4:13.5):swing?5.1:cross>0?4.65:7.1
+      const trim=min(lead,distance+t-.2,length-start-.2)
       if(trim>1.5&&abs(start)<12&&abs(t)<12){
         last.x=ix-ax*trim;last.z=iz-az*trim
         last.s=prev.s+hypot(last.x-prev.x,last.z-prev.z)
         if(last.signal)last.signal.stop=max(.83,last.signal.stop+t-trim+swing)
         if(length<=14)turn={entry:last,ax,az}
-        for(let j=1;j<=5;j++){
-          const a=(1-j/5)**2,b=(j/5)**2
+        const steps=wide?10:5
+        for(let j=1;j<=steps;j++){
+          const a=(1-j/steps)**2,b=(j/steps)**2
           put(ix+trim*(fx*b-ax*a),iz+trim*(fz*b-az*a))
         }
         skip=max(.01,start+trim+1)
@@ -269,9 +278,13 @@ function append(map,path,e,rank,coach=false){
   const parts=ceil(length/14)
   for(let j=1;j<parts;j++){
     const d=length*j/parts
-    if(d>skip)put(x+u+fx*d,z+w+fz*d)
+    if(d>skip){
+      const side=offset(d)
+      put(x-fz*side+fx*d,z+fx*side+fz*d)
+    }
   }
-  put(X+u,Z+w)
+  const side=offset(length)
+  put(X-fz*side,Z+fx*side)
   if(turn)last.turn=turn
   signal(map,e,path)
 }
@@ -288,7 +301,7 @@ export function nearest(path,p){
 }
 
 export function busRoute(map,line,sites){
-  const path=[]
+  const path=[],legs=[]
   for(const [index,first=0,last] of line.ways){
     const f=map.way(index)
     if(!f)throw Error('Missing bus way '+index)
@@ -296,9 +309,35 @@ export function busRoute(map,line,sites){
     if(first>=end||2*end>=f.points.length)throw Error('Invalid bus way span '+index)
     for(let i=first*2;i<2*end;i+=2){
       const e=segment(f,i,i+2)
-      if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+index)
-      append(map,path,e,0,true)
+      const previous=legs.at(-1)
+      e.index=index
+      // A short connector through a divider would otherwise force a
+      // full-size coach to finish its turn in less than a wheelbase.
+      if(previous&&previous.f===f&&previous.length<11&&map.junction?.(e.x,e.z)&&!map.signal(e.x,e.z)&&
+        previous.fx*e.fx+previous.fz*e.fz>.999){
+        previous.X=e.X;previous.Z=e.Z
+        previous.length=hypot(e.X-previous.x,e.Z-previous.z)
+        previous.fx=(e.X-previous.x)/previous.length
+        previous.fz=(e.Z-previous.z)/previous.length
+        continue
+      }
+      // Change lanes on the approach. A coach turning from the kerb
+      // across several live lanes can trap its own through traffic.
+      if(previous&&map.junction?.(e.x,e.z)&&previous.fx*e.fz-previous.fz*e.fx<-.65){
+        let distance=0
+        for(let j=legs.length-1;j>=0&&distance<218;j--){
+          const b=legs[j]
+          if(previous.fx*b.fx+previous.fz*b.fz<.96)break
+          distance+=b.length
+          b.turnAt=distance
+        }
+      }
+      legs.push(e)
     }
+  }
+  for(const e of legs){
+    if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+e.index)
+    append(map,path,e,0,true)
   }
   const stops=line.stops.map(id=>{
     const site=sites.find(site=>site.id===id)

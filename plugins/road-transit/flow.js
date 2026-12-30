@@ -1,3 +1,4 @@
+import {junctionTraffic,stopAt} from './junctions.js'
 import {random} from '../../src/engine/sampling.js'
 import {distance2,locate,nearest,roadGraph,sample} from './lanes.js'
 import {ceiling,radius,vehicle} from './vehicles.js'
@@ -67,6 +68,7 @@ function separation(v,b){
       return min(sqrt(max(0,pace*pace+6*(gap-1.9))),max(0,(gap-1.12)*.89+pace*.52))
     }
   }
+  if(v.crossing?.entered&&b.crossing&&!b.crossing.entered&&abs(c)<.7)return Infinity
   if(!b.id||abs(u)>25||!merging&&c>.98&&abs(v.bend)<.04&&abs(b.bend)<.04)return Infinity
   const touch=(v.width+b.width)*.5+.77
   if(v.x0>b.x1+touch||b.x0>v.x1+touch||v.z0>b.z1+touch||b.z0>v.z1+touch)return Infinity
@@ -136,9 +138,7 @@ function desired(map,v,time){
     const d=q.s-v.s-v.length*.5-q.signal.stop
     if(d>52)break
     if(d<-.12)continue
-    const {x,z,yaw}=q.signal
-    const phase=map.signalPhase(x,z,yaw,time)
-    if(phase==='red'||phase==='amber'&&d>.16*v.speed**2)v.red=min(v.red,d)
+    if(v.crossing?.yield&&v.crossing.light===q.signal||stopAt(map,q.signal,time,d,v.speed))v.red=min(v.red,d)
   }
   gap=min(gap,v.red)
   if(v.hold>0||v.depart>0)return 0
@@ -148,6 +148,7 @@ function desired(map,v,time){
 
 export function traffic(ctx,map,lines,capacity){
   const graph=roadGraph(map),rng=random(68157)
+  const reserve=map.junction&&junctionTraffic(map)
   const traffic=[],bins=new Map(),close=[]
   let serial=0,origin,refresh=0,lastImpact=-1
   const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
@@ -234,6 +235,7 @@ export function traffic(ctx,map,lines,capacity){
       const v=vehicle(++serial,rng)
       if(!graph.start(v,seed,rng)||v.end!=null)continue
       locate(map,v,seed.d>140)
+      if(map.junction?.(v.p.x,v.p.z)&&(v.f.type===18||map.signalPhase(v.p.x,v.p.z,v.yaw,ctx.time)!=='green'))continue
       if(!clear(v,traffic)||!clear(v,others))continue
       v.speed=min(desired(map,v,ctx.time),limit(v)*(.45+rng()*.41))
       if(!reset)v.born=ctx.time
@@ -371,6 +373,7 @@ export function traffic(ctx,map,lines,capacity){
       }
       v.reaction-=dt
     }
+    reserve?.(traffic,ctx.time)
     for(const v of traffic)advance(v,dt)
   }
 

@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import {layer} from '../../cities/xian/layers/urban-roads.js'
+import {busRoute,nearest,sample} from '../../plugins/road-transit/lanes.js'
+import {traffic,overlap} from '../../plugins/road-transit/flow.js'
+import settings from '../../cities/xian/plugins/road-transit.json' with {type:'json'}
+
+export function xiaozhai(data){
+  const map=layer({data,weather:{hour:15}})
+  const lines=settings.config.lines.map(line=>busRoute(map,line,settings.sites))
+  const south=lines.find(l=>l.id==='south').path
+  // The coach has to be in the inside lane before starting the left
+  // turn. At the previous block it should still be beside the kerb.
+  for(const [x,z] of [[-105,3798],[-96,4043],[-37,4070]]){
+    const {s}=nearest(south,{x,z})
+    const q=sample(south,s)
+    assert.ok(Math.hypot(q.x-x,q.z-z)<1.4,'Y1 at '+x+', '+z)
+  }
+
+  const player={x:-129.67,z:4064.26,y:423.57}
+  const ctx={time:0,player,vehicles:{nearby:()=>[]},physics:{bystanders:()=>[]},
+    terrain:{land:(x,z)=>data.land(x,z),inside(x,z){
+      const f=data.inside(x,z)
+      if(f)return {base:data.base(f),h:f.h}
+    }}}
+  const sim=traffic(ctx,map,lines,242)
+  const periods=[new Set(),new Set()]
+  const coaches=new Set(),taxi=new Set()
+  let standing=0
+  for(let i=0;i<72*20;i++){
+    ctx.time=i/20
+    sim.step(i?.05:0)
+    // Use the measured stop lines, independent of the controller.
+    const crossing=sim.vehicles.filter(({p})=>p.x> -110.6&&p.x< -64.15&&p.z>4045.625&&p.z<4074.625)
+    for(let j=0;j<crossing.length;j++){
+      const v=crossing[j]
+      for(let k=0;k<j;k++)assert.ok(!overlap(v,crossing[k]),'overlap at '+ctx.time)
+      standing=Math.max(standing,v.wait)
+      if(v.speed<=1)continue
+      periods[+(ctx.time>=36)].add(v.id)
+      if(v.kind==='taxi')taxi.add(v.id)
+      if(v.kind==='bus')coaches.add(v.id)
+    }
+  }
+  assert.ok(standing<10,'blocked the crossing for '+standing+' seconds')
+  assert.ok(periods.every(cars=>cars.size>=35),'no second wave of traffic')
+  assert.ok(taxi.size>=5&&coaches.size>=1,'missing taxis or coaches')
+  console.log('Xiaozhai moving vehicles per signal cycle',periods.map(x=>x.size))
+}

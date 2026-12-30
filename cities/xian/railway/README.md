@@ -130,6 +130,14 @@ meet. The 1.39 m approach, 2.58 m web and 3.60 m haunch over the roughly
 56 m opening are silhouette estimates relative to the coach, not shop
 drawings. The web shader integrates the rib shadows at distance.
 
+The corner lights, wiper and service marking follow unit XAGX 119 in
+the same photograph. These details recur across the simulated fleet.
+The window reflection uses the nearby platform footprint, rail datum,
+upright spacing and roof height. It estimates the brightness of the
+glass and the braces. The sun angle changes with the month and local
+hour. From the platform the stiffener shadows are easier to see around
+15:35 in September and 16:10 in October.
+
 The boarding regression looks through the end of the platform towards
 this curve and checks 21 sight lines across a wide phone frame. The track
 regression checks the underside against the clearance available to road

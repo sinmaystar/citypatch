@@ -3,6 +3,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {obstructions} from '../render/roofs.js'
 import {haze} from '../terrain/outlook.js'
+import {reflectShelter,platformReflection} from './platform.js'
 import {livery} from './livery.js'
 
 export const HEAD=1,TAIL=2,SIDE=3,VENT=4,FAN=5,PLEAT=6,CONTACT=7
@@ -79,7 +80,7 @@ const colour=`
       shine+=outer*.158*min(1.,ink.r*9.);
       bool front=kind==${HEAD}.;
       if(carSign==0.){
-        tint*=mix(vec3(1.),vec3(.227,.173,.291),outer);
+        tint*=mix(vec3(1.),vec3(.149,.119,.174),outer);
         float cheek=1.-smoothstep(.69,1.062,abs(carLocal.z));
         float lip=smoothstep(.225,.777,carLocal.y);
         tint*=mix(.112,1.51,lip)*(.749+.251*cheek);
@@ -95,10 +96,10 @@ const colour=`
             tint=mix(tint,face+.006,image.a*pane*(1.-smoothstep(53.,101.,range)));
           }
         }
-        shine*=mix(.93,.588,outer);
+        shine*=mix(1.02,.863,outer);
         if(front){
           vec2 head=vec2(abs(uv.x-512.),uv.y-312.);
-          head.x=min(abs(head.x-104.),abs(head.x-135.));
+          head.x=min(abs(head.x-104.),abs(head.x-132.));
           float spill=dot(head,head);
           light+=vec3(.32,.412,.703)*exp(-.0033*spill)*(.428+sgNight);
         }
@@ -172,7 +173,7 @@ const finishColour=`
     if(carSign==0.){
       float rims=pow(max(0.,1.-abs(dot(view,normal))),2.);
       float flash=exp(-abs(r.y-.054-.097*street)*33.);
-      bounce*=vec3(.219,.202,.295)+.595*rims;
+      bounce*=vec3(.12,.13,.182)+.729*rims;
       #ifdef XA_ROOF
         // The front glass is wrapped around the cab. Cast the reflected
         // ray into the same city height field used by apartment windows.
@@ -189,17 +190,18 @@ const finishColour=`
           float wall=smoothstep(.302,.393,max(edge.x,edge.y));
           float angle=1.-smoothstep(.39,.928,abs(r.y));
           float fade=1.-smoothstep(77.,141.,range);
-          vec3 local=vec3(.09,.089,.081)*(.243+.82*wall)*sgDay;
+          vec3 local=vec3(.106,.117,.123)*(.129+.95*wall)*sgDay;
           local+=vec3(.168,.102,.056)*sgNight*street*(1.-wall);
           bounce=mix(bounce,local,occupied*angle*fade);
           // Strong low-angle highlights are confined to the radiused
           // bottom of the windshield where it turns towards the sky.
-          float ring=exp(-8.7*abs(carLocal.y-1.117));
-          float highlight=exp(-28.*abs(r.y-.069-.034*street));
-          bounce+=vec3(1.,.929,.879)*ring*(.154+highlight)*sgDay*fade*(1.-.71*occupied);
+          float ring=exp(-12.*abs(carLocal.y-1.109));
+          float highlight=exp(-29.*abs(r.y-.058-.051*street));
+          bounce+=vec3(1.,.929,.879)*ring*(.187+highlight)*sgDay*fade*(1.-.71*occupied);
+          bounce+=shelter(carWorld,r)*fade*sgDay*(1.-sgOvercast*.61);
         }
       #endif
-      bounce+=vec3(.328,.335,.364)*flash*sgDay*(.122+street*.878);
+      bounce+=vec3(.298,.305,.334)*flash*sgDay*(.122+street*.878);
       float glint=smoothstep(-.105,-.035,r.y)*(1.-smoothstep(-.034,.132,r.y));
       float crease=1.-smoothstep(.013,.027,abs(fract(hit.x*.215+hit.z*.162)-.5));
       bounce+=vec3(.199,.214,.242)*sgDay*glint*(.075+street*street)*(1.-.643*crease);
@@ -223,7 +225,7 @@ export function finish(line,spec,uniforms,outbound){
       shared.users++
       sheets.set(line,shared)
     }
-    Object.assign(s.uniforms,uniforms,{
+    Object.assign(s.uniforms,uniforms.carStation?null:platformReflection().fields,uniforms,{
       onStripe:{value:line===3||line===5},
       carSheet:{value:shared.sheet},carDome:{value:plate('sky')},carSign:{value:line?(outbound?1040:1200):0}
     })
@@ -236,7 +238,7 @@ export function finish(line,spec,uniforms,outbound){
       carEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;
       carUV=uv;
     `)
-    s.fragmentShader=atmosphereFields+haze+obstructions+channels+interior+
+    s.fragmentShader=atmosphereFields+haze+obstructions+channels+reflectShelter+interior+
       s.fragmentShader
         .replace('#include <color_fragment>',colour)
         .replace('#include <lights_fragment_end>',`

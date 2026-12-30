@@ -3,6 +3,8 @@ import {Group,PerspectiveCamera,Raycaster,Scene} from 'three'
 import {layer} from '../../cities/xian/layers/guideway.js'
 import {drawOverhead} from '../../cities/xian/overhead/view.js'
 import {metroTraffic} from '../../cities/xian/railway/fleet.js'
+import {platformReflection} from '../../cities/xian/rolling/platform.js'
+import {local} from '../../cities/xian/overhead/survey.js'
 
 const away={x:0,y:410,z:0}
 
@@ -29,6 +31,7 @@ export function boarding(data,count){
   const line=layer({data},{onDispose(fn){dispose=fn}})
   const initial=count(),scene=new Scene()
   const tick=metroTraffic(scene,data,{})
+  const station=platformReflection(data.overhead.sites)
   const stops=list=>list.map(c=>c.code)
   assert.equal(line.outward.length,18)
   assert.deepEqual(stops(line.outward),stops(line.inward).reverse())
@@ -37,6 +40,15 @@ export function boarding(data,count){
   for(const forward of [true,false])for(const call of forward?line.outward:line.inward){
     const {code,at,depart,wait,side}=call
     const q=data.overhead.sites.find(p=>p.shuttle===code)
+    station.focus(wait)
+    const {carStation:{value:origin},carFrame:{value:axis},carUprights:{value:wall}}=station.fields
+    const [u,v]=local(q,wait.x,wait.z)
+    const a=wait.x-origin.x,b=wait.z-origin.z
+    assert.ok(Math.abs(a*axis.x+b*axis.y-u)<.001&&Math.abs(a*axis.z+b*axis.w-v)<.001)
+    assert.ok(Math.abs(origin.y+origin.w-wait.y)<.02)
+    assert.ok(wall.x>=Math.abs(u)&&wall.y>=Math.abs(v)&&wall.z>3.5&&wall.w>0)
+    station.focus(away)
+    assert.equal(wall.x,0,'No platform reflections in the city centre')
     const [id]=[...data.overhead.tiles].find(([,sites])=>sites.includes(q))
     const root=new Group()
     drawOverhead(root,data,{id},2,{})

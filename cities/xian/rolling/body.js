@@ -32,9 +32,11 @@ function tangent(a,b){
 function wiper(m,x,rake,small){
   const rubber=0x121619
   if(small){
-    const hinge=[x-.342,2.88,-.497]
-    m.beam(hinge,[x-.176,2.144,-.459],.031,rubber)
-    m.beam([x-.245,2.454,-.412],[x-.35,2.413,-.817],.024,rubber)
+    const hinge=[x-.392,2.921,-.639],elbow=[x-.277,2.64,-.499]
+    m.beam(hinge,elbow,.024,rubber)
+    m.beam(elbow,[x-.091,1.984,-.469],.018,rubber)
+    m.beam([x-.201,2.366,-.5],[x-.268,2.278,-.848],.016,rubber)
+    m.slab(x-.403,-.638,.086,.068,2.892,2.959,graphite)
     return
   }
   const foot=[x-.013*rake,1.995,.314]

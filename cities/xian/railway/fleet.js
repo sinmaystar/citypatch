@@ -1,4 +1,5 @@
 import {Group} from 'three'
+import {platformReflection} from '../rolling/platform.js'
 import {rolling} from '../rolling/model.js'
 import {point} from './routes.js'
 import {bodies,dispatch,obstruction} from './protection.js'
@@ -62,7 +63,8 @@ export function metroTraffic(scene,data,uniforms){
   const plans=lines.map(p=>({...p}))
   const root=new Group(),sample={}
   root.name='Xi’an elevated metro and SkyShuttle'
-  const pool=stock(root,uniforms)
+  const reflection=platformReflection(data.overhead?.sites)
+  const pool=stock(root,{...uniforms,...reflection.fields})
   const fleet=[]
   for(const plan of plans){
     for(let i=0;i<plan.count;i++){
@@ -70,6 +72,7 @@ export function metroTraffic(scene,data,uniforms){
     }
   }
   return (t,p)=>{
+    reflection.focus(p)
     for(const plan of plans){
       plan.phase=plan.line?0:followShuttle(shuttle,plan,t)
       dispatch(plan,t)

@@ -11,10 +11,10 @@ const scene=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),
 const {data}=scene,space=scene.createSpace(map)
 const campus=data.guodu
 
-function walk(name,points,r=.38,h=1.78,stride=.117){
+function walk(name,points,r=.38,h=1.78,stride=.117,height=(x,z)=>data.surface(x,z)){
   for(const path of [points,[...points].reverse()]){
     let [x,z]=path[0]
-    const pos={x,z,y:data.surface(x,z)}
+    const pos={x,z,y:height(x,z)}
     for(const [u,v] of path.slice(1)){
       const count=Math.ceil(Math.hypot(u-x,v-z)/stride)
       for(let i=1;i<=count;i++){
@@ -153,6 +153,18 @@ walk('through courts',[[-7004.71,13545.81],[-6894.5,13545.81]],.84)
 walk('between nets',[[-7004.71,13584],[-6894.5,13584]],.84)
 walk('basketball court',[[-6983.12,13496.62],[-6983.12,13518.31],
   [-6984.5,13520.816],[-6984.5,13540.97],[-6982.61,13543.41],[-6982.61,13545.81]],.47)
+const court=space.map.courts.at(-6984.5,13528)
+if(court){
+  assert.ok(court.hoops.length===2&&court.spawn.y===court.y)
+  for(const {pole} of court.hoops){
+    const pos={x:pole.x+.52,z:pole.z,y:court.y}
+    assert.ok(space.move(pos,-.28,0,.38,1.78,.2),'pole contact')
+  }
+  for(let i=0;i<=20;i++)for(let j=0;j<=32;j++){
+    const x=-6984.5+9.49*(i/10-1),z=13528+15.99*(j/16-1)
+    assert.ok(Math.abs(data.surface(x,z)-court.y)<.001,'flat court at '+[x,z])
+  }
+}
 walk('baseline to south gate',[[-6983.1,13540.81],[-6983.1,13545.81],
   [-6950.65,13545.81],[-6950.65,13626.71]],.45)
 walk('free throw line',[[-6991.82,13519.81],[-6977.18,13519.81]],.47)
@@ -173,7 +185,40 @@ function sellers(x,z,hour){
 assert.ok(sellers(-7248,13466,14)===0&&sellers(-7248,13466,20)>=9&&sellers(-7248,13466,23.7)===0)
 assert.ok(sellers(-6491,13562,9)===2&&sellers(-6491,13562,22)===0)
 
-for(const route of campus.paths)walk('student path '+route.from,[route.from,route.to],.32,1.78,.245)
+// The northern entrance descends into the arcade. The eastern stairs
+// climb back to Lixing Road. A second route passes overhead on the track.
+const lower=(x,z)=>data.surface(x,z,431.65)
+walk('Stadium North Road',[[-7016.25,13623],[-7012,13624.625],[-7006.375,13629.625],
+  [-7002.375,13631.375],[-6997.375,13632.25],[-6892.5,13632]],1.78,4.21)
+walk('Lixing junction',[[-6892.5,13632],[-6892.375,13675.75],[-6891.875,13741.25],
+  [-6892.125,13817.875],[-7027.875,13818.5]],1.74,4.1)
+walk('Shiguang Street',[[-6950.65,13626.71],[-6957.2,13631.98],[-6957.2,13675.79],
+  [-6892.38,13675.79]],.44,1.91,.11,lower)
+walk('coffee to post office',[[-6965.72,13679.98],[-6965.72,13692.11],
+  [-6965.72,13687.26],[-6942.41,13687.26],[-6935.52,13692.09],
+  [-6942.37,13692.09],[-6942.37,13702.71]],.43,1.84,.113,lower)
+const shop=lower(-6965.72,13679.98)
+assert.ok(sellers(-6952.1,13687.26,12)===8&&sellers(-6952.1,13687.26,23)===0,'street opening hours')
+assert.ok(scene.enclosed({x:-6965.72,z:13679.98,y:shop+1.62}))
+assert.ok(data.surface(-6965.72,13679.98)>shop+4.4)
+assert.ok(data.push({x:-6967.59,z:13679.98},shop,.33,1.79,.2),'coffee counter')
+assert.ok(data.push({x:-6933.13,z:13692.09},shop,.33,1.79,.2),'postal counter')
+walk('west stand stairs',[[-7014,13639.09],[-6992.63,13639.09],[-6992.63,13667.42]])
+walk('east stand stairs',[[-6899,13639.09],[-6921.25,13639.09],[-6921.25,13667.42]])
+walk('between tennis courts',[[-6995.16,13726.09],[-6924.61,13726.09]])
+obstacle(-6959.52,13707.63)
+obstacle(-6971.89,13673.21)
+obstacle(-6984.78,13637.25)
+const loop=[]
+for(const sign of [-1,1])for(let i=0;i<=32;i++){
+  const a=i*Math.PI/32
+  loop.push([-6959.52+sign*40.31*Math.cos(a),13726.09-sign*(38.11+40.31*Math.sin(a))])
+}
+walk('running track',[...loop,loop[0]],.67)
+
+for(const route of campus.paths){
+  walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
+}
 
 const camera=new PerspectiveCamera(59,16/9,.094,22000)
 const up=new Vector3(0,1,0),down=new Vector3(0,-1,0)
@@ -206,6 +251,8 @@ function geometry(level){
     const top=ray(x,z,510,down,80)
     assert.ok(top&&top.point.y-data.grade(x,z)>29,'academic roof at '+[x,z])
   }
+  const field=ray(-6959.52,13726.09,500,down,120)
+  assert.ok(field&&Math.abs(field.point.y-data.surface(-6959.52,13726.09))<.03,'stadium deck')
   const roof=ray(-7125.79,13564.72,500,down,88)
   assert.ok(roof&&roof.point.y-data.grade(-7125.79,13564.72)>24,'main gym vault')
   const pool=ray(-7039.79,13565.16,500,down,88)
@@ -218,6 +265,7 @@ function geometry(level){
     for(const [x,z] of [[-6738,12772],[-6738,12775],[-6738,12781],[-6738,12787],
       [-6430,13564.07],[-6435,13582.02],[-6438,13548.57],[-6451.45,13559.38],
       [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
+      [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
       [-7125.79,13525.43],[-7125.79,13528.19],[-6960.71,13529.05],
       [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
@@ -231,10 +279,19 @@ function geometry(level){
     }
   }
   if(level>=1){
+    for(const [x,z] of [[-6957.2,13645.33],[-6965.72,13679.98],[-6911.26,13675.79]]){
+      const y=lower(x,z)
+      const floor=ray(x,z,y+.31,down,.47)
+      const soffit=ray(x,z,y+1.44,up,4)
+      assert.ok(floor&&Math.abs(floor.point.y-y)<.031,'lower level at '+[x,z])
+      assert.ok(soffit&&Math.abs(soffit.point.y-data.soffit(x,z,y))<.21,'slab above '+[x,z])
+    }
     const north=new Vector3(0,0,-1)
     const street=data.surface(-7248.33,13489)+1.71
     assert.ok(!ray(-7248.33,13489,street,north,37),'visible market aisle')
     const south=new Vector3(0,0,1)
+    assert.ok(!ray(-6957.2,13634,432.31,south,26.75),'sightline under the sign')
+    assert.ok(!ray(-6957.2,13675.79,shop+1.58,new Vector3(1,0,0),42),'under the running track')
     const y=data.surface(-6723,12815)+1.57
     assert.ok(!ray(-6723,12815,y,south,3),'reading room opening')
     const wall=ray(-6649,12732.55,data.surface(-6649,12732.55)+1.6,new Vector3(1,0,0),12)
@@ -258,4 +315,4 @@ function geometry(level){
 
 const counts=[-2,-1,0,1,2].map(geometry)
 assert.ok(counts[0]<counts[2]&&counts[2]<counts[3]&&counts[3]<counts[4])
-console.log('Guodu university walks, library and classroom contacts, mesh triangles',counts)
+console.log('Guodu university walks, indoor floors, courts and roads, mesh triangles',counts)

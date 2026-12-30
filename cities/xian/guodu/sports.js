@@ -52,12 +52,13 @@ function arch(q,x,w,h,primary){
   q.path(q.point(s,-25.44,48.42),q.point(s,25.61,48.42),8.23).social=true
 }
 
-function field(q,x,z){
-  const s=q.place('volleyball',{x,z,angle:0},18,28)
+export function field(q,x,z,y){
+  const s=q.place('volleyball',{x,z,angle:0},18,28,y?{y}:{})
   for(const sign of [-1,1]){
-    q.block(s,sign*5.46,0,.152,.152,2.64)
+    q.block(s,sign*5.46,0,.152,.152,2.64,y?.01:0)
   }
   q.block(s,0,0,10.92,.071,2.46,1.46)
+  return s
 }
 
 function fencing(q,x,z,w,angle=0){

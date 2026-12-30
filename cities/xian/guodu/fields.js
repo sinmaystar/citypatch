@@ -32,16 +32,18 @@ export function volleyball(g,s,grille){
 }
 
 export function wire(g,s,grille){
-  const {height,w}=s,n=ceil(w/3.6)
+  const {height,w}=s,n=ceil(w/3.6),top=s.chain?3.06:3.88
   const at=x=>height(...position(g.frame,x,0))-s.y
   for(let i=0;i<=n;i++){
     const x=w*(i/n-.5),y=at(x)
-    g.box(x,y-.154,0,.096,4.047,.096,P.frame)
+    g.box(x,y-.154,0,.096,top+.167,.096,P.frame)
     if(i===n)continue
     const a=x+w/n,b=at(a)
-    grille?.quad(P.iron,[x,y+.15,0],[a,b+.15,0],[a,b+3.84,0],[x,y+3.84,0],[0,0,48,0,48,17,0,17])
-    g.beam(x,y+.062,a,b+.062,0,.218,.174,P.rail)
-    if(g.level>=1)g.beam(x,y+3.82,a,b+3.82,0,.044,.046,P.frame)
+    const u=w/n*9.33,t=(top-.19)*9.33
+    const cells=s.chain?[0,0,u,u,u+t,u-t,t,-t]:[0,0,48,0,48,17,0,17]
+    grille?.quad(P.iron,[x,y+.15,0],[a,b+.15,0],[a,b+top-.04,0],[x,y+top-.04,0],cells)
+    g.beam(x,y-.026,a,b-.026,0,.27,.174,P.rail)
+    if(g.level>=1)g.beam(x,y+top-.06,a,b+top-.06,0,.044,.046,P.frame)
   }
 }
 

@@ -1,3 +1,4 @@
+import {markings} from './markings.js'
 import {DataArrayTexture,DoubleSide,LinearFilter,LinearMipmapLinearFilter,MeshLambertMaterial,RedFormat} from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
@@ -10,6 +11,8 @@ export const P={
   redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
   cobalt:paint(0x4b9acf,.51,26,.61),
   alloy:paint(0x697584,.13,1,.39),brickPaving:paint(0xc18165,.18,5,.16),
+  diodes:paint(0xb02920,1.19,0,.19,2),
+  running:paint(0xb25a48,.139,27,.21),tennis:paint(0x416889,.146,28,.22),
   track:paint(0xac706a,.13,1,.24),playField:paint(0x879c80,.14,25,.23),
   asphalt:paint(0x776d62,.15,1,.18),sugar:paint(0xe3ac70,.47),crisp:paint(0xb35127,.44),
   shutter:paint(0x979690,.114,22,.29),bulb:paint(0xffde9d,4.22,23,.23,1),
@@ -138,21 +141,20 @@ const surface=/* glsl */`
     rough=.012*ridge;
   }else if(k==23.){
     if(!(${trading}))lit*=.03;
-  }else if(k==25.){
-    vec2 a=abs(bay);
-    float rect=abs(max(a.x-4.5,a.y-9.));
-    float lines=min(a.y,abs(a.y-3.));
-    float mark=min(rect,max(lines,a.x-4.5));
-    float aa=min(.17,.37*length(fwidth(bay)));
-    float ink=(1.-smoothstep(.025-aa,.025+aa,mark))*min(1.,.031/max(.001,aa));
-    float border=max(a.x-9.,a.y-14.);
-    base=mix(base,vec3(.42,.164,.143),smoothstep(-aa,aa,border));
-    base=mix(base*(1.+speck.r*.41+coarse.g*.29),vec3(.913,.91,.861),ink);
+  }else if(k==25.||k==27.||k==28.){
+    ${markings}
   }else if(k>=64.){
     float coverage=texture(inscriptions,vec3(bay.x,1.-bay.y,k-64.)).r;
     float slope=fwidth(bay.y);
     float edge=.427-.126*smoothstep(.012,.09,slope)+.17*smoothstep(.15,.31,slope);
     if(coverage<edge)discard;
+    if(finish.w>1.5){
+      vec2 b=vec2(98.*bay.x,17.*bay.y);
+      float fade=1.-smoothstep(.19,.84,length(fwidth(b)));
+      float pin=fade*(1.-smoothstep(.071,.144,length(fract(b)-.5)));
+      base+=pin*vec3(.31,.28,.165);
+      lit+=2.61*pin;
+    }
   }else if(k>0.&&k<6.){
     base*=clamp(1.+speck.r*.38+coarse.g*.55,.61,1.38);
     rough=.017*speck.g;

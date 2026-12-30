@@ -1,3 +1,8 @@
+import {directory,noticeCase,pot,drinksMachine} from './commons.js'
+import {oval,tennis,storage} from './track.js'
+import {arcadeGate,canopy,slab,support} from './arcade.js'
+import {campusKiosk} from './counters.js'
+import {lounge,direction,outlet,lockers,islandSeat} from './halls.js'
 import {netting} from './net.js'
 import {acrylic,volleyball,wire,flood} from './fields.js'
 import {gym,bollard} from './gym.js'
@@ -22,6 +27,8 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  directory,noticeCase,pot,drinksMachine,
+  oval,tennis,storage,arcadeGate,slab,support,campusKiosk,lounge,direction,outlet,lockers,islandSeat,
   acrylic,volleyball,wire,flood,gym,bollard,
   marketGround,marketGate,festoon,dinner,stand,
   streetLight,kerbPost,westGate,campusWall,parked,
@@ -29,9 +36,15 @@ const draw={
   drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
 }
-const rooms=new Set(['reading','classroom','lobby','cafe'])
+const rooms=new Set(['campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
-const minLevel={acrylic:0,volleyball:0,wire:0,flood:0,bollard:0,pad:0,dinner:0,stand:0,festoon:0,marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
+const minLevel={
+  directory:0,noticeCase:0,pot:0,drinksMachine:0,
+  tennis:0,campusKiosk:0,lounge:0,direction:0,outlet:0,lockers:0,islandSeat:0,
+  acrylic:0,volleyball:0,wire:0,flood:0,bollard:0,pad:0,dinner:0,stand:0,festoon:0,
+  marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,
+  fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0
+}
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
   let clear,fabric
@@ -40,11 +53,15 @@ function batch(sites,level,uniforms){
     const g=b.facade(s)
     if(s.blocks)for(const [x,y,z,w,h,d,p] of s.blocks)g.box(x,y,z,w,h,d,P[p])
     let panel
-    if(level>=1&&(s.kind==='wire'||s.kind==='volleyball')){
+    if(level>=1&&(s.kind==='wire'||s.kind==='tennis'||s.kind==='volleyball')){
       fabric??=new Masonry(level)
       panel=fabric.facade(s)
     }
     draw[s.kind](g,s,panel)
+    if(level>=1&&s.kind==='arcadeGate'){
+      clear??=new Masonry(level)
+      canopy(clear.facade(s),s)
+    }
     if(level===2&&s.canopy){
       clear??=new Masonry(level)
       windshield(clear.facade(s))
@@ -56,7 +73,7 @@ function batch(sites,level,uniforms){
   if(clear){
     const panels=clear.mesh(vinyl)
     panels.castShadow=panels.receiveShadow=false
-    panels.name='Guodu / windscreens'
+    panels.name='Guodu / glazing'
     mesh.add(panels)
   }
   if(fabric)mesh.add(netting(fabric))

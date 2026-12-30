@@ -8,6 +8,7 @@ import {closest,contains} from '../src/engine/survey/data.js'
 import {layer} from '../cities/xian/layers/urban-roads.js'
 import {laneOffset} from '../plugins/road-transit/lanes.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
+import xiao from '../cities/xian/quarter/xiaopi/names.json' with {type:'json'}
 import titles from '../cities/xian/quarter/guangji/inscriptions.json' with {type:'json'}
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 import {guangji} from '../cities/xian/quarter/print.js'
@@ -19,8 +20,8 @@ const world=layoutSurface(gunzipSync(readFileSync(new URL('../cities/xian/survey
 const {data}=world,space=world.createSpace(map)
 const tile=data.tile(-794,-96)
 const floor=(x,z)=>space.height(x,z,data.land(x,z)+.42)
-function travel(points,r=.37,h=1.82){
-  const [[x,z]]=points,p={x,z,y:floor(x,z)}
+function travel(points,r=.37,h=1.82,start=.42){
+  const [[x,z]]=points,p={x,z,y:space.ground(x,z,data.land(x,z)+start)}
   for(const [u,v] of points.slice(1)){
     const {x,z}=p
     const count=Math.ceil(Math.hypot(u-x,v-z)/.19)
@@ -174,6 +175,47 @@ for(const rain of [0,.71]){
   assert.ok(serving&&waiting&&walking,'Missing counter activity at rain '+rain)
 }
 
+// The residential lane runs from North Guangji east to Maixian Street.
+// In the fitted survey the 3.48 m carriageway has two walking strips.
+const alley=data.ways.find(f=>f.type===18&&f.name===xiao.street)
+const doorways=platforms.flatMap(t=>t.rows??[]).flatMap(h=>h.stores).filter(s=>s.street===xiao.street)
+const streetPosts=doorways.filter(s=>s.number)
+assert.deepEqual(streetPosts.map(s=>s.number).sort(),[87,93])
+for(const side of [-1,1]){
+  const p=alley.pts
+  const path=d=>Array.from({length:p.length/2},(_,i)=>[p[i*2],p[2*i+1]+side*d])
+  travel(path(.87),1.09,3.42)
+  travel(path(1.56),.415)
+  travel(path(2.536),.379)
+}
+// The service road skirts the outer wall on three sides. Check its
+// own survey polyline, including the short dogleg around the east rooms.
+for(const road of data.ways.filter(f=>f.type===19&&f.top< -677&&f.bottom> -711&&f.left> -700&&f.right< -490)){
+  const p=road.pts
+  travel(Array.from({length:p.length/2},(_,i)=>[p[i*2],p[2*i+1]]),.918)
+}
+const gate=[-530.938,-681.833],hall=[-604.482,-664.784]
+const circuit=[[-530.938,-688.641],gate,[-530.938,-675.682],
+  [-535.493,-675.672],[-535.534,-665.432],[-588.88,-664.783],[-601.228,-664.733],[-623.253,-664.493]]
+travel(circuit)
+travel(circuit.toReversed(),.37,1.82,.741)
+const localPaths=data.quarter.paths.filter(p=>p.street===xiao.street||p.kind==='court'&&p.from[1]< -638)
+for(const p of localPaths)travel([p.from,p.to],.379)
+for(const rain of [0,.69]){
+  const crowd=pedestrians(data,true)
+  const seen=new Set()
+  for(let i=0;i<71;i++){
+    const x=i<30?-711:-533,z=i<30?-691:-677
+    crowd.update(i*.165,{x,y:floor(x,z),z},12.32,rain)
+    for(const a of data.life.walkers.filter(p=>localPaths.includes(p.route.deck))){
+      assert.ok(!data.push({...a},a.y,a.r,1.82,.174),'Obstructed path at '+[a.x,a.z])
+      assert.ok(!closest(alley,a.x,a.z,(1.74+a.r+.221)**2),'Jaywalking at '+[a.x,a.z])
+      if(a.speed>.109)seen.add(a.route.deck.kind)
+    }
+  }
+  assert.ok(seen.has('market')&&seen.has('court'),'Quiet lane or court at rain '+rain)
+}
+
 const house=data.buildings[72639]
 const origin=data.base(house)
 // This tile also supplies the skyline when detailed blocks unload.
@@ -265,10 +307,31 @@ for(const level of [-2,-1,0,1,2]){
     const wall=sight.intersectObject(street).find(h=>h.object.geometry.attributes.inlay?.getW(h.face.a)!==2)
     assert.ok(wall?.distance>1.89,'Sealed kitchen at '+[level,shop.name])
   }
+  const gateFloor=floor(...gate)
+  assert.ok(!ray(gate[0],gateFloor+1.62,-688.641,0,0,1,13.55),'Sealed north gate at '+level)
+  const lintel=ray(gate[0],gateFloor+1.62,gate[1],0,1,0,5)
+  assert.ok(lintel&&lintel.distance>1.47&&lintel.distance<1.92,'Gate overhead at '+level)
+  const raised=space.ground(...hall,data.land(...hall)+.83)
+  assert.ok(!ray(-589,raised+1.58,hall[1],-1,0,0,33.56),'Closed prayer hall at '+level)
+  const deck=ray(hall[0],raised+.16,hall[1],0,-1,0,.38)
+  assert.ok(deck&&Math.abs(deck.point.y-raised)<.034,'Hall floor mismatch at '+level)
+  for(const [x,z] of [gate,hall,[-598.517,-665.41],[-619.364,-664.772]]){
+    const top=roof(x,z)
+    assert.ok(Math.abs(top-data.ground(x,z))<.193,'Hip roof mismatch at '+[level,x,z,top,data.ground(x,z)])
+  }
+  if(level===2){
+    const plate=ray(gate[0],gateFloor+4.233,-688.571,0,0,1,4.75)
+    assert.equal(plate?.object.geometry.attributes.inlay?.getX(plate.face.a),guangji.lane,'Missing mosque sign')
+    for(const s of streetPosts){
+      const [x,z]=position(face(s,0),-s.w+.369,.811)
+      const tag=ray(x,s.y+2.123,z,Math.sin(s.angle),0,-Math.cos(s.angle),.723)
+      assert.equal(tag?.object.geometry.attributes.inlay?.getX(tag.face.a),guangji.lane,'Street number '+s.number)
+    }
+  }
   const peak=roof(-794,-65),eave=roof(-794,-55.52)
   assert.ok(peak-eave>1,'Flat roof over the south passage at level '+level)
   for(const z of [-57.2,-62,-68,-77.4,-120]){
     assert.ok(Math.abs(roof(-794,z)-data.ground(-794,z))<.06,'Roof and collision disagree at '+[level,z])
   }
 }
-console.log('North Guangji Street lanes and signs, covered passages, open court, shoppers, scooters and roofs')
+console.log('North Guangji Street, Xiaopiyuan, the two gateways, covered passages, shoppers, scooters and roofs')

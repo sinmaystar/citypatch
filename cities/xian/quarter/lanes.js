@@ -6,6 +6,8 @@ import titles from './trades.json' with {type:'json'}
 import {board} from './patterns.js'
 import {loading} from './guangji/errands.js'
 import {distribution} from './guangji/utility.js'
+import {northCourt} from './xiaopi/courts.js'
+import {installXiao,xiaoStreet} from './xiaopi/layout.js'
 import {shoppers} from './guangji/shoppers.js'
 import {oldStreet,installRows} from './guangji/rows.js'
 import {browsing} from './customers.js'
@@ -35,7 +37,7 @@ const entrances=[
 ]
 const approach=(x,z,r)=>entrances.some(([a,b,d])=>(x-a)**2+(z-b)**2<(r+d)**2)
 const crossings={beiyuan:[203,207,216,260,302,346,369,414,433,465],sajin:[409,538,582,715,740,805,936,953]}
-const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101}
+const lift={beiyuan:.105,yang:.122,sajin:.101,dapi:.113,huajue:.092,lane:.083,guangji:.101,xiaopi:.087,northCourt:.103}
 
 // Use the same mitres and lowered kerbs for the mesh and walking surface.
 // Each kiosk spans a 2.5 m frontage. Carry the apron up to its wheels.
@@ -71,16 +73,17 @@ function pavement(lane,previous){
 
 function tracks(data,q,axis){
   const bins=new Map(),all=[]
+  const assigned=new Set(axis.map(([id])=>id))
   for(const [id,inner,outer,p] of routes.concat(axis)){
     let offset=0,previous
     for(let i=2;i<p.length;i+=2){
       const x=p[i-2],z=p[i-1],a=p[i],b=p[i+1]
       const length=hypot(a-x,b-z),c=(a-x)/length,s=(b-z)/length
-      const lane={id,x,z,c,s,length,inner,outer,offset,base:lift[id]}
+      const lane={id,x,z,c,s,length,inner,outer,offset,base:lift[id],assigned:assigned.has(id)}
       lane.at=(t,v)=>[x+c*t-s*v,z+s*t+c*v]
       pavement(lane,previous)
       previous=lane
-      if(id!=='guangji')all.push(lane)
+      if(!lane.assigned)all.push(lane)
       q.add('lanes',lane,(x+a)/2,(z+b)/2)
       for(let j=floor((min(x,a)-18)/64);j<=floor((max(x,a)+18)/64);j++){
         for(let k=floor((min(z,b)-18)/64);k<=floor((max(z,b)+18)/64);k++){
@@ -181,7 +184,7 @@ function shops(data,q,bins,houses){
   const sample=(x,z,c,s)=>{
     let best,dist=Infinity
     for(const road of bins.get(bin(x,z))??[]){
-      if(road.id==='guangji')continue
+      if(road.assigned)continue
       const t=(x-road.x)*road.c+(z-road.z)*road.s
       if(t< -1||t>road.length+1||abs(c*road.c+s*road.s)<.89)continue
       const v=((x-road.x)*road.s-(z-road.z)*road.c)/(c*road.c+s*road.s)
@@ -318,9 +321,14 @@ export function marketPlan(data,q){
   // Carry the paving across the forecourts. The clinic's threshold
   // lies 9.2 metres from the axis.
   const axis=roads.map(f=>['guangji',f.h/2,9.44,f.pts])
+  const alleyRoad=xiaoStreet(data)
+  axis.push(['xiaopi',alleyRoad.h/2,4.01,alleyRoad.pts])
+  axis.push(['northCourt',2.88,18.51,[-625.866,-666.63,-513.31,-666.63]])
   const {all,bins,height}=tracks(data,q,axis)
   q.lift=height
   const stores=installRows(data,q,roads)
+  northCourt(data,q)
+  const local=installXiao(data,q,alleyRoad)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)
@@ -334,6 +342,7 @@ export function marketPlan(data,q){
   distribution(data,q,stores)
   loading(q)
   shoppers(data,q,roads,stores)
+  shoppers(data,q,[alleyRoad],local,alleyRoad.name)
 }
 
 function projectingSigns(q,sites){

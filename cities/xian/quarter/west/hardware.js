@@ -178,6 +178,19 @@ export function utility(batch,s,lights){
 
 export function fittings(g,s){
   const {w,counter,lintel,shade,seed}=s
+  if(s.insulator){
+    const {u,y}=s.insulator
+    g.box(u,y-.173,.12,.113,.334,.232,iron)
+    g.rod([u,y,.098],[u,y,.759],.034,steel,5)
+    g.rod([u,y-.134,.157],[u,y,.535],.021,rust,3,.021,false)
+    g.rod([u,y,.658],[u,y,.759],.078,dark,5)
+  }
+  if(s.number){
+    const plate=paint(0xffffff,.451,guangji.lane,.316)
+    const u=s.number===93?.009:.509,x=-w+.369
+    g.wall(x-.167,2.021,x+.167,2.269,s.entry?.196:.367,plate,[u,-.993,u+.482,-.632])
+  }
+  if(s.entry)return
   const head=min(lintel-.088,2.744)
   const x=w-.284,d=max(.46,shade-.223)
   g.rod([x,head+.211,.167],[x,head-.104,d],.017,iron,4,.017,false)
@@ -185,13 +198,6 @@ export function fittings(g,s){
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){
     const u=x+(i-1)*.07,v=head-.091+j*.073
     g.wall(u-.027,v-.026,u+.027,v+.026,d+.034,lamp)
-  }
-  if(s.insulator){
-    const {u,y}=s.insulator
-    g.box(u,y-.173,.12,.113,.334,.232,iron)
-    g.rod([u,y,.098],[u,y,.759],.034,steel,5)
-    g.rod([u,y-.134,.157],[u,y,.535],.021,rust,3,.021,false)
-    g.rod([u,y,.658],[u,y,.759],.078,dark,5)
   }
   if(s.marquee)return stallHeader(g,s)
   if(!counter||s.kitchen||shade<=1.02||seed%3===0)return

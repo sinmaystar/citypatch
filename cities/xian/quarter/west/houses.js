@@ -2,6 +2,7 @@ import {paint} from '../../heritage/finishes.js'
 import {cap,side,frame} from '../../zhonglou/architecture.js'
 import {west,paper} from '../print.js'
 import {windows,pipe,utility,fittings} from './hardware.js'
+import {entrance,washing} from '../xiaopi/doors.js'
 import {apartments} from './apartments.js'
 
 const {min,max,round,abs}=Math
@@ -219,6 +220,7 @@ function building(batch,home,detail,lights){
     const g=batch.facade(s)
     const near=detail?.(s.x,s.z)
     const work=near?.facade(s)
+    if(s.entry)entrance(g,work,s)
     if(home.gable)gableWindow(g,work,s,step)
     else if(!s.bay)for(let k=0;k<floors-1;k++){
       const code=(s.seed>>>5)+k*41
@@ -226,6 +228,7 @@ function building(batch,home,detail,lights){
     }
     if(work){
       if(s.seed%3!==0)pipe(work,s.w-.086,h+y-s.y)
+      if(s.rail)washing(work,s)
       fittings(work,s)
       if(s.post)utility(near,s,lights)
     }

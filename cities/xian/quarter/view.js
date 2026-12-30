@@ -1,4 +1,6 @@
 import {Object3D,LOD} from 'three'
+import {northDoor,streetWall,lookout} from './xiaopi/gate.js'
+import {sanctuary} from './xiaopi/hall.js'
 import {contacts} from './guangji/contact.js'
 import {parked} from './guangji/bikes.js'
 import {drawGuangji} from './guangji/view.js'
@@ -70,11 +72,17 @@ function distanceGroup(root,near,far,x,y,z,distance){
 }
 
 function structure(batch,letters,s){
-  if(s.kind==='prayer')prayer(batch,letters,s)
+  if(s.kind==='sanctuary')sanctuary(batch,letters,s)
+  else if(s.kind==='northDoor')northDoor(batch,letters,s)
+  else if(s.kind==='lookout')lookout(batch,s)
+  else if(s.kind==='prayer')prayer(batch,letters,s)
   else if(s.kind==='tower')tower(batch,letters,s)
   else if(s.kind==='pavilion')pavilion(batch,letters,s)
   else if(s.kind==='wall'||s.kind==='screen')wall(batch,s)
-  else if(s.kind==='wing')wing(batch,s)
+  else if(s.kind==='wing'){
+    wing(batch,s)
+    if(s.streetWall)streetWall(batch,letters,s)
+  }
   else if(s.kind==='gate'||s.kind==='grant'||s.kind==='link')gate(batch,letters,s)
   else if(s.kind==='wood'||s.kind==='stone')frame(batch,letters,s)
   else if(batch.level>=0){
@@ -92,6 +100,9 @@ function precinct(root,sites,letters,lights,u){
     const i=level===2?Math.floor(s.x/73):0
     if(!groups.has(i))groups.set(i,[])
     groups.get(i).push(s)
+    if(level===2&&['sanctuary','northDoor','lookout'].includes(s.kind)){
+      lights.push({x:s.x,y:s.y,z:s.z,r:s.kind==='sanctuary'?7.64:4.127,k:0,gain:.47})
+    }
     if(level===2&&['gate','tower','pavilion','grant'].includes(s.kind)){
       lights.push({x:s.x+4,z:s.z,y:s.y,r:6.4,k:0,gain:.66})
     }

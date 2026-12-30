@@ -1,3 +1,4 @@
+import lane from '../xiaopi/names.json' with {type:'json'}
 import text from './inscriptions.json' with {type:'json'}
 import trades from './trades.json' with {type:'json'}
 
@@ -19,7 +20,7 @@ export function guangjiPaper(first){
   }
   const tools=first+Math.ceil(signs.length/4)
   const road=tools+1
-  return {first,boards,tools,road,layers:road+1}
+  return {first,boards,tools,road,lane:road+1,layers:road+2}
 }
 
 // Wheel, community notice case and shop tools occupy one square.
@@ -120,4 +121,19 @@ export function lettering(kit,paper){
     mark(title,'#fff5eb',173,y+18,134,44,false)
   }
   store(paper.road,12)
+  rect('#124d77',0,0,320,117)
+  frame('#ecece4',4,4,312,109,6,2)
+  mark(lane.street,'#fbfbf9',47,10,226,65,false)
+  mark(lane.roman,'#f1f6f2',62,76,196,27,false)
+  rect('#0d3829',0,117,320,83)
+  frame('#ceb578',4,121,312,75,2,2)
+  mark(lane.north,'#eed393',18,135,284,45,true)
+  for(const [i,n] of Object.values(lane.address).entries()){
+    const x=i*160
+    rect('#245383',x,200,160,120)
+    frame('#f8fcfc',x+4,204,152,112,4,2)
+    mark(lane.street,'#fdfaf1',x+21,212,118,31,false)
+    mark(String(n),'#ffffff',x+28,248,104,58,false)
+  }
+  store(paper.lane,13)
 }

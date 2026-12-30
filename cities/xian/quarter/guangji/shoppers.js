@@ -22,20 +22,20 @@ function table(q,shop,reach){
 
 // Walk the front of each row, interrupting each run at a crossing,
 // loading bay or stand. Check the same margin when a shopper sidesteps.
-export function shoppers(data,q,roads,stores){
-  const trees=q.trees.filter(t=>t.x> -815&&t.x< -780&&t.z< -130&&t.z> -820)
+export function shoppers(data,q,roads,stores,street=text.street){
+  const trees=q.trees.filter(t=>t.x> -815&&t.x< -416&&t.z< -130&&t.z> -820)
   const canStand=(x,z,r)=>clearOfRoads(data,x,z,r+.269)&&
     !trees.some(t=>abs(t.z-z)<2&&(x-t.x)**2+(z-t.z)**2<(r+.594)**2)
   const height=(x,z)=>data.surface(x,z,data.land(x,z)+.279)
   const open=trades.opening,close=trades.closing
-  const street=text.street
+  const east=street!==text.street
   const service=stores.filter(s=>s.counter)
   // Some consecutive counters are on opposite sides of the carriageway.
   // Only pair those on the same pavement.
   const first=q.paths.length
   for(const side of [-1,1]){
     const suitable=service.filter(s=>{
-      if(s.corner||s.angle*side<=0)return false
+      if(s.corner||(east?Math.cos(s.angle):s.angle)*side<=0)return false
       return canStand(...position(face(s,0),s.counter.u,s.counter.d+.577),.407)
     })
     browsing(data,q,suitable,height,street,.577)
@@ -63,9 +63,10 @@ export function shoppers(data,q,roads,stores){
   for(const f of roads){
     const p=f.pts
     for(const side of [-1,1]){
-      const path=i=>[p[i]+(f.h/2+.796)*side,p[i+1]]
+      const d=(f.h/2+.796)*side
+      const path=i=>east?[p[i],p[i+1]+d]:[p[i]+d,p[i+1]]
       for(let i=2;i<p.length;i+=2){
-        walk(path(i-2),path(i),p[i+1]< -600?9.3:5.97)
+        walk(path(i-2),path(i),east?15.1:p[i+1]< -600?9.3:5.97)
       }
     }
   }

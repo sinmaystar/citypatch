@@ -38,6 +38,7 @@ function setts(u){
       vec2 uv=cell.xy/vec2(.965,.482);
       uv.x+=mod(floor(uv.y),2.)*.5;
       float tone=tileNoise(floor(uv));
+      if(cell.z<0.)tone=mix(.49,tone,.39);
       vec2 edge=abs(fract(uv)-.5);
       float gap=min(.5-edge.x,.2499-edge.y*.5)+dust*.017;
       float aa=length(fwidth(p));
@@ -47,7 +48,7 @@ function setts(u){
       float split=(1.-smoothstep(.003,width+.004,gap))*blend;
       vec3 rock=diffuseColor.rgb*mix(vec3(.613,.649,.747),vec3(1.23,1.146,1.051),tone);
       rock*=clamp(.968+grain.z*1.209+dust*.61+stain*.79,.356,1.48);
-      float kerb=1.-smoothstep(.03,.291,abs(abs(cell.x)-cell.z));
+      float kerb=1.-smoothstep(.03,.291,abs(abs(cell.x)-abs(cell.z)));
       float waterline=clamp(.075+.38*kerb+.24*stain+.2*sgWet,0.,1.);
       rock*=1.-waterline*.382;
       rock*=mix(vec3(1.),vec3(1.,.917,.843),sgWet);
@@ -56,7 +57,7 @@ function setts(u){
       diffuseColor.rgb=rock*(1.-sgWet*.38);
       float row=cell.y+floor(cell.x*.64)*.219;
       float lit=.6+.23*sin(row*.92)+.177*sin(row*2.1);
-      float side=smoothstep(.0,.89,abs(cell.x)/cell.z);
+      float side=smoothstep(.0,.89,abs(cell.x)/abs(cell.z));
       vec3 smoke=vec3(1.,.536,.235);
       totalEmissiveRadiance+=smoke*rock*sgNight*(.1+compact*lit*(.54+side*1.13));
     `).replace('#include <normal_fragment_maps>',`
@@ -85,15 +86,18 @@ export function paving(root,data,lanes,u){
     const {length,inner,outer,id}=lane
     const count=Math.ceil(length/2.8)
     const cuts=lane.cuts??Array.from({length:count+1},(_,i)=>i*length/count)
-    const grey=id==='guangji'
+    const restrained=id==='xiaopi'||id==='northCourt'
+    const grey=id==='guangji'||restrained
     const stone=grey?0x747472:id==='lane'?0x999389:id==='dapi'?0x787773:0x81776f
     // Smaller grey setts in the lane and lighter flags at shop doors.
-    const scale=grey?1.57:1
+    const scale=restrained?1.191:grey?1.57:1
     function p(t,v,lift=0){
       if(lane.apron&&v===outer)v+=lane.apron(t)
       const inset=t===0?lane.enter:t>=length-.0001?lane.exit:0
       const [x,z]=lane.at(t+v*(inset??0),v)
-      uv.push(v*scale,(t+lane.offset)*scale,inner*scale)
+      // A negative third coordinate selects the quieter colour
+      // range of the residential flagstones without a separate batch.
+      uv.push(v*scale,(t+lane.offset)*scale,(restrained?-inner:inner)*scale)
       return [x,data.land(x,z)+lane.base+lift,z]
     }
     for(let i=1;i<cuts.length;i++){
@@ -104,7 +108,7 @@ export function paving(root,data,lanes,u){
         const v=inner*side,b=v+.2*side,w=outer*side
         kit.face(0x81766c,p(t,v,y),p(a,v,h),p(a,b,h),p(t,b,y))
         if(y+h)kit.face(0x645949,p(t,v),p(a,v),p(a,v,h),p(t,v,y))
-        kit.face(grey?0x86827c:0x968674,p(t,b,y),p(a,b,h),p(a,w,h),p(t,w,y))
+        kit.face(restrained?0x7c7a74:grey?0x86827c:0x968674,p(t,b,y),p(a,b,h),p(a,w,h),p(t,w,y))
         kit.face(0x776d64,p(t,w,y),p(a,w,h),p(a,w,-.04),p(t,w,-.04))
       }
     }

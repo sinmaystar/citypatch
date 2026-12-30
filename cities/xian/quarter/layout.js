@@ -2,6 +2,8 @@ import {contains,index,key} from '../../../src/engine/survey/data.js'
 import {courtLift,mosqueLot,courts} from './courts.js'
 import {teaLot,teahouse} from './teahouse.js'
 import {face,position} from '../heritage/layout.js'
+import {northLot} from './xiaopi/courts.js'
+import {xiaoLot} from './xiaopi/layout.js'
 import {houseLot} from './guangji/rows.js'
 import {marketPlan,alleyLot} from './lanes.js'
 import {claimsWest,installWest} from './west/plan.js'
@@ -21,7 +23,7 @@ function gateway(q){
 }
 
 export function claimsQuarter(f){
-  return teaLot(f)||mosqueLot(f)||alleyLot(f)||claimsWest(f)||houseLot(f)
+  return teaLot(f)||mosqueLot(f)||alleyLot(f)||claimsWest(f)||houseLot(f)||xiaoLot(f)||northLot(f)
 }
 
 export function installQuarter(data){

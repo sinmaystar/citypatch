@@ -3,6 +3,7 @@ import {guideHand} from './pose.js'
 
 const {abs,atan2,cos,hypot,max,min,sin,sqrt}=Math
 const {smoothstep}=MathUtils
+const gain=[.407,.627]
 const child=new Vector3(),adult=new Vector3(),contact=new Vector3()
 
 function available(p,side,t){
@@ -29,8 +30,8 @@ function reach(v,state){
 function goal(p,state,side){
   const {hand,height,width}=state
   const x=contact.x-p.x,z=contact.z-p.z
-  const u=(x*cos(p.yaw)+z*sin(p.yaw))/width-.033*side
-  const w=(z*cos(p.yaw)-x*sin(p.yaw))/width+(state.child?-.038:.038)
+  const u=(x*cos(p.yaw)+z*sin(p.yaw))/width-.036*side
+  const w=(z*cos(p.yaw)-x*sin(p.yaw))/width+(state.child?-.033:.033)
   hand.side=side
   hand.target.set(u,(contact.y-p.y)/height,w)
   hand.join=true
@@ -54,15 +55,20 @@ function guide(a,b,s,r,t,rows){
   shoulder(child,a,s,side,rows)
   shoulder(adult,b,r,-side,rows)
   const distance=hypot(adult.x-child.x,adult.z-child.z)
-  // Start at the taller walker’s waist. As the gap widens, raise
-  // both hands, then divide the reach between the two arm spans.
-  contact.y=max(a.y+1.014*s.height,b.y+.825*r.height)
-  contact.y+=min(.154,.887*max(0,distance+.042-reach(child,s)-reach(adult,r)))
+  // Share a fraction of each arm swing. As one person falls behind,
+  // spend the extra reach on holding on instead of swinging forward.
+  const swing=(1-smoothstep(abs(z),.169,.387))*side*(.054*r.stride-.016*s.stride)
+  contact.y=max(a.y+.962*s.height,b.y+.818*r.height)+swing*swing*1.79
+  // Lift only far enough for both to reach. As arms approach the
+  // horizontal, each further centimetre of lift gains less reach.
+  for(const lift of gain){
+    contact.y+=min(.079,lift*max(0,distance+.037-reach(child,s)-reach(adult,r)))
+  }
   const left=reach(child,s),right=reach(adult,r)
   if(distance>left+right+(holding?.026:-.013)||min(left,right)<.121)return
-  const share=left/(left+right)
-  contact.x=child.x+(adult.x-child.x)*share+.009*(sin(a.yaw)+sin(b.yaw))
-  contact.z=child.z+(adult.z-child.z)*share-.009*(cos(a.yaw)+cos(b.yaw))
+  const share=left/(left+right),forward=.012-.5*swing
+  contact.x=child.x+(adult.x-child.x)*share+forward*(sin(a.yaw)+sin(b.yaw))
+  contact.z=child.z+(adult.z-child.z)*share-forward*(cos(a.yaw)+cos(b.yaw))
   goal(a,s,side)
   goal(b,r,-side)
 }

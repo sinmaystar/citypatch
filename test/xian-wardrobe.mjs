@@ -570,11 +570,13 @@ for(const side of [-1,1])for(const season of [0,2]){
       .multiply(new Vector3(width,height,width)).add(new Vector3(p.x,p.y,p.z))
     const elbow=new Vector3(0,-.292,0).applyMatrix4(frame.fromArray(rows,j-32))
     assert.ok(elbow.distanceTo(new Vector3().setFromMatrixPosition(frame.fromArray(rows,j)))<.001)
-    return {wrist:point(0,-.228,0),fingers:[
+    const arm=new Vector3(0,-1,0).transformDirection(frame.fromArray(rows,j-32))
+    const forearm=new Vector3(0,-1,0).transformDirection(frame.fromArray(rows,j))
+    return {elbow:arm.angleTo(forearm),palm:point(0,-.292,0),wrist:point(0,-.228,0),fingers:[
       point(.046,-.345,.035),point(.056,-.365,.008),point(.054,-.379,-.012),
       point(.045,-.371,-.037),point(.044,-.315,-.061),point(.015,-.295,0)]}
   }
-  let last
+  let last,front=Infinity,back=-Infinity
   for(let i=0;i<160;i++){
     const t=i/60
     pair[1].x=side*(.974+.86*Math.max(0,t-1.46))
@@ -591,6 +593,12 @@ for(const side of [-1,1])for(const season of [0,2]){
     const [a,b]=current
     const gap=a.wrist.distanceTo(b.wrist)
     if(t<1.4){
+      // With the pair abreast, both elbows should stay softly bent.
+      // The shared grip travels relative to them over a stride.
+      for(const hand of current)assert.ok(hand.elbow>.19&&hand.elbow<1.45,'Locked or folded arm')
+      const z=(a.palm.z+b.palm.z)*.5-pair[0].z
+      front=Math.min(front,z)
+      back=Math.max(back,z)
       assert.ok(gap>.092&&gap<.215,'Clasp missed or crossed the opposite wrist')
       assert.ok(a.fingers.some(x=>b.fingers.some(y=>x.distanceTo(y)<.048)),'Hands separated mid-stride')
     }
@@ -600,4 +608,5 @@ for(const side of [-1,1])for(const season of [0,2]){
     }
     last=current
   }
+  assert.ok(back-front>.05&&back-front<.18,'Stopped or excessive swing at the clasp')
 }

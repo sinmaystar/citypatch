@@ -23,7 +23,7 @@ function limb(i,span,side,end=span,mix=1,guide=false){
   axis.subVectors(tip,base)
   const distance=min(axis.length(),span+end)
   axis.normalize()
-  if(guide)bend.set(-.225*side,-1,.087)
+  if(guide)bend.set(-.169*side,-1,.309)
   else if(i>=8)bend.set(side*.28,-1,.43)
   else bend.set(side*.07,0,-1)
   bend.addScaledVector(axis,-axis.dot(bend)).normalize()
@@ -63,7 +63,7 @@ export function guideHand(rows,start,target,side,weight,child){
   // thumbs over the index fingers as the wrists approach.
   const face=child?side:-side
   const turn=atan2(arm.elements[10],-face*arm.elements[2])
-  arm.multiply(joint.makeRotationY(face*(turn-.86)*weight))
+  arm.multiply(joint.makeRotationY(face*(turn-.96)*weight))
   bones[i].toArray(rows,offset)
   bones[i+2].toArray(rows,offset+32)
 }
@@ -151,7 +151,7 @@ export function pose(person,state,t,rows,start){
   const speed=person.carried||bike?0:person.speed??0,step=state.step
   const phase=state.phase=cadence(state,person,elapsed,speed)
   const wave=phase*2*PI
-  const stride=step.pulse*cos(wave-.291)
+  const stride=state.stride=step.pulse*cos(wave-.291)
   const shift=step.pulse*sin(wave-.318)
   const breath=sin(t*2.37+rhythm)
   const idle=sin(t*.849+rhythm*1.72)*(1-step.pulse)

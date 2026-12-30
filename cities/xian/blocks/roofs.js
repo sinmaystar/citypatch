@@ -278,11 +278,12 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   const shed=m.style==='shed'||m.style==='cover'
   const tile=m.style==='court'||m.rise>0&&!m.plant
   const options=shed?iron:tile?tiles:deck
-  const color=roofTone(f,m.palette,options[floor(m.r*options.length)])
+  const color=m.school?.roof??roofTone(f,m.palette,options[floor(m.r*options.length)])
   if(m.rise&&!m.plant)ridge(shell,f,m,level,top,color,wall)
   else{
-    cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
-    ventilation(shell,f,m,top-m.rise,level)
+    if(m.school?.cap)m.school.cap(shell,f,m,top-m.rise)
+    else cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
+    if(!m.school)ventilation(shell,f,m,top-m.rise,level)
     if(m.plant)plant(shell,f,m,top,level,compact)
     else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
         ['lane','brick','slab'].includes(m.style)){

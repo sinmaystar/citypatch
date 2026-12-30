@@ -5,8 +5,8 @@ import {storefront} from '../cities/xian/blocks/fronts.js'
 import {Shell} from '../cities/xian/blocks/mesh.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 
-function estate(x,z,w,h,reverse){
-  const left=x-w/2,right=x+w/2,top=z-8,bottom=z+8
+function estate(x,z,w,h,reverse,depth=16){
+  const left=x-w/2,right=x+w/2,top=z-depth/2,bottom=z+depth/2
   const pts=reverse?[left,top,left,bottom,right,bottom,right,top]:[left,top,right,top,right,bottom,left,bottom]
   const f={x,z,h,left,right,top,bottom,pts,type:2,flags:4,bot:0}
   const data=Object.assign(Object.create(Survey.prototype),{
@@ -104,4 +104,26 @@ for(const [shop,other] of [['蔬菜水果','家常菜'],['修鞋配钥匙','便�
   for(const compact of [true,false])assert.deepEqual(windowPanels(shop,{close:true,compact}),panels)
   for(const id of windowPanels(other))assert.ok(!panels.has(id),shop+' and '+other+' share the same shop window')
 }
-console.log('Xi’an apartment sightlines, flat roofs and shop displays by trade')
+
+function schoolRoof(x,z,level){
+  const data=estate(x,z,58.3,18.5,false,11.1)
+  data.osmUses=['school']
+  data.zone=()=>4
+  const root=new Group()
+  drawBlocks(root,data,data,level,{compact:{value:true}})
+  const ray=new Raycaster(new Vector3(x,433,z),new Vector3(0,-1,0))
+  const {point,object,face}=ray.intersectObject(root)[0]
+  assert.equal(point.y,428.5)
+  const paint=object.geometry.attributes.coat
+  return [paint.getX(face.a),paint.getY(face.a),paint.getZ(face.a)]
+}
+
+for(const level of [2,1,0]){
+  const west=schoolRoof(5720,-6966,level)
+  assert.ok(west[1]>west[2]+25,'Expected the muted green Chanba classroom roof')
+  assert.deepEqual(schoolRoof(5837,-7112,level),west)
+  assert.notDeepEqual(schoolRoof(5793,-6966,level),west,'Keep adjoining campus buildings separate')
+  assert.notDeepEqual(schoolRoof(5720,-6984,level),west,'Keep the gaps between classroom rows')
+  assert.notDeepEqual(schoolRoof(5837,-7039,level),west,'The southeast classroom roof is grey')
+}
+console.log('Xi’an apartment sightlines, flat roofs, shop displays and Chanba classroom roofs')

@@ -1,3 +1,4 @@
+import {chanbaSchool,schoolWall} from './chanba-school.js'
 import {clad,facadeTone} from './cladding.js'
 import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
@@ -165,6 +166,7 @@ function upper(shell,edge,m,levels,col,trim,skin,detail){
 function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   const {w,x,z}=edge,{bottom,base,first,top,count}=levels
   const {level,close}=detail
+  if(m.school)return schoolWall(shell,edge,levels,detail,m.school)
   if(m.cabin)return cabin(shell,edge,levels,detail)
   const skin=facade(m,edge)
   const {wall,bays}=skin
@@ -236,6 +238,7 @@ export function drawBlocks(root,data,tile,level,uniforms){
       const street=data.road(f.x,f.z,21)
       m.cabin=street&&street.f.type<=18&&street.d<street.f.h*.5+7.35
     }
+    if(m.style==='campus')m.school=chanbaSchool(f,m)
     const floorY=data.base(f)
     const base=floorY+f.bot
     const top=floorY+f.h-(m.plant?0:m.rise)

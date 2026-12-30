@@ -1,3 +1,4 @@
+import {houseRoof} from './roof-plan.js'
 import {lodging} from './dwelling.js'
 import {tenancy} from './tenancies.js'
 import {eaves,lane} from './plan.js'
@@ -19,6 +20,7 @@ function terrace(area,face,start,front,depth,parcels,street=false){
     area.plot(s,w,d)
     if(use==='lodging')lodging(area,s)
     else if(!tenancy(area,s))area.block(s,0,0,w,d,s.h+.36)
+    if(!s.flat)houseRoof(area,s)
     const before=depthAt(i-1),after=depthAt(i+1)
     s.neighbours=[0,leftToRight?before:after,0,leftToRight?after:before]
     if(previous){

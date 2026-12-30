@@ -1,14 +1,14 @@
 import {p} from './palette.js'
 import {contact} from './contact.js'
 
-export function solar(g,x,y,z,wide=true){
+export function solar(g,x,y,z,wide=true,ground=p.floor){
   const a=wide?1:.617,n=wide?15:9
   const header=z-.589,base=z+.718
   g.rod([x-a-.08,y+1.383,header],[x+a+.08,y+1.383,header],.23,p.chrome,10)
   g.box(x,y+.114,base,a*2+.043,.146,.137,p.steel)
   for(const dir of [-1,1]){
     const u=x+dir*(a-.066)
-    if(g.level>=2)for(const v of [header,base])contact(g,p.floor,u,v,.062,.063,y,.109)
+    if(g.level>=2&&ground)for(const v of [header,base])contact(g,ground,u,v,.062,.063,y,.109)
     g.box(u,y,header,.062,1.379,.063,p.frame)
     g.box(u,y,base,.062,.226,.063,p.frame)
     g.rod([u,y+1.36,header],[u,y+.119,base],.051,p.lead,5,.051,false)
@@ -50,7 +50,7 @@ export function rack(g,x,y,z,w,seed,ground=p.floor){
   const a=w/2
   for(const side of [-1,1]){
     const u=x+side*a
-    if(g.level>=2)contact(g,ground,u,z,.231,1.038,y,.112)
+    if(g.level>=2&&ground)contact(g,ground,u,z,.231,1.038,y,.112)
     g.box(u,y,z,.231,.109,1.038,p.stone)
     for(const dir of [-1,1]){
       g.rod([u,y+.079,z+dir*.415],[u,y+1.619,z-.026],.023,p.frame,5,.023,false)

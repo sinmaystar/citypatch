@@ -49,6 +49,17 @@ for(const [u,v,wall] of [
   assert.ok(data.inside(a,b)&&data.ground(a,b)>data.surface(a,b)+11,'wall '+[wall,v])
 }
 
+// The stair rooms and collectors stand on top of each surveyed roof.
+for(const [u,v,base,rise] of [
+  [-6.70,-197.31,16.30,2.264],[-70.08,-174.02,16.30,1.616],
+  [14.98,-54.91,19.35,2.436]
+]){
+  const [x,z]=local(u,v)
+  const top=data.ground(x,z),roof=data.ground(x,z,top-.12)
+  assert.ok(Math.abs(top-roof-rise)<.012&&Math.abs(roof-data.land(x,z)-base)<.52,
+    JSON.stringify({x,z,roof,top}))
+}
+
 // These are the road centre lines through the neighbourhood. Both must
 // remain passable even where a source footprint reached into the asphalt.
 walk([[-3525.375,3855.75],[-3519.625,3957.75],[-3508.75,4119.375],

@@ -1,6 +1,7 @@
 import {paint} from '../heritage/finishes.js'
 
 export const p={
+  absorber:paint(0x29435b,.156,28,.682),
   oldWall:paint(0x97624c,.197,26,.113),
   sage:paint(0x727f44,.17,1),bud:paint(0x909644,.16,1),
   leaf:paint(0x436245,.19,1),water:paint(0x475754,.18,5,.664),
@@ -41,6 +42,6 @@ export function cladding(seed,layer=3){
 // Camera-independent roof colours from local survey profiles. The common
 // blue sheet and slate grey dominate the 50 blocks with a roof sample.
 const roofs={1:0x525657,2:0x656769,3:0x77797a,9:0x6c737b,10:0x8b96a0,12:0x596f81,13:0x5085a8,14:0x699db2}
-export function sheeting(sample,seed){
-  return paint(roofs[sample]??roofs[[9,10,12,13][seed%4]],.158,6,.27)
+export function sheeting(sample,seed,layer=6){
+  return paint(roofs[sample]??roofs[[9,10,12,13][seed%4]],.158,layer,.27)
 }

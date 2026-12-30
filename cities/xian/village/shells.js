@@ -1,3 +1,4 @@
+import {fixtures,rooftop} from './roofs.js'
 import {staircase} from './staircase.js'
 import {shop} from './shops.js'
 import {ceiling} from './tenancies.js'
@@ -12,12 +13,14 @@ const floor=(y)=>y<shopHeight?y/shopHeight:1+(y-shopHeight)/dwellingHeight
 
 export function block(batch,s){
   const g=batch.facade(s),{pts,starts,tris}=s
-  const roof=sheeting(s.roof,s.id)
+  const roof=sheeting(s.roof,s.id,27)
+  const {c,b,l,t,w,d}=s.grid
+  const uv=([x,,z])=>[(x*c+z*b-l)/w+s.id%59,(z*c-x*b-t)/d+s.id%79]
   const wall=cladding(s.id,g.level<0?1:7)
   const vertex=i=>[pts[2*i]-s.x,s.h+.34,pts[2*i+1]-s.z]
   for(let i=0;i<tris.length;i+=3){
-    const a=vertex(tris[i])
-    g.quad(roof,a,vertex(tris[i+1]),vertex(tris[i+2]),a)
+    const a=vertex(tris[i]),b=vertex(tris[i+1]),c=vertex(tris[i+2])
+    g.quad(roof,a,b,c,a,[...uv(a),...uv(b),...uv(c),...uv(a)])
   }
   for(let j=1;j<starts.length;j++)for(let i=starts[j-1];i<starts[j];i++){
     const k=i+1===starts[j]?starts[j-1]:i+1
@@ -32,6 +35,7 @@ export function block(batch,s){
     side(-1.36,s.h,wall,[phase,floor(-1.36),phase+bays,s.n])
     side(s.h,s.h+.34,p.cement)
   }
+  fixtures(batch,s)
 }
 
 export function house(batch,s){
@@ -39,9 +43,8 @@ export function house(batch,s){
   if(s.shop&&g.level>=0)shop(batch,s.shop)
   feeder(g,s)
   if(s.trade&&g.level>=0)storefront(g,s)
-  const roof=sheeting(s.street?12:13,s.seed)
   if(s.flat)staircase(batch,s.flat)
-  else g.floor(-a,-b,a,b,s.h+.36,roof)
+  else rooftop(g,s)
   for(let i=0;i<4;i++){
     if(s.flat&&i===0)continue
     const f=batch.facade(s,i)

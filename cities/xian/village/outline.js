@@ -1,5 +1,6 @@
 import earcut from 'three/src/extras/lib/earcut.js'
 import wells from './wells.json' with {type:'json'}
+import {blockRoofs} from './roof-plan.js'
 import {eaves} from './plan.js'
 
 // Keep the inner rings out of both the opaque roof and the collision
@@ -25,4 +26,5 @@ export function outline(area,f,id,x,z,n,edge){
       area.data.obstacle([pts[a],pts[a+1],pts[b],pts[b+1],pts[c],pts[c+1]],s.y,h+.34)
     }
   }
+  blockRoofs(area,s)
 }

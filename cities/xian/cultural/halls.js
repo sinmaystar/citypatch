@@ -1,4 +1,4 @@
-import {upperRoom} from './academy.js'
+import {upperRoom,academyWindow} from './academy.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {plaque,layers as L,columnText} from './prints.js'
@@ -26,8 +26,9 @@ function front(g,s,i,modern){
   const gap=door?s.gap:0
   const gate=style==='gate'
   const top=modern?4.67:min(2.88,h-.81)
-  const col=modern?M.stone:s.tao?M.cedar:M.beam
-  const tint=modern?M.glass:s.tao?M.ochre:M.wall
+  const faculty=style==='faculty'
+  const col=faculty?M.slab:modern?M.stone:s.tao?M.cedar:M.beam
+  const tint=faculty?M.stone:modern?M.glass:s.tao?M.ochre:M.wall
   const wainscot=gate?.51:.74
   for(const a of sides){
     const width=w-gap
@@ -42,10 +43,10 @@ function front(g,s,i,modern){
     }else{
       const n=max(1,round(width/(modern?2.51:1.19)))
       if(!modern){
-        g.wall(left,bottom,right,top,z+.119,s.rail?veranda:lattice,[0,0,n,1],shade)
+        g.wall(left,bottom,right,top,z+.119,faculty?academyWindow:s.rail?veranda:lattice,[0,0,n,1],shade)
         g.wall(right,bottom,left,top,z-.119,lattice,[0,0,n,1])
-        g.box(x,bottom-.041,z,right-left,.113,.31,M.beam)
-        g.box(x,top,z,right-left,.135,.31,M.beam)
+        g.box(x,bottom-.041,z,right-left,.113,.31,faculty?M.slab:M.beam)
+        g.box(x,top,z,right-left,.135,.31,faculty?M.slab:M.beam)
       }
       if(g.level>0)for(let j=0;j<n;j++){
         const u=left+(right-left)*(j+.5)/n
@@ -64,7 +65,7 @@ function front(g,s,i,modern){
   if(door)g.box(0,top,z,gap*2+.03,h-top,.24,col)
   if(g.level>=0&&!modern){
     g.box(0,top,z,2*w,.22,.39,M.deep)
-    g.wall(-w,top+.06,w,top+.25,z+.21,M.polychrome,[0,0,max(2,round(w*.69)),1])
+    g.wall(-w,top+.06,w,top+.25,z+.21,faculty?M.slab:M.polychrome,[0,0,max(2,round(w*.69)),1])
   }
 }
 
@@ -197,7 +198,7 @@ export function hall(batch,s){
         else baluster(f,x,col,h-.39,.158,style==='faculty'?M.limestone:gate||s.tao?M.cedar:open?M.beam:M.vermilion)
       }
       if(!modern){
-        f.wall(-w,h-.564,w,h-.271,d+.06,gate||chamber?M.polychrome:M.wood,[0,0,max(2,round(w*.64)),1])
+        f.wall(-w,h-.564,w,h-.271,d+.06,style==='faculty'?M.slab:gate||chamber?M.polychrome:M.wood,[0,0,max(2,round(w*.64)),1])
         if(level===2&&sign)for(const x of row)dougong(f,x,h-.55,col+.085,.815,gate||chamber)
         if(level>0&&gate)for(const a of sides)lantern(f,a*min(3.05,w-.69),2.918,col+.5,.273)
       }

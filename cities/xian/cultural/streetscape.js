@@ -25,6 +25,19 @@ export function paving(batch,s,data){
     }
   }
   strip(-d,d,pattern==='brick'?M.courtyard:M.walk,pattern==='brick'?2.42:3.06)
+  if(pattern==='verge'&&g.level>=1){
+    const x=w*s.inward
+    for(let j=0;j<11;j++){
+      const a=d*(2*j/11-1),b=d*(2*(j+1)/11-1)
+      g.quad(M.stone,at(x,a,-.112),at(x,b,-.112),at(x,b,.006),at(x,a,.006))
+      g.quad(M.pale,at(x,a,.006),at(x,b,.006),at(.955*x,b,.009),at(.955*x,a,.009))
+    }
+    for(let i=-1;i<=1;i++)for(let j=0;j<3;j++){
+      const u=i*1.712,z=d-.641-j*1.712
+      g.quad(M.vermilion,at(u-.144,z+.144,.009),at(u+.144,z+.144,.009),
+        at(u+.144,z-.144,.009),at(u-.144,z-.144,.009),[0,0,1,1],[.71,.72,.71,.69])
+    }
+  }
   if(pattern==='lane'&&g.level>=1)for(const a of sides){
     const z=a*3.28
     strip(z-.246,z+.246,M.dark,2.27,.013,1.81)

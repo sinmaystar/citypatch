@@ -52,6 +52,7 @@ export function installCultural(data){
     const lane=pattern==='lane'?face(s,0):null
     index(floors,{pts,left:Math.min(...xs),right:Math.max(...xs),
       top:Math.min(...zs),bottom:Math.max(...zs),lift,lane},0)
+    return s
   }
   function surface(x,z,upTo,y){
     if(x< -388||x>570||z<385||z>826)return y

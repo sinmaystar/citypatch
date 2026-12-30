@@ -169,3 +169,14 @@ const apron=visible(418,792,2)
 assert.ok(apron(438.92,792.8,1.63,[1,0,0],2.12).length,'closed red doors')
 assert.equal(apron(406.91,792.43,1.63,[1,0,0],32).length,0,'market approach')
 assert.ok(gallery(405.06,564.73,1.09,[0,0,-1],1.23).length,'sculpture post')
+
+walk('academy gate',[[173.49,716],[173.49,711.29],[173.28,696.61],[173.1,686]])
+walk('academy verge',[[172.79,712.7],[175.47,712.7],[175.47,707.46],[172.79,706.14],[171.87,706.14],[171.87,665.5]])
+for(const [x,z] of [[178.162,708.624],[168.069,705.954],[174.737,695.959],[174.71,711.616]]){
+  assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing forecourt obstacle '+[x,z])
+}
+const college=visible(172.79,716,2)
+assert.equal(college(172.79,716,1.62,[0,0,-1],31).length,0,'college axis')
+assert.ok(college(172.79,716,5.27,[0,0,-1],19.73).length,'academy inscription')
+assert.ok(college(178.162,711.1,2.24,[0,0,-1],2.17).length,'lion')
+assert.ok(college(175.17,658.09,1.6,[0,-1,0],.882).length,'writing desk')

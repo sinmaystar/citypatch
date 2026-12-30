@@ -67,7 +67,7 @@ export function contacts(root,data,sites){
       case 'pavilion':
         for(const [x,z] of s.posts)patch(x,z,.551,.562,.368,y)
         break
-      case 'lamp':case 'sign':case 'bollard':
+      case 'lamp':case 'sign':case 'bollard':case 'pot':case 'noParking':
         patch(0,0,.416,.433)
         break
       case 'sealBooth':case 'curbstone':case 'bins':case 'cone':

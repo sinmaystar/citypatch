@@ -7,6 +7,45 @@ import {carvingRings} from './stone.js'
 
 const {PI,sin,cos}=Math
 
+const bookcloth=paint(0x293143,.29,L.grain,.06)
+
+function openBook(g,x,h,lesson){
+  const leaf=paint(0xffffff,.613,L.lesson+lesson%4,.061)
+  g.box(x,h,.014,.559,.018,.457,bookcloth)
+  g.box(x,h+.016,.014,.542,.016,.442,M.vellum)
+  const spine=[.003,.019,.031,.018,.006]
+  for(const a of sides)for(let j=0;j<4;j++){
+    const page=(n,z)=>[x+.067*a*n,h+.032+spine[n],z]
+    const left=.5+a*j*.125,right=left+a*.125
+    g.quad(leaf,page(j,.235),page(j+1,.235),page(j+1,-.207),page(j,-.207),
+      [left,0,right,1],[.694+spine[j]*9,.694+spine[j+1]*9,.855,.889])
+    for(const z of [-.207,.235]){
+      const q=page(j,z),r=page(j+1,z)
+      g.quad(M.vellum,[q[0],h+.03,z],[r[0],h+.03,z],r,q)
+    }
+  }
+}
+
+function boundBook(g,x,h,n){
+  for(let j=0;j<n;j++){
+    const y=h+.031*j
+    g.box(x,y,0,.24,.03,.341,bookcloth)
+    g.box(x-.003,y+.004,.004,.242,.02,.339,M.vellum)
+  }
+  const y=h+.031*n
+  for(let i=0;i<4;i++)g.box(x+.104,y,-.12+.078*i,.036,.004,.008,M.vellum)
+  g.box(x-.078,y,-.067,.037,.004,.143,M.vellum)
+  for(let i=0;i<6;i++)g.box(x-.078,y+.004,-.119+i*.018,.019,.003,.008,M.ink)
+}
+
+function brush(g,x,h,tilt){
+  const z=.299
+  for(const a of sides)g.rod([x+.083*a,h,z],[x+.091*a,h+.043,z],.024,M.patina,5,.009,false)
+  g.rod([x-.181,h+.041,z-tilt],[x+.138,h+.041,z+tilt],.011,M.pine,6,.014)
+  g.rod([x+.138,h+.041,z+tilt],[x+.172,h+.041,z+tilt],.014,M.carbon,6)
+  g.rod([x+.171,h+.041,z+tilt],[x+.23,h+.036,z+tilt],.017,M.ink,6,.001,false)
+}
+
 function desk(g,s){
   const {w,d,h}=s
   g.box(0,h-.131,0,2*w,.123,2*d,M.beam)
@@ -18,20 +57,30 @@ function desk(g,s){
     g.box(0,h-.249,a*(d-.077),2*w-.113,.143,.056,M.beam)
   }
   if(g.level<2)return
+  const j=s.lesson??3
   for(const a of sides){
-    const x=a*w*.378
-    g.box(x,h+.002,.012,.51,.028,.543,M.vellum)
-    g.floor(x-.239,-.241,x+.239,.267,h+.032,paint(0xe5dabc,.89,L.ink+(w>1.1?2:0)))
-    g.box(x+.074,h+.043,-.186,.464,.024,.047,M.bronze)
-    g.rod([x-.21,h+.041,.295],[x+.16,h+.041,.304],.014,M.pine,6,.014,false)
-    g.rod([x+.16,h+.041,.304],[x+.216,h+.037,.304],.021,M.ink,6,.001,false)
+    const x=a*w*.371
+    for(const b of sides)g.beam(a*(w-.314),h-.235,a*(w-.156),h-.378,b*(d-.114),.055,.071,M.deep)
+    if((a>0)!==Boolean(j%2)){
+      openBook(g,x,h,j)
+    }else{
+      g.box(x,h,.012,.503,.019,.531,M.vellum)
+      if(j%3!==2)g.floor(x-.237,-.237,x+.237,.257,h+.023,paint(0xeadebf,.642,L.ink+j%4))
+      else g.box(x-.149,h+.019,.187,.063,.031,.052,M.cedar)
+      g.box(x+.027,h+.024,-.186,.371,.024,.038,j%3?M.bronze:M.steel)
+      g.rod([x-.236,h+.034,-.231],[x-.236,h+.034,.255],.026,M.vellum,8)
+    }
+    brush(g,x,s.h,.028*sin(j*2.6+a))
   }
-  g.box(w-.22,h+.006,.184,.211,.037,.162,M.ink)
-  band(g,.013,-.153,h,[.081,.138,.083,.017,.086],M.brown)
+  boundBook(g,-w+.183,h,1+j%3)
+  g.box(w-.18,h,.184,.211,.037,.162,M.slab)
+  g.rod([w-.18,h+.033,.184],[w-.18,h+.043,.184],.067,M.ink,10)
+  const offset=.027*cos(j*.711)
+  band(g,offset,-.153,h,[.066,.138,.07,.016,.079],j%3?M.brown:M.patina)
   for(let i=-2;i<=2;i++){
-    const top=h+.31+sin(i)*.073
-    g.rod([i*.024,h+.073,-.153],[i*.054,top,-.123],.011,M.pine,5,.009,false)
-    g.rod([i*.054,top,-.123],[i*.064,top+.066,-.108],.017,M.ink,5,.002,false)
+    const top=h+.31+sin(i+j)*.059
+    g.rod([offset+i*.022,h+.073,-.153],[offset+i*.052,top,-.123],.011,M.pine,5,.009,false)
+    g.rod([offset+i*.052,top,-.123],[offset+i*.064,top+.066,-.108],.017,M.ink,5,.002,false)
   }
 }
 

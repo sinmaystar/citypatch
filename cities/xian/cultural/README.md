@@ -12,6 +12,14 @@ The same guide labels [the morning market](https://github.com/RZY631/Xi-an-Trave
 
 The game schedules counter staff at some craft shops between 08:30 and 20:30 and stall staff between 08:30 and 19:00. The [noodle stand](../plugins/street-food.json) has a separate schedule of 08:00 to 21:00. Its standing point is X 41, Z 716.8. These times govern game activity only. They do not establish current business hours.
 
+## Guanzhong Academy
+
+The survey places [the entrance](https://www.openstreetmap.org/node/11746977329) at X 173.49, Z 711.29. The southern edge of [the mapped footway](https://www.openstreetmap.org/way/1264365553) is 4.10 metres wide. The game centres the stone arch and paved approach on X 172.79 to line up with the lecture hall. Enter at the survey point or walk north along the centre of the game path.
+
+A [Shuyuanmen travel account](https://github.com/hidienet/Hugo/blob/393c0c0c109559c1576ffabfe1be9af2e17e67cf/content/xian4c.md) dated 24 July 2014 includes [a view into the forecourt](https://github.com/hidienet/Hugo/blob/393c0c0c109559c1576ffabfe1be9af2e17e67cf/static/images/xian4c3.jpg). Compare it at midday from X 172.93, Z 716.03 facing north. The relative sizes of the outer piers, lions and bollards inform the gate height and paving width. The stone screen on the left, standing figure on the right, green window lattice, brass rafter ends and red inlays come from this view. Their dimensions, inscriptions and surface finishes are estimates. The author found the entrance closed. The image has no confirmed capture date. The game folds the barrier to the sides and sends walkers through between 08:00 and 19:00. It leaves a route open at all hours.
+
+At X 172.65, Z 658.95, look east across the writing desks. The open books use excerpts of classical texts. The [letter reproduced in 少墟集](https://github.com/kanripo/KR4e0226/blob/38e9a79e5ee2e121f51418ec3e07b9f4e8b6b3bf/KR4e0226_015.txt#L620-L625) describes the text on a 允執堂 screen. The game normalises some characters. The letter gives no current room plan. The furnishings, interior signs, books and garden paths are illustrative.
+
 ## Xiangzimiao Street and Defu Lane
 
 The road survey shows [the bend in 湘子庙街](https://www.openstreetmap.org/way/277672353) and [the temple footprint](https://www.openstreetmap.org/way/258742297). The [same guide](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/food-1.html) associates a [photograph of two takeaway coffees](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/drink12.jpg) with 湘子庙街 25 号. The tapered paper cups and foam shapes inform the model's café counters. The photograph does not establish the shopfront or the current occupant of that address.

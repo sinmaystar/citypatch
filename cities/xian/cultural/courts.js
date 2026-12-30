@@ -82,32 +82,40 @@ function forecourt(q,x){
   const arch=q.site('arch',x,696.61,5.92,.569)
   arch.gate='academy'
   arch.posts=[-5.411,-2.491,2.491,5.411]
-  for(const u of arch.posts)q.solid(arch,u,0,.276,.387,Math.abs(u)<4?6.37:5.08)
-  q.solid(arch,0,0,2.491,.315,5.371,3.915)
+  for(const u of arch.posts)q.solid(arch,u,0,.314,.424,Math.abs(u)<4?8.463:7.143)
+  q.solid(arch,0,0,2.491,.315,6.519,4.674)
+  q.paving(x,705.56,2.187,7.943,0,'stone',.157)
+  q.site('manhole',x-.896,712.54,.406,.406,0,.163)
   for(const a of sides){
-    q.solid(arch,a*3.951,0,1.46,.297,4.361,3.145)
+    q.solid(arch,a*3.951,0,1.46,.297,5.162,4.037)
+    q.solid(arch,a*1.947,-.651,.339,.271,1.276)
+    q.paving(x+a*4.857,705.035,2.67,7.298,0,'verge',.223).inward=-a
     const side=hall(q,x+a*10.27,699.914,7.142,3.164,null,'faculty',a*PI/2,7.16)
     hall(q,x+a*10.77,710.248,3.23,3.114,null,'faculty',0,7.26)
     for(let j=0;j<3;j++){
       const screen=marker(q,side,'tablet',(j-1)*4.74,-1.66,.81,.259,2.37)
       screen.verse=5+j
     }
-    const lion=q.site('lion',x+a*4.617,708.08,.628,.711)
-    lion.side=a
-    q.solid(lion,0,0,.628,.711,2.56)
-    for(const z of [698.241,704.193]){
+    const lion=q.site('lion',x+a*5.372,708.624,.628,.711,0,.223)
+    q.solid(lion,0,0,.628,.711,2.639)
+    for(const z of [698.876,703.743]){
       grove(q,x+a*5.19,z,3.19,'scholar',.86)
     }
-    for(let i=0;i<5;i++)q.tree(x+4.41*a,699.56+i*1.192,.819,'shrub',.17)
-    for(let j=0;j<3;j++){
-      const bollard=q.site('bollard',x+(1.92+j*1.42)*a,711.616,.063,.063)
-      q.solid(bollard,0,0,.069,.069,.724)
+    for(let i=0;i<6;i++)q.tree(x+(4.349+.113*sin(3*i))*a,699.56+i*1.136,.93,'shrub',.235)
+    for(const [u,z,lift] of [[1.92,711.616,.157],[3.68,710.824,.223],[4.691,709.713,.223]]){
+      const bollard=q.site('bollard',x+u*a,z,.063,.063,0,lift)
+      q.solid(bollard,0,0,.092,.092,.724)
     }
+    const pot=q.site('pot',x+4.796*a,710.675,.284,.284,0,.223)
+    q.solid(pot,0,0,pot.w,pot.d,.437)
+    q.tree(pot.x,pot.z,a<0?1.91:.622,a<0?'scholar':'shrub',.508)
   }
-  const founder=q.site('founder',x+3.957,702.062,.462,.629,-.408)
-  q.solid(founder,0,0,.47,.656,2.681)
-  const board=q.site('marker',x-4.371,702.179,1.266,.218,.224)
-  q.solid(board,0,0,1.266,.23,1.564)
+  const founder=q.site('founder',x+4.817,705.939,.462,.629,-.203,.223)
+  q.solid(founder,0,0,.47,.656,2.891)
+  const board=q.site('marker',x-4.721,705.954,1.266,.274,.062,.223)
+  q.solid(board,0,0,1.291,.271,2.762)
+  const sign=q.site('noParking',x-4.259,713.479,.217,.178,-.149,.193)
+  q.solid(sign,0,0,sign.w,sign.d,.713)
 }
 
 function academy(q){
@@ -119,7 +127,8 @@ function academy(q){
   marker(q,lecture,'desk',0,-2.37,1.48,.42,.89)
   for(const a of sides){
     for(const k of [0,1,2])for(const v of [-.35,1.83]){
-      marker(q,lecture,'desk',a*(2.38+k*2.65),v,1.02,.43,.79)
+      const desk=marker(q,lecture,'desk',a*(2.38+k*2.65),v,1.02,.43,.79)
+      desk.lesson=k+(a>0?3:0)+(v>0?6:0)
     }
     hall(q,x+a*11.6,675.09,10.35,2.5,null,'cloister',a*PI/2,3.87)
     hall(q,x+a*11.62,633.18,14.5,2.31,null,'cloister',a*PI/2,3.81)

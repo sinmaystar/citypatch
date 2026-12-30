@@ -26,7 +26,11 @@ layers.foliage=layers.upper+5
 layers.market=layers.upper+6
 layers.granite=layers.upper+7
 layers.veranda=layers.upper+8
-const total=layers.veranda+1
+layers.academy=layers.veranda+1
+layers.balcony=layers.academy+1
+layers.parking=layers.balcony+1
+layers.lesson=layers.parking+1
+const total=layers.lesson+4
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -598,6 +602,61 @@ export function prints(){
   for(const y of [0,79,177,256])rect('#2c3128',0,y-3,256,7)
   for(const x of [14,111,142,239])frame('#354733',3,x-6,11,15,41)
   store(layers.veranda,16)
+  rect('#68736b')
+  for(let i=0;i<281;i++)oval(i%4?'#19302934':'#b2cdb247',rand()*256,rand()*256,rand()*29,rand()*14,rand()*PI)
+  const lintel='#302b24'
+  for(let i=0;i<2;i++){
+    const x=128*i
+    frame(lintel,9,x+4,4,120,248)
+    for(let j=0;j<2;j++){
+      const y=12+j*187
+      frame(lintel,4,x+9,y,109,43)
+      for(let k=0;k<3;k++)frame(lintel,4,x+16+k*35,y+8,24,27)
+    }
+    for(let j=0;j<3;j++)frame(lintel,5,x+11+j*36,59,33,136)
+    rect('#dce7cb76',x+127,4,1,248)
+    rect('#ffefc45d',x+3,55,117,2)
+  }
+  store(layers.academy,17)
+  for(let i=0;i<4;i++){
+    const x=64*i+32
+    rect('#463c2e',x-9,26,18,208)
+    line('#705e43',8,x-3,30,x-3,219)
+    for(const j of [-1,1]){
+      rect('#615744',x-17,125+j*67,34,16)
+      oval('#4e4739',x,136+j*45,21,23)
+      oval('#8a7150',x,132+j*45,14,18)
+      oval('#483e30',x,133+j*45,7)
+    }
+  }
+  for(const y of [0,212]){
+    rect('#483e30',0,y,256,44)
+    rect('#705f49',0,y+12,256,12)
+    rect('#998469',0,y+9,256,3)
+  }
+  store(layers.balcony,29)
+  rect('#eabc1c')
+  oval('#d4341d',128,115,81)
+  oval('#f7e9ba',128,115,67)
+  letters('P','#181512',95,64,66,94,true)
+  line('#d4341d',14,73,58,181,171)
+  store(layers.parking,12)
+  for(const [j,index] of [0,1,8,11].entries()){
+    const [title,str]=text.verses[index]
+    rect('#f7eac7')
+    for(const x of [0,128]){
+      frame('#997e5c',1.3,x+7,11,114,226)
+      for(let i=0;i<4;i++)line('#997e5c77',.83,x+29.8+i*22.8,12,x+29.8+i*22.8,236)
+    }
+    vertical(title,ink,228,17,18,title.length*21)
+    for(let i=1;i<10;i++){
+      const x=(i<5?228:100)-(i%5)*22.8
+      const col=str.slice((i-1)*10,i*10)
+      if(col.length)vertical(col,ink,x,19,18.4,col.length*21)
+    }
+    chop(11,213,22)
+    store(layers.lesson+j,13)
+  }
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

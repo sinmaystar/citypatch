@@ -81,6 +81,7 @@ for(let i=0;i<8;i++){
 }
 thereAndBack(lobby,stairs,458.14)
 thereAndBack(447.97,[[62,3967],[62,4001]],447.97)
+thereAndBack(408.5,[[33,3992],[38.6,3992],[38.6,3972],[61.7,3972],[61.7,3992],[33,3992]],408.5)
 thereAndBack(lobby,[[32,4001],[36.5,4001],[36.5,4026]],lobby)
 const gate=data.metro.gates.find(g=>g.name==='小寨'&&g.ref==='D')
 close(gate.y,417.368)
@@ -161,6 +162,24 @@ for(const y of [lobby,(lobby+443.09)/2,443.09]){
 }
 close(heightAt(root,53,442,3993),408.5)
 close(heightAt(far.root,-16,520,4005),485.34)
+
+// A sideways view under the seventh-floor bridge has both a support
+// and an open bay. The deck directly above the gap still carries people.
+function across(z){
+ const ray=new Raycaster(new Vector3(59.3,447.5,z),new Vector3(1,0,0),0,5.4)
+ return ray.intersectObjects(root.children).find(hit=>!hit.object.material.transparent)
+}
+assert.ok(across(3986))
+assert.ok(!across(3986.23))
+close(heightAt(root,62,449,3986.23),447.97,.01)
+
+// Through the glass, then under the neighbouring roof mullion.
+function roofAt(x){
+ const ray=new Raycaster(new Vector3(x,455,3980.84),new Vector3(0,1,0),0,4)
+ return ray.intersectObjects(root.children)[0]
+}
+assert.ok(roofAt(45.4).object.material.transparent)
+assert.ok(!roofAt(44.67).object.material.transparent)
 // The display mesh may omit sales floors hidden by solid slabs. A shop
 // window, a view across the court and the top of the straight escalator
 // must hit the same surfaces before and after that optimization.

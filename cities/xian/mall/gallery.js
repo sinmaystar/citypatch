@@ -2,23 +2,47 @@ import {frame} from '../zhonglou/architecture.js'
 import {paint} from '../heritage/finishes.js'
 import {write,directory} from './art.js'
 import {concourse} from './concourse.js'
-import {M} from './material.js'
+import {M,room,light} from './material.js'
 import words from './inscriptions.json' with {type:'json'}
 
-const {abs,PI,ceil,round}=Math
+const {abs,PI,ceil,round,sin,cos}=Math
+const enamel=room(0xecebea,.07)
+const rubber=room(0x1d1720,.13)
+const go=light(0x57ed87,2.15)
 
 function balustrade(batch,clear,f){
  const {x,z,y,span,angle}=f
  const m=frame(batch,x,y,z,angle),g=frame(clear,x,y,z,angle)
  const l=span/2
- m.box(0,-.025,0,span,.105,.133,M.steel)
- m.box(0,1.123,0,span,.064,.091,M.champagne)
- g.wall(-l,.058,l,1.133,0,M.glass)
+ m.box(0,-.025,0,span,.137,.133,M.steel)
+ m.box(0,1.123,0,span,.054,.091,M.steel)
  const n=ceil(span/2.17)
+ g.wall(-l,.073,l,1.133,0,M.glass,[0,0,n,1])
  for(let j=0;j<=n;j++){
   const u=span*(j/n-.5)
   m.wall(u-.017,.033,u+.017,1.134,.016,M.steel)
   if(j<n)for(const h of [.17,.893])m.wall(u-.045,h,u+.045,h+.075,.028,M.champagne)
+ }
+}
+
+function newel(m,g,x,y,z,dir,enter){
+ const point=t=>[x+dir*.242*sin(t),y+.662+.456*cos(t),z]
+ const centre=[x,y+.662,z]
+ for(let j=0;j<6;j++){
+  const a=point(j*PI/6),b=point((j+1)*PI/6)
+  g.quad(M.glass,a,b,centre,centre)
+  m.rod(a,b,.049,rubber,5,.049,false)
+ }
+ const front=x+dir*.106
+ m.box(x+dir*.073,y+.056,z,.062,.142,.143,M.dark)
+ const pointAt=(u,v)=>[front+dir*.003,y+.127+v,z+u]
+ if(enter){
+  for(const s of [-1,1]){
+   m.quad(go,pointAt(.046*s,-.034),pointAt(0,.012),pointAt(0,.049),pointAt(.046*s,.003))
+  }
+ }else{
+  m.rod([x+dir*.098,y+.127,z],[front,y+.127,z],.055,M.rose,8)
+  m.quad(M.white,pointAt(-.04,-.009),pointAt(.04,-.009),pointAt(.04,.009),pointAt(-.04,.009))
  }
 }
 
@@ -46,27 +70,33 @@ function escalator(m,g,f){
   const edge=rise>0?x:x+dx-.028
   m.floor(edge,back,edge+.028,front,y+.004,toe,bounds)
  }
- const fascia=stairs?M.column:M.ivory
+ const fascia=stairs?M.column:enamel
+ const sill=stairs?.22:.384
  for(const [x,u,y,v] of [[l,start,a,a],[start,end,a,b],[end,r,b,b]]){
   const low=y-.56,high=v-.56
-  m.beam(x,low,u,high,z,.35,w-.22,M.steel)
+  m.beam(x,low,u,high,z,.35,w-.22,stairs?M.steel:M.mirror)
   if(y===v)m.beam(x,y-.226,u,v-.226,z,.226,w-.239,M.tread)
   for(const s of [-1,1]){
    const offset=z+s*(k-.072)
-   m.beam(x,low,u,high,offset,.776,.155,fascia)
-   m.beam(x,y+.16,u,v+.16,offset,.051,.181,M.champagne)
-   if(!stairs)m.beam(x,y+.226,u,v+.226,offset,.026,.132,M.cool)
-   g.quad(M.glass,[x,y+.22,offset],[u,v+.22,offset],[u,v+1.1,offset],[x,y+1.1,offset])
-   m.beam(x,y+1.093,u,v+1.093,offset,.058,.105,M.edge)
-   m.beam(x,y+.982,u,v+.982,offset,.038,.082,M.champagne)
-   if(!stairs){
-    for(const d of [.46,.83])m.beam(x,low-.013,u,high-.013,z+k*d*s,.027,.041,M.white)
+   m.beam(x,low,u,high,offset,.56+sill,.155,fascia)
+   m.beam(x,y+sill-.032,u,v+sill-.032,offset,.042,.171,M.champagne)
+   if(moving){
+    m.beam(x,y+.138,u,v+.138,offset-s*.089,.019,.023,M.cove)
    }
-   const n=ceil((u-x)/1.72)
-   for(let i=0;i<n;i++){
-    const t=i/n,c=x+(u-x)*t,h=y+(v-y)*t
-    m.wall(c-.016,h+.22,c+.015,h+1.09,offset,M.steel)
-    m.wall(c-.018,h-.53,c+.018,h+.161,offset+.081*s,M.champagne)
+   g.quad(M.glass,[x,y+sill,offset],[u,v+sill,offset],[u,v+1.1,offset],[x,y+1.1,offset])
+   m.beam(x,y+1.093,u,v+1.093,offset,.058,.105,rubber)
+   for(const h of [.854,.982])m.beam(x,y+h,u,v+h,offset,.026,.076,M.champagne)
+   const count=ceil((u-x)/1.385)
+   for(let i=0;i<count;i++){
+    const t=i/count,c=x+(u-x)*t,h=y+(v-y)*t
+    m.wall(c-.011,h+sill,c+.011,h+1.09,offset,M.steel)
+    // Each seam is perpendicular to its steel panel, including the incline.
+    const slope=(v-y)/(u-x)
+    const dx=i?slope*(sill+.467)/(1+slope*slope):0
+    const joint=offset+s*.083
+    const point=(a,b)=>[c+a,h+b,joint]
+    m.quad(M.steel,point(-.014,-.521),point(.014,-.521),
+     point(.014-dx,sill-.054-slope*dx),point(-.014-dx,sill-.054-slope*dx))
    }
   }
  }
@@ -75,10 +105,12 @@ function escalator(m,g,f){
    const offset=z+s*(k-.072)
    m.box(x,y+.01,offset,.146,1.092,.15,M.steel)
    if(stairs)continue
-   m.box(x+dir*.073,y+.13,offset,.039,.13,.101,s*dir>0?M.rose:M.cool)
-   m.rod([x,y+1.12,offset],[x+dir*.24,y+.86,offset],.061,M.dark)
-   m.rod([x+dir*.24,y+.86,offset],[x+dir*.24,y+.37,offset],.061,M.dark)
-   m.rod([x+dir*.24,y+.37,offset],[x,y+.18,offset],.061,M.dark)
+   newel(m,g,x,y,offset,dir,dir*direction<0)
+   m.wall(x,y+.423,x-dir*.416,y+.635,offset+s*.021,M.frost)
+   for(let j=0;j<3;j++){
+    const c=x-dir*(.076+.128*j)
+    m.wall(c-.035,y+.5,c+.035,y+.563,offset+s*.024,j===1?M.lacquer:M.dark)
+   }
   }
   m.box(x-dir*.136,y+.005,z,.27,.013,w-.28,M.brass)
  }
@@ -100,6 +132,7 @@ function columns(m,site){
   }
   for(const f of site.floors.slice(0,-1)){
    if(f.y<y)continue
+   if(f.i<9)m.floor(x-.74,z-.74,x+.74,z+.74,f.y+.008,M.contact)
    m.box(x,f.y,z,.91,.156,.91,M.edge)
    m.box(x,f.ceiling-.118,z,.985,.113,.985,M.brass)
    m.box(x,f.ceiling-.212,z,.935,.07,.936,M.cove)
@@ -145,14 +178,22 @@ function entry(batch,lift,f){
 
 function platform(m,g,site){
  const y=site.floors[8].y
- m.box(62,y-.79,3983,4,.79,26,M.ivory)
+ m.box(62,y-.183,3983,4,.18,26,M.steel)
  m.floor(60,3970,64,3996,y+.004,M.floor)
  for(const x of [60.11,63.89]){
-  m.box(x,y-.77,3983,.224,.45,26,M.steel)
-  m.box(x,y-.79,3983,.239,.071,26,M.cove)
+  m.box(x,y-.23,3983,.224,.21,26,M.ivory)
+  m.box(x,y-.79,3983,.183,.13,26,enamel)
   for(let j=0;j<13;j++){
    const z=3970+j*2
-   for(const s of [-1,1])m.rod([x,y-.76,z+1],[x,y-.061,z+s+1],.057,M.ivory,5,.057,false)
+   m.box(x,y-.73,z,.087,.582,.097,enamel)
+   for(const s of [-1,1]){
+    m.rod([x,y-.732,z+1],[x,y-.205,z+s+1],.052,M.ivory,5,.052,false)
+    m.rod([x,y+.162,z+1+s*.91],[x,y+1.032,z+1-s*.91],.025,M.champagne,4,.025,false)
+   }
+   if(x<62){
+    m.box(62,y-.766,z,3.84,.098,.142,M.ivory)
+    m.box(62,y-.217,z+1,3.69,.041,.061,M.white)
+   }
   }
  }
  const lift=site.plant.find(p=>p.kind==='lift')
@@ -166,9 +207,18 @@ function platform(m,g,site){
   for(let j=-1;j<=1;j++){
    face.box(j*span*.473,lift.y,v,.139,h-lift.y,.17,M.ivory)
    face.box(j*span*.433,lift.y,v-.218,.09,h-lift.y,.09,M.champagne)
+   face.box(j*span*.473,lift.y,v-.138,.21,h-lift.y,.04,M.steel)
   }
   for(const f of site.floors){
    face.box(0,f.y-.32,v,span,.21,.18,M.ivory)
+   face.box(0,f.y-.389,v-.13,span,.072,.139,M.steel)
+   for(const s of [-1,1]){
+    const u=span*.473*s
+    face.box(u,f.y-.357,v,.205,.273,.241,enamel)
+    if(f.i<10&&side!==3){
+     face.box(u*.53,f.y,v-.079,.045,f.ceiling+.31-f.y,.061,M.steel)
+    }
+   }
    if(!side&&f.i===2){
     face.box(0,f.y+2.527,v,span,.614,.218,M.edge)
     write(face,'atriumLift',0,f.y+2.68,v+.122,1.41,.298)
@@ -181,6 +231,7 @@ function platform(m,g,site){
   for(const t of [-1,1]){
    m.box(x+t*1.266,lift.y,u,.136,h-lift.y,.196,M.steel)
    m.box(x+t*1.296,lift.y,u+.189,.061,h-lift.y,.064,M.edge)
+   for(const v of [-.26,-.046,.074])m.box(x+t*1.442,lift.y,u+v,.027,h-lift.y,.029,M.edge)
   }
   for(const offset of [0,2.86])m.box(x,lift.y+offset,u,2.515,.238,2.22,panel(M.champagne))
   m.box(x,lift.y+.22,u,2.428,.813,2.13,panel(M.frost))
@@ -193,9 +244,25 @@ function platform(m,g,site){
 
 }
 
+function security(batch,x,z,y,angle){
+ const m=frame(batch,x,y,z,angle)
+ m.box(0,-.374,.034,.134,.184,.101,M.steel)
+ m.box(0,-.302,.239,.064,.067,.42,M.ivory)
+ m.rod([0,-.312,.41],[0,-.403,.41],.049,M.ivory,6,.137,false)
+ m.rod([0,-.403,.41],[0,-.517,.41],.137,enamel,8,.135,false)
+ m.rod([0,-.517,.41],[0,-.613,.41],.121,M.dark,8,.052)
+ m.wall(-.035,-.495,.033,-.463,.549,M.dark)
+}
+
 function wayfinding(batch,m,site){
  for(const f of site.floors.slice(0,-1)){
   const {y,i,ceiling}=f
+  if(i>0&&i<9&&i%2===0){
+   security(batch,12,3987.2,y,-PI/2)
+   security(batch,30,3975.4,y,PI/2)
+   security(batch,38,3982.8,y,-PI/2)
+   security(batch,67.98,3989.1,y,PI/2)
+  }
   if(i<9){
    const z=i<2?3964.37:3962
    for(const x of [8,34,72,119]){

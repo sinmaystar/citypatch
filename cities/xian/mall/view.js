@@ -24,8 +24,9 @@ function deck(m,f){
   if(i>0&&m.level===2)m.quad(M.ceiling,point(a,y-.52),point(c,y-.52),point(b,y-.52),point(b,y-.52))
  }
  if(m.level===2)for(const [a,b,c,d] of holes){
-  for(const z of [b,d])m.wall(a,y-.52,c,y,z,M.ivory)
-  for(const x of [a,c])m.quad(M.ivory,[x,y-.52,b],[x,y-.52,d],[x,y,d],[x,y,b])
+  const shade=[.73,.73,.986,.986]
+  for(const z of [b,d])m.wall(a,y-.52,c,y,z,M.ivory,undefined,shade)
+  for(const x of [a,c])m.quad(M.ivory,[x,y-.52,b],[x,y-.52,d],[x,y,d],[x,y,b],undefined,shade)
  }
 }
 

@@ -3,7 +3,6 @@ import {M,room,light} from './material.js'
 import {brand,poster,write} from './art.js'
 
 const {sin,cos,round,PI,min}=Math
-const shadow=room(0xd4cabc,.43,16)
 const fabric=[0x54678b,0xe7bc85,0xb1513d,0xfff3dc,0x40434a,0xca695f,0x50747a].map(c=>room(c,0,23))
 const flasks=[0xd89868,0xf0bb9f,0x5a709d,0xe47d58,0xe4debd,0x8d4e48,0x87bdb2].map(c=>room(c,.29,22))
 const aster=room(0xa5d3e4,.67),crystal=room(0xdbfcff,.61)
@@ -16,7 +15,7 @@ const stock=[room(0x843521,0,6),room(0x643c2f,0,7)]
 
 function shade(m,x,v,w,d){
  const a=w*.59+.31,b=d*.6+.23
- m.floor(x-a,v-b,x+a,v+b,.012,shadow)
+ m.floor(x-a,v-b,x+a,v+b,.012,M.contact)
 }
 
 function hanging(m,x,z,w,tint){

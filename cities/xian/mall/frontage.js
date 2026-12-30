@@ -1,5 +1,5 @@
 import {frame,side,cap} from '../zhonglou/architecture.js'
-import {M} from './material.js'
+import {M,room} from './material.js'
 import {ground,west,court,east} from './layout.js'
 import {letters,poster,write} from './art.js'
 import words from './inscriptions.json' with {type:'json'}
@@ -224,6 +224,22 @@ function offices(batch,site){
  write(sign,'saga',0,high-6,.44,17.56,4.1,red,2.34)
 }
 
+const whiteSteel=room(0xeaf8fa,.16)
+const graphite=room(0x293747,.37)
+
+function outlets(m,span){
+ const count=round(span/5.7)
+ for(let j=0;j<count;j++){
+  const u=((j+.5)/count-.5)*span
+  m.wall(u-.511,-1.019,u+.511,-.551,.177,M.vent)
+  for(const d of [-1,1]){
+   const x=u+d*1.14
+   m.rod([x,-.798,.162],[x,-.798,.248],.22,whiteSteel,10,.189)
+   m.rod([x,-.798,.249],[x,-.798,.263],.142,graphite,10)
+  }
+ }
+}
+
 function skylight(m,g,hole,y){
  const [l,t,r,b]=hole
  const nx=ceil((r-l)/3.45),nz=ceil((b-t)/3.25)
@@ -236,6 +252,38 @@ function skylight(m,g,hole,y){
   m.box((l+r)/2,y-.24,z,r-l+.23,.28,.174,M.ivory)
  }
  if(m.level<2)return
+ const mid=(r+l)*.5
+ const length=b-t
+ for(let i=0;i<nx;i++){
+  const x=l+(r-l)*(i+.5)/nx
+  m.box(x,y-.146,(b+t)/2,.082,.191,length,M.steel)
+ }
+ for(let j=0;j<nz;j++){
+  const z=t+length*(j+.5)/nz
+  m.box(mid,y-.154,z,r-l,.19,.084,M.steel)
+ }
+ if(hole===west){
+  for(const x of [l,r])for(const z of [t,b]){
+   m.rod([x,y-.462,z],[mid,y-1.388,(b+t)/2],.202,graphite,6,.224,false)
+  }
+  m.rod([l,y-.759,t],[r,y-1.668,b],.162,M.brass,5,.194,false)
+ }
+ if(hole===court){
+  for(const [x,a] of [[l,-PI/2],[r,PI/2]]){
+   const panel=frame(m.batch,x,y,(t+b)/2,a)
+   panel.box(0,-1.225,0,length,1.019,.33,whiteSteel)
+   panel.box(0,-1.273,0,length,.078,.409,M.steel)
+   outlets(panel,length)
+  }
+  for(let i=0;i<nx;i++){
+   const x=l+(r-l)*(i+.5)/nx
+   for(let j=1;j<nz;j+=2){
+    const z=t+length*j/nz
+    m.rod([x,y-.236,z],[x,y-.511,z],.097,whiteSteel,6,.117,false)
+    m.rod([x,y-.51,z],[x,y-.524,z],.086,M.white,6)
+   }
+  }
+ }
  for(const z of [t,b]){
   m.box((l+r)/2,y-1.57,z,r-l,.26,.32,M.ivory)
   for(let i=0;i<nx;i++){

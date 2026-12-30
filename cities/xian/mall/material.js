@@ -3,6 +3,7 @@ import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
+import {atriumLight} from './illumination.js'
 import {prints,signs,posterStart,signStart} from './art.js'
 
 export const room=(color,gloss=0,format=0)=>paint(color,0,format,gloss,1)
@@ -15,10 +16,11 @@ export const M={
  alloy:paint(0xb0b6b5,.22,0,.61),charcoal:paint(0x252f39,.09,0,.38),
  amber:light(0xffac57,2.48),white:light(0xfff1d9,3.55),cove:light(0xffdbad,1.88),
  cool:light(0xd7f3ff,2.4),rose:light(0xff2040,2.85),red:light(0xff3124,2.74),
- floor:room(0xd4cabc,.43,4),ceiling:room(0xe0d8cd,0,5),column:room(0xb8a591,.23,8),
+ floor:room(0xd4cabc,.43,4),contact:room(0xd4cabc,.43,16),
+ ceiling:room(0xe0d8cd,0,5),column:room(0xc9c0b9,.23,8),
  board:room(0x302529,.1),ivory:room(0xf6f1e7,.15),base:room(0x736963),
  lacquer:room(0x811e16,.36),teak:room(0x805135,.16,8),edge:room(0x353334,.41),
- steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
+ mirror:room(0x584c47,.14,38),steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
  dark:room(0x1e1c1d,.15),frost:room(0x739b9f,.32),pool:room(0x246265,.63,10),
  glass:room(0x8dbec4,.55,11),water:room(0xbeeaff,.43,12),mist:room(0xd6f7ff,.24,13),
  tread:room(0x464340,.36,14),vent:paint(0x33353a,.06,15,.36),
@@ -49,11 +51,7 @@ const fields=`
   float b=max(.0003,fwidth(x));
   return 1.-smoothstep(radius-b,radius+b,abs(x));
  }
- float spot(vec2 uv){
-  vec2 d=fract(uv)-.5;
-  float blur=max(.001,length(fwidth(uv)));
-  return (1.-smoothstep(.032-.35*blur,.032+.35*blur,length(d)))*(1.-smoothstep(.09,.43,blur));
- }
+ ${atriumLight}
  vec3 reflection(vec3 ray,vec3 n){
   vec3 r=reflect(ray,n);
   vec2 uv=vec2(atan(r.x,-r.z)*.159155+1.033,max(0.,r.y)*.68);
@@ -107,6 +105,22 @@ const shade=`
    diffuseColor.a=.29;
    extra=vec3(.18,.23,.26)*(.51+horizon);
   }
+ }else if(k==38){
+  vec3 ray=reflect(look,n);
+  vec3 image=galleryImage(p,ray);
+  float fold=seam(p.xz*vec2(.61,.78),.0027);
+  extra+=image*vec3(.443,.425,.417)*(1.-.72*fold);
+  // A satin centre panel separates two banks of three strip lights.
+  // Integrate the width covered by a pixel to keep the upper runs continuous.
+  if(n.y<-.67){
+   float line=abs(uv.y-.5)*7.48;
+   float width=max(.0001,fwidth(line));
+   float trim=smoothstep(.991-width,.991+width,line);
+   float d=abs(fract(line+.11)-.5);
+   float cover=max(0.,min(.032,d+.5*width)-max(-.032,d-.5*width))/width;
+   albedo*=2.83-1.83*trim;
+   extra+=indoor*vec3(2.03,1.85,1.74)*cover*trim;
+  }
  }else if(k>=${posterStart}){
   albedo*=texture(sagaPoster,vec3(uv.x,1.-uv.y,float(k-${posterStart}))).rgb;
   float scan=1.-smoothstep(.2,.75,fwidth(uv.y)*340.);
@@ -128,7 +142,11 @@ const shade=`
   float tone=cell(floor(tile));
   float joint=seam(tile,.0054);
   float lip=seam(tile,.011);
-  albedo*=clamp(1.+1.05*grain+mineral*1.48,.71,1.23)*(.86+.17*tone+.12*lip-.51*joint);
+  if(k==8&&metal>.195){
+   float trace=abs(mineral+.26*grain-.094);
+   float vein=1.-smoothstep(.002,.023+fwidth(trace),trace);
+   albedo*=.914+.4*mineral+.36*grain+.162*vein-.375*joint;
+  }else albedo*=clamp(1.+1.05*grain+mineral*1.48,.71,1.23)*(.86+.17*tone+.12*lip-.51*joint);
   if(k==2){
    float cone=pow(.5+.5*cos(1.75*mapPoint.x),2.);
    light*=.68+1.17*cone+.45*pow(clamp(1.-uv.y,0.,1.),3.);
@@ -145,24 +163,23 @@ const shade=`
   albedo*=clamp(vec3(.922+.102*intensity)+veining,.72,1.09)*(1.-joint*.39);
   if(k!=17){
    albedo*=field+.38*line;
+   vec2 bounce=p.xz+look.xz*4.37/max(.075,-look.y);
+   vec4 lamps=recessed(bounce,.028);
+   float sky=1.-smoothstep(-2.3,1.3,nearestRim(bounce));
+   float glint=.36*lamps.x+.068*lamps.y+.237*lamps.z;
+   float shop=exp(-min(abs(bounce.y-4011.),abs(bounce.y-3959.))*1.18);
+   float sign=shop*cell(vec2(floor(.127*bounce.x),.5));
+   extra+=vec3(1.,.783,.605)*(glint*(1.-.81*sky)+sign*.41)*(.33+1.09*horizon);
+   extra+=vec3(.063,.108,.149)*sky*sgDay*(.44+1.22*horizon);
+   float shelves=min(abs(p.z-4011.),abs(p.z-3959.));
+   float shade=exp(-shelves*1.58);
+   albedo*=.94-.4*shade+.11*sky;
    if(k==16){
     vec2 distance=abs(uv-.5);
     float contact=1.-smoothstep(.29,.5,max(distance.x,distance.y));
     albedo*=1.-.63*contact;
+    extra*=1.-.87*contact;
    }
-   vec2 bounce=p.xz+look.xz*4.37/max(.07,-look.y);
-   vec2 lights=bounce/3.64;
-   vec2 d=fract(lights)-.5;
-   float sharp=1.-smoothstep(.09,.56,length(fwidth(lights)));
-   float inset=exp(-abs(fract(bounce.y/12.)-.42)*66.);
-   float glint=exp(-dot(d,d)*75.)+spot(lights)*.8+inset;
-   float span=smoothstep(6.,18.,bounce.x)*(1.-smoothstep(112.,126.,bounce.x));
-   float sky=span*(1.-smoothstep(6.,15.,abs(bounce.y-3984.)));
-   extra+=vec3(1.,.74,.47)*(.17+.18*horizon)*glint*sharp;
-   extra+=sgDay*vec3(.091,.115,.136)*sky*(.63+1.11*horizon);
-   float shelves=min(abs(p.z-4011.),abs(p.z-3959.));
-   float shade=exp(-shelves*1.58);
-   albedo*=.94-.4*shade+.11*sky;
   }else{
    float road=abs(abs(p.z-3984.)-20.);
    float divider=band(road-2.83,.048);
@@ -170,17 +187,9 @@ const shade=`
    albedo=mix(albedo,vec3(.92,.75,.43),max(divider,stripe)*step(-4.,p.x)*step(p.x,132.));
   }
  }else if(k==5){
-  vec2 lamps=p.xz/3.64;
-  float stop=spot(lamps);
-  vec2 cellPos=fract(lamps)-.5;
-  float pool=exp(-dot(cellPos,cellPos)*14.);
-  vec2 cove=abs(fract(p.xz/10.92)-.5);
-  float ridge=max(cove.x,cove.y);
-  float recessed=band(ridge-.448,.014);
-  float inset=band(ridge-.427,.0048);
-  float grainWash=grain*.28;
-  albedo*=.77+grainWash+.17*pool-.64*recessed-.34*seam(lamps,.006);
-  extra+=indoor*vec3(1.,.84,.63)*(4.5*stop+.26*pool+1.37*inset);
+  vec4 lamps=recessed(p.xz,0.);
+  albedo*=.947+grain*.28-.64*lamps.w-.164*seam(p.xz/3.64,.0032);
+  extra+=indoor*vec3(1.,.864,.727)*(5.97*lamps.x+.062*lamps.y+.893*lamps.z);
  }else if(k==6||k==7){
   vec2 shelf=uv;
   vec2 unit=fract(shelf);
@@ -197,10 +206,11 @@ const shade=`
   albedo=mix(albedo,vec3(.06,.045,.034),edge);
   extra=.32*vec3(1.,.73,.49)*pow(unit.y,6.);
  }else if(k==9){
-  vec3 mirror=reflect(look,n);
-  float highlight=pow(.5+.5*cos(mirror.y*17.+mirror.x*4.),7.);
-  albedo*=.54+.47*mirror.y+.41*horizon;
-  extra=vec3(.63,.59,.5)*(.097+.68*highlight+.189*horizon);
+  vec3 ray=reflect(look,n);
+  float lightLine=pow(.5+.5*cos(ray.y*17.+ray.x*4.),9.);
+  albedo*=.51+.37*ray.y+.16*horizon;
+  extra=vec3(.727,.646,.51)*(.012+.334*lightLine+.063*horizon);
+  if(room)extra+=.38*galleryImage(p,ray);
  }else if(k==10){
   vec2 water=p.xz-vec2(50.,3983.);
   vec2 flow=water*vec2(.35,.57);
@@ -210,13 +220,16 @@ const shade=`
   extra=vec3(.46,.84,.88)*(.176*max(.0,ripple)+foam*(.53+.43*ripple));
   albedo*=.68+.37*ripple+current;
  }else if(k==11||k==18){
-  float opacity=.099+.14*horizon;
+  float opacity=.101+.21*horizon;
   vec3 ray=reflect(look,n);
-  float glint=pow(.5+.5*sin(ray.y*32.+ray.x*6.),7.);
-  extra=vec3(.92,.91,.84)*glint*.67;
   if(k==18){
-   extra+=.41*reflection(look,n);
-   opacity=.22+.28*horizon;
+   extra=.59*reflection(look,n);
+   opacity=.23+.28*horizon;
+  }else{
+   extra=galleryImage(p,ray)*(.47+.41*horizon);
+   float rim=seam(uv,.004);
+   opacity+=.2*rim;
+   albedo*=.61+.38*uv.y-.54*rim;
   }
   diffuseColor.a=opacity;
  }else if(k==12||k==13){
@@ -293,17 +306,24 @@ const shade=`
 const finish=`
  if(room){
   vec3 ray=reflect(look,n);
-  float key=.5+.29*n.y+.12*n.x-.073*n.z;
-  float incoming=(1.-smoothstep(9.,36.,abs(p.z-3983.)))*sgDay;
-  vec3 wash=vec3(.689,.622,.553)*indoor+incoming*vec3(.127,.164,.229);
-  if(k==5)wash*=.75;
+  float rim=nearestRim(p.xz);
+  float atriumLight=1.-smoothstep(.31,8.2,rim);
+  float upper=smoothstep(423.57,454.,p.y);
+  float daylight=sgDay*atriumLight*(.019+upper*1.184);
+  float well=1.-smoothstep(.06,1.68,abs(rim));
+  vec3 amber=mix(vec3(.497,.411,.35),vec3(.235,.207,.188),atriumLight);
+  vec3 wash=amber*indoor+daylight*vec3(.716,1.081,1.264);
+  if(k==5)wash*=.624;
+  if(k==19||k==14)wash+=vec3(.224,.207,.189)*indoor;
   if(k==4||k==16){
-   float apron=abs(abs(p.z-3983.)-13.);
-   wash*=.72+.28*smoothstep(0.,1.26,apron);
+   wash*=1.36-.51*well;
+   wash+=.075*vec3(1.,.783,.634)*recessed(p.xz,0.).y;
   }
-  vec3 base=diffuseColor.rgb*wash*(.51+key*.51);
+  if(k==20||k==21)wash+=indoor*vec3(.331,.465,.432);
+  float key=.747+.202*n.y+.105*n.x-.074*n.z;
+  vec3 base=diffuseColor.rgb*wash*key;
   float reflection=pow(clamp(ray.y,0.,1.),5.);
-  extra+=metal*vec3(.77,.7,.61)*(.18*reflection+.187*horizon);
+  extra+=metal*vec3(.77,.7,.61)*(.083*reflection+.096*horizon);
   outgoingLight=base+extra;
  }else{
   if(bright)outgoingLight=mix(totalEmissiveRadiance,outgoingLight,.21);

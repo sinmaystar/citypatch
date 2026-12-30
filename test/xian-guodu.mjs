@@ -310,12 +310,15 @@ obstacle(-6840.01,13511.02)
 
 // The four surveyed footpaths cross the grove between the centre
 // and the west side of the library. Follow all their bends in the survey.
+function wayPoints(way){
+  const points=[]
+  for(let i=0;i<way.pts.length;i+=2)points.push([way.pts[i],way.pts[i+1]])
+  return points
+}
 function walkWay(x,z,r=.51,h=1.78){
   const way=data.ways.find(f=>f.pts[0]===x&&f.pts[1]===z)
   assert.ok(way,'survey starts at '+[x,z])
-  const points=[]
-  for(let i=0;i<way.pts.length;i+=2)points.push([way.pts[i],way.pts[i+1]])
-  walk('way '+[x,z],points,r,h)
+  walk('way '+[x,z],wayPoints(way),r,h)
 }
 walkWay(-6753.75,13558.625)
 walkWay(-6715.125,13488.375)
@@ -330,7 +333,14 @@ for(const [x,z] of [[-6732.5,13625.75],[-6576.75,13608.875],[-6797.875,13694.625
   [-6706.125,13652.5],[-6589.875,13696.875],[-6576.75,13657.25],[-6658.25,13697],
   [-6649.125,13697],[-6598.125,13696.875],[-6581.375,13634],[-6597.875,13634],
   [-6648.625,13638.625],[-6656.375,13640.125]])walkWay(x,z,.71,2.45)
-for(const [x,z] of [[-6892.375,13675.75],[-6518.625,13618.625],[-6891.875,13741.25]])walkWay(x,z,1.42,4.16)
+walkWay(-6891.875,13741.25,1.42,4.16)
+// The junction moves with the lane fit. Use the outer endpoints and
+// require the two surveyed halves to meet before walking the full road.
+const lixing=data.ways.filter(f=>f.name==='力行路')
+const westEnd=lixing.find(f=>f.pts[0]===-6892.375&&f.pts[1]===13675.75)
+const eastEnd=lixing.find(f=>f.pts.at(-2)===-6402.25&&f.pts.at(-1)===13640.5)
+assert.ok(westEnd&&eastEnd&&westEnd.pts.at(-2)===eastEnd.pts[0]&&westEnd.pts.at(-1)===eastEnd.pts[1],'Lixing Road junction')
+walk('Lixing Road',[...wayPoints(westEnd),...wayPoints(eastEnd).slice(1)],1.42,4.16)
 const arcades=[[-6576.75,13624],[-6728.41,13646],[-6725.12,13714],[-6576.625,13714],
   [-6703,13697],[-6654,13697],[-6594,13697],[-6588,13634],[-6653,13639.47],[-6702,13651.43]]
 for(const [x,z] of arcades){

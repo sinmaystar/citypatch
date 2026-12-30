@@ -7,6 +7,7 @@ import {V} from '../../src/engine/math.js'
 import {assets,check,collider} from './build.mjs'
 import {prepare,create} from './index.js'
 import {progress} from './progress.js'
+import {t as msg} from './messages.js'
 import {parkingPose,parkingPins} from './parking.js'
 import {makeActor} from '../../src/models/actors/actors.js'
 import {mountedActor} from '../../test/support/mounts.mjs'
@@ -208,7 +209,7 @@ test('the left seat and hands track the wheel while steering stays in road coord
     const {parent:seat,pose:{contacts}}=city.seat
     const [spec]=kit.fleet
     assert(camera.position.x*side>.3&&seat.position.x*side>.3)
-    assert(api.status().includes(side<0?'驾驶席 · 左舵':'驾驶席 · 右舵'))
+    assert(api.status().includes(msg(side<0?'leftDriverView':'driverView')))
     for(const direction of [-1,1]){
       let blink=false
       for(let i=0;i<60;i++){
@@ -534,7 +535,7 @@ for(const [level,kit] of [[0,library],[431.8,library],[431.8,left]])test('borrow
   city.api.view()
   city.api.eye(city.camera,1/60)
   assert((city.camera.position.x-city.api.body.position.x)*(kit===left?-1:1)>.3)
-  assert(city.api.status().includes(kit===left?'左舵':'右舵'))
+  assert(city.api.status().includes(msg(kit===left?'leftDriverView':'driverView')))
   city.ctx.focus.end('dispose')
   city.api.dispose()
   assert.equal(city.bodies.size,0)

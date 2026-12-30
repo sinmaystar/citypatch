@@ -599,7 +599,11 @@ export function finish(uniforms){
     float direct=sgDirect*(1.-sgNight);
     float boost=bell?.24:.72;
     outgoingLight*=1.+(boost*graze-(1.-lit)*(bell?.223:.315))*direct;
-    if(bell)outgoingLight*=1.-graze*direct*vec3(.073,.014,.094);
+    if(bell){
+     float east=smoothstep(.18,.65,sgLightDir.x)*(1.-smoothstep(.17,.482,sgLightDir.y));
+     vec3 warmth=vec3(.915,.542,.141)*east-vec3(.073,.014,.094);
+     outgoingLight*=1.+graze*direct*warmth;
+    }
    }
    if(abs(lamp-${lightKind.plaster}.)<.5){
     // Bounce from the broad stone terrace below the projecting eaves.

@@ -268,14 +268,22 @@ export function daylight(scene,renderer,map,touch,software){
     fill.groundColor.lerp(courtyard,diffuse*.565)
     const beam=direct*(1-T.MathUtils.smoothstep(altitude,.17,.482))
     const gold=beam*T.MathUtils.smoothstep(altitude,.017,.143)
+    // Against the low eastern sun the gilding and the pale stone apron
+    // get a narrow shaft of warm light. Occluded paving still sees blue sky.
+    const rise=gold*smoothstep(u.sgSolar.value.x,.18,.65)
     const tint=u.sgSunTint.value
-    tint.g*=1-lerp(.059,.037,scatter)*gold
+    tint.g*=1-lerp(.059,.037,scatter)*gold-.082*rise
     tint.b*=1-lerp(.735,.369,scatter)*gold
     if(beam>0)sun.color.copy(tint)
     sun.intensity*=.992+direct*(.143+lerp(.46,.32,scatter)*late)+lerp(1.28,.54,scatter)*gold
     fill.intensity*=1+lerp(-.212,.424,scatter)*gold
     fill.color.r*=1-.273*gold*(1-scatter)
     fill.groundColor.b*=1+.142*gold*(1-scatter)
+    sun.intensity*=1+1.21*rise
+    fill.color.r*=1-.28*rise
+    fill.groundColor.r*=1-.224*rise
+    fill.color.b*=1+.52*rise
+    fill.groundColor.b*=1+.505*rise
     fill.color.lerp(horizon,.74*gold*scatter)
     fill.groundColor.lerp(courtyard,.454*gold*scatter)
   }

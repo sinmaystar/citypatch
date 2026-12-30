@@ -3,10 +3,12 @@ import {Shell} from '../blocks/mesh.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
 import {COURT} from './finishes.js'
+import {sculpture} from './t11.js'
 import {shopArt,signRow} from './shop-art.js'
 
 const materials=new WeakMap()
 const fields=`
+  const vec2 t11Lamp=vec2(${sculpture.join(',')});
   varying vec4 ink;
   varying vec2 sheet;
   varying vec3 world, perpendicular;
@@ -32,7 +34,9 @@ const shade=`
     vec2 line=1.-smoothstep(vec2(.004,.008)-blur,vec2(.004,.008)+blur,edge);
     float focus=1.-smoothstep(.05,.83,max(blur.x,blur.y));
     float joint=max(line.x,line.y)*focus;
-    float strip=step(10.,mod(floor(unit.y),12.));
+    float course=mod(floor(unit.y),12.);
+    float strip=step(10.,course);
+    if(p.y<3100.)hue=mix(hue,vec3(.81,.77,.68),.63*step(8.,course)*(1.-strip));
     float color=fract(52.983*fract(dot(floor(unit),vec2(.06711,.005837))));
     vec3 grain=texture2D(shopRock,p*.91).rgb-.5;
     float moisture=texture2D(shopRock,p*.068).r;
@@ -43,36 +47,44 @@ const shade=`
     // Project the opposite shop lights across wet paving. The virtual
     // strips end at the court corners, including at glancing incidence.
     vec3 r=reflect(eye,n);
+    bool east=r.x>0.;
     float t=(13.65-sign(r.x)*(p.x+5010.28))/max(abs(r.x),.00001);
     vec2 wall=vec2(p.y+t*r.z,t*r.y)+grain.rb*mix(1.62,.71,damp);
     float fade=smoothstep(.0,4.,t)*(1.-smoothstep(36.,62.,t));
-    fade*=smoothstep(2388.,2394.,wall.x)*(1.-smoothstep(2487.,2492.,wall.x));
-    float bar=1.-smoothstep(.02,.27,abs(fract(wall.x/4.12)-.5));
-    float interior=1.-smoothstep(3.,5.,wall.y);
-    vec3 signLight=mix(vec3(.037,.47,.56)*bar,vec3(.67,.27,.071),interior);
+    float end=east?2433.625:2388.125;
+    fade*=smoothstep(end,end+3.,wall.x)*(1.-smoothstep(2486.,2489.,wall.x));
+    fade*=1.-smoothstep(13.,14.,abs(p.x+5010.28));
+    float bar=1.-smoothstep(.02,.27,abs(fract((wall.x-end)/4.12)-.5));
+    float interior=1.-smoothstep(2.8,5.,wall.y);
+    float shop=.63+.21*sin(wall.x*.83)+.13*cos(wall.x*4.3);
+    vec3 signLight=mix(vec3(.037,.47,.56)*bar,vec3(.67,.27,.071)*shop,interior);
     fade*=1.-smoothstep(20.,25.,wall.y);
     totalEmissiveRadiance+=sgNight*fade*signLight*(.048+.52*damp)*(1.-joint*.9);
     if(p.y>3100.){
-      vec2 delta=p-vec2(-5230.4,3263.2);
+      vec2 delta=p-t11Lamp;
       float radius=length(delta);
       float angle=atan(delta.y,delta.x+.00001);
       float turn=.11*sin(.46*sgTime);
       float cone=pow(.5+.5*cos((angle+turn)*11.+.06*radius),4.);
-      float falloff=1.-smoothstep(3.7,16.,radius);
-      vec3 wash=vec3(.63,.048,.009)*(.19+.72*cone)*falloff;
+      float falloff=1.-smoothstep(2.7,12.,radius);
+      vec3 wash=vec3(.53,.021,.005)*(.096+.63*cone)*falloff;
       // Project the moving spots past the sculpture and under the gallery.
-      vec2 axis=delta-vec2(15.,0.);
-      float carpet=1.-smoothstep(.37,1.,length(axis/vec2(18.,11.)));
-      float spot=pow(.5+.5*cos((angle+turn)*50.+.13*radius),5.);
-      spot*=pow(.5+.5*cos(2.46*radius+angle*9.),3.);
-      wash+=carpet*(vec3(.59,.006,.036)+vec3(2.7,1.08,.017)*spot*4.);
+      vec2 axis=delta-vec2(15.,-.45);
+      float carpet=1.-smoothstep(.42,1.,length(axis/vec2(18.,12.)));
+      float spot=pow(.5+.5*cos((angle+turn)*56.+.067*radius),8.);
+      spot*=pow(.5+.5*cos(3.02*radius-angle*6.),5.);
+      float fan=sin(1.61*angle+.84*turn)*4.6+.9;
+      vec3 red=mix(vec3(.81,.001,.032),vec3(1.26,.054,.002),smoothstep(.1,2.7,fan));
+      wash+=carpet*red*(.51+.49*cos(fan));
+      wash+=carpet*vec3(39.,21.,.43)*spot*smoothstep(.24,1.66,abs(fan));
       totalEmissiveRadiance+=sgNight*wash*(1.-joint*.62);
     }
     totalEmissiveRadiance+=sgAir*pow(1.-facing,3.)*(.057+.28*damp);
   }else if(surface==9){
     float alpha=texture2D(shopAtlas,xy).a;
     if(alpha<.32)discard;
-    totalEmissiveRadiance+=hue*(.29+2.28*sgNight);
+    float flare=1.-smoothstep(12.,26.,length(world.xz-t11Lamp));
+    totalEmissiveRadiance+=hue*(.29+sgNight*(2.28+4.48*flare));
   }else if(surface==10){
     vec3 poster=texture2D(shopAtlas,xy).rgb;
     float edges=sin(world.y*190.)*sin(dot(world,vec3(n.z,0.,-n.x))*190.);
@@ -80,11 +92,11 @@ const shade=`
     hue*=.19;
     totalEmissiveRadiance+=poster*(.67+1.77*sgNight)*screen;
   }else if(surface==11){
-    float u=world.z-3263.2;
+    float u=world.z-t11Lamp.y;
     float seam=1.-smoothstep(.004,.023,abs(sheet.y-.5));
     float glow=1./(1.+.037*u*u);
     hue*=.8-.41*seam;
-    totalEmissiveRadiance+=sgNight*vec3(.36,.097,.017)*glow*(1.-.64*seam);
+    totalEmissiveRadiance+=sgNight*vec3(.245,.058,.011)*glow*(1.-.64*seam);
   }else{
     vec3 axis=vec3(n.z,0.,-n.x);
     vec2 grad=max(fwidth(xy),vec2(.0001));
@@ -133,6 +145,12 @@ const shade=`
     float edge=min(min(u.x,1.-u.x),min(u.y,1.-u.y));
     float amount=.61+.39*smoothstep(.01,.17,edge);
     totalEmissiveRadiance+=interior*hue*amount*(.43+1.17*sgNight)*(1.-.8*fresnel)+reflection*(.93+.16*stain);
+    // Reflected light from the sculpture reaches the two facing arcades.
+    vec2 delta=world.xz-t11Lamp;
+    float spill=1.-smoothstep(13.,36.,length(delta));
+    float bandLight=sin(.83*world.y+sin(.59*delta.x)+sgTime*.32);
+    vec3 bounce=mix(vec3(.086,.036,.164),vec3(.47,.12,.018),smoothstep(-.53,.95,bandLight));
+    totalEmissiveRadiance+=sgNight*spill*bounce*(.09+.67*fresnel+.43*stain);
     hue*=.033;
   }
   diffuseColor.rgb=hue;
@@ -212,19 +230,19 @@ function showLights(root,uniforms,hub){
           vec3 ray=normalize(point-cameraPosition);
           vec3 diff=cameraPosition-hub;
           vec3 p=diff-ray*dot(diff,ray);
-          float energy=1.89/(1.+2.17*dot(p,p));
+          float energy=4.12/(1.+12.*dot(p,p));
           for(int i=0;i<9;i++){
             float a=6.283185*float(i)/9.+.11*sin(.46*sgTime);
-            vec3 beam=normalize(vec3(.43*cos(a),1.,.43*sin(a)));
+            vec3 beam=normalize(vec3(.36*cos(a),1.,.36*sin(a)));
             vec3 axis=beam-ray*dot(ray,beam);
             float h=clamp(dot(p,axis)/max(.001,dot(axis,axis)),0.,5.7);
             vec3 miss=p-h*axis;
-            float radius=.018+.004*h*h;
+            float radius=.008+.003*h*h;
             float shaft=radius/(radius+dot(miss,miss));
-            energy+=.77*shaft*shaft*(1.-smoothstep(1.2,5.7,h));
+            energy+=.69*shaft*shaft*(1.-smoothstep(1.2,5.7,h));
           }
           float rim=smoothstep(.0,.59,-dot(ray,normalize(radial)));
-          gl_FragColor=vec4(vec3(1.,.287,.024)*energy,sgNight*rim);
+          gl_FragColor=vec4(vec3(1.,.32,.014)*energy,sgNight*rim);
         }`
     })
     beams.set(uniforms,material)

@@ -4,7 +4,7 @@ import {METAL,WARM} from './finishes.js'
 const {sin,cos,PI}=Math
 const wood=0x604032,legs=0x4b3830
 
-export function table(site,x,z,a,canvas=0xe1bd8b){
+export function table(site,x,z,a,canvas=0xe1bd8b,finish=METAL){
   const grade=site.data.land(x,z)+.1-site.y
   const axis=frame(x,z,a),center=[x,z]
   site.block(oval(x,z,.581,8),0,grade+.81)
@@ -21,7 +21,7 @@ export function table(site,x,z,a,canvas=0xe1bd8b){
     if(p.level<1)return
     const top=grade+2.78,bottom=grade+2.27
     const cone=oval(x,z,.11,8,.11,a+PI/8),rim=oval(x,z,1.91,8,1.91,a+PI/8)
-    p.skin(rim,bottom,cone,top,METAL,canvas)
+    p.skin(rim,bottom,cone,top,finish,canvas)
     p.skin(cone,top,rim,bottom,METAL,0xaa8266)
     p.cap(cone,top,wood)
     p.link(center,grade-.06,center,top+.05,.079,wood)

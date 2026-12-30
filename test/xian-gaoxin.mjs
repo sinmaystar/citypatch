@@ -72,7 +72,12 @@ for(const [x,z] of [[-5274,3236],[-5267,3311],[-5200,3304],[-5194,3230],[-5140,3
   assert.ok(data.inside(x,z),'shop floors below the tower at '+[x,z])
 }
 
-for(const {from,to} of data.modern.paths)walk([from,to])
+const paths=data.modern.paths
+for(const [x,z] of [[-5026.5,2526.5],[-5260.5,3273.5]]){
+  assert.ok(paths.some(({from:[a,b],open,close,social})=>
+    social&&open<=21&&close>21&&Math.hypot(a-x,b-z)<13),'evening pedestrians near '+[x,z])
+}
+for(const {from,to} of paths)walk([from,to])
 
 const levels=[2,1,0,-1,-2],uniforms={}
 for(const level of levels){
@@ -100,6 +105,16 @@ for(const level of levels){
     const top=data.ground(x,z),h=top-data.land(x,z)
     assert.ok(h>lo&&h<hi,'height at '+[x,z,h])
     assert.ok(Math.abs(top-height(x,z))<.18,'roof or stale shell at '+[level,x,z])
+  }
+  // Land on a brace, the gaps between the braces and the separate
+  // ribbons of the light sculpture. The openings must stay open.
+  if(level>=0)for(const [x,z,lo,hi] of [
+    [-5012.5,2496.7,5.25,5.49],[-5011.5,2497.277,2.36,2.87],[-5011.4,2496.7,.36,.66],
+    [-5230.4,3263.2,8.1,8.46],[-5230.58,3266.7,8.84,9.6],[-5231.4,3266,.01,.24]
+  ]){
+    const support=data.ground(x,z),h=support-data.land(x,z)
+    assert.ok(h>lo&&h<hi,'sculpture or opening at '+[x,z,h])
+    assert.ok(Math.abs(support-height(x,z,11))<.18,'landing on sculpture at '+[level,x,z])
   }
   if(level>=0)for(const [x,z] of [[-5019.45,2523],[-5002,2465],[-5020.5,2410],[-5260,3273],[-5210,3264]]){
     assert.ok(Math.abs(height(x,z,1)-space.height(x,z))<.03,'paving at '+[level,x,z])

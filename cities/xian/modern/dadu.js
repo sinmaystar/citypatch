@@ -16,7 +16,8 @@ function daduHomes(height,levels,aboveMall=false){
     const ring=footprint(f),base=aboveMall?podium-.6:0
     site.solid(ring,base,height,ROOM,0x867f7a,levels,3.26,0x6d6863)
     site.detail=p=>{
-      p.trim(ring,height-.31,.19,0xe99c4a,WARM,.163)
+      p.trim(ring,height-.31,.32,0xe99c4a,WARM,.157)
+      p.trim(ring,height-3.4,.28,0xd08138,WARM,.142)
       if(p.level<0)return
       p.trim(ring,height-1.86,.28,charcoal,METAL,.71)
       p.trim(ring,height-.14,.31,stone,METAL,.16)
@@ -25,12 +26,12 @@ function daduHomes(height,levels,aboveMall=false){
         const length=hypot(b[0]-a[0],b[1]-a[1])
         const n=round(length/3.26)
         p.link(a,base,a,height,.46,stone)
-        p.link(a,height-2,a,height-.29,.16,0xe6a760,WARM)
+        p.link(a,height-3.4,a,height-.29,.16,0xe6a760,WARM)
         for(let k=1;k<n;k++){
           const u=(k/n-.5)*length,t=at(edge,u,.084)
           if(k%4===0){
             p.link(t,base,t,height,.47,charcoal)
-            p.link(t,height-2,t,height-.35,.08,0xdd8946,WARM)
+            p.link(t,height-3.4,t,height-.35,.13,0xdd8946,WARM)
           }else if(p.level===2)p.link(t,base,t,height-1.9,.205,stone)
         }
         if(length>24&&p.level>=1){
@@ -55,7 +56,8 @@ function upperFloors(site,ring,height,rows,name,plant){
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],edge=front(a,b,0)
       const width=hypot(b[0]-a[0],b[1]-a[1]),y=site.y
-      const n=round(width/4.32)
+      const bay=name==='holiday'&&width<34?2.19:4.32
+      const n=round(width/bay)
       p.link(a,podium,a,height,.38,0xcad0c9)
       for(let k=1;k<n;k++){
         const u=(k/n-.5)*width,post=at(edge,u,.074)
@@ -196,12 +198,13 @@ function cafe(site){
       }
       p.link(a,grade-.24,a,roof(a[0]-x),.225,charcoal)
       p.link(a,roof(a[0]-x)-.23,b,roof(b[0]-x)-.23,.51,0x515365,COOL)
-      if(i===0||i===2)art.label(side,'coffee',.178,g+3.974,.178,5.451,.466)
+      if(i===0||i===2)art.label(side,'coffee',1.53,g+3.974,.178,4.64,.468)
+      if(i===1)art.label(side,'coffee',-.62,g+3.974,.178,5.74,.502)
       if(p.level<1)continue
       const n=round(width/.236)
       for(let k=0;k<n;k++){
         const u=(k/n-.5)*width,t=at(side,u,.189),h=roof(t[0]-x)
-        const corner=Math.abs(u)>width*.411
+        const corner=Math.abs(u)>width*(i===1?.372:.411)
         p.link(t,corner?grade-.12:grade+8.54,t,h-.345,.081,k%4?charcoal:0x5e4d46,METAL,.153)
       }
       for(const u of [-.141,.141]){
@@ -231,8 +234,19 @@ function lantern(site){
   const x=-5012.5,z=2496.7,h=5.29,r=1.87
   const y=site.data.land(x,z)-site.y+.1
   const rim=oval(x,z,r,6)
-  site.block(rim,0,y+.42)
-  site.block(oval(x,z,1.32,6),y+.42,y+h)
+  site.block(oval(x,z,r+.0245/cos(PI/6),6),0,y+.42)
+  for(const [u,v] of rim){
+    const angle=Math.atan2(v-z,u-x)
+    const leg=site.block(rectangle((x+u)/2,(z+v)/2,r+.19,.217,angle),y+.42,y+h)
+    leg.roofY=(a,b)=>site.y+y+h-Math.max(0,hypot(a-x,b-z)-.11)*(h-.42)/r
+  }
+  const tiers=Array.from({length:13},(_,i)=>{
+    const span=(13-i)*.066
+    const ring=oval(x,z,span,9,span,.78*i)
+    const lo=y+.46+.204*i,hi=y+.84+i*.197
+    site.block(ring,lo,hi)
+    return {ring,lo,hi}
+  })
   site.pool(x,z,6.74,.49,.63)
   return p=>{
     if(p.level<0)return
@@ -243,23 +257,21 @@ function lantern(site){
       const point=[u+.075,v+.051]
       p.link(point,y+.42,[x+.07,z+.05],y+h,.036,0xef533a,COOL)
     }
-    for(let i=0;i<13;i++){
-      const span=(13-i)*.066
-      const row=oval(x,z,span,9,span,.78*i)
-      p.prism(row,y+.46+.204*i,y+.84+i*.197,COOL,i%3===0?0xf23929:0x922125)
-      if(i%2)p.trim(row,y+.719+i*.201,.048,0xf1a85a,WARM)
+    for(const [i,{ring,lo,hi}] of tiers.entries()){
+      p.prism(ring,lo,hi,COOL,i%3===0?0xf23929:0x922125)
+      if(i%2)p.trim(ring,y+.719+i*.201,.048,0xf1a85a,WARM)
     }
   }
 }
 
 function forecourt(site){
-  const x=-5033.4,z=2509.24
+  const x=-5030.38,z=2509.24
   const grade=site.data.land(x,z)+.1-site.y
   const stoneBase=rectangle(x,z,6.39,.75,-.24)
   const wall=front(stoneBase[0],stoneBase[1],0)
   site.solid(stoneBase,0,grade+1.47,METAL,0x654631)
   site.pool(x,z+.83,6.24,.91,.46)
-  site.hedge(-5034.5,2506.16,5.3,1.94,-.24)
+  site.hedge(-5031.5,2506.16,5.3,1.94,-.24)
   site.hedge(-5007.25,2513.9,6.1,1.94,PI/2)
   site.post(-5036.65,2511.83,4.24)
   site.post(-5007.23,2509.4,4.24)
@@ -313,7 +325,7 @@ function dadu(site,f){
     roofPlant(site,-4913,2439,podium,7),
     stores(site,west[0],west[1],['food','tea'],2.24),
     stores(site,west[1],west[2],['fresh','dessert','grocer','dining','jeweller','gold','elevators'],1.37),
-    stores(site,east[6],east[0],['holiday','dining','elevators','cinema','fresh'],1.33),
+    stores(site,east[6],east[0],['holiday','dining','elevators','cinema','phone'],1.33),
     stores(site,east[5],east[6],['market','dessert','mall']),
     stores(site,east[3],east[4],['fresh','dining','gold']),
     stores(site,east[1],east[2],['dessert','elevators','dining','mall','fresh','cafe'],1.5),
@@ -337,19 +349,19 @@ function dadu(site,f){
     for(const draw of fitted)draw(p,art)
     if(p.level<0)return
     lightBoxes(p,art,west[1],west[2],[
-      [-.454,3.41,6,1.59],[-.392,1.79,7,1.62],[-.334,2.53,3],[-.25,1.21,4,1.65],
-      [-.16,2.67,2,1.66],[.01,2.67,6],[.32,1.85,5,1.52]
+      [-.454,3.71,6,1.59],[-.392,1.79,7,1.62],[-.334,2.53,3],[-.25,1.21,4,1.65],
+      [-.16,2.67,2,1.66],[.01,2.67,4],[.32,1.85,5,1.52]
     ])
     lightBoxes(p,art,east[6],east[0],[
       [-.426,1.54,1,1.53],[-.34,3.4,2],[-.239,1.07,7],[-.14,2.19,0,1.76],
-      [.058,1.43,3],[.19,2.03,6,1.95],[.32,2.69,0,2.08],[.43,1.06,5]
+      [.058,1.43,3],[.19,2.03,4,1.95],[.32,2.69,0,2.08],[.43,1.06,5]
     ])
     const edge=front(west[0],west[1],0),y=site.y
     for(let j=0;j<=4;j++){
       const h=y+5.45+j*4.76
       p.band(edge,-15.27,15.27,h-.29,h+.459,.005,.32,charcoal,true)
     }
-    p.box(edge,2.02,15.205,y+19.92,y+23.01,.07,.63,0x1c1b2c)
+    p.box(edge,2.02,15.205,y+19.92,y+23.01,.07,.63,0x211e36)
     art.label(edge,'ktv',12.24,y+21.32,.679,5.28,1.32,0xd7e3fe)
     for(let i=0;i<26;i++){
       const u=3.1+i*.243
@@ -359,7 +371,14 @@ function dadu(site,f){
         p.link(joint(j/n),20.01+2.92*j/n,joint((j+1)/n),20.01+2.92*(j+1)/n,.057,0xb2c1f2,COOL)
       }
     }
-    art.label(front(east[5],east[6],.41),'district',0,y+17,.21,15.6,2.77)
+    for(let i=0;i<7;i++){
+      const u=9.24+.36*i
+      p.link(at(edge,u,.66),20.11,at(edge,15,.66),21.5+i*.235,.043,0x848bb6,COOL)
+    }
+    const plaza=front(east[5],east[6],0)
+    p.box(plaza,-8.6,8.6,y+14.5,y+20.7,.011,.43,0x383138)
+    art.label(plaza,'dadu',0,y+18.61,.46,9.26,3.58,0xffc461)
+    art.label(plaza,'plaza',0,y+15.68,.46,12.62,1.56,0xffc872)
     const south=front(east[0],east[1],0)
     const length=hypot(east[1][0]-east[0][0],east[1][1]-east[0][1])
     for(let j=1;j<=4;j++){
@@ -372,7 +391,7 @@ function dadu(site,f){
     art.label(front(east[1],east[2],.11),'district',32.71,y+15.93,.32,18.93,3.14)
     if(p.level<1)return
     for(let i=0;i<3;i++){
-      art.store(edge,3.08,14.57,y+5.94+i*4.76,y+9.84+i*4.76,.056,i===1?4:3,1,i===2?0x4a494c:0xd68c65)
+      art.store(edge,3.08,14.57,y+5.94+i*4.76,y+9.84+i*4.76,.056,i===1?4:3,1,[0x8a6657,0xb87654,0x323440][i])
     }
     art.label(edge,'dining',6.34,y+13.88,.154,4.64,.67,0xffba74)
     art.label(edge,'local',7.76,y+9.17,.154,4.04,.59,0xff9a47)

@@ -152,13 +152,24 @@ hotel roofs near 98 m are estimates based on [reported floor
 counts](https://m.fang.com/xiaoqu/xian-3611066000.html). The survey locates
 the outer walls. Setbacks above the shops are approximate.
 
+[July 2021 street photographs](https://polong.pixnet.net/blog/posts/11405468935)
+show the side lettering on the cafe, a bright phone shop at the corner,
+light stone bands across the walk and a Glorious Plaza sign. The [phone
+shop location](https://www.openstreetmap.org/node/9009899641) agrees with
+the southeast view. The July photographs show violet strips. The model uses
+the cyan strips in the first photograph. The sign position and paving
+dimensions are estimates.
+
 Window displays have separate counter and back wall depths. The shops are
 closed to the player. Finishes, counters, equipment, umbrellas, decorative
 lighting, individual storefront widths and most tower heights are estimates.
 The signs mix generic names with mapped and photographed tenants. Their
 positions and current operation are unverified. Run `node
 test/xian-gaoxin.mjs` to check the walk, building collisions, sight lines
-and roof heights at each distance.
+and roof heights at each distance. The tower roof lights, staggered stone
+courses and reflected shop fronts are approximations. The eastern row of
+light boxes ends where the mall returns to the east. The western row
+continues farther north.
 
 ## T11 Block, Tangyan Road
 
@@ -181,7 +192,10 @@ burgundy umbrellas. Look east near (−5260, 3274) or fly to about 8 m above
 the paving near (−5247, 3263). The bridge position near towers C and D,
 profile, 9 m clearance, sculptural ribs and pattern of light on the paving
 are interpretations of that view. The model does not establish when or how
-long the display was in place.
+long the display was in place. The coloured light follows the game’s
+night cycle. Each metal ribbon has its own landing surface, leaving space
+between the tips. The two courts supply 22 pedestrian routes for the
+market walkers between 08:00 and 23:00 game time.
 
 The survey gives both A and B 41 levels and 200 m. The [office
 directory](https://www.heshengjingguang.cn/) identifies A as the only

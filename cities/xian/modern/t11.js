@@ -4,9 +4,10 @@ import {beacons,roofPlant} from './business.js'
 import {table} from './terrace.js'
 import {stores} from './retail.js'
 
-const {PI,sin,cos,round,hypot}=Math
+const {PI,round,hypot}=Math
 const bronze=0x80634a,dark=0x292e39,rim=0x9d998e,sand=0xd2cabc
 const roof=15.48,clear=9.1
+export const sculpture=[-5230.4,3263.2]
 
 // Above the three retail floors each tower follows its own survey ring.
 function tower(letter,height,levels){
@@ -55,6 +56,7 @@ function gallery(site){
   const ring=[...left,...right.reverse()]
   site.solid(ring,clear,roof,SMOKED,0x4a535b,1,1.55)
   site.pool(...curve(12,4.4),17,.44,.39)
+  const rooms=[[7,0xd79d7d],[3,0xfebc85],[0,0xffe29b],[2,0x7ab3ff],[6,0xac98ab],[3,0xe5caa8]]
   return (p,art)=>{
     if(p.level<0)return
     const y=site.y
@@ -74,64 +76,104 @@ function gallery(site){
       if(k%2)p.link(curve(k,.39),clear-.069,curve(k,8.34),clear-.069,.073,0xffd297,WARM)
       p.panel(wall,-w,w,y+roof-1.324,y+roof-1.273,.058,METAL,dark)
       const cell=k%4*.25
-      const light=[0xc39e8d,0xd9a179,0xffd078,0x7292ff,0x958fcd,0xefbb82][k>>2]
-      art.panel(wall,-w,w,y+clear+.79,y+roof-2.61,.027,4,light,cell+.25,1,cell,0)
+      const [room,light]=rooms[k>>2]
+      art.panel(wall,-w,w,y+clear+.79,y+roof-2.61,.027,room+1,light,cell+.25,1,cell,0)
+      const accent=room===2?0x589fff:0xffce86
+      p.panel(wall,-w,w,y+roof-2.76,y+roof-2.69,.058,METAL,dark)
+      for(const u of [-.43,.43])p.panel(wall,u-.066,u+.066,y+roof-2.81,y+roof-2.71,.073,WARM,accent)
+      p.link(a,clear-.186,b,clear-.186,.079,k%3?0xffae4b:0x5d97fc,WARM)
     }
     const sign=front(curve(8),curve(16),.37)
-    art.label(sign,'t11',.62,y+roof+1.308,.171,9.17,1.87,0xffdc6e)
+    art.label(sign,'t11',.78,y+roof+1.016,.171,9.44,2.14,0xffed77)
     const x=-5.772
     for(let j=0;j<3;j++){
-      const u=x+j*.59,h=roof+2.98-j*.51
-      p.link(at(sign,u,.154),roof+.59,at(sign,u,.154),h,.267,0xffc543,WARM)
+      const u=x+j*.59,h=roof+2.64-j*.51
+      p.link(at(sign,u,.154),roof+.31,at(sign,u,.154),h,.219,0xffdd60,WARM)
       p.link(at(sign,u,.154),h,at(sign,u+.451,.154),h+.128,.121,0xffd161,WARM)
     }
     for(let i=8;i<=16;i+=2){
       const post=at(sign,(i-12)*1.49,0)
-      p.link(post,roof-.116,post,roof+1.84,.082,dark)
-      p.link(post,roof+1.68,curve(i,1.28),roof,.077,bronze)
+      p.link(post,roof-.116,post,roof+1.53,.082,dark)
+      p.link(post,roof+1.51,curve(i,1.28),roof,.077,bronze)
     }
-    p.link(at(sign,-6.1,0),roof+.61,at(sign,6.31,0),roof+.61,.083,dark)
+    p.link(at(sign,-6.1,0),roof+.29,at(sign,6.31,0),roof+.29,.083,dark)
   }
 }
 
-// The night photo guides the shape of the ribs and the coloured light.
+// Match the flight surface to each turned leaf. A solid disk across
+// the crown leaves a player standing in mid-air between the tips.
+function ribbon(site,grade,angle,reach,height,twist){
+  const [x,z]=sculpture,edge=frame(x,z,angle*PI/180)
+  const flare=t=>t*t*(3-2*t)
+  const width=t=>.049+.427*flare(t)
+  const rise=(t,u)=>grade+.47+(height-.47)*(1-(1-t)**3)+twist*u*flare(t)
+  const point=(t,u)=>at(edge,u,.55+(reach-.55)*t**3)
+  const steps=16
+  for(const [lo,hi] of [[0,.5],[.5,.75],[.75,1]]){
+    const left=[],right=[]
+    for(let i=lo*steps;i<=hi*steps;i++){
+      const t=i/steps
+      left.push(point(t,-width(t)-.032))
+      right.push(point(t,width(t)+.036))
+    }
+    const leaf=site.block([...left,...right.reverse()],rise(lo,0)-width(lo)*.65,rise(hi,0)+width(hi)*.65)
+    leaf.roofY=(a,b)=>{
+      const r=(b-z)*edge.c-(a-x)*edge.s
+      const t=Math.cbrt(Math.max(0,Math.min(1,(r-.55)/(reach-.55))))
+      const u=(a-x)*edge.c+(b-z)*edge.s
+      return site.y+rise(t,u)
+    }
+  }
+  return p=>{
+    const n=p.level===2?steps:steps/2
+    const branch=(i,side)=>{
+      const t=i/n,u=side*width(t)
+      return p.p(point(t,u),rise(t,u))
+    }
+    for(let i=0;i<n;i++){
+      const a=branch(i,-1),b=branch(i+1,-1)
+      const c=branch(i+1,1),d=branch(i,1)
+      // Open ribs near the trunk become a folded sheet at the crown.
+      if(i>=n/2){
+        p.face(a,b,c,d,METAL,bronze)
+        p.face(a,b,c,d,METAL,0x522f25,1,1,true)
+      }else if(i>=n/4)p.beam(a,d,.031,dark)
+      p.beam(branch(i,0),branch(i+1,0),.079,0x743914)
+      p.beam(a,b,.063,0x844932)
+      p.beam(c,d,.072,bronze)
+      if(i===n-1)p.beam(b,c,.09,0x864827)
+    }
+    const tip=at(edge,0,1.24)
+    p.link(tip,grade+7.56,tip,grade+7.78,.153,0xffc236,WARM)
+    p.link(at(edge,0,.25),grade+6.52,tip,grade+7.56,.08,dark)
+  }
+}
+
 function lamp(site){
-  const x=-5230.4,z=3263.2,grade=site.data.land(x,z)+.1-site.y
+  const [x,z]=sculpture,grade=site.data.land(x,z)+.1-site.y
+  // Angle from south, radial reach, rim height and twist of the ribbon.
+  const leaves=[
+    [3,4.74,9.19,.48],[39,3.18,6.61,-.65],[73,3.81,8.48,.41],
+    [110,4.02,8.18,-.22],[137,3.77,6.16,.32],[166,4.65,7.88,-.54],
+    [190,4.78,7.08,.51],[218,4.17,7.63,-.46],[259,3.9,8.38,.24],
+    [292,3.42,7.02,-.63],[330,4.29,8.28,.38]
+  ]
   const hull=oval(x,z,1.33,16)
   site.solid(hull,0,grade+.49,METAL,bronze)
-  site.block(oval(x,z,.87,10),0,grade+6.72)
-  site.block(oval(x,z,4.4,14),grade+6.74,grade+9.53)
-  site.pool(x,z,12.5,1.09,.29)
+  site.block(oval(x,z,.43,12),grade+.49,grade+8.19)
+  const reflector=oval(x,z,1.31,22)
+  site.solid(reflector,grade+7.48,grade+7.58,METAL,bronze)
+  const ribbons=leaves.map(leaf=>ribbon(site,grade,...leaf))
+  site.pool(x,z,10.2,.58,.29)
   return (p,art)=>{
     if(p.level<0)return
     art.lights.push({x,z,y:site.y+grade,r:15.8,k:0,gain:1.65})
     art.projector=[x,site.y+grade+8.12,z]
     p.trim(hull,grade+.22,.078,0xffbd5b,WARM)
+    p.trim(reflector,grade+7.56,.057,0xffbd5b,WARM)
     p.prism(oval(x,z,.342,12),grade+.39,grade+7.81,METAL,0x73201c)
     p.prism(oval(x,z,.43,12),grade+7.81,grade+8.19,WARM,0xffed87)
-    const n=p.level===2?14:7
-    for(let k=0;k<11;k++){
-      const edge=frame(x,z,2*PI*k/11),height=8.14+cos(k*3.41)*1.04
-      const reach=3.84+.53*sin(k*7.37)
-      const branch=(i,side,below=0)=>{
-        const t=i/n,r=.57+reach*t**2
-        const h=grade+.46+(height-.46)*(1-(1-t)**3)-below
-        const w=.05+.53*sin(PI*t**3)
-        return p.p(at(edge,side*w+.37*t*t,r),h+.22*w*side*side)
-      }
-      for(let i=0;i<n;i++){
-        const a=branch(i,-1),b=branch(i+1,-1)
-        const c=branch(i+1,1),d=branch(i,1)
-        p.face(a,b,c,d,METAL,bronze)
-        p.face(a,b,c,d,METAL,0x483632,1,1,true)
-        p.beam(branch(i,0,.05),branch(i+1,0,.05),.096,0x743914)
-        p.beam(a,b,.049,k%3?0xffa338:0xff5b27,k%3===0?WARM:METAL)
-        p.beam(c,d,.052,bronze)
-      }
-      const tip=at(edge,0,1.39)
-      p.link(tip,grade+7.32,tip,grade+7.85,.19,0xffc236,WARM)
-      p.link(at(edge,0,.25),grade+6.06,tip,grade+7.32,.08,dark)
-    }
+    for(const draw of ribbons)draw(p)
   }
 }
 
@@ -169,7 +211,7 @@ function arcades(site,f){
     stores(site,south[13],south[0],['fresh','burger','elevators'],1.07,4.79)
   ]
   for(let i=0;i<4;i++){
-    fitted.push(table(site,-5223.3+i*4.33,3276.31,i*.5,0x743246))
+    fitted.push(table(site,-5223.3+i*4.33,3276.31,i*.5,0x752043,COOL))
     site.hedge(-5223.3+i*4.33,3274.16,3.94,.89,0,null)
   }
   for(const [x,z] of [[-5299,3267],[-5296,3283],[-5168,3257],[-5169,3279],[-5126,3264],[-5126,3283]]){
@@ -209,7 +251,7 @@ function arcades(site,f){
     if(p.level>0){
       // Second-floor restaurants around the gallery, above the signs.
       for(const [ring,i,room,light] of [
-        [north,3,3,0x9a857f],[north,5,1,0x777d94],[north,6,7,0xae9284],
+        [north,3,3,0x9a857f],[north,5,1,0x777d94],[north,6,6,0xf7ba7c],[north,7,0,0xe19d6b],
         [south,10,3,0xe2c7ac],[south,12,0,0xa9afa6],[south,13,7,0xc6af99]
       ]){
         const a=ring[i],b=ring[(i+1)%ring.length],edge=front(a,b,0)

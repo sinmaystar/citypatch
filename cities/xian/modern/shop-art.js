@@ -25,9 +25,9 @@ export function shopArt(){
     t.fillStyle=c
     t.beginPath();t.ellipse(x,y,w,h,0,0,2*PI);t.fill()
   }
-  function print(word,x,y,w,h,tone){
+  function print(word,x,y,w,h,tone,weight=700){
     t.fillStyle=tone
-    t.font='bold '+h+'px "Noto Sans CJK SC", "Microsoft Yahei", sans-serif'
+    t.font=weight+' '+h+'px "Noto Sans CJK SC", "Microsoft Yahei", sans-serif'
     t.save()
     t.translate(x,y)
     t.scale(w/t.measureText(word).width,1)
@@ -73,16 +73,21 @@ export function shopArt(){
         box(i,0,9,188,'#643b26')
         box(i,0,1,188,'#9b684a')
       }
+      // One landscape crosses the four framed panels behind the tables.
+      box(12,54,488,94,'#231d19')
+      box(16,58,480,86,'#88614a')
+      dot(371,81,16,16,'#eaa84a')
+      for(let i=0;i<3;i++){
+        for(let u=17;u<496;u++){
+          const crest=94+i*14+sin(u*.073+i*3)*4+sin(u*.017+i*5.1)*11+cos(u*.22)*1.16
+          box(u,crest,1,144-crest,['#583d31','#363336','#18232a'][i])
+        }
+      }
       for(let i=0;i<4;i++){
-        const x=12+124*i
-        box(x,61,112,79,'#1f1d24')
-        box(x+3,64,106,73,'#997c5e')
-        box(x+7,68,98,65,i%2?'#25354b':'#9d5930')
-        dot(x+36,92,18,18,'#e49c46')
-        dot(x+27,133,20,21,'#1d2934')
-        dot(x+62,133,41,28,'#314547')
-        box(x+7,132,98,1,'#dc8c4b')
-        light(x+51,64,68,77,'#ffd76f91')
+        const x=14+i*121
+        box(x,54,4,93,'#211c1a')
+        box(x+4,55,1,91,'#c59353')
+        light(x+53,57,67,81,'#ffcd69a1')
       }
       box(0,29,512,3,'#ffe8c1')
       box(0,35,512,4,'#241a19')
@@ -237,13 +242,21 @@ export function shopArt(){
   }
   for(const name of signs){
     const [x,y]=signRow(name)
-    print(copy.shops[name],x*2048+256,y*2048+32,495,50,'#fff')
+    const thin=name==='t11'||name==='ktv'
+    print(copy.shops[name],x*2048+256,y*2048+32,495,thin?55:50,'#fff',thin?400:700)
   }
   const posters=['#a9231d','#cd336c','#ce8639','#173375','#156b61','#2a2074','#a2cbaf','#ac4631']
   for(const [i,word] of copy.posters.entries()){
     t.save()
     t.translate(256*i,1664)
     t.beginPath();t.rect(1,1,254,382);t.clip()
+    if(i===6){
+      box(0,0,256,384,'#eeebdd')
+      for(let k=0;k<4;k++)print(word[k],128,66+70*k,141,64,'#261e20',400)
+      box(93,329,70,16,'#b97253')
+      t.restore()
+      continue
+    }
     const tint=posters[i]
     box(0,0,256,384,tint)
     light(190,118,216,278,'#fff9ca84')
@@ -262,7 +275,7 @@ export function shopArt(){
         const r=55-34*cos(3*k)
         dot(132+sin(2*k)*r*.82,224+cos(2*k)*r*.55,11,6,hues[(k+i)%8])
       }
-    }else if(i===4||i===6){
+    }else if(i===4){
       box(85,164,89,133,'#fff5e1')
       box(79,160,101,14,'#33353d')
       dot(129,223,22,22,tint)

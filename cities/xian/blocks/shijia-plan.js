@@ -3,8 +3,8 @@ import {edgeOf,frontage} from './bays.js'
 // The folded north stair windows at Shijia. Horizontal distances use the
 // door frontage. Rises are above the walkable deck, not above local grade.
 const face=-.044,back=-.334
-const stair={span:3,glass:2.08,knee:.55,rise:4.42,face,fold:-.934,rear:-3.49,hood:-4.81,cap:5.04}
-const {span,knee,rise,fold,rear,hood,cap}=stair
+const stair={span:3,glass:2.08,wing:8.04,knee:.55,rise:4.42,face,fold:-.934,rear:-3.49,hood:-4.81,cap:5.04}
+const {span,wing,knee,rise,fold,rear,hood,cap}=stair
 
 function footprint({x,z,c,s},a,b,d,e,l=a,r=b){
   const p=(u,v)=>[x+c*u-s*v,z+s*u+c*v]
@@ -44,12 +44,12 @@ export function installShijia(data,f,m){
     }
     if(edge===front){
       for(const u of cores){
-        rim(u-8.04,1.07)
+        rim(u-wing,1.07)
         rim(u-7.49,1.93,'post')
         rim(u-span,1.26)
         a=l=u+span
         rim(u+7.49,1.26)
-        rim(u+8.04,1.93,'post')
+        rim(u+wing,1.93,'post')
       }
     }
     rim(edge.w-face*right,1.07,undefined,edge.w-back*right)

@@ -4,20 +4,23 @@ import {massing} from '../cities/xian/terrain/massing.js'
 import {key,Survey,contains} from '../src/engine/survey/data.js'
 import {refineBlocks,refineWing} from '../cities/xian/blocks/layout.js'
 import {footprintOrder,restoreBlocks,signature} from '../cities/xian/blocks/levels.js'
+import {BAY} from '../cities/xian/blocks/atlas.js'
 import {drawBlocks} from '../cities/xian/blocks/view.js'
 
 // North run of 40 from the survey, in both traversal orders. Keep the
 // deck height independent of the solver so that the test also covers a
 // future height revision, without changing the folded stair geometry.
 const ring=[[-6738.375,7087.75],[-6735.5,7097.875],[-6670.75,7081],[-6673.125,7070.625]]
+const west=[[-6800.75,7073.75],[-6797.5,7085.125],[-6742.625,7068.875],[-6745.125,7058]]
 const name='绿地世纪城新里仕嘉公寓A区-40号楼'
-function fixture(reverse=false){
+function fixture(reverse=false,plan=ring){
   const data=Object.assign(Object.create(Survey.prototype),{
     buildings:[],walls:new Map(),lines:new Map(),places:[],
     land:()=>410,base:f=>f.baseY,zone:()=>1,blockHeight:()=>43
   })
-  const f=data.obstacle((reverse?ring.toReversed():ring).flat(),410,49.4)
-  Object.assign(f,{x:-6704.4375,z:7084.3125,type:2,flags:0,name,profile:7<<16})
+  const f=data.obstacle((reverse?plan.toReversed():plan).flat(),410,reverse?49.4:71.4)
+  const centre=i=>plan.reduce((sum,p)=>sum+p[i],0)/plan.length
+  Object.assign(f,{x:centre(0),z:centre(1),type:2,flags:0,name:plan===west?name.replace('40','39'):name,profile:7<<16})
   data.buildings.push(f)
   return {f,data}
 }
@@ -117,8 +120,33 @@ for(const reverse of [false,true]){
     const wall=new Raycaster(p,out,0,2).intersectObject(root)[0]
     near(wall.distance,.666)
     near(data.trace(p,out,2),wall.distance)
+    function facade(u){
+      const p=at(u,-8.74,2)
+      const hit=new Raycaster(p,inward,0,2.5).intersectObject(root)[0]
+      assert.ok(hit,'Opening in the north wall')
+      return hit.object.geometry.attributes.coat.getW(hit.face.a)
+    }
+    for(let u=.1;u<width;u+=.19)facade(u)
+    const floors=Math.round(f.h/3.05)
+    const podium=-(f.h-3.41)*(floors-2)/(floors-1)
     for(const door of [4,14]){
       const u=width*(door+.5)/19
+      for(const side of [-1,1]){
+        assert.equal(facade(u+side*.51),BAY.stairs)
+        assert.equal(facade(u+side*5.07),BAY.loggia)
+        const vent=u+side*7.43
+        assert.equal(facade(vent),BAY.vent)
+        // A thin plate over another solid face can flicker at distance.
+        const slats=new Raycaster(at(vent,-8.74,2),inward,0,2.5)
+        assert.equal(slats.intersectObject(root).length,1)
+        // The projecting room and its lowest sill must not both draw
+        // the same soffit. Overlapping faces flicker from the doorway.
+        const below=at(u+side*5.28,podium-.48,.69)
+        const up=new Raycaster(below,new Vector3(0,1,0),0,.72)
+        const hit=up.intersectObject(root)
+        assert.ok(hit.length)
+        if(hit.length>1)assert.ok(hit[1].distance-hit[0].distance>.04)
+      }
       height(u,-2,4.42)
       height(u,-4.2,5.04)
       height(u+.51,-.489,(4.42+.55)/2)
@@ -132,4 +160,25 @@ for(const reverse of [false,true]){
     }
   }
 }
-console.log('Shijia roof replay, clear route, inset corners, folded glass and lift contacts')
+// Reproduce the two night comparisons at the east end of 39. Check the
+// standing clearance and the near wall with both the world and the mesh.
+for(const [x,z,h,yaw,pitch,fov,blocked] of [
+  [-6744.144,7065.660,1.62,1.989632,.116964,55.91,true],
+  [-6744.152,7065.623,1.8,1.990141,.114742,56.13,false]
+]){
+  const {data,f}=fixture(false,west),root=new Group()
+  refineWing(data,f)
+  drawBlocks(root,data,data,2,{compact:{value:true}})
+  const y=data.base(f)+f.h
+  assert.equal(data.ground(x,z),y)
+  assert.equal(data.push({x,z},y,.34,1.78,.4),false)
+  const camera=new PerspectiveCamera(fov,4/3,.1,200)
+  camera.position.set(x,y+h,z)
+  camera.lookAt(x+Math.sin(yaw),y+h+Math.tan(pitch),z-Math.cos(yaw))
+  camera.updateMatrixWorld()
+  const corner=new Raycaster()
+  corner.setFromCamera({x:1,y:-1},camera)
+  assert.equal(data.trace(camera.position,corner.ray.direction,2)<2,blocked)
+  assert.equal(corner.intersectObject(root)[0]?.distance<2,blocked)
+}
+console.log('Shijia roof replay, parapet sightlines, clear route, glazed stairs and lift contacts')

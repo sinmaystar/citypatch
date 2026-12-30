@@ -155,7 +155,7 @@ export function fitHomes(shell,item){
   const step=(top-first)/max(1,count-1)
   const start=first+(podium-1)*step
   const storey=doors.length?first-base:(start-base)/podium
-  if(count>2&&!item.lane&&e.w>6){
+  if(count>2&&!item.lane&&!item.shijia&&e.w>6){
     const {rim}=item
     shell.band(e,0,e.w,rim-.096,rim,.044,tower?.158:.254,tower?0xc0bbb1:0xa29a88,true)
   }
@@ -179,6 +179,7 @@ export function fitHomes(shell,item){
       if(!compact&&r<(tower?.13:.42))grate(shell,e,u,y,h,w)
       if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,seed(e.x-u,e.z))
     }
+    if(item.shijia)continue
     if(!stack||stack.kind===BAY.utility){
       const kind=stack?.kind??item.upper
       if(kind!==BAY.barred&&kind!==BAY.lane&&kind!==BAY.utility&&kind!==BAY.apartment)continue

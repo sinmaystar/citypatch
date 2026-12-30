@@ -1,3 +1,4 @@
+import {shijiaWall} from './shijia.js'
 import {clad,solid} from './cladding.js'
 import {BAY} from './atlas.js'
 import {LAMP,PAINT} from './glass.js'
@@ -78,7 +79,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const wall=blank?plain:end||service?BAY.utility:brick?BAY.barred:tower?BAY.apartment:BAY.lane
   const h=first-base
   const podium=tower&&count>2?(q>.76&&count>21?3:2):1
-  const flat=detail.level===0
+  const flat=detail.level<=0
   const continuous=flat||podium>1&&!doors.length&&!front
   const step=(top-first)/max(1,count-1)
   // Distant walk-ups omit the entry panels. Extend the upper strips
@@ -114,13 +115,15 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   const parapet=m.plant||!m.shijia&&!levels.measured&&!m.rise&&count>2
   const rim=parapet?top+(tower?.238:.176):top
   const upper=end?(tower&&n>=5&&m.r>.38?BAY.utility:plain):wall
+  const shijia=m.shijia&&edge.end===m.shijia.front.end
   let stacks
   if(detail.close&&w>3.16){
     stacks=[]
     detail.local(edge.x+edge.c*w*.5,base,edge.z+edge.s*w*.5,fitHomes,
-      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane,upper,rim})
+      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,shijia,stacks,compact:detail.compact,sunny,blank,lane,upper,rim})
   }
   if(count<=1)return
+  if(shijia)return shijiaWall(shell,m.shijia,levels,detail,start,podium,phase,stack)
   const broad=n>2&&w>8.3
   const spine=end&&w>6.7&&(tower||m.r>.52)
   const cadence=tower?q>.42?3:4:lane?4:m.r>.29?3:4

@@ -181,7 +181,8 @@ function drawWall(shell,data,edge,f,m,levels,detail,letters,col,trim){
   }
   // Flatten the returns at distance without re-spacing the rooms.
   const housing=!m.venue&&(skin.row||m.style==='lane')
-  if(level===0&&housing&&!elevated&&w>1.48&&count>2){
+  const north=level<0&&m.shijia&&edge.end===m.shijia.front.end
+  if((level===0||north)&&housing&&!elevated&&w>1.48&&count>2){
     return residential(shell,edge,m,levels,detail,false,col,phase)
   }
   const home=separate&&housing

@@ -203,8 +203,15 @@ const shading=`
       vec3 color=mix(vec3(1.,.54,.233),vec3(.68,.855,1.),smoothstep(.55-.33*office,.96-.33*office,temperature));
       if(home){
         if(code==${BAY.stairs}){
-          float landing=smoothstep(.58,.72,bright);
-          level=.031+mix(.139,landing*.38,clear);
+          if(id.x<0.){
+            // Paired glazed stairwells are mostly dark. Occasional cool
+            // lights on the landings stand out from the warmer flats.
+            level=.006+mix(.19,smoothstep(.77,.87,bright)*2.6,clear);
+            color=vec3(.78,1.,.95);
+          }else{
+            float landing=smoothstep(.58,.72,bright);
+            level=.031+mix(.139,landing*.38,clear);
+          }
         }
         float warm=sampleBay(id+vec2(1.49,32.3));
         vec3 tint=mix(vec3(.72,.84,1.),vec3(1.,.81,.62),warm);

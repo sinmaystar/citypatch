@@ -55,7 +55,21 @@ The 41 survey vertices around (−11034, 13503) define the 40,264 m² platform. 
 
 The eastbound sightline from the Gaoxin SkyShuttle platform crosses the bend above the square. OpenStreetMap way 246285613 is a public square. Its centre was covered by a generated 22.5 m block. The model opens the crossing, follows the oval and places trees on the lawn away from the guideway. The radial walks, benches and lower portions of the white cable frame are estimates. The [platform photograph by Takatsuki225](https://github.com/kirklandwaterbot/metro-memory/blob/b99b6310797eab11522fcab559e68455c85f1939/public/images/asia/china/xian-byd/opengraph-image.jpg) shows the masts and upper ties behind the train.
 
-The rounded glazed corner east of the square is Chongli Wanhui Centre. Way 1015411628 fixes the wall alignment and hotel node 9366819894 agrees with the Hanting lettering. The estimate of 54.24 m to the crown uses the view over the curve and the apparent size of the windows. Twelve repeated bays above the shops describe the facade. Neither this height nor the number of occupied floors has been surveyed. The back walls, canopy, lettering for the gym, plant deck and planting are interpretations. The model has no hotel interior.
+The rounded glazed corner east of the square is Chongli Wanhui Centre.
+[Way 1015411628](https://www.openstreetmap.org/way/1015411628) fixes the
+wall alignment. [Hotel node 9366819894](https://www.openstreetmap.org/node/9366819894)
+agrees with the Hanting lettering. The estimate of 54.24 m to the crown
+uses the view over the curve and the apparent size of the windows.
+Twelve rows of glazing rise above the shops. Neither the height nor the
+number of occupied floors has been surveyed.
+
+In the platform photo the glass corner occupies about 70 of the 420
+pixels across the centre at a width of 900 pixels. An 8.2 m setback
+along each surveyed wall gives a similar proportion from the platform.
+The western elevation has vertical fins at the northern end and paired
+storeys framed in pale stone beneath a deeper top tier. The back walls,
+entrance off Guodu North Street, gym lettering, roof equipment and
+planting are interpretations. The model has no hotel interior.
 
 The sightline across Qiye Yihao Park reaches a pair of red apartment
 towers roughly 830 and 890 m away. A 63.5 m placeholder on J12 hid them.

@@ -2,12 +2,15 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED,RENDER,ROOM,BALCONY,STAIR,CONDENSER} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED,LANTERN,RENDER,ROOM,BALCONY,STAIR,CONDENSER} from './finishes.js'
 
 const materials=new WeakMap()
-// Short building numbers use a square part of the sign strip. A full
-// 512-pixel strip minified onto a two-letter plaque loses the strokes.
-export const letterSpan=text=>/^[A-C]\d+$/.test(text)?.25:1
+// Keep a single character in one square of the atlas. Stretching it over
+// a full strip loses strokes on the distant stone pillars at Chongli.
+export function letterSpan(text){
+  if(/^\p{Script=Han}{1,2}$/u.test(text))return text.length/8
+  return /^[A-C]\d+$/.test(text)?.25:1
+}
 function lettering(){
   const canvas=document.createElement('canvas')
   canvas.width=512
@@ -318,16 +321,20 @@ const shade=`
   }else if(code>=${WARM}&&code<=${BEACON}){
     float power=code==${WARM}?2.55:code==${COOL}?1.18:3.2+1.72*sin(sgTime*3.14);
     totalEmissiveRadiance+=power*hue*sgNight;
-  }else if(code>=${GLASS}&&code<=${FIN}||code==${CABIN}||code==${SMOKED}){
+  }else if(code>=${GLASS}&&code<=${FIN}||code==${CABIN}||code==${SMOKED}||code==${LANTERN}){
     bool hall=code==${LOBBY},hotel=code==${HOTEL},facets=code==${SCALLOP};
     vec2 uv=bay;
     if(facets)uv.x+=.16*mod(floor(uv.y),2.);
     vec2 pane=fract(uv),cell=floor(uv);
-    float block=floor(dot(wallPoint.xz,n.xz)*.026);
-    vec2 seed=cell+floor(n.xz*131.)+block;
+    // On the curved corner the normal varies even within one pane.
+    // Use the glazing grid for blinds and lights across that surface.
+    bool curved=code==${LANTERN};
+    vec2 face=curved?vec2(0.):n.xz;
+    float block=floor(dot(wallPoint.xz,face)*.026);
+    vec2 seed=cell+floor(face*131.)+block;
     float roll=stagger(seed);
-    float row=stagger(vec2(block,cell.y+floor(n.z*73.)));
-    vec2 office=vec2(floor(cell.x*.19)+floor(n.x*59.),cell.y+block);
+    float row=stagger(vec2(block,cell.y+floor(face.y*73.)));
+    vec2 office=vec2(floor(cell.x*.19)+floor(face.x*59.),cell.y+block);
     float suite=stagger(office+29.27);
     float slant=facets?(mod(cell.x+cell.y,2.)-.5)*.73:0.;
     float bend=(roll-.5)*focus+slant+.17*sin(p.x*.37)*cos(p.y*.47);
@@ -369,14 +376,20 @@ const shade=`
     shine=mix(shine,vec3(dot(shine,vec3(.298,.59,.112))),.25*sgDay);
     shine*=1.-sgDay*(.159-.241*sunward);
     shine+=sgDirect*sgSunTint*.095*max(.0,sunward);
-    if(code==${SMOKED}){
-      // The deep grey bays reflect only a narrow strip of the sky.
-      float wrap=smoothstep(.24,.48,hue.r);
-      float film=.262+.371*wrap+.171*row+.101*roll+.132*blind;
-      shine*=film*vec3(1.,.957,.88);
-      shine+=.012*sgDay*vec3(1.,.794,.557)*ceiling;
-      bars=max(bars,.74*max(seam(uv.x,.062,texel.x*.56),seam(uv.y,.05,texel.y*.5))*focus);
-      frameColor=vec3(.021,.028,.033);
+    if(code==${SMOKED}||curved){
+      float line=seam(uv.y+.264,.014,texel.y*.53);
+      float transom=seam(uv.x+.337,.012,texel.x*.54);
+      float hardware=(curved?line:max(line,transom))*focus;
+      float visible=smoothstep(.02,.29,pane.x)*smoothstep(.0,.25,1.-pane.x);
+      float recess=visible*(1.-spandrel);
+      float veil=blind*.147+step(.87,roll)*visible*.172;
+      float cloud=pow(max(0.,dot(reflect(ray,n),normalize(sgSolar+vec3(0.,-.44,0.)))),4.);
+      float film=.105+.297*row+.267*roll+veil+.11*recess;
+      if(curved)film+=.271+cloud*.84;
+      shine*=film*vec3(.91,.926,.93);
+      shine+=sgDay*vec3(.018,.014,.009)*ceiling;
+      bars=max(bars,hardware*.849);
+      frameColor=vec3(.018,.024,.026);
     }
     hue*=.102+.033*roll+.07*blind+.043*spandrel;
     hue=mix(hue,frameColor,bars);

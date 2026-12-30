@@ -45,6 +45,8 @@ walk(...path(-87,0),...path(87,0))
 walk(...path(0,-59),...path(0,59))
 assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
 assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
+walk(-6804.96,10186.81,-6791.81,10201.64)
+walk(-6761.33,10162.6,-6813.71,10209.04)
 walk(-6501,10063,-6482,10063)
 walk(-6637.16,10081.55,-6616.85,10065.24)
 assert.ok(!data.inside(-6616.85,10065.24),'open under residential canopy')
@@ -140,6 +142,20 @@ for(const level of [2,1,0,-1,-2]){
   }
   skyline(-6766.90625,10208.65625,57.68)
   skyline(-6794,10226,54.34)
+  const lobby=[-6791.81,10201.64]
+  const grade=data.land(...lobby)
+  assert.ok(data.soffit(...lobby,grade)-grade>4)
+  assert.ok(Math.abs(height(...lobby,10)-data.ground(...lobby,grade+10))<.02,'hotel canopy')
+  const east=new Vector3(1,0,0)
+  const corner=[10217.1,10220.24,10222.37].map(z=>{
+    const eye=new Vector3(-6815,grade+26,z)
+    const wall=data.trace(eye,east,20)
+    const pane=new Raycaster(eye,east).intersectObjects(group.children,false)[0]?.distance
+    assert.ok(Math.abs(wall-pane)<.04,'Chongli curved glazing '+[level,z])
+    return wall
+  })
+  assert.ok(corner[1]+.3<Math.min(corner[0],corner[2]),'rounded western corner')
+
   skyline(-6614.1,10068.65,97.55,.3)
   skyline(-6483.1,10067.95,58.25,.3)
   skyline(-6720.55,10226.8,79.45,.3)

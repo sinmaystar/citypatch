@@ -27,7 +27,7 @@ async function visit({p,mobile,click,press,fill,hide},name){
 }
 
 function command({mobile,click,press},key){
-  return mobile?click('[data-bind="Key'+key+'"]'):press(key.toLowerCase())
+  return mobile?click('#deck [data-bind="Key'+key+'"]'):press(key.toLowerCase())
 }
 
 // Measure the window just inside the brackets, excluding the crosshair,
@@ -87,12 +87,10 @@ async function patrol(ui){
   await command(ui,'X')
   await state(p,park+' · '+patrol)
   await forward(ui,()=>state(p,launch+' · '+patrol))
-  await state(p,fly+' · '+patrol,45000)
-  if(mobile)await show('#deck [data-bind="Mouse0"]')
   await hold(ui,['j'],'Mouse0',async()=>{
     await paintedDuration(p,1400)
     await snap('cannon')
-  })
+  },{cue:fly+' · '+patrol,timeout:45000})
   await command(ui,'X')
   await state(p,fly+' · '+free)
   await command(ui,'E')

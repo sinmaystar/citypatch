@@ -43,13 +43,11 @@ export async function ride(ui,{empty,rated=false}={}){
   await snap('boarding')
   if(mobile)assert.equal(await p.locator(deck('KeyQ')).innerText(),copy.speed)
   await control('q','KeyQ')
+  await state(p,/· [0-9]+ m/,45000)
   if(mobile){
     await show(deck('Mouse0'))
     await control('q','KeyQ')
-  }else{
-    await state(p,/· [0-9]+ m/,20000)
-    await press('ArrowRight')
-  }
+  }else await press('ArrowRight')
   await state(p,copy.title+' · '+copy.ascent,65000)
   await state(p,/· [0-9]+ m/)
   await control('f','KeyF')

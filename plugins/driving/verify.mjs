@@ -7,6 +7,7 @@ import {PNG} from 'pngjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {forward,goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
+import {walkBudget} from '../../tools/verification/pacing.mjs'
 import {recordApproach} from '../../tools/verification/motion.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -488,7 +489,8 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await show('#walk:not(.in-activity)')
     await state(p,offer)
     await forward(ui,()=>p.waitForFunction(
-      offer=>!document.querySelector('#play-status').textContent.includes(offer),offer,{polling:'raf'}))
+      offer=>!document.querySelector('#play-status').textContent.includes(offer),
+      offer,{polling:'raf',timeout:walkBudget(p)}))
     await snap('walking-away')
     assert.deepEqual(await road(),record)
   }

@@ -66,7 +66,7 @@ export function drawMall(root,data,tile,level,uniforms){
   for(const f of site.floors){
    if(f.i<9)retail(shops,glazing,site,f)
    else parking(shops,site,f)
-   starts.push(shops.used*1.5)
+   starts.push(shops.used)
   }
   limitFloors(add(shops,'stores'),site.floors,starts)
  }

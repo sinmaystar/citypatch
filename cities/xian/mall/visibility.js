@@ -3,11 +3,19 @@ import {west,court,east} from './layout.js'
 
 const {max,min,hypot}=Math
 
+// Masonry skips the second triangle of each fan cap. A vertex boundary
+// therefore has no fixed ratio to its index offset.
+function boundary(g,vertex,from=0){
+ return vertex===g.attributes.position.count?g.index.count:g.index.array.indexOf(vertex,from)
+}
+
 // Floors form a continuous occluder except for the courts and stair.
 // For each opening in view, bound the angle by the near lip and the
 // distance inside the opening by its diagonal. The ray must re-enter a
 // shop floor within that range. Look straight down a well to see them all.
-export function limitFloors(mesh,levels,starts){
+export function limitFloors(mesh,levels,vertices){
+ const starts=[]
+ for(const v of vertices)starts.push(boundary(mesh.geometry,v,starts.at(-1)))
  const view=new Frustum(),projection=new Matrix4(),eye=new Vector3()
  const box=new Box3()
  const last=levels.length-1

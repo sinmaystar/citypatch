@@ -1,6 +1,5 @@
-import {index} from '../../../src/engine/survey/data.js'
 import {yuanguang} from './yuanguang.js'
-import {hall,piece,plinth,rail,solid,visitors} from './structures.js'
+import {bench,hall,piece,plinth,rail,solid,visitors} from './structures.js'
 
 export const guanyin={x:2914.5,z:30062.4,angle:.144}
 
@@ -25,9 +24,7 @@ function upper(area,join,at){
 // edge, where the restored peak would otherwise occupy the court.
 function shelf(area,at){
   const tier={...guanyin,y:1671.2}
-  const {x,z,w,d,y,angle}=plinth(area,tier,-19,3,15,38,16)
-  index(area.cuts,{x,z,w,d,c:Math.cos(angle),s:Math.sin(angle),y:y-.45,rise:0,
-    left:x-14,right:x+14,top:z-14,bottom:z+14},10)
+  const {angle}=bench(area,tier,-19,3,15,38,16)
   area.path([at(-35.28,14.49,1664.2),at(-19,16.86,tier.y)],2.03,'ridge',2)
   rail(area,tier,[[-18.81,15.59],[-18.81,15.19],[2.81,15.19],[2.81,37.81],
     [-18.81,37.81],[-18.81,18.13]],'votive')

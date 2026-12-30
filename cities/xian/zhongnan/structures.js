@@ -1,3 +1,5 @@
+import {index} from '../../../src/engine/survey/data.js'
+
 const {PI,atan2,hypot}=Math
 
 export function piece(area,site,kind,u,v,options={}){
@@ -24,6 +26,16 @@ export function rail(area,site,line,finish='marble'){
 
 export function plinth(area,tier,x1,x2,z1,z2,depth){
   return area.terrace(tier,(x1+x2)*.5,(z1+z2)*.5,x2-x1,z2-z1,tier.y,depth)
+}
+
+export function bench(area,tier,x1,x2,z1,z2,depth){
+  const slab=plinth(area,tier,x1,x2,z1,z2,depth)
+  const {x,z,w,d,y,angle}=slab
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const a=(Math.abs(c)*w+Math.abs(s)*d)*.5,b=(Math.abs(s)*w+Math.abs(c)*d)*.5
+  index(area.cuts,{x,z,w,d,c,s,y:y-.45,rise:0,
+    left:x-a,right:x+a,top:z-b,bottom:z+b},10)
+  return slab
 }
 
 export function templeStairs(area,from,to,width,count){

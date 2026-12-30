@@ -35,11 +35,12 @@ function walk(name,points){
   console.log(name)
 }
 
-function footpath(from,to,count){
+function footpath(from,to,count,firstExit){
   const route=[]
   let [x,z]=from
   while(x!==to[0]||z!==to[1]){
-    const {pts:p}=data.ways.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+    const {pts:p}=data.ways.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z&&
+      (route.length||firstExit==null||f.pts.at(-2)===firstExit))
     for(let i=route.length?2:0;i<p.length;i+=2)route.push([p[i],p[i+1]])
     assert.ok(route.length<=count)
     x=p.at(-2)
@@ -53,6 +54,20 @@ walk('South trail and northeast ridge',footpath(south,[5168.75,27680.25],335))
 walk('East return',footpath([4578.125,29684.375],south,123))
 walk('Southern loop',footpath([3293.375,30221.75],south,47))
 walk('South spur',footpath([3346.625,30467.25],[3448.875,30541.5],21))
+const pagoda=[1452.125,28116.875],forkWest=[1093.375,28099.875]
+walk('Shengshou lower approach',footpath(pagoda,[1752.625,28122.75],11))
+walk('Shengshou west approach',footpath(forkWest,pagoda,48,1326.375))
+walk('Western overlook track',footpath([1442.5,28809],forkWest,44))
+const temple=(x,z,a)=>(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a)]
+const around=temple(1445.26,28108.05,-.087)
+walk('Shengshou pagoda circuit',[pagoda,around(7.16,5.81),around(7.16,-7.85),
+  around(-7.14,-7.85),around(-7.14,7.32),around(7.16,7.32)])
+walk('Shengshou south wing',[around(1,7.62),around(1,10.24),temple(1451.71,28138.59,-.211)(0,-7),
+  temple(1451.71,28138.59,-.211)(0,-4.41)])
+walk('Shengshou west wing',[around(-8.1,7.52),around(-8.1,10.24),temple(1428.37,28132.21,.014)(4.72,-6),
+  temple(1428.37,28132.21,.014)(4.72,4.3)])
+walk('Shengshou north wing',[around(8.15,-7.72),around(8.15,-13),[1460.73,28087.74],[1461.04,28076.1],
+  temple(1480.58,28060.53,-.125)(-18.07,4.87),temple(1480.58,28060.53,-.125)(16.54,4.87)])
 const fork=[2708.5,29884]
 walk('Upper parking court to Zizhulin',[[2724,29674.625],[2719.4,29682.6],
   [2708,29682.5],[2684.5,29689.4],[2661,29692],[2641,29693],[2637.1,29698.1],

@@ -1,3 +1,4 @@
+import {shengshou} from './shengshou.js'
 import {outerRidge} from './tracks.js'
 import {outcrops} from './outcrops.js'
 import {solid} from './structures.js'
@@ -74,6 +75,7 @@ export function installZhongnan(data){
   const crest=traverse(area)
   approach(area,crest,parking)
   outerRidge(area,crest)
+  shengshou(area)
   sanctuaries(area,crest)
   courtsAlongSteps(area)
   outcrops(area)

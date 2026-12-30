@@ -11,8 +11,9 @@ side of a divided street. It ignores other decks and streets pointing the
 wrong way. The inside lane can take a left, the outside lane a right.
 A left on a road with at least three usable lanes gets its own arrow.
 The two rows sit about 7 and 27 m before the stop line, provided a full
-stencil fits and leaves pedestrian crossings clear. The straight stencil has a 3.6 m shaft and a triangular 0.90 m by 2.40 m
-head. The 45-degree turn branches are estimates. The areas of a straight,
+stencil fits and leaves pedestrian crossings clear. The straight stencil
+has a 3.6 m shaft and a triangular 0.90 m by 2.40 m head.
+The 45-degree turn branches are estimates. The areas of a straight,
 combined and turn-only arrow are approximately 2.16, 3.74 and 2.70 m².
 The dimensions and paint areas use the
 [Jiangmen road drawings, p. 16](https://www.jiangmen.gov.cn/attachment/0/360/360228/3403861.pdf#page=16)
@@ -38,3 +39,26 @@ the direction and distance of those markings.
 
 Run `node test/xian-road-paint.mjs` to check the markings on sloping
 asphalt, in both travel directions and across a tile seam.
+
+## Local crossings and U-turn queues
+
+At 西七路 and 北新街 the four approaches share a survey vertex.
+[Xi’an’s March 2023 report](https://i.ifeng.com/c/8NqR5fKlWj8)
+identifies the diagonal crossing and special school-hour lights.
+The two diagonal stripes use the same coordinates on every overlapping
+road surface. Their width and spacing fit the four 9.8 m streets.
+
+Three inside lanes use numbered positions for simultaneous U-turns.
+
+| Approach | Basis |
+| --- | --- |
+| 长安中路 southbound at 小寨十字 | [Xi’an traffic police, March 2022](https://k.sina.com.cn/article_2085699127_v7c513e3701901mkkz.html) describe two numbered positions in the north approach and changes to left turns under the bridge. [A March 2025 update](https://www.xixinews.com/m/view.php?aid=54649) describes three positions. |
+| 太华南路 northbound at 含元路 | [February 2024 report](https://sn.ifeng.com/c/8WxRse5BnJA) describes five positions and small crosshatched gaps on the south approach to the T-junction. |
+| 太白北路 northbound at 友谊西路 | [Sanqin, June 2024](https://finance.sina.com.cn/jjxw/2024-06-16/doc-inaywspm0843852.shtml) describes five positions on the south approach at 边家村 and a left-turn lane beside them. |
+
+The 8 m spacing, glyph proportions, paint colours and extent of the
+hatching are estimates. At 边家村 a 4 m gap between positions one and
+two leaves the mapped pedestrian crossing clear. The game retains the
+surveyed carriageways, vehicle routes and signal cycle. It depicts a
+single lane arrangement. It does not simulate the variable lane-control
+system, simultaneous U-turn manoeuvres or school-hour signal overrides.

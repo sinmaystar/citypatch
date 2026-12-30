@@ -1,6 +1,7 @@
 import {closest,key} from '../../../src/engine/survey/data.js'
 import {laneCount} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
+import {school,turnLane,pitch} from './stencils.js'
 import {marks,firstRow,secondRow} from './arrows.js'
 
 const {abs,floor,hypot,round}=Math
@@ -61,8 +62,12 @@ function stop(data,q,add){
   const {station,i,length}=hit,p=f.pts
   const dir=(p[i]-p[i-2])*ux+(p[i+1]-p[i-1])*uz>0?1:-1
   const room=dir>0?station:length-station
-  const turns=room>=10.5&&f.h/laneCount(f)>=2.55?exits(data,q):0
-  add(f).push({station,dir,room,stop:q.stop,code:bar|turns,entry:q.overpass?q:null})
+  const pocket=turnLane(q,room)
+  const diagonal=abs(x-school.x)<1&&abs(z-school.z)<1
+  let turns=room>=10.5&&f.h/laneCount(f)>=2.55?exits(data,q):0
+  if(pocket&&!pocket.left)turns&=~left
+  add(f).push({station,dir,room,stop:q.stop,code:bar|turns,entry:q.overpass?q:null,
+    diagonal,bays:pocket?.bays??0})
 }
 
 function crossing(c,owned,add){
@@ -72,7 +77,8 @@ function crossing(c,owned,add){
     // Keep the near edge on the landing and trim the hidden far edge.
     const r=.5*(from+to),trim=c.depth>1.5?0:.4
     const hit=location(f,c.x-r*c.uz-c.ux*trim,c.z+r*c.ux-c.uz*trim)
-    if(hit)add(f).push({station:hit.station,dir:0,code:c.depth>1.5?midblock:stripe})
+    if(hit)add(f).push({station:hit.station,dir:0,extended:f!==c.surfaces[0].f,
+      code:c.depth>1.5?midblock:stripe})
   }
 }
 
@@ -96,18 +102,29 @@ export function guides(data,tile,owned){
       if(abs(c.x-x-128)<=reach&&abs(c.z-z-128)<=reach)crossing(c,owned,add)
     }
   }
-  for(const rows of ways.values())for(const q of rows){
-    if(q.code<=bar||!q.dir)continue
-    const free=d=>q.room>=d+3.5&&!rows.some(r=>r!==q&&abs(q.station-q.dir*d-r.station)<5)
-    if(free(firstRow))q.code|=first
-    if(free(secondRow))q.code|=repeat
+  for(const [f,all] of ways){
+    // Opposing mapped pins can each project the same zebra across the
+    // median. Keep a single set of stripes clear of the nearer stop.
+    const rows=all.filter(q=>q.dir||!all.some(r=>!r.dir&&r!==q&&(
+      q.extended&&!r.extended&&r.code===q.code&&abs(r.station-q.station)<3||
+      q.code===midblock&&r.code===stripe&&abs(r.station-q.station)<5)))
+    ways.set(f,rows)
+    for(const q of rows){
+      if(q.code<=bar||!q.dir)continue
+      // At Bianjiacun the surveyed zebra runs between bays one and two.
+      if(q.bays&&rows.some(r=>r.code===midblock&&abs(q.station-r.station-10)<.4))q.bays=-q.bays
+      const free=d=>q.room>=d+3.5&&!rows.some(r=>r!==q&&abs(q.station-q.dir*d-r.station)<5)
+      if(free(firstRow))q.code|=first
+      if(free(secondRow))q.code|=repeat
+    }
   }
   return ways
 }
 
 // Four signed shorts per asphalt vertex. Centimetres to the two stop
 // bars and the nearest zebra interpolate on the original graded triangles.
-// The fourth value holds six flag bits per direction and the zebra type.
+// One-way approaches use the reverse slot for a bay count, negative
+// where the queue spans a second zebra. The last word selects stencils.
 export function section(rows,a,b){
   const m=(a+b)*.5
   let forward,reverse,walk
@@ -115,14 +132,16 @@ export function section(rows,a,b){
     const d=q.station-m
     if(!q.dir){
       if(abs(d)<=4&&(!walk||abs(d)<abs(walk.station-m)))walk=q
-    }else if(q.dir*d>=-q.stop-1.6&&q.dir*d<=35){
+    }else if(q.dir*d>=-q.stop-1.6&&q.dir*d<=Math.max(35,abs(q.bays)*pitch+6)){
       if(q.dir>0){
         if(!forward||d<forward.station-m)forward=q
       }else if(!reverse||d>reverse.station-m)reverse=q
     }
   }
   if(!forward&&!reverse&&!walk)return
-  return {forward,reverse,walk,code:(forward?.code??0)|((reverse?.code??0)<<6)|(walk?.code??0)}
+  const diagonal=forward?.diagonal||reverse?.diagonal
+  const code=(forward?.code??0)|((reverse?.code??0)<<6)|(walk?.code??0)
+  return {forward,reverse,walk,code:diagonal?code|school.flag:code}
 }
 
 export function writeGuide(out,q,along){
@@ -132,6 +151,6 @@ export function writeGuide(out,q,along){
   }
   const {forward,reverse,walk,code}=q
   out.push(forward?round(100*(forward.station-along)):0,
-    reverse?round(100*(along-reverse.station)):0,
+    reverse?round(100*(along-reverse.station)):forward?.bays??0,
     walk?round(100*(walk.station-along)):0,code)
 }

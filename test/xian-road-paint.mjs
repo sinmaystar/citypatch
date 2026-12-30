@@ -9,9 +9,9 @@ import {drawPaving} from '../cities/xian/streets/paving.js'
 const data=Object.create(Survey.prototype)
 Object.assign(data,{lines:new Map(),ways:[],blocks:new Map(),points:[],places:[],
   land:(x,z)=>400+.003*x-.012*z,water:()=>0})
-function road(h,flags,pts){
+function road(h,flags,pts,name){
   const x=pts.filter((_,i)=>!(i%2)),z=pts.filter((_,i)=>i%2)
-  const way={type:17,h,flags,pts,x:x[0],z:z[0],bot:0,
+  const way={type:17,h,flags,pts,name,x:x[0],z:z[0],bot:0,
     left:Math.min(...x),right:Math.max(...x),top:Math.min(...z),bottom:Math.max(...z)}
   index(data.lines,way,h/2+.4)
   data.ways.push(way)
@@ -33,13 +33,32 @@ road(7.5,4,[248,394,248,492])
 const point={type:26,x:259,z:423},tile=data.tile(point.x,point.z)
 data.points.push(point)
 data.blocks.set(tile.id,{...tile,points:data.points})
+// Short, level-independent fixtures built around three actual signal
+// positions. The nearest stop is 3.75 + 2.4 m from each cross street.
+const entries=[
+  ['长安中路',-101.25,4053.375,1,3],
+  ['太华南路',2194.75,-2978.75,-1,5],
+  ['太白北路',-2221.5,2040.25,-1,-5]
+]
+for(const [name,x,z,dir,count] of entries){
+  road(13.9,4,[x,z-dir*75,x,z,x,z+dir*63],name)
+  road(7.5,0,[x-46,z,x,z,x+46,z])
+  if(count<0){
+    const pin={type:26,x,z:z+16.15},cell=data.tile(x,z+16.15)
+    data.points.push(pin)
+    data.blocks.set(cell.id,{...cell,points:[pin]})
+  }
+}
+road(9.8,0,[540,-1576.375,604.5,-1576.375,664,-1576.375],'西七路')
+road(9.8,0,[604.5,-1640,604.5,-1576.375,604.5,-1512],'北新街')
 data.junctions=junctions(data)
 data.crossings=crossingPlan(data)
 data.openKerb=data.junctions.open
 
-function surface(level){
+function surface(level,tiles=[[0,256],[256,256]]){
   const root=new Group()
-  for(const x of [0,256])drawPaving(root,data,data.tile(x,256),level,{})
+  const cells=new Map(tiles.map(([x,z])=>[data.tile(x,z).id,data.tile(x,z)]))
+  for(const cell of cells.values())drawPaving(root,data,cell,level,{})
   const roads=root.children.filter(m=>m.geometry.attributes.ribbon)
   for(const mesh of roads){
     const {position,waymarks}=mesh.geometry.attributes
@@ -47,14 +66,14 @@ function surface(level){
   }
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
   return (x,z)=>{
-    ray.ray.origin.set(x,420,z)
+    ray.ray.origin.set(x,500,z)
     const hit=ray.intersectObjects(roads)[0]
     assert(hit,'Missing asphalt at '+[x,z])
     const {a,b,c}=hit.face
     const {waymarks}=hit.object.geometry.attributes
     const q=waymarks?Triangle.getInterpolatedAttribute(waymarks,a,b,c,hit.barycoord,new Vector4()):
       new Vector4(...hit.object.material.defaultAttributeValues.waymarks)
-    return {forward:q.x/100,back:q.y/100,zebra:q.z/100,flags:Math.round(q.w)}
+    return {forward:q.x/100,back:q.y/100,bays:Math.round(q.y),zebra:q.z/100,flags:Math.round(q.w)}
   }
 }
 
@@ -80,6 +99,20 @@ for(const detail of [1,2]){
     assert(Math.abs(q.zebra)<.007)
   }
   assert.equal(read(188,308).flags,0)
+}
+const special=surface(2,[[604.5,-1576.375],...entries.flatMap(([,x,z,d])=>[[x,z],[x,z-d*52]])])
+for(const [,x,z,d,count] of entries){
+  for(let i=0;i<Math.abs(count);i++){
+    const depth=3.24+i*8+(count<0&&i?4:0)
+    const q=special(x,z-d*(6.15+depth))
+    assert.equal(q.bays,count)
+    assert(Math.abs(q.forward-depth)<.007)
+    assert(!(q.flags&midblock),'Queue covers a zebra')
+  }
+  if(count<0)assert(special(x,z+16.15).flags&midblock)
+}
+for(const dx of [-3,3])for(const dz of [-3,3]){
+  assert(special(604.5+dx,-1576.375+dz).flags&16384,'Missing diagonal at the school')
 }
 assert.equal(surface(0)(257,308).flags,0)
 console.log('Xi’an graded lane paint follows the direction of travel and crosses the tile seam')

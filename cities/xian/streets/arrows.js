@@ -1,3 +1,5 @@
+import {stencils,diagonal,waiting,pitch} from './stencils.js'
+
 // Low six bits for traffic along a surveyed way and the next six
 // for traffic against it. A zebra serves both directions.
 export const marks={bar:1,through:2,left:4,right:8,first:16,repeat:32,stripe:4096,midblock:8192}
@@ -37,6 +39,7 @@ export const arrows=`
    if(toLeft)ink=max(ink,xaBranch(-x,t,blur));
    return ink;
  }
+ ${stencils}
 `
 
 export const directions=`
@@ -58,15 +61,22 @@ export const directions=`
  }
  if(approach>0&&metres<.16&&inside>.54&&outside>.54)white=0.;
  if(approach>0&&inside>.115&&outside>.115){
+   float bays=run.w>0.?round(abs(guide.y)):0.;
+   float gap=guide.y<0.?4.:0.;
+   float queue=bays*${pitch}.+gap;
+   bool pocket=bays>0.&&inside<scale;
    float stop=xaBand(metres-.243,.187,cover.y);
    white=max(white,stop);
-   if(metres>.1&&metres<32.&&inside>.54&&outside>.54){
+   if(metres>.1&&metres<max(32.,queue)&&inside>.54&&outside>.54){
      white=max(white,xaBand(stripe,.075,aa));
    }
    bool lead=(approach&${first})!=0&&abs(metres-${firstRow}.)<3.7;
    bool next=(approach&${repeat})!=0&&abs(metres-${secondRow}.)<3.7;
-   if(lead||next){
-     bool toLeft=(approach&${left})!=0&&(inside<scale||(approach&${through|right})==0);
+   ${waiting}
+   if(pocket){
+     if(next&&metres>queue)white=max(white,xaReturn(track,${secondRow}.-metres,cover));
+   }else if(lead||next){
+     bool toLeft=(approach&${left})!=0&&(inside<(bays>0.?2.:1.)*scale||(approach&${through|right})==0);
      bool toRight=(approach&${right})!=0&&(outside<scale||(approach&${through|left})==0);
      bool straight=(approach&${through})!=0&&!(count>=3.&&toLeft);
      float x=reverse?-track:track;
@@ -75,4 +85,5 @@ export const directions=`
    }
  }
  white=max(white*(1.-erase),crossing);
+ ${diagonal}
 `

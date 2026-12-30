@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {CityKit,random,tau} from '../../../src/models/structures/kit.js'
+import {Cook} from '../../../src/models/structures/cook.js'
+import {cabinet,steelTop} from './counter.js'
+import {porcelain,riceCakes} from './ware.js'
 import signs from './inscriptions.json' with {type:'json'}
 
 const steel=0xb6b9b5,chrome=0xdedfd5,shadow=0x343639,rubber=0x27201d
@@ -153,9 +156,10 @@ function fruit(k,rand){
   }
 }
 
-function food(k,id,rand){
-  const fruitStand=id==='qujiang',steam=id==='dates'||id==='shuyuan'||id==='campus'||id==='xiaozhai'
+function food(k,id,rand,coarse){
+  const fruitStand=id==='qujiang',steam=id==='dates'||id==='shuyuan'||id==='campus'
   if(fruitStand)fruit(k,rand)
+  else if(id==='xiaozhai')riceCakes(k,rand,coarse)
   else{
     if(steam)steamer(k)
     else{
@@ -171,12 +175,7 @@ function food(k,id,rand){
     k.box(chrome,-.783,.974,-.521,.787,.089,.619)
     for(let i=0;i<12;i++){
       const x=-1.056+i%4*.18,z=-.694+Math.floor(i/4)*.179
-      if(id==='xiaozhai'){
-        cylinder(k,0xf3e6c3,x,1.018,z,.067,.031,.074)
-        cylinder(k,i%3?0x9e2631:0xb47a24,x,1.049,z,.056,.007)
-        for(let j=0;j<6;j++)k.box(j%3?0xe4b767:0x97291f,x+rand()*.066-.033,1.058,z+rand()*.066-.033,.006,.004,.012,rand()*tau)
-        for(const side of sides)k.box(oak,x+side*.018,1.04,z+.071,.003,.004,.13)
-      }else if(id==='dates'){
+      if(id==='dates'){
         k.box(0xa25223,x,1.062,z,.169,.071,.157)
         for(let j=0;j<4;j++)cylinder(k,0x691a13,x+rand()*.116-.058,1.091,z+rand()*.111-.055,.017,.017,.013)
       }else if(steam){
@@ -197,20 +196,7 @@ function food(k,id,rand){
     cylinder(k,0xecb76c,u,1.1,-.343,.028,.015)
     cylinder(k,0xe7dece,u,1.115,-.343,.014,.036,.005)
   }
-  for(const x of [-.227,.12]){
-    for(let i=0;i<(x<0?6:3);i++){
-      const y=.932+i*.026
-      cylinder(k,0xf3ecdf,x,y,-.42,.062,.086,.101)
-      cylinder(k,0x4d5d72,x,y+.069,-.42,.097,.006,.099)
-      cylinder(k,0xdad4bf,x,y+.086,-.42,.091,.001)
-    }
-  }
-  for(let i=0;i<12;i++){
-    const u=-.276+.008*i
-    k.rod(i%2?0x825027:0xae713a,[u,1.121,-.409],[u+.006*i,1.321+rand()*.052,-.409+rand()*.05],.005)
-  }
-  for(const x of [-1.131,-.424,.412,1.132])k.box(chrome,x,1.124,-.851,.017,.375,.017)
-  for(const x of [-.772,.772])k.box(chrome,x,1.318,-.713,.791,.018,.346)
+  porcelain(k,rand,coarse)
 }
 
 function lights(k){
@@ -240,9 +226,9 @@ function kiosk(scene,stall,data){
   root.position.set(x,y,z)
   root.rotation.y=-yaw
   scene.add(root)
-  const body=new CityKit(),display=new CityKit(),light=new CityKit(),closed=new CityKit()
+  const body=new CityKit(),light=new CityKit(),closed=new CityKit()
   cart(body,tint)
-  food(display,id,random(stall.vendor.seed))
+  const steam=cabinet(root,body,id)
   lights(light)
   closed.box(0x585e5e,0,1.54,-.829,2.287,1.214,.043)
   for(let i=0;i<21;i++)closed.box(0x777977,0,.959+.056*i,-.862,2.299,.044,.03)
@@ -261,23 +247,29 @@ function kiosk(scene,stall,data){
         float metal=1.-smoothstep(.024,.089,abs(diffuseColor.r-diffuseColor.b));
         float streak=sin(stallPos.x*19.+sin(3.*stallPos.z)+3.*vNormal.x);
         diffuseColor.rgb*=.61+.161*grade+.111*gap+.058*grain+.091*metal*streak;
+        ${steelTop}
         totalEmissiveRadiance+=stallLamp*diffuseColor.rgb*vec3(1.34,.947,.631)*(.28+.52*lamp+.25*grade);`)
   }
   body.put(root,'Kiosk / fittings',true,material)
-  const tray=display.put(root,'Kiosk / food',true,material)
+  const trays=[]
+  let close=false
+  function stock(p){
+    const d=Math.hypot(x-p.x,(p.y??y)-y,z-p.z)
+    close=d<(close?21:16)
+    const index=close?1:0
+    if(!trays[index]){
+      const display=new Cook(stall.vendor.seed)
+      food(display,id,random(stall.vendor.seed),!close)
+      trays[index]=display.put(root,'Kiosk / food',true,material)
+    }
+    trays[index].visible=true
+  }
   const shutter=closed.put(root,'Kiosk / shutters',true)
   const lamp=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   light.put(root,'Kiosk / lanterns',false,lamp)
   const [name,short,extra]=signs[id]
   const head=signboard(root,name,tint,2.342,-.986,2.508,.424,.81)
   const label=signboard(root,short+'   ·   '+extra,tint,.56,-.957,2.317,.406,.593)
-  const glass=new T.Mesh(new T.BoxGeometry(.752,.331,.009),new T.MeshBasicMaterial({
-    color:0xb3efff,transparent:true,opacity:.093,depthWrite:false}))
-  glass.position.set(-.773,1.115,-.85)
-  root.add(glass)
-  const second=glass.clone()
-  second.position.x=.773
-  root.add(second)
   const poolMaterial=new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{level},
     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -300,10 +292,12 @@ function kiosk(scene,stall,data){
   pool.rotation.x=-Math.PI/2
   pool.position.set(0,.016,-.322)
   root.add(pool)
-  return function show(visible,open,night){
+  return function show(visible,open,night,p,t){
     root.visible=visible
     if(!visible)return
-    tray.visible=open
+    for(const tray of trays)if(tray)tray.visible=false
+    if(open)stock(p)
+    steam?.(t,open&&close)
     shutter.visible=!open
     const value=open?1+.46*night:.68-.48*night
     head.color.setScalar(value)
@@ -316,10 +310,10 @@ function kiosk(scene,stall,data){
 export function kiosks(scene,data){
   const {life}=data
   const views=new Map()
-  return function update(p,hour,night){
+  return function update(p,hour,night,t){
     life.trading(p,hour,(stall,near,open)=>{
       if(near&&!views.has(stall))views.set(stall,kiosk(scene,stall,data))
-      views.get(stall)?.(near,open,night)
+      views.get(stall)?.(near,open,night,p,t)
     })
   }
 }

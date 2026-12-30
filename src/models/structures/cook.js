@@ -91,7 +91,7 @@ export class Cook extends CityKit{
 }
 // Thin twisting steam threads, always in the local frame of the food.
 // The time base follows the plate and is reset for newly placed orders.
-export function aroma(tray){
+export function aroma(tray,{steady=false}={}){
  const clock={value:0},amount={value:0}
  const geometry=new T.BufferGeometry(),p=[],uv=[],index=[]
  for(let j=0;j<7;j++)for(let i=0;i<17;i++){
@@ -135,10 +135,11 @@ export function aroma(tray){
  mesh.visible=false
  tray.add(mesh)
  return (time,meal)=>{
-    if(time<0||time>32){mesh.visible=false;return}
+    if(time<0||(!steady&&time>32)){mesh.visible=false;return}
     mesh.position.set(-.061,meal===1?.067:meal===2?.052:.031,.037)
     mesh.visible=true
     clock.value=time
-    amount.value=[.32,.981,.678][meal]*Math.min(1,time*1.49)*Math.max(0,1-time/32)
+    const heat=steady?1:Math.min(1,time*1.49)*Math.max(0,1-time/32)
+    amount.value=[.32,.981,.678][meal]*heat
  }
 }

@@ -4,7 +4,7 @@
   "title": "街头小吃",
   "version": "1.0.0",
   "textFields": ["flavour", "hours"],
-  "requires": ["save", "avatar", "camera", "stage", "sound"],
+  "requires": ["save", "avatar", "camera", "stage", "sound", "weather"],
   "layers": ["crowd-actors"],
   "dependencies": {},
   "conflicts": []

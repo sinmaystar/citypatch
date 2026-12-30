@@ -1,10 +1,62 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {Box3,Group,Vector3} from 'three'
+import {stageBranch} from '../../src/models/stage-material.js'
+import {placeSetting} from './serving.js'
+import {plate} from './dishes.js'
 import {rewardStorage,venue} from '../../test/support/venue-sdk.mjs'
 import {translator} from '../../src/engine/locale.js'
 import {create} from './index.js'
 import {check} from './build.mjs'
 import zh from './locales/zh-CN.json' with {type:'json'}
+
+test('a steamed mirror cake leaves the plate on its picks',()=>{
+  const {base,bite}=plate({shape:'mirror-cake'})
+  base.updateMatrixWorld()
+  const box=new Box3().setFromObject(bite,true)
+  const size=box.getSize(new Vector3())
+  assert.ok(size.z>.054&&size.z<.064,'cake must fit the six centimetre mould')
+  assert.ok(size.y>.025&&size.y<.035,'cake must rise above the picks')
+  assert.ok(box.max.x>.085&&box.max.x<.135,'the picks have to reach the right hand')
+  assert.ok(box.min.y>.006&&box.min.y<.008,'cake must sit on the saucer')
+})
+
+test('the serving lamp follows the clock on both the palm and the dish, without retinting other tables',()=>{
+  const scene=new Group(),item={shape:'mirror-cake',hot:true}
+  stageBranch(scene)
+  let night=0
+  const setting=placeSetting(scene,{x:0,y:0,z:0},0,false,()=>({night}))
+  setting.show(item)
+  const shared=plate(item).base.getObjectByName('Blue rim').material
+  const local=scene.getObjectByName('Blue rim').material
+  assert.notEqual(shared,local)
+  const patch=m=>{
+    const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <emissivemap_fragment>'}
+    m.onBeforeCompile(shader)
+    return shader.uniforms.counterLamp
+  }
+  const light=patch(local)
+  assert.equal(light.value,0)
+  let pieces=0
+  scene.traverse(o=>{
+    if(o.material?.isMeshStandardMaterial){
+      assert.equal(patch(o.material),light)
+      pieces++
+    }
+  })
+  assert.ok(pieces>=5)
+  assert.equal(patch(shared),undefined)
+  night=.832
+  setting.pose({item,phase:'finished',age:.47},.08)
+  assert.equal(light.value,night)
+  setting.show({shape:'orange'})
+  assert.equal(scene.getObjectByName('Blue rim').material,local)
+  let released=0
+  local.addEventListener('dispose',()=>released++)
+  setting.dispose()
+  assert.equal(released,1)
+  assert.equal(scene.children.length,0)
+})
 
 const t=translator('street-food',{'zh-CN':zh},'zh-CN')
 const config={gift:5}

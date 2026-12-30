@@ -41,7 +41,34 @@ function rightHand(parent){
   }
 }
 
-export function placeSetting(stage,vendor,yaw,reduced){
+// Cooking materials are shared between tables. Give this visit its own
+// lamp uniform and keep the cook's texture and roughness adjustments.
+function servingLamp(weather){
+  const lamp={value:weather().night}
+  const materials=new Map()
+  function fit(mesh){
+    const source=mesh.material
+    if(!source?.isMeshStandardMaterial||source.transparent)return
+    if(!materials.has(source)){
+      const lit=source.clone()
+      lit.customProgramCacheKey=()=>source.customProgramCacheKey()+' / serving lamp'
+      lit.onBeforeCompile=shader=>{
+        source.onBeforeCompile(shader)
+        shader.uniforms.counterLamp=lamp
+        shader.fragmentShader='uniform float counterLamp;\n'+shader.fragmentShader
+          .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+            float upward=inverseTransformDirection(normal,viewMatrix).y;
+            float apron=.42+.51*smoothstep(-.73,.87,upward);
+            totalEmissiveRadiance+=counterLamp*apron*diffuseColor.rgb*vec3(.91,.686,.482);`)
+      }
+      materials.set(source,lit)
+    }
+    mesh.material=materials.get(source)
+  }
+  return {fit,materials,update(){lamp.value=weather().night}}
+}
+
+export function placeSetting(stage,vendor,yaw,reduced,weather){
   const root=new T.Group(),steam=new T.Group()
   stage.add(root)
   // The worktop is 93 cm high, with a clear spot 89 cm in front of
@@ -56,13 +83,15 @@ export function placeSetting(stage,vendor,yaw,reduced){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader:`varying vec2 v;void main(){
-      gl_FragColor=vec4(.044,.021,.003,.77*(1.-smoothstep(.208,.459,length(v))));
+      gl_FragColor=vec4(.044,.021,.003,.69*(1.-smoothstep(.181,.394,length(v))));
     }`
   }))
   stain.rotation.x=-PI/2
-  stain.position.set(.004,-.001,.008)
+  stain.position.set(.001,-.001,.002)
   root.add(stain)
   const vapour=aroma(steam),reach=rightHand(root)
+  const spotlight=servingLamp(weather)
+  root.traverse(spotlight.fit)
   const eyeLocal=new T.Vector3()
   let dish,close=0
   function release(){
@@ -74,6 +103,7 @@ export function placeSetting(stage,vendor,yaw,reduced){
   function show(item){
     release()
     dish=plate(item)
+    dish.base.traverse(spotlight.fit)
     dish.spoon=item.shape==='rice-soup'
     root.add(dish.base)
     stain.scale.setScalar(dish.deep?.8:1)
@@ -95,6 +125,7 @@ export function placeSetting(stage,vendor,yaw,reduced){
   }
 
   function pose(v,dt){
+    spotlight.update()
     const eating=v.phase==='finished'
     const target=v.phase==='menu'?0:1
     close=reduced?target:lerp(close,target,1-exp(-dt*7.1))
@@ -115,7 +146,7 @@ export function placeSetting(stage,vendor,yaw,reduced){
   function dispose(){
     release()
     stage.remove(root)
-    const materials=new Set()
+    const materials=new Set(spotlight.materials.values())
     root.traverse(o=>{
       if(o.material)materials.add(o.material)
       o.geometry?.dispose()

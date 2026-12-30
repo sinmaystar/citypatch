@@ -29,7 +29,7 @@ export function streetLife(scene,data,u,compact){
   const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()
   function update(t,camera,p){
     const hour=u.sgHour.value
-    stalls(p,hour,u.sgNight.value)
+    stalls(p,hour,u.sgNight.value,t)
     people.update(t,p,hour,u.sgRain.value)
     visible.length=0
     camera.updateMatrixWorld()

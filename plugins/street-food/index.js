@@ -49,7 +49,7 @@ export function create(ctx){
     ctx.avatar.settle()
     ctx.avatar.pose({visible:false,yaw:site.yaw,face:site.yaw,pitch:-.19})
     visit={site,actor,original:{yaw,pitch,face},balance:ctx.balance,
-      setting:placeSetting(ctx.stage,actor.read(),site.yaw,ctx.reducedMotion)}
+      setting:placeSetting(ctx.stage,actor.read(),site.yaw,ctx.reducedMotion,ctx.weather)}
     select(0)
   }
 

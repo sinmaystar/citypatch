@@ -1,12 +1,51 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {Group,Raycaster,Vector3} from 'three'
+import {Cook,aroma} from '../src/models/structures/cook.js'
+import {porcelain,riceCakes} from '../cities/xian/life/ware.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
 import {create} from '../plugins/street-food/index.js'
 import settings from '../cities/xian/plugins/street-food.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+
+// A plated snack cools. The boiling pot keeps running until closing.
+for(const steady of [false,true]){
+  const frame=new Group()
+  const heat=aroma(frame,{steady})
+  heat(2,2)
+  assert.ok(frame.children[0].visible)
+  heat(33,2)
+  assert.equal(frame.children[0].visible,steady)
+  heat(-1,2)
+  assert.ok(!frame.children[0].visible)
+}
+
+// Check the hollow stack and the tray from directly above the counter.
+for(const coarse of [false,true]){
+  const k=new Cook(128)
+  porcelain(k,k.rng,coarse)
+  riceCakes(k,k.rng,coarse)
+  const mesh=k.put(new Group(),'Counter')
+  assert.ok(k.ix.length/3<(coarse?3300:20000))
+  const down=(x,z)=>new Raycaster(new Vector3(x,1.6,z),new Vector3(0,-1,0),0,1)
+    .intersectObject(mesh)[0]?.point.y
+  const inside=down(.141,-.42)
+  assert.ok(inside>.97&&inside<1.034)
+  if(!coarse){
+    assert.ok(down(.217,-.42)>1.055,'missing glazed rim')
+    assert.ok(down(.195,-.42)>inside+.023,'solid lid over serving bowl')
+  }
+  // The three-centimetre cakes stay on the same steel tray in both views.
+  for(const z of [-.763,-.648,-.533])for(let i=0;i<7;i++){
+    const x=-1.099+.105*i
+    assert.ok(down(x,z)>1.073&&down(x,z)<1.081)
+    assert.ok(down(x-.034,z)<1.046)
+  }
+  mesh.geometry.dispose()
+}
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
 const layout=layoutSurface(bytes,survey)

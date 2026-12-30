@@ -88,15 +88,28 @@ function dessert(k,shape){
 }
 
 function mirrorCake(k){
-  k.curve(0xffedcd,0,0,[[.01,.72],[4.18,.72],[4.56,.91],[4.96,2.34],
-    [4.92,2.69],[4.53,2.96],[4,3.07],[.01,3.15]],42)
-  k.oval(0xb83636,0,3.13,0,4.08,.134,3.91,.2,.73,35,7)
-  for(let i=0;i<31;i++){
-    const a=tau*k.rng(),d=3.64*sqrt(k.rng()),x=cos(a)*d,z=sin(a)*d
-    if(i%3===0)k.oval(0x89202a,x,3.306,z,.336,.071,.572,a,.83,8,4)
-    else grain(k,i%2?0xe6cd92:0xc99a50,x,3.266,z,3)
+  // A six centimetre bamboo mould leaves a slight shoulder at the rim.
+  const profile=[[.01,.688],[2.49,.692],[2.72,.82],[2.952,1.16],
+    [3.018,3.092],[2.967,3.287],[2.765,3.41],[2.287,3.456],[.014,3.473]]
+  k.skin(0xfff3d7,42,profile.length-1,(a,t,j)=>{
+    const [r,y]=profile[j]
+    const d=r*(1+.008*sin(a*7)+.012*sin(a*15)+.019*k.rng())
+    return [d*cos(a),y+(j<2?0:.056*k.rng()),d*sin(a),.832+.167*t+.06*k.rng()]
+  })
+  k.oval(0x8a211e,0,3.469,0,2.744,.112,2.68,.171,.78,34,6)
+  for(let i=0;i<89;i++){
+    const a=tau*k.rng(),d=2.524*sqrt(k.rng()),x=cos(a)*d,z=sin(a)*d
+    if(i%4===0)k.oval(i%8?0x721a26:0xac3022,x,3.57,z,.152,.078,.288,a,.73,7,3)
+    else{
+      const c=i%7===0?0x34241a:i%3?0xeac497:0xc88f45
+      k.oval(c,x,3.582+k.rng()*.074,z,.06+k.rng()*.046,.084,.15,a,.69,6,3,.267)
+    }
   }
-  for(const side of [-1,1])k.oval(0xd5994a,5.46,1.6,side*.61,5.17,.128,.128,0,.4,8,5,-.077)
+  for(const side of [-1,1]){
+    const end=[10.73,2.741,side*.62]
+    k.rod(0xd3a264,[.26,1.98,side*.52],end,.119,.145,9)
+    k.rod(0xe5bd7b,end,[10.761,2.743,side*.62],.145,0,9)
+  }
 }
 
 function drink(k,glass,shape){

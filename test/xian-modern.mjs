@@ -194,6 +194,15 @@ for(const level of [2,1,0,-1,-2]){
   })
   assert.ok(corner[1]+.3<Math.min(corner[0],corner[2]),'rounded western corner')
 
+  if(level>=0){
+    // Look across the east jamb of J12 from the service road.
+    const eye=new Vector3(-7040.23,data.land(-7040.23,10207.19)+14,10207.19)
+    for(const x of [-7033.36,-7033.16,-7032.96]){
+      const aim=new Vector3(x-eye.x,0,10171.7-eye.z).normalize()
+      const pane=new Raycaster(eye,aim).intersectObjects(group.children,false)[0]
+      assert.ok(pane?.distance<37,'gap between J12 glazing and corner pier')
+    }
+  }
   skyline(-7058,10172,18.97,.32)
   skyline(-7069,10171,16.9,.32)
   skyline(-6543,9828,20.8,.32)

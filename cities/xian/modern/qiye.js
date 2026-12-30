@@ -63,10 +63,12 @@ export function qiye(site,f,{floors}){
       const wall=front(a,b,0),n=round(w/5.68)
       for(let j=0;j<n;j++){
         const u=(j/n-.5)*w
-        p.band(wall,u-.296,u+.296,site.y+base,site.y+top-.84,0,.394,granite,true,LIMESTONE)
+        // The first pier straddles the corner. Wrap it back into the
+        // adjoining facade so the short returns stay closed in profile.
+        p.box(wall,u-.296,u+.296,site.y+base,site.y+top-.84,-.27,.394,granite,LIMESTONE)
         if(p.level>0){
-          p.band(wall,u-.317,u+.317,site.y-.62,site.y+base,0,.248,metal,true)
-          p.band(wall,u-.365,u+.365,site.y-.62,site.y+.54,0,.298,granite,true)
+          p.box(wall,u-.317,u+.317,site.y-.62,site.y+base,-.24,.248,metal)
+          p.box(wall,u-.365,u+.365,site.y-.62,site.y+.54,-.27,.298,granite)
           const a=u+.294,b=u+w/n-.294,y=site.y
           p.band(wall,a,b,y-.45,y+.22,0,.193,granite)
           p.band(wall,a,b,y+2.73,y+2.819,0,.137,metal)

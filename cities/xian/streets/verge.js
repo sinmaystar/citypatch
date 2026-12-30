@@ -54,9 +54,10 @@ export function reserved(data,x,z){
   return false
 }
 
-export function freeOfWalls(data,x,z,r){
+export function freeOfWalls(data,x,z,r,floorY=-Infinity){
   const walls=wallsAt(data,bin(x,z))
   if(walls)for(const f of walls){
+    if(f.baseY+f.h<floorY)continue
     if(x<f.left-r||x>f.right+r||z<f.top-r||z>f.bottom+r)continue
     if(contains(f,x,z)||closest(f,x,z,r*r,true))return false
   }

@@ -2,6 +2,7 @@ import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {luminous,bitumen} from '../render/finishes.js'
 import {laneCount,usableLanes} from '../transit/signals.js'
 import {lantern as lightFootprint} from '../render/spill.js'
+import {knotLamp} from './knot-lamp.js'
 import {StreetLights} from './lighting.js'
 
 const {min,max,cos,sin,floor,PI}=Math
@@ -37,7 +38,8 @@ function standard(k,d,close){
 }
 
 function lantern(k,d,close){
-  const {p,rod,box}=frame(k.objects,d)
+  if(d.bracket!=null)return knotLamp(k,frame(k.objects,{...d,yaw:d.bracket}),d.height,close)
+  const {p,rod}=frame(k.objects,d)
   const h=d.height
   rod(0x3a3430,0,-.36,h-.34,0,.142,.093,close?8:5)
   rod(iron,0,-.18,.48,0,.244,.193,8)

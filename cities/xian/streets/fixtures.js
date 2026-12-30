@@ -1,6 +1,7 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {reserved,freeOfWalls,clearOfRoads,sections} from './verge.js'
+import {circle} from '../geo/roundabout.js'
 import {lampRow,oldTown} from './lamp-rows.js'
 
 const {floor,ceil,sin,cos,hypot,min,max,abs,atan2}=Math
@@ -34,15 +35,23 @@ function equipment(data,tile){
       if(place(head,2.75))break
     }
   }
-  // The ends of the four diagonal medians carry tall lanterns.
-  for(let i=0;i<4;i++)for(const offset of [-.128,.128]){
-    const a=(i+.5)*Math.PI/2+offset
-    const x=-61.494+66.45*cos(a),z=-.272+66.45*sin(a)
-    if(!inside(x,z)||data.plants.protectedSite(x,z))continue
-    if(!freeOfWalls(data,x,z,.86)||!clearOfRoads(data,x,z,.26))continue
-    const p={kind:'lantern',x,z,y:data.land(x,z),height:8.1,radius:.135,yaw:a}
+  function cornerLamp(x,z,yaw,height,bracket){
+    if(!inside(x,z)||data.plants.protectedSite(x,z))return
+    const y=data.land(x,z),radius=bracket==null?.135:.18
+    if(!freeOfWalls(data,x,z,.86,y-.14)||!clearOfRoads(data,x,z,radius+.125))return
+    const p={kind:'lantern',x,z,y,height,radius,yaw,bracket}
     props.push(p);posts.push(p)
   }
+  // The two southern rows turn into the flared avenues at different
+  // radii. A bracket can turn independently of the pool on the street.
+  for(let i=0;i<4;i++)for(const offset of [-.128,.128]){
+    const yaw=(i+.5)*Math.PI/2+offset
+    const knots=i<2
+    cornerLamp(circle.x+66.45*cos(yaw),circle.z+66.45*sin(yaw),yaw,knots?9.04:8.1,knots?yaw:null)
+  }
+  cornerLamp(2.87,25.81,.385,9.04,.385)
+  cornerLamp(-126.85,40.55,2.585,10.64,1.016)
+  cornerLamp(-139.84,25.62,2.823,10.46,2.823)
   sections(data,tile,18,(f,x,z,u,v,length,offset)=>{
     const row=lampRow(f,x,z)
     if(!row)return

@@ -142,10 +142,20 @@ for(const {x,y,z} of data.southCorner.planters){
   assert(!data.passage.reserve(x,z))
   assert(data.push({x,z},y,.28,1.8,.18))
 }
+const cornerPosts=[]
 for(const x of [-256,0])for(const z of [-256,0]){
   const tile=data.tile(x,z)
-  const objects=[...data.plants.stand(tile),...data.furniture.get(tile).posts]
+  const posts=data.furniture.get(tile).posts
+  cornerPosts.push(...posts.filter(p=>p.bracket!=null))
+  const objects=[...data.plants.stand(tile),...posts]
   for(const obj of objects)assert(!apron(obj.x,obj.z),'Object on a Bell Tower entrance lane at '+[obj.x,obj.z])
+}
+assert.equal(cornerPosts.filter(p=>p.x>circle.x).length,3)
+assert.equal(cornerPosts.filter(p=>p.x<circle.x).length,3)
+for(const {x,z,y} of cornerPosts){
+  assert(!apron(x,z,1.45)&&!data.passage.reserve(x,z))
+  assert(Math.abs(y-data.surface(x,z,y+.45))<.031)
+  assert(data.furniture.posts(x,z,.3).some(p=>p.x===x&&p.z===z))
 }
 const apronModel=new Group()
 drawRoundabout(apronModel,data,data.tile(circle.x,circle.z),2,{})

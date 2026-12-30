@@ -118,7 +118,9 @@ function clear(area,x,z,ring,r,pad){
 export function slab(area,x,z,w,d,angle,options){
   const {low,top,tilt=0,lean=0,ceiling,shade=.94,pad=.08,check=true}=options
   const height=top-low
-  const seed=random(spotSeed(x*128,z*128)),faces=blocks(seed)
+  const seed=random(spotSeed(x*128,z*128))
+  let faces=blocks(seed)
+  if(options.joints)for(const plane of options.joints)faces=split(faces,plane)
   const c=cos(angle),s=sin(angle)
   const dip=options.dip??(seed()-.5)*.98,rake=options.rake??(seed()-.5)*.88
   const shear=(seed()-.5)*.48
@@ -151,7 +153,7 @@ export function slab(area,x,z,w,d,angle,options){
   rock.roofY=roof
   if(ceiling!=null)area.shelter(rock)
   const block=area.add('rock',x,z,{angle,y:low,polygons,w,d,height,shade,
-    granite:floor(7*seed()),wet:options.wet,roof})
+    granite:floor(7*seed()),quartz:options.quartz,wet:options.wet,roof})
   area.plot(block,w,d)
   return block
 }

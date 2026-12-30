@@ -42,20 +42,31 @@ export function outcrops(area){
   // are seen along the path turning north below the southern crest.
   area.plot({x:5471,z:31007,angle:-.34},67,39)
   for(let i=0;i<4;i++){
-    const top=1378.54-.217*i
-    slab(area,5452.22+i*.246,31010.46-i*.031,.86+.121*i,.229,-1.206,{
-      low:top-5.16,top,lean:-1.51+.041*i,tilt:.912,rake:-.071,dip:.097,pad:-.084,shade:i%2?.58:1.14})
+    const top=1378.51-.224*i
+    const joints=[[1,.237,.057,.57],[-1,.288,.076,.48],[-.063,.41,1,.54]]
+    slab(area,5452.22+i*.246,31010.46-i*.031,.92+.081*i,.269,-1.206,{
+      low:top-5.16,top,lean:-1.06+.032*i,tilt:.989+.01*i,rake:-.119,dip:.14,
+      pad:-.084,shade:i%2?.81:1.18,joints,quartz:i===0?0:i===1?1:2})
   }
-  slab(area,5453.52,31011.83,2.58,2.16,-.83,{low:1369.1,top:1376.3,lean:-.38})
+  slab(area,5453.52,31011.83,2.43,1.96,-.83,{low:1369.1,top:1377.16,lean:-.21,
+    tilt:.118,joints:[[.051,.563,1,.634],[-1,.13,.14,.512],[.48,.645,.04,.764]]})
   slab(area,5452.96,31010.51,2.33,1.54,-.73,{low:1368.3,top:1375.6,lean:-.24})
   slab(area,5459.8,30978.9,17.4,24.8,-.41,{low:1351,top:1401,lean:-4.84})
-  slab(area,5469.3,30981.5,13.8,14.9,.34,{low:1348,top:1386.3,lean:3.48,rake:-.07,dip:.01})
-  slab(area,5474.8,30984.4,12.7,12,.18,{low:1376,top:1388.1,lean:1.24,rake:-.14,dip:.021})
-  slab(area,5466.1,30977.2,13.5,10.7,.81,{low:1355,top:1401,lean:3.51,rake:-.115,dip:-.151})
-  slab(area,5476.55,30984.37,9.81,4.7,.52,{
-    low:1386.44,top:1389.21,lean:.54,tilt:-.82,dip:.062,rake:.074})
-  slab(area,5479.55,30985.88,3.51,3.62,.58,{
-    low:1374.17,top:1387.21,lean:-.57,tilt:-1.29,dip:-.016,rake:.074})
+  const shelf=slab(area,5469.3,30981.5,13.8,14.9,.34,{low:1348,top:1386.3,lean:3.48,rake:-.07,dip:.01})
+  if(shelf)for(const [u,v,h,kind] of [
+    [-.16,5.51,9.81,'scholar'],[1.28,5.79,8.74,'scholar'],[2.27,5.92,4.63,'shrub'],
+    [-.59,6.07,3.61,'shrub'],[.74,6.32,2.63,'shrub'],[3.06,5.78,2.14,'shrub']
+  ]){
+    const [x,z]=area.point(shelf,u,v)
+    area.trees.push({x,z,h,y:shelf.roof(x,z)-.13,kind,width:1.18,tint:[1.08,1.04,.87]})
+  }
+  slab(area,5474.8,30984.4,11.3,10.1,.18,{low:1376,top:1388.1,lean:.81,rake:-.14,dip:.021,shade:1.17})
+  slab(area,5466.1,30977.2,13.5,10.7,.81,{low:1355,top:1401,lean:11.63,tilt:-1.11,rake:-.39,dip:-.63})
+  slab(area,5476.55,30984.37,7.93,3.82,.52,{
+    low:1386.73,top:1389.26,lean:.18,tilt:-.78,dip:.062,rake:.074,shade:1.18,
+    joints:[[.52,-.46,.23,.23],[.14,.52,.039,.533]]})
+  slab(area,5479.55,30985.88,2.37,3.48,.58,{
+    low:1374.17,top:1388.64,lean:-.57,tilt:-1.06,dip:-.016,rake:.074})
   debris(area,5460.3,30986.6,38,20,.51,13.21,26)
   const seed=random(3995724828)
   for(let i=0;i<67;i++){

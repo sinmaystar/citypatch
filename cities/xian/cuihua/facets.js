@@ -3,13 +3,14 @@ import {paint} from '../heritage/finishes.js'
 const {hypot,max,min}=Math
 const tones=[0x90847a,0x78716a,0x968d84,0x756d67,0x837f7b,0xa39888,0x878078]
   .map((tone,i)=>paint(tone,0,6,.036,i))
+const quartz=[0xe7dfce,0xa6a59b,0xd5cabb].map((tone,i)=>paint(tone,0,6,.038,7+i))
 
 export function granite(f,rock){
   const {polygons,shade,height,w,d,wet}=rock
   const size=max(height,w,d)
   if(f.level< -1&&size<16||f.level<0&&size<4||f.level<1&&size<1.8)return
-  const dye=tones[rock.granite]
-  const ao=p=>min(1,shade*(.44+.675*p[1]/height))
+  const dye=quartz[rock.quartz]??tones[rock.granite]
+  const ao=p=>min(1,shade*(rock.quartz==null?.44+.675*p[1]/height:.09+.97*(p[1]/height)**3))
   const line=p=>wet==null?2:p[1]+rock.y-wet
   for(const polygon of polygons){
     const n=polygon.length

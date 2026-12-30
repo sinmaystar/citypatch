@@ -1,3 +1,4 @@
+import {graniteFinish} from './granite.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -33,6 +34,7 @@ const finish=`
     return weight.x*texture2D(granite,p.zy).rgb+
       weight.y*texture2D(granite,p.xz).rgb+weight.z*texture2D(granite,p.xy).rgb-.5;
   }
+  ${graniteFinish}
   float lines(vec2 cell,float joint){
     vec2 texel=max(fwidth(cell),vec2(.0001));
     vec2 cut=abs(fract(cell+.5)-.5);
@@ -139,6 +141,7 @@ const finish=`
       albedo*=clamp(1.+1.43*rough.b+.86*spots.b,.34,1.94);
       return vec3(rough.x,spots.x,rough.y)*.44;
     }
+    if(kind>5.5&&kind<6.5)return weatheredRock(q,n,wt,albedo);
     vec3 coarse=stone(q*.282,wt);
     vec3 fine=stone(q*3.64,wt);
     vec3 tint=stone(q*.064,wt);
@@ -191,31 +194,6 @@ const finish=`
         edge=max(edge,.71*grip*(1.-smoothstep(.004,.018,fwidth(trail.x))));
       }
       albedo*=grain*(1.-edge*.61)*(1.+parcel(cell)*.22+tint.b*.43);
-    }else{
-      vec3 grit=stone(q*13.6,wt);
-      vec3 seam=stone(q*1.13,wt);
-      float relief=coarse.b+.26*seam.x+.27*fine.y;
-      float moss=smoothstep(.084,.224,relief+.82*tint.b+.071*n.y+.32*grit.g);
-      float lichen=smoothstep(.126,.204,.62*seam.x+tint.y+1.29*fine.g+.32*grit.x);
-      vec2 cracks=vec2(dot(q,vec3(.29,.052,.46)),dot(q,vec3(.114,.63,-.096)))+
-        .161*coarse.xy+.043*seam.xz+.149*tint.xy+part.w*.21;
-      float fissure=lines(cracks,.014)*smoothstep(-.097,.051,coarse.g+seam.x);
-      float lip=(1.-smoothstep(.02,.087,trail.x+.21*grit.b))*smoothstep(-.18,.045,relief);
-      float veins=lines(cracks*2.8+seam.xy*.33,.029)*smoothstep(-.02,.164,tint.b+coarse.b);
-      albedo=mix(albedo,vec3(.45,.432,.368),lichen*.84);
-      albedo=mix(albedo,vec3(.034,.048,.016),moss*.96);
-      albedo*=clamp(1.+coarse.b*1.79+tint.g*1.56+seam.b*2.14+grit.g*3.8+fine.b*2.73,.16,2.49);
-      albedo*=grain*(1.-.92*fissure+.42*veins+.29*lip);
-      float wet=1.-smoothstep(.094,.61,trail.y+.38*seam.b+.41*coarse.g);
-      albedo=mix(albedo,albedo*vec3(.34,.387,.296),wet);
-      // From across the lake the upper ledges are speckled with
-      // low bushes, below the size of a rendered tree.
-      float cover=smoothstep(124.,547.,length(cameraPosition-world));
-      float mat=smoothstep(-.05,.64,n.y+.57*coarse.x+.33*tint.b);
-      albedo=mix(albedo,vec3(.026,.038,.021),cover*(.18+.77*mat));
-      vec3 detail=seam+fine+grit+coarse;
-      vec3 bump=vec3(detail.x,detail.y,detail.x-detail.y);
-      return (bump-n*dot(n,bump))*2.11;
     }
     vec2 change=(coarse.xy+fine.xy)*.43;
     return vec3(n.y*change.x+n.z*change.y,n.x*change.x+n.z*change.x,n.y*change.y+n.x*change.y);
@@ -226,9 +204,9 @@ export function finishTrail(u){
   if(materials.has(u))return materials.get(u)
   const m=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true})
   m.customProgramCacheKey=()=> 'Cuihua stone and timber'
+  const scanned={granite:{value:plate('rock')},cedar:{value:plate('wood')}}
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u,{granite:{value:plate('rock')},cedar:{value:plate('wood')},
-      boards:{value:lettering()},rind:{value:textures().bark}})
+    Object.assign(s.uniforms,u,scanned,{boards:{value:lettering()},rind:{value:textures().bark}})
     s.vertexShader=fields+'uniform float sgTime; attribute vec4 pigment,inlay;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>

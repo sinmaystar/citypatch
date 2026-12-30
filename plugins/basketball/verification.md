@@ -25,6 +25,7 @@ The locale entries use the atlas destination and input codes to enter the court.
 - `npm run verify -- drive tour01 basketball/singapore-en` plays Singapore in English with touch.
 - `npm run verify -- drive tour01 basketball/singapore-zh-cn` plays Singapore in Simplified Chinese with a keyboard.
 - `npm run verify -- drive tour01 basketball/singapore-zh-tw` plays Singapore in Traditional Chinese with touch.
+- `npm run verify -- drive tour01 basketball/xian-campus` plays on the outdoor court beside Yunfan Sports Hall in Simplified Chinese with a keyboard.
 - `npm run verify -- drive tour01 basketball/xian-en` plays in the Olympic Centre arena in English with a keyboard.
 - `npm run verify -- drive tour01 basketball/xian-zh-cn` plays in the arena in Simplified Chinese with a keyboard.
 - `npm run verify -- drive tour01 basketball/xian-zh-tw` plays in the arena in Traditional Chinese with touch.

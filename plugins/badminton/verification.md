@@ -24,6 +24,9 @@ The locale entries use the atlas destination and input codes to enter the court.
 - `npm run verify -- drive tour01 badminton/singapore-en` plays Singapore in English with touch.
 - `npm run verify -- drive tour01 badminton/singapore-zh-cn` plays Singapore in Simplified Chinese with a keyboard.
 - `npm run verify -- drive tour01 badminton/singapore-zh-tw` plays Singapore in Traditional Chinese with touch.
+- `npm run verify -- drive tour01 badminton/xian-en` plays at Yunfan Sports Hall in English with touch.
+- `npm run verify -- drive tour01 badminton/xian-zh-cn` plays at Yunfan Sports Hall in Simplified Chinese with a keyboard.
+- `npm run verify -- drive tour01 badminton/xian-zh-tw` plays at Yunfan Sports Hall in Traditional Chinese with touch.
 
 After cleanup, run `npm run verify -- evidence tour01 badminton`. Keep the receipts for the claimed entries.
 

@@ -1,5 +1,6 @@
 import {siteDetail} from '../render/site-detail.js'
 import {pilgrim} from './pilgrim.js'
+import {wing} from './wing.js'
 import {hall} from './halls.js'
 import {pagoda} from './pagodas.js'
 import {tower} from './towers.js'
@@ -40,7 +41,8 @@ export function drawHeritage(root,data,tile,level,uniforms){
    continue
   }
   batch??=new Masonry(level)
-  if(site.id==='hall')hall(batch,site)
+  if(site.id==='quarter')wing(batch,site)
+  else if(site.id==='hall')hall(batch,site)
   else if(site.id==='pilgrim')pilgrim(batch,site)
   else{
    terrace(batch,site)

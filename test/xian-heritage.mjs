@@ -361,6 +361,34 @@ for(const gate of data.heritage.filter(s=>s.gate)){
 }
 console.log('Temple entrances: pedestrian routes and rendered gates')
 
+for(const name of ['方丈院','东僧院','西僧院','牡丹亭','文宝阁']){
+ assert.ok(original.some(f=>f.name===name),name+' must not receive storefronts')
+}
+const wings=data.heritage.filter(s=>s.id==='quarter')
+const doors=wings.filter(s=>s.kind==='gate')
+assert.equal(doors.length,3)
+for(const site of doors){
+ const frame=face(site,0),{d,x,y,z}=site
+ walk('Side entrance',[position(frame,0,d+.62),position(frame,0,-d-.62)],0)
+ for(const level of [2,0,-1]){
+  const root=new Group()
+  drawHeritage(root,data,data.tile(x,z),level,{})
+  const through=u=>{
+   const [sx,sz]=position(frame,u,d+.62)
+   return new Raycaster(new Vector3(sx,y+1.72,sz),new Vector3(frame.s,0,-frame.c),0,2*d+1.24).intersectObject(root)
+  }
+  assert.equal(through(0).length,0)
+  assert.ok(through(2.24).length)
+ }
+}
+walk('West dormitory',[[1449,4652.6],[1449,4698.8],[1451,4698.8]],0)
+assert.ok(!data.inside(1577,4724),'Keep the Wenbao courtyard open')
+assert.ok(data.inside(1577,4710),'Keep its north wing')
+const peony=wings.find(s=>s.kind==='peony')
+assert.equal(peony.posts.length,8)
+assert.ok(!data.inside(peony.x,peony.z))
+console.log('Da Ci’en: octagonal pavilion, western yard, Wenbao court and all three side gates')
+
 walk('Xuanzang plaza',[[1512.75,4841],[1521,4841],[1521,4825],[1504.2,4825],[1504.2,4841],[1512.75,4841],[1512.75,4835]],0)
 assert.ok(data.inside(1512.75,4832.875),'Stone pedestal missing')
 for(const level of [2,1,0,-1,-2]){

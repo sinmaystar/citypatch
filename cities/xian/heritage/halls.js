@@ -1,5 +1,6 @@
 import {M,paint,tablet} from './finishes.js'
 import {column,lantern} from './towers.js'
+import {pitched} from './pitched.js'
 import {roof} from './roof.js'
 
 const roofTile=paint(0x615b50,.25,4,.2)
@@ -98,6 +99,13 @@ function lintels(g){
 
 function wall(g){
  const {a,b,h,colY,stacked}=g.frame.site
+ if(g.frame.site.pitched){
+  g.wall(-b,-1,b,colY+.07,a,plaster,undefined,[.89,.89,.64,.64])
+  g.wall(-b,-1,b,.63,a+.026,M.brick,[-b*.35,-.4,b*.35,.25])
+  g.wall(-b,.63,b,.76,a+.052,M.coping)
+  for(const s of [-1,1])g.box(s*(b-.14),-.12,a-.088,.24,colY+.178,.29,timber)
+  return
+ }
  const top=stacked?h*.741:colY+.91
  g.wall(-b,-1,b,top,a,plaster,undefined,[.94,.94,.43,.43])
  g.wall(-b,-1,b,.48,a+.016,M.brick,[-b*.25,-.25,b*.25,.12])
@@ -115,7 +123,8 @@ function distantHall(batch,site){
  if(gate){
   for(const sign of [-1,1])core.box(sign*(a+1.55)/2,-1,0,a-1.55,colY+.42,2*b,timber)
   core.box(0,colY-.58,0,2*a,eave-colY+1.2,2*b,timber)
- }else core.box(0,-1,0,2*a,eave+1.66,2*b,timber)
+ }else core.box(0,-1,0,2*a,eave+(site.pitched?1.02:1.66),2*b,site.pitched?plaster:timber)
+ if(site.pitched)return pitched(batch,site,eave)
  for(let i=0;i<4;i++){
   const g=batch.facade(site,i),f=g.frame
   const ridge=max(.07,w-d)
@@ -165,6 +174,7 @@ export function hall(batch,site){
    }
   }
  }
+ if(site.pitched)return pitched(batch,site,eave)
  if(depository)roof(batch,site,{w,d,eave:colY+.025,run:d-b+.24,rise:1.04,kick:.72})
  else if(stacked)roof(batch,site,{w,d,eave:colY+.025,run:min(w*.37,d*.42),rise:.83,kick:.49})
  const out=stacked?.899:1

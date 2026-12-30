@@ -1,4 +1,5 @@
 import {joinery} from './storeys.js'
+import {quarterAt,quarters} from './quarters.js'
 import halls from './halls.json' with {type:'json'}
 
 // East/south metres in the Xi'an survey. Half-spans describe the masonry,
@@ -42,10 +43,10 @@ const primary=new Set([
 ])
 
 export function claimsHeritage(f){
- if(f.left< -555||f.right>1570||f.top< -104||f.top>4760)return false
+ if(f.left< -555||f.right>1598||f.top< -104||f.top>4760)return false
  if(primary.has(corner(f.left,f.top)))return true
  if(f.flags&2&&Math.abs(f.x-1512.6875)<1&&Math.abs(f.z-4570.65625)<3)return true
- return hallByCorner.has(corner(f.left,f.top))
+ return hallByCorner.has(corner(f.left,f.top))||!!quarterAt(f)
 }
 
 export function face(site,i){
@@ -302,7 +303,7 @@ function temple(data,f,[,,h,sign,gate,style]){
    if(!gate||Math.abs(u)>1.42)columns.push(u)
   }
  }
- const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY,depository:style==='depository'}
+ const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY,depository:style==='depository',pitched:style==='gable'}
  const frame=face(site,0)
  for(const x of columns){
   for(const side of [-1,1])obstacle(data,frame,x,side*d*.87,.142,.142,colY)
@@ -360,6 +361,10 @@ export function installHeritage(data){
  for(const f of data.buildings){
   const row=hallByCorner.get(corner(f.left,f.top))
   if(row)data.heritage.push(temple(data,f,row))
+  else if(f.left>=1432&&f.left<=1590&&f.top>=4459&&f.top<4760){
+   const wing=quarterAt(f)
+   if(wing)quarters(data,f,wing)
+  }
  }
  const rooms=platforms.map(site=>site.rooms).filter(Boolean)
  // The paired pines frame Jianfu's depository. Slender conifers in

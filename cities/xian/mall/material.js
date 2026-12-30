@@ -110,7 +110,7 @@ const shade=`
   vec3 ray=reflect(look,n);
   vec3 image=galleryImage(p,ray);
   float fold=seam(p.xz*vec2(.61,.78),.0027);
-  extra+=image*vec3(.443,.425,.417)*(1.-.72*fold);
+  extra+=image*vec3(.371,.355,.342)*(1.-.72*fold);
   // A satin centre panel separates two banks of three strip lights.
   // Integrate the width covered by a pixel to keep the upper runs continuous.
   if(n.y<-.67){
@@ -118,9 +118,9 @@ const shade=`
    float width=max(.0001,fwidth(line));
    float trim=smoothstep(.991-width,.991+width,line);
    float d=abs(fract(line+.11)-.5);
-   float cover=max(0.,min(.032,d+.5*width)-max(-.032,d-.5*width))/width;
-   albedo*=2.83-1.83*trim;
-   extra+=indoor*vec3(2.03,1.85,1.74)*cover*trim;
+   float cover=max(0.,min(.027,d+.5*width)-max(-.027,d-.5*width))/width;
+   albedo*=2.51-1.51*trim;
+   extra+=indoor*vec3(2.55,2.32,2.198)*cover*trim;
   }
  }else if(k>=${posterStart}){
   albedo*=texture(sagaPoster,vec3(uv.x,1.-uv.y,float(k-${posterStart}))).rgb;
@@ -234,8 +234,14 @@ const shade=`
   float opacity=.101+.21*horizon;
   vec3 ray=reflect(look,n);
   if(k==18){
-   extra=.59*reflection(look,n);
-   opacity=.23+.28*horizon;
+   // Looking up through the roof, the inside face reflects the gallery.
+   if(roof&&look.y>0.){
+    extra=.45*galleryImage(p,ray)+sgDay*vec3(.166,.181,.216);
+    opacity=.161+.231*horizon;
+   }else{
+    extra=.59*reflection(look,n);
+    opacity=.23+.28*horizon;
+   }
   }else{
    extra=galleryImage(p,ray)*(.47+.41*horizon);
    float rim=seam(uv,.004);
@@ -279,8 +285,9 @@ const shade=`
   float rib=band(edge,.016);
   float branch=fract((uv.y-.345*edge)*8.);
   float vein=band(branch-.5,.024);
-  float gloss=pow(max(0.,reflect(look,n).y),7.);
-  albedo*=.82+.317*uv.y-.289*edge;
+  float gloss=pow(max(0.,reflect(look,n).y),9.);
+  float spots=texture2D(sagaRock,uv*.836).b-.5;
+  albedo*=.772+.337*uv.y-.289*edge+.784*spots;
   if(light>1.5){
    float cut=abs(fract(uv.y*6.-edge*.857)-.5);
    if(cut<.177*smoothstep(.172,.443,edge))discard;
@@ -289,7 +296,7 @@ const shade=`
    vec3 colour=mix(vec3(.631,.352,.016),vec3(.855,.173,.023),uv.y);
    albedo=mix(albedo,colour,max(max(rib,vein),smoothstep(.437,.491,edge)));
   }else albedo*=.942+.77*rib+.45*vein;
-  extra+=vec3(.225,.29,.336)*(.043+.742*gloss)*stain.a;
+  extra+=vec3(.225,.29,.336)*(.034+.641*gloss+.153*max(0.,spots))*stain.a;
  }else if(k==22){
   // Bottle silhouettes on the narrow shelves. Cutouts keep the spaces
   // between boxes open when walking around the back of a display.
@@ -351,7 +358,11 @@ const finish=`
   float daylight=sgDay*atriumLight*(.019+upper*1.184);
   float well=1.-smoothstep(.06,1.68,abs(rim));
   vec3 amber=mix(vec3(.497,.411,.35),vec3(.235,.207,.188),atriumLight);
-  vec3 wash=amber*indoor+daylight*vec3(.716,1.081,1.264);
+  vec3 wash=amber*indoor+daylight*vec3(.815,1.081,1.189);
+  if(k==0||k==2){
+   float bounce=sgDay*atriumLight*stain.g*stain.g;
+   wash+=bounce*(vec3(.112,.119,.116)+upper*vec3(.456,.361,.316));
+  }
   if(k==5)wash*=.624;
   if(k==19||k==14)wash+=vec3(.224,.207,.189)*indoor;
   if(k==4||k==16){

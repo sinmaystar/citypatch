@@ -223,6 +223,8 @@ function platform(m,g,site){
     m.rod([x,y+.162,z+1+s*.91],[x,y+1.032,z+1-s*.91],.025,M.champagne,4,.025,false)
    }
    if(x<62){
+    const arm=j%2?1.84:-1.84
+    m.rod([62-arm,y-.713,z+.049],[62+arm,y-.713,z+1.951],.058,enamel,5,.058,false)
     m.box(62,y-.766,z,3.84,.098,.142,M.ivory)
     m.box(62,y-.217,z+1,3.69,.041,.061,M.white)
    }

@@ -1,4 +1,5 @@
 import {paint} from './materials.js'
+import {angleHouse} from './angle-house.js'
 import {roof} from './roofs.js'
 import names from './inscriptions.json' with {type:'json'}
 
@@ -442,6 +443,7 @@ export function tower(k,{center,side,role,w,d,h}){
   }
  }
  if(role==='booth')return booth(frame,w,d)
+ if(role==='corner')return angleHouse(frame,w,d,{facade,cornice,lattice,railing})
  if(role==='archers'||role==='outerGate'){
   battery(frame,w,d,h,role==='outerGate',side)
   return

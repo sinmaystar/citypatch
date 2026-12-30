@@ -40,6 +40,18 @@ At the bottom of that photograph, the stone drum and base cover about 136 pixels
 
 To see the woodwork on the back, enter the inner court and turn south. The [concert stage](https://www.sohu.com/a/883825531_121443915) has movable steps. The daily route keeps that part of the court clear.
 
+## The four corners
+
+The south-west angle has an open platform. A [2018 account from the wall](https://www.sohu.com/a/234867514_700421) describes the lost octagonal tower and the surviving foundations. A [February 2022 aerial view](https://www.sohu.com/a/521329289_589250) shows an open, snow-covered circle. A [visitor in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html) also found the tower missing. The [photograph from across the moat](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/park2.png) has no reliable capture date.
+
+To repeat the fit, project the 13 points on the bend in [park 246573697](https://www.openstreetmap.org/way/246573697) from (−2044.65, 851.38) to (−2052.81, 844.18). Centre the east and south coordinates on their mean. Fit the squared distance from this origin to a constant plus a linear term in each coordinate by least squares. Half the two slopes added to the mean give the centre, X −2055.31, Z 854.44. The average distance to the centre is 10.386 m. The root mean square radial residual is 0.284 m and the largest is 0.706 m. This estimates the wall from the park outline. The residuals describe how closely those points follow a circle.
+
+A [description of the platform](https://bkso.baidu.com/item/西安城墙景区/18113767?fromModule=lemma_inlink) gives a diameter of 20 m at the top, a rise of 1.9 m, an octagon with sides of 3.2 m and sixteen post stones of diameter 40 cm. A [guide from Shaanxi Youth Vocational College](https://jyw.sxqzy.com/info/1362/36848.htm) also gives the 1.9 m rise. The shallow stones and ring in the paving show the presumed footprint. Their precise position, rotation and finish remain uncertain. The curved steps facing the city are an estimate, with 14 rises of about 13.6 cm and a run of about 30 cm.
+
+The two flights up from the city follow [838033054](https://www.openstreetmap.org/way/838033054) and [838033055](https://www.openstreetmap.org/way/838033055), with horizontal runs of 35 and 36.875 m along the two curtains. The [cycle and walking path](https://www.openstreetmap.org/way/447563464) bends through (−2038.25, 837.25). The widths, shared landing and risers of up to 16 cm are estimates.
+
+The other three corners have two-storey towers. Compare the two views of the north-west corner in the [snow photographs](https://www.sohu.com/a/521329289_589250) with the [north-east door in November 2023](https://www.sohu.com/a/740271774_100227082). The opening sizes, fittings, rear galleries and roof profiles are approximations shared by the three towers.
+
 ## Visual checks
 
 The [daylight view from the south](https://github.com/66SHUN66/china-anime-pilgrimage-map/blob/bc04a2e405992c28894214f9617f4e4a3f4b1248/assets/img/bld_xian_real.jpg) shows both sides of the moat. Compare the gate, the angled stone banks and the open lawns. Start at X −69, Z 1141, about 70 m above the square. Face 1.7° east of north and tilt down 17.6°. At 850 × 469 use a 64.6° horizontal field of view. The viewpoint comes from a perspective fit to the gate and two sets of road arches. The fit cannot establish exact dimensions or a capture date.

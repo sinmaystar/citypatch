@@ -29,6 +29,7 @@ function isolatedWall(){
  })
  verifyWalks(data,world,surface,true)
  checkArrowWindows(data)
+ checkCornerHouses(data)
 }
 
 // With the visitor high enough to see the sides, the restored south
@@ -62,6 +63,33 @@ function checkArrowWindows(data){
   }
  }
  for(const m of root.children)m.geometry.dispose()
+}
+
+// The surviving square corners have two roofs. Looking towards the
+// city, three holes at each level admit light and a short door recess
+// on the opposite side opens onto the wall walk.
+function checkCornerHouses(data){
+ for(const [x,z] of [[-2067.675,-1802.425],[2176.425,-1865.3],[2176.175,796.3]]){
+  const tile={x:Math.floor(x/256)*256,z:Math.floor(z/256)*256}
+  const root=new Group()
+  drawRamparts(root,data,tile,2,{})
+  const opaque=root.children.filter(m=>!m.material.transparent)
+  const deck=data.surface(x,z),sign=Math.sign(z)
+  function cast(u,y,d,dx,dy,dz){
+   const ray=new Raycaster(new Vector3(x+u,deck+y,z+sign*d),new Vector3(dx,dy,sign*dz),0,6)
+   return ray.intersectObjects(opaque)[0]?.distance
+  }
+  for(const [h,step] of [[2.36,2.79],[7.36,2.52]]){
+   // The flagstaff at eight metres stands in front of one shutter.
+   const pier=cast(step*.5,h,6.37,0,0,-1)
+   for(const u of [-step,0,step])assert.ok(cast(u,h,6.37,0,0,-1)-pier>.17,'corner aperture '+[x,z,u,h])
+   const eave=cast(0,h,5.53,0,1,0)
+   assert.ok(eave>1&&eave<4,'lost corner eave '+[x,z,h])
+  }
+  const door=cast(.757,1.91,-8,0,0,1)-cast(2.17,1.91,-8,0,0,1)
+  assert.ok(door>.3&&door<.4,'corner door '+[x,z,door])
+  for(const m of root.children)m.geometry.dispose()
+ }
 }
 
 function verifyWalks(data,world,surface,isolated=false){
@@ -102,6 +130,26 @@ function verifyWalks(data,world,surface,isolated=false){
  const loop=travel(path,cycle,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
  assert.ok(loop.distance>13600&&loop.distance<13900)
  travel(path.toReversed(),foot,(rise,p)=>assert.ok(rise>10&&rise<14,'off deck at '+JSON.stringify(p)))
+
+ // The two marked flights used to be flat routes into the curtain.
+ // Walk from street level to the wall, across the joint and down again.
+ const approach=[[-2034.5,784],[-2034.5,786],[-2033.5,821],[-2038.25,837.25],
+  [-2019.75,834],[-1982.875,831.875],[-1980.75,829.25]]
+ for(const path of [approach,approach.toReversed()]){
+  let highest=-Infinity
+  const {p}=travel(path,foot,rise=>highest=Math.max(highest,rise))
+  assert.ok(highest>11.3&&highest<12.7,'missed southwest access')
+  assert.ok(p.y-data.land(p.x,p.z)<.27,'southwest descent missed ground')
+ }
+ const turn=[[-2046.125,825.625],[-2038.25,837.25],[-2021,844.125],[-1950,843.97]]
+ for(const path of [turn,turn.toReversed()])travel(path,cycle,h=>assert.ok(h>10&&h<14))
+ const step=[[-2042.42,841.55],[-2055.31,854.44],[-2063,854.44]]
+ travel(step,foot)
+ travel(step.toReversed(),foot)
+ const pedestal=surface(-2055.31,854.44)
+ assert.ok(Math.abs(pedestal-surface(-2042.42,841.55)-1.9)<.04,'southwest landing')
+ assert.ok(!world.move({x:-2055.31,z:854.44,y:pedestal},0,0,...foot),'tower on open angle')
+ assert.ok(world.move({x:-2065.42,z:854.44,y:pedestal},0,0,...foot),'missing round parapet')
 
  function under(rise,p){assert.ok(rise<.2,'teleported above street at '+JSON.stringify(p))}
  if(isolated){
@@ -274,6 +322,7 @@ function verifyWalks(data,world,surface,isolated=false){
   if(level===2)for(const x of [-2304,-2048])for(const z of [-256,0])
    drawRamparts(root,data,{x,z},level,uniforms)
   if(level===2)for(const x of [-256,0])drawRamparts(root,data,{x,z:-2048},level,uniforms)
+  for(const x of [-2304,-2048])drawRamparts(root,data,{x,z:768},level,uniforms)
   const opaque=root.children.filter(m=>!m.material.transparent)
   for(const mesh of opaque){
    const {attributes}=mesh.geometry
@@ -287,6 +336,17 @@ function verifyWalks(data,world,surface,isolated=false){
    return ray.intersectObjects(opaque)[0]
   }
   const ray=(...args)=>hit(...args)?.point
+  // The top of the old octagonal footprint is almost flush. A
+  // roof over the round platform cannot stand in for the lost tower.
+  assert.ok(!ray(-2055.31,pedestal+.11,854.44,0,1,0,18),'roof on southwest corner')
+  for(const [x,z] of [[-2034.23,795],[-2033.76,811.84],[-1997,832.71],[-2016.125,833.79]]){
+   const deck=surface(x,z)
+   const foot=hit(x,deck+.6,z,0,-1,0,1)
+   assert.ok(Math.abs(foot?.point.y-deck)<.17,'missing stair '+[x,z,level])
+   assert.ok(foot?.face.normal.y>.87,'inverted stair '+[x,z,level])
+  }
+  const trace=ray(-2055.31,pedestal+.61,854.44,0,-1,0,1)
+  assert.ok(Math.abs(trace?.y-pedestal)<.052,'missing southwest platform')
   for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874],[-96,970.8],[-34,971],[-89,1009],[-37,1010.5]]){
    const y=surface(x,z)
    const deck=hit(x,y+1.1,z,0,-1,0,2)

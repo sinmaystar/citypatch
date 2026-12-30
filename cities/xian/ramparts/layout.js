@@ -2,6 +2,7 @@
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
+import {southwest,stairHead,citySteps} from './southwest.js'
 import {screen} from './drum.js'
 import {approach} from './bridge.js'
 import {vehicleBridges} from './crossings.js'
@@ -293,9 +294,8 @@ export function installRamparts(data){
 function corner(kit,x,y,z,sx,sz,side){
  const p=(u,v)=>[x+u*sx,y,z+v*sz],s=sx*sz
  const edge=(a,b)=>kit.edge(a,b,'outer',s)
- // The southwest is round. Its other three counterparts are square.
- const round=sx<0&&sz>0
- const r=round?12:10.6
+ if(sx<0&&sz>0)return southwest(kit,x,y,z,width)
+ const r=10.6
  kit.slab([p(-width,-width),p(0,-width),p(0,0),p(-width,0)])
  kit.slab([p(-width,0),p(0,0),p(0,r),p(-width,r)])
  kit.slab([p(0,-width),p(r,-width),p(r,0),p(0,0)])
@@ -303,19 +303,9 @@ function corner(kit,x,y,z,sx,sz,side){
  edge(p(-width,r),p(0,r))
  edge(p(r,0),p(r,-width))
  edge(p(r,-width),p(0,-width))
- if(round){
-  let a=p(0,r)
-  for(let i=1;i<=8;i++){
-   const theta=i*Math.PI/16,b=p(r*Math.sin(theta),r*Math.cos(theta))
-   kit.slab([p(0,0),b,a])
-   edge(a,b)
-   a=b
-  }
- }else{
-  kit.slab([p(0,0),p(r,0),p(r,r),p(0,r)])
-  edge(p(0,r),p(r,r));edge(p(r,r),p(r,0))
- }
- kit.tower(p(1.8,1.8),side,'corner',12,12,15.7)
+ kit.slab([p(0,0),p(r,0),p(r,r),p(0,r)])
+ edge(p(0,r),p(r,r));edge(p(r,r),p(r,0))
+ kit.tower(p(1.8,1.8),side,'corner',9.48,9.48,14.92)
 }
 
 function curtain(kit,run,grade,houses){
@@ -328,7 +318,9 @@ function curtain(kit,run,grade,houses){
  }
  // Sample along the curtain and blend to level platforms. Neither raw DEM
  // steps nor the ends of an arch should make a lip on the cycle route.
- const flat=[{lo,hi:lo,y:start.y},{lo:court.lo,hi:court.hi,y:level(gate[0])},{lo:hi,hi,y:end.y}]
+ const head=stairHead(side)
+ const begin=side==='S'?head.top:lo,finish=side==='W'?head.top:hi
+ const flat=[{lo,hi:begin,y:start.y},{lo:court.lo,hi:court.hi,y:level(gate[0])},{lo:finish,hi,y:end.y}]
  for(let u=lo+70;u<hi-40;u+=70){
   if(u>court.lo-55&&u<court.hi+55)continue
   flat.push({lo:u,hi:u,y:(level(u-30)+2*level(u)+level(u+30))/4})
@@ -348,7 +340,8 @@ function curtain(kit,run,grade,houses){
   const left=portals[i-1]?.hi??lo,right=portals[i+1]?.lo??hi
   p.halfPier=.5*min(p.lo-left,right-p.hi)
  }
- const stops=[lo,hi,...flat.map(q=>q.lo)]
+ const stops=[lo,hi,begin,...flat.map(q=>q.lo)]
+ if(head)citySteps(kit,grade,head,side==='W',u=>p(u,-width),side==='W'?hi:lo)
  for(const spur of spurs)stops.push(spur.lo,spur.hi)
  for(const [u] of run.line)if(u>=lo&&u<=hi)stops.push(u)
  const cuts=new Set(stops.filter(u=>!portals.some(a=>a.lo<u&&a.hi>u)))
@@ -363,7 +356,7 @@ function curtain(kit,run,grade,houses){
   const front=u=>extension?pos(u,spur.out,top(u)):p(u)
   const points=[p(a,-width),p(b,-width),front(b),front(a)]
   kit.slab(points,'wall',arch)
-  kit.edge(points[0],points[1],'inner',-s,!!arch)
+  if(m>=begin&&m<=finish)kit.edge(points[0],points[1],'inner',-s,!!arch)
   if(!spur||extension)kit.edge(points[3],points[2],'outer',s,!!arch)
  }
  for(const spur of spurs)if(spur!==court){

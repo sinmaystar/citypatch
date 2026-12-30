@@ -19,8 +19,8 @@ export function approaches(data){
       return u>1.1+r&&u<limit-r&&z>978&&z<1030
     }
   }
-  path([-65.17,1029.29],[-64.88,979.32],4.94,span)
-  path([-61.18,981],[-60.93,1029.52],5.41,span)
+  path([-64.783,1029.29],[-64.729,979.32],4.94,span)
+  path([-61.264,981],[-61.196,1029.52],5.41,span)
   path([-67.64,997.43],[-67.56,1026.6],7.91,span)
   path([-58.39,1026.1],[-58.32,996.5],8.35,span)
   // Visitors waiting at the two screening lines, leaving the central

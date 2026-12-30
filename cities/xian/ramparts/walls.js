@@ -281,7 +281,7 @@ function pavement(k,data,[a,b,c,d],tone,offset=.095,axis=null){
  }
 }
 
-const planks=[0x9f9588,0xa1988c,0x999186,0xa5998d,0x9c9488].map(color=>paint(color,8,.247))
+const planks=[0xa19987,0xa39c8e,0x979186,0xa89d8c,0x9e9788].map(color=>paint(color,8,.198))
 
 function boardwalk(k,[a,b,c,d]){
  const under=([x,y,z])=>[x,y-1.11,z]
@@ -290,6 +290,11 @@ function boardwalk(k,[a,b,c,d]){
  k.face(mortar,under(a),under(d),under(c),under(b))
  if(a[2]<timberStart){
   k.tread(top,a,b,c,d)
+  if(k.near&&a[2]>975){
+   // The iron sill and timbers sit on opposite sides of the hinge.
+   const joint=([x,h,z],v)=>[x,h+.016,z-v]
+   k.tread(iron,joint(b,.087),joint(c,.087),joint(c,0),joint(b,0))
+  }
   return
  }
  const len=b[2]-a[2],n=round(len/.32)
@@ -305,7 +310,9 @@ function boardwalk(k,[a,b,c,d]){
    const mat=planks[(i*3+offset)%planks.length]
    k.tread(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))
    k.face(mat,p(x,l,.027),p(w,l,.027),p(w,l-.005,.002),p(x,l-.005,.002),.585)
-   k.face(mat,p(x,r,.027),p(w,r,.027),p(w,r+.005,.002),p(x,r+.005,.002),1.32)
+   k.face(mat,p(x,r,.027),p(w,r,.027),p(w,r+.005,.002),p(x,r+.005,.002),.51)
+   const seam=paint(0x554942,8,.09)
+   k.tread(seam,p(x,r-.018,.028),p(x,r,.028),p(w,r,.028),p(w,r-.018,.028))
    if(k.fine)for(const u of [x+.102,w-.102]){
     const m=(l+r)/2
     k.tread(iron,p(u-.015,m,.032),p(u,m+.015,.032),p(u+.015,m,.032),p(u,m-.015,.032))

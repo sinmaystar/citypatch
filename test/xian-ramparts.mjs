@@ -165,14 +165,14 @@ function verifyWalks(data,world,surface,isolated=false){
  // just clear of the chain housings. No invisible post blocks either.
  for(const s of [-1,1]){
   const x=-63+4.73*s
-  const path=[[x,1002],[x,985.1],[x,984.25],[-63,984.25],[-63,977]]
+  const path=[[x,1002],[x,990.55],[x,989.32],[-63,989.32],[-63,977]]
   travel(path,foot)
   travel(path.toReversed(),foot)
-  const rail=-63+s*3.62
-  assert.ok(world.move({x:rail,z:990,y:surface(rail,990)},0,0,...foot),'missing central rail')
+  const rail=-63+s*2.829
+  assert.ok(world.move({x:rail,z:993,y:surface(rail,993)},0,0,...foot),'missing central rail')
   assert.ok(!world.move({x:-63+5*s,z:993,y:surface(x,993)},0,0,...foot),'post in side walk')
  }
- const headroom=data.soffit(-63,980,surface(-63,980))-surface(-63,980)
+ const headroom=data.soffit(-63,984.79,surface(-63,984.79))-surface(-63,984.79)
  assert.ok(headroom>8.3&&headroom<8.9,'height of drawbridge crossbeam')
  // An open centre line, one ticket channel under the canopy and a
  // second channel on the east. The scanner cabinets remain solid.
@@ -317,13 +317,13 @@ function verifyWalks(data,world,surface,isolated=false){
    const h=ray(x,y+5.4,z,0,-1,0,5.5)?.y-y
    assert.ok(h>low&&h<high,'outer court silhouette '+[x,h,level])
   }
-  for(const x of [-66.62,-59.38]){
-   const y=surface(x,990)
-   assert.ok(ray(x-.82,y+.91,990,1,0,0,1.36),'missing central top rail')
+  for(const x of [-65.829,-60.171]){
+   const y=surface(x,993)
+   assert.ok(ray(x-.82,y+.91,993,1,0,0,1.36),'missing central top rail')
   }
   if(level>=0){
-   const y0=surface(-63,980)
-   const lintel=ray(-63,y0+1.6,980,0,1,0,13)
+   const y0=surface(-63,984.79)
+   const lintel=ray(-63,y0+1.6,984.79,0,1,0,13)
    assert.ok(Math.abs(lintel?.y-y0-headroom)<.067,'mismatched drawbridge clearance')
    for(const x of [-70,-54]){
     const y=surface(x,1180.04)

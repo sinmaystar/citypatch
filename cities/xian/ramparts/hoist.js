@@ -5,15 +5,17 @@ const {PI,cos,sin,atan2}=Math
 const base=paint(0xb4ad9e,5,.235),mortar=paint(0x706e69,1,.062)
 const iron=paint(0x3b3e45,9,.16),honey=paint(0x977846,10,.61)
 const grey=paint(0x494e62,9,.414)
-const north=980,anchor=north+14.385
+const reach=12.234,sag=.672
 const axis=-63,capital=16.246
 
-function suspension(y,bridgeY,half,dir){
+function suspension(north,y,bridgeY,half,dir){
+ const anchor=north+.385+reach
  const start=y+11.92,end=bridgeY(anchor)+.823
- return t=>[axis+dir*(half+.142*(1-t)),start+(end-start)*t-.44*sin(PI*t),north+.385+14*t]
+ return t=>[axis+dir*(half+(3.761-half)*(1-t)),start+(end-start)*t-sag*sin(PI*t),north+.385+reach*t]
 }
 
-export function installHoist(data,place,y,bridgeY,half){
+export function installHoist(data,place,north,bridgeY,half){
+ const y=bridgeY(north)
  function prism(x,z,w,d,h,under=0){
   data.obstacle([x-w,z-d,x+w,z-d,x+w,z+d,x-w,z+d],y,h,under)
  }
@@ -23,21 +25,21 @@ export function installHoist(data,place,y,bridgeY,half){
   prism(x,north,.592,.592,capital)
   const f=data.obstacle([u-.803,north+.64,u+.803,north+.64,u+.803,north+3.71,u-.803,north+3.71],y-.03,2.15)
   f.roofY=(_,v)=>y+2.12-.461*Math.abs(v-north-2.175)
-  const link=suspension(y,bridgeY,half,dir)
+  const link=suspension(north,y,bridgeY,half,dir)
   const [a,h,z]=link(1)
   data.obstacle([a-.178,z-.211,a+.178,z-.211,a+.178,z+.211,a-.178,z+.211],bridgeY(z),1.04)
   // The sagging chains clear most of the walk. Only the iron near
   // the last links should impede somebody crossing in mid-air.
   for(let i=0;i<14;i++){
-   const [x,top,v]=link(i/14),[,bottom,w]=link((i+1)/14)
-   prism(x,(v+w)*.5,.118,.533,top-y+.102,Math.max(0,bottom-y-.102))
+   const [x,top,v]=link(i/14),[u,bottom,w]=link((i+1)/14)
+   prism((x+u)*.5,(v+w)*.5,.153,(w-v)*.5+.023,top-y+.102,Math.max(0,bottom-y-.102))
   }
   chains.push({link,dir,rise:y+11.92-h})
  }
  prism(axis,north,8.79,.386,12.305,11.548)
  prism(axis,north,7.873,.386,9.28,8.526)
  prism(axis,north,5.084,.334,11.553,9.251)
- place([axis,y,north],{kind:'drawbridge',y,chains})
+ place([axis,y,north],{kind:'drawbridge',north,y,chains})
 }
 
 function capstan(k,foot,u){
@@ -64,13 +66,13 @@ function capstan(k,foot,u){
 }
 
 function chain(k,p,u,{link:at,rise:fall,dir:side}){
- const n=k.fine?94:9
+ const n=k.fine?88:9
  for(let i=0;i<n;i++){
   if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.069,.071,5);continue}
   const t=(i+.5)/n,s=i%2===0?-1:1
   const [x,y,z]=at(t)
-  const slope=fall+.44*PI*cos(PI*t)
-  const pitch=atan2(-slope,14)
+  const slope=fall+sag*PI*cos(PI*t)
+  const pitch=atan2(-slope,reach)
   const link=j=>{
    const a=j*PI/3
    return [[.142,.071,.019],[.142,.071,-.019],[.092,.027,0]].map(([r,w,v])=>{
@@ -159,7 +161,7 @@ function crown(k,p,u,dir){
  }
 }
 
-export function drawbridge(k,{y,chains}){
+export function drawbridge(k,{north,y,chains}){
  const foot=(u,h,z=0)=>[axis+u,y+h,north+z]
  const p=(u,h,z=0)=>foot(u,h+1.19,z)
  const timber=paint(0x424966,8,.35)

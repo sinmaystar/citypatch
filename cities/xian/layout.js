@@ -8,6 +8,7 @@ import {millGrade} from './fangzhi/grade.js'
 import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
+import {innerCourts} from './geo/courts.js'
 import {avenues} from './geo/avenues.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
@@ -138,6 +139,7 @@ export function layoutSurface(bytes,description,extra,homes){
   const data=new Xian(bytes,description,extra)
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
   const reserved=reserve(data)
+  innerCourts(data,reserved)
   const districtsByTile=homes&&infill(data,homes)
   data.southShops=installAvenue(data)
   refineBlocks(data,reserved)

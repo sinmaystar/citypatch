@@ -270,6 +270,17 @@ export function drawBlocks(root,data,tile,level,uniforms){
       shell.band(frontage,a,a+width,y-width*.213,y,0,.266,0x343836,true)
       shell.sign(frontage,a,a+width,y-width*.213,y,.285,TITLE,0x2d3437,title)
     }
+    if(f.innerRings)for(const ring of f.innerRings){
+      const p=ring.pts
+      let arc=0
+      for(let j=0,i=p.length-2;j<p.length;i=j,j+=2){
+        const edge=edgeOf(p,false,i,j)
+        if(!edge)continue
+        edge.arc=arc
+        arc+=edge.w
+        drawWall(shell,data,edge,ring,m,levels,detail,state.letters,color,trim)
+      }
+    }
   }
   shell.put(root,state.material,level)
 }

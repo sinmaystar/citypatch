@@ -24,6 +24,13 @@
       "water.json": "13c3bd578ccebabac6e238ef4ab95b3c7ea4aceb2664e9502f1666d3a7087853"
     }
   },
+  "courtSurvey": {
+    "source": "© OpenStreetMap contributors, 2026-12-19, ODbL 1.0. Xi'an core extract via Kyrie's AI Lab.",
+    "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/",
+    "sha256": {
+      "xian-core-20261219.osm.pbf": "67524c22b0c72a95f2d4b7d2db43eb7a6b9ac2d0737ed52ee7a96ddcd4b0f2eb"
+    }
+  },
   "districts": {
     "source": "© OpenStreetMap contributors, 2026-12-19, ODbL 1.0. Xi'an regional extract via Kyrie's AI Lab.",
     "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/",

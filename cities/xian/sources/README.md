@@ -56,6 +56,12 @@ The `orchards` entry in `geo/region.json` counts valid closed ways in the input,
 
 补充建筑只读取地理轮廓和名称，楼高全部估算。保留原始主城数据，外围的部分道路与铁路无法接续。搜索位置可能是景点中心，不能当作精确出入口。
 
+### Courtyards
+
+The core vector file carries only exterior rings. A second pass over the pinned 19 December 2026 OpenStreetMap extract matches the entire undirected perimeter at ⅛ m resolution. It retains 1,036 inner rings on 724 matched building parts. Individually modelled sites keep their dedicated layouts. These are horizontal observations. Interior elevations, trim, roof pitches and doorway positions are estimates.
+
+Run `python3 cities/xian/geo/footprints.py INPUT_FOLDER` with the exact file listed under `courtSurvey` in `geo/inputs.json`. Each record in `geo/courts.json` gives the zero-based building index in the core file, the OSM relation ID and one or more rings. A ring stores alternating east and south offsets from the building's first vertex in eighths of a metre, with implicit closure. For example, relation 17351237 preserves the courtyard at the south end of Beiguangji Street.
+
 ### Building profiles and infill
 
 The additional building database in `geo/infill.gz` is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its WGS84 outline layers and accompanying numerical classifications come from the [Xi’an data archive of Kyrie’s AI Lab](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data). The inputs, hashes and revision are in `geo/inputs.json`. [Original credits and transformation history](https://github.com/XX888QM/xian-3d-city-sandbox/blob/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/THIRD_PARTY_NOTICES.md). No source software, artwork or rendered imagery from that project is included.

@@ -10,10 +10,20 @@ const iron=[0x8293a5,0x7390a6,0x6589aa,0x939c9d,0x868d8c,0x9a7368]
 const deck=[0xada69a,0x99988f,0xa7a59d,0xb2ab9e,0x97928b,0xa09a91]
 const tiles=[0x91918c,0xa5a4a2,0x898a87,0x797a7e,0x8f8b85,0x7a7c7a]
 
+function plan(f){
+  const pts=Array.from(f.pts),holes=[]
+  for(const ring of f.innerRings){
+    holes.push(pts.length/2)
+    pts.push(...ring.pts)
+  }
+  return {pts,holes}
+}
+
 // Split every crossing triangle at the ridge. Clipping the whole ring at
 // once can fill an open courtyard when one half has disconnected wings.
 function ridge(shell,f,m,level,top,color,wall){
-  const {c,s,mid,width,rise}=m,eave=top-rise,p=f.pts
+  const {c,s,mid,width,rise}=m,eave=top-rise
+  const {pts:p,holes}=f.innerRings?plan(f):f
   const shed=m.style==='shed',kind=shed?BAY.steel:BAY.tiles
   const scale=2*rise/width,len=1/Math.sqrt(1+scale*scale)
   const unit=shed?3.5:2.36
@@ -26,23 +36,27 @@ function ridge(shell,f,m,level,top,color,wall){
     const t=a.v/(a.v-b.v)
     return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:0,y:top}
   }
-  function line(a,b){
+  function line(a,b,reverse){
     const h=max(a.y,b.y)-eave
     if(h<.001)return
     const l=[a.x,eave,a.z],r=[b.x,eave,b.z],u=[a.x,a.y,a.z],v=[b.x,b.y,b.z]
     const w=hypot(a.x-b.x,a.z-b.z)
     if(w<.001)return
-    if(b.y-eave<.001)shell.face(l,r,u,null,BAY.brick,wall,w/3,h/3,m.reverse)
-    else shell.face(l,r,v,a.y-eave<.001?null:u,BAY.brick,wall,w/3,h/3,m.reverse)
+    if(b.y-eave<.001)shell.face(l,r,u,null,BAY.brick,wall,w/3,h/3,reverse)
+    else shell.face(l,r,v,a.y-eave<.001?null:u,BAY.brick,wall,w/3,h/3,reverse)
   }
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const a=ring[j],b=ring[i]
-    if((a.v<0)===(b.v<0)){line(a,b);continue}
-    const k=cut(a,b)
-    ends.push(k)
-    line(a,k);line(k,b)
+  function edges(start,end,reverse){
+    for(let i=start,j=end-1;i<end;j=i++){
+      const a=ring[j],b=ring[i]
+      if((a.v<0)===(b.v<0)){line(a,b,reverse);continue}
+      const k=cut(a,b)
+      ends.push(k)
+      line(a,k,reverse);line(k,b,reverse)
+    }
   }
-  const tris=earcut(p,undefined,2)
+  edges(0,f.pts.length/2,m.reverse)
+  if(holes)for(let j=0;j<holes.length;j++)edges(holes[j],holes[j+1]??ring.length,false)
+  const tris=earcut(p,holes,2)
   function corner(q,side){
     if(q.index!==undefined)return q.index
     const index=shell.pos.length/3
@@ -82,7 +96,8 @@ function ridge(shell,f,m,level,top,color,wall){
 }
 
 function cap(shell,f,m,y,kind,color,under){
-  const p=f.pts,n=p.length/2
+  const {pts:p,holes}=f.innerRings?plan(f):f
+  const n=p.length/2
   const start=shell.pos.length/3
   for(let i=0;i<p.length;i+=2){
     const x=p[i],z=p[i+1]
@@ -94,7 +109,7 @@ function cap(shell,f,m,y,kind,color,under){
     shell.index(start,m.reverse!==under)
     return
   }
-  const triangles=earcut(p,undefined,2)
+  const triangles=earcut(p,holes,2)
   for(let i=0;i<triangles.length;i+=3){
     shell.indices.push(start+triangles[i],start+triangles[i+(under?1:2)],start+triangles[i+(under?2:1)])
   }

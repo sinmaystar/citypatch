@@ -18,6 +18,12 @@ function block(x,z,width,depth,options={}){
 }
 
 const old=block(-150,798,18,10)
+function well(x,z){
+  return {left:x-5,right:x+5,top:z-6,bottom:z+6,
+    pts:[x-5,z-6,x+5,z-6,x+5,z+6,x-5,z+6],bot:0,type:2}
+}
+const atria=block(-485,808,42,25,{innerRings:[well(-494,808),well(-476,808)]})
+const skywell=block(801,1262,28,22,{innerRings:[well(801,1262)],flags:4,h:29})
 const measured=block(-24,740,21,9,{flags:4,h:38.5})
 const raised=block(-205,765,10,9,{bot:5,h:9.1})
 const palace=block(310,838,41,22)
@@ -99,9 +105,18 @@ for(const compact of [true,false]){
   const uniforms={compact:{value:compact}}
   for(const level of [2,1,0,-1,-2]){
     const root=new Group()
-    drawBlocks(root,data,{buildings:[old,measured,raised,canopy,court,office]},level,uniforms)
+    drawBlocks(root,data,{buildings:[old,measured,raised,canopy,court,office,atria,skywell]},level,uniforms)
     const height=(x,z)=>ray(root,x,481,z,0,-1,0)[0]?.point.y
     assert.ok(Math.abs(height(-24,740)-448.5)<.002,'Storey height at level '+level)
+    for(const [x,z] of [[801,1262],[-494,808],[-476,808]]){
+      if(level===-2&&z===808)continue
+      assert.equal(height(x,z),undefined,'No roof over an inner ring')
+      assert.equal(data.ground(x,z),410)
+      for(const sign of [-1,1]){
+        assert.ok(ray(root,x,412,z,sign,0,0,5.02).length,'Courtyard return face')
+        assert.ok(Math.abs(height(x+7*sign,z+2)-data.ground(x+7*sign,z+2))<.02)
+      }
+    }
     for(const x of [-4120,-4107]){
       const hit=ray(root,x,410+office.h+10,6251.1,0,-1,0)[0]
       assert.ok(Math.abs(hit.point.y-data.ground(x,6251.1))<.008,'Service room at level '+level)

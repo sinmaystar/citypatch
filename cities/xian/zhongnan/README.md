@@ -1,0 +1,25 @@
+# Nanwutai · 终南山南五台
+
+The [Xi’an survey](../sources/README.md) uses metres east (X) and south (Z) from 108.943°E, 34.261°N. Way and node numbers refer to the December 19, 2026 regional extract, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Input records and hashes](../geo/inputs.json) identify the extract, the NASA SRTMGL1 elevation tiles and the regional building survey. The latter combines OSM, Overture Maps Foundation and the other layers credited in the city survey.
+
+## Ground control
+
+| Control | How it constrains the model |
+| --- | --- |
+| [Peak 10313079757](https://www.openstreetmap.org/node/10313079757) | Guanyin summit at X 2919.36, Z 30062.43. The tagged 1688 m spot height is about 48 m above the interpolated 32 m height field. |
+| [Ridge 835738485](https://www.openstreetmap.org/way/835738485) | The route from X 2855.5, Z 30242.875 to X 3626, Z 29321.25 retains the survey vertices, including the return bends. Recheck station numbers in [ridge.js](ridge.js) if the source split points change. |
+| [Terrace 293254238](https://www.openstreetmap.org/way/293254238) and [1471685612](https://www.openstreetmap.org/way/1471685612) | The north-facing compound at Lingying and the path along its eastern edge. The narrow, high shoulder on the western side is inferred from views across the saddle. |
+| [293254237](https://www.openstreetmap.org/way/293254237) and [582092610](https://www.openstreetmap.org/way/582092610) | Compound and parking court. The nineteen imported footprints 479211671–679 and 479211681–690 keep their survey collision outlines. Local retaining courses, earthworks, roof and façade styles, storeys and openings are estimates. |
+| Regional building survey | Projected footprints near X 2914.4, Z 30062.5, X 2903.0, Z 30087.1 and X 2869.2, Z 30082.8 locate the summit group. The long rectangle at X 2970.7, Z 29978.9 sets the axis of the intermediate terrace. |
+
+The footpath between the upper parking court and the summit trail has no surveyed centreline in this extract. A [2021 trip account](https://github.com/wang1212/wang1212.github.io/blob/1487379469571150e14c3fed6d318a60f7c3bb9e/src/content/docs/blog/life/tourism/2021-04-08-tourism-nanwutai.md) and [visitor descriptions](https://github.com/GigaBin-y/Gigabin-travel-agent/blob/2ce23777b6e7673a7aaeec153f593e4388ffbf09/data/scenic_spots/spot_307/all_reviews.json) describe the road approach and split at Zizhulin. The model takes the left branch to the saddle below Lingying and the right branch to the west ridge below Guanyin. Both alignments, the exact fork location, gradients, landings, rails and tread counts are gameplay estimates.
+
+## Visual checks
+
+- The [south-facing view of Lingying](https://github.com/Campus-Copilots/Qwen-app_Student_Work/blob/3349381e7d4c654f271bfbeca48e5ed97058d694/images/西安/南五台（终南山）/西安_南五台终南山_山景_001.jpg) shows the successive platforms. Matching the horizon to rays over the SRTM field gives a viewing azimuth near 165°. The [reverse view](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_c100e7ff.jpg) shows the summit above the exposed face.
+- The [Nanwutai visitor photographs](https://github.com/xxy1103/spots/tree/5ec111c39bf5793fdeda8993c7713c3e50ded560/data/scenic_spots/spot_307/images) show the long axis in both directions (8_3, 9_1), Lingying from the side and front (0_1, 0_2, 0_5, 5_6), the Wenshu complex (1_3), the Zizhulin marker (4_7), the Yuanguang gate (9_0), exposed rock (3_2, 4_0, 4_4) and canopy composition (4_3, 8_3). Viewpoints, reconstructed dimensions and relative levels are approximate.
+- The photographs and accounts are comparison references only. No pixels, recordings or review text are included. Geometry and surface patterns are procedural and use the existing Xi’an brushwork and licensed project materials.
+
+Run `node test/xian-zhongnan.mjs` from the repository root. It walks the survey route and both ascents in each direction against the game’s movement and height queries.
+
+山脊采用原测绘路径，观音台顶高程取自山峰节点。停车场至紫竹林及两侧上山路的具体走向、各台之间的高差、局部崖面、寺院细节和进出方式均按地形、照片与游记推估。此模型仅用于游戏，不能作为实地导航或通行依据。

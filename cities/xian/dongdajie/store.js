@@ -114,9 +114,10 @@ function entrance(m,glass,s){
         const x=a+(b-a)*i/count
         m.box(x,.192,.016,.046,2.543,.069,trim)
       }
-      m.wall(a,1.193,b,1.232,.024,trim)
-      m.wall(a,1.171,b,1.181,.025,trim)
-      label(m,'service',a+dir*.739,1.283,.034,1.119,.242,0xf1dfbb,.879)
+      const band=trade==='book'?.832:1.193
+      m.wall(a,band,b,band+.039,.024,trim)
+      m.wall(a,band-.022,b,band-.012,.025,trim)
+      if(trade!=='book')label(m,'service',a+dir*.739,1.283,.034,1.119,.242,0xf1dfbb,.879)
       m.box(dir*(door+.625),.159,-.039,1.106,.068,.088,handle)
       m.wall(a,2.536,b,2.653,.091,P.iron)
       m.box(a+dir*.145,.228,.024,.067,2.491,.064,handle)

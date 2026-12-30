@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {contains} from '../src/engine/survey/data.js'
 import {drawDongdajie} from '../cities/xian/dongdajie/view.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -36,13 +37,15 @@ function walk(route,radius=.36){
 walk([[71,-29],[90,-31],[95.31,-32],[95.23,-43.55]])
 walk([start,[140.5,-25.4],[140.39,-33.5]])
 walk([[99,-25.4],[140.5,-25.4],[140.39,-33.5]])
+walk([[140.64,-24.36],[140.4,-33.53]])
 walk([[140,-26.4],[171,-26.4],[171,-45.84]])
 walk([[207.48,-51.91],[196.12,-51.7],[195.7,-76.7],[163.36,-77],[163.36,-86.2]])
 walk([[236,-66],[236,-31],[248.4,-31],[248.4,-41]])
 walk([[248,-31],[351,-31],[381.25,-30.7],[381.25,-37.82]])
 walk([[385,-30.85],[404,-31],[427,-32.3],[456,-32.44],[462,-35.36],[527,-36.4],[530,-39.2],[530,-47.48]])
 walk([[129,13.3],[161.25,13.3],[161.31,22.1]])
-walk([[281,16.19],[276.8,15.92],[276.8,23.97]])
+walk([[281,16.19],[273.95,15.92],[273.95,23.97]])
+walk([[240,10.21],[376.8,9.63]])
 walk([[305,13.8],[322.88,13.8],[322.88,21.71]])
 walk([[418,10.8],[445,9.48],[520,8.74],[535,10.92],[535,20]])
 walk([[624,-108],[624,-46.7],[682.2,-46.7],[682.2,-58]])
@@ -52,13 +55,24 @@ walk([[88,-11.5],[227.98,-17.5],[325.25,-19.9],[425,-20.4],[558,-19.4]],1.28)
 walk([[535,-6.3],[396.5,-5.65],[320,-4.1],[282.8,-4.1],[219,-1.6],[121,2.38]],1.28)
 
 for(const path of data.dongdajie.paths)walk([path.from,path.to],.31)
+for(const sites of data.dongdajie.tiles.values())for(const site of sites){
+  if(site.kind!=='block'||!site.plant.length)continue
+  const xs=site.edges.map(e=>e.x),zs=site.edges.map(e=>e.z)
+  const ring={pts:site.edges.flatMap(e=>[e.x,e.z]),left:Math.min(...xs),right:Math.max(...xs),
+    top:Math.min(...zs),bottom:Math.max(...zs)}
+  for(const {x,z,w,d} of site.plant){
+    for(const a of [-1,1])for(const b of [-1,1]){
+      assert.ok(contains(ring,x+a*(w*.5+.11),z+b*(d*.5+.11)),'unsupported roof equipment '+[x,z])
+    }
+  }
+}
 const entries=[
   [95.31,-39.81,0,-1],[140.5,-29.62,0,-1],[163.35,-82.2,0,-1],[171,-42,0,-1],
   [239.48,-64.1,1,0],[248.38,-37.06,0,-1],[290.11,-36.17,0,-1],[346.28,-37.7,0,-1],
   [381.28,-34.06,0,-1],[420.5,-34.28,0,-1],[475.31,-39.44,0,-1],[530,-43.56,0,-1],
   [557.66,-73.2,-1,0],[629.94,-82.11,1,0],[682.19,-53.87,0,-1],
   [127.46,31.79,1,0],[161.31,18.25,0,1],[208.98,16.96,0,1],[242.34,52.8,1,0],
-  [276.75,20.03,0,1],[322.88,17.75,0,1],[421,17.44,0,1],[493.72,11.19,0,1],
+  [273.96,20.06,0,1],[322.88,17.75,0,1],[421,17.44,0,1],[493.72,11.19,0,1],
   [535,16.38,0,1],[561.06,78.81,-1,0]
 ]
 for(const [u,v,a,b] of entries){

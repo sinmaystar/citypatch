@@ -28,7 +28,7 @@ function signs(g,s){
       const [l,r0]=cross?['north','south']:['west','east']
       for(const dir of [-1,1]){
         const x=dir*(r-.211)
-        const left=dir<0===leftFirst
+        const left=(dir<0)===leftFirst
         label(m,left?l:r0,x,h+.224,.116,.207,.221,0xf4fbff,.829)
         m.wall(x-.11,h+.157,x+.111,h+.174,.117,white)
         m.beam(x+.079*dir,h+.201,x+.122*dir,h+.153,.119,.018,.008,white)

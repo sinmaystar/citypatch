@@ -46,7 +46,7 @@ function fitOut(street,s){
     block(u,v,width,depth,h)
   }
   const food=trade==='cafe'||trade==='meal'
-  const till=food?0:w*.189
+  const till=food?0:w*(trade==='book'?.222:.189)
   fit('counter',till,1.56-d,food?w*.76:w*.39,.81,1.02)
   for(const sign of [-1,1]){
     fit('case',sign*(w*.5-.486),-(d*.5-.39),.583,d-1.29,2.33)
@@ -101,6 +101,7 @@ function building(street,f,{id,h,levels,fronts}){
     body.push(a,b)
     const labels=fronts[j/2]
     if(!labels)continue
+    if(id==='minsheng'&&edge.index===26)street.block(edge,4.61,1.41,.43,3.21,23.35,5.56)
     const step=length/labels.length
     const line=frame(a,b,angle)
     for(let i=0;i<labels.length;i++){

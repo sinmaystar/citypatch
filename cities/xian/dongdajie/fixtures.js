@@ -8,7 +8,10 @@ const {min,max,floor,PI}=Math
 const plaster=paint(0xe5dcc8,.591,1,.065,2)
 const pale=paint(0xeee6d9,.672,0,.21,2)
 const felt=paint(0x443532,.48,15,.17,2)
+const panel=paint(0x44423d,.429,6,.18,2)
 const counterFront=paint(0x9c5c39,.518,14,.15,2)
+const lantern=paint(0xdd3018,1.461,15,.14,1)
+const stone=paint(0x7c3527,.468,1,.082,2)
 const poster={gift:1,mask:0,cafe:3,meal:2,book:7,coat:5,shoe:6,gold:4,optics:4}
 const isFood=s=>s.trade==='cafe'||s.trade==='meal'
 const menu={
@@ -21,7 +24,7 @@ const menu={
 function specials(m,s,r,z){
   const cold=s.label==='tea'||s.label==='snow'
   const list=menu[s.label]??(cold?menu.tea:menu.coffee)
-  m.wall(.171,1.19,r-.146,2.521,z,P.slate)
+  m.wall(.171,1.19,r-.146,2.521,z,s.trade==='meal'?stone:P.slate)
   for(const dir of [-1,1]){
     const x=r*(.5+.237*dir)
     for(let j=0;j<3;j++){
@@ -34,8 +37,17 @@ function specials(m,s,r,z){
   }
 }
 
-function hanging(m,y,z,x,top){
+function hanging(m,y,z,x,top,paper=false){
   m.rod([x,y+.22,z],[x,top,z],.014,P.shadow,4,.014,false)
+  if(paper){
+    const low=[x,y-.157,z],mid=[x,y+.097,z],high=[x,y+.341,z]
+    m.rod(low,mid,.135,lantern,10,.231,false)
+    m.rod(mid,high,.231,lantern,10,.134,false)
+    m.rod([x,y-.211,z],low,.143,P.brass,10)
+    m.rod(high,[x,y+.397,z],.143,P.brass,10)
+    m.rod([x,y-.348,z],low,.036,P.lacquer,5,.017)
+    return
+  }
   m.rod([x,y+.01,z],[x,y+.274,z],.185,P.bronze,9,.054,false)
   m.rod([x,y,z],[x,y+.024,z],.169,P.cream,9)
 }
@@ -74,6 +86,23 @@ function books(m,l,r,a,b,z,tiers){
   }
 }
 
+function reading(m,z,r){
+  function notice(l,w,cover,title,description){
+    const x=l+(w+1.04)*.5
+    m.wall(l,1.177,l+w,2.434,z,P.silk)
+    m.wall(l+.046,1.219,l+1.011,2.386,z+.014,P.ebony)
+    print(m,cover,l+.529,1.249,z+.025,.903,1.104,.718)
+    m.wall(l+1.176,1.782,l+w-.137,1.806,z+.017,P.lacquer)
+    label(m,title,x,1.839,z+.023,w-1.36,.511,0x9f181c,.873)
+    label(m,description,x,1.349,z+.028,w-1.36,.327,0x382827,.412)
+  }
+  notice(.216,3.726,1,'newBooks','localHistory')
+  if(r>10){
+    notice(r-4.017,3.849,2,'readers','sharedReading')
+    label(m,'xinhua',r*.5,1.73,z+.024,3.42,.576,0xfff4cc,1.425)
+  }else if(r>5.63)print(m,7,r-.949,1.177,z+.026,1.297,1.249,.721)
+}
+
 function rear(m,s){
   const {w,d,trade}=s
   const food=isFood(s),r=w*.5-.783
@@ -86,13 +115,12 @@ function rear(m,s){
     label(m,key,-r*.5,y+.121,z,min(r*.76,4.22),.54,0x792a21,.47)
   }else{
     const n=max(2,floor(r/1.83))
-    const colors=food?P.slate:felt
-    m.wall(-r+.16,.57,-.11,2.59,z+.029,colors)
+    m.wall(-r+.16,.57,-.11,2.59,z+.029,food?panel:felt)
     for(let i=0;i<n;i++){
       const x=-r+(i+.5)*r/n
       if(m.level>0)m.box(x,.743,z+.052,1.39,1.709,.077,P.bronze)
-      const panel=trade==='mask'?2*(i%2):i%2?1:poster[trade]
-      print(m,panel,x,.78,z+.096,1.31,1.635,.794)
+      const image=trade==='mask'?2*(i%2):i%2?1:poster[trade]
+      print(m,image,x,.78,z+.096,1.31,1.635,.794)
     }
   }
   const {board,ink,bright}=theme(s.label)
@@ -102,12 +130,13 @@ function rear(m,s){
   m.wall(.124,.398,r-.07,.439,z+.044,P.brass)
   m.wall(.124,y-.181,r-.07,y-.14,z+.044,P.brass)
   if(food)specials(m,s,r,z+.057)
+  else if(trade==='book')reading(m,z+.057,r)
   else label(m,s.label,c,1.849,z+.079,min(5.03,r-.436),.616,ink,bright?.439:1.73)
   m.box(0,y+.007,z+.008,2*r,.099,.235,P.bronze)
   m.wall(-r,y+.017,r,y+.058,z+.143,P.cream)
   if(m.level===2){
     const width=min(food?4.91:3.1,r*.814)
-    m.box(c,y+.24,z+.048,width,.541,.109,P.slate)
+    m.box(c,y+.24,z+.048,width,.541,.109,panel)
     label(m,food?s.label:'cash',c,y+.282,z+.119,width-.19,.458,0xffedd8,1.55)
   }
 }
@@ -170,13 +199,19 @@ function counter(m,s,f){
   const food=isFood(s),r=w*.5,z=d*.5
   m.box(0,0,0,w-.157,h-.061,d-.13,P.ebony)
   m.box(0,h-.061,0,w,.061,d,pale)
-  m.wall(.09-r,.129,r-.09,h-.095,z-.063,food?counterFront:P.maple,[0,0,w*17,1])
+  const front=s.trade==='meal'?stone:food?counterFront:P.maple
+  m.wall(.09-r,.129,r-.09,h-.095,z-.063,front,[0,0,w*17,1])
   m.wall(.09-r,.113,r-.09,.146,z-.062,P.cream)
-  label(m,food?'pick':s.label,0,.314,z-.049,min(w*.58,3.19),.441,0x302622,.324)
+  const title=food?'pick':s.trade==='book'?'desk':s.label
+  label(m,title,0,.314,z-.049,min(w*.58,3.19),.441,s.trade==='meal'?0xffcd89:0x302622,.556)
   if(m.level<2)return
   register(turn(m,food?.69:-.596,.041,-.173))
-  const qty=max(2,floor(w/1.97))
-  for(let i=0;i<qty;i++)hanging(m,2.62,0,(i+.5)*w/qty-r,s.ceiling)
+  if(food){
+    for(const x of [-.428,-.166,.071,.43])hanging(m,2.62,0,x*w,s.ceiling,s.trade==='meal')
+  }else{
+    const qty=max(2,floor(w/1.97))
+    for(let i=0;i<qty;i++)hanging(m,2.62,0,(i+.5)*w/qty-r,s.ceiling)
+  }
   if(s.trade==='cafe'){
     espresso(turn(m,-1.71,-.039),h)
     m.box(-.619,h,.19,1.033,.026,.305,P.ebony)
@@ -185,7 +220,13 @@ function counter(m,s,f){
     label(m,'pickup',-.961,h+.039,.214,.209,.116,0xffebba,.818)
     for(let i=0;i<3;i++)cup(turn(m,1.361+.152*i,.084),h,i)
   }else if(s.trade==='meal'){
-    for(let i=0;i<3;i++)bowl(turn(m,-r+.433+.431*i,.106),h,i)
+    for(let i=0;i<3;i++)bowl(turn(m,-1.257+.416*i,.106),h,i)
+    for(let i=0;i<2;i++){
+      const x=-r+.463+i*.681
+      m.rod([x,h,0],[x,h+.39,0],.288,P.tin,12)
+      m.rod([x,h+.39,0],[x,h+.444,0],.306,P.iron,12,.039)
+      m.box(x,h+.432,0,.104,.058,.055,P.shadow)
+    }
     for(const x of [r-.53,r-1.19]){
       m.rod([x,h,0],[x,h+.26,0],.267,P.maple,12)
       m.rod([x,h+.259,0],[x,h+.327,0],.279,P.cedar,12)
@@ -200,14 +241,24 @@ function counter(m,s,f){
 function table(m,s,{w,h}){
   const r=.5*w-.22,top=w-.847
   m.box(0,h-.057,0,top,.057,.817,P.maple)
-  m.box(0,0,0,.093,h-.053,.096,P.iron)
-  m.box(0,0,0,.439,.053,.426,P.iron)
   for(const dir of [-1,1]){
-    m.rod([dir*r,0,0],[dir*r,.415,0],.096,P.ebony,5,.052)
-    m.rod([dir*r,.415,0],[dir*r,.481,0],.202,P.maple,7)
+    if(s.trade==='meal'){
+      for(const side of [-1,1]){
+        m.box(dir*(top*.5-.11),0,side*.327,.09,h-.05,.09,P.ebony)
+        m.box(dir*r,0,side*.142,.276,.423,.06,P.cedar)
+      }
+      m.box(dir*r,.419,0,.346,.048,.37,P.maple)
+    }else{
+      m.rod([dir*r,0,0],[dir*r,.415,0],.096,P.ebony,5,.052)
+      m.rod([dir*r,.415,0],[dir*r,.481,0],.202,P.maple,7)
+    }
+  }
+  if(s.trade!=='meal'){
+    m.box(0,0,0,.093,h-.053,.096,P.iron)
+    m.box(0,0,0,.439,.053,.426,P.iron)
   }
   if(m.level===2){
-    hanging(m,2.21,0,0,s.ceiling)
+    hanging(m,2.388,0,0,s.ceiling,s.trade==='meal')
     for(const dir of [-1,1]){
       const m0=turn(m,dir*top*.279,.059,.3*dir)
       if(s.trade==='meal')bowl(m0,h,dir+1)

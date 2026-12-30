@@ -1,6 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {cap,frame,turn} from '../zhonglou/architecture.js'
-import {label,characters,print} from './print.js'
+import {art,placard,label,characters,print} from './print.js'
 import {P} from './finish.js'
 
 const {PI,round,max}=Math
@@ -184,6 +184,54 @@ function pavilion(m,{index:i,w},h){
   m.wall(0,h-.108,w,h-.059,.339,P.cream)
 }
 
+function luoma(m,edge,h){
+  if(edge.index===2){
+    m.box(18,h-7.52,.355,25.17,5.61,.89,P.slate)
+    label(m,'xing',18,h-7.023,.837,23.82,4.67,0xffdea6,1.943)
+  }
+  if(edge.index!==26)return
+  const blade=turn(m,4.61,1.41,PI*.5)
+  blade.box(0,5.74,0,2.981,17.36,.361,P.lacquer)
+  for(const y of [5.56,23.1])blade.box(0,y,0,3.21,.244,.577,P.iron)
+  for(const angle of [0,PI]){
+    const side=turn(blade,0,0,angle)
+    characters(side,'market',0,14.45,.191,2.069,1.851,1.964,0xffe7ba,2.169,true)
+    for(const x of [-1.396,1.396])side.wall(x-.03,5.81,x+.03,23.06,.197,P.gold)
+  }
+}
+
+// Carry a single display around the six short segments of the rounded
+// shopping centre corner. Their lengths differ by almost a factor of two.
+function rotunda(m,site,{index:i,w}){
+  const h=site.h
+  m.wall(0,.123,w,3.84,.057,P.store,[0,0,max(1,round(w/1.86)),1])
+  m.wall(0,3.84,w,h,.024,P.slate)
+  m.wall(0,.063,w,.374,.119,P.iron)
+  m.wall(0,2.42,w,2.519,.119,P.bronze)
+  for(const y of [3.89,4.32,21.4,h-.416]){
+    m.wall(-.07,y,w+.07,y+.119,.157,P.cream)
+    if(m.level>0)m.beam(-.1,y-.123,w+.1,y-.123,.082,.122,.267,P.bronze)
+  }
+  if(m.level>0)m.box(.018,.133,.076,.148,3.696,.194,P.bronze)
+  if(i===0){
+    m.wall(.106,4.552,w-.106,21.103,.046,P.pane,[0,0,4,4])
+    print(m,7,.5*w,7.34,.083,w-.913,8.124,1.071)
+    label(m,'minsheng',.5*w,22.641,.154,w-.27,1.863,0xffe0ba,2.112)
+    return
+  }
+  let start=0,total=0
+  for(const edge of site.edges.slice(27)){
+    if(edge.index<i)start+=edge.w
+    total+=edge.w
+  }
+  function wrap({face,uv:[l,b,r,t]},y,top){
+    const u=x=>l+(r-l)*x/total
+    m.wall(-.036,y,w+.036,top,.089,face,[u(start),b,u(start+w),t])
+  }
+  wrap(art(5,1.36),4.606,21.246)
+  wrap(placard('minsheng',0xffedd9,2.216),22.031,h-.778)
+}
+
 function timepiece(batch,clock){
   const g=batch.facade(clock)
   const dark=paint(0x32465c,.772,12,.34,1)
@@ -237,7 +285,19 @@ function fanghui(m,{index:i,w},h){
     for(let j=0;j<bays;j++){
       const x=(j+.5)*step
       m.wall(x-step*.379,5.14,x+step*.379,13.49,.035,P.pane,[j,0,j+1,3])
-      if(m.level>=1)m.box(x-step*.419,4.28,.067,.432,10.36,.26,P.sand)
+      if(m.level>=1){
+        m.box(x-step*.419,4.28,.067,.432,10.36,.26,P.sand)
+        for(const side of [-1,1]){
+          const u=x+side*step*.136
+          m.wall(u-.041,5.14,u+.041,13.49,.059,P.iron)
+        }
+        for(const y of [7.065,10.089,12.836])m.wall(x-step*.379,y,x+step*.379,y+.082,.064,P.iron)
+        if(m.level===2&&j%3===1){
+          m.box(x,7.601,.35,1.327,.618,.584,P.white)
+          m.wall(x-.597,7.67,x+.591,8.172,.645,P.grill,[0,0,1,13])
+          for(const u of [x-.49,x+.49])m.box(u,7.521,.33,.065,.089,.701,P.iron)
+        }
+      }
     }
     for(const y of [7.5,10.47])m.wall(0,y,w,y+.64,.073,P.sand)
     if(i===5)label(m,'fanghui',.5*w,13.86,.336,14.8,1.8,0xb92b14,1.19)
@@ -256,6 +316,7 @@ function elevation(m,site,edge){
   if(id==='fanghui')return fanghui(m,edge,h)
   if(id==='qunguang')return qunguang(m,edge,h)
   if(id==='tim')return pavilion(m,edge,h)
+  if(id==='minsheng'&&(index===0||index>=27))return rotunda(m,site,edge)
   if(w<3.25)return
   const timber=old.has(id),modern=reflective.has(id),active=edge.shops.length>0
   const westWing=modern&&index===0&&site.z<0
@@ -346,6 +407,7 @@ function elevation(m,site,edge){
       m.box(.5*w,h-5.44,.322,w,4.92,.823,P.slate)
       label(m,'minsheng',w/2,h-5.08,.76,25.6,4.32,0xffbeb1,3.41)
     }
+    if(id==='minsheng')luoma(m,edge,h)
   }
   if(id==='corner'&&site.z<0&&index===3){
     m.box(w*.61,5.46,.73,w*.49,13.77,.29,P.slate)

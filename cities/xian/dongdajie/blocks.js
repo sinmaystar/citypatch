@@ -34,7 +34,7 @@ export const blocks=[
     2:['coffee','rice','pastries','barbecue','sour','grill','hotpot','cinema'],
     16:['outlet','men','shoesWest','jacket','shawl','bread','pharmacy'],
     17:['sportWest'],19:['cosmetic','makeup','perfumery'],21:['climbing','minsheng','bag'],
-    23:['sneaker','luckin'],25:['pizza'],26:['bistro']
+    23:['sneaker','jingyun','luckin'],25:['pizza'],26:['bistro']
   }],
   [414.25,17.375,'ivory',19.16,4,{7:['northwest','gold'],8:['buffet','linen','burgers','stamp']}],
   [438.75,13.25,'stone',21.14,4,{12:['mint'],14:['teaSouth'],16:['pork']}],
@@ -60,12 +60,12 @@ export const interiors={
 export const plantRooms={
   fanghui:[[100.12,-49.68,8.32,5.27,1.68]],
   tim:[[174.89,-47.33,2.38,1.7,.88]],
-  opera:[[152.13,-94.71,12.41,5.08,1.93]],
+  opera:[[152.13,-93.05,12.41,5.08,1.93]],
   seventh:[[269.54,-62.48,14.17,8.52,2.86],[295.74,-71.48,10.42,6.57,2.19]],
   department:[[337.1,-67.81,15.6,8.14,2.62]],
   hotel:[[469.32,-58.24,9.86,8.38,2.07]],
   jindi:[[151.17,38.57,9.21,7.23,1.79]],
   minsheng:[[279.51,47.26,22.44,7.9,2.95],[315.36,76.48,26.21,12,3.7]],
-  wanxing:[[485.41,40.15,12.71,6.74,2.08]],
+  wanxing:[[483.82,40.15,9.72,6.74,2.08]],
   qunguang:[[683.19,-73.91,21.16,10.47,2.49],[710.17,-194.27,23.46,9.57,3.61]]
 }

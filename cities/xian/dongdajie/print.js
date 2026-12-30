@@ -19,11 +19,16 @@ const index=new Map([...Object.keys(words),...singles].map((k,i)=>[k,i]))
 const width=cols*cw,bottom=ch*Math.ceil(index.size/cols),height=bottom+ph
 const rect=(x,y,w,h)=>[(x+2)/width,1-(y+h-2)/height,(x+w-2)/width,1-(y+2)/height]
 
-export function label(g,key,x,y,z,w,h,ink=0xfff4cc,light=2.4){
+export function placard(key,ink,light){
   const slot=index.get(key)
+  return {face:paint(ink,light,7,.14,1),uv:rect(slot%cols*cw,Math.floor(slot/cols)*ch,cw,ch)}
+}
+
+export function label(g,key,x,y,z,w,h,ink=0xfff4cc,light=2.4){
+  const {face,uv}=placard(key,ink,light)
   const [s,,sub]=words[key]??[key]
   const a=Math.min(w,h*(sub?1.06:1.34)*s.length)*.5
-  g.wall(x-a,y,x+a,y+h,z,paint(ink,light,7,.14,1),rect(slot%cols*cw,Math.floor(slot/cols)*ch,cw,ch))
+  g.wall(x-a,y,x+a,y+h,z,face,uv)
 }
 
 export function characters(g,key,x,y,z,step,w,h,color,light,vertical=false){

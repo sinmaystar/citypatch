@@ -105,28 +105,31 @@ function middleHair(b,style,fitted){
   const {surface}=b
   const swept=style===0||style===7
   const cap=style===2||style===22
+  const short=style===4||style===6||style===12||style===17||swept
   const cropped=style===6||style===17||style===12||style===23||cap
   const long=fitted&&style!==3
   surface(2,20,8,(u,t)=>{
     const a=tau*u,c=cos(a),s=sin(a)
-    const nape=S(c,.01,.747)
+    const nape=S(c,.013,short?.612:.747)
     const fore=1-S(c,-.918,-.283)
     const side=1-fore-nape
     const edge=.058+.005*s+.004*sin(6*a)+(swept?.011:0)
     const part=.007*falloff(s-.447,.146)
     const top=edge+part
-    const end=fore*top+side*(.015-.009*S(c,-.35,-.09))-.062*nape
+    const tip=short?-.004*falloff(c+.12,.143):0
+    const end=fore*top+side*(.015+tip-.009*S(c,-.35,-.09))-(short?.074+.002*sin(11*a):.062)*nape
     const crest=cropped?.115:.123
     const v=Math.min(1,t*7/6)
     const theta=v*Math.acos((end-.01)/(crest-.01))
     const curl=.0033*sin(9*a+.61*t)
-    const taper=.01*S(t,.87,1)
+    const taper=(short?.011:.01)*S(t,.87,1)
     const splay=sin(theta)*(1-.061*v**5)
     const y=.01+(crest-.01)*cos(theta)
     const underCap=cap?1-.151*S(y,.019,.046):1
     const w=(.086+curl-.001*fore-taper+.005*(1-v))*splay
     const d=(.111+.004*fore+.002*nape+curl-taper)*splay
-    return [s*w*underCap,y,.009+c*d*underCap,.923+curl*49-.213*t*t]
+    const edgeCut=short?nape*S(t,.526,.833):0
+    return [s*w*underCap,y,.009+c*d*underCap-.004*edgeCut,.923+curl*49-.213*t*t-.089*edgeCut]
   })
   if(style===3)bob(b,2)
   else if(long){

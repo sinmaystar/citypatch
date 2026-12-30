@@ -320,7 +320,13 @@ function shapeClothing(geometry,style,start,cut,season){
     }else if(joint===1&&slot===2&&comb){
       const flow=comb.getY(i)
       if(flow>=3&&flow<5)c.setX(i,14)
-      else if(style===2||style===22){
+      else if((style===0||style===4||style===6||style===7||style===12||style===17)&&z>.001){
+        const nape=S(-y,.014,.056)*S(z,.009,.063)
+        y-=.017*nape
+        z-=.005*nape
+        x*=1-.018*nape
+        gain-=.126*nape
+      }else if(style===2||style===22){
         const cap=1-.087*S(y,.022,.061)
         x*=cap
         z*=cap

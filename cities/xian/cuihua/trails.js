@@ -54,7 +54,9 @@ export class TrailSystem extends District{
     const profile=(a,b)=>{
       const u=(a-x)*c+(b-z)*s,v=(b-z)*c-(a-x)*s
       const t=(u+w*.5-v*start)/(w+v*(end-start))
-      return n?rise*min(n-1,max(0,floor(t*n)))/n:rise*max(0,min(1,t))
+      // The footprint of a climbing foot extends across the previous
+      // landing. Beyond the exit, the two adjoining slabs share a level.
+      return n?rise*min(n,max(0,floor(t*n)))/n:rise*max(0,min(1,t))
     }
     const at=(a,b)=>y+profile(a,b)
     const slab=(v1,v2,lift)=>{
@@ -71,7 +73,10 @@ export class TrailSystem extends District{
       const u=(a-x)*c+(b-z)*s,v=(b-z)*c-(a-x)*s
       return u< -w*.5+v*start-.001||u>w*.5+v*end+.001?-Infinity:at(a,b)
     })
-    this.plot(run,w+extension+.6,d+1.35)
+    // On the downhill side a full pine crown can cross the stair even
+    // when its trunk clears the rails. Reserve the open cut as well.
+    const clearing=style==='steps'?11:5.8
+    this.plot(run,w+extension+clearing*.67,d+clearing)
     if(style!=='pontoon'&&style!=='plunge')index(this.cuts,{...deck,x,z,w,d,c,s,y,rise},10)
     for(const k of [-1,1]){
       if(guard!==2&&guard!==k)continue
@@ -80,6 +85,7 @@ export class TrailSystem extends District{
     }
   }
   tree(x,z,h,kind){
-    this.trees.push({x,z,y:this.land(x,z,this.data.shore.land(x,z)),kind,h})
+    const tint=kind==='willow'?[.69,.9,1.08]:undefined
+    this.trees.push({x,z,y:this.land(x,z,this.data.shore.land(x,z)),kind,h,tint})
   }
 }

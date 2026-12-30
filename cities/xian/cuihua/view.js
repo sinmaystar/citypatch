@@ -1,0 +1,20 @@
+import {Masonry} from '../heritage/mesh.js'
+import {finishTrail} from './finishes.js'
+import {boardwalk} from './boardwalk.js'
+import {roadWall} from './revetments.js'
+
+export function drawCuihua(root,data,tile,level,uniforms){
+  const sites=data.cuihua.tiles.get(tile.id)
+  if(!sites||level< -1)return
+  const batch=new Masonry(level)
+  for(const site of sites){
+    const f=batch.facade(site)
+    if(site.kind==='deck'||site.kind==='stair')boardwalk(f,site,data)
+    if(site.kind==='wall'&&level>=0)roadWall(f,site)
+  }
+  if(batch.used){
+    const mesh=batch.mesh(finishTrail(uniforms))
+    mesh.name='Cuihua lakes and trails'
+    root.add(mesh)
+  }
+}

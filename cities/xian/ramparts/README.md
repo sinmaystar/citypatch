@@ -24,11 +24,15 @@ In the 960 × 530 daylight image linked below, the six bases fall near row 437 a
 
 The light granite platform sits about 35 cm above the path. Three low steps wrap around it. The two side flights, clipped hedges, grilles, notice board and trees follow the visible groups in the daylight and evening views. Their heights and planting are estimates. The rectangle near (−23, 1040) lies on the east lawn. The strip west of the wall near (−123, 940) carries trees. These two shapes in the footprint data have no building labels. The model leaves both open to the sky.
 
+The [winter visit in 2023](https://amber-hist-lang-travel.hatenablog.com/entry/2024/04/24/205130) shows a pale carved stone panel where the axis meets the steps. A sloping panel covers the three risers and meets the upper landing at Z 1042.84. The game models the curls in low relief. Their layout is an interpretation.
+
 ## The arrow tower
 
 [The archive of the city wall](https://www.weibo.com/ttarticle/p/show?id=2309405133920718160071) records the 2014 reconstruction and 66 openings. Count 48 on the south face and nine at either end. The [conservation plan](https://www.chinanews.com/cul/2012/10-10/4237657.shtml) describes a lightweight reconstruction. The pale brick facing and the darker, weathered curtain have different finishes in the model.
 
 In the visitor's photograph looking up from the outer court, the 12 openings in each row fall about 67, 69, 72 and 75 pixels apart from top to bottom in the 1280 × 960 image. Their dark interiors cover about 32 to 36 percent of that interval. Allowing for the two margins gives 13 intervals across the face. We use the existing 44 m tower width and an estimated shutter recess of 57 cm. There is no measured section through the openings.
+
+At the bottom of that photograph, the stone drum and base cover about 136 pixels from the top of the disc to the paving. The base spans about 97 pixels. A perspective fit to the tower places the photographer near X −63, Z 946. At that distance the base is about 3.15 m wide and the drum stands about 4.34 m above the paving. The four dark stands beside it rise to about 2.1 m and 3.2 m. The local paving line is the datum for these estimates. The carvings on the drum and bronze ornaments are too small in the photograph to recover their exact design.
 
 To see the woodwork on the back, enter the inner court and turn south. The [concert stage](https://www.sohu.com/a/883825531_121443915) has movable steps. The daily route keeps that part of the court clear.
 

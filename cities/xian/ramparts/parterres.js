@@ -76,7 +76,7 @@ export function gardenBeds(data,floors,place,grade){
  place([-63,0,1084],{kind:'lawn',strips,ground})
  for(const dir of [-1,1]){
   const west=dir<0
-  for(const [x,z,n] of [[west?-121.72:-14.717,1044.17,6],[west?-80.62:-45.38,1065.04,4]]){
+  for(const [x,z,n] of [[west?-121.72:-14.717,1058.41,5],[west?-80.62:-45.38,1065.04,4]]){
    for(let i=0;i<n;i++){
     const v=z+15.088*i
     const pairs=trim(scroll(x,v,dir))

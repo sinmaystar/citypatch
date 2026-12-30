@@ -2,6 +2,7 @@
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
+import {screen} from './drum.js'
 import {approach} from './bridge.js'
 import {vehicleBridges} from './crossings.js'
 import {standards} from './columns.js'
@@ -258,20 +259,13 @@ function masonry(data){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
   data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
  }
- function screen(x,z,y){
-  const stands=[[-8.27,4.29],[-4.609,2.86],[4.609,2.86],[8.27,4.29]]
-  place([x,y,z],{kind:'screen',x,y,z,stands})
-  const base=(u,h,w,d)=>data.obstacle([u-w,z-d,u+w,z-d,u+w,z+d,u-w,z+d],y,h)
-  base(x,6.27,2.315,1.2)
-  for(const [u,h] of stands)base(x+u,h,1.69,.836)
- }
  function reserve(x,z){
   if(x>=-150&&x<=23&&z>=953&&z<=1019)return true
   if(onAxis(x,z)||x>=-132&&x<=0&&z>=961&&z<=1133)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
- return {tiles,slab,edge,tower,place,surface,screen,guide,lantern,standard,square,southEntrance,reserve}
+ return {tiles,slab,edge,tower,place,surface,screen:(x,z,y)=>screen(data,place,x,z,y),guide,lantern,standard,square,southEntrance,reserve}
 }
 
 export function installRamparts(data){
@@ -512,7 +506,7 @@ function gateCourt(kit,run,y,grade){
  kit.tower(p(axis,arrow+.5),side,'archers',44,13.5,22.97)
  yard(outer,end-16)
  const z=front+outer+1.5
- kit.screen(axis,z,grade(axis,z))
+ kit.screen(axis,z,grade(axis,z)+.073)
  for(const dir of [-1,1]){
   const x=axis+dir*14.1
   kit.guide(x,grade(x,z),z,1,dir)

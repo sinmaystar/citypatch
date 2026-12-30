@@ -196,6 +196,17 @@ function verifyWalks(data,world,surface,isolated=false){
   assert.ok(p.y-data.land(p.x,p.z)>.44,'missing podium at '+x)
   travel([[x,1030],[x,1046]],cycle)
  }
+ // The shallow stone carving continues over the stair edges. Its
+ // centre should have no step between the first and last riser.
+ for(const x of [-64.81,-63,-61.19]){
+  const path=[[x,1045],[x,1042]]
+  travel(path,foot)
+  travel(path.toReversed(),cycle)
+  for(let z=1042.95;z<1044.29;z+=.05){
+   const change=surface(x,z-.05)-surface(x,z)
+   assert.ok(change>.007&&change<.019,'step on central carving')
+  }
+ }
  travel([[-118,1031],[-11,1031]],foot)
  for(const [x,z] of [[-107,1021.4],[-98,1021.5],[-89,1021.7],[-37.8,1022.6],[-28.7,1022.8],[-20.3,1022.9]]){
   const base=data.land(x,z)
@@ -217,6 +228,10 @@ function verifyWalks(data,world,surface,isolated=false){
  // There is space to step back and walk around the stone drum on
  // the east side of the court without crossing a shop wall.
  travel([[-63,938],[-56,933],[-56,926],[-51,926],[-51,931]],foot,under)
+ for(const [x,z] of [[-63,919.86],[-69,919.86],[-60,919.86],[-43.29,920.91],[-82,922.57]]){
+  assert.ok(world.move({x,z,y:data.land(x,z)+.11},0,0,...foot),'missing court obstacle at '+[x,z])
+ }
+ travel([[-53,923.94],[-53,919.39]],foot)
  for(const [x,z,u,v] of [[-39,-1920,-39,-1805],[-2140,2,-2028,2],[2266,13,2146,13]])
   travel([[x,z],[u,v]],foot,under)
  // A repeated stride can reach either side of this east ramp join within
@@ -283,7 +298,7 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(ray(x,y+5,z+1.84,0,0,-1,2),'missing column at '+[x,z,level])
    assert.ok(ray(x,y+12.05,z+1.84,0,0,-1,2),'missing finial at '+[x,z,level])
   }
-  for(const [x,z] of [[-119.625,1022.26],[-7.16,1013.41],[-69,1020.51],[-64,1041.76],[-86,1030]]){
+  for(const [x,z] of [[-119.625,1022.26],[-7.16,1013.41],[-69,1020.51],[-64,1041.76],[-64,1043.23],[-62.11,1043.82],[-86,1030]]){
    const y=surface(x,z)
    assert.ok(Math.abs(y-ray(x,y+1.42,z,0,-1,0,2.1)?.y)<.042,'missing terrace at '+[x,z,level])
   }
@@ -296,6 +311,11 @@ function verifyWalks(data,world,surface,isolated=false){
     assert.ok(vault>water+2.09,'blocked moat at '+[x,z,level])
     assert.ok(Math.abs(vault-data.soffit(x,z,water))<.13,'clearance at '+[x,z,level])
    }
+  }
+  for(const [x,low,high] of [[-63,4.26,4.59],[-59.93,2,2.3],[-68.97,3.1,3.34]]){
+   const z=919.86,y=data.land(x,z)
+   const h=ray(x,y+5.4,z,0,-1,0,5.5)?.y-y
+   assert.ok(h>low&&h<high,'outer court silhouette '+[x,h,level])
   }
   for(const x of [-66.62,-59.38]){
    const y=surface(x,990)

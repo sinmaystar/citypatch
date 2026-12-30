@@ -57,10 +57,12 @@ function support(data,rails,tiles,f,x,z,dx,dz,twin){
 }
 
 export function supports(data,rails){
-  const tiles=new Map()
+  const tiles=new Map(),walks=[],tracks=[]
   for(const f of data.ways){
+    if(f.rapid!=null)tracks.push(f)
     if(!f.profile||f.type>22||f.crossingHeight)continue
     const foot=f.type===20
+    if(foot)walks.push(f)
     if(f.profile.ramp||f.type===22)index(data.bridges,f,f.h*.5+.4)
     if(f.flags&16||f.bore||f.rapid!=null&&f.name===names[f.rapid])continue
     const spacing=foot?17.55:f.type===22?25:27.5
@@ -80,8 +82,8 @@ export function supports(data,rails){
       offset+=len
     }
   }
-  for(const f of data.ways)if(f.type===20&&f.profile&&!f.crossingHeight)balustrades(data,f)
-  railColumns(data,tiles,rails)
+  for(const f of walks)balustrades(data,f)
+  railColumns(data,tiles,rails,tracks)
   return tiles
 }
 

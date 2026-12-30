@@ -6,14 +6,14 @@ const {abs,hypot,ceil}=Math
 // There are two connected components per alignment, plus a second
 // above-ground section of Line 5. The west end of Line 5 includes
 // two short spurs. Follow the longer branch through each turnout.
-function graph(data,name){
+function graph(tracks,name){
   const nodes=new Map()
   function vertex(x,z,f){
     const key=x+1048576*z
     if(!nodes.has(key))nodes.set(key,{x,z,arms:[],f})
     return nodes.get(key)
   }
-  for(const f of data.ways){
+  for(const f of tracks){
     if(f.rapid==null||!f.profile||f.name!==name)continue
     const p=f.pts
     let a=vertex(p[0],p[1],f)
@@ -111,11 +111,11 @@ function route(data,points,line){
   return {points,line,outbound:forward===right,stops,distance,eastern:line===5&&a.x>0}
 }
 
-export function routes(data){
+export function routes(data,tracks=data.ways){
   const list=[]
   for(const [id,name] of Object.entries(names)){
     const seen=new Set()
-    for(const node of graph(data,name)){
+    for(const node of graph(tracks,name)){
       if(seen.has(node))continue
       const run=route(data,trace(data,node,seen),Number(id))
       if(run)list.push(run)

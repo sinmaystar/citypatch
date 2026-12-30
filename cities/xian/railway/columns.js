@@ -123,9 +123,9 @@ function register(data,tiles,q){
   tiles.get(id).push(q)
 }
 
-export function railColumns(data,tiles,rails){
-  const lines=data.railLines=routes(data)
-  bankShuttle(lines,data.ways)
+export function railColumns(data,tiles,rails,tracks=data.ways){
+  const lines=data.railLines=routes(data,tracks)
+  bankShuttle(lines,tracks)
   railPortals(data,rails)
   for(const run of lines){
     if(!run.outbound)continue

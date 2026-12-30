@@ -9,7 +9,7 @@ import {complexion} from '../../../src/models/actors/rig-portrait-atlas.js'
 import {twill} from '../../../src/models/actors/gear-weave.js'
 
 // Each row stores 14 bone matrices, eleven swatches with another
-// control in each alpha, then gaze, head aspect, clothing, hair, grip and outerwear controls.
+// control in each alpha, then gaze, head aspect, clothing, hair, grip, outerwear and fit controls.
 const rig=`
 uniform highp sampler2D xaBones;
 attribute float rigRow,swatch;
@@ -151,6 +151,37 @@ const deform=`
   }
   if(swatch==1.&&(jointID.x==11.&&palette(13).x>0.||jointID.x==13.&&palette(13).x==0.))
     transformed=vec3(0.);
+  if(swatch==24.&&palette(6).a!=7.&&palette(6).a!=8.)transformed=vec3(0.);
+  if(swatch==3.||swatch==4.){
+    vec4 fit=palette(15);
+    if(swatch==3.&&fit.x>0.){
+      if(jointID.x==0.){
+        float drop=1.-smoothstep(.003,.256,position.y);
+        transformed.y-=drop*fit.y;
+        transformed.xz*=1.+(.054*fit.x-.021)*(1.-smoothstep(.117,.442,position.y));
+        if(position.y<.08){
+          // The advancing thigh only pushes the facing panel. Pulling
+          // the back as well would expose the opposite trouser pocket.
+          vec3 thigh=jointAt(position.x<0.?2.:3.)[1].xyz*mat3(bone);
+          float depth=.031-min(.031,transformed.y);
+          float follow=-thigh.z*depth/max(.45,thigh.y);
+          float facing=smoothstep(.008,.071,abs(position.z));
+          float lift=smoothstep(.12,.72,abs(thigh.z))*facing;
+          float outside=sign(position.z);
+          transformed.z+=outside*max(0.,follow*outside)*facing*.861+position.z*lift*.122;
+          if(position.z<0.)transformed.y+=.021*lift;
+        }
+      }else if(jointID.x==8.||jointID.x==9.){
+        float reach=smoothstep(.047,.138,-position.y);
+        transformed.y-=reach*fit.z;
+        transformed.xz*=1.+reach*(.108*fit.x-.047);
+      }
+    }
+    if(swatch==4.&&(jointID.x==2.||jointID.x==3.)){
+      float width=fit.w*smoothstep(.174,.574,-position.y)*(1.-smoothstep(.813,.851,-position.y));
+      transformed.xz*=1.+width*14.;
+    }
+  }
   if((swatch==16.||swatch==17.||swatch==23.)&&palette(13).z==0.)transformed=vec3(0.);
   if(swatch==20.&&palette(14).x==0.||swatch==19.&&palette(14).y==0.)transformed=vec3(0.);
   if(swatch>=18.&&jointID.x==0.&&position.y<0.){
@@ -184,7 +215,7 @@ const tint=`
   if(swatch>=11.&&swatch<=14.)dye=2;
   if(swatch==15.||swatch==17.)dye=0;
   if(swatch==16.||swatch==19.||swatch==20.)dye=7;
-  if(swatch==18.)dye=3;
+  if(swatch==18.||swatch==24.)dye=3;
   if(swatch==21.)dye=10;
   if(swatch==22.)dye=0;
   if(swatch==23.)dye=9;
@@ -205,8 +236,10 @@ const tint=`
       (outfit==0.||outfit==17.||outfit==23.))vColor.rgb=color*palette(3).rgb;
   }
   rawGarment=position;
-  xaPart=vec4((swatch==19.||swatch==20.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
+  if(swatch==24.)vColor.rgb*=palette(6).a==8.?vec3(.814):vec3(1.11);
+  xaPart=vec4((swatch==19.||swatch==20.||swatch==24.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
   xaDye=vec4(palette(10).rgb,palette(6).a);
+  if(dye==3&&xaDye.a==9.)xaDye.x=palette(14).z;
   #ifndef DISTRICT_PORTRAIT
     // The face uses the ink channels for blink, speech, brow and expression.
     if(jointID.x==1.&&swatch==1.){
@@ -340,7 +373,7 @@ export function fabric(texture,u,layer,detail,shadow,mask){
           material.specularColor=vec3(.022,.019,.018)*(.577+glow);
           material.specularShininess=26.;
         }
-        if(xaPart.x==3.&&xaDye.a>=9.&&xaDye.a!=10.){
+        if(xaPart.x==3.&&xaDye.a>=9.&&xaDye.a<=16.&&xaDye.a!=10.){
           material.specularColor=vec3(.009+.022*xaWet);
           material.specularShininess=26.+19.*xaWet;
         }

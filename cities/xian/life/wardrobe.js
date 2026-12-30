@@ -1,7 +1,8 @@
-import {BufferAttribute,Color,MathUtils,Vector3} from 'three'
+import {BufferAttribute,Color,MathUtils} from 'three'
 import {random,tau} from '../../../src/engine/sampling.js'
 import {extraLayers,outerwear,coatShadow} from './outerwear.js'
 import {head} from './head.js'
+import {camera,satchel} from './bags.js'
 import {walkMesh} from '../../../src/models/people/model.js'
 import {railHand} from '../../../src/models/people/hands.js'
 
@@ -11,16 +12,17 @@ const colour=new Color()
 const skin=[0xe6ad8b,0xe2af92,0xc98f70,0xeebc9f,0xe9b394,0xd39d81,0xdba285]
 const hair=[0x201d1c,0x241f1d,0x191715,0x2e2421,0x31231f,0x18181b,0x342620,0x18171a]
 const cotton=[0x202432,0xeeeae0,0xe5e4dc,0xedece8,0x384558,0x211f22,0x7d332e,0x1d2427,
-  0x637772,0x344962,0xb8a58f,0xcf9d91,0xd2d5d4,0xf4f3ef,0x767578,0x44394b,0x687470,0x9a6a46,
-  0xa93234,0x98502a,0x272837,0xedd9c2,0x285862,0x542d41,0xc89a4c,0x614738]
+  0x637772,0x344962,0xb8a58f,0xcf8878,0xd2d5d4,0xf4f3ef,0x767578,0x1b1b20,0x687470,0x19765e,
+  0xb2353a,0xf5f0e6,0x272837,0xedd9c2,0x285862,0xc4cacf,0xebe6dc,0x554536]
+const summer=[0,0,0,0,1,1,2,3,4,17,17,18]
 const checked=[0x393c34,0x283547,0x654243,0x2a4444,0x48423f]
-const sport=[0xc0232d,0x1f3b60,0x9d222e,0x216262,0xa95230]
+const sport=[0xb52b38,0x1f3b60,0x272930,0x216262,0x773f39]
 const linen=[0xeff0eb,0xd9d5d2,0xc4d3e4,0xdee5ee,0xb9c5d1,0xaaa6b3]
 const coats=[0x403d3b,0x7f8573,0x243245,0x1d1e21,0xad9880,0x596370,0x303137,0x494748]
 const denim=[0x26242a,0x273647,0x19334f,0x617c95,0x33383e,0x8a7f73,0x202024,0xccc3b3]
-const skirts=[...coats,0xb8a284,0xd6caba]
+const skirts=[...coats,0xb8a284,0xd6caba,0xe8dcc8,0xeae4d4]
 const shoes=[0x23242a,0xe6e1db,0xebebe9,0x45342c,0x5a6267]
-const straps=[0x241f1d,0x343334,0x293041,0x583c2e,0xa29077,0x363a3e,0xdbd1bf]
+const straps=[0x241f1d,0x343334,0x293041,0x583c2e,0x96755e,0x363a3e,0x655956]
 const accents=[0xae3341,0x355579,0xdfb455,0x3c7469,0xb97358,0x69372e]
 
 // Measurements are metres relative to the shared walk rig. Drop is the
@@ -56,7 +58,8 @@ export function courierColour(seed){
 
 // The walk rig uses swatches 0..7. Original Xi'an frames, skirt and
 // print ink occupy 8..10. Rows 11..14 hold face, hair, props and winter layers.
-export const paletteSize=15*4
+// The final row adjusts the shirt, hem, sleeve and trouser width.
+export const paletteSize=16*4
 
 export function dress(actor,season=0){
   const {style,seed,role,personal}=actor
@@ -67,8 +70,8 @@ export function dress(actor,season=0){
   const young=role==='student'||role==='runner'
   const age=rand()**1.63*(young?.31:1)
   const palette=new Float32Array(paletteSize)
-  const plaid=(style===6||style===12||style===16)&&seed%7<2
-  const polo=!plaid&&(style===4||style===6||style===16)&&seed%5<2
+  const plaid=(style===6||style===12||style===16)&&seed%7===0
+  const polo=!plaid&&(style===4||style===6||style===16)&&seed%10<2
   const fabric=plaid?checked:polo?sport:cut.shirts??cotton
   const top=courier?courierColour(seed):trader?0xf4eee0:pick(fabric)
   const pants=courier?0x232428:cut.shirts?pick(coats):pick(denim)
@@ -82,7 +85,7 @@ export function dress(actor,season=0){
   palette[11]=2*rand()-1
   palette[19]=+trader
   palette[23]=age
-  palette[27]=courier?6:cut.jacket?5:cut.print?Math.max(0,Math.floor(rand()*9)-4):0
+  palette[27]=courier?6:cut.jacket?5:cut.print?pick(summer):0
   if(plaid||polo)palette[27]=plaid?7:8
   palette[43]=courier||cut.satchel&&rand()<.41?1:0
   palette[35]=+(rand()<(cut.specs??0))
@@ -95,6 +98,19 @@ export function dress(actor,season=0){
   palette[51]=rand()*2-1
   palette[53]=cut.skirt&&rand()<.46?1:0
   palette[54]=rand()<.47?1:0
+  if(cut.skirt&&rand()<.57){
+    palette.copyWithin(36,12,15)
+    palette[27]=19
+  }
+  if(!season&&cut.print){
+    // A straight, loose cut drops farther over both hips and elbows.
+    const loose=rand()
+    palette[60]=loose
+    palette[61]=.053*loose-.021
+    palette[62]=.038*loose-.013
+  }
+  if(!season&&style===17)palette[60]=.43
+  if(!season&&cut.ease)palette[63]=.01*(2*rand()-1)
   const state={...body,age,palette,step:{},feet:[{side:-1},{side:1}]}
   extraLayers(state,actor,season)
   return state
@@ -123,7 +139,7 @@ function pleats({set,surface,middle,loft}){
   }
   surface(9,n,middle?7:14,(u,t)=>ring(u,t,0))
   surface([9,.387,0xffffff],n,4,(u,t)=>ring(u,1-.523*t,.015*t))
-  loft(9,[[.163,.145,.113],[.151,.165,.141],[.119,.176,.147],[.117,.157,.13]],0,0,0,30)
+  loft(9,[[.163,.135,.116],[.156,.155,.133],[.126,.162,.14],[.122,.155,.128]],0,0,0,30)
 }
 
 function windbreaker({set,loft,middle,surface}){
@@ -143,6 +159,26 @@ function windbreaker({set,loft,middle,surface}){
       [-.232,.064,.062],[-.268,.064,.058,0,0,.96,.004],[-.293,.055,.059,0,0,.82,.004],
       [-.322,.058,.056],[-.371,.052,.051,0,0,.93,.004],[-.421,.049,.048],[-.464,.053,.051,0,0,.94,.004],
       [-.487,.046,.048],[-.493,.037,.041],[-.527,.036,.039],[-.53,.021,.024]],0,0,0,middle?13:17)
+  }
+}
+
+function collar({set,surface,middle,front}){
+  set(0)
+  surface(24,middle?12:22,middle?3:6,(u,t)=>{
+    const a=(u-.5)*(5.26-.26*t),s=sin(a),c=cos(a)
+    const edge=Math.max(0,-c)
+    const y=.55-.038*t-.018*edge-.018*edge*t
+    return [(.061+.026*t)*s,y,.004+(.065+.026*t)*c,.731+.234*sin(t*PI)]
+  },false)
+  for(const s of [-1,1]){
+    surface(24,middle?3:6,middle?4:8,(u,t)=>{
+      if(s<0)u=1-u
+      const x=s*(.056+(.074*u-.036)*t)
+      const y=.456+(.076-.017*u)*t
+      const tip=S(y,.495,.535)
+      const z=(front(x,y)-.012)*(1-tip)+(-.084+.038*u)*tip-.012*sin(PI*t)
+      return [x,y,z,.812+.258*sin(u*PI)]
+    },false)
   }
 }
 
@@ -168,33 +204,6 @@ function palms({set,loft,ell,rod},style){
   }
 }
 
-function satchel({set,surface,loft,box,middle}){
-  set(0)
-  const path=[[.025,.309,.149],[.074,.399,.135],[.094,.469,.106],[.113,.522,.061],
-    [.111,.531,.013],[.104,.524,-.056],[.083,.484,-.109],[.053,.435,-.148],[.019,.39,-.161],
-    [-.016,.348,-.154],[-.074,.271,-.135],[-.121,.212,-.107],[-.159,.164,-.068],
-    [-.177,.139,-.018],[-.179,.126,.039],[-.164,.114,.09],[-.133,.122,.139]]
-    .map(point=>new Vector3(...point))
-  const up=new Vector3(),side=new Vector3(),dir=new Vector3()
-  surface(10,middle?4:10,path.length,(u,t,i,j)=>{
-    if(i===0){
-      dir.subVectors(path[j+1]??path[j],path[j-1]??path[j]).normalize()
-      up.copy(path[j])
-      up.y=Math.max(0,up.y-.397)
-      side.crossVectors(up,dir).normalize()
-      up.crossVectors(dir,side)
-    }
-    const a=tau*u,thick=.006*cos(a)
-    return [...path[j].clone().addScaledVector(up,thick).addScaledVector(side,.018*sin(a)).toArray(),
-      .659+.304*abs(cos(a))]
-  })
-  loft(10,[[.338,0],[.331,.068,.041],[.317,.113,.05],[.29,.121,.061],
-    [.149,.123,.063],[.091,.119,.061],[.075,.104,.052],[.062,.088,.04],[.057,0]],-.059,0,.163,middle?11:21,.613)
-  loft([10,.743,0xffffff],[[.201,0],[.194,.077,.027],[.175,.091,.032],[.128,.093,.033],
-    [.107,.084,.029],[.092,0]],-.058,0,.218,middle?8:16,.611)
-  box([10,1.33,0xffffff],-.054,.177,.251,.141,.005,.008,.008,0,.024)
-}
-
 function accessories(b,style,cut,season){
   const {set,rod}=b
   const start=b.pos.length/3
@@ -207,6 +216,7 @@ function accessories(b,style,cut,season){
     railHand(b,cut.fitted)
     b.ell(1,.017,-.016,.064,.021,.023,.019,11)
   }
+  if(!season&&(style===4||style===6||style===12||style===16))collar(b)
   if(cut.specs)frames(b)
   if(cut.skirt)pleats(b)
   if(cut.satchel)satchel(b)
@@ -218,15 +228,9 @@ function accessories(b,style,cut,season){
     set(1)
     b.ell(7,0,.047,-.101,.094,.008,.061,14)
   }
-  if(style===12&&!season){
-    set(0)
-    for(const s of [-1,1]){
-      rod(2,[.086*s,.524,-.072],[.101*s,.42,-.123],.006)
-      rod(2,[.101*s,.42,-.123],[.11*s,.361,-.133],.006)
-      rod(2,[.11*s,.361,-.133],[.061*s,.247,-.155],.006)
-    }
-  }
+  const shell=b.idx.length
   if(season)outerwear(b,style,cut.fitted,season)
+  if(style===12)camera(b,season,shell)
   return start
 }
 
@@ -279,13 +283,13 @@ function trimHidden(geometry,start,cut,middle,season,style){
         if(joint===8||joint===9||joint===11&&slot!==1)continue
         if(joint===0&&slot!==1&&slot!==4){
           const equipment=style===1||style===4||style===7||style===8||style===12
-          if(style===12&&slot===2)continue
           if(slot===3||!equipment||slot===0&&p.getY(k)<.06)continue
         }
         if(joint===1&&style===11&&(slot===6||slot===0)&&p.getY(k)>.007)continue
         if(joint===1&&style===8&&slot===7)continue
         if((joint===2||joint===3)&&(style===2||style===22||style===23))continue
       }
+      if(style===12&&joint===0&&(slot===2||slot===0&&p.getZ(k)<-.11))continue
       if(middle&&joint===1&&(slot===1||slot===2||slot===7&&(style===2||style===22)))continue
       if(middle&&(joint===10||joint===11)&&slot===1)continue
       if(cut.jacket&&(joint===8||joint===9)&&slot===1&&
@@ -325,21 +329,29 @@ function shapeClothing(geometry,style,start,cut,season){
     }else if(joint===0&&slot===3&&i<start){
       const a=Math.atan2(x,z)
       const drape=(1-S(y,.048,.285))*(cut.drop??0)
-      const gather=.0023*sin(6*a+y*17)+.0016*cos(11*a-y*9)
-      const slack=(1-S(y,.36,.475))*(cut.drop?.016:.002)
+      const fall=1-S(y,.239,.496)
+      const gather=fall*(.0048*sin(6*a+y*11)+.0028*cos(11*a-y*8))
+      const waist=cut.drop?1-S(y,.066,.148):0
+      const slack=(1-S(y,.33,.472))*(cut.drop?.013:.002)
       const tuck=cut.skirt?-.023*(1-S(y,.083,.219)):0
-      x+=(drape*.196+slack+gather+tuck)*sin(a)
-      z+=(drape*.346+slack*.69+gather+tuck)*cos(a)
-      y-=drape*(1+.071*cos(3*a))
-      gain+=gather*24-.085*S(abs(x),.125,.17)
+      x+=(drape*.141+slack+gather+tuck+.006*waist)*sin(a)
+      z+=(drape*.228+slack*.69+gather+tuck+.009*waist)*cos(a)
+      if(cut.drop&&y<.058)y=.058+(.058-y)*.438
+      y-=drape*(1.357+.067*cos(3*a)+.058*cos(a))
+      gain-=.042*waist
+      gain+=gather*21-.112*S(abs(x),.12,.17)
     }else if((joint===8||joint===9)&&slot===3&&i<start){
-      const stretch=S(-y,.022,.172),easy=cut.jacket?-.051:cut.drop?.084:0
+      const stretch=S(-y,.026,.149),easy=cut.jacket?-.051:cut.drop?.084:0
       x*=1+stretch*easy
       z*=1+stretch*easy
       y-=stretch*(cut.drop??0)*.493
       x*=1-.046*S(y,-.125,-.016)
       const dx=(cut.fitted?.159:.179)+(joint===9?x:-x)
       y-=(.005+.018*S(dx,.122,.225))*S(y,-.103,-.008)
+    }else if(joint===0&&slot===4&&cut.drop){
+      x*=.919
+      z*=.91
+      y*=.886
     }else if((joint===2||joint===3)&&slot===4&&cut.skirt){
       c.setX(i,1)
       x*=.759
@@ -352,9 +364,17 @@ function shapeClothing(geometry,style,start,cut,season){
       }
       const a=Math.atan2(x,z)
       const ease=(cut.ease??0)*S(-y,.058,.57)*(1-S(-y,.816,.854))
-      x+=ease*sin(a)
-      z+=ease*cos(a)
-      gain-=.116*S(-y,.694,.826)
+      if(cut.drop){
+        const under=1-S(-y,.037,.141)
+        x*=1-.169*under
+        z*=1-.133*under
+      }
+      const knee=S(-y,.282,.372)*(1-S(-y,.507,.591))
+      const cuff=S(-y,.681,.745)*(1-S(-y,.805,.827))
+      const crease=.0027*knee*sin(73*y+3*a)+.0032*cuff*sin(94*y-2*a)
+      x+=(ease+crease)*sin(a)
+      z+=(ease+crease)*cos(a)
+      gain+=31*crease-.147*S(-y,.694,.826)
     }else if(!comb&&joint===11&&slot===2){
       x*=1.19
       z*=1.13
@@ -368,13 +388,16 @@ function shapeClothing(geometry,style,start,cut,season){
     }else if(joint===0&&(style===7||style===8)&&z<-.09&&(slot===0||slot===7)){
       z-=.013
     }
+    if(!season&&joint===0&&slot===6&&(style===1||style===4)&&z<.08){
+      const strap=S(.351-y,.054,.169)
+      x*=1+.146*strap
+      z-=.018*strap
+    }
     if(season&&joint===0){
       if(slot===10||i<start&&(style===1||style===4)&&(slot===6||slot===0||slot===7)){
         x*=slot===10?1.163:1.133
-        z+=(slot===10&&z<0?.014:.035)*Math.tanh(17*z)
+        z+=.035*Math.tanh(17*z)
         y+=.014*S(y,.39,.517)
-      }else if(style===12&&slot===0&&z<-.116){
-        z-=.032
       }else if((style===7||style===8)&&(slot===0||slot===7)){
         z+=.035*Math.tanh(22*z)
         x*=1.099

@@ -15,11 +15,11 @@ export function layersFor(month){
 }
 
 const cloth=[0x242633,0x343644,0x262436,0x24242c,0x252e44,0x514854,0x44504c,0x545464,
-  0xd8d2c9,0x99857a,0x334364,0x524d48,0x3d383a,0x766e69,0x252a38,0x423749]
+  0xd8d2c9,0x99857a,0x334364,0x524d48,0x3d383a,0x766e69,0xbc2937,0x423749]
 const wool=[0x5f534d,0x30333b,0x6e655d,0xb09a88,0x1f293d,0x3c4148,0x424349,0x655960]
 const work=[0x353441,0x273344,0x303942,0x463849,0x49333b,0x333539]
 const jacket=[0x314555,0xc5b6a9,0x214452,0x712f36,0xe7dbc8,0x415880,0x8a4c43,0x8f9990,0x384442,0x696759]
-const fitted=[0x927c72,0xd2c1ba,0x504057,0x343344,0x3f3e45,0x774349,0x976755,0xe5dacf]
+const fitted=[0x927c72,0xd2c1ba,0x9e2534,0x343344,0x3f3e45,0x774349,0x976755,0xe5dacf]
 const snow=[0xd9a1a8,0xe8c9bf,0x58759b,0x983937,0x598e92,0xcd8158]
 const knit=[0x524750,0xb6a492,0xc3c5c8,0x313c56,0x8a3542,0xb3926a,0x637880,0x403e48,0x2d343b]
 const slacks=[0x25252f,0x292d38,0x30333b,0x4b4f5e,0x27262b,0x4a5972,0x212632,0x343f51]
@@ -71,7 +71,7 @@ export function extraLayers(state,actor,season){
   if(!cut.apron&&!courier)dye(7,pick(knit))
   dye(10,rng()<.38?0x4c4f54:0x313139)
   // Keep the helmet and high visibility panels of the delivery rider.
-  p[27]=courier?16:cut.diamond?13:cut.quilt?9:cut.lapel?10:cut.pockets?11:12
+  p[27]=courier?16:cut.diamond?13:cut.quilt&&winter?9:cut.lapel?10:cut.pockets?11:12
   // The straw hat is absent in cold weather. Reuse that switch for
   // insulated gloves, including on the separate handle-grip bones.
   p[53]=+(winter&&!cut.apron&&(cut.rider||child||seed%5===1))
@@ -176,7 +176,7 @@ function trousers({set,loft}){
   }
 }
 
-function tailoring(b,start,cut,length,style){
+function tailoring(b,start,cut,length){
   const {middle,surface,ell,box}=b
   const depth=fabricDepth(b,start)
   const patch=(slot,x0,y0,x1,y1,w,h,d,bias=0)=>{
@@ -202,29 +202,7 @@ function tailoring(b,start,cut,length,style){
     }
   }
   if(cut.apron||cut.rider)return
-  if(style===12&&!middle){
-    // The body and lens are part of the shared camera. The outer coat
-    // moves both 32 mm forward, including the lens cap and shutter.
-    box(metal,-.053,.281,-.182,.021,.008,.019)
-    box([22,1,0xb8b8b3],.054,.259,-.211,.028,.009,.004)
-    box([22,1,0x80827f],-.056,.225,-.211,.024,.004,.004)
-    ell([22,1,0x15222e],0,.233,-.259,.027,.027,.003,15)
-    ell([22,1,0x668098],.007,.24,-.262,.007,.004,.001,8)
-  }
   for(const side of [-1,1]){
-    if(style===12){
-      // Keep the webbing in contact with the padded jacket all the way
-      // from the camera mount to the raised collar.
-      surface(lining,2,middle?6:23,(u,t)=>{
-        const x=side*(.061+.047*sin(Math.PI*t)+.012*t)+.016*(u-.5)
-        const y=.257+.257*t
-        return [x,y,depth(x,y)-.026-.005*sin(Math.PI*t),.823+.27*sin(Math.PI*u)]
-      },false)
-      if(!middle){
-        const x=.073*side
-        b.rod(lining,[x,.513,depth(x,.513)-.026],[.08*side,.549,-.051],.009,.007,6)
-      }
-    }
     if(cut.lapel){
       // Two broad overlapping folds, with the gorge cut into the top.
       surface([shell,1.19,0xffffff],middle?3:7,middle?6:13,(u,t)=>{
@@ -323,7 +301,7 @@ export function outerwear(b,style,fitted,season){
   b.set(0)
   const start=b.idx.length
   body(b,cut,fitted,winter,length)
-  tailoring(b,start,cut,length,style)
+  tailoring(b,start,cut,length)
   collar(b,cut,winter)
   sleeves(b,cut,fitted,winter)
   if(cut.sport||cut.rider)trousers(b)

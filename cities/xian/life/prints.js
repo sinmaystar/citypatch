@@ -57,7 +57,20 @@ if(xaPart.x==3.){
   float h=y+(sleeve?.472:0.);
   float grain=thread.a-.5;
   float edge=clamp(fwidth(h),.00035,.032);
-  if(style==1.||style==2.){
+  if(style==17.){
+    float trim=sleeve?smoothstep(.192-edge,.195+edge,-y):smoothstep(.522-edge,.526+edge,y);
+    float stitch=sleeve?abs(y+.184):abs(y-.519);
+    float line=1.-smoothstep(.001-edge,.002+edge,stitch);
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.851*trim+.418*line);
+  }else if(style==18.){
+    float u=(x+.47*z+.01*h+.0019*grain)/.052;
+    float blur=clamp(fwidth(u),.012,1.);
+    float d=abs(fract(u+.5)-.5);
+    float stripe=1.-smoothstep(.103-blur,.103+blur,d);
+    float line=1.-smoothstep(.026-blur,.026+blur,abs(d-.22));
+    float weight=mix(.671*stripe+.586*line,.202,smoothstep(.24,.78,blur));
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,weight);
+  }else if(style==1.||style==2.){
     float pitch=style==1.?.034:.062;
     float line=style==1.?.0022:.011;
     float d=abs(fract((h+.0027*grain)/pitch+.5)-.5)*pitch;
@@ -96,22 +109,32 @@ if(xaPart.x==3.){
     float dye=.486*max(check.x,check.y)+.247*min(check.x,check.y);
     diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,dye);
     if(!sleeve&&z<-.047){
-      float opening=.056+.029*abs(y-.246)+.006*sin(17.*y);
+      float opening=.047+.017*abs(y-.246)+.004*sin(17.*y);
       float panel=abs(x)-opening;
       float inside=1.-smoothstep(-edge,edge,panel);
-      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb*.924,inside);
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb*.892,inside);
+      float hole=length(vec2(x-opening-.012,fract((y-.021)/.069+.5)*.069-.0345));
+      float button=1.-smoothstep(.003-edge,.005+edge,hole);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.423,.403,.361),.764*button);
       diffuseColor.rgb*=.497+.503*smoothstep(.001,.009+edge,abs(panel));
     }
   }else if(style==8.){
-    float cuff=sleeve?1.-smoothstep(.005-edge,.009+edge,abs(y+.193)):0.;
-    float trim=sleeve?smoothstep(.169-edge,.171+edge,-y):smoothstep(.485,.535,y);
-    if(!sleeve&&z<-.044){
-      float seam=abs(x)-max(.006,(y-.411)*.63);
-      trim=max(trim,smoothstep(.391,.398,y)*(1.-smoothstep(-edge,edge,seam)));
-      cuff=1.-smoothstep(.001-edge,.003+edge,length(vec2(x,y-.425)));
+    if(sleeve){
+      float trim=smoothstep(.181-edge,.188+edge,-y);
+      float cuff=1.-smoothstep(.001-edge,.003+edge,abs(y+.201));
+      diffuseColor.rgb*=1.-.492*trim;
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.748*cuff);
+    }else if(z<-.044){
+      float flap=abs(x)-.013;
+      float tail=smoothstep(.384-edge,.391+edge,y);
+      float seam=(1.-smoothstep(.001,.003+edge,abs(flap)))*(1.-smoothstep(.45,.472,y));
+      float notch=abs(x)-(y-.464)*.51;
+      float inside=1.-smoothstep(-edge,edge,notch);
+      float eye=length(vec2(x,abs(y-.428)-.025));
+      float button=1.-smoothstep(.004-edge,.006+edge,eye);
+      diffuseColor.rgb*=1.-tail*(.383*seam+.627*inside);
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.712*button);
     }
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.02,.028),trim);
-    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,cuff);
   }else if(style>=9.&&style<16.){
     bool wool=style==10.;
     if(style==15.&&sleeve){
@@ -134,6 +157,20 @@ if(xaPart.x==3.){
       shape+=1.19*smoothstep(.035-feather,.035+feather,rocks);
       shape+=1.083*smoothstep(.117-feather,.117+feather,rocks);
       diffuseColor.rgb*=.212+.79*shape;
+    }
+    if(style==9.){
+      float height=sleeve?.457:.47+xaDye.x;
+      float rows=sleeve?6.:floor((height+.011)/.104+.5);
+      float down=sleeve?-y-.028:.481-y;
+      float offset=abs(fract(down*rows/height+.5)-.5)*height/rows;
+      float fill=smoothstep(.002-edge,.02+edge,offset);
+      float seam=smoothstep(.001-edge,.004+edge,offset);
+      float range=smoothstep(-.007,.004,down)*(1.-smoothstep(height-.008,height+.009,down));
+      #ifdef DISTRICT_PORTRAIT
+        diffuseColor.rgb*=1.-range*(.137-.137*seam);
+      #else
+        diffuseColor.rgb*=1.-range*(.43-.25*fill-.18*seam);
+      #endif
     }
     if(style==13.){
       vec2 line=abs(fract(vec2(x+.691*z+h,x+.691*z-h)/.098+.5)-.5)*.098;
@@ -163,6 +200,13 @@ if(xaPart.x==3.){
       smoothstep(.117,.166,abs(x))*(1.-smoothstep(.193,.358,h));
     diffuseColor.rgb*=1.-.916*dark;
   }
+  if(!sleeve&&(style<5.||style>=17.)){
+    float neck=abs(y-.519);
+    diffuseColor.rgb*=.822+.178*smoothstep(.001,.005+edge,neck);
+    float seam=abs(z-.011);
+    float armpit=smoothstep(.337,.434,h);
+    diffuseColor.rgb*=1.-(.184+.273*armpit)*(1.-smoothstep(.001,.004+edge,seam));
+  }
 }else if(xaPart.x==19.||xaPart.x==20.){
   // Rib knit and a narrow, different-colour selvedge. Fade individual
   // ribs as their projected width falls below one pixel.
@@ -179,12 +223,34 @@ if(xaPart.x==3.){
     surfaceKind=1.;
     skinHeight=.00041*rib;
   #endif
+}else if(xaPart.x==5.&&(xaPart.y==6.||xaPart.y==7.)){
+  #ifndef DISTRICT_PORTRAIT
+    float sole=1.-smoothstep(-.081,-.073,rawGarment.y);
+    float welt=1.-smoothstep(.001,.004+fwidth(rawGarment.y),abs(rawGarment.y+.066));
+    float heel=smoothstep(.032,.058,rawGarment.z)*smoothstep(-.05,-.023,rawGarment.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.012,.012),.821*sole);
+    diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.391*heel+.26*welt);
+  #endif
 }else if(xaPart.x==4.&&xaPart.y>=2.&&xaPart.y<=3.){
   float h=-rawGarment.y;
   float wash=smoothstep(.086,.253,h)*(1.-smoothstep(.389,.523,h));
   float knee=wash*smoothstep(.018,.066,-rawGarment.z);
   float cuff=smoothstep(.762,.801,h)*(1.-smoothstep(.809,.822,h));
   diffuseColor.rgb*=1.+.143*knee+.203*cuff;
-  diffuseColor.rgb+=vec3(.022,.026,.031)*knee;
+  diffuseColor.rgb+=vec3(.009,.011,.013)*knee;
+  float seam=abs(rawGarment.z-.005);
+  float edge=clamp(fwidth(seam),.0005,.019);
+  float top=1.-smoothstep(.001,.004+edge,seam);
+  float stitch=1.-smoothstep(.0006,.0024+edge,abs(seam-.005));
+  diffuseColor.rgb*=1.-.351*top+.187*stitch;
+}
+if((xaPart.x==9.||xaPart.x==3.)&&xaDye.a==19.){
+  vec2 warp=vec2(rawGarment.x+.621*rawGarment.z,rawGarment.y)/.056;
+  vec2 cell=floor(warp);
+  vec2 q=fract(warp)-.5+.148*vec2(cos(cell.x*7.2+cell.y),sin(cell.y*4.1-cell.x));
+  float edge=clamp(fwidth(warp.x),.014,1.);
+  float bloom=length(q)-.045*cos(5.*atan(q.y,q.x));
+  float ink=(1.-smoothstep(.113-edge,.145+edge,bloom))*(1.-smoothstep(.21,.92,edge));
+  diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.491*ink);
 }
 `

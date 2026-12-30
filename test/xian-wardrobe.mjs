@@ -123,27 +123,30 @@ function costs(distance){
   assert.equal(people,visitors.length)
   return {colour,depth,draws,bytes}
 }
-// Compare a cross-section through both slopes of the nose when the street
-// model takes over. A separate nose cone used to end in a ledge at the cheek.
+function front(mesh,joint,x,y,slot){
+  const ray=new Ray(new Vector3(x,y,-.35),new Vector3(0,0,1))
+  const triangle=new Triangle(),hit=new Vector3()
+  const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
+  let depth=0
+  for(let i=0;i<drawRange.count;i+=3){
+    const a=index.getX(i)
+    if(jointID.getX(a)!==joint||slot!==undefined&&swatch.getX(a)!==slot)continue
+    triangle.setFromAttributeAndIndices(position,a,index.getX(i+1),index.getX(i+2))
+    if(ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,hit))depth=Math.max(depth,-hit.z)
+  }
+  return depth
+}
+
 function profiles(){
-  const ray=new Ray(),hit=new Vector3(),triangle=new Triangle()
   const scans=new Map()
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
-    const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
-    const points=[-.01,.01].map(x=>{
-      ray.origin.set(x,-.031,-.24)
-      ray.direction.set(0,0,1)
-      let depth=0
-      for(let i=0;i<drawRange.count;i+=3){
-        const a=index.getX(i)
-        if(jointID.getX(a)!==1||swatch.getX(a)!==1)continue
-        triangle.setFromAttributeAndIndices(position,a,index.getX(i+1),index.getX(i+2))
-        if(ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,hit))depth=Math.max(depth,-hit.z)
-      }
-      assert.ok(depth>.1&&depth<.128,mesh.name+' lost the slope of the nose')
-      return depth
-    })
+    if(mesh.name==='Residents / 12'){
+      const lens=front(mesh,0,0,.233),body=front(mesh,0,.05,.233)
+      assert.ok(body>.15&&lens>body+.031,'Camera lens is open or buried in the housing')
+    }
+    const points=[-.01,.01].map(x=>front(mesh,1,x,-.031,1))
+    assert.ok(points.every(depth=>depth>.1&&depth<.128),mesh.name+' lost the slope of the nose')
     scans.set(mesh.name,points)
   }
   return scans
@@ -179,6 +182,7 @@ let freed=0
 for(const mesh of summer)mesh.geometry.addEventListener('dispose',()=>freed++)
 weather.xaMonth.value=1
 const winter=costs(2)
+profiles()
 assert.equal(freed,summer.length)
 for(const [i,visitor] of visitors.entries()){
   const {palette}=batch.sizeOf(visitor)

@@ -80,6 +80,7 @@ function sides(g,mask,line,{stripe}){
     rect(g,0,417,1024,4,'#e1dfd6')
     rect(g,0,430,1024,82,'#727675')
     pane(g,mask,67,123,302,142,14)
+    if(line===14||line===10)rect(g,205,87,14,16,'#9b3f3e',4)
     rect(g,74,129,35,7,'#809889',1)
     rect(g,330,129,32,7,'#9a483b',1)
     rect(g,38,103,38,8,'#d1d1ca',1)
@@ -89,6 +90,8 @@ function sides(g,mask,line,{stripe}){
     rect(g,730,96,150,317,silver,4)
     pane(g,mask,745,122,119,143,13)
     rect(g,730,279,150,25,stripe)
+    rect(g,750,185,109,4,'#3c4445')
+    rect(g,750,185,109,1,'#abaeaa')
     rect(g,860,216,8,38,'#343334',2)
     rect(g,933,116,81,154,'#595a5f')
     rect(g,954,96,42,7,glint,1)
@@ -102,11 +105,11 @@ function sides(g,mask,line,{stripe}){
     if(small)rect(g,x,top+3,118,240,'#151b21',2)
     else rect(g,x,279,118,25,stripe)
     pane(g,mask,x+11,small?82:117,96,small?188:161,12)
-    rect(g,x+21,small?102:135,76,8,'#739e87',2)
+    if(line!==14&&line!==10)rect(g,x+21,small?102:135,76,8,'#739e87',2)
     rect(g,x+12,bottom-8,95,2,'#e7e9e7')
     rect(g,x+52,small?302:320,13,8,'#a2a09b',2)
     rect(g,x+52,small?302:320,10,5,glint,2)
-    if(!small){
+    if(line===3||line===5){
       rect(g,x+12,95,96,9,'#ede6d3',1)
       rect(g,x+24,97,72,4,'#be7044',1)
       rect(g,x+13,391,42,7,'#a1a39e',1)
@@ -119,6 +122,14 @@ function sides(g,mask,line,{stripe}){
 function shuttle(g,mask,{unit}){
   rect(g,-512,0,1024,512,white)
   path(g,'M-505 47 H-278 Q-227 47 -187 28 Q-126 10 0 16 Q126 10 187 28 Q227 47 278 47 H505 V291 H280 Q246 291 213 342 Q163 407 0 407 Q-163 407 -213 342 Q-246 291 -280 291 H-505Z','#121923')
+  for(const side of [-1,1]){
+    g.save()
+    g.scale(side,1)
+    path(g,'M512 362 H260 L239 366 H512Z','#838486')
+    path(g,'M512 395 H256 Q240 395 230 412 L212 485 H512Z','#c6c5bf')
+    path(g,'M512 476 H219 L217 484 H512Z','#414340')
+    g.restore()
+  }
   rect(g,-42,11,84,28,dark,3)
   rect(g,-22,16,17,13,'#3d4143',3)
   rect(g,8,16,18,13,'#8a939d',3)
@@ -170,6 +181,8 @@ function windshield(g,modern){
   rect(g,43,213,8,28,'#d2d2ca',3)
   rect(g,-115,70,111,29,'#111218',3)
   rect(g,30,57,3,228,'#090e14')
+  path(g,'M-143 198 L-104 148 L-99 172 L-106 210 L-128 216Z','#1d3338')
+  rect(g,-115,140,29,18,'#34484d',3)
   path(g,'M-50 299 L20 176 M-42 300 L26 172','#06090d',3)
   path(g,'M-5 214 L59 107',dark,6)
   rect(g,-54,295,16,10,dark,4)
@@ -226,6 +239,40 @@ function metro(g,mask,line,{stripe,unit}){
   if(!modern)text(g,unit,0,451,65,20,white)
 }
 
+// The window map only occupies blue. Pack six passenger silhouettes
+// into red over the same pixels, with 82 pixels per person.
+function passengers(g){
+  g.save()
+  g.setTransform(1,0,0,1,0,-1024)
+  g.clearRect(0,1024,512,512)
+  for(let i=0;i<6;i++){
+    const side=i%2===0?1:-1
+    g.save()
+    g.translate(51+i*82,1346)
+    g.beginPath()
+    g.rect(-39,-58,78,241)
+    g.clip()
+    g.scale(side,1)
+    g.rotate([.04,-.025,.091,.01,.04,.107][i])
+    const coat=['#a00000','#630000','#ad0000','#840000','#700000','#c50000'][i]
+    const hair='#d90000'
+    if(i===2||i===5)rect(g,-27,31,22,61,'#720000',7)
+    path(g,'M-17 176 L-15 109 Q-19 101 -16 88 L-21 52 Q-25 22 -8 18 L-4 15 L4 15 L12 20 Q21 23 20 34 L14 78 L18 100 L14 180 Z',coat)
+    path(g,'M-5 20 L-6 4 H4 L6 18 L4 24Z','#870000')
+    path(g,'M-7 -6 Q-2 -14 7 -8 L10 -1 L13 4 L10 5 L8 11 L2 12 L-6 6Z','#990000')
+    path(g,'M-6 7 Q-15 0 -10 -10 Q-3 -17 6 -12 L11 -7 L6 -5 L-2 -3Z',hair)
+    if(i===0||i===3)path(g,'M-10 -3 Q-10 14 -15 24 L-1 23 L1 -6Z',hair)
+    if(i===4)rect(g,-15,-13,10,9,hair,5)
+    if(i===1||i===3)path(g,'M10 27 L24 15 L29 -37 L32 -41 L37 -36 L34 19 L18 43Z','#980000')
+    else if(i===5||i===2){
+      path(g,'M12 43 L24 49 L32 29 L36 32 L28 60 L10 56Z','#950000')
+      path(g,'M31 32 L29 21 L32 21 L34 34Z',hair)
+    }else path(g,'M13 31 L19 41 L22 71 L16 77 L12 50Z','#670000')
+    g.restore()
+  }
+  g.restore()
+}
+
 // One generated sheet per active line. Pixel centres match the loft and
 // side panels, so trim and window frames never compete for depth.
 export function livery(line,spec){
@@ -241,6 +288,10 @@ export function livery(line,spec){
   sides(g,mask,line,spec)
   g.setTransform(1,0,0,1,0,0)
   g.drawImage(light,0,1024)
+  passengers(mask)
+  g.globalCompositeOperation='lighter'
+  g.drawImage(light,0,1024)
+  g.globalCompositeOperation='source-over'
   text(g,spec.to,772,1104,407,93,white)
   text(g,spec.from,772,1264,407,93,white)
   text(g,spec.unit,772,1424,372,92,white)

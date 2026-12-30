@@ -10,29 +10,32 @@ const sheets=new Map()
 const channels=`
   varying vec4 carPaint;
   varying vec2 carUV;
-  varying vec3 carWorld,carLocal,carEye;
+  varying vec3 carWorld,carLocal,carEye,carNormal;
 `
 
 const interior=`
+  uniform sampler2D carSheet,carDome;
+  uniform float carSign;
+  uniform bool onStripe;
+  const vec2 sheetSize=vec2(1024.,1536.);
   float carriage(vec3 eye,float d){
     // Project handrails and passengers onto two different planes.
-    if(d>64.)return .734;
+    if(d>64.)return .716;
     vec2 slope=eye.xy/max(.245,abs(eye.z));
     vec2 near=carLocal.xy-.436*slope,far=carLocal.xy-1.49*slope;
     float pole=1.-smoothstep(.006,.023,abs(fract(near.x*.613+.5)-.5));
     float rail=1.-smoothstep(.012,.033,abs(near.y-2.976));
     float seat=1.-smoothstep(1.96,2.091,far.y);
-    float bay=floor(far.x*1.28);
+    float bay=floor(far.x*1.43);
     float hash=fract(sin(bay*32.31)*838.12);
-    float x=fract(far.x*1.28)-.365-.29*hash;
-    float y=far.y-2.406-hash*.466;
-    float head=1.-smoothstep(.098,.149,length(vec2(x-.014,y)));
-    float neck=1.-smoothstep(.029,.071,max(abs(x)*.91,abs(y+.136)-.056));
-    float shoulders=length(vec2(x*.67,max(0.,y+.331)*1.14));
-    float torso=1.-smoothstep(.124,.196,shoulders);
-    float person=max(head,max(torso,neck))*smoothstep(.43,.54,hash);
-    float shade=(1.-.52*max(pole,rail))*(1.-.78*person)*(1.-.41*seat);
-    return mix(shade,.734,smoothstep(15.,64.,d));
+    float x=fract(far.x*1.43);
+    float y=2.42+.5*hash+.038*sin(bay*72.52);
+    if(carSign==0.)y-=.202;
+    vec2 tile=vec2(10.+82.*(floor(hash*6.)+x),clamp(1346.+(y-far.y)*117.,1285.,1513.));
+    float person=textureLod(carSheet,tile/sheetSize,.25+.045*d).r;
+    person*=smoothstep(.21,.29,fract(hash*4.29))*smoothstep(1284.,1304.,tile.y);
+    float shade=(1.-.48*max(pole,rail))*(1.-.87*person)*(1.-.36*seat);
+    return mix(shade,.716,smoothstep(15.,64.,d));
   }
 `
 
@@ -51,9 +54,8 @@ const colour=`
   float shine=.029;
   vec2 uv=carUV;
   if(kind==${HEAD}.||kind==${TAIL}.||kind==${SIDE}.){
-    vec2 size=vec2(1024.,1536.);
-    vec3 ink=texture2D(carSheet,uv/size).rgb;
-    vec3 lamps=texture2D(carSheet,(.5*uv+vec2(0.,1024.))/size).rgb;
+    vec3 ink=texture2D(carSheet,uv/sheetSize).rgb;
+    vec3 lamps=texture2D(carSheet,(.5*uv+vec2(0.,1024.))/sheetSize).rgb;
     tint=pow(ink,vec3(2.2));
     float outer=1.-smoothstep(.27,.65,ink.r);
     shine=.098+.062*sgWet;
@@ -66,21 +68,21 @@ const colour=`
       light+=tube*glass*cabin*car*(.028+.059*shade+.713*sgNight);
       tint*=1.-glass*(1.-cabin)*.72;
       if(carSign>0.&&abs(carLocal.x)<2.&&uv.x<444.){
-        vec2 serial=(uv-vec2(152.,832.))/vec2(122.,32.);
+        vec2 serial=onStripe?(uv-vec2(152.,790.))/vec2(122.,24.):(uv-vec2(152.,832.))/vec2(122.,32.);
         if(min(serial.x,serial.y)>=0.&&max(serial.x,serial.y)<1.){
-          float paint=texture2D(carSheet,(vec2(548.,1360.)+vec2(448.,128.)*serial)/size).r;
-          tint*=1.-paint*.846;
+          float paint=texture2D(carSheet,(vec2(548.,1360.)+vec2(448.,128.)*serial)/sheetSize).r;
+          tint=mix(tint,onStripe?vec3(.92):tint*.154,paint);
         }
       }
     }else{
-      shine+=outer*.091*min(1.,ink.r*9.);
+      shine+=outer*.158*min(1.,ink.r*9.);
       bool front=kind==${HEAD}.;
       vec3 bulbs=front?lamps.r*vec3(1.05,1.142,1.274):lamps.g*vec3(1.2,.022,.009);
-      light+=bulbs*(.524+1.73*sgNight);
+      light+=bulbs*((front&&carSign>0.?.251:.524)+1.73*sgNight);
       vec2 face=(uv-vec2(400.,72.))/vec2(101.,25.);
       if(carSign>0.&&min(face.x,face.y)>=0.&&max(face.x,face.y)<=1.){
         vec2 pos=vec2(548.+448.*face.x,carSign+128.*face.y);
-        float letter=texture2D(carSheet,pos/size).r;
+        float letter=texture2D(carSheet,pos/sheetSize).r;
         float led=.8+.2*smoothstep(.146,.315,abs(fract(pos.y*.126)-.5));
         light+=vec3(1.,.098,.025)*letter*led*(.745+1.21*sgNight);
         shine=.068;
@@ -131,7 +133,15 @@ const finishColour=`
     float posts=smoothstep(.464,.491,abs(fract(bay*.152)-.5));
     bounce*=.27+.73*horizon;
     bounce+=vec3(.116,.12,.124)*street*(1.-horizon)*sgDay*(.92-.77*posts);
-    bounce+=vec3(.39,.267,.151)*exp(-abs(r.y-.089)*28.)*sgNight;
+    bounce+=vec3(.26,.178,.114)*exp(-abs(r.y-.089)*23.)*sgNight*street;
+    // Reflect the overhead wire in the curved windscreen.
+    if(kind!=${SIDE}.&&carSign>0.&&range<85.){
+      vec3 look=reflect(-normalize(carEye),normalize(carNormal));
+      float h=(5.32-carLocal.y)/max(.026,look.y);
+      float gap=abs(carLocal.z+h*look.z);
+      float wire=1.-smoothstep(.008,.017+.001*h+.0011*range,gap);
+      bounce*=1.-.93*wire*(1.-smoothstep(20.,40.,h));
+    }
     bounce*=1.-.72*shade;
   }
   float sun=pow(max(0.,dot(r,sgLightDir)),198.);
@@ -152,6 +162,7 @@ export function finish(line,spec,uniforms,outbound){
       sheets.set(line,shared)
     }
     Object.assign(s.uniforms,uniforms,{
+      onStripe:{value:line===3||line===5},
       carSheet:{value:shared.sheet},carDome:{value:plate('sky')},carSign:{value:line?(outbound?1040:1200):0}
     })
     s.vertexShader='attribute vec4 coat;\n'+channels+s.vertexShader.replace('#include <begin_vertex>',`
@@ -159,11 +170,12 @@ export function finish(line,spec,uniforms,outbound){
       carPaint=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.a);
       carWorld=(modelMatrix*vec4(position,1.)).xyz;
       carLocal=position;
+      carNormal=normal;
       carEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;
       carUV=uv;
     `)
     s.fragmentShader=atmosphereFields+haze+obstructions+channels+interior+
-      'uniform sampler2D carSheet,carDome; uniform float carSign;\n'+s.fragmentShader
+      s.fragmentShader
         .replace('#include <color_fragment>',colour)
         .replace('#include <lights_fragment_end>',`
           #include <lights_fragment_end>

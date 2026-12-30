@@ -8,6 +8,10 @@ import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  dial:paint(0xf2efdf,.619,42,.195),
+  polished:paint(0x716a66,.294,37,.576),lime:paint(0xf2ede4,1.547,1,.189,3),
+  bark:paint(0x604837,.197,1,.087),scar:paint(0x795d46,.177,1,.063),
+  atriumLight:paint(0xe2f0ef,1.134,0,.154,1),
   walkwayGlass:paint(0x627c8f,.462,41,.526),
   campusBrick:paint(0xa87e58,.17,3,.094),campusStep:paint(0xc4bcaf,.33,17,.211),
   chalkBrick:paint(0xe2dacc,.214,35,.125),earth:paint(0x796b63,.147,36,.144),
@@ -157,6 +161,17 @@ const surface=/* glsl */`
   bool thinBrick=k==35.,earth=k==36.;
   if(thinBrick)k=3.;
   if(earth)k=2.;
+  if(k==42.){
+    float a=sgHour*.523599,b=sgHour*6.283185;
+    vec2 hour=vec2(sin(a),cos(a)),minute=vec2(sin(b),cos(b));
+    float h=length(bay-hour*clamp(dot(bay,hour),-.12,.529))-.047;
+    float m=length(bay-minute*clamp(dot(bay,minute),-.139,.773))-.029;
+    float r=length(bay),d=max(.002,length(fwidth(bay))*.48);
+    float slot=abs(fract(atan(bay.x,bay.y+.001)*1.909859+.5)-.5);
+    float tick=max(slot-.069,abs(r-.858)-.082);
+    float ink=min(min(h,m),min(r-.087,tick));
+    base*=.033+.967*smoothstep(-d,d,ink);
+  }
   if(k==39.){
     vec2 west=(bay-vec2(5.4,-5.464))/vec2(1.33,1.16);
     vec2 east=(bay-vec2(-2.56,-1.911))/vec2(.95,.57);

@@ -357,6 +357,22 @@ obstacle(...lab(1.932,-23.172))
 obstacle(...lab(2.21,-.072))
 assert.ok(scene.enclosed({x:lab(2,-17)[0],z:lab(2,-17)[1],y:data.surface(...lab(2,-17))+1.61}))
 
+const palm=(u,v)=>[-6732.82+v,13714.6875-u]
+const entry=data.surface(...palm(0,-5.9))
+for(const sign of [-1,1]){
+  walk('teaching block D',[palm(0,7.4),palm(0,-23.717),palm(sign*8.601,-23.717),
+    palm(sign*8.601,-1.921),palm(0,-1.921)],.47)
+  walk('ground floor notices',[palm(0,-4.873),palm(sign*5.46,-4.873),palm(sign*5.46,-19.92)])
+  walk('below the mezzanine',[palm(sign*9.136,-5.34),palm(sign*9.136,-19.91)],.49,2.198,.121,()=>entry)
+  obstacle(...palm(sign*7.541,-10.914))
+  obstacle(...palm(sign*3.31,-8.904))
+  obstacle(...palm(sign*2.17,.121))
+}
+walk('below the entrance gallery',[palm(-6.843,-2.062),palm(6.843,-2.062)],.42,2.035,.117,()=>entry)
+assert.ok(scene.stairs({x:-6749,y:data.surface(...palm(0,-16.18)),z:13714.6875}))
+assert.ok(Math.abs(data.surface(...palm(0,-25.81))-entry-4.32)<.01)
+assert.ok(scene.enclosed({x:-6747,z:13714.6875,y:entry+3.691}))
+
 for(const route of campus.paths){
   walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
 }
@@ -409,6 +425,7 @@ function geometry(level){
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
       [-7105.65,13724],[-7081.11,13673.33],[-7147.06,13751.82],
       [-7054.59,13723.22],[-7050.27,13732.81],[-7034.13,13691.45],
+      palm(0,3.512),palm(0,-4.72),palm(0,-15.54),palm(0,-20.81),palm(0,-23.33),palm(8.61,-11.43),
       lab(0,2.88),lab(0,1.24),lab(0,-6.419),lab(2.061,-9.319),lab(2.061,-17.64),lab(-5.344,-22.217),
       [-6714.625,13500.125],[-6753.75,13558.625],[-6673.62,13569.83],[-6651.73,13523.61],
       [-6827.25,13512.15],[-6827.25,13531.7],[-6827.25,13563.22],[-6827.25,13576.37],
@@ -435,6 +452,12 @@ function geometry(level){
       assert.ok(floor&&Math.abs(floor.point.y-y)<.031,'lower level at '+[x,z])
       assert.ok(soffit&&Math.abs(soffit.point.y-data.soffit(x,z,y))<.21,'slab above '+[x,z])
     }
+    const intoD=new Vector3(-1,0,0)
+    assert.ok(!ray(...palm(0,2.41),entry+1.577,intoD,13.31),'through the doors of D')
+    const palmTop=ray(...palm(0,-7.1),entry+1.51,up,11.13)
+    assert.ok(palmTop&&palmTop.point.y-entry>10,'two-storey palm court')
+    const side=ray(...palm(-9.135,-14.03),entry+1.65,up,3)
+    assert.ok(side&&Math.abs(side.point.y-entry-4.009)<.17,'lower corridor')
     const north=new Vector3(0,0,-1)
     assert.ok(!ray(-6827.25,13578.41,landing+1.66,north,84),'open through the student centre')
     if(level===2){

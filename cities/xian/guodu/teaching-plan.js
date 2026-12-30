@@ -1,3 +1,4 @@
+import {palmCourt} from './palm-court.js'
 import {quads} from './quad.js'
 import {offset} from './campus.js'
 import {seminar} from './language-lab.js'
@@ -22,7 +23,8 @@ function section(q,wing,ring,foot,overhead=false){
   const y=q.grade(x,z)
   const low=4.95,high=overhead?17.23:22.1
   const s=q.add('faculty',x,z,{wing,ring,foot,y,low,high,overhead})
-  q.shelter(q.data.obstacle(ring.flat(),y,high,low))
+  const upper=wing==='D'?foot:ring
+  q.shelter(q.data.obstacle(upper.flat(),y,high,low))
   if(foot)q.data.obstacle(foot.flat(),y,low,-1.82)
   return s
 }
@@ -58,31 +60,40 @@ function porch(q,block,ring){
   const [x,z]=ring[a],[u,v]=ring[b]
   const angle=atan2(v-z,u-x)
   const at={x:(x+u)/2,z:(z+v)/2,angle}
-  const open=wing==='B',high=['D','E','F'].includes(wing)
-  const r=open?7.16:high?3.74:3.25
+  const lab=wing==='B',atrium=wing==='D',high=['D','E','F'].includes(wing)
+  const r=lab?7.16:high?3.74:3.25
   const cut=[q.point(at,-r,0),q.point(at,-r,-recess),q.point(at,r,-recess),q.point(at,r,0)]
-  const foot=[...ring.slice(0,open?1:a+1),...cut,...ring.slice(open?3:b)]
+  if(atrium){
+    const p=(x,v)=>q.point(at,x,v-recess)
+    cut.splice(2,0,p(-10.8,0),p(-10.8,-29.58),p(10.8,-29.58),p(10.8,0))
+  }
+  const foot=[...ring.slice(0,lab?1:a+1),...cut,...ring.slice(lab?3:b)]
   section(q,wing,ring,foot)
   const rise=high?1.074:.456
   const y=q.grade(at.x,at.z)+rise
-  const face=open?0:-recess
+  const face=lab?0:-recess
   const landing=wing==='C'?.163:high?-.237:2.063
   const run=high?2.127:.984
   const deck=(l,h,w)=>q.deck(offset(at,0,(h+l)*.5),w,h-l,y,'marble')
-  if(open)deck(-recess,0,2*r)
+  if(lab)deck(-recess,0,2*r)
   deck(face,landing,high?7.476:6.482)
   q.pad(offset(at,0,landing+run+.514),7.28,3.12,'granite')
-  const stair=q.flight(offset(at,0,landing+run/2),high?3.34:4.86,run,y,1,high?7:3)
+  const stair=q.flight(offset(at,0,landing+run/2),high?3.34:4.86,run,y,1,atrium?8:high?7:3)
   stair.nosings=true
+  stair.levelSides=atrium
+  const open=lab||atrium
   const doorway=q.place('facultyDoor',{...offset(at,0,face),y},2*r,1,{wing,open,high,landing:landing-face})
   if(!open)q.block(doorway,0,.077,2*r,.154,3.71)
-  if(open)seminar(q,doorway,recess)
+  if(lab)seminar(q,doorway,recess)
+  if(atrium)palmCourt(q,doorway)
   for(const sign of [-1,1]){
     const u=sign*(high?2.966:2.91)
-    q.block(doorway,u,doorway.landing-.463,.67,.67,4.16)
+    const width=atrium?1.411:.67
+    q.block(doorway,u,doorway.landing-.463,width,width,4.16)
     if(high){
-      const rail=q.place('bleacherRail',{...offset(at,u-sign*.987,landing-1.078,PI/2),y},2.166,.098)
-      q.block(rail,0,0,2.166,.098,1.09)
+      const w=atrium?4.29:2.166,v=landing+(atrium?run:0)-w/2
+      const rail=q.place('bleacherRail',{...offset(at,u-sign*.987,v,PI/2),y},w,.098,{pickets:atrium})
+      q.block(rail,0,0,w,.098,1.09)
     }
   }
 }

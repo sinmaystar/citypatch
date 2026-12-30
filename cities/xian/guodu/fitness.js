@@ -27,4 +27,8 @@ export function bleacherRail(g,s){
   const n=Math.ceil(s.w/1.82)
   for(let i=0;i<=n;i++)g.box(s.w*(i/n-.5),-.014,0,.064,1.076,.078,P.steel)
   for(const y of [.338,.692,1.019])g.box(0,y,0,s.w,.059,.078,P.silver)
+  if(s.pickets&&g.level>0){
+    const count=Math.ceil(s.w/.119)
+    for(let i=1;i<count;i++)g.box(s.w*(i/count-.5),.391,0,.031,.63,.037,P.steel)
+  }
 }

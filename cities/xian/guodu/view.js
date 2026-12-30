@@ -1,3 +1,4 @@
+import {palmCourt,lobbyGlass} from './palms.js'
 import {arrivals} from './arrival.js'
 import {faculty} from './faculty.js'
 import {languageLab,facultyDoor} from './seminar.js'
@@ -38,7 +39,7 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
-  faculty,languageLab,facultyDoor,
+  faculty,languageLab,facultyDoor,palmCourt,
   grove,pavers,limewash,
   accessSlope,unionWing,studentServices,studentCentre,cardOffice,unionShop,
   pitch,goal,corner,workout,bleacherRail,
@@ -52,11 +53,11 @@ const draw={
   drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
 }
-const rooms=new Set(['facultyDoor','languageLab','cardOffice','unionShop','arena','teamBench','bleachers','kitRoom',
+const rooms=new Set(['palmCourt','facultyDoor','languageLab','cardOffice','unionShop','arena','teamBench','bleachers','kitRoom',
   'campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
 const minLevel={
-  facultyDoor:0,languageLab:0,
+  facultyDoor:0,languageLab:0,palmCourt:0,
   grove:0,pavers:0,limewash:1,
   cardOffice:0,unionShop:0,
   goal:0,corner:0,workout:0,bleacherRail:0,
@@ -85,6 +86,10 @@ function batch(sites,level,uniforms){
       panel=goals.facade(s)
     }
     draw[s.kind](g,s,panel)
+    if(level>=1&&s.kind==='palmCourt'){
+      clear??=new Masonry(level)
+      lobbyGlass(clear.facade(s))
+    }
     if(level>=1&&s.kind==='studentCentre'){
       clear??=new Masonry(level)
       latticeGlass(clear.facade(s))
@@ -142,6 +147,9 @@ export function drawGuodu(root,data,tile,level,uniforms){
     if(kind==='studentCentre'){
       if(uniforms.xaMonth)root.add(arrivals(s,2,uniforms))
       for(const dz of [4.1,12.08,25.91,34.49])emitters.push({x,y,z:z+dz,r:10.62,gain:.91,k:1})
+    }
+    if(kind==='palmCourt'){
+      for(const v of [-6.926,-16.223,-24.961])emitters.push({...offset(s,0,v),y,r:14.438,gain:.949,k:1})
     }
     if(kind==='languageLab'){
       for(const v of [-4.61,-12.81,-21.74])emitters.push({...offset(s,0,v),y,r:13.93,gain:.82,k:1})

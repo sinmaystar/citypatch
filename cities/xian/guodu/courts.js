@@ -55,6 +55,11 @@ export function step(g,s){
         g.wall(a-.117,y-.039,a+.117,y+.039,edge+.029,P.glow)
       }
     }
+    if(s.levelSides){
+      g.box(x+sign*.265,t-.83,0,.53,.83-t,s.d,P.porphyry)
+      g.box(x+sign*.264,-.052,0,.551,.064,s.d,P.steel)
+      continue
+    }
     const p=[x,.32,back],q=[x,t+.38,front],dx=sign*.53
     g.quad(P.sand,p,q,[x,t-.83,front],[x,t-.83,back])
     g.quad(P.cream,p,q,[x+dx,t+.38,front],[x+dx,.32,back])

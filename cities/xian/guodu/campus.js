@@ -70,7 +70,7 @@ export class Campus extends District{
     for(const sign of [-1,1]){
       const edge=sign*(w/2+.265),drop=s.rise(edge)
       const rail=this.block(s,edge,0,.53,d,.32,-10)
-      rail.roofY=(x,z)=>y+.32+(drop+.06)*max(0,min(1,.5+((z-s.z)*c-(x-s.x)*a)/d))
+      rail.roofY=(x,z)=>s.levelSides?y:y+.32+(drop+.06)*max(0,min(1,.5+((z-s.z)*c-(x-s.x)*a)/d))
     }
     this.plot(s,w,d,block.roofY)
     return s

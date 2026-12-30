@@ -15,7 +15,7 @@ function spans(g,s){
   const p=(i,h)=>[points[i].x,h,points[i].y]
   for(const [a,b,c] of ShapeUtils.triangulateShape(points,[])){
     g.quad(P.cement,p(c,s.high),p(b,s.high),p(a,s.high),p(c,s.high))
-    g.quad(P.ivory,p(a,s.low),p(b,s.low),p(c,s.low),p(a,s.low))
+    if(s.wing!=='D')g.quad(P.ivory,p(a,s.low),p(b,s.low),p(c,s.low),p(a,s.low))
   }
 }
 
@@ -25,7 +25,7 @@ function balustrade(g,w,y,z){
   for(let j=0;j<5;j++)g.box(0,y+.142+.189*j,z,w,.049,.062,P.iron)
 }
 
-function link(g,s){
+function link(g,s,edge){
   const {w}=g.frame,r=w/2
   const {low,high}=s
   const blue=s.wing.length===2
@@ -44,7 +44,7 @@ function link(g,s){
   if(g.level<=0)return
   balustrade(g,w,high,-.149)
   g.box(0,low-.092,-.333,w,.103,.316,P.ivory)
-  if(w<5) return
+  if(w<5||s.wing==='DE'&&edge===3)return
   g.box(0,low-.427,-.762,w,.238,.365,P.iron)
   for(let j=0;j<n;j++)g.box((j+.5-n/2)*w/n,low-.453,-.762,.063,.485,.4,P.steel)
 }
@@ -139,7 +139,7 @@ export function faculty(g,s){
   spans(g,s)
   for(let i=0;i<s.ring.length;i++){
     const h=edge(g,s,s.ring,i)
-    if(s.overhead)link(h,s)
+    if(s.overhead)link(h,s,i)
     else studio(h,s,i)
   }
   if(!s.foot)return

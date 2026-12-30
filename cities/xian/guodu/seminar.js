@@ -1,3 +1,4 @@
+import {clock} from './clock.js'
 import {P,letters} from './material.js'
 import {desk} from './furniture.js'
 import {offset} from './campus.js'
@@ -5,7 +6,15 @@ import {offset} from './campus.js'
 const {PI,cos,sin}=Math
 const sides=[-1,1]
 
-function marbleColumn(g,x,z,h){
+function marbleColumn(g,x,z,h,broad){
+  if(broad){
+    const n=g.level>0?23:9
+    g.rod([x,0,z],[x,h,z],.693,P.polished,n,.693,false)
+    for(const y of [.142,1.822,3.541]){
+      g.rod([x,y,z],[x,y+.013,z],.701,P.tile,n,.701,false)
+    }
+    return
+  }
   const n=g.level>0?17:7
   const ring=(a,b,r,t=r)=>g.rod([x,a,z],[x,b,z],r,P.porphyry,n,t,false)
   ring(0,h,.304)
@@ -29,27 +38,32 @@ function flyer(g,x,y,z,n){
 }
 
 function porch(g,s){
-  const {high,open,landing}=s
+  const {high,landing}=s,atrium=s.wing==='D',lab=s.wing==='B'
   const h=high?3.874:4.504
   for(const sign of sides){
-    marbleColumn(g,sign*(high?2.966:2.91),landing-.463,h+.066)
+    marbleColumn(g,sign*(high?2.966:2.91),landing-.463,h+.066,atrium)
     g.box(sign*3.124,h-.284,landing/2,.38,.367,landing,P.ivory)
   }
-  g.box(0,h-.162,landing/2,6.48,.182,landing,P.ivory)
-  if(open)g.box(0,3.937,0,14.31,.766,.231,P.chalkBrick)
+  if(!atrium)g.box(0,h-.162,landing/2,6.48,.182,landing,P.ivory)
+  if(lab)g.box(0,3.937,0,14.31,.766,.231,P.chalkBrick)
   if(g.level<1)return
-  for(const x of [.32,.68]){
+  if(!atrium)for(const x of [.32,.68]){
     g.box(x,h-.54,landing/2,.283,.164,landing,P.steel)
     for(let i=0;i<3;i++)g.box(x+.17,h-.558,landing*(.1+.4*i),.024,.447,.028,P.iron)
   }
   for(const side of sides){
     g.rod([side*1.252,h-.221,1.056],[side*1.252,h-.139,1.056],.173,P.light,9)
   }
-  const left=high?-3.33:open?-4.81:-2.768
-  for(let i=0;i<(open?4:1);i++)flyer(g,left+i*.527,1.178,open?.095:.15,i)
+  if(lab){
+    for(let i=0;i<4;i++)flyer(g,-4.81+i*.527,1.178,.095,i)
+  }else flyer(g,atrium?3.33:high?-3.33:-2.768,1.178,atrium?.181:.15,0)
   g.box(0,3.471,.206,.277,.098,.336,P.ivory)
   g.rod([0,3.477,.26],[0,3.229,.461],.097,P.iron,8)
-  if(high)letters(g,'watchStep',0,-.43,landing+.977,.386,.096,P.paper)
+  if(high){
+    const y=atrium?-.667:-.448,z=landing+(atrium?1.339:.924)
+    g.wall(-.231,y,.231,y+.121,z,P.paper)
+    letters(g,'watchStep',0,y+.014,z+.009,.381,.091,P.indigo)
+  }
 }
 
 export function facultyDoor(g,s){
@@ -63,7 +77,7 @@ export function facultyDoor(g,s){
     const v=side*(1.176+r)/2
     g.box(side*1.185,0,.122,.076,3.354,.194,P.oxide)
     g.box(side*r,0,.131,.085,3.354,.172,P.oxide)
-    if(open)g.box(side*3.328,0,.091,.081,3.321,.188,P.oxide)
+    if(s.wing==='B')g.box(side*3.328,0,.091,.081,3.321,.188,P.oxide)
     g.box(v,.994,.197,r-1.138,.086,.026,P.amber)
     g.box(v,1.08,.197,r-1.138,.039,.027,P.vermilion)
     if(open){
@@ -76,7 +90,7 @@ export function facultyDoor(g,s){
   }
   g.box(0,2.402,.124,r*2,.087,.168,P.oxide)
   g.box(0,3.309,.131,r*2+.078,.094,.184,P.oxide)
-  letters(g,'hall'+s.wing,0,2.579,.212,.875,.631,P.ink)
+  letters(g,'hall'+s.wing,0,2.579,.212,.875,.631,s.wing==='D'?P.indigo:P.ink)
   porch(g,s)
 }
 
@@ -112,6 +126,7 @@ function listening(g,table){
 }
 
 function board(g){
+  clock(g,1.721,3.446,-25.296,.321)
   g.box(1.72,.864,-25.363,8.802,2.211,.19,P.frame)
   g.wall(-2.589,.901,6.017,2.993,-25.241,P.jade)
   g.box(1.72,.841,-25.174,8.8,.074,.203,P.steel)

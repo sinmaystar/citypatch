@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {Matrix4,Ray,Scene,Triangle,Vector3} from 'three'
+import {Matrix4,Quaternion,Ray,Scene,Triangle,Vector3} from 'three'
 import {gait} from '../src/models/actors/rig-gait.js'
 import {crowdBatch,figure} from '../cities/xian/life/batch.js'
 import {gear} from '../cities/xian/life/props.js'
@@ -348,6 +348,37 @@ function profiles(){
   return scans
 }
 
+// At the end of the avenue the two arm segments must still meet.
+// Cast outwards through the elbow of a reader with a deep bend.
+function checkElbow(){
+  const body=scene.children.find(m=>m.visible&&m.name.startsWith('Residents / '))
+  const {attributes:{position,jointID,link},index}=body.geometry
+  const p={...figure(4,41402),role:'visitor',x:0,y:0,z:0,yaw:0,speed:1.31,phase:0}
+  const rows=new Float32Array(224)
+  pose(p,dress(p),0,rows,0)
+  const bones=Array.from({length:14},(_,i)=>new Matrix4().fromArray(rows,16*i))
+  const vertices=Array.from({length:position.count},(_,i)=>{
+    const v=new Vector3().fromBufferAttribute(position,i)
+    const b=v.clone().add(new Vector3().fromBufferAttribute(link,i)).applyMatrix4(bones[jointID.getY(i)])
+    return v.applyMatrix4(bones[jointID.getX(i)]).lerp(b,link.getW(i))
+  })
+  const mid=new Quaternion().setFromRotationMatrix(bones[8]).slerp(new Quaternion().setFromRotationMatrix(bones[10]),.5)
+  const hit=new Vector3(),ray=new Ray()
+  ray.origin.setFromMatrixPosition(bones[10])
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4
+    ray.direction.set(Math.cos(angle),0,Math.sin(angle)).applyQuaternion(mid)
+    let depth=Infinity
+    for(let j=0;j<index.count;j+=3){
+      const k=index.getX(j)
+      if(jointID.getX(k)!==8&&jointID.getX(k)!==10)continue
+      const a=vertices[k],b=vertices[index.getX(j+1)],c=vertices[index.getX(j+2)]
+      if(ray.intersectTriangle(a,b,c,false,hit))depth=Math.min(depth,ray.origin.distanceTo(hit))
+    }
+    assert.ok(depth<.11,'Daylight through bent elbow')
+  }
+}
+
 function checkHands(){
   const resident=visitors.find(a=>a.style===6)
   const a={...resident,umbrella:false},b={...resident,umbrella:true}
@@ -395,6 +426,8 @@ assert.deepEqual(costs(4.7),street)
 assert.deepEqual(costs(4.4),near)
 const far=costs(32)
 assert.equal(far.depth,0)
+assert.equal(far.draws,1)
+checkElbow()
 assert.deepEqual(costs(35),far)
 // The month can change while standing in a crowd. Old geometry must be
 // released, and opening an umbrella should reuse the warm or cold mesh.

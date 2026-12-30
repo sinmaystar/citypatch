@@ -1,53 +1,83 @@
-import {BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute} from 'three'
+import {BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Vector3} from 'three'
+import {screenFrame} from './grasp.js'
 
-// Keep the same joints and bind points as the portrait. Across the avenue
-// the side of a bag is visible, but its handles are narrower than a pixel.
+// One indexed silhouette for the whole avenue. Keep the cuffs and knees
+// joined to the next segment as the rig bends, even at a few pixels wide.
 export function distantFigure(season=0){
-  const points=[],colours=[],swatches=[],joints=[],faces=[]
-  function rings(bone,dye,n,profile){
-    for(const [j,[y,w,d,z=0,k=1]] of profile.entries()){
+  const points=[],colours=[],swatches=[],joints=[],links=[],faces=[]
+  function rings(bone,dye,n,profile,top=false,bottom=false){
+    const start=swatches.length
+    const calf=bone===4||bone===5
+    const reach=calf?-.418:bone<4?.418:.292
+    const nextBone=calf?bone-2:bone+2
+    function cap(k,up){
+      for(let i=1;i<n-1;i++)faces.push(k,k+i+(up?0:1),k+i+(up?1:0))
+    }
+    if(top)cap(start,true)
+    for(const [j,[y,w,d,z=0,k=1,x=0,weight=0]] of profile.entries()){
       for(let i=0;i<n;i++){
-        const a=2*Math.PI*i/n
+        const a=Math.PI*(2*i+1)/n
+        const s=Math.sin(a)/(n===4?Math.SQRT1_2:1),c=Math.cos(a)/Math.cos(Math.PI/n)
+        const h=y-(dye===2&&j===2?.022*(1+c)**2+.008:0)
         const index=swatches.length,next=i+1<n?index+1:index+1-n
-        points.push(w*Math.sin(a),y,z+d*Math.cos(a))
-        joints.push(bone,bone)
+        points.push(x+w*s,h,z+d*c)
+        joints.push(bone,weight?nextBone:bone)
+        links.push(0,weight?reach:0,0,weight)
         colours.push(k,k,k)
         swatches.push(dye)
-        if(j){
-          if(profile[j-1][1])faces.push(index-n,next,next-n)
-          if(w)faces.push(index-n,index,next)
-        }
+        if(j)faces.push(index-n,next,next-n,index-n,index,next)
       }
     }
+    if(bottom)cap(swatches.length-n,false)
   }
-  rings(1,1,6,[[.071,.076,.082],[.002,.082,.097,0,.89],[-.113,.038,.056,-.032,.68]])
-  rings(1,2,6,[[.136,0,0],[.084,.084,.107,.008],[.034,.09,.107,.016],[-.071,.066,.042,.058]])
-  rings(1,14,4,[[.028,.052,.046,.084],[-.196,.024,.032,.123]])
-  if(season===2)rings(1,20,6,[[.172,0,0],[.111,.098,.118],[.014,.109,.132]])
-  else if(!season)rings(1,15,6,[[.153,0,0],[.058,.113,.124],[.013,.192,.197]])
-  rings(0,1,4,[[.647,.048,.053],[.486,.069,.069,0,.67]])
-  if(season)rings(0,18,6,[[.579,.106,.108],[.473,.238,.148],[.227,.217,.149],[-.1,.241,.16,0,.799]])
-  else rings(0,3,6,[[.54,.062,.066],[.47,.207,.128],[.288,.193,.14],[.004,.189,.133,0,.74]])
-  rings(0,4,6,[[.018,.199,.139,0,.85],[-.11,.142,.086,0,.68]])
-  if(!season)rings(0,9,6,[[.123,.202,.161],[-.579,.273,.229,0,.82]])
-  rings(0,6,4,[[.462,0,0,.17],[.405,.145,.111,.17],[.081,.132,.108,.17,.71],[.063,0,0,.17]])
-  rings(12,7,4,[[0,0,0],[-.132,.086,.165],[-.363,.082,.164,0,.69],[-.375,0,0]])
+  rings(1,1,6,[[.069,.076,.079],[.001,.078,.096,-.004,.952],[-.115,.046,.057,-.029,.701]])
+  rings(1,2,6,[[.117,.047,.059,.013],[.085,.082,.101,.01],[.045,.079,.102,.005,.689]],true)
+  rings(1,14,4,[[.051,.044,.031,.077],[-.16,.026,.034,.099]])
+  if(season===2)rings(1,20,6,[[.151,.059,.074],[.096,.093,.109],[.016,.097,.118]],true)
+  else if(!season)rings(1,15,6,[[.134,.066,.082],[.067,.097,.11],[.028,.169,.191]],true)
+  rings(0,1,4,[[.666,.045,.046,-.009,.397],[.49,.056,.052,0,.772]])
+  if(season)rings(0,18,6,[[.573,.106,.108],[.476,.219,.128],[.227,.209,.144],[-.1,.237,.152,0,.799]])
+  else rings(0,3,6,[[.536,.079,.076],[.462,.193,.113],[.277,.174,.125],[.035,.167,.122,0,.77]])
+  rings(0,4,6,[[.051,.173,.122,0,.557],[-.1,.143,.092,0,.71]])
+  if(!season)rings(0,9,6,[[.14,.182,.14],[-.579,.262,.217,0,.82]])
+  rings(0,6,4,[[.434,.103,.064,.171],[.047,.109,.087,.176,.81]],true)
+  rings(12,7,4,[[-.026,.017,.029],[-.126,.048,.128],[-.359,.05,.133,0,.739]])
+  // The phone turns around its screen normal. Its two orientations
+  // share face normals, so link.xyz can carry the other set of corners.
+  for(const side of [-1,1]){
+    const k=swatches.length
+    for(const [y,z] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      const corner=new Vector3(.005*side,.035*y,.071*z*side)
+      const flat=corner.clone().applyMatrix4(screenFrame(false))
+      const tall=corner.applyMatrix4(screenFrame(true))
+      points.push(flat.x,flat.y,flat.z)
+      joints.push(12,12)
+      links.push(tall.x,tall.y,tall.z,0)
+      colours.push(.018,.025,.03)
+      swatches.push(22)
+    }
+    faces.push(k,k+1,k+2,k,k+2,k+3)
+  }
   for(let i=0;i<2;i++){
-    rings(2+i,4,5,[[.041,.109,.116],[-.449,.073,.081,0,.84]])
-    rings(4+i,4,5,[[.039,.073,.083],[-.427,.057,.062,0,.73]])
-    rings(6+i,5,4,[[.021,.051,.069],[-.044,.079,.17,-.063],[-.089,.078,.17,-.063,.66]])
-    rings(8+i,3,4,[[.052,0,0],[.008,.075,.083],[-.183,.066,.068,0,.79]])
-    rings(8+i,season?3:1,4,[[-.147,.059,.07],[-.327,.052,.058,0,.87]])
+    const side=i?1:-1
+    const knee=[-.418,.069,.068,0,.854,0,.5]
+    rings(2+i,4,5,[[.036,.091,.103],knee])
+    rings(4+i,4,5,[[0,...knee.slice(1)],[-.408,.061,.059,0,.786]])
+    rings(6+i,5,4,[[.013,.04,.054],[-.048,.046,.122,-.061],[-.087,.045,.12,-.061,.77]],false,true)
+    rings(8+i,3,4,[[.044,.044,.042,-.001,.978,-.054*side],[.007,.05,.052,0,.916,-.009*side],[-.176,.05,.051,0,.687]],true)
     if(season){
-      rings(10+i,3,4,[[.051,.067,.067],[-.246,.046,.051]])
-      rings(10+i,1,4,[[-.219,.029,.04],[-.345,.039,.05,0,.799]])
-    }else rings(10+i,1,4,[[.04,.053,.055],[-.197,.034,.041],[-.345,.039,.05,0,.8]])
+      rings(8+i,3,4,[[-.144,.053,.052],[-.292,.052,.056,0,.95,0,.5],[-.527,.039,.038,0,.86,0,1]])
+      rings(10+i,1,4,[[-.21,.031,.038],[-.346,.024,.033,0,.834]])
+    }else{
+      rings(8+i,1,4,[[-.158,.04,.042,0,.766],[-.292,.034,.037,0,.972,0,.5],[-.512,.025,.029,0,1,0,1]])
+      rings(10+i,1,4,[[-.219,.024,.027],[-.348,.016,.025,0,.922]])
+    }
   }
   const g=new BufferGeometry()
   g.setAttribute('position',new Float32BufferAttribute(points,3))
   g.setAttribute('color',new Float32BufferAttribute(colours,3))
   g.setAttribute('jointID',new Uint8BufferAttribute(joints,2))
-  g.setAttribute('link',new Float32BufferAttribute(swatches.length*4,4))
+  g.setAttribute('link',new Float32BufferAttribute(links,4))
   g.setAttribute('swatch',new Uint8BufferAttribute(swatches,1))
   g.setIndex(faces)
   g.computeVertexNormals()

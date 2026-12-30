@@ -114,6 +114,19 @@ const portrait=`
 `
 
 const normals=`
+  #ifndef DISTRICT_PORTRAIT
+  // A deep bend flattens the blended axes. Keep the low-resolution
+  // sleeve round about the elbow shared by its two neighbours.
+  if(link.w==.5&&(jointID.x==8.||jointID.x==9.)&&palette(13).w>=0.){
+    vec3 center=bone[3].xyz+position.y*bone[1].xyz;
+    vec3 axis=normalize(bone[1].xyz);
+    vec3 back=normalize(cross(bone[0].xyz,axis));
+    bone[0].xyz=cross(axis,back);
+    bone[1].xyz=axis;
+    bone[2].xyz=back;
+    bone[3].xyz=center-position.y*axis;
+  }
+  #endif
   if(jointID.x==1.&&swatch==1.){
     float mask=smoothstep(.023,.05,abs(position.x))*smoothstep(.007,.037,-position.y);
     mask*=1.-smoothstep(.099,.127,-position.y);
@@ -156,7 +169,12 @@ const deform=`
     }
     if(swatch==15.){
       transformed.xz*=1.-.197*smoothstep(.076,.16,length(position.xz))*cut.z;
-      if(palette(13).y==0.)transformed=vec3(0.);
+      float cap=palette(13).w;
+      if(cap==2.||cap==22.||cap==7.||cap==8.||cap==23.){
+        float rim=1.-smoothstep(.028,.067,position.y);
+        transformed.x*=1.-.469*rim;
+        transformed.z*=1.-rim*(position.z<-.11&&cap!=23.?.086:.422);
+      }else if(palette(13).y==0.)transformed=vec3(0.);
     }
     if(swatch==11.&&cut.x==0.||swatch==12.&&cut.y!=1.||swatch==7.&&cut.y!=0.||
        swatch==13.&&cut.y!=2.||swatch==14.&&cut.y!=0.)transformed=vec3(0.);
@@ -191,7 +209,7 @@ const deform=`
         transformed.xz*=1.+reach*(.108*fit.x-.047);
       }
     }
-    if(swatch==4.&&(jointID.x==2.||jointID.x==3.)){
+    if(swatch==4.&&(jointID.x==2.||jointID.x==3.)&&palette(13).w<0.){
       float width=fit.w*smoothstep(.174,.574,-position.y)*(1.-smoothstep(.813,.851,-position.y));
       transformed.xz*=1.+width*14.;
     }
@@ -237,17 +255,63 @@ const tint=`
   vColor.rgb*=palette(dye).rgb;
   float outfit=palette(13).w;
   if(outfit>=0.){
-    if(swatch==6.&&outfit!=1.&&outfit!=4.&&palette(10).a==0.||
+    bool phone=outfit==1.||outfit==4.;
+    bool runner=outfit==2.||outfit==22.;
+    bool vendor=outfit==7.||outfit==8.;
+    if(swatch==6.&&outfit!=12.&&!phone&&palette(10).a==0.||
        swatch==7.&&outfit!=3.&&outfit!=11.&&outfit!=12.||
-       swatch==14.&&palette(11).w==0.)transformed=vec3(0.);
+       swatch==14.&&palette(11).w==0.||swatch==22.&&!phone)transformed=vec3(0.);
+    if(swatch==22.&&outfit==1.)transformed=link.xyz;
+    if(swatch==1.&&jointID.x==10.&&phone)bone=jointAt(12.);
+    if(swatch==15.){
+      if(outfit==8.)vColor.rgb=color*palette(7).rgb;
+      else if(runner)vColor.rgb=color*palette(4).rgb;
+      else if(outfit==23.)vColor.rgb=color*palette(3).rgb;
+      else if(!vendor)vColor.rgb=color*vec3(.68,.522,.277);
+    }
+    if(swatch==14.&&outfit==3.){
+      transformed.x=.092*sign(position.x);
+      transformed.z-=.045;
+    }
+    if(swatch==6.&&!phone){
+      if(outfit==12.){
+        transformed=position*vec3(.655,.218,.457)+vec3(0.,.182,palette(14).z>0.?-.271:-.242);
+        vColor.rgb=color*vec3(.031,.033,.035);
+      }else if(palette(10).a>0.){
+        transformed.xy=transformed.xy*vec2(.91,.687)+vec2(-.056,.035);
+        transformed.z*=.872;
+      }
+    }
     if(swatch==7.&&outfit==11.)vColor.rgb=color*vec3(.519,.225,.089);
     if(swatch==7.&&outfit==3.)vColor.rgb=color*palette(6).rgb;
-    if(palette(14).z==0.&&swatch==4.&&jointID.x>=4.&&(outfit==2.||outfit==22.||outfit==11.)){
-      vColor.rgb=color*palette(1).rgb;
-      transformed.xz*=.766;
+    if(swatch==4.&&jointID.x>=2.){
+      float leg=-position.y+(jointID.x>=4.?.418:0.);
+      if(palette(14).z==0.&&(runner||outfit==11.)){
+        if(jointID.x>=4.)vColor.rgb=color*palette(1).rgb;
+        if(leg>.35&&leg<.48)transformed.y+=.093;
+        if(leg>.67)transformed.xz*=.681;
+      }else{
+        float taper=smoothstep(.015,.63,leg);
+        transformed.xz*=palette(15).x>0.?.839+.356*taper:1.+.081*taper;
+      }
     }
-    if(swatch==1.&&jointID.x>=8.&&position.y>-.218&&
-      (outfit==0.||outfit==17.||outfit==23.))vColor.rgb=color*palette(3).rgb;
+    if(swatch==3.&&jointID.x==0.){
+      if(phone||outfit==6.||outfit==12.||outfit==16.||outfit==17.){
+        float hem=1.-smoothstep(.035,.264,position.y);
+        transformed.xz*=1.+.153*hem;
+        transformed.y-=.093*hem;
+      }
+      if(vendor&&position.z<0.){
+        vColor.rgb=color*palette(7).rgb;
+        if(position.y<.041)transformed.y-=.124;
+        transformed.z-=.025;
+      }
+    }
+    if(swatch==1.&&jointID.x>=8.&&jointID.x<10.&&
+       (outfit==0.||outfit==17.||outfit==23.)){
+      vColor.rgb=color*palette(3).rgb;
+      transformed.xz*=1.294;
+    }
   }
   rawGarment=position;
   if(swatch==24.)vColor.rgb*=palette(6).a==8.?vec3(.814):vec3(1.11);
@@ -358,6 +422,12 @@ const finish=`
     totalEmissiveRadiance+=display*.589;
   }
   #ifndef DISTRICT_PORTRAIT
+  if(xaPart.x==1.&&xaPart.y==1.&&xaFace.z<0.){
+    float x=abs(rawGarment.x),y=rawGarment.y;
+    float shade=1.-smoothstep(.004,.027,length(vec2(x-.032,(y-.004)*1.33)));
+    float lips=1.-smoothstep(.002,.022,length(vec2(x,(y+.063)*1.63)));
+    diffuseColor.rgb*=1.-smoothstep(.04,.078,-rawGarment.z)*(.648*shade+.394*lips);
+  }
   if(xaPart.x==2.&&xaPart.y==1.){
     float strand=atan(rawGarment.x,rawGarment.z)*34.+rawGarment.y*45.;
     diffuseColor.rgb*=1.+.182*sin(strand)+.127*cos(1.87*strand);

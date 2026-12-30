@@ -45,6 +45,11 @@ walk(...path(-87,0),...path(87,0))
 walk(...path(0,-59),...path(0,59))
 assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
 assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
+walk(-6501,10063,-6482,10063)
+walk(-6637.16,10081.55,-6616.85,10065.24)
+assert.ok(!data.inside(-6616.85,10065.24),'open under residential canopy')
+assert.ok(data.inside(-6614.1,10068.65),'lift core on the diagonal wing')
+assert.ok(!data.inside(-6563,10066),'retain notch between the wings of block 38')
 
 assert.ok(data.inside(-106,7027),'TV tower base')
 assert.ok(!data.inside(-102,7164),'museum courtyard')
@@ -135,6 +140,21 @@ for(const level of [2,1,0,-1,-2]){
   }
   skyline(-6766.90625,10208.65625,57.68)
   skyline(-6794,10226,54.34)
+  skyline(-6614.1,10068.65,97.55,.3)
+  skyline(-6483.1,10067.95,58.25,.3)
+  skyline(-6720.55,10226.8,79.45,.3)
+  skyline(-6629,10095,94.7,.22)
+  const door=[-6616.85,10065.24]
+  const floor=data.land(...door),eye=floor+1.67
+  const ceiling=data.soffit(...door,floor)
+  const ray=new Raycaster(new Vector3(door[0],eye,door[1]),new Vector3(0,1,0))
+  const hood=ray.intersectObjects(group.children,false)[0]?.point.y
+  assert.ok(ceiling>eye+1&&Math.abs(ceiling-hood)<.025,'residential entrance canopy '+[level,ceiling,hood])
+  const sight=new Vector3(.6262,0,.7797).normalize()
+  const origin=new Vector3(door[0],eye+44,door[1])
+  const bay=data.trace(origin,sight,4)
+  const facade=new Raycaster(origin,sight).intersectObjects(group.children,false)[0]?.distance
+  assert.ok(bay<1.6&&Math.abs(bay-facade)<.025,'projecting stairwell on block 39')
   for(const [u,v] of [[-51,0],[27,0],[0,40],[0,-33]]){
     const [x,z]=path(u,v)
     assert.ok(Math.abs(height(x,z,1)-space.height(x,z))<.045,'Square surface at '+[u,v,level])

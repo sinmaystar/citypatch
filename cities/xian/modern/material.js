@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED,RENDER,ROOM,BALCONY,STAIR,CONDENSER} from './finishes.js'
 
 const materials=new WeakMap()
 // Short building numbers use a square part of the sign strip. A full
@@ -147,6 +147,66 @@ const shade=`
       totalEmissiveRadiance+=hue*bay.y*sgNight*vec3(1.,.67,.29);
       grain+=chip.g*1.12;
       totalEmissiveRadiance+=mix(sgAir,sgZenith,.42)*fresnel*(.048+.36*sgWet);
+    }
+  }else if(code==${RENDER}){
+    vec2 q=p*vec2(4.08,13.4);
+    vec2 aa=max(.49*fwidth(q),vec2(.001));
+    q.x+=.5*mod(floor(q.y),2.);
+    float visible=1.-smoothstep(.16,.67,aa.y);
+    float joint=max(seam(q.x,.014,aa.x),seam(q.y,.04,aa.y));
+    float wear=stagger(floor(q));
+    float streak=texture2D(glassRock,p*vec2(.19,.033)).b-.5;
+    hue*=.95+visible*(.093*(wear-.5)-.29*joint)+.238*streak;
+    hue*=.79+.21*smoothstep(.0,.17,bay.y);
+  }else if(code>=${ROOM}&&code<=${CONDENSER}){
+    vec2 q=fract(bay),id=floor(bay);
+    vec2 aa=max(vec2(.001),texel*.49);
+    float detail=1.-smoothstep(.08,.39,max(aa.x,aa.y));
+    float roll=stagger(id),house=stagger(id+73.127);
+    float floorLine=seam(bay.y,.032,aa.y);
+    float ledge=1.-smoothstep(.023,.161,1.-q.y);
+    if(code==${CONDENSER}){
+      vec2 motor=(q-vec2(.432,.224))*vec2(1.17,3.04);
+      float fan=length(motor);
+      float casing=max(abs(q.x-.5)-.382,abs(q.y-.224)-.097);
+      float unit=step(.224,house)*(1.-smoothstep(-aa.y,aa.y,casing));
+      float grille=seam(fan*58.,.126,max(.016,aa.y*145.));
+      vec3 ac=vec3(.531,.514,.466)*(.87+.23*roll);
+      ac*=1.-(1.-smoothstep(.206,.244,fan))*(.61+.32*grille*detail);
+      ac=mix(ac,vec3(.361,.352,.33),detail*(1.-smoothstep(.033,.047,fan)));
+      float slat=seam(q.y*29.,.167,aa.y*29.);
+      hue=mix(hue*(.36+.69*mix(.32,slat,detail)),ac,unit*focus);
+      hue=mix(hue,vec3(.38,.349,.296),floorLine*focus);
+    }else{
+      bool balcony=code==${BALCONY},landing=code==${STAIR};
+      float panes=landing?2.:balcony?4.:3.;
+      vec2 opening=landing?vec2(.29,.31):balcony?vec2(.456,.381):vec2(.414,.295);
+      vec2 frame=abs(q-vec2(.5,balcony?.53:.568))-opening;
+      vec2 window=1.-smoothstep(-aa,aa,frame);
+      float glass=window.x*window.y;
+      float bars=seam(.5*(q.x-.5)/opening.x*panes+panes*.5,.037,aa.x*panes);
+      bars=max(bars,seam(q.y+.264,.014,aa.y));
+      float bevel=max(frame.x,frame.y);
+      float edge=1.-smoothstep(.002,.037,abs(bevel));
+      float blind=step(.79,house)*smoothstep(.25+.3*roll,.31+.3*roll,q.y);
+      float fold=step(.18,house)*smoothstep(.45*roll,.1+.45*roll,abs(q.x-.5));
+      float curtain=max(blind,fold*(.31+.32*house))*(.82+.18*cos(q.x*78.));
+      vec3 tint=mix(vec3(.31,.292,.262),vec3(.32,.348,.36),step(.51,roll));
+      vec3 pane=mix(vec3(.011,.012,.013),tint,curtain*.83);
+      vec3 casing=roll>.61?vec3(.68,.637,.555):vec3(.058,.053,.051);
+      float metal=max(edge,bars*glass)*detail;
+      hue*=.9-.47*ledge*detail;
+      hue=mix(hue,pane,glass);
+      hue=mix(hue,casing,metal);
+      hue=mix(hue,vec3(.47,.413,.34),floorLine*.82*focus);
+      float sun=sgDay*max(.0,dot(n,sgSolar));
+      vec3 reflection=environmentAt(ray,n,roll-.5,range);
+      float sheen=.041+.13*fresnel+.079*sgWet+.032*roll;
+      vec3 shine=reflection*sheen+sgSunTint*sgDirect*sun*.018;
+      float lit=landing?.49:step(.715,house)*(.31+.39*roll);
+      vec3 bulb=mix(vec3(1.,.598,.257),vec3(.788,.897,1.),step(.72,roll));
+      shine+=bulb*sgNight*mix(.154,lit,focus);
+      totalEmissiveRadiance+=shine*glass*(1.-metal)*(1.-.41*curtain);
     }
   }else if(code==${CELADON}){
     vec2 q=p*vec2(2.28,6.18);

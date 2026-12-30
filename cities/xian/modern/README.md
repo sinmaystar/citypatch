@@ -67,8 +67,20 @@ The [area height summary][towers] lists 18, 30 and 31 storeys in this
 estate. [A listing at Jinyu Lanyuan][listing] gives 25 storeys. These
 are checks on the range for each development. Individual floor counts
 and the assignment of numbered buildings to the silhouettes remain
-estimates. No surveyed height is overridden. The routes and plots use
-the local survey. The game includes no copies of listings or photographs.
+estimates. No surveyed height is overridden.
+
+The platform view shows buff and russet returns around dark window
+stacks and narrow pale piers. [Block 38](https://www.openstreetmap.org/way/1015411661)
+and [block 39](https://www.openstreetmap.org/way/1015411662) keep the
+notches between their wings. Nine other blocks in Shengshi Chang’an
+and [Jinyu Lanyuan 8](https://www.openstreetmap.org/way/1015411674) use their
+own orientations. Each storey adds about 3.03 m to the main roof, with
+0.81 m for the parapet. The window projections, condensers, north
+entrances and 2.85 m lift overruns are estimates. The model shortens
+the canopies beside the narrow paths at blocks 10 and 17.
+
+The routes and plots use the local survey. The game includes no
+copies of listings or photographs.
 
 [park]: https://github.com/midouzha/Article-crawler/blob/629bd85f2822d19f59f0ec52ac3bae51be75d3f9/results/经典宣传活动策划案2.txt
 [towers]: https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/audit/heights_report.md

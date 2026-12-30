@@ -9,6 +9,8 @@ import {ritz} from './ritz.js'
 import {silk} from './silk.js'
 import {office,service} from './software.js'
 import {shidai} from './shidai.js'
+import {residence} from './changan.js'
+import {apartment} from './apartment.js'
 import {chongli} from './chongli.js'
 import {Site} from './plan.js'
 import {theatre} from './theatre.js'
@@ -63,7 +65,7 @@ const parcels=new Map([
 ].map(([x,z,build])=>[corner(x,z),build]))
 
 export function claimsModern(f){
-  return parcels.has(corner(f.pts[0],f.pts[1]))
+  return parcels.has(corner(f.pts[0],f.pts[1]))||!!residence(f)
 }
 
 export function installModern(data){
@@ -85,9 +87,11 @@ export function installModern(data){
   const reserve=(x,z)=>!!parcel(x,z)
   for(const f of data.buildings){
     const build=parcels.get(corner(f.pts[0],f.pts[1]))
-    if(!build)continue
+    const home=residence(f)
+    if(!build&&!home)continue
     const site=new Site(data,f.x,f.z)
-    build(site,f)
+    if(home)apartment(site,f,home)
+    else build(site,f)
     if(site.lake)lake=site.lake
     const {id}=data.tile(site.x,site.z)
     if(!tiles.has(id))tiles.set(id,[])

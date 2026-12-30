@@ -6,6 +6,7 @@ import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
 import {pedestrians} from '../cities/xian/life/flow.js'
+import {apronShadow} from '../cities/xian/tang/apron.js'
 import {nozzles} from '../cities/xian/tang/sprays.js'
 import {pressure} from '../cities/xian/tang/programme.js'
 import {drawTang} from '../cities/xian/tang/view.js'
@@ -103,6 +104,41 @@ for(const a of watchers()){
 }
 audience.update(2,apron,23.8,0)
 assert.equal(watchers().length,0,'evening viewing rows disperse')
+
+// Visitors gather for both daytime and evening shows. The central
+// sightline stays clear and people hold a place to film the performance.
+function watching(hour){
+  data.life.walkers.length=0
+  const group=pedestrians(data,true)
+  group.update(1,apron,hour,0)
+  for(let i=1;i<=8;i++)group.update(1+i*.2,apron,hour,0)
+  const front=watchers().filter(a=>a.z<4134.375)
+  assert.ok(front.every(a=>Math.abs(a.x-north)>2.1))
+  return front
+}
+for(const start of [12,16,19,21]){
+  const viewers=watching(start+.05)
+  assert.ok(viewers.length>=19,'empty viewing area during '+start+' h show')
+  assert.ok(viewers.some(a=>a.photo),'no one filming at '+start)
+  assert.ok(watching(start+.63).length<viewers.length/2,'no break after '+start)
+}
+
+for(const dir of [-1,1]){
+  const x=north+dir*23.45,z=4131.25
+  const figure={x,y:space.height(x,z),z}
+  const shadows=[]
+  const collect=(...args)=>shadows.push(args)
+  apronShadow(figure,{width:1},1,1,collect)
+  apronShadow({...figure,z:4138},{width:1},1,1,collect)
+  assert.equal(shadows.length,1)
+  const [[u,y,v,angle,w,d,slope,alpha]]=shadows
+  assert.ok(dir*(u-x)>0&&v<z,'shadow must point away from the nearest light')
+  assert.ok(alpha>0&&alpha<1&&d>w)
+  for(const end of [-1,1]){
+    const floor=space.height(u+end*d*Math.sin(angle),v+end*d*Math.cos(angle))
+    assert.ok(Math.abs(y+end*d*slope-floor)<.015,'shadow misses the paving')
+  }
+}
 
 const passage={x:north,z:4426.125,y:space.height(north,4426.125)}
 assert.ok(data.tang.indoors(passage))

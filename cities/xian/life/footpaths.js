@@ -112,7 +112,8 @@ function activity(kind,h){
 }
 
 export function turnout(route,hour,wet){
-  const base=activity(route.kind,hour)*(wet&&!route.deck?.indoor ? .677 : 1)
+  const expected=route.deck?.turnout?.(hour)??activity(route.kind,hour)
+  const base=expected*(wet&&!route.deck?.indoor ? .677 : 1)
   if(!route.deck?.overlook||!route.social)return base
   const peak=hour>=17&&hour<20.5
   return base*(peak?1:hour<9.5||hour>=21?.353:.693)

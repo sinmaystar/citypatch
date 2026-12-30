@@ -31,9 +31,9 @@ export function squareLamp(batch,p){
   g.rod([0,6.393,0],[0,6.527,0],.108,finial,6,.038)
   for(const y of [4.75,6.001])g.box(0,y,0,.754,.073,.754,gold)
   if(batch.level<1)return
-  spill(g,0,.16,11,.977)
-  batch.crowns.halo(0xffca39,[p.x,p.y+5.412,p.z],2.466)
-  batch.crowns.halo(0xffba2c,[p.x,p.y+.337,p.z],1.974)
+  spill(g,0,.16,9.93,.731)
+  batch.crowns.halo(0xffca39,[p.x,p.y+5.412,p.z],1.871)
+  batch.crowns.halo(0xffba2c,[p.x,p.y+.337,p.z],1.274)
   for(const a of sides)for(const b of sides){
     g.box(a*.357,4.671,b*.357,.059,1.454,.059,iron)
     g.box(a*.39,.091,b*.39,.053,.546,.053,basalt)
@@ -75,7 +75,7 @@ export function squareTree(batch,p){
       if(i%3===0)batch.crowns.halo(0xf83416,[p.x+x,p.y+h,p.z+z],1.162)
     }else g.box(x,h-.193,z,.347,.417,.362,red)
   }
-  if(batch.level>0)spill(g,0,.218,8.16,.814)
+  if(batch.level>0)spill(g,0,.218,7.54,.621)
 }
 
 export function sluice(batch,p){

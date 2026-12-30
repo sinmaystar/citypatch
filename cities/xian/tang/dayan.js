@@ -1,9 +1,10 @@
+import {apronLamps,axis,first,strip} from './apron.js'
+import {turnoutAtPools} from './programme.js'
 import {serviceRooms} from './parcels.js'
 
 const {abs,max,min}=Math
 const sides=[-1,1]
-export const axis=1512.375
-export const first=4134.375
+export {axis,first}
 export const interval=28.25
 export const margin=26.325
 export const lampOffset=27.608
@@ -44,21 +45,21 @@ function spectators(t,side,z,ground){
   for(const [u,v] of [[5.473,11.781],[8.872,15.139],[13.266,20.482],[17.904,24.585]]){
     const j=.166*Math.sin(2.851*side*z+v)
     t.paths.push({from:at(j,u),to:at(-j,v),y:ground(x,z+(u+v)*.5),height:ground,
-      kind:'qujiang',open:18,close:21.65,spectator:true,browse:[yaw+.327+j,yaw-.118],spacing:2.39})
+      kind:'qujiang',open:10,close:21.5,turnout:turnoutAtPools,spectator:true,browse:[yaw+.327+j,yaw-.118],spacing:2.39})
   }
 }
 
 // Leave a sightline and a clear walking strip down the north apron.
 function viewingRows(t,side,ground){
-  for(const offset of [.971,2.432,3.886]){
-    for(let i=0;i<10;i++){
+  for(const offset of [.942,2.125,3.31,4.541,5.72]){
+    for(let i=0;i<17;i++){
       const k=side*offset+2.719*i
       const z=first-offset+.179*Math.sin(k)
-      const x=axis+side*(5.115+i*1.617+.262*Math.cos(k))
+      const x=axis+side*(2.79+i*1.228+.196*Math.cos(k))
       const yaw=Math.PI+side*(.306+.148*Math.sin(k))
-      t.paths.push({from:[x,z],to:[x+side*6.64,z+.179*Math.cos(k)],
+      t.paths.push({from:[x,z],to:[x+side*5.34,z+.179*Math.cos(k)],
         y:ground(x+side*3.32,z),height:ground,kind:'qujiang',
-        open:18.62,close:21.46,spectator:true,browse:[yaw,yaw+side*.249],spacing:1.69})
+        open:10,close:21.5,turnout:turnoutAtPools,spectator:true,browse:[yaw,yaw+side*.249],spacing:1.69})
     }
   }
 }
@@ -66,8 +67,8 @@ function viewingRows(t,side,ground){
 function promenade(t,ground,front){
   const lamps=[]
   front.lights=[]
-  for(const side of sides)for(const u of [9.76,21.747]){
-    const x=axis+side*u,z=first-.497
+  for(const side of sides)for(const u of apronLamps){
+    const x=axis+side*u,z=strip
     const marker={x,z,y:ground(x,z)+.016,r:9.861,gain:.731,cool:true,k:1}
     front.lights.push(marker)
     lamps.push(marker)

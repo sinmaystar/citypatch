@@ -111,7 +111,10 @@ function spawn(data,point,hour,wet,player,vehicles,t,others,friend){
   if(y===undefined||!clearOfVehicles(vehicles,x,y,z,r+.16))return
   if(hypot(player.x-x,player.z-z,player.y-y)<(route.social?2.72:1.46)||data.life.reserve(x,z))return
   for(const a of others){
-    if(abs(a.y-y)<1.8&&(a.x-x)**2+(a.z-z)**2<(a.r+r+(a===friend ? .076 : !wet&&route.social ? .144 : .488))**2)return
+    if(abs(a.y-y)>=1.8)continue
+    const neighbours=route.deck?.turnout&&a.route?.deck?.turnout
+    const gap=a===friend?.076:!wet&&(route.social||neighbours)?.144:.488
+    if((a.x-x)**2+(a.z-z)**2<(a.r+r+gap)**2)return
   }
   const dir=friend?friend.dir:browse?(at<route.len*.5?1:-1):route.deck?.belt?Math.sign(route.deck.belt.speed):rand()<.5?1:-1
   const heading=route.yaw+(dir<0?PI:0)
@@ -122,7 +125,8 @@ function spawn(data,point,hour,wet,player,vehicles,t,others,friend){
   const pause=friend?friend.wait>t:route.waiting!=null||!!browse||
     !route.deck?.belt&&!delivery&&role!=='runner'&&rand()<.247
   const counterYaw=browse?.[dir>0?0:1],phase=rand()
-  const wait=friend?friend.wait:route.waiting!=null?t+7+rand()*25:browse?t+3+rand()*8:pause?t+1+rand()*5:0
+  const wait=friend?friend.wait:route.waiting!=null?t+7+rand()*25:
+    route.deck?.turnout?t+13+rand()*31:browse?t+3+rand()*8:pause?t+1+rand()*5:0
   const sightseeing=seed%7<3||style===1||style===4
   const tower=!sightseeing?null:route.deck?.subject??
     (kind==='tower'?data.heritage.find(h=>h.id===(x< -223?'drum':'bell')):null)

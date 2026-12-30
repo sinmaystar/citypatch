@@ -1,3 +1,4 @@
+import {apronGlow} from '../tang/apron.js'
 import {bellTower} from '../heritage/layout.js'
 
 const c=Math.cos(bellTower.angle),s=Math.sin(bellTower.angle)
@@ -7,6 +8,7 @@ const c=Math.cos(bellTower.angle),s=Math.sin(bellTower.angle)
 // stone parapet, including when the figure uses its distant mesh.
 export const galleryLight=/* glsl */`
   uniform float xaLanding;
+  ${apronGlow}
   vec3 terraceLight(vec3 p,vec3 n){
     const mat2 frame=mat2(${c},${-s},${s},${c});
     vec2 plan=frame*(p.xz-vec2(${bellTower.x},${bellTower.z}));
@@ -38,7 +40,7 @@ export const spillOnClothes=/* glsl */`
   if(xaNight>.01){
     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
     vec3 n=inverseTransformDirection(normal,viewMatrix);
-    vec3 glow=terraceLight(p,n)*xaNight;
+    vec3 glow=(terraceLight(p,n)+northApron(p,n))*xaNight;
     float sheen=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
     outgoingLight+=glow*(diffuseColor.rgb*.943+vec3(.005+.067*sheen));
   }

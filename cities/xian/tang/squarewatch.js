@@ -96,7 +96,7 @@ export function serviceHall(batch,p){
   }
 }
 
-const reflector=paint(0xffeab3,6.702)
+const reflector=paint(0xffeab3,3.994)
 const shade=paint(0x453833,.286,10,.223)
 const leaves=paint(0x748735,.611,0,.137,20)
 
@@ -139,12 +139,12 @@ export function lightGallery(batch,p){
     g.box(x,3.163,-1.416,.487,.602,.476,reflector)
     g.box(x,3.163,1.416,.487,.602,.476,reflector)
     if(batch.level<0)continue
-    batch.crowns.halo(0xffd14e,[p.x+x,p.y+3.46,p.z-1.742],2.67)
+    batch.crowns.halo(0xffd14e,[p.x+x,p.y+3.46,p.z-1.742],1.247)
     if(batch.level>0){
       g.box(x,3.071,-1.416,.416,.119,.407,copper)
       g.box(x,3.071,1.416,.416,.119,.407,copper)
       g.wall(x-1.61,3.281,x+1.61,3.743,-1.151,shade)
-      if(j%2===0)spill(g,x,-1.06,8.16,.833)
+      if(j%2===0)spill(g,x,-1.06,6.24,.452)
     }
   }
   // The line of north-facing moving heads sits on the coping above the lamps.

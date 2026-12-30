@@ -22,14 +22,15 @@ const vertexShader=`
     float u=angles.x,side=angles.y;
     vec4 cue=stages(sgTime);
     float wave=sin(.387*sgTime+side*1.839+u*.684);
-    float yaw=u*(1.047+.161*sin(.316*sgTime)-.449*cue.w);
+    float yaw=u*(1.047+.161*sin(.316*sgTime)-.587*cue.w);
+    yaw+=cue.w*sign(u)*.158;
     vec3 bearing=vec3(sin(yaw),cos(yaw),-.285-.09*wave);
-    colour=vec3(.294,.531,1.)+vec3(.518,.368,-.941)*cue.y;
-    float gain=dot(cue,vec4(.027,1.,.321,.846));
+    colour=mix(vec3(.283,.571,1.241),vec3(.666,.978,.036),cue.y);
+    float gain=dot(cue,vec4(.007,1.,.277,1.35));
     if(side!=0.){
       yaw=-side*.437+u*.611+.242*wave;
       bearing=vec3(sin(yaw),cos(yaw),u*.296-.158);
-      gain=dot(cue,vec4(.014,.005,1.,.003));
+      gain=dot(cue,vec4(.041,.002,1.,.003));
       colour=vec3(.314,.774,1.);
     }
     float f=position.y;
@@ -39,14 +40,14 @@ const vertexShader=`
     vec3 width=cross(bearing,eye);
     float width2=dot(width,width);
     width=width2>.0001?width*inversesqrt(width2):vec3(1.,0.,0.);
-    float radius=.123+1.371*f;
+    float radius=(.11+2.538*f)*(1.+.121*cue.y-.47*cue.z);
     p+=position.x*width*radius;
     stroke=position.xy;
-    intensity=gain*sgNight*(.241+.123*sgRain)*exp(-sgHaze*range);
+    intensity=gain*sgNight*(.315+.154*sgRain)*(1.-.7*cue.z*smoothstep(.09,.241,f))*exp(-sgHaze*range);
     if(f<0.){
-      p=pivot+vec3(position.x,position.z,0.)*mat3(viewMatrix)*2.619;
+      p=pivot+vec3(position.x,position.z,0.)*mat3(viewMatrix)*2.719;
       stroke=vec2(2.+position.x,position.z);
-      intensity=gain*sgNight*1.52;
+      intensity=gain*sgNight*1.711;
     }
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }
@@ -62,10 +63,10 @@ const fragmentShader=`
     if(x>1.){
       vec2 u=vec2(x-2.,t);
       float r=dot(u,u);
-      level=.021/(.011+r)*(1.-smoothstep(.21,1.,r));
+      level=.012/(.003+r)*(1.-smoothstep(.13,1.,r));
     }else{
-      float profile=.53*exp(-13.*x*x)+.37*exp(-3.8*x*x);
-      level=profile*(1.-smoothstep(.381,.991,t))/(1.+t*4.4);
+      float profile=.313*exp(-12.*x*x)+.628*exp(-3.47*x*x);
+      level=profile*(1.-smoothstep(.32,.998,t))/(1.+t*5.79);
     }
     gl_FragColor=vec4(colour,level*intensity);
     #include <tonemapping_fragment>

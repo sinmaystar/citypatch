@@ -77,28 +77,55 @@ const vertexShader=`
     float fade=inlet?dot(cue,vec4(.073,.235,1.,.041)):1.;
     float gate=dot(cue,vec4(.78+.22*rise,.035,.71+.29*rise,.639+.361*wave));
     gate*=fade;
+    // The two short combs flank the gap in the north fence. During the
+    // amber fan only a handful of their inclined jets clear the railing.
+    float arch=0.;
     if(inlet&&!mainPipe){
-      bool arc=head.x>3.77&&abs(head.z)<3.84&&x*sin(.19*clock+1.72)>.048;
-      if(arc)gate+=.241*cue.y;
-      else gate*=1.-cue.y;
+      float line=abs(head.y)/.461;
+      if(head.z>3.84&&line>1.5&&line<6.5){
+        float bank=1.-smoothstep(-.32,.18,x*24.*cos(.33*clock+1.18));
+        arch=cue.y*bank;
+        float brim=.353+.215*smoothstep(1.99,3.27,line)+.041*sin(line*2.728+clock);
+        gate+=arch*brim/max(.24,surge);
+      }else gate*=1.-cue.y;
     }
     if(inlet&&mainPipe)gate*=.332;
+    gate*=1.-.793*cue.z*float(mainPipe)*(1.-smoothstep(.141,.48,run));
+    float plume=0.;
+    if(inlet){
+      bool northComb=head.z>3.84&&abs(x)<.079;
+      bool inner=head.z< -3.84&&abs(x)<.079;
+      float tooth=abs(head.y)/.461;
+      // Alternate the front and rear combs. The crest of each arc has
+      // room to break into smaller drops before the water falls back.
+      if(northComb||inner){
+        float index=round(tooth);
+        bool live=northComb?mod(index,2.)>.5:mod(index,2.)<.5;
+        float scale=northComb?1.323:1.561;
+        float wave=.844+.141*sin(1.83*index+.774*clock+q);
+        plume=cue.z*float(live);
+        gate=mix(gate,scale*wave*float(live)/max(.24,surge),cue.z);
+      }else gate*=1.-cue.z*.994;
+    }
     if(mainPipe){
       float flank=smoothstep(.07,.583,abs(x));
-      gate*=dot(cue,vec4(.102+.811*flank,.89,1.,.135+.216*flank));
+      gate*=dot(cue,vec4(.102+.811*flank,.89,1.,.073+.118*flank));
     }
     float h=head.x*gate*surge*pressure;
     float span=mainPipe?1.:dot(cue,vec4(.127,1.,.387,.091));
     if(inlet)span=1.;
-    vec2 reach=head.yz*sqrt(pressure*surge)*span;
+    vec2 reach=head.yz*sqrt(pressure*mix(surge,.93,arch))*span;
+    reach.x*=1.+plume*.421;
     vec3 p=source+vec3(reach.x*f,4.*f*(1.-f)*h,reach.y*f);
     float fleck=sin(sgTime*8.23+source.x*37.+f*14.142+q);
-    float drift=mainPipe?.682:.182;
+    float drift=mainPipe?.682:mix(.182,.027,arch);
     p.x+=drift*f*f*(.214*fleck+.592*sin(.361*sgTime+q));
     float height=sqrt(max(.001,h));
     float froth=smoothstep(.15,.689,f);
     float flare=mainPipe?.218:rim?.138:.106;
     float width=.046+height*(.021+flare*froth)+froth*.029*fleck;
+    width=mix(width,.009+.018*froth+.029*abs(fleck)*froth,arch);
+    width=mix(width,.021+.222*froth+.047*fleck*froth,plume);
     vec3 eye=cameraPosition-p;
     float range=length(eye);
     vec3 tangent=vec3(reach.x,(4.-8.*f)*h,reach.y);
@@ -111,21 +138,36 @@ const vertexShader=`
       float crown=1.-smoothstep(.037,.317,abs(f-.5));
       p.y+=width*position.x*crown*(.361*fleck+.233*sin(4.*sgTime+q));
     }
-    vec3 lamps=electric(stages(sgTime),x,run);
+    vec4 phase=stages(sgTime);
+    vec3 lamps=electric(phase,x,run);
+    float blue=(1.-smoothstep(.028,.138,f))*phase.x;
+    lamps=mix(lamps,vec3(.005,.143,2.71),blue);
+    lamps=mix(lamps,vec3(.72,.694,.537),arch);
+    lamps=mix(lamps,vec3(.843,.104,.374),phase.z*(1.-smoothstep(.108,.216,run)));
+    lamps=mix(lamps,vec3(.995,.337,.511),plume);
+    lamps=mix(lamps,vec3(1.776,.017,1.588),phase.w*smoothstep(.031,.285,f));
     vec3 light=mix(vec3(.592,.787,.858),lamps,sgNight);
     float aerial=1.-exp(-pow(range*sgHaze,2.));
     mist=mix(light,sgAir,aerial);
     ribbon=vec4(position.x,f,travel,q);
     density=smoothstep(.039,.734,h);
+    float envelope=1.-abs(f*2.-1.);
+    float broken=smoothstep(.12,.81,envelope);
+    density*=mix(1.,.031+1.19*broken*broken,plume*sgNight);
+    density*=1.-.46*arch*sgNight;
     if(position.y<0.){
       // A second quad in this instance lights the turbulent air and
       // the waterline around the pipe while the pump is operating.
-      float size=.178+min(.316,range*.0031);
+      float size=.126+min(.355,range*.00231);
+      size*=1.-.267*phase.y;
+      size*=1.-.371*float(inlet);
       vec3 corner=vec3(position.x,position.z,0.)*mat3(viewMatrix);
-      p=source+size*corner;
+      p=source+vec3(0.,.043,0.)+size*corner;
       ribbon=vec4(position.x,position.z,-1.,q);
-      mist=mix(vec3(.744,.875,.923),lamps*2.384,sgNight);
-      density=mix(.148,.653,sgNight)*pressure;
+      vec3 lamp=mix(lamps*2.56,vec3(2.92,.001,.001),phase.y);
+      lamp=mix(lamp,vec3(.005,.111,1.641),phase.z*float(inlet));
+      mist=mix(vec3(.744,.875,.923),lamp,sgNight);
+      density=mix(.148,.978,sgNight)*pressure;
       if(inlet)density*=.103+.764*cue.z;
     }
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -141,8 +183,9 @@ const fragmentShader=`
   void main(){
     if(ribbon.z<0.){
       float r=dot(ribbon.xy,ribbon.xy);
-      float glow=(1.-smoothstep(.13,1.,r))*.0097/(r+.012);
-      gl_FragColor=vec4(mist+vec3(.313,.143,.041),glow*density);
+      float glow=(1.-smoothstep(.083,1.,r))*.048/(r+.009);
+      vec3 glare=mist+vec3(1.91,1.721,1.72)*exp(-r*79.);
+      gl_FragColor=vec4(glare,min(1.,glow*density));
     }else{
       vec2 uv=vec2(.057*ribbon.x+ribbon.w,.179*(ribbon.z-sgTime));
       float misting=texture2D(grit,uv).r-.5;
@@ -153,9 +196,9 @@ const fragmentShader=`
       float falling=smoothstep(.491,.879,ribbon.y);
       float flecks=1.-smoothstep(.419,1.,abs(ribbon.x)-.329*spray);
       float body=1.-smoothstep(.051,.79,abs(ribbon.x)+.241*spray);
-      float scatter=mix(.856+.47*spray,.596+1.17*spray,crest);
-      scatter=mix(scatter,.189+1.881*spray,falling);
-      float shaft=mix(.207+.586*body,.152+.416*body,crest);
+      float scatter=mix(.856+.47*spray,.447+1.86*spray,crest);
+      scatter=mix(scatter,.155+2.087*spray,falling);
+      float shaft=mix(.143+.578*body,.114+.437*body,crest);
       // Near the top of a vertical jet a small variation in exit speed
       // spreads the turning points of the droplets over several heights.
       float edge=.077*ribbon.x*ribbon.x;
@@ -163,7 +206,7 @@ const fragmentShader=`
       float weight=density*clamp(shaft*flecks*scatter,0.,.867);
       weight*=mix(1.,cap,vertical);
       vec3 light=(.543+.609*body)*mist;
-      light+=vec3(.128,.172,.241)*body*(.773+.38*spray);
+      light+=vec3(.081,.091,.135)*body*(.352+.79*spray);
       gl_FragColor=vec4(light,weight);
     }
     if(gl_FragColor.a<.014)discard;

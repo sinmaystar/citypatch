@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {apronShadow} from '../tang/apron.js'
 import {submit} from './instances.js'
 
 const {sin,cos}=Math
@@ -29,7 +30,7 @@ export function groundContact(scene,limit,u){
     `
   })
   const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2)
-  const marks=new T.InstancedMesh(geometry,surface,limit*3)
+  const marks=new T.InstancedMesh(geometry,surface,limit*4)
   marks.name='Shoe contact'
   marks.frustumCulled=false
   marks.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -66,6 +67,8 @@ export function groundContact(scene,limit,u){
       mark(a.x-dx,a.y,a.z-dz,Math.atan2(dx,dz),.51*width,.37+Math.hypot(dx,dz)*1.38,0,.382*weight)
     }
     if(distance>=23)return
+    const night=u?.sgNight?.value
+    if(night>.02)apronShadow(a,state,night,strength,mark)
     for(const f of feet){
       const along=-.061*width,alpha=1-smoothstep(f.lift*height,0,.17)
       const slope=f.grade*height/width

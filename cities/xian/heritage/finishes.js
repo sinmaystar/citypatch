@@ -17,7 +17,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -410,6 +410,10 @@ export function finish(uniforms){
    float power=xaFinish.y;
    bool bell=xaFinish.w>127.5;
    float lamp=xaFinish.w-(bell?128.:0.);
+   bool dayan=abs(lamp-${lightKind.dayan}.)<.5;
+   bool capping=abs(lamp-${lightKind.capping}.)<.5;
+   if(dayan)lamp=2.;
+   if(capping)lamp=0.;
    bool statue=abs(lamp-${lightKind.statue}.)<.5;
    bool casting=abs(lamp-${lightKind.bronze}.)<.5;
    bool lacquer=abs(lamp-${lightKind.lacquer}.)<.5;
@@ -448,6 +452,11 @@ export function finish(uniforms){
     tint=xaTint.rgb*(.373+tile*.671)*rolledTiles(xaUV,8.*fwidth(xaUV));
    }
    vec2 bedding=vec2(0.);
+   if(capping){
+    art.rgb=vec3(1.);
+    tint=xaTint.rgb;
+    bedding.x=pitchedClay(tint,vec2(xaUV.x,-xaUV.y),xaWorld);
+   }
    vec3 lampColor=vec3(1.,.61,.218);
    if(lamp>.5&&lamp<2.5){
     vec2 uv=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
@@ -463,6 +472,10 @@ export function finish(uniforms){
      bedding.x=firedClay(tint,wall,uv,stain,bloom,platform);
     }
     if(lamp>1.5){
+     if(dayan){
+      float runoff=smoothstep(.11,.64,1.-.53*stain-.47*bloom);
+      tint*=1.+.33*(.46-runoff)+.14*(bloom-.56);
+     }
      float uplight=exp(-wall.y*.62);
      float pool=.5+.5*cos(wall.x*1.86);
      power*=.73+.18*pool+uplight*(.08+.42*pool);
@@ -592,6 +605,13 @@ export function finish(uniforms){
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
+   if(dayan||capping){
+    float direct=sgDirect*(1.-sgNight);
+    float facing=smoothstep(.045,.68,dot(normal,sun));
+    vec3 response=dayan?mix(vec3(.562,.539,.288),vec3(1.871,1.97,1.492),facing)
+                       :mix(vec3(.737,.822,.559),vec3(1.683,1.613,1.454),facing);
+    outgoingLight*=mix(vec3(1.),response,direct);
+   }
    if(lamp>.5&&lamp<1.5){
     float front=dot(normal,sun);
     float lit=smoothstep(-.139,.31,front);

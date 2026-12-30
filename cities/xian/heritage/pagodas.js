@@ -1,21 +1,24 @@
-import {M,paint,lintelStone,steleStone} from './finishes.js'
+import {M,paint,lightKind,lintelStone,steleStone} from './finishes.js'
 
 const {sin,cos,PI,min}=Math
 const shadedBrick=paint(0x998475,.29,2,.05)
-const litGlass=paint(0x5b747e,4.75,0,.39,3)
+const litGlass=paint(0x344147,4.75,0,.39,3)
 const transom=paint(0x302825,.51,3,.16)
 const handrail=paint(0x603933,.86,3,.09)
 const capital=paint(0xb49c85,.54,3,.05)
 const corbel=paint(0x867a6f,.47,2,.05)
 const littleCorbel=paint(0xaba08d,.43,2,.05)
 const soffit=paint(0x5e554d,.39,3,.023)
+const pitch=paint(0x836e5f,.259,1,.045,lightKind.capping)
+const apex=paint(0xa08a7a,.259,1,.057,lightKind.capping)
 const ridge=paint(0x776e65,.29,1,.062)
 const courses=paint(0x978572,.42,2,.046)
 const voussoir=paint(0xbfa896,.66,2,.054)
+const arch=paint(0xead0ab,.66,2,.048)
 const floodlight=paint(0x392e26,.33,3,.13)
 const source=paint(0xffe9b6,4.83)
 const recess=paint(0x88705f,.52,2)
-const spire=paint(0xc4a778,.59,3,.21)
+const spire=paint(0xb5a48b,.53,3,.093)
 const brick=(a,b,c,d)=>[a*.263,b*.319,c*.263,d*.319]
 
 const limestone=paint(0xa49481,.72,3,.105)
@@ -91,11 +94,11 @@ function arcade(g,{y,r,h,taper,body,great,k,opening,spring,depth}){
    let width=0
    for(const [i,t] of rings.entries()){
     const edge=width+t
-    const shade=.92+.08*cos(52*j+i)
+    const shade=.92+.08*cos(52*j+i),block=great?arch:voussoir
     const uv=i%2?[j*.038,0,(j+1)*.038,1/32]:[0,0,.1,1/32]
     const a0=front(a,width),a1=front(a,edge),b0=front(b,width),b1=front(b,edge)
-    if(i%2)g.quad(voussoir,a0,b0,b1,a1,uv)
-    else g.quad(voussoir,a0,a1,b1,b0,uv,[shade,.98,shade,.92])
+    if(i%2)g.quad(block,a0,b0,b1,a1,uv)
+    else g.quad(block,a0,a1,b1,b0,uv,[shade,.98,shade,.92])
     width=edge
    }
   }
@@ -182,8 +185,8 @@ function pilasters(g,{y,r,h,taper,body,k}){
   g.quad(body,a,b,c,d,[l,0,m,0,c[0],height,d[0],height],[.84,.84,.94,.94])
   if(g.level<1)continue
   for(const [start,top] of [[a,d],[b,c]]){
-   g.quad(shadedBrick,start,top,[top[0],top[1],end],[start[0],start[1],r-.003],
-    [0,0,0,height*.319,.017,height*.319,.017,0])
+   g.quad(body,start,top,[top[0],top[1],end],[start[0],start[1],r-.003],
+    [start[0],0,top[0],height,top[0]+.068,height,start[0]+.06,0],[.93,.89,.79,.79])
   }
   if(g.level<2)continue
   g.box(x-taper*u,y+height-.05,end+.042,.531,.158,.142,capital)
@@ -257,18 +260,21 @@ function cornice(g,{y,r,h,taper,k,great,edge,lip,top,upper}){
   }
  }else stripe(b,lip,z,edge,faces,brick(-z,b,z,lip),[.77,.77,.81,.81])
  if(lip<top){
-  const dx=edge-upper,v=Math.hypot(top-lip,dx)*.26
-  stripe(lip,top,edge,upper,ridge,[-edge/4,0,edge/4,0,upper/4,v,-upper/4,v],[.8,.8,1,1])
+  const dx=edge-upper,d=Math.hypot(top-lip,dx)
+  if(great)stripe(lip,top,edge,upper,pitch,[-edge,0,edge,0,upper,d,-upper,d],[1,1,.78,.78])
+  else stripe(lip,top,edge,upper,ridge,[-edge/4,0,edge/4,0,upper/4,d*.26,-upper/4,d*.26],[.8,.8,1,1])
  }
 }
 
 function stupa(batch,site){
  const g=batch.facade(site)
- const stone=paint(0x93867a,.33,2)
  const rings=site.crown
+ let start=0
  for(let i=1;i<rings.length;i++){
   const [y,r]=rings[i-1],[h,d]=rings[i]
-  for(let k=0;k<4;k++)batch.facade(site,k).quad(stone,[-r,y,r],[r,y,r],[d,h,d],[-d,h,d],brick(-r,y,r,h))
+  const end=start+Math.hypot(r-d,h-y)
+  for(let k=0;k<4;k++)batch.facade(site,k).quad(apex,[-r,y,r],[r,y,r],[d,h,d],[-d,h,d],[-r,start,r,start,d,end,-d,end])
+  start=end
  }
  const [y,r]=rings.at(-1)
  g.floor(-r,-r,r,r,y,spire)
@@ -313,7 +319,7 @@ export function pagoda(batch,site){
   const {k}=section
   // The upper courses catch the floodlights above the temple roofs.
   // The day colour of the loess brick stays the same from base to crown.
-  const body=great?paint(M.loess.rgb,.68+min(4,k)*.084,2,.03,2):M.ash
+  const body=great?paint(M.loess.rgb,.68+min(4,k)*.084,2,.03,lightKind.dayan):M.ash
   const tier={...section,body}
   for(let i=0;i<4;i++){
    const g=batch.facade(site,i)

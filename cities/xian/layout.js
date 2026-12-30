@@ -8,6 +8,7 @@ import {millGrade} from './fangzhi/grade.js'
 import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
+import {avenues} from './geo/avenues.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
 import {plaza,roundabout} from './geo/roundabout.js'
@@ -48,6 +49,7 @@ class Xian extends Survey{
     this.inlandWater=true
     this.readVectors(bytes)
     this.readVectors(area.blocks.routes,0)
+    avenues(this)
     this.places=JSON.parse(new TextDecoder().decode(area.blocks.places))
     Object.assign(this.dest,labels.destinations)
     for(const {name,firstVertex:[x,z],source,estimated} of labels.heightEstimates){

@@ -4,6 +4,8 @@ import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawAvenue} from '../cities/xian/avenue/view.js'
+import {layer} from '../cities/xian/layers/urban-roads.js'
+import {busRoute,sample} from '../plugins/road-transit/lanes.js'
 import {contains,closest} from '../src/engine/survey/data.js'
 import map from '../cities/xian/map.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -13,6 +15,26 @@ const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',impor
 const surface=layoutSurface(bytes,survey)
 const {data}=surface
 const space=surface.createSpace(map)
+const roads=layer({data})
+
+// Route 611 moves between the main carriageways and the frontage roads.
+// A pole can clear both straight lanes but clip the body during the turn.
+for(const line of transit.config.lines.filter(line=>line.number==='611')){
+  const {path,stops}=busRoute(roads,line,transit.sites)
+  const end=path.at(-1).s
+  assert.equal(stops.length,6)
+  let i=0
+  for(let s=0;s<end;s+=.25){
+    const p=sample(path,s,i)
+    i=p.i
+    const a=sample(path,Math.max(0,s-3.7),i),b=sample(path,Math.min(s+3.7,end),i)
+    const u=b.x-a.x,v=b.z-a.z,length=Math.hypot(u,v),y=data.land(p.x,p.z)
+    for(let d=-4.5;d<=4.5;d+=1.5){
+      const x=p.x+d*u/length,z=p.z+d*v/length
+      assert.ok(!data.push({x,z},y,1.35,3.43,.18),'Bus blocked '+line.id+' at '+[x,z])
+    }
+  }
+}
 
 function walk(...points){
   const [[x,z]]=points

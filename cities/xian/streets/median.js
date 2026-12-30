@@ -5,7 +5,7 @@ import {blossoms} from './flowers.js'
 const {max,min,sin}=Math
 const sides=[-1,1]
 const rail=0xeae9da,white=0xcbc8b9
-const point=({x,z,y},u,h)=>[x+u,y+h,z]
+const point=({x,z,y,across},u,h)=>across?[x,y+h,z-u]:[x+u,y+h,z]
 
 function endPost(k,p,tip,close){
   const {x,z,y}=p
@@ -17,7 +17,10 @@ function endPost(k,p,tip,close){
   k.box(0x264c78,x,y+.857,z,.096,.124,.094)
   if(tip){
     for(let i=0;i<3;i++)k.box(0x943924,x,y+.206+i*.234,z,.101,.103,.106)
-    for(const s of sides)k.box(0xf8ba48,x,y+.727,z+.061*s,.094,.101,.021)
+    for(const s of sides){
+      if(p.across)k.box(0xf8ba48,x+.061*s,y+.727,z,.021,.101,.094)
+      else k.box(0xf8ba48,x,y+.727,z+.061*s,.094,.101,.021)
+    }
   }
 }
 
@@ -40,9 +43,9 @@ function guard(k,strip,close){
 }
 
 function planting(k,{a,b,i,lane,start,end},close){
-  const crown=p=>.591+.057*sin(p.z*.81)+.09*hash(p.x,p.z)
+  const crown=p=>.591+.057*sin((p.across?p.x:p.z)*.81)+.09*hash(p.x,p.z)
   const color=(i+lane*5)%17
-  const shrub=color<3?0xa4474d:color===4?0xf1ca4f:color<11?0x52662e:0x768536
+  const shrub=a.across?(color<11?0x536036:0x657843):color<3?0xa4474d:color===4?0xf1ca4f:color<11?0x52662e:0x768536
   const base=0x474135
   const half=p=>max(.21,p.width*.5-.278)
   function pt(p,s,h,cut=0){
@@ -56,11 +59,12 @@ function planting(k,{a,b,i,lane,start,end},close){
     if(close){
       for(let j=0;j<7;j++){
         const f=(j+.35)/7,r=hash(i,j,s)
-        const x=a.x+(b.x-a.x)*f+s*(half(a)+(half(b)-half(a))*f-.095)
-        const z=a.z+(b.z-a.z)*f
+        const u=s*(half(a)+(half(b)-half(a))*f-.095)
+        const x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f
         const y=a.y+(b.y-a.y)*f+(1-f)*crown(a)+f*crown(b)
         const w=.105+.087*r,l=.04+.11*hash(j,i,lane)
-        k.face(shrub,[x,y-.2,z-w],[x+s*.065,y+l*.53,z-w*r],[x-s*.095,y+l,z+w*r],[x,y-.17,z+w],.86+.19*r)
+        const leaf=(d,h,v)=>a.across?[x+v,y+h,z-u-d]:[x+u+d,y+h,z+v]
+        k.face(shrub,leaf(0,-.2,-w),leaf(s*.065,l*.53,-w*r),leaf(-s*.095,l,w*r),leaf(0,-.17,w),.86+.19*r)
       }
     }
   }
@@ -74,7 +78,7 @@ function seams(k,p,detail){
   const {a,b,lane,rail}=p
   const width=q=>q.width*.5+.096
   const at=(q,s)=>point(q,s*width(q),-.005)
-  if(!p.approach)k.bed.band(0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.z,b.z,width(a),0,7,0)
+  if(!p.approach)k.bed.band(0x64625f,at(a,-1),at(b,-1),at(b,1),at(a,1),a.across?a.x:a.z,b.across?b.x:b.z,width(a),0,7,0)
   if(!detail||lane!==1||!rail)return
   for(const s of sides){
     const ink=(q,d)=>point(q,s*(min(.531,q.width*.38)+d),.04)
@@ -115,7 +119,7 @@ export function drawDividers(root,data,tile,level,u,k){
   if(!items)return
   const close=level===2,green=new CityKit()
   k.mark=new CityKit()
-  for(const f of data.avenue.cabinets)if(f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)
+  for(const f of data.avenue.cabinets)if(f.left>=tile.x&&f.left<tile.x+256&&f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)
   for(const p of items){
     seams(k,p,level>0)
     if(level<=0)continue

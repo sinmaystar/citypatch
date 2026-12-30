@@ -15,6 +15,36 @@ const map=JSON.parse(read('map.json'))
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),JSON.parse(read('survey.json')))
 const space=layout.createSpace(map)
 const {data}=layout
+// Surveyed inner and outer roads share nodes at their mouths. Elsewhere
+// project the full asphalt width onto each transect. Testing just the
+// separation of centre lines misses overlaps at the tighter bends.
+for(const [name,from,to,split,merge,count] of [
+  ['东大街',32,1402,425,1182,3],['西大街',-1340,-158,-1340,-161,2]
+]){
+  const ways=data.ways.filter(f=>f.flags===4&&f.left<to&&f.right>from&&f.top<42&&f.bottom> -42&&
+    (f.type===17&&f.name===name||f.type===18&&!f.name&&f.right-f.left>180))
+  for(const f of ways){
+    assert.ok(data.tile(f.x,f.z).ways.includes(f))
+    const lanes=f.type===17?count:1
+    assert.equal(laneCount(f),lanes)
+    assert.equal(usableLanes(data,f),lanes)
+  }
+  for(let x=from;x<to;x+=.25){
+    const edges=[],outer=x>=split&&x<=merge
+    for(const {pts:p,h,type} of ways){
+      if(type===18&&!outer)continue
+      for(let i=2;i<p.length;i+=2){
+        if((p[i]>x)===(p[i-2]>x))continue
+        const slope=(p[i+1]-p[i-1])/(p[i]-p[i-2])
+        const z=p[i-1]+(x-p[i-2])*slope,r=h*.5*Math.hypot(1,slope)
+        edges.push([z-r,z+r])
+      }
+    }
+    edges.sort((a,b)=>a[0]-b[0])
+    assert.equal(edges.length,outer?4:2,name+' missing carriageway '+x)
+    for(let j=1;j<edges.length;j++)assert.ok(edges[j][0]-edges[j-1][1]>.1,name+' overlap at '+x)
+  }
+}
 {
   const island=new Group(),camera=new PerspectiveCamera()
   drawRoundabout(island,data,data.tile(circle.x,circle.z),2,{})
@@ -151,8 +181,13 @@ for(const z of [224.03,364.03,372.3,431.45]){
 }
 const avenue=[...data.avenue.tiles.values()].flat()
 const rails=avenue.filter(a=>a.rail)
-assert.ok(rails.filter(p=>p.a.z>0).length>145)
-const beidajie=rails.filter(p=>p.a.z<0)
+for(const direction of [1,-1]){
+  const across=rails.filter(p=>p.a.across&&p.a.x*direction>0)
+  assert.ok(across.length>285)
+  assert.ok(across.every(({a,b})=>Math.min(a.width,b.width)>.35))
+}
+assert.ok(rails.filter(p=>!p.a.across&&p.a.z>0).length>145)
+const beidajie=rails.filter(p=>!p.a.across&&p.a.z<0)
 assert.ok(beidajie.length>110)
 for(const {a} of beidajie){
   assert.ok(a.x> -61&&a.x< -52&&a.width>3&&a.width<6.5,'Beidajie median at '+[a.x,a.z])

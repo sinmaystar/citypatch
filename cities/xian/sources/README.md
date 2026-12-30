@@ -8,6 +8,12 @@ Elevation is based on [Mapzen Terrain Tiles](https://registry.opendata.aws/terra
 
 西安可在游戏内探索。基础测绘覆盖主城区的矩形窗口。街道、建筑与地形是不同来源和精度的数据，部分高度、道路宽度与可达性需要后续校准。
 
+## Bell Tower avenues · 钟楼东西两翼
+
+The December 2026 extract marks three one-way lanes on each side of East Avenue (ways [28484384](https://www.openstreetmap.org/way/28484384), [969449155](https://www.openstreetmap.org/way/969449155)) and two on West Avenue ([257224673](https://www.openstreetmap.org/way/257224673), [28296475](https://www.openstreetmap.org/way/28296475)). Near Juhuayuan the imported eastbound and westbound axes run only 6.6 m apart. The play surface fits the lanes to the available space and keeps the shared junctions. The frontage roads, including ways 1244571877 and 1244571878, use one estimated 3.65 m lane each. Their lane count is absent from the extract. The original survey remains available separately.
+
+东大街双向各三车道，西大街双向各两车道。主路中心线、辅路宽度及分隔设施在个别路段按街区净宽、路口连接和公交转弯空间推定。沿线店铺和建筑位置保留原有坐标。调整记录见 `geo/avenues.js`。此处的厘米级数字表示游戏内的间距，实地尺寸仍待复核。
+
 ## Guanzhong and the Qinling foothills
 
 The regional supplement expands the terrain to **81.92 × 81.92 km** in the same local projection. Six 8 m cells are reserved at each edge for movement and camera checks. The survey above remains unchanged. The more distant 163.84 km square is only a relief backdrop.

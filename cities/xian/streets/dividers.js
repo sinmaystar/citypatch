@@ -1,56 +1,12 @@
 import {key} from '../../../src/engine/survey/data.js'
+import names from '../geo/labels.json' with {type:'json'}
+import {survey} from './sections.js'
 
 const {abs,min,max,floor,ceil}=Math
-const nandajie={north:90,south:686,nose:76,west:-82,east:-43}
-const beidajie={north:-526,south:-96,west:-76,east:-38,centreOnly:true}
-
-// Each one-way line bends at different stations. Measure the clear strips
-// between edges at the same northing. On Beidajie the outer ways split and
-// join the main road, so only the central pair has a continuous divider.
-function survey(data,{north,south,nose=north,west,east,centreOnly}){
-  const ways=new Set()
-  for(let j=floor(nose/64);j<=floor(south/64);j++)for(const i of [-2,-1]){
-    for(const f of data.lines.get(key(i,j))??[])ways.add(f)
-  }
-  const main=new Set(),tracks=[[],[],[],[]],junctions=[]
-  for(const f of ways){
-    if(f.flags&3||f.type>20||f.arc||f.bottom<north||f.top>south)continue
-    if(f.right<west||f.left>east)continue
-    const p=f.pts
-    for(let i=2;i<p.length;i+=2){
-      const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z
-      const low=min(z,p[i+1]),high=max(z,p[i+1])
-      if(low>south||high<nose||max(x,p[i])<west||min(x,p[i])>east)continue
-      if(abs(dz)<abs(dx)*.86){
-        const end=min(east,max(x,p[i])),start=max(west,min(x,p[i]))
-        const a=z+dz*(start-x)/dx,b=z+dz*(end-x)/dx
-        const clearance=f.h/2+(f.type<19?2.25:1.36)
-        junctions.push([min(a,b)-clearance,max(a,b)+clearance])
-        continue
-      }
-      if(!(f.flags&4)||abs(dx)>.35*abs(dz)||!dz)continue
-      if(f.type!==17&&f.type!==18)continue
-      if(f.type===17)main.add(f)
-      const col=f.type===17?(dz>0?1:2):(dz>0?0:3)
-      tracks[col].push({low,high,x,z,slope:dx/dz,half:f.h/2})
-    }
-  }
-  function section(z){
-    const lanes=tracks.map(way=>way.find(line=>line.low<=z&&z<=line.high))
-    if(!lanes[1]||!lanes[2]||(!centreOnly&&(!lanes[0]||!lanes[3])))return
-    const edges=lanes.map(l=>{
-      if(!l)return null
-      const x=l.x+(z-l.z)*l.slope
-      return [x-l.half,x+l.half]
-    })
-    return edges.slice(0,3).map((edge,i)=>{
-      if(centreOnly&&i!==1)return null
-      const a=edge[1],b=edges[i+1][0],x=(a+b)*.5
-      return {x,z,width:b-a,y:data.grade(x,z)+.068}
-    })
-  }
-  return {main,section,junctions}
-}
+const nandajie={from:90,to:686,nose:76,left:-82,right:-43}
+const beidajie={from:-526,to:-96,left:-76,right:-38,centreOnly:true}
+const dongdajie={from:32,to:1402,left:-11,right:34,across:true,name:names.eastStreet}
+const xidajie={from:-1340,to:-158,left:-31,right:24,across:true,name:names.westStreet}
 
 // Two small surveyed structures sit in the eastern strip on either
 // side of Fenxiang. The survey gives their outlines but no use or height.
@@ -70,36 +26,40 @@ function enclosures(data,section,sites){
   })
 }
 
-function runs(data,tiles,{section,junctions},cabinets,{north,south,nose}){
-  const spans=ceil((south-north)/2.96)
+function runs(data,tiles,{section,junctions,axis},cabinets){
+  const {from,to,nose,across}=axis
+  const spans=ceil((to-from)/2.96)
   const last=[]
-  let before
+  let before,previous
   for(let i=nose?-5:0;i<=spans;i++){
-    const z=north+(i<0?(north-nose)*i/5:(south-north)*i/spans)
-    const after=section(z)
+    const at=from+(i<0?(from-nose)*i/5:(to-from)*i/spans)
+    const after=section(at)
     if(before&&after){
-      const mid=(z+before[1].z)/2
-      const id=key(-1,floor(mid/256))
-      if(!tiles.has(id))tiles.set(id,[])
-      const open=junctions.some(([l,r])=>l<=z&&r>=before[1].z)
+      const mid=(at+previous)/2
+      const open=junctions.some(([l,r])=>l<=at&&r>=previous)
       for(let lane=0;lane<3;lane++){
         if(i<=0&&lane!==1)continue
         const a=before[lane],b=after[lane]
         if(!a||!b)continue
         const w=min(a.width,b.width)
         if(w<=.01)continue
+        const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5
+        const id=key(floor(x/256),floor(z/256))
+        if(!tiles.has(id))tiles.set(id,[])
         const centre=lane===1
-        const clear=open||data.crossings.at((a.x+b.x)*.5,mid,2.54,4.6)
-        const rail=centre&&!clear&&w>.54
-        const occupied=lane===2&&cabinets.some(p=>a.z<=p.bottom+.15&&b.z>=p.top-.15)
-        const shrub=!centre&&!occupied&&!clear&&w>.977&&mid>101&&abs(mid-136)>4
-        const previous=last[lane]
-        const joins=previous?.b===a&&previous.rail===rail&&previous.shrub===shrub
-        if(joins)previous.end=false
+        const clear=open||data.crossings.at(x,z,2.54,4.6)
+        const rail=centre&&!clear&&w>(across?.36:.54)
+        const occupied=!across&&lane===2&&cabinets.some(p=>a.z<=p.bottom+.15&&b.z>=p.top-.15)
+        const plant=across?w>1.44:w>.977&&mid>101&&abs(mid-136)>4
+        const shrub=!centre&&!occupied&&!clear&&plant&&!(across&&throat(mid))
+        const prev=last[lane]
+        const joins=prev?.b===a&&prev.rail===rail&&prev.shrub===shrub
+        if(joins)prev.end=false
         const strip=last[lane]={a,b,rail,shrub,lane,i,start:!joins,end:true,approach:i<=0}
         tiles.get(id).push(strip)
       }
     }
+    previous=at
     before=after
   }
 }
@@ -112,30 +72,62 @@ function barriers(data,tiles){
       const width=q=>rail?.078:max(.22,q.width*.5-.268)
       const l=width(a),r=width(b),y=min(a.y,b.y)
       const height=rail?.985:.68
-      data.obstacle([a.x-l,a.z,a.x+l,a.z,b.x+r,b.z,b.x-r,b.z],y-.03,height+.03)
+      const ring=a.across?[a.x,a.z+l,a.x,a.z-l,b.x,b.z-r,b.x,b.z+r]:
+        [a.x-l,a.z,a.x+l,a.z,b.x+r,b.z,b.x-r,b.z]
+      data.obstacle(ring,y-.03,height+.03)
     }
   }
 }
 
+// Route 611 changes from the outside lane into the frontage roads at
+// these openings. Keep the full turning envelope paved and free of trees.
+function throat(x){
+  return x>=378&&x<=436||x>=1155&&x<=1198||x< -1320||x<0&&x> -178
+}
+
+function inMedian({axis,section},x,z){
+  const at=axis.across?x:z,u=axis.across?-z:x
+  if(at<axis.from||at>axis.to||u<axis.left||u>axis.right)return false
+  const strips=section(at)
+  if(!strips)return false
+  for(const strip of strips){
+    if(strip&&abs(u-(axis.across?-strip.z:strip.x))<strip.width*.5+.15)return true
+  }
+  return false
+}
+
 export function installDividers(data,sites){
   const south=survey(data,nandajie),north=survey(data,beidajie)
-  const tiles=new Map()
+  const east=survey(data,dongdajie),west=survey(data,xidajie)
+  const tiles=new Map(),streets=new Map()
   const cabinets=enclosures(data,south.section,sites)
-  runs(data,tiles,south,cabinets,nandajie)
-  runs(data,tiles,north,[],beidajie)
+  for(const road of [south,north,east,west]){
+    for(const way of road.main)streets.set(way,road.axis)
+    runs(data,tiles,road,cabinets)
+  }
   barriers(data,tiles)
   function between(x,z){
-    if(z>=nandajie.north&&z<=nandajie.south)return x> -78.7&&x< -45.9
-    if(z<beidajie.north||z>beidajie.south||x<beidajie.west||x>beidajie.east)return false
-    const strip=north.section(z)?.[1]
-    return !!strip&&abs(x-strip.x)<strip.width*.5+.15
+    if(z>=nandajie.from&&z<=nandajie.to)return x> -78.7&&x< -45.9
+    if(z<=beidajie.to)return inMedian(north,x,z)
+    return x>=dongdajie.from?inMedian(east,x,z):inMedian(west,x,z)
   }
   return {
     tiles,between,cabinets,
-    besideShops:(f,z)=>z>=beidajie.north&&z<=beidajie.south&&north.main.has(f),
-    noInnerKerb(f,z){
-      return z>nandajie.nose&&z<=nandajie.south&&south.main.has(f)||
-        z>=beidajie.north&&z<=beidajie.south&&north.main.has(f)
+    besideShops(f,x,z){
+      const axis=streets.get(f)
+      if(!axis||axis===nandajie)return false
+      const at=axis.across?x:z
+      return at>=axis.from&&at<=axis.to
+    },
+    merge(f,x){
+      const axis=streets.get(f)
+      return axis?.across&&throat(x)
+    },
+    noInnerKerb(f,x,z){
+      const axis=streets.get(f)
+      if(!axis)return false
+      const at=axis.across?x:z
+      return at>=(axis.nose??axis.from)&&at<=axis.to
     },
     surface(x,z,y,limit){
       if(!between(x,z))return y

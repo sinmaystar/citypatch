@@ -31,7 +31,7 @@ function roadRows(data,tile,plant,inside){
         if(!inside(a,b))continue
         // Beside the tower, the two one-way ways share a low divider.
         // Only the outer kerbs carry small trees in the shopping blocks.
-        const shops=data.avenue?.besideShops(f,b)
+        const shops=data.avenue?.besideShops(f,a,b)
         if(shops&&side<0)continue
         const seed=spotSeed(a*8,b*8)
         if(seed%100<(f.type===19?77:f.type===18?24:9))continue

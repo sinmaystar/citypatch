@@ -43,8 +43,8 @@ function sections(data,f,i){
       result[j]=7
       continue
     }
-    const left=data.avenue?.noInnerKerb(f,b)||intersects(data,f,a-l,b-r,ux,uz,pad,false)||data.crossings?.at(a-l,b-r,pad,1.35)
-    const right=intersects(data,f,a+l,b+r,ux,uz,pad,false)||data.crossings?.at(a+l,b+r,pad,1.35)
+    const left=data.avenue?.noInnerKerb(f,a,b)||intersects(data,f,a-l,b-r,ux,uz,pad,false)||data.crossings?.at(a-l,b-r,pad,1.35)
+    const right=data.avenue?.merge(f,a)||intersects(data,f,a+l,b+r,ux,uz,pad,false)||data.crossings?.at(a+l,b+r,pad,1.35)
     const middle=intersects(data,f,a,b,ux,uz,pad,true)
     result[j]=(left?leftGap:0)|(right?rightGap:0)|(middle?unpainted:0)
   }

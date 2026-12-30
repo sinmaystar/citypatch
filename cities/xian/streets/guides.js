@@ -3,7 +3,7 @@ import {laneCount} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
 import {busSites,labelOffset} from './bus-paint.js'
 import {school,turnLane,pitch} from './stencils.js'
-import {marks,firstRow,secondRow} from './arrows.js'
+import {marks,firstRow,secondRow,zebraReach} from './arrows.js'
 
 const {abs,floor,hypot,round}=Math
 const {bar,through,left,right,first,repeat,stripe,midblock}=marks
@@ -146,7 +146,7 @@ export function section(rows,a,b){
       // The Nanshaomen stop is 60.25 m beyond the inscription.
       if(abs(d)<28||q.shared&&d<0&&d> -64)service=q
     }else if(!q.dir){
-      if(abs(d)<=4&&(!walk||abs(d)<abs(walk.station-m)))walk=q
+      if(abs(d)<=zebraReach&&(!walk||abs(d)<abs(walk.station-m)))walk=q
     }else if(q.dir*d>=-q.stop-1.6&&q.dir*d<=Math.max(35,abs(q.bays)*pitch+6)){
       if(q.dir>0){
         if(!forward||d<forward.station-m)forward=q

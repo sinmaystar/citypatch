@@ -57,9 +57,13 @@ road(9.8,0,[540,-1576.375,604.5,-1576.375,664,-1576.375],'西七路')
 road(9.8,0,[604.5,-1640,604.5,-1576.375,604.5,-1512],'北新街')
 const service=[[-48,121.5,-1],[-90.625,1947.5,1]]
 for(const [x,z,d] of service){
-  const end=d>0?[x,z+67,x,z+117]:[x,z-52]
+  const end=d>0?[x,z+64.25,x,z+117]:[x,z-52]
   road(6.4,4,[x,z-d*52,x,z,...end],'',18)
-  if(d>0)road(7.5,0,[x-42,z+67,x,z+67,x+45,z+67])
+  if(d>0){
+    const join=z+64.25
+    road(6.4,4,[x+45,join,x,join,x-42,join],'',18)
+    data.points.push({type:25,x,z:join})
+  }
   road(7.5,4,[x-9,z-d*52,x-9,z,x-9,z+d*52])
 }
 data.junctions=junctions(data)
@@ -141,6 +145,12 @@ for(const [x,z,d] of service){
     assert(Math.abs(q.back-offset-d)<.007)
   }
 }
+// Two equal-height service roads overlap after the traffic light.
+// A 4 m stop setback still leaves the near edge on the approach.
+const nearEdge=bus(-90.625,2008.15)
+assert(nearEdge.flags&stripe)
+assert(Math.abs(nearEdge.forward+.4)<.007)
+assert(Math.abs(nearEdge.zebra-.95)<.007)
 assert.equal(surface(0)(257,308).flags,0)
 
 // The southern through road bends twice before it enters the ring.

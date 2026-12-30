@@ -32,7 +32,12 @@ zero distances and an empty stencil.
 [Pedestrian landings](landings.js) and vehicle stopping positions retain
 their existing dimensions. At a signal, 2.08 m of the zebra fits between
 the 0.31 m clear strip beyond the bar and the start of the crossing street
-in a typical 2.4 m setback. Midblock stripes span 3.10 m. The east and
+in a typical 2.4 m setback. At a signal between two service roads,
+the 4 m stop setback can leave the two asphalt surfaces overlapping
+under the paint. The renderer gives that strip up to 5 mm of relief,
+tapering to zero before the next unmarked section. The same distance
+fade as the paint keeps the relief off distant tiles.
+Midblock stripes span 3.10 m. The east and
 west approaches at [Xiaozhai](../xiaozhai/README.md) continue across the
 shared asphalt under the bridge. The two horizontal signal bearings set
 the direction and distance of those markings.

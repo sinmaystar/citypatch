@@ -1,5 +1,6 @@
 import {characters,reservedLane,labelOffset} from './bus-paint.js'
-import {arrows,directions} from './arrows.js'
+import {arrows,directions,marks,zebraReach} from './arrows.js'
+import {kerbSection} from '../../../src/engine/survey/kerbs.js'
 
 // x = signed metres from centre, y = station in the original way.
 // Signed lane counts distinguish two-way centre lines from lane dividers.
@@ -10,6 +11,21 @@ export const layers=`
  varying vec4 guide;
  varying vec4 clearPaint;
  varying vec2 litRow;
+`
+
+// At equal-height junctions, lift the marked asphalt by up to 5 mm
+// in the render. End the taper a centimetre before the nearest
+// unmarked section can start.
+const taperEnd=Math.round(100*(zebraReach-.5*kerbSection))-1
+export const roadVertex=`
+ run=ribbon;
+ clearPaint=gaps;
+ litRow=lampRow;
+ guide=waymarks;
+ if((int(abs(waymarks.w))&${marks.stripe|marks.midblock})!=0){
+   float coat=1.-smoothstep(140.,${taperEnd}.,abs(waymarks.z));
+   transformed.y+=.005*coat*(1.-smoothstep(184.,264.,distance(cameraPosition,position)));
+ }
 `
 
 // Mix aggregate at two scales. Rotate the second height sample and

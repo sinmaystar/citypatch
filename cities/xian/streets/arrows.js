@@ -3,7 +3,7 @@ import {stencils,diagonal,waiting,pitch} from './stencils.js'
 // Low six bits for traffic along a surveyed way and the next six
 // for traffic against it. A zebra serves both directions.
 export const marks={bar:1,through:2,left:4,right:8,first:16,repeat:32,stripe:4096,midblock:8192}
-export const firstRow=7,secondRow=27
+export const firstRow=7,secondRow=27,zebraReach=4
 const {through,left,right,first,repeat,stripe,midblock}=marks
 
 // The coverage of a subpixel stripe must fall with its projected width.

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
-import {asphaltGrain,layers,surfacePaint} from '../streets/paint.js'
+import {asphaltGrain,layers,roadVertex,surfacePaint} from '../streets/paint.js'
 import {relief,groundLights,cloudReflection} from './roofs.js'
 import {plotVertex,plotFragment,planting} from './plots.js'
 import {stairwell} from '../passage/openings.js'
@@ -96,7 +96,7 @@ function ground(uniforms,kind,apron=false){
       Object.assign(s.uniforms,uniforms,{xaFine:{value:plate('asphalt')},xaChip:{value:plate('rock')}})
       const attr=plots?plotVertex:road?layers+'attribute vec4 ribbon; attribute vec4 gaps; attribute vec2 lampRow; attribute vec4 waymarks;\n':''
       s.vertexShader=attr+vertex+s.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\nxaPoint=position;'+(plots?'xaBed=bedding;':road?'run=ribbon;clearPaint=gaps;litRow=lampRow;guide=waymarks;':''))
+        '#include <begin_vertex>\nxaPoint=position;'+(plots?'xaBed=bedding;':road?roadVertex:''))
       s.fragmentShader=(plots?plotFragment:road?layers:portal?stairwell:'')+atmosphereFields+relief+surface+s.fragmentShader
         .replace('#include <common>','#include <common>\n'+cloudReflection)
         .replace('#include <color_fragment>','#include <color_fragment>\n'+finish)

@@ -4,8 +4,8 @@ import {paint} from '../heritage/finishes.js'
 
 const {sin,cos,PI,abs}=Math
 const sides=[-1,1]
-const gold=paint(0xf6b723,0,16,.42)
-const honey=paint(0xffce42,0,16,.14)
+const gold=paint(0xffcf14,0,16,.34)
+const honey=paint(0xffe24d,0,16,.14)
 const trim=paint(0xe5a53e,0,16,.27)
 const rope=paint(0xcabfa5,0,5)
 const vermilion=paint(0x9a3322,0,16,.22)

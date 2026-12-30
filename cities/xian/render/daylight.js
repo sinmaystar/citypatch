@@ -135,8 +135,8 @@ function skyDome(scene,skyMap,u){
           vec2 nearCloud=(cameraPosition.xz+d.xz*(586./sqrt(.023+h*h))+
             sgTime*vec2(-5.636,2.86))*.00032;
           float density=mass(nearCloud);
-          float shadow=smoothstep(.33,.673,density);
-          vec3 deck=mix(vec3(.423,.522,.708),vec3(.933,1.016,1.283),shadow);
+          float shadow=smoothstep(.366,.618,density);
+          vec3 deck=mix(vec3(.453,.565,.75),vec3(1.14,1.221,1.411),shadow);
           sky=mix(sky,deck,valley*stratus*.79);
         }
         sky=mix(sgAir,sky,smoothstep(-.01,.046,d.y));

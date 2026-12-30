@@ -8,7 +8,7 @@ const {atan2,hypot,ceil}=Math
 // point in front of the two willows. Tie its back edge into the path.
 export function willowPoint(area,y){
   const ring=[[-10,-5.23],[7.7,-2.86],[5.8,7.21],[-8.75,-1.36]]
-  const roots=[[-5.36,-1.43,8.73],[2.7,3.84,9.28]]
+  const roots=[[-5.36,-1.43,6.22,1.11],[2.7,3.84,9.28,1.48]]
   const site=area.add('quay',6132,30669,{y:y+.045,ring,roots})
   area.quay=site
   const base=area.data.obstacle(ring.flatMap(p=>area.point(site,...p)),site.y,0)
@@ -30,8 +30,8 @@ export function willowPoint(area,y){
         check:false,tilt:-.14,lean:.07,shade:.73,wet:y-1.46})
     }
   }
-  for(const [u,v,h] of roots){
+  for(const [u,v,h,width] of roots){
     const [x,z]=area.point(site,u,v)
-    area.trees.push({x,z,h,kind:'willow',y:y-.034,tint:[.54,.71,.96]})
+    area.trees.push({x,z,h,width,kind:'willow',y:y-.034,tint:[.47,.628,.794]})
   }
 }

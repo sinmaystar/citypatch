@@ -31,6 +31,7 @@ const code=`
   uniform vec3 cuiOrigin;
   uniform sampler2D cuiRidges;
   uniform vec4 cuiWillow[3];
+  uniform vec2 cuiSpread;
   float willow(vec2 position,vec2 direction,float slope,vec2 chop){
     if(cuiOrigin.y<1000.||distance(position,cuiWillow[0].xy)>56.)return 0.;
     vec3 ray=vec3(direction,max(0.,slope+chop.y*.72));
@@ -38,8 +39,12 @@ const code=`
     for(int i=0;i<3;i++){
       vec4 tree=cuiWillow[i];
       vec3 delta=tree.xyz-vec3(position,0.);
-      float along=max(0.,dot(delta,ray)/dot(ray,ray));
-      float d=length(delta-ray*along)/tree.w;
+      // The crown is wider than it is tall. Trace in its own units.
+      float width=i==0?cuiSpread.x:i==1?cuiSpread.y:1.;
+      vec3 scaled=vec3(ray.xy/width,ray.z);
+      delta.xy/=width;
+      float along=max(0.,dot(delta,scaled)/dot(scaled,scaled));
+      float d=length(delta-scaled*along)/tree.w;
       shade=max(shade,1.-smoothstep(.72,1.34,d+chop.x*.61));
     }
     return shade;
@@ -101,17 +106,17 @@ const code=`
     // Near the viewer, small changes of slope alternate the reflected
     // sky with the lake bed. Fade before the ripples become subpixel.
     float resolve=1.-smoothstep(.198,.846,length(fwidth(xz)));
-    float glint=smoothstep(-.009,.091,wave.y+wave.x*.42);
+    float glint=smoothstep(.006,.072,wave.y+wave.x*.32);
     float sheen=smoothstep(.079,.32,eye.y)*resolve;
     reflected=mix(reflected,sgAir*(.45+.68*glint),glint*.68*resolve);
-    color+=sgAir*(.097+.91*glint)*sheen;
+    color+=sgAir*(.068+1.08*glint)*sheen;
     float power=pow(1.-eye.y,3.4)*(.56+.11*sgOvercast);
     vec3 tint=mix(vec3(.89,.98,1.01),vec3(1.08,1.05,1.018),ripple);
     vec3 lake=mix(color*tint,reflected,power)+sgAir*(.072+.42*glint)*sheen*sgOvercast;
     // At a grazing angle the unresolved ripples catch more of the
     // overcast sky between the two slopes. A low branch masks it.
-    float wind=(1.-smoothstep(.014,.032,eye.y))*(.82+.67*motion.x);
-    lake+=sgAir*(.181*wind*sgOvercast);
+    float wind=(1.-smoothstep(.022,.034,eye.y+.013*wave.x))*(.87+.81*motion.x);
+    lake+=sgAir*(.378*wind*sgOvercast);
     float shade=willow(wp.xz,side,slope,wave);
     return mix(lake,vec3(.014,.021,.009)*(.028+sgDay)*(.7+.65*ripple),.83*shade);
   }
@@ -125,5 +130,5 @@ export function cuihuaReflection(area,id){
   const [u,v]=quay.roots[1]
   trees.push(new T.Vector4(quay.x+u-4.4,quay.z+v+2.1,quay.y-origin.y+1.14,1.64))
   return {uniforms:{cuiOrigin:{value:origin},cuiRidges:{value:relief(area.data,origin)},
-    cuiWillow:{value:trees}},code}
+    cuiWillow:{value:trees},cuiSpread:{value:new T.Vector2(quay.roots[0][3],quay.roots[1][3])}},code}
 }

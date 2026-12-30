@@ -7,6 +7,7 @@ import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+import {bahe} from './support/xian-bahe.mjs'
 import {claimsChanba} from '../cities/xian/chanba/layout.js'
 
 const bytes=gunzipSync(readFileSync(new URL('../cities/xian/survey.bin.gz',import.meta.url)))
@@ -276,6 +277,8 @@ for(const level of [-2,0,2]){
   assert.ok(below(opera,6337,490,-12355)>400,'Concert shell at level '+level)
   for(const root of [library,cloud,opera])for(const mesh of root.children)mesh.geometry.dispose()
 }
+
+bahe(data,cluster,below)
 
 const bridge=(u,v)=>[
   5905+u*Math.cos(.204)-v*Math.sin(.204),

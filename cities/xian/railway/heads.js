@@ -1,3 +1,5 @@
+import {riverColumn} from './bahe.js'
+
 const {min,max}=Math
 const limestone=0xb6b5ac,formwork=0xa9a99f,cap=0xa7a89f
 
@@ -40,6 +42,7 @@ function pier(k,q,p,top,level){
 }
 
 export function drawColumn(k,q,level){
+  if(q.river)return riverColumn(k,q,level)
   const {x,y,z,yaw,columns,twin,rapid,a,b,thick}=q
   const thin=rapid===0,depth=thin?1.342:1.741
   const top=y-.214

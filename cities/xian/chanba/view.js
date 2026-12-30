@@ -9,6 +9,7 @@ import {reedBed,lotus,egret} from './marsh.js'
 import {curvedBench} from './terraces.js'
 import {birdHide} from './hide.js'
 import {walkway,marker} from './timbers.js'
+import {archBridge} from './ribs.js'
 import {yuanshuo} from './suspension.js'
 import {academy} from './academy.js'
 import {cloudHouse,operaHouse} from './shells.js'
@@ -37,6 +38,20 @@ export function drawChanba(root,data,tile,level,uniforms){
     case 'marker':marker(f,site);break
     case 'hide':birdHide(f);break
     case 'walkway':walkway(f,site);break
+    case 'median':
+      f.box(0,-.077,0,2.48,.276,.843,M.concrete)
+      f.box(0,.199,0,2.23,.036,.676,M.dark)
+      break
+    case 'baliuLight':
+      f.rod([0,-.17,0],[0,10.6,0],.123,M.white,7,.078)
+      for(const sign of [-1,1]){
+        f.rod([0,10.31,0],[0,11.454,sign*.739],.069,M.white,6)
+        f.rod([0,11.454,sign*.739],[0,11.691,sign*1.92],.061,M.white,6)
+        f.box(0,11.572,sign*1.984,.386,.19,.869,M.alu)
+        f.box(0,11.524,sign*1.984,.36,.055,.737,M.light)
+      }
+      break
+    case 'guangyun':archBridge(f,site);break
     case 'suspension':yuanshuo(f,site);break
     case 'academy':academy(f);break
     case 'cloud':cloudHouse(f);break

@@ -1,4 +1,4 @@
-"""Estimated road offsets either side of lowered metro approaches."""
+"""Estimated road sections beside metro approaches and the Ba River."""
 import numpy as np
 import shapely as sh
 
@@ -44,4 +44,10 @@ def approaches(roads, additions, lines, adjustments):
     ramp(17758, 7.47, {})
     ramp(80568, 7.28, {4455:0, 4480:-.64, 4501:-1.76, 4531:-2.43,
                        4564:-2.74, 4583.375:-2.62, 4604:-1.56})
+    # 136069118 has no lane count. Three lanes in the riverside
+    # direction are visible from the approach to the Line 3 crossing.
+    # The median, opposing lanes and total width are estimates.
+    if tuple(roads[15979][3][0]) != (9148.25, -6561.25):
+        raise ValueError('Moved Baliu West Road')
+    ramp(15979, 22.44, {})
     adjustments.sort(key=lambda row: row[0])

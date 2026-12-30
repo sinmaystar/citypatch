@@ -121,6 +121,15 @@ function skyDome(scene,skyMap,u){
         vec3 belt=mix(vec3(.451,.591,.796),vec3(.261,.464,.919),smoothstep(.05,.563,h));
         float dryAir=aerosol*back*clear*smoothstep(.019,.098,sgSolar.y);
         sky=mix(sky,belt,dryAir*(.683+.151*cover));
+        // Clear daylight seen across the Ba River. The sky above the
+        // aerosol layer deepens away from the sun. Keep the solar halo,
+        // approaching fronts and the first and last light unchanged.
+        float highSun=smoothstep(.205,.712,sgSolar.y);
+        float opening=clear*highSun*(1.-smoothstep(.437,.896,facing));
+        vec3 azure=mix(vec3(.291,.407,.534),vec3(.093,.267,.598),
+          smoothstep(.026,.425,h));
+        azure=mix(azure,vec3(.048,.163,.403),smoothstep(.456,1.,h));
+        sky=mix(sky,azure,opening*(.731+.106*cover));
         sky=afterglow(sky,d,photo,cover);
         sky=moonGlow(ceiling(sky,d),d,cover);
         // Bright low cloud, distinct from the dark rain shelf. Keep the

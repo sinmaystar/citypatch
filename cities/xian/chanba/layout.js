@@ -2,6 +2,8 @@ import {PathLights} from './illumination.js'
 import {District} from '../tang/layout.js'
 import {pagoda} from './tower.js'
 import {waterfront} from './shore.js'
+import {baliu} from './baliu.js'
+import {guangyun,guangyunSpan} from './guangyun.js'
 import {bridge,suspended} from './yuanshuo.js'
 import {culture} from './culture.js'
 import {expo} from './expo.js'
@@ -14,7 +16,9 @@ import {pool} from './grade.js'
 import {aquatics,depth,water} from './pool.js'
 
 class Riverside extends District{
-  suspended=suspended
+  suspended(f,x,z){
+    return suspended(f,x,z)||guangyunSpan(f,x,z)
+  }
   lighting=new PathLights()
   water(x,z){
     if(depth(x,z))return pool.y+water
@@ -56,6 +60,8 @@ export function installChanba(data){
   expo(park)
   culture(park)
   bridge(park)
+  guangyun(park)
+  baliu(park)
   waterfront(park)
   groves(park)
   return data.chanba=park

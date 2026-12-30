@@ -3,6 +3,7 @@ import {onApproach} from '../metro/layout.js'
 import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {routes,point} from './routes.js'
 import {railPortals} from './portals.js'
+import {baSpan,clearOpening,riverBeams} from './bahe.js'
 import {depth} from './pairs.js'
 
 const {abs,hypot,ceil,floor,atan2,cos,sin,min,max,PI}=Math
@@ -51,7 +52,7 @@ function seat(data,rails,frame,r,offset){
 // One column on the median is preferred. If both tracks are above
 // through lanes, try a portal using the first free strip on each side.
 function locate(data,rails,frame,portal){
-  const r=frame.rapid===0?.656:.818
+  const r=frame.rapid===0?.656:frame.river?1.498:.818
   if(!portal){
     for(let k=0;k<19;k++){
       const v=ceil(k*.5)*.54*(k%2?1:-1)
@@ -79,6 +80,7 @@ function place(data,rails,run,back,d,separate){
     if(run.stops.some(q=>abs(t-q.d)<q.station.w/2+1.8))continue
     const frame=cross(run,back,t,separate)
     if(!frame||frame.y<data.land(frame.x,frame.z)+1.61)continue
+    if(baSpan(run,t)&&frame.twin){frame.river=true;frame.haunch=1.6}
     choices.push(frame)
     const pcs=locate(data,rails,frame,false)
     if(pcs){
@@ -127,17 +129,21 @@ export function railColumns(data,tiles,rails){
     if(!run.outbound)continue
     const back=lines.find(q=>q.line===run.line&&!q.outbound&&q.eastern===run.eastern)
     const count=ceil(run.distance/(run.line===0?27.5:31.5))
+    const river=[]
     let previous=-100
     for(let i=0;i<count;i++){
       const d=run.distance*(i+.5)/count
+      if(baSpan(run,d)&&clearOpening(d))continue
       const q=place(data,rails,run,back,d)
       if(!q||q.d<previous+13.6)continue
       register(data,tiles,q)
+      if(q.river)river.push(q)
       if(!q.twin){
         const other=place(data,rails,run,back,d,true)
         if(other)register(data,tiles,other)
       }
       previous=q.d
     }
+    if(river.length)riverBeams(data,river,t=>cross(run,back,t))
   }
 }

@@ -52,6 +52,11 @@ function approach(p,line){
     p.cap=p.land+.08
   }
   if(p.lift)p.y=p.land+rise
+  // Keep the crossing above the banks. The terrain raster falls into
+  // the Ba River below the middle of the bridge.
+  if(line===3&&p.z< -6470&&p.z> -7240&&p.x>9020&&p.x<9420){
+    p.y=max(p.y,398.77+.00183*(p.z+6620))
+  }
 }
 
 function climb(nodes){

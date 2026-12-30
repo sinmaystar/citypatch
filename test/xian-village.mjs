@@ -46,7 +46,7 @@ for(const p of data.village.paths){
   walk([p.from,p.to],'footpath')
   for(const t of [0,.25,.5,.75,1]){
     const x=p.from[0]+(p.to[0]-p.from[0])*t,z=p.from[1]+(p.to[1]-p.from[1])*t
-    assert.ok(Math.abs(p.height(x,z)-data.surface(x,z))<.06)
+    assert.ok(Math.abs(p.height(x,z)-data.surface(x,z))<.06,JSON.stringify({x,z}))
   }
 }
 function route(name,points,r,h){walk(points.map(p=>local(...p)),name,r,h)}
@@ -59,6 +59,13 @@ for(const [u,v] of [[19.11,-37.3],[77.31,-37.3],[13.86,-24.34],[17.14,-49.65],[-
 }
 route('tailor and courtyard',[[46.33,-39.61],[46.33,-51.32],[46.33,-58.61]])
 route('shoe stall and courtyard',[[57.63,-39.61],[57.63,-51.45],[57.63,-58.61]])
+route('west passage',[[-36.73,-4.35],[-36.74,-8.61],[-36.51,-61.32],[-4.2,-61.71]])
+route('washing court',[[46.33,-58.46],[46.33,-54.61],[45.322,-54.61],[45.492,-49.842],[46.33,-48.627]])
+route('shoe repair',[[57.74,-58.46],[57.74,-52.313],[58.608,-51.534],[58.585,-49.515]])
+for(const [u,v] of [[47.52,-52.27],[59.82,-53.42],[54.94,-51.11],[48.58,-50.12],[-34.23,-8.91]]){
+  const [x,z]=local(u,v)
+  assert.ok(data.push({x,z},data.surface(x,z),.29,1.78,.19),'furnishing '+[u,v])
+}
 route('breakfast',[[16.54,-40.23],[16.54,-47.46]])
 route('dumplings',[[17.55,-34.83],[17.55,-25.65]])
 route('fruit',[[51.41,-40.35],[51.41,-45.66]])

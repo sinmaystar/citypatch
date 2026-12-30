@@ -1,14 +1,16 @@
 import {Group} from 'three'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
+import {annex,gate} from './gate.js'
+import {yard} from './courtyard.js'
 import {span} from './services.js'
 import {cart} from './carts.js'
 import {arcade} from './arcade.js'
 import {block,house,paving} from './shells.js'
 import {material} from './material.js'
 
-const draw={block,arcade,span,cart,house,walk:paving}
-const distant=new Set(['block','house','arcade'])
+const draw={annex,gate,yard,block,arcade,span,cart,house,walk:paving}
+const distant=new Set(['block','house','arcade','annex'])
 
 function model(items,level,u){
   const batch=new Masonry(level)

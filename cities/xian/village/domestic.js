@@ -46,11 +46,11 @@ function cloth(g,x,y,z,w,h,tone,shirt){
   for(const side of [-1,1])g.box(x+side*w*.409,y-.05,deep,.036,.088,.058,p.red)
 }
 
-export function rack(g,x,y,z,w,seed){
+export function rack(g,x,y,z,w,seed,ground=p.floor){
   const a=w/2
   for(const side of [-1,1]){
     const u=x+side*a
-    if(g.level>=2)contact(g,p.floor,u,z,.231,1.038,y,.112)
+    if(g.level>=2)contact(g,ground,u,z,.231,1.038,y,.112)
     g.box(u,y,z,.231,.109,1.038,p.stone)
     for(const dir of [-1,1]){
       g.rod([u,y+.079,z+dir*.415],[u,y+1.619,z-.026],.023,p.frame,5,.023,false)

@@ -77,6 +77,32 @@ function shutter(g,x,z,w,seed){
 
 // These bays describe doors into closed buildings. Open shops and
 // the stair have their own interior walls, lintels and thresholds.
+function serviceWall(g,s,left,right,z){
+  const shoe=s.trade==='buns'
+  const tone=shoe?p.tile:p.brick
+  g.wall(left,-.684,right,shopHeight,z,tone,undefined,[.672,.672,1,1])
+  g.wall(left,-.653,right,.637,z+.012,p.cement)
+  if(s.trade==='fruit')return
+  const x=right-(shoe?1.751:2.147)
+  safe(g,x,1.967,z,1.693,.838,p.lead)
+  g.box(x,2.844,z+.172,2.01,.119,.36,p.cement)
+  if(g.level<2)return
+  if(shoe){
+    words(g,'leather',x,1.418,z+.013,1.087,.278)
+    for(const sign of [-1,1]){
+      const u=x+sign*.758
+      g.box(u,.994,z+.073,.047,.893,.147,p.rust)
+      g.box(u,1.827,z+.146,.051,.042,.271,p.chrome)
+      g.box(u,1.08,z+.046,.241,.096,.136,p.wood)
+    }
+  }else{
+    g.box(x,1.653,z+.076,1.487,.057,.157,p.lead)
+    g.box(x-.379,1.703,z+.094,.324,.052,.093,p.white)
+    g.box(x-.379,1.753,z+.094,.168,.058,.079,p.teal)
+    g.rod([x+.439,1.707,z+.079],[x+.439,1.92,z+.079],.063,p.blue,7,.044)
+  }
+}
+
 function entrance(g,s,i,left,right,z,seed){
   const width=right-left,x=(left+right)*.5
   const shop=s.trade&&i===0
@@ -94,7 +120,7 @@ function entrance(g,s,i,left,right,z,seed){
     }else if(j===door&&(i%2===0||seed%3)){
       const w=Math.min(bay-.755,[1.267,1.653,1.943,1.386][seed%4])
       gate(g,u,z,w,seed)
-      if(g.level>1&&bay>w+1.002)meter(g,u+(bay+w)*.249,z,seed)
+      if(g.level>1&&bay>w+1.002&&seed%7!==2&&seed%7!==3)meter(g,u+(bay+w)*.249,z,seed)
     }else if((seed+7*j)%11!==1){
       safe(g,u,.94+.17*(j%3),z,bay*.658,1.463,seed%3?p.white:p.lead)
     }else{
@@ -141,6 +167,7 @@ function rack(g,x,y,z,w,seed){
 function fittings(g,s,i,left,right,z,bays,seed){
   const a=g.frame.w*.5,span=a*2/bays
   const side=g.frame.i%2
+  if(i===2&&s.shop?.through)return
   if(i===0&&s.trade&&s.street||!side&&seed%4===2)return
   for(let j=0;j<bays;j++){
     const x=(j+.5)*span-a
@@ -173,7 +200,8 @@ export function frontage(g,s,opening){
     if(g.level<1||right-left<2.28)g.wall(-a,-.93,a,shopHeight,z,wall,[phase,-.93/shopHeight,phase+bays,1])
     else{
       if(overlap>0)g.wall(-a,-.93,a,shopHeight,z-.012,p.cement)
-      entrance(g,s,i,left,right,z,seed)
+      if(s.street&&overlap>0)serviceWall(g,s,left,right,z)
+      else entrance(g,s,i,left,right,z,seed)
     }
   }
   g.wall(-a,shopHeight,a,s.h,z,wall,[phase,1,phase+bays,s.n])

@@ -1,12 +1,27 @@
 import {southGuides} from './apron-markings.js'
 import {key} from '../../../src/engine/survey/data.js'
-import {circle,edge,mouths,turnout} from '../geo/roundabout.js'
+import {circle,edge,mouths,start,turnout} from '../geo/roundabout.js'
 import {eastTurn} from '../transit/east-apron.js'
 import {laneCount} from '../transit/signals.js'
 
 const {hypot,floor,min,max,abs}=Math
 const {x,z}=circle
 const axes=[[1,0],[0,1],[-1,0],[0,-1]]
+
+// The surveyed ribbons run below the apron. Clip their exposed right
+// edges to the curved kerb so the plaza paving meets the stone.
+export function eastKerb(f){
+  if(!eastTurn(f))return
+  const side=f.pts[0]>f.pts.at(-2)?-1:1
+  return p=>{
+    const d=p[0]-x
+    if(d<start||d>mouths[0].end)return
+    // A chord between coarse vertices can bow 33 cm outside
+    // the arc. Taper the inset where the straight strip begins.
+    const limit=z+edge(mouths[0],d,side)-side*min(.35,mouths[0].end-d)
+    if(side*(p[2]-limit)>0)p[2]=limit
+  }
+}
 
 // Keep the dashes on the original curved approach even where the
 // flared paving hides the survey strips. A single cross section might

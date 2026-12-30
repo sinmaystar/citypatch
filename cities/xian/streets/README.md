@@ -138,6 +138,9 @@ road widths, number of lanes, kerbs and 611 stops. The largest shift
 is 2.375 m on entry and 0.375 m on exit. The short guide stripes
 follow the adjusted paths and taper towards the straight dividers.
 The eastern hatch outlines allow for the inside lane on each bend.
+The lower strips of asphalt stop beneath the apron. Without this trim
+they would extend behind the kerb by as much as 2.56 m. The longest
+chord of a coarse strip needs a further 35 cm inset to stay hidden.
 
 Run `node test/xian-transit.mjs` to check both directions of the 611
 at 10 cm intervals. The clearance estimate uses the centre, both

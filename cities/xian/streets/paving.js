@@ -19,6 +19,7 @@ import {laneCount,usableLanes} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
 import {guides,section,writeGuide} from './guides.js'
 import {lampRow} from './lamp-rows.js'
+import {eastKerb} from './ring-lines.js'
 import {drawDividers} from './median.js'
 import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 
@@ -129,6 +130,7 @@ function road(data,f,part,level,k){
   const shoulder=bridge?data.ramparts?.bridgeWays.get(f):undefined
   if(shoulder===0)return
   const detail=level>0,at=profile(data,f,part)
+  const trim=f.type===17&&eastKerb(f)
   const edged=detail&&hasKerb(f)
   if(detail&&f.type===19)hotelDrive(k.iron,f,part,at,level)
   const marked=runway?w>=11?12:0:f.type<19&&!marketLane(f)?laneCount(f)*(f.flags&4?1:-1):0
@@ -154,7 +156,9 @@ function road(data,f,part,level,k){
     else if(rail)railway(k.ballast,at,a,b,offset,w,level)
     else{
       const mask=cuts?cuts[j]:0
-      k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,w<=2.6?7:mask,usable,row,marks)
+      const rightA=at(a,w),rightB=at(b,w)
+      if(trim){trim(rightA);trim(rightB)}
+      k.bed.band(tint,at(a,-w),at(b,-w),rightB,rightA,a+offset,b+offset,w,marked,w<=2.6?7:mask,usable,row,marks)
       if(edged&&!raised){
         kerb(k.stone,at,a,b,w,mask,f.x+offset)
         if(level===2&&!f.profile&&!f.bore)utilities(k.iron,at,a,b,w,mask,f.x+offset)

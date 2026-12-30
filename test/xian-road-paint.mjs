@@ -3,7 +3,7 @@ import {Group,Raycaster,Triangle,Vector3,Vector4} from 'three'
 import {CityKit} from '../src/models/structures/kit.js'
 import {northHatching,southHatching,westHatching} from '../cities/xian/streets/apron-markings.js'
 import {ringLines} from '../cities/xian/streets/ring-lines.js'
-import {turnout} from '../cities/xian/geo/roundabout.js'
+import {circle,edge,mouths,turnout} from '../cities/xian/geo/roundabout.js'
 import {bitumen,roadway} from '../cities/xian/render/finishes.js'
 import {closest,index,Survey} from '../src/engine/survey/data.js'
 import {junctions} from '../cities/xian/streets/junctions.js'
@@ -67,6 +67,10 @@ for(const [x,z,d] of service){
   }
   road(7.5,4,[x-9,z-d*52,x-9,z,x-9,z+d*52])
 }
+road(10.7,4,[93.625,-11.75,31.625,-10.625,23.875,-11.25,16.125,-12.625,
+  8.75,-14.875,.5,-18.375,-7.125,-22.75,-14.125,-28],'东大街')
+road(10.7,4,[-12.125,23.625,-7.125,19.25,-1.625,15.375,4.25,12.125,
+  10.25,9.375,17.375,7.125,24.75,5.625,32.125,4.875,70.75,4],'东大街')
 data.junctions=junctions(data)
 data.crossings=crossingPlan(data)
 data.openKerb=data.junctions.open
@@ -81,9 +85,10 @@ function surface(level,tiles=[[0,256],[256,256]]){
     if(waymarks)assert.equal(waymarks.count,position.count)
   }
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
-  return (x,z)=>{
+  return (x,z,allowMissing=false)=>{
     ray.ray.origin.set(x,500,z)
     const hit=ray.intersectObjects(roads)[0]
+    if(!hit&&allowMissing)return
     assert(hit,'Missing asphalt at '+[x,z])
     const {a,b,c}=hit.face
     const {waymarks}=hit.object.geometry.attributes
@@ -217,6 +222,17 @@ for(const [draw,rail,slope] of [[northHatching,1.68,.68],[westHatching,-8.65,1.0
     }
   })
   assert(lengths.every(x=>x>14),'Missing half of a Bell Tower hatch')
+}
+
+// At every level the East Street ribbon stays under the curved
+// apron. Its former outline showed through the pedestrian plaza.
+for(const level of [0,1,2]){
+  const read=surface(level,[[0,-1],[0,0]])
+  for(const [x,side] of [[12,-1],[20,1]]){
+    const z=circle.z+edge(mouths[0],x-circle.x,side)
+    assert.equal(read(x,z+.48*side,true),undefined,'Asphalt outside the kerb')
+    read(x,z-1.2*side)
+  }
 }
 
 // The apron and other asphalt can share a shader program. They need

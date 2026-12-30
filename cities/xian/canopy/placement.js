@@ -4,7 +4,7 @@ import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {entrances,reserved,freeOfWalls,clearOfRoads,sections} from '../streets/verge.js'
 
 const {min,max,abs,floor,ceil,hypot}=Math
-const radius={scholar:.021,plane:.021,ginkgo:.015,willow:.024,pine:.017,poplar:.013,oak:.021,tabuliformis:.019,fruit:.02,cypress:.017}
+const radius={scholar:.021,pendula:.039,plane:.021,ginkgo:.015,willow:.024,pine:.017,poplar:.013,oak:.021,tabuliformis:.019,fruit:.02,cypress:.017}
 const mature={scholar:10.6,plane:13.35,ginkgo:10.8,willow:9.82,pine:13.65,poplar:16.2}
 const keyAt=(x,z)=>key(floor(x/256),floor(z/256))
 const growth=(kind,u)=>mature[kind]*(.68+u*.51)

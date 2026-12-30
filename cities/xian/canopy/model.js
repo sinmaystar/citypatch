@@ -1,3 +1,4 @@
+import {pendula} from './pendula.js'
 import * as T from 'three'
 import {random,tau,mix} from '../../../src/engine/sampling.js'
 
@@ -20,7 +21,8 @@ export const species={
   cypress:{cell:8,seed:72419,stem:.173,spread:2.67},
   fruit:{cell:18,seed:600874,stem:.206,spread:5.65},
   shrub:{cell:12,seed:599,spread:7.5},
-  grass:{cell:14,seed:17,spread:6.75}
+  grass:{cell:14,seed:17,spread:6.75},
+  pendula:{cell:0,seed:1301343,stem:.252,spread:4.83}
 }
 export const view={half:5.80,axis:4.88,padding:1.34}
 export const trees=Object.keys(species).filter(kind=>species[kind].stem||kind==='shrub')
@@ -465,6 +467,7 @@ export function specimen(kind,near){
   else if(kind==='scholar'||kind==='veteran'||kind==='plane'||kind==='willow')broad(m)
   else if(kind==='fruit'||kind==='oak')spreading(m)
   else if(kind==='tabuliformis')chinesePine(m)
+  else if(kind==='pendula')pendula(m)
   else upright(m)
   return m.finish()
 }

@@ -15,7 +15,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -54,7 +54,7 @@ export function tablet(text){
 }
 
 export const M={
- azure:paint(0xfffbea,2.93,beamLayer,.176),frieze:paint(0xfbe9bf,2.1,beamLayer+1,.053),
+ azure:paint(0xfffbea,2.93,beamLayer,.176),frieze:paint(0xfbe9bf,2.1,beamLayer+1,.053,lightKind.frieze),
  lintel:paint(0xfff8e9,2.46,beamLayer,.26,lightKind.gilding),
  apron:paint(0xffefcc,2.02,beamLayer+3,.23,lightKind.gilding),
  shutter:paint(0xffefce,1.29,beamLayer+2,.106),

@@ -9,8 +9,8 @@ export const planting=/* glsl */`
     float warm=step(.33*pigment.r,pigment.g);
     float border=step(.65,pigment.r)*(1.-warm);
     if(xaMonth>8.5&&xaMonth<10.5){
-      vec3 lilac=mix(vec3(.147,.038,.161),vec3(.314,.112,.276),border);
-      return mix(lilac,vec3(.863,.841,.722),warm);
+      vec3 lilac=mix(vec3(.143,.078,.157),vec3(.277,.136,.241),border);
+      return mix(lilac,vec3(.799,.784,.663),warm);
     }
     if(xaMonth<2.5||xaMonth>11.5){
       vec3 leaves=vec3(.156,.229,.066);

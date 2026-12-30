@@ -1,5 +1,5 @@
 import {stoneRailing} from './parapet.js'
-import {M,paint} from './finishes.js'
+import {M,paint,lightKind} from './finishes.js'
 
 const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
@@ -10,8 +10,9 @@ const parapetLight=paint(0xc6c4b5,1.45,1,.02,5)
 const shaded=paint(0xbab7af,1.43,1,.09,1)
 const handrail=paint(0xe6dbc2,1.07,3,.12,5)
 const gate=paint(0x332e2a,.29,3,.36)
-const slate=paint(0x636266,1.02,3,.28)
-const patina=paint(0x9a8b73,1.31,3,.51)
+const slate=paint(0x636266,1.02,3,.28,lightKind.pipe)
+const channel=paint(0x63584c,.47,1,.041,lightKind.pipe)
+const patina=paint(0x9a8b73,1.31,3,.51,lightKind.pipe)
 
 function fittings(g,entrance){
  const {d,site}=g.frame
@@ -33,7 +34,7 @@ function fittings(g,entrance){
  const y=site.deck-.71
  g.rod([x,start,d+.09],[x,y,d+.09],.092,slate,g.level===2?12:6)
  g.box(x,y-.22,d+.11,.21,.21,.195,patina)
- g.wall(x-.13,.095,x+.14,y,d+.008,M.dark,[0,0,.031,1.85],[.36,.83,.81,.55])
+ g.wall(x-.13,.095,x+.14,y,d+.008,channel,[0,0,.031,1.85],[.36,.83,.81,.55])
  if(g.level===2){
   for(let i=0;i<6;i++){
    const height=1.03+i*1.26

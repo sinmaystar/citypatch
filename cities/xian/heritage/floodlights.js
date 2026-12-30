@@ -37,16 +37,33 @@ export const towerLight=/* glsl */`
     // reflected by the glazed barrel tiles on either side.
     float ridge=exp(-5.18*diagonal);
     beam+=civil*(1.67*ridge+lip*(.56+.36*throwLight));
-    glaze+=civil*vec3(.074,.071,.064)*slope;
+    glaze+=civil*vec3(.048,.045,.035)*slope;
     vec3 lamp=mix(vec3(1.,.715,.157),vec3(.849,1.,.74),civil);
     float outer=smoothstep(11.57,12.85,max(plan.x,plan.y));
-    vec3 wash=glaze*base+(glaze*1.21+lamp*.31)*beam;
+    glaze*=mix(vec3(1.),vec3(1.035,.815,.797),civil);
+    vec3 wash=glaze*base+(glaze*1.21+lamp*.339)*beam;
     return wash*mix(vec3(1.),vec3(.59,.285,.162),outer*(1.-.734*civil));
   }
 
   vec3 illumination(vec3 light,float lamp,float layer,float power,vec2 uv,vec3 point,vec3 normal){
     vec3 warmth=vec3(1.34,1.263,.323);
     float civil=smoothstep(-.156,-.077,sgSolar.y);
+    if(lamp>21.5){
+      // Warm grazers under the two painted bands. The brackets shade
+      // the upper edge, with brighter pools between the scrolls.
+      float lap=.5+.5*cos(12.56637*uv.x);
+      float edge=1.-smoothstep(.16,.873,abs(uv.y));
+      float pool=.79+.21*lap+.29*edge;
+      vec3 amber=light*vec3(1.63,1.24,.43);
+      vec3 white=light*vec3(1.686,1.551,1.31)+vec3(.327,.232,.103)*pool;
+      return mix(amber,white,civil)*pool;
+    }
+    if(lamp>20.5){
+      float face=.38+.62*max(.0,dot(normal,vec3(-.707,.0,.707)));
+      float lift=.128+.119*face;
+      vec3 glow=mix(vec3(.99,.49,.12),vec3(1.,.728,.458),civil);
+      return light*mix(vec3(1.12,.84,.409),vec3(1.23,1.,1.),civil)+glow*lift;
+    }
     if(lamp>.5&&lamp<1.5){
       float height=platformHeight(uv);
       float heat=1.-smoothstep(.139,.821,height);
@@ -93,7 +110,11 @@ export const towerLight=/* glsl */`
       return light*mix(vec3(1.12,.759,.317),vec3(1.51,1.36,1.034),civil)
         +edge*mix(vec3(.68,.49,.042),vec3(.94,1.13,.56),civil);
     }
-    if(lamp>9.5&&lamp<10.5)return light*mix(vec3(.91,1.12,.52),vec3(1.84,1.28,1.15),civil);
+    if(lamp>9.5&&lamp<10.5){
+      float paper=.5+.5*cos(uv.x*6.283);
+      return light*mix(vec3(.91,1.12,.52),vec3(2.136,1.38,1.13),civil)
+        +civil*vec3(.191,.018,.012)*(.54+.46*paper);
+    }
     if(lamp>10.5&&lamp<11.5){
       float highlight=pow(max(0.,dot(normal,vec3(.30,.07,.951))),14.);
       return light*vec3(.273,.253,.094)*(1.+1.71*highlight);
@@ -106,9 +127,15 @@ export const towerLight=/* glsl */`
       float base=smoothstep(.0,.16,h);
       float edge=1.-smoothstep(.83,1.,h);
       float wash=.43+.82*beam*(.63+.37*base);
-      vec3 gold=mix(vec3(1.69,1.31,.129),vec3(1.87,1.53,.71),civil);
+      vec3 gold=mix(vec3(1.69,1.31,.129),vec3(2.49,1.77,.733),civil);
       return light*gold*wash*(.78+.22*base)*(.64+.36*edge);
     }
+    if(lamp>16.5&&lamp<17.5){
+      float broad=.56+.44*abs(dot(normal,vec3(-.772,.0,.636)));
+      return light*(1.+civil*broad*vec3(.681,.106,.084))+
+        vec3(.097,.007,.003)*broad*civil;
+    }
+    if(lamp>18.5&&lamp<19.5)return light*mix(vec3(1.),vec3(1.37,1.298,1.12),civil);
     if(lamp>15.5)return light;
     if(lamp>14.5)return light*vec3(1.21,.809,.474);
     if(lamp>13.5)return light*vec3(.37,.396,.452);

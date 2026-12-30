@@ -102,6 +102,20 @@ for(const [u,v] of [[46.33,-45],[57.63,-46.31],[17.55,-30.19],[31.69,-63.1]]){
   assert.ok(Math.abs(data.soffit(x,z,y)-y-3.27)<.02)
 }
 
+// Follow the stair flights up onto the Keji 2nd Road footbridge,
+// then check the separate path to the four shops behind its rail.
+const south=(u,v)=>local(-31.822+.85859*u-.51267*v,325.849+.51267*u+.85859*v)
+walk([[-3516.875,4450.25],[-3506.5,4455.875],[-3502.75,4458],[-3494,4462.75]],'Keji bridge stairs')
+walk([[-3506.5,4455.875],[-3523,4485.5]],'Keji bridge')
+walk([south(1.09,2.53),south(1.09,.64),south(29.82,.64)],'Keji 2nd Road')
+for(const [u,v] of [[3.52,-3.21],[11.21,-6.15],[19.06,-6.13],[26.66,-3.38]]){
+  walk([south(u,.64),south(u,v)],'Keji 2nd Road shop')
+  const [x,z]=south(u,v)
+  const y=data.surface(x,z,data.land(x,z)+.4)
+  assert.ok(scene.enclosed({x,z,y}))
+  assert.ok(Math.abs(data.soffit(x,z,y)-y-3.27)<.02)
+}
+
 // Follow each return flight, cross the first landing into a rental room
 // and climb the rest of the way to the clotheslines above the market.
 const stair=[[21.144,-58.73]]

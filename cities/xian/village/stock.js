@@ -1,3 +1,4 @@
+import {soup} from './soup.js'
 import {kitchen,salon} from './kitchens.js'
 import {p} from './palette.js'
 import {words} from './lettering.js'
@@ -127,7 +128,8 @@ function worktop(g,item,r){
   if(g.level<2)return
   const wide=r.trade==='breakfast'||r.trade==='medicine'
   words(g,r.trade,u,.286,side+.011,Math.min(w-.061,wide?1.895:1.214),.379)
-  if(kind==='steamer'||kind==='bake')pan(g,u,v,w,h,kind==='steamer')
+  if(r.trade==='hulu')soup(g,item)
+  else if(kind==='steamer'||kind==='bake')pan(g,u,v,w,h,kind==='steamer')
   else if(kind==='tea'){
     for(let i=0;i<5;i++)tub(g,u+(.17*i-.34)*w,h,v,.086,.21+(i%2)*.116,i%3?p.plum:p.jade)
   }else if(kind==='sewing'){

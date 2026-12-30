@@ -32,10 +32,18 @@ export function block(batch,s){
       continue
     }
     const phase=(s.id+5*i)%113
-    side(-1.36,s.h,wall,[phase,floor(-1.36),phase+bays,s.n])
+    const base=i===s.shopEdge?shopHeight:-1.36
+    side(base,s.h,wall,[phase,floor(base),phase+bays,s.n])
     side(s.h,s.h+.34,p.cement)
   }
   fixtures(batch,s)
+}
+
+export function south(batch,s){
+  const g=batch.facade(s)
+  shop(batch,s.shop)
+  storefront(g,s)
+  g.wall(-s.w*.5,ceiling,s.w*.5,s.lintel,s.d*.5,p.tile)
 }
 
 export function house(batch,s){

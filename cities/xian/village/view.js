@@ -6,10 +6,10 @@ import {yard} from './courtyard.js'
 import {span} from './services.js'
 import {cart} from './carts.js'
 import {arcade} from './arcade.js'
-import {block,house,paving} from './shells.js'
+import {block,house,paving,south} from './shells.js'
 import {material} from './material.js'
 
-const draw={annex,gate,yard,block,arcade,span,cart,house,walk:paving}
+const draw={south,annex,gate,yard,block,arcade,span,cart,house,walk:paving}
 const distant=new Set(['block','house','arcade','annex'])
 
 function model(items,level,u){

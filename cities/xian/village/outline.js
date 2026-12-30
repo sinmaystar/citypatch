@@ -1,5 +1,6 @@
 import earcut from 'three/src/extras/lib/earcut.js'
 import wells from './wells.json' with {type:'json'}
+import {keji} from './south.js'
 import {blockRoofs} from './roof-plan.js'
 import {eaves} from './plan.js'
 
@@ -18,7 +19,8 @@ export function outline(area,f,id,x,z,n,edge){
   const starts=[0,...holes,pts.length/2]
   const h=eaves(n)
   const s=area.add('block',f.x,f.z,{id,n,h,pts,starts,tris,roof:f.profile>>>20&31})
-  if(!holes.length){
+  if(id===1413302487)keji(area,s)
+  else if(!holes.length){
     area.data.obstacle(pts,s.y,h+.34)
   }else{
     for(let i=0;i<tris.length;i+=3){

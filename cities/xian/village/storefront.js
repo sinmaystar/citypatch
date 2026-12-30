@@ -22,20 +22,21 @@ function blade(g,s,[key,w,h,y,t],z){
   }
 }
 
-function awning(g,a,z,tone){
+function awning(g,a,z,tone,reach){
+  const edge=z+reach
   const panels=8
   const outer=i=>2.72-.17*Math.sin(Math.PI*i/panels)+.035*Math.cos(3.16*i)
   for(let i=0;i<panels;i++){
     const l=2*a*i/panels-a,r=l+2*a/panels
     const u=outer(i),v=outer(i+1)
-    g.quad(tone,[l,u,z+1.489],[r,v,z+1.489],[r,2.892,z],[l,2.892,z])
-    g.quad(tone,[l,u-.167,z+1.489],[r,v-.167,z+1.489],
-      [r,v,z+1.489],[l,u,z+1.489])
-    g.beam(l,u-.159,r,v-.159,z+1.498,.019,.033,p.paper)
+    g.quad(tone,[l,u,edge],[r,v,edge],[r,2.892,z],[l,2.892,z])
+    g.quad(tone,[l,u-.167,edge],[r,v-.167,edge],
+      [r,v,edge],[l,u,edge])
+    g.beam(l,u-.159,r,v-.159,edge+.009,.019,.033,p.paper)
   }
   for(const x of [-a,a]){
-    g.rod([x,2.153,z+.067],[x,2.735,z+1.492],.019,p.steel,5,.019,false)
-    g.rod([x,2.946,z+.067],[x,2.711,z+1.492],.024,p.frame,5,.024,false)
+    g.rod([x,2.153,z+.067],[x,2.735,edge+.003],.019,p.steel,5,.019,false)
+    g.rod([x,2.946,z+.067],[x,2.711,edge+.003],.024,p.frame,5,.024,false)
   }
 }
 
@@ -52,7 +53,7 @@ export function storefront(g,s){
   g.box(0,base-.101,z+depth-.112,2.061,.056,.067,p.strip)
   for(const x of [-a+.131,a-.131])g.box(x,-.35,z+.099,.232,base+.35,.209,p.stone)
   if(s.street&&signs[s.trade])blade(g,s,signs[s.trade],z)
-  if(s.street&&['market','buns','tea','fruit','pharmacy','barber','clothing'].includes(s.trade)){
-    awning(g,a-.122,z,s.trade==='market'||s.trade==='barber'?p.shadeCloth:tone)
+  if(s.street&&['market','buns','tea','fruit','pharmacy','barber','clothing','hulu','pickle'].includes(s.trade)){
+    awning(g,a-.122,z,s.trade==='market'||s.trade==='barber'?p.shadeCloth:tone,s.kind==='south'?1.216:1.489)
   }
 }

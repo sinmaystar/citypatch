@@ -1,7 +1,7 @@
 import {p} from './palette.js'
 import {words} from './lettering.js'
 
-const menus={breakfast:'soy',buns:'soy',dumplings:'sour',rice:'pots',hotpot:'pots',noodles:'sour'}
+const menus={hulu:'stew',wheats:'spicy',breakfast:'soy',buns:'soy',dumplings:'sour',rice:'pots',hotpot:'pots',noodles:'sour'}
 
 export function kitchen(g,{u,v,w,d,h},r){
   const z=v-d/2

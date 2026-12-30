@@ -1,6 +1,7 @@
 // Depth runs into the building from the street door. These are estimates
 // within the mapped rows. The two shallow lots back onto open light wells.
 const trades={
+  hulu:'dining',flatbread:'bake',wheats:'dining',pickle:'grocer',
   breakfast:'steamer',phone:'repair',hotpot:'dining',nuts:'grocer',tailor:'sewing',
   fruit:'grocer',shoes:'garments',buns:'steamer',tea:'tea',bakery:'bake',
   market:'store',dumplings:'dining',barber:'salon',pharmacy:'medicine',

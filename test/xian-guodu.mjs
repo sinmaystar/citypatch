@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {standingHeight} from '../src/engine/arrivals.js'
 import {drawGuodu} from '../cities/xian/guodu/view.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -173,7 +174,39 @@ for(const x of [-6994,-6975])for(const z of [13512,13544]){
 }
 obstacle(-6998.91,13522.11)
 obstacle(-6962.1,13526.71)
-obstacle(-7125.79,13537.01)
+// A map arrival at the mat uses its recorded height inside the vault.
+// Walk from the door, past either side of the net and up both galleries.
+const centre=-7125.79,mid=13571.68
+const gym=data.surface(centre,mid)
+const badminton=space.map.courts.at(centre,mid)
+if(badminton){
+  const {spawn}=badminton
+  assert.ok(badminton.net&&Math.abs(gym-badminton.y)<.001)
+  assert.ok(Math.abs(standingHeight(space,spawn)-gym)<.001,'badminton arrival')
+  assert.ok(!space.move({...spawn},0,0,.34,1.8,.19),'clear landing')
+  for(const sign of [-1,1]){
+    const post={x:centre+sign*3.58,y:gym,z:mid}
+    assert.ok(space.move(post,-.28*sign,0,.38,1.78,.2),'post contact')
+  }
+  const pos={x:centre,y:gym,z:mid+.53}
+  assert.ok(space.move(pos,0,-.28,.38,1.78,.2),'badminton net')
+}
+assert.ok(scene.enclosed({x:centre,y:gym+1.48,z:mid}))
+walk('entry to the mat',[[centre,13523],[centre,13541],[centre,13565.94]],.68,2.31)
+for(const sign of [-1,1]){
+  const x=centre+sign*4.31,top=centre+sign*27.86
+  walk('around the net',[[centre,13565.94],[x,13565.94],[x,13575.95],[centre,13575.95]],.54)
+  walk('team bench to spectator gallery',[[x,mid],[centre+sign*15.49,mid],[top,mid],[top,mid+21.14]])
+  obstacle(centre+sign*2.73,13531.52)
+  obstacle(centre+sign*10.23,mid+7.25)
+  obstacle(centre+sign*20.11,mid+7.25)
+  assert.ok(data.surface(top,mid)-gym>2.9,'gallery rise')
+}
+for(let u=-48;u<=48;u+=3)for(let v=-120;v<=120;v+=4){
+  const x=centre+u/10,z=mid+v/10
+  assert.ok(Math.abs(data.surface(x,z)-gym)<.001,'even floor at '+[x,z])
+  assert.ok(!data.inside(x,z)&&data.soffit(x,z,gym)>gym+15,'camera or shuttle blocked at '+[x,z])
+}
 obstacle(-7119.22,13522.3)
 
 function sellers(x,z,hour){
@@ -254,7 +287,7 @@ function geometry(level){
   const field=ray(-6959.52,13726.09,500,down,120)
   assert.ok(field&&Math.abs(field.point.y-data.surface(-6959.52,13726.09))<.03,'stadium deck')
   const roof=ray(-7125.79,13564.72,500,down,88)
-  assert.ok(roof&&roof.point.y-data.grade(-7125.79,13564.72)>24,'main gym vault')
+  assert.ok(roof&&roof.point.y-data.grade(-7125.79,13526.12)>24,'main gym vault')
   const pool=ray(-7039.79,13565.16,500,down,88)
   assert.ok(pool&&pool.point.y-data.grade(-7039.79,13565.16)>21.5,'pool vault')
   const gate=ray(-6272.36,13604.33,500,down,100)
@@ -266,6 +299,7 @@ function geometry(level){
       [-6430,13564.07],[-6435,13582.02],[-6438,13548.57],[-6451.45,13559.38],
       [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
+      [centre,13533.71],[centre,13575.95],[centre-27.84,mid],[centre+22.17,mid],
       [-7125.79,13525.43],[-7125.79,13528.19],[-6960.71,13529.05],
       [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
@@ -287,6 +321,12 @@ function geometry(level){
       assert.ok(soffit&&Math.abs(soffit.point.y-data.soffit(x,z,y))<.21,'slab above '+[x,z])
     }
     const north=new Vector3(0,0,-1)
+    assert.ok(!ray(centre,13541.16,gym+1.61,north,17.44),'clear way out of the gym')
+    assert.ok(ray(centre+2.17,13541.16,gym+1.61,north,11.71),'glass beside the entry')
+    for(const x of [centre-.79,centre,centre+2.69]){
+      assert.ok(!ray(x,mid+10.82,gym+3.87,north,20.13),'view across the net')
+      assert.ok(!ray(x,mid,gym+.1,up,13),'clear of roof structure')
+    }
     const street=data.surface(-7248.33,13489)+1.71
     assert.ok(!ray(-7248.33,13489,street,north,37),'visible market aisle')
     const south=new Vector3(0,0,1)

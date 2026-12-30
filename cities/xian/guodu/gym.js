@@ -48,7 +48,7 @@ function eave(g,s,a,b,left,right){
   }
 }
 
-function bow(g,s){
+function bow(g,s,open=false){
   const {edge,r,h,back}=s
   const y=h*.295
   for(let j=0;j<32;j++){
@@ -57,14 +57,38 @@ function bow(g,s){
     const l=bottom*.715,rise=top*.715
     g.quad(P.cobalt,[a,y,back],[b,y,back],[b,rise,back],[a,l,back],
       [j*2,0,(j+1)*2,0,(j+1)*2,(rise-y)/2.62,j*2,(l-y)/2.62])
-    g.quad(P.blue,[a,l,back],[b,rise,back],[b,top,back],[a,bottom,back],
+    g.quad(P.upperBand,[a,l,back],[b,rise,back],[b,top,back],[a,bottom,back],
       [j*2,0,(j+1)*2,0,(j+1)*2,(top-rise)/2.62,j*2,(bottom-l)/2.62])
     g.quad(P.frame,[a,bottom-.14,back+.19],[b,top-.14,back+.19],
       [b,top+.21,back+.19],[a,bottom+.21,back+.19])
     if(g.level>=0)eave(g,s,a,b,bottom,top)
   }
-  g.wall(-edge,-1,edge,y,back,P.redBrick)
-  g.wall(-edge*.91,.16,edge*.91,y*.64,back+.08,P.curtain,[0,0,25,2])
+  if(open){
+    for(const side of sides){
+      g.wall(side*1.59,-1,side*edge,y,back,P.redBrick)
+      g.wall(side*1.59,.16,side*edge*.91,y*.64,back+.08,P.curtain,[0,0,12,2])
+    }
+    g.wall(-1.59,3.46,1.59,y,back,P.redBrick)
+  }else{
+    g.wall(-edge,-1,edge,y,back,P.redBrick)
+    g.wall(-edge*.91,.16,edge*.91,y*.64,back+.08,P.curtain,[0,0,25,2])
+  }
+  if(g.level>=1){
+    const w=edge/16
+    for(let i=-15;i<=15;i++){
+      const x=i*w,t=vaultHeight(r,h,x)
+      g.box(x,y,back+.09,.069,t-y-.17,.159,P.frame)
+    }
+    if(g.level===2)for(let i=-16;i<16;i++){
+      const x=(i+.5)*w,t=vaultHeight(r,h,x)
+      g.wall(x-.022,y,x+.022,t-.16,back+.035,P.frame)
+    }
+    for(let i=1;y+i*2.62<h*.715;i++){
+      const u=y+i*2.62
+      const x=Math.min(edge,r*Math.sqrt(1-(u/(h*.715))**2))
+      g.box(0,u,back+.032,2*x,.059,.1,P.frame)
+    }
+  }
   if(g.level<0)return
   for(const side of sides){
     const x=side*edge*.785
@@ -77,14 +101,16 @@ function entrance(g,s){
   const {back}=s
   letters(g,'gym',0,5.69,42.468,4.44,1.34,P.gold)
   letters(g,'gymnasium',0,5.19,42.468,3.91,.377,P.paper)
-  g.wall(-15.94,.76,15.94,4.91,back+.25,P.slate,[0,0,21,2])
-  for(const i of [-2,-1,0,1,2]){
+  g.wall(-1.59,3.46,1.59,4.91,back+.25,P.clear,[0,0,3,1])
+  for(const i of [-2,-1,1,2]){
     const x=i*1.65
     g.box(x,.71,back+.38,.109,3.86,.216,P.frame)
   }
   g.box(0,3.46,back+.39,6.85,.144,.217,P.steel)
   for(const sign of sides){
-    g.box(sign*.154,1.72,back+.57,.05,.88,.081,P.silver)
+    g.wall(sign*1.59,.76,sign*15.94,4.91,back+.25,P.entryGlass,[0,0,9,2])
+    g.box(sign*1.91,1.72,back+.49,.05,.88,.081,P.silver)
+    g.box(sign*1.65,.71,back-.039,.12,2.79,.799,P.bronze)
     g.box(sign*8.04,4.836,41.27,3.73,.074,.18,P.light)
     g.box(sign*26.19,5.76,45.15,1.83,.08,.093,P.steel)
     g.box(sign*27,5.76,43.88,.093,.08,2.68,P.steel)
@@ -99,7 +125,8 @@ function entrance(g,s){
 
 export function gym(g,s){
   roof(g,s)
-  for(const face of [g,g.batch.facade(s,2)])bow(face,s)
+  bow(g,s,s.primary&&g.level>=0)
+  bow(g.batch.facade(s,2),s)
   for(const i of [1,3]){
     const wall=g.batch.facade(s,i)
     const y=vaultHeight(s.r,s.h,s.edge)

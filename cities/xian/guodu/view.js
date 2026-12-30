@@ -1,3 +1,5 @@
+import {arena} from './arena.js'
+import {teamBench,bleachers,kitRoom} from './terrace.js'
 import {directory,noticeCase,pot,drinksMachine} from './commons.js'
 import {oval,tennis,storage} from './track.js'
 import {arcadeGate,canopy,slab,support} from './arcade.js'
@@ -27,6 +29,7 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  arena,teamBench,bleachers,kitRoom,
   directory,noticeCase,pot,drinksMachine,
   oval,tennis,storage,arcadeGate,slab,support,campusKiosk,lounge,direction,outlet,lockers,islandSeat,
   acrylic,volleyball,wire,flood,gym,bollard,
@@ -36,9 +39,11 @@ const draw={
   drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
 }
-const rooms=new Set(['campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
+const rooms=new Set(['arena','teamBench','bleachers','kitRoom',
+  'campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
 const minLevel={
+  arena:0,teamBench:0,bleachers:0,kitRoom:0,
   directory:0,noticeCase:0,pot:0,drinksMachine:0,
   tennis:0,campusKiosk:0,lounge:0,direction:0,outlet:0,lockers:0,islandSeat:0,
   acrylic:0,volleyball:0,wire:0,flood:0,bollard:0,pad:0,dinner:0,stand:0,festoon:0,
@@ -107,7 +112,11 @@ export function drawGuodu(root,data,tile,level,uniforms){
     if(kind==='stand')emitters.push({x,y,z,r:5.62,gain:.79,k:2})
     if(kind==='parked')shade.push({...s,kind:'bed',w:1.45,d:.51})
     if(kind==='bench')shade.push({...s,kind:'bed',w:1.17,d:.48})
-    if(room)emitters.push({x,y,z,r:10.4,gain:.67,k:2})
+    if(kind==='arena'){
+      for(const dx of [-8.21,8.21])for(const dz of [-21,-7,7,21]){
+        emitters.push({x:x+dx,y,z:z+dz,r:21.3,gain:.99,k:1})
+      }
+    }else if(room)emitters.push({x,y,z,r:10.4,gain:.67,k:2})
   }
   contacts(root,data,shade)
   for(const list of groups.values()){

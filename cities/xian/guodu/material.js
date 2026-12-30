@@ -9,8 +9,11 @@ import words from './words.json' with {type:'json'}
 
 export const P={
   redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
-  cobalt:paint(0x4b9acf,.51,26,.61),
-  alloy:paint(0x697584,.13,1,.39),brickPaving:paint(0xc18165,.18,5,.16),
+  cobalt:paint(0x5dafe6,.51,26,.61),
+  maple:paint(0xc69259,.389,29,.39),padding:paint(0x255f63,.53,0,.17),
+  entryGlass:paint(0x173141,.29,26,.32),upperBand:paint(0x245d7b,.37,26,.53),
+  daylight:paint(0x80b0ca,.61,26,.21),standBlue:paint(0x3988b4,.59,0,.31),
+  alloy:paint(0x697584,.13,1,.39),brickPaving:paint(0xc18165,.18,24,.16),
   diodes:paint(0xb02920,1.19,0,.19,2),
   running:paint(0xb25a48,.139,27,.21),tennis:paint(0x416889,.146,28,.22),
   track:paint(0xac706a,.13,1,.24),playField:paint(0x879c80,.14,25,.23),
@@ -129,6 +132,12 @@ const surface=/* glsl */`
     base*=.813+.186*smoothstep(-fwidth(x),fwidth(x)+.0001,sin(x*3.14159));
     k=5.;
   }
+  if(k==24.){
+    float distance=abs(fract((sitePos.z-13524.1)/3.63+.5)-.5);
+    float fade=max(.0001,fwidth(sitePos.z)/7.26);
+    base=mix(vec3(.794,.702,.555),base,smoothstep(.153-fade,.153+fade,distance));
+    k=5.;
+  }
   if(stepStone)k=5.;
   bool slab=k==5.;
   bool gymGlass=k==26.;
@@ -143,6 +152,19 @@ const surface=/* glsl */`
     if(!(${trading}))lit*=.03;
   }else if(k==25.||k==27.||k==28.){
     ${markings}
+  }else if(k==29.){
+    vec2 board=uvw/vec2(.127,1.86);
+    board.y+=patina(floor(board.xx))*4.;
+    vec2 gap=score(board,vec2(.006,.0013));
+    float seam=max(gap.x,gap.y);
+    float close=1.-smoothstep(.19,1.12,length(fwidth(board)));
+    float grain=texture2D(aggregate,uvw*vec2(6.31,.392)).g-.5;
+    base*=.97+.66*grain+.31*coarse.r+.25*close*(patina(floor(board))-.5)-.27*seam;
+    float border=max(abs(bay.x)-11.51,abs(bay.y)-17.42);
+    float w=max(.0001,fwidth(border));
+    base=mix(base,vec3(.033,.136,.196),1.-smoothstep(.051-w,.051+w,abs(border)));
+    base*=1.-.33*smoothstep(18.,29.,abs(bay.x));
+    rough=.0012*grain;
   }else if(k>=64.){
     float coverage=texture(inscriptions,vec3(bay.x,1.-bay.y,k-64.)).r;
     float slope=fwidth(bay.y);
@@ -213,6 +235,11 @@ const surface=/* glsl */`
     if(k==20.)bulb*=.48+.52*smoothstep(.13,.86,seed);
     roomLight=mix(vec3(1.,.68,.344),vec3(.73,.86,.91),step(.77,seed))*
       sgNight*lit*bulb*ao*(1.-bar)*(.31+.65*blind+.16*transom);
+    if(gymGlass){
+      float wall=shine<.4?.198:gl_FrontFacing?.36:.116;
+      roomLight=vec3(.64,.792,.884)*sgNight*lit*wall*(.92+.18*seed)*(1.-bar);
+      base*=1.-.59*sgNight;
+    }
     if(k==16.)base=mix(base,vec3(.695,.625,.495),bar);
     lit=k==16.?.143:gymGlass?.199:.065;
   }
@@ -237,9 +264,14 @@ const reflections=/* glsl */`
     if(gymGlass){
       float skyView=smoothstep(-.06,.18,ray.y);
       mirror=mix(vec3(.06,.121,.158),sky*vec3(.5,1.02,1.52),skyView);
-      reflectance=.24+.429*fresnel;
+      reflectance=(.24+.429*fresnel)*clamp(colorant.b*1.6,.31,1.);
     }
     outgoingLight+=mirror*reflectance*(1.-sgNight*.89);
+  }else if(k==29.){
+    vec2 top=bay-ray.xz*(15.2/max(.001,ray.y));
+    float spot=length(vec2(abs(top.x)-8.21,mod(top.y+3.5,7.)-3.5));
+    float beam=(1.-smoothstep(.27,2.18,spot))*(1.-smoothstep(34.,36.,abs(top.y)));
+    outgoingLight+=vec3(1.,.92,.76)*(.034+.092*beam)*(.13+fresnel);
   }
   #include <opaque_fragment>
   #ifndef TONE_MAPPING

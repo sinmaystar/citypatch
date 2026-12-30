@@ -1,3 +1,5 @@
+import {yunfan} from './grade.js'
+import {sportsHall} from './hall.js'
 import {offset} from './campus.js'
 
 const {PI,sqrt,max,abs}=Math
@@ -8,10 +10,12 @@ export function vaultHeight(r,h,x){
 
 function arch(q,x,w,h,primary){
   const r=w/2,d=85.39,edge=r*.87,back=d/2-2.67
-  const at={x,z:13571.68,angle:PI}
+  const at={x,z:yunfan.z,angle:PI}
+  if(primary)at.y=yunfan.y-.752
   const s=q.place('gym',at,w,d,{r,h,edge,back,primary})
-  const shell=q.block(s,0,0,2*edge,d-5.34,h,-1.33)
-  shell.roofY=x=>s.y+vaultHeight(r,h,x-s.x)
+  const curve=x=>s.y+vaultHeight(r,h,x-s.x)
+  if(primary)sportsHall(q,s,curve)
+  else q.block(s,0,0,2*edge,2*back,h,-1.33).roofY=curve
   for(const sign of [-1,1]){
     for(let i=-6;i<=6;i++){
       const z=i*7
@@ -23,19 +27,19 @@ function arch(q,x,w,h,primary){
   }
   if(!primary)return
   q.plot(offset(s,0,65.14),78.66,35.29)
-  q.pad(offset(s,0,66.16),52.46,28.19,'brickPaving')
+  q.pad(offset(s,0,65.6525),52.46,29.205,'brickPaving')
   for(const sign of [-1,1]){
     for(const v of [57.12,66.54,74.71]){
       const patch=offset(s,sign*22.06,v)
       q.hedge(patch,4.12,5.24,.62)
       q.plant(patch,10.82,'plane')
     }
-    q.plant(offset(s,sign*13.83,74.75),10.47,'scholar')
+    q.plant(offset(s,sign<0?-10.73:13.83,74.75),sign<0?13.1:10.47,'scholar')
   }
-  const y=s.y+.752
+  const y=yunfan.y
   q.deck(offset(s,0,42.72),54.41,5.39,y)
   q.flight(offset(s,0,46.52),37.14,2.21,y,1,5)
-  q.pad(offset(s,0,48.66),60.91,4.78)
+  q.pad(offset(s,0,48.66),60.91,4.78,'brickPaving')
   for(const sign of [-1,1]){
     for(const u of [3.97,11.89])q.solid(s,sign*u,.61,41.27,.67,4.42,.69,'cream')
     q.solid(s,sign*21.67,.67,41.15,11.48,7.19,2.46,'redBrick')
@@ -138,7 +142,7 @@ function playground(q){
 }
 
 export function sports(q){
-  arch(q,-7125.79,108.5,24.18,true)
+  arch(q,yunfan.x,108.5,24.18,true)
   arch(q,-7039.79,63.44,21.75,false)
   playground(q)
 }

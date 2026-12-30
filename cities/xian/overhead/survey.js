@@ -101,14 +101,3 @@ export function approachRoads(data,f,pad=14){
   }
   return [...roads]
 }
-
-export function nearestRail(data,site,rails,u){
-  const [x,z]=position(site,u,0)
-  let distance=(site.d*.5+3)**2,q
-  for(const r of rails){
-    const hit=closest(r,x,z,distance)
-    if(hit){distance=hit.d2;q=hit}
-  }
-  if(!q)return
-  return {v:local(site,q.x,q.z)[1],y:data.roadY(q.f,q.x,q.z),rail:q.f}
-}

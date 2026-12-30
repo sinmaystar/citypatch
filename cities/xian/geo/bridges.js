@@ -1,5 +1,6 @@
 import {closest} from '../../../src/engine/survey/data.js'
 import {headroom} from './headroom.js'
+import {gradeTracks} from '../overhead/profile.js'
 
 const {hypot,min,max,floor,ceil}=Math
 const vertex=(x,z)=>x+1048576*z
@@ -19,7 +20,7 @@ function fair(nodes){
   // the neighbouring ways disagree about their layer.
   const queue=[]
   for(const v of nodes){
-    if(v.end||v.edges.length<2&&!v.door)v.lift=0
+    if(v.end||v.edges.length<2&&!v.door&&!v.rapid)v.lift=0
     v.y=v.land+v.lift
     if(!v.lift)queue.push(v)
   }
@@ -48,14 +49,18 @@ function fair(nodes){
 }
 
 export function bridges(data){
-  const joints=new Map(),nodes=[],decks=[]
+  const surface=new Map(),railway=new Map(),nodes=[],decks=[]
   function deck(f,ramp){
-    const foot=f.type===20,grade=foot?f.flags&16?.564:.193:.061
+    const foot=f.type===20,rapid=f.rapid!=null
+    const joints=f.type===22?railway:surface
+    const railGrade=f.rapid===0?.048:.035
+    const grade=rapid?railGrade:f.type===22?.032:foot?f.flags&16?.564:.193:.061
     const clearance=ramp?0:6.08*min(4,max(1,f.bot))
     const {pts:p}=f,points=[],starts=new Uint16Array(p.length/2)
     const add=(x,z)=>{
       const v=station(data,x,z,clearance)
-      if(ramp)v.end=true
+      if(ramp&&!rapid)v.end=true
+      if(rapid)v.rapid=true
       nodes.push(v)
       return v
     }
@@ -63,7 +68,10 @@ export function bridges(data){
     for(let i=0;i<p.length;i+=2){
       const x=p[i],z=p[i+1],id=vertex(x,z)
       let v=joints.get(id)
-      if(v){if(!ramp)v.lift=min(v.lift,clearance)}
+      if(v){
+        if(!ramp)v.lift=min(v.lift,clearance)
+        if(rapid)v.rapid=true
+      }
       else joints.set(id,v=add(x,z))
       if(foot){
         // The east spur ends at the second floor of SEG, not a street ramp.
@@ -91,23 +99,29 @@ export function bridges(data){
     if(f.flags&1&&!(f.flags&34)&&!data.overhead?.covered.has(f))deck(f,false)
   }
   for(const f of data.ways){
-    if(f.flags&3||f.type===20&&data.overhead?.covered.has(f))continue
+    if(f.rapid!=null){
+      if(!(f.flags&3))deck(f,true)
+      continue
+    }
+    const portal=f.type===22&&(f.flags&2)
+    const joints=f.type===22?railway:surface
+    if(f.flags&3&&!portal||f.type===20&&data.overhead?.covered.has(f))continue
     for(let j=0,p=f.pts;j<p.length;j+=2){
       const v=joints.get(vertex(p[j],p[j+1]))
-      if(v)v.end=true
+      if(v&&(!portal||v.rapid))v.end=true
     }
   }
   fair(nodes)
+  if(data.overhead)gradeTracks(data,decks)
   const ramps=new Set()
   headroom(data,decks,f=>{
     if(ramps.has(f))return
     ramps.add(f);deck(f,true)
-  })
-  for(const {f,points,starts,ramp} of decks){
+  },({f,points,starts,ramp})=>{
     const y=Float32Array.from(points,v=>max((v.y??v.land)-v.land,v.rise??0))
     f.profile={y,starts,ramp}
     if(f.type===20)landings(f,points,starts)
-  }
+  })
 }
 
 function landings(f,points,starts){

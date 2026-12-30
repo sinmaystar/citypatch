@@ -23,7 +23,7 @@ export function crown(q,v){
 }
 
 function station(data,q,roads){
-  railPlan(data,q)
+  railPlan(q)
   // Hold the beams above the approach road at the low end of a sloping site.
   for(const k of [-1,1])for(const s of [-1,1]){
     const [x,z]=position(q,k*q.w*.48,s*q.d*.41)

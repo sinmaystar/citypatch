@@ -1,4 +1,5 @@
 import {rectangle,local,position} from './survey.js'
+import {classifyTracks} from './routes.js'
 
 const {min,max,abs,ceil,hypot}=Math
 
@@ -133,7 +134,9 @@ function align(site,f,middle,centers){
 }
 
 export function alignTracks(data){
-  const rails=data.ways.filter(f=>f.type===22&&(f.flags&3)===1)
+  const exposed=data.ways.filter(f=>f.type===22&&!(f.flags&2))
+  classifyTracks(exposed)
+  const rails=exposed.filter(f=>f.flags&1)
   for(const q of data.overhead.sites){
     if(q.line<0)continue
     const nearby=rails.filter(f=>f.right>q.f.left-172&&f.left<q.f.right+172&&

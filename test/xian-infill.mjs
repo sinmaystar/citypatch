@@ -19,6 +19,20 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.sha256)
 assert.throws(()=>infill({buildings:[]},gunzipSync(bytes)),/Incompatible/)
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),survey)
 const {data}=layout
+
+// The low business park never cuts off the top half of the flats from
+// the east end of Shidai station. Keep both stagger and rooftop height.
+{
+  const block=name=>data.buildings.find(f=>f.name===name)
+  const park=block('企业壹号公园-J12栋')
+  const high=block('盛世长安南区-39栋')
+  const mid=block('盛世长安南区-10栋')
+  assert.ok(data.base(park)+park.h<440,'clear above the park')
+  assert.ok(high.h>87&&high.h<99&&mid.h>50&&mid.h<60,'Shengshi Chang’an skyline')
+  assert.ok(block('金宇蓝苑-8栋').h>72)
+  assert.notEqual(high.wallTone,mid.wallTone)
+}
+
 {
   const field=blockHeights({west:-200,north:20,width:2,height:2,dx:100,dz:100},[0,12,27,45])
   assert.equal(field(-150,70),0)

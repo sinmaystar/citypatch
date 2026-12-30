@@ -56,3 +56,20 @@ The 41 survey vertices around (−11034, 13503) define the 40,264 m² platform. 
 The eastbound sightline from the Gaoxin SkyShuttle platform crosses the bend above the square. OpenStreetMap way 246285613 is a public square. Its centre was covered by a generated 22.5 m block. The model opens the crossing, follows the oval and places trees on the lawn away from the guideway. The radial walks, benches and lower portions of the white cable frame are estimates. The [platform photograph by Takatsuki225](https://github.com/kirklandwaterbot/metro-memory/blob/b99b6310797eab11522fcab559e68455c85f1939/public/images/asia/china/xian-byd/opengraph-image.jpg) shows the masts and upper ties behind the train.
 
 The rounded glazed corner east of the square is Chongli Wanhui Centre. Way 1015411628 fixes the wall alignment and hotel node 9366819894 agrees with the Hanting lettering. The estimate of 54.24 m to the crown uses the view over the curve and the apparent size of the windows. Twelve repeated bays above the shops describe the facade. Neither this height nor the number of occupied floors has been surveyed. The back walls, canopy, lettering for the gym, plant deck and planting are interpretations. The model has no hotel interior.
+
+The sightline across Qiye Yihao Park reaches a pair of red apartment
+towers roughly 830 and 890 m away. A 63.5 m placeholder on J12 hid them.
+The [industrial park description][park] and the low roof at the left of
+the photograph are consistent with low office buildings. The model uses
+four or five storeys for this row. The paint and heights of the two
+Shengshi Chang’an towers and adjacent blocks are fitted to the image.
+The [area height summary][towers] lists 18, 30 and 31 storeys in this
+estate. [A listing at Jinyu Lanyuan][listing] gives 25 storeys. These
+are checks on the range for each development. Individual floor counts
+and the assignment of numbered buildings to the silhouettes remain
+estimates. No surveyed height is overridden. The routes and plots use
+the local survey. The game includes no copies of listings or photographs.
+
+[park]: https://github.com/midouzha/Article-crawler/blob/629bd85f2822d19f59f0ec52ac3bae51be75d3f9/results/经典宣传活动策划案2.txt
+[towers]: https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/audit/heights_report.md
+[listing]: https://github.com/BigLiuH/Second-hand-housing-information-query-and-prediction-system/blob/a888fb7d0a3eb04713d6716eb2652f953ddc7783/Project2/源代码及数据/西安.csv

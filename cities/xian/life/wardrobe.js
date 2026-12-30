@@ -17,7 +17,7 @@ const cotton=[0x202432,0xeeeae0,0xe5e4dc,0xedece8,0x384558,0x211f22,0x7d332e,0x1
   0xb2353a,0xf5f0e6,0x272837,0xedd9c2,0x285862,0xc4cacf,0xebe6dc,0x554536]
 const summer=[0,0,0,0,1,1,2,3,4,17,17,18]
 const checked=[0x393c34,0x283547,0x654243,0x2a4444,0x48423f]
-const sport=[0xb52b38,0x1f3b60,0x272930,0x216262,0x773f39]
+const sport=[0xb52b38,0x1f3b60,0x272930,0x216262,0x773f39,0x836778,0x989496]
 const linen=[0xeff0eb,0xd9d5d2,0xc4d3e4,0xdee5ee,0xb9c5d1,0xaaa6b3]
 const coats=[0x403d3b,0x7f8573,0x243245,0x1d1e21,0xad9880,0x596370,0x303137,0x494748]
 const denim=[0x26242a,0x273647,0x19334f,0x617c95,0x33383e,0x8a7f73,0x202024,0xccc3b3]
@@ -100,6 +100,10 @@ export function dress(actor,season=0){
   palette[51]=rand()*2-1
   palette[53]=cut.skirt&&rand()<.46?1:0
   palette[54]=rand()<.47?1:0
+  if(!season&&palette[27]===17&&palette[51]<-.317){
+    colour.set(0x922e32).toArray(palette,12)
+    colour.set(0xf1c46f).toArray(palette,40)
+  }
   if(cut.skirt&&rand()<.57){
     palette.copyWithin(36,12,15)
     palette[27]=19
@@ -136,12 +140,13 @@ function pleats({set,surface,middle,loft}){
   const n=middle?24:64
   const ring=(u,t,inset)=>{
     const a=tau*u,fold=sin(12*a+.319*t)*.013*S(t,0,.71)
-    const w=.159+.099*t+fold,d=.134+.075*t+fold
+    const waist=1-S(t,.012,.349)
+    const w=.159+.099*t+fold-.019*waist,d=.134+.075*t+fold-.018*waist
     return [(w-inset)*sin(a),.152-.739*t+.008*t*sin(5*a),(d-inset)*cos(a),.84+fold*14-.197*(1-t)**8]
   }
   surface(9,n,middle?7:14,(u,t)=>ring(u,t,0))
   surface([9,.387,0xffffff],n,4,(u,t)=>ring(u,1-.523*t,.015*t))
-  loft(9,[[.163,.135,.116],[.156,.155,.133],[.126,.162,.14],[.122,.155,.128]],0,0,0,30)
+  loft(9,[[.163,.126,.103],[.156,.145,.119],[.126,.151,.124],[.122,.138,.111]],0,0,0,30)
 }
 
 function windbreaker({set,loft,middle,surface}){
@@ -321,16 +326,16 @@ function shapeClothing(geometry,style,start,cut,season){
       const a=Math.atan2(x,z)
       const drape=(1-S(y,.048,.285))*(cut.drop??0)
       const fall=1-S(y,.239,.496)
-      const gather=fall*(.0048*sin(6*a+y*11)+.0028*cos(11*a-y*8))
+      const gather=fall*(.0026*sin(6*a+y*11)+.0017*cos(11*a-y*8))
       const waist=cut.drop?1-S(y,.066,.148):0
       const slack=(1-S(y,.33,.472))*(cut.drop?.013:.002)
-      const tuck=cut.skirt?-.023*(1-S(y,.083,.219)):0
+      const tuck=cut.skirt?-.011*(1-S(y,.083,.219)):0
       x+=(drape*.141+slack+gather+tuck+.006*waist)*sin(a)
       z+=(drape*.228+slack*.69+gather+tuck+.009*waist)*cos(a)
       if(cut.drop&&y<.058)y=.058+(.058-y)*.438
       y-=drape*(1.357+.067*cos(3*a)+.058*cos(a))
       gain-=.042*waist
-      gain+=gather*21-.112*S(abs(x),.12,.17)
+      gain+=gather*6-.125*S(abs(x),.12,.17)
     }else if((joint===8||joint===9)&&slot===3&&i<start){
       const stretch=S(-y,.026,.149),easy=cut.jacket?-.051:cut.drop?.084:0
       x*=1+stretch*easy

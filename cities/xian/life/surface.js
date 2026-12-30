@@ -195,6 +195,7 @@ const deform=`
   }
   if(swatch==1.&&(jointID.x==11.&&palette(13).x>0.||jointID.x==13.&&palette(13).x==0.))
     transformed=vec3(0.);
+  if(jointID.x==11.&&swatch!=1.&&(palette(14).w>0.||palette(12).w<.043))transformed=vec3(0.);
   if(swatch==24.&&palette(6).a!=7.&&palette(6).a!=8.)transformed=vec3(0.);
   if(swatch==3.||swatch==4.){
     vec4 fit=palette(15);
@@ -203,17 +204,26 @@ const deform=`
         float drop=1.-smoothstep(.003,.256,position.y);
         transformed.y-=drop*fit.y;
         transformed.xz*=1.+(.054*fit.x-.021)*(1.-smoothstep(.117,.442,position.y));
-        if(position.y<.08){
+        if(position.y<.152){
           // The advancing thigh only pushes the facing panel. Pulling
           // the back as well would expose the opposite trouser pocket.
           vec3 thigh=jointAt(position.x<0.?2.:3.)[1].xyz*mat3(bone);
-          float depth=.031-min(.031,transformed.y);
+          float y=transformed.y,z=transformed.z;
+          float depth=.031-min(.031,y);
           float follow=-thigh.z*depth/max(.45,thigh.y);
           float facing=smoothstep(.008,.071,abs(position.z));
-          float lift=smoothstep(.12,.72,abs(thigh.z))*facing;
+          float lift=smoothstep(.12,.72,abs(thigh.z))*facing*(1.-smoothstep(.063,.109,position.y));
           float outside=sign(position.z);
           transformed.z+=outside*max(0.,follow*outside)*facing*.861+position.z*lift*.122;
           if(position.z<0.)transformed.y+=.021*lift;
+          // Once the thigh is nearly horizontal the front gathers
+          // above the lap. The side and back still fall below the belt.
+          float rest=smoothstep(.786,.954,thigh.z);
+          float panel=smoothstep(-.047,.071,-position.z);
+          float height=.032-.129*thigh.y+.169*(y+.063)+.021*smoothstep(.013,.073,abs(position.x));
+          float gather=1.-smoothstep(.086,.152,position.y);
+          transformed.y=mix(transformed.y,max(y,height),rest*panel*gather);
+          transformed.z=mix(transformed.z,z-.041*panel*(1.-smoothstep(-.089,.15,y)),rest);
         }
       }else if(jointID.x==8.||jointID.x==9.){
         float reach=smoothstep(.047,.138,-position.y);
@@ -242,14 +252,19 @@ const deform=`
     // the slack at the hip before the advancing knee reaches the hem.
     bool coat=swatch!=9.;
     float depth=max(0.,coat?bone[3].y-transformed.y+.014:-position.y);
-    float za=a.z*min(1.,depth/max(.14,-a.y))-left[1].z*max(0.,depth+a.y);
-    float zb=b.z*min(1.,depth/max(.14,-b.y))-right[1].z*max(0.,depth+b.y);
+    // Smooth the bend where the pleats bridge the knee crease.
+    // A lined coat ends above the knee.
+    vec2 knee=vec2(a.y,b.y)+depth;
+    vec2 shins=coat?max(vec2(0.),knee):.5*(knee+sqrt(knee*knee+.011));
+    vec2 thigh=min(vec2(1.),(coat?vec2(depth):depth-shins)/max(vec2(.14),depth-knee));
+    float za=a.z*thigh.x-left[1].z*shins.x;
+    float zb=b.z*thigh.y-right[1].z*shins.y;
     float ease=coat?smoothstep(-.076,.052,-position.y):smoothstep(.01,.19,depth);
     float span=coat?.148:.134+.075*clamp((.152-position.y)/.739,0.,1.);
     float bend=coat?.028*smoothstep(.14,.29,max(abs(a.z),abs(b.z))):0.;
-    float flare=coat?.571-.182*smoothstep(.112,.323,depth):.571;
+    float flare=coat?.571-.182*smoothstep(.112,.323,depth):.552-.207*smoothstep(.04,.366,abs(za-zb));
     transformed.z+=ease*((coat?.47:.5)*(za+zb)+position.z*(flare*abs(za-zb)+bend)/span);
-    transformed.y+=ease*(.011*sin(5.*position.x+palette(9).a)+(coat?.009:.051)*palette(12).z);
+    transformed.y+=ease*(.011*sin(5.*position.x+palette(9).a)+(coat?.009:.041)*palette(12).z);
   }
 `
 
@@ -339,6 +354,8 @@ const tint=`
     }
   #endif
   ${portrait}
+  // Cloth uses the face controls for the strap, fit and direction of pull.
+  if(swatch==3.)xaFace=vec4(palette(10).a,palette(15).x,palette(12).zw);
 `
 
 const pigment=`

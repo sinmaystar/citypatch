@@ -62,6 +62,11 @@ if(xaPart.x==3.){
     float stitch=sleeve?abs(y+.184):abs(y-.519);
     float line=1.-smoothstep(.001-edge,.002+edge,stitch);
     diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.851*trim+.418*line);
+    if(!sleeve&&(xaFace.w<-.317?z<-.051:z>.051&&xaFace.z>.16)){
+      vec2 uv=vec2(x*sign(z),y-.37)/.184;
+      float gate=texture2D(xaInk,uv+.5).r;
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.919*gate);
+    }
   }else if(style==18.){
     float u=(x+.47*z+.01*h+.0019*grain)/.052;
     float blur=clamp(fwidth(u),.012,1.);
@@ -119,6 +124,14 @@ if(xaPart.x==3.){
       diffuseColor.rgb*=.497+.503*smoothstep(.001,.009+edge,abs(panel));
     }
   }else if(style==8.){
+    if(xaFace.z<-.216){
+      float stripe=abs(fract((h+.0011*grain)/.049+.5)-.5)*.049;
+      float line=1.-smoothstep(.001-edge,.0018+edge,stripe);
+      line=mix(line,.058,smoothstep(.014,.038,edge));
+      float band=1.-smoothstep(.454,.481,h);
+      if(!sleeve&&z<0.)band*=1.-smoothstep(.376,.399,h)*(1.-smoothstep(.012,.017,abs(x)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,xaDye.rgb,.766*band*line);
+    }
     if(sleeve){
       float trim=smoothstep(.181-edge,.188+edge,-y);
       float cuff=1.-smoothstep(.001-edge,.003+edge,abs(y+.201));
@@ -199,6 +212,42 @@ if(xaPart.x==3.){
     float dark=sleeve?smoothstep(.035,.047,abs(x))*(1.-smoothstep(.142,.213,h)):
       smoothstep(.117,.166,abs(x))*(1.-smoothstep(.193,.358,h));
     diffuseColor.rgb*=1.-.916*dark;
+  }
+  if(style<9.||style>=17.){
+    float seam=abs(z-.011);
+    float stripe=smoothstep(.271,.418,h)*(1.-smoothstep(.446,.536,h));
+    float shade=(1.-smoothstep(.026,.129,seam))*stripe;
+    float wrinkle=0.;
+    if(sleeve){
+      float side=xaPart.y==8.?1.:-1.;
+      float pit=smoothstep(-.013,.059,side*x);
+      diffuseColor.rgb*=1.-.429*pit*stripe;
+      float u=-y+.231*side*x+.622*z-.163;
+      wrinkle=.513*shade*sin(109.*u+1.87*xaFace.w+17.*x);
+    }else{
+      float a=abs(x);
+      float edgeFold=smoothstep(.035,.168,a);
+      float pleat=a+.012*xaFace.z+.087*(h-.281)+.009*sin(13.*h+xaFace.w)-.083;
+      float fall=1.-smoothstep(.407,.515,h);
+      float depth=smoothstep(.004,.038,abs(pleat));
+      float ridge=1.-smoothstep(.006,.031,abs(pleat-.023));
+      wrinkle+=(.597+.269*xaFace.y)*fall*(depth-1.+.714*ridge);
+      float slack=1.-smoothstep(.012,.152,abs(h-.099-.028*xaFace.w));
+      float u=h-.032*xaFace.z-.267*x*xaFace.w-.455*x*x+.021*sin(22.*x+h*15.);
+      wrinkle+=slack*(.627+.317*edgeFold)*(sin(102.*u)+.371*cos(167.*u+.654));
+      float pull=h-.387-.577*(a-.133)-xaFace.z*x*.224;
+      float stretch=smoothstep(.004,.021,abs(pull))-smoothstep(.004,.029,abs(pull-.015));
+      wrinkle+=edgeFold*stripe*(stretch-.243*sin(126.*pull+1.491*xaFace.w));
+      float strap=abs(x+.276-.755*h);
+      float under=style!=6.&&xaFace.x>0.&&z<-.059?1.-smoothstep(.009,.043,strap):0.;
+      diffuseColor.rgb*=1.-.523*shade-.412*under;
+    }
+    wrinkle*=1.-smoothstep(.007,.033,edge);
+    diffuseColor.rgb*=1.+.131*wrinkle;
+    #ifdef DISTRICT_PORTRAIT
+      surfaceKind=1.;
+      skinHeight=.0021*wrinkle;
+    #endif
   }
   if(!sleeve&&(style<5.||style>=17.)){
     float neck=abs(y-.519);

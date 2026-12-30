@@ -4,8 +4,8 @@ const starts=[12,16,19,21]
 export function pressure(hour,rain=0){
   for(const start of starts){
     const elapsed=(hour-start)*60
-    if(hour>=start&&hour<start+20/60){
-      return Math.min(1,.068+elapsed*2.57,(20-elapsed)*2)*(1-.49*rain)
+    if(hour>=start&&hour<start+10/60){
+      return Math.min(1,.068+elapsed*2.57,(10-elapsed)*2)*(1-.49*rain)
     }
   }
   return 0

@@ -31,13 +31,7 @@ All S and P entries below are from the same GZ-Metal-Cell diary. Use the linked 
 
 ## Operating hours
 
-Several published itineraries disagree and a contemporary operator notice was not available. The game uses four representative 20-minute slots from noon, 4 p.m., 7 p.m. and 9 p.m., with light beams after sunset. These are game times. The public timetable can change.
-
-- [Trip schedule](https://github.com/Juche/ju_notes/blob/a54c9e3676cbd08c41514de2e4ee49c2582632e9/docs/Me/Tour.md) lists weekday and holiday variations.
-- [Shaanxi itinerary](https://github.com/DrAugus/draugus.github.io/blob/c93d7e20acf11ffb6ae276132ed60de6737b663a/life/trip/china/shaanxi/index.md) describes 20-minute performances.
-- [Tourist guide](https://github.com/hmzabb/RoamScout/blob/a12a7b4146ed790990ff6a7ef302c84160618a5f/chang_an_ai/app/data/corpus/guides/西安景点门票与开放时间.md) gives an approximate duration of 20 minutes.
-- [Travel itinerary example](https://github.com/xiazhiyingguang/kimi/blob/6b7c4c7b668e4a2861332f14ac59935242073bf2/android/app/src/main/java/com/wanderpop/app/data/repo/WanderPopRepository.kt) refers to evening slots at 7 and 9.
-- [Xi’an Daily, 2020](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/西安日报/18518) recorded a temporary suspension.
+[Qujiang New District](https://qjxq.xa.gov.cn/zmhd/hygq/1796084009531920385.html) gives four regular starts at noon, 4, 7 and 9 pm and a final cutoff at 9:10 pm. [Xi’an Bendibao](https://xa.bendibao.com/tour/2024415/127384.shtm) lists a ten-minute run for each. The game follows that ordinary day, with the light beams visible after sunset. Its clock has no weekdays, so it cannot skip the first two slots during Tuesday maintenance. Closures, special events and changes in the public timetable are outside this simulation.
 
 ## Survey checks for the commercial blocks
 

@@ -19,6 +19,8 @@ for(const h of [12,16,19,21]){
   assert.equal(pressure(h-1/60),0)
   assert.ok(pressure(h)>0)
   assert.ok(pressure(h+.1)>pressure(h+.1,1))
+  assert.ok(pressure(h+9.9/60)>0)
+  assert.equal(pressure(h+10/60),0)
   assert.equal(pressure(h+20/60),0)
 }
 assert.equal(pressure(19.75),0)
@@ -38,6 +40,8 @@ function walk(x,z,u,v){
 }
 
 function circuit(){
+  const stop=plan.stops.find(s=>s.id==='dayan-square')
+  walk(stop.x,stop.z,north,4133.82)
   walk(north,4093,north,4133.82)
   walk(1483.5,4130,1541.375,4130)
   for(const x of [1483.5,1541.375])walk(x,4130,x,4391.25)

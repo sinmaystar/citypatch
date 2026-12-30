@@ -16,7 +16,7 @@ import {drum,flagCourt,stairBorder} from './rotunda.js'
 import {cafe} from './atrium.js'
 import {Group,DoubleSide,MeshLambertMaterial} from 'three'
 import {streetLight,kerbPost,westGate,campusWall} from './west.js'
-import {parked,windshield} from './parking.js'
+import {parked,windshield,bays,stopper,parkingSign} from './parking.js'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
 import {contacts} from '../cultural/shade.js'
@@ -34,7 +34,7 @@ const draw={
   oval,tennis,storage,arcadeGate,slab,support,campusKiosk,lounge,direction,outlet,lockers,islandSeat,
   acrylic,volleyball,wire,flood,gym,bollard,
   marketGround,marketGate,festoon,dinner,stand,
-  streetLight,kerbPost,westGate,campusWall,parked,
+  streetLight,kerbPost,westGate,campusWall,parked,bays,stopper,parkingSign,
   pavilion,tablet,booth,gateFence,steelLamp,fountainCourt,
   drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
@@ -47,6 +47,7 @@ const minLevel={
   directory:0,noticeCase:0,pot:0,drinksMachine:0,
   tennis:0,campusKiosk:0,lounge:0,direction:0,outlet:0,lockers:0,islandSeat:0,
   acrylic:0,volleyball:0,wire:0,flood:0,bollard:0,pad:0,dinner:0,stand:0,festoon:0,
+  bays:0,stopper:1,parkingSign:0,
   marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,
   fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0
 }

@@ -123,6 +123,16 @@ function entrance(g,s){
   }
 }
 
+function poolDoors(g,s){
+  const v=s.back
+  g.wall(-5.01,.015,5.01,3.66,v+.106,P.entryGlass,[0,0,6,2])
+  g.box(0,3.654,v+.146,10.22,.173,.18,P.steel)
+  g.box(0,4.572,v+.15,6.21,1.293,.16,P.cream)
+  letters(g,'swimming',0,4.704,v+.262,3.16,1.04,P.indigo)
+  for(let i=-3;i<=3;i++)g.box(i*1.67,.012,v+.167,.09,3.65,.116,P.frame)
+  for(const sign of sides)g.box(sign*.133,1.16,v+.291,.043,.84,.072,P.silver)
+}
+
 export function gym(g,s){
   roof(g,s)
   bow(g,s,s.primary&&g.level>=0)
@@ -136,6 +146,7 @@ export function gym(g,s){
     if(g.level<1)continue
     for(let j=-5;j<=5;j++)wall.box(j*7.11,-.42,s.edge+.17,.42,5.81,.51,P.buff)
   }
+  if(!s.primary&&g.level>=0)poolDoors(g,s)
   if(s.primary&&g.level>=0){
     entrance(g,s)
     for(const sign of sides){

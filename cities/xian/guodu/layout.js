@@ -1,3 +1,4 @@
+import {parking} from './access.js'
 import {shiguang} from './street.js'
 import {sports} from './sports.js'
 import {nightMarket} from './market.js'
@@ -35,6 +36,7 @@ export function installGuodu(data){
   hanlin(q)
   nightMarket(q)
   sports(q)
+  parking(q)
   shiguang(q)
   return data.guodu=q
 }

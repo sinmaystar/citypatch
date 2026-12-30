@@ -17,6 +17,7 @@ export const P={
   diodes:paint(0xb02920,1.19,0,.19,2),
   running:paint(0xb25a48,.139,27,.21),tennis:paint(0x416889,.146,28,.22),
   track:paint(0xac706a,.13,1,.24),playField:paint(0x879c80,.14,25,.23),
+  bay:paint(0x776d62,.15,30,.18),
   asphalt:paint(0x776d62,.15,1,.18),sugar:paint(0xe3ac70,.47),crisp:paint(0xb35127,.44),
   shutter:paint(0x979690,.114,22,.29),bulb:paint(0xffde9d,4.22,23,.23,1),
   lantern:paint(0xff3821,1.87,23,.11,1),scarlet:paint(0xe92c1b,1.39,23,.11,1),
@@ -131,6 +132,11 @@ const surface=/* glsl */`
     float x=(uvw.x+.039*uvw.y)/2.31;
     base*=.813+.186*smoothstep(-fwidth(x),fwidth(x)+.0001,sin(x*3.14159));
     k=5.;
+  }
+  if(k==30.){
+    vec2 border=score(bay,vec2(.0185,.0094));
+    base=mix(base,vec3(.81,.78,.68),max(border.x,border.y));
+    k=1.;
   }
   if(k==24.){
     float distance=abs(fract((sitePos.z-13524.1)/3.63+.5)-.5);

@@ -149,7 +149,11 @@ function pleats({set,surface,middle,loft}){
   const ring=(u,t,inset)=>{
     const a=tau*u,fold=sin(12*a+.319*t)*.013*S(t,0,.71)
     const waist=1-S(t,.012,.349)
-    const w=.159+.099*t+fold-.019*waist,d=.134+.075*t+fold-.018*waist
+    // Carry enough fabric over the lifted kneecap, including the
+    // troughs between pleats. Leave the side panel clear of the bag.
+    const knee=S(t,.21,.642)*(1-.426*S(t,.796,1))
+    const w=.159+.099*t+fold-.019*waist+.014*knee
+    const d=.134+.075*t+fold-.018*waist+.035*knee
     return [(w-inset)*sin(a),.152-.739*t+.008*t*sin(5*a),(d-inset)*cos(a),.84+fold*14-.197*(1-t)**8]
   }
   surface(9,n,middle?7:14,(u,t)=>ring(u,t,0))

@@ -350,13 +350,18 @@ function bagHandle(mesh){
 }
 
 function profiles(){
-  const scans=new Map()
+  const scans=new Map(),season=batch.sizeOf(visitors[0]).season
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
     const style=Number(mesh.name.split(' / ')[1])
-    if([1,6,11,16,22].includes(style))checkCuff(mesh,style,batch.sizeOf(visitors[0]).season)
+    if([1,6,11,16,22].includes(style))checkCuff(mesh,style,season)
     if(style===1||style===4)phoneGrip(mesh,style)
     if(style===3||style===11||style===12)bagHandle(mesh)
+    if(style===11&&!season){
+      // The old fold reached 149 mm from the hip centre. A raised knee
+      // at the Kaiyuan kerb came 14 mm farther out. Add 7 mm of ease.
+      for(const x of [-.115,.115])assert.ok(front(mesh,0,x,-.295,9)>.17,'Knee exposed through skirt')
+    }
     if(style===12){
       const lens=front(mesh,0,0,.233),body=front(mesh,0,.05,.233)
       assert.ok(body>.15&&lens>body+.031,'Camera lens is open or buried in the housing')

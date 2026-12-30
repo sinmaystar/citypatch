@@ -43,7 +43,10 @@ export function shops(area,x1,z1,x2,z2,names){
 export function plant(area,roof,x,z,w,d){
   const site=area.add('plant',x,z,{w,d,y:roof.y,base:roof.h,h:roof.h+3.16})
   area.block(site,0,0,w,d,site.h,site.base)
-  for(const side of [-1,1])area.block(site,side*(w/2+1.24),0,1.65,d*.78,site.base+1.32,site.base)
+  for(const side of [-1,1]){
+    area.block(site,side*(w/2+1.24),0,1.65,d*.78,site.base+1.32,site.base)
+    for(const v of [-d*.34,d*.34])area.block(site,side*w*.353,v,.26,.26,site.h+1.19,site.h)
+  }
 }
 
 export function placard(area,name,x,z,angle,y,w,h,colour='slate',ink){

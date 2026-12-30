@@ -3,6 +3,11 @@ import {P} from './finish.js'
 
 function coping(g,a,h,p=P.granite){
   g.wall(-a,h-.72,a,h,.043,p)
+  if(a>1.13){
+    if(g.level===2)g.box(0,h-.027,-.132,2*a-.12,.101,.423,P.silver)
+    else g.floor(-a+.06,-.344,a-.06,.079,h+.074,P.silver)
+    g.floor(-a+.31,-.912,a-.31,-.344,h+.033,P.roof,undefined,[.44,.44,.96,.96])
+  }
   if(g.level===2){
     g.box(0,h-.116,.052,a*2+.07,.116,.168,P.zinc)
     g.box(0,h-.796,.047,a*2,.096,.146,P.dark)
@@ -164,22 +169,30 @@ export function podium(batch,s){
 export function plant(batch,s){
   const g=batch.facade(s),{base,h,w,d}=s
   g.box(0,base-.09,0,w,h-base,.1+d,P.tile)
-  g.box(0,h-.122,0,w+.21,.143,d+.21,P.cream)
+  g.box(0,h-.122,0,w+.21,.143,d+.21,P.zinc)
   if(g.level<0)return
+  const n=Math.max(2,Math.floor(d*.79/1.41))
+  g.floor(-w*.467,-d*.453,w*.467,d*.453,h+.078,w>d?P.granite:P.slate)
+  g.box(-w*.292,h+.058,-d*.201,1.083,.102,1.264,P.iron)
   for(const side of [-1,1]){
     const x=side*(w/2+1.24)
     g.box(x,base,0,1.67,1.29,d*.79,P.white)
     g.wall(-w*.38,base+.71,w*.38,h-.49,side*(d/2+.081),P.louvre)
-    if(g.level<2)continue
-    for(const z of [-d*.23,0,d*.23]){
-      g.rod([x,base+1.277,z],[x,base+1.352,z],.546,P.dark,10)
-      g.rod([x,base+1.35,z],[x,base+1.393,z],.123,P.silver,6)
+    for(let j=0;j<n;j++){
+      const z=d*.79*((j+.5)/n-.5)
+      g.floor(x-.595,z-.595,x+.595,z+.595,base+1.39,P.grille)
+      if(g.level<2)continue
+      g.rod([x,base+1.277,z],[x,base+1.385,z],.546,P.iron,10,.546,false)
+      g.rod([x,base+1.383,z],[x,base+1.43,z],.123,P.silver,6)
       g.rod([x,base+.41,z],[side*w*.479,base+.41,z],.11,P.zinc,6)
     }
     for(const z of [-d*.34,d*.34]){
       const u=side*w*.353
-      g.rod([u,h,z],[u,h+1.07,z],.122,P.zinc,6)
-      g.rod([u,h+1.051,z],[u,h+1.19,z],.215,P.silver,8)
+      if(g.level<2)g.box(u,h,z,.244,1.19,.244,P.zinc)
+      else{
+        g.rod([u,h,z],[u,h+1.07,z],.122,P.zinc,6)
+        g.rod([u,h+1.051,z],[u,h+1.19,z],.215,P.silver,8)
+      }
     }
   }
 }

@@ -11,7 +11,7 @@ export const P={
   tactile:paint(0xc6a155,.203,13,.13),studs:paint(0xcca95c,.203,14,.17),
   picket:paint(0xd2d8d3,.182,15,.32),marking:paint(0xe1e0d6,.14,16,.26),
   leaf:paint(0x466035,.18),sunflower:paint(0xf4be34,.25),vermilion:paint(0xbe3421,.21),
-  road:paint(0x0b4f9d,.236,0,.176),
+  road:paint(0x0b4f9d,.236,0,.176),grille:paint(0xa4acac,.097,18,.36),
   court:paint(0xb6a996,.19,12,.31),
   paving:paint(0xb5b1ad,.14,3,.23),band:paint(0x878583,.14,3,.28),
   tile:paint(0xaba095,.13,4,.16),roof:paint(0x888580,.12,4,.18),
@@ -102,6 +102,14 @@ const surfaces=/* glsl */`
   if(type==11.){
     float alpha=texture2D(nsLetters,panel).a;
     if(alpha<.41)discard;
+  }else if(type==18.){
+    vec2 q=panel-.5;
+    float r=length(q);
+    float fade=1.-smoothstep(.014,.088,length(fwidth(panel)));
+    if(r>.478)discard;
+    float grill=smoothstep(.59,.78,cos(r*132.))+.74*step(.98,cos(8.*atan(q.x,q.y+.0001)));
+    float spoke=mix(.22,.094+.258*grill,fade);
+    dye*=mix(spoke,.82,step(.43,r)+step(r,.106));
   }else if(type==17.){
     float alpha=texture2D(nsLetters,panel).a;
     dye=mix(dye,vec3(.95,.966,.93),smoothstep(.021,.77,alpha));

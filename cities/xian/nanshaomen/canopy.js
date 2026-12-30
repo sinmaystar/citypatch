@@ -63,8 +63,8 @@ export function portal(batch,s){
     g.box(x*.47,6.48,3.27,.115,.086,b-.587,P.strip)
   }
   g.box(0,6.88,b+.182,a*1.62,2.13,.361,P.slate)
-  label(g,s.entry==='mall'?'mall':'food',0,7.171,b+.387,a*1.54,1.884)
-  label(g,'mallEn',0,6.922,b+.387,9.12,.39,P.emerald)
+  label(g,s.entry==='mall'?'mall':'food',0,7.216,b+.387,a*1.54,1.665)
+  label(g,'mallEn',0,6.924,b+.387,9.12,.362,P.emerald)
   if(g.level>0){
     for(const side of [-1,1])for(let j=0;j<9;j++){
       const x=side*(j+.5)*.962

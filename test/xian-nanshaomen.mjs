@@ -124,6 +124,9 @@ for(const [x,z,covered] of [[-150.5,1820,true],[-180.3,1858,true],[-126,1837,tru
   [-107,1888,true],[-101,1837,false],[-149,1934,false]]){
   assert.equal(city.enclosed({x,z,y:data.surface(x,z)}),covered,'shelter '+[x,z])
 }
+const towerRoof=data.ground(-128,1812)
+assert.ok(data.push({x:-125.25,z:1813.53},towerRoof,.34,1.83,.19),'roof vent')
+assert.ok(!data.push({x:-128,z:1812},towerRoof,.34,1.83,.19),'service roof')
 const staff=[]
 const eye={x:-129,z:1836,y:data.surface(-129,1836)}
 data.districts.vendors(staff,eye,3)
@@ -157,10 +160,18 @@ for(const level of [-2,-1,0,1,2]){
       const hit=first(a,data.surface(a,b)+1.62,b,dx,0,dz)
       assert.ok(!hit||hit.distance>d,'line of sight '+[level,a,b,hit?.distance])
     }
+    if(level>=0){
+      const hood=first(-125.25,600,1813.53,0,-1,0)
+      assert.ok(hood&&Math.abs(hood.point.y-data.ground(-125.25,1813.53))<.04,'vent cap')
+      ray.set(new Vector3(-118.3,500,2068.31),new Vector3(0,-1,0))
+      const hits=ray.intersectObjects(meshes,false)
+      assert.ok(hits.length>=2&&hits[1].distance-hits[0].distance>.018,'station roof surfaces')
+    }
     for(const [a,b,h] of [[-128,1812,80],[-131,1862,50],[-117,1912,65],[-161,1915,64],
       [-196,1917,70],[-161,1879,12],[-122,1836,18],[-112,1888,26],[-196,1864,15],
       [-148.5,1818,10],[-106.5,1837,8],[-131,1638,25],[-25,1642,31],[-12,1970,64],
-      [-33,1936,70],[-18,1992,18],[8,2053,35],[-20,2161,15],[43,1840,24],[-46.6,2166,3]]){
+      [-33,1936,70],[-18,1992,18],[8,2053,35],[-20,2161,15],[43,1840,24],[-46.6,2166,3],
+      [-108,1947,3.7],[-118.3,2068.31,3.8],[-110.48,2073,4]]){
       const hit=first(a,600,b,0,-1,0)
       const roof=data.ground(a,b)
       assert.ok(roof>data.surface(a,b)+h&&hit&&Math.abs(hit.point.y-roof)<.24,

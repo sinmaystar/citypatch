@@ -110,8 +110,12 @@ export function rotunda(batch,s){
 export function stationRoom(batch,s){
   const {w,d,h}=s
   const g=batch.facade(s)
-  g.box(0,-.49,0,w,h+.491,d,P.granite)
-  g.box(0,h-.22,0,w+.377,.221,d+.376,P.dark)
+  g.box(0,-.49,0,w,h+.308,d,P.granite)
+  g.box(0,h-.247,0,w+.377,.247,d+.376,P.dark)
+  if(g.level>=0){
+    g.floor(.17-w/2,.17-d/2,w/2-.17,d/2-.17,h+.044,P.roof)
+    g.box(.253*w,h+.022,-.29*d,1.2,.123,1.45,P.slate)
+  }
   for(let i=0;i<4;i++){
     const f=batch.facade(s,i),a=f.frame.w/2,z=f.frame.d/2
     f.wall(-a,-.43,a,.542,z+.021,P.slate)
@@ -147,7 +151,7 @@ export function shelter(batch,s){
   }
   for(const dir of [-1,1]){
     g.box(0,3.22,dir*b,s.w,.349,.083,P.iron)
-    if(g.level>0)g.box(0,3.181,dir*b,s.w,.059,.093,P.light)
+    if(g.level>0)g.box(0,3.133,dir*b,s.w,.059,.093,P.light)
   }
   if(s.occupied){
     g.box(0,2.491,b-.322,2.754,.714,.12,P.navy)

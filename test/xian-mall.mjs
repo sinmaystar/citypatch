@@ -163,6 +163,17 @@ for(const y of [lobby,(lobby+443.09)/2,443.09]){
 close(heightAt(root,53,442,3993),408.5)
 close(heightAt(far.root,-16,520,4005),485.34)
 
+// A walkable doorway should not have cladding, a screen or a sign
+// covering the opening. Check the separate footbridge entrance too.
+for(const door of site.doors){
+ const [x,z]=at(door,0,door.depth)
+ const facing=new Vector3(Math.sin(door.angle),0,-Math.cos(door.angle))
+ for(const y of door.link?[lobby,bridge]:[lobby]){
+  const line=new Raycaster(new Vector3(x,y+1.56,z),facing,0,door.depth+.3)
+  assert.equal(line.intersectObjects(root.children).length,0,'blocked entrance at '+[x,y,z])
+ }
+}
+
 // From the railing the water catches the light without closing the view
 // to the far side. At the bottom the waterline must sit below the lip.
 const acrossWater=new Raycaster(new Vector3(50,lobby+1.56,3996.7),new Vector3(0,0,-1),0,23)

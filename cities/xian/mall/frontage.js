@@ -7,6 +7,7 @@ import words from './inscriptions.json' with {type:'json'}
 const {abs,min,max,floor,round,ceil,PI,cos,sin}=Math
 const red=0xfa2720
 const front=(batch,f,y)=>frame(batch,f.x,y,f.z,f.angle)
+const onArc=f=>f.x< -13.625&&f.z>4017&&f.x>=-31.625
 
 function portico(m,g,f,upper){
  const w=f.span,l=w/2,corner=f.link,h=upper?3.54:f.h
@@ -84,21 +85,79 @@ function lightbox(m,x,y,w,h,index){
  }
 }
 
+// The long elevation beside Xiaozhai East Road has dark rainscreen
+// panels between the entrances and a recessed grille at the top.
+function southWall(m,f,top){
+ const w=f.span,l=w/2
+ const stop=33.31
+ const n=max(1,round(w/1.65)),step=w/n
+ const height=(stop-5.49)/10
+ if(!f.entry){
+  for(let i=0;i<n;i++){
+   const u=i*step-l
+   for(let j=0;j<10;j++){
+    const v=5.49+j*height
+    const mark=abs(round(61*f.x+31*i+73*j+18*sin(3*i+j)))%53
+    const ochre=mark<3
+    if(!ochre&&m.level<2)continue
+    const tint=ochre?M.ochre:M.panel
+    const shade=.63+mark*.006
+    m.wall(u+.021,v+.026,u+step-.021,v+height-.026,.094,tint,undefined,
+     [shade,shade,shade+.045,shade+.045])
+   }
+  }
+ }
+ if(w>18){
+  const count=w>32?2:1
+  for(let j=0;j<count;j++){
+   const u=w*((j+.5)/count-.5)
+   lightbox(m,u,8.51,count===2?9.5:8.69,13.74,abs(round(f.x+2*j))%7)
+  }
+ }
+ m.wall(-l,stop,l,36.21,.104,M.vent)
+ m.wall(-l,stop,l,stop+.24,.144,M.charcoal)
+ m.wall(-l,36.21,l,top+.93,.158,M.panel)
+ if(m.level<0)return
+ m.box(0,4.64,.417,w,.638,1.09,M.charcoal)
+ m.box(0,5.22,.65,w,.105,.746,M.bay)
+ m.box(0,stop+.031,.237,w,.145,.39,M.panel)
+ m.box(0,36.08,.237,w,.163,.386,M.alloy)
+ const bays=ceil(w/5.43)
+ for(let j=0;j<bays;j++){
+  const u=w*j/bays-l
+  m.box(u,stop,.203,.313,2.93,.263,M.panel)
+  m.wall(u+.311,33.67,u+w/bays-.291,33.748,.207,M.amber)
+  if(m.level<1)continue
+  m.box(u,top+1.26,-.123,.083,.975,.083,M.charcoal)
+  if(j%2===1){
+   m.box(u,top+2.02,-.13,.113,.719,.119,M.charcoal)
+   m.box(u,top+2.55,-.156,.565,.28,.237,M.charcoal)
+   m.wall(u-.252,top+2.59,u+.252,top+2.79,-.024,M.alloy)
+  }
+ }
+ if(m.level>=1)for(const a of [1.59,2.13]){
+  m.box(0,top+a,-.123,w,.068,.068,M.charcoal)
+ }
+}
+
 function facade(batch,glazing,f,site){
  const m=front(batch,f,ground),g=front(glazing,f,ground)
  const l=f.span/2,top=site.roof-ground
- const corner=f.x< -12&&f.z>4016||f.x>158
+ const curve=onArc(f)
+ const south=f.z>4033&&f.x>=-13.625&&f.x<=158
+ const corner=curve||f.x>158
  const blue=corner||f.x< -25&&f.z>3940||f.entry
- const commercial=f.z>4033||f.x< -30
+ const commercial=f.x< -30
  if(f.entry){
   portico(m,g,f,false)
   if(f.link)portico(front(batch,f,site.floors[3].y),front(glazing,f,site.floors[3].y),f,true)
  }else aisle(f,m,g)
  const n=max(1,round(f.span/1.67)),rise=site.floors[3].y-ground
  const start=f.entry?f.h:4.48
- const tone=blue?M.bay:commercial?M.pearl:M.stone
+ const tone=curve?M.curve:blue?M.bay:south?(m.level<2?M.panel:M.charcoal):commercial?M.pearl:M.stone
  function skin(a,b){
-  m.wall(-l,a,l,b,0,tone,[0,0,n,(b-a)/3.6],[.716,.716,1,1])
+  const pane=curve?2.4:3.6
+  m.wall(-l,a,l,b,0,tone,[0,a/pane,n,b/pane],[.716,.716,1,1])
  }
  if(f.link){
   skin(start,rise)
@@ -107,6 +166,18 @@ function facade(batch,glazing,f,site){
  m.wall(-l,top+.93,l,top+1.26,.13,M.charcoal)
  m.wall(-l,top+.844,l,top+.933,.135,M.amber)
  if(m.level< -1)return
+ if(south){
+  southWall(m,f,top)
+  return
+ }
+ if(curve){
+  if(!f.link)m.wall(-l,rise+2.76,l,rise+3.81,.17,M.bay)
+  if(m.level>=0){
+   m.box(0,top+1.23,0,f.span+.08,.1,.55,M.alloy)
+   if(!f.link)m.box(0,4.51,.22,f.span,.253,.748,M.charcoal)
+  }
+  return
+ }
  const band=(y,h,v,c)=>m.wall(-l,y,l,y+h,v,c)
  if(!f.link){
   band(4.72,.55,.106,M.charcoal)
@@ -149,11 +220,6 @@ function facade(batch,glazing,f,site){
   m.box(0,4.49,.37,f.span,.237,.96,M.charcoal)
   m.floor(-l,.23,l,.81,4.475,M.white)
  }
- if(f.z>4033&&f.span>11){
-  m.box(0,29.62,.29,f.span,.18,.52,M.alloy)
-  m.wall(-l,30.02,l,34.33,.21,M.pale)
-  for(let k=0;k<6;k++)band(30.13+k*.697,.068,.26,M.pearl)
- }
  if(blue||commercial){
   const count=blue?n:max(1,round(f.span/5.2))
   for(let j=0;j<count;j++){
@@ -176,16 +242,26 @@ function heading(batch,x,z,a,w){
 }
 
 function arcTitle(batch,walls){
- const arc=walls.filter(f=>f.x< -13.625&&f.z>4017&&f.x>=-31.625)
+ const arc=walls.filter(onArc)
  const length=arc.reduce((s,f)=>s+f.span,0)
  let u=0
  for(const f of arc){
   const m=front(batch,f,ground)
   const l=f.span/2,v=u+f.span/length
-  m.wall(-l-.12,25,l+.12,31,.42,M.charcoal)
-  m.wall(-l-.074,25.48,l+.074,30.4,.45,letters(words.mark,red,2.04),[u,0,v,1])
-  for(const y of [24.91,31])m.wall(-l-.12,y,l+.12,y+.078,.49,M.white)
-  m.wall(-l-.1,10.87,l+.1,24.64,.356,poster(0,1.22),[u,0,v,1])
+  m.wall(-l-.074,36.83,l+.074,40.29,.45,letters(words.mark,red,1.78),[u,0,v,1])
+  m.wall(-l-.11,22.32,l+.11,36.18,.426,poster(14,1.04),[u,0,v,1])
+  for(const y of [22.03,36.18])m.wall(-l-.134,y,l+.134,y+.287,.459,M.alloy)
+  if(m.level>=0){
+   if(u===0)m.box(-l,22.07,.24,.266,14.365,.54,M.alloy)
+   if(f===arc.at(-1))m.box(l,22.07,.24,.266,14.365,.54,M.alloy)
+   if(f.link)lightbox(m,0,11.94,3.124,6.149,2)
+   for(const s of [-1,1]){
+    const x=s*l*.58
+    m.box(x,36.18,.52,.043,.573,.058,M.charcoal)
+    m.box(x,36.55,.607,.358,.15,.268,M.charcoal)
+    m.wall(x-.135,36.58,x+.135,36.67,.744,M.cove)
+   }
+  }
   u=v
  }
 }

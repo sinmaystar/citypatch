@@ -5,7 +5,7 @@ import words from './inscriptions.json' with {type:'json'}
 const {PI,cos,sin}=Math
 const keys=Object.entries(words).filter(([,s])=>typeof s==='string').map(([,s])=>s)
 const labels=[...new Set([...keys,...words.floor,...words.departments,...words.stores.flat()])]
-export const signStart=40
+export const signStart=41
 export const posterStart=24
 
 export function letters(s,rgb,bright){
@@ -75,7 +75,7 @@ export function signs(){
 // Original lightbox artwork. Each design gets independent mip levels to
 // keep its outline clean at the shallow angles on Xiaozhai East Road.
 export function prints(){
- const w=384,h=512,n=14,g=canvas(w,h)
+ const w=384,h=512,n=15,g=canvas(w,h)
  const bytes=new Uint8Array(w*h*n*4)
  function store(i){
   bytes.set(g.getImageData(0,0,w,h).data,i*w*h*4)
@@ -344,5 +344,45 @@ export function prints(){
  type(g,words.hills,89,101,108,49,'#554132',1)
  rect(69,151,46,12,'#b83928')
  store(13)
+
+ // The arc over the bridge is the only landscape lightbox.
+ g.save()
+ g.scale(.5,1)
+ rect(0,0,768,h,fade(0,0,768,h,'#061620','#38505e','#254250','#081a26'))
+ function coat(x,y,right){
+  g.save()
+  g.translate(x,y)
+  if(right)g.scale(-1,1)
+  const wool=fade(-97,0,88,0,'#060d16','#1b2533','#121e29','#030a11')
+  const satin=fade(-64,0,53,0,'#0c1720','#325261','#243747','#0b1823')
+  poly('#141720',-74,36,-27,16,27,16,76,37,96,213,70,242,55,128,106,473,-125,473,-57,139,-71,241,-101,216)
+  poly(wool,-67,38,-27,15,25,16,69,39,41,162,119,474,-124,474,-48,169)
+  poly(satin,-71,39,-43,66,-75,245,-103,220)
+  poly(wool,69,39,44,66,73,234,102,207)
+  poly('#08121a',-27,17,-22,-5,22,-5,28,17,9,104)
+  poly(satin,-41,23,-23,5,15,144,-51,54,-29,54)
+  poly(satin,44,23,22,5,-4,161,53,55,28,56)
+  for(let j=0;j<9;j++){
+   const t=j/8-.5
+   poly(j%2?satin:wool,t*106,151,t*207-13,473,t*207+13,473)
+  }
+  rect(-52,155,101,19,wool)
+  rect(-13,154,25,21,'#a3885e')
+  rect(-10,157,19,15,'#0c2029')
+  for(let j=0;j<3;j++)oval(8,190+28*j,3.2,4,'#827755')
+  if(right){
+   const silk=fade(-37,0,34,0,'#293645','#9fa5a2','#424e59','#7c827e')
+   poly(silk,-32,14,-19,-16,23,3,37,21,21,47,-25,33)
+   poly(silk,28,22,14,50,34,224,68,276,43,170)
+  }
+  g.restore()
+ }
+ coat(162,57,false)
+ coat(607,82,true)
+ type(g,words.coats,384,217,158,40,'#e0bc82',1)
+ type(g,words.art.coats,384,267,184,13,'#d6c69f',2)
+ type(g,words.campaignSub,384,462,146,14,'#bec7be')
+ g.restore()
+ store(14)
  return texture(bytes,w,h,n)
 }

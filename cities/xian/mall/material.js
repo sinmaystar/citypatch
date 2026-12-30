@@ -11,7 +11,8 @@ export const light=(color,power=2)=>paint(color,power,0,0,2)
 export const M={
  stone:paint(0xb5aa98,.13,2),pearl:paint(0xe3e0da,.24,2),smoke:paint(0x585861,.12,2),
  pale:paint(0x9b958a,.12),wall:paint(0xc1b8a9,.18,2),jamb:paint(0x383538,.1),
- office:paint(0x123347,.1,1,.62),bay:paint(0x254b61,.1,1,.39),
+ office:paint(0x154265,.1,1,.62),bay:paint(0x254b61,.1,1,.39),curve:paint(0x184773,.14,1,.66),
+ panel:paint(0x606a6f,.137),ochre:paint(0xca8e4d,.33),
  display:paint(0x223443,.12,1,.28),top:paint(0xafa69b,0,3),street:paint(0xada8a0,.18,3),
  alloy:paint(0xb0b6b5,.22,0,.61),charcoal:paint(0x252f39,.09,0,.38),
  amber:light(0xffac57,2.48),white:light(0xfff1d9,3.55),cove:light(0xffdbad,1.88),
@@ -20,7 +21,7 @@ export const M={
  ceiling:room(0xe0d8cd,0,5),column:room(0xc9c0b9,.23,8),
  board:room(0x302529,.1),ivory:room(0xf6f1e7,.15),base:room(0x736963),
  lacquer:room(0x811e16,.36),teak:room(0x805135,.16,8),edge:room(0x353334,.41),
- mirror:room(0x584c47,.14,38),steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
+ mirror:room(0x584c47,.14,40),steel:room(0x686963,.82,9),brass:room(0xc89855,.88,9),champagne:room(0xddd8c8,.95,9),
  dark:room(0x1e1c1d,.15),frost:room(0x739b9f,.32),pool:room(0x245355,.33,10),
  glass:room(0x8dbec4,.55,11),water:room(0xbeeaff,.43,12),mist:room(0xd6f7ff,.24,13),
  tread:room(0x464340,.36,14),vent:paint(0x33353a,.06,15,.36),
@@ -105,7 +106,7 @@ const shade=`
    diffuseColor.a=.29;
    extra=vec3(.18,.23,.26)*(.51+horizon);
   }
- }else if(k==38){
+ }else if(k==40){
   vec3 ray=reflect(look,n);
   vec3 image=galleryImage(p,ray);
   float fold=seam(p.xz*vec2(.61,.78),.0027);
@@ -126,17 +127,18 @@ const shade=`
   float scan=1.-smoothstep(.2,.75,fwidth(uv.y)*340.);
   power=1.+.066*scan*sin(2136.*uv.y+sgTime*3.);
  }else if(k==1){
-  float rnd=cell(floor(uv)+.01);
+  float rnd=cell(floor(uv)+floor(p.xz*.014));
   vec2 pane=fract(uv);
-  float mullion=seam(uv,.019);
+  float mullion=seam(uv,.014);
   float sash=band(pane.y-.248,.021)*(1.-smoothstep(.057,.2,fwidth(uv.y)));
-  float glass=(1.-.89*mullion)*(1.-.71*sash);
-  vec3 ray=look+vec3(.021*rnd,.014*rnd,0.);
+  float glass=(1.-.84*mullion)*(1.-(metal>.57?.12:.69)*sash);
+  vec2 bow=(pane-.5)*(.009+.016*rnd);
+  vec3 ray=look+vec3(.017*rnd+bow.x*n.z,.015*rnd+bow.y,-bow.x*n.x);
   extra=reflection(normalize(ray),n)*vec3(.48,.72,.91)*(.29+.49*horizon+.26*metal)*glass;
   vec2 strip=smoothstep(vec2(.02),vec2(.2),pane)*(1.-smoothstep(vec2(.78),vec2(.98),pane));
   float lamp=step(.8,rnd)*strip.x*strip.y*night;
   extra+=vec3(1.,.71,.39)*lamp*(.096+.27*pane.y)*(1.-.83*sash);
-  albedo*=(.56+.77*rnd)*glass;
+  albedo*=(.69+.51*rnd)*glass;
  }else if(k==2||k==3||k==8){
   vec2 tile=mapPoint*(k==2?vec2(.68,1.08):k==3?vec2(.92,1.32):vec2(1.,.65));
   float tone=cell(floor(tile));
@@ -322,7 +324,14 @@ const shade=`
   albedo*=1.26-.63*line;
  }else if(k==15){
   float rib=fract(mapPoint.y*5.);
-  albedo*=.51+1.58*pow(rib,3.);
+  float close=1.-smoothstep(.04,.17,fwidth(mapPoint.y));
+  albedo*=mix(.905,.51+1.58*pow(rib,3.),close);
+ }
+ if(!room&&(k==3||k==17)&&n.y>.73&&sgWet>0.){
+  vec3 up=normalize(vec3(.19*grain,1.,.17*mineral));
+  float damp=sgWet*clamp(.67+mineral*1.7,.0,1.);
+  albedo*=1.-.17*damp;
+  extra+=damp*(.055+.38*horizon)*reflection(look,up);
  }
  diffuseColor.rgb=albedo*stain.a;
  if(bright)totalEmissiveRadiance=diffuseColor.rgb*light*power*(.64+.35*night)*indoor;

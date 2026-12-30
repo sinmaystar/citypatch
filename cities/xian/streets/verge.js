@@ -42,7 +42,7 @@ export function reserved(data,x,z){
   if(data.zhonglou?.reserve(x,z))return true
   if(data.southShops?.reserve(x,z))return true
   if(data.ramparts?.reserve(x,z))return true
-  if(data.passage?.reserve(x,z))return true
+  if(data.pedestrianHall?.(x,z)?.reserve(x,z))return true
   if(data.mall?.reserve(x,z))return true
   if(data.districts?.reserve(x,z))return true
   if(data.life?.reserve(x,z)||data.modern?.reserve(x,z))return true

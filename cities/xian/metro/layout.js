@@ -54,7 +54,7 @@ export function installMetro(data){
     const approach={x:frontX,z:frontZ,y,yaw,...details}
     if(!stops.has(gate.code))stops.set(gate.code,[])
     stops.get(gate.code).push(approach)
-    if(gate.indoor)return approach
+    if(gate.indoor||gate.code==='214'&&data.yongning?.stairs.some(f=>f.id===gate.ref))return approach
     const corners=(r,a,b)=>[...offset(gate,-r,a),...offset(gate,r,a),...offset(gate,r,b),...offset(gate,-r,b)]
     const [cx,cz]=offset(gate,0,6)
     const floor=gate.base=data.surface(cx,cz,limit(cx,cz))
@@ -71,5 +71,7 @@ export function installMetro(data){
     tiles.get(key).push(gate)
     return approach
   })
+  // The station throat is an indoor transfer point, not another street exit.
+  if(data.yongning)stops.get(data.yongning.entrance.code).push(data.yongning.entrance)
   return data.metro={tiles,stops,gates}
 }

@@ -10,7 +10,7 @@ export function box(kit,color,line,t,c,y,w,h,d){
   kit.box(color,x,y,z,w,h,d,line.yaw)
 }
 
-function railing(f,side,steel,lamps){
+export function railing(f,side,steel,lamps){
   const c=(f.half-.116)*side,wall=(f.half-.012)*side
   const {count,depth,rise,base,len}=f
   const mid=count/2,turn=depth*mid
@@ -61,7 +61,7 @@ function cheeks(f,side,k,detail){
 }
 
 export function stair(f,roof,k,detail,signs){
-  const {len,half,base,count,edge,rise,level}=f
+  const {half,level}=f
   const w=2*half
   for(const side of [-1,1])cheeks(f,side,k,detail)
   const y=level(0)
@@ -76,6 +76,11 @@ export function stair(f,roof,k,detail,signs){
     signs?.sign(f,-.355,signY,width,'caution',0,-1)
     for(const c of [-1.1,1.1])box(k.rail,silver,f,-.42,c,roof-.117,.043,.235,.045)
   }
+  treads(f,k,detail)
+}
+
+export function treads(f,k,detail){
+  const {len,half,base,count,edge,rise}=f
   const stone=(d,v,h)=>point(f,d,v,h)
   if(!detail){
     k.lining.face(0x716d63,stone(0,-half,base),stone(0,half,base),

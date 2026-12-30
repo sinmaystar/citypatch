@@ -20,6 +20,7 @@ import {drawPlatforms} from '../kerbside/view.js'
 import {drawModern} from '../modern/view.js'
 import {drawMetro} from '../metro/entrance.js'
 import {drawPassage} from '../passage/view.js'
+import {drawYongning} from '../yongning/view.js'
 import {drawMall} from '../mall/view.js'
 import {drawQuarter} from '../quarter/view.js'
 import {landingLights} from '../airport/lights.js'
@@ -54,9 +55,10 @@ export class XiAnTiles extends SurveyStream{
     this.skyline=massing(data,uniforms,data.software)
     this.outdoors.add(this.skyline.node)
     scene.add(this.outdoors)
-    data.passage.observe=eye=>{this.outdoors.visible=!data.passage.sealed(eye)}
+    data.passage.observe=eye=>{this.outdoors.visible=!data.pedestrianHall(eye.x,eye.z)?.sealed(eye)}
+    this.halls=new Map([[data.tile(-60,-1).id,drawPassage],[data.tile(-68,1167).id,drawYongning]])
     this.layersByTile=new Map()
-    data.anchors=new Set()
+    data.anchors=new Set(this.halls.keys())
     for(const [area,draw] of [
       [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
       [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
@@ -99,9 +101,10 @@ export class XiAnTiles extends SurveyStream{
     if(data.anchors.has(tile.id)){
       drawHeritage(root,data,tile,level,this.uniforms)
       drawRoundabout(root,data,tile,level,this.uniforms)
-      if(tile.id===data.tile(-60,-1).id){
+      const hall=this.halls.get(tile.id)
+      if(hall){
         root.passage=new Group()
-        drawPassage(root.passage,data,level,this.uniforms)
+        hall(root.passage,data,level,this.uniforms)
       }
       const draw=this.layersByTile.get(tile.id)
       if(draw)for(const layer of draw)layer(root,data,tile,level,this.uniforms)

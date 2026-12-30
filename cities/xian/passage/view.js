@@ -38,7 +38,7 @@ function shell(hall,k){
   }
 }
 
-function guide(k,f,base){
+export function guide(k,f,base){
   // Narrow raised bars and a field of studs at the next junction.
   function strip(a,b,u,v,h,color){
     const p=(t,c)=>point(f,t,c,base+h)

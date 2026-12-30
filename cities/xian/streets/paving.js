@@ -158,7 +158,7 @@ export function drawPaving(root,data,tile,level,u){
       guideLines(k.deck,data,f,tile,level)
       continue
     }
-    if(f.type===20&&f.flags&16&&data.passage?.stairAt(f.x,f.z))continue
+    if(f.type===20&&f.flags&16&&data.pedestrianHall?.(f.x,f.z)?.stairAt(f.x,f.z))continue
     if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile)continue
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))

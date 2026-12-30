@@ -1,12 +1,16 @@
 import {index} from '../../../src/engine/survey/data.js'
 import {perimeter,crowdRails} from './folding.js'
 import {paint} from './materials.js'
+import survey from '../yongning/survey.json' with {type:'json'}
+
+const wells=survey.stairs.filter(f=>f.id.endsWith('1'))
 
 // Long granite axis between the bridge landing and the two OSM stairs.
 // Taper at the south end to clear the inside of the traffic loop.
 const stations=[
  [1030,-94.8,-31.2],[1045.85,-94.8,-31.2],[1051.8,-84.72,-41.28],
  [1055.74,-73.61,-52.39],[1129.55,-73.61,-52.39],[1136.6,-105.31,-30.18],
+ ...wells.flatMap(({start,end})=>[start[1],end[1]]).sort((a,b)=>a-b).map(z=>[z,-105.31,-30.18]),
  [1163.44,-105.31,-30.18],[1177.75,-86.34,-42.83],[1180.65,-77.75,-48.25]
 ]
 const depth=.103
@@ -85,7 +89,16 @@ export function plaza(k,{courses,markers,lamps,roofY,rails}){
     strip(shell,x(5.55),x(5.77))
    }
    const at=(x2,i)=>x(5.77)+(x2-x(5.77)-.29*sign)*i/n
-   for(let j=0;j<n;j++)strip(broad?flags:grey,at(u,j),at(u,j+1),at(w,j),at(w,j+1))
+   const well=wells.find(f=>sign*(f.end[0]+63)>0&&z>=f.end[1]-.001&&v<=f.start[1]+.001)
+   if(well){
+    const c=well.end[0],r=well.half
+    const cuts=Array.from({length:n+1},(_,i)=>at(u,i)).filter(p=>Math.abs(p-c)>r)
+    cuts.push(c-r,c+r)
+    cuts.sort((a,b)=>sign*(a-b))
+    for(let i=1;i<cuts.length;i++){
+     if(Math.abs((cuts[i]+cuts[i-1])*.5-c)>r)strip(flags,cuts[i-1],cuts[i])
+    }
+   }else for(let j=0;j<n;j++)strip(broad?flags:grey,at(u,j),at(u,j+1),at(w,j),at(w,j+1))
    strip(border,u-.29*sign,u,w-.29*sign,w)
    k.face(border,p(u,z,-.13),p(w,v,-.13),p(w,v),p(u,z))
    if(k.near&&!broad){

@@ -185,6 +185,12 @@ Run `python3 cities/xian/geo/passage.py` in a full source checkout with Shapely 
 
 钟楼地下通道平面来自同一批开放地图测绘线。八处楼梯沿用已有线位，西侧广场和西北两处连接段为推定。通道宽度、净高、装修、地铁接驳位置及示意图编号仅用于游戏，不能用于现实导航。
 
+### Yongningmen pedestrian passage
+
+`yongning/survey.json` contains the east–west spine, stair endpoints, half widths, fitted wall outline and a link to the station. Coordinates are local metres east and south. The spine follows way 1411195178 in the 19 December 2026 core extract by © OpenStreetMap contributors. See `courtSurvey` in `geo/inputs.json`. The walls, sections, station approach and finishes are estimates. Rebuild in the source checkout with `python3 cities/xian/yongning/survey.py /path/to/region-inputs`, osmium and Shapely 2.
+
+永宁门地下通道采用开放街图的四组楼梯、两条支线和东西向主通道。模型中的净高、宽度、墙体和站厅入口是估算值，仅供游戏使用。
+
 ### Bell Tower and Drum Tower
 
 The local centres and axes use the original survey. The [architectural description](https://github.com/MarshalW/my-jupyter-notebook/blob/b787fa711f5b32d7836b33adc057c31b5f17657b/llm/llama_index/tree-index/data/钟鼓楼.txt) places the winding stair in the southeast of the Bell Tower and the timber stair on the west of the Drum Tower. Both have two occupied levels. The Bell Tower has a 35.5 m square masonry platform, 8.6 m high, a 36 m crown, an open colonnade, painted ceiling coffers and exposed corner beams upstairs. The [west elevation](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/z10.jpg), [oblique view](https://github.com/lidaimor/html-css-demo/blob/5de8f9a09d23d98965defb81a35fed81ffb93994/07_西安网站/img/p3.jpg) and [night detail](https://github.com/TinySnow/GithubImageHosting/blob/45efbb3bb1b75e5c4a947f3e332ee76661889a74/blog/articles/literature/20240923183607.png) inform the masonry joints, drain, column boards and lacquer. Photographs served as references only.

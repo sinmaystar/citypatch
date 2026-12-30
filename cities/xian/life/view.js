@@ -34,10 +34,11 @@ export function streetLife(scene,data,u,compact){
     visible.length=0
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    const underground=data.passage?.sealed(camera.position)
+    const hall=data.pedestrianHall?.(camera.position.x,camera.position.z)
+    const underground=hall?.sealed(camera.position)
     for(const group of [life.walkers,people.distant,people.riders])for(const actor of group){
       const person=people.blend(actor,t)
-      if(underground&&person.y>data.passage.roof)continue
+      if(underground&&person.y>hall.roof)continue
       body.center.set(person.x,person.y+.93,person.z)
       body.radius=1.48
       if(!view.intersectsSphere(body))continue

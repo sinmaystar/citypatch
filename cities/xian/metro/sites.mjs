@@ -101,15 +101,20 @@ function choose(point,range){
 
 // Plaza plans and walking approaches at the stations, arch and airport
 // hold space for their exits. Keep the surveyed fit at these interfaces.
+function yongning(ref){
+  const f=data.yongning.stairs.find(f=>f.id===ref)
+  const [x,z]=f.point(f.len,0)
+  return ['214',ref,snap(x),snap(z),snap(Math.atan2(f.x-x,z-f.z),10000)]
+}
 const forecourts=[
   ['203','B',-862.46,-13243.34,-1.8264],
   ['401','C',-737.21,-13282.4,1.2856],
   ['1410','D',-750.68,-13363.53,0.5526],
   ['1410','A',-899.91,-13323.46,2.8372],
   ['213','B',-100.5,-216.34,0.0094],
-  ['214','A1',-91.87,1147.25,2.3435],
-  ['214','D1',-40.37,1147.38,3.914],
+  yongning('A1'),yongning('D1'),
   ['214','B',-103.62,1288.75,-3.1323],
+  yongning('D2'),yongning('A2'),
   // Align Xiaozhai F's stair with node 7813331067 and the north edge
   // of the adjacent shelter. Preserve the interchange's primary exit.
   ['217','B',-115.5,4134.88,3.1405],

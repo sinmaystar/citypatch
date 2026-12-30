@@ -4,6 +4,8 @@ The rail plugin serves 247 named stations on Lines 1, 2, 3, 4, 5, 6, 8, 9, 10, 1
 
 Use E by an entrance to enter. Press V to switch directions, R to change platforms at an interchange and E to board. At Xi’an North the transfer sequence is 2 → 4 → 14 → 2. Ride toward Airport West for T5. On board, Space toggles a seat and E gets off at the current stop or skips to the next one while moving. Space on the platform exits the station. After a ride or transfer this takes you to the primary exit. If you just entered through an indoor connection, you return to that entrance. The pedestrian passage beneath the Bell Tower connects to exits C and J.
 
+At Yongningmen, keep walking down the stairs at A1, D1, A2 or D2 to use the [public passage](../yongning/README.md). The south branch at the central junction also has a Line 2 entrance.
+
 At Xiaozhai, the SAGA connection is on the shopping centre’s B2 level. The west entrance wall faces a row of shops beside the paired escalators. The D exit on the street is separate.
 
 The 19 December 2026 regional OSM extract supplies additional numbered exits, especially on Lines 14 and 15. The builder excludes entrances marked closed in that supplement. The builder checks each labelled exit against the closest of the station’s platforms. The longest observed approach within a station complex is about 390 m at Yujiazhai. A 450 m search leaves space for track interpolation. Three source labels more than a kilometre away are omitted pending evidence for corrected positions. They are Qiaozikou A and Changlemen E and F.

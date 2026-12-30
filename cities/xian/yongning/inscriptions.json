@@ -1,0 +1,11 @@
+{
+  "station": ["永宁门站", "YONGNINGMEN ZHAN"],
+  "square": ["南门广场  永宁门", "South Gate Square · Yongningmen"],
+  "west": ["环城南路西段", "Huancheng South Rd · West"],
+  "east": ["环城南路东段", "Huancheng South Rd · East"],
+  "metro": ["地铁 2 号线", "Metro · Line 2"],
+  "way": ["地下通道", "Pedestrian underpass"],
+  "in": ["进站", "To trains"],
+  "out": ["出口", "Exit"],
+  "gate": ["西安城墙", "Xi’an City Wall"]
+}

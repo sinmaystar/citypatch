@@ -12,7 +12,7 @@ const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 
 function streetClear(data,x,z,r){
   if(data.avenue?.between(x,z)||turning(x,z,r+.18))return false
-  if(data.passage?.stairAt(x,z,r+.14))return false
+  if(data.pedestrianHall?.(x,z)?.stairAt(x,z,r+.14))return false
   if(x> -161&&x<35&&abs(z)<98&&(range(x,z)<circle.outer+r+.17||apron(x,z,r+.21)))return false
   for(const f of data.lines.get(key(floor(x/64),floor(z/64)))??[]){
     if(f.type>18&&f.type!==21||f.flags&3||f.arc)continue
@@ -381,7 +381,7 @@ export function pedestrians(data,compact){
       oz=p.z
       oy=p.y
       period=slot
-      const reach=data.mall.inside(p)||data.passage.sealed(p)?0:extent
+      const reach=data.mall.inside(p)||data.pedestrianHall?.(p.x,p.z)?.sealed(p)?0:extent
       const keep=[]
       if(!cut)for(const a of [...walkers,...distant]){
         const {deck}=a.route

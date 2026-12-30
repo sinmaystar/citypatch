@@ -39,6 +39,7 @@ import {installLife} from './life/layout.js'
 import {southCorner} from './streets/southCorner.js'
 import {garden} from './geo/parterre.js'
 import {installPassage} from './passage/layout.js'
+import {installYongning} from './yongning/layout.js'
 import {claimsMall,installMall} from './mall/layout.js'
 import {claimsDistrict,districts} from './districts.js'
 import {stationGrade} from './stations/survey.js'
@@ -116,6 +117,10 @@ class Xian extends Survey{
     if(f.type<=19||f.type===21)return Math.max(this.grade(x,z)+.065,this.water(x,z)+.75)
     return super.roadY(f,x,z)
   }
+  pedestrianHall(x,z){
+    if(this.passage?.nearby(x,z))return this.passage
+    if(this.yongning?.nearby(x,z))return this.yongning
+  }
   soffit(x,z,y){
     const low=underside(this,x,z,y),interior=super.soffit(x,z,y)
     return low==null?interior:Math.min(low,interior??Infinity)
@@ -133,7 +138,7 @@ class Xian extends Survey{
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
     if(this.modern)y=this.modern.surface(x,z,upTo,y)
-    if(this.passage)y=this.passage.surface(x,z,upTo,y)
+    y=this.pedestrianHall(x,z)?.surface(x,z,upTo,y)??y
     if(this.mall)y=this.mall.surface(x,z,upTo,y)
     if(this.districts)y=this.districts.surface(x,z,upTo,y)
     return y
@@ -191,11 +196,12 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   installZhonglou(data)
   installModern(data)
   const passage=installPassage(data)
+  const yongning=installYongning(data)
   garden(data)
   data.southCorner=southCorner(data)
   const sites=data.districts=districts(data)
   installLife(data)
-  data.life.paths.push(...passage.paths,...sites.paths,...data.zhonglou.paths)
+  data.life.paths.push(...passage.paths,...sites.paths,...data.zhonglou.paths,...yongning.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
   installOverhead(data)
@@ -205,6 +211,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   data.supports=supports(data,rails,{plan,record})
   installMetro(data)
   passage.foundations()
+  yongning.foundations()
   installCourtyards(data)
   if(districtsByTile){
     data.kerbside=installKerbside(data,districtsByTile.placements)
@@ -213,9 +220,10 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   }
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
-  surface.occluded=passage.occluded
-  surface.enclosed=p=>passage.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)||data.platforms.enclosed(p)
-  surface.stairs=p=>!!passage.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)||data.platforms.stairs(p)
+  const occluded=surface.occluded
+  surface.occluded=(x,y,z)=>data.pedestrianHall(x,z)?.occluded(x,y,z)??occluded(x,y,z)
+  surface.enclosed=p=>data.pedestrianHall(p.x,p.z)?.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)||data.platforms.enclosed(p)
+  surface.stairs=p=>!!data.pedestrianHall(p.x,p.z)?.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)||data.platforms.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity
   function createSpace(plan,approaches=[]){
     data.parking??=parkingAreas(data)

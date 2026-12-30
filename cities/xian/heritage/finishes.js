@@ -5,6 +5,7 @@ import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
 import {brickwork} from './brick.js'
 import {paintedBays} from './painting.js'
+import {chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
 
 const {PI,cos,sin}=Math
@@ -12,12 +13,14 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
 const storyLayer=beamLayer+3
-const layerCount=storyLayer+16
+const castingLayer=storyLayer+16
+const layerCount=castingLayer+1
+export const bellMetal=paint(0x836749,.521,castingLayer,.657,lightKind.bronze)
 export function carving(g,id,a,b,y,h,z){
  const story=g.frame.i*16+id
  const u=(story&1)*.5,v=(story&2)*.25
@@ -30,7 +33,7 @@ export function scroll(g,i,x,y,z){
  const chars=couplets[i]
  const gold=i===1||i===2
  const cell=4
- const ink=paint(0xffffff,gold?2.05:1.69,cedarLayer+i+1,.24)
+ const ink=paint(0xffffff,gold?1.46:1.71,cedarLayer+i+1,.24,lightKind.scroll)
  const h=2.41/chars.length,w=gold?.128:.118
  g.box(x,y,z,.279,2.72,.067,gold?M.bronze:M.ink)
  for(let j=0;j<chars.length;j++){
@@ -57,7 +60,7 @@ export const M={
  drip:paint(0xffffff,2.22,9,.16),teeth:paint(0xc8b098,.87,10),
  border:paint(0xc9bca7,.87,12),scroll:paint(0xecc479,2.74,12,.17),
  gable:paint(0xffffff,1.65,13),drum:paint(0xffe495,2.07,14),lattice:paint(0xe1d2bf,.9,15),
- lacquer:paint(0xa73120,1.28,0,.46),red:paint(0x882419,1.22,0,.13),
+ lacquer:paint(0xa73120,1.28,0,.46,lightKind.lacquer),red:paint(0x882419,1.22,0,.13),
  walnut:paint(0x582d1a,2.3,3,.11),soffit:paint(0x5c442d,2.21,3),
  lime:paint(0xe2cbab,1.46,3),teal:paint(0x49756a,1.93,0,.13),
  jade:paint(0x436e54,1.1,0,.46),metal:paint(0x6f5738,.61,3,.7),
@@ -315,13 +318,14 @@ function prints(){
    const x=j%4*64+32,y=Math.floor(j/4)*64+31
    g.fillStyle=warm?'#f4ca84':'#140703'
    g.fillText(text[j],x+.5,y+1.65)
-   g.fillStyle=warm?'#3b1a0e':'#efc574'
+   g.fillStyle=warm?'#311a10':'#efc574'
    g.fillText(text[j],x,y)
   }
   store(cedarLayer+1+i,14)
  }
  paintedBays(g,store,beamLayer,random)
  reliefs(g,store,storyLayer)
+ chasing(g,store,castingLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -387,6 +391,9 @@ export function finish(uniforms){
    bool bell=xaFinish.w>127.5;
    float lamp=xaFinish.w-(bell?128.:0.);
    bool statue=abs(lamp-${lightKind.statue}.)<.5;
+   bool casting=abs(lamp-${lightKind.bronze}.)<.5;
+   bool lacquer=abs(lamp-${lightKind.lacquer}.)<.5;
+   bool calligraphy=abs(lamp-${lightKind.scroll}.)<.5;
    if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
    if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
    if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
@@ -448,6 +455,36 @@ export function finish(uniforms){
    }
    if(abs(lamp-${lightKind.ridge}.)<.5)lampColor=vec3(1.53,1.044,.449);
    if(abs(lamp-${lightKind.plaster}.)<.5)lampColor=vec3(1.15,.695,.165);
+   float pits=0.;
+   if(casting||lacquer||bell&&lamp>4.5&&lamp<5.5){
+    vec2 surface=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
+    float stain=texture(xaPrint,vec3(surface*vec2(.84,.47),3.)).r;
+    float marks=texture(xaPrint,vec3(surface*vec2(2.43,1.45),3.)).r;
+    float grain=texture(xaPrint,vec3(surface*vec2(11.7,8.41),3.)).r;
+    pits=clamp(1.17-.64*stain-.68*marks-.41*grain,0.,1.);
+    if(casting){
+     float burnish=layer>3.5?smoothstep(.52,.87,art.a):.176;
+     float run=texture(xaPrint,vec3(surface*vec2(4.39,.652),3.)).r;
+     float oxidation=smoothstep(.215,.766,pits+.33*(.59-run)-.13*burnish);
+     tint*=.43+.287*marks+.195*grain+.129*run+.343*burnish;
+     tint=mix(tint,vec3(.031,.045,.032),oxidation*.745);
+     gloss=gloss*(1.08-oxidation*.86)*(.67+.464*burnish);
+     lampColor=vec3(1.08,.812,.478);
+    }else if(lacquer){
+     float brush=texture(xaPrint,vec3(surface*vec2(5.9,.417),3.)).r;
+     tint*=.667+.36*brush+.21*grain+.057*marks;
+     tint=mix(tint,vec3(.137,.066,.032),smoothstep(.617,.903,pits)*.529);
+     gloss*=1.-.846*pits;
+     lampColor=vec3(1.12,.522,.117);
+    }else tint*=clamp(1.267-.65*pits-.293*grain,.48,1.49);
+   }
+   if(calligraphy){
+    float paper=1.-step(1.,abs(layer-${cedarLayer+2}.5));
+    float ink=smoothstep(.145,.515,art.r);
+    vec3 brush=mix(vec3(.004,.002,.001),vec3(1.,.693,.104),ink);
+    tint=mix(tint,brush,paper);
+    lampColor=mix(vec3(1.025,.862,.451),vec3(1.12,1.,.375),paper);
+   }
    diffuseColor.rgb=tint*xaTint.a*(1.-.25*sgWet);
    if(abs(lamp-${lightKind.roof}.)<.5){
     diffuseColor.rgb*=mix(vec3(.493,.536,.631),vec3(1.),sgNight);
@@ -459,7 +496,8 @@ export function finish(uniforms){
    if(art.a<.36)discard;
    if(abs(lamp-${lightKind.banner}.)<.5)lampColor=vec3(.482,.293,.186);
    bool carved=abs(lamp-${lightKind.carving}.)<.5;
-   float relief=carved?art.a:dot(art.rgb,vec3(.3,.55,.15))+bedding.x;
+   float relief=carved||casting&&layer>3.5?art.a:dot(art.rgb,vec3(.3,.55,.15))+bedding.x;
+   relief-=pits*.211;
    if(layer>3.5&&layer<4.5)relief+=.28*cos(xaUV.x*50.2655)*(1.-smoothstep(.017,.064,fwidth(xaUV.x)));
    vec3 luminous=tint+.13*vec3(dot(tint,vec3(.3,.55,.15)));
    if(lamp<.5&&layer<9.5){
@@ -484,7 +522,7 @@ export function finish(uniforms){
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=carved?.037:statue?.003:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
+   float depth=carved?.037:casting?.014:statue?.003:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
@@ -516,6 +554,23 @@ export function finish(uniforms){
       outgoingLight*(.21+beam*2.03)+contour*gloss*vec3(.43,.296,.113),sgNight);
    }
    vec3 eye=normalize(vViewPosition);
+   if(casting||lacquer){
+    vec3 n=inverseTransformDirection(normal,viewMatrix);
+    vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+    float highlight=smoothstep(.13,.68,ray.y);
+    float band=pow(max(0.,dot(normalize(ray.xz+vec2(.00001)),vec2(-.887,.462))),18.);
+    float fill=clamp(.42-.34*n.x+.243*n.z+.18*n.y,.147,1.);
+    if(casting){
+     float direct=smoothstep(-.519,.79,n.z-.23*n.x-.60*n.y);
+     fill=.076+.974*direct*direct;
+    }
+    float glow=mix(1.,fill,sgNight);
+    float low=pow(max(.0,dot(ray,vec3(-.844,-.347,-.409))),9.);
+    vec3 sky=vec3(.112,.121,.147)*highlight*(1.-sgNight);
+    vec3 flood=vec3(.48,.317,.126)*(.071*band+.19*low)*sgNight*fill;
+    vec3 metal=casting?vec3(1.,.83,.564):vec3(.867,.706,.572);
+    outgoingLight=glow*outgoingLight+gloss*metal*(sky+flood);
+   }
    if(abs(lamp-${lightKind.copper}.)<.5){
     vec3 worldRay=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
     float sky=smoothstep(-.38,.31,worldRay.y);

@@ -154,6 +154,14 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
     return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
    }
    if(level===2&&h===36){
+    const bellAt=y=>probe(-17,-14.1,deck+y,1,0,0,4)
+    assert.equal(bellAt(.46).length,0,'Suspended bell should leave the gallery floor open')
+    const [waist]=bellAt(1.3)
+    assert.ok(waist&&Math.abs(waist.distance-2.125)<.008,'Missing west skirt of the bell')
+    for(const u of [-15.41,-12.79]){
+     const [post]=probe(-17,u,deck+1.6,1,0,0,4)
+     assert.ok(post&&Math.abs(post.distance-2.18)<.018,'West trestle missing at '+u)
+    }
     for(let mark=0;mark<=46;mark++){
      const u=(mark/23-1)*17.57,v=17.57
      const [px,pz]=position(base,u,v)

@@ -1,13 +1,13 @@
 import {bellStand} from './layout.js'
-import {M,paint} from './finishes.js'
+import {M,paint,bellMetal,lightKind} from './finishes.js'
 
 const {cos,sin,PI}=Math
-const bronze=paint(0x645037,.543,3,.497)
+const bronze=paint(0x735b3b,.492,3,.533,lightKind.bronze)
 const mount=paint(0x613924,.868,3,.307)
-const edge=paint(0x967448,.587,3,.531)
+const edge=paint(0x90724c,.523,3,.571,lightKind.bronze)
 const shadow=paint(0x32271b,.21,3)
-const scale=paint(0x534a34,.47,3,.41)
-const rail=paint(0x8a251f,.933,3,.312)
+const scale=paint(0x594c36,.45,3,.41,lightKind.bronze)
+const rail=paint(0x88231d,.933,3,.312,lightKind.lacquer)
 const {side,u,v,span,depth,beam,lip,radius,casting}=bellStand
 
 function gantry(g,y){
@@ -30,7 +30,7 @@ function gantry(g,y){
   g.beam(x-s*.09,y+beam-.531,x-s*.487,y+beam-.177,v,.095,.216,rail)
  }
  g.box(u,y+beam-.084,v,3.08,.107,.291,M.red)
- g.box(u,y+beam,v,3.26,.204,.317,M.lacquer)
+ g.box(u,y+beam,v,3.26,.204,.317,rail)
  g.box(u,y+beam-.19,v,.133,.414,.351,mount)
 }
 
@@ -58,12 +58,19 @@ function castingSkin(g,y){
  const at=(a,r,h)=>[u+r*cos(a),y+lip+h+.079*(1.-cos(a*6))*Math.max(0,1.-h/.29),v+r*sin(a)]
  const rings=[[0,radius],[.067,.818],[.293,.789],[.74,.753],[1.26,.724],[1.79,.67],
   [1.986,.607],[2.137,.469],[2.218,.316],[2.254,.096]]
+ const normal=(i,a)=>{
+  const [h,r]=rings[Math.max(0,i-1)],[t,s]=rings[Math.min(rings.length-1,i+1)]
+  const y=(r-s)/(t-h),d=Math.hypot(1,y)
+  return [cos(a)/d,y/d,sin(a)/d]
+ }
  for(let j=0;j<n;j++){
   const a=j*2*PI/n,b=(j+1)*2*PI/n
   for(let k=1;k<rings.length;k++){
    const [h,r]=rings[k-1],[t,s]=rings[k]
-   g.quad(k===1?edge:bronze,at(a,r,h),at(a,s,t),at(b,s,t),at(b,r,h),
-    [j*4/n,h*.713,j*4/n,t*.713,(j+1)*4/n,t*.713,(j+1)*4/n,h*.713])
+   const face=k>=3&&k<=5?bellMetal:k===1?edge:bronze
+   g.quad(face,at(a,r,h),at(a,s,t),at(b,s,t),at(b,r,h),
+    [j*8/n,0,j*8/n,1,(j+1)*8/n,1,(j+1)*8/n,0],undefined,
+    [normal(k-1,a),normal(k,a),normal(k,b),normal(k-1,b)])
   }
   g.quad(edge,at(a,radius,0),at(b,radius,0),at(b,.767,0),at(a,.767,0))
   g.quad(shadow,at(a,.767,0),at(b,.767,0),at(b,.6,1.91),at(a,.6,1.91))

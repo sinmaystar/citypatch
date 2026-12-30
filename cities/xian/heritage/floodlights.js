@@ -66,7 +66,7 @@ export const towerLight=/* glsl */`
     if(lamp>4.5&&lamp<5.5){
       float upright=1.-abs(normal.y);
       float shadow=1.-.25*max(0.,-normal.y);
-      return light*vec3(.96,1.086,1.237)*shadow*(.82+.23*upright);
+      return light*vec3(.71,.856,1.07)*shadow*(.64+.356*upright);
     }
     if(lamp>7.5&&lamp<8.5){
       if(layer>3.5)return washTiles(light,uv,point,normal,civil);
@@ -85,6 +85,7 @@ export const towerLight=/* glsl */`
       return light*vec3(.273,.253,.094)*(1.+1.71*highlight);
     }
     if(lamp>11.5&&lamp<12.5)return light*mix(vec3(1.71,1.561,.053),vec3(1.74,1.62,.82),civil);
+    if(lamp>15.5)return light;
     if(lamp>14.5)return light*vec3(1.21,.809,.474);
     if(lamp>13.5)return light*vec3(.37,.396,.452);
     if(lamp>12.5||lamp>6.5&&lamp<7.5)return light;

@@ -9,7 +9,7 @@ export const waterFilm=`
   }
   vec2 rippleSlope(vec2 x,float z,bool pond){
     vec2 drift=sgTime*vec2(.027,-.021);
-    float mip=clamp(log2(1.+z*.28),0.,5.7);
+    float mip=clamp(log2(1.+z*.22),0.,4.64);
     vec2 a=textureLod(grit,x*.031+drift,mip).rg-.498;
     vec2 b=textureLod(grit,x.yx*vec2(.068,.136)-drift*1.73,mip+.68).gr-.498;
     vec2 slope=(a+.72*b)*(pond?.048:.123)*(1.+.79*sgRain);
@@ -38,40 +38,53 @@ export const waterFilm=`
     if(power<.018)return base;
     vec3 ray=r*mat3(world);
     float bias=.021+z*.0021;
-    float stepSize=.073+.018*z;
+    // At grazing angles several early steps can project to the source
+    // pixel. Move at least one pixel in screen space before testing depth.
+    float motion=length(ray.xy+eye.xy*(ray.z/z))*focal;
+    float progress=motion+ray.z;
+    if(progress<.01)return base;
+    float stepSize=max(.073+.018*z,z/progress);
     float t=.0;
     // A short geometric progression reaches the opposite bank. Refine
     // the first crossing only. Reject occluders closer than the water.
     for(int i=0;i<17;i++){
       float lo=t;
-      t+=stepSize;
+      // Always test the endpoint. Dropping a whole step when the
+      // stride changes leaves parallel bands on calm water.
+      t=min(t+stepSize,468.);
       vec3 q=eye+t*ray;
-      if(q.z>-.13||t>468.)break;
+      if(q.z>-.13)break;
       vec2 uv=screenAt(q);
       if(max(abs(uv.x-.5),abs(uv.y-.5))>.496)break;
       float delta=-q.z-zAt(uv);
-      if(delta>bias){
+      // The depth buffer includes the lake itself. At the horizon a
+      // pixel can cover metres of water. A rounded water depth is never
+      // a bank, including during refinement of a bracketed crossing.
+      if(delta>bias&&!surfaceWater(texelFetch(beauty,ivec2(uv*dims),0).a)){
         float hi=t;
         for(int k=0;k<6;k++){
           float mid=(lo+hi)*.5;
           vec3 a=eye+mid*ray;
-          if(-a.z-zAt(screenAt(a))>bias)hi=mid;
+          vec2 st=screenAt(a);
+          if(-a.z-zAt(st)>bias&&!surfaceWater(texelFetch(beauty,ivec2(st*dims),0).a))hi=mid;
           else lo=mid;
         }
         q=eye+hi*ray;
         uv=screenAt(q);
         float gap=-q.z-zAt(uv);
-        float front=1.-smoothstep(.093+.077*stepSize,.411+.292*stepSize,gap);
+        float front=1.-smoothstep(.281+hi*.121,.66+hi*.591,gap);
         float edge=max(abs(uv.x-.5),abs(uv.y-.5));
         float mask=front*(1.-smoothstep(.408,.497,edge))*smoothstep(.11,.31,hi);
-        if(mask<.003||surfaceWater(textureLod(beauty,uv,0.).a))break;
+        if(mask<.003)break;
         float spread=pond?.016:.042;
-        float lod=.175+log2(1.+hi*spread)*(.71+.37*sgRain);
+        float lod=min(1.42,.145+z*.0107)+log2(1.+hi*spread)*(.86+.34*sgRain);
         vec3 bank=textureLod(beauty,uv,min(lod,3.84)).rgb;
         vec3 reflected=min(bank,vec3(3.9))*vec3(.863,.881,.836);
+        mask*=1.-smoothstep(95.,395.,hi);
         return mix(base,reflected,power*mask);
       }
-      stepSize*=1.476;
+      if(t>=468.)break;
+      stepSize*=1.61;
     }
     return base;
   }

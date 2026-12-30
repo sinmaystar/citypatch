@@ -132,12 +132,16 @@ function hatching(k,i,y,middle){
   if(i===1)return southHatching(line)
   const near=64.37,end=73.92,gap=1.14
   for(const sign of [-1,1]){
-    line(near,1.17*sign,near-.76,13.64*sign,.163)
-    line(near-.76,13.64*sign,end,5.84*sign,.2)
-    line(near,1.17*sign,end,5.84*sign,.18)
+    // The inner lane on each East Street bend leaves less room
+    // for paint. Allow for the swept rear corner at the throat.
+    const base=i===0?sign<0?7.46:10.12:13.64
+    const tip=i===0?sign<0?3.12:5.25:5.84
+    line(near,1.17*sign,near-.76,base*sign,.163)
+    line(near-.76,base*sign,end,tip*sign,.2)
+    line(near,1.17*sign,end,tip*sign,.18)
     for(let t=.059;t<.99;t+=gap/(end-near)){
       const x=near+(end-near)*t
-      const l=1.17+4.67*t,r=13.64-7.8*t
+      const l=1.17+(tip-1.17)*t,r=base+(tip-base)*t
       line(x,l*sign,x-.76*(1-t),r*sign,.391,.68+.28*hash(t*124,a))
     }
     line(near+.67,sign*.26,end-.22,sign*.624,.125)

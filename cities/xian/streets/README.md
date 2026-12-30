@@ -125,3 +125,20 @@ North and east of the circle, the asphalt under the median fence
 extends by 73 cm and 9 cm respectively to meet the roundabout.
 Those distances close gaps between model surfaces. The in-game
 survey records centrelines in 12.5 cm steps.
+
+### East Street
+
+The [inbound way](https://www.openstreetmap.org/way/28484384) and
+[outbound way](https://www.openstreetmap.org/way/969449155) carry
+three lanes each. On the original inbound curve, a 10.5 m bus could
+swing a corner about 1.76 m over the northern kerb. The
+[traffic paths](../transit/east-apron.js) use six intermediate
+positions on entry and five on exit. They retain the surveyed joins,
+road widths, number of lanes, kerbs and 611 stops. The largest shift
+is 2.375 m on entry and 0.375 m on exit. The short guide stripes
+follow the adjusted paths and taper towards the straight dividers.
+The eastern hatch outlines allow for the inside lane on each bend.
+
+Run `node test/xian-transit.mjs` to check both directions of the 611
+at 10 cm intervals. The clearance estimate uses the centre, both
+axles and the corners of the bus's rectangular footprint.

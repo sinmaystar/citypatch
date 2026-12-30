@@ -1,6 +1,7 @@
 import {southGuides} from './south-markings.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {circle,edge,mouths,turnout} from '../geo/roundabout.js'
+import {eastTurn} from '../transit/east-apron.js'
 import {laneCount} from '../transit/signals.js'
 
 const {hypot,floor,min,max,abs}=Math
@@ -19,7 +20,8 @@ export function ringLines(k,data,i){
     }
   }
   for(const f of ways){
-    const p=f.pts,lanes=laneCount(f),width=f.h/lanes
+    const fitted=i===0&&eastTurn(f)
+    const p=fitted||f.pts,lanes=laneCount(f),width=f.h/lanes
     for(let j=2;j<p.length;j+=2){
       const a=p[j-2],b=p[j-1],dx=p[j]-a,dz=p[j+1]-b
       const d0=(a-x)*u+(b-z)*v,run=dx*u+dz*v,len=hypot(dx,dz)
@@ -27,7 +29,15 @@ export function ringLines(k,data,i){
       const lo=max(i===1?77.35:74.5,min(d0,d0+run)),hi=min(mouth.end,max(d0,d0+run))
       if(hi-lo<.02)continue
       const l0=(b-z)*u-(a-x)*v,slope=(dz*u-dx*v)/run
-      const line=(d,t)=>l0+(d-d0)*slope+t*len/run
+      const line=(d,t)=>{
+        let l=l0+(d-d0)*slope
+        // Let the last dashes meet the long straight lane dividers.
+        if(fitted){
+          const y=f.pts[j-1]+(f.pts[j+1]-f.pts[j-1])*(d-d0)/run-z
+          l+=(y-l)*max(0,1-(mouth.end-d)/11)
+        }
+        return l+t*len/run
+      }
       function point(d,t){
         const l=line(d,t),a=x+d*u-l*v,b=z+d*v+l*u
         return [a,data.grade(a,b)+turnout+.011,b]

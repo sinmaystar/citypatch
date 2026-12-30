@@ -2,6 +2,7 @@ import {lighting} from '../parking/glazing.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {junctions,laneCount,signalPhase,usableLanes} from '../transit/signals.js'
 import {demand} from '../transit/demand.js'
+import {eastTurn} from '../transit/east-apron.js'
 import {marketLane} from '../transit/market.js'
 
 const empty=Object.freeze([])
@@ -12,7 +13,7 @@ export function layer(map){
   function observe(f){
     if(observations.has(f))return observations.get(f)
     const view=Object.freeze({
-      points:Object.freeze([...f.pts]),name:f.name,type:f.type,width:f.h,
+      points:Object.freeze(eastTurn(f)??[...f.pts]),name:f.name,type:f.type,width:f.h,
       lanes:laneCount(f),usable:usableLanes(data,f),oneWay:!!(f.flags&4),bridge:!!(f.flags&1),ring:!!f.arc
     })
     observations.set(f,view)

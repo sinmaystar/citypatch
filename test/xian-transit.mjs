@@ -8,6 +8,7 @@ import settings from '../cities/xian/plugins/road-transit.json' with {type:'json
 import {layer} from '../cities/xian/layers/urban-roads.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 import {create} from '../plugins/road-transit/index.js'
+import {eastApproach} from './support/xian-east-apron.mjs'
 import {ringTraffic} from './support/xian-ring-rush.mjs'
 import {xiaozhai} from './road/xiaozhai.mjs'
 import {overlap} from '../plugins/road-transit/flow.js'
@@ -86,5 +87,6 @@ function watch(player,touch){
 
 for(const touch of [false,true])watch({x:-60.2,y:431.506,z:7.63},touch)
 watch({x:-102,y:790,z:-89},false)
+eastApproach(data)
 ringTraffic(data)
 xiaozhai(data)

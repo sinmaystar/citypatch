@@ -1,3 +1,5 @@
+import {nightMarket} from './market.js'
+import {hanlin} from './hanlin.js'
 import {yingbin} from './yingbin.js'
 import {international} from './international.js'
 import {Campus} from './campus.js'
@@ -27,5 +29,8 @@ export function installGuodu(data){
   normalUniversity(q)
   international(q)
   yingbin(q)
+  hanlin(q)
+  nightMarket(q)
+  q.plot({x:-6950.4,z:13565.75,angle:0},99,124)
   return data.guodu=q
 }

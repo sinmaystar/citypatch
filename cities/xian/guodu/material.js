@@ -3,9 +3,16 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {paint} from '../heritage/finishes.js'
 import {faceDirection} from '../render/face.js'
 import {stillWater} from '../render/water.js'
+import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  asphalt:paint(0x776d62,.15,1,.18),sugar:paint(0xe3ac70,.47),crisp:paint(0xb35127,.44),
+  shutter:paint(0x979690,.114,22,.29),bulb:paint(0xffde9d,4.22,23,.23,1),
+  lantern:paint(0xff3821,1.87,23,.11,1),scarlet:paint(0xe92c1b,1.39,23,.11,1),
+  coals:paint(0x802816,1.54,23,.11,1),
+  vermilion:paint(0xb54c39,.37),maroon:paint(0x733c3d,.17,0,.42),indigo:paint(0x265389,.2,0,.32),
+  cyan:paint(0x1da6d4,.25,0,.44),amber:paint(0xfcc531,.36,0,.38),
   facing:paint(0xe4d6cc,.28,2,.12),buff:paint(0xb49c8a,.15,2,.16),
   sand:paint(0xdaceb9,.22,2,.12),cream:paint(0xebe1d1,.26,2,.14),
   reveal:paint(0x9c907e,.12,2,.1),joint:paint(0x73695b,.1,1),
@@ -75,6 +82,8 @@ function typeAtlas(){
   return tex
 }
 
+const trading='sgHour>='+hours.open.toFixed(1)+'&&sgHour<'+hours.close.toFixed(1)
+
 const vary=/* glsl */`
   varying vec3 sitePos;
   varying vec2 bay;
@@ -117,7 +126,14 @@ const surface=/* glsl */`
   bool slab=k==5.;
   bool glass=k==9.||k==16.||k==20.;
   vec3 lamp=vec3(1.,.795,.53);
-  if(k>=64.){
+  if(k==22.){
+    if(${trading})discard;
+    float ridge=sin(84.*uvw.y);
+    base*=.81+.21*ridge;
+    rough=.012*ridge;
+  }else if(k==23.){
+    if(!(${trading}))lit*=.03;
+  }else if(k>=64.){
     float coverage=texture(inscriptions,vec3(bay.x,1.-bay.y,k-64.)).r;
     float slope=fwidth(bay.y);
     float edge=.427-.126*smoothstep(.012,.09,slope)+.17*smoothstep(.15,.31,slope);
@@ -248,26 +264,28 @@ export function material(uniforms){
   return m
 }
 
-let depth
-export function inscriptionDepth(original){
-  if(depth)return depth
+const depths=new WeakMap()
+export function inscriptionDepth(original,uniforms){
+  if(depths.has(uniforms))return depths.get(uniforms)
   const m=original.clone()
   m.customProgramCacheKey=()=> 'xian-guodu-letters'
   m.onBeforeCompile=s=>{
     print??=typeAtlas()
     s.uniforms.inscriptions={value:print}
+    s.uniforms.sgHour=uniforms.sgHour
     const atlas='varying vec3 glyph;\n'
     s.vertexShader=atlas+'attribute vec4 inlay;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
       #include <begin_vertex>
       glyph=vec3(uv.x,1.-uv.y,inlay.x-64.);
     `)
-    s.fragmentShader=atlas+'uniform highp sampler2DArray inscriptions;\n'+s.fragmentShader
+    s.fragmentShader=atlas+'uniform float sgHour;\nuniform highp sampler2DArray inscriptions;\n'+s.fragmentShader
       .replace('#include <alphatest_fragment>',`
       #include <alphatest_fragment>
+      if(glyph.z== -42.&&${trading})discard;
       if(glyph.z>=0.&&texture(inscriptions,glyph).r<.42)discard;
     `)
   }
-  depth=m
-  return depth
+  depths.set(uniforms,m)
+  return m
 }

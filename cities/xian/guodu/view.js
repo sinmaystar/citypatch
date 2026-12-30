@@ -1,8 +1,12 @@
+import {marketGround,marketGate,festoon,dinner} from './lanterns.js'
+import {stand} from './carts.js'
 import {pavilion,tablet,booth} from './pavilion.js'
 import {gateFence,steelLamp,fountainCourt} from './avenue.js'
 import {drum,flagCourt,stairBorder} from './rotunda.js'
 import {cafe} from './atrium.js'
-import {Group} from 'three'
+import {Group,DoubleSide,MeshLambertMaterial} from 'three'
+import {streetLight,kerbPost,westGate,campusWall} from './west.js'
+import {parked,windshield} from './parking.js'
 import {siteDetail} from '../render/site-detail.js'
 import {Masonry} from '../heritage/mesh.js'
 import {contacts} from '../cultural/shade.js'
@@ -15,23 +19,37 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  marketGround,marketGate,festoon,dinner,stand,
+  streetLight,kerbPost,westGate,campusWall,parked,
   pavilion,tablet,booth,gateFence,steelLamp,fountainCourt,
   drum,flagCourt,stairBorder,cafe,pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom,
   snnu,lobby,pool,fan,islet,boulder,stoneBook,mast,academicFace
 }
 const rooms=new Set(['reading','classroom','lobby','cafe'])
-const minLevel={pad:0,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
+const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
+const minLevel={pad:0,dinner:0,stand:0,festoon:0,marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
+  let clear
   for(const s of sites){
     if(level<(minLevel[s.kind]??-2))continue
     const g=b.facade(s)
     if(s.blocks)for(const [x,y,z,w,h,d,p] of s.blocks)g.box(x,y,z,w,h,d,P[p])
     draw[s.kind](g,s)
+    if(level===2&&s.canopy){
+      clear??=new Masonry(level)
+      windshield(clear.facade(s))
+    }
   }
   if(!b.used)return
   const mesh=b.mesh(material(uniforms))
-  if(level>=0)mesh.customDepthMaterial=inscriptionDepth(mesh.customDepthMaterial)
+  if(level>=0)mesh.customDepthMaterial=inscriptionDepth(mesh.customDepthMaterial,uniforms)
+  if(clear){
+    const panels=clear.mesh(vinyl)
+    panels.castShadow=panels.receiveShadow=false
+    panels.name='Guodu / windscreens'
+    mesh.add(panels)
+  }
   mesh.name='Guodu'
   return mesh
 }
@@ -57,6 +75,9 @@ export function drawGuodu(root,data,tile,level,uniforms){
       emitters.push({x,y,z,r:7.4,gain:.72,k:1})
       shade.push(s)
     }
+    if(kind==='stand'||kind==='dinner')shade.push({...s,kind:'bed'})
+    if(kind==='stand')emitters.push({x,y,z,r:5.62,gain:.79,k:2})
+    if(kind==='parked')shade.push({...s,kind:'bed',w:1.45,d:.51})
     if(kind==='bench')shade.push({...s,kind:'bed',w:1.17,d:.48})
     if(room)emitters.push({x,y,z,r:10.4,gain:.67,k:2})
   }

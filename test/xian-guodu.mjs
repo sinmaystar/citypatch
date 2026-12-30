@@ -116,6 +116,41 @@ obstacle(-6445.41,13555.81)
 obstacle(-6434.26,13545.19)
 obstacle(-6465.41,13571.42)
 
+// Hanlin South Road passes the west gate. The retractable gate and
+// the rows of scooters stay outside the lane and both ring roads.
+walk('Luan Tree Avenue',[[-7209.75,13486.875],[-7201.75,13486.625],[-7168.5,13487],[-7090,13487.93]],1.6,4.06)
+walk('Hanlin east lane',[[-7204.625,13375],[-7201.75,13486.625],[-7199.91,13569]],1.57,4.2)
+walk('Hanlin west lane',[[-7212.75,13375.25],[-7209.75,13486.875],[-7207.88,13569]],1.57,4.2)
+walk('campus ring NW',[[-7168.5,13487],[-7170.25,13480.75],[-7175.5,13472.875],
+  [-7181.5,13469.125],[-7185.375,13463.875],[-7185.63,13442.375]],1.55,4.21)
+walk('campus ring SW',[[-7168.5,13487],[-7168.625,13506.75],[-7171,13513.25],
+  [-7177,13515.75],[-7183.5,13519.875]],1.55,4.21)
+walk('west entrance',[[-7217.9,13487],[-7183,13487],[-7179.65,13491.67],[-7136,13491.67]])
+walk('market north approach',[[-7218.93,13486.84],[-7218.93,13429],[-7237.96,13429],
+  [-7237.96,13439],[-7246.8,13439],[-7246.8,13464.5]],.46)
+walk('market south approach',[[-7216,13487],[-7216,13526],[-7241.75,13526],[-7241.75,13476]],.46)
+walk('passage between shops',[[-7216,13489.986],[-7224,13489.986],[-7231,13490.066],
+  [-7238,13490.132],[-7245,13490.13]],.34)
+obstacle(-7187.77,13495.22)
+obstacle(-7190.38,13491.59)
+obstacle(-7195.89,13491.66)
+
+walk('between night stalls',[[-7246.94,13441.08],[-7246.94,13464.5],[-7246.8,13464.5],
+  [-7246.8,13474.43],[-7265.91,13474.43],[-7265.91,13454.02]])
+walk('night market entrance',[[-7241.75,13507],[-7241.75,13487.36],[-7249.13,13487.36],
+  [-7249.13,13448.43]])
+obstacle(-7244,13459.69)
+obstacle(-7253.62,13464.97)
+obstacle(-7262.18,13463.37)
+function sellers(x,z,hour){
+  const people=[]
+  campus.vendors(people,{x,z,y:data.surface(x,z)},hour)
+  assert.ok(people.every(p=>p.role==='vendor'&&Number.isFinite(p.yaw)))
+  return people.length
+}
+assert.ok(sellers(-7248,13466,14)===0&&sellers(-7248,13466,20)>=9&&sellers(-7248,13466,23.7)===0)
+assert.ok(sellers(-6491,13562,9)===2&&sellers(-6491,13562,22)===0)
+
 for(const route of campus.paths)walk('student path '+route.from,[route.from,route.to],.32,1.78,.245)
 
 const camera=new PerspectiveCamera(59,16/9,.094,22000)
@@ -169,6 +204,9 @@ function geometry(level){
     }
   }
   if(level>=1){
+    const north=new Vector3(0,0,-1)
+    const street=data.surface(-7248.33,13489)+1.71
+    assert.ok(!ray(-7248.33,13489,street,north,37),'visible market aisle')
     const south=new Vector3(0,0,1)
     const y=data.surface(-6723,12815)+1.57
     assert.ok(!ray(-6723,12815,y,south,3),'reading room opening')

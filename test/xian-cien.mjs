@@ -44,7 +44,10 @@ for(const [x,y,z] of [[1515.012,428.72,4855.36],[1509.749,428.936,4867.93]]){
 const gates=data.heritage.filter(s=>s.portal)
 assert.equal(gates.length,3)
 const routes=[
-  ...gates.flatMap(({x,z,d})=>[-.43,0,.43].map(u=>[[x+u,z+d+1.5],[x+u,z-d-1.5]])),
+  ...gates.flatMap(({x,z,portal})=>{
+    const outer=portal.approach.d+1.5
+    return [-.43,0,.43].map(u=>[[x+u,z+outer],[x+u,z-outer]])
+  }),
   ...[1500.25,1512.75,1525.125].map(x=>[[x,4799.5],[x,4779.75]]),
   [[1512.75,4780],[1512.75,4666],[1511,4653]],
   [[1544.25,4747.8],[1544.25,4531.75]],
@@ -187,6 +190,9 @@ for(const level of [2,1,0,-1,-2]){
   halls.traverse(checkVertices)
   for(const site of gates){
     const {x,y,z,d}=site
+    const step=new Raycaster(new Vector3(x,y+1,z),new Vector3(0,-1,0),0,1)
+    const [threshold]=step.intersectObject(halls)
+    assert.ok(threshold&&Math.abs(space.ground(x,z,y+1)-threshold.point.y)<.003)
     if(level>0){
       const checks=site.sign?[[.82,0],[-.81,.115],[.34,.431],[.68,.51],[0,.73]]:[[.72,.17],[-.71,.34],[.54,.81]]
       for(const [fx,fz] of checks){

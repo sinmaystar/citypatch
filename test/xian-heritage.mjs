@@ -350,7 +350,12 @@ console.log('Pagoda heights, recessed entrances, closed side walls and projectin
 
 for(const gate of data.heritage.filter(s=>s.gate)){
  const {x,y,z,d}=gate
- walk('Temple gate',[[x,z+d+1],[x,z-d-1]],0)
+ const approach=gate.portal?.approach.d??d
+ walk('Temple gate',[[x,z+approach+1],[x,z-approach-1]],0)
+ if(gate.portal){
+  walk('Temple gate return',[[x,z-approach-1],[x,z+approach+1]],0)
+  assert.ok(Math.abs(space.ground(x,z,y+1)-y-.179)<.005)
+ }
  for(const level of [2,1,0,-1]){
   const root=new Group()
   drawHeritage(root,data,data.tile(x,z),level,{})

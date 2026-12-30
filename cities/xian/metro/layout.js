@@ -6,13 +6,22 @@ export function offset({x,z,yaw},u,v){
   return [x+cos(yaw)*u+sin(yaw)*v,z+sin(yaw)*u-cos(yaw)*v]
 }
 
+// Trail builders run before the entrances receive their kerb heights.
+function approachPoint(gate){
+  return offset(gate,0,-1.92)
+}
+
+export function entrancePoint(code,ref){
+  return approachPoint(entries.find(g=>g.code===code&&g.ref===ref))
+}
+
 export function installMetro(data){
   const tiles=new Map(),stops=new Map()
   const gates=entries.map(source=>{
     const {x,z,yaw,...details}=source
     const gate={x,z,yaw,...details}
     // Put the return point beyond the third-person camera's reach.
-    const [frontX,frontZ]=offset(gate,0,-1.92)
+    const [frontX,frontZ]=approachPoint(gate)
     const y=gate.indoor?gate.y:kerbHeight(data,frontX,frontZ,Infinity,data.surface(frontX,frontZ))
     const approach={x:frontX,z:frontZ,y,yaw,...details}
     if(!stops.has(gate.code))stops.set(gate.code,[])

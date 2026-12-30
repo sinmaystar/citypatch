@@ -1,4 +1,5 @@
 import {arena} from './grade.js'
+import {entrancePoint} from '../metro/layout.js'
 import {arc,cluster,disc,lamp,plant,row,seat,trail} from './parks.js'
 
 const {PI,cos,sin,ceil}=Math
@@ -150,7 +151,7 @@ function perimeter(park){
 function approaches(park){
   // Keep a direct path to the A1 metro entrance on the stadium side of
   // the boulevard and meet the surveyed east crossing on Aoti Avenue.
-  trail(park,[[6636.1,-12722.4],[6695,-12782],[6801,-12780],[6851,-12735],
+  trail(park,[entrancePoint('1414','A1'),[6695,-12782],[6801,-12780],[6851,-12735],
     [6908,-12740],[6908,-12764]],9.1,'stone',{curve:1,spacing:19})
   trail(park,[[6695,-12768],[6668,-12855],[6680,-12952]],5.21,'path',{curve:2})
   trail(park,[[7548,-12901],[7633,-12892],[7710,-12912],[7752,-12930]],19.3,'procession',{curve:2,spacing:19,offset:.194})

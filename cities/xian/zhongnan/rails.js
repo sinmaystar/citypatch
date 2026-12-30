@@ -7,13 +7,15 @@ import {P} from './finishes.js'
 const {ceil,min}=Math
 const silk=[0xeb2724,0xae0e15,0xec412a,0xd32318,0xb6171c,0xcf504b,0xed7467]
   .map((color,i)=>paint(color,.15,i===1||i===5?8:9,.24,12))
+const wrap=paint(0xec412a,.15,9,.24)
 
 // Wrap each band over the rail. Only the free ends take the wind.
 // Separate UV lengths let the two tails move with different amplitudes.
 function knot(f,x,r,round=false){
   const shade=silk[Math.floor(r()*silk.length)]
-  const h=round?.997:.974
-  const y=h+.012+r()*.027,v=r()*.036-.018
+  // The hexagonal rail presents a flat at cos(30°) of its radius.
+  const h=round?.946+.053*Math.cos(Math.PI/6):.974
+  const y=h+.003*r(),v=.014*(r()-.5)
   const width=.023+r()*.028
   const lean=r()*.17-.085
   const spread=round?.059:.08
@@ -73,14 +75,14 @@ function links(f,x,span){
 
 function chain(f,site){
   const n=ceil(site.w/2.34),span=site.w/n
-  const first=-site.w*.5
+  const first=-site.w*.5,facets=f.level===2?16:f.level>0?9:5
   const r=random(spotSeed(site.x,site.z))
   for(let i=0;i<=n;i++){
     const x=first+i*span
-    f.rod([x,0,0],[x,1.096,0],.131,P.cream,f.level===2?16:f.level>0?9:5,.122)
+    f.rod([x,0,0],[x,1.096,0],.131,P.cream,facets,.122)
     if(f.level>0){
       const y=.954+r()*.03
-      f.rod([x,y,0],[x,y+.044,0],.128,silk[2],12,.127,false)
+      f.rod([x,y,0],[x,y+.044,0],.126,wrap,facets,.125,false)
     }
     if(i===n)break
     f.rod([x,.946,0],[x+span,.946,0],.053,P.stone,6,.053,false)

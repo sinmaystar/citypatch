@@ -268,8 +268,8 @@ function checkPhone(mesh,style){
 
 // Scan across the phone below the heel of the palm. Fingers should
 // support the back. Only a thumb should reach over the display.
-function phoneGrip(mesh){
-  const hand=checkPhone(mesh,mesh.name==='Residents / 1'?1:4)
+function phoneGrip(mesh,style){
+  const hand=checkPhone(mesh,style)
   const ray=new Ray(),hit=new Vector3(),triangle=new Triangle()
   const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
   let thumb=0,fingers=0
@@ -298,12 +298,46 @@ function phoneGrip(mesh){
   assert.ok(thumb>=1&&thumb<=5,'Check the thumb on the screen')
 }
 
+// Project the free wrist back into the torso frame. A gap smaller
+// than an 18 mm wrist radius puts the hand through a shirt or coat.
+function checkCuff(mesh,style,season){
+  const {attributes:{position,swatch,jointID},index,drawRange}=mesh.geometry
+  const cloth=[]
+  for(let i=drawRange.start;i<drawRange.start+drawRange.count;i++){
+    const k=index.getX(i)
+    if(jointID.getX(k)===0&&[3,9,18].includes(swatch.getX(k)))cloth.push(new Vector3().fromBufferAttribute(position,k))
+  }
+  const p={...figure(style,41402),role:style===22?'runner':'visitor',x:0,y:0,z:0,yaw:0,phase:0}
+  const rows=new Float32Array(224),torso=new Matrix4(),arm=new Matrix4()
+  let sampled=false
+  for(const speed of [0,style===22?2.8:1.27]){
+    const state=dress(p,season)
+    p.speed=speed
+    for(let i=0;i<=12;i++){
+      p.phase=i/12
+      p.z-=speed/12
+      pose(p,state,i/12,rows,0)
+      torso.fromArray(rows,0).invert()
+      arm.fromArray(rows,176)
+      const wrist=new Vector3(0,-.243,0).applyMatrix4(arm).applyMatrix4(torso)
+      for(const v of cloth){
+        if(Math.abs(v.y-wrist.y)>.058||Math.abs(v.z-wrist.z)>.055)continue
+        assert.ok(wrist.x>v.x+.018,mesh.name+' passed through its outfit')
+        sampled=true
+      }
+    }
+  }
+  assert.ok(sampled)
+}
+
 function profiles(){
   const scans=new Map()
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
-    if(mesh.name==='Residents / 1'||mesh.name==='Residents / 4')phoneGrip(mesh)
-    if(mesh.name==='Residents / 12'){
+    const style=Number(mesh.name.split(' / ')[1])
+    if([1,6,11,16,22].includes(style))checkCuff(mesh,style,batch.sizeOf(visitors[0]).season)
+    if(style===1||style===4)phoneGrip(mesh,style)
+    if(style===12){
       const lens=front(mesh,0,0,.233),body=front(mesh,0,.05,.233)
       assert.ok(body>.15&&lens>body+.031,'Camera lens is open or buried in the housing')
     }

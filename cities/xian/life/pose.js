@@ -55,6 +55,9 @@ function arms(person,body,state,stride,t,seated){
   const {fitted,rhythm,height,width,step,chat,order}=state
   const photo=smoothstep(state.photo,0,1)
   const beat=sin(t*2.4+rhythm),wave=cos(t*4.6+rhythm)
+  // A quilted cuff takes about twice the room of a cotton sleeve.
+  // Give the bag its own clearance over the flared skirt.
+  const ease=state.season?.099:style===11?.07:style===0||style===3?.021:.042
   const run=role==='runner'?step.pulse:0
   for(let i=0;i<2;i++){
     const side=i?1:-1
@@ -79,17 +82,17 @@ function arms(person,body,state,stride,t,seated){
     }else if(seated){
       const along=.061*sin(rhythm+.6)+side*.068*cos(rhythm*3)
       tip.set(.009*side,-.313+along,-.106+.004*beat).applyMatrix4(bones[2+i])
-    }else if(!i&&bag)tip.set(-.268+.008*beat,.806+.026*stride*stride,-.048+.112*stride)
+    }else if(!i&&bag)tip.set(-.268-(style===11?.059:ease*.346)+.008*beat,.806+.026*stride*stride,-.048+.112*stride)
     else{
       // Rotate the upper arm and forearm in sequence. Solving the relaxed
       // hand as a fixed point made the elbow flare every time the hips fell.
       const swing=side*stride*(.269+.061*cos(rhythm)+.182*run)
-      const drop=.118+.044*run+.014*beat
+      const drop=.118+ease+.044*run+.014*beat
       const angle=-.142+.046*step.pulse-.316*run+swing
       const elbow=.304+.082*sin(rhythm)+.896*run+.257*swing
       joint.makeRotationFromEuler(angles.set(angle,.048*side,drop*side)).setPosition(x,.472,0)
       bones[8+i].multiplyMatrices(body,joint)
-      joint.makeRotationFromEuler(angles.set(elbow,side*(.129+.234*run),-.091*side)).setPosition(0,-.292,0)
+      joint.makeRotationFromEuler(angles.set(elbow,side*(.129-.072*run),(-.091+ease*.55)*side)).setPosition(0,-.292,0)
       bones[10+i].multiplyMatrices(bones[8+i],joint)
       if(i&&chat+order>.001){
         const reach=.5+.5*cos(t*1.03+rhythm)

@@ -12,7 +12,7 @@
           "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,35}$", "not": {"enum": ["constructor", "prototype"]}},
           "name": {"type": "string", "minLength": 1, "maxLength": 50},
           "flavour": {"type": "string", "minLength": 1, "maxLength": 100},
-          "shape": {"enum": ["pie", "plum", "dates", "persimmon", "bread", "orange", "noodles", "rice-soup", "pomegranate", "osmanthus", "rice", "wheat"]},
+          "shape": {"enum": ["pie", "plum", "dates", "persimmon", "bread", "orange", "noodles", "rice-soup", "pomegranate", "osmanthus", "mirror-cake", "rice", "wheat"]},
           "price": {"type": "integer", "minimum": 1, "maximum": 100},
           "hp": {"type": "integer", "minimum": 1, "maximum": 40},
           "hot": {"type": "boolean"}

@@ -46,5 +46,11 @@
   "sites.xisu.menu.guokui.name": "锅盔夹菜",
   "sites.xisu.menu.guokui.flavour": "饼边烙得酥脆，夹着酸辣土豆丝和一撮香菜。",
   "sites.xisu.menu.osmanthus.name": "桂花酸梅汤",
-  "sites.xisu.menu.osmanthus.flavour": "乌梅的酸味一过，舌尖还留着桂花香。"
+  "sites.xisu.menu.osmanthus.flavour": "乌梅的酸味一过，舌尖还留着桂花香。",
+  "sites.xiaozhai.name": "小寨天桥 · 玫瑰镜糕",
+  "sites.xiaozhai.hours": "10:00–22:30",
+  "sites.xiaozhai.menu.jinggao.name": "玫瑰镜糕",
+  "sites.xiaozhai.menu.jinggao.flavour": "米糕刚出笼，蘸了玫瑰酱，又滚了一层细碎的花生。",
+  "sites.xiaozhai.menu.plum.name": "冰镇酸梅汤",
+  "sites.xiaozhai.menu.plum.flavour": "杯壁还挂着水珠，喝一口，乌梅的酸正好解甜。"
 }

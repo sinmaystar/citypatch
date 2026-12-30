@@ -90,5 +90,10 @@
   "config.groups.vendors.rules.xisu.label": "和锅盔摊主聊聊",
   "config.groups.vendors.rules.xisu.lines.0": "刚下晚自习？锅里还有一个，给你夹点土豆丝？",
   "config.groups.vendors.rules.xisu.lines.1": "你听，刮一刮饼边，沙沙响就能出锅咧。",
-  "config.groups.vendors.rules.xisu.lines.2": "从西门进去，过了体育馆就是篮球场。等你打完球再来喝碗酸梅汤。"
+  "config.groups.vendors.rules.xisu.lines.2": "从西门进去，过了体育馆就是篮球场。等你打完球再来喝碗酸梅汤。",
+  "config.groups.vendors.rules.xiaozhai.name": "李姐",
+  "config.groups.vendors.rules.xiaozhai.label": "问问镜糕怎么做",
+  "config.groups.vendors.rules.xiaozhai.lines.0": "瞧这小木甑，一甑一块，蒸好了像面小镜子。",
+  "config.groups.vendors.rules.xiaozhai.lines.1": "玫瑰酱给你抹薄点？花生碎在这边，想吃再蘸。",
+  "config.groups.vendors.rules.xiaozhai.lines.2": "去赛格？上天桥往东拐，有条斜桥直接通商场。"
 }

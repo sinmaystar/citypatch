@@ -137,6 +137,22 @@
             "playerFacing": 1.16,
             "minFront": 0.25,
             "actorFacing": 1.21
+          },
+          "xiaozhai": {
+            "match": {
+              "counter": "xiaozhai"
+            },
+            "name": "李姐",
+            "label": "问问镜糕怎么做",
+            "lines": [
+              "瞧这小木甑，一甑一块，蒸好了像面小镜子。",
+              "玫瑰酱给你抹薄点？花生碎在这边，想吃再蘸。",
+              "去赛格？上天桥往东拐，有条斜桥直接通商场。"
+            ],
+            "duration": 5.1,
+            "playerFacing": 1.16,
+            "minFront": 0.25,
+            "actorFacing": 1.21
           }
         }
       },

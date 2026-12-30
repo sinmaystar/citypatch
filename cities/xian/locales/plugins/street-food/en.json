@@ -46,5 +46,11 @@
   "sites.xisu.menu.guokui.name": "Guokui with shredded vegetables",
   "sites.xisu.menu.guokui.flavour": "Crisp griddled bread filled with hot and sour shredded potatoes and a pinch of coriander.",
   "sites.xisu.menu.osmanthus.name": "Osmanthus and sour plum drink",
-  "sites.xisu.menu.osmanthus.flavour": "The tart plum gives way to a lingering taste of osmanthus."
+  "sites.xisu.menu.osmanthus.flavour": "The tart plum gives way to a lingering taste of osmanthus.",
+  "sites.xiaozhai.name": "Xiaozhai footbridge · Rose jinggao",
+  "sites.xiaozhai.hours": "10:00–22:30",
+  "sites.xiaozhai.menu.jinggao.name": "Steamed rice cake with rose jam",
+  "sites.xiaozhai.menu.jinggao.flavour": "Fresh from the steamer, spread with rose jam and rolled in crushed peanuts.",
+  "sites.xiaozhai.menu.plum.name": "Chilled sour plum drink",
+  "sites.xiaozhai.menu.plum.flavour": "The cup is beaded with condensation. A tart sip of plum cuts through the sweetness."
 }

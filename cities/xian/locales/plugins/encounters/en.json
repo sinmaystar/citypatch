@@ -90,5 +90,10 @@
   "config.groups.vendors.rules.xisu.label": "Chat with the guokui vendor",
   "config.groups.vendors.rules.xisu.lines.0": "Just out of evening study? There’s one left on the griddle. Want some shredded potato?",
   "config.groups.vendors.rules.xisu.lines.1": "Hear that scratch when I scrape the crust? That’s how I know it’s ready.",
-  "config.groups.vendors.rules.xisu.lines.2": "Go in through the west gate. The courts are just past the gym. Come back for a plum drink after the game."
+  "config.groups.vendors.rules.xisu.lines.2": "Go in through the west gate. The courts are just past the gym. Come back for a plum drink after the game.",
+  "config.groups.vendors.rules.xiaozhai.name": "Ms. Li",
+  "config.groups.vendors.rules.xiaozhai.label": "Ask how to make jinggao",
+  "config.groups.vendors.rules.xiaozhai.lines.0": "See these little wooden steamers? One cake per mould. Each one comes out as round as a mirror.",
+  "config.groups.vendors.rules.xiaozhai.lines.1": "Just a little rose jam? The crushed peanuts are over here if you like.",
+  "config.groups.vendors.rules.xiaozhai.lines.2": "Going to SAGA? Head east on the footbridge. The diagonal branch takes you straight into the mall."
 }

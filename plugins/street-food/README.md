@@ -14,4 +14,4 @@ The city wallet and the complete `{stamps, orders}` record commit together. Stam
 
 ## Verification
 
-See [the player journeys](verification.md) for all six sites. Run `npm run test:plugin -- street-food` for blocked payments and stale profiles. After committing the integrated city, `npm run test:plugins -- xian street-food` compares editions with and without the activity. The shared street and vendors remain available to the city.
+See [the player journeys](verification.md) for counter locations and coverage. Run `npm run test:plugin -- street-food` for blocked payments and stale profiles. After committing the integrated city, `npm run test:plugins -- xian street-food` compares editions with and without the activity. The shared street and vendors remain available to the city.

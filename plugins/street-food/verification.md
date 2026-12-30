@@ -6,7 +6,7 @@ Meet a vendor during trading hours. Inspect the two dishes, try an order without
 
 ## How to get to it (user POV)
 
-Start in Xi’an, open the atlas with M or the map button and visit a street food stall. Beiyuanmen has a beef pie cart and a date cake cart. The other carts are on South Street, at Shuyuanmen, in Qujiang and in University Town.
+Start in Xi’an, open the atlas with M or the map button and visit a street food stall. Beiyuanmen has a beef pie cart and a date cake cart. Other carts serve South Street, Shuyuanmen, Qujiang, University Town, XISU’s west gate and Shajingcun. The rose rice cake cart is by the northeastern stairs at Xiaozhai, on the pavement near SAGA.
 
 At the counter press E or tap the interaction button. Use A or D or tap **Next dish**. With an empty wallet, **Order** (J) offers a free sample. Choose **Sample** (K) and then **Taste** (J). Return with **Menu** (J). Choose **Order** and inspect the price, then **Back** (K) to cancel or **Pay & eat** (J) to finish. Leave with E or **Leave**.
 
@@ -18,6 +18,7 @@ Use Xi’an with its crowd layer and seven street food sites. Start with a fresh
 
 Run `npm run verify -- run street-food` or use `npm run verify -- doctor tour01 xian` and `npm run verify -- drive tour01 street-food` in a live session. Each locale has two routes.
 
+- `npm run verify -- drive tour01 street-food/xiaozhai` visits the rice cake cart. Look for the round white cake, two bamboo picks and a layer of rose jam.
 - `npm run verify -- drive tour01 street-food/zh-cn-keyboard` visits the beef pie cart.
 - `npm run verify -- drive tour01 street-food/zh-cn-touch` visits South Street.
 - `npm run verify -- drive tour01 street-food/zh-tw-keyboard` visits the date cake cart.

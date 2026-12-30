@@ -100,7 +100,7 @@ async function order(ui,counter){
   await state(p,offer)
 }
 
-const entries={}
+const entries={xiaozhai:{locale:'zh-CN',mobile:false,drive:ui=>order(ui,'xiaozhai')}}
 for(const [locale,kiosk,phone] of [
   ['zh-CN','beiyuan','south'],['zh-TW','dates','qujiang'],['en','campus','shuyuan']
 ]){

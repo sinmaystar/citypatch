@@ -90,5 +90,10 @@
   "config.groups.vendors.rules.xisu.label": "和鍋盔攤主聊聊",
   "config.groups.vendors.rules.xisu.lines.0": "剛下晚自習？鍋裡還有一個，給你夾點馬鈴薯絲？",
   "config.groups.vendors.rules.xisu.lines.1": "你聽，刮一刮餅邊，沙沙響就能出鍋咧。",
-  "config.groups.vendors.rules.xisu.lines.2": "從西門進去，過了體育館就是籃球場。等你打完球再來喝碗酸梅湯。"
+  "config.groups.vendors.rules.xisu.lines.2": "從西門進去，過了體育館就是籃球場。等你打完球再來喝碗酸梅湯。",
+  "config.groups.vendors.rules.xiaozhai.name": "李姐",
+  "config.groups.vendors.rules.xiaozhai.label": "問問鏡糕怎麼做",
+  "config.groups.vendors.rules.xiaozhai.lines.0": "瞧這小木甑，一甑一塊，蒸好了像面小鏡子。",
+  "config.groups.vendors.rules.xiaozhai.lines.1": "玫瑰醬給你抹薄點？花生碎在這邊，想吃再蘸。",
+  "config.groups.vendors.rules.xiaozhai.lines.2": "去賽格？上天橋往東拐，有條斜橋直接通商場。"
 }

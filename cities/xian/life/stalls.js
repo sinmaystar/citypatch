@@ -154,7 +154,7 @@ function fruit(k,rand){
 }
 
 function food(k,id,rand){
-  const fruitStand=id==='qujiang',steam=id==='dates'||id==='shuyuan'||id==='campus'
+  const fruitStand=id==='qujiang',steam=id==='dates'||id==='shuyuan'||id==='campus'||id==='xiaozhai'
   if(fruitStand)fruit(k,rand)
   else{
     if(steam)steamer(k)
@@ -171,7 +171,12 @@ function food(k,id,rand){
     k.box(chrome,-.783,.974,-.521,.787,.089,.619)
     for(let i=0;i<12;i++){
       const x=-1.056+i%4*.18,z=-.694+Math.floor(i/4)*.179
-      if(id==='dates'){
+      if(id==='xiaozhai'){
+        cylinder(k,0xf3e6c3,x,1.018,z,.067,.031,.074)
+        cylinder(k,i%3?0x9e2631:0xb47a24,x,1.049,z,.056,.007)
+        for(let j=0;j<6;j++)k.box(j%3?0xe4b767:0x97291f,x+rand()*.066-.033,1.058,z+rand()*.066-.033,.006,.004,.012,rand()*tau)
+        for(const side of sides)k.box(oak,x+side*.018,1.04,z+.071,.003,.004,.13)
+      }else if(id==='dates'){
         k.box(0xa25223,x,1.062,z,.169,.071,.157)
         for(let j=0;j<4;j++)cylinder(k,0x691a13,x+rand()*.116-.058,1.091,z+rand()*.111-.055,.017,.017,.013)
       }else if(steam){

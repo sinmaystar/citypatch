@@ -87,6 +87,18 @@ function dessert(k,shape){
   }
 }
 
+function mirrorCake(k){
+  k.curve(0xffedcd,0,0,[[.01,.72],[4.18,.72],[4.56,.91],[4.96,2.34],
+    [4.92,2.69],[4.53,2.96],[4,3.07],[.01,3.15]],42)
+  k.oval(0xb83636,0,3.13,0,4.08,.134,3.91,.2,.73,35,7)
+  for(let i=0;i<31;i++){
+    const a=tau*k.rng(),d=3.64*sqrt(k.rng()),x=cos(a)*d,z=sin(a)*d
+    if(i%3===0)k.oval(0x89202a,x,3.306,z,.336,.071,.572,a,.83,8,4)
+    else grain(k,i%2?0xe6cd92:0xc99a50,x,3.266,z,3)
+  }
+  for(const side of [-1,1])k.oval(0xd5994a,5.46,1.6,side*.61,5.17,.128,.128,0,.4,8,5,-.077)
+}
+
 function drink(k,glass,shape){
   const base=shape==='orange'?0xff9223:shape==='plum'?0x652119:0xac1230
   const top=shape==='orange'?0xffbc41:shape==='plum'?0x95362c:0xe92e51
@@ -165,6 +177,7 @@ export function plate(item){
   china(ware,deep)
   if(cup)drink(held,glass,shape)
   else if(deep)bowl(meal,held,shape)
+  else if(shape==='mirror-cake')mirrorCake(held)
   else if(shape==='dates'||shape==='osmanthus')dessert(held,shape)
   else griddle(held,shape)
   ware.part(base,'Blue rim',0)

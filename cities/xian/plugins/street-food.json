@@ -244,6 +244,36 @@
           "hot": false
         }
       ]
+    },
+    {
+      "id": "xiaozhai",
+      "name": "小寨天桥 · 玫瑰镜糕",
+      "x": -44.95,
+      "z": 4026.51,
+      "yaw": 1.5707963267948966,
+      "pitch": -0.046,
+      "radius": 1.32,
+      "hours": "10:00–22:30",
+      "menu": [
+        {
+          "id": "jinggao",
+          "name": "玫瑰镜糕",
+          "flavour": "米糕刚出笼，蘸了玫瑰酱，又滚了一层细碎的花生。",
+          "shape": "mirror-cake",
+          "price": 3,
+          "hp": 13,
+          "hot": true
+        },
+        {
+          "id": "plum",
+          "name": "冰镇酸梅汤",
+          "flavour": "杯壁还挂着水珠，喝一口，乌梅的酸正好解甜。",
+          "shape": "plum",
+          "price": 2,
+          "hp": 7,
+          "hot": false
+        }
+      ]
     }
   ]
 }

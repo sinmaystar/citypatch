@@ -307,6 +307,21 @@ obstacle(-6834.45,13531.71)
 obstacle(-6818.74,13563.22)
 obstacle(-6840.01,13511.02)
 
+// The four surveyed footpaths cross the grove between the centre
+// and the west side of the library. Follow all their bends in the survey.
+function walkWay(x,z,r=.51,h=1.78){
+  const way=data.ways.find(f=>f.pts[0]===x&&f.pts[1]===z)
+  assert.ok(way,'survey starts at '+[x,z])
+  const points=[]
+  for(let i=0;i<way.pts.length;i+=2)points.push([way.pts[i],way.pts[i+1]])
+  walk('way '+[x,z],points,r,h)
+}
+walkWay(-6753.75,13558.625)
+walkWay(-6715.125,13488.375)
+walkWay(-6696.875,13524.25)
+walkWay(-6569,13609.125,1.51,4.13)
+walkWay(-6770.875,13488.625,.77)
+
 for(const route of campus.paths){
   walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
 }
@@ -359,6 +374,7 @@ function geometry(level){
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
       [-7105.65,13724],[-7081.11,13673.33],[-7147.06,13751.82],
       [-7054.59,13723.22],[-7050.27,13732.81],[-7034.13,13691.45],
+      [-6714.625,13500.125],[-6753.75,13558.625],[-6673.62,13569.83],[-6651.73,13523.61],
       [-6827.25,13512.15],[-6827.25,13531.7],[-6827.25,13563.22],[-6827.25,13576.37],
       [-6844.49,13512.06],[-6840.62,13512.06],[-6835.17,13512.06],[-6833.19,13531.71],
       [-7052.65,13514.28],[-7060.75,13508.27],[-7094.33,13508.27],

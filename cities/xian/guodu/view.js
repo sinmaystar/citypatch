@@ -1,3 +1,4 @@
+import {grove,pavers,limewash} from './glade.js'
 import {accessSlope,studentCentre,latticeGlass} from './union.js'
 import {unionWing,studentServices,cardOffice,unionShop} from './kiosks.js'
 import {pitch,goal,corner} from './pitch.js'
@@ -33,6 +34,7 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  grove,pavers,limewash,
   accessSlope,unionWing,studentServices,studentCentre,cardOffice,unionShop,
   pitch,goal,corner,workout,bleacherRail,
   arena,teamBench,bleachers,kitRoom,
@@ -49,6 +51,7 @@ const rooms=new Set(['cardOffice','unionShop','arena','teamBench','bleachers','k
   'campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
 const minLevel={
+  grove:0,pavers:0,limewash:1,
   cardOffice:0,unionShop:0,
   goal:0,corner:0,workout:0,bleacherRail:0,
   arena:0,teamBench:0,bleachers:0,kitRoom:0,

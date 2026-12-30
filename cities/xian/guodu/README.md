@@ -56,6 +56,10 @@ Enter from Stadium North Road beneath the red 西外时光街 sign. Eight risers
 - The [arrival guide](https://github.com/XZT1118/xisu-guide-2026/blob/main/index.html) places the campus card office on the first floor. The model puts it on the west side of the passage. The circular wing uses the survey outline and faces [the path behind the building](https://www.openstreetmap.org/way/1391539936).
 - [幸运咖](https://www.openstreetmap.org/node/12880708268), [美宜佳](https://www.openstreetmap.org/node/12880907895) and [杨国福](https://www.openstreetmap.org/node/12880907896) line the east side of the south landing. [学生事务大厅](https://www.openstreetmap.org/node/12880907898) faces south. Shopfronts, counter layouts, staff hours and the arrangement of the remaining rooms are estimates. The passage, stairs, ramp and counters are accessible. The surrounding wings have exterior walls only.
 
+### Student Promenade
+
+[Way 291574908](https://www.openstreetmap.org/way/291574908) crosses the lawn diagonally from Luan Tree Avenue to Lixing Road. Three branches of the path network ([1391539937](https://www.openstreetmap.org/way/1391539937), [1391539938](https://www.openstreetmap.org/way/1391539938) and [1391539939](https://www.openstreetmap.org/way/1391539939)) wind east toward the library. The walking lines come directly from the packed survey. [The campus photograph](https://github.com/Jennifer-yuntingwanzhou/Yujian-Changan-Map/blob/f8bb803b24125a12ff4f689eb0ef9e7a6bce42ea/photos/lawn.jpg) shows stepping stones, low vegetation and whitewashed trunks. The lawn boundary, tree species, sizes, bench locations and the use of stone on each branch are estimates. The photographed trail has no mapped camera position.
+
 ## Checks
 
 Run `node test/xian-guodu.mjs` after registering the district in `districts.js` and its mesh in `render/tiles.js`, and wrapping the final grade sample in `guoduGrade(x,z,y)` in `layout.js`. The test walks each route in both directions. It also checks the service roads, the obstacles and the rendered contact heights at different detail settings. Use the player route to check changing daylight, shadows, signs and crowd behaviour.

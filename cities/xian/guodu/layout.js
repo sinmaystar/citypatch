@@ -1,3 +1,4 @@
+import {promenade} from './promenade.js'
 import {studentCentre} from './student.js'
 import {firstField} from './first-field.js'
 import {parking} from './access.js'
@@ -42,5 +43,6 @@ export function installGuodu(data){
   firstField(q)
   shiguang(q)
   studentCentre(q)
+  promenade(q)
   return data.guodu=q
 }

@@ -8,6 +8,7 @@ import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  chalk:paint(0xe4dccb,.26,1,.094),understory:paint(0x556d3a,.11,34,.087),
   limestone:paint(0xdebf9d,.38,32,.18),mosaic:paint(0xc6b49e,.17,33,.23),
   lacquer:paint(0xe53547,1.23,0,.41),enamel:paint(0x247ec8,1.14,0,.28),
   shell:paint(0xe5d3cb,.29,1,.36),
@@ -216,6 +217,16 @@ const surface=/* glsl */`
       }
       if(k==2.)base*=.89+.11*smoothstep(.02,.36,fract(q.y)+.15*coarse.g);
     }
+  }else if(k==34.){
+    vec3 moss=texture2D(aggregate,uvw*vec2(4.4,5.1)).gbr-.5;
+    vec3 grass=texture2D(aggregate,uvw*vec2(12.,1.36)).grb-.5;
+    float growth=.52+coarse.g*1.94+speck.r*.89+moss.b*.76;
+    vec3 shade=mix(vec3(.06,.038,.015),base,smoothstep(.168,.551,growth));
+    float scale=1.-smoothstep(.16,.83,length(fwidth(uvw*6.)));
+    float litter=scale*smoothstep(.18,.29,moss.r)*smoothstep(.04,.26,grass.b);
+    base=mix(shade,vec3(.482,.276,.097),litter);
+    base*=clamp(.54+1.02*growth+1.82*moss.g+1.62*grass.r,.32,2.22);
+    rough=.036*moss.b+.086*grass.r;
   }else if(k==8.){
     vec2 leaves=texture2D(aggregate,uvw*2.25).gb-.5;
     base*=clamp(.91+coarse.b*.87+speck.b*.82+leaves.x*2.2,.28,1.55);

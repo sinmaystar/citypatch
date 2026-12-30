@@ -3,7 +3,7 @@ import {random,tau} from '../../../src/engine/sampling.js'
 import {extraLayers,outerwear,coatShadow} from './outerwear.js'
 import {head} from './head.js'
 import {grasp,replacesHand} from './grasp.js'
-import {camera,satchel} from './bags.js'
+import {camera,carry,satchel} from './bags.js'
 import {walkMesh} from '../../../src/models/people/model.js'
 import {railHand} from '../../../src/models/people/hands.js'
 
@@ -100,6 +100,7 @@ export function dress(actor,season=0){
   palette[51]=rand()*2-1
   palette[53]=cut.skirt&&rand()<.46?1:0
   palette[54]=rand()<.47?1:0
+  if(!season&&style===11&&seed%5<3)colour.set(0xbf8658).toArray(palette,28)
   if(!season&&palette[27]===17&&palette[51]<-.317){
     colour.set(0x922e32).toArray(palette,12)
     colour.set(0xf1c46f).toArray(palette,40)
@@ -215,6 +216,7 @@ function accessories(b,style,cut,season){
   }
   const shell=b.idx.length
   if(season)outerwear(b,style,cut.fitted,season)
+  if(style===3||style===11||style===12)carry(b,style)
   if(style===12)camera(b,season,shell)
   return [start,b.pos.length/3]
 }
@@ -265,6 +267,7 @@ function trimHidden(geometry,start,end,cut,middle,season,style){
     const k=triangles[i],slot=c.getX(k),joint=j.getX(k)
     if(k>=end&&slot===1&&(joint===10||joint===11)&&replacesHand(style,joint===10?-1:1))continue
     if(k<start){
+      if(joint===12&&(style===3||style===11||style===12))continue
       if(joint===10&&slot===0&&(style===1||style===4))continue
       if(season){
         if(joint===8||joint===9||joint===11&&slot!==1)continue

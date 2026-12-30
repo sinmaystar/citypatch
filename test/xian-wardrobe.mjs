@@ -331,6 +331,24 @@ function checkCuff(mesh,style,season){
   assert.ok(sampled)
 }
 
+// The loop crosses the curled palm from the index finger to the little
+// finger. Check both ends in the local frame shared by all three bags.
+function bagHandle(mesh){
+  const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
+  const triangle=new Triangle(),point=new Vector3()
+  for(const end of [-.027,.027]){
+    const ray=new Ray(new Vector3(.016,-.025,end),new Vector3(0,1,0))
+    let held=false
+    for(let i=drawRange.start;i<drawRange.start+drawRange.count;i+=3){
+      const a=index.getX(i)
+      if(jointID.getX(a)!==12||swatch.getX(a)!==6)continue
+      triangle.setFromAttributeAndIndices(position,a,index.getX(i+1),index.getX(i+2))
+      if(ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,point)&&point.y<0)held=true
+    }
+    assert.ok(held,mesh.name+' lost a handle at the fingers')
+  }
+}
+
 function profiles(){
   const scans=new Map()
   for(const mesh of scene.children){
@@ -338,6 +356,7 @@ function profiles(){
     const style=Number(mesh.name.split(' / ')[1])
     if([1,6,11,16,22].includes(style))checkCuff(mesh,style,batch.sizeOf(visitors[0]).season)
     if(style===1||style===4)phoneGrip(mesh,style)
+    if(style===3||style===11||style===12)bagHandle(mesh)
     if(style===12){
       const lens=front(mesh,0,0,.233),body=front(mesh,0,.05,.233)
       assert.ok(body>.15&&lens>body+.031,'Camera lens is open or buried in the housing')

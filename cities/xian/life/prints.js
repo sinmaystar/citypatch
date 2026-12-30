@@ -256,6 +256,13 @@ if(xaPart.x==3.){
     float armpit=smoothstep(.337,.434,h);
     diffuseColor.rgb*=1.-(.184+.273*armpit)*(1.-smoothstep(.001,.004+edge,seam));
   }
+}else if(xaPart.x==7.&&xaPart.y==12.){
+  vec2 uv=vec2(-sign(rawGarment.x)*rawGarment.z,rawGarment.y+.235)/.158;
+  float logo=texture2D(xaInk,uv+.5).g*smoothstep(.031,.045,abs(rawGarment.x));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.864,.707,.477),.914*logo);
+  float fold=abs(rawGarment.y+.363-.612*abs(rawGarment.x));
+  float crease=1.-smoothstep(.001,.004+fwidth(fold),fold);
+  diffuseColor.rgb*=1.-.312*crease;
 }else if(xaPart.x==19.||xaPart.x==20.){
   // Rib knit and a narrow, different-colour selvedge. Fade individual
   // ribs as their projected width falls below one pixel.

@@ -49,6 +49,9 @@ function appearance(p){
   const tint=[brightness*(1+autumn*(kind==='ginkgo'?.81:.52)),brightness,brightness*(1.1-.52*autumn)]
   if(p.tint)for(let i=0;i<3;i++)tint[i]*=p.tint[i]
   const width=(p.width??1)*(.91+.17*r())*p.h*.1
+  // Extend exposed trunks down to the visible soil. Keep the crown tip,
+  // width and the physical root used by the movement query unchanged.
+  if(p.foot!=null)p={...p,y:p.foot,h:p.h+(p.origin==='brush'?0:p.y-p.foot)}
   return {p,kind,tint,width,angle:r()*tau}
 }
 

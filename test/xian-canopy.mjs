@@ -9,7 +9,7 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 
 // Two neighbouring parcels share a rotated grid. Walk queries can load
 // the adjacent tile first without duplicating trunks or moving a row.
-function plot(x,z,height,zone,biome,shore=31.75){
+function plot(x,z,height,zone,biome,shore=31.75,soil){
   const tile=(a,b)=>{
     const i=Math.floor(a/256),j=Math.floor(b/256)
     return {x:i*256,z:j*256,id:key(i,j),points:[]}
@@ -17,6 +17,7 @@ function plot(x,z,height,zone,biome,shore=31.75){
   const data={tile,land:()=>height,grade:()=>height,zone:()=>zone,cover:()=>3,
     region:{biome:()=>biome},shore:{signed:()=>shore},
     walls:new Map(),lines:new Map(),bridges:new Map(),points:[],places:[]}
+  if(soil)data.cuihua={tiles:new Set([tile(x,z).id]),soil}
   const spawn={x:x+63,z:z+85}
   const grove=groves(data,{spawn,stops:[]},[])
   const stand=u=>grove.stand(tile(u,z)).filter(p=>p.radius)
@@ -44,6 +45,11 @@ assert.ok(across>12)
 const mountain=shore=>plot(6144,30720,1180,7,1,shore)
 assert.equal(mountain(31.75).brush.length,0,'Bank shrubs covered the whole mountain')
 assert.ok(mountain(15).brush.length>100,'No bank shrubs above the lake')
+// A cut beside a steep trail can leave the rendered soil two metres
+// below a root. Correct the base without moving the collision surface.
+const cut=plot(6144,30720,1180,7,1,15,()=>1178)
+assert.ok(cut.stems.length>570&&cut.stems.every(p=>p.foot===1178&&p.y===1180))
+assert.ok(cut.brush.every(p=>p.foot===1178&&p.y===1180))
 const hill=(h,b)=>plot(6144,30720,h,7,b).stems
 const lower=hill(1180,1),upper=hill(2480,1),outcrop=hill(1180,15)
 assert.ok(lower.length>570&&outcrop.length<lower.length*.26)

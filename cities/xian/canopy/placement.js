@@ -184,6 +184,7 @@ function grove(data,tile,plant,inside){
 
 function generate(data,tile,approach,authored){
   const items=[],cells=new Map(),spacing=new Map()
+  const trails=data.cuihua?.tiles.has(tile.id)?data.cuihua:null
   const {x:left,z:top}=tile
   const inside=(x,z)=>x>=left&&z>=top&&x<left+256&&z<top+256
   function plant(x,z,kind,h,gap,origin,y,design){
@@ -210,9 +211,19 @@ function generate(data,tile,approach,authored){
       p.width=design.width
       p.tint=design.tint
     }
-    if(y>606&&(origin==='infill'||origin==='brush'))p.wood=woodland(data,x,z)
     p.dx=(data.land(x+1,z)-data.land(x-1,z))*.5
     p.dz=(data.land(x,z+1)-data.land(x,z-1))*.5
+    if(y>606&&(origin==='infill'||origin==='brush')){
+      p.wood=woodland(data,x,z)
+      // The downhill edge of a flared root can overhang a steep slope.
+      // At Cuihua use the same 4 m ground triangles as the trail trees.
+      if(trails||soft||abs(p.dx)+abs(p.dz)>.69){
+        const soil=trails?trails.soil(x,z):y
+        const drop=(soft?.19*h:2.29*r)*hypot(p.dx,p.dz)
+        const foot=soil-max(0,min((soft?.54:.21)*h,drop-(soft?0:.043*h)))
+        if(y-foot>.05)p.foot=foot
+      }
+    }
     items.push(p)
     if(soft)return
     const k=key(gx,gz),id=(gx&31)+32*(gz&31)

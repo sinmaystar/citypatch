@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {wheelStations} from '../plugins/driving/contact.js'
 import {driveMotor} from '../plugins/driving/drive.js'
 import {roadBlocked} from '../src/engine/hulls.js'
 import {V} from '../src/engine/math.js'
@@ -193,18 +194,41 @@ function stations(points){
       s+=d/n
       path.push({x:x+(a-x)*j/n,z:z+(b-z)*j/n,s})
     }
-    if(i===points.length-1)continue
-    const [u,v]=points[i+1]
-    const diff=atan2(v-b,u-a)-atan2(b-z,a-x)
-    path.at(-1).slow=abs(atan2(sin(diff),cos(diff)))>.32
+  }
+  // Compare bearings over about 3 m on each side. This also detects
+  // tight arcs represented by a series of small steering increments.
+  for(let i=5;i<path.length-5;i++){
+    const a=path[i-5],b=path[i],c=path[i+5]
+    const diff=atan2(c.z-b.z,c.x-b.x)-atan2(b.z-a.z,b.x-a.x)
+    b.slow=abs(atan2(sin(diff),cos(diff)))>.162
   }
   return path
+}
+
+// North of the Shengshou fork the centre lines are only 5.7 m apart.
+// The SUV needs nearly 8 m to turn. Use the level Y for a three-point
+// turn. The driver stops on two bearings measured from due south.
+function turnAround(enter){
+  const side=enter?1:-1
+  const start=27974.25-(enter?2.62:4.35)
+  const stops=enter?[.58,1.016,2.89]:[1.638,1.976,2.89]
+  let leg=0
+  return (car,a,b,steer)=>{
+    if(leg===3||hypot(a-1777.125,b-27974.25)>13.2)return null
+    const {speed,yaw}=car
+    if(!leg&&b<start)return {x:steer,z:speed<1.23?.48:0,brake:speed>1.48}
+    const heading=side*atan2(-sin(yaw),-cos(yaw))
+    const brake=(heading<-.7?heading+Math.PI*2:heading)>=stops[leg]
+    const back=leg===1
+    if(brake&&!speed)leg++
+    return {x:back?-side:side,z:brake||abs(speed)>1.08?0:back?-.54:.47,brake,rejoin:leg===3}
+  }
 }
 
 // An empty road with the game's tyres, chassis, terrain and drive motor.
 // Pure pursuit steers towards a point ahead of the rear axle. The test
 // only sets the initial heading. Every change after that needs grip.
-function drive(points,wet,service=false){
+function drive(points,wet,service=false,maneuver=null){
   const path=stations(points),[start,next]=path,end=path.at(-1),dt=1/20
   const p=V(start.x,space.height(start.x,start.z),start.z)
   const car={p,spec:utility,yaw:atan2(next.x-start.x,start.z-next.z),speed:0,turn:0,
@@ -219,7 +243,7 @@ function drive(points,wet,service=false){
   }
   const cover={cover:()=>0,parking:()=>false}
   const {wheelbase,lock}=response(utility)
-  let j=0,brakes=0,radius=Infinity
+  let j=0,brakes=0,radius=Infinity,margin=Infinity,rejoined=false
   for(let frame=0;frame<100000;frame++){
     const c=cos(car.yaw),u=sin(car.yaw)
     const a=p.x-u*utility.rearZ,b=p.z+c*utility.rearZ
@@ -236,22 +260,38 @@ function drive(points,wet,service=false){
     if(end.s-s<4)limit=1.18
     const side=c*(target.x-a)+u*(target.z-b)
     const steer=atan(2*wheelbase*side/distance(target)**2)
-    const brake=car.speed>limit+.56
-    if(brake)brakes++
+    const input=maneuver?.(car,a,b,steer/lock)??{x:steer/lock,z:car.speed<limit?.78:0,brake:car.speed>limit+.56}
+    if(input.brake)brakes++
+    if(input.rejoin){
+      for(let k=j+1;k<path.length;k++)if(distance(path[k])<distance(path[j]))j=k
+      rejoined=true
+    }
     ctx.time=frame*dt
-    driveMotor(ctx,car,dt,{x:steer/lock,z:car.speed<limit?.78:0,brake},cover)
-    assert.ok(!car.impacts&&distance(path[j])<(service?2.3:3),'Blocked on the pass '+JSON.stringify({p,s,wet}))
-    if(car.speed>1&&car.motor.yawRate)radius=min(radius,abs(car.speed/car.motor.yawRate))
+    driveMotor(ctx,car,dt,input,cover)
+    if(car.impacts||distance(path[j])>(maneuver?12:service?2.3:3))assert.fail('Blocked on the pass '+JSON.stringify({p,s,wet}))
+    const cx=cos(car.yaw),cz=sin(car.yaw)
+    for(const [x,z] of wheelStations(utility)){
+      const lane=data.road(p.x+x*cx-z*cz,p.z+x*cz+z*cx,4)
+      if(!lane||lane.d>lane.f.h*.5)assert.fail('Tyre off pavement '+JSON.stringify({p,s,x,z,wet}))
+      margin=min(margin,lane.f.h*.5-lane.d)
+    }
+    // Chord of the rear axle centre, including the braking and reverse phases.
+    const chord=hypot(p.x-cz*utility.rearZ-a,p.z+cx*utility.rearZ-b)
+    const turn=hypot(cx-c,cz-u)
+    if(chord>.03&&turn>.001)radius=min(radius,chord/turn)
   }
+  if(maneuver)assert.ok(rejoined)
   assert.ok(brakes>0&&radius>3.6&&radius<(service?15:6.8))
   assert.ok(hypot(p.x-end.x,p.z-end.z)<.85&&car.mileage>end.s*.98)
-  console.log(wet?'Wet return':'Dry run',Math.round(car.mileage)+' m, minimum radius '+radius.toFixed(2)+' m')
+  console.log(wet?'Wet return':'Dry run',Math.round(car.mileage)+' m, minimum radius',
+    radius.toFixed(2)+' m, tyre margin',margin.toFixed(2)+' m')
 }
 
 const road=checkedRoad(2208.5,26702.875,2724,9284.965)
 drive(road,0)
 drive(road.toReversed(),.8)
 
+const lanes=[]
 for(const [x,z,end,d] of [
   [2518.125,29485.875,2540.25,243.249],
   [1752.625,28122.75,1837.625,449.131],
@@ -259,7 +299,26 @@ for(const [x,z,end,d] of [
   [1808.25,26865,1897.625,297.18]
 ]){
   const service=checkedRoad(x,z,end,d,true)
+  lanes.push(service)
   walk('Service lane at '+x+','+z,service)
   drive(service,0,true)
   drive(service.toReversed(),.8,true)
 }
+
+function junction(from,branch){
+  const [[x,z]]=branch
+  const at=from.findIndex(([a,b])=>a===x&&b===z)
+  assert.ok(at>0)
+  let i=at
+  while(i>0&&hypot(from[i][0]-x,from[i][1]-z)<46)i--
+  return from.slice(i,at).concat(branch)
+}
+
+const [parking,access,spur]=lanes
+for(const route of [junction(road,parking),junction(road,access.toReversed())]){
+  drive(route,0,true)
+  drive(route.toReversed(),.8,true)
+}
+const turn=junction(access.toReversed(),spur)
+drive(turn,0,true,turnAround(true))
+drive(turn.toReversed(),.8,true,turnAround(false))

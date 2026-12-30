@@ -70,6 +70,25 @@ for(const [u,v] of [[46.33,-45],[57.63,-46.31],[17.55,-30.19],[31.69,-63.1]]){
   assert.ok(Math.abs(data.soffit(x,z,y)-y-3.27)<.02)
 }
 
+// Follow each return flight, cross the first landing into a rental room
+// and climb the rest of the way to the clotheslines above the market.
+const stair=[[21.144,-58.73]]
+for(let floor=1;floor<=5;floor++){
+  stair.push([21.144,-66.638],[22.701,-66.638],[22.701,-61.599])
+  if(floor===1)stair.push([24.947,-61.599],[24.947,-64.791],[25.228,-65.989],
+    [24.926,-63.62],[24.926,-61.599],[22.701,-61.599])
+  if(floor<5)stair.push([21.144,-61.599])
+}
+stair.push([25.636,-61.599],[25.683,-69.426],[25.786,-69.838])
+route('rent and roof',stair.concat(stair.slice(0,-1).reverse()))
+const [doorX,doorZ]=local(21.144,-61.42)
+const home=data.surface(doorX,doorZ,data.land(doorX,doorZ)+.41)
+for(const [u,v,dy,inside] of [[24.95,-64.69,3.84,true],[25.68,-69.41,16.32,false]]){
+  const [x,z]=local(u,v),y=data.surface(x,z,home+dy+.12)
+  assert.ok(Math.abs(y-home-dy)<.01)
+  assert.equal(scene.enclosed({x,z,y}),inside)
+}
+
 // The drinks cart faces the gate. Both sides stay open to pedestrians.
 route('drinks cart',[[8,-37.4],[14.41,-37.51],[15.4,-35.13],[20.37,-35.22],[20.4,-38.93],[16,-39.74]])
 route('food stall',[[30.71,-39.7],[31.55,-38.75],[33.72,-39.59]])

@@ -1,3 +1,4 @@
+import {lodging} from './dwelling.js'
 import {tenancy} from './tenancies.js'
 import {eaves,lane} from './plan.js'
 
@@ -7,13 +8,14 @@ const south=0,west=1,north=2,east=3
 // an east or west frontage. Each boundary breaks the roof and shop line.
 function terrace(area,face,start,front,depth,parcels,street=false){
   const axis=face%2,dir=face===north||face===west?-1:1
-  for(const [end,n,trade,customDepth] of parcels){
+  for(const [end,n,use,customDepth] of parcels){
     const mid=(start+end)/2,d=customDepth??depth,w=end-start
     const back=front-dir*d/2
     const s=area.site('house',axis?back:mid,axis?mid:back,w,d,face*Math.PI/2,
-      {n,h:eaves(n),trade,street,seed:Math.floor(Math.abs(end*71+front*337))})
+      {n,h:eaves(n),trade:use==='lodging'?undefined:use,street,seed:Math.floor(Math.abs(end*71+front*337))})
     area.plot(s,w,d)
-    if(!tenancy(area,s))area.block(s,0,0,w,d,s.h+.36)
+    if(use==='lodging')lodging(area,s)
+    else if(!tenancy(area,s))area.block(s,0,0,w,d,s.h+.36)
     start=end
   }
 }
@@ -46,7 +48,7 @@ function courts(area){
     [14.85,5],[22.19,4],[30.82,5],[36.68,6]
   ])
   terrace(area,south,5.52,-60.62,17.36,[
-    [13.57,5,'repair'],[20.14,4],[27.39,5],[36.22,5,'laundry']
+    [13.57,5,'repair'],[20.14,4],[27.39,5,'lodging'],[36.22,5,'laundry']
   ])
   terrace(area,south,39.79,-60.51,7.48,[
     [46.36,6],[53.45,5],[61.91,4],[69.01,5],[75.48,5],[81.46,4]

@@ -1,3 +1,4 @@
+import {staircase} from './staircase.js'
 import {shop} from './shops.js'
 import {ceiling} from './tenancies.js'
 import {ShapeUtils,Vector2} from 'three'
@@ -38,16 +39,18 @@ export function house(batch,s){
   feeder(g,s)
   if(s.trade&&g.level>=0)storefront(g,s)
   const roof=sheeting(s.street?12:13,s.seed)
-  g.floor(-a,-b,a,b,s.h+.36,roof)
+  if(s.flat)staircase(batch,s.flat)
+  else g.floor(-a,-b,a,b,s.h+.36,roof)
   for(let i=0;i<4;i++){
-    const f=batch.facade(s,i),x=f.frame.w/2,z=f.frame.d/2
+    if(s.flat&&i===0)continue
+    const f=batch.facade(s,i),x=f.frame.w/2,z=f.frame.d/2+(s.flat?.009:0)
     const bays=max(1,round(x*2/3.18)),phase=(s.seed+11*i)%139
     const opening=s.shop&&g.level>=0&&(i===0||i===2&&s.shop.through)
     if(!opening)f.wall(-x,-.93,x,shopHeight,z,cladding(s.seed,g.level<0?1:7),[phase,floor(-.93),phase+bays,1])
     else f.wall(-x,ceiling,x,shopHeight,z,p.tile)
     f.wall(-x,shopHeight,x,s.h,z,cladding(s.seed,g.level<0?1:7),[phase,1,phase+bays,s.n])
     f.wall(-x,s.h,x,s.h+.36,z,p.cement)
-    if(g.level<1)continue
+    if(s.flat||g.level<1)continue
     if(i%2===0){
       f.box(0,s.h+.294,z+.027,x*2,.082,.137,p.plaster)
       for(let j=1;j<s.n;j++){

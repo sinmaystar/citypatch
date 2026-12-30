@@ -140,6 +140,24 @@ const surface=/* glsl */`
   if(k==22.){
     dye*=.32+.524*smoothstep(-.19,.538,panel.y-panel.x*.741)+.16*grain.x;
   }
+  if(k==23.){
+    vec2 band=bars(m*vec2(12.,2.65),vec2(.012,.023));
+    float seam=max(band.x,band.y);
+    dye*=.82+.56*grain.b-.11*seam;
+  }
+  if(k==24.){
+    vec2 thread=bars(m*22.,vec2(.11));
+    float print=step(.5,fract(m.x*8.))*.17+step(.5,fract(m.y*8.))*.11;
+    dye*=.84+.355*stain+print-.087*(thread.x+thread.y);
+  }
+  if(k==25.){
+    vec2 p=panel-.5;
+    float r=length(p),fan=1.-smoothstep(.42,.47,r);
+    float rib=bars(vec2(r*14.,p.y*33.),vec2(.151,.114)).x;
+    float blade=smoothstep(-.35,.45,sin(6.*atan(p.y,p.x)+r*6.));
+    dye=mix(dye,dye*(.108+.374*blade+.317*rib),fan);
+    dye*=1.+.53*stain;
+  }
   if(k==19.){
     vec2 q=m/.448;
     vec2 joint=bars(q,vec2(.0064));

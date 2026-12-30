@@ -2,6 +2,7 @@ import {contains,closest} from '../../../src/engine/survey/data.js'
 import {landUse,revise,neighbourhoodHeight} from './profile.js'
 import {shidaiSkyline} from '../modern/changan.js'
 import {xianghuwan} from '../chanba/skyline.js'
+import {installShijia} from './shijia-plan.js'
 import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
@@ -178,13 +179,16 @@ export function classify(data,f){
 export function design(data,f){
   const m=classify(data,f)
   roof(f,m)
+  if(f.shijia)m.shijia=f.shijia
   return m
 }
 
 // A step higher than a walking stride needs its own wall. Using roofY
 // for a sheer step would push a walker to the parent building's perimeter.
-function installRoof(data,f,{c,s,mid,width,rise,plant,use}){
-  if(f.blockRoof)return
+function installRoof(data,f,m){
+  const {c,s,mid,width,rise,plant,use}=m
+  if(!rise&&use!=='altar')return !!f.name&&installShijia(data,f,m)
+  if(f.blockRoof)return true
   if(plant){
     const {w,d}=plant
     const pts=[]
@@ -203,6 +207,7 @@ function installRoof(data,f,{c,s,mid,width,rise,plant,use}){
   }else if(rise){
     f.roofY=(x,z)=>data.base(f)+f.h-rise*min(1,2*abs(z*c-x*s-mid)/width)
   }
+  return true
 }
 
 export function fitInfill(data,f){
@@ -241,14 +246,11 @@ export function refineBlocks(data,reserved,onRoof){
     if(f.rebuilt)return
     m.style=architecture(f,h,m)
     roof(f,m)
-    if(m.rise||m.use==='altar'){
-      installRoof(data,f,m)
-      onRoof?.(f)
-    }
+    if(installRoof(data,f,m))onRoof?.(f)
   })
 }
 
 export function refineWing(data,f){
   const m=design(data,f)
-  if(m.rise||m.use==='altar')installRoof(data,f,m)
+  installRoof(data,f,m)
 }

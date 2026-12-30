@@ -3,6 +3,7 @@ import earcut from 'three/src/extras/lib/earcut.js'
 import {closest,contains} from '../../../src/engine/survey/data.js'
 import {BAY} from './atlas.js'
 import {PAINT,FLAT_DECK} from './glass.js'
+import {shijiaRoof} from './shijia.js'
 import {point} from './mesh.js'
 
 const {min,max,hypot,floor}=Math
@@ -285,7 +286,8 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   else{
     if(m.school?.cap)m.school.cap(shell,f,m,top-m.rise)
     else cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
-    if(!m.school)ventilation(shell,f,m,top-m.rise,level,compact)
+    if(f.shijia)shijiaRoof(shell,f.shijia,top,level)
+    else if(!m.school)ventilation(shell,f,m,top-m.rise,level,compact)
     if(m.plant)plant(shell,f,m,top,level,compact)
     else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
         ['lane','brick','slab'].includes(m.style)){

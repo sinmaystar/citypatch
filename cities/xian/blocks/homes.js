@@ -111,7 +111,7 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     shell.panel(edge,0,w,continuous?bottom:first,start,0,clad(m,kind),baseColor,
       phase+n,podium,phase,continuous?(bottom-base)*podium/(start-base):1)
   }
-  const parapet=m.plant||!levels.measured&&!m.rise&&count>2
+  const parapet=m.plant||!m.shijia&&!levels.measured&&!m.rise&&count>2
   const rim=parapet?top+(tower?.238:.176):top
   const upper=end?(tower&&n>=5&&m.r>.38?BAY.utility:plain):wall
   let stacks

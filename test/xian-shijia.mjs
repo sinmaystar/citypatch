@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import {Group,Raycaster,Vector3} from 'three'
+import {Survey,contains} from '../src/engine/survey/data.js'
+import {refineBlocks,refineWing} from '../cities/xian/blocks/layout.js'
+import {footprintOrder,restoreBlocks,signature} from '../cities/xian/blocks/levels.js'
+import {drawBlocks} from '../cities/xian/blocks/view.js'
+
+// North run of 40 from the survey, in both traversal orders. Keep the
+// deck height independent of the solver so that the test also covers a
+// future height revision, without changing the folded stair geometry.
+const ring=[[-6738.375,7087.75],[-6735.5,7097.875],[-6670.75,7081],[-6673.125,7070.625]]
+const name='绿地世纪城新里仕嘉公寓A区-40号楼'
+function fixture(reverse=false){
+  const data=Object.assign(Object.create(Survey.prototype),{
+    buildings:[],walls:new Map(),lines:new Map(),places:[],
+    land:()=>410,base:f=>f.baseY,zone:()=>1,blockHeight:()=>43
+  })
+  const f=data.obstacle((reverse?ring.toReversed():ring).flat(),410,49.4)
+  Object.assign(f,{x:-6704.4375,z:7084.3125,type:2,flags:0,name,profile:7<<16})
+  data.buildings.push(f)
+  return {f,data}
+}
+
+const original=fixture(),roofs=[]
+refineBlocks(original.data,()=>false,f=>roofs.push(f))
+assert.deepEqual(roofs,[original.f])
+assert.ok(original.f.shijia)
+const replay=fixture(),bytes=new Uint8Array(22)
+const header=new DataView(bytes.buffer)
+header.setUint32(0,signature,true)
+header.setUint32(4,1,true)
+header.setUint32(8,footprintOrder(original.data.buildings),true)
+header.setUint32(12,1,true)
+header.setUint16(16,Math.round(original.f.h*10),true)
+restoreBlocks(replay.data,()=>false,bytes)
+assert.deepEqual(replay.f.shijia,original.f.shijia)
+for(const extra of [
+  {name:name.replace('A区','B区')},{name:name.replace('40','43')},
+  {x:-6200},{flags:4},{bot:8},{type:3}
+]){
+  const {data,f}=fixture()
+  Object.assign(f,extra)
+  refineWing(data,f)
+  assert.equal(f.shijia,undefined)
+}
+
+function near(a,b,tolerance=.002){
+  assert.ok(Math.abs(a-b)<tolerance,`${a} is not within ${tolerance} of ${b}`)
+}
+for(const reverse of [false,true]){
+  const {data,f}=fixture(reverse)
+  const before={pts:f.pts.slice(),h:f.h}
+  refineWing(data,f)
+  assert.deepEqual(before,{pts:f.pts,h:f.h})
+  const walls=()=>[...new Set([...data.walls.values()].flat())]
+  const added=walls()
+  assert.ok(added.length>1)
+  refineWing(data,f)
+  assert.deepEqual(walls(),added)
+  for(const o of added){
+    if(o===f)continue
+    assert.equal(o.bot,f.h)
+    for(let i=0;i<o.pts.length;i+=2)assert.ok(contains(f,o.pts[i],o.pts[i+1]))
+  }
+
+  const [x,z]=ring[3],dx=ring[0][0]-x,dz=ring[0][1]-z
+  const width=Math.hypot(dx,dz),c=dx/width,s=dz/width,deck=data.base(f)+f.h
+  const at=(u,h,d)=>new Vector3(x+c*u-s*d,deck+h,z+s*u+c*d)
+  const inward=new Vector3(s,0,-c),down=new Vector3(0,-1,0)
+  assert.equal(data.trace(at(2,1.6,-6),new Vector3(c,0,s),width-4),width-4)
+  for(let u=2;u<width-2;u+=.44){
+    const p=at(u,0,-6)
+    assert.equal(data.ground(p.x,p.z),deck)
+    assert.equal(data.push(p,deck,.32,1.78,.4),false)
+  }
+
+  for(const level of [-2,-1,0,1,2]){
+    const root=new Group()
+    drawBlocks(root,data,data,level,{compact:{value:true}})
+    function height(u,d,h){
+      const p=at(u,8,d)
+      const hit=new Raycaster(p,down,0,9).intersectObject(root)[0]
+      near(hit.point.y,deck+h)
+      near(data.ground(p.x,p.z),deck+h)
+      near(data.trace(p,down,9),hit.distance,.17)
+    }
+    height(width/2,-.17,1.07)
+    height(width/2,-1,0)
+    const p=at(width/2,.75,-1)
+    const out=inward.clone().negate()
+    const wall=new Raycaster(p,out,0,2).intersectObject(root)[0]
+    near(wall.distance,.666)
+    near(data.trace(p,out,2),wall.distance)
+    for(const door of [4,14]){
+      const u=width*(door+.5)/19
+      height(u,-2,4.42)
+      height(u,-4.2,5.04)
+      height(u+.51,-.489,(4.42+.55)/2)
+      const p=at(u+.51,3.22,2)
+      const glass=new Raycaster(p,inward,0,4).intersectObject(root)[0]
+      near(glass.distance,2.044+.89*(3.22-.55)/(4.42-.55))
+      near(data.trace(p,inward,4),glass.distance,.042)
+      const back=at(u,0,-5.05)
+      assert.ok(data.push(back,deck,.32,1.78,.4))
+      near(back.distanceTo(at(u,0,-4.81)),.32)
+    }
+  }
+}
+console.log('Shijia roof replay, clear route, inset corners, folded glass and lift contacts')

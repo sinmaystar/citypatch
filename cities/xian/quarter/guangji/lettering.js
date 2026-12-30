@@ -1,0 +1,97 @@
+import text from './inscriptions.json' with {type:'json'}
+
+const signs=Object.entries(text.boards)
+const colours=[
+  ['#153e35','#ffedbb','#ddc793'],['#792019','#ffe186','#d5a355'],
+  ['#26252c','#e1d8c7','#dad4ce'],['#9d251d','#fff5cb','#fbddbc'],
+  ['#eaf2ea','#a52420','#194166'],['#f1d168','#402b20','#af2811']
+]
+
+// Four sign strips share a layer of the market texture array.
+export function guangjiPaper(first){
+  const boards=new Map()
+  for(const [i,[name]] of signs.entries()){
+    const top=i%4*.25
+    boards.set(name,{layer:first+Math.floor(i/4),uv:[.009,-top-.241,.991,-top-.009]})
+  }
+  const tools=first+Math.ceil((signs.length+2)/4)-1
+  const road=tools+1
+  return {first,boards,tools,road,layers:road+1}
+}
+
+// A rack of spanners, pliers and awls hangs behind the two workshop
+// benches. The spare half layer is adjacent to the final fascia row.
+function workshop({rect,line,disc}){
+  rect('#ac9170',0,160,320,160)
+  for(let x=4;x<320;x+=8)for(let y=166;y<320;y+=8)disc('#392b24',x,y,1.09)
+  rect('#745343',0,189,320,6)
+  rect('#2d2927',0,279,320,11)
+  rect('#514031',0,309,320,11)
+  for(let i=0;i<13;i++){
+    const x=16+i*24,t=198+(i%3)*6,h=57-i%4*5
+    const grip=i%3?'#a62f24':'#2a4043'
+    line('#50403288',9,x+3,t+1,x+3,t+h+5)
+    if(i<5){
+      line('#716961',7,x,t,x,t+h)
+      line('#cac7b6',4,x-1,t,x-1,t+h)
+      for(const y of [t,t+h]){
+        disc('#a29e95',x,y,8-i*.47)
+        disc('#514d49',x,y,4-i*.23)
+      }
+    }else{
+      for(const s of [-1,1]){
+        line('#363539',4,x+s*4,t,x,t+17,x+s*6,t+h)
+        line(grip,5,x+s*2,t+23,x+s*6,t+h)
+      }
+      disc('#ccc4b7',x,t+17,3.8)
+    }
+    rect(i%2?'#444c4c':'#923428',x-9,291,18,17)
+    rect('#c4ada2',x-8,294,16,7)
+  }
+}
+
+export function lettering(kit,paper){
+  const {g,rect,mark,disc,line,frame,store}=kit
+  for(const [i,[,[name,caption,style]]] of signs.entries()){
+    const [body,ink,trim]=colours[style]
+    const y=i%4*80,w=Math.min(266,name.length*51),x=(320-w)/2
+    rect(body,0,y,320,80)
+    if(style<3){
+      frame(trim,6,y+5,308,70,3,1.4)
+      for(const u of [15,305]){
+        for(const v of [y+13,y+67])disc(trim,u,v,2)
+      }
+    }
+    if(style===4)rect('#164474',0,y+54,320,26)
+    mark(name,'#130b094c',x+1,y+9,w,43,style<3)
+    mark(name,ink,x,y+7,w,43,style<3)
+    mark(caption,style===4?'#ffffff':trim,27,y+54,266,17,false)
+    const layer=paper.first+Math.floor(i/4)
+    if(i%4===3||i===signs.length-1&&layer!==paper.tools)store(layer,16)
+  }
+  workshop(kit)
+  store(paper.tools,14)
+  rect('#174676',0,0,320,118)
+  frame('#e2e7df',5,5,310,108,7,2)
+  mark(text.street,'#f9f8ee',31,6,258,76,false)
+  mark(text.pinyin,'#f1f6f9',34,85,252,22,false)
+  rect('#302e2a',0,122,320,38)
+  g.save()
+  g.beginPath()
+  g.rect(0,122,320,38)
+  g.clip()
+  for(let i=0;i<9;i++)line('#edb844',16,i*40-10,161,i*40+15,122)
+  g.restore()
+  rect('#e6e2d2',0,160,320,160)
+  disc('#ba261a',80,240,76)
+  disc('#fffaf2',80,240,61)
+  mark('4.0','#242424',29,213,78,53,false)
+  mark('m','#242424',109,228,22,38,false)
+  for(const [i,title] of [text.service,text.caution].entries()){
+    const y=160+i*80
+    rect(i?'#a82618':'#213548',160,y,160,80)
+    frame('#e9e3cc',166,y+6,148,68,2,2)
+    mark(title,'#fff5eb',173,y+18,134,44,false)
+  }
+  store(paper.road,12)
+}

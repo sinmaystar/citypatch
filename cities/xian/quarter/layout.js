@@ -4,6 +4,7 @@ import {teaLot,teahouse} from './teahouse.js'
 import {face,position} from '../heritage/layout.js'
 import {marketPlan,alleyLot} from './lanes.js'
 import {claimsWest,installWest} from './west/plan.js'
+import {installGuangji,forecourt} from './guangji/layout.js'
 import {boulevard} from './west/boulevard.js'
 import trades from './trades.json' with {type:'json'}
 
@@ -62,7 +63,7 @@ export function installQuarter(data){
     return y
   }
   function reserve(x,z,r=0){
-    if(west(x,z,r))return true
+    if(forecourt(x,z,r)||west(x,z,r))return true
     if(x< -1420-r||x> -330+r||z< -1130-r||z> -96+r)return false
     return !!courtLift(x,z,r+1)||!!q.lift(x,z,r+1)
   }
@@ -81,6 +82,7 @@ export function installQuarter(data){
   courts(data,q)
   marketPlan(data,q)
   const west=installWest(data,q),street=boulevard(data,q)
+  installGuangji(data,q)
   teahouse(q)
   gateway(q)
   return data.quarter=q

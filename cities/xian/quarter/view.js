@@ -1,4 +1,5 @@
 import {Object3D,LOD} from 'three'
+import {drawGuangji} from './guangji/view.js'
 import {drawWest} from './west/houses.js'
 import {glassScreen,clearPane} from './west/enclosure.js'
 import {street} from './west/boulevard.js'
@@ -27,6 +28,7 @@ function closeDetail(root,sites,u,street,lights){
     if(!cells.has(id))cells.set(id,{x:(i+.5)*49,z:(j+.5)*49,batch:new Masonry(2)})
     return cells.get(id).batch
   }
+  if(sites.guangji)drawGuangji(street,sites.guangji[0],lights,batch)
   if(sites.west)drawWest(street,sites.west,lights,batch)
   for(const s of sites.shops??[]){
     const near=batch(s.x,s.z)
@@ -113,7 +115,7 @@ export function drawQuarter(root,data,tile,level,u){
   const sites=data.quarter?.tiles.get(tile.id)
   if(!sites)return
   if(level>=0&&sites.houses)drawBlocks(root,data,{buildings:sites.houses},level,u)
-  if(level<0&&!sites.gate&&!sites.courts&&!sites.west)return
+  if(level<0&&!sites.gate&&!sites.courts&&!sites.west&&!sites.guangji)return
   if(level>=0&&sites.lanes)paving(root,data,sites.lanes,u)
   const batch=new Masonry(level)
   const lights=root.userData.emitters??=[]
@@ -127,6 +129,7 @@ export function drawQuarter(root,data,tile,level,u){
     root.add(node)
   }
   if(sites.courts)precinct(root,sites.courts,batch,lights,u)
+  if(level!==2&&sites.guangji)drawGuangji(batch,sites.guangji[0],lights)
   if(level!==2&&sites.west)drawWest(batch,sites.west,lights)
   if(level===2)closeDetail(root,sites,u,batch,lights)
   else if(level>=0){

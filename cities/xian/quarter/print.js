@@ -2,6 +2,7 @@ import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {westPaper,streetArt} from './west/art.js'
+import {guangjiPaper,lettering} from './guangji/lettering.js'
 import {columns,cardHeight} from './patterns.js'
 import text from './trades.json' with {type:'json'}
 
@@ -29,8 +30,10 @@ export const paper={
 
 export const west=westPaper(paper.street+Object.keys(text.streets).length)
 
+export const guangji=guangjiPaper(west.layers)
+
 function prints(){
-  const bytes=new Uint8Array(size*size*4*west.layers)
+  const bytes=new Uint8Array(size*size*4*guangji.layers)
   const e=document.createElement('canvas')
   e.width=e.height=size
   const g=e.getContext('2d',{willReadFrequently:true})
@@ -431,9 +434,11 @@ function prints(){
     mark(roman,'#eff1e9',36,208,248,63,false)
     store(paper.street+i,17)
   }
-  streetArt({rect,disc,line,frame,mark,g,rand,store},west)
+  const kit={rect,disc,line,frame,mark,g,rand,store}
+  streetArt(kit,west)
+  lettering(kit,guangji)
   boards=null
-  const tex=new T.DataArrayTexture(bytes,size,size,west.layers)
+  const tex=new T.DataArrayTexture(bytes,size,size,guangji.layers)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.magFilter=T.LinearFilter
   tex.minFilter=T.LinearMipmapLinearFilter

@@ -12,7 +12,12 @@ On touch screens, use Map and Photo Book. Visit Greenland Centre in English or Q
 
 ## Driving it with Playwright
 
-Install Xi’an with photography enabled. Run `npm run verify -- list` to check the edition, then `npm run verify -- run xian-photo`. In a named session use one of these commands.
+Preconditions:
+
+- Install Xi’an with photography enabled. Run `npm run verify -- list` to check the edition.
+- Start with an empty photo book so the first print can earn a reward.
+
+Use `npm run verify -- run xian-photo` for a fresh session. In an existing session, run `npm run verify -- drive tour01 xian-photo` for all four visits. To repeat an individual visit, use its route below.
 
 - `npm run verify -- drive tour01 xian-photo/bell`
 - `npm run verify -- drive tour01 xian-photo/yongning`

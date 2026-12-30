@@ -221,11 +221,18 @@ export function estimateBlocks(data,reserved,apply){
   }
   const plan=housing(data.blockHeight)
   for(const f of data.buildings){
-    if(reserved(f)||f.bot||f.type===5)continue
+    if(f.bot||f.type===5)continue
+    if(reserved(f)){
+      // The Shidai models still define the spacing between residential rows.
+      if(shidaiSkyline(f))plan.include(f,site(data,f))
+      continue
+    }
     const m=site(data,f)
     if(!plan.include(f,m)&&!(f.flags&4))set(f,m)
   }
-  plan.apply(set)
+  plan.apply((f,m,h)=>{
+    if(!reserved(f))set(f,m,h)
+  })
 }
 
 export function refineBlocks(data,reserved){

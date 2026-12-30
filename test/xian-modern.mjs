@@ -8,6 +8,7 @@ import {surveySurface} from '../src/engine/survey/surface.js'
 import {plain} from '../cities/xian/geo/grade.js'
 import {region} from '../cities/xian/geo/region.js'
 import {waterways} from '../cities/xian/geo/water.js'
+import {estimateBlocks} from '../cities/xian/blocks/layout.js'
 import {claimsModern,installModern} from '../cities/xian/modern/layout.js'
 import {drawModern} from '../cities/xian/modern/view.js'
 
@@ -21,6 +22,20 @@ data.shore=waterways(area)
 data.grade=area.grade
 data.land=data.shore.land
 data.water=data.shore.height
+// Replacing one address must not change the inferred heights of
+// unmodelled neighbours in the same rows at Shengshi Chang'an.
+const estate=data.buildings.filter(f=>Math.abs(f.x+6425)<325&&Math.abs(f.z-10050)<350)
+function heights(reserved){
+  const result=new Map()
+  estimateBlocks({buildings:estate,zone:area.zone},reserved,(f,m,h)=>result.set(f,h))
+  return result
+}
+const retained=heights(claimsModern)
+for(const [f,h] of heights(()=>false)){
+  if(claimsModern(f))assert.ok(!retained.has(f),'no duplicate roof at '+[f.x,f.z])
+  else assert.equal(retained.get(f),h,'neighbouring roof at '+[f.x,f.z])
+}
+
 for(const [id,list] of data.walls)data.walls.set(id,list.filter(f=>!claimsModern(f)))
 const modern=installModern(data)
 assert.equal(modern.mirrors.length,8,'Jinye Road reflection volumes')

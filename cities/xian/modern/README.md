@@ -108,6 +108,12 @@ own orientations. Each storey adds about 3.03 m to the main roof, with
 entrances and 2.85 m lift overruns are estimates. The model shortens
 the canopies beside the narrow paths at blocks 10 and 17.
 
+These footprints still count when measuring gaps between housing rows.
+Otherwise the space occupied by a detailed model would look like an
+empty lot. Counting it keeps the neighbouring block 8 at 46.8 m and
+the unlabelled courtyard building near (−6517, 10100) at 22.4 m.
+Both are estimates from the local street layout.
+
 The routes and plots use the local survey. The game includes no
 copies of listings or photographs.
 

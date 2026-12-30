@@ -26,7 +26,8 @@ export function willowPoint(area,y){
       const t=(j+.5)/n
       const [a,b]=area.point(site,x+t*dx,z+t*dz)
       slab(area,a,b,.63+seed()*.42,.48+seed()*.47,angle,{
-        low:y-2.24,top:y-.59+seed()*.42,check:false,tilt:-.14,lean:.07,shade:.73,wet:y-1.46})
+        low:Math.min(y-2.24,area.soil(a,b)-.71),top:y-.59+seed()*.42,
+        check:false,tilt:-.14,lean:.07,shade:.73,wet:y-1.46})
     }
   }
   for(const [u,v,h] of roots){

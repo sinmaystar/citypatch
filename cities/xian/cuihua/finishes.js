@@ -97,8 +97,7 @@ const finish=`
       vec3 rough=stone(q*1.92,wt);
       vec3 fine=stone(q*7.12,wt);
       vec3 coarse=stone(q*.39,wt);
-      // The rough paths have irregular flag joints rather than the
-      // parallel mortar beds on the dressed flights.
+      // Irregular flag joints follow the coarse grain of the path.
       vec2 cell=q.xz*1.82+.63*coarse.xy+.17*rough.xy;
       vec2 base=floor(cell);
       vec2 local=fract(cell);
@@ -157,9 +156,12 @@ const finish=`
       if(kind<8.5&&stepId>.5){
         vec2 chisel=mod(stepId,3.)<.5?vec2(along*6.,.5):vec2(trail.x*24.,.5);
         float groove=lines(chisel+grit.xy*.42,.11);
-        albedo*=1.-.52*groove;
+        float worn=smoothstep(.053,.229,coarse.r+.71*grit.g);
+        albedo*=1.-(.36-.24*worn)*groove;
+        float edge=smoothstep(.53,.86,abs(trail.x)+.27*fine.b+.34*grit.g);
+        albedo=mix(albedo,vec3(.061,.036,.014),edge*.73);
       }
-      albedo=mix(albedo,vec3(.481,.467,.431),mortar*.83);
+      albedo=mix(albedo,vec3(.461,.451,.427)*(1.+grit.g*2.57),mortar*.72);
       albedo*=1.-.44*seam;
       albedo=mix(albedo,vec3(.038,.041,.018),moss*.82);
       vec2 chip=(grit.xy+fine.xy+coarse.xy)*(1.-mortar*.86);
@@ -169,10 +171,10 @@ const finish=`
       vec3 bark=texture2D(rind,uv).rgb;
       float grain=texture2D(rind,uv*vec2(2.2,1.27)).g;
       float tone=clamp(.19+3.66*bark.g+1.7*grain+2.9*fine.x,.18,2.05);
-      float cut=trail.x*194.+2.57*sin(trail.y*24.+trail.x*18.)+9.*fine.y+6.*coarse.x;
+      float cut=trail.x*194.+2.57*sin(trail.y*24.+trail.x*18.)+13.*fine.y+8.*coarse.x;
       float relief=1.-smoothstep(1.2,5.2,fwidth(cut));
       float flute=sin(cut);
-      float fissure=smoothstep(.09,.98,flute)*relief;
+      float fissure=smoothstep(.18,.98,flute)*relief*(.78+.22*sin(4.*cut+9.*coarse.x));
       albedo=mix(albedo,vec3(.203,.109,.062),smoothstep(.026,.146,coarse.r+fine.x));
       albedo*=tone*(1.-.83*fissure+.36*cos(cut)*relief);
       albedo=mix(albedo,vec3(.153,.143,.12),smoothstep(.151,.312,tint.g+fine.g+coarse.g)*.77);

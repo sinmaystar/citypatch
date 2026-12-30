@@ -60,6 +60,7 @@ walk('Tianchi west walk and landing',[[6115,30665],[6113.7,30667.5],[6108,30680.
   [6106,30692],[6107.5,30704.6],[6111.9,30730.5],[6105.1,30742.1],[6094,30756.4],
   [6092,30760.35],[6133,30760.35],[6133,30759.1]])
 walk('Tianchi covered tour launch',[[6133,30759.1],[6135.64,30760.35],[6135.64,30768.8]])
+walk('Tianchi inner tour launch',[[6092,30760.35],[6104.72,30760.35],[6104.72,30768.8]])
 walk('Tianchi between the two piers',[[6092,30760.35],[6090.4,30763],[6088,30774.3],
   [6089,30802.9],[6096.8,30820.4],[6107.5,30836],[6120.6,30855],[6128.5,30862.3],
   [6134.3,30867.1],[6138.1,30879.8],[6141.1,30894.4],[6141.1,30904.5],[6140.6,30921.1],
@@ -149,6 +150,25 @@ for(let i=0;i<64;i++){
 }
 assert.ok(data.soffit(6359.5,31222.5,tianchi)-tianchi>2.83)
 console.log('Tianchi island span clearance')
+
+// Keep the narrow channels around both sides of the island navigable.
+// Continue from open water, pass under the bridge, round the island
+// clockwise and disembark on the same pier with the bow facing west.
+const cruise=boat.p.clone()
+for(const [x,z] of [[6300,30779],[6356,30834],[6406,30924],[6375,31012],[6335,31103],
+  [6336,31198.9],[6359.5,31222.5],[6374,31237],[6374,31255],[6371.5,31279],
+  [6369,31286],[6357,31295],[6321,31301],[6292,31299],[6287,31280],[6288,31256],
+  [6296,31228],[6321,31177],[6324,31078],[6260,30984],[6207,30936],[6201,30871],
+  [6212,30791],[6175,30756.9],[6133,30756.9]]){
+  for(let n=Math.ceil(Math.hypot(x-cruise.x,z-cruise.z)/.25);n>0;n--){
+    assert.equal(space.move(cruise,(x-cruise.x)/n,(z-cruise.z)/n,1.28,1.68,.02,'water'),false)
+    assert.equal(water(cruise.x,cruise.z),tianchi)
+    assert.ok(data.land(cruise.x,cruise.z)<tianchi-.62)
+  }
+}
+const back=landingPoint(ctx,{p:cruise,yaw:-Math.PI/2})
+assert.ok(back&&Math.abs(back.y-tianchi-.64)<.01&&Math.abs(back.x-6133)<2)
+console.log('Tianchi island circuit and landing')
 
 // At these road bends a plain bilinear sample used to pitch one lane
 // several metres below the other. A turn must support the full axle.

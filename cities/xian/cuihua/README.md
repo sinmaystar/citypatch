@@ -25,10 +25,12 @@ The comparisons use [urlyy’s 翠华山游玩 photo sequence](https://github.co
 
 ## Movement and clearances
 
-The map has two separate water levels, about 932 m and 1,152 m. Both, and the channel grades at their ends, are gameplay estimates. The lake shader samples the opposite bank and ridge from each pool’s own datum. It approximates canopy colour and off-screen relief. Water depth, fishing, boat access and swimming in the game establish no real-world permission or safety conditions.
+The map has two separate water levels, about 932 m and 1,152 m. Both, and the channel grades at their ends, are gameplay estimates. At the south end of Tianchi, stream 292818835 shares its last node with the lake outline. A short channel along the last mapped segment reconnects the water where a 4 m raster row left a dry gap. The lake shader samples the opposite bank and ridge from each pool’s own datum. It approximates canopy colour and off-screen relief. Water depth, fishing, boat access and swimming in the game establish no real-world permission or safety conditions.
 
 The upper pontoon is 0.64 m above Tianchi. The north face has a 9 m opening for a launch at X 6133, Z 30756.9 heading east. The landing is on its starboard side. The stairs into the water lie to the south of the departure line. The ten pedal craft and nine white canopy launches are moored scenery. Their hulls move a few centimetres within fixed collision boundaries. Pedestrians can walk from the pier through the two red cabins, which are secured to the pontoon. The separate boating plugin controls playable craft.
 
+For the island circuit, leave the pier heading east, then turn south in open water. Slow down as the lake narrows. Aim southeast under the span at X 6359.5, Z 31222.5. A clockwise turn around the island passes through two narrow channels, near X 6371.5, Z 31279 on the east and X 6288, Z 31256 on the west. Approach the pier heading west and disembark to port.
+
 On roads 292818831 and 292818838 each pair of split ways shares a single longitudinal grade. A 48 m taper smooths the noisy terrain samples along the route. Near the ends it blends back into the city road profile. The uphill side cuts into the slope. The lake side follows the kerb with retaining courses and a steel barrier over exposed drops. Raising the whole bank here would bury the lower footpath.
 
-Run `node test/xian-cuihua.mjs` to check the connected walks in both directions, access to the terraces and cabins, clearance under both rock galleries, the fishing site, launch and island span, and crossfall at the road bends.
+Run `node test/xian-cuihua.mjs` to check the connected walks in both directions, access to the terraces and cabins, clearance under both rock galleries, the fishing site, island circuit and crossfall at the road bends.

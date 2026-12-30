@@ -4,7 +4,8 @@ import labels from './inscriptions.json' with {type:'json'}
 
 const keys=Object.keys(labels)
 const paper=['#f4f5f2','#fdc832','#112451','#92132c','#955635','#934848','#6a382b','#20483f']
-export const inscription=key=>paint(0xffffff,0,40+keys.indexOf(key),.19)
+// Only the dock panel has a lamp. Match the spill on the decking.
+export const inscription=key=>paint(0xffffff,key==='boats'?2.8:0,40+keys.indexOf(key),.19,key==='boats'?16:0)
 export const backing=key=>paint(parseInt(paper[keys.indexOf(key)].slice(1),16),0,0,.19)
 
 let texture
@@ -94,8 +95,30 @@ export function lettering(){
         }
       }
     }else if(key==='geology'){
-      for(let j=0;j<7;j++)label(text[j],256,[32,68,91,127,156,196,224][j],
-        [29,18,18,27,25,20,20][j],456,j===0||j===3?800:500)
+      const grain=c.createLinearGradient(0,0,512,0)
+      grain.addColorStop(0,'#904248')
+      grain.addColorStop(.67,'#a65457')
+      grain.addColorStop(1,'#92404a')
+      c.fillStyle=grain
+      c.fillRect(0,0,512,256)
+      for(let y=0;y<256;y++){
+        c.fillStyle=Math.sin(y*.21)+Math.cos(y*7.12)>.15?'#522b2812':'#ffead714'
+        c.fillRect(0,y,512,.35+.64*Math.abs(Math.sin(y*19.94)))
+      }
+      c.fillStyle='#fff5eb'
+      for(let j=0;j<8;j++)label(text[j],j<6?256:206,[31,62,84,113,137,160,193,221][j],
+        [29,18,18,26,23,17,19,18][j],j<6?456:353,j===0||j===3?800:500)
+      // Cross-section of the passage between three fallen blocks.
+      c.fillStyle='#9cb0c6'
+      c.fillRect(396,177,86,57)
+      c.fillStyle='#45454a'
+      silhouette([[396,206],[438,184],[482,219],[482,234],[396,234]])
+      c.fillStyle='#898177'
+      silhouette([[396,224],[405,205],[428,195],[438,208],[421,233],[396,233]])
+      c.fillStyle='#bcb9ac'
+      silhouette([[401,207],[421,185],[469,192],[470,211],[436,200]])
+      c.fillStyle='#a19689'
+      silhouette([[447,210],[472,200],[482,217],[482,233],[441,233]])
     }else{
       label(text[0],256,72,96,466,key==='poem'?500:800)
       label(text[1],256,182,i>=6?62:96,466,key==='poem'?500:800)

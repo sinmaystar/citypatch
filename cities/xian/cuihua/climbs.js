@@ -52,8 +52,8 @@ function profile(legs,h){
   return h.map((_,i)=>(low[i]+high[i])*.5)
 }
 
-// The summit boards give totals, not individual riser positions.
-// Apportion treads by vertical gain while keeping the flat passages.
+// Apportion the summit boards' totals by vertical gain while
+// keeping the flat passages.
 function treads(legs,heights,total,threshold){
   let height=0
   for(const [i,p] of legs.entries()){

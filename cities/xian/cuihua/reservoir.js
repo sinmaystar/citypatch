@@ -28,7 +28,7 @@ function torrent(area,upper){
       }
     }
   }
-  // Alternating ledges reach into the stream; the fractured outer
+  // Alternating ledges reach into the stream. Their fractured
   // ends divide the central run of water into smaller chutes.
   for(let j=0;j<(upper?4:6);j++){
     const side=j%2?-1:1

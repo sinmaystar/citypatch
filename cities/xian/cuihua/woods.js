@@ -16,6 +16,18 @@ export function thickets(area){
     for(const k of [-1,1]){
       const side=run.d*.5
       function at(t){return area.point(run,...station(run,t,k*side))}
+      // A second row of low shrubs covers the wider cuts on long flights.
+      if(run.n>8){
+        const grass=random(spotSeed(run.x*11,run.z*25+k))
+        for(let u=.55+grass();u<run.w;u+=2.2+grass()*3.1){
+          const [a,b]=at(u/run.w),v=1.65+grass()*1.61
+          const x=a-k*run.s*v,z=b+k*run.c*v
+          if(!area.clear(x,z,.94)||area.data.road(x,z,4))continue
+          const drop=run.y+run.rise*u/run.w-area.soil(x,z)
+          if(drop>3.32)continue
+          brush(area,x,z,'shrub',1.03+grass()*1.42+Math.max(0,drop)*.57,.93)
+        }
+      }
       for(let u=seed();u<run.w;u+=.92+seed()*.99){
         const [a,b]=at(u/run.w),v=.31+seed()*.81
         const x=a-k*run.s*v,z=b+k*run.c*v

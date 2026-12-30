@@ -7,7 +7,7 @@ const {atan2,hypot,cos,sin,min,max}=Math
 
 // The eastern face drops onto the path below it. Align the long edges
 // of the exposed ledges with the contour and bury their heels in the
-// mountain. The field is a reconstruction, not a rock-by-rock survey.
+// mountain. Positions of individual outcrops are estimates.
 function ledge(area,x,z,count){
   const seed=random(spotSeed(x,z))
   const bed=(x,z)=>area.data.grade(x,z)

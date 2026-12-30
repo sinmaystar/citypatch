@@ -34,8 +34,9 @@ function passage(area,a,b,closed){
       const {x,z}=buttress
       if(seed()<.68)area.trees.push({x,z,y:buttress.roof(x,z)-.16,h:.8+seed()*1.5,kind:'shrub'})
       const shift=k*(1.27+.87*seed())
-      slab(area,u-s*shift,v+c*shift,1.52+seed(),1.12,angle+.42*seed(),{
-        low:y-.68,top:y+.34+seed()*1.18,tilt:k*.47,pad:-.14})
+      const p=u-s*shift,q=v+c*shift
+      slab(area,p,q,1.52+seed(),1.12,angle+.42*seed(),{
+        low:min(y-.68,area.soil(p,q)-.72),top:y+.34+seed()*1.18,tilt:k*.47,pad:-.14})
     }
     if(!closed)continue
     const skew=seed()-.5
@@ -62,7 +63,8 @@ function rubble(area,[x,z],[u,v],closed){
       const h=offset*k
       const x=a-s*h,z=b+c*h
       return slab(area,x,z,width,depth,angle+(seed()-.5)*1.12,{
-        low:y-low,top:y+height,lean:(seed()-.5)*width*.71,tilt:(seed()-.4)*depth*k*.8,
+        low:min(y-low,area.soil(x,z)-.74),top:y+height,
+        lean:(seed()-.5)*width*.71,tilt:(seed()-.4)*depth*k*.8,
         pad:-.21,shade:closed?.55:.89})
     }
     for(let j=0;j<3;j++){
@@ -123,7 +125,17 @@ export function collapse(area,loop){
   rubble(area,foot,[5839.125,30961],false)
   rubble(area,[5839.125,30961],road,false)
   const y=plaque.y
-  slab(area,5842.35,30968.3,4.74,4.86,-.57,{low:y-1.38,top:y+3.22,tilt:.75})
+  slab(area,5842.35,30968.3,4.74,4.86,-.57,{low:y-1.38,top:y+4.06,tilt:.75})
+  slab(area,5841.51,30970.3,7.23,5.72,-1.96,{low:y-1.71,top:y+4.86,tilt:.74,lean:.85})
+  const clump=random(58465)
+  for(let i=0;i<59;i++){
+    const x=5847+clump()*13.4,z=30966.8+clump()*7.5
+    if(!area.clear(x,z,.35))continue
+    const d=area.soil(x,z)
+    if(i%3===1)slab(area,x,z,1.43+clump(),.91+clump(),clump()*4,{
+      low:d-1.22,top:d+.28+clump()*.62,tilt:.13,shade:.71})
+    brush(area,x,z,i%4?'shrub':'grass',.51+clump()*1.27,.88)
+  }
   const seed=random(408666177)
   for(let i=0;i<67;i++){
     const x=5844+seed()*10-5,z=30966.2+seed()*12.7

@@ -6,8 +6,8 @@ import {blend} from '../geo/grade.js'
 const {abs,atan2,cos,floor,hypot,max,min,round,sin,tan}=Math
 const direction=([x,z],[u,v])=>atan2(v-z,u-x)
 
-// Each side ends at the bisector of the next turn. The end cuts belong
-// to the path, not the tile, so both meshes and both walls share a seam.
+// Each side ends at the bisector of the next turn. Keeping the cuts on
+// the path gives both meshes and both walls a common seam across tiles.
 export function station(run,t,v){
   return [run.w*(t-.5)+v*(run.start*(1-t)+run.end*t),v]
 }

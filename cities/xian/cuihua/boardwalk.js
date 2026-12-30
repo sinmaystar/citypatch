@@ -3,6 +3,7 @@ import {walkway} from './lamps.js'
 import {cap} from './caps.js'
 import {M} from './finishes.js'
 import {paint} from '../heritage/finishes.js'
+import {random,spotSeed} from '../../../src/engine/sampling.js'
 
 const {abs,ceil,max,min,round,sin}=Math
 const dry=paint(0xbdb4a4,0,5)
@@ -11,6 +12,7 @@ const stain=paint(0x615c48,0,2)
 const olive=paint(0x696247,0,5)
 const shade=[.54,.54,.93,.93]
 const under=[.58,.58,.67,.67]
+const fallen=[0x765636,0x80683c,0x62502f,0x875d32,0x926e4b].map(c=>paint(c,0,17))
 
 function stepsMaterial(run,base){
   if(run.style==='track')return run.hollow?M.hollow:M.trail
@@ -22,11 +24,29 @@ function point(run,t,v,h){
   return [u,h,v]
 }
 
+// Curled leaves collect against the posts. Keep each blade within
+// its own tread, including the short runs on the east descent.
+function litter(f,run,t,y,seed){
+  if(seed()<.43)return
+  const k=seed()<.5?-1:1
+  for(let i=0,n=1+seed()*4;i<n;i++){
+    const v=k*(run.d*.5-.071-.24*seed()**2)
+    const [x]=station(run,t,v)
+    const u=x+(seed()-.5)*.074
+    const a=6.28*seed(),size=.022+.031*seed()
+    const dx=size*Math.cos(a),dz=size*sin(a)
+    const tint=fallen[Math.floor(seed()*fallen.length)]
+    f.quad(tint,[u-dx,y+.007,v-dz],[u-dz*.41,y+.021,v+dx*.41],
+      [u+dx,y+.006,v+dz],[u+dz*.5,y+.013,v-dx*.5],undefined,[.52,.86,.83,.69])
+  }
+}
+
 // A transverse riser meets the last tread exactly even at a bend. The
 // side walls use world height in their stone coursing so they don't tilt.
 function stairs(f,run,base){
   const {d,w,rise,style}=run,b=d*.5,ridge=style==='ridge'||style==='track'
   const count=f.level>0?run.n:0,n=count||1
+  const leaves=f.level===2&&count&&style==='ridge'?random(spotSeed(run.x*32,run.z*32)):null
   for(let i=0;i<n;i++){
     const a=i/n,c=(i+1)/n,y=rise*a,end=rise*c,h=count?y:end
     const p=point(run,a,b,y),q=point(run,c,b,h),r=point(run,c,-b,h),s=point(run,a,-b,y)
@@ -35,6 +55,7 @@ function stairs(f,run,base){
     const v=style==='ridge'&&count?(i+1)*2:0
     const uv=ridge?[b,v,b,v+1,-b,v+1,-b,v]:[p[0],b,q[0],b,r[0],-b,s[0],-b]
     f.quad(stepsMaterial(run,count?M.tread:M.flags),p,q,r,s,uv,[.75,.88,.87,.76])
+    if(leaves)litter(f,run,(a+c)*.5,y,leaves)
     if(count){
       f.quad(ridge?M.riser:M.concrete,r,q,point(run,c,b,end),point(run,c,-b,end),[-b,v,b,v+1],
         rise<0?[.95,.95,.64,.64]:shade)

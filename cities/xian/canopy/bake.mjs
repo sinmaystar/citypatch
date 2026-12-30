@@ -25,7 +25,7 @@ try{
       rights:'Original project material.',changes
     })
   }
-  await bake('leaves','brush','Procedurally drawn leaflets, flowers, seed heads and sprays for eight plants.')
-  await bake('crowns','crowns','Two side views and an overhead view of each procedural tree in model.js.')
+  await bake('leaves','brush','Procedurally drawn leaflets, flowers, seed heads and sprays for ten plants.')
+  await bake('crowns','crowns','Two side views and a top view of each procedural crown in model.js in summer and winter, plus clusters of distant trees.')
   writeFileSync(folder+'MEDIA.json',JSON.stringify(records,null,2)+'\n')
 }finally{await browser.close()}

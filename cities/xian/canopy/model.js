@@ -15,11 +15,15 @@ export const species={
   willow:{cell:6,seed:37410,stem:.257,spread:5.03},
   pine:{cell:8,seed:65584,stem:.187,spread:3.06},
   poplar:{cell:10,seed:51497,stem:.14,spread:1.86},
+  oak:{cell:16,seed:346371,stem:.219,spread:4.55},
+  tabuliformis:{cell:8,seed:38611,stem:.195,spread:3.92},
+  cypress:{cell:8,seed:72419,stem:.173,spread:2.67},
+  fruit:{cell:18,seed:600874,stem:.206,spread:5.65},
   shrub:{cell:12,seed:599,spread:7.5},
   grass:{cell:14,seed:17,spread:6.75}
 }
 export const view={half:5.80,axis:4.88,padding:1.34}
-export const trees=Object.keys(species).filter(kind=>species[kind].stem)
+export const trees=Object.keys(species).filter(kind=>species[kind].stem||kind==='shrub')
 
 class Plant{
   position=[];normal=[];uv=[];growth=[];index=[]
@@ -70,10 +74,29 @@ class Plant{
         const foot=base?max(0,1-max(0,p[1])/1.4)**2:0
         const ridge=foot*(.5+.5*cos(5*t+.77*sin(3*t)+p[1]*1.6))**2
         const size=radii[i]*(1+(.26+.41*foot)*ridge+.071*cos(3*t-d*1.23)+.034*sin(5*t+d*.92))
+        // Store the local radius in the wind slot, unused by rigid wood.
         const tone=(.95-.28*foot)*(.69+.31*min(1,max(0,p[1])*.96))
         this.put([p[0]+nx*size,p[1]+ny*size,p[2]+nz*size],unit(nx,ny+.35*foot+.34*ridge,nz),j/sides,d*min(3.2,max(.53,.112/radii[0]))+.13*points[0][1],
-          tone,0,this.kind==='plane'?-1:0)
+          tone,-size,this.kind==='fruit'?-2:this.kind==='plane'?-1:0)
         if(i&&j)this.join(sides+1)
+      }
+    }
+  }
+  // Healed pruning cuts. The rolled lip sinks into the trunk at its rim.
+  collar(p,angle,radius){
+    const x=cos(angle),z=sin(angle),sides=14
+    const centre=this.position.length/3
+    this.put([p[0]+x*radius*1.13,p[1],p[2]+z*radius*1.13],unit(x,.24,z),.5,.5,.92,0,-3)
+    for(const [ring,depth,slope] of [[.63,1.146,-.07],[.74,1.21,0],[.86,1.12,.48],[1,.57,1]]){
+      for(let i=0;i<=sides;i++){
+        const a=tau*i/sides
+        const u=cos(a)*ring,v=sin(a)*ring
+        const size=radius*.46*(1+.039*sin(5*a))
+        const y=size*v*1.12,r=radius*depth-y*.24
+        const point=[p[0]+x*r-z*u*size,p[1]+y,p[2]+z*r+x*u*size]
+        this.put(point,unit(x-z*u*slope,.24+v*slope,z+x*u*slope),.5+.5*u,.5+.5*v,.92,0,-3)
+        if(i&&ring===.63)this.index.push(centre,centre+i+1,centre+i)
+        else if(i)this.join(sides+1)
       }
     }
   }
@@ -83,6 +106,9 @@ class Plant{
     const {cell,spread}=this.info
     const tile=cell+variant,whip=tile===7
     const base=whip?.032:.024
+    // A whole spray drops at once, in the same order on both meshes.
+    const order=sin(p[0]*5.13+p[1]*17.12+p[2]*.941+a*71.1)*7131.76
+    const spray=1+cell*.5+.999*(order-floor(order))
     const cx=cos(a),cz=sin(a),ca=cos(roll),sa=sin(roll)
     const cols=this.near&&!whip?2:1,rows=this.near?(whip?3:2):1
     const curl=this.near?arch*(whip?1:.58):0
@@ -107,8 +133,8 @@ class Plant{
       const edge=min(1,hypot(x,z)/spread)
       const light=lux*(.33+.74*v+.18*t*sa)*(.46+.044*max(0,y)+.33*edge)
       const wind=(whip?.22*v*v:.067*v)
-      this.put([x,y,z],unit(nx,ny,nz),(tile%4+.007+.986*u)/4,(3-floor(tile/4)+base+(.994-base)*v)/4,
-        light,wind,1)
+      this.put([x,y,z],unit(nx,ny,nz),(tile%4+.007+.986*u)/4,(4-floor(tile/4)+base+(.994-base)*v)/5,
+        light,wind,spray)
       if(i&&j)this.join(cols+1)
     }
   }
@@ -135,6 +161,7 @@ function broad(m){
   const path=[[0,-.47,0],[0,.03,0],[.02,.43,-.01],[.03,1.19,.038],
     [lean*.62,base*.72,.029],[lean,base,.04],[lean-.084,base+.51,.17],[lean+.065,base+1.03,.11]]
   m.wood(path,[1.58,1.38,1.13,1.02,.9,1,.81,.53].map(v=>v*R),near?36:6,true)
+  if(near&&(plane||m.kind==='veteran'))m.collar(path[4],1.721,.92*R)
   const n=willow?8:7
   for(let i=0;i<n;i++){
     const top=i>=n-2,a=i*2.4+r()*.44
@@ -215,7 +242,7 @@ function broad(m){
 
 function upright(m){
   const {kind,near,branch:r,leaf:f,info:{stem:R,spread}}=m
-  const pine=kind==='pine',poplar=kind==='poplar'
+  const pine=kind==='pine',poplar=kind==='poplar',cypress=kind==='cypress'
   const path=[[0,-.46,0],[0,.03,0],[.01,.41,.02],[.03,1.2,.01]]
   const radii=[1.58,1.46,1.12,1]
   for(let j=0;j<10;j++){
@@ -223,14 +250,14 @@ function upright(m){
     radii.push(1-.099*j)
   }
   m.wood(path,radii.map(v=>v*R),near?24:6,true)
-  const count=pine?36:25
+  const count=pine?36:cypress?32:25
   for(let i=0;i<count;i++){
-    const t=i/count,level=(pine?3:4.62)+(pine?10:8.38)*t,layer=floor(level)
+    const t=i/count,base=pine?3:cypress?3.7:4.62,level=base+(13-base)*t,layer=floor(level)
     const p=between(path[layer],path[layer+1],level-layer)
     const a=i*2.4+.55*r()
-    const taper=poplar?1-.72*t**3:1-.79*t
+    const taper=poplar?1-.72*t**3:cypress?.91-.78*t*t:1-.79*t
     const d=spread*(.47+.27*r())*taper
-    const rise=(pine?-.31+.6*r():poplar?1.28+.84*r():.61+.86*r())*(1-.67*t)
+    const rise=(pine?-.31+.6*r():poplar||cypress?1.28+.84*r():.61+.86*r())*(1-.67*t)
     const A=at(p,a-.13,d*.39,rise*.47-.096)
     const B=at(p,a+.15,d*.67,rise*.65-.14)
     const C=at(p,a,d,rise)
@@ -245,14 +272,131 @@ function upright(m){
       const E=at(q,b,length,lift)
       if(near)m.wood([q,D,E],[.019,.012,.002],3)
       else if(j===2)m.wood([q,E],[.024,.005],3)
-      const brightness=.82+.39*r()
-      const s=(poplar?.69:1)*(.97-.37*t)
+      const brightness=(cypress?.82:1)*(.82+.39*r())
+      const s=(poplar?.69:cypress?.94:1)*(.97-.37*t)
       for(let k=0;k<5;k++){
-        const h=pine?-.45+.57*f():.21+.92*f()
-        const run=pine?.74+.73*f():.37+.69*f()
+        const h=pine?-.45+.57*f():cypress?.69+1.08*f():.21+.92*f()
+        const run=pine?.74+.73*f():cypress?.39+.48*f():.37+.69*f()
         const dir=b+k*2.41+f()*.55,w=(1.13+.8*f())*s,roll=(f()-.5)*(pine?1.06:2.19)
         const lux=brightness*(.83+f()*.36),alt=f()<.5?0:1
         m.spray(k%2===1?D:E,dir,run*s,h*s,w,roll,lux,alt,.22*s,k<2?(poplar?1.31:1.26):0)
+      }
+    }
+  }
+}
+
+// Open vase pruning leaves the fruit-bearing wood within reach. On the
+// mountain, alternate forks along a taller, crooked oak leader instead.
+function spreading(m){
+  const {kind,near,branch:r,leaf:f,info:{stem:R}}=m
+  const fruit=kind==='fruit'
+  const path=[[0,-.51,0],[0,.07,0],[.03,.5,-.02],[.12,1.05,.06],
+    [.04,1.72,.18],[-.09,2.18,.14]]
+  const radii=[1.55,1.34,1.14,.99,.91,.63]
+  if(!fruit){
+    path.push([.16,3.27,.31],[.42,4.64,.28],[.81,5.45,.47],[.72,6.59,.67])
+    radii[5]=.84
+    radii.push(.73,.55,.44,.35)
+  }
+  m.wood(path,radii.map(k=>k*R),near?23:6,true)
+  const n=fruit?6:8
+  for(let i=0;i<n;i++){
+    const O=path[fruit?3+i%3:4+floor(i*.81)]
+    const a=i*2.4+.59*r(),t=i/(n-1)
+    const taper=fruit?1-.23*t:1-.71*t*t
+    const run=(fruit?2.99:2.36)*(.68+.46*r())*taper
+    const rise=(fruit?1.4:.37+.93*t)+1.19*r()
+    const turn=(r()-.5)*1.19
+    const A=at(O,a+turn,run*.27,rise*.45)
+    const B=at(O,a+.39*turn,run*.63,rise*.68)
+    const C=at(O,a,run,rise)
+    const size=R*(.67-.36*t)
+    if(near)m.wood([O,A,B,C],[size,.8*size,.56*size,.27*size],8)
+    else m.wood([O,B,C],[size,.59*size,.29*size],4)
+    for(let j=0;j<3;j++){
+      const p=[B,C,C][j]
+      const b=a+[-1.18,1.19,.2][j]+.79*(r()-.5)
+      const d=(.83+.8*r())*(.62+.38*taper)
+      const up=.51+.97*r()+(fruit?.65:.27*t)
+      const D=at(p,b-.38,d*.41,up*.41)
+      const E=at(p,b+.28,d*.72,up*.57)
+      const G=at(p,b,d,up)
+      if(near)m.wood([p,D,E,G],[.061,.043,.034,.008],5)
+      else m.wood([p,G],[.058,.019],3)
+      for(let k=0;k<4;k++){
+        const q=[D,E,G,G][k],yaw=b+[-1.17,1.1,.16,-1.83][k]+.49*r()
+        const l=.51+.61*r(),h=(k===0?-.91:.13)+.98*r()
+        const H=at(q,yaw+.19,.47*l,.66*h+.14)
+        const I=at(q,yaw,l,h)
+        const J=at(H,yaw+1.5,.44,.38+.37*r())
+        const K=at(H,yaw-1.26,.39,-.17+.48*r())
+        if(near){
+          m.wood([q,H,I],[.023,.014,.003],3)
+          m.wood([H,J],[.012,.002],3)
+          m.wood([H,K],[.01,.002],3)
+        }else if(k>=2)m.wood([G,I],[.024,.004],3)
+        const tips=[I,J,K,I,H,K,J]
+        const value=.79+.54*r()
+        for(let u=0;u<tips.length;u++){
+          const angle=yaw+[.26,1.38,-1.34,-.81,2.71,-2.15,2.34][u]+1.26*(f()-.5)
+          const length=.64+.68*f()
+          const lift=(u%3===2?-.74:-.08)+.91*f()
+          const width=1.44+.62*f()
+          const roll=(f()-.5)*1.93
+          m.spray(tips[u],angle,length,lift,width,roll,value*(.8+.39*f()),f()<.51?1:0,
+            length*.34,u<3?1.33:0)
+        }
+      }
+    }
+  }
+}
+
+// Chinese pine retains the scars of its lower whorls. Long asymmetric
+// limbs end in upturned fans with open sky between successive tiers.
+function chinesePine(m){
+  const {near,branch:r,leaf:f,info:{stem:R}}=m
+  const path=[[0,-.53,0],[0,.06,0],[.04,.6,.02],[.06,1.42,-.02],
+    [.25,2.33,.024],[.13,3.49,.17],[.27,4.17,.26],[.53,5.44,.15],
+    [.36,6.67,.36],[.61,7.64,.43],[.46,8.78,.55],[.62,9.51,.74]]
+  const radii=[1.53,1.32,1.14,1,.93,.86,.78,.65,.58,.47,.32,.17]
+  m.wood(path,radii.map(k=>k*R),near?27:6,true)
+  if(near)for(let i=0;i<6;i++){
+    const p=path[3+floor(i*.5)]
+    const a=2.41*i
+    m.wood([p,at(p,a,.21,.12),at(p,a+.29,.39,.18)],[.07,.041,.009],5)
+  }
+  const count=22
+  for(let i=0;i<count;i++){
+    const t=i/(count-1),level=5+floor(6.99*t)
+    const p=path[level]
+    const a=i*2.41+.72*r()
+    const d=(1.93+1.1*r())*(1-.83*t*t)
+    const h=.39+.46*r()+.27*t
+    const bend=.37*(r()-.5)
+    const A=at(p,a+.23,d*.26,h*.23)
+    const B=at(p,a+bend,d*.57,h*.15-.08)
+    const C=at(p,a+.13,d*.78,h*.51)
+    const D=at(p,a,d,h)
+    const size=R*(.38-.21*t)
+    if(near)m.wood([p,A,B,C,D],[size,.81*size,.63*size,.39*size,.17*size],6)
+    else m.wood([p,B,D],[size,.6*size,.21*size],3)
+    for(let j=0;j<4;j++){
+      const q=[B,C,D,D][j],b=a+[-1.18,1.21,.16,-.72][j]+.44*(r()-.5)
+      const l=(.42+.66*r())*(1-.54*t*t),rise=.12+.48*r()
+      const E=at(q,b-.25,l*.61,rise*.33)
+      const G=at(q,b,l,rise)
+      const H=at(E,b+1.25,.41,.28)
+      if(near){
+        m.wood([q,E,G],[.021,.013,.003],4)
+        m.wood([E,H],[.014,.002],3)
+      }else if(j>=2)m.wood([q,G],[.019,.005],3)
+      const size=.98-.32*t
+      const brightness=.91+.39*r()
+      for(let k=0;k<7;k++){
+        const dir=b+[.06,1.34,-1.66,2.37,-.84,-2.62,.95][k]+.64*(f()-.5)
+        const run=(.57+.69*f())*size,lift=(k%3===1?-.47:-.11)+.69*f()
+        m.spray([G,H,E,H,G,E,G][k],dir,run,lift,(1.21+.54*f())*size,(f()-.5)*1.34,
+          brightness*(.81+.4*f()),f()<.5?1:0,.16,k<3?1.28:0)
       }
     }
   }
@@ -281,6 +425,8 @@ export function specimen(kind,near){
   const m=new Plant(kind,near)
   if(!m.info.stem)groundCover(m)
   else if(kind==='scholar'||kind==='veteran'||kind==='plane'||kind==='willow')broad(m)
+  else if(kind==='fruit'||kind==='oak')spreading(m)
+  else if(kind==='tabuliformis')chinesePine(m)
   else upright(m)
   return m.finish()
 }

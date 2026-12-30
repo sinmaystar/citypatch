@@ -10,17 +10,21 @@ const blades={
   pine:[84,109,63],
   poplar:[104,129,65],
   shrub:[69,112,42],
-  grass:[152,158,65]
+  grass:[152,158,65],
+  oak:[108,134,63],
+  fruit:[94,136,59]
 }
 export function paint(){
   const lobes=new Path2D('M0 1 L-.56 .92 -.54 .73 -.97 .52 -.58 .46 -.74 .06 -.34 .22 -.3 -.12 0 -.49 .19 -.13 .23 .24 .72 -.05 .61 .39 .97 .54 .58 .71 .63 .83 Z')
   const fan=new Path2D('M0 1 Q-.81 .49 -.92 .03 Q-.67 -.49 -.19 -.46 L-.04 -.17 .04 -.43 Q.53 -.6 .98 -.06 Q.91 .4 0 1')
   const ovate=new Path2D('M0 1 Q-.91 .72 -.51 .15 L0 -.54 Q.53 -.05 .58 .29 Q.77 .77 0 1')
   const cordate=new Path2D('M0 1 Q-.71 1.12 -.77 .75 Q-.77 .41 0 -.61 Q.89 .25 .69 .83 Q.61 1.07 0 1')
-  const shapes={plane:lobes,ginkgo:fan,poplar:cordate}
+  const serrate=new Path2D('M0 1 L-.22 .91 -.33 .81 -.39 .83 -.38 .69 -.51 .65 -.47 .56 -.61 .48 -.54 .39 -.63 .29 -.52 .22 -.56 .09 -.42 .05 -.44 -.12 -.28 -.14 -.27 -.27 -.16 -.27 0 -.55 .14 -.28 .25 -.29 .24 -.2 .42 -.12 .37 -.06 .55 .08 .46 .15 .59 .26 .51 .29 .56 .47 .48 .5 .51 .63 .41 .67 .39 .81 .34 .8 .2 .94 Z')
+  const shapes={plane:lobes,ginkgo:fan,poplar:cordate,oak:serrate}
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=2560
+  canvas.width=2304;canvas.height=2880
   const c=canvas.getContext('2d'),r=random(3911)
+  c.scale(.9,.9)
   const rgb=(color,k)=>'rgb('+color.map(x=>Math.round(x*k)).join(',')+')'
   const stroke=(p,q,w,color)=>{
     c.beginPath();c.lineWidth=w;c.strokeStyle=color;c.moveTo(...p);c.lineTo(...q);c.stroke()
@@ -79,7 +83,7 @@ export function paint(){
           if(!plume&&kind!=='willow'){
             const end=step(q,yaw,kind==='ginkgo'?14:6)
             stroke(q,end,1.3,twig())
-            const len=({plane:29,ginkgo:20,poplar:23,shrub:20})[kind]*length
+            const len=({plane:29,ginkgo:20,poplar:23,shrub:20,oak:27,fruit:21})[kind]*length
             leaf(end,yaw,len,len*(.38+.55*r()),light)
           }
         }

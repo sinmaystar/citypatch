@@ -12,8 +12,24 @@ export function growthPhase(target,month){
 // The live leaf sheet and the distant sheet share a species number. Use
 // the planted root for colour variation so changing models never recolours
 // an individual. The two branching patterns of pagoda tree share a palette.
+// Most broad-leaved crowns are bare in winter. Oaks keep a scattering
+// of dry leaves. Grasses and low shrubs thin without losing all cover.
+export const deciduous=`
+  float shed(float species){
+    if(species==4.)return 0.;
+    if(species==8.)return .895;
+    if(species==6.||species==7.)return .21;
+    return 1.;
+  }
+`
 export const leafYear=`
+  ${deciduous}
   uniform vec3 xaSeason;
+  float dormant(vec3 root){
+    float high=smoothstep(623.,2030.,root.y);
+    float thaw=smoothstep(.09,.32,xaSeason.y)*xaSeason.z;
+    return min(1.,smoothstep(.02,.90,xaSeason.y)+.79*thaw+high*(.38*xaSeason.x+.51*xaSeason.z));
+  }
   vec3 foliage(float species,vec3 root){
     float cluster=.5+.27*sin(.0217*root.x+.031*root.z)+.23*cos(root.z*.094);
     float variation=fract(dot(root.xz,vec2(.1583,.2631)));
@@ -28,8 +44,10 @@ export const leafYear=`
     if(species==3.)dry=vec3(1.76,1.093,.741);
     if(species==5.)dry=vec3(3.061,1.25,.544);
     if(species>=6.)dry=vec3(1.46,.938,.83);
+    if(species==8.)dry=vec3(2.97,1.016,.576);
+    if(species==9.)dry=vec3(2.13,.84,.63);
     vec3 leaf=mix(vec3(1.),dry,autumn);
-    leaf=mix(leaf,vec3(.986,.631,.727),winter*(species>=6.?.51:.89));
+    leaf=mix(leaf,vec3(1.44,.69,.538),winter*(species==6.||species==7.?.51:1.));
     return leaf*mix(vec3(1.),vec3(1.089,1.246,.931),spring*heat);
   }
 `

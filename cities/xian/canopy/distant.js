@@ -1,3 +1,6 @@
+import {seasonLight} from './woods.js'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {canopyShade} from './shade.js'
 import {leafYear} from './year.js'
 import {treeRadius,flightRadius,ceiling} from './horizon.js'
 import * as T from 'three'
@@ -15,13 +18,18 @@ export function distantMaterial(u,ranges){
     vertexShader:`
       #include <fog_pars_vertex>
       ${leafYear}
+      ${atmosphereFields}
+      ${seasonLight}
       attribute vec4 location,shape;
-      attribute vec3 tint;
-      uniform vec3 sgLightDir;
+      attribute vec4 tint;
+      attribute vec3 ground,survey;
       uniform vec2 ranges;
-      uniform float sgDay,sgDirect,sgWet,sgNight,xaHeightAGL,xaTreeLimit;
+      uniform float xaHeightAGL,xaTreeLimit;
       varying vec4 canopy;
       varying vec3 light;
+      varying float energy;
+      varying vec4 palette;
+      varying vec3 bare;
       void main(){
         vec3 eye=cameraPosition-location.xyz;
         float range=max(.01,length(eye));
@@ -34,30 +42,62 @@ export function distantMaterial(u,ranges){
         float visible=top?smoothstep(.15,.52,sky):
           (1.-smoothstep(.55,.85,sky))*smoothstep(.14,.55,facing);
         vec2 uv=vec2(position.x*.5+.5,position.y);
-        canopy.xy=(vec2(abs(shape.w)-1.,2.-row)+uv)/vec2(${trees.length}.,3.);
+        vec2 grid=vec2(${trees.length}.,4.);
+        float column=abs(shape.w)-1.;
+        canopy.xy=(vec2(column,3.-row)+uv)/grid;
+        vec2 cell=vec2(mod(row,2.),1.-floor(.5*row));
+        bare.xy=(vec2(column,0.)+.5*(cell+uv))/grid;
+        float kind=tint.w;
+        bare.z=shed(kind)>0.?dormant(location.xyz):0.;
         canopy.z=visible;
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
         // The stream follows the ground footprint, even in flight. Taper
         // at its edge independently of the vertical sample distance.
         float limit=mix(xaTreeLimit,min(${flightRadius}.,xaTreeLimit),smoothstep(264.,434.,xaHeightAGL));
-        canopy.w*=1.-smoothstep(limit*.56,limit,length(eye.xz));
-        canopy.w*=1.-smoothstep(865.,${ceiling}.,xaHeightAGL);
+        float seed=fract(shape.x*16.197);
+        float edge=length(eye.xz)/limit;
+        float scale=(1.-smoothstep(.68+.113*seed,.943+.057*seed,edge))
+          *(1.-smoothstep(971.,${ceiling}.,xaHeightAGL));
+        if(visible<.04||canopy.w<.001||scale<.005){
+          gl_Position=vec4(0.,0.,2.,1.);
+          return;
+        }
         float x=position.x;
         if(!top)x*=min(1.29,1./max(.01,facing));
         vec2 side=rotation*(top?vec2(x,1.-2.*position.y):row<.5?vec2(x,0.):vec2(0.,-x));
         float apex=1.-abs(position.x);
         float h=top?mix(.59,.94,apex):${(view.axis-view.half)/10}+${2*view.half/10}*position.y;
-        vec3 pos=location.xyz+vec3(side.x*shape.z,h*location.w,side.y*shape.z);
+        float width=shape.z*smoothstep(.0,.54,scale);
+        vec3 pos=location.xyz+vec3(side.x*width,h*location.w*scale,side.y*width);
         vec4 mvPosition=modelViewMatrix*vec4(pos,1.);
-        if(visible<.04||canopy.w<.001)mvPosition=vec4(1.,1.,1.,0.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
-        light=tint*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
-        float kind=max(0.,abs(shape.w)-2.);
-        light*=foliage(kind,location.xyz);
+        light=tint.rgb/96.*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
+        light*=mix(foliage(kind,location.xyz),vec3(1.32,.78,.62),bare.z);
         light*=1.-.35*smoothstep(104.,513.,range);
+        float distanceBlend=smoothstep(109.,284.,range);
+        float altitudeBlend=smoothstep(522.,828.,location.y);
+        float reach=distanceBlend*(.58+.42*altitudeBlend);
+        float cloud=sgOvercast*altitudeBlend*(1.-sgRain)*sgDay;
+        #ifdef USE_FOG
+          vFogDepth*=1.-.29*cloud;
+        #endif
+        light*=1.-.662*cloud*reach*(1.-smoothstep(313.,629.,range));
+        float aerial=(.69+.31*smoothstep(.21,.56,sky))*smoothstep(158.,537.,xaHeightAGL);
+        float match=max(aerial,smoothstep(.53,.875,edge))*step(.002,survey.g);
+        palette=vec4(0.);
+        if(match>.001)palette=vec4(canopyTone(survey,location.xyz,ground),match);
+        energy=reach*(.36+.78*cloud)*(1.-bare.z);
+        float beam=max(0.,dot(ground,sgLightDir));
+        float grove=.49+.25*sin(dot(location.xz,vec2(.099,.071)))
+          +.24*cos(dot(location.xz,vec2(.091,-.117)));
+        float high=seed*.51+grove*.49;
+        float openSky=mix(.47+.63*ground.y,.3+1.04*beam,sgDirect);
+        float shapeLight=.28+.78*h+.1*max(0.,dot(side,sgLightDir.xz));
+        float variation=.66+.83*high;
+        light*=mix(vec3(1.),vec3(.93,.981,.92)*openSky*variation*shapeLight,reach);
       }
     `,
     fragmentShader:`
@@ -66,15 +106,27 @@ export function distantMaterial(u,ranges){
       uniform sampler2D atlas;
       varying vec4 canopy;
       varying vec3 light;
+      varying float energy;
+      varying vec4 palette;
+      varying vec3 bare;
       void main(){
-        vec4 leaf=texture2D(atlas,canopy.xy);
+        vec4 leaf=texture2D(atlas,canopy.xy,-.37);
+        if(bare.z>.026)leaf=mix(leaf,texture2D(atlas,bare.xy),bare.z);
         float alpha=leaf.a*canopy.z;
-        float coverage=smoothstep(.24,.24+max(.05,fwidth(alpha)),alpha);
+        float shrink=smoothstep(.0012,.013,fwidth(bare.y));
+        float cut=mix(.24,.396-.263*shrink,bare.z);
+        float coverage=smoothstep(cut,cut+max(.05,fwidth(alpha)),alpha);
         if(coverage==0.||treePixel()>=canopy.w)discard;
         #ifndef ALPHA_TO_COVERAGE
           coverage=1.;
         #endif
-        gl_FragColor=vec4(leaf.rgb*light,coverage);
+        float contrast=mix(1.,.13+2.27*smoothstep(.072,.137,leaf.g),min(1.,energy));
+        vec3 color=leaf.rgb*light*contrast;
+        float haze=energy*.34;
+        color=mix(color,vec3(dot(color,vec3(.28,.62,.10))),haze);
+        float grain=clamp(.49+leaf.g*6.52,.57,1.62);
+        color=mix(color,grain*palette.rgb,palette.a);
+        gl_FragColor=vec4(color,coverage);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -85,30 +137,43 @@ export function distantMaterial(u,ranges){
 
 export function distantTrees(root,records,material,blend){
   const g=new T.InstancedBufferGeometry(),box=new T.Box3()
-  const locations=[],shapes=[],tints=[]
+  const pose=[],tints=[],normals=[]
   for(const {p,kind,angle,width,tint} of records){
     const {x,y,z,h}=p
     const info=species[kind]
-    if(!info.stem)continue
+    if(!info.stem&&p.origin!=='brush')continue
     const r=info.spread*view.padding*width
-    locations.push(x,y,z,h)
-    shapes.push(Math.cos(angle),Math.sin(angle),r,(trees.indexOf(kind)+1)*(blend?1:-1))
-    tints.push(...tint)
+    pose.push(x,y,z,h,Math.cos(angle),Math.sin(angle),r,(trees.indexOf(kind)+1)*(blend?1:-1))
+    for(const c of tint)tints.push(Math.min(255,Math.round(96*c)))
+    tints.push(info.cell/2)
+    const color=p.wood??0
+    tints.push(color>>>16,color>>8&255,color&255)
+    const {dx=0,dz=0}=p
+    const n=127/Math.hypot(dx,1,dz)
+    normals.push(-dx*n,n,-dz*n)
     box.expandByPoint({x:x-r,y,z:z-r});box.expandByPoint({x:x+r,y:y+h,z:z+r})
   }
-  if(!locations.length)return
+  if(!pose.length)return
   g.setAttribute('position',new T.Float32BufferAttribute([
     -1,0,2, 1,0,2, 1,1,2, -1,1,2, 0,.5,2,
     -1,0,0, 1,0,0, 1,1,0, -1,1,0,
     -1,0,1, 1,0,1, 1,1,1, -1,1,1
   ],3))
   g.setIndex([0,1,4,1,2,4,2,3,4,3,0,4, 5,6,7,5,7,8, 9,10,11,9,11,12])
-  for(const [name,values,size] of [['location',locations,4],['shape',shapes,4],['tint',tints,3]])
-    g.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(values),size))
-  g.instanceCount=locations.length/4
+  // Share three instance buffers with the projected shade. Only the
+  // two triples carrying normal and surveyed colour are normalised.
+  const plants=new T.InstancedInterleavedBuffer(new Float32Array(pose),8)
+  const colours=new T.InstancedInterleavedBuffer(new Uint8Array(tints),7)
+  g.setAttribute('location',new T.InterleavedBufferAttribute(plants,4,0))
+  g.setAttribute('shape',new T.InterleavedBufferAttribute(plants,4,4))
+  g.setAttribute('tint',new T.InterleavedBufferAttribute(colours,4,0))
+  g.setAttribute('survey',new T.InterleavedBufferAttribute(colours,3,4,true))
+  g.setAttribute('ground',new T.InstancedBufferAttribute(new Int8Array(normals),3,true))
+  g.instanceCount=plants.count
   g.boundingBox=box.expandByScalar(3)
   g.boundingSphere=box.getBoundingSphere(new T.Sphere())
   const mesh=new T.Mesh(g,material)
   mesh.name='Xi’an • distant canopy'
   root.add(mesh)
+  canopyShade(root,g,box,material.uniforms)
 }

@@ -3,7 +3,48 @@
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {launch} from './launch.mjs'
+import {groves} from '../cities/xian/canopy/placement.js'
+import {key} from '../src/engine/survey/data.js'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
+
+// Two neighbouring parcels share a rotated grid. Walk queries can load
+// the adjacent tile first without duplicating trunks or moving a row.
+function plot(x,z,height,zone,biome){
+  const tile=(a,b)=>{
+    const i=Math.floor(a/256),j=Math.floor(b/256)
+    return {x:i*256,z:j*256,id:key(i,j),points:[]}
+  }
+  const data={tile,land:()=>height,grade:()=>height,zone:()=>zone,cover:()=>3,
+    region:{biome:()=>biome},shore:{signed:()=>900},
+    walls:new Map(),lines:new Map(),bridges:new Map(),points:[],places:[]}
+  const spawn={x:x+63,z:z+85}
+  const grove=groves(data,{spawn,stops:[]},[])
+  const stand=u=>grove.stand(tile(u,z)).filter(p=>p.radius)
+  const stems=stand(x)
+  assert.ok(stems.every(p=>p.radius<=.59&&Math.hypot(p.x-spawn.x,p.z-spawn.z)>6))
+  return {stems,stand,trunks:grove.trunks}
+}
+
+const orchard=plot(20992,8704,680,8,4)
+const next=orchard.stand(21248)
+assert.ok(orchard.stems.length>1000&&orchard.stems.every(p=>p.kind==='fruit'&&p.h<6.2))
+let across=0
+for(const a of orchard.stems)if(a.x>21242){
+  for(const b of next){
+    const dx=b.x-a.x,dz=b.z-a.z
+    if(dx*dx+dz*dz>=36)continue
+    const axis=Math.atan2(dz,dx)*180/Math.PI
+    assert.ok(Math.abs(axis-26)<6,'Bailuyuan fruit rows changed direction at the tile boundary')
+    assert.ok(orchard.trunks(a.x,a.z,1,b.x,b.z).includes(b),'Missing trunk ahead of the visible tile')
+    across++
+  }
+}
+assert.ok(across>12)
+const hill=(h,b)=>plot(6144,30720,h,7,b).stems
+const lower=hill(1180,1),upper=hill(2480,1),outcrop=hill(1180,15)
+assert.ok(lower.length>570&&outcrop.length<lower.length*.26)
+assert.ok(lower.filter(p=>p.kind==='oak').length>lower.length*.5)
+assert.ok(upper.filter(p=>p.kind==='pine').length>upper.length*.5)
 
 const folder='test/output/xian-canopy/'
 mkdirSync(folder,{recursive:true})
@@ -13,6 +54,7 @@ const bundle=await build({
     export * as T from 'three'
     export {drawCanopy,canopyReady} from './cities/xian/canopy/render.js'
     export {weather} from './src/models/atmosphere/weather.js'
+    export {forestEdge} from './cities/xian/canopy/edge.js'
     export {growthPhase} from './cities/xian/canopy/year.js'
     export {season} from './cities/xian/render/climate.js'
   `,resolveDir:process.cwd()},
@@ -87,7 +129,7 @@ async function inspect(){
   }
   // Keep the same angular size to isolate a silhouette change from movement.
   const silhouettes={}
-  for(const kind of species){
+  for(const kind of [...species,'oak','tabuliformis','fruit','cypress']){
     load([plant(kind)])
     const near=frame(kind,17)
     for(const d of [60,150]){
@@ -99,6 +141,16 @@ async function inspect(){
         if(near[i]||view[i])either++
       }
       silhouettes[name]=both/either
+    }
+  }
+  const seasons={}
+  for(const kind of ['oak','fruit','tabuliformis','willow','scholar','ginkgo']){
+    load([plant(kind)])
+    globalThis.canopy.growthPhase(uniforms.xaSeason.value,1)
+    for(const d of [17,60,150]){
+      const name=kind+'-jan-'+d
+      frame(name,d)
+      seasons[name]=probes[name].count/probes[kind+(d===17?'':d)].count
     }
   }
   const turn={}
@@ -161,6 +213,41 @@ async function inspect(){
     for(let i=3;i<pixels.length;i+=4)if(pixels[i])visible++
     overhead.push(visible)
   }
+  // Hold angular size constant. A shared screen-door mask used to
+  // perforate even dense overlapping crowns near the streaming radius.
+  const distant={...uniforms,xaTreeLimit:{value:1060},xaHeightAGL:{value:0}}
+  const skyline=[]
+  function silhouette(name){
+    renderer.render(scene,camera)
+    const pixels=new Uint8Array(size*size*4)
+    gl.readPixels(0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    let area=0,holes=0
+    for(let i=3;i<pixels.length;i+=4){
+      if(pixels[i])area++
+      else if(pixels[i-4]&&pixels[i+4]&&pixels[i-4*size]&&pixels[i+4*size])holes++
+    }
+    images[name]=renderer.domElement.toDataURL()
+    return {area,holes}
+  }
+  load([plant('scholar')],1,distant)
+  for(const d of [570,760,875,970,1065]){
+    camera.position.copy(tip);camera.position.z+=d;camera.lookAt(tip)
+    skyline.push(silhouette('skyline'+d))
+  }
+  load([])
+  const ridge=[]
+  const site={software:true,region:{biome:()=>1},zone:()=>7}
+  const heights=[]
+  for(let j=0;j<9;j++)for(let i=0;i<9;i++)
+    heights.push(base.x+64*i,1080+12*i,29700+j*64)
+  globalThis.canopy.forestEdge(root,site,distant,9,64,heights)
+  camera.far=5000;camera.zoom=.113;camera.updateProjectionMatrix()
+  for(const d of [254,1510,3110]){
+    camera.position.set(base.x+256,1138,29956+d)
+    camera.lookAt(base.x+256,1138,29956)
+    ridge.push(silhouette('ridge'+d))
+  }
+  camera.far=2000;camera.zoom=1;camera.updateProjectionMatrix()
   load([plant('scholar',202)])
   frame('other',17)
 
@@ -182,7 +269,7 @@ async function inspect(){
     p.x+=((i%10)-4.5)*21.5;p.z+=(Math.floor(i/10)-4.5)*21.5
     return p
   })
-  // Two rows with every crown type and both ground covers, one close
+  // Two rows with the street trees and both ground covers, one close
   // and one across the street, exercise all pools at once.
   const rows=[0,-48].flatMap(z=>[...species,'scholar','shrub','grass'].map((kind,i)=>{
     const p=plant(kind,i===6?202:12)
@@ -269,7 +356,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,cull,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,cull,seasons,skyline,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -294,11 +381,22 @@ try{
     if(name.startsWith('pine'))assert.ok(Math.abs(gain-1)<.025,name+' should stay green')
     else assert.ok(gain>1.26,name+' did not turn gold: '+gain)
   }
+  for(const [name,fraction] of Object.entries(result.seasons)){
+    if(name.startsWith('tabuliformis'))assert.ok(Math.abs(1-fraction)<.02,name+' lost needles')
+    else assert.ok(fraction>.09&&fraction<.49,name+' should keep bare branches')
+  }
+  const [solid,edge,taper,tip,absent]=result.skyline
+  assert.ok(solid.area>4000&&edge.area>.90*solid.area,'Canopy thinned before the stream boundary')
+  for(const {holes,area} of [solid,edge,taper])
+    assert.ok(holes<.025*area,'Screen-space holes punched through the crown')
+  assert.ok(edge.area>taper.area&&taper.area>tip.area&&absent.area===0,'Crown failed to taper')
+  const [near,mid,far]=result.ridge
+  assert.ok(mid.area>1000&&near.area===0&&far.area===0,'Wooded ridge failed to enter or leave the view')
   assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')
   assert.ok(result.overhead.every(n=>n>3000),'Trees vanished during a low flight')
   assert.ok(result.fringeRatio>.76&&result.fringeRatio<1.18,'Pale or dark halo baked around the crowns')
   for(const [name,{count,high,low}] of Object.entries(p)){
-    if(name==='grass'||name==='shrub')continue
+    if(name==='grass'||name==='shrub'||name.includes('-jan-'))continue
     assert.ok(count>4800&&count<42000,name+' must have a visible, bounded crown')
     assert.ok(low<=30&&high>208&&high<262,name+' must reach the soil and the requested height')
   }

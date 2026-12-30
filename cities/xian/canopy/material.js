@@ -39,6 +39,7 @@ const vertex=shadow=>/* glsl */`
   float mid=smoothstep(cut-${meshBand},cut+${meshBand},range);
   float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
+  if(growth.z>.5&&fract(growth.z)<dormant(root)*shed(floor(growth.z)-1.))band.x=1.;
   vec3 branch=(instanceMatrix*vec4(position,1.)).xyz;
   float seed=dot(root.xz,vec2(.632,1.428));
   float rise=smoothstep(1.2,9.8,position.y);
@@ -47,9 +48,17 @@ const vertex=shadow=>/* glsl */`
   float phase=dot(branch.xz,vec2(.238,.391));
   float wave=sin(skyTime*1.56-phase)+.38*sin(skyTime*2.94-2.56*phase);
   float gust=1.+sgRain*1.19;
-  float wind=(.044*rise+growth.y)*wave*gust;
+  float flutter=max(0.,growth.y);
+  float wind=(.044*rise+flutter)*wave*gust;
+  // Subpixel bare twigs alternate between solid black and holes. Gently
+  // widen the narrow ends in perspective as the leaves fall.
+  if(growth.y<0.&&growth.y>-.06&&projectionMatrix[3][3]==0.){
+    float width=length(instanceMatrix[0].xyz);
+    float apparent=min(.055,.00172*range/(width*projectionMatrix[1][1]));
+    transformed+=normal*max(0.,apparent+growth.y)*dormant(root);
+  }
   transformed.x+=wind;transformed.z+=.52*wind;
-  transformed.y+=growth.y*.37*sin(skyTime*4.12-phase*7.73+position.y);
+  transformed.y+=flutter*.37*sin(skyTime*4.12-phase*7.73+position.y);
   blade=vec3(growth.x,growth.z,position.y);
 `
 
@@ -64,15 +73,28 @@ const map=/* glsl */`
   }else{
     vec2 uvBark=vMapUv;
     vec3 bark=texture2D(rind,uvBark).rgb;
-    float grit=texture2D(rind,uvBark*vec2(2.76,1.65)).g;
-    float crust=texture2D(stone,uvBark*.522).b;
+    float grit=texture2D(rind,uvBark*vec2(3.,1.65)).g;
+    float crust=texture2D(stone,uvBark*vec2(1.,.522)).b;
     relief=bark.g+.26*grit;
     bark=mix(bark,vec3(bark.g),.36)*(.99+1.5*grit);
-    if(blade.y<-.5){
-      float pigment=texture2D(stone,uvBark*.24).b+.13*grit;
-      vec3 light=mix(vec3(.27,.246,.157),vec3(.61,.556,.412),smoothstep(.53,.559,pigment));
-      bark=mix(.76*bark+.085,light,smoothstep(.42,.46,pigment))*(.79+.85*relief);
-      relief*=.34;
+    if(blade.y< -2.5){
+      float ring=2.*length(uvBark-.5)+.09*grit;
+      float annulus=sin(51.*ring+5.*crust);
+      vec3 cut=vec3(.186,.122,.072)*(.78+grit+.08*annulus);
+      bark=mix(cut,bark,smoothstep(.54,.73,ring));
+      relief=.11*crust+.18*ring;
+    }else if(blade.y< -1.5){
+      float chalk=1.-smoothstep(1.86,1.94,blade.z+.27*crust);
+      chalk*=smoothstep(.071,.67,xaSeason.y+.34*xaSeason.x);
+      bark=mix(bark,vec3(.74,.711,.641)*(.61+1.2*relief),chalk*.91);
+    }else if(blade.y<-.5){
+      vec2 wrap=.061*vec2(cos(6.283185*uvBark.x),sin(6.283185*uvBark.x));
+      float pigment=texture2D(stone,wrap+vec2(0.,uvBark.y*.25),1.127).b+.071*grit;
+      vec3 light=mix(vec3(.283,.264,.169),vec3(.563,.526,.373),smoothstep(.548,.573,pigment));
+      bark=mix(.72*bark+.072,light,smoothstep(.465,.496,pigment))*(.847+.67*relief);
+      float scale=1.-smoothstep(.001,.014,abs(pigment-.487));
+      bark*=1.-scale*.18;
+      relief=relief*.4-.1*scale;
     }else{
       float mint=smoothstep(.607,.67,crust+.19*grit);
       bark=mix(bark,vec3(.28,.31,.226),.36*mint);
@@ -144,11 +166,11 @@ export function materials(u,eye,ranges,near){
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>
         if(growth.z>.5){
-          float kind=floor(uv.x*2.)+2.*(3.-floor(uv.y*4.));
+          float kind=floor(growth.z)-1.;
           vColor.rgb*=foliage(kind,instanceMatrix[3].xyz);
         }
       `)
-      s.fragmentShader=shared+faceDirection+crownDither+'uniform vec3 sgLightDir; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
+      s.fragmentShader=shared+faceDirection+crownDither+'uniform vec3 sgLightDir,xaSeason; uniform float sgNight,sgDay,sgWet,sgDirect; uniform sampler2D rind,stone;\n'+
         s.fragmentShader.replace('#include <map_fragment>',shadow?
           'if(blade.y>.5)diffuseColor.a*=step(.79,texture2D(map,vMapUv).a);':map)
         .replace('#include <alphatest_fragment>',`

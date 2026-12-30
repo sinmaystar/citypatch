@@ -1,18 +1,18 @@
 [
   {
     "file": "leaves.webp",
-    "sha256": "b9fd9e6204bc3c02bb6d0a88471b0af8154eeda43548b4efa0ba0246278dc442",
+    "sha256": "b2df1a1c1b2b83c746d9a51129d8c7968b3b94bcbe58e835208c828dc1b57ff2",
     "source": "cities/xian/canopy/brush.js",
     "credit": "CityPatch contributors",
     "rights": "Original project material.",
-    "changes": "Procedurally drawn leaflets, flowers, seed heads and sprays for eight plants."
+    "changes": "Procedurally drawn leaflets, flowers, seed heads and sprays for ten plants."
   },
   {
     "file": "crowns.webp",
-    "sha256": "1c950b2a130651b083e95da6f0980aba04f91ce60a6de1a3c0ef7b547fa70ea7",
+    "sha256": "2a4dfea8c49e594c61271be62b44558cdc7ca57e845dd2936e8764034875d451",
     "source": "cities/xian/canopy/crowns.js",
     "credit": "CityPatch contributors",
     "rights": "Original project material.",
-    "changes": "Two side views and an overhead view of each procedural tree in model.js."
+    "changes": "Two side views and a top view of each procedural crown in model.js in summer and winter, plus clusters of distant trees."
   }
 ]

@@ -34,10 +34,6 @@ function row(cells,{f,m},sample){
     }
   }
   if(sibling&&similarity<115)return sibling
-  // Joint estimate from the two Greenland rooftop views. Only these two
-  // slabs constrain both the near roof and the distant curtain walls.
-  if(f.name==='绿地世纪城新里仕嘉公寓A区-39号楼'||
-     f.name==='绿地世纪城新里仕嘉公寓A区-40号楼')return 49.4
   const mean=sample?.(f.x,f.z)||0
   return rowHeight(f,m,spacing,courtyard,mean)
 }

@@ -101,6 +101,14 @@
       "z": -12237,
       "yaw": 1.571,
       "habitat": "fresh"
+    },
+    {
+      "id": "wei-landing",
+      "name": "渭河北岸观景台",
+      "x": -4126.5,
+      "z": -15894.9,
+      "yaw": 2.635,
+      "habitat": "fresh"
     }
   ]
 }

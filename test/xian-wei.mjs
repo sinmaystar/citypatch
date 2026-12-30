@@ -5,6 +5,9 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+import fishing from '../cities/xian/plugins/fishing.json' with {type:'json'}
+import cycling from '../cities/xian/plugins/cycling.json' with {type:'json'}
+import album from '../cities/xian/plugins/photography.json' with {type:'json'}
 import {drawPaving} from '../cities/xian/streets/paving.js'
 import {closest} from '../src/engine/survey/data.js'
 import {pedestrians as crowdFlow} from '../cities/xian/life/flow.js'
@@ -59,7 +62,12 @@ function lane(points,offset=.93){
 }
 travel('Under the airport motorway and Line 14',lane(bike),cycles.bike)
 travel('Back to the western ponds',lane(bike.toReversed()),cycles.bike)
-travel('Bike rack to greenway',[[-4144,-16155],[-4138,-16156],[-4132,-16162],[-4110,-16168]],cycles.bike)
+const position=p=>[p.x,p.z]
+const rack=cycling.vehicles.find(v=>v.id===6)
+assert.equal(rack.kind,'bike')
+const arrival=position(map.stops.find(s=>s.id==='wei-park'))
+travel('From the plaza to the rental bike',[arrival,position(rack)])
+travel('Bike rack to greenway',[position(rack),[-4138,-16156],[-4132,-16162],[-4110,-16168]],cycles.bike)
 travel('Pedestrian shoulder',lane(bike,3.26))
 for(const [left,right] of [[-3245,-3182],[-2650,-2612]]){
   const j=bike.findIndex(p=>p[0]>right)
@@ -101,14 +109,16 @@ assert.deepEqual(directions,new Set([-1,1]))
 console.log('Walking in both directions',Array.from(roles))
 
 const deck=paths.find(f=>f.pts[0]===-4087)
-const landing=[-4087,-15979.125],cast=[-4126.5,-15894.9]
-const approach=[[-4138,-16158],[-4135,-16139],[-4129.86,-16117.25],[-4121,-16065]]
+const jetty=fishing.sites.find(p=>p.id==='wei-landing')
+const view=album.config.landmarks.find(p=>p.id==='wei-deck')
+const landing=[-4087,-15979.125],cast=position(jetty)
+const approach=[arrival,[-4135,-16139],[-4129.86,-16117.25],[-4121,-16065]]
 travel('South apron',[...approach,[-4117,-16054.6]])
-travel('Arrival to the Wei',[...approach,...track.slice(35,37),...vertices(deck).reverse(),[-4093,-15962],[-4113,-15947],[-4137,-15914],[-4131,-15903],cast])
+travel('Arrival to the Wei',[...approach,...track.slice(35,37),...vertices(deck).reverse(),[-4093,-15962],[-4113,-15947],position(view.from),[-4131,-15903],cast])
 travel('West boardwalk',paths.filter(f=>f.flags===1&&f.pts[0]!==-4659.375&&f.pts[0]!==-4087)
   .sort((a,b)=>b.pts[0]-a.pts[0]).flatMap(vertices).toReversed().slice(0,-1))
 const [x,z]=cast
-checkLayout({space,sites:[{id:'wei',name:'渭河',x,z,yaw:2.635}]})
+checkLayout({space,sites:[jetty]})
 assert.ok(data.water(x,z)>data.land(x,z))
 assert.ok(space.height(x,z)>data.water(x,z))
 assert.ok(space.ground(...landing)<data.land(...landing)+.26)

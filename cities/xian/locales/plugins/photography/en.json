@@ -43,5 +43,7 @@
   "config.landmarks.xisu-library.name": "XISU Library",
   "config.landmarks.xisu-library.detail": "The curved façade across Fountain Square",
   "config.landmarks.lingying.name": "Lingying Terrace Gate, Nanwutai",
-  "config.landmarks.lingying.detail": "The stone reliefs below the central eaves"
+  "config.landmarks.lingying.detail": "The stone reliefs below the central eaves",
+  "config.landmarks.wei-deck.name": "Wei River Boardwalk",
+  "config.landmarks.wei-deck.detail": "Frame the life ring and the far shore between the timber rails"
 }

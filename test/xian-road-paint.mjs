@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Triangle,Vector3,Vector4} from 'three'
 import {CityKit} from '../src/models/structures/kit.js'
+import {southHatching} from '../cities/xian/streets/south-markings.js'
 import {ringLines} from '../cities/xian/streets/ring-lines.js'
 import {turnout} from '../cities/xian/geo/roundabout.js'
 import {bitumen,roadway} from '../cities/xian/render/finishes.js'
@@ -164,24 +165,43 @@ assert.equal(surface(0)(257,308).flags,0)
   index(data.lines,road,4)
   const k=new CityKit()
   ringLines(k,data,1)
-  const sides=new Set()
+  const sides=[[],[]],turn=[]
   let start=Infinity,end=-Infinity
   for(let i=0;i<k.p.length;i+=3){
     const [x,y,z]=k.p.slice(i,i+3)
     const q=closest(road,x,z)
     const offset=Math.sqrt(q.d2)
     assert(Math.abs(y-data.grade(x,z)-turnout)<.015,'Floating paint at the Bell Tower')
-    if(offset<1){
+    if(offset<.16){
       assert(Math.abs(offset-.075)<.002,'Lane stripe lost the curve')
       start=Math.min(start,z)
       end=Math.max(end,z)
+    }else if(x< -59.6){
+      assert(x> -61.5&&z>78.4,'U-turn reaches the rail or the ring')
+      turn.push(z)
     }else{
-      assert(Math.abs(offset-1.875)<.46,'Arrow left its lane')
-      sides.add(Math.sign(q.x-x))
+      assert(offset>.4&&offset<3.4,'Arrow left its lane')
+      sides[+(q.x<x)].push({x,z})
     }
   }
-  assert(start<75&&end>89,'Short guide row')
-  assert.equal(sides.size,2,'Both lanes need a guide arrow')
+  assert(start<77.5&&start>77&&end>89,'Guide must end before the hatch')
+  assert(Math.max(...turn)-Math.min(...turn)>4.5,'Missing U-turn next to the median')
+  for(const lane of sides){
+    lane.sort((a,b)=>a.z-b.z)
+    assert(lane.length&&lane[0].x>lane.at(-1).x+2.3,'Arrow points into the painted island')
+  }
+  const wings=[[],[]]
+  southHatching((d,a,s,b,w)=>{
+    if(w<.3)return
+    assert(Math.abs(b)>Math.abs(a)&&Math.abs(b)<15)
+    assert(d<75&&s>63,'Hatching extends into the circular traffic lanes')
+    const slope=(s-d)/(b-a)
+    assert(slope>.31&&slope<.42,'Bars on both wings must slope the same way')
+    wings[+(a>0)].push(Math.abs(a))
+  })
+  for(const arm of wings){
+    assert(arm.length>=7&&Math.min(...arm)<5.2&&Math.max(...arm)>7,'Missing curved wing')
+  }
 }
 // The apron and other asphalt can share a shader program. They need
 // their own depth state even when tiles load in the opposite order.

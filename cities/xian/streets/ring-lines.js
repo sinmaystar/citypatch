@@ -1,3 +1,4 @@
+import {southGuides} from './south-markings.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {circle,edge,mouths,turnout} from '../geo/roundabout.js'
 import {laneCount} from '../transit/signals.js'
@@ -23,7 +24,7 @@ export function ringLines(k,data,i){
       const a=p[j-2],b=p[j-1],dx=p[j]-a,dz=p[j+1]-b
       const d0=(a-x)*u+(b-z)*v,run=dx*u+dz*v,len=hypot(dx,dz)
       if(abs(run)<.76*len||!len)continue
-      const lo=max(74.5,min(d0,d0+run)),hi=min(mouth.end,max(d0,d0+run))
+      const lo=max(i===1?77.35:74.5,min(d0,d0+run)),hi=min(mouth.end,max(d0,d0+run))
       if(hi-lo<.02)continue
       const l0=(b-z)*u-(a-x)*v,slope=(dz*u-dx*v)/run
       const line=(d,t)=>l0+(d-d0)*slope+t*len/run
@@ -40,18 +41,8 @@ export function ringLines(k,data,i){
           k.face(0xded9c5,point(near,t-.075),point(near,t+.075),point(far,t+.075),point(far,t-.075))
         }
       }
-      // The view from the south gallery shows arrows immediately
-      // behind the ochre hatch, following the bend into the circle.
-      if(i!==1||run>0||lo>79.5||hi<=79.5||abs(line(79.5,0)-mouth.middle)>10)continue
-      for(let lane=0;lane<lanes;lane++){
-        const t=(lane+.5-.5*lanes)*width
-        function at(y,w){
-          const a=x+79.5*u-line(79.5,t)*v+(y*dx-w*dz)/len
-          const b=z+79.5*v+line(79.5,t)*u+(y*dz+w*dx)/len
-          return [a,data.grade(a,b)+turnout+.011,b]
-        }
-        k.face(0xc7c3b5,at(-3,-.15),at(-3,.15),at(.6,.15),at(.6,-.15))
-        k.face(0xc7c3b5,at(.6,-.45),at(.6,.45),at(3,0))
+      if(i===1&&run<0&&lo<=82.6&&hi>82.6&&abs(line(82.6,0)-mouth.middle)<10){
+        southGuides(k,data,line,width)
       }
     }
   }

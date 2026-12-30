@@ -1,3 +1,4 @@
+import {southHatching} from './south-markings.js'
 import {ringLines} from './ring-lines.js'
 import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
@@ -118,7 +119,8 @@ function parterre(soil,stones,iron,lights,y,level,root,u){
 
 // The pairs of chevrons flare from the islands to follow the circular
 // lane. Worn ochre bands leave the middle of each approach unpainted.
-function hatching(k,a,y,middle){
+function hatching(k,i,y,middle){
+  const a=i*PI/2
   const old=0xcea966
   const line=(p,q,u,v,w,shade=1)=>{
     const len=Math.hypot(u-p,v-q)
@@ -127,6 +129,7 @@ function hatching(k,a,y,middle){
     const at=(x,z)=>toward(a,x,z+middle,y)
     k.face(old,at(p+dx,q-dz),at(u+dx,v-dz),at(u-dx,v+dz),at(p-dx,q+dz),shade)
   }
+  if(i===1)return southHatching(line)
   const near=64.37,end=73.92,gap=1.14
   for(const sign of [-1,1]){
     line(near,1.17*sign,near-.76,13.64*sign,.163)
@@ -173,7 +176,7 @@ function approach(road,stone,i,y,level,data){
   }
   if(level>0){
     ringLines(road,data,i)
-    hatching(road,angle,y+.097,mouth.middle)
+    hatching(road,i,y+.097,mouth.middle)
   }
 }
 

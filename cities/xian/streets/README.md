@@ -104,14 +104,22 @@ restrictions.
 ## Bell Tower roundabout
 
 The flared approach pavement covers the four pairs of through roads.
-Their short guide stripes follow the [surveyed bends](../geo/roundabout.js)
-as far as the yellow hatching. On the south side, the
-[view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg)
-shows a pair of forward arrows on the approach from 南大街.
-[The incoming road](https://www.openstreetmap.org/way/28258941)
-carries two lanes in the model. The stripe width of 15 cm,
-1.43 m dashes and 6 m arrows are estimates. The short markings
-and planted dividers leave the existing turning paths intact.
+The short guide stripes follow the [surveyed bends](../geo/roundabout.js)
+as far as the yellow hatching. The dashes are an estimated 1.43 m long
+and 15 cm wide.
+
+On 南大街 the [2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg)
+shows two arrows bending towards the ring and a smaller U-turn beside
+the median rail. To estimate the scale, the reference points include
+the tips of the two planted dividers, the rail and the pedestrian
+entrances. The [two painted wings](south-markings.js) extend roughly
+64 to 75 m south of the ring centre. The inner edges curve back towards
+the centreline. Both sets of bars slope in the same direction, about
+a metre south for every three metres west. The arrows fit the two
+[modelled through lanes](https://www.openstreetmap.org/way/28258941).
+The flare, paint colours and dimensions are estimates from the older
+arrangement. Current turn permissions are unknown. The game keeps
+its existing vehicle paths, some of which cross the hatch.
 
 North and east of the circle, the asphalt under the median fence
 extends by 73 cm and 9 cm respectively to meet the roundabout.

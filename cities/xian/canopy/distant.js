@@ -87,8 +87,6 @@ export function distantMaterial(u,ranges){
         light*=1.-.662*cloud*reach*(1.-smoothstep(313.,629.,range));
         float aerial=(.69+.31*smoothstep(.21,.56,sky))*smoothstep(158.,537.,xaHeightAGL);
         float match=max(aerial,smoothstep(.53,.875,edge))*step(.002,survey.g);
-        palette=vec4(0.);
-        if(match>.001)palette=vec4(canopyTone(survey,location.xyz,ground),match);
         energy=reach*(.36+.78*cloud)*(1.-bare.z);
         float beam=max(0.,dot(ground,sgLightDir));
         float grove=.49+.25*sin(dot(location.xz,vec2(.099,.071)))
@@ -96,6 +94,11 @@ export function distantMaterial(u,ranges){
         float high=seed*.51+grove*.49;
         float openSky=mix(.47+.63*ground.y,.3+1.04*beam,sgDirect);
         float shapeLight=.28+.78*h+.1*max(0.,dot(side,sgLightDir.xz));
+        palette=vec4(0.);
+        if(match>.001){
+          float mottling=(.688+.686*high)*(.78+.35*h+.12*sun);
+          palette=vec4(canopyTone(survey,location.xyz,ground)*mottling,match);
+        }
         float variation=.66+.83*high;
         light*=mix(vec3(1.),vec3(.93,.981,.92)*openSky*variation*shapeLight,reach);
       }

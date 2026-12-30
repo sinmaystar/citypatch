@@ -48,18 +48,22 @@ const vertex=shadow=>/* glsl */`
   float phase=dot(branch.xz,vec2(.238,.391));
   float wave=sin(skyTime*1.56-phase)+.38*sin(skyTime*2.94-2.56*phase);
   float gust=1.+sgRain*1.19;
+  float twig=0.;
   float flutter=max(0.,growth.y);
   float wind=(.044*rise+flutter)*wave*gust;
   // Subpixel bare twigs alternate between solid black and holes. Gently
   // widen the narrow ends in perspective as the leaves fall.
-  if(growth.y<0.&&growth.y>-.06&&projectionMatrix[3][3]==0.){
+  if(growth.y<0.&&growth.y>-.073&&projectionMatrix[3][3]==0.){
     float width=length(instanceMatrix[0].xyz);
-    float apparent=min(.055,.00172*range/(width*projectionMatrix[1][1]));
-    transformed+=normal*max(0.,apparent+growth.y)*dormant(root);
+    float pixel=1.19/max(512.,xaRaster);
+    float apparent=min(.066,pixel*range/(width*projectionMatrix[1][1]));
+    float extra=max(0.,apparent+growth.y)*dormant(root);
+    transformed+=normal*extra;
+    twig=extra/max(.001,apparent);
   }
   transformed.x+=wind;transformed.z+=.52*wind;
   transformed.y+=flutter*.37*sin(skyTime*4.12-phase*7.73+position.y);
-  blade=vec3(growth.x,growth.z,position.y);
+  blade=vec3(growth.x*(1.+.41*twig),growth.z,position.y);
 `
 
 const map=/* glsl */`
@@ -88,8 +92,13 @@ const map=/* glsl */`
       chalk*=smoothstep(.071,.67,xaSeason.y+.34*xaSeason.x);
       bark=mix(bark,vec3(.74,.711,.641)*(.61+1.2*relief),chalk*.91);
     }else if(blade.y<-.5){
-      vec2 wrap=.061*vec2(cos(6.283185*uvBark.x),sin(6.283185*uvBark.x));
-      float pigment=texture2D(stone,wrap+vec2(0.,uvBark.y*.25),1.127).b+.071*grit;
+      // The exfoliating patches run around the limb. Move the
+      // discontinuity of each projection under the other one.
+      vec2 wrap=uvBark*vec2(.243,.341);
+      vec2 offset=vec2(.648-.243*step(.5,uvBark.x),0.);
+      float panel=texture2D(stone,wrap,.83).b;
+      float rim=texture2D(stone,wrap+offset,.83).b;
+      float pigment=mix(panel,rim,smoothstep(.317,.464,abs(uvBark.x-.5)))+.071*grit;
       vec3 light=mix(vec3(.283,.264,.169),vec3(.563,.526,.373),smoothstep(.548,.573,pigment));
       bark=mix(.72*bark+.072,light,smoothstep(.465,.496,pigment))*(.847+.67*relief);
       float scale=1.-smoothstep(.001,.014,abs(pigment-.487));
@@ -159,9 +168,9 @@ export function materials(u,eye,ranges,near){
     const shadow=target===depth
     target.customProgramCacheKey=()=>shadow?'xian-tree-shadow':'xian-tree'
     target.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
+      Object.assign(s.uniforms,{xaRaster:{value:720}},u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec3 blade; varying vec2 band;\n'
-      s.vertexShader=shared+leafYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain; attribute vec3 growth;\n'+
+      s.vertexShader=shared+leafYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex(shadow))
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>

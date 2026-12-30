@@ -37,6 +37,10 @@ const surface=/* glsl */`
   vec3 N=surfaceFace(local);
   vec3 dye=base.rgb,spill=vec3(.0);
   float k=floor(finish.x+.5),lamp=finish.y,shine=finish.z;
+  if(k==17.){
+    if(sgHour>=6.&&sgHour<23.)discard;
+    k=10.;
+  }
   bool paving=k>=14.&&k<=16.;
   bool top=abs(N.y)>.84;
   vec2 m=top?local.xz:vec2(abs(N.x)>.74?local.z:local.x,local.y);
@@ -110,7 +114,7 @@ const surface=/* glsl */`
   }
   if(k==13.){
     dye*=.73+.35*stain;
-    spill+=dye*.34*(1.-sgNight);
+    spill+=dye*.77*(1.-sgNight);
   }
   if(paving){
     vec2 q=m/(k==14.?vec2(3.1,2.75):k==15.?vec2(.31,.614):vec2(.484,.484));

@@ -10,7 +10,7 @@ function fascia(g,a,z){
     g.beam(a*x,profile(x),a*b,profile(b),z+.022,.138,.174,p.rust)
   }
   g.box(0,eave-.179,z,2*a,.057,.13,p.iron)
-  words(g,'gate',0,eave-.113,z+.059,2.76,.354)
+  words(g,'gate',0,eave-.126,z+.059,2.81,.363)
 }
 
 function bow(g,a,z,full){
@@ -41,11 +41,11 @@ export function arcade(batch,s){
   for(const i of [0,2])fascia(batch.facade(s,i),a,b+.029)
   for(let i=0;i<=s.count;i++){
     const z=b-i*bay
-    g.rod([0,-.24,z],[0,eave,z],.139,p.stone,g.level>0?10:6,.128,false)
+    g.rod([0,-.35,z],[0,eave,z],.139,p.stone,g.level>0?10:6,.128,false)
     if(g.level<0)continue
     g.box(0,eave-.156,z,.386,.155,.348,p.iron)
     if(g.level>0){
-      g.rod([0,-.217,z],[0,.537,z],.178,p.cement,9,.163)
+      g.rod([0,-.345,z],[0,.537,z],.178,p.cement,9,.163)
       for(const y of [.514,2.613,3.021])g.rod([0,y,z],[0,y+.053,z],.157,p.steel,9,.157,false)
       g.box(0,2.63,z-.161,.256,.359,.11,p.lead)
       g.box(.142,.122,z,.029,eave-.114,.038,p.steel)

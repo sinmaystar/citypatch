@@ -10,10 +10,15 @@ export const p={
   rust:paint(0x7c4632,.17,5,.26),yellow:paint(0xd3a03d,.38,5,.31),gold:paint(0xd4af6c,.51,5,.45),
   paper:paint(0xfff2cb,.59,1),wall:paint(0xc3b9ab,.23,7),wood:paint(0x865337,.24,8),
   shutter:paint(0x6b7275,.18,10,.31),grille:paint(0x4c4b48,.16,11,.34),
-  iron:paint(0x38373a,.17,12,.29),canopy:paint(0x9c5242,.29,12,.24),
+  iron:paint(0x38373a,.17,12,.29),canopy:paint(0x805247,.26,12,.14),
   opal:paint(0xc0b8a7,.49,13,.21),asphalt:paint(0x8f8e87,.172,14,.16),
   pavers:paint(0xb7afa3,.19,15,.19),walk:paint(0xaba196,.21,16,.11),
+  shadeCloth:paint(0xc9967c,.32,1),plumCloth:paint(0x8e2926,.29,1),
+  chrome:paint(0xbcc2c3,.26,5,.83),cast:paint(0x454245,.12,5,.51),
+  rind:paint(0xdf8531,.21,1),apple:paint(0xbb251e,.21,1),lime:paint(0x96a44c,.19,1),
+  flour:paint(0xefd099,.33,1),crust:paint(0xc9823f,.26,1),
   bulb:paint(0xffd38d,3.27,0,.19),strip:paint(0xffefe0,2.24,0,.24),
+  cover:paint(0x645b52,.114,17,.27),
   walnut:paint(0x633d2c,.16,8),bamboo:paint(0xc29561,.26,8)
 }
 export const walls=[0xbfbdb4,0xcac6ba,0xc3b8a7,0xd7d4ce,0xb8b6b1,0xd2cabc,0xb3a393,0xb4afa8]

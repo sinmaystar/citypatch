@@ -19,9 +19,10 @@ export function words(g,key,x,y,z,w,h){
   g.wall(x-w*.5,y,x+w*.5,y+h,z,enamel,label(key))
 }
 
-export function verticalWords(g,key,x,y,z,w,h,dir){
+export function bladeWords(g,key,x,y,z,w,h,dir,vertical=true){
   const a=z+dir*w*.5,b=z-dir*w*.5
-  g.quad(enamel,[x,y+h,a],[x,y,a],[x,y,b],[x,y+h,b],label(key))
+  if(vertical)g.quad(enamel,[x,y+h,a],[x,y,a],[x,y,b],[x,y+h,b],label(key))
+  else g.quad(enamel,[x,y,a],[x,y,b],[x,y+h,b],[x,y+h,a],label(key))
 }
 
 let ink
@@ -41,7 +42,11 @@ export function boards(){
     ctx.fillStyle='#'+base
     ctx.fillRect(-w/2,-h/2,w,h)
     ctx.fillStyle='#'+colour
-    ctx.font=(i%4===1?'600':'700')+' 71px "Noto Sans CJK SC",Arial,sans-serif'
+    const serif=key==='gate'||i%5===3
+    ctx.font=(i%4===1?'500':'700')+' 71px '+(serif?
+      '"KaiTi","Noto Serif CJK SC",serif':'"Noto Sans CJK SC",Arial,sans-serif')
+    ctx.shadowColor='#160e0b95'
+    ctx.shadowOffsetY=key==='gate'?4:2
     if(vertical.has(key)){
       const n=text.length
       for(let j=0;j<n;j++){
@@ -49,7 +54,7 @@ export function boards(){
         ctx.translate((j-(n-1)/2)*w*.914/n,0)
         ctx.rotate(-Math.PI/2)
         ctx.scale(1,4/n)
-        ctx.fillText(text,0,-3)
+        ctx.fillText(text[j],0,-3)
         ctx.restore()
       }
     }else{

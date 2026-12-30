@@ -2,7 +2,7 @@ import {lane} from './plan.js'
 
 export const bay=5.82
 const count=10
-export const eave=3.78,arch=.537
+export const eave=3.92,arch=.62
 export const profile=t=>eave+arch*(1-t*t)
 
 // The arcade runs down the centre of the gap, leaving two pedestrian
@@ -10,7 +10,7 @@ export const profile=t=>eave+arch*(1-t*t)
 function arcade(area){
   const w=4.64,d=count*bay
   const s=area.site('arcade',19.11+d/2,lane,w,d,Math.PI/2,{count})
-  for(let i=0;i<=count;i++)area.block(s,0,d/2-i*bay,.297,.297,eave)
+  for(let i=0;i<=count;i++)area.block(s,0,d/2-i*bay,.34,.34,eave)
   const roof=area.block(s,0,0,w,d,profile(0),eave-.144)
   roof.roofY=(x,z)=>{
     const t=(Math.cos(s.angle)*(x-s.x)+Math.sin(s.angle)*(z-s.z))*2/w
@@ -20,8 +20,25 @@ function arcade(area){
 
 export function market(area){
   arcade(area)
+  // Lower handcarts occupy breaks in the column line. Keep a clear
+  // crossing opposite both side passages and a bay for the food kiosk.
+  for(const [trade,u,v,facing,w] of [
+    ['drinks',16.13,-37.54,1,2.27],['skewers',11.85,-41.28,.06,2.16],
+    ['cold',14.31,-33.14,1.98,2.26],['donut',22.46,-36.64,0,2.11],
+    ['hot',28.03,-37.94,2,2.36],['pancake',33.16,-36.63,0,1.79],
+    ['bread',46.44,-37.91,2,2.24],['fruit',51.23,-36.59,0,2.51],
+    ['skewers',57.24,-37.91,2,1.84],['nuts',67.95,-36.61,0,2.22],
+    ['drinks',75.11,-37.79,3,1.93]
+  ]){
+    const s=area.site('cart',u,v,w,.828,facing*Math.PI/2,{trade,seed:Math.round(33*u)})
+    area.block(s,0,0,s.w,s.d,.93)
+    area.block(s,0,0,s.w+.063,1.143,2.055,1.917)
+    area.attendant(s,0,-.753,6,23,s.seed%2?7:8)
+  }
   for(const sign of [-1,1]){
-    area.route(4.25,lane+sign*2.81,81.16,lane+sign*2.32,2.95)
+    area.route(4.25,lane+sign*2.43,81.16,lane+sign*2.33,1.92)
     area.paths.at(-1).social=true
+    area.route(6.07,lane+sign*1.57,12.73,lane+sign*1.65,1.42)
+    area.route(sign<0?34.06:21.11,lane+sign*3.41,76.16,lane+sign*3.25,3.07)
   }
 }

@@ -57,4 +57,23 @@ for(const [u,v] of [[19.11,-37.3],[77.31,-37.3],[13.86,-24.34],[17.14,-49.65],[-
   const [x,z]=local(u,v)
   assert.ok(data.push({x,z},data.surface(x,z),.32,1.8,.19),'solid '+[u,v])
 }
-console.log('Shajingcun carriageways, market and adjoining lanes passed')
+// The drinks cart faces the gate. Both sides stay open to pedestrians.
+route('drinks cart',[[8,-37.4],[14.41,-37.51],[15.4,-35.13],[20.37,-35.22],[20.4,-38.93],[16,-39.74]])
+route('food stall',[[30.71,-39.7],[31.55,-38.75],[33.72,-39.59]])
+const [x,z]=local(16.13,-37.54)
+const y=data.surface(x,z)
+assert.ok(data.push({x,z},y,.21,1.82,.17))
+const staff=[]
+data.districts.vendors(staff,{x,y,z},3)
+assert.equal(staff.length,0)
+data.districts.vendors(staff,{x,y,z},13)
+const [a,b]=local(16.88,-37.54)
+assert.ok(staff.some(p=>Math.hypot(p.x-a,p.z-b)<.04&&Math.sin(p.yaw)<-.95))
+for(const p of staff){
+  assert.ok(Math.abs(data.surface(p.x,p.z,p.y+.18)-p.y)<.02)
+  assert.ok(!data.push({x:p.x,z:p.z},p.y,.276,1.81,.17))
+}
+const [u,v]=local(20.5,-37.3)
+assert.ok(data.soffit(u,v,y)>y+3.52)
+assert.ok(Math.abs(data.ground(u,v)-y-4.54)<.19)
+console.log('Shajingcun carriageways, staffed market and adjoining lanes passed')

@@ -252,10 +252,12 @@ export function daylight(scene,renderer,map,touch,software){
     const density=(.00031-.000073*direct+.000054*state.night+.000155*state.cover+.00093*state.rain+.000224*morning)
     scene.fog.density=u.sgHaze.value=density/(1+height*.00206)
     fill.intensity+=.348*state.night
-    // Sunlight and skylight take separate paths at a low angle. Keep
-    // the east-facing limestone warm and the shaded asphalt cool.
-    fill.intensity*=1+.098*state.day-direct*(.193+.142*late)
-    fill.color.lerp(skylight,direct*(.242+.421*late))
+    // Keep the cool split between sunrise and shadow. In the afternoon
+    // the warm layer over the plain scatters light back into the street.
+    const {smoothstep,lerp}=T.MathUtils
+    const scatter=(1-smoothstep(u.sgSolar.value.x,-.53,.38))*(1-smoothstep(altitude,.185,.397))
+    fill.intensity*=1+.098*state.day-direct*(.193+lerp(.142,.048,scatter)*late)
+    fill.color.lerp(skylight,direct*(.242+.421*late*(1-scatter)))
     fill.groundColor.lerp(reflected,direct*(.113+.5*late))
     // Broad daylight under the winter cloud deck. The sky already has
     // a bright underside. Return part of it to roofs and north façades.
@@ -267,13 +269,15 @@ export function daylight(scene,renderer,map,touch,software){
     const beam=direct*(1-T.MathUtils.smoothstep(altitude,.17,.482))
     const gold=beam*T.MathUtils.smoothstep(altitude,.017,.143)
     const tint=u.sgSunTint.value
-    tint.g*=1-.059*gold
-    tint.b*=1-.735*gold
+    tint.g*=1-lerp(.059,.037,scatter)*gold
+    tint.b*=1-lerp(.735,.369,scatter)*gold
     if(beam>0)sun.color.copy(tint)
-    sun.intensity*=.992+direct*(.143+.46*late)+1.28*gold
-    fill.intensity*=1-.212*gold
-    fill.color.r*=1-.273*gold
-    fill.groundColor.b*=1+.142*gold
+    sun.intensity*=.992+direct*(.143+lerp(.46,.32,scatter)*late)+lerp(1.28,.54,scatter)*gold
+    fill.intensity*=1+lerp(-.212,.424,scatter)*gold
+    fill.color.r*=1-.273*gold*(1-scatter)
+    fill.groundColor.b*=1+.142*gold*(1-scatter)
+    fill.color.lerp(horizon,.74*gold*scatter)
+    fill.groundColor.lerp(courtyard,.454*gold*scatter)
   }
   map.clock={
     read:()=>date.read(state),

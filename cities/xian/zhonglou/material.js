@@ -287,8 +287,8 @@ const reflections=`
    float warmSun=sgDay*sgDirect*warmth;
    float across=max(0.,-dot(geoNormal,sgSolar));
    float band=smoothstep(.42,.56,section.x+section.y*.087+offset);
-   float bounce=warmSun*(.46*across+.54*backlight);
-   vec3 stone=mix(vec3(.25,.223,.197),vec3(.713,.475,.215),warmth);
+   float bounce=warmSun*(.22*across+.34*backlight);
+   vec3 stone=mix(vec3(.25,.223,.197),vec3(.526,.369,.204),warmth);
    vec3 facade=mix(street,stone,sgDirect*sgDay*(.17+.27*warmth)*(.3+.7*backlight));
    // Transoms across the street reflect as broken strips through the
    // bronze. Fade detail once several floors fit inside a pixel.
@@ -302,7 +302,7 @@ const reflections=`
    // Downward reflections see shaded pavement and shop awnings.
    float exposed=smoothstep(-.124,.033,ray.y+.044*offset);
    float returnLight=bounce*(.25+.75*relief)*(.58+.42*section.y);
-   mirror+=vec3(1.08,.738,.211)*returnLight*panes*(.09+.96*exposed);
+   mirror+=vec3(.992,.635,.267)*returnLight*panes*(.052+.736*exposed);
    float opposed=max(0.,dot(geoNormal,sgSolar));
    mirror+=sgSunTint*warmSun*opposed*fabric*vec3(1.64,2.07,1.61);
    outgoingLight*=1.-.397*sgDay;

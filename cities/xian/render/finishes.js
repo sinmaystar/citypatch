@@ -52,6 +52,13 @@ const roadTwilight=`
  float blue=civil*blacktop*(1.-sgOvercast)*(1.-.74*sgWet);
  outgoingLight*=mix(vec3(1.),vec3(.39,.676,.872),blue);
  outgoingLight+=sgAir*blue*(.024+.068*grazing*grazing)*(.86+grains.b*.48);
+ // A shaded road can still see the illuminated band of sky above
+ // the opposite roofs. Below a canopy the visible strip contracts.
+ float openSky=smoothstep(.61,1.,xaShade.y);
+ float west=1.-smoothstep(-.59,.38,sgSolar.x);
+ float skyBand=duskDust*west*(1.-xaSunVisibility)*openSky*(1.-.63*sgWet);
+ vec3 horizon=mix(sgAir,sgSunTint,.42);
+ outgoingLight+=horizon*skyBand*(.043+.178*grazing)*(.84+.16*wear+.42*diffuseColor.r);
 `
 const stone=`
  vec2 p=xaPoint.xz;

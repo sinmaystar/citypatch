@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {drawGuodu} from '../cities/xian/guodu/view.js'
+import {layoutSurface} from '../cities/xian/bundle.mjs'
+import survey from '../cities/xian/survey.json' with {type:'json'}
+import map from '../cities/xian/map.json' with {type:'json'}
+
+const scene=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),survey)
+const {data}=scene,space=scene.createSpace(map)
+const campus=data.guodu
+
+function walk(name,points,r=.38,h=1.78,stride=.117){
+  for(const path of [points,[...points].reverse()]){
+    let [x,z]=path[0]
+    const pos={x,z,y:data.surface(x,z)}
+    for(const [u,v] of path.slice(1)){
+      const count=Math.ceil(Math.hypot(u-x,v-z)/stride)
+      for(let i=1;i<=count;i++){
+        const a=x+(u-x)*i/count,b=z+(v-z)*i/count
+        const y=data.surface(a,b,pos.y+.2)
+        const stop=space.move(pos,a-pos.x,b-pos.z,r,h,.2)
+        const where=name+' at '+[a,b]
+        assert.ok(!stop&&Math.hypot(pos.x-a,pos.z-b)<.01,where)
+        assert.ok(Math.abs(y-pos.y)<=.2,where+' excessive rise')
+        assert.ok(y>data.water(a,b)+.08,where+' submerged')
+        assert.ok((data.soffit(a,b,y)??Infinity)>y+h,where+' clearance')
+        pos.y=y
+      }
+      x=u
+      z=v
+    }
+  }
+}
+
+function obstacle(x,z){
+  assert.ok(data.push({x,z},data.surface(x,z),.32,1.78,.2),'missing obstacle at '+[x,z])
+}
+
+// The camera approaches the library from the north. The desk and book
+// aisles must be accessible after climbing either side of the inscription.
+for(const sign of [-1,1]){
+  const x=-6723.8+sign*17.86
+  walk('north gate',[[-6723+sign*1.75,12425],[-6724.57+sign*1.75,12471.9],[-6725+sign*1.75,12484]],1.27,3.88)
+  walk('gate turn',[[-6725,12470],[-6725,12480],[-6725+sign*6,12484],[-6725+sign*40,12480.7]],1.23,3.8)
+  walk('library',[[x,12723],[x,12792],[x,12812],
+    [-6723.54,12813],[-6723.45,12825],[-6723.4+sign*2.7,12826],[-6723.4+sign*2.7,12835.35],
+    [-6723.4+sign*21.9,12835.35]])
+  walk('tables',[[-6723.35,12831.41],[-6723.35+sign*21,12831.41]])
+  const z=12778
+  assert.ok(scene.stairs({x,y:data.surface(x,z),z}),'missing staircase')
+  obstacle(-6723.37+sign*6.22,12827.71)
+  obstacle(-6723.37+sign*8.54,12833.68)
+}
+assert.ok(data.surface(-6738,12791)-data.surface(-6738,12771)>4)
+assert.ok(scene.enclosed({x:-6723.4,y:data.surface(-6723.4,12824)+1.6,z:12824}))
+obstacle(-6723.86,12786.49)
+obstacle(-6728.33,12797)
+obstacle(-6712.42,12816.43)
+
+// Surveyed west and east paths cross eight five-storey buildings.
+for(const [x,z,u,v] of [
+  [-6816.75,12534.25,-6815,12553],[-6820.125,12585.125,-6825.625,12603],
+  [-6846.75,12666.75,-6852.125,12685.375],[-6862.375,12715.75,-6866.375,12733.125],
+  [-6620.4,12535.38,-6617.92,12558],[-6608.6,12585.7,-6604.7,12602],
+  [-6585.8,12667.48,-6579,12686.79],[-6568.13,12715.75,-6567.25,12734.375]
+])walk('teaching passage',[[x,z-2],[x,z],[u,v],[u,v+2]],.88,2.7)
+walk('lecture colonnade',[[-6650.11,12732.55],[-6640.14,12732.58],[-6594.81,12732.68]])
+walk('classroom',[[-6594.84,12739],[-6594.84,12723.01],[-6599.74,12723.01]])
+assert.ok(scene.enclosed({x:-6594.84,z:12726,y:data.surface(-6594.84,12726)+1.4}))
+obstacle(-6601.76,12724.91)
+
+for(const route of campus.paths)walk('student path '+route.from,[route.from,route.to],.32,1.78,.245)
+
+const camera=new PerspectiveCamera(59,16/9,.094,22000)
+const up=new Vector3(0,1,0),down=new Vector3(0,-1,0)
+function geometry(level){
+  const root=new Group(),uniforms={}
+  for(const id of campus.tiles.keys())drawGuodu(root,data,{id},level,uniforms)
+  root.updateMatrixWorld()
+  let triangles=0
+  root.traverse(o=>{
+    if(!o.isMesh)return
+    o.geometry.computeBoundingSphere()
+    assert.ok(Number.isFinite(o.geometry.boundingSphere.radius))
+    triangles+=o.geometry.index.count/3
+  })
+  function ray(x,z,height,dir,max){
+    const visible=[]
+    camera.position.set(x,height,z)
+    camera.updateMatrixWorld()
+    root.traverse(o=>{if(o.isLOD)o.update(camera)})
+    root.traverseVisible(o=>{if(o.isMesh&&!o.material.transparent)visible.push(o)})
+    return new Raycaster(camera.position,dir,0,max).intersectObjects(visible,false)[0]
+  }
+  const rooftop=ray(-6781,12822,500,down,50)
+  const grade=data.grade(-6781,12822)
+  assert.ok(rooftop&&rooftop.point.y-grade>44&&rooftop.point.y-grade<48,'seven storeys at NWU')
+  if(level>=0){
+    for(const [x,z] of [[-6738,12772],[-6738,12775],[-6738,12781],[-6738,12787],
+      [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729]]){
+      const y=data.surface(x,z)
+      const floor=ray(x,z,y+.27,down,.52)
+      assert.ok(floor&&Math.abs(floor.point.y-y)<.032,'floor mismatch at '+[x,z,level])
+    }
+    for(const [x,z] of [[-6721,12821],[-6594.84,12729]]){
+      const y=data.surface(x,z)
+      const ceiling=ray(x,z,y+1.4,up,6)
+      assert.ok(ceiling&&Math.abs(ceiling.point.y-data.soffit(x,z,y))<.12,'ceiling mismatch at '+[x,z,level,ceiling?.point.y,data.soffit(x,z,y)])
+    }
+  }
+  if(level>=1){
+    const south=new Vector3(0,0,1)
+    const y=data.surface(-6723,12815)+1.57
+    assert.ok(!ray(-6723,12815,y,south,3),'reading room opening')
+    const wall=ray(-6649,12732.55,data.surface(-6649,12732.55)+1.6,new Vector3(1,0,0),12)
+    assert.ok(!wall,'open west end of lecture arcade')
+    assert.ok(ray(-6712,12815,y,south,3),'missing glass beside door')
+    const desk=ray(-6717.12,12827.67,y,down,1.07)
+    assert.ok(desk&&desk.point.y-y>-.89,'desk contact')
+  }
+  root.traverse(o=>o.geometry?.dispose())
+  return triangles
+}
+
+const counts=[-2,-1,0,1,2].map(geometry)
+assert.ok(counts[0]<counts[2]&&counts[2]<counts[3]&&counts[3]<counts[4])
+console.log('Guodu university walks, library and classroom contacts, mesh triangles',counts)

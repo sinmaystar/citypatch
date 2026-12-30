@@ -1,0 +1,56 @@
+import {Group} from 'three'
+import {siteDetail} from '../render/site-detail.js'
+import {Masonry} from '../heritage/mesh.js'
+import {contacts} from '../cultural/shade.js'
+import {P,material} from './material.js'
+import {pad,deck,step,bench,hedge,lamp} from './courts.js'
+import {nwu,teaching,seal,northGate} from './portico.js'
+import {reading,classroom} from './inside.js'
+
+const draw={pad,deck,step,bench,hedge,lamp,nwu,teaching,seal,northGate,reading,classroom}
+const minLevel={pad:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0}
+function batch(sites,level,uniforms){
+  const b=new Masonry(level)
+  for(const s of sites){
+    if(level<(minLevel[s.kind]??-2))continue
+    const g=b.facade(s)
+    if(s.blocks)for(const [x,y,z,w,h,d,p] of s.blocks)g.box(x,y,z,w,h,d,P[p])
+    draw[s.kind](g,s)
+  }
+  if(!b.used)return
+  const mesh=b.mesh(material(uniforms))
+  mesh.name='Guodu'
+  return mesh
+}
+
+export function drawGuodu(root,data,tile,level,uniforms){
+  const sites=data.guodu.tiles.get(tile.id)
+  if(!sites)return
+  if(level<2){
+    const mesh=batch(sites,level,uniforms)
+    if(mesh)root.add(mesh)
+    return
+  }
+  const groups=new Map(),shade=[]
+  const emitters=root.userData.emitters??=[]
+  for(const s of sites){
+    const {x,y,z,kind}=s
+    const room=kind==='reading'||kind==='classroom'
+    const id=room?kind:Math.floor(x/64)+4096*Math.floor(z/64)
+    if(!groups.has(id))groups.set(id,[])
+    groups.get(id).push(s)
+    if(kind==='lamp'){
+      emitters.push({x,y,z,r:7.4,gain:.72,k:1})
+      shade.push(s)
+    }
+    if(kind==='bench')shade.push({...s,kind:'bed',w:1.17,d:.48})
+    if(room)emitters.push({x,y,z,r:10.4,gain:.67,k:2})
+  }
+  contacts(root,data,shade)
+  for(const list of groups.values()){
+    const near=batch(list,2,uniforms)
+    const room=list[0].kind==='reading'||list[0].kind==='classroom'
+    const mid=batch(list,room?1:0,uniforms)??new Group()
+    root.add(siteDetail(near,mid,uniforms.xaRaster,room?.096:.244))
+  }
+}

@@ -4,9 +4,10 @@ import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {haze} from './outlook.js'
+import {outline,plantRoom} from './volumes.js'
 
 const {abs,floor,sqrt,min,max,ceil,hypot}=Math
-const stride=11
+const stride=13
 const walls=[0xbeb4ac,0xbcb2a9,0xaaa8a2,0xb1b5b3,0xb5b1ad,0xafa190,0xc5b69f]
 const roofs=[0x979991,0xada498,0x97968f,0x868c8a,0xa8a49b,0xb2aaa0]
 const rowFinish=(palette,seed)=>palette[floor(seed*palette.length)]
@@ -16,6 +17,8 @@ function material(u,world){
     uniforms:{...u,xaSpread:world},
     vertexShader:`
       attribute vec4 base,axis;
+      attribute vec2 details;
+      varying vec2 faceData;
       attribute vec3 facade,roof;
       varying vec3 wp,norm,coat;
       varying vec2 wall,extent;
@@ -30,9 +33,15 @@ function material(u,world){
         float level=position.y+.5;
         float height=base.w*scale;
         wp=vec3(point.x,base.y-3.3+level*(3.3+height),point.y);
+        bool equipment=details.x>0.;
+        if(equipment){
+          float close=1.-smoothstep(.46,.68,range/xaSpread);
+          wp.y=base.y+height-.48+level*close*(.48+details.x);
+        }
+        faceData=vec2(details.y,level);
         vec2 dir=normal.x*a+normal.z*b;
         norm=normalize(vec3(dir.x,normal.y,dir.y));
-        top=normal.y;
+        top=equipment?1.:normal.y;
         coat=pow(mix(facade,roof,top),vec3(2.2));
         bool longSide=abs(normal.z)>.5;
         float side=longSide?position.x:position.z;
@@ -50,6 +59,8 @@ function material(u,world){
       varying vec3 wp,norm,coat;
       varying vec2 wall,extent;
       varying float seed,top;
+
+      varying vec2 faceData;
 
       // A linear increment along a facade creates bands of lit windows
       // when its period nearly matches a bay. Hash both cell coordinates.
@@ -84,9 +95,19 @@ function material(u,world){
         float border=min(min(wall.x,extent.x-wall.x),extent.y-wall.y);
         float edge=1.-smoothstep(.29-width.y,.29+width.y,border);
         float recess=1.+middle*(.084-.235*spine-.14*edge+.095*(rooms.z-.5));
-        float clear=mix(.32,glass,fine)*(1.-top);
+        float office=faceData.x*(1.-top);
+        float above=faceData.y;
+        float open=mix(.32,glass,fine);
+        float clear=mix(open,.64+.21*open,office)*(1.-top);
         vec3 colour=daylight*shell*shade*(1.-clear*(.55+.176*home.z*fine));
-        colour*=mix(1.,recess,1.-top)*(1.-.15*sgWet);
+        // Cooler glazed bays, shaded lower storeys and the louvred
+        // service band read from the air even after mullions disappear.
+        float sky=smoothstep(.29,.92,above);
+        vec3 reflected=mix(sgAir,sgZenith,.15+.49*sky);
+        colour=colour*mix(.71,1.,smoothstep(.03,.62,above));
+        colour+=office*reflected*(.032+.112*sky)*(.7+.6*seed);
+        float crown=1.-smoothstep(.95-width.y,1.18+width.y,extent.y-wall.y);
+        colour*=mix(1.,recess,1.-top)*(1.-.15*sgWet)*(1.-.27*office*crown);
 
         float evening=smoothstep(5.6,7.1,sgHour)*(1.-smoothstep(21.8,24.,sgHour));
         float occupied=(.073+.244*evening)*(.81+.37*fract(27.135*seed));
@@ -97,6 +118,8 @@ function material(u,world){
         float small=.284*occupied*mix(1.,.42+1.16*rooms.y,middle);
         float light=mix(small,glass*litRoom*(.61+1.14*home.z),fine);
         colour+=sgNight*tint*light*(1.-top);
+        float coping=1.-smoothstep(.14-width.y,.19+width.y,abs(extent.y-wall.y-.22));
+        colour+=sgNight*office*coping*middle*mix(vec3(.19,.14,.083),vec3(.054,.116,.19),seed);
         gl_FragColor=vec4(airColor(colour,wp,span),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -104,47 +127,31 @@ function material(u,world){
   })
 }
 
-// Use the longest wall as a local axis and preserve the footprint area
-// for L-shaped blocks. The streaming foreground owns the precise outline.
-export function outline(f){
-  const p=f.pts
-  let length=0,c=0,s=0,area=0
-  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
-    const x=p[i]-p[j],z=p[i+1]-p[j+1],d=x*x+z*z
-    area+=p[i]*p[j+1]-p[i+1]*p[j]
-    if(d>length){c=x;s=z;length=d}
-  }
-  area=abs(area)*.5
-  if(area<12||!length)return
-  length=sqrt(length)
-  c/=length;s/=length
-  let l=Infinity,t=Infinity,b=-Infinity,r=-Infinity
-  for(let i=0;i<p.length;i+=2){
-    const u=p[i]*c+p[i+1]*s,v=p[i+1]*c-p[i]*s
-    l=min(l,u);r=max(r,u);t=min(t,v);b=max(b,v)
-  }
-  const w=r-l,h=b-t
-  if(w<.15||h<.15)return
-  const span=sqrt(area/(w*h))*w
-  const x=((r+l)*c-(b+t)*s)*.5,z=((r+l)*s+(b+t)*c)*.5
-  return [x,z,c*span,s*span,h/w]
-}
+export {outline}
 
 function page(data,tile){
-  const rows=[]
+  const rows=[],parts=[]
   for(const f of tile.buildings){
     if(f.type===5||f.h<2)continue
-    const mass=outline(f)
+    parts.length=0
+    const mass=outline(f,parts)
     if(!mass)continue
     const [x,z,a,b,k]=mass
     const size=hypot(a,b),strength=sqrt(size*size*k)
     const seed=spotSeed(x,z)*2.3283064365386963e-10
     const score=max(f.h*1.41,strength*.54+f.h*.63)*(1+seed*.13)
     const industrial=f.type===4
-    const glass=f.type===3&&f.h>42
+    const office=data.osmUses?.[f.profile>>>25]==='office'
+    const glass=(f.type===3||office)&&f.h>36
     const facade=facadeTone(f,industrial?0xaab1ae:glass?0x849da7:rowFinish(walls,seed),seed)
     const roof=roofTone(f,data.neighbourhoods?.meta.palette,industrial?0x7e94a9:rowFinish(roofs,seed))
-    rows.push([score,x,data.base(f),z,f.h,a,b,k,seed,facade,roof])
+    const y=data.base(f)
+    for(const [x,z,a,b,k] of parts)rows.push([score,x,y,z,f.h,a,b,k,seed,facade,roof,0,+glass])
+    const room=plantRoom(f,parts)
+    if(room){
+      const [x,z,a,b,k]=room
+      rows.push([score,x,y,z,f.h,a,b,k,seed,0xb8b5ac,0xb7b2a7,f.blockRoof.h-f.h,0])
+    }
   }
   rows.sort((a,b)=>b[0]-a[0])
   const table=new Float32Array(rows.length*stride)
@@ -158,6 +165,7 @@ function boxes(size){
   g.setAttribute('position',block.attributes.position)
   g.setAttribute('normal',block.attributes.normal)
   g.setIndex(Array.from(block.index.array).filter((_,i)=>i<18||i>=24))
+  g.setAttribute('details',new T.InstancedBufferAttribute(new Float32Array(size*2),2).setUsage(T.DynamicDrawUsage))
   for(const name of ['base','axis'])g.setAttribute(name,
     new T.InstancedBufferAttribute(new Float32Array(size*4),4).setUsage(T.DynamicDrawUsage))
   for(const name of ['facade','roof'])g.setAttribute(name,
@@ -221,7 +229,7 @@ export function massing(data,uniforms,compact){
       g.dispose()
       g=mesh.geometry=boxes(2**ceil(Math.log2(count)))
     }
-    const {base,axis,facade,roof}=g.attributes
+    const {base,axis,facade,roof,details}=g.attributes
     let slot=0
     for(let i=0;i<locations.length;i+=2){
       const rows=locations[i],end=locations[i+1]
@@ -230,12 +238,13 @@ export function massing(data,uniforms,compact){
         axis.setXYZW(slot,rows[j+5],rows[j+6],rows[j+7],rows[j+8])
         tint(facade,slot,rows[j+9])
         tint(roof,slot,rows[j+10])
+        details.setXY(slot,rows[j+11],rows[j+12])
         slot++
       }
     }
     g.instanceCount=count
     mesh.visible=!!count
-    for(const field of [base,axis,facade,roof]){
+    for(const field of [base,axis,facade,roof,details]){
       field.clearUpdateRanges()
       field.addUpdateRange(0,count*field.itemSize)
       field.needsUpdate=true

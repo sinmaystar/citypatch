@@ -145,10 +145,27 @@ for(const compact of [true,false]){
 }
 
 const home={x:54,z:62,h:28,pts:[32,32,96,32,96,64,64,64,64,96,32,96]}
-const [x,z,ux,uz,k]=outline(home)
+const wings=[]
+const [x,z,ux,uz,k]=outline(home,wings)
 assert.equal(x,64)
 assert.equal(z,64)
 assert(Math.abs((ux*ux+uz*uz)*k-3072)<1e-5,'Distant block filled in the courtyard')
+const floorArea=([,,a,b,k])=>(a*a+b*b)*k
+assert.deepEqual(wings.map(box=>[box[0],box[1],floorArea(box)]).sort(),[[48,80,1024],[64,48,2048]])
+for(const sign of [1,-1]){
+  const court=[]
+  const pts=[[0,0],[80,0],[80,61],[65,61],[65,16],[15,16],[15,61],[0,61]]
+    .flatMap(([x,z])=>[679+sign*(.8*x-.6*z),63+.6*x+.8*z])
+  outline({pts,h:54},court)
+  assert.equal(court.length,3)
+  assert.deepEqual(court.map(box=>Math.round(floorArea(box))).sort(),[800,915,915])
+  for(const [x,z,a,b,k] of court){
+    const dx=679+sign*(.8*40-.6*42)-x,dz=63+.6*40+.8*42-z
+    assert(Math.abs(dx*a+dz*b)>(a*a+b*b)*.5||Math.abs(dz*a-dx*b)>(a*a+b*b)*k*.5,
+      'Rotated wings closed the courtyard')
+  }
+}
+home.blockRoof={pts:[42,39,54,39,54,44,42,44],h:31.15}
 data.blocks=new Map([[0,{id:0,x:0,z:0,buildings:[home]}]])
 data.base=()=>390
 const {node,cover}=massing(data,uniforms,true)
@@ -161,7 +178,13 @@ for(const covered of [false,true,false]){
   node.update(camera)
   const mesh=node.children[0]
   assert.equal(mesh.visible,!covered)
-  assert.equal(mesh.geometry.instanceCount,covered?0:1)
+  assert.equal(mesh.geometry.instanceCount,covered?0:3)
+  if(!covered){
+    const {base,details}=mesh.geometry.attributes
+    assert.equal(base.getX(2),48)
+    assert.equal(base.getZ(2),41.5)
+    assert(Math.abs(base.getW(2)+details.getX(2)-home.blockRoof.h)<1e-4)
+  }
 }
 
 // Fly both ways across the zero meridian of the local projection, then

@@ -40,22 +40,31 @@ function lattice(g){
       g.rod([x,11.89,z],[x,14.476,z],.211,P.limestone,n,.211,false)
     }
   }
-  for(const z of [-17.85,-.45]){
-    g.box(-3.12,14.466,z,91.12,.111,.126,P.steel)
-    if(level<1)continue
-    for(let i=0;i<50;i++){
-      const x=-46.43+1.74*i
-      g.beam(x,14.496,x+.87,14.937,z,.046,.046,P.steel)
-      g.beam(x+.87,14.937,x+1.74,14.496,z,.046,.046,P.steel)
+  for(const z of [-17.85,-.45])g.box(-3.12,14.466,z,91.12,.111,.126,P.steel)
+  if(level>0){
+    const pane=20.32/12
+    for(let i=0;i<6;i++){
+      const z=2.03-(i*2+1)*pane
+      g.box(-3.12,14.226,z,91.12,.078,.081,P.silver)
+      for(let j=0;j<52;j++){
+        const x=-47.3+1.74*j
+        if(i>0&&j%2)continue
+        const pin=[x,14.263,z]
+        for(const side of [-1,1]){
+          const u=x+side*.87
+          g.rod(pin,[u,14.93,z+pane],.028,P.silver,4,.028,false)
+          if(i===0||j%4===0)g.rod(pin,[u,14.93,z-pane],.029,P.steel,4,.029,false)
+        }
+      }
     }
   }
   const step=level>0?1:level===0?2:4
   for(let i=0;i<=104;i+=step){
     const x=-48.17+i*.87
-    g.box(x,14.92,-8.13,.049,.066,20.32,P.steel)
-    if(level>0&&i%8===2)g.box(x,14.466,-8.13,.112,.453,20.32,P.rail)
+    g.box(x,14.92,-8.13,.049,.066,20.32,P.silver)
+    if(level>0&&i%8===2)g.box(x,14.25,-8.13,.091,.107,20.32,P.steel)
   }
-  for(let i=0;i<=12;i+=step)g.box(-3.12,14.898,-18.29+20.32*i/12,91.12,.082,.067,P.steel)
+  for(let i=0;i<=12;i+=step)g.box(-3.12,14.898,-18.29+20.32*i/12,91.12,.082,.067,P.silver)
   if(level>=1)guard(g,-11.86,11.28,11.89,.181)
 }
 
@@ -76,13 +85,13 @@ function marble(g,x){
 
 function colonnade(g){
   g.box(0,11.183,.228,23.521,.707,.456,P.limestone)
-  g.floor(-8.24,-7.46,8.24,-.076,10.687,P.ivory)
+  g.floor(-8.24,-7.46,8.24,-.076,10.687,P.worn,[-8.24,-.076,8.24,-7.46])
   g.box(0,10.638,-.042,16.49,.069,.182,P.buff)
   for(const z of [-4.18,-7.17])g.box(0,10.338,z,16.48,.371,.293,P.ivory)
   for(const x of [-4.67,2.29]){
     marble(g,x)
     g.box(x,10.439,-3.75,.258,.268,7.26,P.ivory)
-    g.box(x,3.642,-7.426,.554,7.06,.276,P.buff)
+    g.box(x,3.642,-7.426,.554,7.06,.276,P.warmMarble)
   }
   g.wall(-8.24,4.321,8.24,7.102,-7.454,P.upperBand,[0,0,14,4])
   g.wall(-8.24,7.842,8.24,10.448,-7.454,P.entryGlass,[0,0,14,4])
@@ -100,11 +109,20 @@ function colonnade(g){
     g.box(x,0,-7.95,.549,.186,.583,P.iron)
     g.box(x,3.007,-7.504,.103,.298,.157,P.light)
   }
-  for(const [y,p] of [[4.33,P.daylight],[7.85,P.entryGlass]]){
+  letters(g,'directionCard',-3.37,.247,-3.868,2.709,.284,P.paper)
+  for(const y of [4.33,7.85]){
     for(let j=0;j<14;j++){
       const l=-8.24+j*16.48/14
-      if(j>3&&j<10)g.wall(l,y,l+1.173,y+1.33,-7.403,p)
-      if(j===5||j===7||j===8)g.wall(l,y+.693,l+1.173,y+1.342,-7.374,P.upperBand)
+      if(y<7&&j>1&&j<13){
+        g.wall(l,y,l+1.173,y+2.733,-7.403,P.litBridge,[0,0,1,4])
+        if([4,6,7,9,11].includes(j))g.wall(l,y+.688,l+1.173,y+1.354,-7.374,P.upperBand)
+        if(j>3&&j<12){
+          g.wall(l,y,l+1.173,y+.679,-7.374,P.upperBand)
+          g.wall(l,y+1.456,l+1.173,y+2.426,-7.374,P.transom)
+          g.box(l+.59,y+1.879,-7.338,1.173,.044,.098,P.silver)
+        }
+      }
+      if(y>7&&j>2&&j<13)g.wall(l,y,l+1.173,y+.666,-7.403,P.litBridge)
       g.box(l,y,-7.355,.048,2.765,.05,P.frame)
     }
     for(let j=0;j<=4;j++)g.box(0,y+j*.681,-7.347,16.48,.046,.042,P.iron)

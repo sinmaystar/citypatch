@@ -303,6 +303,7 @@ assert.ok(scene.enclosed({x:-6827.25,y:landing+1.61,z:13531.7}))
 assert.ok(scene.stairs({x:-6827.25,y:data.surface(-6827.25,13512.15),z:13512.15}))
 assert.ok(!scene.stairs({x:-6843,y:data.surface(-6843,13512.06),z:13512.06}))
 obstacle(-6823.35,13513.95)
+obstacle(-6824.65,13518.062)
 obstacle(-6834.45,13531.71)
 obstacle(-6818.74,13563.22)
 obstacle(-6840.01,13511.02)
@@ -353,7 +354,7 @@ for(const route of campus.paths){
 const camera=new PerspectiveCamera(59,16/9,.094,22000)
 const up=new Vector3(0,1,0),down=new Vector3(0,-1,0)
 function geometry(level){
-  const root=new Group(),uniforms={}
+  const root=new Group(),uniforms={xaMonth:{value:4}}
   for(const id of campus.tiles.keys())drawGuodu(root,data,{id},level,uniforms)
   root.updateMatrixWorld()
   let triangles=0
@@ -426,6 +427,14 @@ function geometry(level){
     }
     const north=new Vector3(0,0,-1)
     assert.ok(!ray(-6827.25,13578.41,landing+1.66,north,84),'open through the student centre')
+    if(level===2){
+      for(const month of [9,10,4]){
+        uniforms.xaMonth.value=month
+        const y=landing+(month===9?.016:0)
+        const walk=ray(-6827.25,13517.92,landing+.19,down,.27)
+        assert.ok(walk&&Math.abs(walk.point.y-y)<.004,'student welcome carpet in month '+month)
+      }
+    }
     const lintel=ray(-6827.25,13515.68,landing+1.64,up,12)
     assert.ok(lintel&&Math.abs(lintel.point.y-landing-10.706)<.08,'height of portal')
     const goal=data.surface(-7105.65,13671.5)

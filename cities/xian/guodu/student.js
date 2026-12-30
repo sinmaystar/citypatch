@@ -32,7 +32,7 @@ function terrace(q){
   }
   q.deck(place(-6828.02,13531.65),16.48,37.02,y,'mosaic')
   q.deck(place(-6825.25,13562.395),22.02,24.47,y,'mosaic')
-  q.flight(place(-6826.945,13512.22,PI),13.21,1.84,y,1,6)
+  q.flight(place(-6826.945,13512.22,PI),13.21,1.84,y,1,6).finish='unionStep'
   q.flight(place(-6826.48,13575.74),14.46,2.22,y,1,6)
   slope(q)
   rail(-6835.17,13511.02,2.18)
@@ -74,12 +74,13 @@ function atrium(q){
   const s=q.place('studentCentre',place(-6828.02,13513.95,PI),23.76,1.26)
   q.solid(s,0,10.706,-3.75,16.48,1.184,7.5,'limestone',true)
   q.solid(s,0,3.648,-21.855,16.48,8.242,28.71,'ivory',true)
-  q.roof(s,-3.12,-8.13,91.12,20.32,14.986,14.466)
+  q.roof(s,-3.12,-8.13,91.12,20.32,14.986,14.226)
+  q.solid(s,-3.37,0,-4.112,2.979,.644,.456,'iron')
   for(const x of [-4.67,2.29]){
     q.block(s,x,0,.737,.737,10.78)
     for(let i=0;i<5;i++){
       const v=-7.95-i*6.96
-      q.solid(s,x,0,v,.527,3.648,.561,'buff')
+      q.solid(s,x,0,v,.527,3.648,.561,'warmMarble')
     }
   }
   const reader=q.place('drinksMachine',place(-6835.53,13520.52,-PI/2),1.26,1)
@@ -133,6 +134,15 @@ function square(q){
     q.block(seat,0,0,2.48,.71,.89)
   }
   for(const x of [-6834.1,-6827.1,-6815.5,-6805.44])q.plant({x,z:13588.53},10.47,'plane')
+  for(const x of [-6841.71,-6837.75,-6831.11,-6823.93,-6819.68,-6810.76]){
+    const z=13597.62+Math.cos(x)*2.41
+    q.plant({x,z},7.13+Math.sin(x)*1.34,'scholar',q.data.land(x,z),[.89,.952,.773])
+    q.plant({x:x+.812,z:z-2.51},2.71,'shrub')
+  }
+  for(let i=0;i<11;i++){
+    const x=-6835.5+i*1.975,z=13592.17+Math.sin(i*1.51)
+    q.plant({x,z},2.42+.482*Math.cos(i*2.98),'shrub')
+  }
   q.path([-6888.09,13494.68],[-6789.6,13494.68],11.16).social=true
   q.path([-6861.43,13505.68],[-6791.72,13505.68],12.81)
   q.path([-6880.32,13516.59],[-6880.32,13565.88],13.28)

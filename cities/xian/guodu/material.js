@@ -16,7 +16,10 @@ export const P={
   chalk:paint(0xe4dccb,.26,1,.094),understory:paint(0x556d3a,.11,34,.087),
   limestone:paint(0xdebf9d,.38,32,.18),mosaic:paint(0xc6b49e,.17,33,.23),
   lacquer:paint(0xe53547,1.23,0,.41),enamel:paint(0x247ec8,1.14,0,.28),
-  shell:paint(0xe5d3cb,.29,1,.36),
+  shell:paint(0xe5d3ce,2.13,40,.41,3),warmMarble:paint(0xd9bfa9,1.13,2,.33,3),
+  unionStep:paint(0xddd8cc,.982,17,.234,3),worn:paint(0xf4f1e9,.944,39,.141,3),
+  litBridge:paint(0x88c5e6,.436,26,.521),transom:paint(0x6ca6c6,.347,26,.44),
+  carmine:paint(0xc82826,.41,1,.125),
   redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
   cobalt:paint(0x5dafe6,.51,26,.61),
   maple:paint(0xc69259,.389,29,.39),padding:paint(0x255f63,.53,0,.17),
@@ -154,6 +157,19 @@ const surface=/* glsl */`
   bool thinBrick=k==35.,earth=k==36.;
   if(thinBrick)k=3.;
   if(earth)k=2.;
+  if(k==39.){
+    vec2 west=(bay-vec2(5.4,-5.464))/vec2(1.33,1.16);
+    vec2 east=(bay-vec2(-2.56,-1.911))/vec2(.95,.57);
+    float wear=exp(-min(dot(west,west),dot(east,east)));
+    float stain=smoothstep(.18,.391,wear*(.491+coarse.g*1.17+speck.r*2.88));
+    base*=1.-.481*stain;
+    k=1.;
+  }
+  if(k==40.){
+    float vein=sin(sitePos.y*3.94+sitePos.x*6.48+coarse.g*5.13+speck.g*1.72);
+    base*=.955+.111*coarse.g+.138*speck.r-.088*smoothstep(.891,.987,vein);
+    rough=.007*speck.g;
+  }
   if(k==37.){
     vec3 grain=texture2D(aggregate,uvw*vec2(8.73,13.73)).gbr-.5;
     base*=clamp(1.+grain.r*3.3+grain.b*4.8+coarse.r*.47,.23,2.66);
@@ -306,6 +322,8 @@ const surface=/* glsl */`
   }
   diffuseColor.rgb=base*colorant.a*(1.-sgWet*(slab?.26:.093));
   float warm=mix(finish.w>.5?.48:.069,1.,sgNight);
+  // Warm stone in the deep portal receives diffuse light from the forecourt.
+  if(finish.w>2.5)warm=mix(.112,.231,sgNight);
   totalEmissiveRadiance=(lamp*base*lit*warm+roomLight)*colorant.a;
 `
 const reflections=/* glsl */`

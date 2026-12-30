@@ -1,3 +1,4 @@
+import {arrivals} from './arrival.js'
 import {faculty} from './faculty.js'
 import {languageLab,facultyDoor} from './seminar.js'
 import {offset} from './campus.js'
@@ -139,6 +140,7 @@ export function drawGuodu(root,data,tile,level,uniforms){
     if(kind==='parked')shade.push({...s,kind:'bed',w:1.45,d:.51})
     if(kind==='bench')shade.push({...s,kind:'bed',w:1.17,d:.48})
     if(kind==='studentCentre'){
+      if(uniforms.xaMonth)root.add(arrivals(s,2,uniforms))
       for(const dz of [4.1,12.08,25.91,34.49])emitters.push({x,y,z:z+dz,r:10.62,gain:.91,k:1})
     }
     if(kind==='languageLab'){

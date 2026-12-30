@@ -29,7 +29,7 @@ export function deck(g,s){
 
 export function step(g,s){
   const {w,treads,rise}=s,n=g.level<0?1:ceil(w/7)
-  const stone=s.nosings?P.campusStep:P.tread
+  const stone=s.finish?P[s.finish]:s.nosings?P.campusStep:P.tread
   const h=treads.length
   const x=-sin(s.angle),z=cos(s.angle),run=[x,z,x,z]
   for(let i=0;i<n;i++){
@@ -49,7 +49,7 @@ export function step(g,s){
   for(const sign of [-1,1]){
     const x=sign*w*.5,t=rise(x)
     const back=-s.d/2,front=s.d/2
-    if(!s.nosings&&g.level>=1&&(w>2.9||sign<0)){
+    if(!s.nosings&&!s.finish&&g.level>=1&&(w>2.9||sign<0)){
       for(let i=2;i<treads.length;i+=4){
         const {edge,t:at}=treads[i],a=x-sign*(w>2.9?.89:.283),y=rise(a)*(at+.5/h)
         g.wall(a-.117,y-.039,a+.117,y+.039,edge+.029,P.glow)

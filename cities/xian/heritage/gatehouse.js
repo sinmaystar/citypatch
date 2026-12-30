@@ -31,12 +31,30 @@ export function templeGate(data,site){
   posts.push([u,v])
   stop(u,v,r*1.31,r*1.31,eave)
  }
+ if(main)site.portal.guardians=stones(data,x,z)
  const pad=stopPad(data,site,approach)
  pad.platform=true
  const span=data.obstacle([x-w,z-d,x+w,z-d,x+w,z+d,x-w,z+d],y,h,eave-.34)
  span.roofY=(u,v)=>roofLevel(site,u,v)
  stop(0,0,a,.213,eave,clear)
  return site
+}
+
+function stones(data,x,z){
+ const sites=[]
+ for(const side of [-1,1])for(const outer of [false,true]){
+  const u=x+side*(outer?4.265:2.812),v=z+(outer?10.281:6.518)
+  const y=data.land(u,v)+.079,s=outer?1.026:.831
+  const w=.537*s,d=.632*s
+  const angle=.068*side,c=Math.cos(angle),a=Math.sin(angle)
+  const ring=(m,n)=>[-1,1].flatMap(j=>[-1,1].flatMap(k=>[
+   u+c*m*j*k-a*n*j,v+a*m*j*k+c*n*j
+  ]))
+  data.obstacle(ring(w,d),y,.827*s,-.108*s)
+  data.obstacle(ring(.433*s,.535*s),y,2.402*s,.827*s)
+  sites.push({x:u,z:v,w,d,y,s,angle,side,outer})
+ }
+ return sites
 }
 
 function stopPad(data,{x,y,z},{w,d}){

@@ -43,6 +43,14 @@ for(const [x,y,z] of [[1515.012,428.72,4855.36],[1509.749,428.936,4867.93]]){
 }
 const gates=data.heritage.filter(s=>s.portal)
 assert.equal(gates.length,3)
+const stones=gates.find(s=>s.portal.main).portal.guardians
+assert.equal(stones.length,4)
+for(const {x,z,d,angle} of stones){
+  const c=Math.cos(angle),a=Math.sin(angle)
+  const p={x:x-1.7*a,z:z+1.7*c,y:space.height(x,z)}
+  for(let i=0;i<18;i++)space.move(p,.085*a,-.085*c,.34,1.74,.21,'pedestrian')
+  assert.ok(Math.abs(Math.hypot(p.x-x,p.z-z)-d-.34)<.014,'Foot of guardian '+[x,z,p.x,p.z])
+}
 const routes=[
   ...gates.flatMap(({x,z,portal})=>{
     const outer=portal.approach.d+1.5
@@ -188,6 +196,12 @@ for(const level of [2,1,0,-1,-2]){
   const halls=new Group()
   for(const x of [1479,1544])for(const z of [4586,4735])drawHeritage(halls,data,data.tile(x,z),level,u)
   halls.traverse(checkVertices)
+  for(const {x,y,z,s} of stones){
+    const ray=new Raycaster(new Vector3(x,y+3,z),new Vector3(0,-1,0),0,3)
+    const [hit]=ray.intersectObject(halls)
+    const top=space.ground(x,z,y+3)
+    assert.ok(top-y>2.31*s&&hit&&Math.abs(hit.point.y-top)<.094,'Stone guardian '+[x,z,level,hit?.point.y,top])
+  }
   for(const site of gates){
     const {x,y,z,d}=site
     const step=new Raycaster(new Vector3(x,y+1,z),new Vector3(0,-1,0),0,1)

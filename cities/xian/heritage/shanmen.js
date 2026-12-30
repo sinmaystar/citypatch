@@ -2,6 +2,7 @@ import {M,paint,tablet} from './finishes.js'
 import {column} from './towers.js'
 import {pitched} from './pitched.js'
 import {roof} from './roof.js'
+import {guardians} from './guardians.js'
 import {spandrel} from './dougong.js'
 import {leaf} from './door-leaves.js'
 
@@ -98,6 +99,8 @@ export function shanmen(batch,site){
  threshold(g,site)
  for(const [u,v] of posts)column(g,u,.178,v,eave-.525,r)
  for(const side of [0,2])entrance(batch.facade(site,side),site)
- if(main)roof(batch,site,site.portal.roof)
- else pitched(batch,site,eave)
+ if(main){
+  roof(batch,site,site.portal.roof)
+  guardians(batch,site)
+ }else pitched(batch,site,eave)
 }

@@ -18,7 +18,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
@@ -435,7 +435,19 @@ export function finish(uniforms){
     float stone=firing(floor(xaUV*4.));
     art.rgb*=.47+.33*cloud+.31*marks+.34*stone;
    }
-   if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
+   bool granite=abs(lamp-${lightKind.granite}.)<.5;
+   if(granite||statue){
+    vec2 uv=xaWorld.xy+vec2(.825,-.539)*xaWorld.z;
+    float mottle=texture(xaPrint,vec3(uv*.99,3.)).r;
+    float grain=texture(xaPrint,vec3(uv.yx*3.35,3.)).r;
+    float pits=texture(xaPrint,vec3(uv*6.18,3.)).r;
+    if(granite)art.rgb=vec3(.31+.473*mottle+.434*grain+.167*pits);
+    if(statue){
+     float patina=1.-smoothstep(.16,.477,mottle*.68+grain*.32);
+     art.rgb=mix(vec3(.57+.336*mottle+.488*grain),vec3(.455,1.18,1.196),.619*patina);
+     gloss*=.625+.556*pits+.154*grain;
+    }
+   }else if(layer>2.5&&layer<3.5)art.rgb=mix(vec3(1.),art.rgb,.28);
    if(layer>4.5&&layer<6.5)power*=.88+.15*cos(xaUV.x*6.28318);
    if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
    // Only the stepped corbels carry a slope normal on the clay layer.
@@ -605,7 +617,7 @@ export function finish(uniforms){
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=carved?.037:casting?.014:statue?.003:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
+   float depth=granite?.009:carved?.037:casting?.014:statue?.011:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
@@ -650,10 +662,12 @@ export function finish(uniforms){
    }
    if(statue){
     vec3 bounce=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-    float skirt=.65+.35*smoothstep(.397,.55,gloss);
-    float openSky=smoothstep(-.084,.624,bounce.y);
-    float worn=.28+.72*pow(openSky,2.);
-    outgoingLight+=vec3(.037,.061,.133)*worn*gloss*(1.-sgNight)*skirt;
+    float openSky=smoothstep(-.127,.794,bounce.y);
+    float wear=.11+1.52*openSky*openSky;
+    float burnish=pow(max(0.,dot(bounce,sgLightDir)),8.)*sgDirect;
+    vec3 sky=vec3(.129,.179,.306)*wear;
+    vec3 beamLight=vec3(1.04,.958,.849)*burnish;
+    outgoingLight+=gloss*(1.-sgNight)*(sky+beamLight);
     vec3 lower=mat3(viewMatrix)*normalize(vec3(-.57,-.48,.82));
     float contour=pow(max(0.,dot(normal,normalize(lower+normalize(vViewPosition)))),17.);
     float beam=max(0.,dot(lower,normal));

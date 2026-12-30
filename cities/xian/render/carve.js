@@ -39,3 +39,33 @@ export function lobe(g,x,y,z,w,h,d,p,n=8){
   }
   carve(g,rows,p,n)
 }
+
+// Sweep a taper through [x,y,z,r] sections. Carry the previous radial
+// direction through each bend to avoid a seam at a vertical tangent.
+export function curl(g,rows,p,n=6){
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+  const unit=v=>{
+    const len=Math.hypot(...v)||1
+    return v.map(f=>f/len)
+  }
+  let u,last,prev
+  for(const [k,[x,y,z,r]] of rows.entries()){
+    const low=rows[Math.max(0,k-1)],high=rows[Math.min(k+1,rows.length-1)]
+    const tangent=unit([high[0]-low[0],high[1]-low[1],high[2]-low[2]])
+    const v=unit(cross(tangent,u??(Math.abs(tangent[2])>.88?[0,1,0]:[0,0,1])))
+    u=cross(v,tangent)
+    const ring=[],normals=[]
+    for(let i=0;i<n;i++){
+      const a=2*PI*i/n
+      const [l,m,h]=u.map((f,j)=>f*cos(a)+v[j]*sin(a))
+      ring.push([x+r*l,y+r*m,z+r*h])
+      normals.push([l,m,h])
+    }
+    if(last)for(let i=0;i<n;i++){
+      const j=(i+1)%n
+      g.quad(p,last[i],last[j],ring[j],ring[i],undefined,null,[prev[i],prev[j],normals[j],normals[i]])
+    }
+    last=ring
+    prev=normals
+  }
+}

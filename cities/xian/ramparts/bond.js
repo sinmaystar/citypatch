@@ -6,7 +6,7 @@ export const brickBond=`
   return clamp(min(span*.5+w-dist,vec2(2.*w))/span,0.,1.);
  }
 
- vec3 bond(float style,vec3 view,bool underpass,inout vec3 normal){
+ vec3 bond(float style,vec3 view,bool underpass,bool courtFace,inout vec3 normal){
   bool ring=style==24.;
   bool sill=style==20.||style==26.;
   bool cap=style==23.||style==27.;
@@ -17,6 +17,7 @@ export const brickBond=`
   if(ring)st=vec2(coat.y,.31*coat.z);
   if(deck)st=style==21.?site.zx:site.xz;
   vec2 pitch=deck?vec2(.418,.202):blocks?vec2(.982,.427):vec2(.408,.125);
+  if(courtFace)pitch=vec2(.383,.111);
   if(cap)pitch.x=.205;
   if(ring)pitch=vec2(.126,.31);
   vec2 bed=st/pitch;
@@ -96,7 +97,16 @@ export const brickBond=`
    float contrast=1.-smoothstep(.046,.091,span.y);
    float joints=seam(dist,span,joint+.0027).y;
    float lipLight=sign(pos.y-.5)*lip.y*(.231+.096*rough);
-   material*=1.+(lipLight-.494*joints)*contrast;
+   if(courtFace){
+    // The shallow dents read as long dark beds between the chipped
+    // edges. Average both sides across the projected pixel so the
+    // lines disappear together as the camera pulls away.
+    float bedCut=seam(dist,span,.013+.003*rough).y;
+    float lipRim=seam(dist,span,.021+.003*rough).y-bedCut;
+    float depth=mix(.94,1.36,smoothstep(.51,.97,coat.z));
+    float edge=lipRim*.696-bedCut*.92;
+    material*=max(.178,1.+contrast*depth*edge);
+   }else material*=1.+(lipLight-.494*joints)*contrast;
    // Salt collects in patches, but only some beds turn white.
    speck=mix(1.,speck,.797);
    wash=mix(.898,wash,.684);

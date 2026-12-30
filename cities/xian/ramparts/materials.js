@@ -72,7 +72,7 @@ function material(uniforms){
    if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
    // Small changes in bearing at each survey point must not restart
    // the bond on a long curtain. Keep the sloped corner faces in scale.
-   bool course=finish.x==5.||finish.x==6.||finish.x>=20.&&finish.x<=27.;
+   bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=20.&&finish.x<=27.;
    if(course&&max(abs(tangent.x),abs(tangent.y))>.98)tangent=step(vec2(.98),abs(tangent));
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
    if(finish.x==25.)brickST=vec2(dot(tangent,site.xz),finish.y);
@@ -93,6 +93,8 @@ function material(uniforms){
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
+   bool courtFace=style==34.;
+   if(courtFace)style=6.;
    bool battery=style==33.;
    if(battery)style=32.;
    bool square=style==29.;
@@ -113,7 +115,7 @@ function material(uniforms){
    vec3 baseColor=diffuseColor.rgb;
    bool built=style==32.||style==1.||style==5.||style==6.||style>=20.&&style<=27.;
    if(built){
-    vec3 tint=bond(style,-vViewPosition,underpass,normal);
+    vec3 tint=bond(style,-vViewPosition,underpass,courtFace,normal);
     diffuseColor.rgb*=tint;
     grain=dot(tint,vec3(.30,.59,.11));
     gloss=(style==21.||style==22.)?.046:.011;
@@ -180,6 +182,9 @@ function material(uniforms){
     }
     else{
      vec3 tint=mix(vec3(.418,.513,.657),vec3(1.364,1.329,1.305),sunlit);
+     // The low wall behind the drum has a grey, worn face. It
+     // catches less direct sun than the warmer exterior curtain.
+     if(courtFace)tint=mix(vec3(.486,.562,.657),vec3(1.028,1.084,1.117),sunlit);
      outgoingLight*=mix(vec3(1.),tint,direct);
     }
    }

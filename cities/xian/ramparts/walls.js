@@ -6,7 +6,7 @@ import {timberStart,timberHalfWidth} from './bridge.js'
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0xaca192,6,.176),base=paint(0xb4ad9e,5,.235),stone=paint(0x918f8b,1,.13)
-const aged=paint(0x938375,6,.191)
+const aged=paint(0x938375,6,.191),courtBrick=paint(0xa6a094,34,.169)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
@@ -85,7 +85,7 @@ export function margin(k,data,piece){
  if(!opening){
   // Both slopes diverge on the weathered round corner alone.
   const radial=batter&&batter[0]!==batter[1]&&batter[2]!==batter[3]
-  const face=radial?aged:brick
+  const face=radial?aged:style==='wing'||style==='screen'?courtBrick:brick
   if(k.level<0)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
    const l=style==='cheek'?-10.02:footing(data,a)

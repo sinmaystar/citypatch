@@ -32,4 +32,4 @@ Use `npm run verify -- evidence tour01 shuttle` after cleanup to check coverage.
 
 Wait until boarding ends before sitting. While the train is between stops, E takes you to the selected stop to get off. At a platform it returns you to the street. The detailed approach view is at the outbound Shidai Guangchang platform. The final station reverses the next departure automatically.
 
-Run `npm run test:plugins -- xian shuttle` in a committed checkout. Street entrances and the passenger coach should disappear when disabled. Ordinary elevated trains and their stations belong to the city and remain visible.
+Run `npm run test:plugins -- xian shuttle` in a committed checkout. Search the atlas for 时代广场, then visit 34.16837739, 108.86249333 at entrance A using the coordinate search. With the plugin disabled the player should stay on foot with no boarding prompt, station pin or saved shuttle progress. Ordinary elevated trains and the physical station belong to the city and remain visible.

@@ -32,12 +32,12 @@ function floors(m,halfWidth,bays,y,h,rows,recessed=true){
   }
  }
 }
-function veranda(m,w,y,h,n){
+function veranda(m,w,y,h,n,column=P.sconce){
  const u=w/n
  m.wall(-w/2,y,w/2,y+h,.048,P.window,[0,0,n*3,1],[.88,.88,.35,.35])
  for(let i=0;i<=n;i++){
   const x=u*i-w/2
-  m.box(x,y,.38,.42,h,.78,P.sconce)
+  m.box(x,y,.38,.42,h,.78,column)
   if(m.level>0){
    m.box(x,y-.03,.44,.64,.45,.92,P.dark)
    m.box(x,y+h-.28,.31,.83,.28,.99,P.granite)
@@ -217,18 +217,25 @@ function arch(m,g,x,v,w,y,height,i){
   m.box(x,foot-.12,v+.036,w,.09,.105,P.aluminum)
  }
 }
+const postalBays=i=>i===2?5:i===0||i===5?7:0
+const postalPillar=paint(0xdbc2a3,.74,1,0,10)
+
 function postOffice(batch,glass,site){
  const h=site.h
- shell(batch,site,P.stone)
+ shell(batch,site,(i,w)=>{
+  const count=postalBays(i)
+  if(!count||w<6)return P.stone
+  const margin=.6*count/(w-1.2)
+  return {...P.stone,lamp:9,uv:[-margin,-2,count+margin,h]}
+ })
  if(batch.level< -1)return
  eachWall(batch,site,(m,w,i)=>{
   if(w<6)return
-  const facade=i===0||i===2||i===5
-  if(!facade){
+  const bays=postalBays(i)
+  if(!bays){
    floors(m,w*.48,round(w/3.7),1,3.3,6,false)
    return
   }
-  const bays=i===2?5:7
   const dx=(w-1.2)/bays
   const g=glass?.facade(m.frame.site)
   for(let j=0;j<bays;j++){
@@ -241,16 +248,15 @@ function postOffice(batch,glass,site){
   floors(m,w/2-.62,bays,5.86,3.69,3)
   for(let j=0;j<=bays;j++){
    const x=(j-bays*.5)*dx
-   m.box(x,5.81,.19,.57,11.26,.51,P.ash)
+   m.box(x,5.81,.19,.57,11.26,.51,postalPillar)
    m.box(x,5.87,.46,.86,.44,.79,P.granite)
    m.box(x,16.44,.33,.9,.51,.84,eave)
    if(m.level>0){
     m.box(x,6.38,.57,.51,.061,.13,P.lamp)
     m.box(x,16.24,.63,.44,.08,.16,P.strip)
-    m.wall(x-.286,6.46,x+.286,16.39,.454,P.sconce,undefined,[1,1,.36,.36])
    }
   }
-  veranda(m,w,h-4.03,3.76,bays)
+  veranda(m,w,h-4.03,3.76,bays,postalPillar)
   if(i===2){
    m.box(0,5.15,.66,w-.41,2.98,.61,P.dark)
    tablet(m,'post',0,6.26,.991,8.54,1.81,0xe6ece8,3.95)

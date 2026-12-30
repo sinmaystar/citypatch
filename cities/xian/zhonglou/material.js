@@ -8,6 +8,7 @@ import {stairwell} from '../passage/openings.js'
 import {firstLayer,lettering} from './artwork.js'
 import {hotelFields,foyerLight,foyerFloor} from './foyer-light.js'
 import {retailFields,shopFields,insideLight,polishedFloor} from './shopLight.js'
+import {squareLight} from './square-light.js'
 
 export {paint}
 export const P={
@@ -103,7 +104,9 @@ const pigment=`
    float pool=pow(.5+.5*cos(texel.x*1.48),4.);
    float dist=min(abs(shopPos.y-420.),abs(shopPos.y-436.));
    power*=.77+1.18*pool*exp(-dist*.62);
-   if(shopProps.w>4.5){
+   if(shopProps.w>8.5&&shopProps.w<11.5){
+    ${squareLight}
+   }else if(abs(shopProps.w-5.)<.5){
     float beam=1.-smoothstep(.16,.52,abs(uv.x-.5)*(1.35-uv.y*.82));
     lamp=vec3(1.,.493,.152);
     power=.23+power*(.44+1.27*beam)*(1.3*exp(-uv.y*3.3)+1.6*exp((uv.y-1.)*6.7));

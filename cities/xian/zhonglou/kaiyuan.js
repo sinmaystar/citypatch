@@ -6,6 +6,7 @@ import {eachWall,frame,turn,poster,storefront,tablet,shell,lantern} from './arch
 
 const {cos,sin,PI,max,min}=Math
 const ivory=paint(0xd5cfc0,.19,1,.15)
+const drum=paint(0xd5cfc0,.19,1,.15,11)
 const frost=paint(0xc9c6bd,.21,1,.25)
 const smoke=paint(0x343c39,.28,3,.62)
 const cladding=paint(0x71665b,.16,0,.61)
@@ -61,7 +62,7 @@ function cylinderFace(m,g,dir){
  const n=m.level>0?24:12
  // Only the part outside the long diagonal projects into the street.
  const arc=1.167
- ribbon(m,x,z,r,8.15,26.63,-arc,arc,ivory,n)
+ ribbon(m,x,z,r,8.15,26.63,-arc,arc,drum,n,8)
  const p=(a,h)=>[x+r*sin(a),h,z+r*cos(a)]
  for(const h of [8.15,26.63])for(let i=0;i<n;i++){
   const a=(2*i/n-1)*arc,b=(2*(i+1)/n-1)*arc

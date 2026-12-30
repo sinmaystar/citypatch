@@ -153,7 +153,11 @@ export function paintHome(kind,variant,t){
       for(let i=0;i<4;i++)garden(t,42+i*44,h+13)
     }
     if(loggia&&variant%3===0||variant===2)cage(t,12,145,232,h-126)
-    else if(variant===0)cage(t,12,18,232,h)
+    else if(loggia){
+      rect(13,172,230,49,'#9c9fa4ca',false)
+      rect(126,172,4,49,'#d9d7d0')
+      rect(13,171,230,3,'#dededb')
+    }else if(variant===0)cage(t,12,18,232,h)
     ledge(5,h+19,246,8,'#efeee9')
     if(!loggia){
       for(let x=15;x<252;x+=38)rect(x,187,1.4,61,'#7b736958')

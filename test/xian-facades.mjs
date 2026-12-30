@@ -58,6 +58,23 @@ for(const data of [...towers,walkup])for(const compact of [true,false]){
   }
 }
 
+// Both returns of a glazed projection share the same room. The shader
+// uses the integer UV pair for the curtains, lit state and colour.
+for(const reverse of [true,false])for(const level of [1,2]){
+  const root=new Group()
+  const data=estate(3530,2960,45.2,67,reverse,14)
+  drawBlocks(root,data,data,level,{compact:{value:false}})
+  const {left,bottom}=data.buildings[0]
+  function room(x,z,dx,dz){
+    const ray=new Raycaster(new Vector3(left+x,422,bottom+z),new Vector3(dx,0,dz),0,2)
+    const {object,face,uv}=ray.intersectObject(root)[0]
+    return [object.geometry.attributes.coat.getW(face.a),Math.floor(uv.x),Math.floor(uv.y)]
+  }
+  const front=room(5,2,0,-1)
+  assert.deepEqual(room(3,.43,1,0),front)
+  assert.deepEqual(room(7.5,.43,-1,0),front)
+}
+
 function nearFlats(data,compact){
   const root=new Group(),camera=new PerspectiveCamera()
   drawBlocks(root,data,data,2,{compact:{value:compact}})

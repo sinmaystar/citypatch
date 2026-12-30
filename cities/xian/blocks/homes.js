@@ -31,8 +31,17 @@ function stack(shell,edge,l,r,y,h,d,kind,col,phase,from,count,side){
   const c=point(edge,l,h,0),e=point(edge,r,h,0)
   const p=point(edge,l,y,d),q=point(edge,r,y,d)
   const u=point(edge,l,h,d),v=point(edge,r,h,d)
-  shell.face(a,p,u,c,BAY.plaster,side,1,count-from)
-  shell.face(q,b,e,v,BAY.plaster,side,1,count-from)
+  if(phase<512&&(kind===BAY.loggia||kind===BAY.enclosed&&d>.94)){
+    // Half-float UVs can address a quarter bay below 512. The indices
+    // must match the front so the same room lights up on both faces.
+    const left={x:a[0],z:a[2],c:-edge.s,s:edge.c}
+    const right={x:b[0],z:b[2],c:edge.s,s:-edge.c}
+    shell.panel(left,0,d,y,h,0,kind,col,phase,count,phase+.25,from)
+    shell.panel(right,-d,0,y,h,0,kind,col,phase+.75,count,phase+1,from)
+  }else{
+    shell.face(a,p,u,c,BAY.plaster,side,1,count-from)
+    shell.face(q,b,e,v,BAY.plaster,side,1,count-from)
+  }
   shell.face(a,b,q,p,PAINT,0x827d75)
   shell.face(u,v,e,c,PAINT,0xadaba4)
 }
@@ -98,12 +107,14 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
     shell.panel(edge,0,w,continuous?bottom:first,start,0,clad(m,kind),baseColor,
       phase+n,podium,phase,continuous?(bottom-base)*podium/(start-base):1)
   }
-  const upper=end?(tower&&w>9&&n>=3?BAY.utility:plain):wall
+  const parapet=m.plant||!levels.measured&&!m.rise&&count>2
+  const rim=parapet?top+(tower?.238:.176):top
+  const upper=end?(tower&&n>=5&&m.r>.38?BAY.utility:plain):wall
   let stacks
   if(detail.close&&w>3.16){
     stacks=[]
     detail.local(edge.x+edge.c*w*.5,base,edge.z+edge.s*w*.5,fitHomes,
-      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane,upper})
+      {edge,levels,tower,n,pitch,doors,podium,trim,front:!!front,wall,stacks,compact:detail.compact,sunny,blank,lane,upper,rim})
   }
   if(count<=1)return
   const broad=n>2&&w>8.3
@@ -132,8 +143,6 @@ export function residential(shell,edge,m,levels,detail,front,col,phase){
   }
   fill(n)
   if(detail.close&&w>6){
-    const parapet=m.plant||!levels.measured&&!m.rise&&count>2
-    const rim=parapet?top+(tower?.238:.176):top
     shell.panel(edge,0,w,top-(tower?.48:.21),rim,.044,PAINT,trim)
     if(parapet){
       const a=point(edge,0,rim,.044),b=point(edge,w,rim,.044)

@@ -46,17 +46,21 @@ function lobby(shell,e,item,u,i){
   }
 }
 
-function air(shell,e,u,y,r,compact){
+function air(shell,e,u,y,r,compact,d=0){
   const w=.397+r*.08,h=.548+r*.073
-  const cover=r>.6?0xece9df:0xd6d1bf
-  shell.band(e,u-w,u+w,y,y+h,.013,.382,cover,true,BAY.fan)
-  shell.band(e,u-w-.015,u+w+.018,y-.047,y,0,.411,0x777977)
+  const cover=r>.6?0xece9df:r<.23?0xb9b5a4:0xd6d1bf
+  shell.band(e,u-w,u+w,y,y+h,d+.057,d+.382,cover,true,BAY.fan)
+  shell.band(e,u-w-.015,u+w+.018,y-.047,y,d,d+.411,0x777977)
   if(compact)return
-  const a=u+w+.051
-  shell.band(e,a-.018,a+.018,y+.196,y+h+.17,0,.088,0xc3bdb1,true)
-  shell.panel(e,u+w,a,y+.174,y+.235,.057,PAINT,0xc3bdb1)
-  for(const p of [u-w+.106,u+w-.106]){
-    shell.panel(e,p-.026,p+.026,y-.207,y-.045,.107,PAINT,0x5d5040)
+  const a=u+w+.081
+  const hose=r<.35?0xa79d89:0xd7d3c8
+  shell.band(e,a-.021,a+.021,y+.175,y+h-.018,d,d+.088,hose)
+  shell.panel(e,u+w,a-.021,y+.175,y+.219,d+.086,PAINT,hose)
+  for(const x of [u-w+.106,u+w-.106]){
+    const l=point(e,x-.023,y-.277,d),r=point(e,x+.023,y-.277,d)
+    const p=point(e,x-.023,y-.047,d+.326),q=point(e,x+.023,y-.047,d+.326)
+    shell.face(l,r,q,p,PAINT,0x5d5040)
+    shell.face(p,q,r,l,PAINT,0x766e62)
   }
 }
 
@@ -76,13 +80,13 @@ function awning(shell,e,u,y,w,r){
 }
 
 function grate(shell,e,u,b,h,w){
-  const iron=0x757873
-  for(const x of [u-w,u+w])shell.band(e,x-.022,x+.022,b,h,0,.173,iron,true)
-  for(const y of [b,b+(h-b)*.38,h-.041])shell.panel(e,u-w,u+w,y,y+.041,.171,PAINT,iron)
+  const iron=seed(e.x+u,e.z)<.27?0x70594b:0x7c807e
+  for(const x of [u-w,u+w])shell.band(e,x-.018,x+.018,b,h,0,.183,iron,true)
+  for(const y of [b,b+(h-b)*.38,h-.041])shell.panel(e,u-w,u+w,y,y+.041,.18,PAINT,iron)
   const n=Math.round(2*w/.166)
   for(let i=1;i<n;i++){
     const x=u-w+2*w*i/n
-    shell.panel(e,x-.013,x+.013,b,h,.156,PAINT,0x8d918b)
+    shell.panel(e,x-.013,x+.013,b,h,.167,PAINT,iron)
   }
 }
 
@@ -137,6 +141,11 @@ export function fitHomes(shell,item){
   const {base,first,top,count}=levels
   const step=(top-first)/max(1,count-1)
   const start=first+(podium-1)*step
+  const storey=doors.length?first-base:(start-base)/podium
+  if(count>1&&e.w>6){
+    const {rim}=item
+    shell.band(e,0,e.w,rim-.096,rim,.044,tower?.158:.254,tower?0xc0bbb1:0xa29a88,true)
+  }
   if(podium>1&&e.w>4.4)shell.panel(e,0,e.w,start-.18,start+.088,.059,PAINT,trim)
   if(!front)for(let j=0;j<doors.length;j++)lobby(shell,e,item,(doors[j]+.5)*pitch,j)
   if(!tower&&count>1&&e.w>7.4&&!blank&&(wall===BAY.barred||seed(e.x,e.z)>.42)){
@@ -151,24 +160,30 @@ export function fitHomes(shell,item){
     const stack=stacks[i]
     if(!front&&!blank&&!doors.includes(i)){
       const frame=tower||wall===BAY.utility?openings.utility:wall===BAY.barred?openings.barred:openings.lane
-      const y=first-(first-base)*(frame.y+frame.h+1)/256
-      const h=first-(first-base)*(frame.y-4)/256,w=pitch*(frame.w+8)/512
+      const y=base+storey*(1-(frame.y+frame.h+1)/256)
+      const h=base+storey*(1-(frame.y-4)/256),w=pitch*(frame.w+8)/512
       shell.band(e,u-w-.043,u+w+.043,y-.075,y,0,.154,0xada79e)
       if(!compact&&r<(tower?.13:.42))grate(shell,e,u,y,h,w)
       if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,r)
     }
-    if(!stack){
-      if(tower||item.upper!==BAY.barred&&item.upper!==BAY.lane&&item.upper!==BAY.utility)continue
-      for(let k=1;k<min(count,compact?4:8);k++){
+    if(!stack||stack.kind===BAY.utility){
+      const kind=stack?.kind??item.upper
+      if(kind!==BAY.barred&&kind!==BAY.lane&&kind!==BAY.utility&&kind!==BAY.apartment)continue
+      const chance=tower?kind===BAY.utility?.125:.054:wall===BAY.barred?.29:.37
+      const shift=(r>.5?1:-1)*min(pitch*(tower?.28:.22),pitch*.5-.61)
+      const limit=min(count,compact?4:tower?10:8)
+      for(let j=podium;j<limit;j++){
+        // Keep the compact floors and spread six more samples up a tower.
+        const k=tower&&j>=4?4+floor((j-4+r)*(count-4)/(limit-4)):j
         const q=seed(e.x+u,e.z+k*19)
         const y=first+(k-1)*step
-        if(q<.37&&step>2.57)air(shell,e,u+(r>.5?.19:-.19)*pitch,y+.102,q*2.6,compact)
-        else if(q>.89&&!compact)awning(shell,e,u,y+step*.847,pitch*.395,q*9%1)
+        if(q<chance&&step>(tower?2.94:2.57))air(shell,e,u+shift,y+.102,q/chance,compact||k>=5,stack?.d)
+        else if(!tower&&!compact&&q>.89)awning(shell,e,u,y+step*.88,pitch*(wall===BAY.barred?.32:.395),q*9%1)
       }
       continue
     }
     const {d,kind}=stack
-    if(kind===BAY.stairs||kind===BAY.utility)continue
+    if(kind===BAY.stairs)continue
     if(!compact)for(const x of [u-pitch*.5+.048,u+pitch*.5-.048]){
       shell.band(e,x-.045,x+.045,start,top,d-.004,d+.062,0xa9a598,true)
     }

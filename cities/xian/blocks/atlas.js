@@ -103,13 +103,28 @@ function tools(g,mask){
     ramp(-1,0,62,40,'#e5e4d9','#aaab9f')
     rect(0,1,58,1,'#fff')
     oval(20,20,16,16,'#778087')
-    oval(20,20,15,15,'#30383a')
+    oval(20,20,15,15,'#282d2e')
+    g.save()
+    g.translate(20,20)
+    for(let i=0;i<5;i++){
+      g.rotate(Math.PI*2/5)
+      oval(8,2,6.6,4.1,'#545853')
+    }
+    g.restore()
     for(let i=0;i<15;i++){
       const u=Math.sqrt(225-(i*2-14)**2)
       rect(20-u,6+i*2,u*2,.7,'#c4c7bc')
     }
     for(let j=6;j<=34;j+=7)rect(j,9,1,22,'#a0a398a8')
     oval(20,20,3.3,3.3,'#6b736f')
+    oval(20,20,2.3,2.3,'#a6a8a0')
+    rect(37,1,.44,38,'#777973')
+    rect(38,1,.45,38,'#f0f1e8')
+    for(const u of [2,56])for(const v of [3,36]){
+      oval(u,v,.43,.43,'#626160')
+      ramp(u-.41,v,.82,5,'#85461f77','#8d4d1e00')
+    }
+    for(let i=0;i<8;i++)rect(41,23+i*1.5,12,.52,'#55595288')
     rect(40,7,14,4,'#426175')
     rect(40,13,9,2,'#a34e37')
     rect(59,0,2,40,'#888d84')

@@ -16,6 +16,7 @@ const vertex=`
 `
 const wall=`
   ${obstructions}
+  uniform bool compact;
   uniform float xaHeightAGL;
   uniform vec3 xaVisitor;
   uniform highp sampler2DArray xaBays;
@@ -161,7 +162,7 @@ const shading=`
     if(code>=${BAY.retail}&&code<${varied})layer=float(code*4)+mod(id.x,4.);
     layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
     bool casement=code==${BAY.barred}||code==${BAY.lane};
-    if(casement&&id.y==0.)layer=float(code*8)+floor(roll*5.);
+    if(casement&&id.y==0.&&!compact)layer=float(code*8)+floor(roll*5.);
     if(code==${BAY.apartment}){
       layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }
@@ -235,6 +236,11 @@ const shading=`
       if(home){
         float through=clamp(.42+paint.b*2.4,.48,1.);
         room*=through*mix(1.,.64+.45*fract(uv.y),clear);
+        if(sgNight>.001&&code!=${BAY.stairs}){
+          float source=.2+.6*variation;
+          float pool=1.-smoothstep(.09,.43,abs(fract(uv.x)-source));
+          room*=mix(1.,.34+1.04*pool,clear);
+        }
       }
       if(code>=${BAY.retail}){
         litLevel*=.91;

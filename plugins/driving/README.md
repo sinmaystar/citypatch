@@ -19,5 +19,5 @@ The save slot stores the favourite, saved paint, best score per bay, and complet
 ## Verify the player journey
 
 - Run `npm run test:plugin -- driving` for the lifecycle, steering, independent saves, park geometry, and dispatch contracts.
-- Run `npm run verify -- run driving` to exercise both cities in a production build. Compare the saved model and distance against live status. Inspect the driver's hands and mirrors, booking and exit clearance, and the saved paint in the reopened garage.
+- Run `npm run verify -- run driving` to exercise Singapore, Hong Kong and Xi’an in a production build. Compare the saved model and distance against live status. Inspect the driver's hands and mirrors, booking and exit clearance, and the saved paint in the reopened garage.
 - For a parking change, drive to an empty marked bay. Stop square to it after moving more than one car length. Check the alignment guide and scored result. Leave and reload. Offer a car from an occupied bay when testing borrowing, then verify the parked mesh and its collision leave that bay on entry.

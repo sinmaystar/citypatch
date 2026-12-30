@@ -3,7 +3,7 @@ const {abs,cos,sin}=Math
 const anchors=new WeakMap()
 // Glass locations are read from the actual model, so cab-over and long-
 // bonnet cars use different viewpoints. All three lenses face rearward.
-export function mirrorCentres(body,cabin){
+export function mirrorLenses(body,cabin){
  if(anchors.has(body))return anchors.get(body)
  const sockets=[new T.Box3(),new T.Box3(),new T.Box3()]
  const temp=new T.Vector3()
@@ -14,8 +14,8 @@ export function mirrorCentres(body,cabin){
       if(j>=0&&j<3)sockets[j].expandByPoint(temp.fromBufferAttribute(position,i))
     }
  }
- const points=sockets.map(b=>b.isEmpty()?null:b.getCenter(new T.Vector3()))
- anchors.set(body,points);return points
+ const lenses=sockets.map(glass=>glass.isEmpty()?null:{glass,centre:glass.getCenter(new T.Vector3())})
+ anchors.set(body,lenses);return lenses
 }
 // One shared atlas, only while driving. The side lenses use their own
 // optical centres so kerbs and cars passing a wing can be seen at close
@@ -24,6 +24,7 @@ export function mirrorCentres(body,cabin){
 export function rearViews(){
  const camera=new T.PerspectiveCamera(22,3,.058,672)
  const aim=new T.Vector3(),up=new T.Vector3(),sample=new T.Vector3(),rotation=new T.Quaternion()
+ const view=new T.Matrix4(),field=new T.Frustum()
  const ready=[-1,-1,-1,-1]
  let target=null,owner=null
  const release=()=>{
@@ -48,13 +49,23 @@ export function rearViews(){
    }
    const priority=[]
    u.frame.getWorldQuaternion(rotation)
+   const left=car.spec.eye[0]<0
+   if(left){
+     // A wide mirror can extend into the view even when its centre is
+     // far off screen. Test the glass in the same frame as its bounds.
+     view.multiplyMatrices(viewer.projectionMatrix,viewer.matrixWorldInverse).multiply(u.frame.matrixWorld)
+     field.setFromProjectionMatrix(view)
+   }
    for(let i=0;i<3;i++){
-     const o=u.mirrors[i]
-     if(!o)continue
-     u.frame.localToWorld(sample.copy(o))
-     sample.project(viewer)
-     const visible=sample.z<1&&sample.z> -1&&abs(sample.x)<(i?1.15:1.286)&&abs(sample.y)<1.24
-     if(!visible)continue
+     const lens=u.mirrors[i]
+     if(!lens)continue
+     if(left){
+       if(!field.intersectsBox(lens.glass))continue
+     }else{
+       u.frame.localToWorld(sample.copy(lens.centre))
+       sample.project(viewer)
+       if(!(sample.z<1&&sample.z> -1&&abs(sample.x)<(i?1.15:1.286)&&abs(sample.y)<1.24))continue
+     }
      const age=time-ready[i]
      if(ready[i]<0||age<-.01||age>=(frame.quality?(i?.049:.032):.082))priority.push({i,age})
    }
@@ -77,7 +88,7 @@ export function rearViews(){
       // reversing marks from the ground plane into the console display.
       camera.fov=low?2*Math.atan(2/3)*180/Math.PI:i?32:19.8
       if(low)camera.position.set(0,state.reverseLens.value.y,car.spec.length*.5+.067)
-      else{camera.position.copy(u.mirrors[i]);camera.position.z+=i?.051:.041}
+      else{camera.position.copy(u.mirrors[i].centre);camera.position.z+=i?.051:.041}
       u.frame.localToWorld(camera.position)
       camera.up.copy(up.set(0,1,0).applyQuaternion(rotation))
       const angle=side*.213

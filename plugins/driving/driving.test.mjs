@@ -227,6 +227,24 @@ test('the left seat and hands track the wheel while steering stays in road coord
   assert(destinations[0].equals(destinations[1]))
 })
 
+test('a partly visible left-hand cabin mirror still shows the rear feed',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const {api,camera}=environment('Rear view',{kit:left})
+  t.after(()=>api.dispose())
+  api.near().fn()
+  api.view()
+  camera.aspect=3/2
+  api.eye(camera,1/60)
+  camera.updateMatrixWorld()
+  const lenses=[]
+  api.composite({world:eye=>lenses.push(eye.position.x)})
+  assert(lenses.some(x=>Math.abs(x)<.2),'interior mirror')
+  assert(lenses.some(x=>x<-.8),'driver-side mirror')
+  assert(!lenses.some(x=>x>.8),'off-screen passenger mirror')
+})
+
 test('the same plugin handles keyboard, pedals and stick driving with independent saved trips',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})

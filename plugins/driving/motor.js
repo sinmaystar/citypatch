@@ -2,7 +2,7 @@ import * as T from 'three'
 import {wiperRig} from '../../src/models/vehicles/fleet/wiper-geometry.js'
 import {finish} from '../../src/models/vehicles/fleet/finish.js'
 import {garage,driverRig} from '../../src/models/vehicles/fleet/cars.js'
-import {mirrorCentres} from './mirrors.js'
+import {mirrorLenses} from './mirrors.js'
 import {instruments} from './instruments.js'
 import {response} from './powertrain.js'
 import {steerAngle,wheelDisplacement,wheelStations} from './contact.js'
@@ -92,7 +92,7 @@ export function makeMotor(spec,colour,{lighting,signs,cityName,registration,geom
  meta.refresh=()=>dial.update({force:true})
  meta.dispose=()=>{solid.dispose();glass.dispose();doorDepth.dispose();dial.texture.dispose()}
  meta.steering=()=>state.drive.value.y
- meta.state=state;meta.mirrors=mirrorCentres(outer,cabin(id))
+ meta.state=state;meta.mirrors=mirrorLenses(outer,cabin(id))
  let velocity=0,distance=0,phase=0,rest=0,moisture=0
  const lock=response(spec).lock
  const transform=new T.Matrix4(),wheels=wheelStations(spec)

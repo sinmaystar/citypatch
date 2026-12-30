@@ -116,6 +116,35 @@ const surface=/* glsl */`
     dye*=.73+.35*stain;
     spill+=dye*.77*(1.-sgNight);
   }
+  if(k==18.||k==20.||k==21.){
+    vec2 cell=floor(panel),uv=fract(panel);
+    float tone=scatter(cell);
+    float type=scatter(cell.yx+27.4);
+    vec3 ink=mix(vec3(.46,.038,.018),vec3(.016,.106,.132),type);
+    vec3 wrap=mix(dye,ink,smoothstep(.2,.9,tone));
+    float cap=.535+.41*scatter(cell+3.);
+    if(k==20.)cap=.64+.275*tone;
+    if(k==21.)cap=.634+.261*type;
+    vec3 bottle=mix(vec3(.081,.144,.074),vec3(.417,.226,.116),type);
+    if(k==21.)wrap=mix(bottle,vec3(.687,.543,.253),step(cap-.094,uv.y));
+    wrap*=.9+.31*cos((uv.x-.5)*5.191);
+    float label=rect(uv-vec2(.5,.46),vec2(.418,.14));
+    float band=rect(uv-vec2(.5,.55),vec2(.372,.038));
+    wrap=mix(wrap,vec3(.76,.677,.532),label*.89);
+    wrap=mix(wrap,ink,band*.87);
+    float span=k==21.?mix(.198,.423,smoothstep(.07,.196,cap-uv.y)):.456;
+    float edge=rect(uv-vec2(.5,cap*.5),vec2(span,cap*.5));
+    dye=mix(vec3(.049,.023,.015),wrap,edge);
+    dye*=.89+.11*cos((uv.y-.39)*7.12);
+  }
+  if(k==22.){
+    dye*=.32+.524*smoothstep(-.19,.538,panel.y-panel.x*.741)+.16*grain.x;
+  }
+  if(k==19.){
+    vec2 q=m/.448;
+    vec2 joint=bars(q,vec2(.0064));
+    dye*=.89+.62*grain.r+.084*scatter(floor(q))-.36*max(joint.x,joint.y);
+  }
   if(paving){
     vec2 q=m/(k==14.?vec2(3.1,2.75):k==15.?vec2(.31,.614):vec2(.484,.484));
     if(k==15.)q.y+=.5*mod(floor(q.x),2.);
@@ -127,7 +156,7 @@ const surface=/* glsl */`
   }
   float wet=sgWet*(paving?1.:.17);
   diffuseColor.rgb=dye*base.a*(1.-wet*.276);
-  totalEmissiveRadiance=spill+dye*lamp*mix(.11,1.,sgNight);
+  totalEmissiveRadiance=spill+dye*lamp*mix(.11,1.,sgNight)*base.a;
 `
 
 const sheen=/* glsl */`

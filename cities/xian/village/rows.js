@@ -1,3 +1,4 @@
+import {tenancy} from './tenancies.js'
 import {eaves,lane} from './plan.js'
 
 const south=0,west=1,north=2,east=3
@@ -12,7 +13,7 @@ function terrace(area,face,start,front,depth,parcels,street=false){
     const s=area.site('house',axis?back:mid,axis?mid:back,w,d,face*Math.PI/2,
       {n,h:eaves(n),trade,street,seed:Math.floor(Math.abs(end*71+front*337))})
     area.plot(s,w,d)
-    area.block(s,0,0,w,d,s.h+.36)
+    if(!tenancy(area,s))area.block(s,0,0,w,d,s.h+.36)
     start=end
   }
 }

@@ -57,6 +57,19 @@ for(const [u,v] of [[19.11,-37.3],[77.31,-37.3],[13.86,-24.34],[17.14,-49.65],[-
   const [x,z]=local(u,v)
   assert.ok(data.push({x,z},data.surface(x,z),.32,1.8,.19),'solid '+[u,v])
 }
+route('tailor and courtyard',[[46.33,-39.61],[46.33,-51.32],[46.33,-58.61]])
+route('shoe stall and courtyard',[[57.63,-39.61],[57.63,-51.45],[57.63,-58.61]])
+route('breakfast',[[16.54,-40.23],[16.54,-47.46]])
+route('dumplings',[[17.55,-34.83],[17.55,-25.65]])
+route('fruit',[[51.41,-40.35],[51.41,-45.66]])
+route('laundry',[[31.69,-58.61],[31.69,-63.78]])
+for(const [u,v] of [[46.33,-45],[57.63,-46.31],[17.55,-30.19],[31.69,-63.1]]){
+  const [x,z]=local(u,v)
+  const y=data.surface(x,z,data.land(x,z)+.31)
+  assert.ok(scene.enclosed({x,z,y}))
+  assert.ok(Math.abs(data.soffit(x,z,y)-y-3.27)<.02)
+}
+
 // The drinks cart faces the gate. Both sides stay open to pedestrians.
 route('drinks cart',[[8,-37.4],[14.41,-37.51],[15.4,-35.13],[20.37,-35.22],[20.4,-38.93],[16,-39.74]])
 route('food stall',[[30.71,-39.7],[31.55,-38.75],[33.72,-39.59]])

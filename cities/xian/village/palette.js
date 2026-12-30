@@ -19,6 +19,10 @@ export const p={
   rind:paint(0xdf8531,.21,1),apple:paint(0xbb251e,.21,1),lime:paint(0x96a44c,.19,1),
   flour:paint(0xefd099,.33,1),crust:paint(0xc9823f,.26,1),
   bulb:paint(0xffd38d,3.27,0,.19),strip:paint(0xffefe0,2.24,0,.24),
+  teal:paint(0x396765,.23,1),screen:paint(0x7ab8bd,1.08,5,.71),
+  floor:paint(0xaba18e,.274,19,.284),goods:paint(0xc39461,.41,18,.11),
+  medicine:paint(0xa3bbbc,.462,18,.23),books:paint(0xb39f7c,.268,20,.14),
+  bottles:paint(0x8f7550,.279,21,.38),mirror:paint(0x818b8a,.277,22,.9),
   cover:paint(0x645b52,.114,17,.27),
   walnut:paint(0x633d2c,.16,8),bamboo:paint(0xc29561,.26,8)
 }

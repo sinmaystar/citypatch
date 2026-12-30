@@ -24,7 +24,8 @@ class Village extends District{
   }
   attendant(site,u,v,start,end,style){
     const [x,z]=this.point(site,u,v)
-    this.staff.push({x,z,y:this.grade(x,z),yaw:site.angle+Math.PI,role:'vendor',
+    const y=site.kind==='cart'?this.grade(x,z):site.y
+    this.staff.push({x,z,y,yaw:site.angle+Math.PI,role:'vendor',
       style,seed:spotSeed(x,z),start,end})
   }
   grade=(x,z)=>this.data.grade(x,z)+.136

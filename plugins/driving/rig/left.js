@@ -26,9 +26,26 @@ function wiperVertices(mesh,spec){
   return near
 }
 
-function flip(mesh,body){
+// The fixed paddle marks in art/sg-cars/cockpit.py span 11 mm and
+// sit 119 mm either side of the column. Swap them before reflection
+// to keep the minus on the left and the plus on the right.
+function swapPaddleMarks(mesh,{wheel:[x,y,z],wheelTilt}){
+  const {position}=mesh.attributes
+  const c=Math.cos(wheelTilt),s=Math.sin(wheelTilt),offset=.119
+  const up=y+.065*c-.045*s,back=z-.065*s-.045*c
+  for(let i=0;i<position.count;i++){
+    const u=position.getX(i),side=Math.sign(u-x)
+    const dx=u-x-side*offset
+    if(dx*dx+(position.getY(i)-up)**2+(position.getZ(i)-back)**2<.006**2){
+      position.setX(i,u-2*side*offset)
+    }
+  }
+}
+
+function flip(mesh,spec,body){
+  if(!body)swapPaddleMarks(mesh,spec)
   const {position,normal,pivot,door,treatment}=mesh.attributes
-  const faces=mesh.index.array,near=body&&wiperVertices(mesh,body)
+  const faces=mesh.index.array,near=body&&wiperVertices(mesh,spec)
   const moved=body&&new Uint8Array(position.count)
   for(let i=0;i<faces.length;i+=3){
     const a=faces[i],b=faces[i+1],c=faces[i+2]
@@ -58,18 +75,18 @@ function flip(mesh,body){
 // catalogue and the exterior badges, wing mirrors, lamps and plates intact.
 export function leftHandDrive(fleet,source){
   const converted=new WeakSet()
-  function orient(mesh,body){
+  function orient(mesh,id,body=false){
     if(!converted.has(mesh)){
-      flip(mesh,body)
+      flip(mesh,carSpec(id),body)
       converted.add(mesh)
     }
     return mesh
   }
   const geometry={
-    cabin:id=>orient(source.cabin(id)),
+    cabin:id=>orient(source.cabin(id),id),
     roadCar(id,lod=2){
       const mesh=source.roadCar(id,lod)
-      return lod===2?orient(mesh,carSpec(id)):mesh
+      return lod===2?orient(mesh,id,true):mesh
     }
   }
   return {fleet:fleet.map(leftSeat),geometry}

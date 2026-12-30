@@ -194,6 +194,23 @@ test('a left-hand fleet moves the wheel, mirrors and wipers without reversing te
   assert.equal(left.geometry.roadCar(car.id),body)
 })
 
+test('the upshift paddle stays on the right of the wheel in a left-hand cabin',async()=>{
+  const config={driverSide:'left',fleet:['bmw3']}
+  const cars=assets({map:{vehicles:[]},config,asset:(_name,data)=>data})
+  const {fleet:[car],geometry}=await prepare({vehicles:[],config,assets:cars})
+  const {position}=geometry.cabin(car).attributes
+  const strokes=side=>{
+    const mark=V(side*.119,.065,-.045).applyAxisAngle(V(1,0,0),-car.wheelTilt).add(V(...car.wheel))
+    const point=V()
+    let vertices=0
+    for(let i=0;i<position.count;i++)if(point.fromBufferAttribute(position,i).distanceTo(mark)<.006)vertices++
+    return vertices
+  }
+  const minus=strokes(-1)
+  assert(minus>0)
+  assert.equal(strokes(1),2*minus)
+})
+
 test('the left seat and hands track the wheel while steering stays in road coordinates',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})

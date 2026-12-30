@@ -5,7 +5,7 @@ import {traffic,overlap} from '../../plugins/road-transit/flow.js'
 import settings from '../../cities/xian/plugins/road-transit.json' with {type:'json'}
 
 export function xiaozhai(data){
-  const map=layer({data,weather:{hour:15}})
+  const weather={hour:1.5},map=layer({data,weather})
   const lines=settings.config.lines.map(line=>busRoute(map,line,settings.sites))
   const south=lines.find(l=>l.id==='south').path
   // The coach has to be in the inside lane before starting the left
@@ -22,13 +22,19 @@ export function xiaozhai(data){
       const f=data.inside(x,z)
       if(f)return {base:data.base(f),h:f.h}
     }}}
+  const nearby=sim=>sim.vehicles.filter(v=>Math.hypot(v.p.x+87,v.p.z-4060)<110).length
+  const night=traffic(ctx,map,lines,242)
+  night.step(0)
+  weather.hour=15
   const sim=traffic(ctx,map,lines,242)
+  sim.step(0)
+  assert.ok(nearby(sim)>2*nearby(night),'market approaches should thin out overnight')
   const periods=[new Set(),new Set()]
   const coaches=new Set(),taxi=new Set()
   let standing=0
   for(let i=0;i<72*20;i++){
     ctx.time=i/20
-    sim.step(i?.05:0)
+    if(i)sim.step(.05)
     // Use the measured stop lines, independent of the controller.
     const crossing=sim.vehicles.filter(({p})=>p.x> -110.6&&p.x< -64.15&&p.z>4045.625&&p.z<4074.625)
     for(let j=0;j<crossing.length;j++){

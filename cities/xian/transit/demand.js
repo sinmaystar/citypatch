@@ -14,12 +14,17 @@ export function demand(hour){
   const local={spacing:1+1.6*night,priority:1}
   const approach={spacing:avenue,priority}
   const ring={spacing:roundabout,priority}
+  const shopping={
+    spacing:blend(.365,.31,rush)+1.45*night,priority:blend(.865,.81,rush),
+    incoming:blend(.79,.72,rush),gap:4+5*night,recycle:420
+  }
   return {
     volume:1-.61*night,
     incoming:blend(.99,.96,rush),
     road(f){
       if(f.ring)return ring
-      if(!avenues.includes(f.name))return local
+      if(f.oneWay&&f.type===17&&avenues.xiaozhai.includes(f.name))return shopping
+      if(!avenues.walled.includes(f.name))return local
       return Math.abs(f.points[0])<2600&&Math.abs(f.points[1])<2600?approach:local
     }
   }

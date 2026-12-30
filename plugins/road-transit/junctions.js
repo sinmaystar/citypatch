@@ -1,6 +1,6 @@
 import {distance2,sample} from './lanes.js'
 
-const {abs,max,min,sin,cos}=Math
+const {abs,max,sin,cos}=Math
 
 export function stopAt(map,signal,time,d,speed){
   const {x,z,yaw}=signal
@@ -76,7 +76,7 @@ export function junctionTraffic(map){
       if(a.entered)moving.push(v)
       else if(gap<36&&!stopAt(map,a.light,time,gap,v.speed)){
         // A left turn waiting at red gets the first gap on green.
-        a.priority=min(v.wait,20)-gap+(a.left&&gap<1&&v.wait>6?18:0)
+        a.priority=v.wait-gap+(a.left&&gap<1&&v.wait>6?18:0)
         waiting.push(v)
       }
     }
@@ -84,7 +84,10 @@ export function junctionTraffic(map){
     for(const v of waiting){
       const a=v.crossing
       a.yield=moving.some(b=>conflict(v,b))
-      if(!a.yield&&a.line-v.s<max(4,v.speed*1.2))moving.push(v)
+      // After half a cycle at the stop line, claim the next gap even
+      // while the last opposing vehicle is clearing the crossing.
+      const queued=v.wait>18&&a.line-v.s<1
+      if(queued||!a.yield&&a.line-v.s<max(4,v.speed*1.2))moving.push(v)
     }
   }
 }

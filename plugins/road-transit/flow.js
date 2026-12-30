@@ -165,7 +165,7 @@ export function traffic(ctx,map,lines,capacity){
     return wall&&wall.base<y+v.height&&wall.base+wall.h>y+.13
   }
 
-  function clear(v,others){
+  function clear(v,others,margin=9){
     if(obstructed(v))return false
     for(const b of others){
       if(abs(v.p.y-b.p.y)>2.3)continue
@@ -173,7 +173,7 @@ export function traffic(ctx,map,lines,capacity){
       if(abs(x)>20||abs(z)>20)continue
       if(overlap(v,b,.42))return false
       if(abs(x*v.rx+z*v.rz)<(v.width+b.width)*.5+.38&&
-        abs(x*v.fx+z*v.fz)<(v.length+b.length)*.5+9)return false
+        abs(x*v.fx+z*v.fz)<(v.length+b.length)*.5+margin)return false
     }
     return true
   }
@@ -213,7 +213,7 @@ export function traffic(ctx,map,lines,capacity){
     return list
   }
 
-  function replenish(p,reset,others,altitude){
+  function replenish(p,reset,others,altitude,demand){
     for(const line of lines){
       const q=nearest(line.path,p)
       if(q.d>270)continue
@@ -225,7 +225,6 @@ export function traffic(ctx,map,lines,capacity){
         if(v){dock(v,stop);v.depart=12;v.doors=1}
       }else if(!traffic.some(v=>v.line===line&&abs(v.s-s)<412))coach(line,s,others)
     }
-    const demand=map.demand?.()
     const target=Math.ceil(capacity*(demand?.volume??1))
     if(traffic.length>=target)return
     const seeds=graph.seeds(p,radius-48,rng,altitude,demand)
@@ -236,7 +235,7 @@ export function traffic(ctx,map,lines,capacity){
       if(!graph.start(v,seed,rng)||v.end!=null)continue
       locate(map,v,seed.d>140)
       if(map.junction?.(v.p.x,v.p.z)&&(v.f.type===18||map.signalPhase(v.p.x,v.p.z,v.yaw,ctx.time)!=='green'))continue
-      if(!clear(v,traffic)||!clear(v,others))continue
+      if(!clear(v,traffic,seed.rate?.gap)||!clear(v,others))continue
       v.speed=min(desired(map,v,ctx.time),limit(v)*(.45+rng()*.41))
       if(!reset)v.born=ctx.time
       traffic.push(v)
@@ -338,15 +337,22 @@ export function traffic(ctx,map,lines,capacity){
         traffic.length=0
         return
       }
+      const demand=map.demand?.()
       for(let i=traffic.length-1;i>=0;i--){
         const v=traffic[i],d=distance2(v.p,p)
         if(v===rider)continue
         if(d>radius**2)traffic.splice(i,1)
         // A normal red lasts 19 s. Allow another phase for a long
         // queue before retiring stranded cars out of walking range.
-        else if(v.wait>42&&d>180**2&&v.retiring==null)v.retiring=ctx.time
+        else if(v.retiring==null&&d>180**2){
+          // Keep arrivals coming on the busiest approaches without
+          // raising the vehicle cap. Only fade distant outbound traffic.
+          const range=!v.line&&altitude<120&&demand?.road(v.f)?.recycle
+          const outbound=(v.p.x-p.x)*v.fx+(v.p.z-p.z)*v.fz
+          if(v.wait>42||range&&d>range*range&&outbound>range*.5)v.retiring=ctx.time
+        }
       }
-      replenish(p,reset||!traffic.length,others,altitude)
+      replenish(p,reset||!traffic.length,others,altitude,demand)
     }
     refresh-=dt
     if(!traffic.length)return

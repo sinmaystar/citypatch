@@ -127,8 +127,8 @@ export function roadGraph(map){
               const d=hypot(x-p.x,z-p.z)
               if(d>=radius)continue
               const inbound=demand&&(p.x-x)*leg.fx+(p.z-z)*leg.fz>0
-              const score=(d+weight*across)*(rate?.priority??1)*(.42+.94*rng())*(inbound?demand.incoming:1)
-              candidates.push({leg,s,rank,d,score})
+              const score=(d+weight*across)*(rate?.priority??1)*(.42+.94*rng())*(inbound?rate?.incoming??demand.incoming:1)
+              candidates.push({leg,s,rank,d,score,rate})
             }
           }
         }

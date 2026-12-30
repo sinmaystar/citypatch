@@ -8,7 +8,10 @@ const south=0,west=1,north=2,east=3
 // an east or west frontage. Each boundary breaks the roof and shop line.
 function terrace(area,face,start,front,depth,parcels,street=false){
   const axis=face%2,dir=face===north||face===west?-1:1
-  for(const [end,n,use,customDepth] of parcels){
+  const leftToRight=face===south||face===west
+  const depthAt=i=>parcels[i]?parcels[i][3]??depth:0
+  let previous
+  for(const [i,[end,n,use,customDepth]] of parcels.entries()){
     const mid=(start+end)/2,d=customDepth??depth,w=end-start
     const back=front-dir*d/2
     const s=area.site('house',axis?back:mid,axis?mid:back,w,d,face*Math.PI/2,
@@ -16,6 +19,13 @@ function terrace(area,face,start,front,depth,parcels,street=false){
     area.plot(s,w,d)
     if(use==='lodging')lodging(area,s)
     else if(!tenancy(area,s))area.block(s,0,0,w,d,s.h+.36)
+    const before=depthAt(i-1),after=depthAt(i+1)
+    s.neighbours=[0,leftToRight?before:after,0,leftToRight?after:before]
+    if(previous){
+      if(leftToRight)s.feed=previous.y-s.y
+      else previous.feed=s.y-previous.y
+    }
+    previous=s
     start=end
   }
 }

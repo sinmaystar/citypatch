@@ -51,7 +51,7 @@ function hob(g,{u,v,w,d,h,y}){
   g.rod([u,base+.209,v+.486],[u,base+.264,v+.486],.214,p.red,9,.147)
   g.box(u-.144,y+1.834,v-.314,.582,.122,.745,p.lead)
   g.box(u-.178,y+1.948,v-.314,.214,.946,.298,p.frame)
-  g.box(u-.183,y+1.663,v+.481,.39,.534,.731,p.jade)
+  g.box(u-.244,y+1.663,v+.481,.39,.534,.731,p.jade)
 }
 
 function furnish(g,item){

@@ -35,14 +35,14 @@ export function feeder(g,s){
     g.box(x,h-.143,z+.312,.066,.379,.102,p.rust)
     g.box(x,h-.186,z+.051,.142,.284,.127,p.steel)
     if(street)g.rod([x,h-.475,z],[x,h-.088,z+.318],.023,p.lead,4,.023,false)
-    cable(g,[x,h,z+.28],[dir*a,h,z+.28],0,.031,1)
+    if(dir<0&&s.feed!=null)cable(g,[x,h,z+.336],[x-.236,h+s.feed,z+.336],.028,.036,2)
     if(!street)continue
     g.rod([x,h-.095,z+.347],[x,h+.085,z+.347],.047,p.tile,6)
     for(const y of [h-.046,h+.027]){
       g.rod([x,y,z+.347],[x,y+.013,z+.347],.064,p.plaster,6)
     }
   }
-  const sag=.166+s.w*.037
+  const sag=.098+s.w*(.029+.0051*(seed%7))
   const input=[end(-1),h,z+.351]
   cable(g,input,[end(1),h,z+.351],sag,.036)
   cable(g,[end(-1),h+.121,z+.285],[end(1),h+.148,z+.285],sag*(seed%3?.91:1.53),.019)
@@ -50,7 +50,10 @@ export function feeder(g,s){
     cable(g,[end(-1),h-.051,z+.26],[end(1),h-.039,z+.26],sag*1.347,.024)
     cable(g,[end(-1),h+.024,z+.243],[end(1),h+.048,z+.243],sag*.82,.012)
     cable(g,[end(-1),h,z+.303],[end(1),h,z+.316],sag*1.621,.014)
-    if(seed%3)coil(g,end(1)-.255,h-.029,z+.296)
+    if(seed%3){
+      g.box(end(1)-.118,h-.052,z+.304,.286,.042,.057,p.lead)
+      coil(g,end(1)-.255,h-.029,z+.296)
+    }
   }
   if(seed%4===1)return
   const x=end(-1)+.321
@@ -58,7 +61,7 @@ export function feeder(g,s){
   g.box(x,h-1.162,z+.07,.273,.406,.159,p.lead)
   g.wall(x-.113,h-1.074,x+.111,h-.798,z+.155,p.stone)
   g.box(x,h-.905,z+.161,.126,.072,.016,p.glass)
-  g.rod([x,h-1.16,z+.04],[end(-1),3.38,z+.04],.026,p.steel,5,.026,false)
+  g.rod([x,h-1.16,z+.04],[end(-1),3.38,z-.016],.026,p.steel,5,.026,false)
 }
 
 export function span(batch,s){

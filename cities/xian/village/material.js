@@ -54,42 +54,57 @@ const surface=/* glsl */`
     if(k==1.)dye*=mix(.64,1.,smoothstep(-.14,.82,local.y+leak+.52*grain.x));
     if(k==8.)dye*=1.+.13*sin(m.y*81.+sin(m.x*1.19)*2.+.75*leak);
   }
-  if(k==2.||k==3.||k==7.){
-    vec2 q=m/(k==2.?vec2(.245,.066):vec2(.204,.084));
-    if(k==2.)q.x+=.5*mod(floor(q.y),2.);
-    vec2 joint=bars(q,k==2.?vec2(.019,.064):vec2(.012,.035));
+  if(k==2.||k==3.||k==7.||k==26.){
+    bool brick=k==2.||k==26.;
+    vec2 q=m/(brick?vec2(.245,.066):vec2(.204,.084));
+    if(brick)q.x+=.5*mod(floor(q.y),2.);
+    vec2 joint=bars(q,brick?vec2(.019,.064):vec2(.012,.035));
     float mortar=max(joint.x,joint.y);
     float chip=(scatter(floor(q))-.5)*(1.-smoothstep(.31,.84,fwidth(q.y)));
-    dye*=clamp(1.+.78*stain+chip*(k==2.?.61:.143),.48,1.51);
-    dye=mix(dye,k==2.?vec3(.25,.218,.2):dye*.41,mortar);
+    dye*=clamp(1.+.78*stain+chip*(brick?.61:.143),.48,1.51);
+    dye=mix(dye,brick?vec3(.25,.218,.2):dye*.41,mortar);
     dye*=mix(.58,1.,smoothstep(.19,1.69,local.y+stain));
     relief=grain.b*.004-.0053*mortar;
   }
-  if(k==7.){
+  if(k==7.||k==26.){
     // Continuous rows use one wall polygon. Bay and storey coordinates
     // carry the same rhythm from the close models out to the street edge.
     vec2 section=floor(panel);
     vec2 q=fract(panel)-.5;
     float seed=scatter(section);
     float door=1.-step(1.,panel.y);
-    float screen=step(.45,seed);
-    vec2 aperture=mix(vec2(.29,.291),vec2(.427,.39),door);
-    vec2 p=q+vec2(.0,.074*door);
-    float shadow=rect(p,aperture+vec2(.06,.072));
-    float frame=rect(p,aperture+vec2(.029,.032));
+    float shade=scatter(section.yx+5.349);
+    float household=scatter(vec2(section.x,34.73));
+    vec2 aperture=mix(vec2(.276,.268)+vec2(.036,.038)*household,vec2(.419,.317),door);
+    vec2 p=q+vec2(0.,.145*door);
+    vec2 paneUV=p/aperture;
+    float shadow=rect(p-vec2(.011,-.034),aperture+vec2(.054,.078));
+    float frame=rect(p,aperture+vec2(.021,.026));
     float pane=rect(p,aperture);
-    vec2 line=bars(p*vec2(4.85,4.2)+vec2(0.,.44),vec2(.034,.027));
-    float sash=max(line.x,line.y);
-    float tint=.71+.51*seed;
-    vec3 glass=vec3(.03,.052,.061)*tint*(1.-.69*sash);
-    float drape=smoothstep(.05,.48,p.y+.34*screen)*.19;
-    glass+=vec3(.673,.53,.391)*drape*step(.75,seed);
-    dye*=1.-.41*shadow;
-    dye=mix(dye,vec3(.134,.127,.117),frame);
+    vec2 bar=bars((paneUV+vec2(1.,.289))*vec2(1.+.5*step(.62,household),.74),vec2(.021,.014));
+    float sash=max(bar.x,bar.y);
+    vec2 picket=bars((paneUV+1.)*vec2(6.,1.25),vec2(.038,.019));
+    float guard=step(.67,shade)*max(picket.x,picket.y);
+    float cloth=smoothstep(.083,.141,abs(paneUV.x)-.952*seed+.049*paneUV.y);
+    cloth*=step(.23,shade)*step(paneUV.y,.708)*(1.-door);
+    vec3 drape=mix(vec3(.26,.16,.109),vec3(.109,.188,.242),step(.573,household));
+    drape=mix(drape,vec3(.42,.369,.306),step(.643,shade));
+    drape*=.73+.22*sin(41.*paneUV.x+2.9*grain.r);
+    float tint=.64+.71*seed+.27*paneUV.y;
+    vec3 glass=mix(vec3(.033,.053,.061)*tint,drape,cloth);
+    vec3 trim=mix(vec3(.069,.062,.054),vec3(.294,.284,.259),step(.51,household));
+    glass=mix(glass,trim,max(sash,guard)*.85);
+    glass*=.53+.47*smoothstep(0.,.23,1.-max(abs(paneUV.x+.067),paneUV.y+.027));
+    float shutter=door*step(.673,seed);
+    float rib=bars(m*vec2(1.,7.85),vec2(.008,.14)).y;
+    glass=mix(glass,vec3(.164,.168,.157)*(.78+.45*shade+.22*rib+.411*stain),shutter);
+    dye*=1.-.396*shadow;
+    dye=mix(dye,trim,frame);
     dye=mix(dye,glass,pane);
-    shine=mix(shine,.41,pane);
-    spill+=sgNight*vec3(.164,.108,.068)*pane*(1.-sash)*step(.72,seed);
-    relief-=pane*.045;
+    shine=mix(shine,.414-.147*cloth-.159*shutter,pane);
+    float lit=step(.631,scatter(section+17.204+floor(sgHour*.38)));
+    spill+=sgNight*vec3(.214,.138,.071)*pane*(1.-sash)*(1.-.74*cloth)*(1.-shutter)*lit;
+    relief=mix(relief,-.041,pane);
   }
   if(k==4.){
     vec2 line=bars(panel,vec2(.022,.026));

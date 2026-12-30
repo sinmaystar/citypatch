@@ -113,12 +113,16 @@ export function cart(batch,s){
   const full=s.trade==='drinks'||s.trade==='skewers'||s.trade==='cold'
   if(g.level<1){
     g.box(0,1.938,0,s.w,.223,1.014,tone)
+    for(const x of [-a+.121,a-.121]){
+      g.box(x,-.038,0,.159,.341,.699,p.cast)
+      g.box(x,.91,0,.058,1.114,.057,p.lead)
+    }
     return
   }
   for(const x of [-a+.082,a-.082]){
     for(const z of [-.339,.339]){
       const v=z+Math.sign(z)*.046
-      g.rod([x,.117,z-.04],[x,.117,z+.04],.126,p.black,10)
+      g.rod([x,.117,z-.04],[x,.117,z+.04],.134,p.black,10)
       g.rod([x,.117,z],[x,.117,v],.085,p.lead,8)
       g.rod([x,.117,v],[x,.117,1.033*v],.036,p.frame,6)
       g.box(x,.122,z,.081,.216,.112,p.cast)
@@ -128,6 +132,7 @@ export function cart(batch,s){
     g.box(x,.863,.02,.067,.059,.94,p.frame)
     g.box(x,1.936,.01,.061,.061,1.003,p.steel)
   }
+  g.box(0,.171,0,s.w-.257,.11,.574,p.steel)
   g.box(0,1.973,0,s.w+.059,.082,1.142,full?p.paper:tone)
   if(full){
     g.box(0,1.799,.54,s.w+.039,.334,.115,tone)

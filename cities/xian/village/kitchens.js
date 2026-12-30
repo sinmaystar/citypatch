@@ -34,13 +34,16 @@ export function kitchen(g,{u,v,w,d,h},r){
     g.rod([x,y+.216,v],[x,y+.293,v],.064,j%2?p.yellow:p.red,6,.031)
   }
   g.box(u-w*.092,1.741,z+.112,w*.282,.039,.221,p.walnut)
+  for(const x of [u-w*.21,u+w*.019]){
+    g.box(x,1.622,z+.046,.048,.137,.24,p.lead)
+  }
   for(let j=0;j<5;j++){
     const x=u-w*.206+j*.302
     g.rod([x,1.78,z+.116],[x,1.907,z+.116],.084,p.teal,7,.112)
     g.rod([x,1.907,z+.116],[x,1.933,z+.116],.114,p.chrome,7)
   }
   const center=u-w*.208
-  g.box(center,2.254,z+.06,2.844,.574,.144,p.rust)
+  g.box(center,2.254,z+.024,2.844,.574,.216,p.rust)
   words(g,menus[r.trade]??'meals',center,2.276,z+.145,2.745,.523)
 }
 

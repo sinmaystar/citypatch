@@ -17,7 +17,7 @@ function blade(g,s,[key,w,h,y,t],z){
     g.rod([x,a+.02,z+.733],[x,a+.308,z+.112],.023,p.steel,5,.023,false)
   }
   if(s.trade==='breakfast'){
-    g.box(x,y-.906,v,.184,.815,w+.54,board('internet'))
+    g.box(x,y-.906,v,.184,.854,w+.54,board('internet'))
     for(const i of [1,-1])bladeWords(g,'internet',x+.099*i,y-.89,v,w+.48,.79,i,false)
   }
 }

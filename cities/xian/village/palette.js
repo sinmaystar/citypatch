@@ -1,6 +1,7 @@
 import {paint} from '../heritage/finishes.js'
 
 export const p={
+  oldWall:paint(0x97624c,.197,26,.113),
   plaster:paint(0xb5afa2,.21,1),stone:paint(0x8d8881,.19,1),cement:paint(0x77756c,.16,1),
   jade:paint(0x567567,.22,1),plum:paint(0x74443e,.22,1),white:paint(0xe4e0d3,.31,1,.18),
   brick:paint(0x925f4a,.17,2),tile:paint(0xd6d2c8,.28,3,.25),tea:paint(0xb19272,.21,3,.18),

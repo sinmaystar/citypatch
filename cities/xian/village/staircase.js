@@ -48,7 +48,7 @@ function entrance(g){
   g.box(-2.621,2.284,.021,1.301,.117,.218,p.jade)
   g.box(-2.621,2.409,.311,.659,.057,.093,p.strip)
   g.box(-1.146,1.484,.029,1.471,.528,.109,p.white)
-  words(g,'vacant',-1.146,1.523,.099,1.391,.449)
+  words(g,'vacant',-1.146,1.523,.093,1.391,.449)
   words(g,'stairs',-2.621,2.809,.011,1.251,.273)
   g.box(-3.156,0,-.269,.218,2.214,.133,p.jade)
   g.box(-3.154,0,-.759,.071,2.247,1.061,p.jade)
@@ -67,7 +67,11 @@ export function staircase(batch,r){
   g.floor(-a,-r.d,a,back,r.roof,p.floor)
   g.floor(shaft,back,a,0,r.roof,p.floor)
   g.box((shaft-a)*.5,r.roof+2.635,back*.5,a+shaft,.161,-back,p.stone)
-  if(g.level<1)return
+  if(g.level<1){
+    g.box(-2.62,-.229,-.231,1.239,2.553,.124,p.jade)
+    g.floor(-a,back,shaft,0,0,p.stone)
+    return
+  }
   for(const {u,v,w,d,h} of r.landings)g.box(u,h-.129,v,w,.129,d,p.floor)
   for(const run of r.runs)flight(g,run)
   doors(g,r)

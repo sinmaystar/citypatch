@@ -19,7 +19,7 @@ function yardDoor(g,r,a){
   }
   g.box(0,2.261,v,1.728,ceiling-2.261,.2,p.tile)
   g.box(0,2.252,v,1.854,.111,.291,p.jade)
-  words(g,'yard',0,2.471,v+.118,1.294,.311)
+  words(g,'yard',0,2.471,v+.111,1.294,.311)
 }
 
 export function shop(batch,r){

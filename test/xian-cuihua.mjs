@@ -47,6 +47,23 @@ walk('Bishan approach and dam crest',[[5482.625,29792.5],[5474.34,29806.51],
 walk('Bishan fishing walk',[[5532.1,29865.5],[5518.4,29875.7],[5482,29895.5],[5466,29889.7],
   [5457,29907],[5441.7,29920.7],[5417.4,29925.1],[5395.4,29951.6],[5392,29952],[5388,29952]])
 
+// Use the original survey split points. Both climbs share the same
+// last seven steps and must work in either direction, including the Y.
+function trail(...starts){
+  const points=[]
+  for(const [x,z] of starts){
+    const {pts}=data.ways.find(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+    if(points.length)assert.deepEqual(points.at(-1),[x,z])
+    for(let i=points.length?2:0;i<pts.length;i+=2)points.push([pts[i],pts[i+1]])
+  }
+  return points
+}
+walk('Bishan stair to the trailhead',[[5532.1,29865.5],[5535.09,29862.36],[5541.78,29854.91],[5543.5,29853.25]])
+walk('Cuihua ridge traverse',trail([5543.5,29853.25],[5540.75,30147.75],
+  [5571.75,30390.5],[5505,30751.875],[5490.875,31010.625]))
+walk('Cuihua summit',trail([5486.5,30811.75]))
+assert.ok(Math.abs(space.height(5490.375,30817.625)-1414)<.01)
+
 const sites=fishing.sites.filter(f=>f.z>29500&&f.z<31400&&f.x>5100&&f.x<6590)
 assert.ok(sites.length)
 checkLayout({space,sites})

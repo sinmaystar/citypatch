@@ -1,3 +1,5 @@
+import {thickets} from './woods.js'
+import {climbs} from './climbs.js'
 import {retainRoads} from './retaining.js'
 import {TrailSystem} from './trails.js'
 
@@ -41,10 +43,11 @@ function tianchi(area){
   flat([[6141.1,30902.45],[6141.1,30906.55]],3.28,'wood')
   flat([[6141.1,30906.55],[6140.6,30921.1],
     [6137.8,30935.8],[6135.3,30944.5],[6136.7,30955.1]],3.28,'wood',-1,13)
-  flat([[6134.2,30955],[6137.5,30955]],6.35,'stone')
+  flat([[6133.95,30955],[6137.5,30955]],6.35,'stone')
   const b=[6114.05,30930.95,top(6114.05,30930.95)]
   area.path([[6112.51,30929.22,top(6112.51,30929.22)],b],2.31,'stone')
-  descent(area,b,[6134.8,30954.2,y],2.31,4)
+  descent(area,b,[6133.92,30953.24,y],2.31,4)
+  flat([[6133.92,30953.24],[6134.95,30954.35]],2.31,'stone')
 
   // The thin band visible across the water continues under the eastern
   // bluffs. Only the west side has a surveyed pedestrian centreline.
@@ -143,6 +146,8 @@ export function installCuihua(data){
   const area=new TrailSystem(data)
   tianchi(area)
   bishan(area)
+  climbs(area)
   retainRoads(area)
+  thickets(area)
   return data.cuihua=area
 }

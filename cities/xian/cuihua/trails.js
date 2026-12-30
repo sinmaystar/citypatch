@@ -1,5 +1,6 @@
+import {shoulder} from './climbs.js'
 import {District} from '../tang/layout.js'
-import {index,key} from '../../../src/engine/survey/data.js'
+import {contains,index,key} from '../../../src/engine/survey/data.js'
 import {blend} from '../geo/grade.js'
 
 const {abs,atan2,cos,floor,hypot,max,min,round,sin,tan}=Math
@@ -17,17 +18,22 @@ function outlines(run,v1,v2){
 export class TrailSystem extends District{
   cuts=new Map()
   land(x,z,y){
+    if(x>5395&&x<5586&&z>30722&&z<30913)y=shoulder(x,z,y)
     const list=this.cuts.get(key(floor(x/64),floor(z/64)))
     if(!list)return y
-    let grade=y
+    let grade=Infinity,fill=y
     for(const p of list){
       const a=x-p.x,b=z-p.z,u=a*p.c+b*p.s,v=b*p.c-a*p.s
       const margin=max(abs(v)-p.d*.5,abs(u)-p.w*.5)
       if(margin>9)continue
       const deck=p.y+p.rise*max(0,min(1,u/p.w+.5))
-      grade=min(grade,blend(deck-.48,y,(margin-3.25)/5.75))
+      if(p.style==='ridge'){
+        const lip=deck-.78
+        fill=max(fill,blend(lip-1.43*max(0,margin),y,margin/6))
+        grade=min(grade,blend(lip+.43*max(0,margin-1.54),y,(margin-2)/6))
+      }else grade=min(grade,blend(deck-.48,y,(margin-3.25)/5.75))
     }
-    return grade
+    return min(fill,grade)
   }
   path(points,d,style,guard=0,spacing=0){
     const runs=[]
@@ -36,9 +42,13 @@ export class TrailSystem extends District{
       const start=i===1?0:tan((angle-direction(points[i-2],a))*.5)
       const end=i===points.length-1?0:tan((angle-direction(b,points[i+1]))*.5)
       const w=hypot(b[0]-a[0],b[1]-a[1]),rise=b[2]-a[2]
-      const n=abs(rise)>.24?round(abs(rise)/.176):0
+      const n=b[3]??(abs(rise)>.24?round(abs(rise)/.176):0)
       const run=this.add(n?'stair':'deck',(a[0]+b[0])*.5,(a[1]+b[1])*.5,
         {angle,w,d,start,end,y:a[2],c:cos(angle),s:sin(angle),rise,n,style,guard})
+      if(style==='ridge'){
+        run.afterTurn=i>1&&runs.at(-1).w>.78
+        run.last=i===points.length-1
+      }
       this.register(run)
       if(!rise&&spacing&&w>=7){
         this.paths.push({kind:'park',from:this.point(run,1-w*.5,0),to:this.point(run,w*.5-1,0),
@@ -63,6 +73,9 @@ export class TrailSystem extends District{
       const ring=outlines(run,v1,v2).flatMap(([u,v])=>this.point(run,u,v))
       const wall=this.data.obstacle(ring,y,max(0,rise)+lift)
       wall.roofY=lift?(x,z)=>at(x,z)+lift:at
+      // A projecting toe on the upper landing can otherwise stop a
+      // hiker two treads early. Guard rails still use the full radius.
+      if(style==='ridge'&&!lift)wall.roofY=(x,z)=>contains(wall,x,z)?at(x,z):-Infinity
       wall.noLens=lift>0||n>0
       wall.platform=!lift
       return wall
@@ -75,9 +88,9 @@ export class TrailSystem extends District{
     })
     // On the downhill side a full pine crown can cross the stair even
     // when its trunk clears the rails. Reserve the open cut as well.
-    const clearing=style==='steps'?11:5.8
+    const clearing=style==='steps'?11:style==='ridge'?8.6:5.8
     this.plot(run,w+extension+clearing*.67,d+clearing)
-    if(style!=='pontoon'&&style!=='plunge')index(this.cuts,{...deck,x,z,w,d,c,s,y,rise},10)
+    if(style!=='pontoon'&&style!=='plunge')index(this.cuts,{...deck,x,z,w,d,c,s,y,rise,style},10)
     for(const k of [-1,1]){
       if(guard!==2&&guard!==k)continue
       const v=k*(side-.125)
@@ -87,5 +100,22 @@ export class TrailSystem extends District{
   tree(x,z,h,kind){
     const tint=kind==='willow'?[.69,.9,1.08]:undefined
     this.trees.push({x,z,y:this.land(x,z,this.data.shore.land(x,z)),kind,h,tint})
+  }
+  // Roots and scree sit on the same pair of triangles as the 4 m
+  // mountain grid. The raw DEM can differ by metres beside the cut.
+  soil(x,z){
+    const a=4*floor(x/4),b=4*floor(z/4),u=(x-a)/4,v=(z-b)/4
+    const bed=(x,z)=>this.land(x,z,this.data.shore.land(x,z))
+    const p=bed(a+4,b),q=bed(a,b+4)
+    return u+v<1?p*u+q*v+bed(a,b)*(1-u-v):p*(1-v)+q*(1-u)+bed(a+4,b+4)*(u+v-1)
+  }
+  clear(x,z,r){
+    const list=this.plots.get(key(floor(x/64),floor(z/64)))
+    if(list)for(const p of list){
+      if(!p.height)continue
+      const a=x-p.x,b=z-p.z
+      if(abs(a*p.c+b*p.s)<p.rx+r&&abs(b*p.c-a*p.s)<p.rz+r)return false
+    }
+    return true
   }
 }

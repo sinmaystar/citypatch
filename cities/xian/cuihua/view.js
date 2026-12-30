@@ -3,6 +3,7 @@ import {Masonry} from '../heritage/mesh.js'
 import {finishTrail} from './finishes.js'
 import {boardwalk} from './boardwalk.js'
 import {roadWall} from './revetments.js'
+import {summit} from './summit.js'
 
 export function drawCuihua(root,data,tile,level,uniforms){
   const sites=data.cuihua.tiles.get(tile.id)
@@ -13,6 +14,7 @@ export function drawCuihua(root,data,tile,level,uniforms){
     if(site.kind==='pedal'||site.kind==='launch'||site.kind==='passenger')craft(f,site)
     if(site.kind==='deck'||site.kind==='stair')boardwalk(f,site,data)
     if(site.kind==='wall'&&level>=0)roadWall(f,site)
+    if(site.kind==='marker'||site.kind==='ribbons')summit(f,site)
   }
   if(batch.used){
     const mesh=batch.mesh(finishTrail(uniforms))

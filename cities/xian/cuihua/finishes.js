@@ -4,6 +4,8 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {paint} from '../heritage/finishes.js'
 import {haze} from '../terrain/outlook.js'
 import {groundLights,relief} from '../render/roofs.js'
+import {textures} from '../canopy/material.js'
+import {lettering} from './lettering.js'
 
 export const M={
   flags:paint(0xaba499,0,3),tread:paint(0xb5aea1,0,3,0,1),
@@ -12,7 +14,9 @@ export const M={
   bark:paint(0x796351,0,5),drift:paint(0x8b8174,0,5),
   iron:paint(0x424448,0,0,.42),ring:paint(0x887c68,0,0,.53),
   ivory:paint(0xe9ebe7,0,0,.25),shrub:paint(0x64713c),
-  lamp:paint(0xffdc9d,1.4),black:paint(0x262931,0,0,.13)
+  lamp:paint(0xffdc9d,1.4),black:paint(0x262931,0,0,.13),
+  log:paint(0x8a817d,0,7),pole:paint(0x7a6d68,0,7),chip:paint(0xab9b87,0,1),
+  stair:paint(0x99948a,0,8),riser:paint(0x918b81,0,9)
 }
 
 const materials=new WeakMap()
@@ -22,7 +26,7 @@ const fields=`
   varying vec4 dye,part;
 `
 const finish=`
-  uniform sampler2D granite,cedar;
+  uniform sampler2D granite,cedar,rind,boards;
   vec3 stone(vec3 p,vec3 weight){
     return weight.x*texture2D(granite,p.zy).rgb+
       weight.y*texture2D(granite,p.xz).rgb+weight.z*texture2D(granite,p.xy).rgb-.5;
@@ -44,6 +48,21 @@ const finish=`
     wt/=max(.001,dot(wt,vec3(1.)));
     float kind=part.x;
     if(kind<.5)return vec3(0.);
+    if(kind>39.5){
+      float page=floor(kind+.5)-40.;
+      vec2 sheet=vec2(mod(page,2.),floor(.25+.5*page));
+      vec2 uv=vec2(trail.x,1.-trail.y);
+      albedo=texture2D(boards,(sheet+.01+.98*uv)*vec2(.5,.25)).rgb;
+      return vec3(0.);
+    }
+    if(kind>9.5){
+      float fold=sin(trail.x*13.6+trail.y*11.);
+      vec3 grit=stone(q*9.2,wt);
+      float gilt=(1.-smoothstep(.06,.115,abs(abs(trail.x-.5)-.37)))*step(10.5,kind);
+      albedo=mix(albedo,vec3(.84,.466,.133),gilt*.88);
+      albedo*=clamp(1.+.232*fold+2.64*grit.b,.31,1.64);
+      return vec3(fold,grit.x,grit.y)*.21;
+    }
     if(kind>3.5&&kind<5.5){
       vec2 cell=kind>4.5?trail:vec2(trail.x/.144,trail.y*.26);
       vec2 tex=kind>4.5?cell*vec2(1.43,1.12):vec2(.172,.51)*cell;
@@ -61,7 +80,30 @@ const finish=`
     vec3 fine=stone(q*3.64,wt);
     vec3 tint=stone(q*.064,wt);
     float grain=clamp(1.+1.38*fine.b+.86*coarse.b,.47,1.53);
-    if(kind<1.5){
+    if(kind>7.5){
+      vec3 grit=stone(q*12.6,wt);
+      float stagger=.21*sin(floor((world.y-.11*trail.y)*5.5));
+      float joint=abs(trail.x+stagger+fine.x*.128+coarse.b*.093);
+      float mortar=(1.-smoothstep(.017,.05,joint))*(1.-smoothstep(.018,.064,fwidth(trail.x)));
+      float seam=1.-smoothstep(.025,.12,trail.y+.13*grit.b);
+      float moss=smoothstep(.287,.54,.33*abs(trail.x)+.88*coarse.x+.62*tint.g+.63*grit.x);
+      albedo*=clamp(1.+1.85*fine.b+2.93*grit.g+1.8*coarse.b,.26,2.03)*grain;
+      albedo=mix(albedo,vec3(.31,.29,.257),mortar*.77);
+      albedo*=1.-.44*seam;
+      albedo=mix(albedo,vec3(.038,.041,.018),moss*.82);
+      vec2 chip=(grit.xy+fine.xy+coarse.xy)*(1.-mortar*.86);
+      return vec3(chip.x,chip.y,chip.x-chip.y)*1.44;
+    }else if(kind>6.5){
+      vec2 uv=trail*vec2(1.35,1.52)+.043*coarse.xy;
+      vec3 bark=texture2D(rind,uv).rgb;
+      float grain=texture2D(rind,uv*vec2(2.2,1.27)).g;
+      float tone=clamp(.17+3.56*bark.g+1.7*grain+2.9*fine.x,.18,2.05);
+      float flute=sin(uv.x*48.+18.*fine.y+6.*coarse.x);
+      float fissure=smoothstep(.34,.99,flute)*(1.-smoothstep(.012,.075,fwidth(uv.x)));
+      albedo*=tone*(1.-.41*fissure);
+      albedo=mix(albedo,vec3(.154,.154,.147),smoothstep(.08,.29,tint.g+fine.g+coarse.g)*.82);
+      return vec3(bark.g-grain,coarse.x+fine.y,fine.x+.15*fissure)*1.27;
+    }else if(kind<1.5){
       albedo*=grain;
     }else if(kind<3.5){
       vec2 cell=kind<2.5?trail/vec2(.62,.263):trail/vec2(.83,.41);
@@ -90,10 +132,15 @@ export function finishTrail(u){
   const m=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true})
   m.customProgramCacheKey=()=> 'Cuihua stone and timber'
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u,{granite:{value:plate('rock')},cedar:{value:plate('wood')}})
+    Object.assign(s.uniforms,u,{granite:{value:plate('rock')},cedar:{value:plate('wood')},
+      boards:{value:lettering()},rind:{value:textures().bark}})
     s.vertexShader=fields+'uniform float sgTime; attribute vec4 pigment,inlay;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
+        if(inlay.w==12.){
+          float flutter=sin(sgTime*3.16+position.x*4.8+position.z*4.15-uv.y*2.65);
+          transformed.xz+=vec2(.029,.017)*flutter*uv.y*uv.y;
+        }
         if(inlay.w>=32.){
           float a=inlay.w*2.38+sgTime*1.73;
           float roll=.012*sin(a*.614);

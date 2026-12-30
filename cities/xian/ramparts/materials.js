@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {CityKit,random,mesh} from '../../../src/models/structures/kit.js'
+import {courtInlay} from './inlay.js'
 import {brickBond} from './bond.js'
 import plaques from './inscriptions.json' with {type:'json'}
 
@@ -87,9 +88,12 @@ function material(uniforms){
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
    ${brickBond}
+   ${courtInlay}
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
+   bool square=style==29.;
+   if(square)style=16.;
    bool vault=style==25.;
    bool ring=style==24.;
    bool underpass=style==17.||style==18.||vault;
@@ -132,6 +136,7 @@ function material(uniforms){
       light*=.69+.82*stain;
      }
      grain*=.62+.49*stain+.24*pattern.a;
+     if(square)grain*=fret(site.xz);
      outgoingLight*=grain;
     }
     float wet=sgWet*(.29+.71*abs(n.y));
@@ -140,6 +145,7 @@ function material(uniforms){
     outgoingLight+=vec3(1.,.938,.865)*(gloss+.46*wet)*pow(sun,46.)*grain*(1.-sgNight);
     outgoingLight+=wet*pow(1.-abs(dot(eye,n)),3.)*vec3(.15,.185,.205)*(1.-.85*sgNight);
    }
+   if(square)outgoingLight+=polished(eye,n,grain);
    if(style==26.||style==27.){
     // The string of warm lamps follows the full crenellated profile.
     // Filter the strip edge in metres, including the short verticals.

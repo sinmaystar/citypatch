@@ -90,6 +90,13 @@ function verifyWalks(data,world,surface,isolated=false){
   const p={x,y:surface(x,1032.156),z:1032.156}
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
  }
+ // The two wings leave the city axis and both subway paths open.
+ for(const x of [-65,-63,-61])travel([[x,1181.4],[x,1165]],cycle,under)
+ travel([[-92.25,1161],[-92.25,1167.25],[-40.625,1166.75],[-40.625,1161]],foot,under)
+ for(const [x,z] of [[-70,1180.04],[-82,1178.49],[-54,1180.04],[-45,1178.5],[-72,1178.91]]){
+  const p={x,z,y:surface(x,z)}
+  assert.ok(world.move(p,0,0,...foot),'walked through south square furniture at '+[x,z])
+ }
  travel([[-63,1174],[-62.729,1066.81],[-63,1032],[-63,924],[-11,924],[-11,858],[-17,858],[-17,892],[-61,892],[-61,821]],foot)
  // There is space to step back and walk around the stone drum on
  // the east side of the court without crossing a shop wall.
@@ -156,6 +163,11 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(deck.face.normal.y>.9,'paving receives sun on its underside at '+[x,z,level])
   }
   if(level>=0){
+   for(const x of [-70,-54]){
+    const y=surface(x,1180.04)
+    const post=ray(x,y+1.29,1180.04,0,-1,0,.4)
+    assert.ok(post,'south square folding rail has no visible top at '+x)
+   }
    // Across the Yongning court two gallery eaves project over the rear
    // path. Over the outer brick face only the crown roof projects.
    const y=surface(-63,910)

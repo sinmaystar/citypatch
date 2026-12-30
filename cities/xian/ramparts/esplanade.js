@@ -1,4 +1,5 @@
 import {index} from '../../../src/engine/survey/data.js'
+import {perimeter,crowdRails} from './folding.js'
 import {paint} from './materials.js'
 
 // Long granite axis between the bridge landing and the two OSM stairs.
@@ -39,7 +40,7 @@ export function esplanade(data,floors,place){
    data.obstacle([x-.28,z-.28,x+.28,z-.28,x+.28,z+.28,x-.28,z+.28],y,3.715)
   }
  }
- place([-63,0,1108],{kind:'esplanade',courses,markers,lamps,roofY})
+ place([-63,0,1108],{kind:'esplanade',courses,markers,lamps,roofY,rails:perimeter(data,roofY)})
 }
 
 export function onAxis(x,z){
@@ -55,11 +56,12 @@ export function onAxis(x,z){
 
 const granite=paint(0xaea8a2,16,.174),grey=paint(0x918e8c,16,.16)
 const border=paint(0x5a5c5c,2,.138),shell=paint(0xb0aaa0,2,.158)
+const axis=paint(0xa89a92,29,.13),flags=paint(0x918e8b,29,.156)
 const bronze=paint(0x857160,10,.13),brass=paint(0xdaa35c,10,.72)
 const iron=paint(0x3a3735,9,.115),shine=paint(0xf4c188,0,-1.72)
 const shade=paint(0xa02e22,12,1.495)
 
-export function plaza(k,{courses,markers,lamps,roofY}){
+export function plaza(k,{courses,markers,lamps,roofY,rails}){
  const p=(x,z,h=0)=>[x,roofY(x,z)+h,z]
  for(const [[z,l,r],[v,a,b]] of courses){
   for(const sign of [-1,1]){
@@ -73,14 +75,20 @@ export function plaza(k,{courses,markers,lamps,roofY}){
     if(v===stations.at(-1)[0])k.face(border,p(x3,v),p(x4,v),p(x4,v,-.13),p(x3,v,-.13))
    }
    const x=t=>-63+sign*t
-   strip(granite,x(0),x(5.31))
-   strip(border,x(5.31),x(5.55))
-   strip(shell,x(5.55),x(5.77))
+   const broad=z>=1136.6
+   if(broad){
+    strip(axis,x(0),x(5.46))
+    strip(shell,x(5.46),x(5.77))
+   }else{
+    strip(granite,x(0),x(5.31))
+    strip(border,x(5.31),x(5.55))
+    strip(shell,x(5.55),x(5.77))
+   }
    const at=(x2,i)=>x(5.77)+(x2-x(5.77)-.29*sign)*i/n
-   for(let j=0;j<n;j++)strip(grey,at(u,j),at(u,j+1),at(w,j),at(w,j+1))
+   for(let j=0;j<n;j++)strip(broad?flags:grey,at(u,j),at(u,j+1),at(w,j),at(w,j+1))
    strip(border,u-.29*sign,u,w-.29*sign,w)
    k.face(border,p(u,z,-.13),p(w,v,-.13),p(w,v),p(u,z))
-   if(k.near){
+   if(k.near&&!broad){
     const y=(z+v)/2,d=(v-z)*.5
     const a=x(5.435)
     k.box(iron,a,roofY(a,y)+.011,y,.051,.016,d*2)
@@ -91,6 +99,7 @@ export function plaza(k,{courses,markers,lamps,roofY}){
   }
  }
  if(k.level<0)return
+ crowdRails(k,rails)
  for(const {x,y,z} of markers){
   k.rod(grey,[x,y,z],[x,y+.113,z],.258,.217,10)
   k.rod(shell,[x,y+.113,z],[x,y+.49,z],.197,.173,12)

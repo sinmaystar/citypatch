@@ -345,3 +345,13 @@ export function pagoda(batch,s){
   band(g,0,0,20.98,[.35,.21,.19,.31,.48,.36,.18,.24,.34,.25,.093,.65,.02],M.bronze,9)
   if(batch.level>=1)plaque(g,'tower',0,.89,2.59,1.51,.56)
 }
+
+export function scallop(g,w,h,z,p){
+  const n=Math.round(2*w/.349)*4
+  const point=(i,hem)=>[(2*i/n-1)*w,h+hem+.037*cos(i*PI*.5),z+.009*sin(i*PI*.5)]
+  for(let i=0;i<n;i++){
+    const a=point(i,0),b=point(i+1,0)
+    g.quad(p,a,b,[b[0],h+.274,z],[a[0],h+.274,z],[i/11,0,(i+1)/11,1])
+    g.quad(M.vellum,point(i,-.015),point(i+1,-.015),b,a)
+  }
+}

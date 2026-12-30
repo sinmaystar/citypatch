@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
+import {face,position} from '../cities/xian/heritage/layout.js'
 import map from '../cities/xian/map.json' with {type:'json'}
 import {claimsCultural} from '../cities/xian/cultural/layout.js'
 import {claimsRamparts} from '../cities/xian/ramparts/layout.js'
@@ -110,7 +111,49 @@ for(const [x,y] of [[58.19,1.48],[59.99,.72],[60.67,1.68],[56.91,2.78]]){
   assert.ok(paper(x,715.2,y,[0,0,-1],1.7).length,'glass cabinet, pier or lintel missing '+[x,y])
 }
 assert.equal(paper(59.06,715.2,1.52,[0,0,-1],4.31).length,0,'gap between cabinets')
-for(const [x,z] of [[55.07,716.15],[60.289,716.04],[58.19,713.74],[59.99,713.74]]){
+for(const [x,z] of [[55.124,715.763],[60.289,716.04],[58.19,713.74],[59.99,713.74]]){
   assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing street furniture or cabinet '+[x,z])
 }
 walk('mounting counter',[[59.06,718.1],[59.06,711.31]],true)
+
+function admits(s,offset){
+  const f=face(s,0)
+  const [x,z]=position(f,offset,s.d+1.29)
+  const p={x,z,y:space.height(x,z)}
+  const steps=s.kind==='shop'?31:21
+  for(let i=0;i<steps;i++){
+    if(space.move(p,f.s*.132,-f.c*.132,.37,1.82,.34,'pedestrian'))return false
+    const foot=space.ground(p.x,p.z,p.y+.34)
+    if(Math.abs(foot-p.y)>.34)return false
+    p.y=foot
+  }
+  return layer.indoors(p)
+}
+const sites=[...layer.tiles.values()].flat()
+const open=sites.filter(s=>s.kind==='shop'&&!s.shut||s.kind==='hall'&&s.style!=='cloister')
+assert.ok(open.length>0)
+for(const s of open){
+  assert.ok([0,-.74,.74,-1.18,1.18].some(x=>admits(s,x)),'blocked '+[s.kind,s.x,s.z])
+}
+console.log(open.length,'open buildings entered on foot')
+
+function present(x,z,hour){
+  const staff=[]
+  layer.vendors(staff,{x,z,y:space.height(x,z)},hour)
+  return staff.some(p=>Math.hypot(p.x-x,p.z-z)<3)
+}
+for(const [x,z,start,end] of [[55.52,710.27,8.5,20.5],[-346.76,581.46,12,24]]){
+  assert.equal(present(x,z,start-.001),false)
+  assert.equal(present(x,z,start),true)
+  assert.equal(present(x,z,end-.001),true)
+  assert.equal(present(x,z,end),false)
+}
+const staff=new Set()
+for(const s of open){
+  if(s.kind!=='shop')continue
+  const local=[]
+  layer.vendors(local,s,13)
+  for(const p of local)staff.add(p)
+}
+for(const p of staff)assert.ok(!data.push({...p},p.y,.35,1.82,.23),'clerk blocked at '+[p.x,p.z])
+console.log(staff.size,'shopkeepers clear of walls, doors and counters')

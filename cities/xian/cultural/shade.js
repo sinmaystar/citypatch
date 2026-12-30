@@ -47,8 +47,12 @@ export function contacts(root,data,sites){
         patch(0,0,w*1.41,d*1.58,.331,y)
         break
       case 'shop':
-        patch(0,d+.871,w*1.277,.813,.33)
-        if(!s.shut)patch(s.counter,s.counterZ,w*.432,.917,.233,y)
+        patch(0,d+.731,w*1.244,s.awning?1.321:.882,s.awning?.36:.256)
+        if(!s.shut){
+          patch(s.counter,s.counterZ,w*.432,.917,.233,y)
+          patch(0,d-s.bay+.421,w*1.131,.536,.351,y)
+          if(s.studio)for(const u of s.cases)patch(u,d-.143,.553,.487,.329,y)
+        }
         break
       case 'hall':
         for(const x of s.row){

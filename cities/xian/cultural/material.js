@@ -115,8 +115,17 @@ export function material(u){
         vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
         float gap=smoothstep(.22,.43,ray.y+.083*sin(12.*ray.x));
         vec3 sky=mix(vec3(.123,.104,.094),vec3(.39,.55,.69),gap);
-        float cover=layer==${L.upper}.?.34:1.;
-        outgoingLight+=sky*(.17+.56*rim)*mix(1.,.13,sgNight)*cover;
+        if(layer==${L.upper}.){
+          vec2 pane=fract(coords);
+          float shade=.275+.725*smoothstep(.01,.327,pane.y);
+          shade*=.667+.333*smoothstep(.006,.122,min(pane.x,1.-pane.x));
+          vec2 reflected=.57*vec2(ray.x-ray.z,ray.y)+vec2((point.x+point.z)*.076,.548);
+          vec3 trees=texture(patterns,vec3(reflected,${L.foliage}.)).rgb;
+          sky=.092*sky+.708*trees;
+          outgoingLight*=shade;
+          sky*=shade;
+        }
+        outgoingLight+=sky*(.17+.56*rim)*mix(1.,.13,sgNight);
       }
       #include <opaque_fragment>
     `)

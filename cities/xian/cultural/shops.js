@@ -2,22 +2,18 @@ import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {studio} from './studio.js'
+import {tabletop} from './display.js'
 import {layers as L,trade,board,plaque} from './prints.js'
-import {sides,lantern,band,inset} from './timber.js'
+import {sides,lantern,band,inset,scallop} from './timber.js'
 
 const {PI,cos,sin,round,min,max}=Math
 const black=paint(0x292827,.14,L.grain),brown=paint(0x8d4b2b,.31,L.grain)
 const paintwork=[M.wood,M.beam,black,brown,M.deep]
 const aged=paint(0x9e6455,.54,L.lacquer,.137)
+const shadowWood=paint(0x48342e,.216,L.lacquer,.081)
 const rail=paint(0xfed9c3,.54,L.rail,.109)
 const tarp=[0x9c802e,0x79553a,0x7e3429,0x2e594c,0x31516b,0x836856]
-const jade=paint(0x638c71,.77,L.mottle,.43)
-const ceramic=paint(0xf7e8c5,.79,L.mottle,.51)
-const colours=[M.cedar,jade,M.wall,M.latch,M.brown,M.ink,M.pine,M.bronze]
 const edge=[.79,.79,.38,.38]
-const pots=new Set([8,11,24,28,30,31,36,44,48,50,57,58,59,63,74,79])
-const stamps=new Set([3,9,16,38,51,52,69,75,77,85])
-const pens=new Set([0,6,12,15,17,23,40,42,56,60,72,82,83])
 
 function yongning(batch,s){
   const g=batch.facade(s),{w,d,h}=s
@@ -142,7 +138,7 @@ function cables(g,s){
   const {w,d,h}=s
   const p=paint(0x2b2a2a,.093,0,.19)
   const x=w-.174
-  const strands=s.paper?4:2
+  const strands=s.studio?4:2
   for(let k=0;k<strands;k++){
     let previous
     for(let j=0;j<=9;j++){
@@ -152,12 +148,12 @@ function cables(g,s){
       previous=at
     }
   }
-  if(!s.paper&&s.seed%3)return
+  if(!s.studio&&s.seed%3)return
   for(let j=0;j<15;j++){
     const point=i=>[x+.119*cos(i*.63),h-.792+.244*sin(i*.63)-i*.027,d+.241+i*.008]
     g.rod(point(j),point(j+1),.017,p,4,.017,false)
   }
-  if(s.paper){
+  if(s.studio){
     for(let j=0;j<28;j++){
       const point=i=>[x+.104*cos(i*.76),3.196+.183*sin(i*.76)-i*.014,d+.214+i*.004]
       g.rod(point(j),point(j+1),.012,p,4,.011,false)
@@ -189,32 +185,39 @@ function tiledRoof(g,s,pier){
   g.floor(-w,front,w,d-1.9,h-.191,M.brown)
 }
 
-function canopy(g,{w,d,seed}){
-  const shade=paint(tarp[(seed>>7&7)%tarp.length],.49,L.mottle)
-  const lip=d+1.86
-  g.quad(shade,[-w+.12,2.57,lip],[w-.12,2.57,lip],[w-.12,3.04,d],[-w+.12,3.04,d],[0,0,2,1])
-  g.wall(-w+.12,2.36,w-.12,2.568,lip,shade)
-  const n=round(w*3)
-  for(let i=1;i<n;i++){
-    const x=(i/n*2-1)*(w-.16)
-    g.quad(M.cloth,[x-.032,2.579,lip],[x+.032,2.579,lip],[x+.032,3.047,d],[x-.032,3.047,d])
-    g.wall(x-.032,2.358,x+.032,2.568,lip+.009,M.cloth)
+function canopy(g,{w,d,seed,bar}){
+  const colors=bar?tarp:[0xd2bf99,0x987963,0xdcc9a1,0xb79468,0x846451,0xbeab88]
+  const shade=paint(colors[(seed>>7&7)%colors.length],.39,L.mottle)
+  const edge=d+1.505+(seed%4)*.117
+  const span=w-.132
+  g.quad(shade,[-span,2.57,edge],[span,2.57,edge],[span,3.04,d],[-span,3.04,d],[0,0,2,1])
+  g.rod([-span,2.552,edge],[span,2.552,edge],.036,M.steel,6,.036,false)
+  scallop(g,span,2.296,edge+.033,shade)
+  if(bar){
+    const n=round(w*3)
+    for(let i=1;i<n;i++){
+      const x=(i/n*2-1)*(w-.16)
+      g.quad(M.cloth,[x-.032,2.579,edge],[x+.032,2.579,edge],[x+.032,3.047,d],[x-.032,3.047,d])
+    }
   }
   for(const side of sides){
     const x=(w-.185)*side
-    g.rod([x,2.96,d],[x,2.54,lip],.027,M.steel,5,.027,false)
+    g.rod([x,2.96,d],[x,2.54,edge],.027,M.steel,5,.027,false)
     g.rod([x,2.49,d],[x,2.72,d+.78],.017,M.steel,4,.017,false)
+    g.rod([x,2.991,d],[x,2.009,d],.028,M.steel,5,.028,false)
+    g.rod([x,2.253,d],[x,2.541,edge],.018,M.pale,4,.018,false)
   }
 }
 
 function balcony(g,s,wood){
-  const {w,d,h,seed,bar,paper}=s
-  const n=round((2*w-.44)/(paper?1.031:.913)),width=(2*w-.44)/n
+  const {w,d,h,seed,bar,studio}=s
+  const n=round((2*w-.44)/(studio?1.031:.913)),width=(2*w-.44)/n
   const balcony=d+.229,z=d-.74
-  const light=paint(0xffe9c8,bar?1.47:.49,bar&&seed%3?L.window:L.upper,.32,3)
+  const sash=bar?wood:shadowWood
+  const light=paint(bar?0xffe9c8:0xb8c5cd,bar?1.47:.279,bar&&seed%3?L.window:L.upper,.215,3)
   g.wall(-w+.2,3.39,w-.2,h-.1,z,light,[0,0,n,1],edge)
-  g.box(0,h-.43,z+.13,2*w-.43,.201,.211,wood)
-  g.box(0,h-.912,z+.029,2*w-.43,.081,.071,wood)
+  g.box(0,h-.43,z+.13,2*w-.43,.201,.211,sash)
+  g.box(0,h-.912,z+.029,2*w-.43,.081,.071,sash)
   g.box(0,3.24,z+.376,2*w-.34,.249,1.25,wood)
   const panels=round((w*2-.42)/.69)
   g.wall(-w+.214,3.46,w-.214,4.27,balcony,bar?M.fret:rail,[0,0,bar?n/2:panels,1])
@@ -223,17 +226,25 @@ function balcony(g,s,wood){
   if(!bar){
     g.wall(-w+.226,3.013,w-.226,3.409,d+.202,wood,[0,0,w*.594,.83])
     if(g.level>0){
-      g.box(0,4.318,z+.082,w*2-.41,.077,.116,wood)
+      g.box(0,4.318,z+.082,w*2-.41,.077,.116,sash)
       for(let j=1;j<n;j++){
         const x=.22-w+j*width
-        g.box(x,3.673,z+.051,.061,h-3.992,.064,wood)
+        g.box(x,3.673,z+.051,.061,h-3.992,.064,sash)
       }
     }
   }
   for(let i=0;i<n;i+=2){
     const x=-w+.22+i*width
     g.box(x,3.46,balcony,.071,.898,.106,wood)
-    g.box(x,3.62,z+.11,.093,h-3.72,.165,wood)
+    g.box(x,3.62,z+.11,.093,h-3.72,.165,sash)
+  }
+  if(studio){
+    const x=width*1.5
+    g.box(.116,3.51,z+.264,.356,h-3.81,.316,shadowWood)
+    g.wall(x-width*.447,4.329,x+width*.447,h-.926,z+.028,M.carbon)
+    g.wall(.245,4.372,width-.063,h-.986,z+.026,M.wall,[0,0,.2,.6],[.281,.264,.16,.12])
+    g.box(x+.069,5.271,z+.042,.153,.028,.067,paint(0x83aba9,.453,0,.382))
+    g.box(x,4.274,z+.078,width,.129,.17,sash)
   }
   if(bar){
     g.box(0,h-.814,balcony,2*w-.3,.27,.18,wood)
@@ -243,8 +254,8 @@ function balcony(g,s,wood){
       g.box(x,h-1.195,balcony,.114,.135,.12,M.cafe)
     }
   }
-  if(seed%6===2||s.name===8){
-    const x=s.name===8?1.006-w:w-1.02
+  if(seed%6===2||w<2){
+    const x=w<2?1.006-w:w-1.02
     const z=d+.253
     g.box(x,4.328,z-.228,.892,.541,.373,M.pale)
     g.wall(x-.396,4.352,x+.07,4.823,z-.035,paint(0xffffff,.41,L.fan,.37))
@@ -253,45 +264,133 @@ function balcony(g,s,wood){
   }
 }
 
-function rack(g,s){
-  const {w,d,bay,bar,name}=s
-  const rear=d-bay,tiles=max(2,round(w/1.14))
-  const art=paint(0xffffff,bar?1.6:1.26,bar?L.shelfBar:name%2?L.shelf:L.books,.14,bar?2:1)
-  g.wall(.244-w,.019,w-.244,3.081,rear+.012,M.brick,[0,0,w*.962,1.317],edge)
-  if(s.paper){
-    g.box(0,.12,rear+.23,w*2-.51,.706,.43,M.wood)
-    g.wall(-w+.316,.158,w-.316,.78,rear+.462,M.fret,[0,0,4,1])
-    for(let i=-3;i<=3;i++)scroll(g,i*.79,.937,rear+.214,.609,1.649,L.ink+(i+6)%8)
-  }else{
-    g.box(0,.12,rear+.23,w*2-.51,2.22,.43,M.brown)
-    g.wall(-w+.316,.22,w-.316,2.25,rear+.462,art,[0,0,tiles,1])
+// Projecting shutters give the glass displays depth and the open doorway a return.
+function door(g,s,wood){
+  const {w,d,shut,panel,seed,bar}=s
+  const height=bar?2.627:2.411
+  const panes=max(3,round((w-.2)*2.39))
+  const lip=d-.12
+  g.box(0,height-.041,lip,2*w-.419,.123,.202,wood)
+  g.wall(.221-w,height+.029,w-.221,3.041,lip-.051,shut?M.blind:M.window,[0,0,panes*.5,.273],edge)
+  for(const a of sides){
+    const x=a*(w-.264)
+    g.box(x,0,d-.502,.147,2.915,.981,wood)
+    g.wall(x-.076,.042,x+.076,2.86,d-.003,wood,[0,0,0,.21,1.61,.21,1.61,0])
+    g.box(x,.007,d-.11,.164,.13,.232,M.slab)
   }
-  for(const side of sides){
-    const f=g.batch.facade(inset(s,side*(w-.247),d-bay*.5,side*PI/2))
-    f.wall(-bay*.5,0,bay*.5,3.06,.016,M.brick,[0,0,bay*.512,1.318],[.71,.67,.51,.43])
-    const p=paint(0xe2daca,.74,bar?L.bar:L.ink+(s.name+(side>0?1:0))%4,.061,bar?2:1)
-    f.box(0,.71,.071,1.22,1.43,.09,M.wood)
-    f.wall(-.58,.74,.58,2.11,.123,p)
-  }
-  if(s.paper){
-    g.box(0,2.931,d-bay*.5,1.371,.078,.166,M.steel)
-    g.box(0,2.902,d-bay*.5,1.314,.036,.099,M.led)
+  if(shut){
+    const n=round((w-.285)*2.46)
+    const step=(w*2-.57)/n
+    for(let j=0;j<n;j++){
+      const x=.285-w+(j+.5)*step
+      g.box(x,.013,d-.164,step-.009,height-.05,.094,wood)
+      g.wall(x-step*.436,.098,x+step*.436,height-.122,d-.109,M.door)
+      if(j===Math.floor(n/2))g.box(x-step*.301,.979,d-.072,.046,.265,.057,M.bronze)
+    }
     return
   }
-  for(let j=0;j<3;j++){
-    const x=(j-1)*w*.559
-    g.box(x,2.939,d-bay*.5,.071,.056,bay-.47,M.led)
-    g.box(x,2.875,d-1.24,.096,.1,.116,M.led)
+  if(!panel)return
+  const sign=Math.sign(panel.x),{x,span}=panel
+  const left=x-span*.5,right=x+span*.5
+  const stile=x-sign*(span-.077)*.5
+  const kick=bar?.614:.779
+  const count=max(1,round(span/(bar?.89:.691)))
+  const step=span/count
+  g.box(x,.018,lip-.011,span,kick,.134,wood)
+  g.wall(left+.051,.095,right-.051,kick-.064,lip+.071,s.stock==='bar'?M.bar:M.fret,[0,0,count,1])
+  g.box(x,kick-.023,lip,span,.069,.228,wood)
+  g.wall(left,kick,right,height,lip-.041,seed%2?M.glass:M.window,[0,0,count,1],edge)
+  for(let i=0;i<=count;i++)g.box(left+i*step,.037,lip,.071,height-.069,.153,wood)
+  // A pair of folded leaf doors sit against the inner jamb.
+  const back=lip-.399
+  g.box(stile,.038,back,.094,height-.102,.649,wood)
+  g.box(stile-sign*.061,1.061,back-.267,.041,.243,.06,M.bronze)
+  const leaf=g.batch.facade(inset(s,stile,back,sign*PI/2))
+  leaf.wall(-.294,.085,.294,height-.117,.059,M.door)
+  g.box(stile-sign*.043,1.042,lip+.097,.038,.267,.057,M.bronze)
+  for(const y of [.238,2.094])g.box(stile,y,lip+.079,.068,.102,.027,M.latch)
+}
+
+function light(g,s){
+  const {d,bay,seed,bar,w}=s
+  if(bar){
+    const n=2+seed%2
+    for(let j=0;j<n;j++){
+      const x=(j-(n-1)*.5)*w*1.37/n,z=d-1.4
+      const h=2.37+(seed+j)%3*.055
+      g.rod([x,h+.13,z],[x,3.01,z],.012,M.steel,3,.012,false)
+      g.rod([x,h,z],[x,h+.164,z],.173,M.deep,9,.057,false)
+      g.rod([x,h-.034,z],[x,h+.02,z],.093,M.cafe,8)
+    }
+  }else{
+    const along=seed%3
+    const n=s.studio?1:2
+    for(let j=0;j<n;j++){
+      const x=(j-(n-1)*.5)*w*.86,z=d-bay*.51
+      const width=along?.122:1.41,depth=along?1.41:.122
+      g.box(x,2.924,z,width,.086,depth,M.steel)
+      g.box(x,2.9,z,width-.052,.032,depth-.052,M.led)
+    }
   }
 }
 
+function rack(g,s){
+  const {w,d,bay,bar,name,stock,seed}=s
+  const rear=d-bay,tiles=max(2,round(w/1.14))
+  const paintings=stock==='art'||s.studio
+  g.wall(.244-w,.019,w-.244,3.081,rear+.012,M.brick,[0,0,w*.962,1.317],edge)
+  if(paintings){
+    const n=round(w*2/.97),step=(2*w-.896)/n
+    g.box(0,.12,rear+.23,w*2-.51,.706,.43,M.wood)
+    g.wall(-w+.316,.158,w-.316,.78,rear+.462,M.fret,[0,0,4,1])
+    for(let i=0;i<n;i++){
+      const x=(i-(n-1)*.5)*step
+      scroll(g,x,.937,rear+.143,step*.778,1.649,L.ink+(i+seed)%8)
+    }
+    g.box(0,2.741,rear+.113,2*w-.57,.095,.133,M.beam)
+  }else{
+    const drinks=stock==='bar'||stock==='cafe'
+    const layer=drinks?L.shelfBar:
+      stock==='books'||stock==='records'?L.books:
+      stock==='vase'||stock==='tea'||stock==='food'?L.ceramics:L.shelf
+    const art=paint(0xfff5e2,bar?1.09:.89,layer,.149,bar?2:1)
+    const n=2+seed%2
+    const step=(w*2-.6)/n
+    g.box(0,.019,rear+.23,w*2-.51,2.232,.43,M.brown)
+    g.wall(.312-w,.259,w-.312,2.177,rear+.462,art,[0,0,tiles,1],edge)
+    for(let j=1;j<n;j++){
+      const x=.3-w+j*step
+      g.box(x,.034,rear+.47,.094,2.217,.092,M.beam)
+    }
+    g.box(0,.066,rear+.478,2*w-.481,.211,.085,M.wood)
+    g.box(0,2.164,rear+.467,2*w-.481,.119,.091,M.wood)
+    if(!bar&&seed%2===1){
+      g.box(0,2.241,rear+.278,2*w-.501,.061,.491,M.deep)
+      for(let i=0;i<tiles;i++)g.box((i-(tiles-1)*.5)*1.18,2.304,rear+.208,.763,.351,.368,i%2?M.pine:M.cloth)
+    }
+  }
+  for(const side of sides){
+    const f=g.batch.facade(inset(s,side*(w-.247),d-bay*.5,side*PI/2))
+    f.wall(-bay*.5,0,bay*.5,3.06,.016,M.brick,[0,0,bay*.512,1.318],[.56,.59,.23,.21])
+    const isBar=stock==='bar'
+    const p=paint(0xe2daca,.74,isBar?L.bar:L.ink+(name+(side>0?1:0))%8,.061,bar?2:1)
+    const shape=side<0&&seed%2?1.35:.74
+    f.box(0,.71,.071,shape,1.43,.09,M.wood)
+    f.wall(-shape*.463,.74,shape*.463,2.11,.123,p)
+    if(!bar&&bay>4.22&&shape<1){
+      for(const a of sides)f.wall(.821*a-.316,.74,.821*a+.316,2.11,.041,paint(0xf2e4c7,.63,L.ink+(name+a+8)%8,.072,1))
+    }
+  }
+  light(g,s)
+}
+
 function counter(g,s){
-  const {w,counterZ:z,bar,counter:x,name}=s
+  const {w,counterZ:z,bar,counter:x,name,stock}=s
   const hw=w*.265
   g.box(x,0,z,hw*2,.89,.804,M.beam)
-  if(s.paper)return
+  if(s.studio)return
   g.box(x,.805,z,hw*2+.09,.104,.868,bar?M.pine:M.wood)
-  g.wall(x-hw+.05,.119,x+hw-.05,.781,z+.409,bar?M.bar:M.fret)
+  g.wall(x-hw+.05,.119,x+hw-.05,.781,z+.409,stock==='bar'?M.bar:M.fret)
   g.box(x,.912,z+.004,hw*1.86,.023,.73,bar?M.grass:name%3?M.vellum:M.vermilion)
 }
 
@@ -299,7 +398,7 @@ export function shop(batch,s){
   const {w,d,bay,h,seed,bar,name,shut}=s
   const g=batch.facade(s)
   const rear=d-bay
-  const timber=s.paper?aged:paintwork[(seed>>>5)%paintwork.length]
+  const timber=s.studio?aged:paintwork[(seed>>>5)%paintwork.length]
   const pier=seed%4?M.brick:M.dark
   const level=batch.level
   g.box(0,-.43,-bay/2,2*w,h+.43,2*d-bay,pier)
@@ -314,35 +413,32 @@ export function shop(batch,s){
   g.floor(-w+.02,rear,w-.02,d,0,bar?M.wood:M.walk,[0,0,2,1.7],[.96,.96,.459,.459])
   g.wall(-w,-.3,w,0,d,M.stone)
   g.box(0,3.012,d-bay*.5,w*2,.39,bay+.394,timber)
-  g.floor(-w,d,w,rear,3.002,M.brown,[0,0,2,3])
+  g.floor(-w,d,w,rear,3.002,M.brown,[0,0,2,3],[.54,.55,.29,.32])
   g.wall(-w,3.31,w,h,d-.77,M.brown)
   balcony(g,s,timber)
-  const signWidth=s.paper?2.455:min(w*1.32,(bar?3.03:2.74)+(name%4)*.157)
+  const signWidth=s.studio?2.455:min(w*1.32,(bar?3.03:2.74)+(name%4)*.157)
   g.box(0,3.49,d+.381,signWidth+.128,.938,.15,M.bronze)
   board(g,s,0,3.528,d+.467,signWidth,.857)
-  if(shut||level===0){
+  if(level===0){
     g.wall(-w+.18,.046,w-.18,3.06,d-.219,shut?M.door:M.glass,[0,0,round(w*2.16),1])
     if(shut)g.wall(-w+.16,2.39,w-.16,2.97,d+.039,M.blind,[0,0,2,.51])
-  }else{
+    return
+  }
+  if(!s.studio)door(g,s,timber)
+  if(!shut){
     rack(g,s)
     counter(g,s)
-    for(const a of sides){
-      const x=a*(w-.29)
-      g.box(x,0,d-.617,.1,2.81,1.17,timber)
-      g.wall(x-.063,.12,x+.063,2.78,d-.017,M.door,[0,0,.15,1])
-    }
   }
-  if(level===0)return
   const side=seed%2?1:-1
   const x=side*(w-.25)
-  if(s.paper)studio(g,s)
+  if(s.studio)studio(g,s)
   else{
     g.box(x,.965,d+.17,.386,1.43,.117,M.deep)
     trade(g,s,x,.998,d+.233,.339,1.361)
   }
   if(s.awning)canopy(g,s)
   if(bar||seed%6===4)lantern(g,-side*(w-.64),2.515,d+.51,bar?.296:.25,bar?M.lamp:M.lantern)
-  if(!bar&&!s.paper&&seed%4!==1&&!shut){
+  if(!bar&&!s.studio&&seed%4!==1&&!shut){
     const turn=inset(s,-side*(w-.082),d+.575,PI/2)
     const panel=batch.facade(turn)
     panel.box(0,2.03,0,.587,.926,.06,timber)
@@ -359,65 +455,12 @@ function scroll(g,x,y,z,w,h,layer){
   for(const a of sides)g.rod([x+w*.38*a,y+h,z],[x,y+h+.194,z],.006,M.brown,3,.006,false)
 }
 
-function brushes(g,s,x,z){
-  const stand=M.brown
-  for(const a of sides){
-    g.box(x+a*.31,.927,z,.038,.529,.041,stand)
-    g.box(x+a*.31,.925,z,.085,.027,.26,stand)
-  }
-  g.box(x,1.425,z,.764,.054,.053,stand)
-  for(let i=0;i<11;i++){
-    const u=x-.268+i*.054,h=1.115+(i*7%5)*.013
-    g.rod([u,h,z],[u,1.433,z],.013,i%3?M.pine:M.ink,5,.011,false)
-    g.rod([u,h,z],[u,h-.045,z],.019,M.ink,5,.019,false)
-    g.rod([u,h-.043,z],[u,h-.136,z],.018,i%3?ceramic:M.brown,6,.002,false)
-  }
-  const side=Math.sign(s.counter)
-  for(let j=0;j<3;j++){
-    const u=x-side*(j*.206-.143)
-    g.box(u,.947,z+.263,.184,.018,.142,M.ink)
-    g.rod([u,.963,z+.256],[u,.97,z+.256],.062,black,9,.061)
-  }
-}
-
-function seals(g,x,z,rand){
-  for(let j=0;j<3;j++)for(let i=0;i<7;i++){
-    const u=x-.376+i*.117,v=z-.17+j*.162,h=.081+rand()*.073
-    g.box(u,.931,v,.085,h,.083,colours[(i*5+j*3)%8])
-    g.box(u,.931+h,v,.074,.012,.074,j%2?M.latch:jade)
-    if(i%2)g.rod([u,.941+h,v],[u+.011,.976+h,v],.029,M.pale,5,.018,false)
-  }
-  g.rod([x+.45,.943,z+.21],[x+.45,.972,z+.21],.073,M.pale,8,.074)
-  g.rod([x+.45,.975,z+.21],[x+.45,.98,z+.21],.061,M.vermilion,8,.061)
-}
-
-function vessels(g,x,z,bar,rand){
-  for(let i=0;i<5;i++){
-    const u=x-.442+i*.212,v=z+(i%2?.161:-.134),h=rand()*.126+.04
-    const p=bar?i%2?M.pine:M.grass:i%3===0?jade:i%3===1?ceramic:M.bronze
-    if(bar)band(g,u,v,.931,[.048,.11+h,.046,.04,.026,.077,.022],p,7)
-    else band(g,u,v,.931,[.056,.13,.106,h,.048,.071,.046,.018,.061],p,8)
-    band(g,u,v,1.041+h,[.042,.019,.049],M.latch,8)
-  }
-}
-
-function paper(g,x,z){
-  for(let i=0;i<8;i++){
-    const d=z-.214+i%3*.103
-    const u=x-.139+((i%3)-1)*.062,y=.97+Math.floor(i/3)*.088
-    g.rod([u-.369,y,d],[u+.321,y,d],.049,i%2?M.vellum:M.cloth,6,.049)
-    g.rod([u+.027,y,d],[u+.081,y,d],.053,M.vermilion,6,.053,false)
-  }
-  for(let j=0;j<4;j++)g.box(x+.31,.934+j*.033,z+.16,.358,.029,.32,j%2?M.vellum:M.pale)
-  g.floor(x+.16,z+.021,x+.45,z+.293,1.065,paint(0xffffff,.7,L.ink))
-}
-
 function grass(g,x,y,z,rand){
   g.box(x,y,z,.421,.174,.264,M.brown)
   for(let j=0;j<22;j++){
     const a=2*PI*rand(),c=cos(a),d=sin(a),h=.23+rand()*.32
     const u=x+c*.181,v=z+d*.124
-    const p=paint(j%4?j%2?0x444b22:0x566f2c:0x9b843a,.184,L.mottle)
+    const p=paint(j%4?j%2?0x556322:0x6f822f:0xaaa043,.271,L.mottle)
     const next=[u+.131*c,y+h-.194,v+.116*d]
     g.quad(p,[x,y+.12,z],[u,y+h,v],next,[x+.038,y+.12,z])
     const leaf=(w,drop)=>g.quad(p,[u,y+h,v],[u+.063,y+h-.05,v+.034],
@@ -436,16 +479,16 @@ export function shopDetail(batch,s){
     const a=(j*2/n-1)*(w-.15)
     g.box(a,h-.253,d+.439,.091,.083,.39,M.beam)
   }
-  for(const a of sides)if(rand()>.49||s.paper){
+  for(const a of sides)if(rand()>.49||s.studio){
     grass(g,a*(w-.785),3.691,d+.244,rand)
-    if(s.paper){
+    if(s.studio){
       const u=a*(w-1.128)
       grass(g,u,3.715,d+.219,rand)
       for(let j=0;j<9;j++){
         const b=u+(rand()-.5)*.441,c=d+.39+rand()*.082
-        const ivy=paint(j%2?0x375738:0x73753b,.239)
+        const ivy=paint(j%2?0x466038:0x8b8d36,.25)
         for(let k=0;k<7;k++){
-          const x=b+.08*sin(k*.785),y=3.881-.067*k+.036*cos(j)
+          const x=b+.074*sin(k*.785),y=3.997-.094*k+.089*cos(j)
           g.quad(ivy,[x,y,c],[x+.043,y-.063,c+.048],
             [x+.032,y-.124,c+.081],[x-.041,y-.06,c+.05])
         }
@@ -456,16 +499,19 @@ export function shopDetail(batch,s){
   const x0=w-.177
   g.rod([x0,h-.51,d+.13],[x0,2.74,d+.13],.022,M.steel,5,.022,false)
   g.box(x0,3.48,d+.153,.135,.305,.097,M.stone)
-  if(s.shut||s.paper)return
-  const z=s.counterZ+.017
-  if(bar||pots.has(name))vessels(g,x,z,bar,rand)
-  else if(stamps.has(name))seals(g,x,z,rand)
-  else if(pens.has(name))brushes(g,s,x,z)
-  else paper(g,x,z)
+  if(s.shut||s.studio)return
+  tabletop(g,s,rand)
   const hanging=x+Math.sign(x)*.14
-  if(!bar)scroll(g,hanging,1.27,d-1.875,.69,1.47,L.ink+name%8)
-  if(!bar&&seed%3!==2)scroll(g,-Math.sign(x)*(w-.654),.447,d-.19,.46,1.846,L.ink+(name+3)%8)
-  if(!bar&&name%2===1){
+  if(!bar){
+    scroll(g,hanging,1.27,d-1.875,.69,1.47,L.ink+name%8)
+    g.box(hanging,2.908,d-1.875,.064,.116,.064,M.steel)
+  }
+  if(!bar&&!s.panel&&seed%3!==2){
+    const u=-Math.sign(x)*(w-.654)
+    scroll(g,u,.447,d-.19,.46,1.846,L.ink+(name+3)%8)
+    g.rod([u,2.481,d-.19],[u,2.99,d-.19],.007,M.brown,3,.007,false)
+  }
+  if(!bar&&name%2===1&&w>2.15){
     const side=Math.sign(x),u=side*(w-.317)
     for(let j=0;j<5;j++){
       const v=d-.47+j*.066

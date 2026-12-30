@@ -21,7 +21,9 @@ layers.upper=sideBase+ceil(sideTexts.length/6)
 layers.lacquer=layers.upper+1
 layers.rail=layers.upper+2
 layers.fan=layers.upper+3
-const total=layers.fan+1
+layers.ceramics=layers.upper+4
+layers.foliage=layers.upper+5
+const total=layers.foliage+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -413,12 +415,13 @@ export function prints(){
     }
     if(i%2===1||i===roads.length-1)store(roadBase+(i>>1))
   }
-  for(const [i,[label]] of signs.entries()){
-    const [bg,fg]=i===7?['#202425','#be8e40']:palette[(i*7+floor(i/9))%palette.length]
+  for(const [i,[label,,stock]] of signs.entries()){
+    const studio=stock==='studio'
+    const [bg,fg]=studio?['#202425','#be8e40']:palette[(i*7+floor(i/9))%palette.length]
     const v=i%4*64
     const wide=min(197,label.length*53)
     rect(bg,0,v,256,64)
-    if(i===7){
+    if(studio){
       for(const y of [v+4,v+60]){
         rect('#906132',1,y-4,254,8)
         for(let x=4;x<255;x+=9)blossom(x,y,4,'#caa35a','#684325')
@@ -429,9 +432,9 @@ export function prints(){
       }
       frame('#e3bb6d',1.1,13,v+8,230,48)
     }else frame(fg,1.31,5,v+4,246,56)
-    if(i%3&&i!==7)frame(fg,.8,8,v+6,240,52)
-    const name=i%5===3?label:[...label].reverse().join('')
-    if(i===7){
+    if(i%3&&!studio)frame(fg,.8,8,v+6,240,52)
+    const name=i>=text.trades.length||i%5===3?label:[...label].reverse().join('')
+    if(studio){
       for(let j=0;j<3;j++){
         g.save()
         g.translate(65+71*j,v+32)
@@ -529,6 +532,40 @@ export function prints(){
   for(let i=0;i<12;i++)line('#aeafa9',2.6,128,128,128+117*cos(i*PI/6),128+117*sin(i*PI/6))
   oval('#c2bdb4',128,128,24)
   store(layers.fan,23)
+  rect('#473528')
+  for(let j=0;j<4;j++){
+    const v=j*64+61
+    for(let i=0;i<6;i++){
+      const u=i*41+24,h=23+rand()*26,w=8+rand()*5
+      const tint=['#a29369','#648578','#ccbea1','#66848c','#d7a870'][(j*3+i)%5]
+      rect(tint,u-w*.73,v-h*.46,w*1.46,h*.46)
+      oval(tint,u,v-h*.36,w,h*.32)
+      rect(tint,u-w*.36,v-h,w*.72,.54*h)
+      oval(tint,u,v-h,w*.61,2)
+      oval('#302723',u,v-h,w*.41,1)
+      oval('#fff5d36c',u-w*.49,v-h*.436,w*.223,h*.114)
+      line('#7d5338',1.6,u-w*.961,v-h*.35,u,v-h*.33,u+w*.961,v-h*.35)
+      rect('#e9dbb3',u+4,v-4,11,5)
+    }
+    rect('#211613',0,v,256,3)
+    rect('#ac7551',0,v-1,256,2)
+  }
+  store(layers.ceramics,21)
+  // Broken sky between the opposite eaves and tree crowns.
+  rect('#668194')
+  for(let i=0;i<19;i++){
+    const h=rand()*54+53
+    rect(i%2?'#16222b':'#152329',i*14,256-h,14,h)
+    rect('#637581',i*14,256-h,14,2)
+    if(i%3)rect('#b6bfb8',i*14+4,273-h,8,15)
+  }
+  for(let i=0;i<92;i++){
+    const u=rand()*256,v=rand()*163
+    for(let j=0;j<47;j++)oval(j%4?'#172b2bcc':'#283b328d',
+      u+(rand()-.5)*61,v+(rand()-.5)*47,rand()*9+2,rand()*7+1,rand()*PI)
+  }
+  for(let j=0;j<132;j++)oval('#d6e2d7aa',rand()*256,rand()*164,.6+rand()*3,.7+rand()*2)
+  store(layers.foliage,17)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

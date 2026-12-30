@@ -33,14 +33,15 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
     const name=(index+j)%names.length
     const bay=Math.min(5.05,depth-.43)
     const h=(bar?6.89:6.46)+rand()*.47
-    const paper=!bar&&name===7
-    const shut=!paper&&seed%7===3
+    const [,,stock,mapped]=names[name]
+    const studio=stock==='studio'
+    const shut=!studio&&!mapped&&seed%7===3
     const sign=seed%2?1:-1
-    const counter=shut?0:paper?-1.98:sign*w*.61
-    const counterZ=d-(paper?2.68:.45)
-    const awning=!paper&&seed%5===1
+    const counter=shut?0:studio?-1.98:sign*w*.61
+    const counterZ=d-(studio?2.68:.45)
+    const awning=!studio&&w>=2&&seed%5===1
     const edge=j===0?1:j===count-1?3:0
-    Object.assign(s,{seed,name,bay,h,shut,counter,counterZ,awning,bar,edge,paper})
+    Object.assign(s,{seed,name,stock,bay,h,shut,counter,counterZ,awning,bar,edge,studio})
     const gap=shut?0:bay
     q.solid(s,0,-gap/2,w,d-gap/2,h)
     if(!shut){
@@ -48,14 +49,20 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
       q.ceiling(s,w,d,h,3.01)
       for(const side of [-1,1])q.solid(s,(w-.137)*side,d-bay/2,.137,bay/2,3.11)
       q.solid(s,counter,counterZ,w*.265,.413,.91)
-      if(paper){
+      if(studio){
         s.cases=[.676,w-.657]
         for(const u of s.cases)q.solid(s,u,d-.133,.369,.216,2.34)
         q.solid(s,.12,d-.127,.164,.151,3.01)
         q.solid(s,.949-w,d-.183,.538,.154,3.01)
+      }else if(bar||w<2||seed%4!==1){
+        const span=w-.995-(seed%3)*.073
+        const x=-sign*(w-.28-span*.5)
+        s.panel={x,span}
+        q.solid(s,x,d-.12,span*.5,.111,2.674)
+        q.solid(s,x+sign*(span-.077)*.5,d-.516,.07,.349,2.674)
       }
       q.solid(s,0,d-bay+.21,w-.18,.21,2.23)
-      if(paper||seed%3!==1){
+      if(studio||seed%3!==1){
         const [a,b]=position(face(s,0),counter,counterZ-.97)
         q.staff.push({x:a,y:s.y,z:b,yaw:s.angle+PI+((seed>>8&15)-7.5)*.038,role:'vendor',style:7+(seed>>5&1),seed,
           start:bar?12:8.5,end:bar?24:20.5})
@@ -215,7 +222,7 @@ function displays(q){
     s.image=image
     q.solid(s,0,0,w,d,h)
   }
-  for(const [x,z,a] of [[55.07,716.15,.101],[141.87,724.56,PI+.017],[272.33,717.63,-.091]]){
+  for(const [x,z,a] of [[55.124,715.763,-.049],[141.87,724.56,PI+.017],[272.33,717.63,-.091]]){
     stand('cycle',x,z,a,1.312,.49,1.04)
   }
   stand('chair',60.289,716.04,-.173,.673,.361,.93)

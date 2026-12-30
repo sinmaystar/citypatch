@@ -2,6 +2,7 @@ import {lightKind,M,paint} from './finishes.js'
 
 const green=paint(0x466d51,1.46,3,.42,lightKind.roof)
 const grey=paint(0x625f55,.44,3,.29)
+const clayDisc=paint(0xffdaff,.34,M.terminal.layer,.134)
 const tileCap=paint(0x55794e,2.07,0,.29,lightKind.ridge)
 const hip=paint(0x587451,2.46,0,.38,lightKind.ridge)
 
@@ -112,7 +113,14 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
    }
    const x=a*span,y=b*span
    const trim=glazed?[(x*tile+shift)*4,0,(y*tile+shift)*4,1]:[x*1.12,0,y*1.12,1]
-   g.quad(glazed?M.eave:M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),trim)
+   if(site.depository){
+    g.quad(grey,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0))
+    const lip=(u,dy)=>{
+     const [x,y,z]=point(u,0,dy)
+     return [x,y,z+.024]
+    }
+    g.quad(clayDisc,lip(a,-.21),lip(b,-.21),lip(b,-.008),lip(a,-.008),[x/.224,0,y/.224,1])
+   }else g.quad(glazed?M.eave:M.drip,point(a,0,-thickness),point(b,0,-thickness),point(b,0),point(a,0),trim)
    if(level>0&&large)crest(g,point(a,0),point(b,0),.043,glazed?tileCap:grey)
    if(details)crest(g,point(a,0,-thickness),point(b,0,-thickness),.031,M.bronze)
   }

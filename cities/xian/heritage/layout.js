@@ -239,7 +239,7 @@ function installTower(data,site){
  }
 }
 
-function temple(data,f,[,,h,sign,gate]){
+function temple(data,f,[,,h,sign,gate,style]){
  const x=(f.left+f.right)/2,z=(f.top+f.bottom)/2
  const width=(f.right-f.left)/2,depth=(f.bottom-f.top)/2
  const side=depth>width,angle=side?(x<1513?-1:1)*Math.PI/2:0
@@ -256,7 +256,7 @@ function temple(data,f,[,,h,sign,gate]){
    if(!gate||Math.abs(u)>1.42)columns.push(u)
   }
  }
- const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY}
+ const site={id:'hall',x,z,y:data.land(x,z),angle,w,d,h,sign,gate,a,b,stacked,lanternTower,columns,colY,depository:style==='depository'}
  const frame=face(site,0)
  for(const x of columns){
   for(const side of [-1,1])obstacle(data,frame,x,side*d*.87,.142,.142,colY)
@@ -316,7 +316,19 @@ export function installHeritage(data){
   if(row)data.heritage.push(temple(data,f,row))
  }
  const rooms=platforms.map(site=>site.rooms).filter(Boolean)
+ // The paired pines frame Jianfu's depository. Slender conifers in
+ // Ci'en break the ridge line seen past Xuanzang from the south plaza.
+ // The ages, offsets and heights of these plantings are estimates.
+ const trees=[
+  {x:-523.35,z:2282.48,kind:'tabuliformis',h:12.28,width:.74,tint:[1.16,1.13,.99]},
+  {x:-515.47,z:2282.93,kind:'tabuliformis',h:11.96,width:.71,tint:[1.16,1.13,.99]},
+  {x:1506.7,z:4621,kind:'cypress',h:16.4},
+  {x:1518.7,z:4621,kind:'cypress',h:15.7},
+  {x:1506.7,z:4653,kind:'cypress',h:16.9},
+  {x:1518.7,z:4653,kind:'cypress',h:16.1}
+ ]
  return {
+  trees,
   stairs:p=>rooms.some(r=>r.stairs(p)),
   enclosed:p=>rooms.some(r=>r.enclosed(p)),
   surface(x,z,maxY,y){

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {Survey} from '../src/engine/survey/data.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {Space} from '../src/engine/space.js'
+import {lampRow} from '../cities/xian/streets/lamp-rows.js'
+import {clearOfRoads,freeOfWalls} from '../cities/xian/streets/verge.js'
 import {claimsHeritage,face,installHeritage,position} from '../cities/xian/heritage/layout.js'
 
 const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
@@ -23,6 +25,22 @@ for(const [id,walls] of data.walls)data.walls.set(id,walls.filter(f=>!claimsHeri
 const base=data.surface.bind(data),layer=installHeritage(data)
 data.surface=(x,z,maxY=Infinity)=>layer.surface(x,z,maxY,base(x,z,maxY))
 const space=new Space(surveySurface({},data))
+
+// Four service paths enclose the inner courtyards of Ci'en. Their
+// survey widths should not trigger the municipal lighting system.
+const courts=new Set()
+for(const ways of data.lines.values())for(const f of ways){
+ if(f.type===18&&[1479.375,1544.25].includes(f.pts[0])&&[4531.625,4747.875].includes(f.pts[1]))courts.add(f)
+}
+assert.equal(courts.size,4)
+for(const f of courts)assert.ok(!lampRow(f,f.pts[0],f.pts[1]),'Street lights across the temple')
+const library=data.heritage.find(s=>s.depository)
+assert.ok(library)
+const pines=layer.trees.filter(p=>p.kind==='tabuliformis'&&Math.abs(p.x-library.x)<library.w&&p.z>library.z+library.d)
+assert.ok(pines.some(t=>t.x<library.x)&&pines.some(t=>t.x>library.x),'Missing trees flanking the depository')
+for(const {x,z} of layer.trees){
+ assert.ok(freeOfWalls(data,x,z,.8)&&clearOfRoads(data,x,z,.55),'Temple tree in a doorway or lane')
+}
 
 function walk(label,points,rise){
  const [[x,z]]=points
@@ -76,7 +94,19 @@ console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, wall
 const {Box3,Group,Raycaster,Vector3,PerspectiveCamera,OrthographicCamera}=await import('three')
 const {drawHeritage}=await import('../cities/xian/heritage/view.js')
 const {hangers}=await import('../cities/xian/heritage/festival.js')
-const {lightKind}=await import('../cities/xian/heritage/finishes.js')
+const {lightKind,tablet}=await import('../cities/xian/heritage/finishes.js')
+for(const level of [2,1]){
+ const {x,y,z,b,sign}=library
+ const root=new Group()
+ drawHeritage(root,data,data.tile(x,z),level,{})
+ const eye=new Vector3(x+.16,y+1.65,z+22)
+ const toward=new Vector3(x+.1,y+5.6,z+b).sub(eye).normalize()
+ const [plaque]=new Raycaster(eye,toward,0,20).intersectObject(root)
+ assert.ok(plaque,'Missing south face of the depository')
+ const panel=plaque.object.geometry.attributes.inlay.getX(plaque.face.a)
+ assert.equal(panel,tablet(sign).layer,'The lower roof should not cover the depository inscription')
+}
+
 for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
  for(const level of [2,1,0,-1,-2]){
   const tile=data.tile(x,z)

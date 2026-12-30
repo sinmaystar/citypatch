@@ -255,7 +255,7 @@ function generate(data,tile,approach,authored){
 export function groves(data,plan,approaches){
   const protectedSite=entrances(data,plan,approaches)
   const designed=new Map(),cache=new Map()
-  for(const p of [...data.districts?.trees??[],...data.zhonglou?.trees??[],...data.modern?.trees??[]]){
+  for(const p of [...data.districts?.trees??[],...data.zhonglou?.trees??[],...data.modern?.trees??[],...data.platforms?.trees??[]]){
     const id=keyAt(p.x,p.z)
     if(!designed.has(id))designed.set(id,[])
     designed.get(id).push(p)

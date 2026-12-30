@@ -1,7 +1,7 @@
 import {paint} from './materials.js'
 import {parapets} from './parapets.js'
 import {standard} from './standards.js'
-import {tablet} from './tablet.js'
+import {timberStart,timberHalfWidth} from './bridge.js'
 
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
@@ -11,7 +11,7 @@ const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
 const honey=paint(0x977846,10,.61),wood=paint(0x503328,11,.26)
 
-function balustrade(k,p,len,yaw){
+function balustrade(k,p,len,yaw,stonePier){
  if(k.level<0){
   k.face(iron,p(0,.69,-.139),p(len,.69,-.139),p(len,.94,-.139),p(0,.94,-.139))
   return
@@ -21,10 +21,18 @@ function balustrade(k,p,len,yaw){
  k.shadow(p(0,.032,-.099),p(len,.032,-.099),p(len,.032,-.82),p(0,.032,-.82),.53)
  for(let i=0;i<=n;i++){
   const u=len*i/n,q=p(u,.52,-.14)
-  if(i===n&&q[2]>976&&q[2]<1029)continue
+  if(i===n&&Math.abs(q[0]+63)>5&&Math.abs(q[2]-timberStart)<.03)continue
   k.box(iron,...q,.226,1.19,.226,yaw)
+  if(stonePier){
+   k.box(brick,...q,.492,1.143,.333,yaw)
+   k.box(base,...p(u,1.129,-.14),.543,.159,.403,yaw)
+   if(k.near){
+    k.box(iron,...p(u,1.034,-.14),.493,.047,.369,yaw)
+    k.box(honey,...p(u,.725,-.321),.278,.461,.038,yaw)
+   }
+  }
   if(!k.fine)continue
-  k.box(iron,...p(u,1.12,-.14),.317,.126,.317,yaw)
+  if(!stonePier)k.box(iron,...p(u,1.12,-.14),.317,.126,.317,yaw)
   k.box(honey,...p(u,1.051,-.14),.258,.038,.258,yaw)
   k.box(iron,...p(u,.126,-.14),.318,.193,.318,yaw)
   if(i<n){
@@ -68,7 +76,10 @@ export function margin(k,data,piece){
   return [a[0]+dx*u+nx*v+shift,a[1]+dy*u+h,a[2]+dz*u+nz*v]
  }
  const yaw=atan2(dz,dx)
- if(style==='rail'){balustrade(k,p,len,yaw);return}
+ if(style==='rail'){
+  balustrade(k,p,len,yaw,a[2]<=timberStart&&b[2]<=timberStart&&Math.abs(a[0]+63)>5)
+  return
+ }
  const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1))
  if(!opening){
   if(k.level<0)k.face(brick,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
@@ -277,20 +288,20 @@ function boardwalk(k,[a,b,c,d]){
  k.face(iron,a,b,under(b),under(a))
  k.face(iron,c,d,under(d),under(c))
  k.face(mortar,under(a),under(d),under(c),under(b))
- if(a[2]<984){
+ if(a[2]<timberStart){
   k.tread(top,a,b,c,d)
   return
  }
  const len=b[2]-a[2],n=round(len/.32)
  const p=(u,v,h=0)=>[(a[0]+d[0])/2+u,a[1]+h+v*(b[1]-a[1])/len,a[2]+v]
- k.tread(top,a,b,p(-3.76,len),p(-3.76,0))
- k.tread(top,p(3.76,0),p(3.76,len),c,d)
- k.tread(k.near?0x574b3e:planks[0],p(-3.76,0),p(-3.76,len),p(3.76,len),p(3.76,0))
+ k.tread(top,a,b,p(-timberHalfWidth,len),p(-timberHalfWidth,0))
+ k.tread(top,p(timberHalfWidth,0),p(timberHalfWidth,len),c,d)
+ k.tread(k.near?0x574b3e:planks[0],p(-timberHalfWidth,0),p(-timberHalfWidth,len),p(timberHalfWidth,len),p(timberHalfWidth,0))
  if(!k.near)return
  for(let i=0;i<n;i++){
   const l=i*len/n+.007,r=(i+1)*len/n-.007
   const split=[-1.28,.88,-.34,1.365,-.733,.157,-1.038,.451][i%8]
-  for(const [x,w,offset] of [[-3.75,split-.006,0],[split+.006,3.75,2]]){
+  for(const [x,w,offset] of [[-timberHalfWidth+.01,split-.006,0],[split+.006,timberHalfWidth-.01,2]]){
    const mat=planks[(i*3+offset)%planks.length]
    k.tread(mat,p(x,l,.027),p(x,r,.027),p(w,r,.027),p(w,l,.027))
    k.face(mat,p(x,l,.027),p(w,l,.027),p(w,l-.005,.002),p(x,l-.005,.002),.585)
@@ -326,154 +337,6 @@ export function paving(k,data,piece){
   k.tread(kind==='wall'||kind==='ramp'?deck:top,a,b,c,d)
  }
  if(arch)vault(k,data,piece)
-}
-
-function capstan(k,foot,u){
- const lid=paint(0x565861,9,.26),edge=paint(0x2a2a30,9,.14)
- const x=u-Math.sign(u)*.61
- const q=(a,h,z)=>foot(x+a,h,2.175+z)
- k.box(base,...q(0,.536,0),1.572,1.211,3.07)
- k.box(mortar,...q(0,1.118,0),1.617,.125,3.059)
- k.box(iron,...q(0,1.292,0),1.49,.284,2.92)
- for(const sign of [-1,1]){
-  const z=sign*1.535
-  k.face(lid,q(-.803,1.411,z),q(.803,1.411,z),q(.803,2.12,0),q(-.803,2.12,0))
-  const v=.782*sign
-  k.face(edge,q(v,1.39,1.51),q(v,1.39,-1.51),q(v,2.103,0))
-  k.rod(edge,q(v,1.41,z),q(v,2.12,0),.045,.045)
-  k.rod(edge,q(-.806,1.41,z),q(.806,1.41,z),.05,.05)
-  if(k.fine)for(const a of [-.507,.507]){
-   k.rod(iron,q(a,1.451,z),q(a,1.638,.678*z),.047,.034)
-   k.box(edge,...q(a,1.457,.975*z),.158,.054,.146)
-  }
- }
- k.rod(iron,q(-.821,2.127,0),q(.821,2.127,0),.048,.048)
- if(k.fine)for(let i=0;i<5;i++)k.box(edge,...q(0,.31+.145*i,1.539),1.281,.079,.045)
-}
-
-function chain(k,p,u,base){
- const n=k.fine?94:9
- const side=Math.sign(u)
- const top=p(u,10.73)[1],foot=base(u,.539)[1],fall=top-foot
- const at=t=>p(u+side*(.303-.273*t),10.73-fall*t-.44*sin(t*PI),.385+14*t)
- for(let i=0;i<n;i++){
-  if(!k.fine){k.rod(iron,at(i/n),at((i+1)/n),.069,.071,5);continue}
-  const t=(i+.5)/n,s=i%2===0?-1:1
-  const [x,y,z]=at(t)
-  const slope=fall+.44*PI*cos(PI*t)
-  const pitch=atan2(-slope,14)
-  const link=j=>{
-   const a=j*PI/3
-   return [[.142,.071,.019],[.142,.071,-.019],[.092,.027,0]].map(([r,w,v])=>{
-    const b=.707*(w*sin(a)+s*v),d=.707*(s*w*sin(a)-v),c=r*cos(a)
-    return [x+b,y+c*sin(pitch)+d*cos(pitch),z+c*cos(pitch)-d*sin(pitch)]
-   })
-  }
-  let l=link(0)
-  for(let j=1;j<=6;j++){
-   const r=link(j)
-   for(let m=0;m<3;m++)k.face(iron,l[m],r[m],r[(m+1)%3],l[(m+1)%3])
-   l=r
-  }
- }
- const end=at(1)
- k.box(iron,-63+u,end[1]-.209,994.35,.289,.484,.323)
- k.box(iron,-63+u,end[1]-.448,994.35,.415,.095,.47)
- if(!k.near)return
- const sleeve=paint(0x555458,9,.24),rim=paint(0x25272b,9,.15)
- const axle=(r,h,z)=>p(u+side*r,h,z)
- k.rod(iron,axle(.075,10.59,.342),axle(.558,10.59,.342),.165,.165,9)
- for(const a of [.146,.428]){
-  k.rod(rim,axle(a,10.59,.342),axle(a+.098,10.59,.342),.324,.324,12)
-  k.rod(sleeve,axle(a+.037,10.59,.342),axle(a+.065,10.59,.342),.341,.341,12)
- }
- const stay=s=>p(u-side*(1.613-s*1.57),10.77-3.829*s,.428+s*.121)
- k.rod(iron,stay(0),stay(1),.041,.041,6)
- k.rod(sleeve,stay(.647),stay(.779),.079,.083,8)
- k.rod(rim,stay(.627),stay(.649),.111,.095,7)
- k.rod(rim,stay(.779),stay(.8),.095,.111,7)
- k.rod(iron,p(u,6.86),stay(1),.16,.091,9)
- for(const t of [-1,1]){
-  k.box(rim,...base(u+t*.166,.381,14.31),.061,.58,.436)
-  k.rod(sleeve,base(u+t*.151,.52,14.31),base(u+t*.269,.52,14.31),.087,.084,7)
- }
-}
-
-function cloudEnd(k,p,dir,beam,height,scale){
- const navy=paint(0x303545,8,.219)
- const point=(u,v,d)=>p(dir*(beam+u*scale),height+v*scale,d)
- const volume=(u,v,w,h,d)=>k.box(navy,...point(u,v,d),w*scale,h*scale,.584)
- volume(-.08,0,.32,.59,0)
- const lip=(t,d)=>point(.33+.61*cos(t),.34*sin(t)+.11*cos(t),d)
- for(let i=0;i<16;i++){
-  const a=i*PI/8,b=(i+1)*PI/8
-  k.face(navy,lip(a,-.27),lip(a,.27),lip(b,.27),lip(b,-.27))
-  for(const face of [-.27,.27]){
-   k.face(navy,point(.33,0,face),lip(a,face),lip(b,face))
-  }
- }
- const curl=t=>point(.32+.53*(1.-t)*cos(-2.87+10.47*t),.29*(1.-t)*sin(-2.87+10.47*t),.312)
- for(let i=0;i<22;i++)k.rod(iron,curl(i/22),curl((i+1)/22),.068*scale,.061*scale,5)
-}
-
-export function drawbridge(k,y){
- const foot=(u,h,z=0)=>[-63+u,y+h,980+z]
- const p=(u,h,z=0)=>foot(u,h+1.19,z)
- const grey=paint(0x494e62,9,.414)
- const timber=paint(0x424966,8,.35)
- k.glow(foot(0,.13,1),-4.4,.271,.133,.037)
- for(const [h,w] of [[7.71,14],[10.72,15.8]]){
-  k.box(timber,...p(0,h),w,.717,.63)
-  k.box(iron,...p(0,h+.339),w+.26,.086,.739)
-  k.box(iron,...p(0,h-.342),w+.15,.055,.695)
-  if(k.near)for(const dir of [-1,1]){
-   cloudEnd(k,p,dir,w/2,h,1)
-   if(k.fine){
-    for(const u of [1.48,3.636,5.617]){
-     k.box(iron,...p(dir*u,h,.336),.07,.673,.072)
-     for(const t of [-.194,.194])k.rod(grey,p(dir*u,h+t,.365),p(dir*u,h+t,.411),.047,.032,6)
-    }
-    for(const t of [-.174,.071])k.box(iron,...p(dir*w*.25,h+t,.317),w*.5,.019,.014)
-    for(const u of [5.44,5.91,6.38]){
-     k.box(grey,...p(dir*u,h-.458),.562,.211,.428)
-     cloudEnd(k,p,dir,u-.168,h-.553,.42)
-    }
-   }
-  }
- }
- k.box(grey,...p(0,9.24),10.2,2.78,.36)
- tablet(k,p)
- for(const dir of [-1,1]){
-  const u=dir*5
-  if(k.level<0){k.rod(grey,foot(u,-.3),p(u,13.6),.54,.41,4);continue}
-  k.glow(foot(u,1.41,.711),1.93)
-  k.rod(grey,foot(u,-.3),p(u,12.45),.454,.368,12)
-  for(const h of [.61,7.68,10.75,12.21])k.rod(iron,p(u,h-.19),p(u,h+.13),.515,.53,12)
-  k.rod(base,foot(u,-.25),foot(u,1.84),.653,.558,8)
-  k.rod(grey,p(u,12.45),p(u,13.77),.331,.026,8)
-  k.rod(iron,p(u,12.45),p(u,12.67),.564,.519,9)
-  for(let j=0;j<6;j++)k.rod(grey,p(u,12.37+j*.18),p(u,12.46+j*.18),.413-j*.046,.432-j*.044,6)
-  k.rod(iron,p(u,13.029),p(u,13.32),.278,.345,10)
-  k.rod(grey,p(u,13.32),p(u,13.73),.349,.16,10)
-  k.rod(iron,p(u,13.73),p(u,14.123),.136,.012,8)
-  chain(k,p,u,foot)
-  capstan(k,foot,u)
-  if(k.fine){
-   for(const h of [7.71,10.72]){
-    k.box(grey,...p(u,h,.395),.638,.889,.323)
-    k.rod(honey,p(u,h,.554),p(u,h,.63),.124,.033,8)
-    for(const s of [-1,1]){
-     k.rod(iron,p(u,h-1.309),p(u+s*1.127,h-.262),.152,.095)
-     if(s===dir||h<8.){
-      k.rod(grey,p(u+s*.762,h-.71),p(u+s*1.113,h-.71),.12,.094)
-      cloudEnd(k,p,s,u*s+.49,h-.932,.561)
-     }
-    }
-   }
-   k.rod(mortar,foot(u,1.682),foot(u,1.745),.629,.618,8)
-   k.rod(iron,foot(u,.13),foot(u,.261),.73,.714,8)
-  }
- }
 }
 
 function elbow(k,data,points,{dir,back}){

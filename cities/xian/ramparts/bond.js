@@ -71,7 +71,8 @@ export const brickBond=`
   float foot=mix(.26,.56,sand)*max(lip.x,lip.y);
 
   float mortar=deck?.435:blocks?.523:mix(.542,1.84,age)*(.79+.44*vein);
-  float strength=deck?.31:blocks?.278:sill?.813:.257+.197*age;
+  float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
+  if(style==6.||style==32.)strength=.247+.181*age;
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
   vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
   vec3 base=mix(vec3(1.),clay,(deck||blocks)?.41:1.)*color;
@@ -92,10 +93,13 @@ export const brickBond=`
   // Raking light catches the horizontal lip of a bed joint. Filter the
   // two sides together once a course is less than two pixels high.
   if(style==6.||style==32.||style==24.){
-   float course=1.-smoothstep(.028,.082,span.y);
-   float vertical=6.2831853*pos.y;
-   float ridge=sin(vertical)*(.163+.121*rough)-.086*cos(vertical);
-   material*=1.+ridge*course;
+   float contrast=1.-smoothstep(.037,.077,span.y);
+   float joints=seam(dist,span,joint+.0027).y;
+   float lipLight=sign(pos.y-.5)*lip.y*(.231+.096*rough);
+   material*=1.+(lipLight-.446*joints)*contrast;
+   // Salt collects in patches, but only some beds turn white.
+   speck=mix(1.,speck,.661);
+   wash=mix(.898,wash,.684);
   }
   vec2 slopeST=sign(.5-pos)*max(vec2(0.),lip)*.862;
   float height=.0031*dust+.0017*sand;

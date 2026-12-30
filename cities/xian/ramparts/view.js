@@ -1,6 +1,7 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {Stonework} from './materials.js'
-import {drawbridge,margin,paving,monument,directionSign,streetLantern,courtStandard} from './walls.js'
+import {drawbridge} from './hoist.js'
+import {margin,paving,monument,directionSign,streetLantern,courtStandard} from './walls.js'
 import {plaza} from './esplanade.js'
 import {arrival} from './entry.js'
 import {revetment} from './moat.js'
@@ -33,7 +34,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'screen':monument(k,piece);break
    case 'edge':margin(k,data,piece);break
    case 'tower':tower(k,piece);break
-   case 'drawbridge':drawbridge(k,piece.y);break
+   case 'drawbridge':drawbridge(k,piece);break
    default:paving(k,data,piece)
   }
  }

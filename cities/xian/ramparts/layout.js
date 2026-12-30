@@ -1,7 +1,8 @@
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
-import {banks,landing,checkPoint} from './moat.js'
+import {banks,checkPoint} from './moat.js'
+import {approach} from './bridge.js'
 import {vehicleBridges} from './crossings.js'
 import {standards} from './columns.js'
 import {gardenBeds} from './parterres.js'
@@ -198,13 +199,6 @@ function masonry(data){
   }
   return y
  }
- function post(x,y,z){
-  data.obstacle([x-.592,z-.592,x+.592,z-.592,x+.592,z+.592,x-.592,z+.592],y,15.322)
-  const u=x-Math.sign(x+63)*.61
-  const f=data.obstacle([u-.803,z+.64,u+.803,z+.64,u+.803,z+3.71,u-.803,z+3.71],y-.03,2.15)
-  f.roofY=(_,v)=>y+2.12-.461*Math.abs(v-z-2.175)
-  data.obstacle([x-.166,z+12.31,x+.166,z+12.31,x+.166,z+14.54,x-.166,z+14.54],y,2.13)
- }
  function lantern(x,y,z,dir){
   place([x,y,z],{kind:'lantern',x,y,z,dir})
   data.obstacle([x-.25,z-.25,x+.25,z-.25,x+.25,z+.25,x-.25,z+.25],y,5.21)
@@ -277,7 +271,7 @@ function masonry(data){
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
- return {tiles,slab,edge,tower,place,surface,post,screen,guide,lantern,standard,square,southEntrance,reserve}
+ return {tiles,slab,edge,tower,place,surface,screen,guide,lantern,standard,square,southEntrance,reserve}
 }
 
 export function installRamparts(data){
@@ -297,7 +291,7 @@ export function installRamparts(data){
  }
  const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
- approach(kit,grade)
+ approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)
  return data.ramparts={bridgeWays,trees:gatePark(data,grade),tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
@@ -546,27 +540,4 @@ function gateCourt(kit,run,y,grade){
  kit.edge(west,east,'inner',s,true)
  kit.edge(east,p(axis+10,far),'inner',s,false,[0,flare])
  kit.tower(p(axis,end+6.5),side,'outerGate',19.4,9.6,12.16)
-}
-
-function approach(kit,grade){
- const road=z=>grade(-63,z)+.12
- const start=road(975.25),end=grade(-63,landing)+.145
- for(const [z,w,y,h] of [[967,975.25,road(967),start],[975.25,984.79,start,start+.44],
-  [984.79,landing,start+.44,end]]){
-  const r=z<975?3:6
-  const a=[-63-r,y,z],b=[-63-r,h,w],c=[-63+r,h,w],d=[-63+r,y,z]
-  kit.slab([a,b,c,d],'bridge')
-  if(z<975)continue
-  kit.edge(a,b,'rail');kit.edge(c,d,'rail')
-  if(z<976){
-   // An inner pair of railings guides people between the chain housings.
-   for(const sign of [-1,1]){
-    const x=-63+3.136*sign
-    kit.edge([x,y,z],[x,h,w],'rail',-sign)
-   }
-  }
- }
- const y=start+.28
- kit.place([-63,y,980],{kind:'drawbridge',y})
- for(const x of [-68,-58])kit.post(x,y,980)
 }

@@ -115,7 +115,7 @@ function material(uniforms){
     gloss=(style==21.||style==22.)?.046:.011;
     if(style==6.){
      float wash=.5+.5*cos(.48*brickST.x+.27);
-     light+=.084+pow(wash,1.13)*(.533+1.23*min(1.,coat.z));
+     light+=.174+pow(wash,.95)*(.461+1.054*min(1.,coat.z));
     }
    }
   `).replace('#include <opaque_fragment>',`
@@ -152,10 +152,10 @@ function material(uniforms){
     // Pale facing on the restored towers returns more diffuse skylight.
     // On the older curtain preserve the warm sunlit face and cool shadow.
     float direct=sgDirect*(1.-sgNight);
-    float sunlit=smoothstep(.004,.44,dot(n,sgLightDir));
-    if(style==32.)outgoingLight+=reflectedLight.indirectDiffuse*(.441+.316*sunlit)*direct;
+    float sunlit=smoothstep(.004,.37,dot(n,sgLightDir));
+    if(style==32.)outgoingLight+=reflectedLight.indirectDiffuse*(.324+.287*sunlit)*direct;
     else{
-     vec3 tint=mix(vec3(.635,.716,.811),vec3(1.442,1.373,1.297),sunlit);
+     vec3 tint=mix(vec3(.418,.513,.657),vec3(1.364,1.329,1.305),sunlit);
      outgoingLight*=mix(vec3(1.),tint,direct);
     }
    }

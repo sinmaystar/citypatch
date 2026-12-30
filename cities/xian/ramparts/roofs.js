@@ -10,9 +10,9 @@ const gold=paint(0xb78f46,0,.93)
 const teal=paint(0x27525b,0,.55)
 const brackets=paint(0x263d49,0,.62)
 const timber=paint(0x78362a,8,.57)
-const roll=paint(0x535c5e,0,.147)
+const roll=paint(0x585957,0,.166)
 const lip=paint(0x666966,0,.196)
-const fired=paint(0x454f54,0,.137)
+const fired=paint(0x464745,0,.151)
 
 // Keep courses parallel up the slope. At either end each course stops
 // at the hip instead of converging on the middle of the ridge.
@@ -37,7 +37,9 @@ function panTiles(k,profile,span,hip,run,rows,at){
   for(let i=1;i<=rows;i++){
    const end=min(limit,at(i/rows))
    const next=section(end)
-   for(let d=0;d<3;d++)k.face(clay,last[d],last[d+1],next[d+1],next[d],d===0?.76:1)
+   // Above the dark side of each convex cover tile the narrow
+   // burnished crown catches the sky. Keep this strip on the roll.
+   for(let d=0;d<3;d++)k.face(clay,last[d],last[d+1],next[d+1],next[d],d===1?3.12:d===0?.461:.753)
    if(limit===end)break
    last=next
   }

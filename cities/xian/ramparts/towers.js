@@ -332,12 +332,31 @@ function embrasure({k,panel,q},a,b,y,t,facing,south){
  k.face(limestone,q(a,y,0),q(b,y,0),q(b,y,depth),q(a,y,depth),.81)
 }
 
+function apertureRun(width,top,south,outer,end){
+ const count=end?3:outer?6:12
+ const spacing=width/(count+.476)
+ if(south&&!outer)return {
+  count,spacing:end?spacing:width/13,first:end?1:0,rows:4,
+  sill:2.282,pitch:2.697,size:1.462,half:.646,rail:.932
+ }
+ if(south)return {
+  count,spacing:end?spacing:width/6.83,first:0,rows:2,
+  sill:1.92,pitch:2.916,size:1.354,half:0,rail:.875
+ }
+ const rows=outer?2:4
+ return {
+  count,spacing,first:0,rows,sill:1.931,pitch:(top-2.85)/rows,
+  size:(top-2.02)/rows*.497,half:min(.71,spacing*.206),rail:.985
+ }
+}
+
 function battery(frame,w,d,h,outer,side){
  const {k,box}=frame
  // Yongning’s steep hip remains visible above the eave from ground
  // level in the inner court. Keep the other archers’ towers shallower.
- const south=side==='S',facing=south?outer?washed:chalk:brick
- const rows=outer?2:4,fall=outer?4.314:south?7.46:5.22
+ const south=side==='S'
+ const facing=south?(outer?washed:chalk):brick
+ const fall=outer?4.314:south?7.46:5.22
  const top=h-fall
  const hollow=k.fine&&!outer
  if(hollow){
@@ -355,18 +374,15 @@ function battery(frame,w,d,h,outer,side){
   const {block,panel,q}=wall
   // At Yongning the front shows four rows of twelve shutters. Each
   // side has only the upper three rows, with three openings apiece.
-  const count=end?3:outer?6:12
-  const first=south&&end&&!outer?1:0
-  const spacing=width/(count+(!end&&south?outer?.83:1:.476))
-  cornice(wall,width,top,count,.37)
+  const {count,spacing,first,rows,sill,pitch,size,half,rail}=apertureRun(width,top,south,outer,end)
+  cornice(wall,width,top,count,.37,south)
   const l=width*.5
-  k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,top-2.71,.197),q(-l,top-2.71,.197),.69)
+  const falloff=top-(south?outer?6.14:8.763:2.71)
+  k.shadow(q(-l,top-.16,.197),q(l,top-.16,.197),q(l,falloff,.197),q(-l,falloff,.197),.69)
   const recessed=hollow&&(end||s>0)
   let base=0
   for(let j=first;j<rows;j++){
-   const y=south?outer?1.923+3.012*j:1.931+2.921*j:1.931+(top-2.85)*j/rows
-   const size=south?outer?1.398:1.481:(top-2.02)/rows*.497
-   const rail=south?outer?.875:.932:.985
+   const y=sill+j*pitch
    block(south?lintel:rust,0,y+size+.143,.124,width*rail,.263,.27)
    if(south&&k.near){
     block(rust,0,y+size+.016,.083,width*rail,.047,.209)
@@ -374,7 +390,6 @@ function battery(frame,w,d,h,outer,side){
    }
    if(recessed)panel(facing,-l,l,base,y,0)
    base=y+size
-   const half=south?.621:min(.71,spacing*.206)
    let start=-l
    for(let i=0;i<count;i++){
     const u=(i-(count-1)/2)*spacing

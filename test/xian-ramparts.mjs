@@ -47,7 +47,7 @@ function checkArrowWindows(data){
   const ray=new Raycaster(new Vector3(x,deck+h,z),new Vector3(dx,0,dz),0,5)
   return ray.intersectObjects(opaque)[0]?.distance
  }
- for(const h of [2.73,5.83,8.87,11.93]){
+ for(const h of [2.96,5.66,8.35,11.03]){
   const front=x=>cast(x,h,920,0,-1)
   for(let i=0;i<12;i++){
    const x=-63+(i-5.5)*3.385
@@ -161,6 +161,19 @@ function verifyWalks(data,world,surface,isolated=false){
   }
  }
  travel([[-63,1028],[-63,1001],[-63,981]],cycle)
+ // The two outer walks rejoin the central aisle on the stone landing,
+ // just clear of the chain housings. No invisible post blocks either.
+ for(const s of [-1,1]){
+  const x=-63+4.73*s
+  const path=[[x,1002],[x,985.1],[x,984.25],[-63,984.25],[-63,977]]
+  travel(path,foot)
+  travel(path.toReversed(),foot)
+  const rail=-63+s*3.62
+  assert.ok(world.move({x:rail,z:990,y:surface(rail,990)},0,0,...foot),'missing central rail')
+  assert.ok(!world.move({x:-63+5*s,z:993,y:surface(x,993)},0,0,...foot),'post in side walk')
+ }
+ const headroom=data.soffit(-63,980,surface(-63,980))-surface(-63,980)
+ assert.ok(headroom>8.3&&headroom<8.9,'height of drawbridge crossbeam')
  // An open centre line, one ticket channel under the canopy and a
  // second channel on the east. The scanner cabinets remain solid.
  for(const x of [-69,-63,-57]){
@@ -284,7 +297,14 @@ function verifyWalks(data,world,surface,isolated=false){
     assert.ok(Math.abs(vault-data.soffit(x,z,water))<.13,'clearance at '+[x,z,level])
    }
   }
+  for(const x of [-66.62,-59.38]){
+   const y=surface(x,990)
+   assert.ok(ray(x-.82,y+.91,990,1,0,0,1.36),'missing central top rail')
+  }
   if(level>=0){
+   const y0=surface(-63,980)
+   const lintel=ray(-63,y0+1.6,980,0,1,0,13)
+   assert.ok(Math.abs(lintel?.y-y0-headroom)<.067,'mismatched drawbridge clearance')
    for(const x of [-70,-54]){
     const y=surface(x,1180.04)
     const post=ray(x,y+1.29,1180.04,0,-1,0,.4)

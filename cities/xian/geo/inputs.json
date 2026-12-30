@@ -41,6 +41,13 @@
       "xian-roof-tones.json.gz": "587e80d26de670c05b1fafe1869fca332ad7a035ea5680f915a6bbe14b87f812"
     }
   },
+  "heights": {
+    "source": "GHS-BUILT-H R2023A, net mean heights in 2018. Martino Pesaresi, Panagiotis Politis, European Commission, Joint Research Centre. 100 m samples via Kyrie's AI Lab.",
+    "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/",
+    "sha256": {
+      "src/xian/cnbh-grid.bin": "a6f877c9b8eaffac7071b0ae2e5d3414a80fd3786e889e8d2a8697320baaae9c"
+    }
+  },
   "habitats": {
     "source": "Contains modified Copernicus Sentinel data 2025. Field boundaries from Fields of The World Global Data 2nd Edition via Kyrie's AI Lab under CC BY 4.0.",
     "url": "https://raw.githubusercontent.com/XX888QM/xian-3d-city-sandbox/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/",

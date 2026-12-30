@@ -10,6 +10,7 @@ import numpy as np
 import shapely as sh
 
 from axes import HERE, NORTH, SIZE, WEST
+from built import attach_tags, read_grid
 from mosaic import paint
 from profiles import attributes, colours, outlines, profile
 from read_region import read
@@ -21,6 +22,7 @@ from vacancies import existing, vacancies
 def describe(codes):
     return {
         'records': len(codes),
+        'osmUse': int(np.count_nonzero(codes >> 25)),
         'inferredHeight': int(np.count_nonzero(codes & 2047)),
         'use': int(np.count_nonzero((codes >> 11) & 7)),
         'facade': int(np.count_nonzero((codes >> 16) & 15)),
@@ -49,7 +51,7 @@ def occupancy(rings, cells, origin):
     return grid
 
 
-def encode(meta, rings, addition, base, overview, placements):
+def encode(meta, rings, addition, base, overview, placements, grid):
     # Sort on the movement tile containing the mean vertex, exactly
     # as Survey.readVectors does. Do not repeat the closing coordinate.
     _, points, (start, index) = sh.to_ragged_array(rings)
@@ -82,19 +84,19 @@ def encode(meta, rings, addition, base, overview, placements):
                             boards=int(kinds[1]), covered=int(kinds[2]))
     header = json.dumps(meta, separators=(',', ':')).encode()
     header += b' ' * (-len(header) % 4)
-    raw = b''.join([struct.pack('<4sI', b'XAI3', len(header)), header, directory.tobytes(),
+    raw = b''.join([struct.pack('<4sI', b'XAI4', len(header)), header, directory.tobytes(),
                     occupied.tobytes(), mosaic,
                     base.astype('<u4').tobytes(), addition[order].astype('<u4').tobytes(),
-                    delta.astype('<i2').tobytes(), count[order].astype('u1').tobytes(), shelters])
+                    delta.astype('<i2').tobytes(), count[order].astype('u1').tobytes(), shelters, grid])
     return gzip.compress(raw, compresslevel=9, mtime=0)
 
 
-def save(folder, meta, rings, addition, base, overview, placements):
-    output = encode(meta, rings, addition, base, overview, placements)
+def save(folder, meta, rings, addition, base, overview, placements, grid):
+    output = encode(meta, rings, addition, base, overview, placements, grid)
     facts = {**meta, 'bytes': len(output), 'sha256': hashlib.sha256(output).hexdigest()}
     (folder/'infill.gz').write_bytes(output)
     (folder/'infill.json').write_text(json.dumps(facts, indent=2)+'\n', encoding='utf8')
-    print(facts)
+    print({**facts, 'osmHeights': len(facts['osmHeights'])})
 
 
 def compile_city(folder):
@@ -115,7 +117,9 @@ def compile_city(folder):
     for mask in [np.uint32(15 << 16), np.uint32(31 << 20)]:
         matched = np.where(current & mask, (matched & ~mask) | (current & mask), matched)
     selected, rings, placements = vacancies(raw, layers, base, meta)
-    save(HERE, meta, rings, codes[selected], matched, layers['overview'], placements)
+    attach_tags(folder, previous, layers['routes'], matched, meta)
+    grid = read_grid(folder, meta)
+    save(HERE, meta, rings, codes[selected], matched, layers['overview'], placements, grid)
 
 
 if __name__ == '__main__':
@@ -123,5 +127,5 @@ if __name__ == '__main__':
     parser.add_argument('folder', type=Path)
     parser.add_argument('--fetch', action='store_true')
     args = parser.parse_args()
-    sources(args.folder, args.fetch, ('buildings',))
+    sources(args.folder, args.fetch, ('buildings', 'districts', 'heights'))
     compile_city(args.folder)

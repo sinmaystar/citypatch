@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {infill} from '../cities/xian/geo/infill.js'
+import {blockHeights} from '../cities/xian/geo/heights.js'
 import {contains,key,wallsAt} from '../src/engine/survey/data.js'
 import {facadeTone,roofTone,clad} from '../cities/xian/blocks/cladding.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -17,6 +18,31 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.sha256)
 assert.throws(()=>infill({buildings:[]},gunzipSync(bytes)),/Incompatible/)
 const layout=layoutSurface(gunzipSync(read('survey.bin.gz')),survey)
 const {data}=layout
+{
+  const field=blockHeights({west:-200,north:20,width:2,height:2,dx:100,dz:100},[0,12,27,45])
+  assert.equal(field(-150,70),0)
+  assert.equal(field(-100,120),28)
+  assert.equal(field(-50,120),28.5)
+  assert.equal(field(-201,170),0)
+  assert.equal(field(0,170),0)
+  assert.equal(field(-50,220),0)
+  const at=(col,row)=>data.project(108.94255+100*(col-109.5)/92007,34.26105-100*(row-114.5)/110940)
+  for(const [col,row,metres] of [[110,115,23],[108,112,24],[90,141,84]]){
+    const {x,z}=at(col,row)
+    assert.ok(Math.abs(data.blockHeight(x,z)-metres)<1e-6)
+  }
+  assert.equal(data.blockHeight(28400,-17000),0)
+  const typed=data.buildings.filter(f=>data.osmUses[f.profile>>>25])
+  assert.equal(typed.length,manifest.original.osmUse)
+  assert.ok(typed.some(f=>data.osmUses[f.profile>>>25]==='apartments'))
+  assert.ok(manifest.osmHeights.length>100)
+  for(const [i,way,metres,levels] of manifest.osmHeights){
+    const f=data.buildings[i]
+    assert.ok(f.flags&4,'Missing surveyed tag on way '+way)
+    const expected=metres||Math.round(((f.type===3?3.6:3.08)*levels+.55)*10)/10
+    assert.equal(f.h,expected,'Overrode the survey for way '+way)
+  }
+}
 const {biomes}=data.region.meta
 const {biome}=data.region
 const bounds=data.region.meta

@@ -18,7 +18,7 @@ def read():
         raise ValueError('Neighbourhood checksum mismatch')
     buf = memoryview(gzip.decompress(zipped))
     tag, length = struct.unpack_from('<4sI', buf)
-    if tag != b'XAI3':
+    if tag != b'XAI4':
         raise ValueError('Unknown neighbourhood survey')
     k = 8+length
     meta = json.loads(buf[8:k].tobytes())
@@ -29,7 +29,8 @@ def read():
     sizes = dict(tiles=8*(width*width+1), bins=2*(4*width)**2,
                  addresses=cells*4, rgba=cells*4, original=base*4,
                  additional=count*4, vertices=4*meta['vertices'], counts=count,
-                 stations=meta['stations']['bytes'])
+                 stations=meta['stations']['bytes'],
+                 grid=meta['blockHeight']['width']*meta['blockHeight']['height'])
     blocks = {}
     for name, size in sizes.items():
         blocks[name] = buf[k:k+size]
@@ -43,7 +44,8 @@ def profile(meta, records, index):
     flags, = struct.unpack_from('<I', records, index*4)
     wall = (flags >> 16) & 15
     tone = (flags >> 20) & 31
-    return dict(model=MODELS[(flags >> 14) & 3], estimate=(flags & 2047)/10 or None,
+    return dict(osmUse=meta['osmUses'][flags >> 25] or None,
+                model=MODELS[(flags >> 14) & 3], estimate=(flags & 2047)/10 or None,
                 use=meta['uses'][(flags >> 11) & 7],
                 facade=meta['walls'][wall-1] if wall else None,
                 roof=meta['palette'][tone-1] if tone else None)
@@ -91,7 +93,11 @@ if __name__ == '__main__':
     if args.original is not None:
         if not 0 <= args.original < meta['original']['records']:
             parser.error('Bad zero-based building index')
-        print(profile(meta, blocks['original'], args.original))
+        props = profile(meta, blocks['original'], args.original)
+        for index, way, height, levels in meta['osmHeights']:
+            if index == args.original:
+                props.update(osmWay=way, height_m=height or None, levels=levels or None)
+        print(props)
     elif args.at:
         if args.radius < 0 or not args.out:
             parser.error('Supply --out and a non-negative radius')
@@ -99,4 +105,6 @@ if __name__ == '__main__':
         args.out.write_text(json.dumps(dict(type='FeatureCollection', features=rows)), encoding='utf8')
         print('Exported', len(rows), 'additional outlines')
     else:
-        print({label: meta[label] for label in ['original', 'additional', 'registration', 'screen']})
+        print({label: meta[label] for label in ['original', 'additional', 'registration', 'screen',
+                                                 'blockHeight']})
+        print('Additional height tags', len(meta['osmHeights']))

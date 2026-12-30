@@ -1,12 +1,14 @@
 import {index,key} from '../../../src/engine/survey/data.js'
 import {fitInfill} from '../blocks/layout.js'
+import {attachHeights} from './heights.js'
 
 const {floor,min,max,round}=Math
 
-function unpack(bytes,original){
+function unpack(bytes,data){
+  const original=data.buildings
   if(bytes.byteOffset%4)bytes=new Uint8Array(bytes)
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
-  if(view.getUint32(0,false)!==0x58414933)throw Error('Unknown Xi’an neighbourhood survey')
+  if(view.getUint32(0,false)!==0x58414934)throw Error('Unknown Xi’an neighbourhood survey')
   let k=8+view.getUint32(4,true)
   const meta=JSON.parse(new TextDecoder().decode(bytes.subarray(8,k)))
   const {width,additional:{records:n},vertices,mosaic}=meta
@@ -29,9 +31,11 @@ function unpack(bytes,original){
   const delta=take(Int16Array,vertices*2)
   const counts=take(Uint8Array,n)
   const placements=JSON.parse(new TextDecoder().decode(take(Uint8Array,meta.stations.bytes)))
+  const grid=take(Uint8Array,meta.blockHeight.width*meta.blockHeight.height)
   if(k!==bytes.length||offsets.at(-2)!==n||offsets.at(-1)!==vertices){
     throw Error('Truncated Xi’an neighbourhood survey')
   }
+  attachHeights(data,meta,grid)
   for(let i=0;i<original.length;i++){
     if(base[i])original[i].profile=base[i]
   }
@@ -68,7 +72,7 @@ function courtyards(meta,cells,ink){
 // Chunks are keyed by the mean of the original ring, while collision
 // samples must find the same house on either side of the tile boundary.
 export function infill(data,bytes){
-  const {meta,offsets,occupancy,profiles,delta,counts,cells,ink,placements}=unpack(bytes,data.buildings)
+  const {meta,offsets,occupancy,profiles,delta,counts,cells,ink,placements}=unpack(bytes,data)
   const {west,north,width}=meta
   const rows=width*4
   const cache=new Map(),bins=new Map()

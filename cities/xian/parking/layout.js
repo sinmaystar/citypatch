@@ -35,7 +35,7 @@ export function eachBay(row,visit){
 
 // Store one record per row. Expand only inside the player's parking
 // search radius. Lines, tyres and painted boxes share these transforms.
-export function parkingAreas(data){
+export function parkingAreas(data,rowsByLot=plans){
   const plots=courts()
   const cells=new Map(),tiles=new Map(),rows=[]
   function add(osm,method,x,z,yaw,n,width,length,offset){
@@ -52,7 +52,7 @@ export function parkingAreas(data){
     const tile=data.tile((x+endX)/2,(z+endZ)/2)
     group(tiles,tile.id,row)
   }
-  for(const [osm,method,...bands] of plans){
+  for(const [osm,method,...bands] of rowsByLot){
     let offset=0
     for(const [x,z,angle,count,w=2640,d=5320] of bands){
       add(osm,method,x/1000,z/1000,angle/1e6,count,w/1000,d/1000,offset)

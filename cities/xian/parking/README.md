@@ -42,7 +42,11 @@ node test/xian-parking.mjs
 Omit `--check` to replace `rows.json` and `courts.json` and then check both. The first
 pass fits candidate rows inside the polygons. The second checks the assembled
 city and clips rows at walls, reservations, roads, water, slopes and other
-spaces. It honours numeric capacity limits.
+spaces. It honours numeric capacity limits. The two playable cars at the
+Bell Tower Hotel and the campus start inside designated bays. Their poses
+are checked against the newly fitted spaces before writing either file.
+The six-metre clearance used for other vehicle starts would cut a gap
+in the row around the car itself.
 
 Each record starts with the OSM way ID and method, followed by rows. A row
 stores the first centre in millimetres east and south, yaw in microradians,

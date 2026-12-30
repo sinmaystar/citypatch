@@ -101,6 +101,10 @@ def compile_cuts(buildings, roads, observations):
     locked = {j for j, (t, _, w, coords) in enumerate(roads)
               if t == 18 and w == 6.4 and key(coords) in marked}
     fixed = {tuple(pt) for i in wells for pt in buildings[i][3]}
+    # The corner shop setbacks and tree pits at the western end of OSM
+    # way 40541070 follow its surveyed junction with 490769095. Keep the
+    # junction on both streets when fitting the adjoining service lane.
+    fixed.add((-721.625, -563.375))
     adjustments = fit(roads, lines, footprints, tree, observed_ids, fixed)
     # The north Guangji shopfronts and the corner of Dapiyuan have their
     # own setbacks. Their old outlines cannot constrain both the street

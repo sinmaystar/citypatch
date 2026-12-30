@@ -38,7 +38,7 @@ function bins(g,a,b,kind,seed){
       const u=k*.25+.009,t=v*.1875+.009
       const top=h+.419+((i+seed)%3)*.026
       g.quad(fruit,[l,h+.107,.289],[r,h+.107,.289],[r,top,.136],[l,top,.136],
-        [u,-t-.168,u+.232,-t],[.998,1.086,1.26,1.334])
+        [u,-t-.168,u+.232,-t],[.923,.854,.989,1])
       g.box(x+.019,h+.082,.175,.037,top-h-.081,.114,basket)
       g.wall(l,h+.044,r,h+.143,.329,dry?basket:box)
       if(kind==='fruit'&&(i+j)%3!==1){

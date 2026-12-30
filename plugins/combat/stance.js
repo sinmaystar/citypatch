@@ -67,6 +67,7 @@ export function select(sim,index){
   weapon.selected=index
   weapon.deflect=weapon.attack=weapon.comboTime=weapon.reload=0
   weapon.meleeSwing=null
+  weapon.releaseAttack=true
   ctx.sound('select')
 }
 
@@ -102,7 +103,10 @@ export function updateStance(sim,dt,input,grenade){
   if(input.taps.has('Sight')&&weapon.selected<2&&!weapon.roll)weapon.locked=!weapon.locked
   if(input.taps.has('KeyG')||input.taps.has('KeyF'))weapon.kit=false
   if(input.taps.has('KeyQ'))weapon.locked=false
+  const heldAttack=input.keys.has('Mouse0')||input.keys.has('KeyJ')
+  const tapAttack=input.taps.has('Mouse0')||input.taps.has('KeyJ')
   if(index>=0)select(sim,index)
+  else if(weapon.releaseAttack&&(!heldAttack||tapAttack))weapon.releaseAttack=false
   walk(sim,dt,input,down)
   if(ctx.player.swimming){ctx.focus.end();return {paused:false}}
   const ready=ctx.player.grounded&&!weapon.roll&&weapon.selected>=2
@@ -112,7 +116,7 @@ export function updateStance(sim,dt,input,grenade){
     ctx.avatar.pose({face:ctx.player.yaw});ctx.sound('guardUp')
   }
   if(input.taps.has('KeyG'))grenade?.()
-  const kick=input.taps.has('KeyF'),press=down('Mouse0')||down('KeyJ')
+  const kick=input.taps.has('KeyF'),press=!weapon.releaseAttack&&(heldAttack||tapAttack)
   if(input.taps.has('KeyR'))reload(sim)
   return {paused:false,attack:index<0&&(press||kick)?{kick,press}:undefined}
 }

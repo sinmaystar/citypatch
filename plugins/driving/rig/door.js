@@ -120,7 +120,10 @@ function throughDoor(root,{start,progress:r,facing:face},j){
  const slide=S(t,.224,.451)
  const bodyZ=L(longitudinal,seatZ+.025,slide)
  const X=L(lateral,seatX*(2*cross-1),board)
- const Z=L(bodyZ,seat.position.z,S(t,.486,.707))+.051*arch
+ // Crossing from the right, slide back before lifting over the console.
+ // The front glass slopes down well below the roof above the pedals.
+ const back=j.driverSide<0?.048*roll(shift,0,.135,.884,1):0
+ const Z=L(bodyZ,seat.position.z,S(t,.486,.707))+.051*arch+back
  const yStand=pathPoint.y+.916-.041*stride*cos(j.phase*2)-.083*lean-.38*latch
  const sitting=seatY+.069*seat.scale.y
  // Dip below the roof rail before the head crosses the window opening.
@@ -156,12 +159,23 @@ function doorPosture(j,pelvis,body,head){
  head.position.y-=.063*brace+.034*pull
  if(j.passenger){
     const dip=roll(shift,.018,.276,.679,.996)
-    body.rotation.x-=j.transition.crossCabinDip*dip
-    body.rotation.y+=j.driverSide*.413*dip
-    body.rotation.z+=j.driverSide*.139*dip
-    head.rotation.x+=.486*dip
     head.rotation.y-=j.driverSide*.257*dip
-    head.position.y-=.043*arch
+    if(j.driverSide<0){
+       // Keep the shoulders on the passenger side while the hips lead
+       // over the armrest, then roll in behind the steering wheel.
+       const c=j.cross,middle=4*c*(1-c)
+       body.rotation.x-=(L(1.07,.855,c)+.328*middle)*dip
+       body.rotation.y+=(L(.439,-.838,c)-.136*middle)*dip
+       body.rotation.z+=(L(.483,-.945,c)-.653*middle)*dip
+       head.rotation.x+=.663*dip
+       head.position.y-=.09*roll(shift,0,.178,.86,.997)
+    }else{
+       body.rotation.x-=j.transition.crossCabinDip*dip
+       body.rotation.y+=.413*dip
+       body.rotation.z+=.139*dip
+       head.rotation.x+=.486*dip
+       head.position.y-=.043*arch
+    }
  }
 }
 function bodyPoint(j,x,y,z,out=temp){

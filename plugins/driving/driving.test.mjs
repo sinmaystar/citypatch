@@ -143,7 +143,7 @@ function environment(key,{touch=false,layers,height=()=>0,animate=false,kit=libr
     sound(){},notify:message=>notes.push(message)
   }
   api=create(ctx,kit)
-  return {api,ctx,player,camera,world,bodies,notes,events,step,get seat(){return seat},
+  return {api,ctx,player,camera,world,bodies,notes,events,step,head:rig?.state.hero.userData.headJoint,get seat(){return seat},
     blockExit(value){blocked=value},indoors(value){callBlocked=value}}
 }
 
@@ -332,6 +332,7 @@ test('entry follows the nearest door and only the passenger-side route crosses t
     city.ctx.avatar.pose({position:V(approach*2.4,0,0)})
     api.near().fn()
     const {handle,parent}=city.seat,rig=parent.parent.parent.userData
+    const glass=rig.carSpec.screen.grid.map(p=>V(...p))
     let opened=false,crossed=false
     for(let i=0;i<240&&handle.crossing;i++){
       step(['KeyW'])
@@ -339,6 +340,12 @@ test('entry follows the nearest door and only the passenger-side route crosses t
       assert(angle*approach>=0)
       opened||=Math.abs(angle)>1
       crossed||=rig.crossing?.shift<1
+      if(driver<0&&rig.crossing?.shift<1){
+        const head=rig.frame.worldToLocal(city.head.getWorldPosition(V()))
+        // The roof peak alone misses a head crossing the sloped windscreen.
+        assert(glass.every(point=>point.distanceTo(head)>.12),'Head touches windscreen')
+        assert(head.distanceTo(V(...rig.carSpec.wheel))>rig.carSpec.wheelRadius+.159,'Head touches wheel')
+      }
       assert.equal(api.body.speed,0)
     }
     assert(opened&&!handle.crossing)

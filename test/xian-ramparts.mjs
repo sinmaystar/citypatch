@@ -174,6 +174,34 @@ function verifyWalks(data,world,surface,isolated=false){
  assert.ok(!world.move({x:-2055.31,z:854.44,y:pedestal},0,0,...foot),'tower on open angle')
  assert.ok(world.move({x:-2065.42,z:854.44,y:pedestal},0,0,...foot),'missing round parapet')
 
+ // The lower walk follows the outer edge of the park. Keep a clear
+ // passage between the red railing and each of the two saplings.
+ if(!isolated){
+  const bank=[[-2100.8,774.9],[-2106.79,784.96],[-2111.87,794.11],
+   [-2116.04,804.69],[-2116.25,838.92],[-2117.05,846.69],[-2118.86,855.99],
+   [-2117.14,864.46],[-2115.04,872.8],[-2109.86,881.85],[-2105.14,887.79],
+   [-2097.4,895.75],[-2088.84,900.2],[-2080.88,900.48],[-2073.6,898.23],
+   [-2065.42,896.06],[-2019.71,896.05],[-2007.22,891.91],[-1997,886.81],[-1986.94,880.77]]
+  for(const direction of [bank,bank.toReversed()]){
+   let low=Infinity
+   travel(direction,foot,(_,p)=>low=Math.min(low,p.y-data.water(p.x,p.z)))
+   assert.ok(low>.48&&low<.68,'walk at waterline '+low)
+  }
+  for(const [x,z] of [[-2117.9,838.85],[-2106.4,888.9],[-2080.65,902.15],[-2050,897.76]]){
+   assert.ok(world.move({x,z,y:surface(x,z)},0,0,...foot),'missing red rail at '+[x,z])
+  }
+  for(const route of [
+   [[-2075.4,841.97],[-2076.71,846.61],[-2078.24,852.04],[-2076.51,861.39],
+    [-2071.94,866.93],[-2061.32,872.83],[-2053.54,871.48],[-2043.29,870.61]],
+   [[-2076.71,846.61],[-2087.51,846.52],[-2090.59,848.12],[-2090.97,854.63],
+    [-2088.87,861.39],[-2083.8,868.4],[-2076.64,873.94],[-2065.27,875.42],[-2061.32,872.83]],
+   [[-2076.51,861.39],[-2083.8,868.4]]
+  ]){
+   travel(route,foot,h=>assert.ok(h<.18,'covered park path'))
+   travel(route.toReversed(),cycle)
+  }
+ }
+
  function under(rise,p){assert.ok(rise<.2,'teleported above street at '+JSON.stringify(p))}
  if(isolated){
   const south=[-1477,-1469,-1357,-1350,-1069,-790,-777,-137.5,8,579,589,1430,1442,1451,1775]
@@ -368,6 +396,17 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(Math.abs(foot?.point.y-deck)<.17,'missing stair '+[x,z,level])
    assert.ok(foot?.face.normal.y>.87,'inverted stair '+[x,z,level])
   }
+  // On the south-west face the upper courses step back towards
+  // the walk. The ground contact must follow the same taper.
+  const bearing=139*Math.PI/180,dx=Math.cos(bearing),dz=Math.sin(bearing)
+  const x=-2055.31+dx*15,z=854.44+dz*15
+  const sample=h=>hit(x,pedestal-h,z,-dx,0,-dz,8)?.distance
+  for(const depth of [2.7,10.7]){
+   const distance=sample(depth)
+   const y=surface(x-dx*distance,z-dz*distance)
+   assert.ok(Math.abs(y-pedestal+depth)<.04,'open taper '+[depth,y,pedestal])
+  }
+  assert.ok(Math.abs(sample(2.7)-sample(10.7)-.88)<.034,'vertical southwest wall')
   const trace=ray(-2055.31,pedestal+.61,854.44,0,-1,0,1)
   assert.ok(Math.abs(trace?.y-pedestal)<.052,'missing southwest platform')
   for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874],[-96,970.8],[-34,971],[-89,1009],[-37,1010.5]]){
@@ -386,6 +425,10 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(Math.abs(y-ray(x,y+1.42,z,0,-1,0,2.1)?.y)<.042,'missing terrace at '+[x,z,level])
   }
   if(!isolated){
+   for(const [x,z] of [[-2116.01,814.55],[-2111.39,878.93],[-2102.61,890.27],[-2086,900.27],[-2041.42,896.07]]){
+    const y=surface(x,z)
+    assert.ok(Math.abs(ray(x,y+.73,z,0,-1,0,1.1)?.y-y)<.051,'invisible waterside paving '+[x,z,level])
+   }
    for(const [x,z] of [[-144.2,985],[-125.1,985],[-1.7,988],[17,988]]){
     const y=surface(x,z),water=data.water(x,z)
     const seen=ray(x,y+.5,z,0,-1,0,1)?.y

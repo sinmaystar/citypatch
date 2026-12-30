@@ -46,5 +46,8 @@ export function approaches(data){
     const x=-63+s*13.17
     path([x,950],[x-s*6.18,928],7.66,{social:true,subject:{x:-63,z:910}})
   }
+  for(const [from,to] of data.ramparts.walks){
+    path(from,to,12.96,{subject:{x:-2055.31,z:854.44},social:true,open:7})
+  }
   return paths
 }

@@ -60,6 +60,12 @@ The two flights up from the city follow [838033054](https://www.openstreetmap.or
 
 The other three corners have two-storey towers. Compare the two views of the north-west corner in the [snow photographs](https://www.sohu.com/a/521329289_589250) with the [north-east door in November 2023](https://www.sohu.com/a/740271774_100227082). The opening sizes, fittings, rear galleries and roof profiles are approximations shared by the three towers.
 
+### The promenade below the round platform
+
+The low timber railing follows the [west](https://www.openstreetmap.org/way/369790059) and [south](https://www.openstreetmap.org/way/369790058) water polygons. Twenty-three sections carry the 3.96 m deck, battered stone facing, sloping lawns and clipped hedge. Each paving triangle also sets the walking surface. The path rises onto dry land at both ends. The two saplings and the opening in the tree belt follow the photograph from across the moat. The number, species and positions of individual trees are estimates.
+
+In the 1153 × 769 photograph the rail head, deck and water meet the centre line near rows 458, 496 and 507. The upper flowers reach row 325. The upper masonry ends near row 375. A perspective estimate puts the walk about 0.59 m above water and the upper terrace about 4 m above water. The drawdown of the river and the lens are unknown. Try X −2125.67, Z 910.96, elevation 407.46 m, bearing 51.6° east of north, pitch 3.0° up and vertical field of view 36.44°. At 900 × 600 the handrail reaches row 354, against about 357 in the scaled photograph. The round parapet spans about 208 pixels against 151 in the photograph. The mapped radius and stated diameter carry more weight here than the apparent width in one photograph. The outward flare below the coping, 11 cm per metre of drop, is an estimate.
+
 ## Visual checks
 
 The [daylight view from the south](https://github.com/66SHUN66/china-anime-pilgrimage-map/blob/bc04a2e405992c28894214f9617f4e4a3f4b1248/assets/img/bld_xian_real.jpg) shows both sides of the moat. Compare the gate, the angled stone banks and the open lawns. Start at X −69, Z 1141, about 70 m above the square. Face 1.7° east of north and tilt down 17.6°. At 850 × 469 use a 64.6° horizontal field of view. The viewpoint comes from a perspective fit to the gate and two sets of road arches. The fit cannot establish exact dimensions or a capture date.

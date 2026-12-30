@@ -6,6 +6,7 @@ import {drawbridge} from './hoist.js'
 import {margin,paving,directionSign,streetLantern,courtStandard} from './walls.js'
 import {plaza} from './esplanade.js'
 import {arrival} from './entry.js'
+import {promenade} from './promenade.js'
 import {revetment} from './moat.js'
 import {archedDeck} from './stone-arches.js'
 import {column} from './columns.js'
@@ -28,6 +29,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'lawn':case 'hedge':case 'panel':case 'notice':garden(k,piece);break
    case 'roadBridge':archedDeck(k,piece);break
    case 'bank':revetment(k,piece);break
+   case 'promenade':promenade(k,piece);break
    case 'entry':arrival(k,data,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break

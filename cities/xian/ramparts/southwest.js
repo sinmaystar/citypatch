@@ -27,7 +27,12 @@ export function southwest(kit,x,y,z,width){
   const t=first+(last+2*PI-first)*i/segments
   const b=i===segments?p(radius,last):p(radius,t)
   kit.slab([center,b,a])
-  kit.edge(a,b,i%3===2?'parade':'outer',-1)
+  // Keep the upper silhouette at the fitted radius. The visible
+  // faces broaden by about eleven centimetres per metre of drop.
+  const slope=.11/radius
+  kit.edge(a,b,i%3===2?'parade':'outer',-1,false,[
+   (a[0]-cx)*slope,(b[0]-cx)*slope,(a[2]-cz)*slope,(b[2]-cz)*slope
+  ])
   a=b
  }
 

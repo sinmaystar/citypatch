@@ -9,6 +9,7 @@ import {approach} from './bridge.js'
 import {vehicleBridges} from './crossings.js'
 import {standards} from './columns.js'
 import {gardenBeds} from './parterres.js'
+import {cornerPark,onPromenade} from './park.js'
 import {gatePark} from './groves.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
@@ -186,14 +187,25 @@ function masonry(data){
    const f=data.obstacle(footprint([l,r,offset(r),offset(l)]),low-1,1+high+abs(r[1]-l[1]),1)
    f.roofY=roofY
   }
-  // Two outward-sloping cheeks widen the outer gate towards its foot.
-  // Their neighbours only extend to meet them in the same vertical plane.
-  if(batter&&batter[0]===batter[1]&&dz){
-   const dxPerMetre=batter[0]
-   const foot=([x,y,z])=>[x+16*dxPerMetre,y-16,z]
-   const f=data.obstacle(footprint([a,b,foot(b),foot(a)]),a[1]-16,16)
-   f.roofY=(x,z)=>a[1]-(x-a[0]-dx*(z-a[2])/dz)/dxPerMetre
-   index(floors,f,0)
+  // A gate cheek flares along X. At the round platform both
+  // ends of a chord move radially. In both cases the outward
+  // component gives the drop per metre along the ground normal.
+  if(batter){
+   const [ax,bx,az=0,bz=0]=batter
+   const spread=ax*nx+az*nz
+   // Neighbouring returns only extend along their own face.
+   if(spread>0){
+    const roof=(x,z)=>a[1]-((x-a[0])*nx+(z-a[2])*nz)/spread
+    const foot=([x,y,z],dx,dz,h)=>[x+h*dx,y-h,z+h*dz]
+    // The lens sees the bounding prisms, so keep the horizontal
+    // difference between adjacent sections below about 25 cm.
+    for(let h=0;h<16;h+=2){
+     const ring=[foot(a,ax,az,h),foot(b,bx,bz,h),foot(b,bx,bz,h+2),foot(a,ax,az,h+2)]
+     const f=data.obstacle(footprint(ring),a[1]-h-2,2)
+     f.roofY=roof
+     index(floors,f,0)
+    }
+   }
   }
   place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter})
  }
@@ -272,13 +284,17 @@ function masonry(data){
   place([x,y,z],{kind:'guide',x,y,z,face,arrow})
   data.obstacle([x-1.29,z-.27,x+1.29,z-.27,x+1.29,z+.27,x-1.29,z+.27],y,2.11)
  }
+ function promenade(grade){
+  return data.shore?cornerPark(data,grade,floors,place):{trees:[],walks:[]}
+ }
  function reserve(x,z){
+  if(onPromenade(x,z))return true
   if(x>=-150&&x<=23&&z>=953&&z<=1019)return true
   if(onAxis(x,z)||x>=-132&&x<=0&&z>=961&&z<=1133)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
- return {tiles,slab,edge,tower,place,surface,screen:(x,z,y)=>screen(data,place,x,z,y),guide,lantern,standard,square,southEntrance,reserve}
+ return {tiles,slab,edge,tower,place,surface,screen:(x,z,y)=>screen(data,place,x,z,y),guide,lantern,standard,square,southEntrance,promenade,reserve}
 }
 
 export function installRamparts(data){
@@ -300,7 +316,9 @@ export function installRamparts(data){
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)
- return data.ramparts={bridgeWays,trees:gatePark(data,grade),tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
+ const promenade=kit.promenade(grade)
+ const trees=[...gatePark(data,grade),...promenade.trees]
+ return data.ramparts={bridgeWays,trees,walks:promenade.walks,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
 function corner(kit,x,y,z,sx,sz,side){

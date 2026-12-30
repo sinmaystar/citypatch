@@ -150,6 +150,66 @@ function southWall(m,f,top){
  }
 }
 
+// The west curtain wall runs continuously from the street past the
+// podium roof. Join the two skins there without overlapping them.
+function westTower(x,z){
+ return x<=-31.625&&z>3948.75&&z<4017
+}
+
+// Keep the outer skin clear of the floor edges. Short returns close
+// the corners without widening the panels into their neighbours.
+function outerGlass(m,l,start,end,tint,uv,shade){
+ const depth=.068
+ if(tint===M.curve){
+  m.wall(-l-.014,start,l+.014,end,depth,tint,uv,shade)
+  return
+ }
+ m.wall(-l,start,l,end,depth,tint,uv,shade)
+ for(const u of [-l,l]){
+  m.quad(M.charcoal,[u,start,0],[u,start,depth],[u,end,depth],[u,end,0])
+ }
+}
+
+function curtain(m,w,start,end,tint,office=false){
+ const n=max(1,round(w/1.51)),l=w/2,step=w/n
+ const base=office?start:0,rows=office?13:19,height=(end-base)/rows
+ const shade=office?undefined:[.435,.435,1,1]
+ outerGlass(m,l,start,end,tint,[0,(start-base)/height,n,rows],shade)
+ if(m.level<1||tint===M.reveal)return
+ const lowest=office?4:10
+ for(let j=1;j<n;j+=7){
+  const left=-l+step*j+.066,right=left+step-.132
+  for(let i=rows-3-j%4;i>=lowest;i-=4){
+   const y=base+i*height
+   m.quad(tint,[left,y,.43],[right,y,.43],[right,y+height-.039,.103],[left,y+height-.039,.103])
+   m.box((left+right)/2,y,.421,right-left,.084,.085,M.charcoal)
+  }
+ }
+}
+
+// Projecting bay immediately north of the curved screen.
+function westBay(m,top,high){
+ const row=top/19
+ m.wall(-.84,7*row,.49,9*row,.104,M.ochre)
+ m.wall(-2.57,4.57,2.94,7*row,.156,M.returnGlass,[0,0,5,3])
+ if(m.level<0)return
+ for(let i=0;i<=5;i++){
+  m.box(-2.57+i*1.102,4.57,.193,.113,7*row-4.57,.118,M.bronze)
+ }
+ for(let i=0;i<=3;i++){
+  const y=4.57+i*(7*row-4.57)/3
+  m.box(.185,y,.192,5.66,.116,.127,M.bronze)
+ }
+ const pane=(high-top)/13
+ for(const y of [top+pane,top+3*pane]){
+  m.wall(-2.97,y-.91,2.97,y,.104,M.bay,[0,0,4,1])
+ }
+ m.wall(-2.97,top+pane,2.97,top+pane+.93,.104,M.opal)
+ for(const x of [-2.97,2.03]){
+  m.wall(x,top+3*pane,x+.94,top+4*pane,.104,M.opal)
+ }
+}
+
 function facade(batch,glazing,f,site){
  const m=front(batch,f,ground),g=front(glazing,f,ground)
  const l=f.span/2,top=site.roof-ground
@@ -164,10 +224,21 @@ function facade(batch,glazing,f,site){
  }else aisle(f,m,g)
  const n=max(1,round(f.span/1.67)),rise=site.floors[3].y-ground
  const start=f.entry?f.h:4.48
+ if(westTower(f.x,f.z)){
+  curtain(m,f.span,start,top,f.angle===PI/2?M.curtain:M.reveal)
+  if(f.x===-34.875&&f.z>4005)westBay(m,top,site.high-ground)
+  if(f.x===-31.625&&f.z>4011.75){
+   m.wall(-l,start,-l+f.span/4,site.high-ground,.104,M.reveal,[0,0,1,32])
+  }
+  return
+ }
  const tone=curve?M.curve:blue?M.bay:south?(m.level<2?M.panel:M.charcoal):commercial?M.pearl:M.stone
  function skin(a,b){
-  const pane=curve?2.4:3.6
-  m.wall(-l,a,l,b,0,tone,[0,a/pane,n,b/pane],[.716,.716,1,1])
+  const shade=[.716,.716,1,1]
+  if(curve){
+   const column=round((f.x+f.z-3985)/1.67)
+   outerGlass(m,l,a,b,tone,[column,a/2.4,column+n,b/2.4],shade)
+  }else m.wall(-l,a,l,b,0,tone,[0,a/3.6,n,b/3.6],shade)
  }
  if(f.link){
   skin(start,rise)
@@ -183,7 +254,11 @@ function facade(batch,glazing,f,site){
  if(curve){
   if(!f.link)m.wall(-l,rise+2.76,l,rise+3.81,.17,M.bay)
   if(m.level>=0){
-   m.box(0,top+1.23,0,f.span+.08,.1,.55,M.alloy)
+   m.box(0,top+1.23,0,f.span+.08,.1,.55,M.panel)
+   if(m.level>=1){
+    m.box(-l,top+1.24,-.094,.069,.99,.073,M.charcoal)
+    m.box(0,top+2.18,-.094,f.span+.04,.068,.067,M.charcoal)
+   }
    if(!f.link)m.box(0,4.51,.22,f.span,.253,.748,M.charcoal)
   }
   return
@@ -251,25 +326,25 @@ function heading(batch,x,z,a,w){
  write(m,'mall',0,30.98,.69,w,2.61,0xff5143,1.73)
 }
 
-function arcTitle(batch,walls){
+function arcCampaign(batch,walls){
  const arc=walls.filter(onArc)
  const length=arc.reduce((s,f)=>s+f.span,0)
  let u=0
  for(const f of arc){
   const m=front(batch,f,ground)
   const l=f.span/2,v=u+f.span/length
-  m.wall(-l-.074,36.83,l+.074,40.29,.45,letters(words.mark,red,1.78),[u,0,v,1])
-  m.wall(-l-.11,22.32,l+.11,36.18,.426,poster(14,1.04),[u,0,v,1])
-  for(const y of [22.03,36.18])m.wall(-l-.134,y,l+.134,y+.287,.459,M.alloy)
+  m.wall(-l,37.81,l,41.13,.356,M.vent)
+  m.wall(-l-.11,25.14,l+.11,37.84,.426,poster(14,1.04),[u,0,v,1])
+  for(const y of [24.85,37.84])m.wall(-l-.134,y,l+.134,y+.287,.459,M.alloy)
   if(m.level>=0){
-   if(u===0)m.box(-l,22.07,.24,.266,14.365,.54,M.alloy)
-   if(f===arc.at(-1))m.box(l,22.07,.24,.266,14.365,.54,M.alloy)
+   if(u===0)m.box(-l,24.87,.24,.266,13.22,.54,M.alloy)
+   if(f===arc.at(-1))m.box(l,24.87,.24,.266,13.22,.54,M.alloy)
    if(f.link)lightbox(m,0,11.94,3.124,6.149,2)
    for(const s of [-1,1]){
     const x=s*l*.58
-    m.box(x,36.18,.52,.043,.573,.058,M.charcoal)
-    m.box(x,36.55,.607,.358,.15,.268,M.charcoal)
-    m.wall(x-.135,36.58,x+.135,36.67,.744,M.cove)
+    m.box(x,37.84,.52,.043,.573,.058,M.charcoal)
+    m.box(x,38.21,.607,.358,.15,.268,M.charcoal)
+    m.wall(x-.135,38.24,x+.135,38.33,.744,M.cove)
    }
   }
   u=v
@@ -283,10 +358,15 @@ function offices(batch,site){
   const a=crown[i],b=crown[(i+1)%crown.length]
   const m=side(batch,0,...a,...b),l=m.span/2
   const n=max(1,round(m.span/1.39))
-  m.wall(-l,roof-.03,l,high,0,M.office,[0,0,n,8])
+  const south=a[1]===4017&&b[1]===4017
+  const glazed=south||westTower((a[0]+b[0])/2,(a[1]+b[1])/2)
+  if(glazed){
+   const tint=south?M.returnGlass:a[1]===b[1]?M.reveal:M.curtain
+   curtain(m,m.span,roof,high,tint,true)
+  }else m.wall(-l,roof-.03,l,high,0,M.office,[0,0,n,8])
   m.box(0,high-.33,0,m.span,.43,.46,M.charcoal)
   m.wall(-l,high-.69,l,high-.47,.131,M.rose)
-  if(batch.level>=0){
+  if(!glazed&&batch.level>=0){
    for(let j=0;j<n;j++){
     const u=-l+m.span*j/n
     m.wall(u-.057,roof,u+.057,high-.66,.12,M.alloy)
@@ -402,7 +482,7 @@ export function frontage(batch,glazing,site){
  for(const f of site.walls)facade(batch,glazing,f,site)
  heading(batch,79.5,4036.25,0,26.37)
  heading(batch,-31.625,3978,PI/2,28)
- arcTitle(batch,site.walls)
+ arcCampaign(batch,site.walls)
  offices(batch,site)
  const m=frame(batch,0,0,0),g=frame(glazing,0,0,0)
  for(const hole of [west,court,east])skylight(m,g,hole,site.roof)

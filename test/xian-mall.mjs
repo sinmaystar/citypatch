@@ -163,6 +163,16 @@ for(const y of [lobby,(lobby+443.09)/2,443.09]){
 close(heightAt(root,53,442,3993),408.5)
 close(heightAt(far.root,-16,520,4005),485.34)
 
+// The west curtain wall crosses the podium roof without a gap or
+// coincident panels that fight for depth when the camera moves.
+for(const y of [site.roof-.38,site.roof+.41,site.roof+1.34]){
+ const line=new Raycaster(new Vector3(-36,y,3999.46),new Vector3(1,0,0),0,5)
+ for(const model of [root,far.root]){
+  const hits=line.intersectObjects(model.children)
+  assert.ok(hits.length&&hits.every((hit,i)=>!i||hit.distance-hits[i-1].distance>.001),'west glass at '+y)
+ }
+}
+
 // A walkable doorway should not have cladding, a screen or a sign
 // covering the opening. Check the separate footbridge entrance too.
 for(const door of site.doors){

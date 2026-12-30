@@ -11,8 +11,10 @@ export const light=(color,power=2)=>paint(color,power,0,0,2)
 export const M={
  stone:paint(0xb5aa98,.13,2),pearl:paint(0xe3e0da,.24,2),smoke:paint(0x585861,.12,2),
  pale:paint(0x9b958a,.12),wall:paint(0xc1b8a9,.18,2),jamb:paint(0x383538,.1),
- office:paint(0x154265,.1,1,.62),bay:paint(0x254b61,.1,1,.39),curve:paint(0x184773,.14,1,.66),
+ office:paint(0x154265,.1,1,.62),bay:paint(0x254b61,.1,1,.39),curve:paint(0x145c78,.14,1,.76),
+ curtain:paint(0x286a7e,.1,1,.79),reveal:paint(0x03151e,.1,1,.72),returnGlass:paint(0x0e3047,.1,1,.74),
  panel:paint(0x606a6f,.137),ochre:paint(0xca8e4d,.33),
+ bronze:paint(0x948968,.48),opal:paint(0xe1eeeb,.42),
  display:paint(0x223443,.12,1,.28),top:paint(0xafa69b,0,3),street:paint(0xada8a0,.18,3),
  satin:paint(0x969da1,.19,9,.55),alloy:paint(0xb0b6b5,.22,0,.61),charcoal:paint(0x252f39,.09,0,.38),
  amber:light(0xffac57,2.48),white:light(0xfff1d9,3.55),cove:light(0xffdbad,1.88),
@@ -47,6 +49,15 @@ const fields=`
   vec2 d=.5-abs(fract(uv)-.5);
   float blur=max(.0003,length(fwidth(uv))*.34);
   return (1.-smoothstep(gap-blur,gap+blur,min(d.x,d.y)))*(1.-smoothstep(.037,.11,blur));
+ }
+ // Thin silicone joints on the west tower. Integrate each seam over
+ // the pixel footprint to avoid flashing verticals in a moving view.
+ float gasket(vec2 uv){
+  vec2 d=.5-abs(fract(uv)-.5);
+  vec2 area=max(vec2(.001),fwidth(uv));
+  vec2 radius=vec2(.016,.012);
+  vec2 ink=max(vec2(0.),min(d+.5*area,radius)-max(d-.5*area,-radius))/area;
+  return max(ink.x,ink.y)*(1.-smoothstep(.41,.94,max(area.x,area.y)));
  }
  float band(float x,float radius){
   float b=max(.0003,fwidth(x));
@@ -129,14 +140,20 @@ const shade=`
  }else if(k==1){
   float rnd=cell(floor(uv)+floor(p.xz*.014));
   vec2 pane=fract(uv);
-  float mullion=seam(uv,.014);
-  float sash=band(pane.y-.248,.021)*(1.-smoothstep(.057,.2,fwidth(uv.y)));
+  bool curtain=metal>.7;
+  float mullion=curtain?gasket(uv):seam(uv,.014);
+  float sash=curtain?0.:band(pane.y-.248,.021)*(1.-smoothstep(.057,.2,fwidth(uv.y)));
   float glass=(1.-.84*mullion)*(1.-(metal>.57?.12:.69)*sash);
   vec2 bow=(pane-.5)*(.009+.016*rnd);
-  vec3 ray=look+vec3(.017*rnd+bow.x*n.z,.015*rnd+bow.y,-bow.x*n.x);
-  extra=reflection(normalize(ray),n)*vec3(.48,.72,.91)*(.29+.49*horizon+.26*metal)*glass;
+  vec3 ray=normalize(look+vec3(.017*rnd+bow.x*n.z,.015*rnd+bow.y,-bow.x*n.x));
+  vec3 image=reflection(ray,n);
+  if(curtain){
+   float sky=smoothstep(.184,.342,reflect(ray,n).y);
+   extra=sqrt(albedo)*(.59*image+1.084*sgAir*sky)*glass;
+  }else extra=image*vec3(.48,.72,.91)*(.29+.49*horizon+.26*metal)*glass;
   vec2 strip=smoothstep(vec2(.02),vec2(.2),pane)*(1.-smoothstep(vec2(.78),vec2(.98),pane));
   float lamp=step(.8,rnd)*strip.x*strip.y*night;
+  if(curtain)lamp*=smoothstep(.05,.11,albedo.b);
   extra+=vec3(1.,.71,.39)*lamp*(.096+.27*pane.y)*(1.-.83*sash);
   albedo*=(.69+.51*rnd)*glass;
  }else if(k==2||k==3||k==8){

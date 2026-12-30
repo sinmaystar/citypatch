@@ -137,10 +137,42 @@ function front(mesh,joint,x,y,slot){
   return depth
 }
 
+// Scan across the phone below the heel of the palm. Fingers should
+// support the back. Only a thumb should reach over the display.
+function phoneGrip(mesh){
+  const ray=new Ray(),hit=new Vector3(),triangle=new Triangle()
+  const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
+  let thumb=0,fingers=0
+  for(let i=0;i<21;i++){
+    ray.origin.set(-.18,-.321,-.058+.005*i)
+    ray.direction.set(1,0,0)
+    let back=Infinity,glass=-Infinity,low=Infinity,high=-Infinity
+    for(let k=0;k<drawRange.count;k+=3){
+      const a=index.getX(k)
+      if(jointID.getX(a)!==10)continue
+      triangle.setFromAttributeAndIndices(position,a,index.getX(k+1),index.getX(k+2))
+      if(!ray.intersectTriangle(triangle.a,triangle.b,triangle.c,false,hit))continue
+      if(swatch.getX(a)===1){
+        low=Math.min(low,hit.x)
+        high=Math.max(high,hit.x)
+      }else{
+        back=Math.min(back,hit.x)
+        glass=Math.max(glass,hit.x)
+      }
+    }
+    if(back===Infinity)continue
+    if(low<back)fingers++
+    if(high>glass)thumb++
+  }
+  assert.ok(fingers>=6,'No fingers supporting the back of a phone')
+  assert.ok(thumb>=1&&thumb<=5,'Check the thumb on the screen')
+}
+
 function profiles(){
   const scans=new Map()
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.name.startsWith('Residents / '))continue
+    if(mesh.name==='Residents / 1'||mesh.name==='Residents / 4')phoneGrip(mesh)
     if(mesh.name==='Residents / 12'){
       const lens=front(mesh,0,0,.233),body=front(mesh,0,.05,.233)
       assert.ok(body>.15&&lens>body+.031,'Camera lens is open or buried in the housing')

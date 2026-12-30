@@ -2,6 +2,7 @@ import {BufferAttribute,Color,MathUtils} from 'three'
 import {random,tau} from '../../../src/engine/sampling.js'
 import {extraLayers,outerwear,coatShadow} from './outerwear.js'
 import {head} from './head.js'
+import {grasp,replacesHand} from './grasp.js'
 import {camera,satchel} from './bags.js'
 import {walkMesh} from '../../../src/models/people/model.js'
 import {railHand} from '../../../src/models/people/hands.js'
@@ -182,34 +183,12 @@ function collar({set,surface,middle,front}){
   }
 }
 
-function palms({set,loft,ell,rod},style){
-  for(const s of [-1,1]){
-    if(style===23){
-      set(s<0?12:13)
-      ell(1,.005*s,.01,0,.039,.043,.046,14)
-      continue
-    }
-    set(s<0?10:11)
-    const grip=style===2||style===22||style===7||style===8||
-      s<0&&[1,3,4,11,12].includes(style)
-    const end=grip?-.332:-.37
-    loft(1,[[-.211,.019,.022],[-.235,.023,.027],[-.268,.021,.036],
-      [-.303,.019,.039,-s*.006,0,.912],[end+.007,.015,.03,-s*.027,0,.781],
-      [end,0,0,-s*.035,0,.621]],0,0,0,11)
-    rod(1,[-s*.011,-.25,-.012],[-s*.038,-.298,-.047],.016,.011)
-    if(s>0&&style!==7&&style!==8){
-      set(13)
-      ell(1,.006,-.003,.016,.038,.041,.058,12)
-    }
-  }
-}
-
 function accessories(b,style,cut,season){
   const {set,rod}=b
   const start=b.pos.length/3
   head(b,style,cut.fitted)
-  if(b.middle)palms(b,style)
-  else if(style!==23&&style!==7&&style!==8){
+  grasp(b,style,cut.fitted)
+  if(!b.middle&&style!==23&&style!==7&&style!==8){
     // The pole and free hand travel in the same outfit. Opening an
     // umbrella must not allocate a second portrait, wardrobe and skeleton.
     set(13)
@@ -231,17 +210,17 @@ function accessories(b,style,cut,season){
   const shell=b.idx.length
   if(season)outerwear(b,style,cut.fitted,season)
   if(style===12)camera(b,season,shell)
-  return start
+  return [start,b.pos.length/3]
 }
 
 export function garment(style,middle,season=0){
   if(!cuts[style])return walkMesh(style,middle).clone()
   const cut=season?{...cuts[style],skirt:false,jacket:false,drop:0}:cuts[style]
-  let start
-  const geometry=walkMesh(style,middle,style===23?'driver':false,{dress:b=>{start=accessories(b,style,cut,season)}})
-  trimHidden(geometry,start,cut,middle,season,style)
+  let start,end
+  const geometry=walkMesh(style,middle,style===23?'driver':false,{dress:b=>{[start,end]=accessories(b,style,cut,season)}})
+  trimHidden(geometry,start,end,cut,middle,season,style)
   shapeClothing(geometry,style,start,cut,season)
-  if(season||middle)packGarment(geometry)
+  if(season||middle||replacesHand(style,1)||replacesHand(style,-1))packGarment(geometry)
   return geometry
 }
 
@@ -269,7 +248,7 @@ function packGarment(geometry){
 
 // Discard the stock medium face and any fabric permanently covered by
 // the new cut, so the belt and trouser legs cannot pierce moving hems.
-function trimHidden(geometry,start,cut,middle,season,style){
+function trimHidden(geometry,start,end,cut,middle,season,style){
   const {position:p,swatch:c,jointID:j}=geometry.attributes
   const triangles=geometry.index.array
   // At a closed tip adjacent rings fan into coincident vertices. Keep
@@ -278,7 +257,9 @@ function trimHidden(geometry,start,cut,middle,season,style){
   let keep=0
   for(let i=0;i<triangles.length;i+=3){
     const k=triangles[i],slot=c.getX(k),joint=j.getX(k)
+    if(k>=end&&slot===1&&(joint===10||joint===11)&&replacesHand(style,joint===10?-1:1))continue
     if(k<start){
+      if(joint===10&&slot===0&&(style===1||style===4))continue
       if(season){
         if(joint===8||joint===9||joint===11&&slot!==1)continue
         if(joint===0&&slot!==1&&slot!==4){
@@ -375,6 +356,11 @@ function shapeClothing(geometry,style,start,cut,season){
       x+=(ease+crease)*sin(a)
       z+=(ease+crease)*cos(a)
       gain+=31*crease-.147*S(-y,.694,.826)
+    }else if((joint===8||joint===9)&&slot===1&&y<-.51){
+      const wrist=S(-y,.509,.544)
+      if(joint===8&&(style===1||style===4))x-=.006*wrist
+      x*=1-.243*wrist
+      z*=1-.191*wrist
     }else if(!comb&&joint===11&&slot===2){
       x*=1.19
       z*=1.13

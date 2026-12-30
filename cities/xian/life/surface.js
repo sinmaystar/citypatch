@@ -40,6 +40,13 @@ flat varying vec4 xaDye,xaPart,xaFace;
 const portrait=`
 #ifdef DISTRICT_PORTRAIT
   xaFlow=comb;
+  if(jointID.x==10.&&swatch==1.&&comb.y>0.){
+    float beat=fract(palette(9).a*.086);
+    float lift=smoothstep(.103,.172,beat)*(1.-smoothstep(.172,.244,beat));
+    float flick=smoothstep(.041,.116,beat)*(1.-smoothstep(.162,.237,beat));
+    float read=1.-smoothstep(1.36,1.46,(bone*vec4(0.,-.305,-.014,1.)).y);
+    transformed+=read*comb.y*(vec3(.0005,-.0019,.0148)*flick+vec3(.0032,.001,0.)*lift);
+  }
   xaFace=vec4(palette(11).xy,palette(5).a,palette(11).w);
   if(jointID.x==1.){
     float x=abs(position.x),y=position.y;
@@ -112,6 +119,12 @@ const normals=`
     mask*=1.-smoothstep(.099,.127,-position.y);
     vec3 sweep=normalize(vec3(position.x*1.31,(position.y+.016)*.791,position.z));
     objectNormal=normalize(mix(objectNormal,sweep,.421*mask));
+  }
+  if(swatch==1.&&jointID.x>=8.&&jointID.x<=11.){
+    float y=position.y+(jointID.x<10.?.292:0.);
+    float edge=1.-smoothstep(.004,.022,abs(y+.238));
+    vec3 radial=normalize(vec3(position.x,.001,position.z));
+    objectNormal=normalize(mix(objectNormal,radial,.824*edge));
   }
   objectNormal=mat3(bone)*objectNormal;
 `
@@ -218,7 +231,7 @@ const tint=`
   if(swatch==16.||swatch==19.||swatch==20.)dye=7;
   if(swatch==18.||swatch==24.)dye=3;
   if(swatch==21.)dye=10;
-  if(swatch==22.)dye=0;
+  if(swatch==22.||swatch==25.)dye=0;
   if(swatch==23.)dye=9;
   if(swatch==1.&&jointID.x>=10.&&palette(14).z>0.&&palette(13).y>0.)dye=10;
   vColor.rgb*=palette(dye).rgb;
@@ -238,9 +251,10 @@ const tint=`
   }
   rawGarment=position;
   if(swatch==24.)vColor.rgb*=palette(6).a==8.?vec3(.814):vec3(1.11);
-  xaPart=vec4((swatch==19.||swatch==20.||swatch==24.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
+  xaPart=vec4((swatch==19.||swatch==20.||swatch==24.||swatch==25.)?swatch:float(dye),jointID.x,palette(7).a,palette(4).a);
   xaDye=vec4(palette(10).rgb,palette(6).a);
   if(dye==3&&xaDye.a==9.)xaDye.x=palette(14).z;
+  if(swatch==25.)xaDye.a=smoothstep(1.392,1.48,(bone*vec4(0.,-.305,-.014,1.)).y);
   #ifndef DISTRICT_PORTRAIT
     // The face uses the ink channels for blink, speech, brow and expression.
     if(jointID.x==1.&&swatch==1.){
@@ -319,6 +333,30 @@ const finish=`
   vec4 thread=texture2D(xaTwill,tile);
   ${pigment}
   ${prints}
+  if(xaPart.x==25.){
+    vec3 display=vec3(.031,.052,.068);
+    #ifdef DISTRICT_PORTRAIT
+      vec2 p=vec2(xaFlow.x,xaFlow.y*2.);
+      float edge=clamp(fwidth(p.x)+fwidth(p.y),.019,.266);
+      vec2 street=abs(fract((p+vec2(.122,.21))/.531+.5)-.5);
+      float road=1.-smoothstep(.016,.092+edge,min(street.x,street.y));
+      float route=abs(p.x-.396*smoothstep(-.26,.21,p.y)+.112);
+      float path=1.-smoothstep(.028,.051+edge,route);
+      float marker=1.-smoothstep(.081,.13+edge,length(p-vec2(-.112,-.67)));
+      vec3 map=vec3(.074,.133,.117)+vec3(.121,.118,.117)*road;
+      map=mix(map,vec3(.058,.317,.71),path);
+      map=mix(map,vec3(.72,.811,.901),marker);
+      float footer=1.-smoothstep(-1.54,-1.47,p.y);
+      float ring=abs(length(p-vec2(0.,-1.537))-.189);
+      float button=1.-smoothstep(.022,.047+edge,ring);
+      vec3 camera=display+.014*p.y+.427*button;
+      display=mix(mix(map,display,footer),camera,xaDye.a);
+    #else
+      display=mix(vec3(.087,.159,.181),display,xaDye.a);
+    #endif
+    diffuseColor.rgb=display*.463;
+    totalEmissiveRadiance+=display*.589;
+  }
   #ifndef DISTRICT_PORTRAIT
   if(xaPart.x==2.&&xaPart.y==1.){
     float strand=atan(rawGarment.x,rawGarment.z)*34.+rawGarment.y*45.;

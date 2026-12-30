@@ -1,0 +1,183 @@
+import {BackSide,DoubleSide,MeshLambertMaterial} from 'three'
+import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {plate} from '../../../src/models/materials/stone.js'
+import {obstructions} from '../render/roofs.js'
+import {haze} from '../terrain/outlook.js'
+import {livery} from './livery.js'
+
+export const HEAD=1,TAIL=2,SIDE=3,VENT=4,FAN=5,PLEAT=6,CONTACT=7
+const sheets=new Map()
+const channels=`
+  varying vec4 carPaint;
+  varying vec2 carUV;
+  varying vec3 carWorld,carLocal,carEye;
+`
+
+const interior=`
+  float carriage(vec3 eye,float d){
+    // Project handrails and passengers onto two different planes.
+    if(d>64.)return .734;
+    vec2 slope=eye.xy/max(.245,abs(eye.z));
+    vec2 near=carLocal.xy-.436*slope,far=carLocal.xy-1.49*slope;
+    float pole=1.-smoothstep(.006,.023,abs(fract(near.x*.613+.5)-.5));
+    float rail=1.-smoothstep(.012,.033,abs(near.y-2.976));
+    float seat=1.-smoothstep(1.96,2.091,far.y);
+    float bay=floor(far.x*1.28);
+    float hash=fract(sin(bay*32.31)*838.12);
+    float x=fract(far.x*1.28)-.365-.29*hash;
+    float y=far.y-2.406-hash*.466;
+    float head=1.-smoothstep(.098,.149,length(vec2(x-.014,y)));
+    float neck=1.-smoothstep(.029,.071,max(abs(x)*.91,abs(y+.136)-.056));
+    float shoulders=length(vec2(x*.67,max(0.,y+.331)*1.14));
+    float torso=1.-smoothstep(.124,.196,shoulders);
+    float person=max(head,max(torso,neck))*smoothstep(.43,.54,hash);
+    float shade=(1.-.52*max(pole,rail))*(1.-.78*person)*(1.-.41*seat);
+    return mix(shade,.734,smoothstep(15.,64.,d));
+  }
+`
+
+const colour=`
+  #include <color_fragment>
+  float kind=floor(carPaint.a+.5);
+  float range=distance(carWorld,cameraPosition);
+  vec3 tint=carPaint.rgb,light=vec3(0.);
+  float shade=0.;
+  #ifdef XA_ROOF
+    if(range<294.){
+      vec4 roof=textureLod(xaRoof,xaRoofUV(carWorld),.62);
+      shade=xaBlock(roof,carWorld.y+.28,1.3)*(1.-smoothstep(199.,294.,range));
+    }
+  #endif
+  float shine=.029;
+  vec2 uv=carUV;
+  if(kind==${HEAD}.||kind==${TAIL}.||kind==${SIDE}.){
+    vec2 size=vec2(1024.,1536.);
+    vec3 ink=texture2D(carSheet,uv/size).rgb;
+    vec3 lamps=texture2D(carSheet,(.5*uv+vec2(0.,1024.))/size).rgb;
+    tint=pow(ink,vec3(2.2));
+    float outer=1.-smoothstep(.27,.65,ink.r);
+    shine=.098+.062*sgWet;
+    if(kind==${SIDE}.){
+      float glass=lamps.b;
+      float cabin=glass>.016?carriage(normalize(carEye),range):1.;
+      shine+=.154*min(1.,glass*4.);
+      float car=.88+.12*sin(3.43*floor(carLocal.x*.249));
+      vec3 tube=vec3(.911,.889,.782);
+      light+=tube*glass*cabin*car*(.028+.059*shade+.713*sgNight);
+      tint*=1.-glass*(1.-cabin)*.72;
+      if(carSign>0.&&abs(carLocal.x)<2.&&uv.x<444.){
+        vec2 serial=(uv-vec2(152.,832.))/vec2(122.,32.);
+        if(min(serial.x,serial.y)>=0.&&max(serial.x,serial.y)<1.){
+          float paint=texture2D(carSheet,(vec2(548.,1360.)+vec2(448.,128.)*serial)/size).r;
+          tint*=1.-paint*.846;
+        }
+      }
+    }else{
+      shine+=outer*.091*min(1.,ink.r*9.);
+      bool front=kind==${HEAD}.;
+      vec3 bulbs=front?lamps.r*vec3(1.05,1.142,1.274):lamps.g*vec3(1.2,.022,.009);
+      light+=bulbs*(.524+1.73*sgNight);
+      vec2 face=(uv-vec2(400.,72.))/vec2(101.,25.);
+      if(carSign>0.&&min(face.x,face.y)>=0.&&max(face.x,face.y)<=1.){
+        vec2 pos=vec2(548.+448.*face.x,carSign+128.*face.y);
+        float letter=texture2D(carSheet,pos/size).r;
+        float led=.8+.2*smoothstep(.146,.315,abs(fract(pos.y*.126)-.5));
+        light+=vec3(1.,.098,.025)*letter*led*(.745+1.21*sgNight);
+        shine=.068;
+      }
+    }
+    float dust=1.-smoothstep(.39,1.97,carLocal.y);
+    float grain=sin(carLocal.x*23.)*.031+sin(carLocal.x*161.)*.025;
+    tint*=1.-dust*(.27+grain*(1.-smoothstep(6.,24.,range)));
+    light+=tint*(.011+.056*sgNight+.044*shade)*(.68+.32*sin(carWorld.x*.178+carWorld.z*.17));
+  }else if(kind==${CONTACT}.){
+    float edge=smoothstep(.31,.5,abs(uv.y-.5));
+    float stop=smoothstep(.413,.5,abs(uv.x-.5));
+    tint*=.85+.71*max(edge,stop);
+    shine=0.;
+  }else if(kind==${VENT}.||kind==${PLEAT}.){
+    float fold=kind==${VENT}.?uv.y*8.:uv.x*4.;
+    float slit=smoothstep(.131,.226,abs(fract(fold)-.5));
+    tint*=mix(.21+.86*slit,.76,smoothstep(5.,32.,range));
+  }else if(kind==${FAN}.){
+    float radius=length(uv-.5);
+    float slot=smoothstep(.4,.51,fract(radius*24.));
+    float blade=fract(atan(uv.x-.5,uv.y-.5)*1.4324+radius*.81);
+    float grille=mix(.21+slot*.32+step(.46,blade)*.23,.56,smoothstep(8.,32.,range));
+    tint*=radius>.46?1.9:radius>.418?.89:radius>.096?grille:1.24;
+  }
+  float ao=.38+.62*smoothstep(.1,1.682,carLocal.y);
+  diffuseColor.rgb*=tint*ao;
+  totalEmissiveRadiance+=light*ao;
+`
+
+const finishColour=`
+  vec3 view=normalize(vViewPosition);
+  vec3 r=inverseTransformDirection(reflect(-view,normal),viewMatrix);
+  float sky=smoothstep(-.108,.218,r.y);
+  float face=pow(1.-clamp(dot(view,normal),0.,1.),4.);
+  vec3 earth=vec3(.092,.077,.067)*(.132+.862*sgDay);
+  vec3 dome=mix(sgAir,sgZenith,smoothstep(.087,.943,r.y));
+  vec2 direction=vec2(atan(r.x,-r.z)*.159155+1.034+sgTime*.000047,asin(clamp(r.y,0.,1.))*.63662);
+  vec3 clouds=textureLod(carDome,direction,1.87).rgb;
+  dome=mix(dome,clouds,.62*(1.-sgOvercast)*sgDay);
+  vec3 bounce=mix(earth,dome,sky)*(.28+.83*face);
+  if(kind==${HEAD}.||kind==${TAIL}.||kind==${SIDE}.){
+    // Reflected roofline and moving highlights break up the broad glass.
+    vec3 hit=carWorld+r*42.;
+    float bay=dot(hit.xz,vec2(.705,.727));
+    float street=fract(sin(floor(bay*.081)*17.831)*91.079);
+    float horizon=smoothstep(-.018,.035,r.y-.14*street);
+    float posts=smoothstep(.464,.491,abs(fract(bay*.152)-.5));
+    bounce*=.27+.73*horizon;
+    bounce+=vec3(.116,.12,.124)*street*(1.-horizon)*sgDay*(.92-.77*posts);
+    bounce+=vec3(.39,.267,.151)*exp(-abs(r.y-.089)*28.)*sgNight;
+    bounce*=1.-.72*shade;
+  }
+  float sun=pow(max(0.,dot(r,sgLightDir)),198.);
+  outgoingLight+=shine*ao*(bounce+sgDirect*sun*sgSunTint*(1.-shade));
+  outgoingLight=airColor(outgoingLight,carWorld,range);
+  #include <opaque_fragment>
+`
+
+export function finish(line,spec,uniforms,outbound){
+  const material=new MeshLambertMaterial({side:DoubleSide,shadowSide:BackSide})
+  if(uniforms.xaRoof)material.defines={XA_ROOF:1}
+  material.customProgramCacheKey=()=> 'xian-elevated-trains'
+  let shared
+  material.onBeforeCompile=s=>{
+    if(!shared){
+      shared=sheets.get(line)??{sheet:livery(line,spec),users:0}
+      shared.users++
+      sheets.set(line,shared)
+    }
+    Object.assign(s.uniforms,uniforms,{
+      carSheet:{value:shared.sheet},carDome:{value:plate('sky')},carSign:{value:line?(outbound?1040:1200):0}
+    })
+    s.vertexShader='attribute vec4 coat;\n'+channels+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      carPaint=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.a);
+      carWorld=(modelMatrix*vec4(position,1.)).xyz;
+      carLocal=position;
+      carEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;
+      carUV=uv;
+    `)
+    s.fragmentShader=atmosphereFields+haze+obstructions+channels+interior+
+      'uniform sampler2D carSheet,carDome; uniform float carSign;\n'+s.fragmentShader
+        .replace('#include <color_fragment>',colour)
+        .replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          reflectedLight.directDiffuse*=1.-.82*shade;
+        `)
+        .replace('#include <opaque_fragment>',finishColour)
+        .replace('#include <fog_fragment>','')
+  }
+  material.addEventListener('dispose',()=>{
+    if(shared&&--shared.users===0){
+      shared.sheet.dispose()
+      sheets.delete(line)
+    }
+    shared=null
+  })
+  return material
+}

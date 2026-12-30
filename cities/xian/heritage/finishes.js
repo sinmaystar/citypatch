@@ -614,7 +614,12 @@ export function finish(uniforms){
     float facing=smoothstep(.045,.68,dot(normal,sun));
     vec3 response=dayan?mix(vec3(.562,.539,.288),vec3(1.871,1.97,1.492),facing)
                        :mix(vec3(.737,.822,.559),vec3(1.683,1.613,1.454),facing);
-    outgoingLight*=mix(vec3(1.),response,direct);
+    // High sun leaves the vertical faces in diffuse skylight while the
+    // sloping courses still see the direct beam. Keep the latter muted.
+    float overhead=smoothstep(.742,.969,sgSolar.y);
+    vec3 noon=dayan?mix(vec3(1.141,1.373,1.536),vec3(1.38,1.57,1.598),facing)
+                   :mix(vec3(.752,.946,1.066),vec3(1.05,1.267,1.986),facing);
+    outgoingLight*=mix(vec3(1.),mix(response,noon,overhead),direct);
    }
    if(lamp>.5&&lamp<1.5){
     float front=dot(normal,sun);
@@ -644,6 +649,11 @@ export function finish(uniforms){
     outgoingLight+=vec3(.115,.041,.007)*wash*sgDirect*(1.-sgNight)*pool*entrance;
    }
    if(statue){
+    vec3 bounce=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    float skirt=.65+.35*smoothstep(.397,.55,gloss);
+    float openSky=smoothstep(-.084,.624,bounce.y);
+    float worn=.28+.72*pow(openSky,2.);
+    outgoingLight+=vec3(.037,.061,.133)*worn*gloss*(1.-sgNight)*skirt;
     vec3 lower=mat3(viewMatrix)*normalize(vec3(-.57,-.48,.82));
     float contour=pow(max(0.,dot(normal,normalize(lower+normalize(vViewPosition)))),17.);
     float beam=max(0.,dot(lower,normal));

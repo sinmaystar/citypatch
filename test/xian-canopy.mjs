@@ -153,6 +153,18 @@ async function inspect(){
     }
     return sky/filled
   }
+  // Measure the exposed trunk half a metre above the root. A black
+  // distant stem makes alternating pixels conspicuous through the fade.
+  function bark(rgba){
+    const metre=size/12
+    let samples=0,green=0
+    for(let y=1.5*metre;y<3*metre;y++)for(let x=size/2-metre;x<size/2+metre;x++){
+      const i=(x+size*y)*4
+      if(!rgba[i+3])continue
+      samples++;green+=rgba[i+1]
+    }
+    return green/samples
+  }
   // Keep the same angular size to isolate a silhouette change from movement.
   const silhouettes={}
   for(const kind of [...species,'oak','tabuliformis','fruit','cypress']){
@@ -162,6 +174,7 @@ async function inspect(){
     for(const d of [60,150]){
       const name=kind+d
       const view=frame(name,d)
+      probes[name].bark=bark(view)
       let both=0,either=0
       for(let i=3;i<near.length;i+=4){
         if(near[i]&&view[i])both++
@@ -281,6 +294,12 @@ async function inspect(){
     images[name]=renderer.domElement.toDataURL()
     return {area,holes}
   }
+  // A low flight over the street should still show a complete crown.
+  // At this angle the overhead projection should have taken over.
+  load([plant('scholar')],2,compact)
+  camera.position.copy(tip).add(new T.Vector3(0,50,42))
+  camera.lookAt(tip)
+  const flight={...silhouette('lowFlight'),triangles:renderer.info.render.triangles}
   load([plant('scholar')],1,distant)
   for(const d of [570,760,875,970,1065]){
     camera.position.copy(tip);camera.position.z+=d;camera.lookAt(tip)
@@ -505,7 +524,7 @@ async function inspect(){
     small[name]=brightness(85)/middle
   }
   photo.dispose()
-  return {images,wash,coverage,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,wash,coverage,flight,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -549,6 +568,11 @@ try{
     assert.ok(p[kind].openings>.045&&p[kind].openings<.2,kind+' should have gaps between leaf clusters')
   for(const [kind,ratio] of Object.entries(result.small))
     assert.ok(ratio>.62&&ratio<1.58,kind+' changed brightness at the compact handover')
+  for(const kind of ['scholar','plane','ginkgo','willow']){
+    const ratio=p[kind+150].bark/p[kind+60].bark
+    assert.ok(ratio>.76&&ratio<1.24,kind+' changed bark tone at the distant handover')
+  }
+  assert.ok(result.flight.area>3000&&result.flight.triangles<=16,'Low flight should draw the crown without the middle mesh')
   const [solid,edge,taper,tip,absent]=result.skyline
   assert.ok(solid.area>4000&&edge.area>.90*solid.area,'Canopy thinned before the stream boundary')
   for(const {holes,area} of [solid,edge,taper])

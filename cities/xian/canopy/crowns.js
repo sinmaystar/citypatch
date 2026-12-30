@@ -16,8 +16,18 @@ export async function paint(){
   const winter={value:0}
   material.onBeforeCompile=s=>{
     s.uniforms.winter=winter
-    s.vertexShader='attribute vec3 growth; varying vec2 light;\n'+s.vertexShader.replace(
-      '#include <begin_vertex>','#include <begin_vertex>\nlight=vec2(growth.x*(.68+.39*normal.y),growth.z);')
+    // The lower trunk faces the street. Match the bark of the middle
+    // mesh before the summer and winter projections replace its forks.
+    s.vertexShader='attribute vec3 growth; varying vec2 light; uniform float winter;\n'+
+      s.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        light=vec2(growth.x*(.68+.39*normal.y),growth.z);
+        if(growth.z==0.||growth.z==-1.){
+          float trunk=1.-smoothstep(1.7,3.8,position.y);
+          float gain=growth.z<-.5?.36:mix(1.18,.21,winter);
+          light.x*=1.+trunk*gain;
+        }
+      `)
     s.fragmentShader=deciduous+'uniform float winter; varying vec2 light;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       if(light.y>.5){
         if(fract(light.y)<winter*shed(floor(light.y)-1.))discard;

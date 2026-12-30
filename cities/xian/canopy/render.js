@@ -154,12 +154,16 @@ function localPlants(root,records,world){
     direction.copy(rotation);lens.copy(camera.projectionMatrix)
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse))
     last.copy(eye)
+    // Use the original radius on the street. For the second test, a
+    // vertical camera move can change the weighted range by √2 times as much.
+    const outer=middle+overlap
+    const limit=(outer+refresh)**2,flight=(outer+Math.SQRT2*refresh)**2
     for(const {list,near,mid,radius} of pools){
       beyond.length=hidden.length=0
       near.count=mid.count=0
       for(const record of list){
         const d=eye.distanceToSquared(record.p)
-        if(d>(middle+overlap+refresh)**2)continue
+        if(d>limit||d+(eye.y-record.p.y)**2>flight)continue
         sphere.center.copy(record.p);sphere.center.y+=record.p.h*.5
         // Pad for translation and rotation until the next upload.
         sphere.radius=radius*Math.max(record.width,record.p.h*.1)+refresh+turn*eye.distanceTo(sphere.center)

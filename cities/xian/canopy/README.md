@@ -4,7 +4,9 @@
 
 ## Street trees
 
-Look through the gaps in the [Ba River trees](../chanba/README.md#ba-river) towards the bridge. Near the kerb, scholar trees carry paired leaflets along a central stalk. Plane trees have palmate leaves and mottled bark, ginkgos have clusters of fans and willows carry narrow leaves on trailing shoots. Each bent mesh carries a small branch with several leaves. The middle mesh keeps the main forks and broadens the remaining shoots.
+At the [Baliu West Road stop](../chanba/README.md#ba-river), look towards Line 3. Ginkgos along the sidewalk have clusters of fan-shaped leaves. The shorter scholar trees in the median carry paired leaflets along a central stalk. Across the road, look for the palmate leaves and mottled bark of plane trees. The back rows rise towards the underside of the bridge, with a broken strip of shrubs in their shade.
+
+Each bent mesh carries a small branch with several leaves. The middle mesh keeps the main forks and broadens the remaining shoots. In a low flight, the overhead view of each crown takes over sooner. The side views still show the trunk beneath it.
 
 Roadside rows carry weathered lime wash on roughly the lowest 1.2 m of the trunk. It brightens towards winter with the game calendar. The height and renewal cycle are estimates. Trees in parks and forests keep exposed bark.
 
@@ -25,4 +27,4 @@ Near Dongcun the median orientation of the minimum enclosing rectangles for a sa
 
 ## Rebuilding
 
-The comparisons use photographs only as visual references. [brush.js](brush.js) draws leaves, twigs, flowers and grasses. [crowns.js](crowns.js) projects the procedural meshes from [model.js](model.js) into the distant summer and winter views. Run `node cities/xian/canopy/bake.mjs` from the repository root with the pinned Playwright browser to recreate both images and [their checksums](MEDIA.json). Run `node test/xian-canopy.mjs` to check placement, silhouettes, calendar changes and rendering.
+The comparisons use photographs only as visual references. [brush.js](brush.js) draws leaves, twigs, flowers and grasses. [crowns.js](crowns.js) projects the procedural meshes from [model.js](model.js) into the distant summer and winter views. Run `node cities/xian/canopy/bake.mjs` from the repository root with the pinned Playwright browser to recreate both images and [their checksums](MEDIA.json). Run `node test/xian-canopy.mjs` to check placement, silhouettes, bark brightness, calendar changes and low flight. Run `node test/xian-chanba.mjs` to check road and sidewalk clearances at the Ba River.

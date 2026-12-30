@@ -6,7 +6,7 @@ import {treeRadius,streamLimit,ceiling} from './horizon.js'
 import * as T from 'three'
 import {crownDither} from '../../../src/models/plants/lod.js'
 import {species,trees,view} from './model.js'
-import {textures,overlap,coverage} from './material.js'
+import {textures,crownWeight,coverage} from './material.js'
 
 // A pair of side projections and a folded overhead view. Drop each side
 // before it turns edge-on, including when banking over the canopy.
@@ -17,6 +17,7 @@ export function distantMaterial(u,ranges){
       ...u,ranges,atlas:{value:textures().crowns}},
     vertexShader:`
       #include <fog_pars_vertex>
+      ${crownWeight}
       ${leafYear}
       ${orchardYear}
       ${atmosphereFields}
@@ -40,8 +41,11 @@ export function distantMaterial(u,ranges){
         mat2 rotation=mat2(shape.x,-shape.y,shape.y,shape.x);
         vec2 axis=row<.5?rotation[1]:rotation[0];
         float facing=abs(dot(axis,eye.xz))/max(.01,length(eye.xz));
+        // In a low flight the trunk is still visible below the folded
+        // top. Leave the side views up longer and narrow their overlap.
+        float sideView=sky-.21*(1.-smoothstep(ranges.y,2.*ranges.y,range));
         float visible=top?smoothstep(.15,.52,sky):
-          (1.-smoothstep(.55,.85,sky))*smoothstep(.14,.55,facing);
+          (1.-smoothstep(.55,.85,sideView))*smoothstep(.14,.55,facing);
         vec2 uv=vec2(position.x*.5+.5,position.y);
         vec2 grid=vec2(${trees.length}.,4.);
         float column=abs(shape.w)-1.;
@@ -53,7 +57,7 @@ export function distantMaterial(u,ranges){
         bare.w=kind==9.?bloom:-1.-kind;
         bare.z=shed(kind)>0.?dormant(location.xyz):0.;
         canopy.z=visible;
-        canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
+        canopy.w=shape.w>0.?crownWeight(eye,ranges.y):1.;
         // The stream follows the ground footprint, even in flight. Taper
         // at its edge independently of the vertical sample distance.
         float limit=${streamLimit};
@@ -66,7 +70,7 @@ export function distantMaterial(u,ranges){
           return;
         }
         float x=position.x;
-        if(!top)x*=min(1.29,1./max(.01,facing));
+        if(!top)x*=mix(min(1.29,1./max(.01,facing)),.71,smoothstep(.47,.84,sky));
         vec2 side=rotation*(top?vec2(x,1.-2.*position.y):row<.5?vec2(x,0.):vec2(0.,-x));
         float apex=1.-abs(position.x);
         float h=top?mix(.59,.94,apex):${(view.axis-view.half)/10}+${2*view.half/10}*position.y;

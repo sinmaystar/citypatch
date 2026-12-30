@@ -8,6 +8,13 @@ import crownsURL from './crowns.webp'
 import barkURL from '../../../art/sg-flora/bark.jpg'
 
 export const overlap=16
+// At a steep angle the overhead view covers more of the tree. Count
+// the vertical separation twice in both passes and in localPlants.
+export const crownWeight=/* glsl */`
+  float crownWeight(vec3 delta,float radius){
+    return smoothstep(radius-${overlap}.,radius+${overlap}.,length(vec4(delta,delta.y)));
+  }
+`
 // Keep individual twigs in the shadow map for the canopy overhead.
 // Beyond that distance the same forks carry broader sprays.
 export const depthRadius=17
@@ -38,7 +45,7 @@ const vertex=shadow=>/* glsl */`
   float cut=${shadow?depthRadius+'.':'ranges.x'};
   // Exchange a constant fraction per metre across this short band.
   float mid=clamp(.5+.5*(range-cut)/${meshBand},0.,1.);
-  float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
+  float far=crownWeight(root-eye,ranges.y);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
   if(growth.z<=-4.){
     float rank=fract(-growth.z+dot(root.xz,vec2(.0171,.1924)));
@@ -232,7 +239,7 @@ export function materials(u,eye,ranges,near){
     target.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{xaRaster:{value:720},xaMonth:{value:7}},u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec4 blade; varying vec2 band;\n'
-      s.vertexShader=shared+leafYear+orchardYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
+      s.vertexShader=shared+crownWeight+leafYear+orchardYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex(shadow))
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>

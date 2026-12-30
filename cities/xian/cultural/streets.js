@@ -1,5 +1,6 @@
 import {face,position} from '../heritage/layout.js'
 import {random,spotSeed} from '../../../src/engine/sampling.js'
+import {defu} from './defu.js'
 import words from './words.json' with {type:'json'}
 
 const {PI,hypot,ceil,atan2,round}=Math
@@ -20,6 +21,7 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
   const angle=atan2(z1-z0,x1-x0),length=hypot(x1-x0,z1-z0)
   const rand=random(spotSeed(x0,z0))
   const count=dividers?dividers.length+1:round(length/(bar?7.1:5.75))
+  const units=[]
   let u=0
   for(let j=0;j<count;j++){
     const v=j===count-1?1:dividers?(dividers[j]-x0)/(x1-x0):(j+1+.32*(rand()-.5))/count
@@ -75,8 +77,10 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
           start:bar?12:8.5,end:bar?24:20.5})
       }
     }
+    units.push(s)
     u=v
   }
+  return units
 }
 
 function arch(q,x,z,angle,gate){
@@ -186,23 +190,22 @@ function west(q){
   row(q,-198.2,730.55,-241,735.3,12.48,15,true)
   row(q,-329,713.17,-254,716.65,5.4,21,true)
   row(q,-337.35,631.77,-340.03,696,4.73,32,true)
-  row(q,-331.93,544.74,-334.86,601.63,4.24,41,true)
-  row(q,-345.66,620.6,-342.4,548.47,5.73,49,true)
+  const east=row(q,-331.93,544.74,-334.86,601.63,4.24,41,true)
+  const west=row(q,-345.66,620.6,-342.4,548.47,5.73,49,true)
   lane(q,-241.2,718.97,-184,712.84,1.41,'brick')
   lane(q,-168,711.51,-98,711.56,1.75,'brick')
   lane(q,-242,733.3,-198.6,728.41,1.38,'brick')
   lane(q,-328,714.96,-252.7,718.64,1.96,'brick')
-  lane(q,-342.5,545,-345.23,621,2.16,'brick')
+  defu(q,east,west)
   treeLine(q,-164,711.42,-147,711.42,4,13)
   treeLine(q,-133,711.4,-101,711.4,4,13)
   treeLine(q,-237,718,-192,713.03,5,13)
-  treeLine(q,-340.57,552,-343.39,618,7,14)
   q.path([-333,716.2],[-255,719.79],'market',6.25,12,24)
   q.path([-231,719.6],[-185,714.4],'street',7.1,7,23)
   arch(q,-251.94,724.12,PI/2+.155,'defu')
   post(q,-234.5,732.8,PI,'xiangzi')
   post(q,-329.2,722.84,PI,'defu')
-  for(const [x,z] of [[-120,712.2],[-152,711.7],[-198.6,714.8],[-221.42,717.17],[-265,717.59],[-301,715.31],[-345,590.9],[-343.2,560.8]])post(q,x,z,0)
+  for(const [x,z] of [[-120,712.2],[-152,711.7],[-198.6,714.8],[-221.42,717.17],[-265,717.59],[-301,715.31]])post(q,x,z,0)
 }
 
 function marketSquare(q){

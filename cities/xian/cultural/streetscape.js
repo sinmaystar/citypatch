@@ -1,9 +1,14 @@
 import {face,position} from '../heritage/layout.js'
+import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
-import {roadName,plaque} from './prints.js'
+import {roadName,plaque,layers as L} from './prints.js'
 import {sides,lantern,band} from './timber.js'
 
 const {ceil}=Math
+const greyFlags=paint(0x898782,.234,L.walk,.253,8)
+const margin=paint(0x777570,.232,L.stone,.217,8)
+const footway=paint(0xa4a198,.237,L.stone,.154,8)
+const kerb=paint(0xaba89c,.229,L.mottle,.117,8)
 
 export function paving(batch,s,data){
   const {w,d,pattern,lift}=s
@@ -23,6 +28,27 @@ export function paving(batch,s,data){
       if(v===d)g.quad(M.stone,at(a,v,-.17),at(b,v,-.17),at(b,v),at(a,v))
       if(u===-d)g.quad(M.stone,at(b,u,-.17),at(a,u,-.17),at(a,u),at(b,u))
     }
+  }
+  if(pattern==='alley'){
+    // The survey assigns 4.50 m to the carriageway. Pavers continue to
+    // the gutter, with coarser stone at the edges and no painted line.
+    strip(-2.25,2.25,greyFlags,2.482,0,3.15)
+    for(const a of sides){
+      const u=a*(d+2.25)*.5,t=(d-2.25)*.5
+      strip(u-t,u+t,margin,2.84)
+      strip(a*(d-.043)-.031,a*(d-.043)+.031,kerb,1,.013)
+      for(const x of s.drains){
+        const v=a*(d-.278)
+        g.quad(M.grate,at(x-.35,v+.178,.012),at(x+.35,v+.178,.012),
+          at(x+.35,v-.178,.012),at(x-.35,v-.178,.012),[0,0,1,.49])
+      }
+    }
+    return
+  }
+  if(pattern==='cafe'){
+    strip(-d,d,footway,1.731)
+    strip((d-.088)*s.inward-.088,(d-.088)*s.inward+.088,kerb,.977,.017)
+    return
   }
   strip(-d,d,pattern==='brick'?M.courtyard:M.walk,pattern==='brick'?2.42:3.06)
   if(pattern==='verge'&&g.level>=1){

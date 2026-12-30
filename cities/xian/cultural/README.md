@@ -34,6 +34,10 @@ Three mapped names on the café strip refer to records in the survey. The model 
 | [老隊長酒吧](https://www.openstreetmap.org/node/5527986533) | −346.76, 580.59 | −346.76, 581.46 |
 | [美米酒吧](https://www.openstreetmap.org/node/5528000328) | −326.88, 571.56 | −331.10, 569.79 |
 
+A [January 2016 account](https://github.com/dihonglongxi/dihonglongxi.github.io/blob/62deabf8b5a6bb89d1b49757ca458ab36a1c4a0b/Travels/2016_Start.html) labels [a night photograph](https://github.com/dihonglongxi/dihonglongxi.github.io/blob/62deabf8b5a6bb89d1b49757ca458ab36a1c4a0b/images/2016/1/Shaanxi/0093.jpg) 德福巷. A sail tops a vertical red sign on the left. A shaped sign projects above folded umbrellas on the right. Pale blue and violet light wraps the trees. The image informs the lighting, bollards, wet reflections, bin and low wooden fence. The left sign appears to read 老船长. It differs from the map label. The game uses the mapped shop names above and estimates sign positions. It places no parked cars here. The survey shows [a service alley](https://www.openstreetmap.org/way/59868433) and gives no parking bays on this stretch.
+
+At 21:00 look north from X −338.85, Z 586.62. The 4.50 metre road follows the game survey. The stone margins, gutters and raised sidewalks occupy the space up to the two rows of shops. The game adds pedestrians along the east edge from 12:00 to midnight and along the west edge from 18:00 to 23:30. The photograph gives no exact camera position or time of night.
+
 The game assigns staff to some cafés and bars from 12:00 until midnight. The trade signs, furnishings and items for sale elsewhere in these rows are illustrative. At midday look east along 湘子庙街 from X −233.4, Z 722.49. At 20:00 look north along 德福巷 from X −338.71, Z 578.47. Lights on the craft counters dim at 20:30 while the bar signs remain lit.
 
 ## Sanxue Street and the stone galleries

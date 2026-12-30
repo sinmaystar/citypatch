@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bounds as lane} from './night-prints.js'
 import {paint} from '../heritage/finishes.js'
 import {layers as L,prints} from './prints.js'
 
@@ -67,6 +68,10 @@ export function material(u){
       vec3 lamp=vec3(1.08,.714,.395);
       if(glass)lamp=vec3(1.,.68,.43);
       if(water)lamp=vec3(.64,.83,1.);
+      if(treatment==7.){
+        lamp=vec3(.981,1.,1.119);
+        if(sgHour<12.)power*=.08;
+      }
       if(layer==7.)field.rgb=mix(field.rgb,vec3(.59),.64);
       vec3 rgb=tint.rgb*field.rgb;
       float relief=dot(field.rgb,vec3(.32,.54,.14));
@@ -111,6 +116,17 @@ export function material(u){
       float rim=pow(max(0.,1.-dot(normal,eye)),3.3);
       float shine=gloss+sgWet*.18;
       outgoingLight+=shine*(1.-sgNight*.89)*(.57*spec*vec3(1.,.91,.69)+rim*vec3(.149,.16,.18));
+      if(treatment==8.&&sgNight>.002){
+        vec2 origin=vec2(${lane.west}.,${lane.north}.);
+        vec2 size=vec2(${lane.width}.,${lane.length}.);
+        vec2 street=(point.xz-origin)/size;
+        vec3 light=texture(patterns,vec3(street,${L.pools}.)).rgb;
+        vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+        vec2 wetUV=street+ray.xz*min(12.,2.433/max(.139,ray.y))/size;
+        vec3 reflected=texture(patterns,vec3(clamp(wetUV,.005,.995),${L.pools}.)).rgb;
+        float hourFactor=sgHour>=12.?1.:.26;
+        outgoingLight+=(light*rgb*.512+reflected*rim*(.138+.397*sgWet))*sgNight*hourFactor;
+      }
       if(glass||water){
         vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
         float gap=smoothstep(.22,.43,ray.y+.083*sin(12.*ray.x));

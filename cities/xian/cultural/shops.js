@@ -1,6 +1,7 @@
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
+import {blade} from './alley.js'
 import {studio,ceramicsEntry} from './studio.js'
 import {tabletop} from './display.js'
 import {layers as L,trade,board,plaque} from './prints.js'
@@ -11,6 +12,7 @@ const black=paint(0x292827,.14,L.grain),brown=paint(0x8d4b2b,.31,L.grain)
 const paintwork=[M.wood,M.beam,black,brown,M.deep]
 const aged=paint(0x9e6455,.54,L.lacquer,.137)
 const shadowWood=paint(0x48342e,.216,L.lacquer,.081)
+const amber=paint(0xfbb068,1.842,L.mottle,.157,4)
 const rail=paint(0xfed9c3,.54,L.rail,.109)
 const tarp=[0x9c802e,0x79553a,0x7e3429,0x2e594c,0x31516b,0x836856]
 const edge=[.79,.79,.38,.38]
@@ -264,7 +266,7 @@ function balcony(g,s,wood){
     g.box(x+.069,5.271,z+.042,.153,.028,.067,paint(0x83aba9,.453,0,.382))
     g.box(x,4.274,z+.078,width,.129,.17,sash)
   }
-  if(bar){
+  if(bar&&(!s.defu||seed%4===1)){
     g.box(0,h-.814,balcony,2*w-.3,.27,.18,wood)
     for(let i=0;i<n;i++){
       const x=(i+.5)*width-w+.22
@@ -456,7 +458,8 @@ export function shop(batch,s){
     trade(g,s,x,.998,d+.233,.339,1.361)
   }
   if(s.awning)canopy(g,s)
-  if(bar||seed%6===4)lantern(g,-side*(w-.64),2.515,d+.51,bar?.296:.25,bar?M.lamp:M.lantern)
+  if(s.blade)blade(g,s)
+  if(bar&&!s.defu||seed%6===4&&!s.blade)lantern(g,-side*(w-.64),2.515,d+.51,bar?.236:.25,bar?amber:M.lantern)
   if(!bar&&!s.studio&&!s.redDoor&&seed%4!==1&&!shut){
     const turn=inset(s,-side*(w-.082),d+.575,PI/2)
     const panel=batch.facade(turn)

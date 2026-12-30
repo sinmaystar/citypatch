@@ -1,3 +1,4 @@
+import {furniture} from './alley.js'
 import {squareFurniture} from './booth.js'
 import {museumGate} from './museum-gate.js'
 import {academyArt,academyGate} from './academy.js'
@@ -17,6 +18,9 @@ import {paving,boundary,lanternPost,planter} from './streetscape.js'
 function draw(batch,s,data){
   const {level}=batch
   switch(s.kind){
+    case 'stringLights':case 'kerbPost':case 'parasol':case 'sconce':case 'pail':case 'railPlanter':
+      if(level>=1)furniture(batch,s)
+      break
     case 'museumGate':return museumGate(batch,s)
     case 'hall':return hall(batch,s)
     case 'pavilion':return pavilion(batch,s)
@@ -89,6 +93,10 @@ export function drawCultural(root,data,tile,level,u){
     const i=Math.floor(s.x/size),j=Math.floor(s.z/size),id=i+4096*j
     if(!groups.has(id))groups.set(id,{x:(i+.5)*size,z:(j+.5)*size,items:[]})
     groups.get(id).items.push(s)
+    if(level===2&&s.kind==='sconce')lights.push({x:s.x,z:s.z,y:s.y,r:8.31,k:1,gain:.729})
+    if(level===2&&s.defu&&!s.shut){
+      lights.push({x:s.x-Math.sin(s.angle)*(s.d+.731),z:s.z+Math.cos(s.angle)*(s.d+.731),y:s.y,r:4.83,k:2,gain:.451})
+    }
     if(level===2&&(s.kind==='arch'||s.kind==='lamp'||s.kind==='hall'&&s.sign)){
       lights.push({x:s.x,z:s.z,y:s.y,r:s.kind==='lamp'?3.84:6.34,k:0,gain:.69})
     }

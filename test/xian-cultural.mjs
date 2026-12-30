@@ -187,3 +187,15 @@ assert.ok(paper(63.71,714.6,1.51,[0,0,-1],1.03).length,'fixed glazing')
 assert.equal(paper(62.625,715.7,1.55,[0,0,-1],4.4).length,0,'open pair of leaves')
 walk('jewellery row',[[31.64,721.25],[40.98,721.42],[40.98,724.31]])
 assert.ok(data.push({x:35.43,z:723.84},space.height(35.43,723.84),.29,1.82,.34),'low tray between stalls')
+
+walk('Defu east edge',[[-337.05,600],[-334.75,550]])
+walk('Defu west edge',[[-339.68,555],[-342.073,607]])
+walk('Defu west doorway',[[-338.59,581.46],[-343.92,581.46],[-346.5,581.46]],true)
+walk('Defu east doorway',[[-338.03,569.79],[-333.21,569.79],[-331.12,569.79]],true)
+const lane=visible(-338.58,581.46,2)
+assert.ok(lane(-342.91,581.56,3.64,[0,0,-1],3.42).length,'vertical bar sign')
+assert.ok(lane(-334.26,575.09,3.14,[0,0,-1],3.63).length,'projecting sign under gable')
+for(const [x,z] of [[-334.21,574.338],[-342.25,583.014],[-342.63,590.9]]){
+  const y=space.height(x,z)
+  assert.ok(y>data.land(x,z)+.16,'missing footway '+[x,z])
+}

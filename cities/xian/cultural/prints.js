@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
+import {nightPrints} from './night-prints.js'
 import text from './words.json' with {type:'json'}
 
 const {ceil,floor,sin,cos,PI,min,max}=Math
@@ -35,7 +36,11 @@ layers.stock=layers.weathered+1
 layers.beads=layers.stock+1
 layers.necklace=layers.beads+1
 layers.counterCloth=layers.necklace+1
-const total=layers.counterCloth+1
+layers.sail=layers.counterCloth+1
+layers.gable=layers.sail+1
+layers.neon=layers.gable+1
+layers.pools=layers.neon+1
+const total=layers.pools+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -730,6 +735,7 @@ export function prints(){
     }
   }
   store(layers.counterCloth,17)
+  nightPrints(g,layers,{rect,frame,line,letters,vertical,store})
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

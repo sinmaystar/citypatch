@@ -70,6 +70,7 @@ export function contacts(root,data,sites){
       case 'lamp':case 'sign':case 'bollard':case 'pot':case 'noParking':
         patch(0,0,.416,.433)
         break
+      case 'parasol':case 'sconce':case 'pail':case 'railPlanter':case 'kerbPost':
       case 'sealBooth':case 'curbstone':case 'bins':case 'cone':
       case 'chair':case 'cart':case 'tea':case 'easel':case 'cycle':case 'pit':case 'bed':
         patch(0,0,w*1.522,d*1.833,kind==='cycle'?.338:.264)

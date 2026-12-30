@@ -15,6 +15,9 @@ const palette={
 export function plantCourts(data){
   const trees=data.platforms.trees
   const add=(x,z,kind,h,width=1,gap=3.7)=>{
+    // The two statue views put a low hedge across the main axis. A
+    // full-sized tree on the plinth grass would hide the entire pagoda.
+    if(z>4782&&z<4873&&x>1492.5&&x<1533)return
     const soft=kind==='shrub'
     if(!freeOfWalls(data,x,z,soft?.61:1.32)||!clearOfRoads(data,x,z,soft?.51:.724))return
     for(const p of trees)if(abs(x-p.x)<gap&&hypot(x-p.x,z-p.z)<gap)return
@@ -63,7 +66,9 @@ export function plantCourts(data){
     const gap=f.kind==='scrub'?2.57:4.48
     for(let z=f.top;z<f.bottom;z+=gap)for(let x=f.left;x<f.right;x+=gap){
       const u=x+gap*r(),v=z+gap*r()
-      if(contains(f,u,v))add(u,v,'shrub',1.23+1.29*r(),1.23+r()*.36,1.24)
+      if(!contains(f,u,v))continue
+      const pool=v>4782&&u>1533
+      add(u,v,'shrub',pool?.61+.859*r():1.23+1.29*r(),(pool?1.04:1.23)+r()*.36,1.24)
     }
   }
 }

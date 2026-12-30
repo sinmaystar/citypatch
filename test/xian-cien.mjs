@@ -30,6 +30,17 @@ for(const [x,z] of [[1434.25,4710],[1592.125,4530],[1517,4447.75],[1503,4759.625
 const dragon=data.platforms.trees.find(t=>t.kind==='pendula'&&t.x===1519.052)
 assert.ok(dragon&&dragon.z===4658.816,'OSM weeping scholar tree')
 assert.ok(data.platforms.trees.filter(t=>t.x>1420&&t.kind!=='shrub').length>=220)
+// At the south views the finial and seven roof edges are visible beyond
+// the bronze figure. Test the sightline through the forecourt planting.
+for(const [x,y,z] of [[1515.012,428.72,4855.36],[1509.749,428.936,4867.93]]){
+  for(const tree of data.platforms.trees){
+    if(tree.z<4750||tree.z>=z||tree.kind==='shrub')continue
+    const t=(z-tree.z)/(z-4570.656)
+    if(tree.y+tree.h<y+(449.23-y)*t)continue
+    const run=Math.abs(tree.x-x-(1512.6875-x)*t)
+    assert.ok(run>tree.h*.36,'Crown blocking the pagoda '+[tree.x,tree.z])
+  }
+}
 const routes=[
   ...[1500.25,1512.75,1525.125].map(x=>[[x,4799.5],[x,4779.75]]),
   [[1512.75,4780],[1512.75,4666],[1511,4653]],

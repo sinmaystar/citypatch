@@ -31,6 +31,7 @@ import {drawDaming} from '../daming/view.js'
 import {drawChanba} from '../chanba/view.js'
 import {drawLintong} from '../lintong/view.js'
 import {drawFangzhi} from '../fangzhi/view.js'
+import {drawNanshaomen} from '../nanshaomen/view.js'
 import {drawXingqing} from '../xingqing/view.js'
 
 export class XiAnTiles extends SurveyStream{
@@ -53,7 +54,7 @@ export class XiAnTiles extends SurveyStream{
       [data.southShops,drawAvenue],[data.stations,drawStations],[data.cultural,drawCultural],
       [data.museums,drawMuseums],[data.daming,drawDaming],
       [data.chanba,drawChanba],[data.lintong,drawLintong],[data.xingqing,drawXingqing],
-      [data.fangzhi,drawFangzhi]
+      [data.fangzhi,drawFangzhi],[data.nanshaomen,drawNanshaomen]
     ]){
       for(const id of area.tiles.keys()){
         data.anchors.add(id)

@@ -21,11 +21,23 @@
     "test/xian-heritage.mjs": {},
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
-    "test/xian-avenue.mjs": {},
-    "test/xian-kerbside.mjs": {},
+    "test/xian-avenue.mjs": {
+      "plugins": [
+        "road-transit"
+      ]
+    },
+    "test/xian-kerbside.mjs": {
+      "plugins": [
+        "road-transit"
+      ]
+    },
     "test/xian-passage.mjs": {},
     "test/xian-quarter.mjs": {},
-    "test/xian-west.mjs": {},
+    "test/xian-west.mjs": {
+      "plugins": [
+        "road-transit"
+      ]
+    },
     "test/xian-tang.mjs": {},
     "test/xian-tang-lakes.mjs": {},
     "test/xian-north-fountain.mjs": {},
@@ -71,7 +83,12 @@
       ]
     },
     "test/xian-market.mjs": {},
-    "test/xian-modern.mjs": {}
+    "test/xian-modern.mjs": {},
+    "test/xian-nanshaomen.mjs": {
+      "plugins": [
+        "road-transit"
+      ]
+    }
   },
   "diagnostics": {
     "test/xian-canopy.mjs": {},

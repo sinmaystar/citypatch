@@ -10,7 +10,7 @@
     ]
   },
   "vehicles": [
-    {"id": 2, "kind": "car", "fleet": "ioniq5", "x": -80.8, "z": 138.5, "yaw": 3.13},
+    {"id": 2, "kind": "car", "fleet": "ioniq5", "x": -161.649, "z": 153.717, "yaw": 1.561135},
     {"id": 6, "kind": "car", "fleet": "ioniq5", "x": -7068.85, "z": 13514.28, "yaw": 0}
   ]
 }

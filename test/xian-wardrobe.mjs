@@ -106,16 +106,15 @@ function costs(distance){
     bytes+=mesh.geometry.index.array.byteLength
     const {drawRange,index,attributes:{position}}=mesh.geometry
     const count=()=>Math.min(index.count,drawRange.count)*mesh.count/3
-    assert.equal(drawRange.start,0)
+    assert.ok(drawRange.start>=0&&drawRange.start+drawRange.count<=index.count)
     colour+=count()
     if(mesh.castShadow){
-      const full=count()
+      const full={...drawRange}
       mesh.onBeforeShadow()
       assert.ok(drawRange.start+drawRange.count<=index.count)
       depth+=count()
       mesh.onAfterShadow()
-      assert.equal(drawRange.start,0)
-      assert.equal(count(),full)
+      assert.deepEqual(drawRange,full)
     }
     assert.ok(position.array.every(Number.isFinite))
     assert.ok(index.array.every(n=>n<position.count))
@@ -128,7 +127,7 @@ function front(mesh,joint,x,y,slot){
   const triangle=new Triangle(),hit=new Vector3()
   const {attributes:{position,jointID,swatch},index,drawRange}=mesh.geometry
   let depth=0
-  for(let i=0;i<drawRange.count;i+=3){
+  for(let i=drawRange.start;i<drawRange.start+drawRange.count;i+=3){
     const a=index.getX(i)
     if(jointID.getX(a)!==joint||slot!==undefined&&swatch.getX(a)!==slot)continue
     triangle.setFromAttributeAndIndices(position,a,index.getX(i+1),index.getX(i+2))
@@ -147,7 +146,7 @@ function phoneGrip(mesh){
     ray.origin.set(-.18,-.321,-.058+.005*i)
     ray.direction.set(1,0,0)
     let back=Infinity,glass=-Infinity,low=Infinity,high=-Infinity
-    for(let k=0;k<drawRange.count;k+=3){
+    for(let k=drawRange.start;k<drawRange.start+drawRange.count;k+=3){
       const a=index.getX(k)
       if(jointID.getX(a)!==10)continue
       triangle.setFromAttributeAndIndices(position,a,index.getX(k+1),index.getX(k+2))
@@ -184,10 +183,37 @@ function profiles(){
   return scans
 }
 
-const near=costs(2),meshes=scene.children.length
+function checkHands(){
+  const resident=visitors.find(a=>a.style===6)
+  const a={...resident,umbrella:false},b={...resident,umbrella:true}
+  const count=(people,distance)=>{
+    batch.draw(people,time+=1/60,{x:0,y:1,z:-distance})
+    const mesh=scene.children.find(m=>m.visible&&m.name==='Residents / 6')
+    const {drawRange,index,attributes:{jointID,swatch}}=mesh.geometry
+    const hands=new Set()
+    for(let i=drawRange.start;i<drawRange.start+drawRange.count;i+=3){
+      const k=index.getX(i),j=jointID.getX(k)
+      if((j===11||j===13)&&swatch.getX(k)===1)hands.add(j)
+    }
+    assert.deepEqual(hands,new Set(people.map(v=>v.umbrella?13:11)))
+    return drawRange.count
+  }
+  for(const distance of [2,8]){
+    const dry=count([a],distance)
+    const wet=count([b],distance)
+    const mixed=count([a,b],distance)
+    assert.ok(mixed>dry&&mixed>wet)
+    assert.equal(count([b,a],distance),mixed)
+    assert.equal(count([a],distance),dry)
+  }
+}
+
+checkHands()
+const initial=costs(2),meshes=scene.children.length
 const portraits=profiles()
 for(const visitor of visitors)if(visitor.role==='visitor')visitor.umbrella=!visitor.umbrella
-assert.deepEqual(costs(2),near)
+const near=costs(2)
+assert.deepEqual({...near,colour:initial.colour},initial)
 assert.equal(scene.children.length,meshes,'Opening umbrellas allocated new portraits')
 const street=costs(8)
 for(const [name,scan] of profiles()){
@@ -228,7 +254,7 @@ assert.equal(coats.length,near.draws)
 for(const mesh of coats){
   const {attributes:{swatch,position,jointID},index,drawRange}=mesh.geometry
   const exposure=[0,0],sleeve=[0,0],trouser=[0,0]
-  for(let i=0;i<drawRange.count;i++){
+  for(let i=drawRange.start;i<drawRange.start+drawRange.count;i++){
     const k=index.array[i],joint=jointID.getX(k),dye=swatch.getX(k),drop=-position.getY(k)
     if(joint===8||joint===9){
       if(dye===1)exposure[joint-8]++

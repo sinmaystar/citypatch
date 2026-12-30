@@ -15,10 +15,44 @@ const {smoothstep}=T.MathUtils
 const transform=new T.Object3D()
 const stride=224+paletteSize
 
+// Free and wrapped right palms sit at opposite ends of the index
+// buffer. A mixed group draws both and the shader picks per person.
+function handRanges(pattern,style){
+  const index=pattern.index.array
+  const {jointID,swatch}=pattern.attributes
+  const end=index.length
+  let gripStart=0,dryEnd=end
+  function swap(a,b){
+    for(let j=0;j<3;j++){
+      const save=index[a+j]
+      index[a+j]=index[b+j]
+      index[b+j]=save
+    }
+  }
+  if(style!==5&&style!==7&&style!==8&&style!==23){
+    for(let i=0;i<dryEnd;){
+      const v=index[i],joint=jointID.getX(v)
+      if(swatch.getX(v)===1){
+        if(joint===13){dryEnd-=3;swap(i,dryEnd);continue}
+        if(joint===11){swap(i,gripStart);gripStart+=3}
+      }
+      i+=3
+    }
+  }
+  return {gripStart,dryEnd,end,hands:0}
+}
+
+function showHands(body){
+  const {gripStart,dryEnd,end,hands}=body.userData
+  const start=hands===2?gripStart:0
+  body.geometry.setDrawRange(start,(hands===1?dryEnd:end)-start)
+}
+
 function outfit(scene,limit,style,middle,layer,season,cloth,shadow){
   const pattern=style===5?distantFigure(season):garment(style,middle,season)
   let geometry
-  const end=pattern.index.count
+  const spans=handRanges(pattern,style)
+  const {end}=spans
   const casts=style!==5&&layer===0
   if(casts){
     const shade=silhouette(style,season)
@@ -28,11 +62,12 @@ function outfit(scene,limit,style,middle,layer,season,cloth,shadow){
   }else geometry=pattern
   geometry.setAttribute('rigRow',new T.InstancedBufferAttribute(new Float32Array(limit),1))
   const body=new T.InstancedMesh(geometry,cloth,limit)
+  body.userData=spans
   body.name='Residents / '+style
   body.customDepthMaterial=shadow
   if(casts){
     body.onBeforeShadow=()=>geometry.setDrawRange(end,geometry.index.count-end)
-    body.onAfterShadow=()=>geometry.setDrawRange(0,end)
+    body.onAfterShadow=()=>showHands(body)
   }
   body.instanceMatrix.setUsage(T.DynamicDrawUsage)
   body.frustumCulled=false
@@ -70,7 +105,10 @@ export function crowdBatch(scene,limit,u,layer=0){
       season=active
     }
     contact?.start()
-    for(const mesh of batches.values())mesh.count=0
+    for(const mesh of batches.values()){
+      mesh.count=0
+      mesh.userData.hands=0
+    }
     // At 900 px and a 60° vertical field of view, the iris radius
     // projects to about one pixel at 4.6 m. Give both transitions a
     // small margin so a swaying camera does not switch back every step.
@@ -125,12 +163,16 @@ export function crowdBatch(scene,limit,u,layer=0){
       palette[45]=-.00096-.0018*(style===1||style===4?1-state.chat:0)
       palette[52]=style!==5&&(actor.umbrella||actor.grip||style===23)?1:0
       palette[55]=state.far?actor.style:-1
+      mesh.userData.hands|=palette[52]?2:1
       rows.set(palette,i*stride+224)
     }
     contact?.finish()
     owners.length=count
     if(count)texture.needsUpdate=true
-    for(const mesh of batches.values())submit(mesh,mesh.geometry.attributes.rigRow)
+    for(const mesh of batches.values()){
+      showHands(mesh)
+      submit(mesh,mesh.geometry.attributes.rigRow)
+    }
   }
   function dispose(){
     contact?.dispose()

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paintedBays} from '../heritage/painting.js'
 import {random} from '../../../src/engine/sampling.js'
+import {cutting} from './cutting.js'
 import {landscape} from './cobalt.js'
 import labels from './inscriptions.json' with {type:'json'}
 
@@ -58,22 +59,21 @@ function relief(c){
 }
 
 function inscription(c,id){
-  const vertical=id==='zizhulin'
-  c.fillStyle=vertical?'#e3d7b6':'#231d19'
+  if(id==='zizhulin')return cutting(c,random(29884))
+  c.fillStyle='#231d19'
   c.fillRect(0,0,size,size)
   const letters=Array.from(labels[id]),n=letters.length
   c.save()
-  if(vertical)c.translate(0,14)
-  c.scale(vertical?.596:1/n,vertical?.934/n:1)
+  c.scale(1/n,1)
   c.textAlign='center'
   c.textBaseline='middle'
   c.font='bold 209px "STKaiti","KaiTi","Noto Serif CJK SC",serif'
-  c.fillStyle=vertical?'#ec232f':'#e0bd71'
-  c.shadowColor=vertical?'#4b352e':'#100905'
+  c.fillStyle='#e0bd71'
+  c.shadowColor='#100905'
   c.shadowBlur=4
-  c.shadowOffsetY=vertical?-1:2
+  c.shadowOffsetY=2
   for(const [j,ch] of letters.entries()){
-    c.fillText(ch,vertical?128/.596:128+j*size,119+(vertical?j*size:0))
+    c.fillText(ch,128+j*size,119)
   }
   c.restore()
 }

@@ -16,7 +16,7 @@ The footpath between the upper parking court and the summit trail has no surveye
 
 ## Zizhulin
 
-View 4_7 shows the vertical red inscription on a round-headed stone against a fractured face. View 4_8 shows a row of lotus basins, octagonal stands and small lions on a carved stone rail. The photographs do not establish how close these subjects are. Their position together at the branch point, the six basins, dimensions, glaze motif, individual rocks and planting are interpretations. The route test crosses this landing in three directions and passes between the basins and the stone.
+View 4_7 shows the vertical red inscription 紫竹林 on a round-headed stone against a fractured face. The characters use hand-drawn centre strokes. The smaller writing behind them was too indistinct to transcribe. View 4_8 shows a row of lotus basins, octagonal stands and small lions on a carved stone rail. The photographs do not establish how close these subjects are. Their position together at the branch point, the six basins, dimensions, glaze motif, individual rocks and planting are interpretations. The painted mountains, trees, bridge, pagoda and geometric edging on the porcelain are original motifs. The route test crosses this landing in three directions and passes between the basins and the stone.
 
 ## Lingying
 

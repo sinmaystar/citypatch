@@ -34,6 +34,11 @@ export function landscape(c,rng){
   }
   haze('M0 86 Q10 74 21 82 L44 47 L72 74 L98 64 L123 97 L155 93 L187 41 L200 68 L212 59 L232 84 L256 86 V101 Q137 118 0 101 Z')
   haze('M0 119 Q13 100 42 97 L71 81 L94 111 L134 122 L168 89 L198 114 L223 112 L248 93 L256 119 Z')
+  for(let i=0;i<148;i++){
+    const x=6+rng()*243
+    const y=92-.75*Math.max(0,38-Math.abs(x-48),49-Math.abs(x-187))+16*rng()
+    draw('M'+x+' '+y+'l-7 11',.21+rng()*.41,1.3+rng()*1.28)
+  }
   for(let i=0;i<74;i++){
     const x=rng()*236,y=111+rng()*116
     draw('M'+x+' '+y+' h'+(3+rng()*16),.17+rng()*.19,.61+rng()*1.46)
@@ -62,10 +67,28 @@ export function landscape(c,rng){
     }
     c.restore()
   }
+  function tower(x,y,k){
+    c.save()
+    c.translate(x,y)
+    c.scale(k,k)
+    draw('M-1 0L0 -75L4 0Z',.88)
+    for(let j=0;j<4;j++){
+      c.translate(0,-15)
+      draw('M-11 14L-10 0L11 0L14 14Z',.46)
+      draw('M-21 -1Q-10 2 0 -9Q10 -1 21 -4L14 2L-15 4Z',.92)
+      draw('M-4 13L-2 7L3 6L4 13Z',.89)
+      c.scale(.8,1)
+    }
+    c.restore()
+  }
+  tower(151,122,.73)
   willow(55,166,.97)
+  willow(29,133,.6)
   willow(189,165,.66)
   willow(219,157,.74)
   draw('M162 164 Q182 154 203 159 L220 151 L241 167 Z',.8)
+  draw('M39 179L74 157L82 168L111 142L134 187L106 185L66 206Z',.37)
+  draw('M124 118L133 112L136 117L151 105L172 116L169 121L147 126Z',.64)
   for(let i=0;i<72;i++){
     const x=38+rng()*105,y=162+rng()*39
     draw('M'+x+' '+y+' l-4 6',.31+rng()*.27,1+rng()*1.81)

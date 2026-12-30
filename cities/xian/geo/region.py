@@ -19,6 +19,7 @@ from fabric import add_buildings, places
 from hydrology import hydrology
 from aerial import aerial
 from biomes import landcover
+from orchards import supplement as orchards
 
 
 def sources(folder, fetch, layers=("elevations", "vectors", "districts", "habitats")):
@@ -132,7 +133,7 @@ def main():
     meta = dict(step=32, west=WEST, north=NORTH, size=SIZE, zoneStep=16, zones=ZONES,
                 backdrop=dict(step=256, west=FAR_X, north=FAR_Z, size=FAR_SIZE),
                 minM=round(float(ground.min()), 1), maxM=round(float(ground.max()), 1))
-    layers = dict(grade=delta(ground), horizon=delta(horizon), zones=land.tobytes())
+    layers = dict(grade=delta(ground), horizon=delta(horizon))
     book = Book()
     original = list(core())
     ways = [row for row in original if row[0]>=16]
@@ -147,6 +148,10 @@ def main():
     ground = np.rint(ground*2)*.5
     horizon = np.rint(horizon*2)*.5
     meta['biomes'],layers['biomes'],cover = landcover(args.folder, ground, horizon, land)
+    # Classify the terrain independently before adding small orchards.
+    # Keep the same 16 m land-use layer for the player and the flight map.
+    meta['orchards'], land = orchards(args.folder, land, cover[0])
+    layers['zones'] = land.tobytes()
     meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'], cover)
     pack(meta, layers)
 

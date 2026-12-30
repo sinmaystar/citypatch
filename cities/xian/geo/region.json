@@ -1541,6 +1541,14 @@
       4426
     ]
   },
+  "orchards": {
+    "ways": 17496,
+    "sampled": 14179,
+    "cells": 735299,
+    "matched": 445253,
+    "added": 225562,
+    "total": 757824
+  },
   "overview": {
     "step": 32,
     "encoding": "sRGB+emission"
@@ -1548,14 +1556,14 @@
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
-    "zones": 26214400,
     "platforms": 200675,
     "places": 457595,
     "routes": 7643452,
     "shore": 18599816,
     "biomes": 4096000,
+    "zones": 26214400,
     "overview": 26214400
   },
-  "bytes": 20506894,
-  "sha256": "e529e08509b066e59de72ddd975b69329c9069e988223f2cc0029d2c153e8463"
+  "bytes": 20590046,
+  "sha256": "9a678fcc2c4061b0ba1e144ebbd493e08f0c608537b24335b715b368209c6cdf"
 }

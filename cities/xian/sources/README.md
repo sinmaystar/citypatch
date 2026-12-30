@@ -35,6 +35,14 @@ The `biomes` block stores two row-major grids, west to east and north to south. 
 
 地表分类融合 2025 年 6 月的卫星观测、地势、地块轮廓和用地数据。近地分辨率为 32 米。地表色彩、田垄、树种和四季变化由游戏生成，不能据此判断真实作物或逐树位置。机场的补充支路和人行道截到场界，场内优先采用已分层的航站楼与连廊。
 
+### Orchard plots and planted rows
+
+The land-use layer also includes small orchards derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source is the [19 December 2026 regional extract](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data) via Kyrie’s AI Lab. The `districts` entry in `geo/inputs.json` pins the PBF and its SHA-256. The regional build calls `geo/orchards.py` after classifying the terrain, before making the flight overview. To regenerate the layer in a source checkout, run `python3 cities/xian/geo/region.py INPUT_FOLDER` with the inputs and packages described above.
+
+A 16 m cell qualifies when its centre is inside a closed way marked `landuse=orchard`. The supplementary pass only fills unclassified ground. It keeps existing farmland, parks, settlements and water, excludes hard surfaces and water identified in the core, and requires a regional surface class from 1 through 10. Small or narrow plots may miss every cell centre. Missing nodes and relations without tagged closed ways are skipped. The imagery and mapped boundaries have different dates. Rows, growth stages, crown shapes and species mixes are estimates for the simulation.
+
+The `orchards` entry in `geo/region.json` counts valid closed ways in the input, ways with a cell centre in the region, distinct candidate cells, previous orchard matches, additions and the final orchard-cell total. From the extracted ZIP, run `python3 geo/orchards.py --out orchards.csv` to export all orchard cells in the final layer. Each row describes a run of adjoining cells by its north-west corner, width and depth in local metres, with x increasing east and z increasing south. The same ODbL licence applies to the export.
+
 ### Supplemental survey vectors
 
 `geo/region.json` records the counts of added parts. The `routes` block follows the same v1 vector schema as the core, with its own name table and no leading grids. It adds these ODbL observations from the credited public extracts.

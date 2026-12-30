@@ -67,11 +67,11 @@ export class Patches{
     const put=(group,wet)=>{
       if(!group.length)return
       const xyz=[],values=[],index=[]
-      for(const {verts,indices,top,tint} of group){
+      for(const {verts,indices,top,tint,depth} of group){
         const offset=xyz.length/3
         for(const {x,y:z} of verts){
           xyz.push(x,top(x,z),z)
-          if(wet)values.push(.45+.57*hash(x,z))
+          if(wet)values.push(depth??.45+.57*hash(x,z))
           else{
             const k=.91+.16*hash(x,z)
             values.push(k*tint.r,k*tint.g,k*tint.b)

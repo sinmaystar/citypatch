@@ -1,6 +1,7 @@
 import {Masonry} from '../heritage/mesh.js'
 import {finish} from '../heritage/finishes.js'
 import {Patches} from './surface.js'
+import {coping} from './coping.js'
 import {banks} from './banks.js'
 import {balustrade} from './balustrade.js'
 import {enclosure} from './enclosure.js'
@@ -11,6 +12,7 @@ export function drawPrecinct(root,data,tile,level,u){
     if(kind==='plot'){
       yards.plot(item)
       if(item.kind==='pond')banks(shell,item,data.cien)
+      if(item.kind==='basin')coping(shell,yards,item)
     }else if(kind==='balustrade')balustrade(shell,item)
     else enclosure(shell,item)
   }

@@ -55,12 +55,13 @@ export function precinct(data){
   plantCourts(data)
   const top=(x,z)=>data.grade(x,z)+.079
   crossings(data,put,top)
-  return {tiles,top,...pools(data,top),paved:walks(data,top),reserve:inCourt,
+  const pool=pools(data,top)
+  return {tiles,top,...pool,paved:walks(data,top),reserve:inCourt,
     surface(x,z,maxY,y){
       if(!inCourt(x,z))return y
       if(inPool(x,z))return data.land(x,z)
       const deck=top(x,z)
-      return deck<=maxY?max(y,deck):y
+      return pool.coping(x,z,maxY,deck<=maxY?max(y,deck):y)
     }
   }
 }

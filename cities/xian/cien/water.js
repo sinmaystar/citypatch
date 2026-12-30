@@ -1,4 +1,5 @@
 import {contains} from '../../../src/engine/survey/data.js'
+import {basins} from './basins.js'
 import {besidePool,southPond,onBridge} from '../geo/precinct.js'
 
 // These are four separate water faces between the crossings. A single
@@ -16,6 +17,7 @@ function level(f,top){
 }
 
 export function pools(data,top){
+  const basinsAtGate=basins(top)
   const levels=new Map(southPond.map(f=>[f,level(f,top)]))
   function water(x,z){
     if(!besidePool(x,z))return
@@ -24,7 +26,9 @@ export function pools(data,top){
     return onBridge(x,z)?top(x,z)-.32:0
   }
   return {
-    water,waterY:Math.min(...levels.values()),pondLevel:f=>levels.get(f),
+    water:(x,z)=>basinsAtGate.water(x,z)??water(x,z),
+    coping:basinsAtGate.support,
+    waterY:Math.min(...levels.values()),pondLevel:f=>levels.get(f),
     land(x,z,y){
       const h=water(x,z)
       if(h===undefined)return y

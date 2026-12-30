@@ -31,6 +31,7 @@ const dragon=data.platforms.trees.find(t=>t.kind==='pendula'&&t.x===1519.052)
 assert.ok(dragon&&dragon.z===4658.816,'OSM weeping scholar tree')
 assert.ok(data.platforms.trees.filter(t=>t.x>1420&&t.kind!=='shrub').length>=220)
 const routes=[
+  ...[1500.25,1512.75,1525.125].map(x=>[[x,4799.5],[x,4779.75]]),
   [[1512.75,4780],[1512.75,4666],[1511,4653]],
   [[1544.25,4747.8],[1544.25,4531.75]],
   [[1479.375,4531.75],[1479.375,4747.8]],
@@ -73,7 +74,8 @@ for(const route of routes)for(const points of [route,route.slice().reverse()]){
 
 // Use the actual walking and swim controllers to cross from dry land
 // and climb out again. A height query alone misses the vertical step back.
-function crossPond(x,z,hz,dry=false){
+function crossPond(x,z,hz,route='swim'){
+  const trough=route==='trough'
   const p=new Vector3(x,space.height(x,z),z),vel=new Vector3()
   const g={space,p,vel,yaw:Math.PI/2,face:Math.PI/2,t:0,fx:{plumes:{emit(){}}},audio:{play(){}}}
   const swim=swimming({config:settings.config,focus:{},available:true,get time(){return g.t},
@@ -81,19 +83,30 @@ function crossPond(x,z,hz,dry=false){
   g.plugins={movement:(intent,dt)=>swim.movement({...p,velocity:vel},intent,dt)??{},
     emit(){},canFloat:swim.buoyancy,contact:(_,q)=>q}
   const input={keys:new Set(['KeyW']),taps:new Set()}
-  let wet=false
+  let wet=false,shallow=false,above=0
   assert.ok(!inPool(p.x,p.z))
-  for(let j=0;j<2*hz;j++){
+  for(let j=0;j<(trough?2.5:2)*hz;j++){
     g.t+=1/hz
     onFoot(g,1/hz,input,{speed:3.2})
     if(g.swim)wet=true
-    if(dry)assert.ok(!inPool(p.x,p.z)&&!g.swim&&!g.air)
+    if(route==='deck')assert.ok(!inPool(p.x,p.z)&&!g.swim&&!g.air)
+    if(trough){
+      const floor=space.ground(p.x,p.z),level=data.water(p.x,p.z)
+      if(level>floor+.035)shallow=true
+      const step=p.y-Math.max(floor,level)
+      assert.ok(step<.193&&step>-.012,'Forecourt step '+step)
+      above=g.air?above+1:0
+      assert.ok(above/hz<.17)
+    }
   }
-  assert.equal(wet,!dry)
+  if(trough)assert.ok(shallow&&data.water(p.x,p.z)<p.y)
+  assert.equal(wet,route==='swim')
   assert.ok(!inPool(p.x,p.z)&&!g.air&&!g.swim&&p.x>x+6,'Stuck on the bank at '+[x,z,hz])
 }
 for(const hz of [30,60]){
-  crossPond(1567,4832.81,hz,true)
+  crossPond(1492.31,4789,hz,'trough')
+  crossPond(1518,4789,hz,'trough')
+  crossPond(1567,4832.81,hz,'deck')
   for(const [x,z] of [[1550,4794],[1564.26,4819],[1571.83,4819],[1567.65,4824],[1566.91,4840],[1565.16,4844]]){
     crossPond(x,z,hz)
   }
@@ -135,6 +148,19 @@ for(const level of [2,1,0,-1,-2]){
     const ray=new Raycaster(new Vector3(x,432,z),new Vector3(0,-1,0))
     const floor=ray.intersectObject(root).find(hit=>hit.object.name==='Ci’en walks and yards')
     assert.ok(floor&&Math.abs(floor.point.y-space.height(x,z))<.085,'Ground missing '+[x,z,level])
+  }
+  for(const f of surfaces.filter(p=>p.kind==='basin')){
+    const x=(f.left+f.right)/2,z=(f.top+f.bottom)/2
+    const surface=data.water(x,z)
+    const depth=surface-space.ground(x,z)
+    assert.ok(depth>.04&&depth<.104,'Shallow water '+[x,z,depth])
+    for(const u of [x,f.left+.104,f.right-.104]){
+      const ray=new Raycaster(new Vector3(u,432,z),new Vector3(0,-1,0))
+      const [hit]=ray.intersectObject(root)
+      const h=u===x?surface:space.ground(u,z)
+      assert.ok(hit&&Math.abs(hit.point.y-h)<.004,'Forecourt pool '+[u,z,h,hit?.point.y])
+      if(u!==x)assert.ok(h>surface+.066&&data.water(u,z)===0)
+    }
   }
   const pool=[1568,4855]
   assert.ok(inPool(...pool))

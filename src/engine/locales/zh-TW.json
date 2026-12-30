@@ -43,7 +43,7 @@
   "atlas.overview": "顯示全圖",
   "atlas.interact": "城市地形與道路。拖曳平移，滾輪縮放，點標記前往清單。",
   "atlas.search": "在地圖中搜尋",
-  "atlas.placeholder": "搜尋地圖原名或英文名",
+  "atlas.placeholder": "地名、英文名或 WGS84 緯度, 經度",
   "atlas.noSafe": "附近沒有安全的落腳處",
   "atlas.noResults": "找不到地點。試試地圖上的原文地名。",
   "atlas.near": "地名附近  ·  {distance} 公尺",

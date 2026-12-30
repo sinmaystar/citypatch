@@ -31,7 +31,23 @@ export function findArrival(space,name,x,z){
 function key(s){
   return s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu,'')
 }
+
+// The map reads out latitude first. Also accept a GeoJSON order pair
+// when only that order projects into the playable survey.
+function coordinate(data,query){
+  if(!data.project||!data.bounds)return
+  const pair=query.normalize('NFKC').trim().match(/^([+-]?\d{1,3}(?:\.\d+)?)(?:\s*,\s*|\s+)([+-]?\d{1,3}(?:\.\d+)?)$/)
+  if(!pair)return
+  const {west,east,north,south}=data.bounds
+  for(const [latitude,longitude] of [[+pair[1],+pair[2]],[+pair[2],+pair[1]]]){
+    if(Math.abs(latitude)>90||Math.abs(longitude)>180)continue
+    const {x,z}=data.project(longitude,latitude)
+    if(x>=west&&x<=east&&z>=north&&z<=south)return {name:'WGS84 · '+latitude+', '+longitude,x,z}
+  }
+}
 export function searchSurvey(data,query,p,limit=8){
+  const point=coordinate(data,query)
+  if(point&&limit>0)return [{...point,d:Math.hypot(p.x-point.x,p.z-point.z),group:0}]
   const needle=key(query)
   if(!needle)return []
   const results=[]

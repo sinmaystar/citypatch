@@ -43,7 +43,7 @@
   "atlas.overview": "Show full map",
   "atlas.interact": "Terrain and roads. Drag to pan, scroll to zoom or select a marker to find it in the list.",
   "atlas.search": "Search the map",
-  "atlas.placeholder": "Search by local or English name",
+  "atlas.placeholder": "Place or WGS84 latitude, longitude",
   "atlas.noSafe": "No safe landing spot nearby",
   "atlas.noResults": "Nothing found. Try the local name shown on the map.",
   "atlas.near": "Near this place  ·  {distance} m",

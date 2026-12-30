@@ -3,7 +3,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {layoutSurface} from '../../cities/xian/bundle.mjs'
 import {SurveyStreets} from '../../src/engine/survey/streets.js'
-import {findArrival} from '../../src/engine/survey/find.js'
+import {findArrival,searchSurvey} from '../../src/engine/survey/find.js'
 import {standingHeight} from '../../src/engine/arrivals.js'
 import {signalPhase,laneCount,usableLanes} from '../../cities/xian/transit/signals.js'
 import {apron,circle,mouths,edge,start,tangent} from '../../cities/xian/geo/roundabout.js'
@@ -274,6 +274,31 @@ for(const name of ['西安钟楼','西安鼓楼','大雁塔','小雁塔','永宁
   assert(!space.move(landing,0,0,.34,1.8,.19),'Arrival changed floors at '+name)
   assert(Math.abs(landing.y-p.y)<.3,'Map search lost its checked landing height')
 }
+
+// The street outside Shidai Guangchang is searchable even without a
+// ride installed. The coordinates use the city projection in survey.json.
+for(const query of [
+  '34.16837739, 108.86249333','108.86249333，34.16837739',
+  '34.16837739 108.86249333','３４．１６８３７７３９，１０８．８６２４９３３３'
+]){
+  const result=searchSurvey(data,query,map.spawn)
+  assert.equal(result.length,1,query)
+  const [{name,x,z}]=result
+  assert.equal(name,'WGS84 · 34.16837739, 108.86249333')
+  assert.ok(Math.hypot(x+7413.859,z-10274.626)<.001)
+  const p=findArrival(space,name,x,z)
+  assert.ok(p&&Math.hypot(p.x-x,p.z-z)<.001)
+  assert.ok(Math.abs(standingHeight(space,p)-421.154)<.02)
+}
+for(const query of ['1.2844,103.8512','34.221.21,108.94412','91,108.943','34.261,181']){
+  assert.deepEqual(searchSurvey(data,query,map.spawn),[],query)
+}
+const [building]=searchSurvey(data,'外贸国际',map.spawn)
+const address=data.toGeo(building.x,building.z).join(', ')
+const [pin]=searchSurvey(data,address,map.spawn)
+const outside=findArrival(space,pin.name,pin.x,pin.z)
+assert.ok(outside&&Math.hypot(outside.x-building.x,outside.z-building.z)>1)
+assert.ok(!space.move(outside,0,0,.48,1.8,.18))
 
 // Reject the original four-metre terrain steps on both carriageways.
 for(const x of [-68,-57]){

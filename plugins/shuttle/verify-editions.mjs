@@ -12,12 +12,16 @@ await verifyDisabled({
     if(mobile)await click('#map')
     else await press('m')
     await show('#atlas')
-    await fill('#streetQuery','时代广场')
+    const search='#places input[type="search"]'
+    await fill(search,'时代广场')
     assert.equal(await p.locator('[data-destination^="plugin-shuttle:"]').count(),0)
     // Return to the normal boarding point through the public coordinate search.
-    await fill('#streetQuery','34.16837739, 108.86249333')
-    await click('#results button:first-child')
-    await click('#travel')
+    await fill(search,'34.16837739, 108.86249333')
+    const pin='#places .atlas-entry'
+    assert.equal(await p.locator(pin).count(),1)
+    assert.match(await p.locator(pin).innerText(),/34\.16837739, 108\.86249333/)
+    await click(pin)
+    if(await p.locator('#atlas #travel').isVisible())await click('#travel')
     await hide('#atlas')
     await state(p,'已抵达',60000)
     await show('#walk:not(.in-activity)')

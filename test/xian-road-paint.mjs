@@ -9,9 +9,9 @@ import {drawPaving} from '../cities/xian/streets/paving.js'
 const data=Object.create(Survey.prototype)
 Object.assign(data,{lines:new Map(),ways:[],blocks:new Map(),points:[],places:[],
   land:(x,z)=>400+.003*x-.012*z,water:()=>0})
-function road(h,flags,pts,name){
+function road(h,flags,pts,name,type=17){
   const x=pts.filter((_,i)=>!(i%2)),z=pts.filter((_,i)=>i%2)
-  const way={type:17,h,flags,pts,name,x:x[0],z:z[0],bot:0,
+  const way={type,h,flags,pts,name,x:x[0],z:z[0],bot:0,
     left:Math.min(...x),right:Math.max(...x),top:Math.min(...z),bottom:Math.max(...z)}
   index(data.lines,way,h/2+.4)
   data.ways.push(way)
@@ -51,6 +51,13 @@ for(const [name,x,z,dir,count] of entries){
 }
 road(9.8,0,[540,-1576.375,604.5,-1576.375,664,-1576.375],'西七路')
 road(9.8,0,[604.5,-1640,604.5,-1576.375,604.5,-1512],'北新街')
+const service=[[-48,121.5,-1],[-90.625,1947.5,1]]
+for(const [x,z,d] of service){
+  const end=d>0?[x,z+67,x,z+117]:[x,z-52]
+  road(6.4,4,[x,z-d*52,x,z,...end],'',18)
+  if(d>0)road(7.5,0,[x-42,z+67,x,z+67,x+45,z+67])
+  road(7.5,4,[x-9,z-d*52,x-9,z,x-9,z+d*52])
+}
 data.junctions=junctions(data)
 data.crossings=crossingPlan(data)
 data.openKerb=data.junctions.open
@@ -113,6 +120,22 @@ for(const [,x,z,d,count] of entries){
 }
 for(const dx of [-3,3])for(const dz of [-3,3]){
   assert(special(604.5+dx,-1576.375+dz).flags&16384,'Missing diagonal at the school')
+}
+const bus=surface(1,service)
+for(const [x,z,d] of service){
+  // A signed 160 m offset distinguishes the two designs. The glyphs
+  // advance in the direction of travel on both carriageways.
+  const offset=z<1000?160:-160
+  for(const distance of [-9,-2,0,7,9]){
+    assert(Math.abs(bus(x,z+d*distance).back-offset-distance)<.007)
+    assert.equal(bus(x-9,z+d*distance).back,0)
+  }
+  assert.equal(bus(x,z-41).back,0)
+  if(d>0)for(const d of [34,54]){
+    const q=bus(x,z+d)
+    assert(q.flags&right,'Missing shared turn on the southbound service road')
+    assert(Math.abs(q.back-offset-d)<.007)
+  }
 }
 assert.equal(surface(0)(257,308).flags,0)
 console.log('Xi’an graded lane paint follows the direction of travel and crosses the tile seam')

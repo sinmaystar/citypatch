@@ -62,3 +62,36 @@ two leaves the mapped pedestrian crossing clear. The game retains the
 surveyed carriageways, vehicle routes and signal cycle. It depicts a
 single lane arrangement. It does not simulate the variable lane-control
 system, simultaneous U-turn manoeuvres or school-hour signal overrides.
+
+## Bus and cycle markings
+
+On 南大街 the [2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg)
+shows lettering, short dashes and buses on the service roads.
+[Xi’an’s 2023 transport report, p. 60](https://img9.qianzhan.com/policy/202503/07/20250307-a8310c8bda2634b4.pdf#page=66)
+identifies 南大街 as a street with bus priority.
+The stencils follow the lanes nearest the planted islands on ways
+[1248255096](https://www.openstreetmap.org/way/1248255096) and
+[1248255097](https://www.openstreetmap.org/way/1248255097).
+Their surveyed widths in the game are 6.4 m. The map has no bus tags
+on those ways.
+
+North of 南稍门 the [2021 Xi’an Daily report](https://www.cnr.cn/sxpd/c/20210422/t20210422_525467933.shtml)
+describes right turns sharing the approach. It also describes white
+公交专用 characters and red borders used in the city. The paint ends
+before the turn arrows and pedestrian crossings.
+[A November 2026 traffic police notice](https://sx.sina.cn/news/xian/2026-11-12/detail-iniymwri1841228.d.html)
+identifies a motor lane and a non-motor lane in the east service road
+[1248255094](https://www.openstreetmap.org/way/1248255094).
+The same arrangement on the west road
+[1248255093](https://www.openstreetmap.org/way/1248255093) is inferred.
+The model shows ordinary service. It omits temporary works planned from
+November 2026 to April 2027 and retains the game's original vehicle paths.
+
+The characters are original stroke paths in a 1.45 × 3.25 m frame.
+Their proportions and 5 m spacing use the ranges in
+[Zhejiang guidance §6.4.4](https://gat.zj.gov.cn/module/download/downfile.jsp?classid=0&filename=8f37b0e36bce404a9c67c3b353744c60.pdf#page=66).
+The bicycle stencil is half a lane wide, following
+[GB 51038-2015 §12.16](https://gf.cabr-fire.com/m/article-48727.htm).
+The arrows, exact stroke shapes, 52 m stretches of paint, border colour
+and placement are visual estimates. They do not establish current traffic
+restrictions.

@@ -61,7 +61,7 @@ export const directions=`
  }
  if(approach>0&&metres<.16&&inside>.54&&outside>.54)white=0.;
  if(approach>0&&inside>.115&&outside>.115){
-   float bays=run.w>0.?round(abs(guide.y)):0.;
+   float bays=run.w>0.&&!service?round(abs(guide.y)):0.;
    float gap=guide.y<0.?4.:0.;
    float queue=bays*${pitch}.+gap;
    bool pocket=bays>0.&&inside<scale;
@@ -81,7 +81,10 @@ export const directions=`
      bool straight=(approach&${through})!=0&&!(count>=3.&&toLeft);
      float x=reverse?-track:track;
      float y=(lead?${firstRow}.:${secondRow}.)-metres;
-     if(straight||toLeft||toRight)white=max(white,xaArrow(x,y,cover,straight,toLeft,toRight));
+     if(service&&guide.y<0.&&(approach&${right})!=0){
+       float symbol=inside<scale?xaArrow(x,y,cover,true,false,true):xaCycle(x,y+1.63,cover);
+       white=max(white,symbol);
+     }else if(straight||toLeft||toRight)white=max(white,xaArrow(x,y,cover,straight,toLeft,toRight));
    }
  }
  white=max(white*(1.-erase),crossing);

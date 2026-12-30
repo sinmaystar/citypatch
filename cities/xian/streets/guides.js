@@ -1,6 +1,7 @@
 import {closest,key} from '../../../src/engine/survey/data.js'
 import {laneCount} from '../transit/signals.js'
 import {marketLane} from '../transit/market.js'
+import {busSites,labelOffset} from './bus-paint.js'
 import {school,turnLane,pitch} from './stencils.js'
 import {marks,firstRow,secondRow} from './arrows.js'
 
@@ -41,8 +42,8 @@ function exits(data,q){
 
 // Match the same cumulative metres as spans(), even if a survey vertex
 // divides a single arrow or the road runs in the reverse direction.
-function location(f,x,z){
-  const hit=closest(f,x,z)
+function location(f,x,z,limit){
+  const hit=closest(f,x,z,limit)
   if(!hit)return
   const p=f.pts
   let station=0,length=0
@@ -118,19 +119,33 @@ export function guides(data,tile,owned){
       if(free(secondRow))q.code|=repeat
     }
   }
+  for(const site of busSites){
+    if(abs(site.x-x-128)>reach||abs(site.z-z-128)>reach)continue
+    for(const f of owned){
+      if(f.type!==18||(f.flags&7)!==4||f.h<6||laneCount(f)!==2)continue
+      const hit=location(f,site.x,site.z,.25)
+      if(!hit||(f.pts[hit.i+1]-f.pts[hit.i-1])*site.dir<=0)continue
+      add(f).push({station:hit.station,bus:site.red?-labelOffset:labelOffset,shared:site.shared})
+    }
+  }
   return ways
 }
 
 // Four signed shorts per asphalt vertex. Centimetres to the two stop
 // bars and the nearest zebra interpolate on the original graded triangles.
 // One-way approaches use the reverse slot for a bay count, negative
-// where the queue spans a second zebra. The last word selects stencils.
+// where the queue spans a second zebra. On a service lane a large
+// offset distinguishes a bus label from a count. Its sign selects the
+// red borders. The last word selects the junction stencils.
 export function section(rows,a,b){
   const m=(a+b)*.5
-  let forward,reverse,walk
+  let forward,reverse,walk,service
   for(const q of rows){
     const d=q.station-m
-    if(!q.dir){
+    if(q.bus){
+      // The Nanshaomen stop is 60.25 m beyond the inscription.
+      if(abs(d)<28||q.shared&&d<0&&d> -64)service=q
+    }else if(!q.dir){
       if(abs(d)<=4&&(!walk||abs(d)<abs(walk.station-m)))walk=q
     }else if(q.dir*d>=-q.stop-1.6&&q.dir*d<=Math.max(35,abs(q.bays)*pitch+6)){
       if(q.dir>0){
@@ -138,10 +153,10 @@ export function section(rows,a,b){
       }else if(!reverse||d>reverse.station-m)reverse=q
     }
   }
-  if(!forward&&!reverse&&!walk)return
+  if(!forward&&!reverse&&!walk&&!service)return
   const diagonal=forward?.diagonal||reverse?.diagonal
   const code=(forward?.code??0)|((reverse?.code??0)<<6)|(walk?.code??0)
-  return {forward,reverse,walk,code:diagonal?code|school.flag:code}
+  return {forward,reverse,walk,service,code:diagonal?code|school.flag:code}
 }
 
 export function writeGuide(out,q,along){
@@ -149,8 +164,9 @@ export function writeGuide(out,q,along){
     out.push(0,0,0,0)
     return
   }
-  const {forward,reverse,walk,code}=q
+  const {forward,reverse,walk,service,code}=q
   out.push(forward?round(100*(forward.station-along)):0,
-    reverse?round(100*(along-reverse.station)):forward?.bays??0,
+    reverse?round(100*(along-reverse.station)):
+      service?service.bus+round(100*(along-service.station)):forward?.bays??0,
     walk?round(100*(walk.station-along)):0,code)
 }

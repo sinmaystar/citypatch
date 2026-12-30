@@ -1,9 +1,11 @@
+import {characters,reservedLane,labelOffset} from './bus-paint.js'
 import {arrows,directions} from './arrows.js'
 
 // x = signed metres from centre, y = station in the original way.
 // Signed lane counts distinguish two-way centre lines from lane dividers.
 export const layers=`
  ${arrows}
+ ${characters}
  varying vec4 run;
  varying vec4 guide;
  varying vec4 clearPaint;
@@ -97,9 +99,11 @@ export const surfacePaint=`
  median*=step(.1,abs(run.w));
  float litSpan=length(cameraPosition-xaPoint);
  // Fade before even the nearest corner of a coarse 256 m tile.
- if(guide.w!=0.&&litSpan<264.){
+ bool service=run.w>0.&&abs(guide.y)>${labelOffset/2}.;
+ if((guide.w!=0.||service)&&litSpan<264.){
    vec2 base=vec2(white,median);
    ${directions}
+   ${reservedLane}
    float fog=smoothstep(184.,264.,litSpan);
    white=mix(white,base.x,fog);
    median=mix(median,base.y,fog);

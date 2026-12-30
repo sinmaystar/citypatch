@@ -418,7 +418,7 @@ export function finish(uniforms){
      lampColor=vec3(1.,.47,.108);
     }else{
      float pool=.5+.5*cos(uv.x*.8);
-     float height=clamp(-xaUV.y*.47,0.,1.);
+     float height=platformHeight(xaUV);
      if(power>1.){
       float low=exp(-2.64*height);
       float chip=texture(xaPrint,vec3(xaUV*vec2(.34,.47),3.)).r;
@@ -429,10 +429,10 @@ export function finish(uniforms){
       tint*=mix(vec3(.643,.655,.531),vec3(1.13),sgNight)*(1.-bedding.y*sgWet);
       float uplight=.834+.131*pool+.321*pool*pool*low;
       float cornice=smoothstep(.85,.994,height);
-      power*=(.297+1.923*low+.268*cornice)*mix(uplight,.918,smoothstep(.325,.84,height));
+      power*=(.254+1.037*low+.17*cornice)*mix(uplight,.918,smoothstep(.325,.84,height));
       lampColor=mix(vec3(1.393,.592,.077),vec3(.886,.611,.367),smoothstep(.047,.93,height));
       lampColor+=vec3(.137,.109,.075)*cornice;
-      power*=.76+.28*pool+.35*low*pow(pool,8.);
+      power*=.76+.28*pool+.148*low*pow(pool,5.);
      }else power*=.42+1.28*pool*pool*(1.04-height*.85)+.08*height;
      tint*=.76+.24*smoothstep(.0,.082,height)-.32*smoothstep(.9,.985,height);
     }
@@ -530,7 +530,10 @@ export function finish(uniforms){
     float front=dot(normal,sun);
     float lit=smoothstep(-.139,.31,front);
     float graze=(1.-smoothstep(.12,.44,sgLightDir.y))*smoothstep(.15,.46,front);
-    outgoingLight*=1.+(.72*graze-(1.-lit)*.315)*sgDirect*(1.-sgNight);
+    float direct=sgDirect*(1.-sgNight);
+    float boost=bell?.24:.72;
+    outgoingLight*=1.+(boost*graze-(1.-lit)*(bell?.223:.315))*direct;
+    if(bell)outgoingLight*=1.-graze*direct*vec3(.073,.014,.094);
    }
    if(abs(lamp-${lightKind.plaster}.)<.5){
     // Bounce from the broad stone terrace below the projecting eaves.

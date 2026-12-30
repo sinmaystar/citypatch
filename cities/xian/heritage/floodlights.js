@@ -41,16 +41,18 @@ export const towerLight=/* glsl */`
     vec3 warmth=vec3(1.34,1.263,.323);
     float civil=smoothstep(-.156,-.077,sgSolar.y);
     if(lamp>.5&&lamp<1.5){
-      float height=clamp(-uv.y*.458,0.,1.);
-      float heat=1.-smoothstep(.12,.876,height);
-      float energy=pow(max(.001,light.r),.982)*(1.47+.42*heat);
+      float height=platformHeight(uv);
+      float heat=1.-smoothstep(.139,.821,height);
+      float energy=light.r*mix(1.486,1.02,heat);
       float north=1.-smoothstep(1.44,2.02,power);
-      vec3 gold=vec3(1.,mix(.427,.694,heat),mix(.059,.016,heat));
+      vec3 gold=vec3(1.,mix(.414,.645,heat),mix(.044,.014,heat));
       vec3 neutral=mix(vec3(.895,.596,.53),vec3(1.,.75,.545),heat);
       float pool=.5+.5*cos(.874*(point.x+point.z));
       float focus=pool*pool*pool;
-      float beam=mix(.515+1.18*focus,.928,height);
-      energy*=beam*(.846+.403*heat-.227*civil);
+      float beam=mix(.516+.633*focus,1.043,height);
+      float trace=1.-smoothstep(.13,.43,abs(uv.x*4.-4.86));
+      beam*=1.-trace*.256;
+      energy*=beam*(.906+.224*heat-.181*civil);
       vec3 stair=light*mix(vec3(1.124,1.014,.514),vec3(1.17,1.15,.99),civil);
       gold=mix(gold,neutral,civil);
       return mix(energy*gold,stair,north*.947)*(1.-.057*north);
@@ -59,14 +61,14 @@ export const towerLight=/* glsl */`
       float mouth=smoothstep(2.1,4.77,uv.x);
       float arch=1.-smoothstep(.1,.87,abs(normal.y));
       if(power<3.)return light*vec3(1.41,1.5,.531)*(.58+.42*arch);
-      vec3 wash=mix(vec3(.762,.517,.731),vec3(1.58,1.64,.017),mouth);
-      vec3 amber=mix(light*wash,light.r*vec3(2.21,1.297,.047),.819*mouth);
+      vec3 wash=mix(vec3(.762,.517,.731),vec3(1.16,.772,.135),mouth);
+      vec3 amber=mix(light*wash,light.r*vec3(1.014,.525,.083),.819*mouth);
       return mix(amber,light*vec3(1.3,1.31,1.21),civil)*(.61+.39*arch);
     }
     if(lamp>4.5&&lamp<5.5){
       float upright=1.-abs(normal.y);
       float shadow=1.-.25*max(0.,-normal.y);
-      return light*vec3(.71,.856,1.07)*shadow*(.64+.356*upright);
+      return light*vec3(.626,.743,.864)*shadow*(.64+.356*upright);
     }
     if(lamp>7.5&&lamp<8.5){
       if(layer>3.5)return washTiles(light,uv,point,normal,civil);

@@ -8,6 +8,9 @@ import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  limestone:paint(0xdebf9d,.38,32,.18),mosaic:paint(0xc6b49e,.17,33,.23),
+  lacquer:paint(0xe53547,1.23,0,.41),enamel:paint(0x247ec8,1.14,0,.28),
+  shell:paint(0xe5d3cb,.29,1,.36),
   redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
   cobalt:paint(0x5dafe6,.51,26,.61),
   maple:paint(0xc69259,.389,29,.39),padding:paint(0x255f63,.53,0,.17),
@@ -54,11 +57,13 @@ export const P={
 
 const names=Object.keys(words)
 const span=text=>Math.min(1,text.length/7)
-const script=new Set(['gym','tu','shu','guan','northwest','nw','library','xisu','snnu','maxim','alumni'])
-export function letters(g,name,x,y,z,w,h,p=P.ink){
+const script=new Set(['xue','sheng','huo','dong','zhong','xin','gym','tu','shu','guan','northwest','nw','library','xisu','snnu','maxim','alumni'])
+export function letters(g,name,x,y,z,w,h,p=P.ink,vertical=false){
   const i=names.indexOf(name)
   if(i===-1)throw Error(name)
-  g.wall(x-w/2,y,x+w/2,y+h,z,{...p,layer:64+i},[0,0,span(words[name]),1])
+  const u=span(words[name])
+  const uv=vertical?[u,0,u,1,0,1,0,0]:[0,0,u,1]
+  g.wall(x-w/2,y,x+w/2,y+h,z,{...p,layer:64+i},uv)
 }
 
 function typeAtlas(){
@@ -77,6 +82,7 @@ function typeAtlas(){
     if(name==='xisu')ctx.font='600 82px "STKaiti","KaiTi","Noto Serif CJK SC",serif'
     const box=ctx.measureText(text)
     ctx.scale((width-8)/box.width,1)
+    if(['xue','sheng','huo','dong','zhong','xin'].includes(name))ctx.transform(1,-.026,-.149,1,6.722,1.26)
     if(name==='xisu')ctx.transform(1,-.004,-.135,1,4.2,2.42)
     ctx.textAlign='center'
     ctx.fillText(text,box.width*.5*width/(width-8),(h+box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)*.5)
@@ -139,6 +145,13 @@ const surface=/* glsl */`
     base=mix(base,vec3(.81,.78,.68),max(border.x,border.y));
     k=1.;
   }
+  bool limestone=k==32.;
+  if(limestone)k=2.;
+  if(k==33.){
+    vec2 bands=score((uvw+vec2(1.54,.875))/2.32,vec2(.028));
+    base=mix(base,vec3(.211,.121,.092),max(bands.x,bands.y));
+    k=5.;
+  }
   if(k==24.){
     float distance=abs(fract((sitePos.z-13524.1)/3.63+.5)-.5);
     float fade=max(.0001,fwidth(sitePos.z)/7.26);
@@ -188,7 +201,8 @@ const surface=/* glsl */`
     base*=clamp(1.+speck.r*.38+coarse.g*.55,.61,1.38);
     rough=.017*speck.g;
     if(k>1.){
-      vec2 q=(roofTile?bay:uvw)/(slab?vec2(.824,.612):k==2.?vec2(1.195,.89):k==3.?vec2(.235,.081):vec2(.219,.347));
+      vec2 stone=limestone?vec2(.931,.331):vec2(1.195,.89);
+      vec2 q=(roofTile?bay:uvw)/(slab?vec2(.824,.612):k==2.?stone:k==3.?vec2(.235,.081):vec2(.219,.347));
       if(k==3.)q.x+=.5*mod(floor(q.y),2.);
       vec2 seams=score(q,k==3.?vec2(.023,.059):k==4.?vec2(.047,.066):vec2(.0065,.007));
       float joint=max(seams.x,seams.y);

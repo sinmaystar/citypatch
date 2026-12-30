@@ -285,6 +285,28 @@ for(const sign of [-1,1])for(let i=0;i<=36;i++){
 }
 walk('grass field inside lane',[...laps,laps[0]],.68)
 
+// From the activity centre's forecourt one may either climb or take
+// the eastbound ramp. Both lead to the passage and the south footpath.
+walk('Koelreuteria Avenue',[[-6892.75,13490],[-6832.875,13489.375],[-6798.375,13489],[-6770.875,13488.625]],1.52,4.13)
+walk('Chinaberry Avenue',[[-6892.75,13490],[-6892.625,13573.125],[-6892.5,13632]],1.52,4.13)
+walk('student centre',[[-6827.25,13489.4],[-6827.25,13580.36]],.49)
+walk('student passage',[[-6827.25,13513.8],[-6827.25,13574.3]],.77)
+walk('step free approach',[[-6850.06,13512.06],[-6835.17,13512.06],[-6835.17,13515.27],[-6828.14,13515.27]],.49)
+walk('campus card',[[-6827.25,13531.71],[-6833.19,13531.71]])
+walk('south counter',[[-6827.25,13563.22],[-6820.17,13563.22]])
+walk('service hall path',[[-6892.57,13573.12],[-6880.72,13573.45],[-6873.97,13579.85],[-6864.75,13583.79],
+  [-6853.38,13584.45],[-6842.99,13582.07],[-6834.74,13580.28],[-6824.84,13580.39],[-6802.06,13580.64],
+  [-6797.75,13590.56],[-6792.63,13595.78],[-6784.27,13598.78],[-6772.04,13599.27],
+  [-6761.43,13600.02],[-6752.32,13600.88],[-6743.31,13601.35]],.52)
+const landing=data.surface(-6827.25,13531.7)
+assert.ok(scene.enclosed({x:-6827.25,y:landing+1.61,z:13531.7}))
+assert.ok(scene.stairs({x:-6827.25,y:data.surface(-6827.25,13512.15),z:13512.15}))
+assert.ok(!scene.stairs({x:-6843,y:data.surface(-6843,13512.06),z:13512.06}))
+obstacle(-6823.35,13513.95)
+obstacle(-6834.45,13531.71)
+obstacle(-6818.74,13563.22)
+obstacle(-6840.01,13511.02)
+
 for(const route of campus.paths){
   walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
 }
@@ -337,6 +359,8 @@ function geometry(level){
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
       [-7105.65,13724],[-7081.11,13673.33],[-7147.06,13751.82],
       [-7054.59,13723.22],[-7050.27,13732.81],[-7034.13,13691.45],
+      [-6827.25,13512.15],[-6827.25,13531.7],[-6827.25,13563.22],[-6827.25,13576.37],
+      [-6844.49,13512.06],[-6840.62,13512.06],[-6835.17,13512.06],[-6833.19,13531.71],
       [-7052.65,13514.28],[-7060.75,13508.27],[-7094.33,13508.27],
       [centre,13533.71],[centre,13575.95],[centre-27.84,mid],[centre+22.17,mid],
       [-7125.79,13525.43],[-7125.79,13528.19],[-6960.71,13529.05],
@@ -345,7 +369,7 @@ function geometry(level){
       const floor=ray(x,z,y+.27,down,.52)
       assert.ok(floor&&Math.abs(floor.point.y-y)<.032,'floor mismatch at '+[x,z,level])
     }
-    for(const [x,z] of [[-6721,12821],[-6594.84,12729],[-4963.6,11649],[-6475.93,13560.93]]){
+    for(const [x,z] of [[-6827.25,13531.7],[-6721,12821],[-6594.84,12729],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
       const ceiling=ray(x,z,y+1.4,up,6)
       assert.ok(ceiling&&Math.abs(ceiling.point.y-data.soffit(x,z,y))<.12,'ceiling mismatch at '+[x,z,level,ceiling?.point.y,data.soffit(x,z,y)])
@@ -360,6 +384,9 @@ function geometry(level){
       assert.ok(soffit&&Math.abs(soffit.point.y-data.soffit(x,z,y))<.21,'slab above '+[x,z])
     }
     const north=new Vector3(0,0,-1)
+    assert.ok(!ray(-6827.25,13578.41,landing+1.66,north,84),'open through the student centre')
+    const lintel=ray(-6827.25,13515.68,landing+1.64,up,12)
+    assert.ok(lintel&&Math.abs(lintel.point.y-landing-10.706)<.08,'height of portal')
     const goal=data.surface(-7105.65,13671.5)
     const barHeight=ray(-7105.65,13671.5,goal+.23,up,2.81)
     assert.ok(barHeight&&Math.abs(barHeight.point.y-goal-2.44)<.03,'goal crossbar height')

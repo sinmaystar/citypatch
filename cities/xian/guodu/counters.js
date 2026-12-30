@@ -1,7 +1,8 @@
 import {P,letters} from './material.js'
 import {shade} from './furniture.js'
 
-const menus={luckin:['espresso','coldBrew'],bubble:['milkTea','jasmine'],ice:['cone','lemonade'],post:['postage','postalCode']}
+const coffees=['espresso','coldBrew']
+const menus={luckin:coffees,lucky:coffees,bubble:['milkTea','jasmine'],ice:['cone','lemonade'],post:['postage','postalCode']}
 
 function pointOfSale(g,x){
   g.box(x,1.02,.037,.47,.081,.281,P.iron)
@@ -13,17 +14,17 @@ function pointOfSale(g,x){
 }
 
 function drinks(g,s){
-  const r=s.w/2,d=s.depth
+  const r=s.w/2,d=s.depth,compact=s.w<8
   const ice=s.business==='ice',tea=s.business==='bubble'
   g.box(0,.017,-d+1.11,s.w-.78,.932,1.731,P.steel)
   g.box(0,.949,-d+1.11,s.w-.689,.074,1.746,P.silver)
   g.box(0,1.431,-d+.461,s.w-.84,.032,.528,P.walnut)
   g.box(0,1.987,-d+.46,s.w-.84,.037,.524,P.walnut)
   for(const side of [-1,1]){
-    const x=side*(r-1.14)
-    g.box(x,.055,-1.327,1.574,2.67,1.36,P.steel)
-    g.wall(x-.707,.23,x+.707,2.626,-.623,P.clear,[0,0,2,3])
-    g.box(x,2.557,-.608,1.48,.218,.138,P[s.trim])
+    const x=side*(r-(compact?.849:1.14)),span=compact?1.21:1.574
+    g.box(x,.055,-1.327,span,2.67,1.36,P.steel)
+    g.wall(x-span*.45,.23,x+span*.45,2.626,-.623,P.clear,[0,0,2,3])
+    g.box(x,2.557,-.608,span-.093,.218,.138,P[s.trim])
   }
   const x=1.17,z=-d+1.17
   g.box(x,1.023,z,1.861,.557,.81,ice?P.white:P.iron)
@@ -36,7 +37,7 @@ function drinks(g,s){
     g.box(u,1.124,z+.54,.341,.049,.213,P.silver)
   }
   for(let i=0;i<13;i++){
-    const u=(i-6)*.618,y=i%3===0?2.024:1.463
+    const u=(i-6)*Math.min(.618,(s.w-.91)/12),y=!compact&&i%3===0?2.024:1.463
     g.box(u,y,-d+.486,.308,.441,.275,i%2===0?P[s.trim]:P.ochre)
     g.box(u,y+.134,-d+.332,.239,.116,.037,P.paper)
   }
@@ -87,12 +88,13 @@ export function campusKiosk(g,s){
   pointOfSale(g,-1.889)
   g.box(0,3.012,.22,s.w-.489,.061,.169,P.light)
   for(const sign of [-1,1]){
-    const x=sign*(r-1.64)
-    g.box(x,2.16,-s.depth+.381,2.467,.778,.176,P.ink)
-    letters(g,menus[s.business][sign<0?0:1],x,2.332,-s.depth+.481,2.173,.372,P.glow)
-    g.rod([x,2.771,-.62],[x,3.884,-.62],.022,P.iron,5)
-    g.rod([x,2.618,-.62],[x,2.824,-.62],.291,P[s.trim],10,.089)
-    g.rod([x,2.587,-.62],[x,2.618,-.62],.286,P.glow,10)
+    const x=sign*(s.w<8?1.145:r-1.64),menu=s.w<8?2.076:2.467
+    g.box(x,2.16,-s.depth+.381,menu,.778,.176,P.ink)
+    letters(g,menus[s.business][sign<0?0:1],x,2.332,-s.depth+.481,menu-.294,.372,P.glow)
+    const lamp=sign*(r-1.64)
+    g.rod([lamp,2.771,-.62],[lamp,3.884,-.62],.022,P.iron,5)
+    g.rod([lamp,2.618,-.62],[lamp,2.824,-.62],.291,P[s.trim],10,.089)
+    g.rod([lamp,2.587,-.62],[lamp,2.618,-.62],.286,P.glow,10)
   }
   if(post)postal(g,s)
   else drinks(g,s)

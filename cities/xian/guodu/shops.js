@@ -1,10 +1,10 @@
 import {lowerFloor as y} from './grade.js'
 
 const {PI}=Math
-const at=(x,z,angle=0)=>({x,z,angle,y})
+const at=(x,z,angle=0,floor=y)=>({x,z,angle,y:floor})
 
-function counter(q,x,z,side,w,d,business,trim,start,end){
-  const s=q.place('campusKiosk',at(x,z,side*PI/2),w,d,{business,trim,depth:d})
+export function counter(q,x,z,side,w,d,business,trim,start,end,floor=y){
+  const s=q.place('campusKiosk',at(x,z,side*PI/2,floor),w,d,{business,trim,depth:d})
   q.solid(s,0,0,0,w-.25,.948,.907,trim)
   q.solid(s,0,.943,0,w-.17,.077,1.021,'ivory')
   q.solid(s,0,0,-d+.134,w,4.28,.261,'cream')
@@ -17,7 +17,7 @@ function counter(q,x,z,side,w,d,business,trim,start,end){
   q.attendant(s,1.43,-.97,start,end,8)
   const a=q.point(s,-w*.27,1.426),b=q.point(s,w*.27,1.426)
   const route=q.path(a,b,5.31,true)
-  route.height=()=>y
+  route.height=()=>floor
   route.browse=[s.angle,s.angle]
   Object.assign(route,{open:start,close:end})
 }

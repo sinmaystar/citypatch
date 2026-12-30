@@ -581,3 +581,42 @@ test('the helmeted rider, lights and turning wheels fit the same body at both di
     g.dispose()
   }
 })
+
+test('the inside car leaves room for the Y1 rear overhang at the Bell Tower exit',()=>{
+  // Signed distances and lane centres from the northbound approach.
+  // The two centre lines stay separate even where the coach tail sweeps.
+  const ring={...f,ring:true},exit={...f,ring:false}
+  const path=points=>points.map(([s,x,z])=>({s,x,z,f:s<24?ring:exit}))
+  for(const hz of [10,20,30,60]){
+    const coach=vehicle(2,()=>.5,{path:path([
+      [-5.18,-8.02,-31.63],[.81,-11.39,-36.59],[6.72,-15.06,-41.22],
+      [12.74,-19.31,-45.49],[18.63,-23.82,-49.28],[24.7,-29.82,-50.22],
+      [31.72,-36.21,-53.11],[38.65,-40.47,-58.58],[45.69,-44.23,-64.52],
+      [52.62,-47.13,-70.81]
+    ]),stops:[]})
+    const car=vehicle(3,()=>.4)
+    car.path=path([
+      [-4.7,-8.13,-24.08],[1.75,-11.07,-29.82],[7.4,-14.26,-34.48],
+      [12.97,-17.72,-38.86],[18.64,-21.72,-42.87],[24.2,-25.97,-46.45],
+      [30.47,-32.16,-47.44],[38.05,-39.04,-50.64],[45.37,-43.53,-56.42],
+      [52.84,-47.52,-62.73]
+    ])
+    coach.speed=7.28;coach.scale=.986
+    car.speed=6.95;car.scale=1.007
+    const {ctx}=setup()
+    ctx.player={x:-24,z:-49,y:10}
+    const flow=traffic(ctx,road,[],2)
+    for(const v of [coach,car]){
+      v.end=48
+      locate(road,v)
+      flow.vehicles.push(v)
+    }
+    for(let i=0;i<12*hz;i++){
+      ctx.time+=1/hz
+      flow.step(1/hz,coach)
+      assert(!overlap(coach,car,.075))
+      assert(!coach.reverse&&!car.reverse,'the following driver had to back up')
+    }
+    assert(coach.s>=43&&car.s>=43,'vehicles pinned on exit at '+hz+' Hz')
+  }
+})

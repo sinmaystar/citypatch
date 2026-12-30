@@ -33,8 +33,10 @@ export function overlap(a,b,pad=0){
   return {depth,dx,dz}
 }
 
+const stride=v=>v.kind==='bus'?4:2.55
+
 function lookAhead(v){
-  const n=v.kind==='bus'?4:2.55
+  const n=stride(v)
   const trace=v.trace??=[]
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
   v.joining=false
@@ -73,7 +75,7 @@ function separation(v,b){
   if(!b.id||abs(u)>25||!merging&&c>.98&&abs(v.bend)<.04&&abs(b.bend)<.04)return Infinity
   const touch=(v.width+b.width)*.5+.77
   if(v.x0>b.x1+touch||b.x0>v.x1+touch||v.z0>b.z1+touch||b.z0>v.z1+touch)return Infinity
-  const n=v.kind==='bus'?4:2.55,m=b.kind==='bus'?4:2.55
+  const n=stride(v),m=stride(b)
   // Pick the same conflict point for both drivers, even on a curved
   // approach. Compare the distances of both front bumpers to that point.
   let priority=Infinity,ours,other
@@ -97,6 +99,12 @@ function separation(v,b){
   return defer?sqrt(max(0,5*(ours-2.1))):Infinity
 }
 
+function onCourse(v,x,z,width){
+  const s=(x-v.p.x)*v.fx+(z-v.p.z)*v.fz
+  const a=sample(v.path,v.s+s,v.i,v.ahead)
+  return (a.x-x)**2+(a.z-z)**2<=width*width
+}
+
 // A vehicle turning into this lane can sweep a trailer or a flank
 // across the following bumper. Leave braking room before the taper.
 function follow(v,b){
@@ -112,12 +120,17 @@ function follow(v,b){
   const width=(v.width+b.width)*.5+.39
   const d=x*v.fx+z*v.fz
   if(d<.21||d>reach+10)return pace
+  // At a roundabout exit two lane centres can stay parallel while
+  // the coach's rear corner moves into the inside lane. Project the
+  // tail along each upcoming heading before the car draws alongside.
+  const exiting=b.kind==='bus'&&b.f.ring&&!b.trace[4].f.ring
+  const tail=exiting?b.length/(2*stride(b)):0
   for(let j=0;j<4;j++){
-    const q=b.trace[j]
-    const s=(q.x-v.p.x)*v.fx+(q.z-v.p.z)*v.fz
-    const a=sample(v.path,v.s+s,v.i,v.ahead)
-    if(distance2(q,a)>width*width)continue
-    return min(pace,sqrt(max(0,5.5*(d-reach-1.88)+b.speed*b.speed*c*c)))
+    const q=b.trace[j],r=b.trace[j+1]
+    if(onCourse(v,q.x,q.z,width)||
+      tail&&onCourse(v,q.x+(q.x-r.x)*tail,q.z+(q.z-r.z)*tail,width)){
+      return min(pace,sqrt(max(0,5.5*(d-reach-1.88)+b.speed*b.speed*c*c)))
+    }
   }
   return pace
 }

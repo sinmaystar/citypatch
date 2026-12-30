@@ -9,6 +9,9 @@ import map from '../cities/xian/map.json' with {type:'json'}
 
 const scene=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),survey)
 const space=scene.createSpace(map),{data}=scene
+const bookstore=map.stops.find(s=>s.id==='dongdajie')
+assert.ok(bookstore)
+const start=[bookstore.x,bookstore.z]
 
 function walk(route,radius=.36){
   for(const points of [route,[...route].reverse()]){
@@ -31,6 +34,7 @@ function walk(route,radius=.36){
 }
 
 walk([[71,-29],[90,-31],[95.31,-32],[95.23,-43.55]])
+walk([start,[140.5,-25.4],[140.39,-33.5]])
 walk([[99,-25.4],[140.5,-25.4],[140.39,-33.5]])
 walk([[140,-26.4],[171,-26.4],[171,-45.84]])
 walk([[207.48,-51.91],[196.12,-51.7],[195.7,-76.7],[163.36,-77],[163.36,-86.2]])

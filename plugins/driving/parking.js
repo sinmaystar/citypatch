@@ -32,7 +32,8 @@ function carFor(terrain,b,fleet,compact){
    if(max(abs(b.pitch),abs(b.roll))>.124)return null
    const roll=hash(seed+1)
    const pool=roll%21===0?fleet:fleet.slice(0,30)
-   spec=pool[(roll>>>7)%pool.length]
+   const variant=Number.isInteger(b.variant)&&b.variant>=0?b.variant:roll>>>7
+   spec=pool[variant%pool.length]
    if(spec.length>b.length-.067||spec.width>b.width-.27)spec=compact[(roll>>>11)%compact.length]
    if(spec.length>b.length||spec.width>b.width-.119)return null
  }

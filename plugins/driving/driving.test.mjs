@@ -487,6 +487,30 @@ test('a finished trip and improved bay score survive a new plugin instance',()=>
   assert.equal(parkingPose(v,bay).fit,false)
 })
 
+test('a parking layer can vary models while compact and fixed bays keep their constraints',async t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const config={fleet:['ioniq5','fit']}
+  const payload=assets({map:{vehicles},config,asset:(_name,data)=>data})
+  const kit=await prepare({assets:payload,config,vehicles})
+  function model(changes){
+    const bay={key:'row',x:2,y:0,z:-6,lotX:2,lotZ:-6,pitch:0,roll:0,yaw:0,width:2.8,length:6,...changes}
+    const city=environment('Surface row',{kit,layers:{'driving-scene':{
+      slots:()=>[bay],covered:()=>0,parking:()=>false
+    }}})
+    city.api.idle(1/60)
+    const id=city.bodies.get(bay.key)?.spec.id
+    city.api.dispose()
+    return id
+  }
+  assert.equal(model({}),'ioniq5')
+  assert.equal(model({variant:1}),'fit')
+  assert.equal(model({variant:2}),'ioniq5')
+  assert.equal(model({variant:0,length:4.3}),'fit')
+  assert.equal(model({fixed:true,model:'ioniq5',variant:1}),'ioniq5')
+})
+
 for(const [level,kit] of [[0,library],[431.8,library],[431.8,left]])test('borrowing replaces the parked collider at '+level+' m elevation, '+(kit===left?'LHD':'RHD'),t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})

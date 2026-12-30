@@ -8,6 +8,8 @@ import {petroleum} from './petroleum.js'
 import {ritz} from './ritz.js'
 import {silk} from './silk.js'
 import {office,service} from './software.js'
+import {shidai} from './shidai.js'
+import {chongli} from './chongli.js'
 import {Site} from './plan.js'
 import {theatre} from './theatre.js'
 import {television,museum,science} from './television.js'
@@ -18,6 +20,7 @@ const corner=(x,z)=>x+z*1048576
 // Identify by first surveyed vertex. Several overlapping records are
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
+  [-7224.5,10236.625,shidai],[-6809.125,10219.5,chongli],
   [-11165.375,13473.5,theatre],
   [-16207.125,145.5,silk],
   [-10501,4798.25,forum],

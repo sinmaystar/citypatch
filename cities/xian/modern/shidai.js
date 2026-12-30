@@ -1,0 +1,123 @@
+import {closest,contains} from '../../../src/engine/survey/data.js'
+import {random,tau} from '../../../src/engine/sampling.js'
+import {at,frame,oval,rectangle} from './plan.js'
+import {GRAVEL,METAL,PAVING,WARM} from './finishes.js'
+
+const {abs,cos,sin,hypot,PI}=Math
+const garden=frame(-7234,10266,-.647)
+const position=(u,v)=>at(garden,u,v)
+const height=(s,x,z)=>s.data.land(x,z)+.096
+const point=(a,t)=>position(89*t*cos(a),60*t*sin(a))
+const poles=Array.from({length:12},(_,i)=>point((i+.5)*tau/12,.288))
+
+function meadow(site){
+  const {data}=site
+  const pts=Array.from({length:72},(_,j)=>point(tau*j/72,1)).flat()
+  const deck={pts,left:garden.x-91,right:garden.x+91,top:garden.z-91,bottom:garden.z+91,
+    roofY:(x,z)=>height(site,x,z)}
+  site.yards.push({...garden,w:179,d:121,deck})
+  const rails=data.ways.filter(f=>f.left< -7103&&f.right> -7347&&f.top<10377&&f.bottom>10154)
+  const rnd=random(246285613)
+  for(let i=-11;i<=11;i++)for(let j=-7;j<=7;j++){
+    const u=(i+rnd()*.68-.34)*7.94,v=(j+rnd()*.79-.395)*7.74
+    const r=hypot(u/89,v/60)
+    if(r>.973||r<.396||abs(r-.73)<.06||abs(u)<4||abs(v)<4)continue
+    const [x,z]=position(u,v)
+    if(!contains(deck,x,z)||data.inside(x,z))continue
+    // Keep crowns out of the path of the trains over the north lawn.
+    if(rails.some(f=>closest(f,x,z,(f.h*.5+6.2)**2)))continue
+    const y=height(site,x,z)-.071
+    const k=rnd(),kind=k<.28?'pine':k<.55?'scholar':k<.77?'plane':'ginkgo'
+    const h=kind==='pine'?13.68+5.94*rnd():9.8+6.11*rnd()
+    site.trees.push({x,z,y,h,kind})
+    if(rnd()<.48)site.trees.push({x:x+1.41,z:z-.72,y,h:1.11+1.21*rnd(),kind:'shrub'})
+  }
+}
+
+function soil(p){
+  const n=p.level>0?68:48
+  function vertex(a,t,kind,tint){
+    const [x,z]=point(a,t)
+    p.pavingVertex(x,height(p.site,x,z),z,kind,tint)
+  }
+  function strip(a,b,lo,hi,kind,tint,outerA=a,outerB=b){
+    const k=p.pos.length/3
+    vertex(a,lo,kind,tint)
+    vertex(b,lo,kind,tint)
+    vertex(outerA,hi,kind,tint)
+    vertex(outerB,hi,kind,tint)
+    p.indices.push(k,k+1,k+3,k,k+3,k+2)
+  }
+  const rings=[0,.146,.258,.273,.307,.321,.446,.583,.701,.756,.869,1]
+  for(let j=1;j<rings.length;j++){
+    const a=rings[j-1],b=rings[j]
+    for(let i=0;i<n;i++){
+      const start=tau*i/n,end=tau*(i+1)/n
+      if(b<=.321||a===.701){
+        strip(start,end,a,b,PAVING,j===3||j===5?0x89847b:0xc1b8a6)
+        continue
+      }
+      const before=i%(n/4)===0,after=(i+1)%(n/4)===0
+      const da=before?1.61/(i%(n/2)?89:60):0
+      const db=after?1.61/((i+1)%(n/2)?89:60):0
+      if(before)strip(start,start+da/a,a,b,PAVING,0xb4aa98,start,start+da/b)
+      if(after)strip(end-db/a,end,a,b,PAVING,0xb4aa98,end-db/b,end)
+      strip(start+da/a,end-db/a,a,b,GRAVEL,0x727e47,start+da/b,end-db/b)
+    }
+  }
+}
+
+// A circular open frame supports the white masts above the square.
+// The photo gives their skyline. The plan and ties below are inferred.
+function truss(p){
+  const ivory=0xe8e7de,steel=0xa09e96
+  for(let i=0;i<poles.length;i++){
+    const a=poles[i],b=poles[(i+1)%poles.length]
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2]
+    const foot=height(p.site,...a)-p.site.y
+    p.link(a,foot,a,11.4,.338,ivory)
+    p.link(a,11.29,a,19.22,.205,ivory)
+    p.link(a,19.14,a,21.84,.108,ivory)
+    p.link(a,11.3,b,11.3,.228,ivory)
+    p.link(a,12.96,b,12.96,.126,ivory)
+    p.link(a,11.3,mid,12.96,.105,ivory)
+    p.link(b,11.3,mid,12.96,.105,ivory)
+    if(p.level<0)continue
+    p.link(a,17.71,b,12.94,.043,steel)
+    p.link(b,17.71,a,12.94,.043,steel)
+    p.link(a,11.15,b,11.15,.083,0xffda94,WARM)
+    p.prism(oval(...a,.398),foot-.11,foot+.46,METAL,0x74716a)
+    for(const y of [11.1,13.18,17.67])p.prism(oval(...a,.21),y,y+.19,METAL,steel)
+  }
+}
+
+export function shidai(site){
+  meadow(site)
+  for(const point of poles){
+    site.block(oval(...point,.37),-1.2,21.84)
+    site.pool(...point,6.37,.32,.28)
+  }
+  const seats=[]
+  for(let i=0;i<8;i++){
+    const a=(i+.5)*PI/4
+    const [x,z]=point(a,.359),angle=Math.atan2(60*cos(a),-89*sin(a))-.647
+    const y=height(site,x,z)-site.y
+    site.block(rectangle(x,z,3.14,.653,angle),y-.13,y+.93)
+    seats.push({...frame(x,z,angle),y,angle})
+    site.post(...point(a,.666),4.4)
+  }
+  site.detail=p=>{
+    soil(p)
+    truss(p)
+    if(p.level<0)return
+    for(const s of seats){
+      const {x,z,y,angle}=s
+      for(let i=-1;i<=1;i++)p.slab(...at(s,0,i*.192),3.14,.176,y+.403,y+.465,0x995e35,METAL,angle)
+      p.slab(...at(s,0,.243),3.14,.094,y+.57,y+.91,0x945936,METAL,angle)
+      for(const u of [-1.22,1.22]){
+        p.slab(...at(s,u,0),.18,.54,y-.193,y+.412,0x454e50,METAL,angle)
+        p.slab(...at(s,u,.26),.128,.111,y+.41,y+.83,0x454e50,METAL,angle)
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ const bytes=gunzipSync(input('survey.bin.gz'))
 const data=new Survey(bytes,JSON.parse(input('survey.json')))
 data.readVectors(bytes)
 const area=region(gunzipSync(input('geo/region.gz')),plain(data))
+data.readVectors(area.blocks.routes,0)
 data.shore=waterways(area)
 data.grade=area.grade
 data.land=data.shore.land
@@ -38,6 +39,12 @@ function walk(x,z,u,v){
     actor.y=y
   }
 }
+
+const path=(u,v)=>[-7234+u*Math.cos(.647)+v*Math.sin(.647),10266-u*Math.sin(.647)+v*Math.cos(.647)]
+walk(...path(-87,0),...path(87,0))
+walk(...path(0,-59),...path(0,59))
+assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
+assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
 
 assert.ok(data.inside(-106,7027),'TV tower base')
 assert.ok(!data.inside(-102,7164),'museum courtyard')
@@ -125,6 +132,12 @@ for(const level of [2,1,0,-1,-2]){
     const rendered=height(x,z),physical=data.ground(x,z)
     assert.ok(Math.abs(physical-data.land(x,z)-h)<tolerance,'incorrect height at '+[x,z,physical])
     assert.ok(Math.abs(physical-rendered)<tolerance,'roof mismatch at '+[level,x,z,physical,rendered])
+  }
+  skyline(-6766.90625,10208.65625,57.68)
+  skyline(-6794,10226,54.34)
+  for(const [u,v] of [[-51,0],[27,0],[0,40],[0,-33]]){
+    const [x,z]=path(u,v)
+    assert.ok(Math.abs(height(x,z,1)-space.height(x,z))<.045,'Square surface at '+[u,v,level])
   }
   const roofPoints=[
     [180.333,51.333,23.333],[113.333,60.333,18.667],[118.333,84,22],[109.667,109.333,19.333],

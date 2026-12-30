@@ -20,6 +20,7 @@ import {claimsNandajie,installDividers} from './streets/dividers.js'
 import {junctions} from './streets/junctions.js'
 import {crossingPlan} from './streets/landings.js'
 import {streetPlan} from './streets/fixtures.js'
+import {courtGrade} from './cien/grade.js'
 import {precinct} from './cien/layout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
@@ -56,7 +57,7 @@ class Xian extends Survey{
     const sampled=area.grade
     this.grade=area.grade=(x,z)=>{
       const base=guoduGrade(x,z,tunnelGrade(x,z,sampled(x,z)))
-      return millGrade(x,z,chanbaGrade(x,z,stationGrade(x,z,base)))
+      return courtGrade(x,z,millGrade(x,z,chanbaGrade(x,z,stationGrade(x,z,base))))
     }
     this.zone=area.zone
     this.shore=waterways(area)

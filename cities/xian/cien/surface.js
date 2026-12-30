@@ -36,7 +36,10 @@ export class Patches{
     const top=wet?()=>y:this.data.cien.top
     const tint=rgb(colour[f.kind])
     const verts=rings.flat(),indices=[]
-    const step=this.stride**2
+    // Keep both knees of the forecourt slope below the kerb even when
+    // the far tile would otherwise span the whole approach in one face.
+    const approach=f.right>1472&&f.left<1554&&f.top<4885&&f.bottom>4652
+    const step=(approach?Math.min(6.25,this.stride):this.stride)**2
     const splits=new Map()
     const midpoint=(a,b)=>{
       const key=a<b?a*1048576+b:b*1048576+a

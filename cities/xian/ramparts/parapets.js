@@ -1,0 +1,92 @@
+import {paint} from './materials.js'
+
+const {round}=Math
+const parapet=paint(0x706a65,20,.153)
+const header=paint(0x817c75,23,.219)
+const ash=paint(0x4a4541,20,.027),bed=paint(0x595553,13,.027)
+const litParapet=paint(parapet.color,26),litHeader=paint(header.color,27)
+const merlonWidth=.747
+const gap=(1-merlonWidth)*.5
+// On outward faces, the along-wall coordinate is in merlon pitches.
+// The lamps turn at the same height on the crest and both returns.
+const outerSpan=[gap,1-gap,1-gap,gap]
+const drain=paint(0xc7c3bd,13,.12)
+
+function merlon(k,p,l,r,h,wide,station){
+ const front=.012,back=-wide
+ const corners=[[l,front],[r,front],[r,back],[l,back]]
+ const top=h+.864,cap=top-.109
+ for(let i=0;i<4;i++){
+  const [x,z]=corners[i],[u,v]=corners[(i+1)%4]
+  const shade=i%2?.83:.96
+  const span=i===0?outerSpan:null
+  const along=[station(x),station(u),station(u),station(x)]
+  k.face(span?litParapet:parapet,p(x,h,z),p(u,h,v),p(u,cap,v),p(x,cap,z),shade,[h,h,cap,cap],span)
+  k.face(span?litHeader:header,p(x,cap,z),p(u,cap,v),p(u,top,v),p(x,top,z),shade,span?[cap,cap,top,top]:along,span)
+ }
+ k.face(header,p(l,top,front),p(r,top,front),p(r,top,back),p(l,top,back),1,[station(l),station(r),station(r),station(l)])
+}
+
+export function parapets(k,p,{len,wide,style,opening},station){
+ const outer=style==='outer'||style==='parade',h=outer?1.21:1
+ const count=outer?round(len/2.58):0
+ const crown=k.near?h-(outer?.085:.125):h
+ const slots=k.fine?count:0
+ const pitch=len/(count||1)
+ const sill=.025
+ const front={z:.012,cap:.026,half:.087,head:.25}
+ const back={z:-wide,cap:-wide-.014,half:.115,head:.37}
+ const across=[station(0),station(len),station(len),station(0)]
+ for(const {z,cap,half,head} of [front,back]){
+  const face=(x,u,a,b)=>k.face(parapet,p(x,a,z),p(u,a,z),p(u,b,z),p(x,b,z),1,[a,a,b,b])
+  const span=z>0&&count&&k.level>=0?[0,count,count,0]:null
+  if(!k.near&&span)k.face(litParapet,p(0,0,z),p(len,0,z),p(len,h,z),p(0,h,z),1,[0,0,h,h],span)
+  else face(0,len,slots?head:-.045,crown)
+  if(slots){
+   face(0,len,-.045,sill)
+   for(let i=0;i<=slots;i++){
+    const l=i===0?0:(i-.5)*pitch+half,r=i===slots?len:(i+.5)*pitch-half
+    face(l,r,sill,head)
+   }
+  }
+  if(k.near)k.face(span?litHeader:header,p(0,crown,z),p(len,crown,z),p(len,h,cap),p(0,h,cap),1,
+   span?[crown,crown,h,h]:across,span)
+ }
+ if(k.level>=0)for(let i=0;i<count;i++){
+  const u=len*(i+.5)/count,w=len/count*merlonWidth
+  if(k.near)merlon(k,p,u-w/2,u+w/2,h,wide,station)
+  else k.face(litParapet,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.864),p(u-w/2,h+.864),1,[h,h,h+.864,h+.864],outerSpan)
+ }
+ if(!k.near){
+  k.face(header,p(0,h,front.z),p(len,h,front.z),p(len,h,back.z),p(0,h,back.z),1,across)
+  return
+ }
+ k.face(header,p(0,h,front.cap),p(len,h,front.cap),p(len,h,back.cap),p(0,h,back.cap),1,across)
+ k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
+ if(style==='inner'&&k.fine&&!opening)drains(k,p,len,wide)
+ // Close the exposed ends beside stairs and on the returns to the towers.
+ for(const u of [0,len]){
+  k.face(parapet,p(u,0,front.z),p(u,0,back.z),p(u,h,back.z),p(u,h,front.z),.93,[0,0,h,h])
+ }
+ // The openings flare towards the walk. Keep the lower course continuous
+ // until the tile at the camera is ready.
+ for(let i=0;i<slots;i++){
+  const u=(i+.5)*pitch
+  const q=({z,half,head},side,top)=>p(u+side*half,top?head:sill,z)
+  for(const s of [-1,1])k.face(ash,q(back,s,0),q(front,s,0),q(front,s,1),q(back,s,1),.57,[sill,sill,front.head,back.head])
+  for(const t of [0,1])k.face(bed,q(back,-1,t),q(front,-1,t),q(front,1,t),q(back,1,t),t?.31:.87)
+ }
+}
+
+function drains(k,p,len,wide){
+ const n=round(len/16)
+ for(let i=0;i<n;i++){
+  const u=(i+.5)*len/n
+  const q=(x,z,h=.009)=>p(u+x,h,-wide-.279-z)
+  k.face(drain,q(-.33,-.159),q(.33,-.159),q(.33,.159),q(-.33,.159))
+  for(let j=0;j<4;j++){
+   const x=(j-1.5)*.139
+   k.face(0x302e2c,q(x-.019,-.093,.013),q(x+.019,-.093,.013),q(x+.019,.093,.013),q(x-.019,.093,.013))
+  }
+ }
+}

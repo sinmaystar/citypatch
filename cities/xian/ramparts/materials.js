@@ -68,6 +68,10 @@ function material(uniforms){
    vec2 tangent=vec2(normal.z,-normal.x);
    tangent*=inversesqrt(max(.000001,dot(tangent,tangent)));
    if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
+   // Small changes in bearing at each survey point must not restart
+   // the bond on a long curtain. Keep the sloped corner faces in scale.
+   bool course=finish.x==5.||finish.x==6.||finish.x>=20.&&finish.x<=27.;
+   if(course&&max(abs(tangent.x),abs(tangent.y))>.98)tangent=step(vec2(.98),abs(tangent));
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
    if(finish.x==25.)brickST=vec2(dot(tangent,site.xz),finish.y);
    if(finish.x==7.){
@@ -94,16 +98,18 @@ function material(uniforms){
    // The vault and its radial facing use the glow channel for
    // running distance. The jamb uses height from the spring line.
    float light=(vault||underpass&&style==1.)?.054:ring?.147:coat.y;
+   if(style==26.||style==27.)light=.153;
+   if(style==28.)light=0.;
    float grain=1.;
    float gloss=0.;
    vec3 baseColor=diffuseColor.rgb;
-   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=25.;
+   bool built=style==1.||style==5.||style==6.||style>=20.&&style<=27.;
    if(built){
     vec3 tint=bond(style,-vViewPosition,underpass,normal);
     diffuseColor.rgb*=tint;
     grain=dot(tint,vec3(.30,.59,.11));
     gloss=(style==21.||style==22.)?.046:.011;
-    if(style==6.)light+=pow(.5+.5*cos(.48*brickST.x+.27),1.85)*(.38+.86*coat.z);
+    if(style==6.)light+=pow(.5+.5*cos(.48*brickST.x+.27),1.85)*(.38+.86*min(1.,coat.z));
    }
   `).replace('#include <opaque_fragment>',`
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
@@ -133,6 +139,33 @@ function material(uniforms){
     outgoingLight*=1.-.21*wet;
     outgoingLight+=vec3(1.,.938,.865)*(gloss+.46*wet)*pow(sun,46.)*grain*(1.-sgNight);
     outgoingLight+=wet*pow(1.-abs(dot(eye,n)),3.)*vec3(.15,.185,.205)*(1.-.85*sgNight);
+   }
+   if(style==26.||style==27.){
+    // The string of warm lamps follows the full crenellated profile.
+    // Filter the strip edge in metres, including the short verticals.
+    float lateral=(abs(fract(coat.y)-.5)-.354)*2.58;
+    float border=max(coat.z-2.022,min(coat.z-1.164,lateral));
+    float span=max(.001,fwidth(border));
+    float led=clamp(min(.037,span*.5+.0185-abs(border))/span,0.,1.);
+    float glow=1.-smoothstep(.0,.162,abs(border));
+    outgoingLight*=1.-led*.224;
+    outgoingLight+=sgNight*(vec3(2.16,.914,.216)*led+vec3(.213,.076,.019)*glow*grain);
+   }
+   if(style==28.){
+    float phi=6.2831853*coat.z;
+    float facing=dot(vec2(sin(phi),cos(phi)),eye.xz);
+    // Project the bulb onto the silk. From the walk it appears
+    // below the widest part of each lantern.
+    float across=dot(vec2(cos(phi),-sin(phi)),eye.xz);
+    float d=length(vec2(.192*across,coat.y*facing-.192*eye.y));
+    float span=max(.001,.5*fwidth(d));
+    float glow=1.-smoothstep(.008,.197,d);
+    float bulb=(1.-smoothstep(.016-span,.024+span,d))*min(1.,.034/span);
+    float ribs=smoothstep(.69,.991,cos(16.*phi))*(1.-smoothstep(.026,.078,fwidth(coat.z)));
+    float silk=.71+.61*texture2D(relief,site.xy+site.z*.47).a;
+    vec3 red=vec3(.476,.003,.019)+glow*vec3(.707,.048,.011);
+    outgoingLight=(outgoingLight+sgNight*red)*silk*(1.-.52*ribs);
+    outgoingLight+=sgNight*bulb*vec3(1.27,.92,.63);
    }
    if(style==7.||style==12.){
     float fuzz=texture2D(relief,site.xy+site.z*.57).a;
@@ -282,11 +315,11 @@ export class Stonework extends CityKit{
   this.fine=level>=2
   this.near=level>=1
  }
- face(tone,a,b,c,d,shade=1,freedom=null,arc=null){
+ face(tone,a,b,c,d,shade=1,freedom=null,along=null){
   const t=typeof tone==='number'?null:tone
   super.face(t?.color??tone,a,b,c,d,shade)
   const style=t?.style??0,glow=t?.glow??0
-  for(let j=0;j<(d?4:3);j++)this.finish.push(style,arc?arc[j]:glow,freedom?freedom[j]:+(j<2))
+  for(let j=0;j<(d?4:3);j++)this.finish.push(style,along?along[j]:glow,freedom?freedom[j]:+(j<2))
  }
  glow(p,radius,r=.35,g=.13,b=.027){
   if(!this.near)return

@@ -1,59 +1,15 @@
 import {paint} from './materials.js'
+import {parapets} from './parapets.js'
+import {standard} from './standards.js'
 import {tablet} from './tablet.js'
 
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0x868586,6,.11),base=paint(0x9b9994,5,.18),stone=paint(0x918f8b,1,.13)
-const parapet=paint(0x76726d,20,.153)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
-const honey=paint(0x977846,10,.61),red=paint(0xb03a28,12,2.45),wood=paint(0x503328,11,.26)
-
-function standard(k,p,t){
- const q=(x,y,d=-.78)=>p(t+x,y,d)
- k.glow(q(.69,.081,-1.96),-3.8,.177,.064,.018)
- k.rod(iron,q(0,0),q(0,3.59),.066,.044)
- if(k.fine){
-  k.rod(iron,q(0,0),q(0,.25),.16,.15,7)
-  k.rod(iron,q(0,.25),q(0,.54),.14,.078,7)
-  const bend=u=>q(-.21*sin(PI*u)**2,3.59+.72*u)
-  for(let j=0;j<6;j++)k.rod(iron,bend(j/6),bend((j+1)/6),.044,.045)
-  const swirl=u=>q(.61+.198*cos(u),4.656+.123*sin(u))
-  for(let j=0;j<8;j++)k.rod(iron,swirl(j*.713),swirl((j+1)*.713),.037,.031,4)
-  k.rod(iron,q(-.14,4.491),q(.14,4.47),.055,.119)
-  k.rod(iron,q(.11,4.51),q(.187,4.745),.067,.014)
-  k.rod(iron,q(.116,4.412),q(-.035,4.339),.042,.014)
-  k.rod(iron,q(.57,4.492),q(.979,4.826),.057,.021)
- }else k.rod(iron,q(0,3.59),q(0,4.31),.044)
- k.rod(iron,q(0,4.36),q(.777,4.555),.071,.049)
- k.rod(iron,q(0,4.28),q(0,5.79),.032,.016,4)
- k.rod(iron,q(.69,4.409),q(.69,4.535),.023,.023,4)
- for(let i=0;i<3;i++){
-  const y=4.11-.674*i
-  k.glow(q(.69,y),.946,.277,.071,.012)
-  if(k.fine){
-   k.rod(red,q(.69,y-.248),q(.69,y+.041),.091,.218,8)
-   k.rod(red,q(.69,y+.041),q(.69,y+.167),.218,.197,8)
-   k.rod(red,q(.69,y+.167),q(.69,y+.242),.197,.132,8)
-   k.rod(iron,q(.69,y+.242),q(.69,y+.32),.132,.137,7)
-   k.rod(iron,q(.69,y-.354),q(.69,y-.248),.121,.108,7)
-   k.rod(honey,q(.69,y-.317),q(.69,y-.291),.126,.127,7)
-  }else k.rod(red,q(.69,y-.354),q(.69,y+.32),.149,.188,5)
- }
- k.rod(red,q(.69,2.42),q(.69,2.225),.091,.138,6)
- const silk=paint(0xc53422,7,.46)
- const patch=(l,r,y,h)=>{
-  const f=(u,v)=>q(u,4.81+.741*v-u*(.027+.081*v))
-  k.face(silk,f(l,y),f(r,y),f(r,h),f(l,h),1,[l,r,r,l])
- }
- const n=k.fine?6:2
- for(let j=0;j<n;j++){
-  const l=j/n,r=(j+1)/n
-  patch(l,r,0,1)
- }
- if(k.fine)for(const y of [0,.195,.772])patch(1,1.366,y,y+.103)
-}
+const honey=paint(0x977846,10,.61),wood=paint(0x503328,11,.26)
 
 function balustrade(k,p,len,yaw){
  if(k.level<0){
@@ -94,85 +50,18 @@ function balustrade(k,p,len,yaw){
  }
 }
 
-const header=paint(0x85817c,23,.219)
-const ash=paint(0x4a4541,1,.027)
-const chase=paint(0x6e6a61,0,-1.26)
-const drain=paint(0xc7c3bd,13,.12)
-
-function merlon(k,p,l,r,h,wide,origin){
- const front=.012,back=-wide
- const corners=[[l,front],[r,front],[r,back],[l,back]]
- const top=h+.864,cap=top-.109
- for(let i=0;i<4;i++){
-  const [x,z]=corners[i],[u,v]=corners[(i+1)%4]
-  const shade=i%2?.83:.96
-  k.face(parapet,p(x,h,z),p(u,h,v),p(u,cap,v),p(x,cap,z),shade,[h,h,cap,cap])
-  k.face(header,p(x,cap,z),p(u,cap,v),p(u,top,v),p(x,top,z),shade,[origin+x,origin+u,origin+u,origin+x])
- }
- k.face(header,p(l,top,front),p(r,top,front),p(r,top,back),p(l,top,back),1,[origin+l,origin+r,origin+r,origin+l])
- k.face(chase,p(l,h+.726,.016),p(r,h+.726,.016),p(r,h+.779,.016),p(l,h+.779,.016))
-}
-
-function parapets(k,p,len,count,h,wide,origin){
- const crown=k.near?h-(count?.085:.125):h
- const slots=k.fine?count:0
- const pitch=len/(count||1)
- const sill=.025
- const front={z:.012,cap:.026,half:.087,head:.25}
- const back={z:-wide,cap:-wide-.014,half:.115,head:.37}
- const across=[origin,origin+len,origin+len,origin]
- for(const {z,cap,half,head} of [front,back]){
-  const face=(x,u,a,b)=>k.face(parapet,p(x,a,z),p(u,a,z),p(u,b,z),p(x,b,z),1,[a,a,b,b])
-  face(0,len,slots?head:-.045,crown)
-  if(slots){
-   face(0,len,-.045,sill)
-   for(let i=0;i<=slots;i++){
-    const l=i===0?0:(i-.5)*pitch+half,r=i===slots?len:(i+.5)*pitch-half
-    face(l,r,sill,head)
-   }
-  }
-  if(k.near)k.face(header,p(0,crown,z),p(len,crown,z),p(len,h,cap),p(0,h,cap),1,across)
- }
- if(!k.near){
-  k.face(coping,p(0,h,front.z),p(len,h,front.z),p(len,h,back.z),p(0,h,back.z))
-  return
- }
- k.face(header,p(0,h,front.cap),p(len,h,front.cap),p(len,h,back.cap),p(0,h,back.cap),1,across)
- k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
- // Close the exposed ends beside stairs and on the returns to the towers.
- for(const u of [0,len]){
-  k.face(parapet,p(u,0,front.z),p(u,0,back.z),p(u,h,back.cap),p(u,h,front.cap),.93,[0,0,h,h])
- }
- // The openings flare towards the walk. Keep the lower course continuous
- // until the tile at the camera is ready.
- for(let i=0;i<slots;i++){
-  const u=(i+.5)*pitch
-  const q=({z,half,head},side,top)=>p(u+side*half,top?head:sill,z)
-  for(const s of [-1,1])k.face(ash,q(back,s,0),q(front,s,0),q(front,s,1),q(back,s,1),.57)
-  for(const t of [0,1])k.face(ash,q(back,-1,t),q(front,-1,t),q(front,1,t),q(back,1,t),t?.31:.87)
- }
-}
-
-function drains(k,p,len,wide){
- const n=round(len/16)
- for(let i=0;i<n;i++){
-  const u=(i+.5)*len/n
-  const q=(x,z,h=.009)=>p(u+x,h,-wide-.279-z)
-  k.face(drain,q(-.33,-.159),q(.33,-.159),q(.33,.159),q(-.33,.159))
-  for(let j=0;j<4;j++){
-   const x=(j-1.5)*.139
-   k.face(0x302e2c,q(x-.019,-.093,.013),q(x+.019,-.093,.013),q(x+.019,.093,.013),q(x-.019,.093,.013))
-  }
- }
-}
-
 // The bridge deck falls away from the gate. Measure the stone footing
 // above grade, before the moat cuts into the bank.
 function footing(data,[x,y,z]){
  return (data.grade?.(x,z)??data.land(x,z))+1.934-y
 }
 
-export function margin(k,data,{a,b,len,style,nx,nz,wide,opening,batter}){
+// The uplights and the shade from the coping follow the walk.
+// A metre on the spandrel is the same as a metre on the adjacent pier.
+const fall=(a,b,c=0,d=0)=>[-a/10,-b/10,-c/10,-d/10]
+
+export function margin(k,data,piece){
+ const {a,b,len,style,nx,nz,opening,batter}=piece
  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,dz=(b[2]-a[2])/len
  const p=(u,h,v=0)=>{
   const shift=batter&&h<0?-h*(batter[0]+u/len*(batter[1]-batter[0])):0
@@ -180,10 +69,9 @@ export function margin(k,data,{a,b,len,style,nx,nz,wide,opening,batter}){
  }
  const yaw=atan2(dz,dx)
  if(style==='rail'){balustrade(k,p,len,yaw);return}
- const outer=style==='outer'||style==='parade',h=outer?1.21:1
  const strip=(tone,y0,y1,v0,v1=v0)=>k.face(tone,p(0,y0,v0),p(len,y0,v0),p(len,y1,v1),p(0,y1,v1))
  if(!opening){
-  if(k.level<0)strip(brick,-17,.025,0)
+  if(k.level<0)k.face(brick,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
    const l=style==='cheek'?-10.02:footing(data,a)
    const r=style==='cheek'?-10.02:footing(data,b)
@@ -191,18 +79,19 @@ export function margin(k,data,{a,b,len,style,nx,nz,wide,opening,batter}){
    // would move the visible slope away from its collision surface.
    k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
    k.face(mortar,p(0,l),p(len,r),p(len,r+.027),p(0,l+.027))
-   k.face(brick,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025))
+   k.face(brick,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025),1,fall(l,r))
   }
  }
- const count=outer?round(len/2.58):0
- const origin=a[0]*dx+a[2]*dz
- parapets(k,p,len,count,h,wide,origin)
- if(style==='inner'&&k.fine&&!opening)drains(k,p,len,wide)
+ const station=u=>{
+  if(Math.abs(dx)>.98)return a[0]+u*dx
+  if(Math.abs(dz)>.98)return a[2]+u*dz
+  return a[0]*dx+a[2]*dz+u
+ }
+ parapets(k,p,piece,station)
  if(k.level>=0){
   strip(mortar,-.34,-.235,0,.11)
   strip(coping,-.235,-.075,.11)
   strip(coping,-.075,-.025,.11,0)
-  strip(chase,-.232,-.166,.114)
  }
  if(style==='parade'&&k.level>=0){
   const n=ceil(len/6.25)
@@ -212,13 +101,7 @@ export function margin(k,data,{a,b,len,style,nx,nz,wide,opening,batter}){
   const n=round(len/11.5)
   for(let i=0;i<n;i++)standard(k,p,(i+.46)*len/n)
  }
- if(!outer||k.level<0)return
- for(let i=0;i<count;i++){
-  const u=len*(i+.5)/count,w=len/count*.747
-  if(k.near)merlon(k,p,u-w/2,u+w/2,h,wide,origin)
-  else k.face(stone,p(u-w/2,h),p(u+w/2,h),p(u+w/2,h+.86),p(u-w/2,h+.86))
- }
- if(style!=='parade'&&k.near&&len>8){
+ if(style==='outer'&&k.near&&len>8){
   const poles=max(1,round(len/15))
   for(let i=0;i<poles;i++)standard(k,p,(i+.43)*len/poles)
  }
@@ -270,11 +153,11 @@ function vault(k,data,{points,arch}){
  if(arch.transom){
   for(const u of [-r,r]){
    const shoulder=footing(data,q(u,0,depth))
-   k.face(brick,q(u,shoulder,frontFace),q(u,shoulder,depth),q(u,inset,depth),q(u,inset,frontFace))
+   k.face(brick,q(u,shoulder,frontFace),q(u,shoulder,depth),q(u,inset,depth),q(u,inset,frontFace),1,fall(shoulder,shoulder,inset,inset))
    k.face(base,q(u,-15,frontFace),q(u,-15,depth),q(u,shoulder,depth),q(u,shoulder,frontFace))
   }
   k.face(mortar,q(-r,inset,frontFace),q(r,inset,frontFace),q(r,inset,depth),q(-r,inset,depth))
-  k.face(brick,q(-r,inset,depth),q(r,inset,depth),q(r,0,depth),q(-r,0,depth))
+  k.face(brick,q(-r,inset,depth),q(r,inset,depth),q(r,0,depth),q(-r,0,depth),1,fall(inset,inset))
   transom(k,q,r,sill,rise,frontFace-.546,arch.profile.bar)
  }
  const dark=paint(0x716e6b,17),plinth=paint(0x837f79,18,.18)
@@ -308,7 +191,8 @@ function vault(k,data,{points,arch}){
   for(const front of [0,frontFace]){
    const ext=front===0?-1:1
    const cap=front>0?inset:0
-   k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front))
+   k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front),1,
+    fall(sill+rise*sin(A),sill+rise*sin(B),cap,cap))
    if(!k.near)continue
    const outer=front+ext*step
    if(!i||i===count-1){
@@ -600,7 +484,7 @@ function elbow(k,data,points,{dir,back}){
   k.face(mortar,down(a,-15),down(b,-15),down(b,-6.5),down(a,-6.5))
   k.face(lamp,down(a,-7.7),down(b,-7.7),down(b,-7.57),down(a,-7.57))
  }
- k.face(brick,down(L,-6.5),down(R,-6.5),R,L)
+ k.face(brick,down(L,-6.5),down(R,-6.5),R,L,1,fall(-6.5,-6.5))
  k.face(wood,down(a,-6.5),down(b,-6.5),down(c,-6.5),down(d,-6.5))
  k.rod(wood,down(L,-6.6),down(R,-6.6),.2,.21,4)
  k.rod(lamp,down(L,-6.76),down(R,-6.76),.045,.045,4)

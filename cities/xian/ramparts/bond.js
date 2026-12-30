@@ -8,8 +8,8 @@ export const brickBond=`
 
  vec3 bond(float style,vec3 view,bool underpass,inout vec3 normal){
   bool ring=style==24.;
-  bool sill=style==20.;
-  bool cap=style==23.;
+  bool sill=style==20.||style==26.;
+  bool cap=style==23.||style==27.;
   bool deck=style==21.||style==22.;
   bool blocks=style==5.;
   vec2 st=brickST;
@@ -20,16 +20,17 @@ export const brickBond=`
   if(cap)pitch.x=.205;
   if(ring)pitch=vec2(.126,.31);
   vec2 bed=st/pitch;
-  if(cap)bed=vec2(coat.z/pitch.x,.5);
+  float station=style==27.?brickST.x:coat.z;
+  if(cap)bed=vec2(station/pitch.x,.5);
   vec2 span=max(vec2(.00001),fwidth(st));
-  if(cap)span=vec2(max(.00001,fwidth(coat.z)),.0001);
+  if(cap)span=vec2(max(.00001,fwidth(station)),.0001);
   float footprint=max(span.x,span.y);
   float closeUp=1.-smoothstep(.005,.026,footprint);
 
   float stain=texture2D(relief,st*vec2(.048,.093)).a;
   float vein=texture2D(relief,st*vec2(.152,.322)).a;
   vec4 grit=texture2D(relief,st*.639);
-  vec4 grainMap=texture2D(relief,st*1.97);
+  vec4 grainMap=texture2D(relief,st*1.97,.63);
   float drip=texture2D(relief,st*vec2(.157,.017)+.027*vein).a;
   float damp=smoothstep(.516,.757,.49*drip+.51*stain);
   float old=smoothstep(.423,.669,.52*stain+.27*vein+.21*drip);
@@ -52,10 +53,11 @@ export const brickBond=`
 
   vec2 pos=fract(bed);
   vec2 dist=(.5-abs(pos-.5))*pitch;
-  float radius=.004+.017*rough;
+  float loss=(sill||cap||deck)?smoothstep(.531,.724,.532*dust+.261*sand+.207*firing):0.;
+  float radius=.004+.017*rough+.037*loss;
   vec2 corner=max(vec2(0.),radius-dist);
   dist-=length(corner)-max(corner.x,corner.y);
-  float joint=(deck?.0023:.0036)+rough*(.0015+.0036*chip+.003*(grit.r-.5));
+  float joint=(deck?.0026:.0036)+.008*loss+rough*(.0015+.0036*chip+.003*(grit.r-.5));
   // Integrate the lime joint over each pixel. A long footprint along a
   // course must not make the joint wider across it.
   vec2 cut=seam(dist,span,joint);
@@ -64,27 +66,28 @@ export const brickBond=`
   float bevel=.004+.005*rough;
   vec2 shoulder=1.-smoothstep(vec2(joint)-span*.5,vec2(joint+bevel*2.)+span*.5,dist);
   vec2 lip=max(vec2(0.),mix(shoulder,seam(dist,span,joint+bevel),broad)-cut);
+  lip*=1.-cut.yx;
   float shade=dot(vec2(.22,.35)*lip*(1.-broad),sign(pos-.5));
   float foot=mix(.26,.56,sand)*max(lip.x,lip.y);
 
-  float mortar=deck?.435:blocks?.523:mix(.542,1.676,age)*(.79+.44*vein);
-  float strength=deck?.231:blocks?.278:.298+.261*age;
+  float mortar=deck?.435:blocks?.523:mix(.542,1.84,age)*(.79+.44*vein);
+  float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
-  vec3 clay=mix(vec3(.946,.964,1.073),vec3(1.067,1.021,.927),batch);
+  vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
   vec3 base=mix(vec3(1.),clay,(deck||blocks)?.41:1.)*color;
   vec3 lime=vec3(1.066,1.02,.919)*mortar*(.77+.46*sand);
   vec3 material=mix(vec3(1.),max(vec3(.063),mix(base,lime,recess)+shade-foot),face);
   if(deck){
    // Past the last individually visible row, average the end joints
    // of alternating rows. The seams along the path last much longer.
-   float end=(.5-abs(fract(bed.x*2.-.078)-.5))*.209;
-   float cutEnd=seam(vec2(end),span,.006).x;
-   material*=1.-.34*(1.-face)*cutEnd;
+   float end=(.5-abs(fract(st.x/.209+.078)-.5))*.209;
+   float cutEnd=seam(vec2(end),span,.008).x;
+   material*=1.-.43*(1.-face)*cutEnd;
   }
   float salt=smoothstep(.521,.661,.251*vein+.304*dust+.262*sand+.183*grainMap.r);
   float pits=smoothstep(.083,.216,grainMap.r);
   float abrasion=.45*(dust-.5)+.391*(sand-.5)+.375*(grit.r-.5)+.264*(grainMap.r-.5);
-  float speck=1.+abrasion*(.52+.62*age)+age*(.46*salt-.227*(1.-pits));
+  float speck=1.-.32*loss*(1.-recess)*face+abrasion*(.52+.62*age)+age*(.46*salt-.227*(1.-pits));
   float wash=deck?.624+.402*stain+.31*vein:.972-.34*damp+.189*(vein-.5);
   vec2 slopeST=sign(.5-pos)*max(vec2(0.),lip)*.862;
   float height=.0031*dust+.0017*sand;
@@ -105,7 +108,7 @@ export const brickBond=`
   vec3 dx=dFdx(view),dy=dFdy(view);
   vec3 u=cross(dy,normal),v=cross(normal,dx);
   float det=dot(dx,u);
-  vec2 surface=cap?vec2(coat.z,0.):st;
+  vec2 surface=cap?vec2(station,0.):st;
   float gx=dot(slopeST,dFdx(surface))+dFdx(height);
   float gy=dot(slopeST,dFdy(surface))+dFdy(height);
   vec3 slope=(gx*u+gy*v)*closeUp*sign(det)/max(1.e-10,abs(det));

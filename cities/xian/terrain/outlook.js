@@ -1,4 +1,5 @@
 import {forestMap,forestRelief} from '../canopy/relief.js'
+import {stratus} from '../render/stratus.js'
 import {mountainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
@@ -266,6 +267,7 @@ export function outlook(scene,data,u,compact){
       ${atmosphereFields}
       ${haze}
       ${mountainAir}
+      ${stratus}
       ${bearing}
       uniform sampler2D xaNoise;
       varying vec3 wp,normalWorld;
@@ -277,6 +279,7 @@ export function outlook(scene,data,u,compact){
         float d=distance(wp,cameraPosition);
         color=airColor(color,wp,d);
         color=mountainLight(color,cameraPosition,wp,d);
+        color=nightMist(color,cameraPosition,wp,d);
         gl_FragColor=vec4(mix(color,sgAir,smoothstep(62600.,84500.,d)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

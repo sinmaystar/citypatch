@@ -8,7 +8,8 @@ import {cloudField} from '../../../src/models/atmosphere/cloudshade.js'
 import {clouds} from '../../../src/models/atmosphere/clouds.js'
 import {rain} from '../../../src/models/atmosphere/rain.js'
 import {pipeline} from './optics.js'
-import {nightAtlas,skyglow} from './skyglow.js'
+import {uplight} from './uplight.js'
+import {nightAtlas,skyglow,lowCloud} from './skyglow.js'
 import {roofField} from './roofs.js'
 import {calendar} from './climate.js'
 import {streetLife} from '../life/view.js'
@@ -227,6 +228,8 @@ export function daylight(scene,renderer,map,touch,software){
   const trains=railTraffic(scene,map.data,u)
   const atlas=nightAtlas()
   u.xaRadiance={value:atlas.texture}
+  u.xaCeiling={value:0}
+  u.xaUplight={value:uplight(map.data)}
   u.xaLightGrid={value:atlas.axes}
   const sky=skyDome(scene,skyMap,u)
   const cover={value:-1}
@@ -265,6 +268,7 @@ export function daylight(scene,renderer,map,touch,software){
     u.sgZenith.value.lerp(steel,.66*warm)
     // The long view over the plain and the first metres of fog must
     // meet the sky at its lower edge, including when crossing the foothills.
+    u.xaCeiling.value=lowCloud(u.xaSeason.value.y,state.cover,state.rain,state.night)
     if(state.night>.002){
       const district=atlas.radiance(local.x,local.z)/68
       const night=state.night*(1-T.MathUtils.smoothstep(altitude,-.164,-.022))
@@ -272,9 +276,10 @@ export function daylight(scene,renderer,map,touch,software){
       const scattered=localLight*night*(.29+.71*state.cover)
       const air=u.sgAir.value
       air.multiplyScalar(1-.39*night*(1-Math.min(1,localLight)))
-      air.r+=.022*scattered
-      air.g+=.016*scattered
-      air.b+=.024*scattered
+      const haze=u.xaCeiling.value
+      air.r+=(.022+.063*haze)*scattered
+      air.g+=(.016+.049*haze)*scattered
+      air.b+=(.024+.019*haze)*scattered
     }
     scene.fog.color.copy(u.sgAir.value)
     const morning=state.hour<12?Math.exp(-.5*((altitude-.055)/.154)**2):0

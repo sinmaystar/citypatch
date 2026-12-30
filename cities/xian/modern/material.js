@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
+import {offices} from './offices.js'
 import words from './signs.json' with {type:'json'}
 import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED,LANTERN,RENDER,ROOM,BALCONY,STAIR,CONDENSER} from './finishes.js'
 
@@ -350,25 +351,7 @@ const shade=`
       bars=max(bars,seam(uv.x+.29,.011,texel.x*.58)*focus*.66);
       frameColor=vec3(.78,.79,.73);
     }
-    float occ=mix(row,suite,.56);
-    float working=smoothstep(5.6,7.8,sgHour)*(1.-smoothstep(21.7,24.,sgHour));
-    float pattern=smoothstep(.86-.29*working,.91-.29*working,occ+.055*roll);
-    if(hotel)pattern=step(.762,roll);
-    if(hall)pattern=.7+.25*roll;
-    if(code==${PRISM})pattern=0.;
-    vec3 lamp=mix(vec3(1.,.59,.255),vec3(.63,.83,1.),smoothstep(.11,.47,stagger(office+53.7)));
-    if(hotel||hall)lamp=vec3(1.,.601,.251);
-    float blind=step(.78,roll)*smoothstep(.39,.63,pane.y);
-    float ceiling=1.-smoothstep(.0,.06,abs(pane.y-.88-dot(ray,axis)*.14));
-    float interior=(1.-spandrel)*(.103+.237*roll+.96*ceiling-blind*.063);
-    if(hall){
-      float silhouette=step(.71,stagger(vec2(floor(uv.x*1.3),18.)))*step(pane.y,.51);
-      interior*=.38+.55*ceiling+.14*sin(2.4*p.x)-.19*silhouette;
-    }
-    float occupancy=mix(pattern,.23*working,smoothstep(.28,.87,texel.y));
-    vec3 lights=lamp*mix(occupancy*.208,pattern*interior,focus);
-    if(code==${CABIN})lights=vec3(.86,1.1,1.39);
-    if(hotel)lights+=frameColor*bars*vec3(.126,.177,.489)+pattern*lamp*.181*(1.-bars);
+    ${offices}
     vec3 shine=refl*(.58+.49*fresnel+wet)*(.932+.136*roll)*(1.-spandrel*.31);
     shine*=mix(vec3(.69,.76,.81),hue*1.53,.51);
     shine+=sgDay*vec3(.027,.026,.023);

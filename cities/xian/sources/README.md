@@ -31,6 +31,10 @@ The regional supplement expands the terrain to **81.92 × 81.92 km** in the same
 
 The satellite measures upward light. We use relative intensity to weight scattered light along the view direction, so the glow over the plain can be visible from the mountains. The air profile, hue and cloud response are artistic estimates. This layer has no per-building lighting or hour-by-hour readings.
 
+Overcast winter nights bring the lowest simulated cloud closer to the taller buildings. See the [airport winter inversion study, 2021–25](https://www.hanspub.org/journal/paperinformation?paperid=153515) and the [Guanzhong haze study from December 2013](https://www.casb.org.cn/CN/abstract/abstract19486.shtml) for the seasonal context. Neither study supplies cloud heights over individual buildings. We use [a night view of the Greenland towers](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/skyline/cbd_district.jpg) to judge how the skyline can disappear into the cloud. Its date and exposure are uncertain.
+
+A separate local field averages the road and building lights from the flight overview into 128 m cells. It also estimates the contribution from tall façades, keeping only the strongest projected source per cell to limit overlaps. Office lights change by hour and floor. The result represents plausible occupied floors and cloud reflections, with no measured operating schedule or individual window data.
+
 To verify the crop in the source checkout, install Pillow and pass the pinned repository's `output/中国夜间灯光变化地图.html` to `python3 cities/xian/geo/radiance.py PATH --check`. The extractor verifies the SHA-256 of the 2025 numerical layer before reading any cells. No basemap, labels or artwork are included.
 
 ### Surface cover

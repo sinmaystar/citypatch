@@ -6,7 +6,38 @@ const finishes=new WeakMap()
 const vertex='varying vec4 girder;\n'
 const fragment=`
   float steelShade=0.;
-  if(abs(girder.z)>.5){
+  float profile=abs(girder.z);
+  if(profile>1.5){
+    float d=girder.x,v=girder.y;
+    float fade=1.-smoothstep(.018,.26,fwidth(v));
+    float dirt=texture2D(steelGrain,vec2(.174*d,.749*v),.59).b-.5;
+    float groove=texture2D(steelGrain,vec2(.141*d,7.345*v),.61).b-.5;
+    float phase=fract(d/9.+.5);
+    float joint=1.-smoothstep(.0005,.0021,abs(phase-.5));
+    float facing=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);
+    float frost=pow(facing,4.);
+    if(profile<2.5){
+      float side=abs(v-.165);
+      float scuff=1.-smoothstep(.053,.133,side+.122*groove);
+      float rim=1.-smoothstep(.012,.024,.165-side);
+      float polished=(.48+.52*scuff)*(1.+dirt*.66+groove*.45);
+      diffuseColor.rgb*=.71+.43*polished;
+      diffuseColor.rgb*=1.+.31*rim*fade-.65*joint;
+      diffuseColor.rgb+=vec3(.023,.024,.027)*frost*polished*(.32+1.42*sgWet);
+    }else if(profile<3.5){
+      float overhang=exp(-max(0.,v+.058)*8.);
+      float occluded=smoothstep(.03,.57,v);
+      float wet=texture2D(steelGrain,vec2(d*2.177,.13*v),.31).b-.5;
+      diffuseColor.rgb*=1.-.459*overhang-.383*occluded-.226*sgWet;
+      diffuseColor.rgb*=1.+.54*wet+.327*dirt-.237*joint;
+      steelShade=occluded*.73;
+    }else{
+      float slat=abs(fract(d*5.73)-.5);
+      float fadeSlat=1.-smoothstep(.038,.137,fwidth(d));
+      float seam=(1.-smoothstep(.036,.087,slat))*fadeSlat;
+      diffuseColor.rgb*=.881+.514*dirt-.445*seam-.33*joint;
+    }
+  }else if(profile>.5){
     float x=girder.x,h=girder.y;
     float lower=girder.w-h;
     float cell=fract(x);
@@ -77,6 +108,9 @@ function steel(u){
 // the original vertex colours and get a zero side flag.
 export class Decks extends CityKit{
   webs=[]
+  track(a,b,side,near,far,end=near){
+    this.webs.push([this.p.length/3,a,b,near,end,side,far])
+  }
   plate(x,y,start,end,side){
     this.webs.push([this.p.length/3,x,y,start,end,side])
   }
@@ -85,8 +119,9 @@ export class Decks extends CityKit{
     if(!this.webs.length)return this.put(root,name,cast)
     const mesh=this.put(root,name,cast,steel(u))
     const p=new Float32Array(this.p.length/3*4)
-    for(const [i,x,y,a,b,s] of this.webs){
-      p.set([x,-.095,s,a,y,-.095,s,b,y,b,s,b,x,a,s,a],i*4)
+    for(const [i,x,y,a,b,s,v] of this.webs){
+      if(v!=null)p.set([x,a,s,0,y,b,s,0,y,v,s,0,x,v,s,0],i*4)
+      else p.set([x,-.095,s,a,y,-.095,s,b,y,b,s,b,x,a,s,a],i*4)
     }
     mesh.geometry.setAttribute('plating',new BufferAttribute(p,4))
     return mesh

@@ -14,10 +14,12 @@ export function shuttle(k,span,f,level){
   }
   for(const s of [-1,1]){
     const c=.61*s,edge=c+.165*s,inner=c-.165*s
-    ribbon(0x10111a,inner,.097,edge,.097)
+    k.track(offset+a,offset+b,2*s,0,.33)
+    ribbon(0x17191e,inner,.097,edge,.097)
     k.plate(offset+a,offset+b,start,end,s)
     k.face(0xd8d4c8,at(a,edge,.095),at(b,edge,.095),at(b,edge,-end),at(a,edge,-start))
-    k.face(0x81817b,at(a,inner,-start),at(b,inner,-end),at(b,inner,.095),at(a,inner,.095))
+    k.track(offset+a,offset+b,3*s,start,-.095,end)
+    k.face(0x9b9b94,at(a,inner,-start),at(b,inner,-end),at(b,inner,.095),at(a,inner,.095))
     lower(0x55595b,edge,0,inner,0)
     if(level<1)continue
     ribbon(0x56585c,c+.137*s,.105,c+.169*s,.105)
@@ -41,13 +43,20 @@ export function shuttle(k,span,f,level){
       }
     }
     if(level===2){
-      ribbon(0x232534,c,.103,c+.036*s,.103)
+      for(let t=phase(9);t<b;t+=9){
+        const r=inner-.019*s
+        const patch=(x,w,y,h,side,p)=>k.face(p,at(x,side,y),at(x+w,side,y),at(x+w,side,y+h),at(x,side,y+h))
+        patch(t-.116,.232,-.412,.374,r,0x585956)
+        patch(t-.099,.198,-.393,.349,r-.006*s,0x979991)
+        for(let j=0;j<4;j++)patch(t-.054,.108,-.354+j*.082,.029,r-.022*s,0x464744)
+      }
       ribbon(0x8a8a80,inner,-.205,inner-.036*s,-.211)
       ribbon(0x555857,inner-.036*s,-.211,inner-.036*s,-.359)
     }
   }
   // A narrow maintenance channel with a rim along the inner rail.
-  ribbon(0x434345,-.448,-.432,-.141,-.432)
+  k.track(offset+a,offset+b,4,0,.307)
+  ribbon(0x797976,-.448,-.432,-.141,-.432)
   ribbon(0x777978,-.141,-.432,-.141,-.276)
   ribbon(0xa69f90,-.141,-.276,-.195,-.276)
   for(let t=phase(level?2:4);t<b;t+=level?2:4){

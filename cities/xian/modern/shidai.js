@@ -25,9 +25,12 @@ function meadow(site){
     const [x,z]=position(u,v)
     // Shrubs spread further than the trees for a given height.
     const radius=h*width*(kind==='shrub'?.82:.5)
-    if(clear(x,z,radius))site.trees.push({x,z,y:height(site,x,z)-.071,h,kind,width,tint})
+    if(!clear(x,z,radius))return
+    // Retain this undergrowth in the distant tree pass over the bend.
+    const origin=kind==='shrub'?'brush':'designed'
+    site.trees.push({x,z,y:height(site,x,z)-.071,h,kind,width,tint,origin})
   }
-  plant(-51,-13,20,'plane',.84,[.49,.48,.45])
+  plant(-51,-13,20,'plane',.84,[.34,.32,.295])
   plant(44,42,19.3,'pine',.76,[.68,.68,.61])
   plant(44,7,20.6,'pine',.78,[.68,.68,.61])
   // The approach looks through two layers of low planting on the

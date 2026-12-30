@@ -62,6 +62,7 @@
       ]
     },
     "test/xian-blocks.mjs": {},
+    "test/xian-clearance.mjs": {},
     "test/xian-courtyards.mjs": {},
     "test/xian-lintong.mjs": {},
     "test/xian-cuihua.mjs": {

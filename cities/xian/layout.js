@@ -9,6 +9,8 @@ import {plain} from './geo/grade.js'
 import {waterways} from './geo/water.js'
 import {gates} from './geo/gates.js'
 import {innerCourts} from './geo/courts.js'
+import {courtLanes} from './geo/lanes.js'
+import {prepareCuts,reopen} from './geo/clearance.js'
 import {avenues} from './geo/avenues.js'
 import {bridges,bridgeLevel} from './geo/bridges.js'
 import {supports,underside} from './geo/supports.js'
@@ -50,6 +52,8 @@ class Xian extends Survey{
     this.inlandWater=true
     this.readVectors(bytes)
     this.readVectors(area.blocks.routes,0)
+    courtLanes(this)
+    reopen(this)
     avenues(this)
     this.places=JSON.parse(new TextDecoder().decode(area.blocks.places))
     Object.assign(this.dest,labels.destinations)
@@ -125,24 +129,26 @@ function reserve(data){
   const claimed=new Set(data.buildings.filter(f=>
     claimsRamparts(f)||claimsHeritage(f)||claimsZhonglou(f)||claimsModern(f)||
     claimsMall(f)||claimsDistrict(f)||claimsAvenue(f)||claimsNandajie(f)))
-  const free=f=>!claimed.has(f)
+  const cuts=prepareCuts(data,claimed)
+  const free=f=>!claimed.has(f)&&!cuts.split.has(f)
   for(const tile of data.blocks.values()){
-    if(tile.buildings.some(f=>claimed.has(f)))tile.buildings=tile.buildings.filter(free)
+    if(tile.buildings.some(f=>!free(f)))tile.buildings=tile.buildings.filter(free)
   }
   for(const [id,walls] of data.walls){
-    if(walls.some(f=>claimed.has(f)))data.walls.set(id,walls.filter(free))
+    if(walls.some(f=>!free(f)))data.walls.set(id,walls.filter(free))
   }
-  return f=>claimed.has(f)
+  return {reserved:f=>claimed.has(f),cuts}
 }
 
 export function layoutSurface(bytes,description,extra,homes){
   const data=new Xian(bytes,description,extra)
   const cabinets=data.tile(-64,400).buildings.filter(claimsNandajie)
-  const reserved=reserve(data)
+  const {reserved,cuts}=reserve(data)
   innerCourts(data,reserved)
   const districtsByTile=homes&&infill(data,homes)
   data.southShops=installAvenue(data)
   refineBlocks(data,reserved)
+  cuts.install()
   gates(data)
   roundabout(data)
   bridges(data)

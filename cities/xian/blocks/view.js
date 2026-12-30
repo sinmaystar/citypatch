@@ -8,6 +8,7 @@ import {Shell} from './mesh.js'
 import {display,signs} from './letters.js'
 import {localFittings} from './local.js'
 import {edgeOf} from './bays.js'
+import {arcade} from './arcades.js'
 import {residential} from './homes.js'
 import {roofs} from './roofs.js'
 import {storefront,cabin,eaves,loadingBay,portal,gallery} from './fronts.js'
@@ -243,6 +244,7 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const color=facadeTone(f,pick(type.colors,row?m.group:m.r),row?m.group:m.r)
     const trim=pick(cement,row?m.group:m.r)
     roofs(shell,f,m,top+m.rise,bottom,detail,color)
+    if(f.arcade)arcade(shell,data,f,m,floorY,detail,state.letters,color,trim,drawWall)
     const p=f.pts
     const title=level>=0?state.letters.titles.get(f.name):undefined
     if(m.promenade&&level>=1){

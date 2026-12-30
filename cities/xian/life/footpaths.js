@@ -196,16 +196,20 @@ export function routes(data,p,radius,hour,extent){
   for(let i=floor((p.x-streets)/64);i<=floor((p.x+streets)/64);i++)
   for(let j=floor((p.z-streets)/64);j<=floor((p.z+streets)/64);j++){
     for(const f of data.lines.get(key(i,j))??[]){
-      if(seen.has(f)||f.flags&3||f.arc||f.type<=16||f.type>20)continue
+      if(seen.has(f)||f.arc||f.type<=16||f.type>20)continue
+      const bridge=f.type===20&&f.profile
+      if(!bridge&&f.flags&3)continue
       seen.add(f)
       const points=f.pts
+      const deck=bridge?{stairs:!!(f.flags&16),height:(x,z)=>data.roadY(f,x,z)}:null
       for(let k=2;k<points.length;k+=2){
         const x=points[k-2],z=points[k-1],u=points[k],v=points[k+1]
         const kind=neighbourhood(x,z)
         const walk=f.type===20
         const spacing=kind==='street'?walk?12:18:walk?5.9:10.8
-        const d=walk?.461:f.h*.5+1.49
-        for(const side of [-1,1])line(x,z,u,v,spacing,kind,f.name,d*side)
+        const d=walk?deck?max(0,min(.461,f.h*.5-.56)):.461:f.h*.5+1.49
+        if(d<.36)line(x,z,u,v,spacing,kind,f.name,0,deck)
+        else for(const side of [-1,1])line(x,z,u,v,spacing,kind,f.name,d*side,deck)
       }
     }
   }

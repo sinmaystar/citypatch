@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
+import {pedestrians} from '../cities/xian/life/flow.js'
+import {closest} from '../src/engine/survey/data.js'
 import blocks from '../cities/xian/village/blocks.json' with {type:'json'}
 import food from '../cities/xian/plugins/street-food.json' with {type:'json'}
 import {claimsVillage} from '../cities/xian/village/layout.js'
@@ -156,6 +158,37 @@ for(const [u,v] of [[46.33,-45],[57.63,-46.31],[17.55,-30.19],[31.69,-63.1]]){
 const south=(u,v)=>local(-31.822+.85859*u-.51267*v,325.849+.51267*u+.85859*v)
 walk([[-3516.875,4450.25],[-3506.5,4455.875],[-3502.75,4458],[-3494,4462.75]],'Keji bridge stairs')
 walk([[-3506.5,4455.875],[-3523,4485.5]],'Keji bridge')
+{
+  const steps=data.ways.find(f=>f.type===20&&f.profile?.ramp&&f.pts[0]===-3494&&f.pts[1]===4462.75)
+  assert.ok(steps?.flags&16)
+  for(const [x,z] of [[-3514.44,4451.04],[-3499.66,4459.15]]){
+    const surface=data.roadY(steps,x,z)
+    assert.ok(data.push({x,z},data.land(x,z),.34,1.8,.18),'Foot of stairs must be solid')
+    assert.ok(!data.push({x,z},surface,.34,1.8,.18),'Stair treads blocked')
+  }
+  const x=-3510.94,z=4453.46,y=data.land(x,z)
+  assert.ok(!data.push({x,z},y,.36,1.81,.18),'Tall part of the stairs blocks the cut-through')
+  const clear=data.soffit(x,z,y),bottom=data.roadY(steps,x,z)-.622
+  // The collision strip uses the lowest corner of a single tread.
+  assert.ok(clear<=bottom+.001&&clear>=bottom-.19,JSON.stringify({clear,bottom}))
+  const landing={x:-3508.81,z:4454.62}
+  assert.ok(Math.abs(data.soffit(landing.x,landing.z,y)-data.roadY(steps,landing.x,landing.z)+.622)<.01)
+  for(const compact of [true,false]){
+    const crowd=pedestrians(data,compact)
+    const p={x:-3516,z:4451,y:data.land(-3516,4451)}
+    const passing=new Set()
+    for(let i=0;i<52;i++){
+      crowd.update(20+i*.2,p,15)
+      for(const actor of data.life.walkers){
+        if(!closest(steps,actor.x,actor.z,1))continue
+        const gap=data.roadY(steps,actor.x,actor.z)-actor.y
+        assert.ok(gap<=.19||gap>=2.47,'Pedestrian intersects the staircase')
+        if(gap<=.19&&actor.y-data.land(actor.x,actor.z)>.65)passing.add(actor.seed)
+      }
+    }
+    assert.ok(passing.size>0,'Staircase has no foot traffic')
+  }
+}
 walk([south(1.09,2.53),south(1.09,.64),south(29.82,.64)],'Keji 2nd Road')
 for(const [u,v] of [[3.52,-3.21],[11.21,-6.15],[19.06,-6.13],[26.66,-3.38]]){
   walk([south(u,.64),south(u,v)],'Keji 2nd Road shop')

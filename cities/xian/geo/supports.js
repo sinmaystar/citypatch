@@ -41,9 +41,10 @@ function support(data,tiles,f,x,z,dx,dz){
 export function supports(data){
   const tiles=new Map()
   for(const f of data.ways){
-    if(!f.profile||f.flags&16||f.type>22)continue
+    if(!f.profile||f.type>22)continue
     const foot=f.type===20
     if(f.profile.ramp||f.type===22)index(data.bridges,f,f.h*.5+.4)
+    if(f.flags&16)continue
     const spacing=foot?17.55:f.type===22?25:27.5
     const p=f.pts
     let offset=0

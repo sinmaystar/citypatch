@@ -169,7 +169,7 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
   const lane=deck?.belt
   a.carried=!!(lane&&deck.powered()&&x>lane.start&&x<lane.end)
   a.umbrella=needsUmbrella(data,a,rain)
-  let pace=a.pace,shift=0
+  let pace=deck?.stairs?min(1.027,a.pace):a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
   const across=dz*route.dx-dx*route.dz
   if(ahead>-.2&&ahead<3.13&&abs(across)<r+.625&&abs(player.y-y)<1.75){

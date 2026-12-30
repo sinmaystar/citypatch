@@ -51,8 +51,32 @@ export function railSpan(f,part,a,b,sign){
   return [max(a,start),min(b,d-end)]
 }
 
+// The underside at the foot of a stair can be below head height.
+// Keep the walking surface continuous over these short contact strips.
+function stairApron(data,at,a,b,w,top){
+  const n=Math.ceil((b-a)/.29)
+  for(let i=0;i<n;i++){
+    const lo=a+(b-a)*i/n,hi=a+(b-a)*(i+1)/n
+    const [x,y,z]=at((lo+hi)*.5,0)
+    const base=data.land(x,z)
+    if(y<base+.16||y>base+3.68)continue
+    const ring=[]
+    let bottom=Infinity,high=-Infinity
+    for(const [s,v] of [[lo,-w],[hi,-w],[hi,w],[lo,w]]){
+      const [x,y,z]=at(s,v)
+      ring.push(x,z)
+      bottom=min(bottom,y-.63)
+      high=max(high,y)
+    }
+    const step=data.obstacle(ring,base,high-base,max(0,bottom-base))
+    step.platform=true
+    step.roofY=top
+  }
+}
+
 export function balustrades(data,f){
   const {pts:p}=f,w=f.h*.5
+  const top=(x,z)=>data.roadY(f,x,z)
   for(let i=2;i<p.length;i+=2){
     const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,d=hypot(dx,dz)
     if(d<.03)continue
@@ -62,6 +86,7 @@ export function balustrades(data,f){
     for(let j=0;j<n;j++){
       if(f.profile.ramp){
         const [u,y,v]=at((j+.5)*step,0)
+        stairApron(data,at,j*step,(j+1)*step,w,top)
         if(y-data.land(u,v)<=.21)continue
       }
       for(const sign of [-1,1]){

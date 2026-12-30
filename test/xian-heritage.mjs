@@ -75,6 +75,7 @@ console.log('Xi\'an heritage: survey claims, open arches, stairs, landings, wall
 
 const {Box3,Group,Raycaster,Vector3,PerspectiveCamera,OrthographicCamera}=await import('three')
 const {drawHeritage}=await import('../cities/xian/heritage/view.js')
+const {hangers}=await import('../cities/xian/heritage/festival.js')
 const {lightKind}=await import('../cities/xian/heritage/finishes.js')
 for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
  for(const level of [2,1,0,-1,-2]){
@@ -152,6 +153,18 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
     const [px,pz]=position(base,a,b)
     const axis=new Vector3(base.c*dx-base.s*dz,dy,base.c*dz+base.s*dx)
     return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
+   }
+   if(level>=1&&h===36){
+    for(const {height,z,r,drop,reach} of hangers){
+     if(reach){
+      for(const u of [0,3.12,6.22]){
+       assert.ok(probe(u,z,deck+height+drop,0,0,-1,reach).length,'Hanger misses beam')
+      }
+     }else{
+      const [point]=probe(z-.01,z,deck+height,0,1,0,drop)
+      assert.ok(point&&point.distance>r,'Corner lantern misses the hip')
+     }
+    }
    }
    if(level===2&&h===36){
     const bellAt=y=>probe(-17,-14.1,deck+y,1,0,0,4)

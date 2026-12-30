@@ -25,17 +25,21 @@ export function lantern(g,x,y,z,r,drop=.73){
   g.rod([x,y-.57*r,z],[x,y+.57*r,z],r,M.flame,5,r*.9,false)
   return
  }
- const n=10
- const ring=(lo,a,hi,b,p)=>g.rod([x,y+lo*r,z],[x,y+hi*r,z],a*r,p,n,b*r,false)
- ring(-.83,.26,-.59,.26,M.gilt)
- ring(-.61,.45,-.32,.91,vermilion)
- ring(-.32,.91,.2,1,M.flame)
- ring(.2,1,.57,.53,M.flame)
- ring(.57,.29,.72,.29,M.gilt)
- ring(.7,.057,drop/r,.057,M.metal)
- ring(-1.27,.1,-.81,.036,M.amber)
- ring(.25,.93,.306,.92,vermilion)
- ring(-.63,.41,-.56,.49,M.gilt)
+ const ring=(lo,a,hi,b,p,n=16,cap=false)=>g.rod([x,y+lo*r,z],[x,y+hi*r,z],a*r,p,n,b*r,cap)
+ // Match the ribs of the dyed silk to the end rings. The bronze collars
+ // cover the openings above and below when looking up from the street.
+ ring(-.735,.302,-.559,.434,M.gilt,16,true)
+ ring(-.559,.434,-.473,.716,vermilion)
+ ring(-.473,.716,-.278,.928,M.flame)
+ ring(-.278,.928,0,1,M.flame)
+ ring(0,1,.257,.952,M.flame)
+ ring(.257,.952,.455,.726,M.flame)
+ ring(.455,.726,.55,.435,vermilion)
+ ring(.55,.435,.71,.291,M.gilt,16,true)
+ ring(.699,.046,drop/r,.046,M.metal,6)
+ ring(-.838,.091,-.714,.054,M.bronze,8,true)
+ ring(-1.32,.074,-.832,.038,vermilion,8,true)
+ ring(-.964,.072,-.915,.068,M.amber,8)
 }
 
 function levelDoor(g,x,z,y,w,h,level,screen){

@@ -98,11 +98,22 @@ export const towerLight=/* glsl */`
       float highlight=pow(max(0.,dot(normal,vec3(.30,.07,.951))),14.);
       return light*vec3(.273,.253,.094)*(1.+1.71*highlight);
     }
-    if(lamp>11.5&&lamp<12.5)return light*mix(vec3(1.876,1.947,.042),vec3(1.74,1.62,.82),civil);
+    if(lamp>11.5&&lamp<12.5){
+      float h=clamp(-uv.y/1.5,0.,1.);
+      float along=abs(uv.x*5.);
+      float post=abs(along-6.22);
+      float beam=exp(-post*post*(.31+.66*h));
+      float base=smoothstep(.0,.16,h);
+      float edge=1.-smoothstep(.83,1.,h);
+      float wash=.43+.82*beam*(.63+.37*base);
+      vec3 gold=mix(vec3(1.69,1.31,.129),vec3(1.87,1.53,.71),civil);
+      return light*gold*wash*(.78+.22*base)*(.64+.36*edge);
+    }
     if(lamp>15.5)return light;
     if(lamp>14.5)return light*vec3(1.21,.809,.474);
     if(lamp>13.5)return light*vec3(.37,.396,.452);
-    if(lamp>12.5||lamp>6.5&&lamp<7.5)return light;
+    if(lamp>12.5)return light*vec3(1.46,1.24,1.15);
+    if(lamp>6.5&&lamp<7.5)return light*vec3(1.46,.81,.35);
     float turn=dot(normal,normalize(vec3(.46,-.91,.33)));
     float lit=.875+.196*turn;
     float accent=.981+.081*sin(point.x*2.01+point.z*1.844);

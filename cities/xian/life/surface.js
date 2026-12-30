@@ -3,6 +3,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {groundLights,relief as sky} from '../render/roofs.js'
 import {prints,transfers} from './prints.js'
 import {middlePigment} from './head.js'
+import {galleryLight,spillOnClothes} from './gallery.js'
 import {skinFrame} from '../../../src/models/people/arms.js'
 import {cheeks,relief} from '../../../src/models/people/expression.js'
 import {complexion} from '../../../src/models/actors/rig-portrait-atlas.js'
@@ -341,6 +342,11 @@ export function fabric(texture,u,layer,detail,shadow,mask){
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+normals)
       .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(shadow?'':tint)+deform)
     if(shadow)return
+    if(u?.xaLanding){
+      shader.uniforms.xaLanding=u.xaLanding
+      shader.fragmentShader=galleryLight+shader.fragmentShader
+        .replace('#include <opaque_fragment>',spillOnClothes+'\n#include <opaque_fragment>')
+    }
     shader.uniforms.xaLight={value:layer===5?.51:0}
     shader.uniforms.xaWet=u?.sgRain??{value:0}
     shader.uniforms.xaNight=u?.sgNight??{value:0}

@@ -21,7 +21,9 @@ export function streetLife(scene,data,u,compact){
   const {life}=data
   const people=pedestrians(data,compact)
   const capacity=people.limit+people.farLimit+people.riderLimit
-  const batch=crowdBatch(scene,capacity+life.stalls.length+(data.districts?.vendorLimit??0),u)
+  const bell=data.heritage.find(site=>site.id==='bell')
+  const dress={...u,xaLanding:{value:bell.y+bell.deck}}
+  const batch=crowdBatch(scene,capacity+life.stalls.length+(data.districts?.vendorLimit??0),dress)
   const stalls=kiosks(scene,data)
   const accessories=gear(scene,capacity)
   const visible=[],view=new Frustum(),clip=new Matrix4(),body=new Sphere()

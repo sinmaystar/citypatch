@@ -9,10 +9,13 @@ const towers=[
  {id:'drum',x:-384.375,z:-84.5,angle:-.003,w:26.3,d:19,deck:7.7,h:34,
   arch:3,spring:2.52,entry:3,colX:18.3,colZ:10.45},
  {id:'great',x:1512.6875,z:4570.65625,angle:.003,w:22.85,d:23.4,deck:4.2,h:64.517,
-  // Tier floor, half-span at foot and height to underside of brick eaves.
-  tiers:[[4.2,12.75,7.38],[14.8,11.57,5.38],[23.42,10.41,4.96],[31.52,9.32,4.62],
-   [39.15,8.24,4.34],[46.4,7.18,4.05],[53.22,6.13,3.72]]},
+  // Floor, half-span and clear wall height. The plaza reflection also
+  // reads these triples. Intermediate dimensions follow the south view.
+  tiers:[[4.2,12.75,7.36],[14.23,11.57,4.59],[21.88,10.41,4.3],[29.24,9.32,4.03],
+   [36.29,8.24,3.68],[42.94,7.13,3.42],[49.33,5.98,3.32]],
+  crown:[[54.4,6.62],[55.19,5.13],[56.23,3.62],[57.07,2.72],[57.89,2.2],[58.53,1.92],[59.19,1.33]]},
  {id:'little',x:-520.4375,z:2240.625,angle:-.008,w:11.69,d:11.69,deck:3.2,h:43.94,
+  crown:[[42.75,2.51]],
   tiers:[[3.2,5.69,7.42],[12.24,5.30,1.29],[15.2,5.18,1.24],[18.1,5.03,1.18],
    [20.93,4.87,1.12],[23.69,4.67,1.07],[26.38,4.45,1.01],[28.99,4.22,.98],
    [31.53,3.96,.93],[33.99,3.68,.89],[36.35,3.38,.84],[38.59,3.08,.79],[40.69,2.76,.75]]}
@@ -146,6 +149,49 @@ function installBell(data,site){
  data.obstacle(section,site.y,deck+lip+casting,deck+lip)
 }
 
+function installPagoda(data,site){
+ const {base,deck,tiers,crown}=site
+ const great=site.id==='great'
+ obstacle(data,base,0,0,site.w,site.d,deck)
+ // One section describes the reveal, eaves and sloping roof seen by
+ // both the player and the renderer. All heights are above the courtyard.
+ const roof=(edge,lip,upper,top)=>{
+  const slab=obstacle(data,base,0,0,edge,edge,top,lip)
+  slab.roofY=(x,z)=>{
+   const dx=x-site.x,dz=z-site.z
+   const span=Math.max(Math.abs(dx*base.c+dz*base.s),Math.abs(dz*base.c-dx*base.s))
+   return site.y+lip+(top-lip)*Math.min(1,(edge-span)/(edge-upper))
+  }
+ }
+ site.sections=tiers.map(([y,r,h],k)=>{
+  const [top,upper]=tiers[k+1]??crown[0]
+  const taper=great?.09:k===0?.165:.04
+  const edge=r-taper+(great?.73:.742)
+  const lip=great&&k===6?top:y+h+(top-y-h)*(great?.58:.79)
+  const opening=k===0?(great?1.28:.956):great?1-k*.046:.463-k*.006
+  const spring=k===0?(great?2.52:2.38):great?1.94-k*.1:Math.max(.13,h*.84-opening)
+  const depth=k===0?1.62:opening*.89
+  if(k)obstacle(data,base,0,0,r,r,lip,y)
+  else{
+   // A closed door stands at the back of each vault. Let visitors
+   // walk up to it without crossing into the sealed interior.
+   obstacle(data,base,0,0,great?r-depth:r,r-depth,lip,deck)
+   const pier=(r-opening)/2
+   for(let i=0;i<4;i+=great?1:2){
+    const side=face(site,i)
+    for(const dir of [-1,1])obstacle(data,side,dir*(pier+opening),r-depth/2,pier,depth/2,lip,deck)
+    obstacle(data,side,0,r-depth/2,opening,depth/2,lip,deck+spring)
+   }
+  }
+  if(lip<top)roof(edge,lip,upper,top)
+  else obstacle(data,base,0,0,edge,edge,top,y+h)
+  return {k,y,r,h,taper,great,opening,spring,depth,edge,lip,upper,top}
+ })
+ for(let i=1;i<crown.length;i++)roof(crown[i-1][1],crown[i-1][0],crown[i][1],crown[i][0])
+ const [foot,span]=crown.at(-1)
+ obstacle(data,base,0,0,span,span,site.h,foot)
+}
+
 function installTower(data,site){
  const base=site.base
  const {w,d,deck,h,arch,entry}=site
@@ -184,10 +230,7 @@ function installTower(data,site){
    }
   }else installBell(data,site)
  }else{
-  obstacle(data,base,0,0,w,d,deck)
-  for(const [i,[y,r]] of site.tiers.entries()){
-   obstacle(data,base,0,0,r,r,site.tiers[i+1]?.[0]??h,y)
-  }
+  installPagoda(data,site)
   const great=site.id==='great',length=great?6.6:4.75
   // North/south approaches run along local X of the east and west faces.
   for(const s of [-1,1])flight(data,site,1,s*(d+length),s*d,0,great?6.6:3.2,0,deck,great?24:19)

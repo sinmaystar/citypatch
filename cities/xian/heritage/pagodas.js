@@ -11,9 +11,8 @@ const recess=paint(0x57473a,.46,2)
 const spire=paint(0xd0b387,1.79,3,.21)
 const brick=(a,b,c,d)=>[a*.263,b*.319,c*.263,d*.319]
 
-function arcade(g,{y,r,h,taper,body,great,k}){
- const littleBack=!great&&g.frame.i%2!==0
- const opening=littleBack?0:great?(k===0?1.28:1.01-k*.042):k===0?1.15:.356-k*.004
+function arcade(g,{y,r,h,taper,body,great,k,opening,spring,depth}){
+ if(!great&&g.frame.i%2)opening=0
  const edge=dy=>r-taper*dy/h
  const point=(x,dy,z=0)=>[x,y+dy,edge(dy)+z]
  const n=g.level===2?(!k?32:16):g.level===1?10:6
@@ -27,10 +26,8 @@ function arcade(g,{y,r,h,taper,body,great,k}){
   }
  }
  if(!opening)return
- const spring=k===0?(great?2.52:2.38):great?2.19-k*.122:max(.13,h*.84-opening)
- const depth=k===0?1.34:opening*.64
  const tile=k===0?.38:great?.19:.12
- const inset=(x,q)=>point(x,q,-depth)
+ const inset=(x,q)=>[x,y+q,r-depth]
  const glass=great&&k!==0?litGlass:M.void
  for(let j=0;j<n;j++){
   const a=j*PI/n,b=(j+1)*PI/n,l=cos(a)*opening,u=cos(b)*opening
@@ -133,10 +130,8 @@ function vents(g,{y,r,h,body,k}){
 
 // Two rows of diagonal bricks precede the stepped corbel. At street level
 // the projecting points cast shadows. The higher courses use the same pitch.
-function cornice(g,tier,upper){
- const {y,r,h,taper,k,great,body}=tier
- const height=upper[0]-y-h,ledge=height*(great?.64:.79)
- const size=r-taper,over=great?.94:.742
+function cornice(g,{y,r,h,taper,k,great,body,edge,lip,top,upper}){
+ const size=r-taper,ledge=lip-y-h
  const brickwork=great?litLedge:body
  const stripe=(start,end,z1,z2,p,uv)=>{
   g.quad(p,[-z1,start,z1],[z1,start,z1],[z2,end,z2],[-z2,end,z2],uv||brick(-z1,start,z1,end))
@@ -161,9 +156,8 @@ function cornice(g,tier,upper){
    b+=step*1.46
   }
  }
- const edge=size+over,eavesY=y+h+ledge
  const count=g.level===2?11:g.level===1?6:g.level===0?3:1
- const run=(edge-z)/count,rise=(eavesY-b)/count
+ const run=(edge-z)/count,rise=(lip-b)/count
  for(let j=0;j<count;j++){
   const next=z+run
   stripe(b,b+rise*.09,z,next,shadedBrick)
@@ -171,32 +165,33 @@ function cornice(g,tier,upper){
   z=next
   b+=rise
  }
- const [floor,width]=upper
- stripe(eavesY,floor,edge,width,great?litCoping:M.coping,[-edge*.27,0,edge*.27,(edge-width)*.28])
+ if(lip<top)stripe(lip,top,edge,upper,great?litCoping:M.coping,[-edge*.27,0,edge*.27,(edge-upper)*.28])
 }
 
 function stupa(batch,site){
  const g=batch.facade(site)
  const stone=paint(0xa99b85,.88,2)
- const rings=[[57.85,6.84],[58.65,4.72],[59.62,2.88],[60.22,2.14],[60.64,1.48]]
+ const rings=site.crown
  for(let i=1;i<rings.length;i++){
   const [y,r]=rings[i-1],[h,d]=rings[i]
   for(let k=0;k<4;k++)batch.facade(site,k).quad(stone,[-r,y,r],[r,y,r],[d,h,d],[-d,h,d],brick(-r,y,r,h))
  }
- const bulb=[[60.64,1.51],[61.13,1.19],[61.34,.79],[61.89,1.02],[62.51,.92],[62.67,.68],
-  [63.08,.93],[63.67,.75],[63.81,.48],[64.21,.51],[64.517,.13]]
- g.floor(-1.5,-1.5,1.5,1.5,60.64,spire)
+ const [y,r]=rings.at(-1)
+ g.floor(-r,-r,r,r,y,spire)
+ const bulb=[rings.at(-1),[59.4,1.12],[59.71,.92],[60.13,1.07],[60.79,1.11],[61.15,1.01],
+  [61.46,.79],[61.69,.82],[61.98,.87],[62.22,.8],[62.36,.71],[62.54,.93],[62.8,.95],
+  [63.06,.77],[63.23,.55],[63.48,.5],[63.81,.43],[64.05,.354],[64.31,.195],[site.h,.096]]
  for(let i=1;i<bulb.length;i++){
   const [y,r]=bulb[i-1],[h,d]=bulb[i]
-  g.rod([0,y,0],[0,h,0],r,i%3===0?M.bronze:spire,batch.level>0?16:8,d,false)
+  g.rod([0,y,0],[0,h,0],r,spire,batch.level>0?16:8,d,i===bulb.length-1)
  }
  if(batch.level===2)for(const sign of [-1,1])for(const dir of [-1,1]){
-  g.rod([dir*6.18,58.1,sign*6.18],[0,63.73,0],.018,M.metal,4,.018,false)
+  g.rod([dir*6.18,54.65,sign*6.18],[0,63.11,0],.018,M.metal,4,.018,false)
  }
 }
 
 function brokenCrown(batch,site){
- const top=site.h,bottom=42.75,r=2.51
+ const top=site.h,[bottom,r]=site.crown[0]
  const count=batch.level>0?16:6
  for(let i=0;i<4;i++){
   const g=batch.facade(site,i)
@@ -219,19 +214,18 @@ function brokenCrown(batch,site){
 
 export function pagoda(batch,site){
  const great=site.id==='great'
- for(let k=0;k<site.tiers.length;k++){
+ for(const section of site.sections){
+  const {k}=section
   // The upper courses catch the floodlights above the temple roofs.
   // The day colour of the loess brick stays the same from base to crown.
   const body=great?paint(M.loess.rgb,1.837+min(4,k)*.276,2,.03,2):M.ash
-  const [y,r,h]=site.tiers[k],taper=great?.31:k===0?.24:.04
-  const tier={y,r,h,taper,body,great,k}
-  const next=site.tiers[k+1]||(great?[57.85,6.84]:[42.75,2.51])
+  const tier={...section,body}
   for(let i=0;i<4;i++){
    const g=batch.facade(site,i)
    arcade(g,tier)
    if(great&&batch.level>=0)pilasters(g,tier)
    if(!great)vents(g,tier)
-   cornice(g,tier,next)
+   cornice(g,tier)
   }
  }
  if(great)stupa(batch,site)

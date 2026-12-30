@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {Survey} from '../src/engine/survey/data.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
 import {Space} from '../src/engine/space.js'
-import {claimsHeritage,installHeritage,position} from '../cities/xian/heritage/layout.js'
+import {claimsHeritage,face,installHeritage,position} from '../cities/xian/heritage/layout.js'
 
 const input=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
 const bytes=gunzipSync(input('survey.bin.gz'))
@@ -230,6 +230,17 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
 }
 console.log('Bell and drum towers: rendered tunnel clearances and skyline at every level')
 for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]]){
+ const site=data.heritage.find(s=>s.x===x),large=site.id==='great'
+ const radius=large?12.75:5.69
+ assert.equal(site.tiers.length,large?7:13)
+ for(const sign of [-1,1]){
+  const entry=v=>position(site.base,0,sign*v)
+  const [px,pz]=entry(radius-1.04)
+  walk(site.id+' to door',[entry(large?30.5:16.85),[px,pz]],site.deck)
+  const p={x:px,z:pz,y:site.y+site.deck}
+  const blocked=space.move(p,sign*.4*site.base.s,-sign*.4*site.base.c,.34,1.77,.45,'pedestrian')
+  assert.ok(blocked,'A closed door must stop the visitor')
+ }
  for(const level of [2,1,0,-1,-2]){
   const root=new Group()
   drawHeritage(root,data,data.tile(x,z),level,{})
@@ -237,9 +248,30 @@ for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]])
   assert.ok(Math.abs(bounds.max.y-ground-h)<.02,'Pagoda crown at level '+level)
   const south=new Raycaster(new Vector3(x,ground+9,z+31),new Vector3(0,0,-1),0,31)
   assert.ok(south.intersectObject(root).length,'Pagoda invisible from the courtyard')
+  for(let side=0;side<4;side++){
+   const frame=face(site,side)
+   const [a,b]=position(frame,.29,radius+2)
+   const eye=new Vector3(a,ground+site.deck+1.63,b),inward=new Vector3(frame.s,0,-frame.c)
+   const [door]=new Raycaster(eye,inward,0,5).intersectObject(root)
+   assert.ok(door,site.id+' missing face '+side)
+   if(large||side%2===0){
+    assert.ok(door.distance>3.2,'Walk-in recess missing at '+[site.id,side,level])
+    assert.ok(Math.abs(data.trace(eye,inward,5)-door.distance)<.16,'Invisible barrier in front of the door')
+   }else assert.ok(Math.abs(door.distance-2)<.12,'Unexpected side door')
+  }
+  if(level<1)continue
+  for(const [i,[base,r]] of site.tiers.entries()){
+   // Walk out over the roof pitch, beyond the walls of this storey.
+   const [a,b]=position(site.base,1.49,r+.23)
+   const above=ground+(site.tiers[i+1]?.[0]??h)
+   const ray=new Raycaster(new Vector3(a,above,b),new Vector3(0,-1,0),0,above-ground-base)
+   const [ledge]=ray.intersectObject(root)
+   assert.ok(ledge,'Missing projecting eave at '+[site.id,i])
+   assert.ok(Math.abs(data.ground(a,b,above)-ledge.point.y)<.05,'Roof and footing differ at '+[site.id,i])
+  }
  }
 }
-console.log('Pagoda heights and south facades at all five distances')
+console.log('Pagoda heights, recessed entrances, closed side walls and projecting roofs')
 
 for(const gate of data.heritage.filter(s=>s.gate)){
  const {x,y,z,d}=gate

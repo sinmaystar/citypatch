@@ -229,7 +229,9 @@ for(const [x,z] of [[-218.335,712.5],[-215.989,712.247],[-232.923,714.073]]){
   assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing table '+[x,z])
 }
 const coffee=visible(-220.057,715.218,2)
-assert.ok(coffee(-218.41,712.508,1.35,[0,-1,0],.49).length,'latte')
+for(const [x,z] of [[-218.368,712.452],[-218.311,712.548]]){
+  assert.ok(coffee(x,z,1.35,[0,-1,0],.516).length,'latte '+[x,z])
+}
 assert.equal(coffee(-218.8,716.61,1.56,[-.107,0,-.994],2.44).length,0,'open shop window')
 walk('temple footway',[[-332.22,762.546],[-294.95,747.441]])
 for(const [x,z] of [[-328.99,761.67],[-314.73,755.91],[-298.97,749.43]]){

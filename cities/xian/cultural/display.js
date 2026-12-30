@@ -56,29 +56,18 @@ function books(g,x,z,seed){
   }
 }
 
+const paperCup=paint(0xf9f7f4,.832,0,.158)
+const crema=paint(0xfff8e9,.82,L.pantry,.284)
 export function latte(g,x,z,base=.969,leaf=false){
-  const milk=paint(0xffebc7,.86)
-  const foam=paint(0xc7874a,.64,L.mottle,.266)
-  const y=base+.111
-  band(g,x,z,base,[.034,.013,.034,.09,.046,.003,.049,.005,.047,-.004,.043],white,14)
-  g.rod([x,y-.004,z],[x,y-.001,z],.045,foam,14)
-  if(leaf){
-    for(const a of sides)for(let j=-3;j<=3;j++){
-      const w=a*(.03-.002*j*j),u=z+.008*j
-      g.quad(milk,[x,y,u],[x+w*.684,y,u-.001],[x+w,y,u-.013],[x,y,u-.005])
-    }
-    g.rod([x,y,z-.03],[x,y,z+.033],.001,milk,4)
-    return
-  }
-  for(const a of sides){
-    // Twin curves in the crema.
-    let p=[x,y,z+.029]
-    for(let i=1;i<=13;i++){
-      const t=PI*i/13
-      const q=[x+a*.028*sin(t)**3,y,z+.023*cos(t)+.01*cos(t*2)]
-      g.quad(milk,[x,y,p[2]],p,q,[x,y,q[2]])
-      p=q
-    }
+  const y=base+(leaf?.094:.087)
+  band(g,x,z,base,[.032,.011,.032,.002,.034,.089,.046,.003,.048,.003,.047,.001,.044],paperCup,16)
+  band(g,x,z,base+.109,[.044,y-base-.11,.042],paperCup,16)
+  const u=leaf?.25:.75
+  for(let i=0;i<16;i++){
+    const a=PI*i/8,b=PI*(i+1)/8
+    const p=t=>[x+.0425*cos(t),y,z+.0425*sin(t)]
+    const uv=t=>[u+.245*cos(t),.75+.245*sin(t)]
+    g.quad(crema,[x,y,z],p(a),p(b),[x,y,z],[u,.75,...uv(a),...uv(b),u,.75])
   }
 }
 

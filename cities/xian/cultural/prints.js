@@ -2,6 +2,7 @@ import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {sculpture,score,packRubbing} from './rubbing.js'
+import {pantry} from './pantry.js'
 import {mounting,inscription} from './mounting.js'
 import {nightPrints} from './night-prints.js'
 import text from './words.json' with {type:'json'}
@@ -46,7 +47,8 @@ layers.plaster=layers.pools+1
 layers.mounting=layers.plaster+1
 layers.sculpture=layers.mounting+1
 layers.refreshments=layers.sculpture+1
-const total=layers.refreshments+1
+layers.pantry=layers.refreshments+1
+const total=layers.pantry+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -783,6 +785,8 @@ export function prints(){
     }
   }
   store(layers.refreshments,18)
+  pantry(g,{rect,line,oval})
+  store(layers.pantry,8)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

@@ -3,7 +3,7 @@ import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
 import {blade} from './alley.js'
 import {studio,ceramicsEntry} from './studio.js'
-import {tables} from './tables.js'
+import {pantryWall,tables} from './tables.js'
 import {tabletop} from './display.js'
 import {layers as L,trade,board,plaque} from './prints.js'
 import {sides,lantern,band,inset,scallop} from './timber.js'
@@ -374,11 +374,12 @@ function rack(g,s){
       scroll(g,x,.937,rear+.143,step*.778,1.649,L.ink+(i+seed)%8)
     }
     g.box(0,2.741,rear+.113,2*w-.57,.095,.133,M.beam)
+  }else if(bar&&['tea','cafe','food','dessert'].includes(stock)){
+    pantryWall(g,s)
   }else{
-    const drinks=stock==='bar'||stock==='cafe'
-    const layer=drinks?L.shelfBar:
+    const layer=stock==='bar'?L.shelfBar:
       stock==='books'||stock==='records'?L.books:
-      stock==='vase'||stock==='tea'||stock==='dessert'||stock==='food'?L.ceramics:L.shelf
+      stock==='vase'||stock==='tea'?L.ceramics:L.shelf
     const art=paint(0xfff5e2,bar?1.09:.89,layer,.149,bar?2:1)
     const n=2+seed%2
     const step=(w*2-.6)/n
@@ -420,6 +421,23 @@ function counter(g,s){
   g.box(x,.912,z+.004,hw*1.86,.023,.73,bar?M.grass:name%3?M.vellum:M.vermilion)
 }
 
+// The mounting shop opens to the street on one side. Bake the daylight
+// falloff into the existing pigment alpha, leaving the case lamps powered.
+function shadeStudio(g,start){
+  const {site,c,s}=g.frame
+  const {attrs,finish,used}=g.batch
+  for(let i=start;i<used;i++){
+    const x=attrs[5*i]-site.x,z=attrs[5*i+2]-site.z
+    const depth=site.d+x*s-z*c
+    if(depth<=0)continue
+    const spread=depth/2.293
+    const factor=1/(1+spread*spread)
+    const k=8*i
+    finish[k+3]=round(finish[k+3]*factor)
+    finish[k+5]=min(255,round(finish[k+5]/factor))
+  }
+}
+
 export function shop(batch,s){
   const {w,d,bay,h,seed,bar,name,shut}=s
   const g=batch.facade(s)
@@ -436,7 +454,8 @@ export function shop(batch,s){
   if(s.edge)endWall(batch,s,pier)
   g.wall(w,-.43,-w,h,-d-.007,pier,[0,0,w*.86,h*.44])
   g.wall(w-.25,3.77,.25-w,h-.6,-d-.015,M.window,[0,0,w*1.8,1])
-  g.floor(-w+.02,rear,w-.02,d,0,bar?M.wood:M.walk,[0,0,2,1.7],[.96,.96,.459,.459])
+  const rearLight=s.studio?.164:.459
+  g.floor(-w+.02,rear,w-.02,d,0,bar?M.wood:M.walk,[0,0,2,1.7],[.96,.96,rearLight,rearLight])
   g.wall(-w,-.3,w,0,d,M.stone)
   g.box(0,3.012,d-bay*.5,w*2,.39,bay+.394,timber)
   g.floor(-w,d,w,rear,3.002,M.brown,[0,0,2,3],[.54,.55,.29,.32])
@@ -452,6 +471,7 @@ export function shop(batch,s){
   }
   if(s.redDoor)ceramicsEntry(g,s)
   else if(!s.studio)door(g,s,timber)
+  const interior=batch.used
   if(!shut){
     rack(g,s)
     counter(g,s)
@@ -459,8 +479,10 @@ export function shop(batch,s){
   }
   const side=seed%2?1:-1
   const x=side*(w-.25)
-  if(s.studio)studio(g,s)
-  else{
+  if(s.studio){
+    studio(g,s)
+    shadeStudio(g,interior)
+  }else{
     g.box(x,.965,d+.17,.386,1.43,.117,M.deep)
     trade(g,s,x,.998,d+.233,.339,1.361)
   }

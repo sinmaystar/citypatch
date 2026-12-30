@@ -37,5 +37,9 @@
   "config.landmarks.tv-tower.name": "陝西廣播電視塔",
   "config.landmarks.tv-tower.detail": "高處的八角觀景艙",
   "config.landmarks.lotus-gallery.name": "曲江池荷廊",
-  "config.landmarks.lotus-gallery.detail": "橋頭的楊柳和八角迴廊"
+  "config.landmarks.lotus-gallery.detail": "橋頭的楊柳和八角迴廊",
+  "config.landmarks.snnu-hall.name": "陝師大長安校區圖書館",
+  "config.landmarks.snnu-hall.detail": "花園盡頭的屋脊和門廳",
+  "config.landmarks.xisu-library.name": "西外圖書館",
+  "config.landmarks.xisu-library.detail": "隔著噴泉廣場看弧形立面"
 }

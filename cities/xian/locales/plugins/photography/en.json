@@ -37,5 +37,9 @@
   "config.landmarks.tv-tower.name": "Shaanxi TV Tower",
   "config.landmarks.tv-tower.detail": "The octagonal observation deck",
   "config.landmarks.lotus-gallery.name": "Qujiang Lotus Gallery",
-  "config.landmarks.lotus-gallery.detail": "Willows by the bridge to the octagonal gallery"
+  "config.landmarks.lotus-gallery.detail": "Willows by the bridge to the octagonal gallery",
+  "config.landmarks.snnu-hall.name": "Shaanxi Normal University Library",
+  "config.landmarks.snnu-hall.detail": "The roofline and entrance beyond the garden",
+  "config.landmarks.xisu-library.name": "XISU Library",
+  "config.landmarks.xisu-library.detail": "The curved façade across Fountain Square"
 }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {signUV,words} from './signs.js'
-import {CAST,GLASS,VENT,DECK,TYPE,STRIPE,LIGHT,SHEET,PAVING,LATTICE,CABIN,PIER,FLOOR,DOORS,EDGE} from './finish.js'
+import {CAST,GLASS,VENT,DECK,TYPE,STRIPE,LIGHT,SHEET,PAVING,LATTICE,CABIN,PIER,FLOOR,DOORS,EDGE,LINING} from './finish.js'
 
 const finishes=new WeakMap()
 const fields=`
@@ -90,6 +90,15 @@ const paint=`
     tint*=(.56+.57*gravel+.19*perBay(floor(tile))-.18*joint)*(1.-.18*sgWet);
     shine=.043+.22*sgWet;
     totalEmissiveRadiance+=tint*vec3(.183,.166,.14)*dusk;
+  }else if(part==${LINING}){
+    vec2 tile=p*vec2(2.5,4.86);
+    float joint=gridAt(tile,vec2(.012,.019));
+    float streak=texture2D(xaQuarry,p*vec2(.38,.079)).r;
+    float dirty=smoothstep(.43,.65,streak);
+    tint*=(.82+.26*streak-.32*joint)*(1.-.163*dirty-.077*perBay(floor(tile)));
+    shade=.85;
+    float h=smoothstep(.1,3.8,xaAxes.y);
+    totalEmissiveRadiance+=tint*vec3(.089,.082,.068)*(.53+.93*h);
   }else if(part==${PIER}||part==${CAST}||part==${DECK}){
     vec2 brick=part==${PIER}?p*vec2(.83,.79):p*vec2(.396,.837);
     float rough=texture2D(xaQuarry,p*.239).g;

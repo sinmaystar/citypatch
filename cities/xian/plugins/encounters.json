@@ -121,6 +121,22 @@
             "playerFacing": 1.16,
             "minFront": 0.25,
             "actorFacing": 1.21
+          },
+          "xisu": {
+            "match": {
+              "counter": "xisu"
+            },
+            "name": "田姨",
+            "label": "和锅盔摊主聊聊",
+            "lines": [
+              "刚下晚自习？锅里还有一个，给你夹点土豆丝？",
+              "你听，刮一刮饼边，沙沙响就能出锅咧。",
+              "从西门进去，过了体育馆就是篮球场。等你打完球再来喝碗酸梅汤。"
+            ],
+            "duration": 5.1,
+            "playerFacing": 1.16,
+            "minFront": 0.25,
+            "actorFacing": 1.21
           }
         }
       },

@@ -30,6 +30,8 @@ import {refineBlocks} from './blocks/layout.js'
 import {claimsModern,installModern} from './modern/layout.js'
 import {installMetro} from './metro/layout.js'
 import {alignTracks} from './overhead/tracks.js'
+import {boxes,tunnelGrade} from './railway/structures.js'
+import {guoduGrade} from './guodu/grade.js'
 import {reserveOverhead,installOverhead} from './overhead/layout.js'
 import {installLife} from './life/layout.js'
 import {southCorner} from './streets/southCorner.js'
@@ -48,7 +50,10 @@ class Xian extends Survey{
     const area=this.region=region(extra,this.grade)
     this.bounds=area.bounds
     const sampled=area.grade
-    this.grade=area.grade=(x,z)=>millGrade(x,z,chanbaGrade(x,z,stationGrade(x,z,sampled(x,z))))
+    this.grade=area.grade=(x,z)=>{
+      const base=guoduGrade(x,z,tunnelGrade(x,z,sampled(x,z)))
+      return millGrade(x,z,chanbaGrade(x,z,stationGrade(x,z,base)))
+    }
     this.zone=area.zone
     this.shore=waterways(area)
     this.inlandWater=true
@@ -173,6 +178,7 @@ export function layoutSurface(bytes,description,extra,homes){
   const mall=installMall(data)
   airfieldFixtures(data)
   installOverhead(data)
+  boxes(data)
   data.supports=supports(data)
   installMetro(data)
   passage.foundations()

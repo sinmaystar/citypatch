@@ -75,5 +75,12 @@ export const surfacePaint=`
  float core=bright*(.37+.63*verge);
  vec3 glow=mix(vec3(.96,.748,.582),vec3(1.,.586,.246),smoothstep(.88,.98,litRow.y));
  glow*=.042+.226*core+.021*verge;
- totalEmissiveRadiance+=sgNight*litRow.y*glow*smoothstep(71.,205.,litSpan)*(1.+wet);
+ if(litRow.y<0.){
+   float depth=smoothstep(1.,2.,-litRow.y);
+   float fill=.68+.52*bright+.32*verge;
+   totalEmissiveRadiance=diffuseColor.rgb*vec3(.264,.239,.187)*mix(.72,fill,depth);
+   diffuseColor.rgb*=mix(.71,.22,depth);
+ }else{
+   totalEmissiveRadiance+=sgNight*litRow.y*glow*smoothstep(71.,205.,litSpan)*(1.+wet);
+ }
 `

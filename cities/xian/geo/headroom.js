@@ -1,4 +1,4 @@
-import {closest,key,index} from '../../../src/engine/survey/data.js'
+import {closest,key} from '../../../src/engine/survey/data.js'
 
 const {abs,max,floor,hypot}=Math
 const height=6.08
@@ -30,7 +30,9 @@ function clearance(data,f,point,dx,dz,others,road){
   const {x,z}=point,rail=f.type===22
   let rise=0
   for(const g of others){
-    if(g.type>18||g.flags&2||g.gate||g===f)continue
+    if(g.flags&2||g===f)continue
+    if(g.bore?!rail:g.type>18||g.gate)continue
+    if(rail&&!(f.flags&1)&&!g.bore)continue
     if(g.flags&1&&(!rail||f.bot<=g.bot))continue
     const r=g.h*.5+(rail?5.79:2.82)
     if(x<g.left-r||x>g.right+r||z<g.top-r||z>g.bottom+r)continue
@@ -85,33 +87,35 @@ function railDeck(data,rails,f,points,queue){
 // The bridge tag commonly ends at the abutment. Dropping the entire
 // deck to grade in this short span leaves trucks taller than the bridge.
 // Extend the ramp out along the connected, surveyed approach instead.
-export function headroom(data,decks,extend,finish){
-  const rails=new Map()
-  for(const f of data.ways){
-    if(f.type!==22||f.flags&2)continue
-    index(rails,f,f.h*.5+17)
-  }
+export function headroom(data,decks,rails,extend,finish){
   for(const rail of [true,false]){
     lift(data,decks,extend,rails,rail)
     for(const deck of decks)if((deck.f.type===22)===rail)finish(deck)
   }
+  // Some short underpasses begin on the ramp of a highway bridge.
+  // Fit the upper rail to the finished road at these two-level junctions.
+  if(data.passages?.some(p=>p.f.profile)){
+    lift(data,decks,extend,rails,true,true)
+    for(const deck of decks)if(deck.f.type===22&&deck.f.rapid==null)finish(deck)
+  }
 }
 
-function lift(data,decks,extend,rails,rail){
+function lift(data,decks,extend,rails,rail,adjust=false){
   const queue=[],near={}
   for(const {f,points,ramp} of decks){
-    if((f.type===22)!==rail||f.rapid!=null||f.type===21||rail&&ramp||f.gate||f.flags&16)continue
+    if((f.type===22)!==rail||f.rapid!=null||f.type===21||f.gate||f.flags&16)continue
+    if(rail&&ramp&&!f.aboveBore)continue
     railDeck(data,rails,f,points,queue)
     for(let j=0;j<points.length;j++){
       const v=points[j]
-      if(v.rise)continue
+      if(v.rise&&!adjust)continue
       const a=points[max(0,j-1)],b=points[j+1]??v
       const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz)
       if(d<.01)continue
       const others=data.lines.get(key(floor(v.x/64),floor(v.z/64)))
       if(!others)continue
       const rise=clearance(data,f,v,dx/d,dz/d,others,near)
-      if(!rise)continue
+      if(rise<=(v.rise??0))continue
       v.rise=rise
       v.foot=f.type===20
       queue.push(v)
@@ -123,7 +127,7 @@ function lift(data,decks,extend,rails,rail){
       v.extended=true
       const list=(rail?rails:data.lines).get(key(floor(v.x/64),floor(v.z/64)))
       if(list)for(const g of list){
-        if(g.flags&3||g.rapid!=null||g.arc||g.gate)continue
+        if(g.flags&3||g.rapid!=null||g.arc||g.gate&&!g.bore)continue
         if(!rail&&(g.type>20||(g.type===20)!==v.foot))continue
         for(let k=0;k<g.pts.length;k+=2){
           if(g.pts[k]===v.x&&g.pts[k+1]===v.z){extend(g);break}

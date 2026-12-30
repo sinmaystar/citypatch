@@ -40,5 +40,11 @@
   "sites.shajing.menu.orange.name": "Chilled orange soda",
   "sites.shajing.menu.orange.flavour": "A burst of orange and a hiss of bubbles when you lift the cap.",
   "sites.shajing.name": "Shajingcun · Baiji flatbread",
-  "sites.shajing.hours": "06:00–23:00"
+  "sites.shajing.hours": "06:00–23:00",
+  "sites.xisu.name": "XISU west gate · Stuffed guokui",
+  "sites.xisu.hours": "17:00–23:30",
+  "sites.xisu.menu.guokui.name": "Guokui with shredded vegetables",
+  "sites.xisu.menu.guokui.flavour": "Crisp griddled bread filled with hot and sour shredded potatoes and a pinch of coriander.",
+  "sites.xisu.menu.osmanthus.name": "Osmanthus and sour plum drink",
+  "sites.xisu.menu.osmanthus.flavour": "The tart plum gives way to a lingering taste of osmanthus."
 }

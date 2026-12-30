@@ -2,6 +2,8 @@ import {Float16BufferAttribute,DataUtils} from 'three'
 import {Fabric} from '../stations/mesh.js'
 import {finish} from './material.js'
 import {entries} from './entries.js'
+import {box} from '../railway/box.js'
+import {railSigns} from '../railway/signs.js'
 import {station} from './station.js'
 import {drawAprons} from './markings.js'
 import {plaza} from './toll.js'
@@ -71,6 +73,8 @@ export function drawOverhead(root,data,tile,level,u){
   if(!sites)return
   const m=new Works(null,level)
   for(const q of sites){
+    if(q.panels){box(m,q);continue}
+    if(q.road){railSigns(m,q);continue}
     m.site=q
     supports(m,q)
     if(q.line<0)plaza(m,q)

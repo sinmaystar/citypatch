@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {crossingChecks} from './xian-crossings.mjs'
 import {trackProfiles} from './xian-track-profile.mjs'
 import {Group,Raycaster,Vector3} from 'three'
 import {closest} from '../../src/engine/survey/data.js'
@@ -59,6 +60,7 @@ function sight(data,q,level){
 
 export function overheadChecks(data,reserved){
   trackProfiles(data)
+  crossingChecks(data)
   const {sites,covered,onPlaza}=data.overhead
   let edges=0,points=0
   assert.equal(sites.filter(q=>q.line===0).length,18)

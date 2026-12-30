@@ -59,7 +59,7 @@ async function badminton(ui,court){
   await snap('reloaded')
 }
 
-const cityCourts={quayside:'court-72',singapore:'plugin-badminton:toa-payoh'}
+const cityCourts={quayside:'court-72',singapore:'plugin-badminton:toa-payoh',xian:'court-1391534184'}
 const entries={touch:{mobile:true,drive:ui=>badminton(ui,cityCourts.quayside)}}
 for(const [city,court] of Object.entries(cityCourts))for(const locale of Object.keys(copy)){
   if(city==='quayside'&&locale==='zh-CN')continue

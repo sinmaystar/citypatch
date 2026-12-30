@@ -214,6 +214,36 @@
           "hot": false
         }
       ]
+    },
+    {
+      "id": "xisu",
+      "name": "西外西门 · 锅盔夹菜",
+      "x": -7246.8,
+      "z": 13464.5,
+      "yaw": 1.5707963267948966,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "17:00–23:30",
+      "menu": [
+        {
+          "id": "guokui",
+          "name": "锅盔夹菜",
+          "flavour": "饼边烙得酥脆，夹着酸辣土豆丝和一撮香菜。",
+          "shape": "bread",
+          "price": 4,
+          "hp": 18,
+          "hot": true
+        },
+        {
+          "id": "osmanthus",
+          "name": "桂花酸梅汤",
+          "flavour": "乌梅的酸味一过，舌尖还留着桂花香。",
+          "shape": "plum",
+          "price": 2,
+          "hp": 8,
+          "hot": false
+        }
+      ]
     }
   ]
 }

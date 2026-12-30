@@ -4,6 +4,7 @@ import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/
 import {granite,roadway,luminous} from '../render/finishes.js'
 import {Ballast} from '../trains/bed.js'
 import {profile} from '../geo/ribbon.js'
+import {levelDeck} from '../railway/level.js'
 import {walkway,railing,piers} from './viaduct.js'
 import {cutTile} from '../passage/openings.js'
 import {nearby as airfield} from '../airport/layout.js'
@@ -27,7 +28,9 @@ class Roadbed extends CityKit{
     for(let i=0;i<4;i++){
       const along=i===1||i===2?b:a
       this.lanes.push(i<2?-w:w,along,w*2,lanes)
-      this.lights.push(row?(along-row.phase)/row.step:0,row?.strength??0)
+      if(row?.tunnel){
+        this.lights.push(along/7.4-.5,-1-min(1,along/8,(row.tunnel-along)/8))
+      }else this.lights.push(row?(along-row.phase)/row.step:0,row?.strength??0)
       this.gaps.push(l,u,c,usable)
     }
   }
@@ -96,7 +99,7 @@ function road(data,f,part,level,k){
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
   const tint=runway?0x636367:f.type===16?0x535458:f.type===17?0x595959:f.type===18?0x606060:0x716f69
   const stride=detail||bridge||f.profile?1:4
-  const row=lampRow(f,part.x,part.z)
+  const row=f.bore?{tunnel:f.boxLength}:lampRow(f,part.x,part.z)
   for(let j=first;j<last;j+=stride){
     const a=j*step,b=min(j+stride,last)*step
     let raised=bridge
@@ -104,6 +107,7 @@ function road(data,f,part,level,k){
       const [x,y,z]=at(.5*(a+b),0)
       raised=y-data.land(x,z)>.21
     }
+    if(f.planks&&levelDeck(k,at,part,f,a,b,level))continue
     if(path)walkway(k,f,at,a,b,w,level)
     else if(rail)railway(k.ballast,at,a,b,offset,w,level)
     else{

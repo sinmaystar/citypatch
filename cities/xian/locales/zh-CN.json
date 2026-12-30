@@ -178,5 +178,17 @@
   "map.stops.tianchi-pier.name": "天池游船码头",
   "map.stops.tianchi-pier.description": "从浮桥北边登船，向东驶离码头，再转向南边的湖心岛。",
   "map.stops.dongdajie.name": "东大街 · 新华书店",
-  "map.stops.dongdajie.description": "从钟楼东侧走进书店，出门沿东大街向东逛到端履门。"
+  "map.stops.dongdajie.description": "从钟楼东侧走进书店，出门沿东大街向东逛到端履门。",
+  "map.stops.nwu.name": "西北大学 · 长安校区",
+  "map.stops.nwu.description": "沿林荫路走向图书馆。登上台阶进阅览室，或沿连廊去教学楼。",
+  "map.stops.snnu.name": "陕西师范大学 · 长安校区",
+  "map.stops.snnu.description": "穿过中心花园，从图书馆正门进去，沿门厅两侧参观。",
+  "map.stops.xisu.name": "西安外国语大学 · 喷泉广场",
+  "map.stops.xisu.description": "从喷泉广场向西看圆形图书馆，绕到迎宾路边的咖啡馆。",
+  "map.stops.shiguang.name": "西外 · 时光街",
+  "map.stops.shiguang.description": "顺着红色招牌下楼逛街，再从西侧台阶上楼，到第二运动场跑一圈。",
+  "map.stops.hanlin.name": "西外西门 · 翰林南路",
+  "map.stops.hanlin.description": "傍晚沿西门外的摊位散步，尝尝锅盔夹菜，或从西门去球场。",
+  "map.courts.1.name": "西外长安校区 · 露天篮球场",
+  "map.courts.2.name": "西外长安校区 · 云帆体育馆"
 }

@@ -35,7 +35,7 @@ for(const bin of data.walls.values())for(const f of bin){
 // against the same reservations that exclude street trees from them.
 const nearby=new Set(),exclude=new Set()
 for(const district of [data.cultural,data.chanba,data.museums,data.lintong,data.tang,data.southShops,
-  data.stations,data.daming,data.quarter,data.modern,data.zhonglou,data.mall]){
+  data.stations,data.daming,data.quarter,data.modern,data.zhonglou,data.mall,data.guodu]){
   for(const id of district.tiles.keys()){
     for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++)nearby.add(id+key(x,z))
   }

@@ -113,6 +113,7 @@ const entries={keyboard:{drive:basketball}}
 for(const [city,court] of Object.entries(cityCourts))for(const locale of Object.keys(copy)){
   entries[city+'-'+locale.toLowerCase()]={city,locale,mobile:locale==='zh-TW'||(city==='singapore'&&locale==='en'),drive:ui=>localized(ui,court)}
 }
+entries['xian-campus']={city:'xian',locale:'zh-CN',drive:ui=>localized(ui,'court-287806854')}
 export default {city:'quayside',entries}
 
 export async function checkCity(ui,{map,menu}){

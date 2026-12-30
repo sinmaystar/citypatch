@@ -34,6 +34,8 @@
     },
     "test/xian-passage.mjs": {},
     "test/xian-quarter.mjs": {},
+    "test/xian-guangji.mjs": {},
+    "test/xian-guodu.mjs": {},
     "test/xian-west.mjs": {
       "plugins": [
         "road-transit"

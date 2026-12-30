@@ -85,5 +85,10 @@
   "config.groups.vendors.rules.shajing.label": "问问白吉馍的火候",
   "config.groups.vendors.rules.shajing.lines.0": "你瞅这馍，边上这一圈叫铁圈圈，中间烙出来的是菊花心。",
   "config.groups.vendors.rules.shajing.lines.1": "给你夹个热馍。纸袋子从底下托住，别让肉汁淌手上。",
-  "config.groups.vendors.rules.shajing.lines.2": "去科技二路？顺巷子往南走，过街走天桥。"
+  "config.groups.vendors.rules.shajing.lines.2": "去科技二路？顺巷子往南走，过街走天桥。",
+  "config.groups.vendors.rules.xisu.name": "田姨",
+  "config.groups.vendors.rules.xisu.label": "和锅盔摊主聊聊",
+  "config.groups.vendors.rules.xisu.lines.0": "刚下晚自习？锅里还有一个，给你夹点土豆丝？",
+  "config.groups.vendors.rules.xisu.lines.1": "你听，刮一刮饼边，沙沙响就能出锅咧。",
+  "config.groups.vendors.rules.xisu.lines.2": "从西门进去，过了体育馆就是篮球场。等你打完球再来喝碗酸梅汤。"
 }

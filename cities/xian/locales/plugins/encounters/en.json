@@ -85,5 +85,10 @@
   "config.groups.vendors.rules.shajing.label": "Ask how to bake the bread",
   "config.groups.vendors.rules.shajing.lines.0": "See that brown ring around the edge? We call it the iron hoop. The pattern in the middle is the chrysanthemum.",
   "config.groups.vendors.rules.shajing.lines.1": "Here’s a hot one for you. Hold the bag by the bottom to catch the juices.",
-  "config.groups.vendors.rules.shajing.lines.2": "Keji 2nd Road? Follow this lane south. Take the footbridge to cross."
+  "config.groups.vendors.rules.shajing.lines.2": "Keji 2nd Road? Follow this lane south. Take the footbridge to cross.",
+  "config.groups.vendors.rules.xisu.name": "Auntie Tian",
+  "config.groups.vendors.rules.xisu.label": "Chat with the guokui vendor",
+  "config.groups.vendors.rules.xisu.lines.0": "Just out of evening study? There’s one left on the griddle. Want some shredded potato?",
+  "config.groups.vendors.rules.xisu.lines.1": "Hear that scratch when I scrape the crust? That’s how I know it’s ready.",
+  "config.groups.vendors.rules.xisu.lines.2": "Go in through the west gate. The courts are just past the gym. Come back for a plum drink after the game."
 }

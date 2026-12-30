@@ -22,7 +22,8 @@ const food=create({
 assert.deepEqual(new Set(settings.sites.map(s=>s.id)),new Set(stalls.map(s=>s.id)))
 for(const {x,z,id,hours,yaw} of settings.sites){
   const stall=stalls.find(s=>s.id===id)
-  const time=hour=>String(hour).padStart(2,'0')+':00'
+  const pad=n=>String(n).padStart(2,'0')
+  const time=hour=>pad(Math.floor(hour))+':'+pad(Math.round(hour*60)%60)
   assert.equal(hours,time(stall.start)+'–'+time(stall.end))
   assert.ok(Math.cos(yaw-stall.yaw)<-.99,id+' must face the cook')
   const y=space.height(x,z)

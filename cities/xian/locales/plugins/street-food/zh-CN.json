@@ -40,5 +40,11 @@
   "sites.shajing.menu.orange.name": "冰镇橙味汽水",
   "sites.shajing.menu.orange.flavour": "凉汽水一开盖，橙子香里冒着细泡。",
   "sites.shajing.name": "沙井村 · 白吉馍夹肉",
-  "sites.shajing.hours": "06:00–23:00"
+  "sites.shajing.hours": "06:00–23:00",
+  "sites.xisu.name": "西外西门 · 锅盔夹菜",
+  "sites.xisu.hours": "17:00–23:30",
+  "sites.xisu.menu.guokui.name": "锅盔夹菜",
+  "sites.xisu.menu.guokui.flavour": "饼边烙得酥脆，夹着酸辣土豆丝和一撮香菜。",
+  "sites.xisu.menu.osmanthus.name": "桂花酸梅汤",
+  "sites.xisu.menu.osmanthus.flavour": "乌梅的酸味一过，舌尖还留着桂花香。"
 }

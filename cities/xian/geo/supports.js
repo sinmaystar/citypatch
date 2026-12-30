@@ -45,7 +45,7 @@ export function supports(data){
     if(!f.profile||f.type>22)continue
     const foot=f.type===20
     if(f.profile.ramp||f.type===22)index(data.bridges,f,f.h*.5+.4)
-    if(f.flags&16)continue
+    if(f.flags&16||f.bore)continue
     const spacing=foot?17.55:f.type===22?25:27.5
     const p=f.pts
     let offset=0

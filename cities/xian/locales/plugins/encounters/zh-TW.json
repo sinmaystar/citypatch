@@ -85,5 +85,10 @@
   "config.groups.vendors.rules.shajing.label": "問問白吉饃的火候",
   "config.groups.vendors.rules.shajing.lines.0": "你瞅這饃，邊上這一圈叫鐵圈圈，中間烙出來的是菊花心。",
   "config.groups.vendors.rules.shajing.lines.1": "給你夾個熱饃。紙袋子從底下托住，別讓肉汁淌手上。",
-  "config.groups.vendors.rules.shajing.lines.2": "去科技二路？順巷子往南走，過街走天橋。"
+  "config.groups.vendors.rules.shajing.lines.2": "去科技二路？順巷子往南走，過街走天橋。",
+  "config.groups.vendors.rules.xisu.name": "田姨",
+  "config.groups.vendors.rules.xisu.label": "和鍋盔攤主聊聊",
+  "config.groups.vendors.rules.xisu.lines.0": "剛下晚自習？鍋裡還有一個，給你夾點馬鈴薯絲？",
+  "config.groups.vendors.rules.xisu.lines.1": "你聽，刮一刮餅邊，沙沙響就能出鍋咧。",
+  "config.groups.vendors.rules.xisu.lines.2": "從西門進去，過了體育館就是籃球場。等你打完球再來喝碗酸梅湯。"
 }

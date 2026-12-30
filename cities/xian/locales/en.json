@@ -178,5 +178,17 @@
   "map.stops.tianchi-pier.name": "Tianchi boat landing",
   "map.stops.tianchi-pier.description": "Board on the north side of the pontoon. Head east past the moorings, then turn south towards the island.",
   "map.stops.dongdajie.name": "Dongdajie · Xinhua Bookstore",
-  "map.stops.dongdajie.description": "Step inside the bookshop east of the Bell Tower, then follow the storefronts east to Duanlümen."
+  "map.stops.dongdajie.description": "Step inside the bookshop east of the Bell Tower, then follow the storefronts east to Duanlümen.",
+  "map.stops.nwu.name": "Northwest University · Chang’an Campus",
+  "map.stops.nwu.description": "Follow the trees to the library. Climb the steps to the reading room or take the arcade to the classrooms.",
+  "map.stops.snnu.name": "Shaanxi Normal University · Chang’an Campus",
+  "map.stops.snnu.description": "Cross the garden to the library and look around the entrance hall.",
+  "map.stops.xisu.name": "Xi’an International Studies University · Fountain Square",
+  "map.stops.xisu.description": "Look west across Fountain Square to the round library. Walk around to the café on Yingbin Road.",
+  "map.stops.shiguang.name": "XISU · Shiguang Street",
+  "map.stops.shiguang.description": "Follow the red sign downstairs to the shops. Climb the west steps and run a lap on the track above.",
+  "map.stops.hanlin.name": "XISU west gate · Hanlin South Road",
+  "map.stops.hanlin.description": "Stroll past the evening stalls, try a stuffed guokui or head through the west gate to the courts.",
+  "map.courts.1.name": "XISU · Outdoor basketball court",
+  "map.courts.2.name": "XISU · Yunfan Sports Hall"
 }

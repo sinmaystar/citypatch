@@ -24,6 +24,7 @@ import {drawQuarter} from '../quarter/view.js'
 import {landingLights} from '../airport/lights.js'
 import {drawAirport} from '../airport/view.js'
 import {drawOverhead} from '../overhead/view.js'
+import {drawGuodu} from '../guodu/view.js'
 import {drawStations} from '../stations/view.js'
 import {drawTang} from '../tang/view.js'
 import {drawCultural} from '../cultural/view.js'
@@ -59,7 +60,8 @@ export class XiAnTiles extends SurveyStream{
       [data.museums,drawMuseums],[data.daming,drawDaming],
       [data.chanba,drawChanba],[data.lintong,drawLintong],[data.xingqing,drawXingqing],
       [data.fangzhi,drawFangzhi],[data.nanshaomen,drawNanshaomen],[data.village,drawVillage],
-      [data.cuihua,drawCuihua],[data.dongdajie,drawDongdajie],[data.overhead,drawOverhead]
+      [data.cuihua,drawCuihua],[data.dongdajie,drawDongdajie],[data.overhead,drawOverhead],
+      [data.guodu,drawGuodu]
     ]){
       for(const id of area.tiles.keys()){
         data.anchors.add(id)

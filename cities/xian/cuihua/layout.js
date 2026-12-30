@@ -31,12 +31,15 @@ function tianchi(area){
   const north=[[6110,30664],[6118,30664]]
   const flat=(points,w,style,rail,space)=>area.path(points.map(p=>[...p,y]),w,style,rail,space)
   flat(north,5.94,'stone')
-  flat([[6113.93,30666.75],[6108,30680.4],[6106,30692],[6107.5,30704.6],
+  flat([[6113.93,30666.75],[6113.18,30668.46]],3.36,'wood')
+  flat([[6113.18,30668.46],[6108,30680.4],[6106,30692],[6107.5,30704.6],
     [6110,30719.3],[6111.9,30730.5],[6105.1,30742.1],[6096.8,30752.4],[6093.6,30757]],3.36,'wood',-1,8)
   flat([[6094,30756.4],[6089.6,30764.5]],6.2,'stone')
   flat([[6090.4,30763],[6088,30774.3],[6089,30802.9],[6096.8,30820.4],
     [6107.5,30836],[6120.6,30855],[6128.5,30862.3],[6134.3,30867.1],
-    [6138.1,30879.8],[6141.1,30894.4],[6141.1,30907],[6140.6,30921.1],
+    [6138.1,30879.8],[6141.1,30894.4],[6141.1,30902.45]],3.28,'wood',-1,13)
+  flat([[6141.1,30902.45],[6141.1,30906.55]],3.28,'wood')
+  flat([[6141.1,30906.55],[6140.6,30921.1],
     [6137.8,30935.8],[6135.3,30944.5],[6136.7,30955.1]],3.28,'wood',-1,13)
   flat([[6134.2,30955],[6137.5,30955]],6.35,'stone')
   const b=[6114.05,30930.95,top(6114.05,30930.95)]
@@ -69,10 +72,41 @@ function marina(area,water,y){
   area.path([[6128.5,z,deck],[6137.5,z,deck]],3.72,'pontoon')
   area.path([[6137.5,z,deck],[6143,z,deck]],3.72,'pontoon',-1)
   area.path([[6143,z,deck],[6146.4,z,water-1.1]],2.7,'plunge',2)
-  for(let j=0;j<10;j++){
-    const boat=area.add('boat',6104.6+j*3.48,30764.53,{y:water,angle:1.549+.038*Math.sin(j*7),j})
-    area.block(boat,0,0,3.34,1.69,.48)
+  for(let i=0;i<10;i++){
+    const boat=area.add('pedal',6108.6+i*2.5,30764.4+.12*Math.sin(i*4.7),
+      {y:water,angle:Math.PI*.5+.039*Math.sin(i*7),i,w:3.77,d:1.97})
+    area.block(boat,0,0,boat.w,boat.d,1.76)
   }
+  passenger(area,6104.72,30766.35,water,0)
+  passenger(area,6135.64,30766.35,water,1)
+
+  // The larger white canopy fleet is visible behind the yellow boats
+  // when looking along the valley. Its pier joins the next bend.
+  const v=30904.5
+  area.path([[6142.72,v,y],[6145.62,v,deck]],3.07,'pontoon',2)
+  area.path([[6145.62,v,deck],[6183.4,v,deck]],3.31,'pontoon',1,9)
+  for(let i=0;i<9;i++){
+    const boat=area.add('launch',6148.27+i*4.06,30898.75+.17*Math.cos(i*6.9),
+      {y:water,angle:-Math.PI*.5+.021*Math.sin(i*2.14),i,w:7.7,d:3.19})
+    area.block(boat,0,0,boat.w,boat.d,2.67)
+  }
+}
+
+function passenger(area,x,z,y,i){
+  const boat=area.add('passenger',x,z,{y,angle:Math.PI*.5,i,w:8.24,d:3.46})
+  // The aft opening is level with the pier. Two rows of benches
+  // leave a passage through the cabin, clear of the roof posts.
+  area.plot(boat,8.24,3.16,()=>y+.64)
+  area.block(boat,0,0,8.24,3.16,.64).platform=true
+  area.roof(boat,0,0,6.46,3.14,3.61,2.88)
+  for(const k of [-1,1]){
+    area.block(boat,-.19,k*1.53,7.72,.128,1.42)
+    area.block(boat,-.09,k*1.17,4.72,.55,1.14)
+    for(const u of [-2.76,0,2.76])area.block(boat,u,k*1.37,.13,.13,2.89)
+  }
+  area.block(boat,3.48,0,.45,2.98,1.46)
+  area.paths.push({kind:'park',from:area.point(boat,-3.45,0),to:area.point(boat,2.81,0),
+    y:y+.64,spacing:6,open:9,close:17.5})
 }
 
 function bishan(area){

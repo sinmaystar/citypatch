@@ -8,8 +8,10 @@ export function bishanChannels(lakes,levels,cell){
     const i=cell(x,z)
     if(i)levels[i]=pool-Math.max(0,29792-z)*.304
   }
-  for(let x=5152;x<=5216;x+=16)for(let z=30048;z<=30096;z+=16){
+  // The upper stream turns west under the hairpin. A single grade
+  // across its width keeps the outer bank from lifting one lane.
+  for(let x=5056;x<=5216;x+=16)for(let z=30048;z<=30112;z+=16){
     const i=cell(x,z)
-    if(i)levels[i]=pool+(5216-x)*.365
+    if(i)levels[i]=pool+Math.min(64,5216-x)*.365+Math.max(0,5152-x)*.106
   }
 }

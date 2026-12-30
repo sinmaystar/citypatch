@@ -39,6 +39,8 @@ walk('Tianchi north stair',[[6074,30649.5],[6110,30663.67],[6115,30665]])
 walk('Tianchi west walk and landing',[[6115,30665],[6113.7,30667.5],[6108,30680.4],
   [6106,30692],[6107.5,30704.6],[6111.9,30730.5],[6105.1,30742.1],[6094,30756.4],
   [6092,30760.35],[6133,30760.35],[6133,30759.1]])
+walk('Tianchi covered tour launch',[[6133,30759.1],[6135.64,30760.35],[6135.64,30768.8]])
+walk('Tianchi canopy fleet',[[6141.1,30894.4],[6141.1,30904.5],[6179,30904.5]])
 walk('Tianchi south stair',[[6109,30925.2],[6112.51,30929.22],[6134.8,30954.2],[6136,30955]])
 walk('Bishan approach and dam crest',[[5482.625,29792.5],[5474.34,29806.51],
   [5475,29812],[5481.2,29817.89],[5531.6,29862.38],[5532.1,29865.5]])
@@ -63,3 +65,19 @@ for(let i=0;i<400;i++){
   assert.equal(water(boat.p.x,boat.p.z),tianchi)
 }
 console.log('Tianchi boarding and departure')
+
+// At these road bends a plain bilinear sample used to pitch one lane
+// several metres below the other. A turn must support the full axle.
+for(const [x,z] of [[5140.25,30063.3],[5280.125,29960.25],[5310,29911.25],
+  [6229.375,31064],[6233.75,31064.375],[6285.625,31199.75]]){
+  const road=data.road(x,z,1)
+  assert.ok(road)
+  const dx=3.2*Math.cos(road.yaw),dz=3.2*Math.sin(road.yaw)
+  const y=space.height(x,z)
+  for(const k of [-1,1]){
+    const a=x+dx*k,b=z+dz*k
+    assert.ok(Math.abs(space.height(a,b)-y)<.23,'Road crossfall at '+[x,z])
+    assert.equal(data.push({x:a,z:b},y,.38,1.86,.4),false)
+  }
+}
+console.log('Road shoulders clear on both shores')

@@ -91,10 +91,17 @@ export function finishTrail(u){
   m.customProgramCacheKey=()=> 'Cuihua stone and timber'
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u,{granite:{value:plate('rock')},cedar:{value:plate('wood')}})
-    s.vertexShader=fields+'attribute vec4 pigment,inlay;\n'+s.vertexShader
+    s.vertexShader=fields+'uniform float sgTime; attribute vec4 pigment,inlay;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
-        world=position;
+        if(inlay.w>=32.){
+          float a=inlay.w*2.38+sgTime*1.73;
+          float roll=.012*sin(a*.614);
+          float pitch=.006*sin(a*.873);
+          transformed.y+=.026*sin(a)+roll*uv.x+pitch*uv.y;
+          transformed.xz+=vec2(.022*cos(a*.73),.031*sin(.52*a));
+        }
+        world=transformed;
         trail=uv;
         dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         part=inlay;

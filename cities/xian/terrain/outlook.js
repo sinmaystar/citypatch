@@ -1,3 +1,4 @@
+import {forestMap,forestRelief} from '../canopy/relief.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
 import {mapStreets} from './streets.js'
@@ -23,7 +24,7 @@ export function atlas(data){
   const basinSize=meta.backdrop.size/meta.biomes.backdrop
   const map=landscape(pixels,side)
   const far=landscape(basin(data.region),basinSize)
-  const u={xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
+  const u={xaForest:{value:forestMap()},xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
   const sheet=flightSheet(data,data.software)
   Object.assign(u,sheet.uniforms)
   degrees.set(data,{uniforms:u,move:sheet.move})
@@ -63,6 +64,7 @@ export const bearing=`
   uniform vec3 xaArea,xaSeason;
   uniform sampler2D xaPlan,xaBasin;
   ${mapStreets}
+  ${forestRelief}
   vec3 topography(vec3 p,vec3 n,vec2 grain){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
     vec4 plan=texture2D(xaPlan,uv);
@@ -95,6 +97,7 @@ export const bearing=`
     vec3 sun=sgSunTint*sgDirect*max(0.,dot(n,sgLightDir))*1.02;
     vec3 color=plan.rgb*(shade*(.78+.22*visibility)+sun*visibility)*(1.-.31*sgWet);
     color*=mix(vec3(1.),vec3(.68,.778,.933),wooded*(.39+.61*upland));
+    color*=forestLight(p,n,wooded);
     vec3 lanterns=vec3(.481,.298,.168)*plan.a+vec3(.121,.148,.17)*plan.a*plan.a;
     return color+lanterns*sgNight*(.66+.47*grain.x);
   }

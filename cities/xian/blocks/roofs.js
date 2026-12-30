@@ -2,7 +2,7 @@ import {roofTone} from './cladding.js'
 import earcut from 'three/src/extras/lib/earcut.js'
 import {closest,contains} from '../../../src/engine/survey/data.js'
 import {BAY} from './atlas.js'
-import {PAINT} from './glass.js'
+import {PAINT,FLAT_DECK} from './glass.js'
 import {point} from './mesh.js'
 
 const {min,max,hypot,floor}=Math
@@ -99,6 +99,7 @@ function cap(shell,f,m,y,kind,color,under){
   const {pts:p,holes}=f.innerRings?plan(f):f
   const n=p.length/2
   const start=shell.pos.length/3
+  if(kind===BAY.roof&&n===4&&m.width>4&&m.area>m.width*m.length*.974)kind=FLAT_DECK
   for(let i=0;i<p.length;i+=2){
     const x=p[i],z=p[i+1]
     const u=((x-f.x)*m.c+(z-f.z)*m.s)/3.58
@@ -129,13 +130,15 @@ function housing(shell,frame,w,d,y,top,n,paint,cover){
 
 // Deck hardware stays below the step height. Reserve the existing
 // penthouse and leave surveyed heights and courtyards untouched.
-function ventilation(shell,f,m,y,level){
+function ventilation(shell,f,m,y,level,compact){
   const {style,length,width,plant,c,s}=m
   if(level<1||f.bot||f.innerRings||f.flags&4||width<9.4||length<(level===1?40:15.5))return
-  if(style!=='tower'&&style!=='office'&&style!=='campus')return
+  const low=style==='slab'||style==='brick'
+  if(low&&(!compact||level<2||plant||m.r>.69||length<23))return
+  if(!low&&style!=='tower'&&style!=='office'&&style!=='campus')return
   const rows=length>49?2:1
   const v=width*(m.group<.42?-.153:.153)
-  const primary=style==='office'?4:m.r<.53?2:3
+  const primary=low?1:style==='office'?4:m.r<.53?2:3
   const d=.69
   for(let i=0;i<rows;i++){
     const n=i?(m.r>.25?2:1):primary
@@ -147,7 +150,7 @@ function ventilation(shell,f,m,y,level){
     if(!contains(f,x,z)||closest(f,x,z,(w+.81)**2,true))continue
     const frame={x,z,c,s}
     housing(shell,frame,w,d,y,y+.22,n,0x706e69,i&&m.r<.39?BAY.vent:BAY.extract)
-    if(i||plant||level<2)continue
+    if(i||plant||level<2||low)continue
     const span=min(length*.082,3.69)
     const u0=side*(w-span),v0=v<0?.94:-.94
     const a=x+u0*c-v0*s,b=z+u0*s+v0*c
@@ -283,7 +286,7 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   else{
     if(m.school?.cap)m.school.cap(shell,f,m,top-m.rise)
     else cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
-    if(!m.school)ventilation(shell,f,m,top-m.rise,level)
+    if(!m.school)ventilation(shell,f,m,top-m.rise,level,compact)
     if(m.plant)plant(shell,f,m,top,level,compact)
     else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
         ['lane','brick','slab'].includes(m.style)){

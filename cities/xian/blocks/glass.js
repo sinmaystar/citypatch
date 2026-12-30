@@ -6,12 +6,12 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {atlas,BAY,varied,homes} from './atlas.js'
 import {lettering,traditionalSlots} from './letters.js'
 
-export const PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
+export const FLAT_DECK=176,PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
 
 const vertex=`
   varying vec4 xaCoat;
   varying vec3 xaPoint,xaNormal;
-  varying vec2 xaUV;
+  varying vec4 xaUV;
 `
 const wall=`
   ${obstructions}
@@ -95,7 +95,7 @@ const shading=`
     code=(code-48)%16;
   }
   vec3 base=xaCoat.rgb;
-  vec2 uv=xaUV,dx=dFdx(uv),dy=dFdy(uv);
+  vec2 uv=xaUV.xy,dx=dFdx(uv),dy=dFdy(uv);
   vec3 n=normalize(xaNormal);
   vec3 ray=normalize(xaPoint-cameraPosition);
   vec2 p=abs(n.y)>.7?xaPoint.xz:vec2(dot(xaPoint,vec3(n.z,.0,-n.x)),xaPoint.y);
@@ -240,6 +240,16 @@ const shading=`
       float stain=1.-smoothstep(.018,.113,abs(fract(pad.y+.5)-.5));
       float seal=smoothstep(.77,.91,repair)*smoothstep(-.034,.044,mottling+.32*rock.r);
       weather*=1.+visibility*((repair-.5)*.184-.243*cut-.093*stain-.224*seal);
+      if(xaUV.z>0.){
+        vec2 edge=(xaUV.zw-abs(uv))*3.58;
+        float d=min(edge.x,edge.y);
+        float aa=clamp(1.79*max(length(dx),length(dy)),.024,.56);
+        float lip=1.-smoothstep(.19-aa,.19+aa,d);
+        float gutter=1.-smoothstep(.48-aa,.48+aa,d);
+        float damp=1.-smoothstep(.48,1.27,d);
+        float grime=smoothstep(-.103,.076,mottling+.34*rock.b);
+        weather*=1.+visibility*(.84*lip-.43*gutter-.25*damp*grime);
+      }
     }
     if(code==${BAY.guard}){
       totalEmissiveRadiance+=base*glass*sgNight*vec3(1.2,.94,.68);
@@ -267,9 +277,15 @@ export function glazing(uniforms,{slots,titles}){
     Object.assign(s.uniforms,uniforms,maps)
     s.vertexShader='attribute vec4 coat;\n'+vertex+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      xaPoint=position;xaNormal=normal;xaUV=uv;
+      xaPoint=position;xaNormal=normal;xaUV=vec4(uv,0.,0.);
       if(coat.w>=${SIGN}.)xaUV.x=floor(uv.x*.5)+.001+.998*mod(uv.x,2.);
       xaCoat=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.w);
+      // The signed deck UVs share a centre. Their absolute values
+      // interpolate the half-spans on nearly rectangular roofs.
+      if(coat.w==${FLAT_DECK}.){
+        xaCoat.w=${BAY.roof}.;
+        xaUV.zw=abs(uv);
+      }
     `)
     s.fragmentShader=atmosphereFields+vertex+wall+joints+s.fragmentShader
       .replace('#include <color_fragment>',shading)

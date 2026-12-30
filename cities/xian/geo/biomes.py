@@ -52,13 +52,18 @@ def local_axis(low, size, step, i):
     return (pos/METRES[i]-ORIGIN[i])*SCALE[i]
 
 
-def observe(raw, west, north, size, step):
+def mosaic_cells(width, height, west, north, size, step):
     # Edge correlation with the independently imported OSM water, wood
     # and industrial boundaries places the response about 1/4 pixel north.
     x = local_axis(west,size,step,0)-4.
     z = local_axis(north,size,step,1)-8.
-    u = (x+132000.)*(raw.shape[1]/228000.)-.5
-    v = (z+77000.)*(raw.shape[0]/154000.)-.5
+    u = (x+132000.)*(width/228000.)-.5
+    v = (z+77000.)*(height/154000.)-.5
+    return u, v
+
+
+def observe(raw, west, north, size, step):
+    u, v = mosaic_cells(raw.shape[1], raw.shape[0], west, north, size, step)
     samples = np.empty((len(v),len(u),3),dtype='f4')
     for j in range(0,len(v),256):
         coords = np.broadcast_arrays(v[j:j+256,None], u[None,:])

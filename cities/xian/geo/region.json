@@ -1596,6 +1596,11 @@
       85681
     ]
   },
+  "fields": {
+    "step": 64,
+    "bins": 32,
+    "cells": 590578
+  },
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
@@ -1606,8 +1611,9 @@
     "biomes": 4096000,
     "zones": 26214400,
     "overview": 26214400,
-    "cityCover": 2396800
+    "cityCover": 2396800,
+    "fields": 3276800
   },
-  "bytes": 22169187,
-  "sha256": "1dcde5ba7c216273a07c816afa560a9cbb48c2da3c3ba78b1adc8787eafa3502"
+  "bytes": 22696597,
+  "sha256": "30d48c3dc549290df2088bc9a0f62762d6d47b282575e4d7308a1fb65b5c023e"
 }

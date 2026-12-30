@@ -4,7 +4,7 @@ import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {mesh,hash,rgb} from '../../../src/models/structures/kit.js'
 import {gridGeometry} from '../../../src/models/survey/surface.js'
 import {gridView} from './grid-view.js'
-import {soilClass,dye,tillage} from './habitat.js'
+import {soilClass,dye} from './habitat.js'
 import {river} from './banks.js'
 import {atlas,haze,bearing} from './outlook.js'
 import {cutTile,stairwell} from '../passage/openings.js'
@@ -28,7 +28,7 @@ function soil(data,u,portal,field){
         #include <begin_vertex>
         xaWorld=position;xaZone=landUse;
       `)
-    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+tillage+s.fragmentShader
+    s.fragmentShader=(portal?stairwell:field?apronInk:'')+atmosphereFields+relief+haze+bearing+point+' uniform sampler2D xaSoil, xaPaver;\n'+s.fragmentShader
       .replace('#include <common>','#include <common>\n'+cloudReflection)
       .replace('#include <color_fragment>',`
         #include <color_fragment>
@@ -173,7 +173,7 @@ export function terrain(root,data,x,z,step,u){
     if(zone===13)field=true
     const ballast=yard?.covers(a,b)
     const cover=ballast?0:soilClass(data,a,b,code,zone)
-    const till=cover>=4&&cover<=9&&(zone===9||zone===0)
+    const till=cover>=4&&cover<=10&&(zone===9||zone===0)
     const tint=rgb(ballast?0x655e53:cover?dye(cover):groundColor(code,zone,a,b,h))
     let shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     // Fade the darker paving around Xiaozhai into the adjoining streets.

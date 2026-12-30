@@ -3,6 +3,7 @@ import {mountainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
 import {mapStreets} from './streets.js'
+import {fields,tillage} from './cropland.js'
 import {cityCover,urbanLand} from './city-cover.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -29,7 +30,7 @@ export function atlas(data){
   const u={xaForest:{value:forestMap()},xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
   const sheet=flightSheet(data,data.software)
   const district=cityCover(data.region)
-  Object.assign(u,sheet.uniforms,district.uniforms)
+  Object.assign(u,sheet.uniforms,district.uniforms,{xaPlots:{value:fields(data.region)}})
   function move(p,force){
     sheet.move(p,force)
     if(u.xaFrame.value.w>0)district.prepare()
@@ -72,6 +73,7 @@ export const bearing=`
   uniform sampler2D xaPlan,xaBasin;
   ${mapStreets}
   ${urbanLand}
+  ${tillage}
   ${forestRelief}
   vec3 topography(vec3 p,vec3 n,vec2 grain){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
@@ -99,6 +101,11 @@ export const bearing=`
     float stone=smoothstep(.37,.66,1.-n.y+grain.x*.18);
     plan.rgb=mix(plan.rgb,vec3(.138,.127,.117),stone*.91);
     plan.rgb*=clamp(1.+(grain.x*1.83+grain.y*1.12)*(1.-.633*detail),.49,1.59);
+    vec2 footprint=fwidth(p.xz);
+    float field=1.-smoothstep(22.,88.,min(footprint.x,footprint.y));
+    field*=smoothstep(368.,402.,distance(cameraPosition,p));
+    field*=1.-smoothstep(.06,.148,plan.a);
+    cropRows(p.xz,footprint,field,grain.x+grain.y,plan.rgb);
     float visibility=streets(p,grain,plan);
     vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
     float sky=smoothstep(.12,.91,sgOvercast)*smoothstep(.03,.368,sgSolar.y);

@@ -43,6 +43,16 @@ The `biomes` block stores two row-major grids, west to east and north to south. 
 
 地表分类融合 2025 年 6 月的卫星观测、地势、地块轮廓和用地数据。近地分辨率为 32 米。地表色彩、田垄、树种和四季变化由游戏生成，不能据此判断真实作物或逐树位置。机场的补充支路和人行道截到场界，场内优先采用已分层的航站楼与连廊。
 
+### Grain fields on the Wei plain
+
+The flight and ground views use the same `fields` block. A two-byte record covers 64 × 64 m. Byte one gives the row axis modulo 180° in 32 steps clockwise from north. Byte two gives a weight from 0 to 255. Zero suppresses the field pattern. The grid shares the origin, extent and row order of `biomes`. See `python3 geo/read_region.py --at 109.14428 34.49019` for a northern example.
+
+The importer measures edges on the original June mosaic. Parallel and perpendicular edges vote for one set of axes over neighbourhoods of about 620 and 1,400 m. The stronger direction selects the long side. Neighbouring grid cells share an orientation across likely cropland until a road, settlement or weak response separates them. The 1,084 available field outlines have median bounding dimensions of 52 × 128 m. Of 630 outlines at least 85 m long with aspect ratio above 1.65, about 78% have long axes within 10° of the model and 94% match either axis. Most lie to the north. The outlines also inform land classification. This is a local consistency check. The game estimates boundaries, headlands and furrows throughout the region.
+
+The cycle follows the [local wheat harvest](https://nyncj.xa.gov.cn/xwdt/zhxw/1930193391453855746.html), [summer maize planting on Shenheyuan](https://esb.sxdaily.com.cn/pc/content/202606/25/content_2049216.html) and [autumn sowing in Gaoling](https://www.xa.gov.cn/gk/xczx/zcwj/1972468643025985537.html). Actual crop species, colours and dates can vary. Mapped orchards have their own seasonal canopy.
+
+渭河平原田垄方向按六月卫星观测中的边缘推算，步行和飞行采用同一组方向。北部样本的地块中位宽度约 52 米、长度约 128 米。地界、田埂、作物和轮作日期为估计值。样本分布偏北，局部吻合率无法代表全域精度。
+
 ### Inner city from the air
 
 The [four-scene June observation](https://github.com/XX888QM/xian-3d-city-sandbox/blob/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/src/xian/ground-ortho.jpg) covers about 22.5 × 21.5 km. Contains modified Copernicus Sentinel data 2025. The scale follows a fit to the larger mosaic. In 39 areas where edges matched well, the median shift of bright returns relative to building footprints was about 9 m to the east. The classifier in `geo/canopy.py` corrects the sample by 8 m. The difference can include parallax, projection and survey errors. Individual buildings retain their vector coordinates.

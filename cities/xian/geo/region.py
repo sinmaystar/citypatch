@@ -21,6 +21,7 @@ from aerial import aerial
 from biomes import landcover
 from orchards import supplement as orchards
 from canopy import city_cover
+from fieldwork import fieldwork
 
 
 def sources(folder, fetch, layers=("elevations", "vectors", "districts", "habitats")):
@@ -155,6 +156,7 @@ def main():
     layers['zones'] = land.tobytes()
     meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'], cover)
     meta['cityCover'], layers['cityCover'] = city_cover(args.folder, layers['shore'])
+    meta['fields'], layers['fields'] = fieldwork(args.folder, ground, land, cover[0], layers['overview'])
     pack(meta, layers)
 
 

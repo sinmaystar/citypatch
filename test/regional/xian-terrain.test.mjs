@@ -1,5 +1,6 @@
 import {index} from '../../src/engine/survey/data.js'
 import {flightSheet} from '../../cities/xian/terrain/footprints.js'
+import {fields,grainPhase} from '../../cities/xian/terrain/cropland.js'
 import {cityCover} from '../../cities/xian/terrain/city-cover.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -21,7 +22,27 @@ const up=new T.Vector3(-.016,1,.037).normalize()
 const uniforms={}
 const survey=atlas(data)
 assert.equal(atlas(data),survey,'Distant terrain and all ground tiles need the same sampler bindings')
-for(const channel of ['xaPlan','xaBasin','xaStreets','xaDistrict'])assert.ok(survey[channel].value.isTexture)
+for(const channel of ['xaPlan','xaBasin','xaStreets','xaDistrict','xaPlots'])assert.ok(survey[channel].value.isTexture)
+{
+  const meta={size:128,fields:{step:64,bins:32}}
+  const packed=new Uint8Array([31,255,0,187,14,17,0,0])
+  const field=fields({meta,blocks:{fields:packed}})
+  assert.equal(field.format,T.RGFormat)
+  assert.equal(field.image.width,2)
+  assert.equal(field.image.data,packed,'Share the bearing grid with all ground tiles')
+  assert.equal(field.magFilter,T.LinearFilter,'Interpolate confidence across parcel margins')
+  assert.throws(()=>fields({meta,blocks:{fields:packed.subarray(0,5)}}),/field directions/)
+  assert.deepEqual(survey.xaPlots.value.image.data,new Uint8Array(2),'No evidence in an older survey')
+  const seasons=Array.from({length:12},(_,i)=>{
+    const phase=new T.Vector2()
+    grainPhase(phase,i+1)
+    assert.ok(phase.toArray().every(x=>x>=0&&x<=1))
+    return phase
+  })
+  const [,,,april,may,june,july,august,september,october]=seasons
+  assert.ok(april.x>may.x&&may.y>june.y&&may.x>june.x,'Winter wheat greens, ripens and is cut')
+  assert.ok(june.x<july.x&&august.x>july.x&&september.y>october.y,'Summer maize grows and matures')
+}
 {
   const meta={cityCover:{west:-24,north:0,width:2,height:2,step:10}}
   const image=cityCover({meta,blocks:{cityCover:new Uint8Array([0x78,0xfe])}})

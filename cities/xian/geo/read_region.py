@@ -139,6 +139,16 @@ if __name__ == '__main__':
                 index = i+j*grid['width']
                 code = (data['cityCover'][index//2] >> (4*(index % 2))) & 15
                 print('Estimated urban cover', grid['classes'][code])
+        if 'fields' in meta:
+            grid = meta['fields']
+            step = grid['step']
+            i = int((x-meta['west'])//step)
+            j = int((z-meta['north'])//step)
+            index = 2*(i+j*(meta['size']//step))
+            code, weight = data['fields'][index:index+2]
+            if weight:
+                print('Estimated crop response', round(weight/255, 3),
+                      'row axis (degrees clockwise from north)', 180*code/grid['bins'])
         d, body = shore(meta, data['shore'], x, z)
         if d is not None:
             print('Shore distance, negative inside (m, clipped at 31.75)',d,'near',body)

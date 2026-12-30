@@ -513,6 +513,23 @@ for(let x=-1840;x<=1880;x+=32)for(let z=-1616;z<=692;z+=32){
 }
 assert(colours.size>48,'The wall ring hides the old town from the air')
 {
+  const {step,bins,cells}=meta.fields
+  const side=meta.size/step
+  assert.equal(blocks.fields.length,side*side*2)
+  assert.ok(cells>0&&cells<side*side)
+  const field=(x,z)=>{
+    const k=Math.floor((x-meta.west)/step)+side*Math.floor((z-meta.north)/step)
+    return [blocks.fields[2*k]*180/bins,blocks.fields[2*k+1]]
+  }
+  for(const [x,z,bearing] of [[18535,-25424,174.86],[23304,-28968,173.03],[15880,-28819,173.96]]){
+    const [axis,weight]=field(x,z)
+    assert.ok(weight>180&&Math.abs(axis-bearing)<10,'The grain strips diverge from the long field axis')
+  }
+  for(const [x,z] of [[0,0],[-17342,-20700],[480,-235],[3430,6100],[-8000,26000]]){
+    assert.equal(field(x,z)[1],0,'Grain rows cross a street, apron, lake or wooded ridge')
+  }
+}
+{
   const {west,north,width,height,step,classes}=meta.cityCover
   assert.equal(blocks.cityCover.length*2,width*height)
   const surface=(x,z)=>{

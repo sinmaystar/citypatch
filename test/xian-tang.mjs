@@ -6,6 +6,7 @@ import {layoutSurface} from '../cities/xian/bundle.mjs'
 import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
 import {pedestrians} from '../cities/xian/life/flow.js'
+import {routes} from '../cities/xian/life/footpaths.js'
 import {drawTang} from '../cities/xian/tang/view.js'
 
 const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
@@ -83,7 +84,10 @@ assert.ok(Math.abs(space.height(1510.75,5005)-space.height(1510.75,4999.9)-.56)<
 
 for(const path of district.paths){
   const {from:[x,z],to:[u,v],y}=path
-  assert.ok(Math.hypot(u-x,v-z)>=6,'crowd engine omits short segments')
+  if(Math.hypot(u-x,v-z)<6){
+    const candidates=routes(data,{x,z,y},9,(path.open+path.close)/2,9)
+    assert.ok(candidates.some(a=>a.route.deck===path),'no crowd slot on short route at '+[x,z])
+  }
   for(let i=0;i<=12;i++){
     const a=x+(u-x)*i/12,b=z+(v-z)*i/12,floor=data.surface(a,b,y+.19)
     assert.ok(Math.abs(y-floor)<.17,'crowd floor at '+[a,b])

@@ -1,4 +1,5 @@
 import {claimsGuodu,installGuodu} from './guodu/layout.js'
+import {claimsZhongnan,installZhongnan} from './zhongnan/layout.js'
 import {claimsCuihua,installCuihua} from './cuihua/layout.js'
 import {claimsDongdajie,installDongdajie} from './dongdajie/layout.js'
 import {claimsVillage,installVillage} from './village/layout.js'
@@ -22,7 +23,8 @@ export function claimsDistrict(f){
   return claimsQuarter(f)||claimsAirport(f)||claimsTransfer(f)||claimsTang(f)||
     claimsStations(f)||claimsCultural(f)||claimsMuseums(f)||claimsDaming(f)||
     claimsChanba(f)||claimsLintong(f)||claimsXingqing(f)||claimsFangzhi(f)||
-    claimsNanshaomen(f)||claimsVillage(f)||claimsCuihua(f)||claimsDongdajie(f)||claimsGuodu(f)
+    claimsNanshaomen(f)||claimsVillage(f)||claimsCuihua(f)||claimsZhongnan(f)||
+    claimsDongdajie(f)||claimsGuodu(f)
 }
 
 // A district owns the physical site even when none of its meshes are
@@ -33,7 +35,7 @@ export function districts(data){
     installQuarter(data),installAirport(data),installTang(data),installStations(data),
     installCultural(data),installMuseums(data),installDaming(data),installChanba(data),
     installLintong(data),installXingqing(data),installFangzhi(data),installNanshaomen(data),installVillage(data),
-    installCuihua(data),installDongdajie(data),installGuodu(data)
+    installCuihua(data),installZhongnan(data),installDongdajie(data),installGuodu(data)
   ]
   const neighbors=new Map()
   for(const area of areas){

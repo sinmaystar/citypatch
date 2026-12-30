@@ -99,6 +99,7 @@ class Xian extends Survey{
   }
   land(x,z){
     const y=this.shore.land(x,z)
+    if(this.zhongnan&&x>900&&x<3800&&z>26600&&z<31000)return this.zhongnan.land(x,z,y)
     if(this.cuihua&&x>5000&&x<6590&&z>29600&&z<31400)return this.cuihua.land(x,z,y)
     if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)
     if(this.mall&&x>=-23&&x<161&&z>3946&&z<4028)return this.mall.land(x,z,y)
@@ -106,6 +107,7 @@ class Xian extends Survey{
     return y
   }
   roadY(f,x,z){
+    if(f.zhongnanProfile)return f.zhongnanProfile(x,z)
     if(f.cuihuaProfile)return f.cuihuaProfile(x,z)
     if(f.profile)return bridgeLevel(this,f,x,z)
     if(f.type<=19||f.type===21)return Math.max(this.grade(x,z)+.065,this.water(x,z)+.75)

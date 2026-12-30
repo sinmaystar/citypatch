@@ -184,7 +184,8 @@ function grove(data,tile,plant,inside){
 
 function generate(data,tile,approach,authored){
   const items=[],cells=new Map(),spacing=new Map()
-  const trails=data.cuihua?.tiles.has(tile.id)?data.cuihua:null
+  const trails=data.cuihua?.tiles.has(tile.id)?data.cuihua:
+    data.zhongnan?.tiles.has(tile.id)?data.zhongnan:null
   const {x:left,z:top}=tile
   const inside=(x,z)=>x>=left&&z>=top&&x<left+256&&z<top+256
   function plant(x,z,kind,h,gap,origin,y,design){

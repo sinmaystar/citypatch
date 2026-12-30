@@ -64,6 +64,8 @@
       ]
     },
     "test/xian-blocks.mjs": {},
+    "test/xian-facades.mjs": {},
+    "test/xian-zhongnan.mjs": {"plugins": ["driving"]},
     "test/xian-clearance.mjs": {},
     "test/xian-courtyards.mjs": {},
     "test/xian-lintong.mjs": {},

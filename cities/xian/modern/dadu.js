@@ -333,8 +333,8 @@ function dadu(site,f){
     stores(site,east[0],[-4952.125,2488.768],['phone','salad','beauty'],1.42),
     stores(site,[-4952.125,2488.768],[-4919.25,2488.874],['holiday','elevators'],1.91),
     cafe(site),lantern(site),forecourt(site),
-    table(site,-5032.41,2492.42,.14,0x809145),table(site,-5027.85,2492.42,-.21,0x9cab5b),
-    table(site,-5022.54,2492.42,.34,0x7d8b43)
+    table(site,-5034.65,2492.42,.14,0x809145),table(site,-5030.29,2492.42,-.21,0x9cab5b),
+    table(site,-5023.77,2492.42,.34,0x7d8b43)
   ]
   for(const z of [2479,2446,2421,2396])site.hedge(-5022.51,z,4.33,1.18,PI/2,null)
   for(const z of [2476,2445])site.hedge(-4998.58,z,4.1,1.26,PI/2,null)

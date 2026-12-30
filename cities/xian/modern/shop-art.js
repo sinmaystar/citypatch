@@ -242,6 +242,10 @@ export function shopArt(){
   }
   for(const name of signs){
     const [x,y]=signRow(name)
+    if(name==='tea'){
+      for(let i=0;i<2;i++)print(copy.shops.tea.slice(i*2,i*2+2),x*2048+256,y*2048+16+i*32,457,27,'#fff',500)
+      continue
+    }
     const thin=name==='t11'||name==='ktv'
     print(copy.shops[name],x*2048+256,y*2048+32,495,thin?55:50,'#fff',thin?400:700)
   }

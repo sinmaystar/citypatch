@@ -6,7 +6,7 @@ import copy from './shops.json' with {type:'json'}
 const tenants={
   branch:[0x594065,0xffe9d3,7],hotpot:[0xae2522,0xfff3cf,4],kiosk:[0x9d1e22,0xfffefd,3],
   dealer:[0x302829,0xffd698,7],cafe:[0x3f3239,0xcddfff,0],bank:[0x303540,0xfffcf0,7],
-  mobile:[0x383238,0xffebdb,2],burger:[0x723426,0xffbf6b,4],movie:[0x242638,0xffd182,7],
+  kafelaku:[0x482732,0xd5eaff,0],mobile:[0x383238,0xffebdb,2],burger:[0x723426,0xffbf6b,4],movie:[0x242638,0xffd182,7],
   tea:[0xf4efd8,0x2b322c,1],food:[0x852e22,0xffdb62,4],grocer:[0xf9eddc,0x25523a,6],
   gold:[0x98202a,0xffd280,5],jeweller:[0x713a25,0xffdba3,5],device:[0x191b1e,0xffffff,2],
   sport:[0x28292d,0xffffff,7],phone:[0x393539,0xfff6ec,2],salad:[0x104b34,0xffdb65,3],
@@ -18,7 +18,7 @@ const tenants={
 }
 
 const promotions={
-  hotpot:0,pot:0,dessert:1,gold:2,jeweller:2,cafe:4,movie:5,cinema:5,tea:4,fresh:4,salad:7,burger:7
+  hotpot:0,pot:0,dessert:1,gold:2,jeweller:2,cafe:4,kafelaku:4,movie:5,cinema:5,tea:4,fresh:4,salad:7,burger:7
 }
 
 const {atan2,hypot,round,max,min}=Math
@@ -54,7 +54,12 @@ export function stores(site,a,b,names,awning=0,top=5.45){
       const right=name==='tea'?u:end
       if(name==='tea'){
         p.band(edge,right,end,grade-.24,y-1.52,.015,.186,paint,true,WARM)
-        displays.label(edge,name,(right+end)*.5,grade+2.23,.208,2.93,.74,ink)
+        const center=(right+end)*.5
+        displays.label(edge,name,center,grade+2.12,.208,1.22,1.22,ink)
+        for(const d of [-.73,.73]){
+          p.panel(edge,center+d-.018,center+d+.018,grade+1.37,grade+2.87,.209,METAL,ink)
+          p.panel(edge,center-.75,center+.75,grade+2.1+d,grade+2.14+d,.209,METAL,ink)
+        }
       }else displays.label(edge,name,u,y-.793+rise*.5,sign+.023,size,.783,ink)
       if(name==='phone'){
         const plaque=u-size*.5-.76

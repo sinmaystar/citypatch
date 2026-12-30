@@ -56,7 +56,7 @@ function gallery(site){
   const ring=[...left,...right.reverse()]
   site.solid(ring,clear,roof,SMOKED,0x4a535b,1,1.55)
   site.pool(...curve(12,4.4),17,.44,.39)
-  const rooms=[[7,0xd79d7d],[3,0xfebc85],[0,0xffe29b],[2,0x7ab3ff],[6,0xac98ab],[3,0xe5caa8]]
+  const rooms=[[7,0xb57c5e],[3,0xcf915a],[0,0xffcc7b],[2,0x3165df],[6,0x907884],[3,0xb89a76]]
   return (p,art)=>{
     if(p.level<0)return
     const y=site.y
@@ -72,6 +72,9 @@ function gallery(site){
       art.cladding(wall,-w,w,y+roof-2.45,y+roof-.193,.033,k%3?rim:0xb3b1aa)
       art.cladding(wall,-w,w,y+clear+.18,y+clear+.61,.039,bronze)
       if(p.level<1)continue
+      // Aim the rows of recessed spots down the passage.
+      const underside=v=>p.p(v,clear-.026)
+      art.soffit(underside(a),underside(backA),underside(backB),underside(b),bronze)
       p.link(a,clear-.04,backA,clear-.04,.113,dark)
       if(k%2)p.link(curve(k,.39),clear-.069,curve(k,8.34),clear-.069,.073,0xffd297,WARM)
       p.panel(wall,-w,w,y+roof-1.324,y+roof-1.273,.058,METAL,dark)
@@ -143,6 +146,8 @@ function ribbon(site,grade,angle,reach,height,twist){
       p.beam(c,d,.072,bronze)
       if(i===n-1)p.beam(b,c,.09,0x864827)
     }
+    const wick=at(edge,0,.355)
+    p.link(wick,grade+.62,wick,grade+7.41,.058,twist>0?0xf65c15:0xffb342,WARM)
     const tip=at(edge,0,1.24)
     p.link(tip,grade+7.56,tip,grade+7.78,.153,0xffc236,WARM)
     p.link(at(edge,0,.25),grade+6.52,tip,grade+7.56,.08,dark)
@@ -206,7 +211,7 @@ function arcades(site,f){
     stores(site,south[1],south[2],['hotpot','branch'],1.83,4.79),
     stores(site,south[7],south[8],['dining','elevators','fresh'],1.27,4.79),
     stores(site,south[9],south[10],['dessert','elevators'],0,4.79),
-    stores(site,south[10],south[11],['elevators','cafe'],.91,4.79),
+    stores(site,south[10],south[11],['elevators','kafelaku'],.91,4.79),
     stores(site,south[12],south[13],['dining'],1.64,4.79),
     stores(site,south[13],south[0],['fresh','burger','elevators'],1.07,4.79)
   ]

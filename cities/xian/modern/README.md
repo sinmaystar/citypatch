@@ -186,6 +186,13 @@ locates the six towers between Tangyan and Gaoxin 5th (Fenglin) roads. It
 lists three retail floors above ground and one below. Only the three above
 ground appear here.
 
+The [2017 opening guide](https://www.sohu.com/a/166868388_351305) places
+Kafelaku Coffee in unit L1-60 on the south side of the west plaza.
+[A 2018 account](https://m.winshang.com/news649954.html) also lists this
+branch. The cafe sign to the right of the sculpture supports a view facing
+east. The shop and its parasols represent the photographed period. The
+model does not identify the present occupant.
+
 The [night photograph][gallery-photo] has no camera coordinates. It shows
 the lettering over a curved gallery, a lit sculpture and seating under
 burgundy umbrellas. Look east near (−5260, 3274) or fly to about 8 m above

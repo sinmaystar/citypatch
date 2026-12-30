@@ -74,9 +74,11 @@ const shade=`
       float spot=pow(.5+.5*cos((angle+turn)*56.+.067*radius),8.);
       spot*=pow(.5+.5*cos(3.02*radius-angle*6.),5.);
       float fan=sin(1.61*angle+.84*turn)*4.6+.9;
-      vec3 red=mix(vec3(.81,.001,.032),vec3(1.26,.054,.002),smoothstep(.1,2.7,fan));
-      wash+=carpet*red*(.51+.49*cos(fan));
-      wash+=carpet*vec3(39.,21.,.43)*spot*smoothstep(.24,1.66,abs(fan));
+      vec3 red=mix(vec3(.89,.0,.073),vec3(1.21,.024,.002),smoothstep(.1,2.7,fan));
+      wash+=carpet*red*(.54+.46*cos(fan));
+      wash+=carpet*vec3(46.,23.,.31)*spot*smoothstep(1.3,3.8,abs(fan));
+      // Red stage light dominates the usual amber pools beneath the arc.
+      totalEmissiveRadiance*=1.-carpet*sgNight*vec3(.24,.89,.67);
       totalEmissiveRadiance+=sgNight*wash*(1.-joint*.62);
     }
     totalEmissiveRadiance+=sgAir*pow(1.-facing,3.)*(.057+.28*damp);
@@ -97,6 +99,13 @@ const shade=`
     float glow=1./(1.+.037*u*u);
     hue*=.8-.41*seam;
     totalEmissiveRadiance+=sgNight*vec3(.245,.058,.011)*glow*(1.-.64*seam);
+  }else if(surface==12){
+    // The underside of T11's gallery has six fixtures in each bay.
+    vec2 uv=fract(xy)-.5;
+    float bulb=dot(uv,uv);
+    float spill=1./(1.+32.*bulb);
+    vec3 gel=mix(vec3(1.,.35,.046),vec3(.045,.18,.97),step(.77,fract(floor(xy.x)*.83)));
+    totalEmissiveRadiance+=sgNight*gel*(.38*spill+6.*(1.-smoothstep(.004,.017,bulb)));
   }else{
     vec3 axis=vec3(n.z,0.,-n.x);
     vec2 grad=max(fwidth(xy),vec2(.0001));
@@ -186,6 +195,9 @@ export class Displays extends Shell{
   cladding(edge,a,b,lo,hi,d,tint){
     this.panel(edge,a,b,lo,hi,d,11,tint)
   }
+  soffit(a,b,c,d,tint){
+    this.face(a,b,c,d,12,tint,6,1)
+  }
   store(edge,a,b,lo,hi,d,type,repeats=1,tint=0xffffff){
     this.panel(edge,a,b,lo,hi,d,type+1,tint,repeats)
   }
@@ -230,7 +242,7 @@ function showLights(root,uniforms,hub){
           vec3 ray=normalize(point-cameraPosition);
           vec3 diff=cameraPosition-hub;
           vec3 p=diff-ray*dot(diff,ray);
-          float energy=4.12/(1.+12.*dot(p,p));
+          float energy=6.4/(1.+9.*dot(p,p));
           for(int i=0;i<9;i++){
             float a=6.283185*float(i)/9.+.11*sin(.46*sgTime);
             vec3 beam=normalize(vec3(.36*cos(a),1.,.36*sin(a)));

@@ -193,9 +193,9 @@ export function fittings(g,s){
   }
   if(s.streetPlate){
     const plate=paint(0xffffff,.427,guangji.dapi,.364)
-    const x=.838-w
-    g.box(x,2.27,.172,1.308,.268,.054,rim)
-    g.wall(x-.647,2.28,x+.647,2.532,.201,plate,[.004,-.997,.758,-.887])
+    const {x,y}=s.streetPlate
+    g.box(x,y-.01,.172,1.308,.268,.054,rim)
+    g.wall(x-.647,y,x+.647,y+.252,.201,plate,[.004,-.997,.758,-.887])
   }
   if(s.number){
     const plate=paint(0xffffff,.451,guangji.lane,.316)

@@ -108,11 +108,12 @@ export function shopFrontage(data,q,axis,home,i,names,road=text.street){
     const [,,,kind,,work]=market.dishes[dish]
     const lintel=max(2.689,h-min(.978,max(.749,w*.46)))
     const dealer=trades.shops[name]&&!trades.shops[name][2]
-    const window=home.serve===name?undefined:trades.windows[name]
+    const serves=Array.isArray(home.serve)?home.serve.includes(name):home.serve===name
+    const window=serves?undefined:trades.windows[name]
     const shade=corner?.644:dealer||seed%11===4?.311:min(clear-.316,.816+.139*(seed%9))
     const s={x,y,z,angle,w,h,seed,kind,dish,work,name,title:dish,shade,lintel,
       id:'guangji',street:road,upper:home.floors>1,corner,window,service:name===trades.repair}
-    if(home.serve===name)serving(q,home,i/2,(t-.5)*span*names.length,s)
+    if(serves)serving(q,home,i/2,(t-.5)*span*names.length,s)
     else apron(data,q,s,clear)
     q.block(s,0,.174,w,.174,lintel)
     if(s.shade>.32)q.block(s,0,s.shade/2,w,s.shade/2,lintel+.04,lintel-.613)

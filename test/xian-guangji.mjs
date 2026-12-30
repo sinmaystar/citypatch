@@ -257,9 +257,11 @@ for(const side of [-1,1]){
 }
 const sidePaths=data.quarter.paths.filter(s=>s.street===xuexi.street)
 for(const path of sidePaths)travel([path.from,path.to],.375,1.86)
-const grill=platforms.flatMap(t=>t.shops??[]).find(s=>s.street===xuexi.street&&s.kitchen)
+const cooks=platforms.flatMap(t=>t.shops??[]).filter(s=>s.street===xuexi.street&&s.kitchen)
+const grill=cooks.find(s=>s.kind==='grill')
 assert.ok(grill&&Math.hypot(grill.x+1170.3,grill.z+410.2)<1,'Grill by the Miaohou Street junction')
-named.push(grill)
+assert.deepEqual(cooks.map(s=>s.kind).sort(),['cake','grill','steam'])
+named.push(...cooks)
 const corners=platforms.flatMap(t=>t.rows??[]).flatMap(h=>h.stores).filter(s=>s.streetPlate)
 assert.equal(corners.length,2)
 for(const h of platforms.flatMap(t=>t.rows??[])){
@@ -381,8 +383,8 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(Math.abs(hits[0].point.y-y)<.022)
   }
   if(level===2)for(const s of corners){
-    const [x,z]=position(face(s,0),.838-s.w,1.586)
-    const hit=ray(x,s.y+2.39,z,Math.sin(s.angle),0,-Math.cos(s.angle),1.582)
+    const [x,z]=position(face(s,0),s.streetPlate.x,1.586)
+    const hit=ray(x,s.y+s.streetPlate.y+.11,z,Math.sin(s.angle),0,-Math.cos(s.angle),1.582)
     assert.equal(hit?.object.geometry.attributes.inlay?.getX(hit.face.a),guangji.dapi,'Missing turning sign at '+[x,z])
     assert.ok(hit.uv.y<-.887)
   }
@@ -401,8 +403,15 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(hit,'Missing plate for '+shop.name)
     const layer=hit.object.geometry.attributes.inlay?.getX(hit.face.a)
     const board=guangji.boards.get(shop.name)
-    assert.equal(layer,board.layer,'Wrong plate at '+shop.name)
-    assert.ok(hit.uv.y>board.uv[1]&&hit.uv.y<board.uv[3],'Wrong sign at '+shop.name)
+    if(board){
+      assert.equal(layer,board.layer,'Wrong plate at '+shop.name)
+      assert.ok(hit.uv.y>board.uv[1]&&hit.uv.y<board.uv[3],'Wrong sign at '+shop.name)
+    }else{
+      // A plain food sign uses the heading of its menu sheet.
+      assert.equal(trades.dishes[shop.title][0],shop.name)
+      assert.equal(layer,shop.title+1)
+      assert.ok(hit.uv.y>-.217&&hit.uv.y<0)
+    }
   }
   // Look from the pavement past the daytime shutter into the mapped
   // nut shop and the dairy on Dapiyuan. Allow for the door mullions.

@@ -69,7 +69,8 @@ function residence(q,home,entry,edge,street){
     const y=q.grade(x,z),seed=spotSeed(x*8,z*8)
     const h=home.y+home.shopHeight-y
     const s={x,y,z,angle,entry:k?'grille':entry,w,h,seed,street,upper:home.floors>1}
-    if(home.plate===edge)s.streetPlate=true
+    // Beside the high red gate, above the bars of the brick house.
+    if(home.plate===edge)s.streetPlate=entry==='court'?{x:.838-w,y:2.28}:{x:-.912,y:2.846}
     q.block(s,0,.127,w,.127,h)
     q.block(s,0,.296,w,.29,h,2.276)
     if(s.entry==='court'||s.entry==='red'){

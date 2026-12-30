@@ -29,6 +29,7 @@ export function shoppers(data,q,roads,stores,street=text.street){
   const height=(x,z)=>data.surface(x,z,data.land(x,z)+.279)
   const open=trades.opening,close=trades.closing
   const east=street!==text.street
+  const spacing=street===trades.streets.dapi?7.036:15.1
   const service=stores.filter(s=>s.counter)
   // Some consecutive counters are on opposite sides of the carriageway.
   // Only pair those on the same pavement.
@@ -66,7 +67,7 @@ export function shoppers(data,q,roads,stores,street=text.street){
       const d=(f.h/2+.796)*side
       const path=i=>east?[p[i],p[i+1]+d]:[p[i]+d,p[i+1]]
       for(let i=2;i<p.length;i+=2){
-        walk(path(i-2),path(i),east?15.1:p[i+1]< -600?9.3:5.97)
+        walk(path(i-2),path(i),east?spacing:p[i+1]< -600?9.3:5.97)
       }
     }
   }

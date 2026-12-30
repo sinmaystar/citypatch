@@ -8,6 +8,7 @@ import {closest,contains} from '../src/engine/survey/data.js'
 import {layer} from '../cities/xian/layers/urban-roads.js'
 import {laneOffset} from '../plugins/road-transit/lanes.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
+import trades from '../cities/xian/quarter/trades.json' with {type:'json'}
 import xiao from '../cities/xian/quarter/xiaopi/names.json' with {type:'json'}
 import titles from '../cities/xian/quarter/guangji/inscriptions.json' with {type:'json'}
 import {drawBlocks} from '../cities/xian/blocks/view.js'
@@ -175,6 +176,48 @@ for(const rain of [0,.71]){
   assert.ok(serving&&waiting&&walking,'Missing counter activity at rain '+rain)
 }
 
+// Keep Dapiyuan open in both directions. Its right-hand lane and
+// the walking line both bend at the service alley opposite the mosque.
+const dapi=data.ways.find(f=>f.type===18&&f.name===trades.streets.dapi)
+const market=urban.way(data.ways.indexOf(dapi))
+assert.ok(!market.oneWay&&market.lanes>=2)
+for(const side of [-1,1]){
+  const p=dapi.pts
+  const along=d=>Array.from({length:p.length/2},(_,i)=>[p[i*2],p[2*i+1]+side*d])
+  travel(along(laneOffset(market,0)),1.09,3.412)
+  travel(along(market.width/2-.18),.415)
+  travel(along(market.width/2+.796),.379)
+}
+const pitches=platforms.flatMap(t=>t.shops??[]).filter(s=>s.street===dapi.name)
+// Seven named businesses. The dumpling shop is marked at the
+// back of its plot and its sign stands on the lane-facing wall.
+const premises=[]
+for(const [x,z,kind,name] of data.places){
+  if(x< -795||x> -422||z< -581||z> -546||kind==='place_of_worship')continue
+  const shop=pitches.find(s=>s.name===name)
+  if(!shop)continue
+  assert.ok(Math.hypot(x-shop.x,z-shop.z)<12&&Math.abs(x-shop.x)<4,'Misplaced sign at '+[x,z,name])
+  premises.push(shop)
+}
+assert.equal(premises.length,7)
+named.push(...premises)
+const walks=data.quarter.paths.filter(p=>p.street===dapi.name)
+for(const p of walks)travel([p.from,p.to],.394)
+for(const rain of [0,.72]){
+  const crowd=pedestrians(data,true)
+  let walking=false
+  for(let i=0;i<66;i++){
+    const x=i<29?-699:-472,z=-563
+    crowd.update(i*.176,{x,y:floor(x,z),z},12.126,rain)
+    for(const a of data.life.walkers.filter(a=>walks.includes(a.route.deck))){
+      assert.ok(!data.push({...a},a.y,a.r,1.85,.17),'Shopper in a stall at '+[a.x,a.z])
+      assert.ok(!closest(dapi,a.x,a.z,(dapi.h/2+a.r+.234)**2),'Shopper in traffic at '+[a.x,a.z])
+      if(a.speed>.11&&(!rain||a.umbrella))walking=true
+    }
+  }
+  assert.ok(walking,'Missing shoppers at rain '+rain)
+}
+
 // The residential lane runs from North Guangji east to Maixian Street.
 // In the fitted survey the 3.48 m carriageway has two walking strips.
 const alley=data.ways.find(f=>f.type===18&&f.name===xiao.street)
@@ -334,4 +377,4 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(Math.abs(roof(-794,z)-data.ground(-794,z))<.06,'Roof and collision disagree at '+[level,z])
   }
 }
-console.log('North Guangji Street, Xiaopiyuan, the two gateways, covered passages, shoppers, scooters and roofs')
+console.log('North Guangji Street, Dapiyuan, Xiaopiyuan, the two gateways, covered passages, shoppers, scooters and roofs')

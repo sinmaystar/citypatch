@@ -7,7 +7,7 @@ import {board} from './patterns.js'
 import {loading} from './guangji/errands.js'
 import {distribution} from './guangji/utility.js'
 import {northCourt} from './xiaopi/courts.js'
-import {installXiao,xiaoStreet} from './xiaopi/layout.js'
+import {installPiyuan,piyuanStreet} from './piyuan.js'
 import {shoppers} from './guangji/shoppers.js'
 import {oldStreet,installRows} from './guangji/rows.js'
 import {browsing} from './customers.js'
@@ -22,7 +22,6 @@ const routes=[
   ['beiyuan',3.23,9,[-381.375,-117,-377.5,-207.5,-375,-260,-370.25,-369.75,-368,-414,-362.125,-471.75]],
   ['yang',3.2,6.5,[-371,-414,-383.25,-414,-444,-413.25,-474.25,-412,-500.375,-411.75,-593.5,-411.625,-773.875,-413.125,-790.875,-413.75,-861,-416]],
   ['sajin',2.85,7.3,[-1376.65,-1104,-1377.875,-952.25,-1378.25,-805.75,-1381.625,-715,-1388.25,-563.375,-1393,-492.625,-1391.8,-421]],
-  ['dapi',3.25,7.45,[-427,-562,-527.375,-562.625,-721.625,-563.375,-792,-563]],
   ['huajue',2.29,4.6,[-477,-284,-556.5,-287.25,-791,-299.25]],
   ['lane',1.26,2.65,[-474.25,-408.5,-473,-391.75,-474.25,-284,-474.875,-254.25,-471,-164,-404,-127.25,-393.125,-127,-393.375,-113]],
   ['lane',1,2.1,cut.pts]
@@ -83,7 +82,7 @@ function tracks(data,q,axis){
       lane.at=(t,v)=>[x+c*t-s*v,z+s*t+c*v]
       pavement(lane,previous)
       previous=lane
-      if(!lane.assigned)all.push(lane)
+      if(!lane.assigned||id==='dapi')all.push(lane)
       q.add('lanes',lane,(x+a)/2,(z+b)/2)
       for(let j=floor((min(x,a)-18)/64);j<=floor((max(x,a)+18)/64);j++){
         for(let k=floor((min(z,b)-18)/64);k<=floor((max(z,b)+18)/64);k++){
@@ -121,7 +120,7 @@ function tracks(data,q,axis){
   }
   // Hide only the kerbstones that would protrude through the setts.
   for(const way of data.ways){
-    if(way.name===streets.yang||way.name===streets.dapi)way.noKerb=true
+    if(way.name===streets.yang)way.noKerb=true
   }
   return {all,bins,height}
 }
@@ -131,14 +130,13 @@ function neighbourhood(f){
 }
 
 // A few simplified wall rings touch across the cut to Huajue Alley
-// or reach into the two surveyed lanes of Dapiyuan and Xiyangshi.
+// or reach into the two surveyed lanes of Xiyangshi.
 // Adjust the frontage only. Keep the original rings in the survey.
 const streetside=[
   {pts:routes[1][3],clear:5.42,west:-474,east:-375,north:-448,south:-378},
   {pts:cut.pts,clear:1.46,west:-475,east:-380,north:-275,south:-236},
   {pts:routes[1][3],clear:3.39,west:-858,east:-383,north:-448,south:-378},
-  {pts:routes[3][3],clear:3.45,west:-793,east:-427,north:-610,south:-530},
-  {pts:routes[4][3],clear:2.58,west:-794,east:-477,north:-345,south:-284}
+  {pts:routes[3][3],clear:2.58,west:-794,east:-477,north:-345,south:-284}
 ]
 
 function inset(f){
@@ -269,7 +267,7 @@ function fixtures(data,q,lanes,sites){
     for(const side of [-1,1]){
       const phase=side<0?7.4:1.32
       for(let t=ceil((offset-phase)/step)*step+phase-offset;t<length;t+=step){
-        const [x,z]=lane.at(t,side*(inner+(dense?.16:id==='yang'?.49:1.14)))
+        const [x,z]=lane.at(t,side*(inner+(dense?.16:id==='yang'?.49:id==='dapi'?2.23:1.14)))
         if(abs(x+379.2)<2.95&&abs(z+414)<6.72)continue
         if(keep(x,z,.98)||data.road(x,z,.6))continue
         const seed=spotSeed(x*16,z*16)
@@ -321,14 +319,16 @@ export function marketPlan(data,q){
   // Carry the paving across the forecourts. The clinic's threshold
   // lies 9.2 metres from the axis.
   const axis=roads.map(f=>['guangji',f.h/2,9.44,f.pts])
-  const alleyRoad=xiaoStreet(data)
+  const alleyRoad=piyuanStreet(data)
+  const dapi=piyuanStreet(data,streets.dapi)
+  axis.push(['dapi',dapi.h/2,10.22,dapi.pts])
   axis.push(['xiaopi',alleyRoad.h/2,4.01,alleyRoad.pts])
   axis.push(['northCourt',2.88,18.51,[-625.866,-666.63,-513.31,-666.63]])
   const {all,bins,height}=tracks(data,q,axis)
   q.lift=height
   const stores=installRows(data,q,roads)
   northCourt(data,q)
-  const local=installXiao(data,q,alleyRoad)
+  const [local,market]=installPiyuan(data,q,alleyRoad,dapi)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)
@@ -343,6 +343,7 @@ export function marketPlan(data,q){
   loading(q)
   shoppers(data,q,roads,stores)
   shoppers(data,q,[alleyRoad],local,alleyRoad.name)
+  shoppers(data,q,[dapi],market,dapi.name)
 }
 
 function projectingSigns(q,sites){
@@ -440,7 +441,7 @@ function streetlamps(data,q,lanes){
         const [x,z]=lane.at(t,side*(inner-.697))
         q.add('drains',{x,z,y:q.grade(x,z),angle})
       }
-      const [x,z]=lane.at(t,side*(inner+(busy?.312:.97)))
+      const [x,z]=lane.at(t,side*(inner+(busy?.312:id==='dapi'?1.83:.97)))
       if(approach(x,z,.51)||!freeOfWalls(data,x,z,.59)||!clearOfRoads(data,x,z,.38))continue
       if(q.trees.some(p=>(x-p.x)**2+(z-p.z)**2<2.66**2))continue
       const label=!labelled.has(id)||seed%6===3

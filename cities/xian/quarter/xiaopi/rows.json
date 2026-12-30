@@ -70,7 +70,7 @@
   {"west":-658,"north":-686,"edge":3,"floors":3,"wall":"tile","entry":"red"},
   {"west":-651.25,"north":-685.75,"edge":3,"floors":2,"wall":"brick","entry":"court"},
   {"west":-644.625,"north":-685.625,"edge":3,"floors":2,"wall":"brick","entry":"red"},
-  {"west":-511.25,"north":-686,"edge":0,"floors":2,"wall":"tile","entry":"roller","eastOfLane":true},
+  {"west":-511.25,"north":-686,"edge":0,"floors":2,"wall":"tile","entry":"roller","eastOfLane":-508.41},
   {"west":-498.5,"north":-685.5,"edge":5,"floors":3,"wall":"tile","shops":["五金"]},
   {"west":-491.75,"north":-685.25,"edge":3,"floors":2,"wall":"brick","entry":"red"},
   {"west":-488.5,"north":-685,"edge":3,"floors":2,"wall":"stucco","entry":"roller"},

@@ -5,6 +5,7 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {atlas,BAY,varied,homes} from './atlas.js'
 import {openings} from './rooms.js'
+import {reveals} from './reveals.js'
 import {lettering,traditionalSlots} from './letters.js'
 
 export const FLAT_DECK=176,PAINTWORK=237,WINDSCREEN=238,WASH=239,PAINT=240,LAMP=241,SIGN=242,VERTICAL=243,TITLE=244
@@ -22,6 +23,7 @@ const wall=`
   uniform highp sampler2DArray xaBays;
   uniform sampler2D xaRock,xaSky,xaSign,xaTitle;
 
+  ${reveals}
   float sampleBay(vec2 p){
     vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
     h+=dot(h,h.yzx+33.33);
@@ -172,12 +174,8 @@ const shading=`
     if(code==${BAY.apartment}){
       layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }
-    // A single anisotropic lookup spanning opposite UV directions can
-    // leave dotted seams at the bay boundaries, even with explicit gradients.
     bool flip=(casement||code==${BAY.loggia}||code==${BAY.enclosed})&&variation>.5;
-    vec4 paint;
-    if(flip)paint=textureGrad(xaBays,vec3(-uv,layer),-dx,-dy);
-    else paint=textureGrad(xaBays,vec3(uv.x,-uv.y,layer),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));
+    vec4 paint=bayPaint(code,uv,layer,flip,dx,dy,n,ray);
     float clear=1.-smoothstep(.25,.88,max(length(dx),length(dy)));
     float glass=paint.a;
     base=paint.rgb*mix(base,vec3(1.),glass*.58);

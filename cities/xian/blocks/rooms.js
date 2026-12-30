@@ -11,7 +11,9 @@ const pots=['#744938','#a68779','#d2c1a5','#7b8282','#472f24']
 export const openings={
   barred:{x:70,y:35,w:116,h:145,panes:2},
   lane:{x:48,y:48,w:160,h:131,panes:3},
-  utility:{x:76,y:44,w:104,h:118,panes:2}
+  utility:{x:76,y:44,w:104,h:118,panes:2},
+  apartment:{x:42,y:35,w:172,h:156,panes:3},
+  louvred:{x:70,y:29,w:157,h:162,panes:3}
 }
 
 function garden({oval,ramp,rect,random},x,y){
@@ -194,9 +196,9 @@ export function paintHome(kind,variant,t){
       rect(40,27,176,184,'#ece8e1')
       shadow(35,220,186,15)
     }
-    const x=louvre?70:42,w=louvre?157:172
-    window(t,x,louvre?29:35,w,louvre?162:156,3,true,variant)
-    ledge(x-8,192,w+16,7,louvre?'#b5b4ac':'#e3e1d8')
+    const {x,y,w,h,panes}=louvre?openings.louvred:openings.apartment
+    window(t,x,y,w,h,panes,true,variant)
+    ledge(x-8,y+h+1,w+16,7,louvre?'#b5b4ac':'#e3e1d8')
     streaks(x,200,w,56)
     return
   }

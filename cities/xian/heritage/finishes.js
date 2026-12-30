@@ -671,8 +671,10 @@ export function finish(uniforms){
     vec3 lower=mat3(viewMatrix)*normalize(vec3(-.57,-.48,.82));
     float contour=pow(max(0.,dot(normal,normalize(lower+normalize(vViewPosition)))),17.);
     float beam=max(0.,dot(lower,normal));
+    float opposing=max(0.,dot(normal,mat3(viewMatrix)*normalize(vec3(.72,-.614,.201))));
+    vec3 amber=vec3(1.042,.561,.204)*(.089+beam*1.25+.512*opposing);
     outgoingLight=mix(outgoingLight,
-      outgoingLight*(.21+beam*2.03)+contour*gloss*vec3(.43,.296,.113),sgNight);
+      outgoingLight*amber+contour*gloss*vec3(.521,.293,.094),sgNight);
    }
    vec3 eye=normalize(vViewPosition);
    if(casting||lacquer){

@@ -1,7 +1,7 @@
 import {circle} from './roundabout.js'
 
 const {cos,sin,PI}=Math
-const stages=[21,73,142,165,232,326]
+const stages=[115,182,246,62,323,27]
 export const festivalMonth=m=>m===2||m===10
 export const baseHeight=.923
 

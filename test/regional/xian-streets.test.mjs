@@ -38,7 +38,10 @@ for(let i=0;i<4;i++){
   const p=a=>({x:circle.x+34*Math.cos(a),z:circle.z+34*Math.sin(a)})
   const lane=p(i*Math.PI/2),flowers=p((i+.5)*Math.PI/2)
   const floor=data.grade(circle.x,circle.z)+.158
-  if(i!==3)assert(!data.push(lane,floor,.39,1.81,.18),'Blocked Bell Tower service path')
+  if(i===2){
+    assert.ok(data.push(lane,floor,.39,1.81,.18),'Western bed breaks in front of the arch')
+    assert(space.ground(lane.x,lane.z)>floor+.5)
+  }else if(i!==3)assert(!data.push(lane,floor,.39,1.81,.18),'Blocked Bell Tower service path')
   assert(space.ground(flowers.x,flowers.z)>floor+.5,'Missing sloped bed')
   assert(data.push(flowers,floor,.39,1.81,.18),'Walked into a flower bed')
 }
@@ -53,7 +56,7 @@ for(let i=0;i<4;i++){
     month.value=m
     lights.parent.update(camera)
     assert.equal(lights.visible,lit)
-    for(const deg of [21,73,142,165,232,326]){
+    for(const deg of [115,182,246,62,323,27]){
       const a=deg*Math.PI/180
       for(const u of [-4.27,-2.36,0,2.36,4.27]){
         const x=circle.x+41.17*Math.cos(a)+u*Math.sin(a)
@@ -68,7 +71,10 @@ for(let i=0;i<4;i++){
         assert(hit&&Math.abs(roof-hit.point.y)<.025,'Lamp display and collision differ at '+[deg,u,roof,hit?.point.y])
       }
     }
-    for(let i=0;i<4;i++)for(let r=40;r<46;r+=.5){
+    for(let r=18;r<22;r+=.25){
+      assert(!data.push({x:circle.x-r,z:circle.z},floor+.158,.42,1.86,.18),'West arch exit')
+    }
+    for(const i of [0,1,3])for(let r=40;r<46;r+=.5){
       const lane={x:circle.x+Math.cos(i*Math.PI/2)*r,z:circle.z+Math.sin(i*Math.PI/2)*r}
       assert(!data.push(lane,floor+.158,.42,1.86,.18),'Festival stand blocks service lane '+[m,i,r])
     }

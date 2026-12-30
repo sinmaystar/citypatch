@@ -5,8 +5,8 @@ const {sin,cos,abs,min,max,hypot,PI}=Math
 const {x:cx,z:cz}=circle
 
 export function servicePath(a){
-  const x=abs(cos(a)),z=sin(a)
-  return min(x,abs(z))<sin(PI/48)||z<0&&x<sin(PI/16)
+  const x=cos(a),z=sin(a)
+  return x>0&&abs(z)<sin(PI/48)||abs(x)<sin(z<0?PI/16:PI/48)
 }
 
 export function flowerEdge(a){

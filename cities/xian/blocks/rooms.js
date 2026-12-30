@@ -11,9 +11,9 @@ const pots=['#744938','#a68779','#d2c1a5','#7b8282','#472f24']
 export const openings={
   barred:{x:80,y:35,w:96,h:150,panes:2,transom:.30,spacing:12,stagger:5},
   lane:{x:48,y:48,w:160,h:131,panes:3},
-  utility:{x:76,y:44,w:104,h:118,panes:2},
+  utility:{x:84,y:55,w:88,h:105,panes:2},
   apartment:{x:42,y:35,w:172,h:156,panes:3},
-  louvred:{x:70,y:29,w:157,h:162,panes:3}
+  louvred:{x:70,y:19,w:157,h:140,panes:3}
 }
 
 function garden({oval,ramp,rect,random},x,y){
@@ -48,7 +48,9 @@ function clothes({rect,ramp,random},x,y,count){
   }
 }
 
-function window(t,x,y,w,h,panes,modern,variant,brick=false){
+function window(t,x,y,w,h,panes,kind,variant){
+  const modern=kind==='apartment'||kind==='loggia'
+  const brick=kind==='barred'
   const {rect,ramp,frame,shadow,random}=t
   const metal=brick&&variant!==2&&variant!==6?'#825738':modern?'#c1c5c5':variant===4?'#494849':'#cecfca'
   const tint=fabrics[Math.floor(random()*fabrics.length)]
@@ -117,9 +119,11 @@ function window(t,x,y,w,h,panes,modern,variant,brick=false){
   }
   frame(x+w*.5,y+h*.5,w,h,metal,5)
   frame(x+w*.5,y+h*.5,w+6,h+6,'#434446',1.7)
-  rect(x,v,w,5,'#3e4140',false)
-  rect(x,v+1,w,3,metal)
-  rect(x,v+1,w,1.15,brick?'#b39877':'#f0eadf')
+  if(kind!=='utility'||variant===1){
+    rect(x,v,w,5,'#3e4140',false)
+    rect(x,v+1,w,3,metal)
+    rect(x,v+1,w,1.15,brick?'#b39877':'#f0eadf')
+  }
   if(brick){
     for(const u of [x,x+w-2]){
       rect(u,y,1.1,h,'#eed5aa73')
@@ -164,23 +168,33 @@ function lobby(t,variant){
 }
 
 export function paintHome(kind,variant,t){
-  const {rect,ledge,shadow,streaks,random}=t
+  const {rect,ramp,ledge,shadow,streaks,random}=t
   rect(0,0,256,256,'#f6f4f0')
   if(kind==='stairs')return lobby(t,variant)
   const loggia=kind==='loggia',enclosed=kind==='enclosed',tower=kind==='apartment'
   if(enclosed||loggia){
     rect(0,0,256,256,loggia?'#dad7d1':'#dfdcd7')
     const h=loggia?203:158
-    window(t,13,18,230,h,4,loggia,variant)
+    window(t,13,18,230,h,4,kind,variant)
     if(variant===5||!loggia&&variant===3)clothes(t,24+random()*66,87,3)
     if(variant===4||variant===7){
-      for(let i=0;i<4;i++)garden(t,42+i*44,h+13)
+      for(let i=0;i<4;i++)garden(t,42+i*44,loggia?179:h+13)
     }
     if(loggia&&variant%3===0||variant===2)cage(t,12,145,232,h-126)
     else if(loggia){
-      rect(13,172,230,49,'#9c9fa4ca',false)
-      rect(126,172,4,49,'#d9d7d0')
-      rect(13,171,230,3,'#dededb')
+      if(variant===1||variant===5){
+        // The two metal panels sit just behind the sill and centre rail.
+        rect(13,172,230,49,'#dddcd6',false)
+        for(const u of [17,130]){
+          rect(u,176,109,41,'#747573')
+          ramp(u+2,178,107,39,'#969a99','#c0c3bf')
+        }
+        ledge(11,169,234,5,'#ebe7dc')
+      }else{
+        rect(13,172,230,49,'#9c9fa4ca',false)
+        rect(126,172,4,49,'#d9d7d0')
+        rect(13,171,230,3,'#dededb')
+      }
     }else if(variant===0)cage(t,12,18,232,h)
     ledge(5,h+19,246,8,'#efeee9')
     if(!loggia){
@@ -210,16 +224,23 @@ export function paintHome(kind,variant,t){
       rect(65,0,168,256,'#7a7975')
       rect(232,0,4,256,'#4a4c4a')
       rect(237,0,5,256,'#e6e2dc')
-      rect(10,227,232,6,'#b8b8af')
-      rect(10,233,232,2,'#363330')
-      shadow(56,0,182,26)
+      // The dark service opening continues below the sliding sash.
+      const from=openings.louvred.y+openings.louvred.h+9
+      rect(66,from,165,244-from,'#383b3a')
+      for(let y=from+2;y<242;y+=5.8){
+        rect(69,y,159,3.6,'#61605b')
+        rect(69,y,159,1,'#aba99c')
+      }
+      rect(10,244,232,6,'#c9c7ba')
+      rect(10,250,232,2,'#363330')
+      shadow(56,0,182,21)
     }else{
       rect(34,22,188,199,'#dfdbd6')
       rect(40,27,176,184,'#ece8e1')
       shadow(35,220,186,15)
     }
     const {x,y,w,h,panes}=louvre?openings.louvred:openings.apartment
-    window(t,x,y,w,h,panes,true,variant)
+    window(t,x,y,w,h,panes,kind,variant)
     ledge(x-8,y+h+1,w+16,7,louvre?'#b5b4ac':'#e3e1d8')
     streaks(x,200,w,56)
     return
@@ -251,7 +272,7 @@ export function paintHome(kind,variant,t){
     streaks(side+5,y+6+h,8,78)
   }
   if(!brick&&variant===3)rect(33,31,177,178,'#51493322')
-  window(t,x,y,w,h,panes,false,variant,brick)
+  window(t,x,y,w,h,panes,kind,variant)
   ledge(x-8,y+h+1,w+16,7,brick?'#bab2a4':'#e2ded3')
   streaks(x-7,y+h+8,w+14,67)
   if(variant===7||brick&&variant===2){

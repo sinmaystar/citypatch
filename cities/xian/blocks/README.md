@@ -91,7 +91,9 @@ In the [2010 brick walk-up](https://commons.wikimedia.org/wiki/File:Old_apartmen
 
 Across a continuous upper row of casements or utility windows, [the room selector](reveals.js) keeps identical painted panels out of neighbouring bays. The panel also changes from one floor to the next. Expect some of the same curtains to reappear farther along the wall.
 
-In the [2011 Xujiazhai photograph](https://commons.wikimedia.org/wiki/File%3AXu_Jia_Zhai_Village%2Cxi%27an_%2CChina_-_panoramio.jpg), compare the narrow utility openings with the white projecting window banks. Several openings midway up the central wall measure about 18–21 pixels across in a 960 × 1280 copy. The nearby projecting stacks are several times wider. The image metadata place the two cameras near 尚俭路 and 南长安街 respectively. Both photographs predate the current survey by many years. A plausible row on 尚俭路 has an extra floor in the game. The closest 南长安街 tower has a surveyed height estimate of about 34 m, too short for the roughly twenty visible storeys. Use the photos as proportion checks. They do not identify the surveyed window rows.
+In the [2011 Xujiazhai photograph](https://commons.wikimedia.org/wiki/File%3AXu_Jia_Zhai_Village%2Cxi%27an_%2CChina_-_panoramio.jpg), compare the narrow utility openings with the white projecting window banks. Several openings midway up the central wall measure about 18–21 pixels across in a 960 × 1280 copy. The nearby projecting stacks are several times wider. The game uses about 34% of a bay and 41% of a storey for those narrow windows. Look for grey pairs of panels along the enclosed balconies and dark horizontal louvres below the neighbouring sashes.
+
+The image metadata place the two cameras near 尚俭路 and 南长安街 respectively. Both photographs predate the current survey by many years. A plausible row on 尚俭路 has an extra floor in the game. The closest 南长安街 tower has a surveyed height estimate of about 34 m, too short for the roughly twenty visible storeys. Use the photos as proportion checks. They do not identify the surveyed window rows.
 
 ### 绿地世纪城新里仕嘉公寓 A 区
 

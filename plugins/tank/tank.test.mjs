@@ -268,3 +268,27 @@ test('build publishes dispatch art only when requested and requires a playable s
   }})
   assert.equal(published.dispatch,'/assets/dispatch.webp')
 })
+
+test('a moving tank rams street fixtures with heavy mass and drives through without bouncing back',()=>{
+  const {api,ctx,frame,sounds}=world()
+  const rams=[]
+  let smashed=false
+  const original=ctx.physics.damage.ram
+  ctx.physics.damage={...ctx.physics.damage,ram(body,dt){
+    original(body,dt)
+    if(Math.abs(body.speed)<2.8)return false
+    rams.push(body)
+    if(!smashed&&body.position.z<-6){
+      smashed=true
+      return true
+    }
+    return false
+  }}
+  api.near().fn()
+  frame(85,['KeyW'])
+  assert(rams.length>0)
+  assert(rams.every(r=>r.mass>=40000))
+  assert.equal(smashed,true)
+  assert(api.state.speed>6,'tank keeps advancing after knocking down a fixture')
+  assert(sounds.includes('hit'))
+})

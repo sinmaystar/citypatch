@@ -423,3 +423,34 @@ test('nearby collapse feedback reuses a bounded mesh, cooldowns and smoke clear 
     assert.equal(played.at(-1)[0],'shatter')
   }
 })
+
+test('vehicle ram through damageWorld knocks down street lamps, extinguishes night light and persists after travel',()=>{
+  const {data,space,player,frames,scene}=site()
+  const {streets}=data.destruction
+  const x=20,z=-8,y=space.ground(x,z)
+  const tile={id:9},lamp={kind:'lamp',x,y,z,height:6,heel:.14,
+    parts:[streetBox(x,y+3,z,.18,6,.18)],
+    draw(kit){kit.box(0x889999,x,y+3,z,.18,6,.18)}}
+  const mount=()=>{
+    const root=new Group(),layer=streetFixtureLayer(root,tile,'Road lamps')
+    layer.add(lamp);layer.finish()
+    scene.add(root);streets.attach(root)
+    return root
+  }
+  const root=mount()
+  assert.equal(streets.lightVersion,0)
+  assert.equal(player.damage.ram({position:V(x,y,z),yaw:0,width:1.9,length:4.6,height:1.5,speed:4.2,mass:1600},1/60),false)
+  assert.equal(streets.isDown(tile,'lamp',lamp),false)
+  assert.equal(streets.lightVersion,0)
+  frames(35)
+  assert.equal(player.damage.ram({position:V(x,y,z),yaw:0,width:3.2,length:5.1,height:2.5,speed:9,mass:42000},1/60),true)
+  assert.equal(streets.isDown(tile,'lamp',lamp),true)
+  assert.equal(streets.lightVersion,1)
+  frames(200)
+  assert(!root.getObjectByName('Falling street lamp'))
+  streets.drop(root);root.removeFromParent()
+  const returned=mount()
+  assert.equal(streets.isDown(tile,'lamp',lamp),true)
+  assert(!returned.getObjectByName('Falling street lamp'))
+  assert(space.trace(V(x,y+3,z+2),V(0,0,-1),4)===4)
+})

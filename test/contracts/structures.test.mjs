@@ -704,3 +704,26 @@ test('an opened tower remains on the skyline for as long as its survey tile',()=
   frames(1,V(3200,650,100))
   assert(scene.getObjectByName('Tall glass'))
 })
+
+test('melee strikes shatter glass panes without breaching load-bearing walls or collapsing the structure',()=>{
+  const {data,space,structure,building,frames,effects,shocks}=district()
+  building('Corner shop',[-7,0,7,0,7,10,-7,10],8.7)
+  const forward=V(0,0,1)
+  const hit=(x,y,damage=20,force=3)=>{
+    const origin=V(x,y,-3)
+    const distance=space.trace(origin,forward,10),position=origin.clone().addScaledVector(forward,distance)
+    const contact=data.destruction.solids.contact(position)
+    return structure.impact({kind:'melee',position,direction:forward,damage,distance,force,...contact})
+  }
+  // Strike an intact window pane with melee: shatters glass and opens the pane.
+  assert.equal(hit(0,6.35,20,3),true)
+  frames(1)
+  assert(effects.some(e=>e.kind==='glass'))
+  assert(space.trace(V(0,6.35,-3),forward,12)>8,'the shattered glass pane opens cleanly')
+  // Repeated heavy melee strikes on solid concrete wall masonry cannot breach or collapse the building.
+  for(let i=0;i<40;i++)assert.equal(hit(-1.4,3.1,28,5),true)
+  frames(60)
+  assert.equal(space.trace(V(-1.4,3.1,-3),forward,12),3,'solid masonry wall stays intact under melee')
+  assert.equal(shocks.length,0)
+  assert.equal(space.ground(0,5),10.7,'roof height stays unchanged with zero structural stress')
+})

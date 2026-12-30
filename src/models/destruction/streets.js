@@ -7,6 +7,44 @@ import {CityKit} from '../structures/kit.js'
 
 const durability={lamp:68,sign:36,signal:112,rail:94}
 const tileFixtures=Symbol('street fixtures')
+const scrapeMomentum=5000,toppleMomentum=9500
+
+function clipSlab(center,axis,lo,hi,range){
+  if(Math.abs(axis)<1e-8)return center>=lo&&center<=hi
+  let t0=(lo-center)/axis,t1=(hi-center)/axis
+  if(t0>t1)[t0,t1]=[t1,t0]
+  range[0]=Math.max(range[0],t0)
+  range[1]=Math.min(range[1],t1)
+  return range[0]<=range[1]
+}
+
+function ramContact(part,origin,c,s,sign,hw,minA,maxA,minY,maxY){
+  const {center,axes}=part
+  const extY=Math.abs(axes[0].y)+Math.abs(axes[1].y)+Math.abs(axes[2].y)
+  if(center.y+extY<minY||center.y-extY>maxY)return
+  let major=0
+  for(let i=1;i<3;i++)if(axes[i].lengthSq()>axes[major].lengthSq())major=i
+  const longest=axes[major]
+  const uOf=(x,z)=>c*x+s*z
+  const aOf=(x,z)=>(x*s-z*c)*sign
+  let pu=0,pa=0,py=0
+  for(let i=0;i<3;i++){
+    if(i===major)continue
+    const ax=axes[i]
+    pu+=Math.abs(uOf(ax.x,ax.z))
+    pa+=Math.abs(aOf(ax.x,ax.z))
+    py+=Math.abs(ax.y)
+  }
+  const dx=center.x-origin.x,dz=center.z-origin.z
+  const range=[-1,1]
+  if(!clipSlab(uOf(dx,dz),uOf(longest.x,longest.z),-hw-pu,hw+pu,range))return
+  if(!clipSlab(aOf(dx,dz),aOf(longest.x,longest.z),minA-pa,maxA+pa,range))return
+  if(!clipSlab(center.y,longest.y,minY-py,maxY+py,range))return
+  const t=Math.max(range[0],Math.min(range[1],0))
+  const hit=center.clone().addScaledVector(longest,t)
+  hit.y=Math.max(minY+.05,Math.min(maxY-.05,hit.y))
+  return hit
+}
 
 function keyOf(tile,kind,x,y,z){
  return `${tile.id}:${kind}:${Math.round(x*128)},${Math.round(y*128)},${Math.round(z*128)}`
@@ -108,7 +146,7 @@ export function streets({data,space,solids,emit}){
  const grounded=new Set()
  const dirty=new Set()
  const surface=(x,z,upTo)=>space.map.surface(x,z,upTo)
- let lightVersion=0
+ let lightVersion=0,clock=0
 
  function placeMesh(fixture,state){
    if(!state.mesh){
@@ -121,8 +159,8 @@ export function streets({data,space,solids,emit}){
    state.mesh?.quaternion.copy(state.pose.turn)
  }
 
- function register(fixture,pose){
-   fixture.pieces=streetSolids(fixture,pose)
+ function register(fixture,pose,falling=false){
+   fixture.pieces=streetSolids(fixture,pose,falling)
    solids.set(fixture,fixture.pieces)
  }
 
@@ -139,7 +177,7 @@ export function streets({data,space,solids,emit}){
        if(support)state.pose.position.y-=support.gap
        grounded.add(fixture)
      }
-     register(fixture,state?.pose)
+     register(fixture,state?.pose,moving.has(state))
      if(moving.has(state))placeMesh(fixture,state)
    }
    paint(layer,states,moving)
@@ -170,25 +208,27 @@ export function streets({data,space,solids,emit}){
    dirty.clear()
  }
 
- function strike(fixture,{damage,force=0,position,direction}){
+ function strike(fixture,{kind,damage,force=0,position,direction}){
+   if(kind==='melee'&&fixture.kind!=='sign')return false
    let state=states.get(fixture.id)
-   if(state?.pose||!(damage>0))return
+   if(state?.pose||!(damage>0))return false
    if(!state){
      state={damage:0}
      states.set(fixture.id,state)
    }
    state.damage+=damage
-   if(state.damage<durability[fixture.kind])return
+   if(state.damage<durability[fixture.kind])return false
    state.pose=streetFall(fixture,direction,force,surface)
    state.fixture=fixture
    moving.add(state)
    if(fixture.kind==='lamp')lightVersion++
    emit(fixture.kind==='sign'?'metal':'creak',position,.7,direction)
-   if(!fixture.layer)return
+   if(!fixture.layer)return true
    live.set(fixture.id,fixture)
    placeMesh(fixture,state)
-   register(fixture,state.pose)
+   register(fixture,state.pose,true)
    dirty.add(fixture.layer)
+   return true
  }
 
  function impact(event){
@@ -252,13 +292,67 @@ export function streets({data,space,solids,emit}){
    }
  }
 
+ function ram({position,yaw,width,length,height,speed,mass,dt,direction}){
+   const velocity=Math.abs(speed)
+   if(velocity<2.8||dt<=0||!mounted.size)return false
+   const effectiveMass=Number.isFinite(mass)&&mass>0?mass:width*length*height*135
+   const momentum=effectiveMass*velocity
+   if(momentum<scrapeMomentum)return false
+   const c=Math.cos(yaw),s=Math.sin(yaw),sign=Math.sign(speed)
+   const hw=width*.5+.14,half=length*.5+.16,travel=velocity*dt
+   const minA=-half-travel,maxA=half,minY=position.y+.06,maxY=position.y+height+.1
+   const reach=Math.hypot(hw,half+travel)+1.5
+   const push=direction??new Vector3(sign*s,0,-sign*c)
+   const origin=new Vector3(),ray=new Vector3()
+   let knocked=false
+   for(const layer of mounted.values()){
+     if(position.x<layer.left-reach||position.x>layer.right+reach||
+       position.z<layer.top-reach||position.z>layer.bottom+reach)continue
+     for(const fixture of layer.fixtures.values()){
+       if(live.get(fixture.id)!==fixture)continue
+       let state=states.get(fixture.id)
+       if(state?.pose||state?.ramUntil>clock)continue
+       if((fixture.origin.x-position.x)**2+(fixture.origin.z-position.z)**2>(reach+fixture.height)**2)continue
+       let contact
+       for(const part of fixture.parts){
+         const point=ramContact(part,position,c,s,sign,hw,minA,maxA,minY,maxY)
+         if(!point)continue
+         origin.set(position.x,Math.max(position.y+.3,Math.min(position.y+height*.85,point.y)),position.z)
+         ray.subVectors(point,origin)
+         const span=ray.length()
+         if(span>.05&&traceBeforeContact(origin,ray.multiplyScalar(1/span),span)<span-.023)continue
+         contact=point
+         break
+       }
+       if(!contact)continue
+       if(!state){
+         state={damage:0}
+         states.set(fixture.id,state)
+       }
+       state.ramUntil=clock+.45
+       if(momentum<toppleMomentum){
+         emit('metal',contact,.35,push)
+         state.damage=Math.min(durability[fixture.kind]-1,state.damage+6)
+         continue
+       }
+       const impactDamage=(momentum-toppleMomentum)/170
+       const force=Math.min(28,velocity*(effectiveMass>=10000?1.8:1.15))
+       emit('metal',contact,Math.min(1.1,.45+velocity*.04),push)
+       if(strike(fixture,{kind:'ram',damage:impactDamage,force,position:contact,direction:push}))knocked=true
+     }
+   }
+   repaint()
+   return knocked
+ }
+
  function step(dt){
+   clock+=dt
    for(const state of moving){
      const source=state.fixture
      const fixture=live.get(source.id)
      const settled=advanceStreetFall(source,state.pose,Math.min(dt,.045),surface)
      if(fixture){
-       register(fixture,state.pose)
+       register(fixture,state.pose,!settled)
        if(!settled)placeMesh(fixture,state)
      }
      if(!settled)continue
@@ -277,7 +371,7 @@ export function streets({data,space,solids,emit}){
  }
 
  return {
-   attach,drop,impact,explode,step,undercut,
+   attach,drop,impact,explode,ram,step,undercut,
    isDown:(tile,kind,{x,y,z})=>!!states.get(keyOf(tile,kind,x,y,z))?.pose,
    get lightVersion(){return lightVersion}
  }

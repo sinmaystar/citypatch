@@ -17,6 +17,7 @@ import {landmarkStream} from '../map/landmark-stream.js'
 import {heritage} from '../places/heritage/heritage.js'
 import {botanicGround} from '../places/botanic/botanic-ground.js'
 import {plate} from '../../../src/models/materials/stone.js'
+import {stoneTextures} from '../render/finishes.js'
 import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 const {floor,abs,hypot,max,min}=Math
 const hues=[0xb6aca0,0x889668,0x999890,0x829857,0x375338,0xbca47d,0xa3a29b]
@@ -29,7 +30,6 @@ function image(src){
  return t
 }
 import paving from '../art/sg-ground/concrete_pavers.jpg?texture'
-import clover from '../art/sg-ground/leafy_grass.jpg?texture'
 import grass from '../art/sg-ground/grass_ground.jpg?texture'
 import leaves from '../art/sg-ground/forest_leaves_03.jpg?texture'
 import {installGrounds} from '../places/plants/flora-estates.js'
@@ -38,7 +38,7 @@ import {inflate} from '../../../src/engine/archive.js'
 function groundCoat(sg){
  const grounds=installGrounds(sg),gardens=grounds.texture
  ready.push(download(()=>inflate(courtyardSurvey),sg.waitForRetry).then(grounds.unpack))
- const lawn=image(grass),park=image(clover),pavers=image(paving),peat=image(leaves),sand=plate('sand')
+ const lawn=image(grass),park=stoneTextures().sgLawn.value,pavers=image(paving),peat=image(leaves),sand=plate('sand')
  sg.rooftop={lawn,pavers}
  const stride=sg.surfaceStride||1
  const mask=new T.DataTexture(sg.aerial,W/stride,H/stride,T.RedFormat)

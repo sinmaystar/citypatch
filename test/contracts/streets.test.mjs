@@ -259,3 +259,86 @@ test('standard streets expose all fixture types in compact detail at stable posi
  mounted(2)
  assert.deepEqual(poses(),expected)
 })
+
+test('vehicle ramming distinguishes light scrapes from knockdowns, extinguishes lamps and persists across reload of tile',()=>{
+ const {service,space,tick,colliders,effects}=world()
+ const sign={kind:'sign',x:0,y:4,z:-4}
+ const lamp={kind:'lamp',x:0,y:4,z:-12}
+ const signal={kind:'signal',x:0,y:4,z:-20}
+ const rail={kind:'rail',x:0,y:4,z:-28,height:2}
+ const highRail={kind:'rail',x:0,y:13,z:-28,height:2}
+ const screenedLamp={kind:'lamp',x:12,y:4,z:-12}
+ const root=tileWith([sign,lamp,signal,rail,highRail,screenedLamp])
+ service.attach(root)
+ // Bicycle momentum cannot knock down street fixtures.
+ assert.equal(service.ram({position:V(0,4,-4),yaw:0,width:.7,length:1.8,height:1.1,speed:12,mass:190,dt:1/60,direction:V(0,0,-1)}),false)
+ assert.equal(service.isDown(tile,'sign',sign),false)
+ // Slow car scrape sparks metal without knocking down the sign.
+ assert.equal(service.ram({position:V(0,4,-4),yaw:0,width:1.8,length:4.6,height:1.5,speed:4.5,mass:1600,dt:1/60,direction:V(0,0,-1)}),false)
+ assert.equal(service.isDown(tile,'sign',sign),false)
+ assert(effects.some(([kind])=>kind==='metal'))
+ tick(35)
+ // Moderate car knocks over a street sign, not a heavy street lamp.
+ assert.equal(service.ram({position:V(0,4,-4),yaw:0,width:1.8,length:4.6,height:1.5,speed:10.5,mass:1600,dt:1/60,direction:V(0,0,-1)}),true)
+ assert.equal(service.isDown(tile,'sign',sign),true)
+ assert.equal(service.ram({position:V(0,4,-12),yaw:0,width:1.8,length:4.6,height:1.5,speed:10.5,mass:1600,dt:1/60,direction:V(0,0,-1)}),false)
+ assert.equal(service.isDown(tile,'lamp',lamp),false)
+ tick(35)
+ // Fast car knocks over the lamp and immediately switches off its night light.
+ assert.equal(service.ram({position:V(0,4,-12),yaw:0,width:1.8,length:4.6,height:1.5,speed:14.5,mass:1600,dt:1/60,direction:V(0,0,-1)}),true)
+ assert.equal(service.isDown(tile,'lamp',lamp),true)
+ assert.equal(service.lightVersion,1)
+ assert([...colliders.get([...colliders.keys()].find(f=>f.kind==='lamp'&&f.origin.x===0))].every(({piece})=>piece.traceOnly),
+   'a newly rammed lamp stays passable while pitching away from the bumper')
+ // Cover between vehicle and lamp blocks ramming through a wall.
+ space.block(12, -10.5, 2, .12, 4, 9)
+ assert.equal(service.ram({position:V(12,4,-9.5),yaw:0,width:3.2,length:5.1,height:2.5,speed:12,mass:42000,dt:1/60,direction:V(0,0,-1)}),false)
+ assert.equal(service.isDown(tile,'lamp',screenedLamp),false)
+ // Heavy tank at low speed crushes signal and grade rail without touching an overhead bridge rail.
+ assert.equal(service.ram({position:V(0,4,-20),yaw:0,width:3.2,length:5.1,height:2.5,speed:4.5,mass:42000,dt:1/60,direction:V(0,0,-1)}),true)
+ assert.equal(service.isDown(tile,'signal',signal),true)
+ assert.equal(service.ram({position:V(0,4,-28),yaw:0,width:3.2,length:5.1,height:2.5,speed:4.5,mass:42000,dt:1/60,direction:V(0,0,-1)}),true)
+ assert.equal(service.isDown(tile,'rail',rail),true)
+ assert.equal(service.isDown(tile,'rail',highRail),false)
+ tick(220)
+ assert(!root.getObjectByName('Falling street lamp'))
+ const settledLamp=[...colliders.keys()].find(f=>f.kind==='lamp'&&f.origin.x===0)
+ assert(colliders.get(settledLamp).every(({piece})=>!piece.traceOnly))
+ // Leave and return to the tile: lamp stays fallen and baked into the static batch.
+ service.drop(root)
+ const returned=tileWith([sign,lamp,signal,rail,highRail,screenedLamp])
+ service.attach(returned)
+ assert.equal(service.isDown(tile,'lamp',lamp),true)
+ assert(!returned.getObjectByName('Falling street lamp'))
+ assert(space.trace(V(0,6,-9),V(0,0,-1),6)===6,'standing lamp pole stays gone after returning')
+})
+
+test('melee strikes knock down light signs without toppling heavy lamps or signals',()=>{
+ const {service,space,colliders}=world()
+ const sign={kind:'sign',x:10,y:4,z:0}
+ const lamp={kind:'lamp',x:16,y:4,z:0}
+ const signal={kind:'signal',x:22,y:4,z:0}
+ const root=tileWith([sign,lamp,signal])
+ service.attach(root)
+ const hitAt=(x,damage=20)=>{
+   const origin=V(x-2,5.5,0),direction=V(1,0,0)
+   const distance=space.trace(origin,direction,4),position=origin.clone().addScaledVector(direction,distance)
+   for(const [owner,pieces] of colliders){
+     for(const {piece,box} of pieces){
+       if(box.distanceToPoint(position)>.003)continue
+       return service.impact({kind:'melee',damage,force:3,direction,distance,position,solid:piece,owner})
+     }
+   }
+   return false
+ }
+ assert.equal(hitAt(10,20),true)
+ assert.equal(service.isDown(tile,'sign',sign),false)
+ assert.equal(hitAt(10,20),true)
+ assert.equal(service.isDown(tile,'sign',sign),true)
+ for(let i=0;i<15;i++){
+   assert.equal(hitAt(16,28),true)
+   assert.equal(hitAt(22,28),true)
+ }
+ assert.equal(service.isDown(tile,'lamp',lamp),false)
+ assert.equal(service.isDown(tile,'signal',signal),false)
+})

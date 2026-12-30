@@ -29,6 +29,7 @@ export function installDestruction(player){
       buildings.explode(event)
       return
     }
+    if(event.kind==='ram')return fixtures.ram(event)
     const contact=solids.contact(event.position)
     if(contact)Object.assign(event,contact)
     return fixtures.impact(event)||buildings.impact(event)||roads.impact(event)

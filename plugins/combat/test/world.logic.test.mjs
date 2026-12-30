@@ -256,3 +256,56 @@ test('the visible wall gets the resolved round only when it stops the shot',t=>{
     assert.equal(surfaces.length,1)
   }
 })
+
+test('enemy stray bullets report scenery strikes and omit static dents when handled by the surface',t=>{
+  for(const handled of [true,false]){
+    const f=street(t)
+    const strikes=[]
+    let dents=0
+    f.ctx.physics.damage=damageWorld((...args)=>f.space.trace(...args),event=>{
+      strikes.push(event)
+      return handled
+    })
+    f.sim.effects.dent=()=>dents++
+    f.space.block(0,-6,3,.1,3.5,8,'metal')
+    incoming(f,V(0,4.5,-10))
+    assert.equal(strikes.length,1)
+    assert.equal(strikes[0].kind,'bullet')
+    assert(strikes[0].damage>=12)
+    assert(Math.abs(strikes[0].position.z+6.1)<.01)
+    assert.equal(dents,handled?0:1)
+  }
+})
+
+test('blade and fist melee swings emit one light scenery strike per swing and blade slices through shattered glass',t=>{
+  for(const [selected,expectedDamage] of [[2,20],[3,16]]){
+    const {sim,ctx,frame,space}=street(t)
+    const strikes=[]
+    const pane=space.block(0,-.62,2,.04,3.5,6,'stone')
+    ctx.physics.damage=damageWorld((...args)=>space.trace(...args),event=>{
+      strikes.push(event)
+      pane.disabled=true
+      return true
+    })
+    sim.weapon.selected=selected
+    frame(1/60,['KeyJ'])
+    for(let i=0;i<28;i++)frame(1/60)
+    assert.equal(strikes.length,1)
+    assert.equal(strikes[0].kind,'melee')
+    assert.equal(strikes[0].damage,expectedDamage)
+    assert.equal(sim.weapon.meleeSwing,null)
+  }
+  // Solid wall that stays intact after strike still rebounds a blade swing.
+  const {sim,ctx,frame,space}=street(t)
+  const strikes=[]
+  space.block(0,-.62,2,.04,3.5,6,'stone')
+  ctx.physics.damage=damageWorld((...args)=>space.trace(...args),event=>{
+    strikes.push(event)
+    return true
+  })
+  sim.weapon.selected=2
+  frame(1/60,['KeyJ'])
+  for(let i=0;i<15;i++)frame(1/60)
+  assert.equal(strikes.length,1)
+  assert(sim.weapon.meleeSwing?.rebound>0,'unbroken wall still rebounds blade')
+})

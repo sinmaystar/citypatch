@@ -272,7 +272,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
     const {x,y,z}=point.position
     const kind=explosive?'scorch':pane||r.plan.style.material==='glass'?'glass':'chip'
     const size=explosive?min(1.1,.31+energy*.0027):
-      (event.kind==='rifle'?.19:event.kind==='cannon'?.145:.098)*max(.56,1-(event.distance??0)/1300)
+      (event.kind==='rifle'?.19:event.kind==='cannon'?.145:event.kind==='melee'?.075:.098)*max(.56,1-(event.distance??0)/1300)
     const inside=edge&&!edge.pier&&(x-edge.x)*edge.nx+(z-edge.z)*edge.nz< -r.plan.thickness*.5
     const side=(edge?inside:event.direction?.y>0)?-1:1
     const existing=r.marks.find(m=>m.edge===edge&&m.side===side&&hypot(m.x-x,m.y-y,m.z-z)<size*.56)
@@ -289,6 +289,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
 
   function damage(r,event,point,explosive=false){
     const {plan}=r
+    const light=event.kind==='melee'
     const energy=(event.damage*(.48+.52*point.incidence)+(event.force??0)*(explosive?.29:.12))*(point.scale??1)
     if(energy<1)return false
     // A city may provide roof art while keeping a flat survey prism.
@@ -301,11 +302,11 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
       const pier=plan.piers[point.pier]
       if(!pier||pier.broken)return true
       const {edge,u}=pierFace(pier,point.position)
-      const broken=severPier(pier,energy)
+      const broken=!light&&severPier(pier,energy)
       if(broken)updatePieces(r)
       else scar(r,edge,{...point,u},event,null,explosive,energy)
       emit(broken?'breach':'chip',point.world??point.position,min(2.4,.38+energy/112),event.direction)
-      const load=frameLoad(pier,energy,pierStrength(pier),explosive)
+      const load=light?0:frameLoad(pier,energy,pierStrength(pier),explosive)
       if(load>0)turn(r,event,{...point,edge,u,y:point.position.y},load*1.38)
       return true
     }
@@ -315,12 +316,12 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
       point.u=max(0,min(edge.width,(point.position.x-edge.x)*edge.dx+(point.position.z-edge.z)*edge.dz))
     }
     const pane=edge&&wallPane(plan,edge,point.u,point.position.y)
-    const cell=edge?wallHit(r,edge,point,energy,pane):deckHit(r,point,energy)
+    const cell=edge?wallHit(r,edge,point,light&&!pane?0:energy,pane):deckHit(r,point,light?0:energy)
     scar(r,edge,point,event,pane,explosive,energy)
     emit(pane?'glass':response.effect,point.world??point.position,min(2,.38+energy/132),event.direction)
     let gained=false
     if(edge){
-      if(cell.energy>=response.breach){
+      if(!light&&cell.energy>=response.breach){
         const ground=plan.f.bot===0&&cell.level<=data.land(point.position.x,point.position.z)+2.34
         if(!cell.hole||cell.hole.kind==='pane'){
           if(cell.hole)r.openings.splice(r.openings.indexOf(cell.hole),1)
@@ -337,7 +338,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
         cell.pane=pane
         r.openings.push(cell.hole);gained=true
       }
-    }else if(cell.energy>=response.breach*1.11){
+    }else if(!light&&cell.energy>=response.breach*1.11){
       if(!cell.hole){
         cell.hole={x:cell.x,z:cell.z,level:cell.level,energy:cell.energy}
         r.deckHoles.push(cell.hole);gained=true
@@ -351,7 +352,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
       emit(edge&&cell.hole.kind==='pane'?'glass':'breach',point.world??point.position,min(2.5,.59+energy/117),event.direction)
       if(explosive&&energy>=124)emit('fire',point.world??point.position,min(2.5,energy/108),event.direction)
     }
-    const load=frameLoad(cell,energy,response.breach,explosive,pane)
+    const load=light?0:frameLoad(cell,energy,response.breach,explosive,pane)
     if(load>0)turn(r,event,{...point,edge,y:point.position.y},load*response.stress)
     return true
   }

@@ -161,9 +161,9 @@ export function damageWorld(cover,scenery){
   }
 
   // Build the pedestrian list at most once per tick, only when a vehicle moves.
-  function ram({position,yaw,width,length,height,speed},dt){
+  function ram({position,yaw,width,length,height,speed,mass},dt){
     const velocity=Math.abs(speed)
-    if(velocity<2.8||dt<=0)return
+    if(velocity<2.8||dt<=0)return false
     if(!pedestrians){
       pedestrians=[]
       for(const owner of owners)owner.each?.((actor,foot,a,parts,type)=>{
@@ -190,6 +190,12 @@ export function damageWorld(cover,scenery){
         direction,damage:(velocity-2)*7,force:Math.min(26,velocity*1.16),distance:0,blast:false})
       alert({kind:'collision',position:point,radius:18})
     }
+    if(!scenery)return false
+    const direction=V(sign*s,0,-sign*c)
+    const hit=scenery({kind:'ram',blast:false,position:V().copy(position),yaw,width,length,height,
+      speed,mass,dt,direction})===true
+    if(hit)alert({kind:'collision',position:V().copy(position),radius:20})
+    return hit
   }
   return {register,trace,strike,blast,alert,ram,
     step(dt){time+=dt;pedestrians=null;budget=8;drain()},

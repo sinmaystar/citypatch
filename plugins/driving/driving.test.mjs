@@ -625,3 +625,27 @@ test('panel strikes stay anchored to the actual painted door as the driver moves
   assert.ok(Math.abs(shift.z-car.position.z)<.18)
   assert.equal(marks.count,1)
 })
+
+test('a speeding car rams street fixtures with vehicle mass while losing partial speed',t=>{
+  damageCanvas(t)
+  const rams=[]
+  let knocked=false
+  const damage=damageWorld((_p,_d,length)=>length,event=>{
+    if(event.kind!=='ram')return false
+    rams.push(event)
+    if(!knocked&&event.position.z<-8&&Math.abs(event.speed)>10){
+      knocked=true
+      return true
+    }
+    return false
+  })
+  const {api,step}=environment('Ramming test',{damage})
+  t.after(()=>api.dispose())
+  api.near().fn()
+  for(let i=0;i<140;i++)step(['KeyW'])
+  assert(rams.length>0)
+  assert(rams.every(r=>r.mass>=1400))
+  assert.equal(knocked,true)
+  assert.equal(api.state.impacts,1)
+  assert(api.state.speed>5,'car shears through the toppled fixture with reduced speed')
+})

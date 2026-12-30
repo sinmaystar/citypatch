@@ -105,3 +105,24 @@ test('a blast opens cover only for subsequent blasts, including chained impacts'
   world.blast({kind:'shell',damage:120,position:V(0,.8,0),radius:9})
   assert.deepEqual(hits.map(hit=>hit.kind),['collapse'])
 })
+
+test('vehicle ram forwards mass and travel direction to scenery and raises an alert on knockdown',()=>{
+  const events=[]
+  const world=damageWorld(clear,event=>{
+    events.push(event)
+    return event.kind==='ram'&&event.mass>=1600&&Math.abs(event.speed)>=10
+  })
+  const {alerts}=actors(world,V(10,0,0))
+  const slow=world.ram({position:V(0,0,0),yaw:0,width:1.9,length:4.6,height:1.5,speed:2.5,mass:1600},1/60)
+  assert.equal(slow,false)
+  assert.equal(events.length,0)
+  const graze=world.ram({position:V(0,0,0),yaw:0,width:1.9,length:4.6,height:1.5,speed:5,mass:1600},1/60)
+  assert.equal(graze,false)
+  assert.equal(events.length,1)
+  assert.equal(alerts.length,0)
+  const smash=world.ram({position:V(0,0,0),yaw:0,width:3.2,length:5.1,height:2.5,speed:12,mass:42000},1/60)
+  assert.equal(smash,true)
+  assert.equal(events.at(-1).mass,42000)
+  assert.deepEqual(events.at(-1).direction,V(0,0,-1))
+  assert.equal(alerts.length,1)
+})

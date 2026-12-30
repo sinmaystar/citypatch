@@ -24,7 +24,7 @@ export function streetRod(a,b,r){
  return {center,axes:[across.multiplyScalar(r),axis,depth]}
 }
 
-export function streetSolids(fixture,pose){
+export function streetSolids(fixture,pose,falling=false){
  const {origin,parts}=fixture
  const turn=pose?.turn??identity
  return parts.flatMap(({center,axes})=>{
@@ -47,7 +47,7 @@ export function streetSolids(fixture,pose){
    return Array.from({length:count},(_,i)=>{
      const t=(2*i+1)/count-1,y=p.y+longest.y*t
      return {x:p.x+longest.x*t,z:p.z+longest.z*t,w:2*w,d:2*d,y:y-h,top:y+h,yaw,
-       material,traceOnly:!pose}
+       material,traceOnly:!pose||falling}
    })
  })
 }

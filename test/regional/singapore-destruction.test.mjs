@@ -71,6 +71,44 @@ test('North Bridge Road poles take the sighted shot even with nearby walking obs
   }
 })
 
+test('a tank ramming a Singapore street lamp clears its standing post obstacle and switches off its night light',async t=>{
+  const {infrastructure,Paving}=await streetTools(t)
+  const {space,solids}=site()
+  const fixtures=sg.destruction.streets=streets({space,solids,emit(){}})
+  const tile=sg.tile(-3390,-1950),root=new Group()
+  const {posts}=streetLayout(sg,tile)
+  const before=sg.streetTrees
+  t.after(()=>{sg.streetTrees=before})
+  sg.streetTrees=posts
+  infrastructure(root,sg,tile,2,new Paving())
+  fixtures.attach(root)
+  const post=posts.find(q=>Math.hypot(-3390.414-q.x,-1950.530-q.z)<.01)
+  assert(post)
+  const blocked=()=>sg.push({x:post.x+.08,z:post.z},post.y+.72,.25,1.6,.28)
+  assert(blocked())
+  assert.equal(fixtures.lightVersion,0)
+  // Low-speed car graze does not fell the lamp.
+  assert.equal(fixtures.ram({position:V(post.x,post.y,post.z),yaw:0,width:1.85,length:4.6,height:1.5,
+    speed:4.5,mass:1600,dt:1/60,direction:V(0,0,-1)}),false)
+  assert(!fixtures.isDown(tile,'lamp',post))
+  assert(blocked())
+  for(let i=0;i<35;i++)fixtures.step(1/60)
+  // Tank ramming fells the lamp immediately, clearing the upright obstacle and incrementing lightVersion.
+  assert.equal(fixtures.ram({position:V(post.x,post.y,post.z),yaw:0,width:3.18,length:5.09,height:2.5,
+    speed:9,mass:42000,dt:1/60,direction:V(0,0,-1)}),true)
+  assert(fixtures.isDown(tile,'lamp',post))
+  assert.equal(fixtures.lightVersion,1)
+  assert(!blocked(),'upright street-post cylinder disables immediately on ramming')
+  for(let i=0;i<200;i++)fixtures.step(1/60)
+  assert(!root.getObjectByName('Falling street lamp'))
+  fixtures.drop(root)
+  const returned=new Group()
+  infrastructure(returned,sg,tile,2,new Paving())
+  fixtures.attach(returned)
+  assert(fixtures.isDown(tile,'lamp',post))
+  assert(!blocked())
+})
+
 test('flight hits at street and bridge height stay down when the player first arrives',async t=>{
   const {infrastructure,singaporeStreetFixtures,Paving}=await streetTools(t)
   const {attachQuays}=await import('../../cities/singapore/streets/quays.js')

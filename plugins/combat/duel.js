@@ -70,3 +70,18 @@ export function sweepHit(previous,current,e,blade) {
     if((e.p.x-a.x)**2+(e.p.z-a.z)**2+dy*dy<=radius*radius)return a
   }
 }
+
+export function sweepScenery(origin,previous,current,trace,blade) {
+  const pad=blade?0:.124
+  for(const a of [origin,previous?.b]){
+    if(!a)continue
+    const direction=current.b.clone().sub(a),len=direction.length()
+    if(len<.02)continue
+    direction.multiplyScalar(1/len)
+    const reach=len+pad
+    const cut=trace(a,direction,reach,false)
+    if(cut>=reach-.009)continue
+    const position=a.clone().addScaledVector(direction,cut)
+    return {a,len:reach,position,direction,distance:origin.distanceTo(position)}
+  }
+}

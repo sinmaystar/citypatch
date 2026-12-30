@@ -116,11 +116,9 @@ function elevation(site,side,width,wing,home,h){
 }
 
 export function apartment(site,f,home){
-  const {floors,paint}=home
+  const {paint}=home
   const ring=footprint(f)
-  f.h=round((floors*3.03+.81)*10)/10
   f.wallTone=paint
-  site.y=site.data.base(f)
   site.solid(ring,0,f.h,RENDER,paint,1,1,0x84817d)
   const walls=ring.map((a,i)=>{
     const b=ring[(i+1)%ring.length]

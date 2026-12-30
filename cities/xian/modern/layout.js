@@ -9,7 +9,8 @@ import {ritz} from './ritz.js'
 import {silk} from './silk.js'
 import {office,service} from './software.js'
 import {shidai} from './shidai.js'
-import {residence} from './changan.js'
+import {qiye} from './qiye.js'
+import {shidaiPlot} from './changan.js'
 import {apartment} from './apartment.js'
 import {chongli} from './chongli.js'
 import {Site} from './plan.js'
@@ -65,7 +66,7 @@ const parcels=new Map([
 ].map(([x,z,build])=>[corner(x,z),build]))
 
 export function claimsModern(f){
-  return parcels.has(corner(f.pts[0],f.pts[1]))||!!residence(f)
+  return parcels.has(corner(f.pts[0],f.pts[1]))||!!shidaiPlot(f)
 }
 
 export function installModern(data){
@@ -87,11 +88,15 @@ export function installModern(data){
   const reserve=(x,z)=>!!parcel(x,z)
   for(const f of data.buildings){
     const build=parcels.get(corner(f.pts[0],f.pts[1]))
-    const home=residence(f)
-    if(!build&&!home)continue
+    const plot=shidaiPlot(f)
+    if(!build&&!plot)continue
     const site=new Site(data,f.x,f.z)
-    if(home)apartment(site,f,home)
-    else build(site,f)
+    if(plot){
+      f.h=plot.h
+      site.y=data.base(f)
+      if(plot.office)qiye(site,f,plot)
+      else apartment(site,f,plot)
+    }else build(site,f)
     if(site.lake)lake=site.lake
     const {id}=data.tile(site.x,site.z)
     if(!tiles.has(id))tiles.set(id,[])

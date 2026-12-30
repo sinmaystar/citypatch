@@ -75,8 +75,17 @@ The sightline across Qiye Yihao Park reaches a pair of red apartment
 towers roughly 830 and 890 m away. A 63.5 m placeholder on J12 hid them.
 The [industrial park description][park] and the low roof at the left of
 the photograph are consistent with low office buildings. The model uses
-four or five storeys for this row. The paint and heights of the two
-Shengshi Chang’an towers and adjacent blocks are fitted to the image.
+four or five storeys for this row. The twelve footprints in
+[the park](https://www.openstreetmap.org/way/1014212871) include the
+stepped plans of [J11](https://www.openstreetmap.org/way/375029988)
+and [J12](https://www.openstreetmap.org/way/375029980). The model places
+their lobbies on the longest frontage facing the Xifeng service road.
+The canopies, windows, paving and 2.07 m plant rooms on the roofs are
+estimates. The main roofs reach 16.9 m, or 20.8 m at
+[building 1](https://www.openstreetmap.org/way/375029962).
+
+The paint and heights of the two Shengshi Chang’an towers and adjacent
+blocks are fitted to the image.
 The [area height summary][towers] lists 18, 30 and 31 storeys in this
 estate. [A listing at Jinyu Lanyuan][listing] gives 25 storeys. These
 are checks on the range for each development. Individual floor counts

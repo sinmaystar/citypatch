@@ -47,6 +47,16 @@ assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
 assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
 walk(-6804.96,10186.81,-6791.81,10201.64)
 walk(-6761.33,10162.6,-6813.71,10209.04)
+// From the Xifeng service road to J12, J11 and the larger eastern office.
+for(const [x,z,u,v] of [
+  [-7038.51,10203.83,-7050.6,10183.91],
+  [-6994.72,10169.98,-7007.61,10150.56],
+  [-6531.19,9860.1,-6544.34,9840.86]
+]){
+  walk(x,z,u,v)
+  assert.ok(Math.abs(space.height(x,z)-data.land(x,z)-.1)<.02,'paved park approach')
+  assert.ok(data.soffit(u,v,data.land(u,v))>data.land(u,v)+3,'park entrance clearance')
+}
 walk(-6501,10063,-6482,10063)
 walk(-6637.16,10081.55,-6616.85,10065.24)
 assert.ok(!data.inside(-6616.85,10065.24),'open under residential canopy')
@@ -156,6 +166,9 @@ for(const level of [2,1,0,-1,-2]){
   })
   assert.ok(corner[1]+.3<Math.min(corner[0],corner[2]),'rounded western corner')
 
+  skyline(-7058,10172,18.97,.32)
+  skyline(-7069,10171,16.9,.32)
+  skyline(-6543,9828,20.8,.32)
   skyline(-6614.1,10068.65,97.55,.3)
   skyline(-6483.1,10067.95,58.25,.3)
   skyline(-6720.55,10226.8,79.45,.3)

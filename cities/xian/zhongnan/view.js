@@ -9,6 +9,8 @@ import {boardwalk} from '../cuihua/boardwalk.js'
 import {P,finish} from './finishes.js'
 import {verge,parking} from './verge.js'
 import {enclosure,portal} from './brickgate.js'
+import {canes} from './bamboo.js'
+import {marker,basin} from './ceramics.js'
 import {pagoda,timberGate} from './pagoda.js'
 import {mast} from './mast.js'
 import {house} from './houses.js'
@@ -73,6 +75,9 @@ export function drawZhongnan(root,data,tile,level,uniforms){
     if(site.kind==='arch')arch(batch.facade(site))
     if(site.kind==='rail')rail(batch.facade(site),site)
     if(level<0)continue
+    if(site.kind==='marker')marker(batch.facade(site))
+    if(site.kind==='canes'&&level>0)canes(batch.facade(site),site)
+    if(site.kind==='basin')basin(batch.facade(site),site)
     if(site.kind==='lion')lion(batch.facade(site),site)
     if(site.kind==='screen')screen(batch.facade(site))
     if(site.kind==='drum')drum(batch.facade(site))

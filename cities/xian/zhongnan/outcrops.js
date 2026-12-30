@@ -91,7 +91,9 @@ function shoulder(area){
     if(space<.3)continue
     if(seed()<.24&&area.clear(x,z,2.24)){
       const h=space*(.84+seed()*.51)
-      area.tree(x,z,h,seed()<.56?'tabuliformis':'oak')
+      const kind=seed()<.56?'tabuliformis':'oak'
+      if(area.clear(x,z,h*.41))area.tree(x,z,h,kind)
+      else brush(area,x,z,'shrub',h*.48)
     }else{
       const h=min(space,1.38+seed()*3.12)
       brush(area,x,z,'shrub',h,.84)

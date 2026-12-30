@@ -79,12 +79,12 @@ export function roof(batch,site,w,d,y,rise,kind='gold',skirt){
         cut(f,0,[x,h,z+.015],[X,H,z+.015],-.065,.029,roll)
       }
     }
-    if(level>0&&(gilded||red)){
+    if(level>0&&(gilded||red||kind==='ash')){
       const n=round((across?d:w)/.184)
       for(let i=0;i<=n;i++){
         const t=2*i/n-1
         const [x,h,z]=at(t,0)
-        f.rod([x,h,z+.075],[x,h,z-.14],.076,roll,full?7:4,.074)
+        f.rod([x,h,z+.075],[x,h,z-.14],.076,roll,level===2?7:4,.074)
         if(full&&!skirt){
           f.rod([x,h,z+.076],[x,h,z+.094],.05,P.gold,7)
           f.wall(x-.051,h-thick+.021,x+.051,h-.076,z+.008,P.gilt)

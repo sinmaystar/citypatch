@@ -50,7 +50,7 @@ const surface=`
     float weather=clamp(1.+.91*worn.b+1.25*fine.r,.58,1.33);
     if(kind>9.5){
       vec2 ink=vec2(chart.x,1.-chart.y);
-      dye*=texture(ornament,vec3(ink,kind-10.),kind>15.5?-1.42:-.28).rgb*mix(1.,weather,.48);
+      dye*=texture(ornament,vec3(ink,kind-10.),kind>16.5?-1.42:-.28).rgb*mix(1.,weather,.48);
     }else if((kind>5.5&&kind<6.5)||(kind>1.5&&kind<3.5)){
       vec2 tile=kind>5.5?vec2(.285,.079):kind<2.5?vec2(.612,.296):vec2(.77,.52);
       vec2 cell=chart/tile+worn.xy*.015;

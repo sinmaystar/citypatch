@@ -40,8 +40,8 @@ function pier(f,x,h,w){
 export function arch(f){
   voussoirs(f,0,2.65,2.58,3.26,.18,P.stone)
   for(const k of [-1,1])pier(f,k*1.48,3.32,.31)
-  f.box(0,3.159,0,3.41,.184,.613,P.cream)
-  f.box(0,3.342,0,3.51,.171,.742,P.stone)
+  f.box(0,3.159,0,3.41,.151,.613,P.cream)
+  f.box(0,3.303,0,3.51,.241,.742,P.stone)
 }
 
 export function gate(batch,site){
@@ -54,14 +54,32 @@ export function gate(batch,site){
     f.box(x,2.642,0,1.81,.223,.59,P.cream)
     for(const side of [-1,1])f.wall(x-.74,2.67,x+.74,2.844,side*.301,P.carving)
     const {c,s}=f.frame
+    if(f.level>0)for(const t of [-1,1]){
+      for(let j=-2;j<=2;j++)f.box(x+j*.286,2.79,t*.378,.126,.14,.25,P.cream)
+    }
     roof(batch,{...site,x:site.x+x*c,z:site.z+x*s},2.74,1.86,2.997,.506,'ash')
   }
   voussoirs(f,0,2.24,3.18,3.829,.219,P.stone)
   f.box(0,3.394,0,2.89,.252,.64,P.cream)
   f.box(0,3.633,0,3.34,.25,.813,P.stone)
   if(f.level>=1)for(const k of [-1,1]){
-    f.wall(-1.113,3.42,1.113,3.636,k*.325,P.carving)
-    for(let j=-5;j<=5;j++)f.box(j*.291,3.746,.445*k,.128,.204,.258,P.cream)
+    // Pale central stone. No lettering is legible on the north face.
+    f.box(0,3.344,.381*k,1.58,.175,.031,P.cream)
+    for(const t of [-1,1]){
+      const u=t*.961
+      f.wall(u-.164,3.32,u+.164,3.54,k*.378,P.carving)
+      f.box(t*.817,3.316,.397*k,.035,.227,.059,P.chalk)
+      f.box(t*1.364,3.541,.324*k,.314,.096,.26,P.cream)
+    }
+    for(let j=-5;j<=5;j++){
+      const x=j*.291
+      f.box(x,3.608,.445*k,.128,.177,.258,P.cream)
+      if(f.level===2){
+        f.box(x,3.62,.598*k,.139,.071,.144,P.stone)
+        f.box(x,3.683,.677*k,.192,.114,.204,P.cream)
+        f.box(x,3.748,.873*k,.094,.083,.376,P.larch)
+      }
+    }
   }
   roof(batch,site,3.9,2.286,4.018,.691,'ash')
 }
@@ -76,9 +94,15 @@ export function lion(f,site){
     f.rod([0,.58,.146],[0,1.468,-.109],.317,P.cream,6,.214)
     return
   }
+  guardian(f,sign)
+}
+
+export function guardian(f,sign,u=0,h=0,scale=1,dir=1){
+  const point=(x,y,z)=>[u+scale*x,h+scale*y,dir*scale*z]
+  const n=scale<1?5:8
   function mass(x,y,z,r,h,p=P.cream){
-    f.rod([x,y-h,z],[x,y,z],r*.53,p,8,r,false)
-    f.rod([x,y,z],[x,y+h,z],r,p,8,r*.228)
+    f.rod(point(x,y-h,z),point(x,y,z),r*.53*scale,p,n,r*scale,false)
+    f.rod(point(x,y,z),point(x,y+h,z),r*scale,p,n,r*.228*scale)
   }
   mass(0,.867,.148,.298,.312)
   mass(0,1.046,.059,.214,.285,P.stone)
@@ -87,7 +111,7 @@ export function lion(f,site){
   mass(0,1.306,-.261,.111,.076)
   mass(0,1.277,-.348,.075,.045,P.sill)
   for(const k of [-1,1]){
-    f.rod([k*.153,.719,-.156],[k*.176,1.141,-.056],.078,P.cream,7,.101)
+    f.rod(point(k*.153,.719,-.156),point(k*.176,1.141,-.056),.078*scale,P.cream,n,.101*scale)
     mass(k*.163,.708,-.168,.117,.117)
     mass(k*.25,.676,.16,.102,.087,P.stone)
     mass(k*.196,1.46,-.134,.087,.083)

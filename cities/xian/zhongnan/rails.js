@@ -1,6 +1,7 @@
 import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
 import {station} from '../cuihua/trails.js'
+import {guardian} from './portals.js'
 import {P} from './finishes.js'
 
 const {ceil,min}=Math
@@ -88,14 +89,18 @@ export function rail(f,site){
   if(f.level<0)return
   for(let i=0;i<=n;i++){
     const x=start+i*span
-    cap(f,x,1.031,0,.17)
+    if(site.finish==='lions'&&f.level>0){
+      f.box(x,0,0,.191,1,.191,P.cream)
+      f.box(x,.956,0,.237,.091,.237,P.stone)
+      guardian(f,i%2?-1:1,x,.867,.314,-1)
+    }else cap(f,x,1.031,0,.17)
     if(i===n||f.level<1)continue
     const u=x+.139,a=x+span-.139
     for(const side of [-1,1])f.wall(u,.147,a,.612,.048*side,P.carving)
     f.beam(u-.071,.59,u+.11,.815,0,.065,.098,P.cream)
     f.beam(a+.071,.59,a-.11,.815,0,.065,.098,P.cream)
   }
-  if(site.finish==='marble'||f.level<1)return
+  if(site.finish==='marble'||site.finish==='lions'||f.level<1)return
   const r=random(spotSeed(site.x,site.z))
   const count=ceil(site.w*(site.finish==='votive'?1.52:4.61))
   for(let i=0;i<count;i++)knot(f,start+(end-start)*(i+r())/count,r)

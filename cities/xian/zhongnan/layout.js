@@ -1,5 +1,6 @@
 import {shengshou} from './shengshou.js'
 import {outerRidge} from './tracks.js'
+import {grove} from './zizhulin.js'
 import {outcrops} from './outcrops.js'
 import {solid} from './structures.js'
 import {court} from './parking.js'
@@ -73,11 +74,12 @@ export function installZhongnan(data){
   const parking=mountainRoad(area)
   court(area,parking)
   const crest=traverse(area)
-  approach(area,crest,parking)
+  const marker=approach(area,crest,parking)
   outerRidge(area,crest)
   shengshou(area)
   sanctuaries(area,crest)
   courtsAlongSteps(area)
+  grove(area,marker)
   outcrops(area)
   return data.zhongnan=area
 }

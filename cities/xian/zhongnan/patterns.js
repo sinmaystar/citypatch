@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {paintedBays} from '../heritage/painting.js'
 import {random} from '../../../src/engine/sampling.js'
+import {landscape} from './cobalt.js'
 import labels from './inscriptions.json' with {type:'json'}
 
 const size=256
 const names=Object.keys(labels)
-export const page=id=>16+names.indexOf(id)
+export const page=id=>17+names.indexOf(id)
 
 function lattice(c){
   c.fillStyle='#51403b'
@@ -58,20 +59,21 @@ function relief(c){
 
 function inscription(c,id){
   const vertical=id==='zizhulin'
-  c.fillStyle=vertical?'#e2d5b7':'#231d19'
+  c.fillStyle=vertical?'#e3d7b6':'#231d19'
   c.fillRect(0,0,size,size)
   const letters=Array.from(labels[id]),n=letters.length
   c.save()
-  c.scale(vertical?1:1/n,vertical?1/n:1)
+  if(vertical)c.translate(0,14)
+  c.scale(vertical?.596:1/n,vertical?.934/n:1)
   c.textAlign='center'
   c.textBaseline='middle'
   c.font='bold 209px "STKaiti","KaiTi","Noto Serif CJK SC",serif'
-  c.fillStyle=vertical?'#af201b':'#e0bd71'
+  c.fillStyle=vertical?'#ec232f':'#e0bd71'
   c.shadowColor=vertical?'#4b352e':'#100905'
   c.shadowBlur=4
-  c.shadowOffsetY=2
+  c.shadowOffsetY=vertical?-1:2
   for(const [j,ch] of letters.entries()){
-    c.fillText(ch,128+(vertical?0:j*size),119+(vertical?j*size:0))
+    c.fillText(ch,vertical?128/.596:128+j*size,119+(vertical?j*size:0))
   }
   c.restore()
 }
@@ -80,7 +82,7 @@ export function marks(){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=size
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
-  const pages=6+names.length
+  const pages=7+names.length
   const bytes=new Uint8Array(size*size*4*pages)
   function store(i){
     bytes.set(ctx.getImageData(0,0,size,size).data,i*size*size*4)
@@ -90,9 +92,11 @@ export function marks(){
   store(4)
   relief(ctx)
   store(5)
+  landscape(ctx,random(41216))
+  store(6)
   for(const [i,name] of names.entries()){
     inscription(ctx,name)
-    store(6+i)
+    store(7+i)
   }
   const atlas=new T.DataArrayTexture(bytes,size,size,pages)
   atlas.colorSpace=T.SRGBColorSpace

@@ -15,5 +15,9 @@
   "config.banks.1.stops.0.name": "Kaiyuan entrance hall",
   "config.banks.1.stops.0.button": "Take the lift up to the fifth-floor terrace",
   "config.banks.1.stops.1.name": "Bell Tower viewing terrace",
-  "config.banks.1.stops.1.button": "Take the lift down to the entrance hall"
+  "config.banks.1.stops.1.button": "Take the lift down to the entrance hall",
+  "config.banks.2.stops.0.name": "Bell Tower Hotel lobby",
+  "config.banks.2.stops.0.button": "Take the lift to the rooftop terrace",
+  "config.banks.2.stops.1.name": "Bell Tower Hotel terrace",
+  "config.banks.2.stops.1.button": "Take the lift back to the hotel lobby"
 }

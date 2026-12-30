@@ -22,7 +22,7 @@ export function drawAvenue(root,data,tile,level,uniforms){
   const sites=data.southShops.tiles.get(tile.id)
   if(!sites)return
   const emitters=level>0?(root.userData.emitters??=[]):null
-  const retail=data.zhonglou.retail
+  const retail=data.zhonglou
   if(level!==2)return row(root,sites,level,uniforms,retail,emitters)
   const near=new Group(),mid=new Group()
   row(near,sites,2,uniforms,retail,emitters)

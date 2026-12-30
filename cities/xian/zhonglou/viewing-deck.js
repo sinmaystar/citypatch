@@ -13,8 +13,7 @@ const soil=paint(0x4d4239,.117,1)
 const rim=paint(0x615b51,.26,1,.15)
 const bevel=paint(0xd1b581,1.18,0,.68,3)
 
-function liftDoor(m,y,label){
-  const back=-36.947
+export function liftDoor(m,y,label,back=-36.947){
   m.box(0,y+.014,back,3.74,3.564,.196,trim)
   m.box(0,y+.024,back+.123,2.76,2.846,.152,steel)
   m.box(0,y+.041,back+.174,2.158,2.65,.137,P.shadow)
@@ -56,7 +55,7 @@ function lobby(m){
   }
 }
 
-function flowerBed(m,{u,d,w,base,rotated}){
+export function flowerBed(m,{u,d,w,base,rotated}){
   const p=turn(m,u,-d,rotated?PI/2:0)
   p.box(0,base,0,w,.59,.86,rim)
   p.box(0,base+.568,0,w+.068,.049,.87,stone)

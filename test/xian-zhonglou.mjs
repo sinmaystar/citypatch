@@ -3,6 +3,7 @@ import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Vector3} from 'three'
 import {drawZhonglou} from '../cities/xian/zhonglou/view.js'
+import {position} from '../cities/xian/heritage/layout.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {Space} from '../src/engine/space.js'
 import {surveySurface} from '../src/engine/survey/surface.js'
@@ -159,7 +160,8 @@ walk(-123.86,65.37,-128.34,70.10)
 assert.ok(data.inside(-129.82,66.70),'hotel queue stanchions')
 assert.ok(data.inside(27,48),'curved shop front')
 assert.ok(data.inside(18.647,87.375),'display cabinet')
-assert.ok(data.inside(-130,76),'hotel')
+assert.ok(!data.inside(-130,76),'Open floor in the hotel lobby')
+assert.ok(data.inside(-132,91),'Hotel service wing')
 for(const z of [137.333,126.92]){
  assert(data.inside(-91.02,z),'missing column on South Street')
  assert(!data.inside(-90.34,z),'column extends onto the footway')
@@ -277,6 +279,30 @@ const sight=new Vector3(rooftop.x,rooftop.y+1.61,rooftop.z)
 for(const height of [416.3,431.9,449.1]){
  const ray=new Raycaster(sight,new Vector3(-60.625,height,-1.3125).sub(sight).normalize(),.025,81)
  assert.ok(!ray.intersectObjects(near,false).length,'parapet obscures Bell Tower')
+}
+const hotel=layer.foyer
+const insideHotel=(u,v)=>position(hotel.frame,u,v)
+const hotelY=hotel.frame.site.y
+for(const [u,v,y] of [
+ [0,-.67,.084],[0,-2.24,.196],[0,-12.49,.356],[16,-11.49,.356],[36.86,-11.41,.356],
+ [42.62,-11.41,26.578],[46.24,-11.51,26.713],[46.78,-11.51,26.848],
+ [47.27,-11.51,26.983],[47.82,-11.51,27.118],[51.2,-8.276,27.118]
+]){
+ const [x,z]=insideHotel(u,v)
+ const ray=new Raycaster(new Vector3(x,hotelY+y+.38,z),new Vector3(0,-1,0),.01,.72)
+ const surface=ray.intersectObjects(near,false)[0]?.point.y
+ const ground=space.ground(x,z,hotelY+y+.15)
+ assert.ok(Math.abs(surface-ground)<.01&&Math.abs(ground-hotelY-y)<.004,
+   JSON.stringify({u,v,y,ground,surface}))
+}
+const [sx,sz]=insideHotel(51.2,-8.276)
+const southwest=new Vector3(sx,space.ground(sx,sz,hotelY+27.29)+1.58,sz)
+for(const x of [-79.7,-60.625,-41.55]){
+ for(const y of [414.52,426.39,448.86]){
+  const target=new Vector3(x,y,-1.3125).sub(southwest)
+  const ray=new Raycaster(southwest,target.clone().normalize(),.02,target.length()-1)
+  assert.ok(!ray.intersectObjects(near,false).length,'hotel rail obscures the tower at '+[x,y])
+ }
 }
 for(const mesh of near)mesh.geometry.dispose()
 console.log('Clear roundabout, three courtyard approaches, gallery loop, guardrails and both stairs.')

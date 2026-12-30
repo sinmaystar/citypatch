@@ -10,6 +10,7 @@ import {pedestrians} from '../cities/xian/life/flow.js'
 import {create} from '../plugins/lifts/index.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
+import {hotelWalk} from './support/xian-bell-hotel.mjs'
 import settings from '../cities/xian/plugins/lifts.json' with {type:'json'}
 
 const layout=layoutSurface(gunzipSync(readFileSync('cities/xian/survey.bin.gz')),survey)
@@ -61,7 +62,10 @@ console.log('Xiaozhai glass lift, basement levels and seven public floors')
 
 const kaiyuan=settings.config.banks.find(b=>b.stops.some(s=>s.short==='开元商城'))
 assert.deepEqual(kaiyuan.stops.map(p=>p.level),[1,5])
-for(const [i,stop] of kaiyuan.stops.entries()){
+const hotel=settings.config.banks.find(b=>b.stops.some(s=>s.short==='钟楼饭店'))
+assert.deepEqual(hotel.stops.map(p=>p.level),[1,8])
+hotelWalk(space,hotel.stops)
+for(const {stops} of [kaiyuan,hotel])for(const [i,stop] of stops.entries()){
   pos.copy(stop)
   assert.ok(!space.move(pos,0,0,.38,1.8,.18))
   assert.ok(abs(space.height(pos.x,pos.z,pos.y+.16)-stop.y)<.02)
@@ -73,7 +77,7 @@ for(const [i,stop] of kaiyuan.stops.entries()){
   play.near().fn()
   assert.ok(focus)
   for(let j=0;j<46&&focus;j++){g.t+=.05;play.update()}
-  const to=kaiyuan.stops[1-i]
+  const to=stops[1-i]
   assert.ok(!focus&&hypot(pos.x-to.x,pos.y-to.y,pos.z-to.z)<.012)
 }
 for(const compact of [true,false]){

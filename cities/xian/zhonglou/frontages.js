@@ -1,3 +1,4 @@
+import {drawFoyer} from './foyer.js'
 import {suites,pilasters} from './hotel.js'
 import {P,paint} from './material.js'
 import {eachWall,frame,shell,storefront,tablet,lantern} from './architecture.js'
@@ -57,9 +58,17 @@ function veranda(m,w,y,h,n){
 function lobby(m,g,w,h,site){
  const amber=paint(0x986745,.87,3,.53)
  const head=h-1.28
- m.wall(-w*.5,-1,w*.5,h,.02,P.wood)
+ const opening=w*.5-site.foyer.start
+ m.wall(-w*.5,-1,-opening,h,.02,P.wood)
+ m.wall(opening,-1,w*.5,h,.02,P.wood)
+ m.wall(-opening,site.foyer.head,opening,h,.02,P.wood)
  for(let j=-5;j<=5;j++){
   const x=j*2.06
+  if(j===0){
+   m.wall(-1,site.foyer.head,1,head,.043,amber)
+   m.box(-1.03,-.54,.34,.098,head+.54,.16,P.brass)
+   continue
+  }
   m.wall(x-1,-.38,x+1,head,.043,amber,[j,0,j+1,1])
   if(g)g.wall(x-.96,0,x+.96,head,.39,P.glass)
   m.box(x-1.03,-.54,.34,.098,head+.54,.16,P.brass)
@@ -161,12 +170,14 @@ function hotel(batch,glass,site){
  })
  const m=batch.facade(site)
  for(const dir of [-1,1]){
-  m.box(36*dir,h,-11.4,9.8,2.4,7.65,P.ash)
-  m.wall(36*dir-4.86,h+.24,36*dir+4.86,h+2.15,-7.54,P.window,[0,0,5,1])
-  m.box(36*dir,h+2.42,-11.55,11.65,.29,9.65,P.cream)
-  m.box(36*dir,h+2.69,-11.55,12,.12,9.9,P.dark)
+  const rise=dir===1?site.foyer.pavilion:2.4
+  m.box(36*dir,h,-11.4,9.8,rise,7.65,P.ash)
+  m.wall(36*dir-4.86,h+.24,36*dir+4.86,h+rise-.25,-7.54,P.window,[0,0,5,1])
+  m.box(36*dir,h+rise+.02,-11.55,11.65,.29,9.65,P.cream)
+  m.box(36*dir,h+rise+.29,-11.55,12,.12,9.9,P.dark)
  }
  if(batch.level<0)return
+ drawFoyer(m,glass?.facade(site),site.foyer)
  for(let i=-4;i<=4;i++){
   const x=2.6*i
   m.rod([x,h,-1.2],[x,h+5.27,-1.2],.055,rail,5)

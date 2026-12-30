@@ -6,6 +6,7 @@ import {paint} from '../heritage/finishes.js'
 import {obstructions} from '../render/roofs.js'
 import {stairwell} from '../passage/openings.js'
 import {firstLayer,lettering} from './artwork.js'
+import {hotelFields,foyerLight,foyerFloor} from './foyer-light.js'
 import {retailFields,shopFields,insideLight,polishedFloor} from './shopLight.js'
 
 export {paint}
@@ -48,6 +49,7 @@ const fragments=`
 ${obstructions}
 ${shopFields}
 uniform highp sampler2DArray shopLetters;
+uniform vec4 hotelAxis,hotelLevel;
 uniform sampler2D shopRock,shopSky;
 float randCell(vec2 q){
  vec3 p=fract(q.xyx*vec3(.1471,.1237,.1537));
@@ -218,6 +220,7 @@ const pigment=`
  }
  if(abs(kind-1.)<.5)totalEmissiveRadiance+=dye*sgDay*.137*occlusion;
  ${insideLight}
+ ${foyerLight}
 `
 const reflections=`
  vec3 eye=normalize(vViewPosition);
@@ -300,7 +303,7 @@ const reflections=`
   }
   outgoingLight+=mirror*(rim*.4+metal*(suite?.673:.46))*occlusion;
  }
- if(room&&abs(kind-6.)<.5){
+ if(room&&!inLobby&&abs(kind-6.)<.5){
   vec2 d=shopPos.xz-vec2(12.,68.);
   vec2 hall=vec2(d.y-d.x,d.x+d.y)*.707107;
   vec2 gap=abs(vec2(abs(hall.x)-9.,mod(hall.y-8.5,6.6)-3.3))-vec2(1.71,.872);
@@ -327,11 +330,12 @@ const reflections=`
   outgoingLight+=vec3(.22,.17,.12)*glare*(.28+rim)*(1.-smoothstep(17.,25.,length(mirror-vec2(0.,19.))));
  }
  ${polishedFloor}
+ ${foyerFloor}
  #include <opaque_fragment>
 `
 const materials=new WeakMap()
 let atlas
-export function finish(uniforms,clear=false,retail){
+export function finish(uniforms,clear=false,{retail,foyer}={}){
  let set=materials.get(uniforms)
  if(!set)materials.set(uniforms,set=new Map())
  if(set.has(clear))return set.get(clear)
@@ -340,7 +344,7 @@ export function finish(uniforms,clear=false,retail){
  m.forceSinglePass=true
  m.customProgramCacheKey=()=>clear?'kaiyuan-glazing':'zhonglou-masonry'
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,uniforms,retailFields(retail),{shopSky:{value:plate('sky')},shopRock:{value:plate('rock')},
+  Object.assign(s.uniforms,uniforms,retailFields(retail),hotelFields(foyer),{shopSky:{value:plate('sky')},shopRock:{value:plate('rock')},
    shopLetters:{value:atlas??=lettering()}})
   s.vertexShader=varyings+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>

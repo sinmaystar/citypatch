@@ -41,7 +41,7 @@ export function shell(batch,site,mat,base=-2,top=site.h,pts=site.f.pts){
  const world=frame(batch,0,site.y,0)
  cap(world,contour,top,P.roof,batch.level>=0?site.well:null)
  eachWall(batch,site,(m,w,i)=>{
-  const gap=site.retail
+  const gap=site.retail??site.foyer
   const wall=(l,b,r,t)=>m.wall(l-w/2,b,r-w/2,t,0,mat,undefined,[.67,.67,.94,.94])
   if(i===gap?.edge&&m.level>=0){
    wall(0,base,gap.start,top)

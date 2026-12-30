@@ -86,7 +86,7 @@ export function installRoofs(data,site,rect){
     plant(-24,-15,12,5.5,1.86)
     plant(25,-14,8.8,4.4,2.44)
     plant(2,-17,7,3.9,2)
-    for(const dir of [-1,1])rect(data,face(site,0),dir*36,-11.4,9.8,7.65,h+2.81,h)
+    for(const dir of [-1,1])rect(data,face(site,0),dir*36,-11.4,9.8,7.65,h+(dir===1?site.foyer.pavilion+.41:2.81),h)
   }
   if(id==='post'){
     plant(-21,-16,12,5,1.72)

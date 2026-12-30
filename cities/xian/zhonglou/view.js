@@ -30,7 +30,7 @@ function street(root,data,sites,level,uniforms,lights){
  for(const mesh of [batch,glass]){
   if(!mesh?.used)continue
   const clear=mesh===glass
-  const object=mesh.mesh(finish(uniforms,clear,data.zhonglou.retail))
+  const object=mesh.mesh(finish(uniforms,clear,data.zhonglou))
   object.name=clear?'Zhonglou · glazing':'Zhonglou · buildings'
   object.castShadow=!clear&&level>=1
   root.add(object)

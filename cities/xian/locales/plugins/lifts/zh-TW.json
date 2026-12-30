@@ -15,5 +15,9 @@
   "config.banks.1.stops.0.name": "開元商城一樓",
   "config.banks.1.stops.0.button": "搭電梯到五樓觀景台",
   "config.banks.1.stops.1.name": "五樓鐘樓觀景平台",
-  "config.banks.1.stops.1.button": "搭電梯回商場一樓"
+  "config.banks.1.stops.1.button": "搭電梯回商場一樓",
+  "config.banks.2.stops.0.name": "鐘樓飯店大堂",
+  "config.banks.2.stops.0.button": "搭電梯到屋頂看鐘樓",
+  "config.banks.2.stops.1.name": "鐘樓飯店屋頂露臺",
+  "config.banks.2.stops.1.button": "搭電梯回飯店大堂"
 }

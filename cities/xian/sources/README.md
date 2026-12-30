@@ -207,6 +207,14 @@ The first 430 m of the divided avenue north of the circle have a low central rai
 
 The footprints of Hongfu Jiahui Plaza come from the survey. The game estimates 33.2 m for Block A and 31.6 m for Block B including the upper edge. The corner bay and horizontal lighting are illustrative. The footprints of Jinzhong Mansion, the bank and its northern neighbour and the location of the New World shopping centre also come from the survey. The storefronts, equipment layouts, signs and lighting patterns are illustrative. The earlier hotel frontage and new façades need not depict the same year.
 
+### Bell Tower Hotel
+
+The seven-storey block follows OpenStreetMap way 1290155887. The diagonal entrance, stone piers, upper windows and end pavilions use the [view across the roundabout](<https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/122011.webp>) and the [building notes](https://github.com/Shad0w23333/xian3d/blob/ff6f9a518eddcb337280a87924064c40b7c1a8/research/refs/dossiers/core_south.json). The notes date it to 1983 and give no measured height. We estimate 26.45 metres to the main roof.
+
+An [archived tourism listing](<https://github.com/sinb/TextClassify/blob/150c2f788b5942a058f5e4a7124c575c46af1827/data/train/A_宾馆饭店/xian06.txt>) names the café and describes travel services. The lobby, counter positions, gallery, furnishings, elevator and terrace are designed for the game. The sightline towards East Street comes from the [southwest view](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/spot1.png). This does not establish its exact camera position or public access to the roof. The pictures on the gallery walls are views from the game.
+
+西安钟楼饭店的轮廓采用开放街图，层数、门廊和窗带参考历史资料和外景照片。建筑高度为估算。大堂、画廊、电梯和屋顶露台为游戏内设计，未核实现实中的室内布局和屋顶开放情况。
+
 ### Looking out from Kaiyuan
 
 The [2020 Sanqin Daily report](https://www.sohu.com/a/419153251_336604) ([text archive](https://github.com/txtcn/data/blob/01779c64c4bc5e7aac827b0a24de0f37345c5276/mt.sohu.com/三秦都市报网/18523)) places the public viewing terrace on the fifth floor of the department store. The game leaves the line of sight to the base, gallery and finial clear from the front rail.

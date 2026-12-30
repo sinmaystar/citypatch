@@ -9,8 +9,8 @@ const letters=Object.keys(signs).filter(id=>!campaign.has(id))
 // Layers 0–7 are stone, tile and glass. Between the two bounds lie
 // the painted friezes, screen campaigns and individual poster designs.
 export const firstLayer=8
-const firstSign=23
-const firstPrint=firstSign+letters.length
+export const firstSign=23
+export const firstPrint=firstSign+letters.length
 const packaging=firstPrint+8
 export const wrapper=paint(0xffffff,1.21,packaging,.323,2)
 let prints

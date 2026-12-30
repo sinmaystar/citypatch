@@ -2,6 +2,7 @@ import {contains,closest} from '../../../src/engine/survey/data.js'
 import {face,position} from '../heritage/layout.js'
 import {installCourt} from './court.js'
 import {northPromenade,onPromenade,walkLevel} from './northWalk.js'
+import {installHotel} from './hotel-floor.js'
 import {installStores} from './retail.js'
 import {installRoofs} from './roofs.js'
 import {commercial,fitCommercial} from './north-blocks.js'
@@ -17,7 +18,7 @@ const lots=new Map([
  [-30.75,163.75,'fuhao',22.5],
  [-133,177,'waimao',16.6],
  [-32.25,237.375,'haida',22.5],
- [-210.125,36.375,'hotel',26.45,-129.375,71.1875,-2.383],
+ [-210.125,36.375,'hotel',26.45,-129.375,71.1875,Math.atan2(-17.125,-18.25)],
  [-8.5,-121.25,'post',21.25,17.25,-72.5,PI/4],
  [-19.5,-138.375,'north',17.9],
  [-174.875,-275.25,'seasons',17.25],
@@ -196,7 +197,7 @@ export function installZhonglou(data){
   if(!tiles.has(id))tiles.set(id,[])
   tiles.get(id).push(site)
  }
- let store,porch,retail
+ let store,porch,retail,foyer
  for(const f of data.buildings){
   if(!claimsZhonglou(f))continue
   const [id,h,x=f.x,z=f.z,angle=0]=lots.get(key(f.left,f.top))
@@ -207,7 +208,10 @@ export function installZhonglou(data){
   anchor(site)
   if(id==='kaiyuan')store=mall(data,site,trees)
   else if(id==='seasons')retail=installStores(data,site)
-  else if(id==='arcade'){
+  else if(id==='hotel'){
+   porch=portico(data,site)
+   foyer=installHotel(data,site,rect)
+  }else if(id==='arcade'){
    const body=[...f.pts.slice(0,22),-371.375,-26.75]
    site.f={...f,pts:body}
    data.obstacle(body,site.y,h)
@@ -218,7 +222,6 @@ export function installZhonglou(data){
    data.obstacle(f.pts,site.y,site.eaveBase??h)
    fitCommercial(data,site,rect)
    if(id==='post')for(const x of [-9.72,9.72])rect(data,face(site,0),x,1.74,.57,.57,1.35)
-   if(id==='hotel')porch=portico(data,site)
   }
   installRoofs(data,site,rect)
  }
@@ -236,8 +239,8 @@ export function installZhonglou(data){
   }
   return false
  }
- return data.zhonglou={tiles,trees,reserve,land:court.land,retail,paths:[...retail?.paths??[],...store?.paths??[]],
- inside(p){return !!(store?.inside(p)||retail?.inside(p))},
+ return data.zhonglou={tiles,trees,reserve,land:court.land,retail,foyer,paths:[...foyer?.paths??[],...retail?.paths??[],...store?.paths??[]],
+ inside(p){return !!(store?.inside(p)||retail?.inside(p)||foyer?.inside(p))},
  surface(x,z,upTo,y){
   if(x> -114&&x< -103&&z> -213&&z< -173){
    const room=retail?.room(x,z)
@@ -248,6 +251,7 @@ export function installZhonglou(data){
    return path<=upTo?max(y,path):y
   }
   if(x>=-336&&x<=-104&&z>=-88&&z<=-16)return court.surface(x,z,y)
+  if(x>=-179&&x<=-110&&z>=38&&z<=96&&foyer)y=foyer.surface(x,z,upTo,y)
   if(x>=-136&&x<=-119&&z>=61&&z<=77&&porch)return porch(x,z,y)
   if(x>=-30&&x<=68&&z>=32&&z<=136&&store)return store(x,z,upTo,y)
   return y

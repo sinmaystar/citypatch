@@ -452,6 +452,9 @@ function groundCover(m){
       m.spray(q,a,1+4.77*t,(7.16-3.65*t)*s,(5.63+1.67*r())*s,r()*1.34-.67,
         .71+r()*.47,r()<.23?1:0,.66)
       if(near)m.spray(p,a+.21,3.7*t,4.3,4.9,.46,.6,0,.47)
+      // Keep one lower spray for every three upper ones. Start just
+      // below the soil so the angled base still meets the ground.
+      else if(i%3===1)m.spray(at(p,a,0,-.96),a+.21,3.1*t,6.9,10.2,.16,.52,0,.47)
     }
   }
 }

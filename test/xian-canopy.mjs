@@ -366,6 +366,15 @@ async function inspect(){
   load([plant('scholar',202)])
   frame('other',17)
 
+  // The orthographic frame spans 1.5 plant heights. Check the lowest
+  // quarter of each shrub, where the coarser sprays used to float.
+  function shrubBase(){
+    const rgba=new Uint8Array(size*size*4/6)
+    gl.readPixels(0,size/6,size,size/6,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+    let covered=0
+    for(let i=3;i<rgba.length;i+=4)if(rgba[i])covered++
+    return covered
+  }
   const beds=[]
   for(const kind of ['grass','shrub']){
     const h=kind==='grass'?.48:1.27
@@ -374,6 +383,11 @@ async function inspect(){
     tip.y=base.y+.5*h
     camera.zoom=8/h;camera.updateProjectionMatrix()
     frame(kind,8)
+    if(kind==='shrub'){
+      const near=shrubBase()
+      render(60)
+      probes.shrub.lower=shrubBase()/near
+    }
     load(bed,1)
     beds.push({pixels:probes[kind].count,distant:render(220).calls})
   }
@@ -597,6 +611,7 @@ try{
   }
   for(const [name,overlap] of Object.entries(result.silhouettes))
     assert.ok(overlap>.63,name+' lost too much of the close silhouette')
+  assert.ok(p.shrub.lower>.6&&p.shrub.lower<1.25,'Shrub base changed coverage at street distance')
   for(const bed of result.beds)assert.ok(bed.pixels>3200&&bed.distant===0)
   for(const d of [35,39,44,95,116,137]){
     const ratio=p['range'+d].count/p.day.count

@@ -86,13 +86,40 @@ export function roadGraph(map){
     return open
   }
 
+  function surfaceTurn(last,e){
+    const align=last.fx*e.fx+last.fz*e.fz
+    const turn=last.fx*e.fz-last.fz*e.fx
+    return e.f.type===17&&!e.f.bridge&&!e.f.ring&&(align>.75||turn>.68&&align>-.18)
+  }
+
+  // The next flyover can be several blocks past the last safe right
+  // turn. Check for a continuous surface route before entering a block.
+  function connected(first){
+    if(first.rider!==undefined)return first.rider
+    const path=new Set(),seen=new Set()
+    function walk(e){
+      if(e.rider!==undefined)return e.rider
+      if(path.has(e))return true
+      // Bound each search. Try right turns first to close a local loop.
+      if(seen.has(e)||seen.size>=64)return false
+      path.add(e)
+      seen.add(e)
+      const exits=branches(e).filter(q=>surfaceTurn(e,q))
+      exits.sort((a,b)=>e.fx*(b.fz-a.fz)-e.fz*(b.fx-a.fx))
+      if(exits.some(walk))return e.rider=true
+      path.delete(e)
+      return false
+    }
+    return first.rider=walk(first)
+  }
+
   function next(last,rank,rng,kind){
     const {f}=last
     const junction=branches(last)
     let choice,weight=0
     for(const e of junction){
       const align=last.fx*e.fx+last.fz*e.fz
-      if(kind==='scooter'&&(e.f.type!==17||e.f.ring||e.f.bridge||align<.75))continue
+      if(kind==='scooter'&&(!surfaceTurn(last,e)||!connected(e)))continue
       if(kind==='bus'&&(e.f.type!==17||count(e.f)<2||align<.75))continue
       if(!through(e))continue
       const turn=last.fx*e.fz-last.fz*e.fx
@@ -153,14 +180,15 @@ export function roadGraph(map){
       }
       if(v.leg.f.ring&&e.f.ring&&v.rank>0&&rng()<.026)v.rank--
       v.rank=min(v.rank,count(e.f)-1)
-      append(map,path,e,v.rank,v.kind)
+      appendLeg(map,path,e,v.rank,v.kind)
       v.leg=e
     }
   }
 
   function start(v,seed,rng){
+    if(v.kind==='scooter'&&!connected(seed.leg))return false
     v.s=seed.s;v.leg=seed.leg;v.rank=seed.rank
-    append(map,v.path,v.leg,v.rank,v.kind)
+    appendLeg(map,v.path,v.leg,v.rank,v.kind)
     extend(v,rng,v.kind==='bus'?530:v.kind==='scooter'?350:132)
     return through(seed.leg)
   }
@@ -198,7 +226,7 @@ function signal(map,e,path){
   last.signal={x:X,z:Z,yaw:atan2(fx,-fz),stop}
 }
 
-function append(map,path,e,rank,kind){
+function appendLeg(map,path,e,rank,kind){
   const coach=kind==='bus'
   const {x,z,X,Z,fx,fz,length,f}=e
   const outside=laneOffset(f,rank)-(rank?0:kerb(map,f))+(kind==='scooter'?.63:0)
@@ -358,7 +386,7 @@ export function busRoute(map,line,sites){
   }
   for(const e of legs){
     if(!e.length||path.length&&distance2(path.at(-1),e)>14**2)throw Error('Disconnected bus way '+e.index)
-    append(map,path,e,0,'bus')
+    appendLeg(map,path,e,0,'bus')
   }
   const stops=line.stops.map(id=>{
     const site=sites.find(site=>site.id===id)

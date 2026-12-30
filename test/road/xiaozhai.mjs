@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {layer} from '../../cities/xian/layers/urban-roads.js'
-import {busRoute,locate,nearest,sample} from '../../plugins/road-transit/lanes.js'
+import {busRoute,locate,nearest,roadGraph,sample} from '../../plugins/road-transit/lanes.js'
 import {traffic,overlap} from '../../plugins/road-transit/flow.js'
 import {cars,vehicle} from '../../plugins/road-transit/vehicles.js'
 import settings from '../../cities/xian/plugins/road-transit.json' with {type:'json'}
@@ -43,6 +43,22 @@ export function xiaozhai(data){
   const night=traffic(ctx,map,lines,242)
   night.step(0)
   weather.hour=15
+  // A rider heading for the second ring road needs to turn before the
+  // flyover. Starting past the turn once trapped the northbound Y1.
+  const graph=roadGraph(map),rng=()=>.5
+  for(const z of [3960,3670]){
+    const seed=graph.seeds({x:-74,z},32,rng,0,map.demand())
+      .find(q=>q.leg.f.name==='长安中路'&&q.rank===0&&q.leg.fz<-.99)
+    const rider=vehicle(1,()=>.75,null,seed.rate.kerb)
+    assert.equal(rider.kind,'scooter')
+    const starts=graph.start(rider,seed,rng)
+    if(z===3960)assert(starts,'no surface route from Xiaozhai')
+    if(!starts)continue
+    graph.extend(rider,rng,1000)
+    assert.equal(rider.end,null,'rider parked on the approach to the flyover')
+    assert(rider.path.every(q=>q.f.type===17&&!q.f.bridge&&!q.f.ring))
+  }
+
   const sim=traffic(ctx,map,lines,242)
   sim.step(0)
   assert.ok(nearby(sim)>2*nearby(night),'market approaches should thin out overnight')

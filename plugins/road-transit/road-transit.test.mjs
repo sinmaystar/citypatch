@@ -518,7 +518,7 @@ test('a left-turning coach clears one divided junction and stops at the next lig
 })
 
 test('a kerb rider yields to a pedestrian and red light on the same street as coaches',()=>{
-  const avenue={type:17,points:[-900,0,0,0,700,0,1400,0,2100,0],width:7.2,oneWay:true,lanes:2}
+  const avenue={type:17,points:[-900,0,0,0,700,0,1400,0,2100,0,2100,160,1400,160,1400,0],width:7.2,oneWay:true,lanes:2}
   let phase='red'
   const map={...road,cell:()=>[avenue],signal:x=>x===0,signalPhase:()=>phase,
     roadY:(_,x,z)=>10+.002*x+.01*z}
@@ -527,7 +527,7 @@ test('a kerb rider yields to a pedestrian and red light on the same street as co
   const seed=graph.seeds({x:-50,z:0},82,rng).find(q=>q.rank===0&&q.leg.x===-900)
   const v=vehicle(1,rng,null,kerb)
   assert.equal(v.kind,'scooter')
-  graph.start(v,{...seed,s:850},rng)
+  assert(graph.start(v,{...seed,s:850},rng))
   locate(map,v)
   const coach=vehicle(2,()=>.88,null,kerb)
   graph.start(coach,{...seed,s:830},rng)
@@ -619,4 +619,32 @@ test('the inside car leaves room for the Y1 rear overhang at the Bell Tower exit
     }
     assert(coach.s>=43&&car.s>=43,'vehicles pinned on exit at '+hz+' Hz')
   }
+})
+
+test('a rider takes the last surface turn before a bridge without blocking the through lane',()=>{
+  const street=points=>({type:17,points,width:7.2,lanes:2,oneWay:true})
+  const avenue=street([-520,0,0,0,470,0])
+  const bridge={...street([470,0,615,0,800,0,1450,0,2100,0]),bridge:true}
+  const block=street([0,0,0,180,-180,180,-180,0,0,0])
+  const map={...road,cell:()=>[avenue,bridge,block]}
+  const graph=roadGraph(map),rng=()=>.55
+  const rider=()=>vehicle(1,rng,null,{bus:.15,scooter:.32})
+  const seed=x=>graph.seeds({x,z:0},60,rng).find(q=>q.leg.f===avenue&&q.rank===0)
+  const lastBlock=rider()
+  const trapped=graph.start(lastBlock,seed(33),rng)
+  assert(!trapped||lastBlock.end!=null,'started a trip with no legal exit')
+  const v=rider()
+  assert(graph.start(v,seed(-440),rng))
+  locate(map,v)
+  const {ctx}=setup()
+  ctx.player={x:-150,z:34,y:10}
+  const flow=traffic(ctx,map,[],1)
+  flow.vehicles.push(v)
+  for(let i=0;i<1600;i++){
+    ctx.time+=.1
+    flow.step(.1)
+    assert(!v.f.bridge&&v.rank===0)
+  }
+  assert(v.f===block&&v.p.z>40,'failed to turn off the avenue')
+  assert(v.speed>1,'parked in the through lane')
 })

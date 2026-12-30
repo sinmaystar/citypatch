@@ -1,6 +1,7 @@
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {District} from '../tang/layout.js'
 import blocks from './blocks.json' with {type:'json'}
+import {addresses} from './street-plan.js'
 import {outline} from './outline.js'
 import {point,turn} from './plan.js'
 import {yards} from './yards.js'
@@ -62,5 +63,6 @@ export function installVillage(data){
   rows(area)
   yards(area)
   market(area)
+  addresses(area)
   return data.village=area
 }

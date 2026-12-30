@@ -1,3 +1,5 @@
+import {street} from './street.js'
+import {phase} from './street-plan.js'
 import {fixtures,rooftop} from './roofs.js'
 import {staircase} from './staircase.js'
 import {shop} from './shops.js'
@@ -31,14 +33,15 @@ export function block(batch,s){
       side(-1.36,s.h+.34,cladding(s.id,1))
       continue
     }
-    const phase=(s.id+5*i)%113
+    const offset=phase(s.id,i)
     const base=i===s.shopEdge?shopHeight:-1.36
-    side(base,s.h,wall,[phase,floor(base),phase+bays,s.n])
+    side(base,s.h,wall,[offset,floor(base),offset+bays,s.n])
     side(s.h,s.h+.34,p.cement)
   }
   if(g.level>0)for(const a of s.loads){
     roofShade(g,a,s,uv,roof)
   }
+  if(g.level>0)for(const a of s.addresses)street(batch,a)
   fixtures(batch,s)
 }
 

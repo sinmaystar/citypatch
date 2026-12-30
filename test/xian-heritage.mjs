@@ -290,6 +290,36 @@ for(const [x,z,h] of [[1512.6875,4570.65625,64.517],[-520.4375,2240.625,43.94]])
    }else assert.ok(Math.abs(door.distance-2)<.12,'Unexpected side door')
   }
   if(level<1)continue
+  // A flyer can land on the shoulder of the finial or on a broken
+  // course. A rectangular cap leaves them hovering above the masonry.
+  const landings=large?[[.32,0],[.84,0],[1.18,0]]:[[-1.96,2.31],[.23,2.32],[1.32,2.22],[.6,.2]]
+  for(const [x,z] of landings){
+   const [a,b]=position(site.base,x,z)
+   const down=new Raycaster(new Vector3(a,ground+h+1,b),new Vector3(0,-1,0),0,8)
+   const [hit]=down.intersectObject(root)
+   assert.ok(hit&&Math.abs(hit.point.y-data.ground(a,b))<.06,'Landing floats above crown at '+[site.id,x,z])
+  }
+  // Check the vertical scale of the brick course below the coping.
+  // Squeezing a full repeat on the thin projection leaves a visible grid.
+  const [cx,cz]=position(site.base,4.27,site.d+1)
+  const course=drop=>{
+   const x=new Vector3(cx,ground+site.deck-drop,cz)
+   const ray=new Raycaster(x,new Vector3(site.base.s,0,-site.base.c),0,1.1)
+   const [hit]=ray.intersectObject(root)
+   assert.ok(hit,'Missing brick course below coping at '+site.id)
+   return hit.uv.y
+  }
+  const pitch=drop=>Math.abs(course(drop)-course(drop+.043))
+  assert.ok(Math.abs(pitch(.39)-pitch(.81))<.001,'Compressed brick joints at '+site.id)
+  for(const {frame,start,end,n} of site.stairs){
+   for(const i of [0,Math.floor(n/2),n-1]){
+    const [a,b]=position(frame,start+(end-start)*(i+.5)/n,0)
+    const y=data.ground(a,b)
+    const down=new Raycaster(new Vector3(a,y+.3,b),new Vector3(0,-1,0),0,.5)
+    const [tread]=down.intersectObject(root)
+    assert.ok(tread&&Math.abs(tread.point.y-y)<.01,'Stair and footing differ at '+[site.id,start,i])
+   }
+  }
   const [u,v]=position(site.base,site.w-.17,site.d-.156)
   const corner=new Raycaster(new Vector3(u,ground+site.deck+1.35,v),new Vector3(0,-1,0),0,.347)
   const [post,extra]=corner.intersectObject(root)

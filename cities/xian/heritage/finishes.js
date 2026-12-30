@@ -432,8 +432,14 @@ export function finish(uniforms){
    if(layer>7.5&&layer<8.5)art.rgb+=vec3(.14,.055,.011);
    // Only the stepped corbels carry a slope normal on the clay layer.
    bool courses=abs(layer-2.)<.5&&dot(xaNormal,xaNormal)>.36;
-   float merge=courses?smoothstep(.009,.027,fwidth(xaUV.x)):0.;
-   if(courses)art.rgb=mix(art.rgb,vec3(.49/max(.5,xaTint.a)),merge*.91);
+   float merge=courses?smoothstep(.009,.031,fwidth(xaUV.x)):0.;
+   if(courses){
+    vec2 surface=vec2(xaWorld.x+xaWorld.z,xaWorld.y);
+    float run=texture(xaPrint,vec3(surface*vec2(.86,.147),3.)).r;
+    float dust=texture(xaPrint,vec3(surface*.411,3.)).r;
+    art.rgb=mix(art.rgb,vec3(.535/max(.5,xaTint.a)),merge*.59);
+    art.rgb*=.647+.36*run+.228*dust;
+   }
    vec3 tint=xaTint.rgb*art.rgb;
    bool glazed=abs(lamp-${lightKind.roof}.)<.5&&abs(layer-4.)<.5;
    float distantGlaze=glazed?smoothstep(.111,.384,8.*fwidth(xaUV.x)):0.;
@@ -448,11 +454,15 @@ export function finish(uniforms){
     float stain=texture(xaPrint,vec3(uv*vec2(.077,.109),3.)).r;
     float bloom=texture(xaPrint,vec3(uv*.39,3.)).r;
     tint*=.64+.36*stain+.18*bloom;
-    if(lamp>1.5){
-     vec2 wall=vec2(xaUV.x,-xaUV.y);
+    vec2 wall=vec2(xaUV.x,-xaUV.y);
+    if(layer>1.5){
+     bool platform=lamp<1.5;
+     if(platform)wall*=vec2(4.,1./.26);
      art.rgb=vec3(1.);
      tint=xaTint.rgb;
-     bedding.x=firedClay(tint,wall,uv,stain,bloom);
+     bedding.x=firedClay(tint,wall,uv,stain,bloom,platform);
+    }
+    if(lamp>1.5){
      float uplight=exp(-wall.y*.62);
      float pool=.5+.5*cos(wall.x*1.86);
      power*=.73+.18*pool+uplight*(.08+.42*pool);
@@ -574,7 +584,7 @@ export function finish(uniforms){
    if(lamp>2.5&&lamp<3.5)totalEmissiveRadiance+=sgNight*vec3(1.5,.52,.09);
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   if(dot(xaNormal,xaNormal)>.36)normal=normalize(mix(normal,xaNormal,courses?merge:glazed?.31+.69*distantGlaze:.91));
+   if(dot(xaNormal,xaNormal)>.36)normal=normalize(mix(normal,xaNormal,courses?.864*merge:glazed?.31+.69*distantGlaze:.91));
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);

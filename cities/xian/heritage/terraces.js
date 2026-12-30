@@ -5,7 +5,11 @@ const pi=Math.PI
 const masonry=(x,y,w,h)=>[x*.25,y*.26,w*.25,h*.26]
 const stoneTrim=paint(0xb3a28b,.69,3,.08)
 const weathered=paint(0x948b7d,.51,3,.073)
+// The grey facing keeps the platform bond but uses the same worn
+// fired-clay surface as the smaller ochre bricks of the tower.
+const greyBrick=paint(0x949598,.73,2,.09,1)
 const oldPaving=paint(0x837b6c,.31,11,.087,lightKind.flagstone)
+const stairStone=paint(0xa59884,.58,11,.113,lightKind.flagstone)
 const diamond=paint(0xbcad99,.58,M.lattice.layer,.04,lightKind.stoneRail)
 const tunnel=paint(0x978976,3.31,1,.015,4)
 const northVault=paint(0x978976,2.54,1,.015,4)
@@ -108,13 +112,19 @@ function stairs(batch,site){
    const x=start+(end-start)*i/steps,z=start+(end-start)*(i+1)/steps
    const y=low+(high-low)*i/steps,t=low+(high-low)*(i+1)/steps
    const a=steps===1?y:t
-   g.quad(M.walk,[x,a,outer],[z,t,outer],[z,t,inner],[x,a,inner],[x*.33,0,z*.33,depth*.33])
+   // Fold one row of stone over the nosing. The tread and riser
+   // share a joint, with half a stone of stagger on alternate steps.
+   const l=i*.125,r=l+Math.round(depth/.92)*.25,b=i*.25
+   const lip=b+.095,f=steps>1?b+.25:n*.25
+   const paving=site.tiers?[l,lip,l,f,r,f,r,lip]:[x*.33,0,z*.33,depth*.33]
+   g.quad(site.tiers?stairStone:M.walk,[x,a,outer],[z,t,outer],[z,t,inner],[x,a,inner],paving)
    for(const edge of [outer,inner]){
-    g.quad(site.id==='bell'?shaded:M.brick,[x,-1,edge],[z,-1,edge],[z,t,edge],[x,a,edge],
+    g.quad(site.tiers?greyBrick:site.id==='bell'?shaded:M.brick,[x,-1,edge],[z,-1,edge],[z,t,edge],[x,a,edge],
      [x*.25,-.26,z*.25,-.26,z*.25,t*.26,x*.25,a*.26])
    }
    if(steps>1){
-    g.quad(M.coping,[x,y,outer],[x,y,inner],[x,t,inner],[x,t,outer],[0,0,1,.06])
+    g.quad(site.tiers?stairStone:M.coping,[x,y,outer],[x,y,inner],[x,t,inner],[x,t,outer],
+     site.tiers?[l,b,r,lip]:[0,0,1,.06])
    }
   }
   // Straight flights finish flush against the pagoda platform wall.
@@ -123,6 +133,20 @@ function stairs(batch,site){
    if(site.id==='bell'&&Math.abs(x)===site.arch)continue
    if(h>0)g.quad(site.id==='bell'?shaded:M.brick,[x,-1,inner],[x,-1,outer],[x,h,outer],[x,h,inner],masonry(inner,-1,outer,h))
   }
+ }
+}
+
+// Cut the intermediate balusters parallel to the rails. Their ends sit
+// within the two beams, so even on a stair only the four sides are visible.
+function baluster(g,rail,x,grip,p){
+ const {low,high,start,end,v}=rail
+ const corner=(u,z)=>[u,low+(u-start)*(high-low)/(end-start),z]
+ const l=x-.057,r=x+.057,f=v+.07,b=v-.07
+ const row=[corner(l,f),corner(r,f),corner(r,b),corner(l,b)]
+ const at=([x,y,z],h)=>[x,y+h,z]
+ for(let i=0;i<4;i++){
+  const a=row[i],b=row[(i+1)%4]
+  g.quad(p,at(a,.41),at(b,.41),at(b,grip),at(a,grip))
  }
 }
 
@@ -145,7 +169,13 @@ function railings(batch,site){
   }
   g.beam(start,low-.06,end,high-.06,v,parapet?height:.47,.17,p,[0,0,length/4,.27])
   const grip=height-(pagoda?.12:.29)
-  g.beam(start,low+grip,end,high+grip,v,.12,.21,p)
+  // A 46 m continuous cap seen edge-on can be hundreds of pixels
+  // long and a fraction of a pixel deep. Join shorter stone lengths.
+  const blocks=pagoda&&!slope?Math.ceil(n/2):1
+  for(let j=0;j<blocks;j++){
+   const x=start+(end-start)*j/blocks,t=start+(end-start)*(j+1)/blocks
+   g.beam(x,low+grip,t,high+grip,v,.12,.21,p)
+  }
   if(parapet)continue
   if(great&&!slope){
    g.wall(start,deck+.41,end,deck+grip,v,diamond,[0,0,length,grip-.41])
@@ -153,7 +183,9 @@ function railings(batch,site){
   if(g.level>0)for(let k=0;k<=n;k++){
    const x=start+(end-start)*k/n,y=low+(high-low)*k/n
    if(g.level===2&&k<n){
-    g.box(x+(end-start)*.5/n,y+(pagoda?.405:.44)+(high-low)*.5/n,v,.114,pagoda?grip-.395:.295,.14,p)
+    const u=x+(end-start)*.5/n
+    if(pagoda)baluster(g,rail,u,grip,p)
+    else g.box(u,y+.44+(high-low)*.5/n,v,.114,.295,.14,p)
    }
    // The east and west runs own the corners. The inclined rails
    // already have posts where the stair meets the landing.
@@ -168,6 +200,34 @@ function railings(batch,site){
  }
 }
 
+// Mitre the stone cap at the corners and stop at the stair cheeks.
+// Keep the corbel on the same brick grid as the platform below it.
+function coping(g){
+ const {i,w,d,site:{deck,stairs}}=g.frame
+ const gap=i%2?0:stairs[0].depth/2
+ const profile=[
+  [0,.48],[.12,.48,weathered],[.12,.32,greyBrick],[.19,.28,weathered],
+  [.19,.22,weathered],[.16,.2,weathered],[.19,.18,stoneTrim],
+  [.19,.027,stoneTrim],[.164,0,stoneTrim],[0,0,weathered]
+ ]
+ let pitch=0
+ for(let j=1;j<profile.length;j++){
+  const [a,low]=profile[j-1],[b,high,p]=profile[j]
+  const y=deck-low,t=deck-high
+  const start=pitch
+  pitch+=Math.hypot(a-b,y-t)*.25
+  const l=p===greyBrick?y*.26:start,r=p===greyBrick?t*.26:pitch
+  const strip=(u,v,x,z)=>{
+   g.quad(p,[u,y,d+a],[v,y,d+a],[x,t,d+b],[z,t,d+b],
+    [u*.25,l,v*.25,l,x*.25,r,z*.25,r])
+  }
+  if(gap){
+   strip(-w-a,-gap,-gap,-w-b)
+   strip(gap,w+a,w+b,gap)
+  }else strip(-w-a,w+a,w+b,-w-b)
+ }
+}
+
 export function terrace(batch,site){
  const {w,d,deck,id,arch,entry}=site
  const front=batch.facade(site)
@@ -175,14 +235,14 @@ export function terrace(batch,site){
  for(let i=0;i<4;i++){
   const g=batch.facade(site,i),{w,d}=g.frame
   if(bell||id==='drum'&&!(i%2))portal(g,i===entry)
-  else g.wall(-w,-1,w,deck,d,M.brick,masonry(-w,-1,w,deck))
+  else g.wall(-w,-1,w,deck,d,site.tiers?greyBrick:M.brick,masonry(-w,-1,w,deck))
   if(g.level>=0){
-   const bands=arch?[[.26,.18,.2,M.coping],[.43,.12,.28,M.coping],[.53,.1,.19,M.dark],[.7,.17,.17,M.coping]]:
-    [[.32,.3,.19,M.coping],[.48,.16,.12,M.brick]]
-   for(const [drop,h,over,p] of bands){
-    g.box(0,deck-drop,d,2*w+.004,h,2*over,p)
-   }
-   if(arch){
+   if(!arch)coping(g)
+   else{
+    const bands=[[.26,.18,.2,M.coping],[.43,.12,.28,M.coping],[.53,.1,.19,M.dark],[.7,.17,.17,M.coping]]
+    for(const [drop,h,over,p] of bands){
+     g.box(0,deck-drop,d,2*w+.004,h,2*over,p)
+    }
     g.wall(-w,deck-.69,w,deck-.52,d+.18,M.teeth,[0,0,w*.77,1])
     if(g.level===2){
      const count=Math.round(w*6.1)
@@ -194,7 +254,7 @@ export function terrace(batch,site){
      }
     }
    }
-   if(g.level===2){
+   if(g.level===2&&arch){
     const gap=bell||id==='drum'&&i%2===0?site.arch:0
     for(const sign of [-1,1])g.wall(sign*w,-.28,sign*gap,.28,d+.02,M.coping,masonry(w,-.28,gap,.28))
    }

@@ -1,11 +1,11 @@
 // Wall UVs are in metres from the foot of a storey. Keep firing marks
 // on the brick grid, but let water and airborne deposits cross the joints.
 export const pagodaBrick=/* glsl */`
- float firedClay(inout vec3 tint,vec2 wall,vec2 world,float cloud,float dust){
+ float firedClay(inout vec3 tint,vec2 wall,vec2 world,float cloud,float dust,bool platform){
   float grit=texture(xaPrint,vec3(world*vec2(1.17,1.63),3.)).r-.58;
   float sand=texture(xaPrint,vec3(world*4.8,3.)).r-.58;
   float run=texture(xaPrint,vec3(world*vec2(.46,.066),3.)).r;
-  vec2 course=wall*vec2(2.66,10.3);
+  vec2 course=wall*(platform?vec2(2.,8.32):vec2(2.66,10.3));
   vec2 size=max(fwidth(course),vec2(.0001));
   vec2 visible=1.-smoothstep(vec2(.2),vec2(.87),size);
   course+=vec2(.018,.052)*(grit+.74*sand);
@@ -17,7 +17,7 @@ export const pagodaBrick=/* glsl */`
   // A broken arris widens the mortar locally. Limit the covered area
   // of a subpixel joint before the whole course fades into the wall.
   vec2 edge=.5-abs(fract(course)-.5);
-  vec2 gap=vec2(.012,.036)*clamp(.94+.81*grit+.62*sand-.55*brick,.52,1.98);
+  vec2 gap=(platform?vec2(.015,.045):vec2(.012,.036))*clamp(.94+.81*grit+.62*sand-.55*brick,.52,1.98);
   vec2 joint=clamp((gap+.5*size-edge)/size,vec2(0.),min(vec2(1.),2.*gap/size))*visible;
   float seam=max(joint.x,joint.y);
   float lip=1.-smoothstep(.0,.087,min(edge.x*3.8,edge.y));
@@ -31,6 +31,6 @@ export const pagodaBrick=/* glsl */`
   tint=mix(tint,tint*vec3(.24,.266,.294),weather);
   tint+=vec3(.063,.061,.053)*salt*(.24+soot+damp);
   tint*=1.-.43*seam-.115*chip-sgWet*(.17*damp+.18*soot);
-  return .068*brick+.152*grit+.109*sand-.28*seam-.157*chip;
+  return .068*brick+.152*grit+.109*sand-(platform?.18:.28)*seam-.157*chip;
  }
 `

@@ -272,9 +272,7 @@ function stupa(batch,site){
  }
  const [y,r]=rings.at(-1)
  g.floor(-r,-r,r,r,y,spire)
- const bulb=[rings.at(-1),[59.4,1.12],[59.71,.92],[60.13,1.07],[60.79,1.11],[61.15,1.01],
-  [61.46,.79],[61.69,.82],[61.98,.87],[62.22,.8],[62.36,.71],[62.54,.93],[62.8,.95],
-  [63.06,.77],[63.23,.55],[63.48,.5],[63.81,.43],[64.05,.354],[64.31,.195],[site.h,.096]]
+ const bulb=site.finial
  for(let i=1;i<bulb.length;i++){
   const [y,r]=bulb[i-1],[h,d]=bulb[i]
   g.rod([0,y,0],[0,h,0],r,spire,batch.level>0?16:8,d,i===bulb.length-1)
@@ -284,35 +282,29 @@ function stupa(batch,site){
  }
 }
 
-// Missing courses, read around the parapet from the south-west corner.
-// The tallest surviving fragment stands to the right of the south opening.
-const losses=[
- [15,13,10,9,9,10,12,15,15,8,4,2,0,1,5,11],
- [11,10,10,9,8,6,6,8,10,12,12,12,14,16,16,14],
- [14,11,7,5,5,7,11,13,14,14,13,12,12,11,12,12],
- [12,13,12,10,8,6,4,6,8,9,10,11,12,13,14,15]
-]
-
 function brokenCrown(batch,site){
  const [bottom,r]=site.crown[0]
- const height=n=>site.h-.1*n
- for(const [i,profile] of losses.entries()){
+ const {profiles,inset}=site.rim
+ for(const [i,profile] of profiles.entries()){
   const g=batch.facade(site,i)
   const wall=batch.level>0?profile:profile.filter((_,j)=>j%2===0)
-  for(const [k,n] of wall.entries()){
+  for(const [k,y] of wall.entries()){
    const l=2*r*k/wall.length-r,u=2*r*(k+1)/wall.length-r
-   const y=height(n),a=[l,y,r],b=[u,y,r],c=[u*.58,y,r*.58],d=[l*.58,y,r*.58]
+   const a=[l,y,r],b=[u,y,r],c=[u*inset,y,r*inset],d=[l*inset,y,r*inset]
    g.quad(M.ash,[l,bottom,r],[u,bottom,r],b,a,[l,0,u,y-bottom])
    g.quad(M.coping,a,b,c,d,brick(l,0,u,1.25))
    if(batch.level<0)continue
    g.quad(shadedBrick,d,c,[c[0],bottom,c[2]],[d[0],bottom,d[2]],brick(l,y,u,bottom))
-   if(k&&n!==wall[k-1]){
-    const other=height(wall[k-1])
+   if(k&&y!==wall[k-1]){
+    const other=wall[k-1]
     g.quad(M.coping,a,d,[d[0],other,d[2]],[l,other,r],brick(0,y,1.25,other))
    }
   }
  }
- batch.facade(site).floor(-r,-r,r,r,bottom,M.dark)
+ const g=batch.facade(site)
+ g.floor(-r,-r,r,r,bottom,M.dark)
+ // Central metal staff seen through the break in the south wall.
+ g.rod([0,bottom,0],[0,site.h,0],.042,M.metal,5,.026)
 }
 
 export function pagoda(batch,site){

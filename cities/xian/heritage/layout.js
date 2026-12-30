@@ -151,6 +151,53 @@ function installBell(data,site){
  data.obstacle(section,site.y,deck+lip+casting,deck+lip)
 }
 
+// Missing courses, read around the parapet from the south-west corner.
+// The tallest surviving fragment stands to the right of the south opening.
+const losses=[
+ [15,13,10,9,9,10,12,15,15,8,4,2,0,1,5,11],
+ [11,10,10,9,8,6,6,8,10,12,12,12,14,16,16,14],
+ [14,11,7,5,5,7,11,13,14,14,13,12,12,11,12,12],
+ [12,13,12,10,8,6,4,6,8,9,10,11,12,13,14,15]
+]
+
+function installCrown(data,site){
+ const {base,crown}=site
+ const [foot,r]=crown.at(-1)
+ if(site.id==='great'){
+  const bulb=site.finial=[crown.at(-1),[59.4,1.12],[59.71,.92],[60.13,1.07],[60.79,1.11],[61.15,1.01],
+   [61.46,.79],[61.69,.82],[61.98,.87],[62.22,.8],[62.36,.71],[62.54,.93],[62.8,.95],
+   [63.06,.77],[63.23,.55],[63.48,.5],[63.81,.43],[64.05,.354],[64.31,.195],[site.h,.096]]
+  const cap=obstacle(data,base,0,0,r,r,site.h,foot)
+  cap.roofY=(x,z)=>{
+   const radius=Math.hypot(x-site.x,z-site.z)
+   // The neck can be narrower than the bulb above it. Find the
+   // highest ring reached on a vertical descent.
+   for(let i=bulb.length-1;i>0;i--){
+    const [top,tip]=bulb[i],[y,span]=bulb[i-1]
+    if(radius<=tip)return site.y+top
+    if(radius<=span)return site.y+y+(top-y)*(span-radius)/(span-tip)
+   }
+   return site.y+foot
+  }
+ }else{
+  const inset=.58
+  const profiles=losses.map(side=>side.map(n=>site.h-.1*n))
+  site.rim={inset,profiles}
+  for(const [i,edge] of profiles.entries()){
+   const side=face(site,i),inner=r*inset
+   const pts=[...position(side,-r,r),...position(side,r,r),...position(side,inner,inner),...position(side,-inner,inner)]
+   const parapet=data.obstacle(pts,site.y,Math.max(...edge),foot)
+   parapet.roofY=(x,z)=>{
+    const dx=x-site.x,dz=z-site.z
+    const u=(dx*side.c+dz*side.s)/Math.max(.01,dz*side.c-dx*side.s)
+    const k=Math.floor((u+1)*.5*edge.length)
+    return site.y+edge[Math.max(0,Math.min(edge.length-1,k))]
+   }
+  }
+  obstacle(data,base,0,0,.042,.042,site.h,foot)
+ }
+}
+
 function installPagoda(data,site){
  const {base,deck,tiers,crown}=site
  const great=site.id==='great'
@@ -162,7 +209,7 @@ function installPagoda(data,site){
   slab.roofY=(x,z)=>{
    const dx=x-site.x,dz=z-site.z
    const span=Math.max(Math.abs(dx*base.c+dz*base.s),Math.abs(dz*base.c-dx*base.s))
-   return site.y+lip+(top-lip)*Math.min(1,(edge-span)/(edge-upper))
+   return site.y+lip+(top-lip)*Math.max(0,Math.min(1,(edge-span)/(edge-upper)))
   }
  }
  site.sections=tiers.map(([y,r,h],k)=>{
@@ -190,8 +237,7 @@ function installPagoda(data,site){
   return {k,y,r,h,taper,great,opening,spring,depth,edge,lip,upper,top}
  })
  for(let i=1;i<crown.length;i++)roof(crown[i-1][1],crown[i-1][0],crown[i][1],crown[i][0])
- const [foot,span]=crown.at(-1)
- obstacle(data,base,0,0,span,span,site.h,foot)
+ installCrown(data,site)
 }
 
 function installTower(data,site){

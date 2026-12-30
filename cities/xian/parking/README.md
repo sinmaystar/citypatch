@@ -76,3 +76,9 @@ The adjoining service building follows [way 1290155467](https://www.openstreetma
 Both ways are simply tagged as buildings. Their assignment, heights, windows,
 doorway, furniture, signs and staff are inferred. The public counter is
 scenery. There is no live airport schedule or ticket sale here.
+
+[Way 401414291](https://www.openstreetmap.org/way/401414291) follows the
+drive between the yard and South Street. It has no width or one-way tag
+in the snapshot. The core survey uses its 4.5 m service-road default.
+The two-way arrows, exit line, drainage grates, manhole and tree wells are
+modelled details. Their positions are inferred from the drive geometry.

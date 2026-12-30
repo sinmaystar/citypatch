@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {hotelDrive,utilities} from './utilities.js'
 import {treeWells} from './tree-wells.js'
 import {drawBays} from '../parking/paving.js'
 import {Wires} from '../stations/contact.js'
@@ -111,6 +112,7 @@ function road(data,f,part,level,k){
   const bridge=!!(f.flags&1),runway=f.type===21,rail=f.type===22,path=f.type===20
   const detail=level>0,at=profile(data,f,part)
   const edged=detail&&hasKerb(f)
+  if(detail&&f.type===19)hotelDrive(k.iron,f,part,at,level)
   const marked=runway?w>=11?12:0:!path&&f.type<19&&w>2.6&&!marketLane(f)?laneCount(f)*(f.flags&4?1:-1):0
   const usable=marked>1&&!runway?usableLanes(data,f):abs(marked)
   const cuts=detail&&!bridge&&(edged||marked&&!runway)?data.junctions.cuts(f,i):null
@@ -134,7 +136,10 @@ function road(data,f,part,level,k){
     else{
       const mask=cuts?cuts[j]:0
       k.bed.band(tint,at(a,-w),at(b,-w),at(b,w),at(a,w),a+offset,b+offset,w,marked,mask,usable,row)
-      if(edged&&!raised)kerb(k.stone,at,a,b,w,mask,f.x+offset)
+      if(edged&&!raised){
+        kerb(k.stone,at,a,b,w,mask,f.x+offset)
+        if(level===2&&!f.profile&&!f.bore)utilities(k.iron,at,a,b,w,mask,f.x+offset)
+      }
     }
     if(raised&&path&&level>0)railing(k,at,f,part,a,b,w,level>=2)
     if(raised)elevation(k,at,a,b,w,level,path)

@@ -8,6 +8,9 @@ import {eachBay,lift} from '../cities/xian/parking/layout.js'
 import {occupancy} from '../cities/xian/parking/fit.js'
 import {base,strips} from '../cities/xian/parking/courts.js'
 import {contains} from '../src/engine/survey/data.js'
+import {spans} from '../cities/xian/streets/junctions.js'
+import {profile} from '../cities/xian/geo/ribbon.js'
+import {hotelDrive} from '../cities/xian/streets/utilities.js'
 import {treeWells} from '../cities/xian/streets/tree-wells.js'
 import {drawBays} from '../cities/xian/parking/paving.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -35,6 +38,21 @@ assert.ok(counts[1]>5000&&counts[2]>100000&&counts[3]>400)
 assert.equal(counts[4],50)
 assert.ok(ids.size>600)
 assert.equal(parking.parking(-61.5,0),false)
+
+const approach=data.road(-120,151.7,3).f
+assert.equal(approach.type,19)
+let fittings=0
+spans(data.tile(-140,151),approach,part=>{
+  hotelDrive({face(color,...points){
+    for(const [x,y,z] of points){
+      assert.equal(data.road(x,z,approach.h*.5)?.f,approach,'access paint off roadway')
+      assert.ok(!areas.at(x,z))
+      assert.ok(Math.abs(y-space.ground(x,z,y+.08))<.04)
+      fittings++
+    }
+  }},approach,part,profile(data,approach,part),2)
+})
+assert.ok(fittings>0)
 
 // Plane trees along the service drive sit on the street or on the thin
 // parking surface. Their collars follow the same gradient and road bearing.

@@ -386,7 +386,9 @@ for(const [x,z0,z1] of [[579,853,923],[1430,842,923],[-1351,-1906,-1840]]){
 // stairways must meet the loop without a railing or a raised end cap.
 const crossing=data.ways.find(f=>f.name==='小寨人行天桥')
 assert.ok(crossing)
-const elevated=data.ways.filter(f=>f.crossingHeight)
+const elevated=data.ways.filter(f=>f.crossingHeight&&
+  f.right>=crossing.left&&f.left<=crossing.right&&
+  f.top<=crossing.bottom&&f.bottom>=crossing.top)
 assert.ok(elevated.includes(crossing))
 assert.equal(elevated.length,22)
 assert.equal(elevated.filter(f=>f.flags===16).length,4)

@@ -112,7 +112,7 @@ On 南大街 the [2011 southward view from the Bell Tower](https://github.com/Sh
 shows two arrows bending towards the ring and a smaller U-turn beside
 the median rail. To estimate the scale, the reference points include
 the tips of the two planted dividers, the rail and the pedestrian
-entrances. The [two painted wings](south-markings.js) extend roughly
+entrances. The [two painted wings](apron-markings.js) extend roughly
 64 to 75 m south of the ring centre. The inner edges curve back towards
 the centreline. Both sets of bars slope in the same direction, about
 a metre south for every three metres west. The arrows fit the two
@@ -142,3 +142,28 @@ The eastern hatch outlines allow for the inside lane on each bend.
 Run `node test/xian-transit.mjs` to check both directions of the 611
 at 10 cm intervals. The clearance estimate uses the centre, both
 axles and the corners of the bus's rectangular footprint.
+
+### North and West Streets
+
+The [view from the northwest](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_e7433cea.jpg)
+shows a curved yellow line following the circle on 北大街. The bars
+rise in the same direction on either side of a rounded opening.
+The tower corners, arches and inner kerb give an estimated scale.
+The bars repeat at about 2.15 m along the street and run roughly
+68 cm north for every metre east.
+
+The apparent centre of the opening differs by several metres from
+the model's median fence. The [paint](apron-markings.js) follows
+the fence and leaves room for the inner lanes
+[entering](https://www.openstreetmap.org/way/254489534) and
+[leaving](https://www.openstreetmap.org/way/28358444) the ring.
+
+The [dusk view from the southwest](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/spot1.png)
+looks down 西大街 towards the tower. Its foreground hatch extends
+further north of the fence than south. In this view the bars run
+about a metre west for every metre north. The estimated repeat
+distance along the street is 2.4 to 2.6 m. The opening has room
+for the [inbound lanes](https://www.openstreetmap.org/way/257224672)
+and the [outbound lanes](https://www.openstreetmap.org/way/28296475).
+
+Widths, offsets, colour and wear in these views are visual estimates.

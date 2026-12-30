@@ -1,4 +1,4 @@
-import {southHatching} from './south-markings.js'
+import {northHatching,southHatching,westHatching} from './apron-markings.js'
 import {ringLines} from './ring-lines.js'
 import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
@@ -130,12 +130,12 @@ function hatching(k,i,y,middle){
     k.face(old,at(p+dx,q-dz),at(u+dx,v-dz),at(u-dx,v+dz),at(p-dx,q+dz),shade)
   }
   if(i===1)return southHatching(line)
+  if(i===2)return westHatching(line)
+  if(i===3)return northHatching(line)
   const near=64.37,end=73.92,gap=1.14
   for(const sign of [-1,1]){
-    // The inner lane on each East Street bend leaves less room
-    // for paint. Allow for the swept rear corner at the throat.
-    const base=i===0?sign<0?7.46:10.12:13.64
-    const tip=i===0?sign<0?3.12:5.25:5.84
+    // Reserve room for the swept inside lane on each bend.
+    const [base,tip]=sign<0?[7.46,3.12]:[10.12,5.25]
     line(near,1.17*sign,near-.76,base*sign,.163)
     line(near-.76,base*sign,end,tip*sign,.2)
     line(near,1.17*sign,end,tip*sign,.18)

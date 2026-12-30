@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {Group,Raycaster,Triangle,Vector3,Vector4} from 'three'
 import {CityKit} from '../src/models/structures/kit.js'
-import {southHatching} from '../cities/xian/streets/south-markings.js'
+import {northHatching,southHatching,westHatching} from '../cities/xian/streets/apron-markings.js'
 import {ringLines} from '../cities/xian/streets/ring-lines.js'
 import {turnout} from '../cities/xian/geo/roundabout.js'
 import {bitumen,roadway} from '../cities/xian/render/finishes.js'
@@ -203,6 +203,22 @@ assert.equal(surface(0)(257,308).flags,0)
     assert(arm.length>=7&&Math.min(...arm)<5.2&&Math.max(...arm)>7,'Missing curved wing')
   }
 }
+// Keep the measured diagonal bars clear of the outer ring lane
+// and the approach dashes. Both wings slope the same way.
+for(const [draw,rail,slope] of [[northHatching,1.68,.68],[westHatching,-8.65,1.07]]){
+  const lengths=[0,0]
+  draw((d,a,s,b,width)=>{
+    for(const [x,z] of [[a,d],[b,s]]){
+      assert(Math.hypot(x+rail,z)>63.8&&z<75,'Hatch reaches the ring or approach guide')
+    }
+    if(width>.3){
+      assert(Math.abs((s-d)/(b-a)-slope)<.06,'Unexpected diagonal on a hatch bar')
+      lengths[+(a+b>0)]+=Math.hypot(s-d,b-a)
+    }
+  })
+  assert(lengths.every(x=>x>14),'Missing half of a Bell Tower hatch')
+}
+
 // The apron and other asphalt can share a shader program. They need
 // their own depth state even when tiles load in the opposite order.
 for(const first of [false,true]){

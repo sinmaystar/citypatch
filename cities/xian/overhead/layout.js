@@ -11,7 +11,7 @@ export function reserveOverhead(data,claimed){
   // On Zhangba 4th Rd the survey tags an entire office compound as
   // a building, including the four individual blocks and the guideway.
   const mobile=data.buildings[133418]
-  if(mobile.name!=='中国移动陕西省公司')throw Error('Misregistered Zhangba site')
+  if(mobile.pts[0]!==-7545.625||mobile.pts[1]!==7785||mobile.pts.length!==16)throw Error('Misregistered Zhangba site')
   claimed.add(mobile)
   data.buildings[133419].name=mobile.name
   // A second narrow polygon follows the median north of Shuangzhai,

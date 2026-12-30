@@ -86,7 +86,7 @@ function grate(shell,e,u,b,h,w){
   const n=Math.round(2*w/.166)
   for(let i=1;i<n;i++){
     const x=u-w+2*w*i/n
-    shell.panel(e,x-.013,x+.013,b,h,.167,PAINT,iron)
+    shell.panel(e,x-.017,x+.017,b,h,.167,PAINT,iron)
   }
 }
 
@@ -142,7 +142,7 @@ export function fitHomes(shell,item){
   const step=(top-first)/max(1,count-1)
   const start=first+(podium-1)*step
   const storey=doors.length?first-base:(start-base)/podium
-  if(count>1&&e.w>6){
+  if(count>2&&!item.lane&&e.w>6){
     const {rim}=item
     shell.band(e,0,e.w,rim-.096,rim,.044,tower?.158:.254,tower?0xc0bbb1:0xa29a88,true)
   }
@@ -164,7 +164,7 @@ export function fitHomes(shell,item){
       const h=base+storey*(1-(frame.y-4)/256),w=pitch*(frame.w+8)/512
       shell.band(e,u-w-.043,u+w+.043,y-.075,y,0,.154,0xada79e)
       if(!compact&&r<(tower?.13:.42))grate(shell,e,u,y,h,w)
-      if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,r)
+      if(!tower&&r>.76&&first-h>.24&&h>base+2.34)awning(shell,e,u,h,w+.147,seed(e.x-u,e.z))
     }
     if(!stack||stack.kind===BAY.utility){
       const kind=stack?.kind??item.upper

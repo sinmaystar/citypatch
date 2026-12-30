@@ -163,6 +163,12 @@ const shading=`
     layer=code<${homes}?float(code*8)+floor(roll*8.):layer+${4*homes}.;
     bool casement=code==${BAY.barred}||code==${BAY.lane};
     if(casement&&id.y==0.&&!compact)layer=float(code*8)+floor(roll*5.);
+    if(code==${BAY.loggia}||code==${BAY.enclosed}){
+      // A golden-angle step with less than one slot of jitter keeps the
+      // same laundry or plant arrangement off the next two storeys.
+      float decor=fract(column+id.y*.381966+roll*.08);
+      layer=float(code*8)+floor(decor*8.);
+    }
     if(code==${BAY.apartment}){
       layer=float(code*8)+floor(roll*4.)+step(.56,column)*4.;
     }

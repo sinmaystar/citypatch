@@ -92,7 +92,7 @@ export const courses=/* glsl */`
       float distanceFade=1.-smoothstep(.18,.93,max(footprint.x,footprint.y));
       if(clad==1){
         float firing=sampleBay(mod(id+vec2(17.,2.),287.))-.5;
-        base*=1.+clearWall*distanceFade*(variance*.57+firing*vec3(.12,-.13,-.28));
+        base*=1.+clearWall*distanceFade*(variance*.79+firing*vec3(.18,-.17,-.32));
         base=mix(base,vec3(.124,.097,.077),line*.63*clearWall);
       }else{
         base*=1.+clearWall*(variance*.092*distanceFade-line*(clad==7?.26:.39));

@@ -42,8 +42,8 @@ function path(q,a,b,w,spacing){
   if(spacing)q.path(q.point(square,x,z),q.point(square,u,v),spacing)
 }
 
-function monument(q,at,w,d,h,title){
-  const s=q.place('boulder',at,w,d,{h,title})
+function monument(q,at,w,d,h,inscription){
+  const s=q.place('boulder',at,w,d,{h,inscription})
   q.block(s,0,0,w,d,h,-.82)
 }
 

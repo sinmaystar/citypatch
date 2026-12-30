@@ -107,7 +107,7 @@ export function tablet(g,s){
     g.quad(P.sand,front[i],front[j],back[j],back[i])
   }
   if(g.level<0)return
-  letters(g,s.title,0,1.99,f+.091,24.3,1.96,P.red)
+  letters(g,s.inscription,0,1.99,f+.091,24.3,1.96,P.red)
   universityName(g,1.174,f+.088,23.73,.745,P.iron)
   for(let i=-3;i<=3;i++)g.box(i*4.24,.09,2.66,.224,.4,.189,P.light)
 }

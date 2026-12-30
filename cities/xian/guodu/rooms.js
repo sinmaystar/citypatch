@@ -21,7 +21,7 @@ export function readingPlan(q,s){
       }
     }
     for(const u of [8.54,17.97])for(const v of [-3.52,-6.94,-10.36]){
-      const shelf={x:u*sign,z:v,w:6.44,d:.71,title:subjects[room.shelves.length%subjects.length]}
+      const shelf={x:u*sign,z:v,w:6.44,d:.71,subject:subjects[room.shelves.length%subjects.length]}
       room.shelves.push(shelf)
       q.block(room,shelf.x,shelf.z,shelf.w,shelf.d,2.36)
     }

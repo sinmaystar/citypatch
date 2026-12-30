@@ -76,7 +76,7 @@ export function boulder(g,s){
     const end=[0,h*.965,0]
     g.quad(P.boulder,end,point(i,.94),point(i+1,.94),end)
   }
-  if(g.level>=0)letters(g,s.title,0,h*.313,d*.51,w*.716,h*.294,P.red)
+  if(g.level>=0)letters(g,s.inscription,0,h*.313,d*.51,w*.716,h*.294,P.red)
 }
 
 export function stoneBook(g,s){

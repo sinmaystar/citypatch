@@ -62,7 +62,7 @@ export function yingbin(q){
   q.plot(offset(axis,0,-27),117.34,170.18)
   q.pad(offset(axis,0,21.17),34.68,49.14)
   q.pad(offset(axis,0,-15.92),34.26,25.55)
-  const board=q.place('tablet',offset(axis,0,4.79),34.62,2.96,{title:'xisu'})
+  const board=q.place('tablet',offset(axis,0,4.79),34.62,2.96,{inscription:'xisu'})
   q.block(board,0,0,34.62,2.96,4.25)
   q.hedge(offset(axis,0,7.58),32.68,1.47,.98)
   q.pad(offset(axis,0,11.73),31.71,4.42,'lawn',.024)

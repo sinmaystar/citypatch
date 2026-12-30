@@ -18,7 +18,7 @@ export function shade(g,x,z,w,d,floor=P.marble){
 }
 
 export function shelf(g,s){
-  const {x,z,w,d,title}=s
+  const {x,z,w,d,subject}=s
   shade(g,x,z,w,d)
   g.box(x,.02,z,w,.135,d,P.walnut)
   g.box(x,.15,z,w,1.92,d-.17,P.oak)
@@ -27,7 +27,7 @@ export function shelf(g,s){
     const u=sign*x,v=sign*z
     const side=g.batch.facade(g.frame.site,sign===1?0:2)
     const front=v+d/2
-    letters(side,title,u,2.068,front+.027,1.34,.245,P.paper)
+    letters(side,subject,u,2.068,front+.027,1.34,.245,P.paper)
     side.wall(u-w/2,2.324,u+w/2,2.349,front+.033,P.brass)
     if(g.level<2){
       side.wall(u-w/2,.17,u+w/2,2.038,front,P.ink,[0,0,4,5])

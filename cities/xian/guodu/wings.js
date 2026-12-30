@@ -5,7 +5,7 @@ const {hypot,atan2}=Math
 
 // Retain the surveyed lower storeys and both irregular rear courtyards.
 // The chamfer between the north and side wings carries the roof pavilion.
-function wing(q,x,z,title,corner){
+function wing(q,x,z,inscription,corner){
   const f=q.data.inside(x,z)
   if(!f)return
   const y=q.data.base(f),height=f.h
@@ -14,7 +14,7 @@ function wing(q,x,z,title,corner){
     const [x,z,u,v]=f.pts.slice(a,a+4)
     const w=hypot(u-x,v-z),tower=edge===corner
     const at={x:(x+u)/2,z:(z+v)/2,angle:atan2(v-z,u-x)}
-    const s=q.place('academicFace',at,w,2,{y,w,height,tower,title,hips:[]})
+    const s=q.place('academicFace',at,w,2,{y,w,height,tower,inscription,hips:[]})
     const d=tower?20.24:12.81
     const h=tower?24.93:18.43
     q.solid(s,0,height-.04,-d/2,w,h-height+.04,d,'sand')
@@ -31,7 +31,7 @@ function wing(q,x,z,title,corner){
     }
     if(!tower)continue
     q.plot(offset(s,0,-d/2),w,d)
-    if(title==='wenlan'){
+    if(inscription==='wenlan'){
       q.roof(s,0,2.68,11.29,5.68,4.36,4.08)
       q.pad(offset(s,0,9.92),18.27,19.94)
       for(const sign of [-1,1]){

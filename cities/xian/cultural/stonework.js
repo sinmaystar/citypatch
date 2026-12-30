@@ -11,7 +11,7 @@ const edge=paint(0xb4aea1,.33,L.mottle,.157)
 const recess=paint(0x382e26,.23,L.granite,.107)
 const relief=paint(0xe3d5bd,.37,L.sculpture,.197,9)
 export const scripts=words.verses.map((_,i)=>paint(0xeeeae3,.461,L.verse+i,.217,9))
-const chapters=scripts.filter((_,i)=>words.verses[i][0].startsWith('孝經'))
+const chapters=words.filialFaces.map(i=>scripts[i])
 
 function rounded(g,x,y,z,w,h,p){
   for(let j=0;j<9;j++){

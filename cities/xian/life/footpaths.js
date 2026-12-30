@@ -229,6 +229,7 @@ export function routes(data,p,radius,hour,extent){
         const spacing=kind==='street'?walk?12:18:walk?5.9:10.8
         const d=walk?deck?max(0,min(.461,f.h*.5-.56)):.461:f.h*.5+1.49
         if(d<.36)line(x,z,u,v,spacing,kind,f.name,0,deck)
+        else if(!walk&&data.wei?.sharedFootway.has(f))line(x,z,u,v,spacing,kind,f.name,u>x?-d:d,deck)
         else for(const side of [-1,1])line(x,z,u,v,spacing,kind,f.name,d*side,deck)
       }
     }

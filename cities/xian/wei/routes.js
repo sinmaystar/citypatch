@@ -139,10 +139,15 @@ export function routes(park){
   const {data,paved}=park
   const ride=[underpass(data)],wood=[]
   const timber=(x,z)=>data.grade(x,z)+.133
+  park.sharedFootway=new Set()
   // Railway columns are placed after districts. Include elevated rail here
   // before the global bridge index gains Line 14 during support placement.
   park.overpasses=new Map()
   for(const f of data.ways){
+    // A second generated pavement along Binwei Road would overlap
+    // the painted lanes. The river-side shoulder serves both paths.
+    if(f.type===17&&f.left>=-5462&&f.right<=-2222&&f.top>=-16530&&f.bottom<=-15696&&
+      f.name===labels.road[0])park.sharedFootway.add(f)
     if(f.type!==20&&f.flags&1&&f.left<-2240&&f.right>-5510&&f.top<-15596&&f.bottom>-16536){
       index(park.overpasses,f,f.h*.5+12)
     }

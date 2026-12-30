@@ -90,6 +90,17 @@ for(const p of walkers)assert.ok(closest(spine,p.x,p.z).d2>2.48**2,'A walker obs
 const ordinary=Object.create(data)
 ordinary.wei=undefined
 assert.ok(pedestrians(ordinary).some(p=>p.route.street==='渭河绿道'))
+// The default southern pavement of Binwei Road would overlap the
+// westbound bicycle lane near Line 14. Keep its northern pedestrians.
+const rail={x:-2667,z:-16438,y:space.ground(-2667,-16438)}
+const binwei=d=>routes(d,rail,118,15,0).filter(p=>p.route.street==='滨渭路')
+const inLane=p=>closest(spine,p.x,p.z,2.42**2)
+assert.ok(binwei(ordinary).some(inLane))
+assert.ok(binwei(data).length)
+for(const [x,z] of bike){
+  const nearby=routes(data,{x,z,y:space.ground(x,z)},240,15,0)
+  for(const p of nearby)assert.ok(!inLane(p),p.route.street+' inside the bike lane at '+[p.x,p.z])
+}
 const crowd=crowdFlow(data,false)
 const directions=new Set()
 const roles=new Set()

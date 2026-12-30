@@ -9,6 +9,7 @@ import {pedestrians} from '../cities/xian/life/flow.js'
 import {gear} from '../cities/xian/life/props.js'
 import {dress} from '../cities/xian/life/wardrobe.js'
 import {pose} from '../cities/xian/life/pose.js'
+import {screenFrame} from '../cities/xian/life/grasp.js'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
 import {create} from '../plugins/encounters/index.js'
 import settings from '../cities/xian/plugins/encounters.json' with {type:'json'}
@@ -92,7 +93,8 @@ assert.ok(umbrellas.every(m=>!m.castShadow&&m.geometry.index.count/3<=40))
   const state=dress(visitor),rows=new Float32Array(224)
   function phone(t){
     pose(visitor,state,t,rows,0)
-    return new Vector3(0,-.305,-.014).applyMatrix4(new Matrix4().fromArray(rows,10*16))
+    const hand=new Matrix4().fromArray(rows,12*16)
+    return new Vector3().setFromMatrixPosition(screenFrame(state.fitted)).applyMatrix4(hand)
   }
   const reading=phone(0)
   let previous=reading

@@ -1,3 +1,4 @@
+import {sports} from './sports.js'
 import {nightMarket} from './market.js'
 import {hanlin} from './hanlin.js'
 import {yingbin} from './yingbin.js'
@@ -10,7 +11,7 @@ const key=(x,z)=>x+z*32768
 // The survey leaves several libraries unnamed. Use the first vertex of
 // the original ring to avoid claiming another campus with the same name.
 const rings=new Set([
-  [-6267.625,13514.75],[-6269.5,13594.25],
+  [-7180.25,13614.5],[-6267.625,13514.75],[-6269.5,13594.25],
   [-6541.5,13561.5],[-6393.125,13566.375],
   [-5054.25,11677],[-4922.375,11420],[-4992.75,11420],
   [-6803.75,12796.375],...teaching.map(t=>t.start),
@@ -31,6 +32,6 @@ export function installGuodu(data){
   yingbin(q)
   hanlin(q)
   nightMarket(q)
-  q.plot({x:-6950.4,z:13565.75,angle:0},99,124)
+  sports(q)
   return data.guodu=q
 }

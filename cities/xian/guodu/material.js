@@ -7,6 +7,10 @@ import {hours} from './market.js'
 import words from './words.json' with {type:'json'}
 
 export const P={
+  redBrick:paint(0xc86747,.31,3,.11),terracotta:paint(0x97402b,.179,1,.15),
+  cobalt:paint(0x4b9acf,.51,26,.61),
+  alloy:paint(0x697584,.13,1,.39),brickPaving:paint(0xc18165,.18,5,.16),
+  track:paint(0xac706a,.13,1,.24),playField:paint(0x879c80,.14,25,.23),
   asphalt:paint(0x776d62,.15,1,.18),sugar:paint(0xe3ac70,.47),crisp:paint(0xb35127,.44),
   shutter:paint(0x979690,.114,22,.29),bulb:paint(0xffde9d,4.22,23,.23,1),
   lantern:paint(0xff3821,1.87,23,.11,1),scarlet:paint(0xe92c1b,1.39,23,.11,1),
@@ -42,7 +46,7 @@ export const P={
 
 const names=Object.keys(words)
 const span=text=>Math.min(1,text.length/7)
-const script=new Set(['tu','shu','guan','northwest','nw','library','xisu','snnu','maxim','alumni'])
+const script=new Set(['gym','tu','shu','guan','northwest','nw','library','xisu','snnu','maxim','alumni'])
 export function letters(g,name,x,y,z,w,h,p=P.ink){
   const i=names.indexOf(name)
   if(i===-1)throw Error(name)
@@ -124,7 +128,8 @@ const surface=/* glsl */`
   }
   if(stepStone)k=5.;
   bool slab=k==5.;
-  bool glass=k==9.||k==16.||k==20.;
+  bool gymGlass=k==26.;
+  bool glass=k==9.||k==16.||k==20.||gymGlass;
   vec3 lamp=vec3(1.,.795,.53);
   if(k==22.){
     if(${trading})discard;
@@ -133,6 +138,16 @@ const surface=/* glsl */`
     rough=.012*ridge;
   }else if(k==23.){
     if(!(${trading}))lit*=.03;
+  }else if(k==25.){
+    vec2 a=abs(bay);
+    float rect=abs(max(a.x-4.5,a.y-9.));
+    float lines=min(a.y,abs(a.y-3.));
+    float mark=min(rect,max(lines,a.x-4.5));
+    float aa=min(.17,.37*length(fwidth(bay)));
+    float ink=(1.-smoothstep(.025-aa,.025+aa,mark))*min(1.,.031/max(.001,aa));
+    float border=max(a.x-9.,a.y-14.);
+    base=mix(base,vec3(.42,.164,.143),smoothstep(-aa,aa,border));
+    base=mix(base*(1.+speck.r*.41+coarse.g*.29),vec3(.913,.91,.861),ink);
   }else if(k>=64.){
     float coverage=texture(inscriptions,vec3(bay.x,1.-bay.y,k-64.)).r;
     float slope=fwidth(bay.y);
@@ -180,12 +195,14 @@ const surface=/* glsl */`
   if(glass){
     vec2 q=fract(bay);
     vec2 rail=score(bay,k==16.?vec2(.183,.033):vec2(.018,.016));
+    if(gymGlass)rail=score(bay,vec2(.008,.008));
     float bar=max(rail.x,rail.y);
     float seed=patina(floor(bay)+floor(sitePos.xy*.018));
     if(k==20.)seed=patina(floor(bay/vec2(3.,2.))+8.);
     float transom=1.-smoothstep(.016,.049,abs(q.y-.762));
     float ao=smoothstep(.0,.118,min(q.x,1.-q.x))*smoothstep(.0,.174,1.-q.y);
     float blind=smoothstep(.63+seed*.48,.69+seed*.48,q.y);
+    if(gymGlass){blind=0.;ao=.986;transom=0.;}
     base*=mix(.43,1.,ao)*(.85+.35*seed);
     base+=vec3(.076,.084,.086)*blind;
     base=mix(base,vec3(.026,.039,.044),max(bar,transom*.62));
@@ -195,7 +212,7 @@ const surface=/* glsl */`
     roomLight=mix(vec3(1.,.68,.344),vec3(.73,.86,.91),step(.77,seed))*
       sgNight*lit*bulb*ao*(1.-bar)*(.31+.65*blind+.16*transom);
     if(k==16.)base=mix(base,vec3(.695,.625,.495),bar);
-    lit=k==16.?.143:.065;
+    lit=k==16.?.143:gymGlass?.199:.065;
   }
   diffuseColor.rgb=base*colorant.a*(1.-sgWet*(slab?.26:.093));
   float warm=mix(finish.w>.5?.48:.069,1.,sgNight);
@@ -215,6 +232,11 @@ const reflections=/* glsl */`
     vec3 sky=mix(sgAir,sgZenith,smoothstep(.09,.87,ray.y));
     vec3 mirror=mix(vec3(.026,.04,.033),sky,air);
     float reflectance=glass?.125+.265*fresnel:slab?sgWet*(.023+.169*fresnel):.26+.37*fresnel;
+    if(gymGlass){
+      float skyView=smoothstep(-.06,.18,ray.y);
+      mirror=mix(vec3(.06,.121,.158),sky*vec3(.5,1.02,1.52),skyView);
+      reflectance=.24+.429*fresnel;
+    }
     outgoingLight+=mirror*reflectance*(1.-sgNight*.89);
   }
   #include <opaque_fragment>

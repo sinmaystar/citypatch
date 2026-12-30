@@ -1,3 +1,6 @@
+import {netting} from './net.js'
+import {acrylic,volleyball,wire,flood} from './fields.js'
+import {gym,bollard} from './gym.js'
 import {marketGround,marketGate,festoon,dinner} from './lanterns.js'
 import {stand} from './carts.js'
 import {pavilion,tablet,booth} from './pavilion.js'
@@ -19,6 +22,7 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  acrylic,volleyball,wire,flood,gym,bollard,
   marketGround,marketGate,festoon,dinner,stand,
   streetLight,kerbPost,westGate,campusWall,parked,
   pavilion,tablet,booth,gateFence,steelLamp,fountainCourt,
@@ -27,15 +31,20 @@ const draw={
 }
 const rooms=new Set(['reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
-const minLevel={pad:0,dinner:0,stand:0,festoon:0,marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
+const minLevel={acrylic:0,volleyball:0,wire:0,flood:0,bollard:0,pad:0,dinner:0,stand:0,festoon:0,marketGround:0,parked:1,streetLight:1,kerbPost:1,gateFence:0,steelLamp:0,fountainCourt:0,bench:1,lamp:1,hedge:0,reading:0,classroom:0,lobby:0,cafe:0}
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
-  let clear
+  let clear,fabric
   for(const s of sites){
     if(level<(minLevel[s.kind]??-2))continue
     const g=b.facade(s)
     if(s.blocks)for(const [x,y,z,w,h,d,p] of s.blocks)g.box(x,y,z,w,h,d,P[p])
-    draw[s.kind](g,s)
+    let panel
+    if(level>=1&&(s.kind==='wire'||s.kind==='volleyball')){
+      fabric??=new Masonry(level)
+      panel=fabric.facade(s)
+    }
+    draw[s.kind](g,s,panel)
     if(level===2&&s.canopy){
       clear??=new Masonry(level)
       windshield(clear.facade(s))
@@ -50,6 +59,7 @@ function batch(sites,level,uniforms){
     panels.name='Guodu / windscreens'
     mesh.add(panels)
   }
+  if(fabric)mesh.add(netting(fabric))
   mesh.name='Guodu'
   return mesh
 }
@@ -70,6 +80,7 @@ export function drawGuodu(root,data,tile,level,uniforms){
     const id=room?kind:Math.floor(x/64)+4096*Math.floor(z/64)
     if(!groups.has(id))groups.set(id,[])
     groups.get(id).push(s)
+    if(kind==='flood')emitters.push({x,y,z,r:17.32,gain:1.19,k:1})
     if(kind==='steelLamp')emitters.push({x,y,z,r:9.1,gain:.78,k:1})
     if(kind==='lamp'){
       emitters.push({x,y,z,r:7.4,gain:.72,k:1})

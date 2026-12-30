@@ -142,6 +142,28 @@ walk('night market entrance',[[-7241.75,13507],[-7241.75,13487.36],[-7249.13,134
 obstacle(-7244,13459.69)
 obstacle(-7253.62,13464.97)
 obstacle(-7262.18,13463.37)
+walk('Yunfan north path',[[-7172,13520.9],[-7010,13520.9]],.72)
+walk('Yunfan approach',[[-7125.79,13492],[-7125.79,13529.9]])
+for(const sign of [-1,1]){
+  const x=-7125.79
+  walk('gymnasium side stair',[[x+sign*15.41,13522],[x+sign*15.41,13527.81],
+    [x+sign*26,13527.81]])
+}
+walk('through courts',[[-7004.71,13545.81],[-6894.5,13545.81]],.84)
+walk('between nets',[[-7004.71,13584],[-6894.5,13584]],.84)
+walk('basketball court',[[-6983.12,13496.62],[-6983.12,13518.31],
+  [-6984.5,13520.816],[-6984.5,13540.97],[-6982.61,13543.41],[-6982.61,13545.81]],.47)
+walk('baseline to south gate',[[-6983.1,13540.81],[-6983.1,13545.81],
+  [-6950.65,13545.81],[-6950.65,13626.71]],.45)
+walk('free throw line',[[-6991.82,13519.81],[-6977.18,13519.81]],.47)
+for(const x of [-6994,-6975])for(const z of [13512,13544]){
+  assert.ok(Math.abs(data.grade(x,z)-data.grade(-6984.5,13528))<.01,'level basketball pad')
+}
+obstacle(-6998.91,13522.11)
+obstacle(-6962.1,13526.71)
+obstacle(-7125.79,13537.01)
+obstacle(-7119.22,13522.3)
+
 function sellers(x,z,hour){
   const people=[]
   campus.vendors(people,{x,z,y:data.surface(x,z)},hour)
@@ -184,6 +206,10 @@ function geometry(level){
     const top=ray(x,z,510,down,80)
     assert.ok(top&&top.point.y-data.grade(x,z)>29,'academic roof at '+[x,z])
   }
+  const roof=ray(-7125.79,13564.72,500,down,88)
+  assert.ok(roof&&roof.point.y-data.grade(-7125.79,13564.72)>24,'main gym vault')
+  const pool=ray(-7039.79,13565.16,500,down,88)
+  assert.ok(pool&&pool.point.y-data.grade(-7039.79,13565.16)>21.5,'pool vault')
   const gate=ray(-6272.36,13604.33,500,down,100)
   assert.ok(gate&&gate.point.y-data.grade(-6272.36,13604.33)>16,'east gate entablature')
   const arch=ray(-6437.12,13561.6,510,down,120)
@@ -192,6 +218,7 @@ function geometry(level){
     for(const [x,z] of [[-6738,12772],[-6738,12775],[-6738,12781],[-6738,12787],
       [-6430,13564.07],[-6435,13582.02],[-6438,13548.57],[-6451.45,13559.38],
       [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
+      [-7125.79,13525.43],[-7125.79,13528.19],[-6960.71,13529.05],
       [-4963,11625],[-4963,11631],[-4963,11637],[-4963.6,11649],[-6475.93,13560.93]]){
       const y=data.surface(x,z)
       const floor=ray(x,z,y+.27,down,.52)

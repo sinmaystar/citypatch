@@ -48,7 +48,7 @@ export class Campus extends District{
   }
   // Run from the terrace to the plaza in local +Z. The last tread
   // follows the surveyed cross slope, even on a very wide staircase.
-  flight(at,w,d,y,flights,steps,landing=1.5){
+  flight(at,w,d,y,flights,steps,landing=1.5,bottom=this.grade){
     const count=flights*steps,tread=(d-landing*(flights-1))/count
     const treads=[]
     let edge=-d/2
@@ -59,7 +59,7 @@ export class Campus extends District{
     }
     const s=this.add('step',at.x,at.z,{...at,w,d,y,treads})
     const c=cos(s.angle),a=sin(s.angle)
-    s.rise=u=>this.grade(...this.point(s,max(-w/2,min(w/2,u)),d/2))-y
+    s.rise=u=>bottom(...this.point(s,max(-w/2,min(w/2,u)),d/2))-y
     const block=this.block(s,0,0,w,d,0,-10)
     block.noLens=block.platform=true
     block.roofY=(x,z)=>{

@@ -3,6 +3,7 @@ import {mountainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
 import {mapStreets} from './streets.js'
+import {cityCover,urbanLand} from './city-cover.js'
 import * as T from 'three'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
@@ -27,8 +28,13 @@ export function atlas(data){
   const far=landscape(basin(data.region),basinSize)
   const u={xaForest:{value:forestMap()},xaPlan:{value:map},xaBasin:{value:far},xaArea:{value:new T.Vector3(meta.west,meta.north,meta.size)}}
   const sheet=flightSheet(data,data.software)
-  Object.assign(u,sheet.uniforms)
-  degrees.set(data,{uniforms:u,move:sheet.move})
+  const district=cityCover(data.region)
+  Object.assign(u,sheet.uniforms,district.uniforms)
+  function move(p,force){
+    sheet.move(p,force)
+    if(u.xaFrame.value.w>0)district.prepare()
+  }
+  degrees.set(data,{uniforms:u,move})
   return u
 }
 
@@ -65,6 +71,7 @@ export const bearing=`
   uniform vec3 xaArea,xaSeason;
   uniform sampler2D xaPlan,xaBasin;
   ${mapStreets}
+  ${urbanLand}
   ${forestRelief}
   vec3 topography(vec3 p,vec3 n,vec2 grain){
     vec2 uv=(p.xz-xaArea.xy)/xaArea.z;
@@ -77,6 +84,7 @@ export const bearing=`
     }
     // Roofs and lit carriageways stay neutral through the year. Colour
     // changes reach the high deciduous slopes first and fade at treeline.
+    float detail=urbanCover(p.xz,plan);
     float wooded=smoothstep(.009,.051,plan.g-plan.r);
     float upland=smoothstep(510.,1440.,p.y);
     float alpine=smoothstep(1800.,3150.,p.y);
@@ -90,7 +98,7 @@ export const bearing=`
     plan.rgb*=mix(vec3(1.),crop,stubble);
     float stone=smoothstep(.37,.66,1.-n.y+grain.x*.18);
     plan.rgb=mix(plan.rgb,vec3(.138,.127,.117),stone*.91);
-    plan.rgb*=clamp(1.+grain.x*1.83+grain.y*1.12,.49,1.59);
+    plan.rgb*=clamp(1.+(grain.x*1.83+grain.y*1.12)*(1.-.633*detail),.49,1.59);
     float visibility=streets(p,grain,plan);
     vec3 shade=vec3(.005,.012,.021)+vec3(.33,.39,.46)*sgDay;
     float sky=smoothstep(.12,.91,sgOvercast)*smoothstep(.03,.368,sgSolar.y);

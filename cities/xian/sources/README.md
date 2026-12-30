@@ -43,6 +43,14 @@ The `biomes` block stores two row-major grids, west to east and north to south. 
 
 地表分类融合 2025 年 6 月的卫星观测、地势、地块轮廓和用地数据。近地分辨率为 32 米。地表色彩、田垄、树种和四季变化由游戏生成，不能据此判断真实作物或逐树位置。机场的补充支路和人行道截到场界，场内优先采用已分层的航站楼与连廊。
 
+### Inner city from the air
+
+The [four-scene June observation](https://github.com/XX888QM/xian-3d-city-sandbox/blob/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/src/xian/ground-ortho.jpg) covers about 22.5 × 21.5 km. Contains modified Copernicus Sentinel data 2025. The scale follows a fit to the larger mosaic. In 39 areas where edges matched well, the median shift of bright returns relative to building footprints was about 9 m to the east. The classifier in `geo/canopy.py` corrects the sample by 8 m. The difference can include parallax, projection and survey errors. Individual buildings retain their vector coordinates.
+
+The `cityCover` grid starts at X −11,000, Z −11,440. It has 2,240 columns and 2,140 rows of 10 m cells. The lower four bits of a byte come first. Each value is one of 16 estimated classes. A dark return with a strong green response suggests canopy. Bright roofs can resemble concrete yards and greens can include lawns or low shrubs. The surveyed shore takes precedence over colour. See `cityCover.classes` in `geo/region.json`. The flight view assigns a diffuse material to each class and blends the perimeter into the regional layer.
+
+城区上空以 10 米网格区分树冠、硬地、深浅屋面和水面，远处与 32 米分区逐渐过渡。判读依据是 2025 年 6 月 16 日的地表观测。屋顶和院落的用途、树木品种及冬季外观仍有推测成分。
+
 ### Orchard plots and planted rows
 
 The land-use layer also includes small orchards derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source is the [19 December 2026 regional extract](https://github.com/XX888QM/xian-3d-city-sandbox/tree/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data) via Kyrie’s AI Lab. The `districts` entry in `geo/inputs.json` pins the PBF and its SHA-256. The regional build calls `geo/orchards.py` after classifying the terrain, before making the flight overview. To regenerate the layer in a source checkout, run `python3 cities/xian/geo/region.py INPUT_FOLDER` with the inputs and packages described above.

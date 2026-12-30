@@ -512,6 +512,19 @@ for(let x=-1840;x<=1880;x+=32)for(let z=-1616;z<=692;z+=32){
   colours.add(blocks.overview[k*4])
 }
 assert(colours.size>48,'The wall ring hides the old town from the air')
+{
+  const {west,north,width,height,step,classes}=meta.cityCover
+  assert.equal(blocks.cityCover.length*2,width*height)
+  const surface=(x,z)=>{
+    const k=Math.floor((x-west)/step)+width*Math.floor((z-north)/step)
+    return classes[(blocks.cityCover[k>>1]>>(4*(k&1)))&15]
+  }
+  for(const [x,z] of [[3130,6110],[3457,6524],[2354,4924],[-234,912]]){
+    assert.equal(surface(x,z),'inland water','The aerial layer lost a lake or the moat')
+  }
+  assert.notEqual(surface(3080,6020),'inland water','The Qujiang path is above the water')
+  assert.match(surface(3510,5943),/tree|canopy/)
+}
 for(const [x,z,dx,dz] of [[20480,0,1,0],[-20480,0,1,0],[0,16384,0,1],[0,-16384,0,1]]){
   const y=data.grade(x,z)
   for(const s of [-1,1]){

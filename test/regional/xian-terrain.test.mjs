@@ -1,5 +1,6 @@
 import {index} from '../../src/engine/survey/data.js'
 import {flightSheet} from '../../cities/xian/terrain/footprints.js'
+import {cityCover} from '../../cities/xian/terrain/city-cover.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {terrain} from '../../cities/xian/terrain/ground.js'
@@ -20,7 +21,30 @@ const up=new T.Vector3(-.016,1,.037).normalize()
 const uniforms={}
 const survey=atlas(data)
 assert.equal(atlas(data),survey,'Distant terrain and all ground tiles need the same sampler bindings')
-for(const channel of ['xaPlan','xaBasin','xaStreets'])assert.ok(survey[channel].value.isTexture)
+for(const channel of ['xaPlan','xaBasin','xaStreets','xaDistrict'])assert.ok(survey[channel].value.isTexture)
+{
+  const meta={cityCover:{west:-24,north:0,width:2,height:2,step:10}}
+  const image=cityCover({meta,blocks:{cityCover:new Uint8Array([0x78,0xfe])}})
+  const {xaCityExtent,xaDistrict}=image.uniforms
+  const map=xaDistrict.value
+  assert.equal(map.image.width,1,'Street view allocated the flight detail map')
+  image.prepare()
+  assert.deepEqual(xaCityExtent.value.toArray(),[-24,0,20,20])
+  assert.equal(map.colorSpace,T.SRGBColorSpace)
+  assert.equal(map.image.width,2)
+  const {data:ink}=map.image
+  assert.ok(ink[1]>ink[0]&&ink[1]>ink[2],'Canopy is green')
+  assert.ok(ink[4]>ink[0]*3&&ink[5]>ink[1]*3,'Bright roof is distinct from tree cover')
+  assert.ok(ink[10]>ink[8]&&ink[11]>ink[15],'Metal roof is cooler and more urban than the bank')
+  assert.ok(ink[14]>ink[12]&&ink[15]===0,'Water inside the survey must stay unlit')
+  const {version}=map
+  image.prepare()
+  assert.equal(map.version,version,'Repeated ascent should reuse the same texture')
+  assert.throws(()=>cityCover({meta,blocks:{cityCover:new Uint8Array(1)}}),/urban cover/)
+  const prior=cityCover(data.region)
+  prior.prepare()
+  assert.equal(prior.uniforms.xaDistrict.value.image.width,1)
+}
 assert.equal(soilClass(data,320,0,2,0),6,'Natural land can extend into the urban survey')
 assert.equal(soilClass({...data,neighbourhoods:{paved:()=>true}},320,0,2,0),0)
 assert.equal(soilClass(data,-320,0,2,0),0,'Light concrete can look like dry grain')

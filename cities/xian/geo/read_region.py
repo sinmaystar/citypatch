@@ -131,6 +131,14 @@ if __name__ == '__main__':
             index = int((x-meta['west'])//cell) + int((z-meta['north'])//cell)*(meta['size']//cell)
             code = (data['biomes'][index//2] >> (4*(index % 2))) & 15
             print('Inferred surface cover', grid['classes'][code])
+        if 'cityCover' in meta:
+            grid = meta['cityCover']
+            i = int((x-grid['west'])//grid['step'])
+            j = int((z-grid['north'])//grid['step'])
+            if 0 <= i < grid['width'] and 0 <= j < grid['height']:
+                index = i+j*grid['width']
+                code = (data['cityCover'][index//2] >> (4*(index % 2))) & 15
+                print('Estimated urban cover', grid['classes'][code])
         d, body = shore(meta, data['shore'], x, z)
         if d is not None:
             print('Shore distance, negative inside (m, clipped at 31.75)',d,'near',body)

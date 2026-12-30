@@ -20,6 +20,7 @@ from hydrology import hydrology
 from aerial import aerial
 from biomes import landcover
 from orchards import supplement as orchards
+from canopy import city_cover
 
 
 def sources(folder, fetch, layers=("elevations", "vectors", "districts", "habitats")):
@@ -153,6 +154,7 @@ def main():
     meta['orchards'], land = orchards(args.folder, land, cover[0])
     layers['zones'] = land.tobytes()
     meta['overview'],layers['overview'] = aerial(ground, land, layers['routes'], layers['shore'], cover)
+    meta['cityCover'], layers['cityCover'] = city_cover(args.folder, layers['shore'])
     pack(meta, layers)
 
 

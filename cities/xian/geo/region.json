@@ -1553,6 +1553,49 @@
     "step": 32,
     "encoding": "sRGB+emission"
   },
+  "cityCover": {
+    "west": -11000,
+    "north": -11440,
+    "width": 2240,
+    "height": 2140,
+    "step": 10,
+    "classes": [
+      "shadowed surface",
+      "dark paving",
+      "grey paving",
+      "concrete",
+      "grey roof",
+      "silver roof",
+      "bright roof",
+      "very light roof",
+      "closed canopy",
+      "tree cover",
+      "open canopy",
+      "low planting",
+      "dry cover",
+      "bare soil",
+      "blue roof",
+      "inland water"
+    ],
+    "cells": [
+      236336,
+      513737,
+      616533,
+      599342,
+      440633,
+      296471,
+      204599,
+      171536,
+      220274,
+      252014,
+      272217,
+      400626,
+      260818,
+      197451,
+      25332,
+      85681
+    ]
+  },
   "blocks": {
     "grade": 13117442,
     "horizon": 821762,
@@ -1562,8 +1605,9 @@
     "shore": 18599816,
     "biomes": 4096000,
     "zones": 26214400,
-    "overview": 26214400
+    "overview": 26214400,
+    "cityCover": 2396800
   },
-  "bytes": 20590046,
-  "sha256": "9a678fcc2c4061b0ba1e144ebbd493e08f0c608537b24335b715b368209c6cdf"
+  "bytes": 22169187,
+  "sha256": "1dcde5ba7c216273a07c816afa560a9cbb48c2da3c3ba78b1adc8787eafa3502"
 }

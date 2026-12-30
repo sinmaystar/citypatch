@@ -83,9 +83,11 @@ The original archive records 800 m on a 56 × 48 m research institute footprint 
 
 西安公路研究院的原始高度标记存在矛盾。将位置、名称和建筑面积与另一份高度审计比对后，游戏采用 12.6 米的估计值。
 
-For untagged residential buildings, `blocks/rows.js` searches for similarly oriented neighbours of comparable depth and frontage. Only a source height or a height derived from source levels can transfer to a close match. Otherwise the transverse spacing helps separate narrow rows of walk-ups from widely spaced towers. The distance bands were calibrated with the tagged sample from this survey. There are many exceptions. Shadows, sight lines and the number of visible floors should be treated as estimates.
+For untagged residential buildings, `blocks/rows.js` searches for similarly oriented neighbours of comparable depth and frontage. Only a source height or a height derived from source levels can transfer to a close match. The gap between parallel façades, spacing, use and the 2018 mean help distinguish walk-ups from high-rise estates. Numbered buildings in newer estates often have a narrow profile and an open court. Their layout can outweigh the older height grid.
 
-无楼高标注的住宅按相邻建筑的进深、开间、朝向和排距估算。用于校准的高度样本有限，同一小区内也可能有明显误差。原有高度及按底图层数换算的楼高优先。
+To calibrate these rules, we masked the heights of 973 ordinary buildings together, including their neighbours. `node test/xian-infill.mjs` repeats this check. Mean absolute error fell from 18.7 m to 15.3 m. The number of buildings below 33 m predicted above 50 m fell from 50 to four. The reverse error still affected 90 buildings above 50 m. A separate calibration sample compared 483 numbered outlines with [published storey counts compiled by Kyrie’s AI Lab](https://github.com/XX888QM/xian-3d-city-sandbox/blob/c1107f3ca7ce6a3f04229509507aba188ac4ae4a/data/xian-residential-levels.json). Using the same residential storey conversion, the mean absolute difference fell from 44.8 m to 14.2 m. The second sample concentrates on new estates in southwest Xi’an. Its floor counts were used only for comparison. Neither sample measures citywide accuracy. The playable version retains the available height tags.
+
+无楼高标注的住宅结合相邻建筑的进深、开间、朝向、排距、用途和 2018 年街区平均净楼高来估算。两组校准样本都存在选择偏差，尤其是带大裙楼的高层和近年新建小区。用于校准的高度样本有限，同一小区内也可能有明显误差。原有高度及按底图层数换算的楼高优先。
 
 ### Flight overview
 

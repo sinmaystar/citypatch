@@ -36,6 +36,16 @@ const restaurant=block(1561,5016,33,21,{type:3,name:labels.qujiang[0],flags:4,h:
 const court=block(255.5,741,35,22,{
   pts:[238,730,273,730,273,752,262,752,262,737,249,737,249,752,238,752]
 })
+data.osmUses=['','residential','apartments','school']
+data.blockHeight=(x,z)=>z>7300?x<0?12:35:0
+const pair=(x,z,width,depth,spacing,kind,names)=>names.map((name,i)=>
+  block(x,z+i*spacing,width,depth,{profile:kind<<25,name}))
+const numbered=pair(-7400,8900,44,11,46,1,['兰园1栋','兰园2栋'])
+const plain=pair(-5500,8300,44,19,62,0,['',''])
+const dense=pair(3200,9600,44,19,62,0,['',''])
+const students=pair(2600,9300,44,19,62,2,['学生1楼','2号学生公寓'])
+const school=block(3700,9930,55,24,{profile:3<<25})
+const tight=pair(3000,8700,44,19,29,1,['兰园1栋','兰园2栋'])
 const reserved=f=>f===palace
 refineBlocks(data,reserved)
 assert.ok(old.h<12,'Wall-side houses should leave views over the eaves')
@@ -48,6 +58,10 @@ assert.ok(shed.h<18)
 assert.ok(close.h<25&&facing.h<25,'Close parallel walk-ups should not become towers')
 assert.ok(shallow.h<25,'A narrow court opposite a deep block should still limit an untagged walk-up')
 assert.ok(wide.h>56&&estate.h>56,'Missing paired estate towers')
+assert.ok(numbered.every(f=>f.h>56),'Slender numbered estates with broad courts')
+assert.ok(dense.every(f=>f.h>62)&&plain.every(f=>f.h<42),'Regional height contrast')
+assert.ok(tight.every(f=>f.h<27),'Close rows still need room for daylight')
+assert.ok(students.every(f=>f.h<32)&&school.h<32,'School buildings resemble nearby apartment towers')
 assert.equal(known.h,81.3)
 assert.equal(similar.h,known.h,'Lost the neighbouring surveyed height')
 const heights=data.buildings.map(f=>f.h)

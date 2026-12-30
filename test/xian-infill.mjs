@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {infill} from '../cities/xian/geo/infill.js'
 import {blockHeights} from '../cities/xian/geo/heights.js'
+import {estimateBlocks} from '../cities/xian/blocks/layout.js'
 import {contains,key,wallsAt} from '../src/engine/survey/data.js'
 import {facadeTone,roofTone,clad} from '../cities/xian/blocks/cladding.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -42,6 +43,34 @@ const {data}=layout
     const expected=metres||Math.round(((f.type===3?3.6:3.08)*levels+.55)*10)/10
     assert.equal(f.h,expected,'Overrode the survey for way '+way)
   }
+}
+// Mask all tagged heights together, including adjacent siblings. Keep
+// dedicated landmark replacements out of both the plan and the errors.
+{
+  const buildings=[],targets=new Map()
+  for(const tile of data.blocks.values())for(const f of tile.buildings){
+    if(f.bot||f.type===5)continue
+    if(!(f.flags&4)){
+      buildings.push(f)
+      continue
+    }
+    const copy={...f,flags:f.flags&~4,h:0}
+    buildings.push(copy)
+    targets.set(copy,f.h)
+  }
+  const {zone,osmUses,blockHeight}=data
+  let error=0,n=0,wrongTall=0
+  estimateBlocks({buildings,zone,osmUses,blockHeight},()=>false,(f,m,h)=>{
+    if(!targets.has(f))return
+    const truth=targets.get(f)
+    error+=Math.abs(h-truth)
+    n++
+    if(truth<33&&h>50)wrongTall++
+  })
+  assert.equal(n,targets.size)
+  assert(n>900)
+  assert(error/n<17.5&&wrongTall<20,'Lost the distinction between courts and towers')
+  console.log('Xi’an masked OSM heights',{n,meanAbsoluteErrorMetres:error/n,wrongTall})
 }
 const {biomes}=data.region.meta
 const {biome}=data.region

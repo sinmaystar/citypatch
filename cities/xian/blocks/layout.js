@@ -4,7 +4,14 @@ import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
 const {abs,min,max,floor,round,sqrt,imul}=Math
-const tags=Object.entries(uses).map(([use,text])=>[use,new RegExp(text)])
+const {residence,...patterns}=uses
+const address=new RegExp(residence)
+const purposes={
+  school:'campus',university:'campus',hospital:'campus',dormitory:'campus',
+  hotel:'hotel',office:'office',warehouse:'shed',industrial:'shed',
+  house:'house',terrace:'house',detached:'house',retail:'shop'
+}
+const tags=Object.entries(patterns).map(([use,text])=>[use,new RegExp(text)])
 
 export function seed(x,z){
   let n=imul(round(x*8),73856093)^imul(round(z*8),19349663)
@@ -31,7 +38,13 @@ function site(data,f){
     u0=min(u0,u);u1=max(u1,u);v0=min(v0,v);v1=max(v1,v)
   }
 
-  const zone=landUse(f,data.zone(x,z))
+  const source=data.osmUses?.[f.profile>>>25]
+  const area=abs(signed)*.5
+  let zone=landUse(f,data.zone(x,z))
+  const home=(source==='residential'||source==='apartments')&&zone!==4&&zone!==13
+  const numbered=f.type===2&&!!f.name&&address.test(f.name)
+  if(home)zone=1
+  if(source==='commercial'&&!zone)zone=2
   // Approximate inner face of the four long runs, in survey metres.
   const wall=min(x+2057,2169-x,z+1836+.014*x,846-.012*x-z)
   const old=wall>=0
@@ -45,15 +58,17 @@ function site(data,f){
   const r=seed(f.x,f.z)
   let use
   if(f.name)for(const [type,pattern] of tags)if(pattern.test(f.name)){use=type;break}
+  if(home&&use!=='campus')use=undefined
+  if(source!=='house'||area<420)use??=purposes[source]
   let mid=(v0+v1)*.5
   if(v1-v0>u1-u0){mid=-(u0+u1)*.5;const t=c;c=-s;s=t}
-  return {area:abs(signed)*.5,reverse:signed>0,c,s,mid,
+  return {area,reverse:signed>0,c,s,mid,
     width:min(u1-u0,v1-v0),length:max(u1-u0,v1-v0),
-    zone,old,wall,bazaar,scholars,south,promenade,gaoxin,outer,group,r,use,
+    zone,old,wall,bazaar,scholars,south,promenade,gaoxin,outer,group,r,use,home,numbered,
     height:f.h,style:'',rise:0,plant:null}
 }
 
-function estimate(f,m){
+function estimate(f,m,mean=0){
   const {zone,use,wall,old,bazaar,scholars,south,gaoxin,outer,group,r}=m
   const {area,width,length}=m
   const light=area<335||width<9
@@ -67,6 +82,8 @@ function estimate(f,m){
   if(use==='dealer')return 6.2+floor(r*2.43)*3.3
   if(area<45||width<3.5)return 3.15+r*.95
   if(works)return (area>1820?10:area>400?7:4)+r*(area>1100?5:2.6)
+  if(use==='house')return (1+floor(r*2.89))*3.16+.6
+  if(use==='shop')return (area<240?1:area>2800?4:2+floor(r*2.7))*4.12+.61
   if(hall)return (area>370?10.3:area>95?6.7:4.2)+r*2.6
   if(light){
     const small=rural||zone>=5&&zone<=9||old&&wall<68
@@ -91,8 +108,9 @@ function estimate(f,m){
   const commercial=use==='office'||use==='hotel'||f.type===3||zone===2
   const towerSite=width>17&&length<94&&area>570
   if(commercial||towerSite&&gaoxin&&!zone&&width>28){
-    const tall=towerSite&&(gaoxin||use==='office'||r>.61)
+    const tall=towerSite&&width<49&&length<90&&(use==='office'||gaoxin||mean>25)
     const floors=tall?13+floor((gaoxin?20:13)*(.7*group+.3*r)):5+floor(6*r)
+    if(mean>0&&tall&&use!=='office'&&mean<25)return (6+floor(.28*mean+group*4))*3.85+.75
     return floors*3.92+.8
   }
   // Narrow pre-lift slabs and larger, deeper apartment footprints can
@@ -100,9 +118,9 @@ function estimate(f,m){
   const deep=width>14.4||width>11.1&&f.pts.length>14
   const score=(zone===1?.21:0)+(deep?.34:0)+(area>540?.19:0)+(gaoxin?.14:0)
     +(abs(f.x)+abs(f.z)>6700?.12:0)+.52*group+.1*r
-  if(width>10&&length<113&&area>380&&score>1.035){
-    const floors=group>.71?32:group>.49?26:group>.31?18:12
-    return (floors+floor(2.25*r))*3.04+.75
+  if(width>10&&width<44&&length<113&&area>380&&score>1.035){
+    const floors=mean?min(28,max(6,round(mean*.72+group*5))):outer>1.1?6:11+floor(13*group)
+    return floors*3.08+.65
   }
   return (area<460?4+floor(r*3):5+floor(2.95*group))*3.15+.66
 }
@@ -122,7 +140,7 @@ function architecture(f,h,m){
     if(use==='mall'||use==='hotel'||use==='office'||r>.89)return 'mall'
     return r<.34||south&&r<.72?'avenue':'gallery'
   }
-  if(use==='mall'||zone===2&&m.area>3500)return 'mall'
+  if(use==='mall'||use==='shop'||zone===2&&m.area>3500)return 'mall'
   if(zone===4&&h<48)return 'campus'
   if(h>114||h>13&&(use==='office'||use==='hotel'||zone===2||f.type===3||gaoxin&&!zone&&m.width>28))return 'office'
   if(h>31)return 'tower'
@@ -188,18 +206,26 @@ export function fitInfill(data,f){
   if(m.rise)installRoof(data,f,m)
 }
 
-export function refineBlocks(data,reserved){
+export function estimateBlocks(data,reserved,apply){
   function set(f,m,match){
-    f.h=m.height=round((match??revise(f,m,estimate(f,m)))*10)/10
-    m.style=architecture(f,f.h,m)
-    roof(f,m)
-    if(m.rise||m.use==='altar')installRoof(data,f,m)
+    const mean=match===undefined&&m.area>330&&m.width>10?data.blockHeight?.(f.x,f.z):0
+    const h=match??revise(f,m,estimate(f,m,mean))
+    apply(f,m,round(h*10)/10)
   }
-  const plan=housing()
+  const plan=housing(data.blockHeight)
   for(const f of data.buildings){
     if(reserved(f)||f.bot||f.type===5)continue
     const m=site(data,f)
     if(!plan.include(f,m)&&!(f.flags&4))set(f,m)
   }
   plan.apply(set)
+}
+
+export function refineBlocks(data,reserved){
+  estimateBlocks(data,reserved,(f,m,h)=>{
+    f.h=m.height=h
+    m.style=architecture(f,h,m)
+    roof(f,m)
+    if(m.rise||m.use==='altar')installRoof(data,f,m)
+  })
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {treeWells} from './tree-wells.js'
 import {drawBays} from '../parking/paving.js'
 import {Wires} from '../stations/contact.js'
 import {CityKit,hash,rgb} from '../../../src/models/structures/kit.js'
@@ -157,6 +158,7 @@ export function drawPaving(root,data,tile,level,u){
     spans(tile,f,part=>road(data,f,part,level,k))
   }
   drawBays(data,tile,level,k.bed,k.iron)
+  if(level>0&&data.plants)treeWells(k.stone,k.iron,data,data.plants.stand(tile),level)
   drawDividers(root,data,tile,level,u,k)
   k.bed.draw(root,u)
   k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))

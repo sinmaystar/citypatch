@@ -40,7 +40,8 @@ function roadRows(data,tile,plant,inside){
         if(seed%100<(f.type===19?77:f.type===18?24:9))continue
         const size=growth(kind,((seed>>8)&255)/255)*(f.type===19?.74:1)
         const scale=shops?.49:bank?.74:1
-        plant(a,b,kind,size*scale,5.57,'avenue')
+        const tree=plant(a,b,kind,size*scale,5.57,'avenue')
+        if(tree){tree.alongX=u;tree.alongZ=v}
       }
     }
   })
@@ -236,6 +237,7 @@ function generate(data,tile,approach,authored){
     const trunks=spacing.get(k)
     trunks.push(p)
     cells.set(id,trunks)
+    return p
   }
   for(const p of authored)plant(p.x,p.z,p.kind,p.h,0,'designed',p.y,p)
   for(const p of tile.points)if(p.type===28){

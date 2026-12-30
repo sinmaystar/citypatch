@@ -4,6 +4,12 @@
 
 ## Street trees
 
+The pavement in [this Xi’an street photograph](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/buildings/Old_apartment_building_-_panoramio.jpg)
+has an open earth square at the foot of the street tree. Similar wells
+follow the road direction on hard paving in the game. Their width follows
+trunk size and their stone edge follows the slope. The individual positions,
+rim dimensions and litter are inferred. The well is low enough to step across.
+
 At the [Baliu West Road stop](../chanba/README.md#ba-river), look towards Line 3. Ginkgos along the sidewalk have clusters of fan-shaped leaves. The shorter scholar trees in the median carry paired leaflets along a central stalk. Across the road, look for the palmate leaves and mottled bark of plane trees. The back rows rise towards the underside of the bridge, with a broken strip of shrubs in their shade.
 
 Each bent mesh carries a small branch with several leaves. The middle mesh keeps the main forks and broadens the remaining shoots. In a low flight, the overhead view of each crown takes over sooner. The side views still show the trunk beneath it.

@@ -8,6 +8,7 @@ import {eachBay,lift} from '../cities/xian/parking/layout.js'
 import {occupancy} from '../cities/xian/parking/fit.js'
 import {base,strips} from '../cities/xian/parking/courts.js'
 import {contains} from '../src/engine/survey/data.js'
+import {treeWells} from '../cities/xian/streets/tree-wells.js'
 import {drawBays} from '../cities/xian/parking/paving.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
@@ -34,6 +35,26 @@ assert.ok(counts[1]>5000&&counts[2]>100000&&counts[3]>400)
 assert.equal(counts[4],50)
 assert.ok(ids.size>600)
 assert.equal(parking.parking(-61.5,0),false)
+
+// Plane trees along the service drive sit on the street or on the thin
+// parking surface. Their collars follow the same gradient and road bearing.
+const driveTrees=data.plants.stand(data.tile(-162,149)).filter(p=>
+  p.origin==='avenue'&&p.x> -141&&p.x< -82&&p.z>143&&p.z<159)
+assert.ok(driveTrees.length>=4)
+for(const p of driveTrees){
+  const {x,z,y,alongX:c,alongZ:s}=p
+  assert.ok(Math.abs(Math.hypot(c,s)-1)<1e-6)
+  const panels=[]
+  treeWells({face:(color,...v)=>panels.push(v.slice(0,4))},{face(){}},data,[p],2)
+  assert.ok(panels.length>=4,'missing edge of tree well near '+[x,z])
+  const [a,b]=panels[0]
+  assert.ok(Math.abs((a[0]-b[0])*c+(a[2]-b[2])*s)<1e-5)
+  for(const [u,h,v] of panels[0]){
+    const base=y+p.dx*(u-x)+p.dz*(v-z)+areas.surface(x,z)
+    assert.ok(h>=base&&h-base<.058)
+    assert.ok(!areas.at(u,v),'tree well intrudes in a parking space')
+  }
+}
 assert.equal(parking.parking(-7060.75,13502.26),false)
 const campus=parking.slots(-7080,13508,100).filter(p=>p.key.startsWith('1391557219:'))
 assert.equal(campus.length,50)

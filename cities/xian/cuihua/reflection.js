@@ -3,7 +3,7 @@ import {hash} from '../../../src/models/structures/kit.js'
 
 export function besideCuihua(coords){
   const n=coords.length
-  if(coords[0]<6482&&coords[n-3]>6080&&coords[2]<31340&&coords[n-1]>30640)return 1
+  if(coords[0]<6482&&coords[n-3]>6080&&coords[2]<31403&&coords[n-1]>30640)return 1
   return coords[0]<5540&&coords[n-3]>5200&&coords[2]<30090&&coords[n-1]>29800?2:0
 }
 
@@ -30,13 +30,29 @@ function relief(data,origin){
 const code=`
   uniform vec3 cuiOrigin;
   uniform sampler2D cuiRidges;
+  uniform vec4 cuiWillow[3];
+  float willow(vec2 position,vec2 direction,float slope,vec2 chop){
+    if(cuiOrigin.y<1000.||distance(position,cuiWillow[0].xy)>56.)return 0.;
+    vec3 ray=vec3(direction,max(0.,slope+chop.y*.72));
+    float shade=0.;
+    for(int i=0;i<3;i++){
+      vec4 tree=cuiWillow[i];
+      vec3 delta=tree.xyz-vec3(position,0.);
+      float along=max(0.,dot(delta,ray)/dot(ray,ray));
+      float d=length(delta-ray*along)/tree.w;
+      shade=max(shade,1.-smoothstep(.72,1.34,d+chop.x*.61));
+    }
+    return shade;
+  }
   vec3 rapids(vec3 base,vec2 p){
-    // A stretch of the outflow below Bishan falls about 30 cm per
-    // metre. Break up the surface and carry the foam north, following
-    // the bend of the river instead of the wind on the open pool.
-    vec2 stream=vec2(p.x-5394.,29792.-p.y);
-    stream.x-=.078*stream.y;
-    float fall=smoothstep(-2.,4.,stream.y)*(1.-smoothstep(44.,78.,stream.y));
+    // Both streams flow north. Follow the same bends as the boulders
+    // on their banks, upstream of Tianchi and downstream of Bishan.
+    bool upper=cuiOrigin.y>1000.;
+    vec2 stream=(upper?vec2(6326.,31344.):vec2(5394.,29792.))-p;
+    float bend=stream.y+22.;
+    stream.x=-stream.x-(upper?.011*bend*bend:.078*stream.y);
+    float run=upper?-stream.y:stream.y;
+    float fall=smoothstep(-2.,4.,run)*(1.-smoothstep(44.,upper?58.:78.,run));
     fall*=1.-smoothstep(8.4,12.7,abs(stream.x));
     if(fall<.005)return base;
     vec2 drift=vec2(.0,2.31*sgTime);
@@ -51,10 +67,11 @@ const code=`
   }
   vec3 lakeReflection(vec3 color,vec3 wp,vec3 eye,vec2 motion){
     if(cuiOrigin.y<1000.&&wp.z<29794.&&wp.z>29714.)return rapids(color,wp.xz);
+    if(cuiOrigin.y>1000.&&wp.z>31342.&&wp.z<31402.)return rapids(color,wp.xz);
     if(abs(wp.y-cuiOrigin.y)>.16||eye.y>.69||eye.y<=0.)return color;
     vec2 xz=wp.xz-cuiOrigin.xz;
-    vec2 capillary=texture2D(xaCurrent,xz*vec2(.38,.948)+vec2(.051,.143)*sgTime).rg-.5;
-    vec2 wave=motion*.88+capillary*.87;
+    vec2 capillary=texture2D(xaCurrent,xz*vec2(.15,.49)+vec2(.051,.123)*sgTime).rg-.5;
+    vec2 wave=motion*.73+capillary*.82;
     vec2 side=normalize(-eye.xz+wave*.196);
     float slope=max(.0,eye.y/length(eye.xz)+wave.y*1.26);
     float cover=.0;
@@ -84,18 +101,29 @@ const code=`
     // Near the viewer, small changes of slope alternate the reflected
     // sky with the lake bed. Fade before the ripples become subpixel.
     float resolve=1.-smoothstep(.198,.846,length(fwidth(xz)));
-    float glint=smoothstep(-.017,.093,wave.y+wave.x*.52);
-    float sheen=smoothstep(.041,.323,eye.y)*resolve;
-    reflected=mix(reflected,sgAir*(.45+.68*glint),glint*.85*resolve);
-    color+=sgAir*(.056+1.04*glint)*sheen;
+    float glint=smoothstep(-.009,.091,wave.y+wave.x*.42);
+    float sheen=smoothstep(.079,.32,eye.y)*resolve;
+    reflected=mix(reflected,sgAir*(.45+.68*glint),glint*.68*resolve);
+    color+=sgAir*(.097+.91*glint)*sheen;
     float power=pow(1.-eye.y,3.4)*(.56+.11*sgOvercast);
     vec3 tint=mix(vec3(.89,.98,1.01),vec3(1.08,1.05,1.018),ripple);
-    return mix(color*tint,reflected,power)+sgAir*(.051+.46*glint)*sheen*sgOvercast;
+    vec3 lake=mix(color*tint,reflected,power)+sgAir*(.072+.42*glint)*sheen*sgOvercast;
+    // At a grazing angle the unresolved ripples catch more of the
+    // overcast sky between the two slopes. A low branch masks it.
+    float wind=(1.-smoothstep(.014,.032,eye.y))*(.82+.67*motion.x);
+    lake+=sgAir*(.181*wind*sgOvercast);
+    float shade=willow(wp.xz,side,slope,wave);
+    return mix(lake,vec3(.014,.021,.009)*(.028+sgDay)*(.7+.65*ripple),.83*shade);
   }
 `
 
 export function cuihuaReflection(area,id){
   const x=id===1?6284:5392,z=id===1?30976:29920
   const origin=new T.Vector3(x,area.data.shore.level(x,z),z)
-  return {uniforms:{cuiOrigin:{value:origin},cuiRidges:{value:relief(area.data,origin)}},code}
+  const quay=area.quay
+  const trees=quay.roots.map(([u,v,h])=>new T.Vector4(quay.x+u,quay.z+v,quay.y-origin.y+.51*h,.54*h))
+  const [u,v]=quay.roots[1]
+  trees.push(new T.Vector4(quay.x+u-4.4,quay.z+v+2.1,quay.y-origin.y+1.14,1.64))
+  return {uniforms:{cuiOrigin:{value:origin},cuiRidges:{value:relief(area.data,origin)},
+    cuiWillow:{value:trees}},code}
 }

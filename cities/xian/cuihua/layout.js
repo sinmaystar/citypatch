@@ -2,6 +2,7 @@ import {lookout} from './lookout.js'
 import {willowPoint} from './point.js'
 import {crossing} from './crossing.js'
 import {apron,tailwater} from './reservoir.js'
+import {shoreline} from './shoreline.js'
 import {cottages} from './cottages.js'
 import {outcrops} from './outcrops.js'
 import {collapse} from './collapse.js'
@@ -169,5 +170,6 @@ export function installCuihua(data){
   thickets(area)
   outcrops(area)
   verges(area)
+  shoreline(area)
   return data.cuihua=area
 }

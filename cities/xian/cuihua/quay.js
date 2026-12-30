@@ -1,4 +1,5 @@
 import {buoy} from './boats.js'
+import {overhang} from './willow.js'
 import {M} from './finishes.js'
 import {paint} from '../heritage/finishes.js'
 
@@ -43,6 +44,7 @@ export function quay(f,{ring,roots}){
     guard(f,i,a,b)
   }
   if(f.level<1)return
+  overhang(f,roots[1])
   for(const [x,z] of roots){
     f.rod([x,-.06,z],[x,.088,z],.98,M.concrete,12)
     f.rod([x,.088,z],[x,.116,z],.841,mud,12)

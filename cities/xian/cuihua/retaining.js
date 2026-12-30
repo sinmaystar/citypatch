@@ -125,7 +125,7 @@ function verge(area,wall,i){
   const site=area.add('barrier',cx,cz,{y,angle:atan2(v-z,u-x),length,rise:h-y,drop})
   const rail=area.block(site,0,-.083,length,.164,max(0,h-y)+.79)
   rail.noLens=true
-  rail.roofY=(x,z)=>y+.79+(h-y)*max(0,min(1,.5+((x-cx)*(u-cx)+(z-cz)*(v-cz))*2/(length*length)))
+  rail.roofY=(p,q)=>y+.79+(h-y)*max(0,min(1,((p-x)*(u-x)+(q-z)*(v-z))/(length*length)))
   const seed=random(spotSeed(x*32,z*32))
   if(drop>7.5&&seed()<.64){
     // Between the wall and the inside of the low path there is often

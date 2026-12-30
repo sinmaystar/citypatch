@@ -5,6 +5,7 @@ import {paint} from '../heritage/finishes.js'
 import {haze} from '../terrain/outlook.js'
 import {groundLights,relief} from '../render/roofs.js'
 import {textures} from '../canopy/material.js'
+import {leafYear} from '../canopy/year.js'
 import {lettering} from './lettering.js'
 
 export const M={
@@ -54,6 +55,10 @@ const finish=`
       vec2 sheet=vec2(mod(page,2.),floor(.25+.5*page));
       vec2 uv=vec2(trail.x,1.-trail.y);
       albedo=texture2D(boards,(sheet+.01+.98*uv)*vec2(.5,.25)).rgb;
+      return vec3(0.);
+    }
+    if(kind>16.5){
+      albedo*=foliage(3.,world);
       return vec3(0.);
     }
     if(kind>15.5){
@@ -115,8 +120,10 @@ const finish=`
     if(kind>9.5){
       float fold=sin(trail.x*13.6+trail.y*11.);
       vec3 grit=stone(q*9.2,wt);
-      float gilt=(1.-smoothstep(.06,.115,abs(abs(trail.x-.5)-.37)))*step(10.5,kind);
-      albedo=mix(albedo,vec3(.84,.466,.133),gilt*.88);
+      float border=abs(abs(trail.x-.5)-.412);
+      vec2 motif=abs(vec2(trail.x-.5,fract(trail.y*10.)-.5));
+      float gilt=1.-smoothstep(.019,.053,min(border,abs(motif.x+motif.y-.324)));
+      albedo=mix(albedo,vec3(.93,.563,.213),gilt*.8*step(10.5,kind));
       albedo*=clamp(1.+.232*fold+2.64*grit.b,.31,1.64);
       return vec3(fold,grit.x,grit.y)*.21;
     }
@@ -139,13 +146,20 @@ const finish=`
     float grain=clamp(1.+1.38*fine.b+.86*coarse.b,.47,1.53);
     if(kind>7.5){
       vec3 grit=stone(q*12.6,wt);
-      float stagger=.21*sin(floor((world.y-.11*trail.y)*5.5));
-      float joint=abs(trail.x+stagger+fine.x*.128+coarse.b*.093);
-      float mortar=(1.-smoothstep(.017,.05,joint))*(1.-smoothstep(.018,.064,fwidth(trail.x)));
-      float seam=1.-smoothstep(.025,.12,trail.y+.13*grit.b);
+      float stepId=floor(trail.y*.5+.125);
+      float along=trail.y-2.*stepId;
+      float stagger=.202*sin(stepId*4.13);
+      float joint=abs(trail.x+stagger+grit.x*.069+fine.b*.048);
+      float mortar=(1.-smoothstep(.014,.029,joint))*(1.-smoothstep(.019,.075,fwidth(trail.x)));
+      float seam=1.-smoothstep(.025,.12,along+.13*grit.b);
       float moss=smoothstep(.287,.54,.33*abs(trail.x)+.88*coarse.x+.62*tint.g+.63*grit.x);
-      albedo*=clamp(1.+1.85*fine.b+2.93*grit.g+1.8*coarse.b,.26,2.03)*grain;
-      albedo=mix(albedo,vec3(.31,.29,.257),mortar*.77);
+      albedo*=clamp(1.+1.69*fine.b+5.13*grit.g+1.08*coarse.b,.26,2.03)*grain;
+      if(kind<8.5&&stepId>.5){
+        vec2 chisel=mod(stepId,3.)<.5?vec2(along*6.,.5):vec2(trail.x*24.,.5);
+        float groove=lines(chisel+grit.xy*.42,.11);
+        albedo*=1.-.52*groove;
+      }
+      albedo=mix(albedo,vec3(.481,.467,.431),mortar*.83);
       albedo*=1.-.44*seam;
       albedo=mix(albedo,vec3(.038,.041,.018),moss*.82);
       vec2 chip=(grit.xy+fine.xy+coarse.xy)*(1.-mortar*.86);
@@ -154,12 +168,15 @@ const finish=`
       vec2 uv=trail*vec2(1.35,1.52)+.043*coarse.xy;
       vec3 bark=texture2D(rind,uv).rgb;
       float grain=texture2D(rind,uv*vec2(2.2,1.27)).g;
-      float tone=clamp(.17+3.56*bark.g+1.7*grain+2.9*fine.x,.18,2.05);
-      float flute=sin(uv.x*48.+18.*fine.y+6.*coarse.x);
-      float fissure=smoothstep(.34,.99,flute)*(1.-smoothstep(.012,.075,fwidth(uv.x)));
-      albedo*=tone*(1.-.41*fissure);
-      albedo=mix(albedo,vec3(.154,.154,.147),smoothstep(.08,.29,tint.g+fine.g+coarse.g)*.82);
-      return vec3(bark.g-grain,coarse.x+fine.y,fine.x+.15*fissure)*1.27;
+      float tone=clamp(.19+3.66*bark.g+1.7*grain+2.9*fine.x,.18,2.05);
+      float cut=trail.x*194.+2.57*sin(trail.y*24.+trail.x*18.)+9.*fine.y+6.*coarse.x;
+      float relief=1.-smoothstep(1.2,5.2,fwidth(cut));
+      float flute=sin(cut);
+      float fissure=smoothstep(.09,.98,flute)*relief;
+      albedo=mix(albedo,vec3(.203,.109,.062),smoothstep(.026,.146,coarse.r+fine.x));
+      albedo*=tone*(1.-.83*fissure+.36*cos(cut)*relief);
+      albedo=mix(albedo,vec3(.153,.143,.12),smoothstep(.151,.312,tint.g+fine.g+coarse.g)*.77);
+      return vec3(bark.g-grain+.39*cos(cut)*relief,coarse.x+fine.y,fine.x+.15*fissure)*1.27;
     }else if(kind<1.5){
       albedo*=grain;
     }else if(kind<3.5){
@@ -176,20 +193,27 @@ const finish=`
       vec3 grit=stone(q*13.6,wt);
       vec3 seam=stone(q*1.13,wt);
       float relief=coarse.b+.26*seam.x+.27*fine.y;
-      float moss=smoothstep(.112,.226,relief+.82*tint.b+.053*n.y+.24*grit.g);
-      float lichen=smoothstep(.251,.32,.62*seam.x+tint.y+1.3*fine.g+.32*grit.x);
+      float moss=smoothstep(.084,.224,relief+.82*tint.b+.071*n.y+.32*grit.g);
+      float lichen=smoothstep(.126,.204,.62*seam.x+tint.y+1.29*fine.g+.32*grit.x);
       vec2 cracks=vec2(dot(q,vec3(.29,.052,.46)),dot(q,vec3(.114,.63,-.096)))+
-        .65*coarse.xy+.15*seam.xz+.24*tint.xy+part.w*.21;
-      float fissure=lines(cracks,.011)*smoothstep(-.08,.076,coarse.g+seam.x);
+        .161*coarse.xy+.043*seam.xz+.149*tint.xy+part.w*.21;
+      float fissure=lines(cracks,.014)*smoothstep(-.097,.051,coarse.g+seam.x);
       float lip=(1.-smoothstep(.02,.087,trail.x+.21*grit.b))*smoothstep(-.18,.045,relief);
       float veins=lines(cracks*2.8+seam.xy*.33,.029)*smoothstep(-.02,.164,tint.b+coarse.b);
-      albedo=mix(albedo,vec3(.34,.324,.287),lichen*.83);
-      albedo=mix(albedo,vec3(.045,.065,.016),moss*.94);
-      albedo*=clamp(1.+coarse.b*.94+tint.g*1.36+seam.b*1.59+grit.g*3.4+fine.g*1.93,.24,2.35);
-      albedo*=grain*(1.-.87*fissure+.27*veins+.26*lip);
+      albedo=mix(albedo,vec3(.45,.432,.368),lichen*.84);
+      albedo=mix(albedo,vec3(.034,.048,.016),moss*.96);
+      albedo*=clamp(1.+coarse.b*1.79+tint.g*1.56+seam.b*2.14+grit.g*3.8+fine.b*2.73,.16,2.49);
+      albedo*=grain*(1.-.92*fissure+.42*veins+.29*lip);
+      float wet=1.-smoothstep(.094,.61,trail.y+.38*seam.b+.41*coarse.g);
+      albedo=mix(albedo,albedo*vec3(.34,.387,.296),wet);
+      // From across the lake the upper ledges are speckled with
+      // low bushes, below the size of a rendered tree.
+      float cover=smoothstep(124.,547.,length(cameraPosition-world));
+      float mat=smoothstep(-.05,.64,n.y+.57*coarse.x+.33*tint.b);
+      albedo=mix(albedo,vec3(.026,.038,.021),cover*(.18+.77*mat));
       vec3 detail=seam+fine+grit+coarse;
       vec3 bump=vec3(detail.x,detail.y,detail.x-detail.y);
-      return (bump-n*dot(n,bump))*1.59;
+      return (bump-n*dot(n,bump))*2.11;
     }
     vec2 change=(coarse.xy+fine.xy)*.43;
     return vec3(n.y*change.x+n.z*change.y,n.x*change.x+n.z*change.x,n.y*change.y+n.x*change.y);
@@ -210,6 +234,10 @@ export function finishTrail(u){
           float flutter=sin(sgTime*3.16+position.x*4.8+position.z*4.15-uv.y*2.65);
           transformed.xz+=vec2(.029,.017)*flutter*uv.y*uv.y;
         }
+        if(inlay.w==13.){
+          float wave=sin(sgTime*1.78-position.x*.996+position.z*.768);
+          transformed.xz+=vec2(.042,.027)*wave;
+        }
         if(inlay.w>=32.){
           float a=inlay.w*2.38+sgTime*1.73;
           float roll=.012*sin(a*.614);
@@ -222,7 +250,7 @@ export function finishTrail(u){
         dye=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         part=inlay;
       `)
-    s.fragmentShader=fields+atmosphereFields+haze+relief+finish+s.fragmentShader
+    s.fragmentShader=fields+atmosphereFields+haze+relief+leafYear+finish+s.fragmentShader
       .replace('#include <normal_fragment_maps>',`
         vec3 wn=inverseTransformDirection(normal,viewMatrix);
         vec3 hue=dye.rgb;

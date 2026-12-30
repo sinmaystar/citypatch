@@ -1,25 +1,71 @@
-import {random} from '../../../src/engine/sampling.js'
+import {random,spotSeed} from '../../../src/engine/sampling.js'
 import {slab} from './stone.js'
 import {brush} from './woods.js'
 import {debris} from './collapse.js'
+
+const {atan2,hypot,cos,sin,min,max}=Math
+
+// The eastern face drops onto the path below it. Align the long edges
+// of the exposed ledges with the contour and bury their heels in the
+// mountain. The field is a reconstruction, not a rock-by-rock survey.
+function ledge(area,x,z,count){
+  const seed=random(spotSeed(x,z))
+  const bed=(x,z)=>area.data.grade(x,z)
+  const dx=(bed(x+12,z)-bed(x-12,z))/24
+  const dz=(bed(x,z+12)-bed(x,z-12))/24
+  const slope=hypot(dx,dz)
+  if(slope<.64)return
+  const axis=atan2(dx,-dz),c=cos(axis),s=sin(axis)
+  for(let i=0;i<count;i++){
+    const k=i/count-.5
+    const along=(seed()-.5)*24.3+k*count*1.43,across=k*count*4.71+(seed()-.5)*22
+    const u=x+along*c-across*s,v=z+along*s+across*c
+    if(area.data.shore.signed(u,v)<16||area.data.road(u,v,13))continue
+    const h=2.1+seed()*13.32*slope
+    const w=3.42+seed()*14.34,d=5.28+seed()*9.17
+    const ground=area.soil(u,v)
+    const lower=min(ground,area.soil(u-s*d*.76,v+c*d*.76))
+    const rock=slab(area,u,v,w,d,axis+(seed()-.5)*.41,{
+      low:lower-2.81,top:ground+h,tilt:-h*(.24+.31*seed()),
+      lean:(seed()-.5)*w*.58,dip:seed()*.64-.32,rake:-seed()*.4,shade:.29+seed()*.41})
+    if(!rock)continue
+    const a=u+s*.71,b=v-c*.71,y=rock.roof(a,b)
+    if(seed()<.37&&y>ground+1.16){
+      area.trees.push({x:a,z:b,y:y-.61,kind:seed()<.6?'pine':'scholar',
+        h:max(3.6,h*.49),width:.91})
+    }
+  }
+}
 
 export function outcrops(area){
   // Split blades of rock and the pronounced cantilever above the lake
   // are seen along the path turning north below the southern crest.
   area.plot({x:5471,z:31007,angle:-.34},67,39)
   for(let i=0;i<4;i++){
-    slab(area,5451.56+i*.293,31013.63+i*.275,1.64+.213*i,.39,-1.01,{
-      low:1371.58,top:1378.77-.22*i,lean:.68,tilt:.27,dip:.061,rake:-.148,pad:-.084})
+    const top=1378.54-.217*i
+    slab(area,5452.22+i*.246,31010.46-i*.031,.86+.121*i,.229,-1.206,{
+      low:top-5.16,top,lean:-1.51+.041*i,tilt:.912,rake:-.071,dip:.097,pad:-.084,shade:i%2?.58:1.14})
   }
-  slab(area,5452.84,31014.17,2.22,2.97,-.83,{low:1370.5,top:1376.12,lean:-.38})
+  slab(area,5453.52,31011.83,2.58,2.16,-.83,{low:1369.1,top:1376.3,lean:-.38})
+  slab(area,5452.96,31010.51,2.33,1.54,-.73,{low:1368.3,top:1375.6,lean:-.24})
   slab(area,5459.8,30978.9,17.4,24.8,-.41,{low:1351,top:1401,lean:-4.84})
   slab(area,5469.3,30981.5,13.8,14.9,.34,{low:1348,top:1386.3,lean:3.48,rake:-.07,dip:.01})
-  slab(area,5474.8,30984.4,12.7,12,.18,{low:1376,top:1388.1,lean:2.19,rake:-.14,dip:.021})
+  slab(area,5474.8,30984.4,12.7,12,.18,{low:1376,top:1388.1,lean:1.24,rake:-.14,dip:.021})
+  slab(area,5466.1,30977.2,13.5,10.7,.81,{low:1355,top:1401,lean:3.51,rake:-.115,dip:-.151})
+  slab(area,5476.55,30984.37,9.81,4.7,.52,{
+    low:1386.44,top:1389.21,lean:.54,tilt:-.82,dip:.062,rake:.074})
+  slab(area,5479.55,30985.88,3.51,3.62,.58,{
+    low:1374.17,top:1387.21,lean:-.57,tilt:-1.29,dip:-.016,rake:.074})
   debris(area,5460.3,30986.6,38,20,.51,13.21,26)
   const seed=random(3995724828)
   for(let i=0;i<67;i++){
     const x=5444.3+seed()*41,z=30980.4+seed()*25.5
     if(!area.clear(x,z,1.91))continue
     brush(area,x,z,seed()<.79?'scholar':'pine',7.9+7.07*seed())
+  }
+  for(const [x,z,n] of [[6384,30596,12],[6387,30628,6],[6512,30660,8],[6516,30692,5],
+    [6636,30724,17],[6640,30756,16],[6640,30788,8],[6640,30820,11],[6644,30852,8],
+    [6640,30884,5],[6516,30916,9],[6516,30948,8],[6672,30980,5],[6708,31012,9]]){
+    ledge(area,x,z,n)
   }
 }

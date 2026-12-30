@@ -1,5 +1,6 @@
 import {station} from './trails.js'
 import {walkway} from './lamps.js'
+import {cap} from './caps.js'
 import {M} from './finishes.js'
 import {paint} from '../heritage/finishes.js'
 
@@ -29,10 +30,13 @@ function stairs(f,run,base){
   for(let i=0;i<n;i++){
     const a=i/n,c=(i+1)/n,y=rise*a,end=rise*c,h=count?y:end
     const p=point(run,a,b,y),q=point(run,c,b,h),r=point(run,c,-b,h),s=point(run,a,-b,y)
-    const uv=ridge?[b,0,b,1,-b,1,-b,0]:[p[0],b,q[0],b,r[0],-b,s[0],-b]
+    // Keep each stone's vertical mortar joint aligned on the tread
+    // and riser. Pairs of UV rows leave room for a continuous 0–1 run.
+    const v=style==='ridge'&&count?(i+1)*2:0
+    const uv=ridge?[b,v,b,v+1,-b,v+1,-b,v]:[p[0],b,q[0],b,r[0],-b,s[0],-b]
     f.quad(stepsMaterial(run,count?M.tread:M.flags),p,q,r,s,uv,[.75,.88,.87,.76])
     if(count){
-      f.quad(ridge?M.riser:M.concrete,r,q,point(run,c,b,end),point(run,c,-b,end),[-b,0,b,1],
+      f.quad(ridge?M.riser:M.concrete,r,q,point(run,c,b,end),point(run,c,-b,end),[-b,v,b,v+1],
         rise<0?[.95,.95,.64,.64]:shade)
       if(f.level>=2&&!ridge){
         const t=rise>0?a:c,l=min(.046/w,.14/n)*(rise>0?1:-1)
@@ -139,8 +143,7 @@ function branchFence(f,run,k){
     const top=[u+.036*sin(phase),y+height,v+.026*sin(phase*4)]
     log(f,smooth(t,-.26),top,.119,M.pole,close?8:5,.092)
     if(!close)continue
-    const crown=[top[0],top[1]+.011,top[2]]
-    f.rod(top,crown,.093,M.chip,8,.091)
+    cap(f,top,.093,M.chip)
     if(sin(phase*2.2)>.04){
       const a=[u+.109*sin(phase),y+.74,v+k*.081]
       log(f,smooth(t,.584),a,.065,M.pole,5,.036)
@@ -181,7 +184,7 @@ function handrail(f,run,k){
     const a=smooth(t,-.24),c=smooth(t,h)
     f.rod(a,c,radius*1.32,pole,close?7:4,radius*1.17,false)
     if(close){
-      f.rod(c,smooth(t,h+.02),radius*1.18,pale?M.nosing:M.cut,7)
+      cap(f,c,radius*1.18,pale?M.nosing:M.cut,7)
       if(pale)f.box(u,y-.065,v,.165,.17,.165,M.concrete)
       else{
         f.rod([u-radius*k,y+.55,v],[u+radius*k,y+.68,v+k*.047],.056,M.bark,5,.033)

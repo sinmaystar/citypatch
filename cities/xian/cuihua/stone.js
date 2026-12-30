@@ -151,7 +151,7 @@ export function slab(area,x,z,w,d,angle,options){
   rock.roofY=roof
   if(ceiling!=null)area.shelter(rock)
   const block=area.add('rock',x,z,{angle,y:low,polygons,w,d,height,shade,
-    granite:floor(7*seed()),roof})
+    granite:floor(7*seed()),wet:options.wet,roof})
   area.plot(block,w,d)
   return block
 }

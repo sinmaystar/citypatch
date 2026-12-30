@@ -22,12 +22,18 @@ export function roadWall(f,site){
     const lip=(p,h)=>[p[0]+dx,p[1]+h,p[2]+dz]
     f.quad(M.concrete,lip(a,-.29),lip(b,-.29),lip(b,.03),lip(a,.03))
     f.quad(joint,lip(a,-.33),lip(b,-.33),lip(b,-.29),lip(a,-.29))
-    if(f.level<2)continue
+    if(f.level<2||a[1]-d[1]<4&&b[1]-c[1]<4)continue
     const centre=[(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5]
-    for(let h=1.53;h<max(a[1]-d[1],b[1]-c[1])-2;h+=2.62){
+    for(let h=1.53;h<max(a[1]-d[1],b[1]-c[1])-3.16;h+=2.62){
       const m=lip(centre,-h)
       f.rod([m[0]-2*dx,m[1],m[2]-2*dz],m,.085,joint,7,.079,false)
-      f.rod(m,[m[0]+dx*.27,m[1],m[2]+dz*.27],.065,M.black,7)
+      const foot=[dz*1.76,0,-dx*1.76]
+      const edge=t=>{
+        const angle=t*Math.PI/3
+        return [m[0]+foot[0]*Math.cos(angle),m[1]+.071*Math.sin(angle),m[2]+foot[2]*Math.cos(angle)]
+      }
+      f.quad(M.black,edge(0),edge(1),edge(2),edge(3))
+      f.quad(M.black,edge(3),edge(4),edge(5),edge(0))
     }
   }
 }
@@ -48,23 +54,23 @@ function creeper(f,site){
   const root=(seed()-.5)*length*.68
   const height=drop*(.36+.49*seed())
   const near=f.level===2
-  const count=near?4:2
+  const count=near?2:1
   for(let j=0;j<count;j++){
-    const step=near?.236:.49,y=rise*(.5+root/length)
+    const step=near?.313:.51,y=rise*(.5+root/length)
     let a=[root,y-.16,-.033]
     const n=Math.ceil(height*(.48+.62*seed())/step)
     const lean=length*(seed()-.5)*.62
     for(let i=1;i<=n;i++){
       const x=root+lean*i/n+.13*(seed()-.5),z=-.129-.148*seed()
       const b=[x,y-.19-i*step,z]
-      if(near)f.rod(a,b,.016,stem,4,.011,false)
+      if(near)f.quad(stem,a,b,[x+.019,b[1],z],[a[0]+.022,a[1],a[2]])
       const r=step*(1-i/n*.63)*(.77+.49*seed())
       for(const k of [-1,1]){
         const h=.09+.24*seed(),d=k*r,w=(near?.105:.22)*seed()
         const tip=[x+d,b[1]-h,z-w]
         const tint=leaves[Math.floor(4*seed())]
         f.quad(tint,a,[x+d*.79,a[1]-.016,z+.041],tip,b,undefined,[.62,.96,.99,.56])
-        if(near){
+        if(near&&k===(i%2?1:-1)){
           f.quad(tint,[x,b[1]+.07,z],tip,[x+d*.52,b[1]-h-.153,z-w-.095],b,undefined,[.81,.72,.66,.52])
         }
       }

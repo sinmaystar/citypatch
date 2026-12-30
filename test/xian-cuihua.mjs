@@ -17,6 +17,13 @@ const tianchi=water(6214,30714),bishan=water(5400,29855)
 assert.ok(tianchi>bishan+200)
 assert.equal(water(5388,29798),bishan)
 assert.equal(water(6324,31332),tianchi)
+// The mapped river ends at a shared node on the lake outline. A dry
+// raster row used to sever it just below the southern boardwalk.
+for(let i=0;i<=48;i++){
+  const x=6323.5+7.78*i/48,z=31329.36+20.36*i/48
+  assert.ok(data.shore.signed(x,z)<-1.5)
+  assert.ok(water(x,z)>=tianchi-.001)
+}
 
 function walk(name,points){
   for(const route of [points,points.toReversed()]){

@@ -5,18 +5,19 @@ const tones=[0x90847a,0x78716a,0x968d84,0x756d67,0x837f7b,0xa39888,0x878078]
   .map((tone,i)=>paint(tone,0,6,.036,i))
 
 export function granite(f,rock){
-  const {polygons,shade,height,w,d}=rock
+  const {polygons,shade,height,w,d,wet}=rock
   const size=max(height,w,d)
   if(f.level< -1&&size<16||f.level<0&&size<4||f.level<1&&size<1.8)return
   const dye=tones[rock.granite]
   const ao=p=>min(1,shade*(.44+.675*p[1]/height))
+  const line=p=>wet==null?2:p[1]+rock.y-wet
   for(const polygon of polygons){
     const n=polygon.length
-    if(f.level<1||size<1.05){
+    if(f.level<2||size<2.47){
       const p=polygon[0]
       for(let j=1;j<n-1;j+=2){
         const q=polygon[j],r=polygon[j+1],s=polygon[j+2]??p
-        f.quad(dye,p,q,r,s,[1,1,1,1],[ao(p),ao(q),ao(r),ao(s)])
+        f.quad(dye,p,q,r,s,[1,line(p),1,line(q),1,line(r),1,line(s)],[ao(p),ao(q),ao(r),ao(s)])
       }
       continue
     }
@@ -25,7 +26,8 @@ export function granite(f,rock){
     for(let i=0;i<n;i++){
       const p=polygon[i],q=polygon[(i+1)%n]
       const radial=hypot(mid[0]-p[0],mid[1]-p[1],mid[2]-p[2])
-      f.quad(dye,mid,p,q,mid,[radial,0,0,0,0,0,radial,0],[ao(mid),ao(p),ao(q),ao(mid)])
+      f.quad(dye,mid,p,q,mid,[radial,line(mid),0,line(p),0,line(q),radial,line(mid)],
+        [ao(mid),ao(p),ao(q),ao(mid)])
     }
   }
 }

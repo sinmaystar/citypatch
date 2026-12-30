@@ -9,7 +9,7 @@ function relief(k,f,t,base,w,phase){
       p(x+width/2,y+height/2,d),p(x-width/2,y+height/2,d))
   }
   const y=1.566
-  box(k.rail,0x392924,f,t,-.06,base+y,w,1.93,.118)
+  box(k.rail,0x392924,f,t,-.06,base+y,.118,1.93,w)
   sheet(0xb99060,0,y,w-.073,1.873)
   sheet(phase%2?0x8d4a36:0x875035,0,y,w-.143,1.787,.128)
   const sun=phase%2?2.12:-2.74
@@ -42,7 +42,7 @@ function relief(k,f,t,base,w,phase){
       k.rail.face(0xe5bb70,p(u,h-.085,.184),p(u+s*a*.72,h-.071,.184),p(u+s*a,h+.097,.184),p(u,h-.05,.184))
     }
   }
-  for(const h of [.534,2.594])box(k.light,0xffdea5,f,t,-.115,base+h,w-.21,.041,.083)
+  for(const h of [.534,2.594])box(k.light,0xffdea5,f,t,-.115,base+h,.083,.041,w-.21)
 }
 
 export function reliefs(hall,k){

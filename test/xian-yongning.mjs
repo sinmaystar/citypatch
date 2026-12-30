@@ -169,4 +169,18 @@ for(const [x,z] of [west,east,centre,[-113.17,1180.45],[-15,1183.29],[-68.25,118
   assert(ceiling>y+3&&ceiling<y+4)
   assert(abs(space.trace(V(x,y+1,z),V(0,1,0),8)-(ceiling-y-1))<.02)
 }
+// Along both bends, a pedestrian should see the next turn. Test the
+// mounted decorations as well as the collision walls.
+for(const ref of ['A2','D2']){
+  const [,a,b]=legs[ref]
+  for(const lateral of [-1.3,0,1.3]){
+    const direction=V(b[0]-a[0],0,b[1]-a[1])
+    ray.far=direction.length()
+    direction.normalize()
+    ray.set(V(a[0]-direction.z*lateral,gate.y+1.61,a[1]+direction.x*lateral),direction)
+    const [block]=ray.intersectObject(model,true)
+    assert(!block,ref+' obscured by '+block?.object.name+' at '+block?.point.toArray())
+  }
+}
+
 console.log('Yongningmen underground link, road above and rendered stairs. Triangles by level',near)

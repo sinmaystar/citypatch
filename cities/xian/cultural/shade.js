@@ -48,7 +48,7 @@ export function contacts(root,data,sites){
         break
       case 'shop':
         patch(0,d+.871,w*1.277,.813,.33)
-        if(!s.shut)patch(s.counter,d-.467,w*.432,.917,.233,y)
+        if(!s.shut)patch(s.counter,s.counterZ,w*.432,.917,.233,y)
         break
       case 'hall':
         for(const x of s.row){
@@ -66,7 +66,7 @@ export function contacts(root,data,sites){
       case 'lamp':case 'sign':case 'bollard':
         patch(0,0,.416,.433)
         break
-      case 'cart':case 'tea':case 'easel':case 'cycle':case 'pit':case 'bed':
+      case 'chair':case 'cart':case 'tea':case 'easel':case 'cycle':case 'pit':case 'bed':
         patch(0,0,w*1.522,d*1.833,kind==='cycle'?.338:.264)
         break
     }

@@ -13,7 +13,6 @@ const tube=(g,p,a,b,r=.018)=>g.rod(a,b,r,p,5,r,false)
 function wheel(g,x,z,r){
   const n=18
   const at=(i,v,d)=>[x+v*sin(i*2*PI/n),r+v*cos(i*2*PI/n),z+d]
-  const hub=[x,r,z]
   for(let i=0;i<n;i++){
     const a=i,b=i+1
     g.quad(tyre,at(a,r,-.019),at(b,r,-.019),at(b,r,.019),at(a,r,.019))
@@ -22,9 +21,10 @@ function wheel(g,x,z,r){
       g.quad(tyre,at(a,r,d),at(b,r,d),at(b,r-.048,d),at(a,r-.048,d))
       g.quad(rim,at(a,r-.035,d),at(b,r-.035,d),at(b,r-.056,d),at(a,r-.056,d))
     }
-    const p=at(i,r-.04,0)
-    const arm=at(i-.28,r-.04,0)
-    g.quad(rim,hub,p,arm,hub)
+    for(const side of sides){
+      const j=i+(side>0?.5:0),z=side*.023
+      g.quad(M.steel,at(j+side*4,.029,z),at(j+side*4.24,.029,z),at(j+.04,r-.04,0),at(j,r-.04,0))
+    }
   }
   g.rod([x,r,z-.042],[x,r,z+.042],.041,M.steel,8)
 }
@@ -54,6 +54,20 @@ export function tricycle(batch,s){
   g.rod([.22,.333,-.083],[.22,.333,.083],.079,M.steel,9)
   for(const a of sides)tube(g,tyre,[.223,.332+a*.074,.072],[-.744,r+a*.036,.067],.009)
   g.box(.093,.89,0,.27,.069,.204,M.carbon)
+  tube(g,M.carbon,[.568,1.079,.294],[.772,.826,.124],.007)
+  tube(g,M.carbon,[.772,.826,.124],[.812,.672,.071],.007)
+  for(const sign of sides){
+    const z=sign*.33
+    tube(g,rim,[-.123,.722,z],[.123,.974,z],.016)
+    tube(g,rim,[.123,.974,z],[.193,1.087,z],.016)
+    tube(g,rim,[-1.319,.659,z],[-1.355,.44,z],.017)
+  }
+  tube(g,rim,[.193,1.087,-.336],[.193,1.087,.336],.018)
+  for(const x of [-1.239,-.289])for(const side of sides){
+    const z=side*.398
+    g.box(x,.594,z,.052,.198,.015,M.steel)
+    tube(g,rim,[x,.694,z],[x,.694,z+.016*side],.014)
+  }
   g.box(-.731,.481,0,1.175,.121,.733,enamel)
   for(let j=0;j<6;j++)g.box(-.734,.605,(j-2.5)*.123,1.214,.031,.119,M.wood)
   for(const a of sides){
@@ -67,6 +81,46 @@ export function tricycle(batch,s){
     const z=(j-2)*.119,y=.707+(j%2)*.057
     g.rod([-1.283,y,z],[-.318,y,z],.054,j%2?M.vellum:M.cloth,8)
     tube(g,M.cedar,[-.59,y,z],[-.542,y,z],.061)
+  }
+}
+
+function chair(g){
+  const frame=paint(0x635849,.31,L.mottle,.47)
+  const cloth=paint(0x5b4134,.39,L.mottle,.042)
+  const stripe=paint(0x957452,.45,L.grain,.034)
+  const coat=paint(0x9d2619,.53,L.mottle,.071)
+  for(const a of sides){
+    const z=a*.301
+    tube(g,frame,[-.398,.018,z],[.391,.538,z],.016)
+    tube(g,frame,[.433,.018,z],[-.366,.553,z],.016)
+    tube(g,frame,[-.416,.43,z],[.173,.35,z],.019)
+    tube(g,frame,[.173,.35,z],[.624,.993,z],.019)
+    tube(g,M.wood,[-.392,.55,z],[.367,.535,z],.025)
+    for(const x of [-.398,.433])tube(g,frame,[x,.021,z],[x,.021,0])
+    g.rod([.004,.287,z],[.004,.287,z+.024*a],.03,rim,7)
+  }
+  tube(g,frame,[.621,.993,-.301],[.621,.993,.301])
+  const shape=[[-.636,.389],[-.416,.436],[-.16,.387],[.136,.351],[.359,.573],[.607,.963]]
+  for(let j=1;j<shape.length;j++){
+    const [x,y]=shape[j-1],[a,b]=shape[j]
+    for(const [p,l,r] of [[cloth,-.284,.284],[stripe,.216,.246],[stripe,-.246,-.216]]){
+      const h=p===stripe?.003:0
+      g.quad(p,[x-h,y+h,l],[x-h,y+h,r],[a-h,b+h,r],[a-h,b+h,l])
+    }
+  }
+  // Folded quilt on the empty seat, with a book resting on it.
+  for(let i=0;i<5;i++){
+    const x=-.141+i*.086
+    g.rod([x,.439,-.248+i*.011],[x,.437,.21],.062,coat,7,.077)
+  }
+  for(const a of sides){
+    const z=a*.184
+    g.quad(M.vellum,[-.095,.528,0],[.177,.539,0],[.188,.628,z],[-.089,.591,z])
+    for(let j=0;j<7;j++){
+      const x=-.066+j*.031,y=.534+.038*(x+.095)
+      g.quad(M.steel,[x,y+.02,.043*a],[x+.012,y+.02,.043*a],
+        [x+.014,y+.071+x*.08,.147*a],[x,y+.071+x*.08,.147*a])
+    }
   }
 }
 
@@ -186,6 +240,7 @@ function tea(g,s){
 
 export function display(batch,s){
   const g=batch.facade(s)
+  if(s.kind==='chair')chair(g)
   if(s.kind==='cart')cart(g,s)
   if(s.kind==='easel')easel(g,s)
   if(s.kind==='tea')tea(g,s)

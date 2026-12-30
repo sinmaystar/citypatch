@@ -104,3 +104,13 @@ for(const [x,z,d] of [[172.79,715,11],[-314.73,755.1,7],[56.91,715.8,4.7]]){
   assert.equal(entry(x,z,1.64,[0,0,-1],d).length,0,'entry sightline '+[x,z])
 }
 console.log('Passable gate, bridge height, gallery aisle, tablet and entrance sightlines')
+
+const paper=visible(57.5,719,2)
+for(const [x,y] of [[58.19,1.48],[59.99,.72],[60.67,1.68],[56.91,2.78]]){
+  assert.ok(paper(x,715.2,y,[0,0,-1],1.7).length,'glass cabinet, pier or lintel missing '+[x,y])
+}
+assert.equal(paper(59.06,715.2,1.52,[0,0,-1],4.31).length,0,'gap between cabinets')
+for(const [x,z] of [[55.07,716.15],[60.289,716.04],[58.19,713.74],[59.99,713.74]]){
+  assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing street furniture or cabinet '+[x,z])
+}
+walk('mounting counter',[[59.06,718.1],[59.06,711.31]],true)

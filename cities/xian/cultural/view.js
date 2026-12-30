@@ -21,7 +21,7 @@ function draw(batch,s,data){
     case 'well':case 'rock':case 'censer':case 'desk':if(level>=1)furnish(batch,s);break
     case 'bell':case 'horse':case 'backdrop':case 'buddha':case 'altar':if(level>=1)sculpture(batch,s);break
     case 'cycle':if(level>=1)tricycle(batch,s);break
-    case 'cart':case 'easel':case 'tea':if(level>=1)display(batch,s);break
+    case 'chair':case 'cart':case 'easel':case 'tea':if(level>=1)display(batch,s);break
     case 'lion':case 'founder':case 'bollard':case 'marker':if(level>=1)academyArt(batch,s);break
     case 'arch':return s.gate==='academy'?academyGate(batch,s):arch(batch,s)
     case 'pagoda':return pagoda(batch,s)

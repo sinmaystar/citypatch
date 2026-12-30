@@ -55,7 +55,7 @@ export function material(u){
       float treatment=floor(coat.w+.5);
       bool water=abs(treatment-5.)<.5;
       bool glass=abs(treatment-3.)<.5;
-      bool board=layer>=40.;
+      bool board=layer>=40.&&layer<${L.upper}.;
       vec2 st=coords;
       if(water)st+=.008*vec2(cos(point.z*5.+skyTime),sin(point.x*7.3+skyTime*1.5));
       vec4 field=texture(patterns,vec3(st,layer));
@@ -115,7 +115,8 @@ export function material(u){
         vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
         float gap=smoothstep(.22,.43,ray.y+.083*sin(12.*ray.x));
         vec3 sky=mix(vec3(.123,.104,.094),vec3(.39,.55,.69),gap);
-        outgoingLight+=sky*(.17+.56*rim)*mix(1.,.13,sgNight);
+        float cover=layer==${L.upper}.?.34:1.;
+        outgoingLight+=sky*(.17+.56*rim)*mix(1.,.13,sgNight)*cover;
       }
       #include <opaque_fragment>
     `)

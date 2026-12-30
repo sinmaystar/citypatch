@@ -18,7 +18,10 @@ const boardBase=roadBase+ceil(roads.length/2)
 const sideBase=boardBase+ceil(signs.length/4)
 const sideTexts=[...text.vertical,...new Set(signs.map(x=>x[1]))]
 layers.upper=sideBase+ceil(sideTexts.length/6)
-const total=layers.upper+1
+layers.lacquer=layers.upper+1
+layers.rail=layers.upper+2
+layers.fan=layers.upper+3
+const total=layers.fan+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -289,8 +292,36 @@ export function prints(){
   }
   for(let k=0;k<4;k++){
     rect('#e6d9b9')
-    if(k<2){
-      oval('#bc4838',k?78:177,59,22,14)
+    if(k===1){
+      oval('#f9ebc1',79,57,22)
+      for(let i=0;i<64;i++){
+        const y=141+rand()*94
+        const x=rand()*256
+        line('#84756345',.93,x,y,x+3+rand()*49,y)
+      }
+      for(const a of [-1,1]){
+        g.save()
+        g.translate(a<0?257:0,0)
+        g.scale(a,1)
+        for(let j=0;j<3;j++){
+          let y=68+rand()*37
+          g.beginPath();g.moveTo(-9,142+j*14)
+          const len=177-j*58
+          for(let x=-6;x<len;x+=3){
+            y+=(127-y)*.034+rand()*8-4
+            g.lineTo(x,y+sin(x/14+j*8.62)*8)
+          }
+          g.lineTo(len+21,142+j*14)
+          g.fillStyle=['#6e776c68','#404d438b','#1b2b26c9'][j]
+          g.fill()
+        }
+        g.restore()
+      }
+      line(ink,5,111,184,126,189,171,189,184,182)
+      line(ink,2,145,186,145,118,113,178,166,178,145,118)
+      for(let j=0;j<5;j++)line(ink,2,37+j*16,61-j*8,44+j*16,64-j*8,52+j*16,58-j*8)
+    }else if(k===0){
+      oval('#bc4838',177,59,22,14)
       for(let j=0;j<6;j++){
         let y=65+j*31
         g.beginPath();g.moveTo(0,270)
@@ -387,12 +418,34 @@ export function prints(){
     const v=i%4*64
     const wide=min(197,label.length*53)
     rect(bg,0,v,256,64)
-    frame(fg,1.31,5,v+4,246,56)
-    if(i%3)frame(fg,.8,8,v+6,240,52)
+    if(i===7){
+      for(const y of [v+4,v+60]){
+        rect('#906132',1,y-4,254,8)
+        for(let x=4;x<255;x+=9)blossom(x,y,4,'#caa35a','#684325')
+      }
+      for(const x of [6,250]){
+        rect('#906132',x-6,v+7,12,50)
+        for(let y=v+10;y<v+58;y+=7)blossom(x,y,3.8,'#caa35a','#684325')
+      }
+      frame('#e3bb6d',1.1,13,v+8,230,48)
+    }else frame(fg,1.31,5,v+4,246,56)
+    if(i%3&&i!==7)frame(fg,.8,8,v+6,240,52)
     const name=i%5===3?label:[...label].reverse().join('')
-    letters(name,'#170d08',129-wide/2,v+10.7,wide,46)
-    letters(name,fg,128-wide/2,v+9,wide,46)
-    if(i%3)chop(12,v+35,15)
+    if(i===7){
+      for(let j=0;j<3;j++){
+        g.save()
+        g.translate(65+71*j,v+32)
+        g.transform(1,-.075,-.135,1,0,0)
+        letters(name[j],'#432d11',-21,-16,46,36)
+        letters(name[j],fg,-22,-18,46,36)
+        g.restore()
+      }
+      chop(23,v+35,9)
+    }else{
+      letters(name,'#170d08',129-wide/2,v+10.7,wide,46)
+      letters(name,fg,128-wide/2,v+9,wide,46)
+      if(i%3)chop(12,v+35,15)
+    }
     if(i%4===3||i===signs.length-1)store(boardBase+(i>>2),24)
   }
   for(const [i,label] of sideTexts.entries()){
@@ -427,6 +480,55 @@ export function prints(){
     g.restore()
   }
   store(layers.upper,24)
+  // Blistered paint follows the board grain. Clusters of bare wood collect
+  // at the edges where the finish has split and flaked away.
+  rect('#d2bfb8')
+  for(let i=0;i<530;i++){
+    const x=256*rand(),y=256*rand()
+    line(i%3?'#51373625':'#fff6dc28',.36+rand()*1.18,x,y,x+12,y+rand(),x+68,y+rand()*3)
+  }
+  for(let i=0;i<46;i++){
+    const x=256*rand(),y=i%3?256*rand():i%2?7:249
+    const r=rand()*10+1
+    for(let j=0;j<18;j++){
+      const a=x+(rand()-.5)*r*3,b=y+(rand()-.5)*r
+      const w=rand()*r*.71,h=.52+rand()*r*.22
+      oval('#492d28a0',a,b,w,h)
+      oval(j%3?'#807369c9':'#fff6d6cc',a+.8,b+.6,w*.84,h*.88)
+    }
+  }
+  store(layers.lacquer,29)
+  for(const [color,width] of [['#241a17',13],['#986750',8],['#deb49b',1.3]]){
+    frame(color,width,4,4,248,248)
+    line(color,width,128,247,128,127)
+    for(const a of [-1,1]){
+      g.save()
+      g.translate(128,0)
+      g.scale(a,1)
+      line(color,width,0,165,67,127,67,52,32,52,32,85,104,85,104,21,0,21)
+      line(color,width,0,100,0,70,57,21)
+      line(color,width,0,111,37,85,0,52)
+      line(color,width,0,221,65,178,104,178,104,217,72,217,72,178)
+      line(color,width,104,85,104,154,67,127)
+      g.restore()
+    }
+  }
+  blossom(128,108,26,'#b9865d','#6c3826')
+  store(layers.rail,19)
+  rect('#ddd4be')
+  oval('#414347',128,128,119)
+  for(let i=0;i<5;i++){
+    const a=i*PI*.4
+    oval('#737473',128+51*cos(a),128+51*sin(a),63,32,a+.386)
+  }
+  for(let i=1;i<=13;i++){
+    g.beginPath()
+    g.arc(128,128,i*8.9,0,PI*2)
+    g.lineWidth=2.4;g.strokeStyle='#bdbeb8';g.stroke()
+  }
+  for(let i=0;i<12;i++)line('#aeafa9',2.6,128,128,128+117*cos(i*PI/6),128+117*sin(i*PI/6))
+  oval('#c2bdb4',128,128,24)
+  store(layers.fan,23)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

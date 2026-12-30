@@ -16,13 +16,13 @@ export function streetLot({left:l,right:r,top:t,bottom:b}){
   return shops.has(l)&&t>=522&&t<735&&b>540&&b<=748
 }
 
-function row(q,x0,z0,x1,z1,depth,index,bar=false){
+function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
   const angle=atan2(z1-z0,x1-x0),length=hypot(x1-x0,z1-z0)
   const rand=random(spotSeed(x0,z0))
-  const count=round(length/(bar?7.1:5.75))
+  const count=dividers?dividers.length+1:round(length/(bar?7.1:5.75))
   let u=0
   for(let j=0;j<count;j++){
-    const v=(j+1+(j===count-1?0:.32*(rand()-.5)))/count
+    const v=j===count-1?1:dividers?(dividers[j]-x0)/(x1-x0):(j+1+.32*(rand()-.5))/count
     const m=(u+v)/2,w=(v-u)*length/2,d=depth/2
     const fx=x0+(x1-x0)*m,fz=z0+(z1-z0)*m
     const x=fx+Math.sin(angle)*d,z=fz-Math.cos(angle)*d
@@ -33,27 +33,30 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false){
     const name=(index+j)%names.length
     const bay=Math.min(5.05,depth-.43)
     const h=(bar?6.89:6.46)+rand()*.47
-    const shut=seed%7===3
-    const sign=seed%2?1:-1
-    const counter=shut?0:sign*w*.61
-    const awning=seed%5===1
-    const edge=j===0?1:j===count-1?3:0
     const paper=!bar&&name===7
-    Object.assign(s,{seed,name,bay,h,shut,counter,awning,bar,edge,paper})
+    const shut=!paper&&seed%7===3
+    const sign=seed%2?1:-1
+    const counter=shut?0:paper?-1.98:sign*w*.61
+    const counterZ=d-(paper?2.68:.45)
+    const awning=!paper&&seed%5===1
+    const edge=j===0?1:j===count-1?3:0
+    Object.assign(s,{seed,name,bay,h,shut,counter,counterZ,awning,bar,edge,paper})
     const gap=shut?0:bay
     q.solid(s,0,-gap/2,w,d-gap/2,h)
     if(!shut){
       q.level(s,0,d-bay/2,w,bay/2)
       q.ceiling(s,w,d,h,3.01)
       for(const side of [-1,1])q.solid(s,(w-.137)*side,d-bay/2,.137,bay/2,3.11)
-      q.solid(s,counter,d-.45,w*.265,.413,.91)
+      q.solid(s,counter,counterZ,w*.265,.413,.91)
       if(paper){
-        q.solid(s,.613,d-.127,.164,.123,3.01)
-        q.solid(s,.673-w,d-.657,.247,.154,3.01)
+        s.cases=[.676,w-.657]
+        for(const u of s.cases)q.solid(s,u,d-.133,.369,.216,2.34)
+        q.solid(s,.12,d-.127,.164,.151,3.01)
+        q.solid(s,.949-w,d-.183,.538,.154,3.01)
       }
       q.solid(s,0,d-bay+.21,w-.18,.21,2.23)
-      if(seed%3!==1){
-        const [a,b]=position(face(s,0),counter,d-1.42)
+      if(paper||seed%3!==1){
+        const [a,b]=position(face(s,0),counter,counterZ-.97)
         q.staff.push({x:a,y:s.y,z:b,yaw:s.angle+PI+((seed>>8&15)-7.5)*.038,role:'vendor',style:7+(seed>>5&1),seed,
           start:bar?12:8.5,end:bar?24:20.5})
       }
@@ -115,7 +118,11 @@ function shuyuan(q){
   q.path([224,730],[224,774],'market',6.5,8,21.5)
   // Leave the north/south alleys and the existing noodle counter clear.
   row(q,-25,712.4,16,712.45,12.8,0)
-  row(q,54.3,713.92,138.3,713.96,8.18,7)
+  // Survey edges between Baoqing and Hele Lane. Split broad frontages
+  // into several shops while keeping the narrow bays at the west end.
+  row(q,54.25,713.92,138.25,713.92,8.18,7,false,[
+    60.75,64.5,68.875,72.625,79.25,85.875,92.625,97.125,102.75,109,113.875,118.75,124.125,129.5
+  ])
   row(q,141.42,713.85,157.48,713.8,8.91,22)
   row(q,188.31,714.03,290.5,716.1,10.67,25)
   row(q,98.4,726.41,26.4,726.58,9.71,43)
@@ -208,9 +215,10 @@ function displays(q){
     s.image=image
     q.solid(s,0,0,w,d,h)
   }
-  for(const [x,z,a] of [[54.53,716.11,.064],[141.87,724.56,PI+.017],[272.33,717.63,-.091]]){
+  for(const [x,z,a] of [[55.07,716.15,.101],[141.87,724.56,PI+.017],[272.33,717.63,-.091]]){
     stand('cycle',x,z,a,1.312,.49,1.04)
   }
+  stand('chair',60.289,716.04,-.173,.673,.361,.93)
   for(const [i,[x,z,a]] of [
     [30.084,716.052,.17],[99.04,716.05,-.084],[156.47,715.947,.092],
     [194.51,716.119,-.175],[229.8,717.19,.082],[133.91,723.982,PI-.09]
@@ -220,7 +228,7 @@ function displays(q){
     if(i%2)q.staff.push({x:x+.294,z:z+.958,y:q.land(x,z+.958)+.193,yaw:-.341,role:'vendor',style:8,seed:spotSeed(x,z),start:8.5,end:19})
   }
   for(const [i,[x,z,a]] of [
-    [37.3,716.13,-.381],[52.97,714.28,.451],[58.54,714.67,-.351],[69.667,715.57,.2],
+    [37.3,716.13,-.381],[52.97,714.28,.451],[69.667,715.57,.2],
     [95.14,715.991,-.405],[103.71,716.11,.391],[117.82,715.57,.311],[153.331,716.04,.614],
     [190.75,716.195,-.311],[234.4,717.25,.22],[256.21,717.588,-.189],
     [31,724.31,3.38],[44.32,723.948,2.54],[57.438,724.26,2.98],[114.6,724.61,2.85],

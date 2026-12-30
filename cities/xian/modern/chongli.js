@@ -1,5 +1,5 @@
 import {at,front,footprint,frame,roundCorners,rectangle} from './plan.js'
-import {FIN,GLASS,LIMESTONE,LOBBY,LOUVRE,METAL,WARM} from './finishes.js'
+import {SMOKED,LIMESTONE,LOBBY,LOUVRE,METAL,WARM} from './finishes.js'
 
 const {atan2,hypot,round}=Math
 const ash=0xc8bfb1,ivory=0xddd4c4,sill=0x8b847c,steel=0x56646d
@@ -60,7 +60,7 @@ function lantern(p,corner){
   const base=lintel-.08
   for(let i=1;i<corner.length;i++){
     const a=corner[i-1],b=corner[i]
-    p.face(p.p(a,base),p.p(b,base),p.p(b,crown-.55),p.p(a,crown-.55),GLASS,0x829ba2,1,19)
+    p.face(p.p(a,base),p.p(b,base),p.p(b,crown-.55),p.p(a,crown-.55),SMOKED,0x829ba2,1,19)
   }
   for(let i=0;i<corner.length;i+=2){
     const q=corner[i]
@@ -99,7 +99,7 @@ export function chongli(site,f){
   const corner=wrap.slice(0,11)
   const shape=[...corner,...ring.slice(1)]
   site.solid(shape,0,lintel,LOBBY,0x72858a,1,1.83)
-  site.solid(shape,lintel,crown,FIN,0x304354,levels,1.39,0x888683)
+  site.solid(shape,lintel,crown,SMOKED,0x304354,levels,1.39,0x888683)
   const [a,b]=[ring[3],corner[0]],frontage=front(a,b,0)
   const angle=atan2(frontage.s,frontage.c),width=hypot(a[0]-b[0],a[1]-b[1])
   const [x,z]=at(frontage,width*.5-2.5*width/round(width/5.41),1.76)

@@ -10,9 +10,9 @@ const park=new Map([
 // Group by first northing. Several blocks start on the same meridian.
 // Heights and paint are estimates for the visible stepped skyline.
 const homes=new Map([
-  [10091.5,[-6645.875,31,0xc08362]],
-  [10057.625,[-6590.625,30,0xac745c]],
-  [10033.875,[-6519.875,18,0xd39b79]],
+  [10091.5,[-6645.875,31,0xce9a76]],
+  [10057.625,[-6590.625,30,0xb2826d]],
+  [10033.875,[-6519.875,18,0xc99e81]],
   [10079,[-6520.5,18,0xc18f76]],
   [10061.625,[-6440.375,30,0xdfbf98]],
   [10079.375,[-6356,31,0xe4c297]],

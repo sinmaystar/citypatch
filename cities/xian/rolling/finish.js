@@ -78,9 +78,27 @@ const colour=`
     }else{
       shine+=outer*.158*min(1.,ink.r*9.);
       bool front=kind==${HEAD}.;
+      if(carSign==0.){
+        tint*=mix(vec3(1.),vec3(.272,.243,.409),outer);
+        float cheek=1.-smoothstep(.69,1.062,abs(carLocal.z));
+        float lip=smoothstep(.18,.76,carLocal.y);
+        tint*=mix(.194,1.07,lip)*(.74+.26*cheek);
+        if(front&&range<115.&&uv.y<258.&&uv.y>114.){
+          vec2 offset=carEye.zy/max(.51,abs(carEye.x));
+          vec2 look=vec2(carLocal.z-.55,carLocal.y-2.046)-offset*.421;
+          vec2 box=look*vec2(-99.,-104.);
+          if(abs(box.x)<32.&&abs(box.y)<19.){
+            float pane=1.-smoothstep(.131,.186,abs(carLocal.z-.667));
+            vec4 image=textureLod(carSheet,(vec2(769.,1514.)+box)/sheetSize,range*.018);
+            vec3 face=pow(image.rgb,vec3(2.2))*vec3(.337,.368,.435);
+            tint=mix(tint,face+.006,image.a*pane*(1.-smoothstep(53.,101.,range)));
+          }
+        }
+        shine*=mix(1.,.592,outer);
+      }
       vec3 bulbs=front?lamps.r*vec3(1.05,1.142,1.274):lamps.g*vec3(1.2,.022,.009);
       float lens=smoothstep(210.,232.,uv.y)*(1.-smoothstep(338.,350.,uv.y));
-      light+=bulbs*lens*((front&&carSign>0. ? .251 : .524)+1.73*sgNight);
+      light+=bulbs*lens*((front?(carSign>0. ? .251 : 1.101):.524)+1.73*sgNight);
       vec2 face=(uv-vec2(400.,72.))/vec2(101.,25.);
       if(carSign>0.&&min(face.x,face.y)>=0.&&max(face.x,face.y)<=1.){
         vec2 pos=vec2(548.+448.*face.x,carSign+128.*face.y);
@@ -144,10 +162,19 @@ const finishColour=`
       float wire=1.-smoothstep(.008,.017+.001*h+.0011*range,gap);
       bounce*=1.-.93*wire*(1.-smoothstep(20.,40.,h));
     }
+    if(carSign==0.){
+      float rims=pow(max(0.,1.-abs(dot(view,normal))),2.);
+      float flash=exp(-abs(r.y-.054-.097*street)*41.);
+      bounce*=vec3(.274,.288,.406)+.53*rims;
+      bounce+=vec3(.194,.201,.22)*flash*sgDay*(.135+street*.865);
+      float glint=smoothstep(-.105,-.035,r.y)*(1.-smoothstep(-.034,.132,r.y));
+      float crease=1.-smoothstep(.013,.027,abs(fract(hit.x*.215+hit.z*.162)-.5));
+      bounce+=vec3(.199,.214,.242)*sgDay*glint*(.075+street*street)*(1.-.643*crease);
+    }
     bounce*=1.-.72*shade;
   }
   float sun=pow(max(0.,dot(r,sgLightDir)),198.);
-  outgoingLight+=shine*ao*(bounce+sgDirect*sun*sgSunTint*(1.-shade));
+  outgoingLight+=shine*ao*(bounce+sgDirect*sun*sgSunTint*(1.-shade)*(carSign==0. ? .39 : 1.));
   outgoingLight=airColor(outgoingLight,carWorld,range);
   #include <opaque_fragment>
 `

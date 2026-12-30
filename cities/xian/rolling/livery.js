@@ -1,4 +1,5 @@
 import {CanvasTexture} from 'three'
+import {passenger} from './window.js'
 
 const dark='#161b22',rubber='#25292d',white='#efefea',silver='#b4b5b4',glint='#e5eef1'
 const glass='#304149',cool='#0000de',warm='#0000ac'
@@ -135,7 +136,9 @@ function shuttle(g,mask,{unit}){
   rect(g,8,16,18,13,'#8a939d',3)
   rect(g,-71,57,142,333,'#03080d',16)
   rect(g,-68,60,136,327,'#141a21',14)
-  rect(g,-52,102,104,156,'#596265',12)
+  rect(g,-69,78,2,295,'#38404a')
+  rect(g,66,93,1,243,'#474e5a')
+  rect(g,-52,102,104,156,'#67727b',12)
   rect(g,-49,105,98,150,'#0e121a',10)
   rect(g,-43,111,86,138,'#233344',9)
   for(const sign of [-1,1]){
@@ -144,6 +147,7 @@ function shuttle(g,mask,{unit}){
     path(g,'M80 92 Q80 66 99 67 L179 76 Q196 78 197 100 L186 225 Q185 237 169 239 L98 249 Q80 248 80 230Z','#080d14')
     path(g,'M89 132 Q89 118 102 118 L171 121 Q183 122 181 139 L175 216 Q173 228 159 230 L102 238 Q89 238 89 224Z','#2b3b4e')
     path(g,'M92 133 L103 122 L163 124 L122 143Z','#46556a')
+    path(g,'M89 221 L89 132 Q89 118 102 118 L171 121 Q183 122 181 139','#63707d',1.78)
     path(g,'M92 223 L165 203 L165 223 L92 233Z','#202731')
     g.restore()
     for(const x of [104,135])lens(g,mask,x*sign,312,8.7)
@@ -293,6 +297,7 @@ export function livery(line,spec){
   text(g,spec.to,772,1104,407,93,white)
   text(g,spec.from,772,1264,407,93,white)
   text(g,spec.unit,772,1424,372,92,white)
+  if(!line)passenger(g)
   const sheet=new CanvasTexture(node)
   sheet.flipY=false
   sheet.anisotropy=4

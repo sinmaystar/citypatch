@@ -2,7 +2,7 @@ import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import words from './signs.json' with {type:'json'}
-import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE} from './finishes.js'
+import {GLASS,LOBBY,PRISM,HOTEL,SCALLOP,FIN,SHAFT,CABIN,LIMESTONE,PAVING,LOUVRE,WARM,COOL,BEACON,PLAQUE,MEDIA,OPAQUE,PORCELAIN,GRANITE,JEWEL,LACQUER,SOFFIT,CONCRETE,NETTING,GRAVEL,CELADON,SLATE,SMOKED} from './finishes.js'
 
 const materials=new WeakMap()
 // Short building numbers use a square part of the sign strip. A full
@@ -258,7 +258,7 @@ const shade=`
   }else if(code>=${WARM}&&code<=${BEACON}){
     float power=code==${WARM}?2.55:code==${COOL}?1.18:3.2+1.72*sin(sgTime*3.14);
     totalEmissiveRadiance+=power*hue*sgNight;
-  }else if(code>=${GLASS}&&code<=${FIN}||code==${CABIN}){
+  }else if(code>=${GLASS}&&code<=${FIN}||code==${CABIN}||code==${SMOKED}){
     bool hall=code==${LOBBY},hotel=code==${HOTEL},facets=code==${SCALLOP};
     vec2 uv=bay;
     if(facets)uv.x+=.16*mod(floor(uv.y),2.);
@@ -309,6 +309,15 @@ const shade=`
     shine=mix(shine,vec3(dot(shine,vec3(.298,.59,.112))),.25*sgDay);
     shine*=1.-sgDay*(.159-.241*sunward);
     shine+=sgDirect*sgSunTint*.095*max(.0,sunward);
+    if(code==${SMOKED}){
+      // The deep grey bays reflect only a narrow strip of the sky.
+      float wrap=smoothstep(.24,.48,hue.r);
+      float film=.262+.371*wrap+.171*row+.101*roll+.132*blind;
+      shine*=film*vec3(1.,.957,.88);
+      shine+=.012*sgDay*vec3(1.,.794,.557)*ceiling;
+      bars=max(bars,.74*max(seam(uv.x,.062,texel.x*.56),seam(uv.y,.05,texel.y*.5))*focus);
+      frameColor=vec3(.021,.028,.033);
+    }
     hue*=.102+.033*roll+.07*blind+.043*spandrel;
     hue=mix(hue,frameColor,bars);
     totalEmissiveRadiance+=shine*(1.-bars*.88)+lights*sgNight*(1.-bars*.74);

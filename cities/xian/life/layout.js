@@ -23,10 +23,14 @@ export function installLife(data){
     if(!bell&&site.id!=='drum')continue
     for(let side=0;side<4;side++){
       const frame=face(site,side)
-      for(const margin of [1.36,4.37]){
+      // Keep a walking lane behind the people photographing the streets.
+      // The inner route passes the lanterns and the screened verandah.
+      const rows=bell?[[1.22,1.13],[2.49,1.74],[4.13,2.26],[5.55,2.53]]:[[1.36,2.66],[4.37,3.41]]
+      for(const [margin,spacing] of rows){
         const u=frame.w-margin,v=frame.d-margin
+        const waiting=bell&&margin<2?Math.atan2(-frame.s,-frame.c):undefined
         paths.push({from:position(frame,-u,v),to:position(frame,u,v),y:site.y+site.deck,
-          open:8.5,close:bell?21.5:19.5,spacing:margin<2?2.66:3.41,kind:'tower',overlook:true})
+          open:8.5,close:bell?21.5:19.5,spacing,kind:'tower',overlook:true,social:bell,waiting})
       }
     }
   }

@@ -266,6 +266,18 @@ for(const compact of [true,false]){
   const gallery=life.walkers.filter(a=>a.route.deck?.overlook).length
   assert.ok(gallery>=7&&gallery<service.limit/3,'Gallery and street must both remain populated')
   assert.ok(life.walkers.length<=service.limit)
+  // Look back from the opposite side of the ring. Visitors beyond the
+  // nearby interaction limit must still be visible at the parapet.
+  const hotel={x:-172.35,z:42.2,y:441.26}
+  const evening=pedestrians(data,compact)
+  evening.update(0,hotel,18.25,0)
+  const west=()=>[...life.walkers,...evening.distant].filter(a=>a.route.deck?.overlook&&a.x< -73&&a.x> -79)
+  assert.ok(west().length>=36)
+  assert.ok(west().some(a=>a.route.waiting!=null&&a.gaze!=null&&a.wait>0))
+  assert.ok(west().some(a=>a.speed>0))
+  assert.ok(life.walkers.length<=evening.limit&&evening.distant.length<=evening.farLimit)
+  evening.update(1,hotel,22,0)
+  assert.equal(west().length,0)
 }
 console.log('Visitors remain visible from across the five traffic lanes at both detail settings')
 

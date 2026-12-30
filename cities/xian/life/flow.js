@@ -433,8 +433,10 @@ export function pedestrians(data,compact){
       for(const point of routes(data,p,radius,hour,reach)){
         const clear=point.route.outdoors&&!point.route.deck?32:10
         if(active.has(point.seed)||!cut&&point.d2<clear*clear)continue
-        if(point.near&&walkers.length<limit){
-          if(point.route.deck?.overlook&&point.d2>46*46&&visitors>=limit*.29)continue
+        // Keep space for conversations at street level. Visitors across
+        // the roundabout still move, using the slower background updates.
+        const gallery=point.route.deck?.overlook&&point.d2>46*46&&visitors>=limit*.29
+        if(point.near&&!gallery&&walkers.length<limit){
           place(point,true)
         }else if(point.route.outdoors&&point.range>32**2&&point.range<reach**2){
           background.push(point)

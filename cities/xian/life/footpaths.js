@@ -102,7 +102,10 @@ function activity(kind,h){
 }
 
 export function turnout(route,hour,wet){
-  return activity(route.kind,hour)*(wet&&!route.deck?.indoor ? .677 : 1)
+  const base=activity(route.kind,hour)*(wet&&!route.deck?.indoor ? .677 : 1)
+  if(!route.deck?.overlook||!route.social)return base
+  const peak=hour>=17&&hour<20.5
+  return base*(peak?1:hour<9.5||hour>=21?.353:.693)
 }
 
 // A terrace stays visible over the empty carriageways of the roundabout.
@@ -152,12 +155,14 @@ export function routes(data,p,radius,hour,extent){
       if(!near&&(!outdoors||range>extent*extent))continue
       const seed=spotSeed(a*16+(deck?.seed??0)*739,b*16)
       const promenade=!deck&&kind==='tower'
-      const width=waiting!=null ? .134 : promenade&&len>37&&spacing>3 ? 2.83 : promenade||social ? .81 : 0
+      const balcony=deck?.overlook&&social
+      const width=waiting!=null?.134:balcony?.287:promenade&&len>37&&spacing>3?2.83:promenade||social?.81:0
       const shift=width*((seed%397)/198-1)
       const lane=width?{...route,x:x-shift*dz,z:z+shift*dx}:route
       // Stops and short, busy approaches get first choice. Vary the
       // priority within each lane so a long line tapers into the distance.
-      const weight=waiting!=null||social&&spacing<2.55 ? .45 : social ? 1 : street||deck?.overlook ? 2.6 : 6.4
+      const weight=balcony?.183:waiting!=null||social&&spacing<2.55?.45:
+        social?1:street||deck?.overlook?2.6:6.4
       const farScore=(range+2800)*weight*(.25+(seed%173)/173)**2
       found.push({route:lane,at,x:lane.x+dx*at,z:lane.z+dz*at,seed,d2,near,range,farScore,score:priority(d2,deck)})
     }

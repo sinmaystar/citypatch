@@ -3,6 +3,7 @@ import {Stonework} from './materials.js'
 import {drawbridge,margin,paving,monument,directionSign,streetLantern,courtStandard} from './walls.js'
 import {plaza} from './esplanade.js'
 import {arrival} from './entry.js'
+import {revetment} from './moat.js'
 import {tower} from './towers.js'
 import {forecourt} from './square.js'
 import names from './inscriptions.json' with {type:'json'}
@@ -14,6 +15,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
  for(const piece of pieces){
   switch(piece.kind){
    case 'esplanade':plaza(k,piece);break
+   case 'bank':revetment(k,piece);break
    case 'entry':arrival(k,data,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break

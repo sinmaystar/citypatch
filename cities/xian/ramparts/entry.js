@@ -98,7 +98,7 @@ export function arrival(k,data,{gates,barriers,posts,canopy}){
   k.glow([a,b+2.69,z+.12],.42)
  }
  for(const a of [-76.7,-50.26]){
-  const b=data.land(a,z),side=a< -63?-1:1
+  const b=data.ramparts.surface(a,z),side=a< -63?-1:1
   k.box(stone,a,b+.116,z+.081,.943,.273,.66)
   k.box(steel,a,b+.462,z+.081,.643,.604,.426)
   k.rod(blade,[a,b+.722,z],[a+side*.15,b+.872,z+.17],.248,.224,8)

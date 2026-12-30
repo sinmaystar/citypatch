@@ -1,6 +1,7 @@
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
+import {banks,landing,checkPoint} from './moat.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
 import plaques from './inscriptions.json' with {type:'json'}
@@ -218,9 +219,10 @@ function masonry(data){
   }
   place([(x0+x1)*.5,0,z],{kind:'forecourt',x0,x1,z,w,blocks,roofY})
  }
- function southEntrance(){
-  esplanade(data,floors,place)
-  const z=1032.156
+ function southEntrance(grade){
+  banks(data,floors,place,grade)
+  esplanade(data,floors,place,grade)
+  const z=checkPoint
   const y=x=>surface(x,z)
   function fixture(x,w,d,h){
    const a=w/2,b=d/2,base=y(x)
@@ -257,7 +259,7 @@ function masonry(data){
   for(const [u,h] of stands)base(x+u,h,1.69,.836)
  }
  function reserve(x,z){
-  if(onAxis(x,z))return true
+  if(onAxis(x,z)||x>=-132&&x<=0&&z>=961&&z<=1133)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
   return false
  }
@@ -282,7 +284,7 @@ export function installRamparts(data){
  const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(kit,grade)
- kit.southEntrance()
+ kit.southEntrance(grade)
  return data.ramparts={tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
@@ -534,9 +536,9 @@ function gateCourt(kit,run,y,grade){
 
 function approach(kit,grade){
  const road=z=>grade(-63,z)+.12
- const start=road(975.25),end=road(1030)
- for(const [z,w,y,h] of [[967,975.25,road(967),start],[975.25,984,start,start+.55],
-  [984,1021,start+.55,end+.55],[1021,1028,end+.55,road(1028)+.114],[1028,1030,road(1028)+.114,end-.115]]){
+ const start=road(975.25),end=grade(-63,landing)+.145
+ for(const [z,w,y,h] of [[967,975.25,road(967),start],[975.25,984.79,start,start+.44],
+  [984.79,landing,start+.44,end]]){
   const r=z<975?3:6
   const a=[-63-r,y,z],b=[-63-r,h,w],c=[-63+r,h,w],d=[-63+r,y,z]
   kit.slab([a,b,c,d],'bridge')

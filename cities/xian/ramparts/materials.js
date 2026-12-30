@@ -216,6 +216,15 @@ function material(uniforms){
     outgoingLight*=(.689+.56*stain)*(1.+(.163-.504*rim)*detail);
     outgoingLight+=vec3(.969,.847,.593)*pow(max(0.,dot(n,normalize(eye+sgLightDir))),43.)*.153;
    }
+   if(style==30.){
+    vec2 p=site.xz;
+    float clover=texture2D(relief,p*.039).a;
+    float field=texture2D(relief,p*vec2(.139,.229)).a;
+    float blade=texture2D(relief,p*1.34).a;
+    float row=cos(p.x*1.84+.317*p.y+field);
+    float turf=clamp(1.+.39*(clover-.5)+.77*(field-.5)+1.26*(blade-.5)+.042*row,.38,1.57);
+    outgoingLight*=turf*(1.-sgWet*.31);
+   }
    if(style==13.){
     vec2 st=brickST;
     float inclusions=texture2D(relief,st*1.48).a;

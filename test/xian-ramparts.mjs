@@ -80,14 +80,33 @@ function verifyWalks(data,world,surface,isolated=false){
   for(const z of west)travel([[-2030,z],[-2080,z]],car,under)
   for(const z of east)travel([[2150,z],[2190,z]],car,under)
  }
- assert.ok(surface(-63,1029.99)-data.land(-63,1029.99)<.071,'ledge at bridge approach')
+ // The footbridge ends on the north tip of the lawn terrace. Both
+ // sloping quays rise over the moat bed, independently of the road deck.
+ assert.ok(Math.abs(surface(-63,999.44)-surface(-63,999.46))<.03,'ledge at bridge approach')
+ if(!isolated){
+  for(const [x,z] of [[-96,970.8],[-34,971],[-89,1009],[-37,1010.5]]){
+   const y=surface(x,z)
+   assert.ok(y-data.water(x,z)>2.62,'flooded quay at '+[x,z])
+   assert.ok(Math.abs(y-data.grade(x,z))<.2,'quay misses street level at '+[x,z])
+  }
+ }
+ for(const [x,z] of [[-96,972.08],[-30,972.33],[-100,1006.22],[-26,1007.58]]){
+  const p={x,z,y:surface(x,z)}
+  assert.ok(world.move(p,0,0,...foot),'missing riverside rail at '+[x,z])
+ }
+ for(const x of [-65.3,-63,-60.7]){
+  for(let z=999.45;z<999.85;z+=.025){
+   assert.ok(!world.move({x,z,y:surface(x,z)},0,0,.347,1.7,.14),'snag beside the last plank at '+[x,z])
+  }
+ }
+ travel([[-63,1028],[-63,1001],[-63,981]],cycle)
  // An open centre line, one ticket channel under the canopy and a
  // second channel on the east. The scanner cabinets remain solid.
  for(const x of [-69,-63,-57]){
-  travel([[x,1037],[x,1030.55],[-63,1029.44],[-63,1024]],foot)
+  travel([[x,1014],[x,1007],[-63,1005.1],[-63,994]],foot)
  }
  for(const x of [-70,-68,-58,-56]){
-  const p={x,y:surface(x,1032.156),z:1032.156}
+  const p={x,y:surface(x,1010.42),z:1010.42}
   assert.ok(world.move(p,0,0,...foot),'Missing ticket check at '+x)
  }
  // The two wings leave the city axis and both subway paths open.
@@ -156,7 +175,7 @@ function verifyWalks(data,world,surface,isolated=false){
    return ray.intersectObjects(opaque)[0]
   }
   const ray=(...args)=>hit(...args)?.point
-  for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874]]){
+  for(const [x,z] of [[-166,840.5],[8,840],[-63,1000],[-63,1028],[-97,874],[-96,970.8],[-34,971],[-89,1009],[-37,1010.5]]){
    const y=surface(x,z)
    const deck=hit(x,y+1.1,z,0,-1,0,2)
    assert.ok(Math.abs(deck?.point.y-y)<.055,'missing tread at '+[x,z,level])

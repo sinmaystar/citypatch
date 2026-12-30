@@ -22,9 +22,9 @@ export function approaches(data){
   // Visitors waiting at the two screening lines, leaving the central
   // opening clear for people entering on foot or wheeling a bicycle.
   for(const x of [-75,-71,-55]){
-    path([x,1032.39],[x+.25,1041.84],2.09,{waiting:0})
+    path([x,1011.79],[x+.25,1019.84],2.09,{waiting:0})
   }
-  path([-81,1051],[-65.72,1043],4.54,{social:true})
-  path([-59.54,1040.2],[-45.67,1052],4.68,{social:true})
+  path([-79.5,1035],[-65.72,1016],4.54,{social:true})
+  path([-59.54,1016.2],[-46.67,1035],4.68,{social:true})
   return paths
 }

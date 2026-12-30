@@ -1,6 +1,7 @@
 import {index} from '../../../src/engine/survey/data.js'
 import {perimeter,crowdRails} from './folding.js'
 import {paint} from './materials.js'
+import {landing,checkPoint} from './moat.js'
 import survey from '../yongning/survey.json' with {type:'json'}
 
 const wells=survey.stairs.filter(f=>f.id.endsWith('1'))
@@ -8,15 +9,18 @@ const wells=survey.stairs.filter(f=>f.id.endsWith('1'))
 // Long granite axis between the bridge landing and the two OSM stairs.
 // Taper at the south end to clear the inside of the traffic loop.
 const stations=[
- [1030,-94.8,-31.2],[1045.85,-94.8,-31.2],[1051.8,-84.72,-41.28],
+ [landing,-71.27,-54.73],[1004.55,-75.94,-50.06],[1008.02,-80.81,-45.19],
+ [1013.8,-81.88,-44.12],[1024.12,-82.46,-43.54],[1028.27,-84.13,-41.87],
+ [1036.14,-84.13,-41.87],[1036.23,-81.85,-44.15],
+ [1045.85,-81.85,-44.15],[1051.8,-79.68,-46.32],
  [1055.74,-73.61,-52.39],[1129.55,-73.61,-52.39],[1136.6,-105.31,-30.18],
  ...wells.flatMap(({start,end})=>[start[1],end[1]]).sort((a,b)=>a-b).map(z=>[z,-105.31,-30.18]),
  [1163.44,-105.31,-30.18],[1177.75,-86.34,-42.83],[1180.65,-77.75,-48.25]
 ]
 const depth=.103
-export function esplanade(data,floors,place){
+export function esplanade(data,floors,place,grade){
  const courses=[]
- const roofY=(x,z)=>data.land(x,z)+depth
+ const roofY=(x,z)=>grade(x,z)+depth+.042*Math.max(0,Math.min(1,(1046-z)/14))
  for(let j=1;j<stations.length;j++){
   const [z,l,r]=stations[j-1],[v,a,b]=stations[j]
   const left=Math.min(l,a),right=Math.max(r,b)
@@ -30,8 +34,8 @@ export function esplanade(data,floors,place){
  }
  const markers=[]
  for(const s of [-1,1]){
-  for(const distance of [4.88,10.81,16.44,22.31,28.19]){
-   const x=-63+s*distance,z=1036.5
+  for(const distance of [4.88,10.81,16.44]){
+   const x=-63+s*distance,z=checkPoint+4.29
    markers.push({x,z,y:roofY(x,z)})
    data.obstacle([x-.216,z-.216,x+.216,z-.216,x+.216,z+.216,x-.216,z+.216],roofY(x,z),.59)
   }
@@ -48,7 +52,7 @@ export function esplanade(data,floors,place){
 }
 
 export function onAxis(x,z){
- if(z<1027||z>1181||x< -108||x> -27)return false
+ if(z<landing-1.5||z>1181||x< -108||x> -27)return false
  for(let i=1;i<stations.length;i++){
   const [v,l,r]=stations[i-1],[u,a,b]=stations[i]
   if(z>u)continue

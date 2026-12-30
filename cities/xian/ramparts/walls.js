@@ -277,7 +277,7 @@ function boardwalk(k,[a,b,c,d]){
  k.face(iron,a,b,under(b),under(a))
  k.face(iron,c,d,under(d),under(c))
  k.face(mortar,under(a),under(d),under(c),under(b))
- if(a[2]<984||a[2]>=1028){
+ if(a[2]<984){
   k.tread(top,a,b,c,d)
   return
  }

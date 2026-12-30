@@ -160,13 +160,66 @@ export function paint(){
       }
     }
   }
+  // A short spur holds several pale, five-petalled flowers. Keep a
+  // separate random stream so flowering never changes summer leaf shapes.
+  function blossom(){
+    const f=random(986411)
+    const petal=new Path2D('M0 0Q-1 -.68 -.14 -1L0 -.87 .14 -1Q1 -.68 0 0')
+    function flower(x,y){
+      const a=tau*f(),size=9.1+9.6*f()
+      const shade=.77+.31*f()
+      c.save()
+      c.translate(x,y);c.rotate(a);c.scale(.71,.67+.47*f())
+      for(let i=0;i<5;i++){
+        c.rotate(tau/5)
+        c.fillStyle=rgb([248,232,227],shade*(.84+.19*f()))
+        c.save();c.scale(size,size);c.fill(petal);c.restore()
+      }
+      dot([0,0],size*.24,'#bf8074')
+      for(let j=0;j<8;j++){
+        const q=step([0,0],j*tau/8,size*(.19+.22*f()))
+        stroke([0,0],q,.85,'#fff1c2')
+        dot(q,1.22,'#eab951')
+      }
+      c.restore()
+    }
+    for(let j=0;j<7;j++){
+      let q=[320,630]
+      const angle=(j-3)*.247
+      for(let k=0;k<6;k++){
+        const a=angle+.48*(f()-.5)
+        const p=step(q,a,88*(1-.34*Math.abs(a))*(.77+.39*f()))
+        stroke(q,p,4.1-.54*k,'#5a432b')
+        if(k>0)for(const sign of [-1,1]){
+          if(k===1&&f()<.6)continue
+          const d=step(p,a+sign*(.63+.39*f()),33+43*f())
+          stroke(p,d,2.2,'#70523c')
+          for(let i=0;i<4;i++){
+            const tip=step(d,a+sign*(i*.81-.66),11+22*f())
+            stroke(d,tip,1.34,'#868247')
+            flower(...tip)
+          }
+        }
+        q=p
+      }
+    }
+  }
   for(const [i,kind] of Object.keys(blades).entries())for(let j=0;j<2;j++){
     c.save();c.translate((i%2*2+j)*640,floor(i/2)*640)
+    const orchard=kind==='fruit'&&j===1
+    // Share the final cell between a leaf spray and a flower spur.
+    if(orchard)c.scale(.5,1)
     c.beginPath();c.rect(6,6,628,628);c.clip()
     c.translate(320,626)
     c.scale(kind==='scholar'||kind==='pine'?.85:.96,.893)
     c.translate(-320,-630)
     cell(kind,j);c.restore()
+    if(orchard){
+      c.save();c.translate(2240,2560);c.scale(.5,1)
+      c.beginPath();c.rect(6,6,628,628);c.clip()
+      blossom()
+      c.restore()
+    }
   }
   return canvas.toDataURL('image/webp',.89)
 }

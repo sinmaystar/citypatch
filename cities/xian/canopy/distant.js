@@ -1,7 +1,7 @@
 import {seasonLight} from './woods.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {canopyShade} from './shade.js'
-import {leafYear} from './year.js'
+import {leafYear,orchardYear} from './year.js'
 import {treeRadius,flightRadius,ceiling} from './horizon.js'
 import * as T from 'three'
 import {crownDither} from '../../../src/models/plants/lod.js'
@@ -13,11 +13,12 @@ import {textures,overlap,coverage} from './material.js'
 export function distantMaterial(u,ranges){
   return coverage(new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),xaHeightAGL:{value:0},xaTreeLimit:{value:treeRadius},
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),xaHeightAGL:{value:0},xaMonth:{value:7},xaTreeLimit:{value:treeRadius},
       ...u,ranges,atlas:{value:textures().crowns}},
     vertexShader:`
       #include <fog_pars_vertex>
       ${leafYear}
+      ${orchardYear}
       ${atmosphereFields}
       ${seasonLight}
       attribute vec4 location,shape;
@@ -29,7 +30,7 @@ export function distantMaterial(u,ranges){
       varying vec3 light;
       varying float energy;
       varying vec4 palette;
-      varying vec3 bare;
+      varying vec4 bare;
       void main(){
         vec3 eye=cameraPosition-location.xyz;
         float range=max(.01,length(eye));
@@ -48,6 +49,8 @@ export function distantMaterial(u,ranges){
         vec2 cell=vec2(mod(row,2.),1.-floor(.5*row));
         bare.xy=(vec2(column,0.)+.5*(cell+uv))/grid;
         float kind=tint.w;
+        float bloom=kind==9.&&xaMonth==3.?fruiting(location.xyz):0.;
+        bare.w=kind==9.?bloom:-1.;
         bare.z=shed(kind)>0.?dormant(location.xyz):0.;
         canopy.z=visible;
         canopy.w=shape.w>0.?smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range):1.;
@@ -75,7 +78,8 @@ export function distantMaterial(u,ranges){
         float sun=dot(side,sgLightDir.xz)*sgDirect*.47;
         float exposure=mix(.052,.86,sgDay)*(.76+.24*sgDirect)*(1.-.31*sgWet);
         light=tint.rgb/96.*(vec3(.95,1.,1.04)*exposure*max(.3,.61+.54*h+sun)+vec3(.036,.019,.009)*sgNight);
-        light*=mix(foliage(kind,location.xyz),vec3(1.32,.78,.62),bare.z);
+        vec3 bark=kind==9.?vec3(2.31,2.13,2.31):vec3(1.32,.78,.62);
+        light*=mix(foliage(kind,location.xyz),bark,bare.z);
         light*=1.-.35*smoothstep(104.,513.,range);
         float distanceBlend=smoothstep(109.,284.,range);
         float altitudeBlend=smoothstep(522.,828.,location.y);
@@ -111,13 +115,23 @@ export function distantMaterial(u,ranges){
       varying vec3 light;
       varying float energy;
       varying vec4 palette;
-      varying vec3 bare;
+      varying vec4 bare;
       void main(){
         vec4 leaf=texture2D(atlas,canopy.xy,-.37);
         if(bare.z>.026)leaf=mix(leaf,texture2D(atlas,bare.xy),bare.z);
         float alpha=leaf.a*canopy.z;
-        float shrink=smoothstep(.0012,.013,fwidth(bare.y));
+        float footprint=fwidth(bare.y);
+        float shrink=smoothstep(.0012,.013,footprint);
         float cut=mix(.24,.396-.263*shrink,bare.z);
+        // The orchard crowns can be just twenty pixels high at the
+        // handover. Preserve fine bare shoots and gaps between leaves.
+        float fruitScale=0.;
+        if(bare.w>=0.){
+          fruitScale=smoothstep(.00071,.0023,footprint);
+          float foliage=.292+.026*bare.z-.076*bare.w;
+          float woody=.212-.05*shrink;
+          cut=mix(cut,mix(foliage,woody,smoothstep(.62,1.,bare.z)),fruitScale);
+        }
         float coverage=smoothstep(cut,cut+max(.05,fwidth(alpha)),alpha);
         if(coverage==0.||treePixel()>=canopy.w)discard;
         #ifndef ALPHA_TO_COVERAGE
@@ -125,6 +139,12 @@ export function distantMaterial(u,ranges){
         #endif
         float contrast=mix(1.,.13+2.27*smoothstep(.072,.137,leaf.g),min(1.,energy));
         vec3 color=leaf.rgb*light*contrast;
+        // Warm bark should keep its colour even in full bloom.
+        if(bare.w>0.){
+          float green=smoothstep(.774,1.04,leaf.g/max(.002,leaf.r));
+          color=mix(color,color.g*vec3(1.87,1.74,1.42),bare.w*green);
+        }
+        color*=1.-.314*fruitScale*min(1.,1.62*bare.z);
         float haze=energy*.34;
         color=mix(color,vec3(dot(color,vec3(.28,.62,.10))),haze);
         float grain=clamp(.49+leaf.g*6.52,.57,1.62);

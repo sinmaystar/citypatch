@@ -100,6 +100,26 @@ class Plant{
       }
     }
   }
+  // A short fruit stalk, rounded shoulders and the pointed calyx left
+  // by the flower. The tip hangs below the fruit-bearing branch.
+  pomegranate(p){
+    const value=sin(p[0]*7.23+p[2]*3.61)*3801.41
+    const rank=value-floor(value)
+    const size=.091+.042*rank
+    const sides=6
+    const profile=[[.11,0,0],[.12,.78,.3],[.77,1.01,.68],[1.,1.76,0],
+      [.67,2.42,-.68],[.18,2.6,-.84],[.38,2.92,.33]]
+    for(let i=0;i<profile.length;i++){
+      const [radius,y,slope]=profile[i]
+      for(let j=0;j<=sides;j++){
+        const a=tau*j/sides+rank*2.1,x=cos(a),z=sin(a)
+        const h=i===6&&j%2===0?y+.31:y
+        const point=[p[0]+x*size*radius,p[1]-size*h,p[2]+z*size*radius]
+        this.put(point,unit(x,slope,z),j/sides,h/3.23,1.13-.31*rank,0,-4-rank)
+        if(i&&j)this.join(sides+1)
+      }
+    }
+  }
   // Fold each spray around its midrib and curl it out of the twig. Normals
   // describe the outer canopy, independent of which side faces the viewer.
   spray(p,a,d,h,w,roll,lux,variant,arch=.24,coverage=1){
@@ -133,13 +153,19 @@ class Plant{
       const edge=min(1,hypot(x,z)/spread)
       const light=lux*(.33+.74*v+.18*t*sa)*(.46+.044*max(0,y)+.33*edge)
       const wind=(whip?.22*v*v:.067*v)
-      this.put([x,y,z],unit(nx,ny,nz),(tile%4+.007+.986*u)/4,(4-floor(tile/4)+base+(.994-base)*v)/5,
+      const leaf=(.007+.986*u)*(tile===19?.5:1)
+      this.put([x,y,z],unit(nx,ny,nz),(tile%4+leaf)/4,(4-floor(tile/4)+base+(.994-base)*v)/5,
         light,wind,spray)
       if(i&&j)this.join(cols+1)
     }
   }
   finish(){
     const g=new T.BufferGeometry()
+    if(this.crop){
+      g.userData.leafCount=this.index.length
+      g.setDrawRange(0,this.index.length)
+      for(const p of this.crop)this.pomegranate(p)
+    }
     for(const name of ['position','normal','uv','growth'])
       g.setAttribute(name,new T.Float32BufferAttribute(this[name],name==='uv'?2:3))
     g.setIndex(this.index)
@@ -290,6 +316,7 @@ function upright(m){
 function spreading(m){
   const {kind,near,branch:r,leaf:f,info:{stem:R}}=m
   const fruit=kind==='fruit'
+  if(fruit&&near)m.crop=[]
   const path=[[0,-.51,0],[0,.07,0],[.03,.5,-.02],[.12,1.05,.06],
     [.04,1.72,.18],[-.09,2.18,.14]]
   const radii=[1.55,1.34,1.14,.99,.91,.63]
@@ -335,6 +362,7 @@ function spreading(m){
           m.wood([H,J],[.012,.002],3)
           m.wood([H,K],[.01,.002],3)
         }else if(k>=2)m.wood([G,I],[.024,.004],3)
+        if(m.crop&&k===0)m.crop.push(I)
         const tips=[I,J,K,I,H,K,J]
         const value=.79+.54*r()
         for(let u=0;u<tips.length;u++){

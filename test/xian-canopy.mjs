@@ -85,6 +85,7 @@ async function inspect(){
   const state=weather(scene,fill,sun,season)
   const uniforms=state.uniforms
   uniforms.skyTime=uniforms.sgTime
+  uniforms.xaMonth={value:7}
   uniforms.xaSeason={value:new T.Vector3()}
   const compact={...uniforms,compact:{value:true}}
   await canopyReady()
@@ -252,6 +253,39 @@ async function inspect(){
     ridge.push(silhouette('ridge'+d))
   }
   camera.far=2000;camera.zoom=1;camera.updateProjectionMatrix()
+  // Change only the district cue. Keep base foliage, eye and wind fixed
+  // to catch changes leaking into unrelated orchards or later frames.
+  const origin=base.clone(),crops={}
+  function orchard(name,x,y,z,seed,month,distances){
+    base.set(x,y,z);tip.copy(base);tip.y+=2.5
+    load([{...plant('fruit',seed),h:5}])
+    globalThis.canopy.growthPhase(uniforms.xaSeason.value,month)
+    for(const d of distances){
+      const key=name+d
+      uniforms.xaMonth.value=7
+      const before=frame(key+'Control',d)
+      uniforms.xaMonth.value=month
+      const pixels=frame(key,d)
+      uniforms.xaMonth.value=7
+      const after=frame(key+'Reset',d)
+      let red=0,cream=0
+      for(let i=0;i<pixels.length;i+=4){
+        const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+        if(r>95&&r>1.63*g&&r>1.66*b&&r-before[i]>12)red++
+        if(r>84&&g>83&&b>82&&b-before[i+2]>13&&r-before[i]>8)cream++
+      }
+      crops[key]={red,cream,extra:probes[key].triangles-probes[key+'Control'].triangles,
+        changed:pixels.some((v,i)=>v!==before[i]),restored:after.every((v,i)=>v===before[i])}
+    }
+  }
+  camera.zoom=2;camera.updateProjectionMatrix()
+  orchard('bailuyuan',18381,561,4542,3916740468,3,[17,60,150])
+  orchard('lishan',26408,585,-10909,116679630,10,[17,60])
+  orchard('outside',21753,700,9945,3710946355,3,[17])
+  orchard('outside',21753,700,9945,3710946355,10,[18])
+  uniforms.xaSeason.value.set(0,0,0)
+  base.copy(origin);tip.copy(base);tip.y+=5
+  camera.zoom=1;camera.updateProjectionMatrix()
   load([plant('scholar',202)])
   frame('other',17)
 
@@ -360,7 +394,7 @@ async function inspect(){
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
   photo.dispose()
-  return {images,cull,seasons,skyline,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,cull,crops,seasons,skyline,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -388,6 +422,12 @@ try{
   for(const [name,fraction] of Object.entries(result.seasons)){
     if(name.startsWith('tabuliformis'))assert.ok(Math.abs(1-fraction)<.02,name+' lost needles')
     else assert.ok(fraction>.09&&fraction<.49,name+' should keep bare branches')
+  }
+  for(const [name,crop] of Object.entries(result.crops)){
+    assert.ok(crop.restored,name+' kept stale flowers or fruit after a date change')
+    if(name.startsWith('bailuyuan'))assert.ok(crop.cream>900,name+' lost its pale blossom')
+    else if(name==='lishan17')assert.ok(crop.red>35&&crop.extra>0,'No pomegranates on the near branches')
+    else assert.ok(!crop.changed&&crop.extra===0,name+' received a harvest outside its season or area')
   }
   const [solid,edge,taper,tip,absent]=result.skyline
   assert.ok(solid.area>4000&&edge.area>.90*solid.area,'Canopy thinned before the stream boundary')

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random,spotSeed,tau} from '../../../src/engine/sampling.js'
 import {meshBand} from '../../../src/models/plants/lod.js'
+import {harvest} from './year.js'
 import {species,specimen} from './model.js'
 import {materials,textures,overlap,depthRadius} from './material.js'
 import {distantMaterial,distantTrees} from './distant.js'
@@ -116,9 +117,11 @@ function localPlants(root,records,world){
     groups.get(record.kind).push(record)
   }
   const pools=[]
+  let crop
   for(const [kind,list] of groups){
     const near=batch(stand,kind,list.length,world.near,true)
     const mid=batch(stand,kind,list.length,world.mid,false)
+    if(kind==='fruit')crop=near.geometry
     pools.push({list,near,mid,radius:Math.max(reach(near),reach(mid))})
   }
   const last=new T.Vector3(1e6,0,1e6)
@@ -135,6 +138,9 @@ function localPlants(root,records,world){
     }
     const {x:close,y:middle}=world.ranges.value
     const eye=world.eye.value.setFromMatrixPosition(camera.matrixWorld)
+    // Fruit indices follow the branches. Skip them in both passes
+    // outside the harvest area, even if only the calendar changed.
+    if(crop)crop.setDrawRange(0,harvest(eye,world.month?.value)?Infinity:crop.userData.leafCount)
     const nearby=eye.distanceToSquared(last)<refresh*refresh
     rotation.setFromRotationMatrix(camera.matrixWorld)
     if(nearby&&lens.equals(camera.projectionMatrix)&&Math.abs(rotation.dot(direction))>heading)return
@@ -178,7 +184,8 @@ export function drawCanopy(root,plants,level,uniforms){
     const eye={value:new T.Vector3()}
     const compact=uniforms.compact?.value
     const ranges={value:compact?new T.Vector2(23,66):new T.Vector2(39,116)}
-    worlds.set(uniforms,{eye,ranges,mode:uniforms.compact??{value:false},near:materials(uniforms,eye,ranges,true),mid:materials(uniforms,eye,ranges,false),
+    worlds.set(uniforms,{eye,ranges,month:uniforms.xaMonth,mode:uniforms.compact??{value:false},
+      near:materials(uniforms,eye,ranges,true),mid:materials(uniforms,eye,ranges,false),
       distant:distantMaterial(uniforms,ranges),shade:groundShade(ranges)})
   }
   const world=worlds.get(uniforms),records=plants.map(appearance)

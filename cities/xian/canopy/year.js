@@ -51,3 +51,41 @@ export const leafYear=`
     return leaf*mix(vec3(1.),vec3(1.089,1.246,.931),spring*heat);
   }
 `
+
+// Approximate centre and radii of the lower Lishan orchards, in metres.
+const x=26600,z=-11120,rx=6650,rz=4390
+export function harvest(eye,month){
+  if(month!==9&&month!==10)return false
+  // Include the full close pass at the edge of the growing area.
+  return ((eye.x-x)/rx)**2+((eye.z-z)/rz)**2<1.04
+}
+
+// Approximate seasonal cues for two growing districts. The survey maps
+// orchard boundaries but cannot identify the variety in an individual plot.
+// Positive values select flowering spurs, negative ones select ripe fruit.
+export const orchardYear=`
+  uniform float xaMonth;
+  float fruiting(vec3 p){
+    if(xaMonth!=3.&&xaMonth!=9.&&xaMonth!=10.)return 0.;
+    // Vary the stage across a stand. Warp the two bands by elevation
+    // and a longer wavelength so the pattern does not repeat in rows.
+    vec2 slopePhase=vec2(dot(p,vec3(.0097,.016,.00371)),dot(p,vec3(-.00701,.019,.0113)));
+    vec2 q=p.xz+vec2(42.,46.)*sin(slopePhase);
+    float orchard=.5+.27*sin(dot(q,vec2(.0181,.0249)))+.23*cos(dot(q,vec2(.029,-.015)));
+    float stem=fract(dot(p.xz,vec2(.4183,.3769)));
+    if(xaMonth==3.){
+      // Late March on the north slope of Bailuyuan and by Hongqingshan.
+      vec2 slope=(p.xz-vec2(17740.,4760.))/vec2(6250.,3640.);
+      vec2 hill=(p.xz-vec2(22535.,-3675.))/vec2(3950.,3190.);
+      float district=1.-smoothstep(.44,1.,min(length(slope),length(hill)));
+      float spring=1.-smoothstep(651.,1030.,p.y);
+      return district*spring*smoothstep(.28,.95,.91*orchard+.29*stem);
+    }
+    // The pomegranate orchards around Lishan occupy the lower hills.
+    float foothill=length((p.xz-vec2(${x}.,${z}.))/vec2(${rx}.,${rz}.));
+    float district=1.-smoothstep(.6,1.,foothill);
+    float height=smoothstep(389.,462.,p.y)*(1.-smoothstep(883.,1050.,p.y));
+    float ripe=smoothstep(.18,.83,.88*orchard+.4*stem);
+    return -district*height*ripe*(xaMonth==9.?.74:1.);
+  }
+`

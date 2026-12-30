@@ -1,5 +1,5 @@
 import {faceDirection} from '../render/face.js'
-import {leafYear} from './year.js'
+import {leafYear,orchardYear} from './year.js'
 import * as T from 'three'
 import {plate,ready as surfacesReady} from '../../../src/models/materials/stone.js'
 import {crownDither,meshBand} from '../../../src/models/plants/lod.js'
@@ -39,7 +39,17 @@ const vertex=shadow=>/* glsl */`
   float mid=smoothstep(cut-${meshBand},cut+${meshBand},range);
   float far=smoothstep(ranges.y-${overlap}.,ranges.y+${overlap}.,range);
   band=first>0.?vec2(mid,1.):vec2(far,mid);
-  if(growth.z>.5&&fract(growth.z)<dormant(root)*shed(floor(growth.z)-1.))band.x=1.;
+  if(growth.z<=-4.){
+    float rank=fract(-growth.z+dot(root.xz,vec2(.0171,.1924)));
+    if(rank>=-fruiting(root))band.x=1.;
+  }else if(growth.z>.5){
+    float order=fract(growth.z);
+    bool bloom=xaMonth==3.&&growth.z>=10.&&vMapUv.x>.75&&order<fruiting(root);
+    if(bloom){
+      vMapUv.x+=.125;
+      ${shadow?'':'vColor.rgb=vec3(vColor.g);'}
+    }else if(order<dormant(root)*shed(floor(growth.z)-1.))band.x=1.;
+  }
   vec3 branch=(instanceMatrix*vec4(position,1.)).xyz;
   float seed=dot(root.xz,vec2(.632,1.428));
   float rise=smoothstep(1.2,9.8,position.y);
@@ -73,7 +83,22 @@ const map=/* glsl */`
     diffuseColor.rgb*=sprig.rgb*(1.-.18*sgWet);
     vec3 face=surfaceFace(vViewPosition);
     float angle=abs(dot(face,normalize(vViewPosition)));
+    if(blade.y>=10.){
+      // Protect the small fruit-tree leaves when a whole spray spans
+      // a few pixels. Finer bloom spurs need less compensation.
+      vec2 u=dFdx(vMapUv),v=dFdy(vMapUv);
+      float footprint=abs(u.x*v.y-u.y*v.x)*(vMapUv.x>.75?40.:20.);
+      float boost=vMapUv.x>.875?.52:.83;
+      sprig.a*=1.+boost*smoothstep(.001,.023,footprint);
+    }
     diffuseColor.a*=sprig.a*smoothstep(.035,.29,angle);
+  }else if(blade.y< -3.5){
+    float rank=fract(-blade.y);
+    float skin=texture2D(stone,vMapUv*vec2(1.,.37)).b;
+    float gold=.47*rank+.26*skin+.27*vMapUv.y;
+    vec3 ruby=mix(vec3(.67,.039,.019),vec3(.895,.376,.091),smoothstep(.48,.79,gold));
+    ruby=mix(ruby,vec3(.23,.077,.03),smoothstep(.79,.891,vMapUv.y));
+    diffuseColor.rgb*=mix(vec3(.097,.071,.034),ruby,smoothstep(.224,.321,vMapUv.y))*(.81+.52*skin);
   }else{
     vec2 uvBark=vMapUv;
     vec3 bark=texture2D(rind,uvBark).rgb;
@@ -168,9 +193,9 @@ export function materials(u,eye,ranges,near){
     const shadow=target===depth
     target.customProgramCacheKey=()=>shadow?'xian-tree-shadow':'xian-tree'
     target.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,{xaRaster:{value:720}},u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
+      Object.assign(s.uniforms,{xaRaster:{value:720},xaMonth:{value:7}},u,{rind:{value:bark},stone:{value:stone},eye,ranges,first:{value:near?1:0}})
       const shared='varying vec3 blade; varying vec2 band;\n'
-      s.vertexShader=shared+leafYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
+      s.vertexShader=shared+leafYear+orchardYear+'uniform vec3 eye; uniform vec2 ranges; uniform float first,skyTime,sgRain,xaRaster; attribute vec3 growth;\n'+
         s.vertexShader.replace('#include <begin_vertex>',vertex(shadow))
       if(!shadow)s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>

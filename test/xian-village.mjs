@@ -51,7 +51,7 @@ for(const [u,v,wall] of [
 
 // The stair rooms and collectors stand on top of each surveyed roof.
 for(const [u,v,base,rise] of [
-  [-6.70,-197.31,16.30,2.264],[-70.08,-174.02,16.30,1.616],
+  [-6.57,-198.47,16.30,2.264],[-70.23,-177.87,16.30,1.616],
   [14.98,-54.91,19.35,2.436]
 ]){
   const [x,z]=local(u,v)

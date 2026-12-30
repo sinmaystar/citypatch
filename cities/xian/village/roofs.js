@@ -6,24 +6,34 @@ function stairHead(batch,s,detail){
   const g=batch.facade(s),a=w*.5,b=d*.5
   const wall=seed%5===4?p.brick:seed%3===0?cladding(seed):p.plaster
   const roof=sheeting(seed%4===1?13:9,seed)
-  g.wall(-a,0,a,h,b,wall)
-  g.wall(-a,0,a,h,-b,wall)
+  const edge=h-(g.level>0?.141:0)
+  const hood=seed%3===1
+  const shade=[.66,.66,.89,.89]
+  g.wall(-a,0,a,edge,b,wall,undefined,shade)
+  g.wall(-a,0,a,edge,-b,wall,undefined,shade)
   for(const dir of [-1,1]){
     const x=dir*a
-    g.quad(wall,[x,0,b],[x,0,-b],[x,h,-b],[x,h,b])
+    g.quad(wall,[x,0,b],[x,0,-b],[x,edge,-b],[x,edge,b],undefined,shade)
   }
-  if(!detail)g.floor(-a,-b,a,b,h,roof)
-  if(g.level<1)return
+  if(g.level<1){
+    g.floor(-a,-b,a,b,h,roof)
+    return
+  }
+  g.box(0,edge,0,w+.186,h-edge,d+.204,roof)
   const x=-a+.943
   g.wall(x-.591,0,x+.591,h-.261,b+.011,p.lead)
   g.wall(x-.503,.046,x+.503,h-.334,b+.024,seed%4?p.jade:p.wood)
   g.wall(x-.404,h-1.186,x+.404,h-.429,b+.035,p.glass,[0,0,3,2])
+  const side=batch.facade(s,seed%5>1?1:3)
+  side.wall(-.622,h-1.049,.622,h-.396,a+.013,p.shade,[0,0,3,1])
   if(!detail)return
   g.box(x+.384,.971,b+.067,.084,.198,.097,p.chrome)
-  g.box(0,h-.129,0,w+.186,.129,d+.204,roof)
-  const side=batch.facade(s,1)
-  side.wall(-.622,h-1.049,.622,h-.396,a+.013,p.shade,[0,0,3,1])
   side.box(0,h-1.083,a+.064,1.304,.075,.163,p.tile)
+  if(hood){
+    side.box(0,h-.345,a+.137,1.53,.061,.335,p.blue)
+    side.box(.692,h-1.07,a+.07,.063,.767,.146,p.plaster)
+    side.box(-.692,h-1.07,a+.07,.063,.767,.146,p.plaster)
+  }
   side.wall(-.622,h-1.053,.622,h-.396,a+.071,p.grille,[0,0,8,2])
 }
 

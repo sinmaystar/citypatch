@@ -55,16 +55,20 @@ export function blockRoofs(area,s){
   for(let i=0;i<plan.n;i++)for(let j=0;j<plan.m;j++){
     const seed=spotSeed(pts[0]+i*7.3,pts[1]+j*8.6)
     if(seed%10>4)continue
-    const u=plan.l+w*(i+.382+(seed%9)*.029)
-    const v=plan.t+d*(j+.341+(seed%17)*.019)
+    const small=seed%10===4
+    const width=small?2.194:2.267+(seed%11)*.185
+    const depth=small?1.681:2.38+(seed%13)*.218
+    // Keep a clear margin in every bay. Collectors can turn south even
+    // when the remaining fixtures follow the bearing of the row.
+    const radius=hypot(width,depth)*.5
+    const inset=w*.5-.51-(small?radius:width*.5)
+    const u=plan.l+w*(i+.5)+inset*((seed>>9&15)/7.5-1)
+    const shift=d*.5-.51-(small?radius:depth*.5)
+    const v=plan.t+d*(j+.5)+shift*((seed>>15&15)/7.5-1)
     const x=s.x+c*u-b*v,z=s.z+b*u+c*v
     if(!contains(rings[0],x,z))continue
-    const small=seed%10===4
-    const width=small?2.194:2.21+(seed%7)*.194
-    const depth=small?1.681:2.58+(seed%6)*.306
-    const radius=.216+hypot(width,depth)*.5
-    if(rings.some((r,k)=>k&&contains(r,x,z)||closest(r,x,z,radius**2,true)))continue
-    const angle=small?turn:plan.angle
+    if(rings.some((r,k)=>k&&contains(r,x,z)||closest(r,x,z,(radius+.64)**2,true)))continue
+    const angle=small?turn:plan.angle+(seed%7===3?Math.PI:0)
     const height=small?1.616:2.264+.121*(seed%5)
     fit(area,s,small?'collector':'stairs',x,z,angle,width,depth,height,seed)
   }

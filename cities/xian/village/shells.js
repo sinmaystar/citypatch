@@ -36,7 +36,27 @@ export function block(batch,s){
     side(base,s.h,wall,[phase,floor(base),phase+bays,s.n])
     side(s.h,s.h+.34,p.cement)
   }
+  if(g.level>0)for(const a of s.loads){
+    roofShade(g,a,s,uv,roof)
+  }
   fixtures(batch,s)
+}
+
+// Continue the roof joints through the darker band where a stair head
+// meets its roof. The border fits within the free space in roof-plan.
+function roofShade(g,a,s,uv,tone){
+  const c=Math.cos(a.angle),b=Math.sin(a.angle)
+  const edge=pad=>[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>{
+    const x=i*(a.w*.5+pad),z=j*(a.d*.5+pad)
+    return [a.x-s.x+x*c-z*b,s.h+.352,a.z-s.z+x*b+z*c]
+  })
+  const inner=edge(-.011),outer=edge(.413)
+  if(a.type==='collector')g.quad(tone,...inner,inner.flatMap(uv),[.34,.34,.34,.34])
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    const pts=[inner[i],inner[j],outer[j],outer[i]]
+    g.quad(tone,...pts,pts.flatMap(uv),[.34,.34,1,1])
+  }
 }
 
 export function south(batch,s){

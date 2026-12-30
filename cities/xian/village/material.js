@@ -174,23 +174,30 @@ const surface=/* glsl */`
     dye*=1.+.53*stain;
   }
   if(k==27.){
-    vec2 bay=floor(panel),q=fract(panel);
+    // Party walls run across the long rows. Adjoining roof sheets have
+    // individual widths and end laps, with tarnish along the gutter.
+    float row=floor(panel.y);
+    float phase=scatter(vec2(row,9.741))-.5;
+    float x=panel.x+.485*phase;
+    x+=.272*(scatter(vec2(floor(x+.5),row))-.5);
+    vec2 q=vec2(x,panel.y),bay=floor(q);
     float coat=scatter(bay),r=scatter(bay+vec2(41.,123.));
-    vec2 seam=bars(panel,vec2(.012,.008));
-    vec2 gutter=bars(panel-.017,vec2(.009,.006));
+    vec2 seam=bars(q,vec2(.007,.006));
+    vec2 gutter=bars(q-.014,vec2(.011,.008));
     vec2 ribs=bars(panel*vec2(37.,4.),vec2(.069,.009));
     float edge=max(seam.x,seam.y);
     float fold=max(gutter.x,gutter.y);
     float rib=max(ribs.x,ribs.y);
-    vec3 blue=mix(vec3(.097,.153,.193),vec3(.124,.316,.487),r);
-    vec3 sheet=mix(dye,blue,.36*step(.571,coat));
-    vec3 slab=mix(vec3(.138,.143,.141),vec3(.277,.261,.224),r);
-    float bare=step(.787,coat);
-    dye=mix(sheet,slab,bare)*(.796+.31*r+.689*stain);
-    float run=smoothstep(.44,.498,abs(q.y-.5));
-    dye*=1.+rib*.318*(1.-bare)-.417*fold-.27*run;
-    dye=mix(dye,vec3(.31,.298,.251)*(1.+stain),edge);
-    relief=.016*rib*(1.-bare)+.062*edge+.007*grain.b;
+    vec3 faded=vec3(.139,.171,.188)+vec3(.128,.102,.059)*r;
+    vec3 sheet=mix(dye,faded,.177+.458*coat);
+    vec3 slab=mix(vec3(.121,.117,.107),vec3(.286,.275,.246),r);
+    float bare=step(.731,coat);
+    dye=mix(sheet,slab,bare)*(.674+.32*r+.738*stain);
+    float runoff=smoothstep(.391,.498,abs(fract(q.y)-.5)+.132*grain.b);
+    float stainLine=smoothstep(.42,.498,abs(fract(q.x)-.5));
+    dye*=1.+rib*.283*(1.-bare)-.347*fold-.39*runoff-.268*stainLine;
+    dye=mix(dye,vec3(.196,.183,.154)*(1.+stain),edge);
+    relief=.016*rib*(1.-bare)+.054*edge+.007*grain.b;
   }
   if(k==28.){
     float rib=bars(panel*vec2(14.,1.),vec2(.112,.017)).x;

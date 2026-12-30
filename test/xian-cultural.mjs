@@ -114,6 +114,8 @@ assert.equal(paper(59.06,715.2,1.52,[0,0,-1],4.31).length,0,'gap between cabinet
 for(const [x,z] of [[55.124,715.763],[60.289,716.04],[58.19,713.74],[59.99,713.74]]){
   assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing street furniture or cabinet '+[x,z])
 }
+assert.ok(paper(55.927,712.6,1.312,[0,0,-1],1.72).length,'painting propped on work table')
+assert.ok(data.push({x:55.927,z:711.24},space.height(55.927,711.24)+1.21,.211,.37,.09),'easel at hand height')
 walk('mounting counter',[[59.06,718.1],[59.06,711.31]],true)
 
 function admits(s,offset){

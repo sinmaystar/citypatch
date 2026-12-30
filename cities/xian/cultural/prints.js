@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random} from '../../../src/engine/sampling.js'
 import {paint} from '../heritage/finishes.js'
+import {mounting,inscription} from './mounting.js'
 import {nightPrints} from './night-prints.js'
 import text from './words.json' with {type:'json'}
 
@@ -41,7 +42,8 @@ layers.gable=layers.sail+1
 layers.neon=layers.gable+1
 layers.pools=layers.neon+1
 layers.plaster=layers.pools+1
-const total=layers.plaster+1
+layers.mounting=layers.plaster+1
+const total=layers.mounting+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -457,14 +459,7 @@ export function prints(){
     if(i%3&&!studio)frame(fg,.8,8,v+6,240,52)
     const name=i>=text.trades.length||i%5===3?label:[...label].reverse().join('')
     if(studio){
-      for(let j=0;j<3;j++){
-        g.save()
-        g.translate(65+71*j,v+32)
-        g.transform(1,-.075,-.135,1,0,0)
-        letters(name[j],'#432d11',-21,-16,46,36)
-        letters(name[j],fg,-22,-18,46,36)
-        g.restore()
-      }
+      inscription(g,name,v)
       chop(23,v+35,9)
     }else{
       letters(name,'#170d08',129-wide/2,v+10.7,wide,46)
@@ -756,6 +751,8 @@ export function prints(){
     }
   }
   store(layers.plaster,26)
+  mounting(g,{rect,line,oval})
+  store(layers.mounting,27)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

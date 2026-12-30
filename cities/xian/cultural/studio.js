@@ -102,10 +102,43 @@ function cabinet(g,x,z,k){
   }
 }
 
-function framed(g,x,y,z,w,h,layer){
+function framed(g,x,y,z,w,h,layer,uv){
   g.box(x,y,z,w,h,.064,M.brown)
   g.wall(x-w*.47,y+.024,x+w*.47,y+h-.024,z+.038,M.cloth)
-  g.wall(x-w*.409,y+h*.12,x+w*.409,y+h*.889,z+.046,paint(0xe1d6c4,.722,layer,.083,1))
+  g.wall(x-w*.409,y+h*.12,x+w*.409,y+h*.889,z+.046,paint(0xe1d6c4,.722,layer,.083,1),uv)
+}
+
+const portrait=[[.007,.321,.493,.991],[.507,.321,.993,.991]]
+const proof=paint(0xf1decd,.539,L.mounting,.056,1)
+const tartan=paint(0xeadfd1,.523,L.mounting,.021)
+
+function easel(g,x,z){
+  const tilt=(i,y,offset=0)=>[x+i,.952+.748*y,z+.182-.27*y+offset]
+  for(const a of sides){
+    g.rod(tilt(.247*a,0),tilt(.209*a,1),.019,M.pine,5)
+    g.rod(tilt(.116*a,.726),[x+.146*a,.958,z-.192],.017,M.wood,5)
+  }
+  const sheet=(w,b,t,p,offset,uv)=>{
+    g.quad(p,tilt(-w,b,offset),tilt(w,b,offset),tilt(w,t,offset),tilt(-w,t,offset),uv)
+  }
+  sheet(.281,.058,.966,M.wood,.023)
+  sheet(.266,.069,.948,M.vellum,.029)
+  sheet(.18,.246,.898,proof,.035,portrait[1])
+  g.rod(tilt(-.293,.061,.041),tilt(.293,.061,.041),.02,M.wood,6)
+  for(const a of sides){
+    const p=tilt(.134*a,.917,.032)
+    g.box(p[0],p[1],p[2],.048,.049,.047,M.bronze)
+  }
+}
+
+function drape(g,x,z){
+  const point=(i,t)=>[x-.702+i*.052,.945-.377*t+.017*t*Math.sin(i*1.73),z+.526+t*.019+.016*Math.cos(i*1.717)]
+  for(let i=0;i<12;i++){
+    const a=.014+i*.081
+    g.quad(tartan,point(i,1),point(i+1,1),point(i+1,0),point(i,0),[a,.018,a+.081,.301])
+    const p=j=>[x-.702+j*.052,.95,z+.341]
+    g.quad(tartan,point(i,0),point(i+1,0),p(i+1),p(i),[a,.011,a+.081,.156])
+  }
 }
 
 export function studio(g,s){
@@ -118,7 +151,9 @@ export function studio(g,s){
   const u=.673-w
   g.box(u,.013,d-.212,.481,2.989,.241,aged)
   g.box(u,.011,d-.164,.516,.824,.266,M.beam)
-  for(const [j,art] of [L.ink+1,L.rubbing+1,L.ink+2].entries())framed(g,u,.736+j*.58,d-.059,.497,.57,art)
+  framed(g,u,.736,d-.059,.497,.57,L.ink+1)
+  framed(g,u,1.316,d-.059,.497,.57,L.mounting,portrait[1])
+  framed(g,u,1.896,d-.059,.497,.57,L.mounting,portrait[0])
   g.box(u+.539,0,d-.227,.55,2.376,.132,aged)
   framed(g,u+.539,.532,d-.122,.539,.894,L.ink)
   framed(g,u+.539,1.552,d-.111,.531,.762,L.ink+3)
@@ -142,6 +177,8 @@ export function studio(g,s){
     g.rod([counter-.718,.958,z+.137*a],[counter-.718,1.032,z+.137*a],.073,M.vellum,10)
     g.rod([counter-.718,1.033,z+.137*a],[counter-.718,1.04,z+.137*a],.049,M.brown,10)
   }
+  easel(g,counter+.407,z)
+  drape(g,counter,z)
   g.box(counter,.126,z+.432,1.483,.566,.092,M.brown)
   for(let j=0;j<5;j++){
     const y=.146+j*.105
@@ -152,7 +189,7 @@ export function studio(g,s){
 
 const rosewood=paint(0xa14b2b,.437,L.grain,.173)
 const joint=paint(0x7e361d,.416,L.grain,.181)
-const glass=paint(0x253138,.267,0,.41,3)
+const glass=paint(0x426068,.246,L.upper,.41,3)
 
 function glazedLeaf(g,x,z,width,handle){
   const half=width*.5
@@ -173,6 +210,17 @@ function glazedLeaf(g,x,z,width,handle){
 
 export function ceramicsEntry(g,s){
   const {d,w}=s,z=d-.178
+  const potZ=d+.186
+  band(g,-1.398,potZ,-.058,[.085,.186,.123,.022,.135,.023,.126,.006,.086],M.wood,10)
+  g.rod([-1.398,.152,potZ],[-1.398,.169,potZ],.109,M.earth,10)
+  for(let j=0;j<24;j++){
+    const a=j*1.716
+    const r=.117+.079*Math.cos(j*4.297)
+    const height=.443+.138*Math.sin(j*.791)
+    const leaf=(t,w,h)=>[-1.398+t*r*Math.cos(a)+w*Math.sin(a),h,potZ+t*r*Math.sin(a)-w*Math.cos(a)]
+    g.quad(j%3?M.grass:M.jade,leaf(0,0,.162),leaf(.53,.023,height-.052),
+      leaf(1,0,height),leaf(.54,-.023,height-.071))
+  }
   g.box(0,2.391,z,2*w-.388,.611,.236,M.deep)
   g.wall(.243-w,2.519,w-.243,2.939,z+.124,M.blind,[0,0,1.96,.37],[.676,.703,.332,.328])
   g.box(0,2.328,z+.023,2*w-.47,.063,.244,rosewood)

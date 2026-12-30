@@ -53,11 +53,13 @@ function row(q,x0,z0,x1,z1,depth,index,bar=false,dividers){
       for(const side of [-1,1])q.solid(s,(w-.137)*side,d-bay/2,.137,bay/2,3.11)
       q.solid(s,counter,counterZ,w*.265,.413,.91)
       if(studio){
+        q.solid(s,counter+.407,counterZ,.308,.217,1.719,.934)
         s.cases=[.676,w-.657]
         for(const u of s.cases)q.solid(s,u,d-.133,.369,.216,2.34)
         q.solid(s,.12,d-.127,.164,.151,3.01)
         q.solid(s,.949-w,d-.183,.538,.154,3.01)
       }else if(redDoor){
+        q.solid(s,-1.398,d+.186,.16,.157,.582)
         for(const a of [-1,1]){
           const span=w-.855
           q.solid(s,a*(.585+span*.5),d-.169,span*.5,.154,2.421)

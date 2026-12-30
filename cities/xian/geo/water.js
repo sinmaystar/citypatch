@@ -1,4 +1,4 @@
-import {bishanChannels} from '../cuihua/water.js'
+import {bishanChannels,tianchiInlet} from '../cuihua/water.js'
 import {blend} from './grade.js'
 
 const {floor,min,max}=Math
@@ -69,7 +69,8 @@ export function waterways(region){
       l=at(i,j)*(1-a)+at(i+1,j)*a
       r=at(i,j+1)*(1-a)+at(i+1,j+1)*a
     }
-    return .25*(l+(r-l)*b)
+    const d=.25*(l+(r-l)*b)
+    return z>31320&&z<31356&&x>6315&&x<6340?min(d,tianchiInlet(x,z)):d
   }
   function gauge(i,j){
     const n=lookup(i>>2,j>>2)

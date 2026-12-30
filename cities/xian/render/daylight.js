@@ -227,7 +227,7 @@ export function daylight(scene,renderer,map,touch,software){
   shadow.camera.updateProjectionMatrix()
   shadow.bias=-.000052
   shadow.normalBias=.023
-  shadow.radius=1.63
+  shadow.radius=Math.min(1.63,.066*size/(2*extent))
   const axis=new T.Vector3(),up=new T.Vector3()
   const texel=2*extent/size
   const local=new T.Vector3()

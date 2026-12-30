@@ -1,11 +1,6 @@
 import * as T from 'three'
 import {face} from './layout.js'
-
-// With flat shading a façade has no per-vertex normal to bias. Offset
-// the caster along its slope by the PCF radius plus half a texel.
-const architecturalDepth=new T.MeshDepthMaterial({
- depthPacking:T.RGBADepthPacking,polygonOffset:true,polygonOffsetFactor:2.08,polygonOffsetUnits:1
-})
+import {architecturalDepth} from '../render/caster.js'
 
 // All work on one vector tile shares an indexed mesh. Vertices are local to
 // a facade until the last write, so a metre means the same on every side.

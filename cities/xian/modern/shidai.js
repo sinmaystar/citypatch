@@ -21,13 +21,25 @@ function meadow(site){
   function clear(x,z,r){
     return contains(deck,x,z)&&!data.inside(x,z)&&!rails.some(f=>closest(f,x,z,(f.h*.5+r)**2))
   }
-  // Taller trees break the skyline beyond the low planting by the track.
-  for(const [u,v,h,kind,width] of [
-    [-51,-13,20,'plane',.84],[44,42,19.3,'pine',.76],[44,7,20.6,'pine',.78]
-  ]){
+  function plant(u,v,h,kind,width,tint){
     const [x,z]=position(u,v)
-    if(!clear(x,z,h*.5))continue
-    site.trees.push({x,z,y:height(site,x,z)-.071,h,kind,width,tint:[.86,.9,.84]})
+    // Shrubs spread further than the trees for a given height.
+    const radius=h*width*(kind==='shrub'?.82:.5)
+    if(clear(x,z,radius))site.trees.push({x,z,y:height(site,x,z)-.071,h,kind,width,tint})
+  }
+  plant(-51,-13,20,'plane',.84,[.49,.48,.45])
+  plant(44,42,19.3,'pine',.76,[.68,.68,.61])
+  plant(44,7,20.6,'pine',.78,[.68,.68,.61])
+  // The approach looks through two layers of low planting on the
+  // western verge. Leave the gap between them open across the path.
+  for(const [u,v,h,kind,width] of [
+    [-41,-51,7.16,'pine',1.13],[-43,-47,7.94,'scholar',1.03],
+    [-44,-43,6.51,'oak',.97],[-52,-41,6.28,'pine',1.14],
+    [-68,-29,6.57,'oak',1.16],[-69,-25,5.69,'pine',1.23],[-68,-21,5.85,'scholar',1.18]
+  ]){
+    plant(u,v,h,kind,width,[.68,.63,.57])
+    plant(u-1.46,v+1.33,3.11,'shrub',1.28,[.47,.44,.42])
+    plant(u+1.47,v-.27,2.54,'shrub',1.39,[.56,.52,.43])
   }
   const rnd=random(246285613)
   for(let i=-11;i<=11;i++)for(let j=-7;j<=7;j++){

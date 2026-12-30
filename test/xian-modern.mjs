@@ -8,6 +8,7 @@ import {surveySurface} from '../src/engine/survey/surface.js'
 import {plain} from '../cities/xian/geo/grade.js'
 import {region} from '../cities/xian/geo/region.js'
 import {waterways} from '../cities/xian/geo/water.js'
+import {species,view} from '../cities/xian/canopy/model.js'
 import {estimateBlocks} from '../cities/xian/blocks/layout.js'
 import {claimsModern,installModern} from '../cities/xian/modern/layout.js'
 import {drawModern} from '../cities/xian/modern/view.js'
@@ -59,13 +60,17 @@ const path=(u,v)=>[-7234+u*Math.cos(.647)+v*Math.sin(.647),10266-u*Math.sin(.647
 walk(...path(-87,0),...path(87,0))
 walk(...path(0,-59),...path(0,59))
 assert.ok(!data.inside(-7241,10270),'Shidai Guangchang is an open square')
-const canopy=modern.trees.filter(t=>t.h>19&&Math.hypot(t.x+7234,t.z-10266)<90)
+const square=modern.trees.filter(t=>Math.hypot(t.x+7234,t.z-10266)<90)
+const canopy=square.filter(t=>t.h>19)
 const routes=data.ways.filter(f=>f.left< -7100&&f.right> -7370&&f.top<10400&&f.bottom>10130)
 assert.ok(canopy.some(t=>t.kind==='pine')&&canopy.some(t=>t.kind==='plane'),'mixed skyline over the square')
-for(const tree of canopy){
-  assert.ok(!data.inside(tree.x,tree.z),'trunk clear of structures')
-  // Half the tree's height covers the spread of either species here.
-  assert.ok(!routes.some(f=>closest(f,tree.x,tree.z,((tree.h+f.h)*.5)**2)),'crown clear of tracks and streets')
+for(const {x,z,h,kind,width} of square){
+  if(!width&&h<=19)continue
+  assert.ok(!data.inside(x,z),'plant clear of structures')
+  // Include the distant canopy's transparent margins for every
+  // individually sized tree and shrub on the two lawns.
+  const r=width?h*.108*width*species[kind].spread*view.padding*Math.SQRT2:h*.5
+  assert.ok(!routes.some(f=>closest(f,x,z,(r+.5*f.h)**2)),'crown clear of tracks and streets')
 }
 assert.ok(data.inside(-6794,10226),'Hotel inside Chongli Wanhui Centre')
 walk(-6804.96,10186.81,-6791.81,10201.64)

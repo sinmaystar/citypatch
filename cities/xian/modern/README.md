@@ -58,8 +58,10 @@ The eastbound sightline from the Gaoxin SkyShuttle platform crosses the bend abo
 In the gaps between masts the photograph shows both broad crowns and
 pointed evergreens. Two pines and a plane tree rise above the lower
 planting. Their species, positions and heights of about 19–21 m are
-estimated. The model keeps them off the footpaths and checks the space
-between their crowns and the tracks.
+estimated. The photo shows lower foliage below the spans. The model
+places seven shorter trees and their undergrowth on the western lawns
+behind the guideway. This planting follows the oval walk. The trees
+leave both the radial paths and the space under the tracks open.
 
 The rounded glazed corner east of the square is Chongli Wanhui Centre.
 [Way 1015411628](https://www.openstreetmap.org/way/1015411628) fixes the

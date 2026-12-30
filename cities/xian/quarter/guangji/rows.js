@@ -1,5 +1,8 @@
+import {contains} from '../../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../../src/engine/sampling.js'
+import {face,position} from '../../heritage/layout.js'
 import {passageWalls} from '../west/plan.js'
+import {apron} from './shoppers.js'
 import rows from './rows.json' with {type:'json'}
 import text from './inscriptions.json' with {type:'json'}
 import trades from './trades.json' with {type:'json'}
@@ -59,7 +62,25 @@ function frontage(f,axis){
   return pts
 }
 
-function shops(q,axis,home,i,names){
+// At a narrow front the serving cabinet straddles the sill. Cut
+// precisely that width from the room wall, leaving a permanent barrier
+// below the opening. Staff work behind it, off the public pavement.
+function serving(q,home,edge,offset,s){
+  const half=min(1.28,s.w-.69),d=.273
+  const u=(s.seed%2?1:-1)*min(.84,(s.w-half)*.685)
+  const aperture=home.openings[edge]??=[]
+  s.seats=s.w>3.1&&['steam','soup','noodle'].includes(s.kind)&&
+    contains(home,...position(face(s,0),-Math.sign(u)*s.w,-2.712))
+  const left=s.seats&&u>0?-s.w:u-half
+  const right=s.seats&&u<0?s.w:u+half
+  aperture.push([offset+left,offset+right])
+  s.counter={u,d,half}
+  s.kitchen=true
+  const [x,z]=position(face(s,0),u,d-1.264)
+  q.staff.push({x,z,y:s.y,yaw:s.angle+Math.PI,role:'vendor',style:7+s.seed%2,seed:s.seed})
+}
+
+function shops(data,q,axis,home,i,names){
   const {pts}=home
   const j=(i||pts.length)-2
   const dx=pts[i]-pts[j],dz=pts[i+1]-pts[j+1],angle=atan2(dz,dx)
@@ -81,11 +102,14 @@ function shops(q,axis,home,i,names){
     const [,,,kind,,work]=market.dishes[dish]
     const lintel=max(2.689,h-min(.978,max(.749,w*.46)))
     const dealer=trades.shops[name]&&!trades.shops[name][2]
+    const window=trades.windows[name]
     const shade=corner?.644:dealer||seed%11===4?.311:min(clear-.316,.816+.139*(seed%9))
     const s={x,y,z,angle,w,h,seed,kind,dish,work,name,title:dish,shade,lintel,
-      id:'guangji',street:text.street,corner,service:name===trades.repair}
+      id:'guangji',street:text.street,upper:home.floors>1,corner,window,service:name===trades.repair}
+    if(home.serve===name)serving(q,home,i/2,(t-.5)*span*names.length,s)
+    else apron(data,q,s,clear)
     q.block(s,0,.174,w,.174,lintel)
-    if(shade>.32)q.block(s,0,shade/2,w,shade/2,lintel+.04,lintel-.58)
+    if(s.shade>.32)q.block(s,0,s.shade/2,w,s.shade/2,lintel+.04,lintel-.613)
     q.block(s,0,.236,w,.249,h+.08,lintel)
     home.stores.push(s)
     q.add('shops',s)
@@ -102,7 +126,7 @@ export function installRows(data,q,roads){
     const seed=spotSeed(x*8,z*8),shopHeight=3.508+seed%8*.057
     const h=shopHeight+(row.floors-1)*(2.821+seed%9*.038)+.42
     const y=data.land(x,z)+.082
-    const home={...row,x,z,y,angle:0,pts,h,seed,shopHeight,stores:[]}
+    const home={...row,x,z,y,angle:0,pts,h,seed,shopHeight,stores:[],openings:{}}
     data.obstacle(pts,y,h)
     q.add('rows',home)
     homes.push({axis,home})
@@ -110,6 +134,7 @@ export function installRows(data,q,roads){
   // Survey the side elevations only after all the party walls exist.
   for(const {axis,home} of homes){
     passageWalls(data,axis,home)
-    for(const [edge,names] of Object.entries(home.shops))shops(q,axis,home,2*edge,names)
+    for(const [edge,names] of Object.entries(home.shops))shops(data,q,axis,home,2*edge,names)
   }
+  return homes.flatMap(({home})=>home.stores)
 }

@@ -138,13 +138,16 @@ export function drawQuarter(root,data,tile,level,u){
   if(level!==2&&sites.rows)drawWest(batch,sites.rows,lights)
   if(level===2){
     closeDetail(root,sites,u,batch,lights)
-    if(sites.guangji||sites.parked)contacts(root,data,sites)
+    if(sites.guangji||sites.parked||sites.rows)contacts(root,data,sites)
   }else if(level>=0){
     if(sites.tea)dining(batch,sites.tea[0],lights)
     for(const shop of sites.shops??[])showcase(batch,shop,lights)
   }
   if(level>0){
-    if(level===1)for(const s of sites.parked??[])parked(batch,s)
+    if(level===1){
+      for(const s of sites.parked??[])parked(batch,s)
+      for(const s of sites.carts??[])if(s.street)cargo(batch,s,batch)
+    }
     for(const s of sites.pitches??[])pitch(batch,s,lights)
     for(const s of sites.pits??[])pit(batch,s)
     for(const s of sites.lamps??[])hardware(batch,s,lights)

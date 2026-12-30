@@ -1,6 +1,8 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
 import {sign} from './enamel.js'
+import {frontage} from './guangji/gallery.js'
+import {kitchen} from './guangji/kitchen.js'
 import {service,hatch} from './west/services.js'
 import {paper,west,guangji} from './print.js'
 
@@ -97,6 +99,8 @@ function scrolls(g,s,l,r,y){
 }
 
 function display(g,s,y,near=g){
+  if(s.window)return frontage(g,s,y,near)
+  if(s.kitchen)return kitchen(g,s,y,near)
   if(s.service)return service(g,s,y,near)
   const {w,kind,seed,dish}=s
   const slats=kind==='craft'||kind==='tea'
@@ -168,7 +172,7 @@ export function showcase(batch,s,lights,detail){
   const top=id==='damai'||s.street?h:min(h+.177,3.8+seed%7*.063)
   const sill=s.lintel
   const print=boardPrint(s)
-  const ink=paint(0xffffff,broad?1.29:1.04,print?.layer??s.title+1,.21,1)
+  const ink=paint(0xffffff,broad?1.29:1.04,print?.layer??s.title+1,.21,s.window==='wc'?0:1)
   const board=seed%2?frame:iron
   if(g.level===2)g.box(0,sill-.04,.16,w*2,top-sill+.085,.279,board)
   if(print){
@@ -183,13 +187,13 @@ export function showcase(batch,s,lights,detail){
   if(closed)g.wall(-w,-.1,w,sill,.169,shutter)
   else{
     display(g,s,sill,near)
-    if(s.kind!=='house'||s.service)g.wall(-w,-.11,w,sill-.051,.35,afterHours)
+    if(s.kind!=='house'||s.service||s.street&&!['wc','hotel'].includes(s.window))g.wall(-w,-.11,w,sill-.051,.35,afterHours)
   }
   if(s.counter)counter(g,s,near)
   if(s.shade>.32)canopy(g,s,sill,near)
   if(s.flag)sign(g,s,near)
   if(g.level===2){
-    if(s.counter&&s.shade>1.02){
+    if(s.counter&&!s.kitchen&&s.shade>1.02){
       const {d,u,half}=s.counter
       const roof=sill-.46
       for(const x of [u-half+.044,u+half-.044]){
@@ -222,11 +226,11 @@ export function showcase(batch,s,lights,detail){
   }
 }
 
-export function cable(batch,{a,b,seed}){
+export function cable(batch,{a,b,seed,strands=seed%4?2:3}){
   const g=batch.facade({x:a.x,y:a.y,z:a.z,angle:0})
   const length=Math.hypot(b.x-a.x,b.z-a.z)
   const count=Math.ceil(length/1.45)
-  for(let j=0;j<(seed%4?2:3);j++){
+  for(let j=0;j<strands;j++){
     const dip=(.26+j*.14+.1*(seed%4))*Math.min(1,length/8)
     let previous
     for(let i=0;i<=count;i++){

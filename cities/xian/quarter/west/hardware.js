@@ -1,5 +1,5 @@
 import {paint} from '../../heritage/finishes.js'
-import {west,paper} from '../print.js'
+import {west,paper,guangji} from '../print.js'
 import {stallHeader} from './stalls.js'
 import {cable} from '../market.js'
 
@@ -123,6 +123,20 @@ export function utility(batch,s,lights){
   g.rod([x,v-.054,end+1.621],[x,v,end+1.621],.167,steel,8,.217)
   g.rod([x,v-.139,end+1.621],[x,v-.054,end+1.621],.097,lamp,8,.172)
   g.box(x,v+.024,end+1.36,.245,.086,.312,rim)
+  if(p.plate){
+    const a=z+.146,b=z+1.379
+    const graphic=paint(0xfffdf6,.975,guangji.road,.39)
+    g.box(x,3.324,(a+b)/2,.111,.454,b-a+.024,rim)
+    for(const y of [3.348,3.688]){
+      g.rod([x,y,z],[x,y+.047,z],.135,steel,8)
+      g.box(x,y,z+.149,.076,.047,.107,steel)
+    }
+    for(const side of [-1,1]){
+      const point=(y,d)=>[x+.061*side,y,d]
+      const l=side>0?b:a,r=side>0?a:b
+      g.quad(graphic,point(3.333,l),point(3.333,r),point(3.768,r),point(3.768,l),[.003,-.364,.997,-.002])
+    }
+  }
   if(s.terminal){
     // The longer street lamp has a pressed back, glazed bowl and stay.
     g.box(x,v+.039,end+1.45,.289,.085,.535,rim)
@@ -151,14 +165,14 @@ export function utility(batch,s,lights){
   if(p.across)for(const dh of s.terminal?[-1.88,-1.226,-.471]:[-1.226,-.091]){
     const offset=s.terminal&&dh>-.6?.736:0
     const at=q=>({x:q.x-offset*Math.sin(q.angle),z:q.z+offset*Math.cos(q.angle),y:q.y+dh})
-    cable(batch,{a:at(p),b:at(p.across),seed})
+    cable(batch,{a:at(p),b:at(p.across),seed,strands:p.strands})
   }
   const b=p.previous
   if(!b)return
   for(const offset of [-.74,0,.74,.083,-.084]){
     const step=(q,dy)=>({x:q.x-offset*Math.sin(q.angle),z:q.z+offset*Math.cos(q.angle),y:q.y+dy})
     const dy=Math.abs(offset)>.12||offset===0?-.479:offset>0?-1.464:-2.221
-    cable(batch,{a:step(b,dy),b:step(p,dy),seed})
+    cable(batch,{a:step(b,dy),b:step(p,dy),seed,strands:p.strands})
   }
 }
 
@@ -172,8 +186,15 @@ export function fittings(g,s){
     const u=x+(i-1)*.07,v=head-.091+j*.073
     g.wall(u-.027,v-.026,u+.027,v+.026,d+.034,lamp)
   }
+  if(s.insulator){
+    const {u,y}=s.insulator
+    g.box(u,y-.173,.12,.113,.334,.232,iron)
+    g.rod([u,y,.098],[u,y,.759],.034,steel,5)
+    g.rod([u,y-.134,.157],[u,y,.535],.021,rust,3,.021,false)
+    g.rod([u,y,.658],[u,y,.759],.078,dark,5)
+  }
   if(s.marquee)return stallHeader(g,s)
-  if(!counter||shade<=1.02||seed%3===0)return
+  if(!counter||s.kitchen||shade<=1.02||seed%3===0)return
   // A small secondary board above the till, behind the line of prices.
   const u=counter.u,v=counter.d-.083,t=lintel-.52,b=t-.48
   for(const x of [u-.227,u+.227]){

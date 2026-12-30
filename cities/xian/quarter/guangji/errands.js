@@ -22,9 +22,9 @@ export function refreshment(data,q,shop){
   q.block(shop,u,(d-.85)/2,.422,(d-.85)/2,.936)
 }
 
-function deliveries(q,height){
-  for(const [x,z,angle,hood] of [[-801.77,-46.42,3.244,true],[-799.97,-86.013,-1.516],[-787.54,-99.7,1.56]]){
-    const cart={x,z,y:height(x,z),angle,seed:spotSeed(x*8,z*8),hood,delivery:true}
+function deliveries(q,height,sites){
+  for(const [x,z,angle,hood] of sites){
+    const cart={x,z,y:height(x,z),angle,seed:spotSeed(x*8,z*8),hood,delivery:true,street:titles.street}
     const f=face(cart,0)
     cart.grade=[[-.537,-.452],[-.537,.452],[1.027,0]].map(pair=>height(...position(f,...pair))-cart.y)
     q.block(cart,0,0,1.319,.516,1.025)
@@ -34,20 +34,38 @@ function deliveries(q,height){
 }
 
 const ash=0xc9c7b8,ruby=0x88332f,sky=0x597387,black=0x383840,pink=0xbe8981,mint=0xa6b7ad
-function parking(q,height){
-  for(const [x,z,angle,colour] of [
-    [-811.62,-47.55,1.353,black],[-810.61,-47.32,1.296,ruby],[-809.6,-47.611,1.204,ash],
-    [-780.34,-45.1,-1.303,pink],[-779.36,-45.3,-1.252,black],[-778.49,-45.27,-1.331,mint],[-777.41,-45.6,-1.41,ash],
-    [-800.04,-91.39,.259,sky],[-799.91,-90.4,.325,pink],[-800.11,-89.37,.307,ruby],
-    [-800.2,-103.81,-.218,black],[-799.97,-102.59,-.051,mint],
-    [-787.54,-90.47,2.93,ash],[-787.71,-89.54,3.06,ruby],[-787.47,-88.44,3.093,sky]
-  ]){
+function parking(q,height,sites){
+  for(const [x,z,angle,colour] of sites){
     const y=height(x,z),seed=spotSeed(x*11,z*23)
     const s={x,y,z,angle,seed,colour}
     s.grade=[-.526,.559].map(u=>height(...position(face(s,0),u,0))-y)
     q.block(s,0,0,.851,.287,1.045)
     q.add('parked',s)
   }
+}
+
+// Delivery scooters use the wider aprons, beyond the walking route.
+// The northernmost bays are in front of small repair and hardware shops.
+export function loading(q){
+  parking(q,q.grade,[
+    [-799.48,-182.973,.26,mint],[-799.54,-184.19,.216,black],
+    [-800.19,-190.24,-1.411,ruby],[-800.11,-194.19,1.418,ash],
+    [-798.24,-149.743,1.516,black],[-799.365,-241.59,1.634,sky],
+    [-800.138,-277.481,-1.568,pink],[-790.386,-330.891,2.917,ruby],
+    [-790.534,-332.044,2.873,black],[-790.913,-305.677,-1.411,mint],
+    [-801.962,-401.262,.33,ash],[-801.84,-407.852,.239,black],[-801.837,-406.647,.336,sky],
+    [-804.546,-565.017,.402,ash],[-804.421,-563.794,.216,pink],[-804.306,-562.587,.304,ruby],
+    [-806.213,-619.261,1.626,mint],[-806.108,-629.435,1.492,black],[-806.237,-631.44,1.521,ruby],
+    [-794.86,-644.176,2.757,sky],[-795.217,-645.593,2.87,black],
+    [-794.937,-651.748,.074,ruby],[-794.741,-652.746,.167,pink],[-794.871,-653.765,.159,mint],
+    [-795.538,-672.967,2.92,ash],[-795.615,-674.089,2.905,black],
+    [-795.666,-675.233,3.115,mint],[-795.659,-682.42,3.212,ruby],
+    [-796.486,-716.581,-1.364,black],[-796.511,-727.77,1.807,ash]
+  ])
+  deliveries(q,q.grade,[
+    [-801.676,-404.374,1.652,true],[-804.583,-569.393,-1.498],
+    [-795.129,-657.938,1.467,true],[-795.461,-678.751,-1.649]
+  ])
 }
 
 // OSM node 4516348989 is in the eastern forecourt. Set the counter back
@@ -68,8 +86,14 @@ function forecourt(data,q,site,height){
 export function errands(data,q,site){
   const height=(x,z)=>data.surface(x,z,data.land(x,z)+.276)
   forecourt(data,q,site,height)
-  deliveries(q,height)
-  parking(q,height)
+  deliveries(q,height,[[-801.77,-46.42,3.244,true],[-799.97,-86.013,-1.516],[-787.54,-99.7,1.56]])
+  parking(q,height,[
+    [-811.62,-47.55,1.353,black],[-810.61,-47.32,1.296,ruby],[-809.6,-47.611,1.204,ash],
+    [-780.34,-45.1,-1.303,pink],[-779.36,-45.3,-1.252,black],[-778.49,-45.27,-1.331,mint],[-777.41,-45.6,-1.41,ash],
+    [-800.04,-91.39,.259,sky],[-799.91,-90.4,.325,pink],[-800.11,-89.37,.307,ruby],
+    [-800.2,-103.81,-.218,black],[-799.97,-102.59,-.051,mint],
+    [-787.54,-90.47,2.93,ash],[-787.71,-89.54,3.06,ruby],[-787.47,-88.44,3.093,sky]
+  ])
   // Split at the road. The shortest straight path between opposing
   // counters can run through moving traffic even if all fixtures clear.
   const street=titles.street

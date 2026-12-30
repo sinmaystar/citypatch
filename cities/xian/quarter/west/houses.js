@@ -167,7 +167,22 @@ function building(batch,home,detail,lights){
     const upright=wall==='tile'&&(home.marquee||seed%3===0)
     const uv=upright?[0,u,0,u-w/3.13,(h+.9)/3.13,u-w/3.13,(h+.9)/3.13,u]:
       [u,-(h+.9)/scale,u+w/scale,0]
-    g.wall(a,-.9,b,h,0,tone,uv,[.74,.74,.984,.989])
+    const openings=g.level>0&&home.openings?.[i/2]
+    if(openings){
+      // A serving window shares the shop's outer frame and fascia.
+      // Keep the original wall on both sides and across the lintel.
+      const sill=shopHeight-.122,rise=sill+.9
+      if(upright)uv[0]=uv[2]=rise/3.13
+      else uv[3]=-rise/scale
+      const shade=.74+.246*rise/(h+.9)
+      g.wall(a,sill,b,h,0,tone,uv,[shade,shade,.984,.989])
+      let l=a
+      for(const [start,end] of openings){
+        g.wall(l,-.9,start,sill,0,tone)
+        l=end
+      }
+      g.wall(l,-.9,b,sill,0,tone)
+    }else g.wall(a,-.9,b,h,0,tone,uv,[.74,.74,.984,.989])
     if(g.level<0)continue
     if(!main){
       if(w<3.5||abs(pts[i]-pts[j])>.67*w)continue

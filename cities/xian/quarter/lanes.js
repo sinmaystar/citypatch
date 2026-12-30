@@ -4,6 +4,9 @@ import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {position,face} from '../heritage/layout.js'
 import titles from './trades.json' with {type:'json'}
 import {board} from './patterns.js'
+import {loading} from './guangji/errands.js'
+import {distribution} from './guangji/utility.js'
+import {shoppers} from './guangji/shoppers.js'
 import {oldStreet,installRows} from './guangji/rows.js'
 import {browsing} from './customers.js'
 
@@ -317,7 +320,7 @@ export function marketPlan(data,q){
   const axis=roads.map(f=>['guangji',f.h/2,9.44,f.pts])
   const {all,bins,height}=tracks(data,q,axis)
   q.lift=height
-  installRows(data,q,roads)
+  const stores=installRows(data,q,roads)
   const sites=shops(data,q,bins,alley(data,q))
   trade(sites)
   fixtures(data,q,all,sites)
@@ -328,6 +331,9 @@ export function marketPlan(data,q){
   projectingSigns(q,sites)
   const pitches=[...q.tiles.values()].flatMap(tile=>tile.pitches??[])
   browsing(data,q,sites.concat(pitches))
+  distribution(data,q,stores)
+  loading(q)
+  shoppers(data,q,roads,stores)
 }
 
 function projectingSigns(q,sites){

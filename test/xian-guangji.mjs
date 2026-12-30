@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {face,position} from '../cities/xian/heritage/layout.js'
+import {closest,contains} from '../src/engine/survey/data.js'
 import {layer} from '../cities/xian/layers/urban-roads.js'
 import {laneOffset} from '../plugins/road-transit/lanes.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
@@ -77,7 +78,8 @@ for(const {from,to} of visits)travel([from,to],.425)
 const [x,z]=data.places.find(([,,kind,name])=>kind==='restaurant'&&name===titles.boards.roast[0])
 travel([[x,-30],[x,z]])
 assert.ok(data.push({x,z:z-1.09},floor(x,z),.36,1.77,.17),'Kiosk counter')
-const bikes=data.quarter.tiles.get(tile.id).parked
+const platforms=[...data.quarter.tiles.values()]
+const bikes=platforms.flatMap(t=>t.parked??[])
 for(const bike of bikes){
   assert.ok(data.push({x:bike.x,z:bike.z},bike.y,.34,1.78,.17),'Walked into a parked scooter')
   for(const [i,u] of [-.526,.559].entries()){
@@ -112,7 +114,7 @@ for(const rain of [0,.78]){
 
 // Follow signs from the survey locations to the doors. The markers lie
 // inside the buildings, and the shopfronts face the nearest pavement.
-const stores=[...data.quarter.tiles.values()].flatMap(t=>t.shops??[]).filter(s=>s.street===titles.street)
+const stores=platforms.flatMap(t=>t.shops??[]).filter(s=>s.street===titles.street)
 const named=[]
 const normal=s=>s.replace('杮','柿').replace('西安莲湖','')
 for(const [x,z,,name] of data.places){
@@ -122,6 +124,55 @@ for(const [x,z,,name] of data.places){
   named.push(shop)
 }
 assert.ok(named.length>=9)
+
+// The occupied strip must fit inside the building even at an oblique
+// party wall. The same applies to the rear row of stools in wider bays.
+for(const home of platforms.flatMap(t=>t.rows??[])){
+  for(const s of home.stores.filter(s=>s.kitchen)){
+    const f=face(s,0),{u,half}=s.counter
+    for(const a of [u-half,u,u+half]){
+      assert.ok(contains(home,...position(f,a,-1.78)),'Kitchen beyond plot at '+[s.x,s.z])
+    }
+    if(s.seats)assert.ok(contains(home,...position(f,-Math.sign(u)*s.w,-2.687)),'Tables beyond plot at '+[s.x,s.z])
+  }
+}
+
+const serving=stores.filter(s=>s.counter)
+for(const s of serving){
+  const {u,d}=s.counter,f=face(s,0)
+  const [x,z]=position(f,u,d+.611)
+  assert.ok(!data.push({x,z},floor(x,z),.376,1.81,.177),'Blocked queue at '+s.name)
+  const [a,b]=position(f,u,d-.121)
+  assert.ok(data.push({x:a,z:b},floor(x,z),.189,1.74,.177),'Missing counter at '+s.name)
+  if(s.kitchen){
+    const [c,v]=position(f,u,d-1.264)
+    const vendor=data.quarter.staff.find(p=>p.seed===s.seed)
+    assert.ok(vendor&&Math.hypot(c-vendor.x,v-vendor.z)<.025,'Unstaffed hatch at '+s.name)
+  }
+}
+
+// Walk the market approaches in both directions. A shopper stepping
+// aside must still clear a passing rider, including a wet-weather queue.
+const lanes=data.quarter.paths.filter(p=>p.street===titles.street&&p.from[1]< -134)
+for(const route of lanes)travel([route.from,route.to],.405)
+for(const rain of [0,.71]){
+  const crowd=pedestrians(data,true)
+  const member=a=>lanes.includes(a.route.deck)
+  let serving=false,waiting=false,walking=false
+  for(let i=0;i<74;i++){
+    const x=i<40?-794:-797,z=i<40?-190:-441
+    crowd.update(i*.147,{x,y:floor(x,z),z},13.47,rain)
+    for(const a of data.life.walkers.filter(member)){
+      assert.ok(!data.push({...a},a.y,a.r,1.85,.17),'Customer in a stall at '+[a.x,a.z])
+      const way=sections.find(f=>f.top<a.z&&a.z<f.bottom)
+      assert.ok(way&&!closest(way,a.x,a.z,(way.h/2+a.r+.243)**2),'Customer in traffic at '+[a.x,a.z])
+      if(a.ordering)serving=true
+      if(a.route.waiting!=null&&a.wait>i*.147)waiting=true
+      if(a.speed>.11&&(!rain||a.umbrella))walking=true
+    }
+  }
+  assert.ok(serving&&waiting&&walking,'Missing counter activity at rain '+rain)
+}
 
 const house=data.buildings[72639]
 const origin=data.base(house)
@@ -166,7 +217,7 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(threshold&&threshold.distance>1.85&&threshold.distance<2.43,'Shop front at '+level)
   }
   if(level>=1){
-    const bike=bikes.find(s=>s.z< -79)
+    const bike=bikes.find(s=>s.z< -79&&s.z> -113)
     for(const u of [-.526,.559]){
       const [x,z]=position(face(bike,0),u,0)
       const ground=floor(x,z)
@@ -187,6 +238,14 @@ for(const level of [-2,-1,0,1,2]){
       assert.ok(Math.abs(top-y)<.025,'Road surface mismatch at '+[level,z])
     }
   }
+  if(level===2)for(const shop of stores.filter(s=>s.post?.plate)){
+    const {angle,post:{u,v}}=shop
+    for(const side of [-1,1]){
+      const [x,z]=position(face(shop,0),u+side*.828,v+.754)
+      const marker=ray(x,shop.y+3.54,z,-side*Math.cos(angle),0,-side*Math.sin(angle),.795)
+      assert.equal(marker?.object.geometry.attributes.inlay?.getX(marker.face.a),guangji.road,'Missing street sign at '+[x,z])
+    }
+  }
   if(level===2)for(const shop of named){
     const {h,lintel,angle}=shop
     const [x,z]=position(face(shop,0),0,.858)
@@ -196,6 +255,15 @@ for(const level of [-2,-1,0,1,2]){
     const board=guangji.boards.get(shop.name)
     assert.equal(layer,board.layer,'Wrong plate at '+shop.name)
     assert.ok(hit.uv.y>board.uv[1]&&hit.uv.y<board.uv[3],'Wrong sign at '+shop.name)
+  }
+  if(level>=1)for(const shop of named.filter(s=>s.kitchen)){
+    const {counter:{u,d},angle,y}=shop
+    const [x,z]=position(face(shop,0),u,d+.414)
+    const eye=new Vector3(x,y+1.62,z)
+    // Ignore the shutter. Its shader hides it throughout the day.
+    const sight=new Raycaster(eye,new Vector3(Math.sin(angle),0,-Math.cos(angle)),0,3.11)
+    const wall=sight.intersectObject(street).find(h=>h.object.geometry.attributes.inlay?.getW(h.face.a)!==2)
+    assert.ok(wall?.distance>1.89,'Sealed kitchen at '+[level,shop.name])
   }
   const peak=roof(-794,-65),eave=roof(-794,-55.52)
   assert.ok(peak-eave>1,'Flat roof over the south passage at level '+level)

@@ -32,7 +32,7 @@ export function contacts(root,data,sites){
     mark(s,1.027,0,.469,.282,.57)
   }
   for(const s of sites.shops??[]){
-    if(s.id!=='guangji'||!s.counter)continue
+    if(s.id!=='guangji'||!s.counter||s.kitchen)continue
     const {u,d,half}=s.counter
     mark(s,u,d-.421,half+.761,.94,.718)
   }

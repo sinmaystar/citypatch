@@ -100,6 +100,10 @@ function liquid(data,u,nearTheatre,id,bank,hill){
   return material
 }
 
+export function pondMaterial(data,u){
+  return liquid(data,u,false,0,0,0)
+}
+
 // Both sides of a shoreline use matching triangle diagonals. The dry
 // portion of each mixed triangle recedes just below the riverbank.
 export function river(root,data,n,coords,shore,u){

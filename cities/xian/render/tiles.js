@@ -3,6 +3,7 @@ import {drawRoundabout} from '../streets/plaza.js'
 import {plan} from './plan.js'
 import {castDistrict} from './district-shadow.js'
 import {litDistrict} from './spill.js'
+import {drawPrecinct} from '../cien/view.js'
 import {drawHeritage} from '../heritage/view.js'
 import {Group} from 'three'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
@@ -60,7 +61,7 @@ export class XiAnTiles extends SurveyStream{
     this.layersByTile=new Map()
     data.anchors=new Set(this.halls.keys())
     for(const [area,draw] of [
-      [data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
+      [data.cien,drawPrecinct],[data.ramparts,drawRamparts],[data.zhonglou,drawZhonglou],[data.modern,drawModern],
       [data.mall,drawMall],[data.quarter,drawQuarter],[data.airport,drawAirport],[data.tang,drawTang],
       [data.southShops,drawAvenue],[data.stations,drawStations],[data.cultural,drawCultural],
       [data.museums,drawMuseums],[data.daming,drawDaming],

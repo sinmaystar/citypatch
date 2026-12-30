@@ -20,6 +20,7 @@ import {claimsNandajie,installDividers} from './streets/dividers.js'
 import {junctions} from './streets/junctions.js'
 import {crossingPlan} from './streets/landings.js'
 import {streetPlan} from './streets/fixtures.js'
+import {precinct} from './cien/layout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
 import {groves} from './canopy/placement.js'
@@ -97,11 +98,12 @@ class Xian extends Survey{
   }
   overview(){return this.chart??=overview(this)}
   water(x,z){
-    return this.museums?.water(x,z)??this.chanba?.water(x,z)??this.lintong?.water(x,z)??
+    return this.cien?.water(x,z)??this.museums?.water(x,z)??this.chanba?.water(x,z)??this.lintong?.water(x,z)??
       this.tang?.water?.(x,z)??this.shore.height(x,z)
   }
   land(x,z){
     const y=this.shore.land(x,z)
+    if(this.cien&&x>1530&&x<1591&&z>4782&&z<4880)return this.cien.land(x,z,y)
     if(this.zhongnan&&x>900&&(x<5000||x<5280&&z<29500)&&z>26550&&z<31000)return this.zhongnan.land(x,z,y)
     if(this.cuihua&&x>5000&&x<6590&&z>29600&&z<31400)return this.cuihua.land(x,z,y)
     if(this.zhonglou&&x>=-336&&x<=-100&&z>=-90&&z<=-15)return this.zhonglou.land(x,z,y)
@@ -135,6 +137,7 @@ class Xian extends Survey{
     }
     if(this.avenue)y=this.avenue.surface(x,z,y,upTo)
     if(this.ramparts)y=this.ramparts.surface(x,z,upTo,y)
+    if(this.cien)y=this.cien.surface(x,z,upTo,y)
     if(this.platforms)y=this.platforms.surface(x,z,upTo,y)
     if(this.zhonglou)y=this.zhonglou.surface(x,z,upTo,y)
     if(this.modern)y=this.modern.surface(x,z,upTo,y)
@@ -193,6 +196,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   data.avenue=installDividers(data,cabinets)
   installRamparts(data)
   data.platforms=installHeritage(data)
+  data.cien=precinct(data)
   installZhonglou(data)
   installModern(data)
   const passage=installPassage(data)

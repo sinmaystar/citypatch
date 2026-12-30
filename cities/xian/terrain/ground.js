@@ -179,7 +179,10 @@ export function terrain(root,data,x,z,step,u){
   let wet=false,field=false
   for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){
     const a=x+k*step,b=z+j*step
-    const h=data.land(a,b),d=data.shore.signed(a,b)
+    // The three little bridges and islands on the South Square replace
+    // this part of the elevation grid with their surveyed water outline.
+    const pond=data.cien&&step<=8&&a>=1528&&a<=1592&&b>=4784&&b<=4880
+    const h=pond?data.cien.waterY-.47:data.land(a,b),d=pond?12:data.shore.signed(a,b)
     const code=data.cover(a,b),zone=data.zone(a,b)
     if(zone===13)field=true
     const ballast=yard?.covers(a,b)

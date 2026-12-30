@@ -183,6 +183,7 @@ export function drawPaving(root,data,tile,level,u){
   for(const f of ways){
     if(f.type>22||f.flags&2||f.arc)continue
     if(f.type===20&&data.wei?.paved.has(f))continue
+    if(data.cien?.paved.has(f))continue
     if(f.type===21&&airfield(f.x,f.z)){
       guideLines(k.deck,data,f,tile,level)
       continue

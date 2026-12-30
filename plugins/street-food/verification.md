@@ -14,7 +14,7 @@ At the counter press E or tap the interaction button. Use A or D or tap **Next d
 
 Preconditions:
 
-Use Xi’an with its crowd layer and six street food sites. Start with a fresh profile per entry during the default afternoon. Each route reuses its own profile on reload.
+Use Xi’an with its crowd layer and seven street food sites. Start with a fresh profile per entry during the default afternoon. Each route reuses its own profile on reload.
 
 Run `npm run verify -- run street-food` or use `npm run verify -- doctor tour01 xian` and `npm run verify -- drive tour01 street-food` in a live session. Each locale has two routes.
 

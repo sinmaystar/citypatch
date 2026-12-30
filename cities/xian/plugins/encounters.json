@@ -105,6 +105,22 @@
             "playerFacing": 1.16,
             "minFront": 0.25,
             "actorFacing": 1.21
+          },
+          "shajing": {
+            "match": {
+              "counter": "shajing"
+            },
+            "name": "老韩",
+            "label": "问问白吉馍的火候",
+            "lines": [
+              "你瞅这馍，边上这一圈叫铁圈圈，中间烙出来的是菊花心。",
+              "给你夹个热馍。纸袋子从底下托住，别让肉汁淌手上。",
+              "去科技二路？顺巷子往南走，过街走天桥。"
+            ],
+            "duration": 4.8,
+            "playerFacing": 1.16,
+            "minFront": 0.25,
+            "actorFacing": 1.21
           }
         }
       },

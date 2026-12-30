@@ -26,7 +26,8 @@ def archive(folder, output, regional=False, excluded=()):
                 entries += ["geo/inputs.json", "geo/region.json", "geo/region.gz",
                             "geo/infill.json", "geo/infill.gz", "geo/read_infill.py",
                             "geo/labels.json", "geo/passage.json", "geo/airside.json", "geo/read_region.py",
-                            "metro/alignments.json", "metro/gates.json", "metro/read_metro.py"]
+                            "metro/alignments.json", "metro/gates.json", "metro/read_metro.py",
+                            "village/blocks.json", "village/wells.json", "village/README.md"]
             for key in entries:
                 if key in excluded:
                     continue
@@ -34,7 +35,7 @@ def archive(folder, output, regional=False, excluded=()):
                 if (source.resolve() != source or not source.is_file() or
                         source.stat().st_size > (25*1024**2 if key.endswith(".gz") else 1024**2)):
                     raise ValueError("Invalid distribution input: "+key)
-                write("README.md" if key.endswith(".md") else key,source.read_bytes())
+                write("README.md" if key == "sources/README.md" else key,source.read_bytes())
             write("read.py",Path(__file__).with_name("read.py").read_bytes())
             write("SHA256SUMS",("\n".join(listing)+"\n").encode())
         with ZipFile(path,"r") as package:

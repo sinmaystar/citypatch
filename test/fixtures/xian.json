@@ -88,6 +88,11 @@
       "plugins": [
         "road-transit"
       ]
+    },
+    "test/xian-village.mjs": {
+      "plugins": [
+        "street-food"
+      ]
     }
   },
   "diagnostics": {

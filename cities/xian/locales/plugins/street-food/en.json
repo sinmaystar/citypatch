@@ -34,5 +34,11 @@
   "sites.campus.menu.wheat.name": "Rolled wheat noodles",
   "sites.campus.menu.wheat.flavour": "Chewy wheat ribbons with sponge-like gluten soaked in vinegar.",
   "sites.campus.name": "University Town rice noodles",
-  "sites.campus.hours": "07:00–22:00"
+  "sites.campus.hours": "07:00–22:00",
+  "sites.shajing.menu.bread.name": "Baiji flatbread with braised pork",
+  "sites.shajing.menu.bread.flavour": "Split the hot bread and the chopped meat spills out, soaked in its own juices.",
+  "sites.shajing.menu.orange.name": "Chilled orange soda",
+  "sites.shajing.menu.orange.flavour": "A burst of orange and a hiss of bubbles when you lift the cap.",
+  "sites.shajing.name": "Shajingcun · Baiji flatbread",
+  "sites.shajing.hours": "06:00–23:00"
 }

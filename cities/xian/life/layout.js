@@ -11,7 +11,8 @@ const markets=[
   ['south',-90,194,east,6,22,0x6b261b],
   ['shuyuan',41,714,south,8,21,0x283e54],
   ['qujiang',1477,4957,east,10,24,0x9a302c],
-  ['campus',-5214,11197,south,7,22,0x366047]
+  ['campus',-5214,11197,south,7,22,0x366047],
+  ['shajing',-3480.06058,4075.80067,3.0744085367043086,6,23,0x8f3223]
 ]
 
 export function installLife(data){

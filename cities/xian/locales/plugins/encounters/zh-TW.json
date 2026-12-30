@@ -80,5 +80,10 @@
   "config.groups.residents.rules.neighbour.label": "和街坊聊聊",
   "config.groups.residents.rules.neighbour.lines.0": "我在這附近住了好些年了，走哪兒都能碰上熟人。",
   "config.groups.residents.rules.neighbour.lines.1": "西安人說的「咥飯」，就是痛痛快快吃頓飯。",
-  "config.groups.residents.rules.neighbour.lines.2": "逛累了就歇會兒，咱不趕時間。"
+  "config.groups.residents.rules.neighbour.lines.2": "逛累了就歇會兒，咱不趕時間。",
+  "config.groups.vendors.rules.shajing.name": "老韓",
+  "config.groups.vendors.rules.shajing.label": "問問白吉饃的火候",
+  "config.groups.vendors.rules.shajing.lines.0": "你瞅這饃，邊上這一圈叫鐵圈圈，中間烙出來的是菊花心。",
+  "config.groups.vendors.rules.shajing.lines.1": "給你夾個熱饃。紙袋子從底下托住，別讓肉汁淌手上。",
+  "config.groups.vendors.rules.shajing.lines.2": "去科技二路？順巷子往南走，過街走天橋。"
 }

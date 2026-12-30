@@ -111,7 +111,8 @@ const layout=layoutSurface(bytes,survey)
 const {data}=layout
 const life=installLife(data)
 const space=layout.createSpace(map)
-assert.equal(life.stalls.length,6)
+assert.equal(life.stalls.length,7)
+assert.deepEqual(new Set(life.stalls.map(s=>s.id)),new Set(Object.keys(settings.config.groups[0].rules)))
 for(const {id,x,y,z,yaw,vendor} of life.stalls){
   const front=new Vector3(Math.sin(yaw),0,-Math.cos(yaw))
   const middle=new Vector3(x,y,z)

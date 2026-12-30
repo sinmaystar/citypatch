@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
 import blocks from '../cities/xian/village/blocks.json' with {type:'json'}
+import food from '../cities/xian/plugins/street-food.json' with {type:'json'}
 import {claimsVillage} from '../cities/xian/village/layout.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
@@ -186,6 +187,15 @@ for(const [u,v,dy,inside] of [[24.95,-64.69,3.84,true],[25.68,-69.41,16.32,false
 // The drinks cart faces the gate. Both sides stay open to pedestrians.
 route('drinks cart',[[8,-37.4],[14.41,-37.51],[15.4,-35.13],[20.37,-35.22],[20.4,-38.93],[16,-39.74]])
 route('food stall',[[30.71,-39.7],[31.55,-38.75],[33.72,-39.59]])
+const baiji=food.sites.find(s=>s.id==='shajing')
+const cart=data.life.stalls.find(s=>s.id===baiji.id)
+assert.equal(baiji.hours,'06:00–23:00')
+assert.deepEqual([cart.start,cart.end],[6,23])
+assert.ok(Math.abs(Math.cos(baiji.yaw-cart.yaw)+1)<1e-6)
+assert.ok(Math.hypot(baiji.x-cart.x-2.8*Math.sin(cart.yaw),baiji.z-cart.z+2.8*Math.cos(cart.yaw))<1e-4)
+const entry=plan.stops.find(s=>s.id==='shajing')
+walk([[entry.x,entry.z],local(12,-37.3),local(16,-39.5),local(30.6,-39.5),[baiji.x,baiji.z]],
+  'market entrance to the baiji counter')
 const [x,z]=local(16.13,-37.72)
 const y=data.surface(x,z)
 assert.ok(data.push({x,z},y,.21,1.82,.17))

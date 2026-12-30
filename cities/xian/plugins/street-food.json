@@ -184,6 +184,36 @@
           "hot": false
         }
       ]
+    },
+    {
+      "id": "shajing",
+      "name": "沙井村 · 白吉馍夹肉",
+      "x": -3479.872603,
+      "z": 4078.594355,
+      "yaw": -0.06718411688548437,
+      "pitch": -0.032,
+      "radius": 1.32,
+      "hours": "06:00–23:00",
+      "menu": [
+        {
+          "id": "bread",
+          "name": "白吉馍夹肉",
+          "flavour": "掰开热馍，剁碎的肉和汤汁都在馍心里。",
+          "shape": "bread",
+          "price": 5,
+          "hp": 23,
+          "hot": true
+        },
+        {
+          "id": "orange",
+          "name": "冰镇橙味汽水",
+          "flavour": "凉汽水一开盖，橙子香里冒着细泡。",
+          "shape": "orange",
+          "price": 2,
+          "hp": 7,
+          "hot": false
+        }
+      ]
     }
   ]
 }

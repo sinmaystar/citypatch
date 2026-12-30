@@ -123,6 +123,44 @@ test('a skip to a selected stop counts each metre once, with a second trip still
   assert.ok(Math.abs(metres-1860)<1e-6)
 })
 
+test('standing clears hanging grips and the express stop faces the opening side',()=>{
+  for(const side of [-1,1])for(const aspect of [16/9,390/844]){
+    const r=start(schedule(),'north','a')
+    const player={},input={keys:new Set()}
+    const eye=observer({player,avatar:{pose(q){Object.assign(player,q)}},camera:{cut(){}},stage:{refresh(){}}})
+    const view=new PerspectiveCamera(60,aspect)
+    const frames=n=>{
+      for(let i=0;i<n;i++){
+        tick(r,.05)
+        eye.place(r,input,.05)
+        eye.camera(view)
+      }
+    }
+    frames(1)
+    board(r)
+    frames(136)
+    assert.equal(r.phase,'riding')
+    r.v=.16*side
+    sit(r)
+    turn(r)
+    frames(34)
+    assert.ok(Math.abs(r.v)>.62)
+    sit(r)
+    frames(24)
+    assert.ok(Math.abs(r.v)<.07,'Standing should finish in the aisle')
+    select(r)
+    const destination=r.calls[r.selected]
+    destination.side=side
+    advance(r,false)
+    frames(55)
+    assert.equal(r.current,destination)
+    assert.ok(Math.abs(r.u-r.line.door)<.01&&Math.abs(r.v)<.04)
+    const heading=view.getWorldDirection(new Vector3())
+    assert.ok(heading.z*side>.97,'Face the correct door')
+    assert.ok(Math.abs(heading.x)<.04)
+  }
+})
+
 test('boarding, walking, seating and turning keep the eye in local space across a banked curve',()=>{
   const r=start(schedule(),'plaza','a')
   const player={}

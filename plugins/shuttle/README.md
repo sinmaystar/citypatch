@@ -20,4 +20,6 @@ Enable the plugin for a city that implements the `guideway` layer. Provide stati
 | J | Save picture | Save picture |
 | C | Hide panel | Hide panel |
 
+Stand up to step back into the aisle. When standing during a skip, the passenger reaches the door on the platform side during the transition. Remaining seated preserves the seat and window view through the skip.
+
 The arrival lens, tap to board, express advance and the choice of exit are game conveniences. A visit is timed relative to an approaching service. Times are simulated. The coach proportions follow the city vehicle, with a reconstructed seating plan, signage, colours, ceiling and fittings. The two game exits do not assert real exit letters. An interrupted ride always releases the clock and screen doors. A completed ride of more than one metre records a trip. The latest picture replaces the previous window print.

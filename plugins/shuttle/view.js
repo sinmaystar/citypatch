@@ -16,9 +16,13 @@ function walk(r,input,dt,yaw){
   const scale=1-exp(-7.3*dt)
   const d=dt*1.39/max(1,length)
   const u=r.seated?r.seatX:clamp(r.u+d*(front*cos(yaw)-side*sin(yaw)),2.81)
-  const width=abs(u-r.line.door)<.65?.666:.381
-  const v=r.seated?r.seatZ:clamp(r.v+d*(side*cos(yaw)+front*sin(yaw)),width)
-  const blend=r.seated||r.sit>.119?scale:1
+  const width=.246+.42*ease((.745-abs(u-r.line.door))/.395)
+  // Rise into the aisle. A vertical lift above the outer edge of a
+  // seat puts the passenger's eyes at the bottom of a hand loop.
+  const rising=!r.seated&&r.sit>.066
+  const centre=rising?0:r.v
+  const v=r.seated?r.seatZ:clamp(centre+d*(side*cos(yaw)+front*sin(yaw)),width)
+  const blend=r.seated||rising?scale:1
   r.u+=(u-r.u)*blend
   r.v+=(v-r.v)*blend
   r.sit+=((r.seated?1:0)-r.sit)*scale
@@ -119,6 +123,16 @@ export function observer(ctx){
           r.u=r.line.door
           r.v=0
           yaw=heading
+        }else if(r.jump?.applied&&r.cut&&!r.seated){
+          // Standing riders approach the opening side during the fade.
+          // Seated riders keep their own window and viewing direction.
+          const side=r.calls[r.selected].side
+          r.u=r.line.door
+          r.v=r.sit=r.bob=0
+          r.look=side>0?1:2
+          r.aim=null
+          yaw=heading+side*PI/2
+          pitch=-.082
         }
         if(r.aim!=null){
           const t=r.still?1:1-exp(-10.4*dt)

@@ -1,3 +1,5 @@
+import {pitch,goal,corner} from './pitch.js'
+import {workout,bleacherRail} from './fitness.js'
 import {arena} from './arena.js'
 import {teamBench,bleachers,kitRoom} from './terrace.js'
 import {directory,noticeCase,pot,drinksMachine} from './commons.js'
@@ -29,6 +31,7 @@ import {nwu,teaching,seal,northGate} from './portico.js'
 import {reading,classroom} from './inside.js'
 
 const draw={
+  pitch,goal,corner,workout,bleacherRail,
   arena,teamBench,bleachers,kitRoom,
   directory,noticeCase,pot,drinksMachine,
   oval,tennis,storage,arcadeGate,slab,support,campusKiosk,lounge,direction,outlet,lockers,islandSeat,
@@ -43,6 +46,7 @@ const rooms=new Set(['arena','teamBench','bleachers','kitRoom',
   'campusKiosk','lounge','direction','lockers','islandSeat','reading','classroom','lobby','cafe'])
 const vinyl=new MeshLambertMaterial({color:0xc3d7e2,opacity:.174,transparent:true,depthWrite:false,side:DoubleSide,flatShading:true})
 const minLevel={
+  goal:0,corner:0,workout:0,bleacherRail:0,
   arena:0,teamBench:0,bleachers:0,kitRoom:0,
   directory:0,noticeCase:0,pot:0,drinksMachine:0,
   tennis:0,campusKiosk:0,lounge:0,direction:0,outlet:0,lockers:0,islandSeat:0,
@@ -53,7 +57,7 @@ const minLevel={
 }
 function batch(sites,level,uniforms){
   const b=new Masonry(level)
-  let clear,fabric
+  let clear,fabric,goals
   for(const s of sites){
     if(level<(minLevel[s.kind]??-2))continue
     const g=b.facade(s)
@@ -62,6 +66,10 @@ function batch(sites,level,uniforms){
     if(level>=1&&(s.kind==='wire'||s.kind==='tennis'||s.kind==='volleyball')){
       fabric??=new Masonry(level)
       panel=fabric.facade(s)
+    }
+    if(level>=1&&s.kind==='goal'){
+      goals??=new Masonry(level)
+      panel=goals.facade(s)
     }
     draw[s.kind](g,s,panel)
     if(level>=1&&s.kind==='arcadeGate'){
@@ -83,6 +91,7 @@ function batch(sites,level,uniforms){
     mesh.add(panels)
   }
   if(fabric)mesh.add(netting(fabric))
+  if(goals)mesh.add(netting(goals,true))
   mesh.name='Guodu'
   return mesh
 }

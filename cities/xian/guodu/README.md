@@ -35,6 +35,10 @@ The [student guide](https://github.com/Jennifer-yuntingwanzhou/Yujian-Changan-Ma
 - [Way 1391557219](https://www.openstreetmap.org/way/1391557219) marks a parking strip across the sports frontage. The photograph shows striped paving on the approach. The parking bays flank this open axis, with the longer aisle east of the cycle rack. The number of spaces, signs and two accesses from Luan Tree Avenue are estimates.
 - The mixed sports area covers roughly 99 × 122 m. In the northwest corner a 19 × 32 m pad uses the basketball game's own floor. The surrounding hard court tapers to it from all four sides. The other courts have 9 × 18 m volleyball lines and nets for scenery. The number and orientation of the courts, fence openings and lighting are estimates. A small survey building still occupies the southeast corner.
 
+### First sports ground
+
+[Way 287806855](https://www.openstreetmap.org/way/287806855) records soccer, running and fitness. The student guide calls this 第一运动场. The game places a 105 × 68 m pitch between the two bends. The six-lane 400 m track lies roughly 17 m west of the centre of the mapped boundary to keep the surveyed buildings clear of the running lanes. The surface follows the ground profile. There are no verified measurements of the lane count, grass pattern, east-side seating or exercise equipment. The goals, nets and bars are physical scenery for walking and running. The field has no soccer match.
+
 ### Shiguang Street and the second sports ground
 
 Enter from Stadium North Road beneath the red 西外时光街 sign. Eight risers descend to the shops. At the coffee counter turn east to reach Lixing Road. To run a lap, use either outside stairway beside the sign. The two floors remain separate over the shopping street. Nets, fences and service buildings block movement on the upper level only.

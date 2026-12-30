@@ -23,8 +23,12 @@ wire.onBeforeCompile=s=>{
   `)
 }
 
-export function netting(batch){
-  const net=batch.mesh(wire)
+const goal=wire.clone()
+goal.color.set(0xe1e4db)
+goal.onBeforeCompile=wire.onBeforeCompile
+
+export function netting(batch,pale=false){
+  const net=batch.mesh(pale?goal:wire)
   net.name='Guodu / wire'
   net.castShadow=net.receiveShadow=false
   return net

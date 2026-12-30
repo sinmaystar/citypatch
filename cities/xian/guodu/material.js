@@ -15,6 +15,7 @@ export const P={
   daylight:paint(0x80b0ca,.61,26,.21),standBlue:paint(0x3988b4,.59,0,.31),
   alloy:paint(0x697584,.13,1,.39),brickPaving:paint(0xc18165,.18,24,.16),
   diodes:paint(0xb02920,1.19,0,.19,2),
+  turf:paint(0xb05a4e,.146,31,.132),
   running:paint(0xb25a48,.139,27,.21),tennis:paint(0x416889,.146,28,.22),
   track:paint(0xac706a,.13,1,.24),playField:paint(0x879c80,.14,25,.23),
   bay:paint(0x776d62,.15,30,.18),
@@ -156,7 +157,7 @@ const surface=/* glsl */`
     rough=.012*ridge;
   }else if(k==23.){
     if(!(${trading}))lit*=.03;
-  }else if(k==25.||k==27.||k==28.){
+  }else if(k==25.||k==27.||k==28.||k==31.){
     ${markings}
   }else if(k==29.){
     vec2 board=uvw/vec2(.127,1.86);

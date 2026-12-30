@@ -1,11 +1,8 @@
+import {upper,circuit} from './laps.js'
 import {field} from './sports.js'
 
-const {PI,cos,sin}=Math
+const {PI}=Math
 const x=-6959.52,z=13726.09
-export const radius=39.1
-// Measure lane one 30 cm out from the kerb. Four 1.22 m lanes and
-// the two straights complete a 400 m lap within the surveyed roof.
-export const straight=200-PI*(radius+.3)
 
 function stairs(q,y){
   for(const [side,lo,hi,flights,steps] of [[-1,-7008.76,-6996.31,3,8],[1,-6904.13,-6915.93,2,11]]){
@@ -48,30 +45,11 @@ function rackets(q,y){
   return pitches
 }
 
-function circuit(q,y){
-  for(const offset of [.71,3.19]){
-    const r=radius+offset,lanes=[]
-    for(const side of [-1,1]){
-      const start=[x+side*r,z+side*straight/2]
-      const end=[x+side*r,z-side*straight/2]
-      const path=q.path(start,end,27.83)
-      Object.assign(path,{kind:'park',y,open:6,close:23})
-      lanes.push(path)
-      for(let i=1;i<=22;i++){
-        const a=i*PI/22
-        const to=[x+side*r*cos(a),z-side*(straight/2+r*sin(a))]
-        lanes.push({to,kind:'park',y})
-      }
-    }
-    for(let i=0;i<lanes.length;i++)lanes[i].next=()=>lanes[(i+1)%lanes.length]
-  }
-}
-
 export function athletics(q,y){
   stairs(q,y)
   perimeter(q,y)
   q.place('oval',{x,z,y,angle:0},113.9,167.78,{pitches:rackets(q,y)})
-  circuit(q,y)
+  circuit(q,x,z,upper,()=>y)
   // Keep the small structure in the southeast infill inside a service hut.
   const hut=q.place('storage',{x:-6911.12,z:13782.54,angle:0,y},7.51,10.15)
   q.solid(hut,0,.01,0,7.51,3.12,10.15,'cream')

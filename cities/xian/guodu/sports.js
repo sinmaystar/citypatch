@@ -65,7 +65,7 @@ export function field(q,x,z,y){
   return s
 }
 
-function fencing(q,x,z,w,angle=0){
+export function fencing(q,x,z,w,angle=0){
   const s=q.place('wire',{x,z,angle},w,.096,{height:q.grade})
   q.block(s,0,0,w,.096,3.88,-.89)
 }

@@ -1,3 +1,4 @@
+import {firstField} from './first-field.js'
 import {parking} from './access.js'
 import {shiguang} from './street.js'
 import {sports} from './sports.js'
@@ -37,6 +38,7 @@ export function installGuodu(data){
   nightMarket(q)
   sports(q)
   parking(q)
+  firstField(q)
   shiguang(q)
   return data.guodu=q
 }

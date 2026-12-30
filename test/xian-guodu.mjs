@@ -261,6 +261,30 @@ for(const sign of [-1,1])for(let i=0;i<=32;i++){
 }
 walk('running track',[...loop,loop[0]],.67)
 
+// The first pitch lies west of the rooftop track. From its north gate
+// pass between the two surveyed buildings and run a lap on the ground.
+walk('Stadium North Road west',[[-7183.625,13622.125],[-7029.5,13622.375],[-7016.25,13623]],1.61,4.14)
+walk('southwest ring',[[-7183.625,13622.125],[-7181.875,13674.375],[-7175.375,13714.25],
+  [-7173.125,13795.625],[-7171.125,13804.5],[-7166.25,13810.375],[-7159.25,13816.375],
+  [-7148.75,13818.875],[-7027.875,13818.5]],1.55,4.13)
+walk('football approach',[[-7070.64,13623],[-7070.64,13660],[-7082,13676],[-7105.65,13680]])
+walk('goal line to goal line',[[-7105.65,13670],[-7105.65,13778]],.44,1.88)
+for(const iz of [13671.5,13776.5]){
+  obstacle(-7101.93,iz)
+  obstacle(-7105.65,iz+(iz<13724?-2.28:2.28))
+}
+walk('outdoor stands',[[-7105.65,13724],[-7050.3,13724],[-7050.3,13736.5]])
+walk('bar stations',[[-7038.11,13685.05],[-7029.94,13685.05],[-7029.94,13698.37]])
+obstacle(-7028.97,13688.75)
+obstacle(-7037.947,13688.75)
+obstacle(-7048.54,13725.77)
+const laps=[]
+for(const sign of [-1,1])for(let i=0;i<=36;i++){
+  const a=i*Math.PI/36
+  laps.push([-7105.65+sign*38.22*Math.cos(a),13724-sign*(41.095+38.22*Math.sin(a))])
+}
+walk('grass field inside lane',[...laps,laps[0]],.68)
+
 for(const route of campus.paths){
   walk('student path '+route.from,[route.from,route.to],.32,1.78,.245,route.height)
 }
@@ -311,6 +335,8 @@ function geometry(level){
       [-6430,13564.07],[-6435,13582.02],[-6438,13548.57],[-6451.45,13559.38],
       [-6738,12791],[-6723.4,12821],[-6723.45,12826],[-6594.84,12729],
       [-7006.48,13639.09],[-6921.44,13639.09],[-6959.52,13720.83],
+      [-7105.65,13724],[-7081.11,13673.33],[-7147.06,13751.82],
+      [-7054.59,13723.22],[-7050.27,13732.81],[-7034.13,13691.45],
       [-7052.65,13514.28],[-7060.75,13508.27],[-7094.33,13508.27],
       [centre,13533.71],[centre,13575.95],[centre-27.84,mid],[centre+22.17,mid],
       [-7125.79,13525.43],[-7125.79,13528.19],[-6960.71,13529.05],
@@ -334,6 +360,10 @@ function geometry(level){
       assert.ok(soffit&&Math.abs(soffit.point.y-data.soffit(x,z,y))<.21,'slab above '+[x,z])
     }
     const north=new Vector3(0,0,-1)
+    const goal=data.surface(-7105.65,13671.5)
+    const barHeight=ray(-7105.65,13671.5,goal+.23,up,2.81)
+    assert.ok(barHeight&&Math.abs(barHeight.point.y-goal-2.44)<.03,'goal crossbar height')
+    assert.ok(!ray(-7105.65,13674,goal+1.54,north,4.2),'goal mouth')
     assert.ok(!ray(centre,13541.16,gym+1.61,north,17.44),'clear way out of the gym')
     assert.ok(ray(centre+2.17,13541.16,gym+1.61,north,11.71),'glass beside the entry')
     for(const x of [centre-.79,centre,centre+2.69]){

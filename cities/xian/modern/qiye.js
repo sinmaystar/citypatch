@@ -67,6 +67,15 @@ export function qiye(site,f,{floors}){
         if(p.level>0){
           p.band(wall,u-.317,u+.317,site.y-.62,site.y+base,0,.248,metal,true)
           p.band(wall,u-.365,u+.365,site.y-.62,site.y+.54,0,.298,granite,true)
+          const a=u+.294,b=u+w/n-.294,y=site.y
+          p.band(wall,a,b,y-.45,y+.22,0,.193,granite)
+          p.band(wall,a,b,y+2.73,y+2.819,0,.137,metal)
+          p.band(wall,a,b,y+3.32,y+3.74,0,.179,metal,false,LOUVRE)
+          p.panel(wall,a,b,y+.971,y+1.048,.044,METAL,ledge)
+          for(const s of [.25,.5,.75]){
+            const bar=a+s*(b-a)
+            p.band(wall,bar-.036,bar+.036,y+.21,y+3.33,0,.115,metal,true)
+          }
         }
       }
     }

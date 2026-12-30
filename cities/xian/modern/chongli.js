@@ -37,7 +37,7 @@ function wall(site,a,b,hotel,advert){
   const piers=[]
   for(let i=count;i<=n;i++){
     const major=i%3===0||i===n
-    const w=major?1.28:.796,d=major?.994:.638
+    const w=major?1.074:.628,d=major?.67:.372
     piers.push({u:x(i),w,d})
     site.block(rectangle(...at(side,x(i),d*.5),w,d,angle),0,crown)
   }
@@ -47,7 +47,7 @@ function wall(site,a,b,hotel,advert){
     for(let i=0;i<5;i++){
       const u=x((i+.43)*.6)
       fins.push(u)
-      site.solid(rectangle(...at(side,u,.692),1.745,1.622,angle),lintel,crown-.611,LOUVRE,i%2?0x44505d:0x566170)
+      site.solid(rectangle(...at(side,u,.437),1.39,1.026,angle),lintel,crown-.611,LOUVRE,i%2?0x3f4e5b:0x596879)
     }
     site.solid(rectangle(...at(side,entrance,1.76),12.94,3.59,angle),4.732,5.18,METAL,steel)
     site.pool(...at(side,entrance,2.38),9.74,.71,.25)
@@ -72,10 +72,10 @@ function wall(site,a,b,hotel,advert){
     // The first lintel visible below the crown spans three floors.
     for(const j of [0,3,5,7,9]){
       const h=lintel+j*step
-      stone(mid,span,.516,h-.58,h+.31,j===0?sill:ash)
+      stone(mid,span,.317,h-.433,h+.18,j===0?sill:ash)
       if(p.level>=0){
-        panel(mid,.521,span,.137,h+.301,h+.412,ivory)
-        panel(mid,.512,span,.091,h-.651,h-.574,steel)
+        panel(mid,.332,span,.122,h+.165,h+.254,ivory)
+        panel(mid,.317,span,.089,h-.493,h-.424,steel)
       }
     }
     stone(mid,span,.75,crown-1.27,crown+.37,ash)
@@ -84,7 +84,7 @@ function wall(site,a,b,hotel,advert){
       if(p.level>=0)panel(x(i+.5),.634,bay*.56,.216,crown-1.69,crown-1.53,steel)
     }
     if(hotel){
-      for(const u of fins)panel(u-.634,1.497,.123,.119,lintel,crown-.636,ash)
+      for(const u of fins)panel(u-.576,.972,.279,.221,lintel,crown-.636,ash)
       const u=x(n-1.238)
       panel(u,.612,6.491,.971,crown-6.58,crown-3.36,0x293742)
       p.sign(frame(...at(side,u,1.218),angle),'hanting',crown-6.26,5.96,2.632,0xffffff)
@@ -121,8 +121,8 @@ function lantern(p,corner){
     const a=corner[i-1]??corner[0],b=corner[i+1]??corner.at(-1)
     const {c,s}=front(a,b)
     const k=p.pos.length/3,[x,z]=corner[i]
-    p.vertex(x,p.site.y+base,z,-s,0,c,LANTERN,0x90a5ae,i,0)
-    p.vertex(x,p.site.y+top,z,-s,0,c,LANTERN,0x90a5ae,i,19)
+    p.vertex(x,p.site.y+base,z,-s,0,c,LANTERN,0x718993,i,0)
+    p.vertex(x,p.site.y+top,z,-s,0,c,LANTERN,0x718993,i,19)
     if(i)p.indices.push(k-2,k,k+1,k-2,k+1,k-1)
   }
   for(let i=0;i<corner.length;i++){

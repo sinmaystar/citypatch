@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "id": "shuttle",
+  "title": "乘坐西安云巴",
+  "version": "1.0.0",
+  "requires": [
+    "avatar",
+    "camera",
+    "stage",
+    "events",
+    "save",
+    "media",
+    "sound"
+  ],
+  "layers": [
+    "guideway"
+  ],
+  "dependencies": {},
+  "conflicts": []
+}

@@ -21,7 +21,7 @@ function stop(state){
     f.restX=f.wx
     f.restZ=f.wz
     f.restYaw=f.wy
-    f.restLift=f.lift
+    f.restLift=f.swingLift
     f.restRoll=f.roll
     f.previous=f.dx=undefined
   }
@@ -166,6 +166,41 @@ function support(f,shift,width,heading){
   }
 }
 
+// Project the rolled heel and toe onto the ground. On a riser they
+// can be on different levels, with the heel already clear of the lip.
+function stepEdge(f,person,state,dt){
+  const {width,height,step,speed}=state
+  const pivot=f.roll<0?toe:heel,c=cos(f.roll)
+  const back=(pivot+(heel-pivot)*c)*width,front=(pivot+(toe-pivot)*c)*width
+  groundPatch(f,back,front,person.y,person.floorAt)
+  if(!f.grade&&(abs(f.height)>.047||f.level!=null&&abs(person.y-f.level)>.047)){
+    const sx=sin(f.wy),sz=cos(f.wy)
+    const rear=person.floorAt(f.wx+sx*back,f.wz+sz*back)-person.y
+    const fore=person.floorAt(f.wx+sx*front,f.wz+sz*front)-person.y
+    if(abs(rear)<.245&&abs(fore)<.245){
+      const rise=(heel-toe)*sin(f.roll)*height
+      f.height=max(rear+min(0,rise),fore-max(0,rise))
+    }
+  }
+  // During the swing, probe the next landing for a higher tread.
+  // Lower onto a drop gradually even if the route changed level at once.
+  const support=person.y+f.height
+  let target=support
+  if(f.flying>.021&&step.hz>.1){
+    const time=(1-f.flying)*(1-f.duration)/step.hz
+    const landing=min(.55*width,max(0,speed*time+width*(.91*step.span+f.z)))
+    const z=toe*width-landing
+    const y=person.floorAt(f.wx+z*sin(f.wy),f.wz+z*cos(f.wy))
+    const difference=y-support-z*f.grade
+    if(difference>.055&&difference<.281&&abs(y-person.y)<.245)target=support+difference
+  }
+  const last=f.level??support
+  const fall=.94+max(0,last-support-.078)*9
+  const next=clamp(target,last-fall*dt,last+1.7*dt)
+  f.level=next-support>.38?support:max(support,next)
+  f.lift+=(f.level-support)/height
+}
+
 export function walkingFeet(person,state,sway,waist,twist,elapsed){
   const {height,width,step,phase}=state
   let limit=Infinity
@@ -185,8 +220,21 @@ export function walkingFeet(person,state,sway,waist,twist,elapsed){
       footprint(foot,side*(.092-.024*step.pulse+wide),-foot.reach+side*stagger*(1-step.pulse),
         -side*(.115-.065*step.pulse)-.243*shift,person.x,person.z,-person.yaw,width,width,step.pulse>.24)
     }
+    // Keep the toe from sweeping back through the riser at push-off.
+    if(person.floorAt&&foot.flying>0&&foot.flying<.38&&foot.plantedX!=null){
+      const c=cos(foot.wy),s=sin(foot.wy)
+      const drag=(foot.wx-foot.plantedX)*s+(foot.wz-foot.plantedZ)*c
+      if(drag>0&&drag<.118){
+        foot.wx-=s*drag
+        foot.wz-=c*drag
+        foot.x-=sin(foot.yaw)*drag/width
+        foot.z-=cos(foot.yaw)*drag/width
+      }
+    }
     if(turning||foot.locked||state.stop!=null)support(foot,shift,width,person.yaw)
-    groundPatch(foot,heel*width,toe*width,person.y,person.floorAt)
+    foot.swingLift=foot.lift
+    if(person.floorAt)stepEdge(foot,person,state,elapsed)
+    else{foot.height=foot.grade=0;foot.level=undefined}
     foot.grade*=width/height
     foot.height/=height
     rollSole(foot,sole,heel,toe)
@@ -195,7 +243,13 @@ export function walkingFeet(person,state,sway,waist,twist,elapsed){
     const d2=(foot.hipX-foot.x)**2+(foot.hipZ-foot.z)**2
     limit=min(limit,foot.y+sqrt(max(.05,.835**2-d2)))
   }
+  if(person.floorAt&&state.waistY!=null){
+    const centre=(state.waistY-person.y)/height
+    if(abs(centre-waist)<.29)waist=clamp(waist,centre-1.17*elapsed,centre+1.17*elapsed)
+  }
   // Soften the transition to full leg extension as the heel takes weight.
   const radius=.009+.011*step.pulse
-  return min(waist,limit)-max(0,radius-abs(waist-limit))**2/(4*radius)
+  waist=min(waist,limit)-max(0,radius-abs(waist-limit))**2/(4*radius)
+  state.waistY=person.y+height*waist
+  return waist
 }

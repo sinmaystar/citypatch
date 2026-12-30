@@ -103,6 +103,32 @@ for(const [style,role,speed] of [[6,'visitor',1.39],[22,'runner',2.8]]){
   }
 }
 
+// At Kaiyuan a single 12 cm riser used to move the hips by the full
+// height in one frame. Check both directions and different lead feet.
+for(const rise of [-.12,.12])for(const phase of [.09,.41,.68,.95]){
+  const {person,frame,point}=actor(6,'visitor',485548)
+  person.speed=1.29
+  person.floorAt=(_,z)=>411+(z<0?rise:0)
+  const hz=gait({},person.speed,0,person.width,true).hz
+  let hip
+  for(let i=-60;i<60;i++){
+    person.phase=(phase+(i+60)*hz/60)%1
+    person.z=-person.speed*i/60
+    person.y=person.floorAt(0,person.z)
+    frame((i+60)/60)
+    const y=person.y+person.height*point(0).y
+    if(hip)assert.ok(Math.abs(y-hip)<.055,'Walker jumped at the kerb')
+    hip=y
+    let support=Infinity
+    for(const foot of [6,7])for(const end of [-.187,.065]){
+      const sole=point(foot,-.089,end)
+      const level=person.floorAt(0,person.z+person.width*sole.z)
+      support=Math.min(support,person.y+person.height*sole.y-level)
+    }
+    assert.ok(support>-.003&&support<.013,'Lost the kerb under a shoe')
+  }
+}
+
 for(const style of [0,1,3,4,6,16,17]){
   const {person,point,frame}=actor(style,'commuter',17298*style+114)
   person.grip=1

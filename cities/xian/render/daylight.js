@@ -137,7 +137,7 @@ function skyDome(scene,skyMap,u){
         // Bright low cloud, distinct from the dark rain shelf. Keep the
         // cloud field and its motion visible through the sunlit underside.
         float stratus=sgOvercast*(1.-sgRain)*smoothstep(.039,.364,sgSolar.y);
-        vec3 scatter=vec3(.315,.28,.268)+sky*vec3(1.21,1.046,.953);
+        vec3 scatter=vec3(.291,.318,.331)+sky*vec3(1.128,1.126,1.128);
         float valley=smoothstep(690.,1210.,cameraPosition.y);
         sky+=scatter*stratus*(1.-.575*smoothstep(.147,.759,h))*(1.-.94*valley);
         if(stratus*valley>.002){
@@ -255,7 +255,7 @@ export function daylight(scene,renderer,map,touch,software){
     // Sunlight and skylight take separate paths at a low angle. Keep
     // the east-facing limestone warm and the shaded asphalt cool.
     fill.intensity*=1+.098*state.day-direct*(.193+.142*late)
-    fill.color.lerp(skylight,direct*(.264+.62*late))
+    fill.color.lerp(skylight,direct*(.242+.421*late))
     fill.groundColor.lerp(reflected,direct*(.113+.5*late))
     // Broad daylight under the winter cloud deck. The sky already has
     // a bright underside. Return part of it to roofs and north façades.

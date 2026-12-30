@@ -86,7 +86,7 @@ function soil(data,u,portal,field){
         float shine=pow(max(0.,dot(normal,normalize(mat3(viewMatrix)*sgLightDir+eye))),67.);
         float rime=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
         outgoingLight*=xaShade.y;
-        outgoingLight=pavingUnderCloud(outgoingLight,normal,max(0.,dot(normal,eye)),xaShade.y*built);
+        outgoingLight=pavingUnderCloud(outgoingLight,normal,max(0.,dot(normal,eye)),xaShade.y*built,false);
         outgoingLight+=damp*built*(sgAir*rime*.091+xaSunVisibility*sgDirect*sgSunTint*shine*.126);
         float distanceToSoil=distance(cameraPosition,xaWorld);
         float broad=smoothstep(398.,1460.-436.*xaFrame.w,distanceToSoil);

@@ -2,11 +2,17 @@ import * as T from 'three'
 import {key,wallsAt} from '../../../src/engine/survey/data.js'
 
 export const cloudReflection=`
-  vec3 pavingUnderCloud(vec3 base,vec3 n,float gaze,float openness){
+  vec3 pavingUnderCloud(vec3 base,vec3 n,float gaze,float openness,bool asphalt){
     float sky=smoothstep(.12,.91,sgOvercast)*smoothstep(.03,.368,sgSolar.y);
     float amount=sky*(1.-.94*sgRain)*(1.-.81*sgWet)*openness;
     float glint=smoothstep(.17,.919,1.-gaze);
     float facing=smoothstep(.6,.942,inverseTransformDirection(n,viewMatrix).y);
+    // A damp road gets its sky reflection in the wet pass. The dry
+    // aggregate scatters less light than the cut paving beside it.
+    if(asphalt){
+      vec3 bounce=base*vec3(.087,.147,.001)+vec3(.004+.014*glint);
+      return base+bounce*(amount*facing);
+    }
     vec3 spread=vec3(.988,.966,1.051);
     vec3 bounce=(base*.312+vec3(.012+.042*glint))*spread;
     return base+bounce*(amount*facing);

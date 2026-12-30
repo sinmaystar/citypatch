@@ -103,7 +103,7 @@ function ground(uniforms,kind){
           float incidence=max(0.,dot(normal,eye));
           float spec=pow(max(0.,dot(normal,normalize(eye+light))),28.+88.*sgWet);
           outgoingLight*=xaShade.y;
-          outgoingLight=pavingUnderCloud(outgoingLight,normal,incidence,xaShade.y);
+          outgoingLight=pavingUnderCloud(outgoingLight,normal,incidence,xaShade.y,${road||kind==='asphalt'});
           float duskDust=sgDay*sgDirect*(1.-smoothstep(.148,.51,sgSolar.y));
           // The broad warm lobe on dry aggregate vanishes in shade.
           // The tighter wet highlight below it tracks surface normals.
@@ -112,7 +112,7 @@ function ground(uniforms,kind){
           float reflection=pow(max(0.,dot(reflect(-eye,normal),light)),4.);
           float scatter=duskDust*grazing*xaSunVisibility*(.72+.28*grains.b);
           outgoingLight+=sgSunTint*vec3(1.,.744,.42)*(spread+.381*reflection)*scatter*(1.-.63*sgWet);
-          outgoingLight+=vec3(.008,.012,.04)*duskDust*grazing*(1.-xaSunVisibility);
+          outgoingLight+=vec3(.009,.012,.019)*duskDust*grazing*(1.-xaSunVisibility);
           outgoingLight+=xaSunVisibility*sgDirect*sgSunTint*spec*(.021+.129*sgWet);
           outgoingLight+=sgAir*(.006+.108*sgWet)*pow(max(0.,1.-incidence),3.);
           ${road||kind==='asphalt'?roadTwilight:''}

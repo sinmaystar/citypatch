@@ -31,7 +31,7 @@ function hall(q,x,z,w,d,sign,style='gallery',angle=0,h=4.4){
   const steps=through?sides:[1]
   Object.assign(s,{h,style,sign,row,col,front,through,gap,steps})
   q.level(s,0,0,w,d)
-  q.ceiling(s,w+.39,d+.56,h+(style==='modern'?2.63:min(3.8,.51*d+.67)),style==='faculty'?3.04:h-.62)
+  q.ceiling(s,w+.39,d+.56,h+(style==='modern'?2.63:min(3.8,.51*d+.67)),style==='faculty'||style==='templeWing'?3.04:h-.62)
   for(const a of sides){
     for(const u of row)q.solid(s,u,col*a,.16,.16,h)
     if(open)continue
@@ -156,34 +156,72 @@ function academy(q){
 
 function xiangzi(q){
   const x=-314.73
-  q.paving(-315.1,735.34,18.71,12.74,0,'brick')
+  q.paving(-314.261,735.34,20.036,12.74,0,'brick')
   q.paving(-323.1,751.31,10.71,3.23,0,'brick')
   q.paving(-309.83,749.69,2.56,1.61,0,'brick')
   const gate=hall(q,x,751.75,4.35,2.27,'xiangzi','gate',-.067,3.64)
   gate.tao=true
   const shrine=hall(q,x,731.2,6.26,3.33,'immortal','sanctuary',-.055,4.33)
   marker(q,shrine,'altar',0,-1.11,2.94,.89,2.79)
+  for(const s of [gate,shrine])for(const a of sides)for(const b of s.steps){
+    q.solid(s,a*(s.gap+.18),b*(s.front-.67),.097,.536,2.806)
+  }
   const burner=q.site('censer',x,741.5,.72,.72)
-  q.solid(burner,0,0,.72,.72,1.38)
-  wall(q,-319,753,-334.5,757,3.05,'ochre')
-  wall(q,-310.4,751.5,-295.7,745.3,3.05,'ochre')
-  wall(q,-334.5,757,-335,722.74,2.75,'ochre')
-  wall(q,-335,722.74,-295.74,726.73,2.75,'ochre')
-  wall(q,-295.74,726.73,-295.7,745.3,2.75,'ochre')
-  const left=hall(q,-328.66,738.25,10.38,3.74,null,'cloister',-PI/2-.045,3.64)
-  const right=hall(q,-301,737.21,7.48,3.25,null,'cloister',PI/2-.045,3.68)
-  for(const wing of [left,right]){
-    for(let j=-2;j<=2;j++){
+  q.solid(burner,0,0,.72,.72,1.62)
+  // The enclosure steps in behind the street buildings. Keep the surveyed
+  // oblique walls and the passage between the central hall and the burner.
+  const boundary=[
+    [-319,753],[-320.41,753.48],[-334.25,758.75],[-335.375,747.125],
+    [-336.5,730.875],[-337.25,720.625],[-331.75,720.375],[-323.5,724.375],
+    [-311.125,726.625],[-302.625,726.25],[-293.75,727.75],[-292.125,730.875],
+    [-291.375,740.75],[-294.2,744.003],[-302,747.25],[-305.5,749.25],
+    [-309.625,750.125],[-310.4,751.5]
+  ]
+  for(let j=1;j<boundary.length;j++){
+    if(j===2)continue
+    wall(q,...boundary[j-1],...boundary[j],j===1||j>=13?3.05:2.75,'ochre')
+  }
+  // The south wing and well shelter face a small court. Their rectangular
+  // eaves approximate the stepped edges of ways 1290155774 and 1290155885.
+  const south=hall(q,-327.395,753.948,7.218,2.863,null,'templeWing',PI-.18,6.721)
+  const porch=hall(q,-306.084,745.958,3.664,2.916,null,'cloister',-.181,5.294)
+  porch.temple=true
+  q.solid(porch,0,0,porch.w-.191,porch.d-.394,porch.h-.56,porch.h-1.698)
+  const well=q.site('well',-308.38,745.91,.68,.68,0,.27)
+  q.solid(well,0,0,.68,.68,.899)
+  q.solid(well,0,-.53,.138,.138,1.241,.872)
+  const west=hall(q,-331.35,738.69,8.136,4.528,null,'cloister',-PI/2-.064,5.168)
+  const inner=hall(q,-320.537,740.605,5.121,2.357,null,'cloister',-PI/2-.083,4.814)
+  const east=hall(q,-294.371,735.985,4.887,2.517,null,'cloister',PI/2-.084,5.741)
+  for(const wing of [west,inner,east]){
+    wing.temple=true
+    q.solid(wing,0,0,wing.w-.191,wing.d-.394,wing.h-.56,wing.h-1.698)
+    const n=wing===west?2:1
+    for(let j=-n;j<=n;j++){
       const stone=marker(q,wing,'tablet',j*2.431,.04,.63,.39,2.07+.18*cos(j*3.2))
       stone.verse=j%2===0?14:10
       stone.cap=1
     }
   }
-  grove(q,-321.83,740.73,11.23,'ginkgo',1.23)
-  grove(q,-307.2,738.53,8.74,'pine',1.05)
+  for(const a of sides){
+    const t=marker(q,south,'tablet',a*4.91,-.862,.619,.298,2.19)
+    t.verse=a<0?10:14
+    t.cap=1
+  }
+  for(const [u,v,w,d,angle,h] of [
+    [-331.724,725.535,4.679,4.434,-.047,6.196],
+    [-324.951,726.884,1.623,2.164,-.036,4.754],
+    [-305.72,728.498,2.571,1.967,-.049,3.17],
+    [-298.26,728.446,4.151,1.278,.057,3.264]
+  ]){
+    const s=q.site('templeHouse',u,v,w,d,angle)
+    s.h=h
+    q.solid(s,0,0,w,d,h)
+    q.ceiling(s,w+.34,d+.41,h+min(2.67,.51*d+.47),h-.31)
+  }
+  grove(q,-324.627,740.73,11.23,'cypress',1.011)
+  grove(q,-307.2,738.53,10.74,'cypress',1.05)
   grove(q,-320.58,748.3,7.24,'pine',.91)
-  const well=q.site('well',-308.38,745.91,.68,.68)
-  q.solid(well,0,0,.68,.68,.85)
   q.path([-317.1,747.64],[-317.1,735.64],'temple',5)
 }
 

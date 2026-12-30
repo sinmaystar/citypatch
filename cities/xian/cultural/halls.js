@@ -1,3 +1,4 @@
+import {plaster,upperWing,gateEaves,doorLeaf} from './xiangzi.js'
 import {upperRoom,academyWindow} from './academy.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
@@ -28,7 +29,7 @@ function front(g,s,i,modern){
   const top=modern?4.67:min(2.88,h-.81)
   const faculty=style==='faculty'
   const col=faculty?M.slab:modern?M.stone:s.tao?M.cedar:M.beam
-  const tint=faculty?M.stone:modern?M.glass:s.tao?M.ochre:M.wall
+  const tint=faculty?M.stone:modern?M.glass:s.tao?plaster:M.wall
   const wainscot=gate?.51:.74
   for(const a of sides){
     const width=w-gap
@@ -56,7 +57,8 @@ function front(g,s,i,modern){
     if(door){
       const u=gap+.09
       g.box(a*u,0,z,.21,top,.37,col)
-      if(g.level>0&&!modern){
+      if(g.level>0&&(s.tao||s.sign==='immortal'))doorLeaf(g,s,a,top)
+      else if(g.level>0&&!modern){
         g.box(a*(gap+.22),.023,z-.67,.13,top-.109,1.059,M.cedar)
         for(let j=0;j<4;j++)g.box(a*(gap+.17),.481+j*.602,z-.67,.07,.053,.904,M.bronze)
       }
@@ -188,10 +190,10 @@ export function hall(batch,s){
   if(s.rail&&level>0)railing(g,s)
   if(!open){
     for(const a of sides){
-      g.box(a*(w-.11),0,0,.219,h,2*s.front,modern?M.stone:s.tao?M.ochre:M.brick)
+      g.box(a*(w-.11),0,0,.219,h,2*s.front,modern?M.stone:s.tao?plaster:M.brick)
       const f=batch.facade(s,a>0?3:1)
       if(level>=0){
-        const p=modern?M.courtyard:s.tao?M.ochre:M.brick
+        const p=modern?M.courtyard:s.tao?plaster:M.brick
         f.wall(-s.front,0,s.front,h,w+.011,p,[0,0,d*.88,h*.42],shade)
         f.wall(s.front,0,-s.front,h,w-.227,modern?M.pale:M.wall,[0,0,3,2],shade)
         f.box(0,0,w-.11,2*s.front,.39,.268,M.dark)
@@ -212,6 +214,7 @@ export function hall(batch,s){
         if(level===2&&sign)for(const x of row)dougong(f,x,h-.55,col+.085,.815,gate||chamber)
         if(level>0&&gate)for(const a of sides)lantern(f,a*min(3.05,w-.69),2.918,col+.5,.273)
       }
+      if(level>0&&s.tao)gateEaves(f,s)
       nameBoard(f,s,i,modern)
     }
   }
@@ -219,6 +222,7 @@ export function hall(batch,s){
     ceiling(g,s)
     if(style==='study'&&level>0)lecture(g,s)
     if(style==='faculty'&&level>0)upperRoom(batch,s)
+    if(level>0&&(s.temple||style==='templeWing'))upperWing(batch,s)
   }
   if(modern)newWing(batch,s)
   else roof(batch,s,w+.764,d+.811,h+.16,min(3.51,d*.485+.47),gate?.51:style==='faculty'?.88:.23)

@@ -201,3 +201,13 @@ for(const [x,z] of [[-334.21,574.338],[-342.25,583.014],[-342.63,590.9]]){
 }
 walk('lecture aisle',[[172.79,659.99],[172.79,657.214],[182.147,657.214],[164.11,657.214]],true)
 assert.ok(data.push({x:175.23,z:656.63},space.height(175.23,656.63),.37,1.82,.34),'bench')
+walk('well porch',[[-314.73,748],[-311.74,747.8],[-309.73,747.08],[-307.29,747.13],[-307.21,745.96]],true)
+walk('street wing',[[-317.11,746.1],[-318.04,746.94],[-323.65,746.87],[-328.45,748.61],[-327.48,753.43]],true)
+for(const [x,z] of [[-320.537,740.605],[-308.38,745.91],[-312.619,752.61]]){
+  assert.ok(data.push({x,z},space.height(x,z),.35,1.82,.34),'missing temple fixture '+[x,z])
+}
+const temple=visible(-314.73,749,2)
+assert.ok(temple(-314.73,752.61,1.38,[1,0,0],2.15).length,'painted leaf')
+assert.ok(temple(-314.73,742.94,1.09,[0,0,-1],1.38).length,'bronze rim')
+assert.ok(temple(-308.38,745.91,1.64,[0,-1,0],1.94).length,'well water')
+assert.equal(temple(-317.1,747.64,1.61,[0,0,-1],12).length,0,'temple footway')

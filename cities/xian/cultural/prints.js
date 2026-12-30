@@ -40,7 +40,8 @@ layers.sail=layers.counterCloth+1
 layers.gable=layers.sail+1
 layers.neon=layers.gable+1
 layers.pools=layers.neon+1
-const total=layers.pools+1
+layers.plaster=layers.pools+1
+const total=layers.plaster+1
 
 function inset(i,n,vertical=false){
   const a=(i%n)/n+.006,b=(i%n+1)/n-.006
@@ -736,6 +737,25 @@ export function prints(){
   }
   store(layers.counterCloth,17)
   nightPrints(g,layers,{rect,frame,line,letters,vertical,store})
+  rect('#e0d3b9')
+  for(let i=0;i<1491;i++){
+    const x=256*rand(),y=256*rand()
+    oval(i%4?'#66524311':'#eee4c919',x,y,rand()*10,rand()*15,PI*rand())
+  }
+  for(let i=0;i<57;i++){
+    const x=rand()*256,y=rand()<.5?rand()*43:225+rand()*31
+    rect('#47362317',x,0,rand()*12,y*.341)
+    for(let j=0;j<43;j++)oval(j%3?'#5e4e4575':'#f5ecdfa9',x+(rand()-.5)*17,y+(rand()-.5)*9,rand()*2,rand()*2)
+  }
+  for(let j=0;j<4;j++){
+    let x=rand()*256,y=rand()*232
+    for(let i=0;i<16;i++){
+      const u=x+(rand()-.47)*5,v=y+rand()*4
+      line('#3f373165',.57,x,y,u,v)
+      x=u;y=v
+    }
+  }
+  store(layers.plaster,26)
   const map=new T.DataArrayTexture(bytes,size,size,total)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace

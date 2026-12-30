@@ -118,36 +118,73 @@ function rock(g){
   g.floor(-3,-2.5,3,2.51,.008,M.grass,[0,0,4,5])
 }
 
+const hemp=paint(0xcead74,.479,L.grain,.31)
+const granite=paint(0x978b77,.29,L.granite,.304)
+const mottled=paint(0x5d6e5b,.381,L.granite,.483)
+const heated=paint(0xb38a44,.427,L.mottle,.684)
+const ash=paint(0xc5b7a8,.327,L.granite,.031)
+
 function well(g){
-  band(g,0,0,-.094,[.72,.279,.721,.067,.585,.439,.576,.052,.681,.113,.688,.018,.424,-.112,.412,-.602,.396],M.stone,8)
+  band(g,0,0,-.094,[.72,.279,.721,.067,.585,.439,.576,.052,.681,.113,.688,.018,.424,-.112,.412,-.602,.396],granite,8)
   g.rod([0,.026,0],[0,.047,0],.419,M.water,8)
   band(g,0,0,.312,[.592,.081,.595],M.limestone,8)
-  for(const a of sides)g.box(a*.532,.797,0,.086,.053,.276,M.bronze)
+  const b=.874
+  for(const a of sides){
+    for(const z of [-.127,.127])g.rod([a*.532,b,z],[a*.532,b+.077,z],.016,M.bronze,7)
+    g.rod([a*.532,b+.077,-.127],[a*.532,b+.077,.127],.016,M.bronze,7)
+  }
+  if(g.level<2)return
+  const z=-.53
+  band(g,0,z,b,[.099,.227,.137,.011,.119,-.211,.089],M.wood,14)
+  g.rod([0,b,z],[0,b+.021,z],.1,M.deep,14)
+  for(const h of [.032,.196]){
+    const r=.103+.171*h
+    band(g,0,z,b+h,[r,.017,r+.003],M.steel,14)
+  }
+  for(const a of sides)g.rod([.139*a,b+.174,z],[.097*a,b+.349,z],.009,M.steel,6)
+  g.rod([-.101,b+.349,z],[.101,b+.349,z],.019,M.pine,8)
+  for(let j=0;j<36;j++){
+    const at=i=>[.081*cos(i*PI/6),b+.009+.00143*i,.524+.081*sin(i*PI/6)]
+    g.rod(at(j),at(j+1),.009,hemp,6,.009,false)
+  }
+  g.rod([.081,b+.059,.524],[.013,b+.026,.382],.009,hemp,6)
+  g.rod([.013,b+.026,.382],[.014,.154,.313],.009,hemp,6)
 }
 
 function censer(g){
-  const brass=M.bronze
-  band(g,0,0,.446,[.104,.036,.432,.128,.558,.273,.578,.058,.518,.123,.523,.094,.577,.018,.441,-.118,.422],M.patina,16)
-  band(g,0,0,1.07,[.424,.007,0],M.earth,16)
-  for(const y of [.572,.801,1.103])band(g,0,0,y,[.569,.016,.59,.028,.57],brass,16)
+  band(g,0,0,.446,[.104,.036,.432,.128,.558,.273,.578,.058,.518,.123,.523,.094,.577,.018,.441,-.118,.422],mottled,20)
+  band(g,0,0,1.07,[.424,.038,.152,.013,0],ash,20)
+  for(const y of [.572,.801,1.103])band(g,0,0,y,[.569,.016,.59,.028,.57],heated,20)
   for(let i=0;i<3;i++){
     const a=i*2*PI/3
     const at=(r,y)=>[r*sin(a),y,r*cos(a)]
-    g.rod(at(.449,.648),at(.43,.061),.101,M.patina,8,.073,false)
-    g.rod(at(.431,.126),at(.486,.029),.083,brass,7,.091,true)
+    g.rod(at(.523,.714),at(.478,.518),.119,mottled,9,.097)
+    g.rod(at(.478,.518),at(.416,.191),.097,mottled,9,.067)
+    g.rod(at(.416,.191),at(.483,.059),.066,mottled,9,.084)
+    g.rod(at(.483,.059),at(.486,.004),.095,heated,9,.103)
+    g.rod(at(.609,.688),at(.636,.688),.064,heated,10,.047)
+    g.rod(at(.634,.688),at(.647,.688),.034,M.patina,10,.026)
   }
   for(const a of sides){
-    g.box(.517*a,.913,0,.083,.482,.099,brass)
-    g.box(.681*a,.903,0,.072,.496,.106,brass)
-    g.box(.593*a,1.347,0,.211,.077,.116,brass)
-    g.box(.593*a,.912,0,.216,.087,.119,brass)
-    g.wall(.183*a,.611,.412*a,.847,.451,M.relief)
+    const points=[[.512,.921],[.638,.938],[.683,1.017],[.671,1.313],[.634,1.374],
+      [.522,1.376],[.484,1.311],[.482,1.168]]
+    for(let j=1;j<points.length;j++){
+      const at=i=>[a*points[i][0],points[i][1],0]
+      g.rod(at(j-1),at(j),.047,j===5?heated:mottled,8)
+    }
   }
   if(g.level<2)return
+  for(let j=0;j<30;j++){
+    const a=j*PI/15
+    const at=(r,y)=>[r*sin(a),y,r*cos(a)]
+    if(j%10===0)continue
+    g.rod(at(.561,.702),at(.587,.702),.051,M.bronze,7,.039)
+    g.rod(at(.594,.702),at(.588,.702),.024,heated,7,.029)
+  }
   for(let j=-4;j<=4;j++){
-    const x=j*.054,z=.024*sin(j*8),h=1.521+cos(j*11)*.114
-    g.rod([x,1.061,z],[x*1.26,h,z+.052],.009,j%2?M.cedar:M.pine,5,.009,false)
-    g.rod([x*1.26,h,z+.052],[x*1.26,h+.016,z+.052],.011,M.lantern,5,.007,false)
+    const x=j*.038,z=.024*sin(j*8),h=1.521+cos(j*11)*.114
+    g.rod([x,1.071,z],[x*1.26,h,z+.052],.007,j%2?M.cedar:M.pine,5,.007,false)
+    g.rod([x*1.26,h,z+.052],[x*1.26,h+.016,z+.052],.008,M.lantern,5,.006,false)
   }
 }
 

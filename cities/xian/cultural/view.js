@@ -1,3 +1,4 @@
+import {templeHouse} from './xiangzi.js'
 import {furniture} from './alley.js'
 import {squareFurniture} from './booth.js'
 import {museumGate} from './museum-gate.js'
@@ -21,6 +22,7 @@ function draw(batch,s,data){
     case 'stringLights':case 'kerbPost':case 'parasol':case 'sconce':case 'pail':case 'railPlanter':
       if(level>=1)furniture(batch,s)
       break
+    case 'templeHouse':return templeHouse(batch,s)
     case 'museumGate':return museumGate(batch,s)
     case 'hall':return hall(batch,s)
     case 'pavilion':return pavilion(batch,s)

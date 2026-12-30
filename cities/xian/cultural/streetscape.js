@@ -1,6 +1,7 @@
 import {face,position} from '../heritage/layout.js'
 import {paint} from '../heritage/finishes.js'
 import {M} from './material.js'
+import {plaster} from './xiangzi.js'
 import {roadName,plaque,layers as L} from './prints.js'
 import {sides,lantern,band} from './timber.js'
 
@@ -76,13 +77,13 @@ export function paving(batch,s,data){
 export function boundary(batch,s){
   const {w,d,h,tint}=s
   const g=batch.facade(s)
-  const p=tint==='ochre'?M.ochre:tint==='red'||tint==='screen'?M.vermilion:M.brick
+  const p=tint==='ochre'?plaster:tint==='red'||tint==='screen'?M.vermilion:M.brick
   g.box(0,-.71,0,2*w,h+.71,2*d,p)
   g.box(0,h-.04,0,2*w+.07,.168,2*d+.188,M.dark)
   for(const i of [0,2]){
     const v=batch.facade(s,i)
     if(g.level>=0){
-      v.wall(-w,-.49,w,h,d+.006,p,[0,-.24,w*.88,h*.49],[.57,.57,.81,.81])
+      v.wall(-w,-.49,w,h,d+.006,p,tint==='ochre'?[0,-.22,w*.709,1]:[0,-.24,w*.88,h*.49],[.57,.57,.81,.81])
       v.wall(-w,-.54,w,.632,d+.022,M.brick,[0,0,w*.91,.49])
       v.wall(-w,h+.013,w,h+.152,d+.217,M.drip,[0,0,w*2.26,1])
     }

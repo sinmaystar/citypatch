@@ -26,6 +26,8 @@ export const p={
   chrome:paint(0xbcc2c3,.26,5,.83),cast:paint(0x454245,.12,5,.51),
   rind:paint(0xdf8531,.21,1),apple:paint(0xbb251e,.21,1),lime:paint(0x96a44c,.19,1),
   flour:paint(0xefd099,.33,1),crust:paint(0xc9823f,.26,1),
+  rotor:paint(0x517767,.16,33,.219),
+  tarp:paint(0x585d54,.139,32,.18),
   globe:paint(0xffedbe,3.58,31,.24),
   bulb:paint(0xffd38d,3.27,0,.19),strip:paint(0xffefe0,2.24,0,.24),
   teal:paint(0x396765,.23,1),screen:paint(0x7ab8bd,1.08,5,.71),
@@ -41,7 +43,7 @@ export function cladding(seed,layer=3){
 }
 
 // Camera-independent roof colours from local survey profiles. The common
-// blue sheet and slate grey dominate the 50 blocks with a roof sample.
+// blue sheet and slate grey dominate the sampled terraces.
 const roofs={1:0x525657,2:0x656769,3:0x77797a,9:0x6c737b,10:0x8b96a0,12:0x596f81,13:0x5085a8,14:0x699db2}
 export function sheeting(sample,seed,layer=6){
   return paint(roofs[sample]??roofs[[9,10,12,13][seed%4]],.158,layer,.27)

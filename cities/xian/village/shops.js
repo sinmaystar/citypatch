@@ -65,10 +65,13 @@ export function shop(batch,r){
   if(r.type==='dining'||r.type==='steamer'){
     g.rod([0,ceiling-.358,-d*.473],[0,ceiling,-d*.473],.037,p.steel)
     g.rod([0,ceiling-.455,-d*.473],[0,ceiling-.317,-d*.473],.124,p.lead,8)
+    // Store the spindle's world coordinates in this blade's UVs.
+    const pivot=[r.x+g.frame.s*d*.473,r.z-g.frame.c*d*.473]
+    const edge=(t,rise)=>[Math.sin(t)*.619,ceiling-.377+rise,-d*.473+Math.cos(t)*.619]
     for(let j=0;j<3;j++){
-      const blade=t=>[Math.sin(t)*.62,ceiling-.377,-d*.473+Math.cos(t)*.62]
-      const phase=j*2.094395
-      g.quad(p.jade,[0,ceiling-.34,-d*.473],blade(phase),blade(phase+.174),[0,ceiling-.393,-d*.473])
+      const t=j*Math.PI*2/3
+      g.quad(p.rotor,[0,ceiling-.34,-d*.473],edge(t,.012),edge(t+.193,-.012),
+        [0,ceiling-.393,-d*.473],[...pivot,...pivot])
     }
   }
 }

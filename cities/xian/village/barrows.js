@@ -1,3 +1,4 @@
+import {tarp} from './stall-cloth.js'
 import {contact} from './contact.js'
 import {p} from './palette.js'
 
@@ -61,7 +62,7 @@ function hawthorn(g){
     for(let i=0;i<9;i++){
       const x=side*.423+(i%3-1)*.109,z=Math.floor(i/3)*.143-.142
       const end=1.368+.058*Math.cos(i*1.638)
-      const point=t=>[x+t*side*.154,.907+t*(end-.907),z+t*(z+.089)*.791]
+      const point=t=>[x+t*side*.154,.907+t*(end-.907),z+t*(z+.089)*.41]
       g.rod(point(-.01),point(1),.007,p.bamboo,4,.007,false)
       const fruit=i%3===1?p.rind:p.apple
       for(let j=0;j<6;j++){
@@ -78,6 +79,10 @@ function hawthorn(g){
 export function barrow(batch,s){
   const g=batch.facade(s)
   table(g,s,s.cane?p.cotton:p.plumCloth)
+  const a=s.w*.5+.023
+  const profile=s.cane?[[-a,.972],[-.29,1.059],[-.037,1.452],[a+.087,1.449]]:
+    [[-a,1.473],[0,1.44],[a,1.477]]
+  if(g.level>0)tarp(g,profile,s.d*.5+.028)
   if(g.level<2)return
   if(s.cane)cane(g,s.w*.5)
   else hawthorn(g)

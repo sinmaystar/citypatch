@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/crowd-actors.js'
+import blocks from '../cities/xian/village/blocks.json' with {type:'json'}
 import {claimsVillage} from '../cities/xian/village/layout.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
@@ -36,6 +37,27 @@ const old=data.buildings.filter(claimsVillage)
 assert.equal(old.length,83)
 for(const f of old)assert.ok(scene.reserved(f))
 
+// Sample just inside every outer wall longer than 45 cm. The ceiling
+// on the query excludes fixtures on top of the estimated storeys.
+for(const [id,a,b,n,edge] of blocks){
+  if(edge==='market')continue
+  const f=old.find(f=>f.pts[0]===a&&f.pts[1]===b)
+  assert.ok(f,id)
+  const ring=edge?edge.map((v,i)=>(i%2?b:a)+.01*v):f.pts
+  let area=0
+  for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)area+=ring[j]*ring[i+1]-ring[i]*ring[j+1]
+  const y=data.grade(f.x,f.z)+.135+3.84+3.03*(n-1)+.34
+  for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+    const dx=ring[i]-ring[j],dz=ring[i+1]-ring[j+1]
+    const d=Math.hypot(dx,dz)
+    if(d<.45)continue
+    const t=.19*Math.sign(area)/d
+    const x=ring[j]+.5*dx-t*dz,z=ring[j+1]+.5*dz+t*dx
+    const roof=data.ground(x,z,y+.12)
+    assert.ok(Math.abs(roof-y)<.06,'perimeter '+[id,x,z,y,roof])
+  }
+}
+
 // Each mapped light well has a clear floor and sky above its centre.
 // Check a second point in the masonry just beyond its east edge.
 for(const [u,v,wall] of [
@@ -61,7 +83,7 @@ for(const [u,v,base,rise] of [
     JSON.stringify({x,z,roof,top}))
 }
 
-// These are the road centre lines through the neighbourhood. Both must
+// These are the road centre lines through the neighbourhood. All must
 // remain passable even where a source footprint reached into the asphalt.
 walk([[-3525.375,3855.75],[-3519.625,3957.75],[-3508.75,4119.375],
   [-3500.375,4246.75]],'north gate',1.34,3.96)
@@ -88,7 +110,7 @@ route('shoe stall and courtyard',[[57.63,-39.61],[57.63,-51.45],[57.63,-58.61]])
 route('west passage',[[-36.73,-4.35],[-36.74,-8.61],[-36.51,-61.32],[-4.2,-61.71]])
 route('washing court',[[46.33,-58.46],[46.33,-54.61],[45.322,-54.61],[45.492,-49.842],[46.33,-48.627]])
 route('shoe repair',[[57.74,-58.46],[57.74,-52.313],[58.608,-51.534],[58.585,-49.515]])
-for(const [u,v] of [[10.45,-38.09],[12.406,-33.79],[47.52,-52.27],[59.82,-53.42],[54.94,-51.11],[48.58,-50.12],[-34.23,-8.91]]){
+for(const [u,v] of [[6.2,-38.11],[10.45,-38.09],[12.406,-33.79],[47.52,-52.27],[59.82,-53.42],[54.94,-51.11],[48.58,-50.12],[-34.23,-8.91]]){
   const [x,z]=local(u,v)
   assert.ok(data.push({x,z},data.surface(x,z),.29,1.78,.19),'furnishing '+[u,v])
 }

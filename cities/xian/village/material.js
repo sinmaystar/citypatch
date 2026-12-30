@@ -38,10 +38,9 @@ const surface=/* glsl */`
   vec3 N=surfaceFace(local);
   vec3 dye=base.rgb,spill=vec3(.0);
   float k=floor(finish.x+.5),lamp=finish.y,shine=finish.z;
-  if(k==17.){
-    if(sgHour>=6.&&sgHour<23.)discard;
-    k=10.;
-  }
+  if(k==17.)k=10.;
+  if(k==32.)k=24.;
+  if(sgHour<6.||sgHour>=23.)lamp*=k==9.?.339:.62;
   bool paving=k>=14.&&k<=16.;
   bool top=abs(N.y)>.84;
   vec2 m=top?local.xz:vec2(abs(N.x)>.74?local.z:local.x,local.y);
@@ -269,6 +268,34 @@ const sheen=/* glsl */`
   #endif
 `
 
+// An open cover must also stop casting a shadow on the stock. Apply
+// the same time-dependent vertices to the colour and near shadow passes.
+function movingParts(vertex){
+  return 'attribute vec4 inlay; uniform float sgTime,sgHour;\n'+vertex.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    if((inlay.x==17.&&sgHour>=6.&&sgHour<23.)||(inlay.x==32.&&sgHour>=7.&&sgHour<21.)){
+      transformed=vec3(.0);
+    }
+    if(inlay.x==33.&&sgHour>=6.&&sgHour<22.5){
+      float t=sgTime*(4.46+fract(uv.x+uv.y)*1.433);
+      transformed.xz=uv+mat2(cos(t),sin(t),-sin(t),cos(t))*(transformed.xz-uv);
+    }
+  `)
+}
+
+const depths=new WeakMap()
+export function marketDepth(u,original){
+  if(depths.has(u))return depths.get(u)
+  const m=original.clone()
+  m.customProgramCacheKey=()=> 'shajingcun-depth'
+  m.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,{sgTime:u.sgTime,sgHour:u.sgHour})
+    s.vertexShader=movingParts(s.vertexShader)
+  }
+  depths.set(u,m)
+  return m
+}
+
 const cache=new WeakMap()
 export function material(u){
   if(cache.has(u))return cache.get(u)
@@ -279,7 +306,7 @@ export function material(u){
     Object.assign(s.uniforms,{sgNight,sgWet,sgLightDir,sgAir,sgZenith,sgDirect,sgTime,sgHour,
       villageStone:{value:plate('rock')},villageLetters:{value:boards()}})
     const c=Math.cos(turn),b=Math.sin(turn)
-    s.vertexShader=transfer+'attribute vec4 pigment,inlay; uniform float sgTime;\n'+s.vertexShader
+    s.vertexShader=transfer+'attribute vec4 pigment;\n'+s.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         local=transformed-vec3(-3508.75,411.89,4119.375);
@@ -288,6 +315,7 @@ export function material(u){
         base=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
         finish=inlay*vec4(1.,.05,.00392157,1.);
       `)
+    s.vertexShader=movingParts(s.vertexShader)
     s.fragmentShader=transfer+fields+s.fragmentShader
       .replace('#include <color_fragment>',surface)
       .replace('#include <normal_fragment_maps>',`

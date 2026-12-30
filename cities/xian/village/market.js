@@ -50,6 +50,9 @@ export function market(area){
     if(cane)area.attendant({...s,angle:s.angle+Math.PI/2},0,-1.434,7,21,7)
     else area.attendant(s,0,-.791,7,21,8)
   }
+  const rack=area.site('rail',6.264,-38.132,1.926,.429)
+  area.block(rack,0,0,rack.w,rack.d,1.247)
+  area.attendant({...rack,angle:rack.angle+Math.PI/2},0,-1.407,7,21,6)
   area.route(5.83,-36.841,14.32,-36.53,2.96)
   for(const sign of [-1,1]){
     area.route(4.25,lane+sign*2.43,81.16,lane+sign*2.33,1.92)

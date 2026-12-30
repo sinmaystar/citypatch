@@ -44,7 +44,9 @@ export function tenancy(area,s){
   const clerkV=-1.626
   const counter=type==='dining'?'steamer':type
   put(counter,center,-.935,width,.684,.912)
-  area.attendant(shop,center,clerkV,6,22.5,s.seed%3?8:7)
+  const apron=['steamer','bake','tea','grocer','wash'].includes(counter)
+  const style=apron?(s.seed%3?8:7):[0,6,16,17][s.seed%4]
+  area.attendant(shop,center,clerkV,6,22.5,style)
   if(!through){
     const rack=type==='dining'||type==='steamer'?'sink':'shelf'
     put(rack,0,-d+.387,s.w-.843,.662,rack==='sink'?.889:2.045)

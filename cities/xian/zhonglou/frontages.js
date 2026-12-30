@@ -1,9 +1,10 @@
 import {drawFoyer} from './foyer.js'
 import {suites,pilasters} from './hotel.js'
+import {serviceWing} from './service-windows.js'
 import {P,paint} from './material.js'
 import {eachWall,frame,shell,storefront,tablet,lantern} from './architecture.js'
 
-const {PI,round,max,min}=Math
+const {PI,round,min}=Math
 const rail=paint(0x614b35,.12,0,.38)
 const eave=paint(0xf5c66d,1.66,1)
 
@@ -143,11 +144,8 @@ function hotel(batch,glass,site){
   if(w<5)return
   const front=i>=19&&i<=25
   const center=i===22
-  const height=front?5.6:4.75
-  if(!front){
-   floors(m,w/2,max(1,round(w/3.65)),height,3.24,6,false)
-   return
-  }
+  const height=5.6
+  if(!front)return serviceWing(m,site,i)
   const g=glass?.facade(m.frame.site)
   if(center)lobby(m,g,w,height,site)
   else {

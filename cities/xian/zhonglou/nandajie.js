@@ -1,4 +1,5 @@
 import {P,paint} from './material.js'
+import {airUnit,casement,leader} from './service-windows.js'
 import {eachWall,frame,turn,shell,storefront,tablet} from './architecture.js'
 
 const {min,max,round}=Math
@@ -33,6 +34,7 @@ function rear(m,h,offset){
   if(m.level<0||m.span<3.8)return
   const bays=max(1,round(m.span/4.58))
   const steps=max(1,round(h/4.15))
+  if(m.span>7.7)leader(m,-m.span*.5+.347,.27,h-.26)
   for(let j=0;j<steps;j++){
     const y=j*h/steps+1.21
     if(h-y<1.91)continue
@@ -45,12 +47,8 @@ function rear(m,h,offset){
       const w=m.span/bays*.309
       if((i+offset*3)%13===5)continue
       const u=offset+i*2
-      m.wall(x-w,y,x+w,y+1.83,.041,glass,[u,j,u+2,j+1])
-      m.box(x,y-.097,.071,w*2.13,.094,.279,wetStone)
-      if(m.level===2&&j>0&&(i+offset*7+j)%5===0){
-        m.box(x+w-.39,y-.758,.244,.932,.593,.49,dove)
-        for(let k=0;k<6;k++)m.wall(x+w-.738,y-.702+k*.079,x+w-.063,y-.661+k*.079,.497,sill)
-      }
+      casement(m,x,y,2*w,1.83,u,j,glass)
+      if(j>0&&(i+offset*7+j)%4===0)airUnit(m,x+w-.39,y-.758)
     }
   }
 }

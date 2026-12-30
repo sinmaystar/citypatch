@@ -410,12 +410,35 @@ async function inspect(){
   const opaque=pixels.every((v,i)=>i%4!==3||v===255)
   const msaa=context.getContextAttributes().antialias
   images.photo=photo.domElement.toDataURL()
+  // Compact mode and native resolution share the canvas. Render both
+  // targets in turn to detect stale coverage after changing detail.
+  const coverage=[]
+  photo.setClearColor(0,0)
+  scene.background=null
+  camera=new T.OrthographicCamera(-6,6,6,-6,.1,2000)
+  for(const samples of [0,4,0]){
+    const target=new T.WebGLRenderTarget(size,size,{samples})
+    photo.setRenderTarget(target)
+    for(const distance of [17,150]){
+      camera.position.copy(tip);camera.position.z+=distance
+      camera.lookAt(tip)
+      photo.render(scene,camera)
+      photo.readRenderTargetPixels(target,0,0,size,size,pixels)
+      let visible=0,fringe=0
+      for(let i=3;i<pixels.length;i+=4){
+        if(pixels[i])visible++
+        if(pixels[i]&&pixels[i]<255)fringe++
+      }
+      coverage.push({distance,samples,visible,fringe})
+    }
+    photo.setRenderTarget(null)
+    target.dispose()
+  }
   // Match small projected crowns on either side of the compact handover.
   // With a black background, integrated brightness also detects thinning
   // and sudden darkening that a binary silhouette test would miss.
   const small={}
-  scene.background.set(0)
-  camera=new T.OrthographicCamera(-6,6,6,-6,.1,2000)
+  scene.background=new T.Color(0)
   camera.zoom=.22;camera.updateProjectionMatrix()
   base.set(18381,561,4542);tip.copy(base);tip.y+=5
   state.set({mode:'clear',hour:11.5,rate:0})
@@ -439,7 +462,7 @@ async function inspect(){
     small[kind]=brightness(85)/middle
   }
   photo.dispose()
-  return {images,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
+  return {images,coverage,small,cull,crops,seasons,skyline,descent,ridge,probes,trials,turn,beds,silhouettes,flutter,stem,opaque,msaa,fringeRatio,overhead,error:error||context.getError()}
 }
 
 const browser=await launch()
@@ -486,6 +509,10 @@ try{
   assert.ok(reveal>0&&lower>reveal&&low>=lower&&low>.76*solid.area,'Skipped the tree transition during descent')
   const [near,mid,far]=result.ridge
   assert.ok(mid.area>1000&&near.area===0&&far.area===0,'Wooded ridge failed to enter or leave the view')
+  for(const {distance,samples,visible,fringe} of result.coverage){
+    assert.ok(visible>4800,'Tree disappeared when changing detail')
+    assert.ok(samples?fringe>0:fringe===0,`Wrong cutout alpha at ${distance} m with ${samples} samples`)
+  }
   assert.ok(result.opaque,'Tree cutouts exposed the page behind the sky')
   assert.ok(result.overhead.every(n=>n>3000),'Trees vanished during a low flight')
   assert.ok(result.fringeRatio>.76&&result.fringeRatio<1.18,'Pale or dark halo baked around the crowns')

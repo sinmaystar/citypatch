@@ -172,20 +172,23 @@ const lighting=/* glsl */`
   #include <opaque_fragment>
 `
 
-// A single-sample framebuffer has no multisample coverage mask. Leaving
-// fractional alpha there produces bright fringes in the player's camera.
+// The compact beauty target can be single-sampled even when its canvas
+// uses MSAA. Recheck the target when switching detail or taking a photo.
 export function coverage(material){
+  let canvasMSAA
   material.onBeforeRender=renderer=>{
-    material.alphaToCoverage=renderer.getContext().getContextAttributes().antialias
-    // Keep covered samples opaque over the sky. Writing the mask straight
-    // into canvas alpha would show the page background through the leaves.
-    if(material.alphaToCoverage){
-      material.blending=T.CustomBlending
+    const target=renderer.getRenderTarget()
+    const msaa=target?target.samples>0:(canvasMSAA??=renderer.getContext().getContextAttributes().antialias)
+    if(msaa===material.alphaToCoverage)return
+    material.alphaToCoverage=msaa
+    material.blending=msaa?T.CustomBlending:T.NormalBlending
+    if(msaa){
+      // Covered samples must stay opaque when a photo includes the sky.
       material.blendSrc=T.OneFactor
       material.blendDst=T.ZeroFactor
       material.blendDstAlpha=T.OneMinusSrcAlphaFactor
     }
-    material.onBeforeRender=()=>{}
+    material.needsUpdate=true
   }
   return material
 }

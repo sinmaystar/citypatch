@@ -24,7 +24,7 @@ export function layer(path){
   if(path==='src/engine/progress.js')return 'progress'
   if(path.startsWith('src/'))return path.split('/')[1]
   if(path.startsWith('cities/'))return 'regional'
-  if(/^art\/(?:sg-cars\/traffic\.gz|sg-fish\/specimens\.js|sg-people-[\w-]+\.js|sg-flora\/(?:leaves\.webp|palm\.webp|bark\.jpg|sculpt\.js)|surfaces\/[\w-]+\.jpg)$/.test(path))return 'shared-art'
+  if(/^art\/(?:destruction\/rubble-[\w-]+\.glb|sg-cars\/traffic\.gz|sg-fish\/specimens\.js|sg-people-[\w-]+\.js|sg-flora\/(?:leaves\.webp|palm\.webp|bark\.jpg|sculpt\.js)|surfaces\/[\w-]+\.jpg)$/.test(path))return 'shared-art'
   if(/^(?:art\/|design\/|sg-sites:)/.test(path))return 'survey'
   return 'unowned'
 }

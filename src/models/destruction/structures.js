@@ -8,6 +8,7 @@ import {fallingSections,leanLimit,moveSection,startSection,structurePose,tiltStr
 import {loosenRuin,settleRuin,structureRuin} from '../../engine/destruction/structure-ruin.js'
 import {blockStyle} from '../survey/blocks.js'
 import {drawDamageMarks,drawSections,drawStructure,releaseStructureArt} from './structure-art.js'
+import {rubbleProps} from './rubble-props.js'
 
 const {abs,floor,hypot,max,min,sqrt}=Math
 const material={
@@ -86,14 +87,20 @@ function frameLoad(cell,energy,strength,explosive,pane){
   return 0
 }
 
-export function structures({data,space,scene,solids,emit,blast,refresh}){
+export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoader}){
   const records=new Map(),bins=new Map(),moving=new Set(),visible=new Set(),dirty=new Set()
   const root=new Group()
   root.name='Damaged buildings and ruins'
   scene.add(root)
   const styleFor=f=>data.destructionBuildingStyle?data.destructionBuildingStyle(f):
     blockStyle(f,data.software||data.compact?1:2)
-  let lastEye
+  let lastEye,propsDirty=false
+  const rubble=rubbleProps({
+    root,
+    compact:!!(data.compact||data.software),
+    ...(rubbleLoader?{loadBytes:rubbleLoader}:{}),
+    onReady:()=>{propsDirty=true}
+  })
 
   function recordFor(f,style){
     if(records.has(f))return records.get(f)
@@ -543,12 +550,20 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
     if(!lastEye||lastEye.distanceToSquared(p)>8**2){
       cull(p)
       lastEye=new Vector3().copy(p)
+      propsDirty=true
     }
-    for(const r of dirty){
-      recolor(r)
-      r.bodyDirty=r.marksDirty=false
+    if(dirty.size){
+      for(const r of dirty){
+        recolor(r)
+        r.bodyDirty=r.marksDirty=false
+      }
+      dirty.clear()
+      propsDirty=true
     }
-    dirty.clear()
+    if(propsDirty){
+      propsDirty=false
+      rubble.sync(visible,p,(r,x,z)=>support(r,x,z))
+    }
   }
 
   function step(dt,p){
@@ -563,5 +578,6 @@ export function structures({data,space,scene,solids,emit,blast,refresh}){
     return !f.bot&&!f.voidDeck&&!r.entry
   }
 
-  return {impact,explode,advance,present,step,undercut,encloses,hides:f=>records.has(f)&&records.get(f).phase!=='marked'}
+  return {impact,explode,advance,present,step,undercut,encloses,rubble,
+    hides:f=>records.has(f)&&records.get(f).phase!=='marked'}
 }

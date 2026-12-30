@@ -19,7 +19,7 @@ function lineExit(plan,x,z,dx,dz){
   return best
 }
 
-function passage(plan,entry){
+export function ruinPassage(plan,entry){
   const fallback=plan.edges.reduce((a,b)=>a.width>b.width?a:b)
   const edge=entry?.edge??fallback
   const u=min(edge.width-.01,max(.01,entry?.u??edge.width*.5))
@@ -137,7 +137,7 @@ function spall(plan,ground,line,rng,parts){
 
 export function structureRuin(ground,plan,entry,direction){
   const {f,area,roof,floor0}=plan
-  const rng=random(spotSeed(f.x*8,f.z*8)),line=passage(plan,entry),{distance}=line
+  const rng=random(spotSeed(f.x*8,f.z*8)),line=ruinPassage(plan,entry),{distance}=line
   const parts=[]
   wallStubs(plan,ground,distance,rng,parts)
   piles(plan,ground,distance,direction,rng,parts)

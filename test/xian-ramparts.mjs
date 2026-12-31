@@ -285,6 +285,17 @@ function verifyWalks(data,world,surface,isolated=false){
   }
  }
 
+ // Cross each open bastion west of the third sentry. Check the
+ // centre of the walk as well as the two rows of street furniture.
+ for(const [x,z] of [[-611.375,858],[-741.1875,860]]){
+  const path=[[x,842],[x,z],[x+7,z],[x+7,842]]
+  travel(path,foot,h=>assert.ok(h>10&&h<14,'off the bastion'))
+  travel(path.toReversed(),cycle)
+ }
+ for(const [x,z] of [[-552,848.33],[-546,836.31]]){
+  assert.ok(world.move({x,z,y:surface(x,z)},0,0,...foot),'missed walk fixture '+[x,z])
+ }
+
  // Follow the southern chamfer under the canopy at 2 South Street.
  const shopWalk=[[-167.15,816.49],[-164.12,813.34]]
  for(const path of [shopWalk,shopWalk.toReversed()]){
@@ -745,6 +756,22 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(Math.abs(top-surface(x,z,h+.3))<.025,'paving level '+[x,z])
   }
 
+  for(const [x,z] of [[-611.375,854.85],[-741.1875,857.1]]){
+   assert.ok(!ray(x,surface(x,z)+.09,z,0,1,0,16),'unexpected roof on open bastion')
+  }
+  // The lens can peer through a crenel but must hit the neighbouring
+  // merlon. Compare their tops and the low inner parapet to the walk.
+  if(level===2)for(const [x,h] of [[-540.61,1.09],[-539.27,1.76]]){
+   const deck=surface(x,842)
+   for(const [z,height] of [[849.02,h],[835.5,.88]]){
+    const y=ray(x,deck+2.1,z,0,-1,0,2.29)?.y
+    assert.ok(Math.abs(y-deck-height)<.035,'parapet height '+[x,z,y])
+    assert.ok(Math.abs(y-data.ground(x,z))<.035,'parapet contact '+[x,z])
+   }
+   const through=ray(x,deck+1.42,849.62,0,0,-1,1.03)
+   assert.equal(!!through,h>1.42,'misplaced crenel '+x)
+  }
+
   // The top of the old octagonal footprint is almost flush. A
   // roof over the round platform cannot stand in for the lost tower.
   assert.ok(!ray(-2055.31,pedestal+.11,854.44,0,1,0,18),'roof on southwest corner')
@@ -981,6 +1008,26 @@ for(const compact of [true,false]){
  people.update(21,eye,23.75)
  assert.equal(data.life.walkers.filter(crossing).length,0)
 }
+// Start each view independently. Approaching another tunnel within
+// the same block keeps the existing crowd close to the camera.
+for(const centre of [-801.2,-765.5]){
+ const people=pedestrians(data,true)
+ const eye={x:centre-2.1,z:832,y:data.land(centre,832)+.15}
+ const tracks=new Map()
+ for(let i=0;i<128;i++){
+  people.update(i*.16,eye,15.6)
+  for(const a of data.life.walkers){
+   const {x,y,z}=a
+   if(Math.abs(x-centre)>4||z<831||z>855||y>eye.y+4)continue
+   assert.ok(Math.abs(world.height(x,z,y+.22)-y)<.023,'floating pedestrian at Zhuque')
+   assert.ok(!world.move({x,y,z},0,0,.347,1.7,.14),'pedestrian in masonry')
+   const [l,r]=tracks.get(a)??[z,z]
+   tracks.set(a,[Math.min(l,z),Math.max(r,z)])
+  }
+ }
+ assert.ok([...tracks.values()].some(([l,r])=>r-l>10),'empty Zhuque passage at '+centre)
+}
+
 // The framed evergreen rows have solid trunks. Neither row invades
 // the bridge or the two river walks along the stone wall.
 for(const x of [-99,-26]){
@@ -1075,5 +1122,8 @@ function checkWay(f,offset){
  }
 }
 assert.equal(gates.length,38)
-for(const f of gates)for(const offset of [0,-1.25,1.25])checkWay(f,offset)
+for(const f of gates){
+ const lane=f.x===-789.625||f.x===-777.4375?f.h/4:1.25
+ for(const offset of [0,-lane,lane])checkWay(f,offset)
+}
 console.log(gates.length,'surveyed links, both directions at three offsets')

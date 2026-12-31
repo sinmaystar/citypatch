@@ -7,7 +7,7 @@ import {Stonework} from './materials.js'
 import {platformTop} from './southwest.js'
 import {monument} from './drum.js'
 import {drawbridge} from './hoist.js'
-import {margin,paving,directionSign,streetLantern,courtStandard} from './walls.js'
+import {margin,paving,directionSign,streetLantern,courtStandard,crestFixture} from './walls.js'
 import {plaza} from './esplanade.js'
 import {arrival} from './entry.js'
 import {promenade} from './promenade.js'
@@ -41,6 +41,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'entry':arrival(k,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break
+   case 'crestFixture':crestFixture(k,piece);break
    case 'standard':courtStandard(k,piece);break
    case 'guide':directionSign(k,piece,names.climb);break
    case 'screen':monument(k,piece);break

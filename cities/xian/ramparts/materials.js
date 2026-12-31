@@ -1,3 +1,4 @@
+import {crest} from './crest.js'
 import {yongning} from './arrow.js'
 import * as T from 'three'
 import {CityKit,random,mesh} from '../../../src/models/structures/kit.js'
@@ -72,7 +73,7 @@ function material(uniforms){
    if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
    // Small changes in bearing at each survey point must not restart
    // the bond on a long curtain. Keep the sloped corner faces in scale.
-   bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=20.&&finish.x<=27.;
+   bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=40.||finish.x>=20.&&finish.x<=27.;
    if(course&&max(abs(tangent.x),abs(tangent.y))>.98)tangent=step(vec2(.98),abs(tangent));
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
    // The battered skin of the moat walk crosses the usual wall
@@ -97,6 +98,8 @@ function material(uniforms){
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
+   bool shortWall=style==40.||style==41.;
+   if(shortWall)style-=14.;
    bool courtFace=style==34.;
    if(courtFace)style=6.;
    bool battery=style==33.;
@@ -220,6 +223,10 @@ function material(uniforms){
     // Filter the strip edge in metres, including the short verticals.
     float lateral=(abs(fract(coat.y)-.5)-.354)*2.58;
     float border=max(coat.z-2.022,min(coat.z-1.164,lateral));
+    if(shortWall){
+     lateral=(abs(fract(coat.y)-.5)-${.5-crest.opening/crest.interval/2-.02})*${crest.interval};
+     border=max(coat.z-${crest.top-.052},min(coat.z-${crest.sill-.046},lateral));
+    }
     float span=max(.001,fwidth(border));
     float led=clamp(min(.037,span*.5+.0185-abs(border))/span,0.,1.);
     float glow=1.-smoothstep(.0,.162,abs(border));

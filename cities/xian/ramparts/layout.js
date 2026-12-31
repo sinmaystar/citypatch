@@ -1,3 +1,4 @@
+import {section as walkSection,openBastion,crestFixtures} from './crest.js'
 import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
@@ -200,8 +201,9 @@ function masonry(data){
   if(len<.05)return
   const nx=-side*dz/len,nz=side*dx/len
   const outer=style==='outer'||style==='parade'
-  const wide=outer?.68:style==='rail'?.28:.46
-  const high=outer?1.34:style==='screen'?.76:1.04
+  const crest=walkSection(a,b,style,len)
+  const wide=crest?.wide??(outer?.68:style==='rail'?.28:.46)
+  const high=crest?.high??(outer?1.34:style==='screen'?.76:1.04)
   const offset=p=>[p[0]-wide*nx,p[1],p[2]-wide*nz]
   const n=ceil(abs(a[1]-b[1])/.32)||1
   const roofY=(x,z)=>high+a[1]+(b[1]-a[1])*((x-a[0])*dx+(z-a[2])*dz)/(len*len)
@@ -210,6 +212,12 @@ function masonry(data){
    const low=min(l[1],r[1])
    const f=data.obstacle(footprint([l,r,offset(r),offset(l)]),low-1,1+high+abs(r[1]-l[1]),1)
    f.roofY=roofY
+  }
+  if(crest?.merlons)for(const {l,r} of crest.merlons){
+   const start=between(a,b,l/len),end=between(a,b,r/len)
+   const ring=footprint([start,end,offset(end),offset(start)])
+   const f=data.obstacle(ring,min(start[1],end[1])+high-1,1+crest.rise+abs(start[1]-end[1]),1)
+   f.roofY=(x,z)=>roofY(x,z)+crest.rise
   }
   // A gate cheek flares along X. At the round platform both
   // ends of a chord move radially. In both cases the outward
@@ -240,7 +248,7 @@ function masonry(data){
    }
   }
   const flare=zhuqueFace(data,floors,a,b,side,opening)
-  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows,...flare})
+  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows,crest,...flare})
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
@@ -336,6 +344,7 @@ export function installRamparts(data){
  const claimed=data.buildings.filter(claimsRamparts)
  const houses=claimed.filter(f=>f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
+ crestFixtures(data,kit,south)
  approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)
  const promenade=kit.promenade(grade)
@@ -424,6 +433,7 @@ function curtain(kit,run,grade,houses){
   const mid=(a+b)/2
   const [x,,z]=pos(mid,(out+outer(mid))/2,0)
   const house=houses.find(f=>hypot(f.x-x,f.z-z)<10)
+  if(!house&&openBastion(side,mid))continue
   if(house||side==='S'||Math.round(mid/20)%3!==0){
    const dx=house?house.right-house.left:horizontal?12:8
    const dz=house?house.bottom-house.top:horizontal?8:12

@@ -188,7 +188,7 @@ export function margin(k,data,piece){
  if(style==='outer'&&k.near&&len>8){
   // At the first western bastion the standard stands at the corner,
   // clear of the low gable and its overhanging tiles.
-  if(westStandards(a,b)||a[0]===-199.875&&a[2]===859.375)return
+  if(piece.crest||westStandards(a,b)||a[0]===-199.875&&a[2]===859.375)return
   const poles=max(1,round(len/15))
   for(let i=0;i<poles;i++)standard(k,p,(i+.43)*len/poles)
  }
@@ -558,4 +558,21 @@ export function directionSign(k,{x,y,z,face,arrow},label){
  const u=-arrow*.312
  k.title(label,p(u-.827,1.347,.133),p(u+.827,1.347,.133),p(u+.827,1.965,.133),p(u-.827,1.965,.133))
  k.glow(p(0,2.028,.155),.929,.146,.086,.051)
+}
+
+export function crestFixture(k,{x,y,z,lamp}){
+ if(!k.near)return
+ if(lamp){
+  // The arm and flag point north across the walk.
+  standard(k,(u,h,v)=>[x+v+.78,y+h*5.49/6.391,z-u],0)
+  return
+ }
+ k.box(0x28313a,x,y+.437,z,.51,.82,.54)
+ k.box(iron,x,y+.067,z,.56,.134,.56)
+ k.box(iron,x,y+.891,z,.56,.094,.56)
+ if(k.fine)for(const s of [-1,1]){
+  k.box(0x161b20,x+s*.257,y+.71,z,.01,.166,.34)
+  k.box(0x695e4c,x+s*.26,y+.375,z,.016,.126,.14)
+ }
+ k.shadow([x-.27,y+.02,z-.3],[x+.27,y+.02,z-.3],[x+.44,y+.02,z+.44],[x-.44,y+.02,z+.44],.62)
 }

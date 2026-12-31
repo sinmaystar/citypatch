@@ -111,6 +111,14 @@ for(const u of [153,235]){
   const q=old(u,161),y=data.land(...q)
   near(stations.surface(...q,y+.5,y)-y,.13)
 }
+// The pedestrian surface continues above Yuanshuo Avenue.
+transfer(north,[[-2,589.92],[0,569],[-85,569],[-85,586],[-85,518],[77,518],[77,569],
+  [65,569],[65,593],[65,569],[0,569],[0,390]],.13)
+transfer(north,[[-69,403],[-69,471],[0,471],[0,467.5],[68,467.5],[68,403]],.13)
+for(const v of [414,463,521,549,565,574,588]){
+  const p=north(0,v),y=data.land(...p)
+  near(space.height(...p,y+.5)-y,.13)
+}
 // Leave the western reach of the moat open. Check the approach from
 // the central crossing and the dry promenade on its station side.
 transfer(old,[[0,218],[0,202],[-60,202],[0,202]],.13)
@@ -289,6 +297,12 @@ for(const level of [2,1,0,-1,-2]){
     const y=data.land(x,z)+height
     const ray=new Raycaster(new Vector3(x,y,z),new Vector3(0,-1,0))
     return ray.intersectObjects(root.children,false)[0]?.point.y
+  }
+  // Keep the transition off the level apron above grade even when
+  // seen from the air. A flat extension buries the paving by v=412.
+  for(const v of [411.7,431,484,568,588]){
+    const p=north(0,v)
+    near(top(p,1.55),space.height(...p),.025)
   }
   for(const anchor of [old,north]){
     const [x,z]=anchor(4,16)

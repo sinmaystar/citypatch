@@ -2,7 +2,7 @@ import {DataTexture,LinearFilter,LinearMipmapLinearFilter} from 'three'
 import {platform,deck} from './plan.js'
 
 const {ceil,floor,max,min,abs}=Math
-const width=864,height=1856,density=1.25
+const width=864,height=2048,density=1.25
 const old=[389,390],north=[431,1290]
 
 export const irradiance=`

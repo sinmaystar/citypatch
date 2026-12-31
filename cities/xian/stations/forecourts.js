@@ -19,7 +19,7 @@ function plant(s,x,z,w=5,d=5,h=8){
 function light(s,x,z,tall=false){
   const y=ground(s,x,z)
   s.part('light',x,z,{y,tall})
-  s.block(x,z,.48,.48,0,tall?15:5.3)
+  s.block(x,z,.48,.48,0,y+(tall?15:5.3))
 }
 function kiosk(s,x,z,side,bus=false){
   const y=ground(s,x,z)
@@ -40,7 +40,7 @@ function directions(s,z,side){
   const old=s.id==='old'
   const offset=old?18.56:16.25,post=z+side*(old?7:1)
   const lane=old&&side<0?10.1:7.7
-  const walkTo=old?(side>0?203:-284):side*390
+  const walkTo=old?(side>0?203:-284):side>0?589:-390
   const door=side>0?s.south:-s.north
   for(const sign of signs)s.block(sign*offset,post,.22,.22,0,4.48)
   s.part('guidance',0,z,{side,offset,post,lane,walkTo,door})
@@ -147,9 +147,49 @@ function danfeng(s){
   kiosk(s,56,-170.5,-1)
 }
 
+// OSM ways 288251201 and 288251207 run below the path at v=565 and
+// 574. Leave the two ramp mouths clear at u=85 and −93. The planted
+// walks between the buildings on square 418051107 are estimates.
+function yuanshuo(s){
+  s.plaza(0,464.5,24,105)
+  s.plaza(-51,518,78,6)
+  s.plaza(34.5,521,93,8)
+  s.plaza(0,543.5,24,37)
+  s.plaza(-85,541.5,8,41)
+  s.plaza(77,543.5,8,37)
+  s.plaza(0,569,178,14)
+  // The park footpath 1414616242 meets sidewalk 1414616244 at (−2,590).
+  s.plaza(0,583,24,14)
+  s.plaza(-85,581.5,8,11)
+  s.plaza(65,585,8,18)
+  // Link the two groups of outbuildings back to the main forecourt.
+  s.plaza(-44,471,64,6)
+  s.plaza(-69,440,8,56)
+  s.plaza(42,467.5,60,6)
+  s.plaza(68,438.25,8,52.5)
+  for(const sign of signs){
+    const x=10.36*sign
+    for(const z of [420,439,459,485,503,534,553])plant(s,x,z,2.92,6.2,7.8)
+    for(const z of [429,450,476,495,511,543])light(s,x,z)
+    for(const u of [24,41,58,72]){
+      const z=sign>0?573:565
+      plant(s,sign*u,z,6.4,4.32,8.2)
+      light(s,sign*u,sign>0?565:573)
+    }
+  }
+  for(const z of [518,569])s.path(-85,z,77,z,null,9)
+  s.path(-85,518,-85,586,null,9)
+  s.path(77,518,77,569,null,9)
+  s.path(65,569,65,593,null,9)
+}
+
 function express(s){
-  s.plaza(0,331,318,162)
-  s.plaza(223,331,128,162)
+  yuanshuo(s)
+  // End the flat section where the station grade starts to blend out.
+  for(const [x,w] of [[0,318],[223,128]]){
+    s.plaza(x,322.5,w,145)
+    s.plaza(x,403.5,w,17)
+  }
   s.plaza(0,-333.5,274,157)
   s.plaza(213,-343.5,152,137)
   s.plaza(175,-221.5,100,33)

@@ -239,7 +239,7 @@ export function guidance(m,{x,side,post:b,offset,lane,walkTo,door}){
   for(const sign of signs){
     const u=x+sign*lane
     const at=(x,z)=>[x,ground(m.site,x,z)+.019,z]
-    const n=old&&side>0?24:1
+    const n=side<0?1:old?24:Math.ceil(d/4)
     for(let i=0;i<n;i++){
       const v=start+d*i/n,t=v+d/n
       m.face(at(u-.24,t),at(u+.24,t),at(u+.24,v),at(u-.24,v),GUIDE,0xb99a5c,1,1,side<0)

@@ -28,13 +28,14 @@ function floor(m,{x,z,w,d,lo,y,finish,skew}){
 
 function plaza(m,{x,z,w,d,lift,bank}){
   const old=m.site.id==='old'
-  const granite=old&&z<0?0xd4be9a:0xb9b2a6
-  if(m.level<0){
+  const granite=old&&z<0?0xbeaf98:0xb9b2a6
+  const promenade=!old&&z>395
+  if(m.level<0&&!promenade){
     m.flat(x,z,w,d,lift,granite,PAVING)
     return
   }
-  const flat=old?x+w/2<304&&z+d/2<180&&z-d/2> -260:z+d/2<395&&z-d/2> -409
-  const step=bank?1.75:m.detail?4:12
+  const flat=old?x+w/2<304&&z+d/2<180&&z-d/2> -260:z+d/2<=395&&z-d/2> -409
+  const step=bank?1.75:m.detail||(promenade&&m.level===0)?4:12
   const n=flat?1:Math.ceil(w/(bank?3.25:24)),k=flat?1:Math.ceil(d/step)
   const point=(i,j)=>{
     const u=x+w*(i/n-.5),v=z+d*(j/k-.5)
@@ -42,6 +43,17 @@ function plaza(m,{x,z,w,d,lift,bank}){
   }
   for(let i=0;i<n;i++)for(let j=0;j<k;j++){
     m.face(point(i,j+1),point(i+1,j+1),point(i+1,j),point(i,j),PAVING,granite)
+  }
+  if(promenade&&m.level>=0){
+    const edge=(a,b)=>m.face([a[0],a[1]-.21,a[2]],[b[0],b[1]-.21,b[2]],b,a,PANEL,0x978e7f)
+    for(let i=0;i<n;i++){
+      edge(point(i,k),point(i+1,k))
+      edge(point(i+1,0),point(i,0))
+    }
+    for(let j=0;j<k;j++){
+      edge(point(0,j),point(0,j+1))
+      edge(point(n,j+1),point(n,j))
+    }
   }
 }
 

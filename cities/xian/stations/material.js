@@ -173,13 +173,15 @@ const texture=`
   }else if(kind==${PAVING}||kind==${FLOOR}||kind==${TRACKSIDE}){
     bool outer=kind==${PAVING};
     bool island=kind==${TRACKSIDE};
-    vec2 q=p*(outer?vec2(1.18,2.36):vec2(1.24));
-    if(outer)q.x+=.5*mod(floor(q.y),2.);
+    bool danfeng=outer&&downtown&&travel.z<0.;
+    vec2 q=danfeng?p/vec2(1.12,.60):p*(outer?vec2(1.18,2.36):vec2(1.24));
+    if(outer&&!danfeng)q.x+=.5*mod(floor(q.y),2.);
     float lip=divisions(q,vec2(.005,.009));
-    float stripe=divisions(p/(outer?9.:8.2),vec2(outer?.026:.009));
+    float stripe=danfeng?0.:divisions(p/(outer?9.:8.2),vec2(outer?.026:.009));
     float fleck=variation(floor(q))-.5;
     float detail=1.-smoothstep(.02,.41,max(fwidth(q.x),fwidth(q.y)));
     tint*=1.+grain.g*(outer?.59:.32)+fleck*.147*detail-lip*.37-stripe*.41;
+    if(danfeng)tint*=1.-.12*divisions(q,vec2(.055,.117))+.35*grain.r;
     if(outer){
       float spill=1.-smoothstep(0.,19.,z-front);
       float flood=exp(-.003*pow(abs(z-front-21.),2.));
@@ -248,12 +250,16 @@ const texture=`
   }else if(kind==${SEDUM}){
     // Shallow planted beds divided by pale maintenance strips.
     vec2 bed=p/vec2(19.,13.);
-    float paved=divisions(bed,vec2(.026,.036));
+    float paved=divisions(bed,vec2(.017,.025));
     float joints=divisions(p*1.24,vec2(.024));
     vec3 grass=texture2D(railRock,p*.053).rgb-.5;
     float shoots=variation(floor(bed));
-    tint*=.78+.35*shoots+.88*grain.g+.68*grass.g;
-    tint.r+=.045*shoots;
+    vec2 patchCell=p*vec2(.32,.43)+.7*grass.rb;
+    vec2 a=floor(patchCell),f=smoothstep(vec2(0.),vec2(1.),fract(patchCell));
+    float patchTone=mix(mix(variation(a),variation(a+vec2(1.,0.)),f.x),
+      mix(variation(a+vec2(0.,1.)),variation(a+1.),f.x),f.y);
+    tint*=.43+.17*shoots+.67*patchTone+.93*grain.g+.77*grass.g;
+    tint.r+=.041*shoots*patchTone;
     tint=mix(tint,vec3(.39,.35,.29)*(.89+.3*grain.r-.21*joints),paved);
   }else if(kind==${GARAGE}){
     vec2 panel=fract(railUv);

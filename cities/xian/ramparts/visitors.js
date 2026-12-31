@@ -1,3 +1,4 @@
+import {zhuque} from './zhuque.js'
 import {timberStart,timberHalfWidth} from './bridge.js'
 import {landing} from './moat.js'
 
@@ -7,6 +8,9 @@ export function approaches(data){
   const subject={x:-63,z:969}
   const height=(x,z)=>data.ramparts.surface(x,z,data.grade(x,z)+1.5)
   const paths=[]
+  for(const [x,,,section] of zhuque)if(section.path){
+    paths.push({from:[x,831.3],to:section.path,kind:'street',pavement:true,spacing:8.6,open:0,close:24})
+  }
   function path(from,to,spacing,extra){
     paths.push({from,to,spacing,kind:'wall',open:8,close:22,height,subject,...extra})
   }

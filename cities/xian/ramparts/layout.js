@@ -1,3 +1,4 @@
+import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
@@ -61,7 +62,7 @@ export function claimsRamparts(f){
 const sides=[
  {side:'S',from:42,to:207,gate:[-61,plaques.S],openings:[
   [-1483.6,3.4],[-1477.3,6],[-1469.3,7.4],[-1357,6.5],[-1350,5.2],[-1345,3.2],
-  [-1068.8,9,plaques.wumu],[-799.6,6],[-789.6,9.3,plaques.zhuque],[-777.3,8.7],[-767,6],
+  [-1068.8,9,plaques.wumu],...zhuque,
   [-147.6,5.2],[-137.5,10.5],[-126.8,6],[8,10.5],[18.7,6],[27.3,5.2],
   [568.9,6],[579.2,8.6,plaques.wenchang],[589.4,8.4],[599.9,6],
   [1420.5,6],[1430.4,10.4,plaques.heping],[1442.5,8],[1451.6,7.6],[1774.6,9.6,plaques.jianguo]
@@ -152,6 +153,7 @@ function masonry(data){
   const roofY=(x,z)=>a[1]+slope*((axis===0?x:z)-a[axis])
   const bot=arch?5.2:kind==='bridge'?height-1.1:0
   const profile=arch?.profile
+  if(profile?.rake)gateApron(data,floors,place,arch)
   if(arch?.transom){
    const span=hypot(c[0]-b[0],c[2]-b[2])
    const front=t=>between(d,a,t/span)
@@ -164,19 +166,26 @@ function masonry(data){
   }
   // Subdivide the cross section for the vault, then along the
   // slope for the camera. Survey.trace uses each prism's high end.
-  function part(points,i,n){
-   if(n===1)return points
+  function part(points,l,r){
+   if(l===0&&r===1)return points
    const [a,b,c,d]=points
-   return [between(a,b,i/n),between(a,b,(i+1)/n),between(d,c,(i+1)/n),between(d,c,i/n)]
+   return [between(a,b,l),between(a,b,r),between(d,c,r),between(d,c,l)]
   }
   const ribs=profile?24:1,n=ceil(abs(a[1]-end[1])/.32)||1
+  // Concentrate samples at the steep ends of the Zhuque ellipses.
+  const station=t=>profile?.rake ? .5-.5*Math.cos(Math.PI*t) : t
   for(let j=0;j<ribs;j++){
-   const row=part(points,j,ribs)
+   const l=station(j/ribs),r=station((j+1)/ribs)
+   const row=part(points,l,r)
    const lid=lengthwise?[row[0],row[3],row[2],row[1]]:row
-   const edge=2*max(abs(j/ribs-.5),abs((j+1)/ribs-.5))
+   const edge=2*max(abs(l-.5),abs(r-.5))
    const clear=profile?height+profile.sill+profile.rise*Math.sqrt(1-edge*edge):bot
+   if(profile?.rake){
+    gateSlope(data,floors,row[0],row[1],-1,height-clear)
+    gateSlope(data,floors,row[3],row[2],1,height-clear)
+   }
    for(let i=0;i<n;i++){
-    const section=part(lid,i,n)
+    const section=part(lid,i/n,(i+1)/n)
     const h=section[0][1],k=section[1][1]
     const base=(lengthwise?min(h,k):min(a[1],b[1]))-height
     const f=data.obstacle(footprint(section),base,max(h,k)-base,clear)
@@ -230,7 +239,8 @@ function masonry(data){
     }
    }
   }
-  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows})
+  const flare=zhuqueFace(data,floors,a,b,side,opening)
+  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows,...flare})
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
@@ -295,6 +305,8 @@ function masonry(data){
  }
  function reserve(x,z){
   if(onPromenade(x,z))return true
+  // Keep trees out of the four vaults and their splayed landings.
+  if(x>=-808&&x<=-759&&z>=830&&z<=855)return true
   // Paved corner at the west road portals and the shop forecourt
   // across South Street. The avenue trees resume beyond the crossing.
   if(z>812&&z<820&&x>-168&&x<-97||z>826&&z<832&&x>-179&&x<-128)return true
@@ -375,7 +387,7 @@ function curtain(kit,run,grade,houses){
   return lerp(a.y,b.y,(u-a.hi)/(b.lo-a.hi))
  }
  const p=(u,v=0)=>pos(u,outer(u)+v,top(u))
- const portals=openings.map(([u,w,name])=>({lo:u-w/2,hi:u+w/2,name}))
+ const portals=openings.map(([u,w,name,profile])=>({lo:u-w/2,hi:u+w/2,name,profile}))
  // Adjacent arch rings share a pier. Bound their facing stones
  // without moving the surveyed edges of the openings.
  for(const [i,p] of portals.entries()){
@@ -383,6 +395,7 @@ function curtain(kit,run,grade,houses){
   p.halfPier=.5*min(p.lo-left,right-p.hi)
  }
  const stops=[lo,hi,begin,...flat.map(q=>q.lo)]
+ if(side==='S')stops.push(...shoulders)
  if(head)citySteps(kit,grade,head,side==='W',u=>p(u,-width),side==='W'?hi:lo)
  for(const spur of spurs)stops.push(spur.lo,spur.hi)
  for(const [u] of run.line)if(u>=lo&&u<=hi)stops.push(u)

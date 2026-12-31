@@ -62,8 +62,8 @@ function balustrade(k,p,len,yaw,stonePier){
 
 // The bridge deck falls away from the gate. Measure the stone footing
 // above grade, before the moat cuts into the bank.
-function footing(data,[x,y,z]){
- return (data.grade?.(x,z)??data.land(x,z))+1.934-y
+function footing(data,[x,y,z],rise=1.934){
+ return (data.grade?.(x,z)??data.land(x,z))+rise-y
 }
 
 // The uplights and the shade from the coping follow the walk.
@@ -132,8 +132,8 @@ export function margin(k,data,piece){
   const face=radial?aged:gallery||style==='wing'||style==='screen'?courtBrick:brick
   if(k.level<0||gallery)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
-   const l=style==='cheek'?-10.02:footing(data,a)
-   const r=style==='cheek'?-10.02:footing(data,b)
+   const l=style==='cheek'?-10.02:footing(data,a,piece.plinth)
+   const r=style==='cheek'?-10.02:footing(data,b,piece.plinth)
    // Set the base flush with the battered wall. Even a small offset
    // would move the visible slope away from its collision surface.
    k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
@@ -261,6 +261,7 @@ function vault(k,data,{points,arch}){
   const t=.5+x/len,v=z/depth
   const p=mix(mix(a,b,t),mix(d,c,t),v)
   p[1]+=y
+  if(arch.profile?.rake)p[2]+=arch.profile.rake*y*(1-2*v)
   return p
  }
  const sill=arch.profile?.sill??(arch.court?-8.16:-6.88),rise=arch.profile?.rise??min(3.24,r*.78)
@@ -285,7 +286,7 @@ function vault(k,data,{points,arch}){
   k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0),1,falloff,[-16-sill,-16-sill,0,0])
   if(!k.near)continue
   const x=dir*(r-.052)
-  const start=footing(data,q(d,0,0)),end=footing(data,q(d,0,depth))
+  const start=footing(data,q(d,0,0),arch.profile?.plinth),end=footing(data,q(d,0,depth),arch.profile?.plinth)
   k.face(plinth,q(x,-15,0),q(x,-15,frontFace),q(x,end,frontFace),q(x,start,0),.78,falloff)
   k.face(iron,q(x,sill-.174,0),q(x,sill-.174,frontFace),q(x,sill-.08,frontFace),q(x,sill-.08,0))
   for(let z=2.35;z<frontFace;z+=4.55){
@@ -453,6 +454,7 @@ function grate(k,{x,y,z}){
 
 export function paving(k,data,piece){
  const {points,kind,arch}=piece
+ if(kind==='gateApron')return k.tread(piece.walk?paint(0xa39d91,2,.09):iron,...points)
  if(kind==='grate')return grate(k,piece)
  if(kind==='elbow')return elbow(k,data,points,arch)
  if(kind==='bridge')return boardwalk(k,points)

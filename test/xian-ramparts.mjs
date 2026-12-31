@@ -737,6 +737,7 @@ function verifyWalks(data,world,surface,isolated=false){
    const toe=face(8.5),lip=face(2.5)
    assert.ok(Math.abs((toe-lip)*side-.624)<.04,'Zhuque wall slope '+[toe,lip,level])
    assert.ok(Math.abs(surface(x,toe)-(deck-8.5))<.05,'Zhuque face collision')
+   assert.ok(world.move({x,z:toe,y:data.land(x,toe)},0,0,...foot),'hollow Zhuque pier')
   }
   if(level===2)for(const [x,z] of [[-801.2,841],[-799.5,850],[-765.5,841],[-766,853]]){
    const h=data.land(x,z)
@@ -993,6 +994,10 @@ for(const x of [-99,-26]){
 }
 for(const tree of data.plants.trunks(-39,-1864,42)){
  assert.ok(!data.ramparts.reserve(tree.x,tree.z),'tree growing from the paved north barbican')
+}
+
+for(const p of data.plants.trunks(-783,841,28)){
+ assert.ok(p.x< -805.2||p.x> -761.5||p.z<831||p.z>852,'tree in Zhuque passage '+[p.x,p.z])
 }
 
 // Follow the surveyed turns on both approaches, far enough to cross the

@@ -15,6 +15,10 @@ export function gates(data){
     if(f.type>19||!(f.flags&2)&&!f.gate)continue
     const yuxiang=f.type===18&&Math.abs(f.x+2059)<34&&Math.abs(f.z+1135)<22
     if(!yuxiang&&(Math.hypot(f.right-f.left,f.bottom-f.top)>=32||!closest(ring,f.x,f.z,16**2,true)))continue
+    // OSM 447556685 omits lanes. Continue the two marked lanes of
+    // 48795850 and 447556686 without widening into the western pier.
+    if(f.type===17&&f.h===9.8&&f.pts.length===4&&f.pts[0]===-789.625&&
+      f.pts[1]===834.5&&f.pts[2]===-789.625&&f.pts[3]===848.25)f.h=7.5
     // Some building passages have already been reopened and indexed.
     f.rampart=true
     if(f.gate)continue

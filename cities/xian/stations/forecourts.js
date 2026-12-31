@@ -1,4 +1,4 @@
-import {ground,signs,street,channel,banks,bankBase} from './plan.js'
+import {ground,signs,street,channel,banks,bankBase,pool} from './plan.js'
 
 function plant(s,x,z,w=5,d=5,h=8){
   const y=ground(s,x,z)
@@ -38,13 +38,24 @@ function rank(s,x,z,n,side,bus=true){
 
 function directions(s,z,side){
   const old=s.id==='old'
-  const offset=old?18.56:16.25,post=z+side*(old?7:1)
+  const offset=old?18.56:side>0?25.5:16.25,post=z+side*(old?7:1)
   const lane=old&&side<0?10.1:7.7
   const walkTo=old?(side>0?203:-284):side>0?589:-390
   const door=side>0?s.south:-s.north
   for(const sign of signs)s.block(sign*offset,post,.22,.22,0,4.48)
-  s.part('guidance',0,z,{side,offset,post,lane,walkTo,door})
-  for(const sign of signs)s.path(sign*lane,walkTo,sign*lane,door+side*2,null,old&&side>0?3.32:4.7)
+  const guides=signs.map(sign=>{
+    const u=sign*lane,end=door-side*12
+    if(!old&&side>0&&sign<0){
+      return [[u,walkTo],[u,407],[-20,407],[-20,352],[-28,352],[-28,278],[u,278],[u,end]]
+    }
+    return [[u,walkTo],[u,end]]
+  })
+  s.part('guidance',0,z,{side,offset,post,guides,door})
+  for(const points of guides)for(let i=1;i<points.length;i++){
+    const [x,v]=points[i]
+    const end=i===points.length-1?door+side*2:v
+    s.path(...points[i-1],x,end,null,old&&side>0?3.32:4.7)
+  }
 }
 
 function riverwalk(s){
@@ -183,8 +194,54 @@ function yuanshuo(s){
   s.path(65,569,65,593,null,9)
 }
 
+// The flower bed in South Square follows way 1414616237. The planting,
+// jet heights and walks around the two features are estimates.
+function gardens(s){
+  const ring=[
+    [5.28,298.80],[2.90,295.84],[0.40,294.29],[-1.32,295.68],[-1.61,294.92],
+    [0.25,290.91],[-2.67,287.20],[-7.48,289.47],[-8.30,291.69],[-9.14,291.40],
+    [-10.31,288.82],[-15.88,287.28],[-17.88,292.67],[-17.39,294.11],[-15.76,295.00],
+    [-16.55,296.20],[-18.37,295.50],[-22.85,300.35],[-20.06,302.31],[-17.43,303.52],
+    [-15.49,303.60],[-15.06,304.31],[-16.79,305.54],[-15.24,311.26],[-8.84,310.10],
+    [-8.16,308.13],[-7.53,308.07],[-6.50,311.21],[-2.12,311.67],[-0.04,306.12],
+    [-0.45,304.03],[-1.79,303.64],[-1.36,302.49],[0.78,303.48]
+  ]
+  const beds=[[-.07,299.1],[-4.11,306.52],[-11.96,306.68],[-16.57,299.9],
+    [-13.13,292.1],[-4.57,292.47],[-8.57,299.4]]
+  const wall=s.data.obstacle(ring.flatMap(p=>s.world(...p)),s.y,street+.49)
+  wall.roofY=(a,b)=>{
+    const u=s.across(a,b),v=s.along(a,b)
+    let r=Infinity
+    for(const [x,z] of beds)r=Math.min(r,Math.hypot(u-x,v-z))
+    return s.y+street+.49+Math.max(0,Math.min(.58-.14*r,.81-.25*r))
+  }
+  s.part('flowerbed',-8.57,299.4,{ring,beds})
+  for(let i=0;i<18;i++){
+    const a=i*Math.PI/9
+    const [x,z]=s.world(-8.57+4.08*Math.cos(a),299.4+4.08*Math.sin(a))
+    s.table.trees.push({x,z,y:s.y+street+.38,kind:'shrub',h:.58+.1*Math.cos(i*3)})
+  }
+  const {x,z,w,d,rim,water}=pool
+  const basin=s.block(x,z,w,d,0,rim)
+  basin.roofY=(a,b)=>{
+    const edge=Math.min(w/2-Math.abs(s.across(a,b)-x),d/2-Math.abs(s.along(a,b)-z))
+    return s.y+(edge<.44?rim:water)
+  }
+  s.part('fountain',x,z,pool)
+
+  const yaw=Math.atan2(s.s,s.c)
+  s.path(-15,380,-3,380,null,2.31).waiting=yaw+Math.PI
+  s.path(-19,315,-4,315,null,2.78).waiting=yaw
+  s.path(-3.1,582,-.2,416,null,7.3,true)
+  s.path(4,410,12.5,324,null,6.3,true)
+  s.path(11.7,316,2.4,258,null,5.2,true)
+  s.path(-20.3,343,-6.8,323,null,5.6,true)
+  s.path(145,315.6,284,315.6,null,5.7,true)
+}
+
 function express(s){
   yuanshuo(s)
+  gardens(s)
   // End the flat section where the station grade starts to blend out.
   for(const [x,w] of [[0,318],[223,128]]){
     s.plaza(x,322.5,w,145)
@@ -198,7 +255,10 @@ function express(s){
       light(s,sign*49,side*290,true)
       light(s,sign*93,side*323,true)
       light(s,sign*122,side*379,true)
-      for(const z of [287,335,367,397])light(s,sign*25,side*z)
+      for(const z of [287,335,367,397]){
+        const x=side>0&&z===335?29.8:25
+        light(s,sign*x,side*z)
+      }
       for(const z of [312,329,346,363,380,397]){
         // Open a gap in each row where the mapped elliptical walk
         // and its northwestern spur cut through the tree grid.
@@ -210,7 +270,7 @@ function express(s){
       kiosk(s,sign*42,side<0?-286:277,side)
       s.path(sign*55,side*301,sign*55,side*393,null,7)
     }
-    for(const z of [282,303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)
+    for(const z of [282,side>0?319:303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)
     directions(s,329*side,side)
     for(const z of [310,348,374,398]){
       light(s,232,z*side)

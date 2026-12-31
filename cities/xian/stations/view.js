@@ -1,3 +1,4 @@
+import {flowerbed,fountain} from './parterre.js'
 import {catenary,support} from './yard.js'
 import {Wires} from './contact.js'
 import {Fabric} from './mesh.js'
@@ -62,7 +63,7 @@ function solid(m,{x,z,w,d,lo,hi,color,finish}){
   m.slab(x,z,w,d,lo,hi,color,finish)
 }
 
-const exterior={flank,garage,offices,plaza,mast,historic,annex,hipped,doors,daming:terminal,express:terminal,shed,vault:ceiling,solid,foyer}
+const exterior={flowerbed,fountain,flank,garage,offices,plaza,mast,historic,annex,hipped,doors,daming:terminal,express:terminal,shed,vault:ceiling,solid,foyer}
 const interior={
   bearing,helpBooth,ticketLanes,lantern:hallLanterns,terraceRail,upperPortal,ward,serviceDesk,arch,baggage,
   railbed:(m,{x,z,width})=>m.flat(x,z,width,m.site.span*2,.028,0x57544f,ASPHALT),

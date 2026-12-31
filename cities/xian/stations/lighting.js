@@ -56,6 +56,11 @@ export function lighting(table){
         if(type==='light')fill(2,x,z,0,0,tall?22:9,tall?.68:.83)
         if(type==='planter')fill(2,x,z,6,5,3.1,.36)
         if(type==='annex')for(let i=-2;i<=2;i++)fill(2,x+i*13,z,7.4,4,5,.78)
+        if(type==='flowerbed'){
+          fill(0,x,z,15,15,6.2,.68)
+          fill(2,x,z,17,13,8,.42)
+        }
+        if(type==='fountain')fill(2,x,z,14,14,7,.52)
         if(type==='kiosk')fill(2,x,z,5,3,5.5,.46)
         if(type==='ward')fill(3,x,z,1.6,1.6,7.12,.68)
         if(type==='helpBooth')fill(y===deck?3:2,x,z,4.4,2.7,6.1,.71)

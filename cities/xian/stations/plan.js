@@ -4,6 +4,9 @@ const {max,min,ceil,abs,floor}=Math
 export const platform=1.43,deck=9.3,street=.13
 export const signs=[-1,1]
 
+// South Square fountain, OSM way 1414616238. Rim and fill are estimated.
+export const pool={x:-9.16,z:390.19,w:14.66,d:14.93,rim:street+.46,water:street+.32}
+
 // Four metre shoreline samples west of Jiefangmen. The landing keeps
 // 2.86 m between the parapet axis and the mapped building at v=216.1.
 export const bankBase=-2.82
@@ -107,6 +110,7 @@ export class Station{
     }else if(height!=null)path.y=this.y+height
     else path.height=(a,b)=>this.y+paving(this,this.across(a,b),this.along(a,b),this.data.land(a,b)-this.y)
     this.table.paths.push(path)
+    return path
   }
   stair(x,z,dx,dz,w,base,top,split){
     const length=Math.hypot(dx,dz),c=dx/length,s=dz/length

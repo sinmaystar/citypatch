@@ -34,16 +34,14 @@ function near(a,b,delta=.02){
 
 // Coordinates independent of scene objects. Walk from both public plazas
 // and cross the elevated waiting level above the tracks in both directions.
-function station(x,z,a,limit,edge,span,islands){
+function station(x,z,a,limit,edge,span,islands,bypass=[]){
   const point=(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+v*Math.cos(a)+u*Math.sin(a)]
   const y=data.land(x,z)
   for(const side of [-1,1]){
-    const start=point(side,side*limit)
-    const p=walk(start,point(side,0))
-    near(p.y-y,9.3)
+    const enter=side>0?bypass:[],leave=side<0?bypass.toReversed():[]
+    const p=transfer(point,[[side,side*limit],...enter,[side,0]],9.3)
     assert.ok(stations.indoors(p))
-    const q=walk(point(side,0),point(side,-side*limit))
-    near(q.y-data.land(q.x,q.z),.13)
+    const q=transfer(point,[[side,0],...leave,[side,-side*limit]],.13)
     assert.ok(!stations.indoors(q))
     for(const u of [-6.94,6.94]){
       const a=point(u,side*(span+22)),b=point(u,side*(span-2))
@@ -73,19 +71,21 @@ function station(x,z,a,limit,edge,span,islands){
 }
 const old=station(1386,-2099,-.0085,214,74,102,[90.35,61.28,40.32,18.62,-2.37,-30.13,-50.2,-70.95,-94])
 const north=station(-835.2,-12943,-.301,365,62,198,[187,163.36,141.15,120.38,97.98,77.15,
-  55.9,34.45,12.42,-9.13,-31,-54.72,-76.45,-97.85,-119.85,-140.75,-162.85,-187])
+  55.9,34.45,12.42,-9.13,-31,-54.72,-76.45,-97.85,-119.85,-140.75,-162.85,-187],
+  [[0,326],[7.7,316],[7.7,281],[0,270]])
 
 // Use the cross aisles between seat rows, then stay beside the canopy
 // columns on the way to the timetable. Preserve the walking level under
 // the elevated drop-off road instead of landing on the road above.
 function transfer(anchor,path,h=1.43){
-  let y=Infinity
+  let y=Infinity,p
   for(let i=1;i<path.length;i++){
-    const p=walk(anchor(...path[i-1]),anchor(...path[i]),y+.2)
+    p=walk(anchor(...path[i-1]),anchor(...path[i]),y+.2)
     y=p.y
   }
   const [x,z]=anchor(...path.at(-1))
   near(y-data.land(x,z),h)
+  return p
 }
 transfer(old,[[0,211],[0,63.5],[-65,63.5],[-65,61.28],[-98,61.28],[-98,59.2],[-119,59.2]])
 for(const side of [-1,1]){
@@ -94,8 +94,18 @@ for(const side of [-1,1]){
   transfer(old,[[10.1*side,153],[10.1*side,138],[9.8*side,138],[9.8*side,100]],9.3)
   transfer(old,[[9.8*side,100],[9.8*side,138],[10.1*side,138],[10.1*side,153]],.13)
   transfer(old,[[10.1*side,-284],[10.1*side,-146]],.13)
-  for(const v of [-255,250])transfer(north,[[7.7*side,Math.sign(v)*390],[7.7*side,v-Math.sign(v)*12]],.13)
+  transfer(north,[[7.7*side,-390],[7.7*side,-243]],.13)
 }
+// South square. Both tactile paths reach the doors. The western one
+// turns around the fountain and the six-lobed bed before rejoining.
+transfer(north,[[7.7,589],[7.7,238]],.13)
+transfer(north,[[-7.7,589],[-7.7,407],[-20,407],[-20,352],[-28,352],[-28,278],[-7.7,278],[-7.7,238]],.13)
+// Reach the bus bays at plaza level and come back under the deck.
+transfer(north,[[0,319],[-120,319],[145,319],[145,315.6],[284,315.6],[145,315.6]],.13)
+for(const [u,v] of [[-9,390],[-8,299],[-21,300],[4,299],[-14,290],[-4,308]]){
+  assert.ok(data.inside(...north(u,v)),'missing plaza obstacle '+[u,v])
+}
+
 // Follow the west road shoulder, two station paths and the north
 // plaza walks at ground level, including the path under the viaduct.
 for(const [anchor,u,v,a,b] of [
@@ -154,7 +164,7 @@ for(const u of [-63.6,-58,-51,-38,-22,-9]){
 }
 transfer(old,[[1,0],[2.1,0],[2.1,4],[8.9,4],[8.9,-4]],9.3)
 transfer(old,[[40,-218],[40,-153],[0,-153],[0,-100]],9.3)
-transfer(north,[[0,367],[0,79.6],[-55,79.6],[-55,77.15],[-85,77.15],[-85,79.6],[-139,79.6]])
+transfer(north,[[-2,589.92],[0,367],[7.7,316],[7.7,281],[0,269],[0,79.6],[-55,79.6],[-55,77.15],[-85,77.15],[-85,79.6],[-139,79.6]])
 
 // The eastern walkway has a separately mapped flight of stairs.
 // Its elevated crossing should return to grade beyond the north yard.
@@ -321,6 +331,26 @@ for(const level of [2,1,0,-1,-2]){
     near(top(q,55)-data.land(...q),35.22,.12)
   }
   if(level===2){
+    // Compare the top of the obstacle with both the raised rim and
+    // the lower water level inside it. The plaza floor runs underneath.
+    const basin=north(-9,390),rim=north(-2.1,391)
+    near(top(basin,1.5)-data.land(...basin),.45)
+    near(top(basin,1.5),data.ground(...basin))
+    near(top(rim,1.5),data.ground(...rim),.04)
+    near(top(north(-20,389),1.5)-data.land(...basin),.149,.01)
+    for(const p of [north(-8.57,299.4),north(-4.11,306.52),north(-16.57,299.9)]){
+      near(top(p,1.5),data.ground(...p),.08)
+    }
+    // The lamps beside the two direction signs used to cut across
+    // each row of text when approached from the park.
+    for(const sign of [-1,1]){
+      const [x,z]=north(sign*24.7,343),[u,v]=north(sign*25.5,330.09)
+      const eye=new Vector3(x,data.land(x,z)+1.77,z)
+      const look=new Vector3(u,data.land(u,v)+4.18,v).sub(eye)
+      const distance=look.length()
+      const ray=new Raycaster(eye,look.normalize(),0,distance+.1)
+      near(ray.intersectObjects(root.children,false)[0]?.distance,distance,.08)
+    }
     // Both open taxi levels carry two enclosed parking storeys.
     // Test the roof against collision on each side of the drainage fall.
     for(const [u,v] of [[-341,-227],[-301,-237],[325,-226],[411,-212]]){

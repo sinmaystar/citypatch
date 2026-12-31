@@ -5,7 +5,8 @@ import {lighting,irradiance} from './lighting.js'
 import {lettering,signUv} from './lettering.js'
 import {labels} from './mesh.js'
 import {old,north} from './survey.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL,SEDUM} from './finishes.js'
+import {pool} from './plan.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL,SEDUM,POOL,SPRAY,BLOOM} from './finishes.js'
 
 const materials=new WeakMap()
 const checking=labels.indexOf('check')
@@ -247,6 +248,42 @@ const texture=`
     float stain=1.-smoothstep(.0,.18,fract(sheet.y));
     tint*=.78+.12*ridge+.24*tinting+grain.g*.36-.32*seam-.24*lip-.097*stain;
     totalEmissiveRadiance+=sgSunTint*spec*.51;
+  }else if(kind==${POOL}){
+    vec2 d=p-vec2(${pool.x},${pool.z});
+    vec2 ripple=texture2D(railRock,p*.45+sgTime*vec2(.014,.027)).rb-.5;
+    // The twelve nozzles land on a ring. Use distance to the nearest
+    // impact for the foam, and let the smaller ripples disperse.
+    float radius=length(d);
+    float arc=fract(atan(d.y,d.x)*1.90986+.5)-.5;
+    float drop=length(vec2(radius-2.09,arc*1.094))+.37*ripple.r;
+    float foam=1.-smoothstep(.057,.43,drop);
+    float wave=sin(21.*drop-3.1*sgTime)/(1.+drop*drop);
+    vec3 surface=normalize(vec3(.44*ripple.x+.092*wave,1.,.44*ripple.y));
+    vec3 r=reflect(ray,surface);
+    float glint=pow(max(0.,dot(r,sgSolar)),48.);
+    vec2 coord=vec2(atan(r.x,-r.z)*.159155+1.033,asin(clamp(r.y,0.,1.))*.63662);
+    vec3 sky=mix(sgAir,textureLod(railSky,coord,2.5).rgb,.58*(1.-sgOvercast));
+    tint=mix(tint*(.4+.21*wave+ripple.r),vec3(.74,.85,.8),foam);
+    totalEmissiveRadiance+=sky*sgDay*(.08+.6*fres)+sgSunTint*glint*sgDirect;
+    warm=.24+.75*foam;
+  }else if(kind==${SPRAY}){
+    float t=length(travel.xz-vec2(${pool.x},${pool.z}));
+    float mist=texture2D(railRock,vec2(t+sgTime*1.24,travel.y)*.34).r;
+    if(mist<.35+.17*(1.-smoothstep(2.1,3.76,t)))discard;
+    tint*=.29+mist;
+    totalEmissiveRadiance+=tint*(.16+.53*lit);
+  }else if(kind==${BLOOM}){
+    vec2 leaf=p*7.4+.75*grain.rb+.39*sin(p.yx*3.85);
+    float seed=variation(floor(leaf));
+    vec2 offset=fract(leaf)-.5+.21*vec2(seed-.5,variation(floor(leaf)+1.)-.5);
+    float bud=length(offset)+.24*grain.g;
+    float petal=1.-smoothstep(.17+.22*seed,.44+.17*seed,bud);
+    float fade=clamp(length(fwidth(leaf))-.28,0.,1.);
+    vec3 sprig=mix(vec3(.021,.038,.005),vec3(.069,.123,.018),seed);
+    vec3 head=mix(tint,vec3(.97,.58,.13),.57*step(tint.g,tint.r)*(1.-smoothstep(.0,.12,bud)));
+    vec3 close=mix(sprig,head,petal)*(.47+seed+.86*grain.g);
+    tint=mix(close,(tint*.56+vec3(.017,.032,.005))*(.94+1.5*grain.g),fade);
+    warm=.17;
   }else if(kind==${SEDUM}){
     // Shallow planted beds divided by pale maintenance strips.
     vec2 bed=p/vec2(19.,13.);

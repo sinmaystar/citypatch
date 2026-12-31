@@ -233,18 +233,27 @@ export function ellipse(m,{x,z}){
   }
 }
 
-export function guidance(m,{x,side,post:b,offset,lane,walkTo,door}){
+export function guidance(m,{x,side,post:b,offset,guides,door}){
   const old=m.site.id==='old'
-  const start=door-side*12,d=walkTo-start
-  for(const sign of signs){
-    const u=x+sign*lane
-    const at=(x,z)=>[x,ground(m.site,x,z)+.019,z]
-    const n=side<0?1:old?24:Math.ceil(d/4)
-    for(let i=0;i<n;i++){
-      const v=start+d*i/n,t=v+d/n
-      m.face(at(u-.24,t),at(u+.24,t),at(u+.24,v),at(u-.24,v),GUIDE,0xb99a5c,1,1,side<0)
+  for(const points of guides){
+    for(let i=1;i<points.length;i++){
+      const [a,b]=points[i-1],[u,v]=points[i]
+      const dx=u-a,dz=v-b
+      const n=side<0?1:old?24:Math.ceil(Math.abs(dz)/4)||1
+      const at=(t,r)=>{
+        const x=a+dx*t-r*Math.sign(dz),z=b+dz*t+r*Math.sign(dx)
+        return [x,ground(m.site,x,z)+.019,z]
+      }
+      for(let j=0;j<n;j++){
+        const start=j/n,end=(j+1)/n
+        m.face(at(start,-.24),at(start,.24),at(end,.24),at(end,-.24),GUIDE,0xb99a5c)
+      }
+      m.flat(u,v,.93,.61,ground(m.site,u,v)+.032,0xc9ac69,GUIDE)
     }
-    for(const v of [door+side*1.34,start])m.flat(u,v,.93,.61,.162,0xc9ac69,GUIDE)
+    const [u]=points.at(-1)
+    m.flat(u,door+side*1.34,.93,.61,.162,0xc9ac69,GUIDE)
+  }
+  for(const sign of signs){
     const a=x+sign*offset,base=ground(m.site,a,b)
     m.post(a,b,base-.04,base+4.34,.097,bronze)
     const local=side>0?['bus','central']:['bridge','park']

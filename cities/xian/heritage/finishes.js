@@ -21,6 +21,9 @@ export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
 }
 export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29,leaf:30}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
+const templeGate=halls.find(h=>h[5]==='shanmen'&&h[3])[3]
+const blackBoards=new Set([templeGate,inscriptions.mahavira,inscriptions.birth,
+ ...halls.filter(h=>h[5]==='tusita'||h[5]==='mahavira').map(h=>h[3])])
 const cedarLayer=16+messages.length
 const beamLayer=cedarLayer+1+couplets.length
 const storyLayer=beamLayer+4
@@ -311,7 +314,7 @@ function prints(){
  for(let i=0;i<messages.length;i++){
   const text=[...messages[i]].reverse()
   rect(gold)
-  const dark=['大慈恩寺','大雄寶殿','兜率','正法久住','人天歡喜'].includes(messages[i])
+  const dark=blackBoards.has(messages[i])
   rect(dark?'#181c1d':'#12244d',4,6,248,244)
   g.font='bold 80px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
   g.textAlign='center'
@@ -360,7 +363,7 @@ function prints(){
  marketPrints(g,store,marketLayer)
  memorialPrints(g,store,memorialLayer)
  templePrints(g,store,canopyLayer)
- castLegend(g,store,censerLayer)
+ castLegend(g,store,censerLayer,templeGate)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter

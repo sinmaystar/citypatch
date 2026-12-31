@@ -53,11 +53,11 @@ export function chasing(g,store,index){
  store(index,12)
 }
 
-export function castLegend(g,store,index){
+export function castLegend(g,store,index,legend){
  g.save()
  g.fillStyle='#686868'
  g.fillRect(0,0,256,256)
- const text='寺恩慈大'
+ const text=[...legend].reverse()
  g.textAlign='center'
  g.textBaseline='middle'
  g.font='bold 59px STKaiti,KaiTi,"Noto Serif CJK SC",serif'

@@ -87,19 +87,26 @@ function slab(f,s){
 
 function staircase(f,s){
   const {w,d,rise,n}=s
-  const tread=s.finish==='brick'?M.stone:M[s.finish]
-  const edge=s.finish==='sandstone'?M.adobe:s.finish==='plank'?M.wood:M.ash
+  if(s.kind==='incline'){
+    f.quad(M.sandstone,[-w,0,d],[w,0,d],[w,rise,-d],[-w,rise,-d])
+    for(const x of [-w,w])f.quad(M.adobe,[x,-.63,d],[x,-.63,-d],[x,rise,-d],[x,0,d])
+    return
+  }
+  const belt=s.finish==='escalator',display=belt||s.finish==='gallery'
+  const tread=belt?M.step:s.finish==='gallery'?M.museum:s.finish==='brick'?M.stone:M[s.finish]
+  const edge=belt?M.iron:s.finish==='sandstone'?M.adobe:s.finish==='plank'?M.wood:M.ash
   if(f.level>=0){
     for(let j=0;j<n;j++){
       const z=d-j*2*d/n,y=(j+1)*rise/n
-      f.floor(-w,z-2*d/n,w,z,y,tread)
+      f.floor(-w,z-2*d/n,w,z,y,tread,belt?[0,0,w*4,1]:undefined)
       f.wall(-w,y-rise/n,w,y,z,edge)
-      if(f.level===2)f.floor(-w+.16,z-.046,w-.16,z-.018,y+.004,M.cap)
+      if(f.level===2)f.floor(-w+.16,z-.046,w-.16,z-.018,y+.004,belt?M.line:M.cap)
     }
   }else f.quad(tread,[-w,0,d],[w,0,d],[w,rise,-d],[-w,rise,-d])
   for(const sign of [-1,1]){
     const x=sign*w
-    f.quad(M[s.finish],[x,-.25,d],[x,-.25,-d],[x,rise,-d],[x,rise/n,d])
+    f.quad(display?M.steel:M[s.finish],[x,-.25,d],[x,-.25,-d],[x,rise,-d],[x,rise/n,d])
+    if(belt)f.quad(M.truss,[x,0,d],[x,rise,-d],[x,rise+.26,-d],[x,.26,d])
   }
 }
 
@@ -148,6 +155,19 @@ function railing(f,s){
       f.beam(x,y+1.09,x+2*w/n,y+.12,0,.08,.025,M.iron)
     }
     for(const k of [-1,1])f.box(w*k,k<0?0:rise,0,.28,1.17,.38,M.steel)
+    return
+  }
+  if(s.finish==='display'||s.finish==='court'){
+    const light=s.finish==='display',n=ceil(s.w*2/(light?2.4:2.8))
+    const m=light?M.steel:M.pillar
+    f.beam(-s.w,1.01,s.w,s.rise+1.01,0,.094,.13,light?M.iron:m)
+    f.beam(-s.w,.069,s.w,s.rise+.069,0,.083,.092,m)
+    if(!light)for(const h of [.41,.72])f.beam(-s.w,h,s.w,s.rise+h,0,.069,.083,M.dou)
+    if(f.level>0)for(let i=0;i<=n;i++){
+      const x=s.w*(i*2/n-1),y=s.rise*i/n,size=light?.062:.133
+      f.box(x,y,0,size,light?1.02:1.29,size,m)
+      if(f.level===2)f.box(x,y-.028,0,size+.089,.144,size+.089,M.bronze)
+    }
     return
   }
   const metal=s.finish==='iron',timber=s.finish==='plank'
@@ -235,6 +255,7 @@ function draw(batch,s,park){
   switch(s.kind){
     case 'paving':if(level>=0||s.w*s.d>350)paving(f,s,park);break
     case 'slab':return slab(f,s)
+    case 'incline':
     case 'stair':return staircase(f,s)
     case 'earth':return earth(f,s)
     case 'outline':return outline(f,s)

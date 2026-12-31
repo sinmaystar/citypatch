@@ -44,17 +44,19 @@ class Park extends District{
   flight(x,start,end,width,from,to,finish='brick'){
     return this.run([x,start],[x,end],width,from,to,finish)
   }
-  run(low,high,width,from,to,finish){
-    if(to<from)return this.run(high,low,width,to,from,finish)
+  run(low,high,width,from,to,finish,clearance=0){
+    if(to<from)return this.run(high,low,width,to,from,finish,clearance)
     const [x,z]=low,[u,v]=high,dx=u-x,dz=v-z,length=hypot(dx,dz)
     const rise=to-from,n=max(1,ceil(rise/.152))
-    const s=this.site('stair',(x+u)/2,(z+v)/2,width,length,
+    const s=this.site(finish==='incline'?'incline':'stair',(x+u)/2,(z+v)/2,width,length,
       {y:from,rise,n,finish,angle:atan2(dx,-dz)})
     const height=(a,b)=>{
       const t=((a-x)*dx+(b-z)*dz)/(length*length)
+      if(finish==='incline')return from+rise*min(1,max(0,t))
       return from+rise*min(n,max(0,ceil(t*n)))/n
     }
-    const f=this.block(s,0,0,width,length,rise)
+    const base=clearance?{...s,y:from-clearance}:s
+    const f=this.block(base,0,0,width,length,rise+clearance,clearance)
     f.platform=f.noLens=true
     f.roofY=height
     this.plot(s,width,length,height)

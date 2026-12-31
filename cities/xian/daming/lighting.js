@@ -11,7 +11,7 @@ export function gateLight(s){
   const c=cos(s.angle),r=sin(s.angle)
   for(const {u,v,h,track} of s.fixtures){
     const x=u*c-v*r+width*.5,z=u*r+v*c+depth*.5
-    const aim=track?Math.sign(v)*4.16:-Math.sign(v)*2.71
+    const aim=track==='wing'?0:track?-Math.sign(v)*4.16:-Math.sign(v)*2.71
     const dx=-r*aim,dz=c*aim,dy=track?-6.2:5.81
     const length=hypot(dx,dy,dz)
     const radius=track?11:15.8

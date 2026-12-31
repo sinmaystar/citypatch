@@ -6,8 +6,9 @@ import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=19,labels=Object.keys(signs)
+const lettering=20,labels=Object.keys(signs)
 export const M={
+  step:paint(0x999897,.39,19,.4),
   podium:paint(0xd4ab6d,.47,18,.13),patina:paint(0x543928,.21,0,.23),
   screenBar:paint(0xc0ae98,.46,0,.24),louver:paint(0xc7b7a4,.47,10,.22),
   adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xba936d,.44,1,.12),
@@ -268,6 +269,12 @@ function atlas(){
   line(255,.71,1,0,1,256)
   line(156,.86,0,0,256,0)
   save(18,48)
+  rect(158)
+  for(let i=0;i<32;i++){
+    rect(232,8*i,0,4,256)
+    rect(179,8*i+4,0,1,256)
+  }
+  save(19,14)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
     rect(plaque?'#d7a94d':'#594733')
@@ -391,14 +398,14 @@ export function material(u,gate){
       vec2 local=(dmWorld.xz-gateBounds.xy)*gateBounds.zw;
       // Approximate the visible sky from each point beneath the balcony
       // or the curved eave. The direct sun and local lights stay separate.
-      float skylight=1.;
+      float skylight=1.,display=0.;
       if(max(abs(local.x),abs(local.y))<.5){
         float h=(dmWorld.y-gateLevels.x)*gateLevels.y;
         if(id==1.||id==18.)tint*=.76+.24*smoothstep(.0,.29,h);
         float height=dmWorld.y-gateLevels.x;
+        vec2 r=gateRotation;
+        vec2 span=abs(mat2(r.x,-r.y,r.y,r.x)*(dmWorld.xz-gateBounds.xy));
         if(height>8.&&height<25.){
-          vec2 r=gateRotation;
-          vec2 span=abs(mat2(r.x,-r.y,r.y,r.x)*(dmWorld.xz-gateBounds.xy));
           float lip=${eave.lip.toFixed(3)}-.50;
           vec2 extent=vec2(${eave.x.toFixed(3)},${eave.z.toFixed(3)});
           float camber=pow(clamp(max(span.x/extent.x,span.y/extent.y),0.,1.),4.);
@@ -409,10 +416,15 @@ export function material(u,gate){
           float cover=recess/max(.1,length(vec2(gap,recess)));
           skylight=1.-.435*cover*smoothstep(-.19,.21,gap);
         }
-        if(sgNight>.001){
+        // Exhibition lighting also illuminates the enclosed dig by day.
+        bool room=span.x<36.6&&span.y<16.72&&height<10.86;
+        bool gallery=span.x>36.6&&span.x<104.25&&span.y<4.76&&height<7.87;
+        if(sgNight>.001||room||gallery){
           vec4 profile=texture2D(gateLight,local+.5);
           vec4 blend=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-max(0.,h)));
-          power+=.83*dot(profile,blend);
+          float lux=dot(profile,blend);
+          power+=.83*lux;
+          if(room||gallery)display=.086+.67*lux;
         }
       }
       if(id==8.||id==9.||id==10.){
@@ -421,7 +433,7 @@ export function material(u,gate){
         skylight*=mix(.72,1.,jamb*head);
       }
       diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet);
-      totalEmissiveRadiance=power*lamp*tint*dmTint.a*mix(.084,1.,sgNight);
+      totalEmissiveRadiance=lamp*tint*dmTint.a*mix(.084*power+display,power,sgNight);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);

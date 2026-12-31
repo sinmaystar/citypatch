@@ -1,3 +1,4 @@
+import {museum} from './museum-plan.js'
 import {eave,hall,podium,profile,roofHeight,tail} from './roof.js'
 
 const sides=[-1,1]
@@ -31,22 +32,18 @@ function cycleway(p){
 export function forecourt(p){
   const x=1522.375,z=-2421.5,y=p.data.land(x,z)+.37
   const {w,d,h,leaf}=podium,bay=12.2
-  const s=p.site('gate',x,z,2*w,2*d,{angle:.00415,y,piers:[],cases:[],walls:[],wings:[],doors:[],bays:[]})
+  const s=p.site('gate',x,z,2*w,2*d,{angle:.00415,y,piers:[],cases:[],wings:[],doors:[],bays:[]})
   p.gate=s
   s.fixtures=[]
   function uplight(u,v){
     const [a,b]=p.point(s,u,v)
     s.fixtures.push({u,v,h:p.surface(a,b,Infinity,p.data.land(a,b)+.124)+.012-y})
   }
-  function wall(u,v,w,d,h){
-    p.block(s,u,v,w,d,h)
-    s.walls.push({u,v,w,d,h})
-  }
   p.plot(s,217,43)
   p.plot(s,2*w,2*d,()=>y)
   p.roof(s,0,0,72.9,2*(leaf-.55),14.07,10.85)
   p.block(s,0,0,hall.deckX*2,hall.deckZ*2,14.81,14.07)
-  p.block(s,0,0,hall.w*2,hall.d*2,23.27,14.81)
+  p.block(s,0,0,hall.w*2+.74,hall.d*2+.74,23.27,14.81)
   // Heights follow the smooth roof. Ray tests use concentric prisms
   // to keep the sky open above the eaves on an oblique approach.
   const surface=roofHeight(s)
@@ -90,70 +87,7 @@ export function forecourt(p){
       uplight((l+r)/2,k*23.08)
     }
   }
-  // Five passages survive between the eroded piers. Keep the viewing
-  // loop outside the dig and a cross-aisle open through the galleries.
-  for(let i=-2.5;i<=2.5;i++){
-    const u=i*bay,v=1.9*cos(2*i),w=4.84+.37*sin(i),d=16+2*cos(5*i),h=2.3+sin(i*4)
-    s.piers.push({u,v,w,d,h})
-    p.block(s,u,v,w,d,h)
-  }
-  for(const side of sides){
-    wall(38.82*side,-11.76,2.36,9.92,h)
-    wall(38.82*side,9.56,2.36,14.32,h)
-    const end=side<0?109.5:104.25,span=end-39
-    const top=9.13,landing=58.36,ramp=-9.64,banners=[51.2*side]
-    for(let u=43;u<end-1;u+=12){
-      uplight(u*side,8.75)
-      if(u!==55)uplight(u*side,-14.15)
-    }
-    for(const {x} of s.doors)s.fixtures.push({u:x,v:11*side,h:7.17,track:true})
-    s.wings.push({side,end,span,landing,banners})
-    const [wx,wz]=p.point(s,side*(39+span/2),-.8)
-    const wing={x:wx,z:wz,y,angle:s.angle}
-    p.plot(wing,span,13.6,()=>y)
-    p.roof(wing,0,0,span,13.6,top,6.25)
-    const [lx0,lz0]=p.point(s,side*(39+landing)*.5,ramp)
-    const lintel={x:lx0,z:lz0,y,angle:s.angle}
-    p.plot(lintel,landing-39,4.08,()=>y)
-    p.roof(lintel,0,0,landing-39,4.08,top,6.25)
-    wall(side*(38+span/2),4.5,span+2,3,6.25)
-    wall(side*43.25,-8.9,12.5,3,6.25)
-    wall(side*43.25,-5.05,12.5,4.7,6.25)
-    wall(side*67.2,-5.15,18.4,4.9,6.25)
-    wall(side*77,-.8,1.2,13.6,6.25)
-    wall(side*(end+77.6)/2,-.8,end-77.6,13.6,6.25)
-
-    // The long stair on the park side meets the gallery roof. Keep
-    // the courtyard door underneath its upper landing open to visitors.
-    const start=p.point(s,side*end,ramp),finish=p.point(s,side*landing,ramp)
-    const foot=p.data.land(...start)+.12
-    p.run(start,finish,4.08,foot,y+top,'sandstone')
-    const at=(u,v)=>p.point(s,u*side,v)
-    p.rail(...at(end,-11.62),...at(landing,-11.62),foot,'parapet',y+top-foot)
-    p.rail(...at(landing,-11.62),...at(39,-11.62),y+top,'parapet',0,top)
-    p.rail(...at(landing,-7.61),...at(end,-7.61),y+top,'parapet',0,top)
-    p.rail(...at(end,-7.61),...at(end,5.57),y+top,'parapet',0,top)
-    p.rail(...at(39,-11.62),...at(39,5.57),y+top,'iron',0,top)
-    p.block(s,side*(39+span/2),5.53,span,.84,top+1.05,top)
-    for(let u=62.8;u<end-1.5;u+=5.8)banners.push(u*side)
-    for(const u of banners)p.block(s,u,-5.51,.14,.14,top+7.29,top)
-    for(const u of [62,70]){
-      s.cases.push([side*u,1.88])
-      p.block(s,side*u,1.88,4.4,1.2,1.53)
-    }
-    for(const k of sides)p.block(s,side*53.75+3.39*k,-10,1.66,.32,6.25)
-    const [ax,az]=p.point(s,side*53.75,-10.4)
-    p.flight(ax,az-5,az+.14,8.5,p.data.land(ax,az-5)+.14,y,'sand')
-    const [lx,lz]=p.point(s,-32.65,side*13.4),[rx,rz]=p.point(s,32.65,side*13.4)
-    p.rail(lx,lz,rx,rz,y,'iron')
-    const [bx,bz]=p.point(s,side*32.65,-13.4),[cx,cz]=p.point(s,side*32.65,13.4)
-    p.rail(bx,bz,cx,cz,y,'iron')
-    for(let i=-2;i<=2;i++){
-      const u=i*bay,v=side*15.98
-      s.cases.push([u,v])
-      p.block(s,u,v,4.4,1.2,1.53)
-    }
-  }
+  museum(p,s,uplight)
   for(const [x0,x1,z,h] of [[977,1066,-2420,6.3],[1093,1368,-2419.2,6.8],
     [1669,1938,-2420.3,6.76],[1962,2135,-2422,6.5]]){
     for(let a=x0;a<x1;a+=80){
@@ -171,7 +105,7 @@ export function forecourt(p){
     p.visitors([a,-2397],[a,-2468],6.8)
     p.visitors([a,-2450],[1522+side*22,-2450],7.7)
     p.object('sign',a+side*4,-2417,3.6,.38,2.7,{inscription:'park'})
-    p.object('sign',1522+side*62,-2439,4.25,.3,2.4,{inscription:'museum',angle:Math.PI})
+    p.object('sign',1522+side*110,-2437,4.25,.3,2.4,{inscription:'museum',angle:Math.PI})
   }
   for(const [offset,b,h] of [[81,-2481,15.18],[63,-2467,8.94],[58,-2466,7.18],
     [-11,-2459,8.37],[-16,-2460,9.11],[-20,-2461,8.35],[-43,-2462,6.53],[-52,-2467,6.42]]){

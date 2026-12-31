@@ -47,10 +47,25 @@ for(const z of [-2365.94,-2357.58]){
 }
 walk('Unfenced forecourt',[[1505,-2382],[1505,-2399]])
 
-walk('North square to the museum',[[1522,-2269],[1522,-2396],[1645,-2396],[1645,-2449],
-  [1576,-2449],[1576,-2423],[1557,-2423],[1557,-2436],[1522,-2436]],true)
-walk('West gallery to the Imperial Way',[[1522,-2436],[1487,-2436],[1487,-2423],[1468.7,-2423],
-  [1468.7,-2451],[1517,-2451],[1517,-2868]])
+const gate=park.gate
+const local=(u,v)=>park.point(gate,u,v)
+const intoLobby=[[1522,-2269],[1522,-2396],[1645,-2396],local(121,0),local(91,0)]
+const escalator=[local(91,-1.42),local(75,-1.42)]
+const island=[local(75,3.5),local(22,3.5),local(22,-13.67)]
+const throughWest=[local(-33.76,-13.67),local(-33.76,3.14),local(-90,3.14),local(-90,0),local(-116,0)]
+function visit(route,points,height,inside=true){
+  const p=walk(route,points,inside)
+  assert.ok(Math.abs(p.y-gate.y-height)<.02,route+' level '+(p.y-gate.y))
+}
+visit('East end to the island and north walk',[...intoLobby,...escalator,...island,local(0,-13.67)],4.2)
+visit('Fixed flight to the south walk',[...intoLobby,local(91,2.27),local(75,2.27),
+  local(75,3.5),local(32.26,3.5),local(32.26,14.1),local(-20,14.1)],3)
+visit('The dig beneath the north walk',[...intoLobby,...escalator,local(75,3.5),
+  local(32.26,3.5),local(32.26,14.1),local(14.18,14.1),local(14.18,-13.67),
+  local(0,-13.67),local(0,-5)],.057)
+walk('West gallery to the Imperial Way',[local(0,-13.67),...throughWest,
+  local(-116,-29.5),[1517,-2451],[1517,-2868]])
+visit('Escalator to the wall walk',[...intoLobby,...escalator,local(57,-1.42)],8.55,false)
 walk('Footbridge to Hanyuan',[[1517,-2868],[1508,-2868],[1508,-2892],[1518,-2892],
   [1518,-2995],[1459.75,-2995],[1459.75,-3095.57],[1516.25,-3095.57],[1516.25,-3104]])
 walk('Eastern flight',[[1572.75,-3040],[1572.75,-3097],[1527,-3097]])
@@ -84,21 +99,23 @@ for(const [x,z] of [[1522.75,-2326.8],[1522.75,-2337],[1512.3,-3383.36],[1517,-2
   assert.equal(space.move(p,0,0,.44,1.93,.18),false,'Blocked arrival '+[x,z])
   assert.equal(park.indoors(p),false)
 }
-for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],[1512,-3452],[1512,-3388.4],[1517,-2875],[1434,-3908]]){
+for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6,-15.67),[1512,-3452],[1512,-3388.4],[1517,-2875],[1434,-3908]]){
   const y=park.surface(x,z,Infinity,data.land(x,z))
   assert.ok(data.push({x,z},y,.37,1.82,.34),'Missing barrier '+[x,z])
 }
 
-const gate=[...park.tiles.values()].flat().find(s=>s.kind==='gate')
-assert.ok(gate)
 for(const {side,end} of gate.wings){
   const at=(u,v)=>park.point(gate,side*u,v)
-  const top=walk('Wall walk '+side,[at(end+1.33,-9.64),at(50,-9.64),at(50,0),at(end-3,0)])
-  assert.ok(Math.abs(top.y-gate.y-9.13)<.02)
+  const wall=[at(end+1.33,-9),at(48.7,-9),at(48.7,-4),at(end-3,-4)]
+  visit('Wall walk '+side,wall,8.55,false)
+  visit('Balcony '+side,[at(end+1.33,-9),at(48.7,-9),at(48.7,-4),at(53,-4),at(53,0),at(35.58,0),
+    at(35.58,17.56),at(0,17.56)],14.81,false)
 }
 assert.ok(park.indoors({x:1557,z:-2421,y:gate.y}))
 assert.ok(!park.indoors({x:1557,z:-2421,y:gate.y+31}))
-assert.ok(data.soffit(1557,-2421,gate.y)-gate.y>9)
+// One point has the archaeological floor, the viewing deck and its roof.
+assert.ok(Math.abs(data.soffit(1557,-2421,gate.y)-gate.y-3.89)<.01)
+assert.ok(Math.abs(data.soffit(1557,-2421,gate.y+4.2)-gate.y-10.85)<.01)
 for(const k of [-1,1]){
   const at=(x,z)=>park.point(gate,x,k*z)
   for(const u of [-24.4,0,24.4]){
@@ -162,6 +179,17 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(roof&&Math.abs(roof.point.y-y)<tolerance,'Roof contact '+[u,v,level,roof?.point.y,y])
   }
   if(level>=0){
+    // Check the walking contact on both sides of each change of level,
+    // including the viewing platform above a second, accessible floor.
+    for(const [u,v,h,stair=false] of [[84,-1.42,2,true],[66,-1.39,6.5,true],
+      [0,-13.67,4.2],[0,-13.67,0],[0,14.1,3],[-43,3.1,3],[0,-5,.057],
+      [-64,0,8.55],[0,17.5,14.81],[45,0,11.1,true]]){
+      const [x,z]=local(u,v),y=space.ground(x,z,gate.y+h+.32)
+      assert.ok(Math.abs(y-gate.y-h)<.18,'Unexpected gallery level '+[u,v,h,y-gate.y])
+      assert.equal(park.stairs({x,z,y}),stair,'Stair in gallery '+[u,v,h])
+      const contact=hit(x,y+.31,z,[0,-1,0],.54)
+      assert.ok(contact&&Math.abs(contact.point.y-y)<.026,'Gallery contact '+[u,v,h,level])
+    }
     for(const [x,z,flight] of [[1459.75,-3069.1,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1511.2,-3631,false],
       [1738,-3228.43,false],[1482.6,-3171.78,false],

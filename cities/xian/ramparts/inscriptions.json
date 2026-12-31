@@ -25,6 +25,6 @@
   "jade": "七彩云南翡翠",
   "jewels": "永宁国际珠宝",
   "gold": "周大福",
-  "shuncheng": "东 顺城南路西段 西",
-  "shunchengBack": "西 顺城南路西段 东"
+  "shuncheng": ["东", "顺城南路西段", "西", "SHUNCHENG NANLU XIDUAN"],
+  "shunchengBack": ["西", "顺城南路西段", "东", "SHUNCHENG NANLU XIDUAN"]
 }

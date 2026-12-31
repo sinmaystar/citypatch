@@ -431,14 +431,14 @@ function signs(uniforms){
    ctx.fillRect(0,y,512,128)
   }
   if(label===plaques.shuncheng||label===plaques.shunchengBack){
-   const [left,street,right]=label.split(' ')
+   const [left,street,right,pinyin]=label
    ctx.fillStyle='#182e56'
    ctx.fillRect(0,y,512,128)
    ctx.fillStyle='#eeeeea'
    ctx.font='bold 54px "Noto Sans CJK SC", sans-serif'
    Array.from(street).forEach((c,j)=>ctx.fillText(c,106+j*60,y+42))
    ctx.font='bold 23px sans-serif'
-   ctx.fillText('SHUNCHENG NANLU XIDUAN',256,y+96,361)
+   ctx.fillText(pinyin,256,y+96,361)
    ctx.font='bold 22px "Noto Sans CJK SC", sans-serif'
    ctx.fillText(left,55,y+64)
    ctx.fillText(right,457,y+64)

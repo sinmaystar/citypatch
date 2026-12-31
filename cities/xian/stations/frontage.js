@@ -86,6 +86,8 @@ function historic(s){
   }
 }
 
+export const postLine=(z,x)=>z-(Math.abs(x)<75?4.84:.43)
+
 export function frontage(s){
   const old=s.id==='old'
   if(old)historic(s)
@@ -101,26 +103,22 @@ export function frontage(s){
     s.block(0,z,2*w,1.1,6.16,h)
     for(const sign of signs){
       s.block(sign*(w+bay*4.5)*.5,z,w-bay*4.5,1.12,0,6.16)
-      for(let i=0;i<5;i++){
+      for(let i=0;i<(old?10:5);i++){
         const x=sign*(i+.5)*bay
         s.block(x,z,1.67,1.16,0,6.17)
-        s.block(x,z+side*5.06,old?1.8:2.14,3,0,h-4)
+        if(old)s.block(x,postLine(z,x),2.08,2.02,0,h-8)
+        else s.block(x,z+side*5.06,2.14,3,0,h-4)
       }
     }
-    if(!old){
+    if(old){
+      roof(s,0,-141,226,57,22.8,.96)
+      s.block(0,z-5,2*w,10,h-8.42,h)
+    }else{
       for(const sign of signs){
         s.block(sign*66,side*224,5.6,34,h,h+.81)
         s.block(sign*53,side*224,2.9,34,h,h+.45)
       }
+      s.block(0,z+side*3.75,2*w,7.5,15.8,h-1)
     }
-    if(old){
-      roof(s,0,-144,226,58,22.13,2.85)
-      for(const sign of signs){
-        s.block(sign*91,-166,30,8,0,17.4)
-        roof(s,sign*91,-166,34,13,17.52,1.69)
-        for(const x of [53,62,71])s.block(sign*x,-167.1,1.36,2.6,0,16)
-      }
-    }
-    s.block(0,z+side*3.75,2*w,7.5,old?15.25:15.8,h-1)
   }
 }

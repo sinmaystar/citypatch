@@ -110,9 +110,9 @@ function jiefang(s){
 }
 
 function danfeng(s){
-  s.plaza(154,-226,376,128)
-  s.plaza(-94,-226,120,128,.036)
-  s.plaza(173,-160,107,4)
+  const depth=290-s.north
+  s.plaza(154,-290+depth/2,376,depth)
+  s.plaza(-94,-290+depth/2,120,depth,.036)
   s.plaza(128,-140.5,36,35)
   // Canopies stand over the two long strips in the survey.
   for(const x of [-26,305]){
@@ -165,7 +165,7 @@ function express(s){
   }
   for(const x of [134,157,180])plant(s,x,-397,9,4,6)
   for(const x of [102,137,174]){
-    s.path(x,-292,x,-379,null,5)
+    s.path(x+1.84,-292,x+1.84,-379,null,5)
     for(const z of [301,367])light(s,x,-z)
   }
   s.part('ellipse',146,-333)

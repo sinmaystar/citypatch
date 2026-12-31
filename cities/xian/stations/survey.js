@@ -15,7 +15,7 @@ function alignment(x,z,a){
 // island centrelines between surveyed track pairs, starting at platform 1.
 export const old={
   ...alignment(1386,-2099,-.0085),id:'old',grade:404.51,
-  half:74,span:102,south:154,north:162,edge:71,
+  half:74,span:102,south:154,north:158,edge:71,
   slope:-.007,start:-265,end:288,
   islands:[[90.35,16.52],[61.28,9.22],[40.32,10.1],[18.62,9.8],[-2.37,9.3],
     [-30.13,9.65],[-50.2,11.25],[-70.95,10.4],[-94,12.1]],

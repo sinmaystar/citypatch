@@ -1,11 +1,7 @@
-import {platform,deck,signs} from './plan.js'
+import {platform,deck,signs,shelterHeight} from './plan.js'
 import {TRACKSIDE,STONE} from './finishes.js'
 
-export function shelterHeight(s,x){
-  if(s.id==='old')return 12.94+.002*Math.abs(x)
-  const t=(Math.abs(x)-120)/106
-  return 15.8-5.3*t+2.8*t*t
-}
+export {shelterHeight}
 
 const southEdge=(s,x)=>s.id==='old'&&x< -140?100.65:s.span
 
@@ -36,10 +32,13 @@ export function railway(s){
   const {start,end,islands,span,slope,half}=s
   const central=s.id==='old'
   const roofEdge=central?half:120
-  const columns=central?[-238,-191,-144,-104,104,164,214,264]:[-211,-173,-135,135,173,211]
+  // Western steel trusses span up to 46 m. Pair supports at the
+  // foot of the stairs to keep the sight line to the transfer board.
+  const columns=central?[-230.8,-184.8,-138.8,133,178,223,268]:[-211,-173,-135,135,173,211]
   for(const [a,b] of [[start,-roofEdge],[roofEdge,end]]){
-    shelter(s,a,(a+b)/2)
-    shelter(s,(a+b)/2,b)
+    const mid=central?(a<0?-145:145):(a+b)/2
+    shelter(s,a,mid)
+    shelter(s,mid,b)
   }
   s.part('railbed',(start+end)/2,0,{width:end-start})
   // Short canopies link the stairs to the hall inside the drop-off loop.
@@ -48,6 +47,7 @@ export function railway(s){
     s.block(x,0,22,2*span,13.2,13.9)
     s.part('apron',x,0)
   }
+  const lines=contactLines(s)
   for(const [i,[z,width]] of islands.entries()){
     const n=i*2+1
     const number=i===0?[1]:i===islands.length-1?[n-1]:[n-1,n]
@@ -57,13 +57,26 @@ export function railway(s){
     }
     for(const sign of signs){
       const x=sign*(half+19)
-      s.stair(x,z+x*slope,-19*sign,0,4.85,platform,deck)
+      s.stair(x,z+x*slope,-19*sign,0,4.85,platform,deck,.89)
+      if(central){
+        const u=sign*92.8,v=z+u*slope,offset=2.95
+        for(const side of signs)s.block(u,v+offset*side,.62,.62,platform,shelterHeight(s,u)-.88)
+        const next=signs.map(side=>Math.min(...lines.map(l=>(l-z)*side).filter(d=>d>0)))
+        s.part('stairFrame',u,v,{offset,next,width})
+      }
       const v=z+slope*half*sign
       s.part('gate',sign*half,v,{sign,number,width})
+      s.block(sign*(half-.27),v,.52,6.11,deck+3.22,deck+4.56)
+      if(central)s.block(sign*(half+.35),v,.19,2.71,deck+2.32,deck+4.77)
       for(const side of signs){
         s.block(sign*half,v+side*2.66,.46,.45,deck,deck+4.8)
       }
-      if(i%2===1)s.path(sign*(half+27),z+1.37,sign*201,z+1.37,platform,9.7)
+      if(i%2===1){
+        // Follow the island bearing. A horizontal line cuts through
+        // the canopy masts in town and through the road piers at North.
+        const a=sign*(half+27),b=sign*201
+        s.path(a,z+a*slope+1.81,b,z+b*slope+1.81,platform,9.7)
+      }
     }
     for(const u of columns){
       const v=z+u*slope
@@ -83,7 +96,7 @@ export function railway(s){
   if(central)s.solid(143.36,100.14,.78,.82,0,6.69,0xb7ada1,STONE)
   // A suspended contact wire over every running line. Leave room for
   // the pedestrian bridge and road decks where they cross the yard.
-  for(const z of contactLines(s))s.part('wire',0,z)
+  for(const z of lines)s.part('wire',0,z)
 }
 
 // Measured crossings of the centreline. The old yard has two

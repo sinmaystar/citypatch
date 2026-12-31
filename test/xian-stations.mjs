@@ -55,6 +55,12 @@ function station(x,z,a,limit,edge,span,islands){
       const platform=walk(a,b)
       near(platform.y-y,1.43)
       near(walk(b,a,platform.y+.2).y-y,9.3)
+      // The steps and escalator share a landing but have a handrail
+      // between them. Try the narrow side from every platform too.
+      const lane=v+side*(edge===74?-2.3:-1.44)
+      const west=point(side*(edge-2),lane),east=point(side*(edge+21),lane)
+      near(walk(west,east).y-y,1.43)
+      near(walk(east,west,y+1.65).y-y,9.3)
     }
   }
   return point
@@ -79,6 +85,8 @@ transfer(old,[[0,211],[0,63.5],[-65,63.5],[-65,61.28],[-98,61.28],[-98,59.2],[-1
 for(const side of [-1,1]){
   transfer(old,[[0,211],[0,203],[7.7*side,203],[7.7*side,138],[6.94*side,138],[6.94*side,101]],9.3)
   transfer(old,[[6.94*side,101],[6.94*side,138],[7.7*side,138],[7.7*side,203],[0,203],[0,211]],.13)
+  transfer(old,[[10.1*side,153],[10.1*side,138],[9.8*side,138],[9.8*side,100]],9.3)
+  transfer(old,[[9.8*side,100],[9.8*side,138],[10.1*side,138],[10.1*side,153]],.13)
   transfer(old,[[10.1*side,-284],[10.1*side,-146]],.13)
   for(const v of [-255,250])transfer(north,[[7.7*side,Math.sign(v)*390],[7.7*side,v-Math.sign(v)*12]],.13)
 }
@@ -100,6 +108,8 @@ for(const u of [-63.6,-58,-51,-38,-22,-9]){
     assert.ok(space.height(...p)>data.water(...p),'dry promenade')
   }
 }
+transfer(old,[[1,0],[2.1,0],[2.1,4],[8.9,4],[8.9,-4]],9.3)
+transfer(old,[[40,-218],[40,-153],[0,-153],[0,-100]],9.3)
 transfer(north,[[0,367],[0,79.6],[-55,79.6],[-55,77.15],[-85,77.15],[-85,79.6],[-139,79.6]])
 
 // The eastern walkway has a separately mapped flight of stairs.
@@ -173,6 +183,14 @@ for(const {id,pts} of stations.tracks){
   assert.ok(length>440,'service track must span the station')
 }
 
+// Keep the crowd routes on the same surfaces a player can traverse.
+// Centre lines must clear posts, handrails and the underside of stairs.
+for(const route of stations.paths){
+  const y=point=>route.y??route.height(...point)
+  const p=walk(route.from,route.to,y(route.from)+.2)
+  near(p.y,y(route.to),.14)
+}
+
 const totals=[],u={}
 for(const level of [2,1,0,-1,-2]){
   const root=new Group()
@@ -204,6 +222,28 @@ for(const level of [2,1,0,-1,-2]){
     const [x,z]=old(.5,148)
     near(top([x,z],52)-data.land(x,z),27.7,.08)
     near(data.ground(x,z),top([x,z],52),.02)
+    const oldCrest=old(.35,12.3)
+    near(top(oldCrest,52)-data.land(...oldCrest),36.4,.1)
+    const [a,b]=old(4,2)
+    assert.ok(stations.indoors({x:a,z:b,y:data.land(a,b)+32}))
+    assert.ok(!stations.indoors({x:a,z:b,y:data.land(a,b)+37}))
+    // Standing on the west half of the 2/3 island, the passenger
+    // should see the clock, exit plaque and both transfer lines.
+    const here=old(-139.35,58.99)
+    const y=data.land(...here)
+    const eye=new Vector3(here[0],y+3.07,here[1])
+    for(const [u,v,h] of [[-106.68,62.025,6.55],[-92.94,58.275,4.65],
+      [-74.49,61.798,12.17],[-74.49,61.798,12.78]]){
+      const [x,z]=old(u,v)
+      const delta=new Vector3(x,y+h,z).sub(eye),distance=delta.length()
+      const ray=new Raycaster(eye,delta.normalize(),0,distance+.08)
+      near(ray.intersectObjects(root.children,false)[0]?.distance,distance,.08)
+    }
+    for(const point of [old(-105,64),old(-78,66)]){
+      near(top(point,52),data.ground(...point),.06)
+    }
+    const canopy=old(51,-141)
+    near(top(canopy,50)-data.land(...canopy),24,.12)
     const porch=old(0,164)
     near(top(porch,12),data.ground(...porch),.1)
     for(const [[x,z],[u,v]] of drives){

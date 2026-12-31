@@ -1,5 +1,6 @@
 import {deck,platform,signs,street} from './plan.js'
 import {vault,foyerTop} from './halls.js'
+import {coffer,endGable,capital,palaceLamp} from './tang.js'
 import {STONE,GLASS,SOFFIT,GRILLE,LIGHT,PANEL,BOARD,FLOOR,SEAT,RISER,ROOF,SKY,ESCALATOR,GUIDE,AMBER} from './finishes.js'
 
 const {abs,ceil}=Math
@@ -8,25 +9,34 @@ const halfPi=Math.PI/2
 
 export function ceiling(m,{a,b}){
   const s=m.site,w=s.half,n=m.detail?16:8
-  const dz=(a+b)/2,d=b-a
-  const rows=m.close?5:m.detail?3:2
+  const dz=(a+b)/2,d=b-a,old=s.id==='old'
+  const rows=old?10:m.close?5:m.detail?3:2
   for(let i=0;i<n;i++){
     const l=(i*2/n-1)*w,r=((i+1)*2/n-1)*w
     const h=vault(s,l),k=vault(s,r)
     const center=Math.abs(i+.5-n*.5)
     const glass=center<1||s.id==='north'&&center>n*.23&&center<n*.32
-    m.face([l,h,b],[r,k,b],[r,k,a],[l,h,a],glass?GLASS:ROOF,glass?0xb6d3dc:0xc7c5c2)
+    m.face([l,h,b],[r,k,b],[r,k,a],[l,h,a],glass?GLASS:ROOF,glass?0xb6d3dc:old?0xbec4c4:0xc7c5c2)
     m.face([l,h-1,a],[r,k-1,a],[r,k-1,b],[l,h-1,b],glass?SKY:SOFFIT,glass?0xb2c5c9:0xd8d2be)
     for(const side of signs){
       const z=side<0?a:b
       if(abs(z)===s.span){
         const sill=foyerTop(s,side)
         m.face([l,h,z],[r,k,z],[r,sill,z],[l,sill,z],GLASS,0xafa797)
+        if(old){
+          m.beam([l,h-1.12,z],[r,k-1.12,z],.81,0x8b9496,PANEL,2.26)
+          m.beam([l,h-2.42,z],[r,k-2.42,z],.55,0x464b4d,GRILLE,.56)
+          if(m.detail)m.slab(l,z,.21,.38,sill,h-1.94,0x868886)
+        }
       }
     }
     if(m.level<0)continue
-    if(m.detail&&s.id==='old'&&Math.abs(l)===w*.25)lanternRow(m,l,a,b,h-6.7,h-.94)
-    m.slab(l,dz,.18,d,h-.96,h+.21,0x9b9d94,PANEL)
+    m.slab(l,dz,.18,d,h-.96,h+.05,0x9b9d94,PANEL)
+    if(old){
+      if(m.detail&&abs(l)===w*.25)lanternRow(m,l,a,b,h-9.14,h-1.58)
+      for(let j=0;j<rows;j++)coffer(m,l,r,a+d*j/rows,a+d*(j+1)/rows,h,k,glass)
+      continue
+    }
     if(glass&&m.detail)m.slab(l+.25,dz,.41,d,h-1.44,h-.85,0x8a857b,PANEL)
     if(i%2===0)m.slab(l+.39,dz,.36,d,h-1.37,h-1.12,0xffecd1,LIGHT)
     for(let j=0;j<rows;j++){
@@ -43,6 +53,7 @@ export function ceiling(m,{a,b}){
   }
   for(const side of signs){
     const x=side*w,h=vault(s,x)
+    if(old&&side*dz>0&&m.level>=0)endGable(m,side)
     m.slab(x,dz,.28,d,h-1.05,h,concrete)
     m.facing(x,dz,d,deck+4.8,h-1,side*2,0x8f9996,GLASS)
     m.slab(x,dz,.68,d,deck+4.43,deck+4.85,0x857859)
@@ -113,7 +124,11 @@ function lanternRow(m,x,a,b,y,height){
   const n=Math.max(2,Math.round(Math.abs(b-a)/18))
   for(let i=0;i<n;i++){
     const z=a+(b-a)*(i+.5)/n
-    m.slab(x,z,.097,.097,y+1.32,height,color)
+    m.slab(x,z,.094,.094,y+1.32,height,color)
+    if(old){
+      palaceLamp(m,x,z,y)
+      continue
+    }
     m.slab(x,z,.86,.86,y+.12,y+1.39,lamp,LIGHT)
     m.slab(x,z,1.03,1.03,y, y+.14,color)
     m.slab(x,z,1.14,1.14,y+1.39,y+1.55,color)
@@ -123,11 +138,10 @@ function lanternRow(m,x,a,b,y,height){
 }
 
 export function hallLanterns(m,{x,z,side}){
-  const old=m.site.id==='old'
-  m.slab(x,z,.99,.99,deck,deck+.68,old?0x836342:0x7f898c,PANEL)
+  m.slab(x,z,.99,.99,deck,deck+.68,0x7f898c,PANEL)
   m.post(x,z,deck+.68,deck+3.49,.132,iron)
   m.post(x,z,deck+3.49,deck+4.35,.264,0xffdfae,LIGHT)
-  m.slab(x,z,.72,.72,deck+4.35,deck+4.42,old?0x8b5e3c:0x768082)
+  m.slab(x,z,.72,.72,deck+4.35,deck+4.42,0x768082)
   const u=x+side*2.73
   m.slab(u,z,6.44,.31,deck+2.31,deck+3.29,blue,BOARD)
   for(const dir of signs){
@@ -183,36 +197,40 @@ export function foyer(m,{z,w,d,side}){
       for(const u of [-6.1,6.1])m.slab(x+u,z0-side*10,.087,.087,4.27,h,iron)
     }
   }
+  for(const sign of signs)m.slab(sign*9.44,z0-side*1.64,.091,.12,6.83,h,iron)
   m.slab(0,z0-side*1.64,23,.33,5.33,6.84,blue,BOARD)
   m.type(side>0?'south':'northPlaza',0,z0-side*1.82,15.2,6.11,1.19,-side)
 }
 
 export function stairs(m,{run}){
-  const {base,top,length,w,rise,at}=run
-  const lift=w<3
+  const {base,top,length,w,rise,at,split}=run
   const stepped=m.close||m.detail&&w===10
   const n=stepped?ceil((top-base)/.162):1
   const p=(x,v,h)=>{const [u,z]=at(x,v);return [u,h,z]}
   const edge=w*.5
-  for(let j=0;j<n;j++){
-    const a=length*j/n,b=length*(j+1)/n
-    const lo=base+a*rise,hi=base+b*rise,y=stepped?hi:lo
-    m.face(p(a,edge,y),p(b,edge,hi),p(b,-edge,hi),p(a,-edge,y),lift?ESCALATOR:FLOOR,lift?iron:0xc1baad)
-    if(stepped){
-      m.face(p(a,-edge,lo),p(a,edge,lo),p(a,edge,hi),p(a,-edge,hi),lift?ESCALATOR:RISER,lift?0x4b5354:0x8f877b)
-      if(m.close)m.face(p(a,edge,hi+.009),p(a+.04,edge,hi+.009),
-        p(a+.04,-edge,hi+.009),p(a,-edge,hi+.009),PANEL,lift?0xdfae52:0xddd6c6)
+  function flight(l,r,lift){
+    for(let j=0;j<n;j++){
+      const a=length*j/n,b=length*(j+1)/n
+      const lo=base+a*rise,hi=base+b*rise,y=stepped?hi:lo
+      m.face(p(a,r,y),p(b,r,hi),p(b,l,hi),p(a,l,y),lift?ESCALATOR:FLOOR,lift?iron:0xc1baad)
+      if(!stepped)continue
+      m.face(p(a,l,lo),p(a,r,lo),p(a,r,hi),p(a,l,hi),lift?ESCALATOR:RISER,lift?0x4b5354:0xc5bfb2)
+      if(m.close)m.face(p(a,r,hi+.009),p(a+.04,r,hi+.009),
+        p(a+.04,l,hi+.009),p(a,l,hi+.009),PANEL,lift?0xc7a559:0xddd6c6)
     }
   }
-  m.face(p(0,-edge,base-.48),p(length,-edge,top-.48),p(length,edge,top-.48),
-    p(0,edge,base-.48),PANEL,0x9d9e9b)
-  for(const sign of signs){
-    const v=sign*edge
+  function rail(v,lift){
     m.face(p(0,v,base-.48),p(length,v,top-.48),p(length,v,top+.42),p(0,v,base+.42),PANEL,0x9ca19f)
     m.beam(p(0,v,base+1.02),p(length,v,top+1.02),lift?.17:.12,0x343a3f)
     if(lift){
       m.face(p(0,v,base+.39),p(length,v,top+.39),p(length,v,top+1.01),p(0,v,base+1.01),PANEL,0x8c9da4)
       m.beam(p(0,v,base+.92),p(length,v,top+.92),.061,0xffeabc,LIGHT)
+      if(m.close)for(const end of [0,length]){
+        const y=base+rise*end
+        const [x,,z]=p(end,v,y)
+        m.post(x,z,y+.29,y+.96,.104,iron)
+        m.post(x,z,y+.81,y+.895,.116,0x67d5aa,LIGHT)
+      }
     }
     m.beam(p(0,v,base+.37),p(length,v,top+.37),.072,0xffd599,LIGHT)
     if(m.detail&&!lift){
@@ -224,12 +242,21 @@ export function stairs(m,{run}){
       }
     }
   }
+  m.face(p(0,-edge,base-.48),p(length,-edge,top-.48),p(length,edge,top-.48),
+    p(0,edge,base-.48),PANEL,0x9d9e9b)
+  flight(-edge,split??edge,w<3)
+  if(split!=null){
+    flight(split,edge,true)
+    rail(split,true)
+  }
+  rail(-edge,w<3)
+  rail(edge,w<3||split!=null)
 }
 
 export function board(m,{x,z,y}){
   m.slab(x,z,15,.83,y,y+4.73,0x12202a,BOARD)
   m.slab(x,z,15,.95,y+3.64,y+4.76,blue,BOARD)
-  for(const u of [-6.6,6.6])m.slab(x+u,z,.143,.143,y+4.7,y+10.39,iron)
+  for(const u of [-6.6,6.6])m.slab(x+u,z,.143,.143,y+4.7,vault(m.site,x+u)-.91,iron)
   for(const side of signs){
     const f=z+.43*side
     m.type('route',x,f+.068*side,9.36,y+4.2,.925,side)
@@ -287,15 +314,12 @@ export function seats(m,{x,z,n,y}){
 export function pillar(m,{x,z}){
   const top=vault(m.site,x)-2.52
   const old=m.site.id==='old'
-  m.post(x,z,platform,top,.68,old?0xb5a183:0xc1c5c3,PANEL)
+  m.post(x,z,platform,old?deck:top,.68,0xc1c5c3,PANEL)
+  if(old)return capital(m,x,z,top)
   if(!m.detail)return
   m.post(x,z,deck,deck+.97,.739,concrete,PANEL)
   m.post(x,z,deck+.97,deck+1.13,.742,bright,LIGHT)
-  m.post(x,z,top-4,top,.67,old?0x917053:0xbfb5a8,PANEL,1.39)
-  if(old){
-    m.post(x,z,top-4.32,top-4.1,.79,0xffcf7f,LIGHT)
-    m.post(x,z,top-4.1,top-3.6,.81,0x634735)
-  }
+  m.post(x,z,top-4,top,.67,0xbfb5a8,PANEL,1.39)
   for(let i=0;i<4;i++){
     const a=halfPi*i
     m.beam([x,top-4.3,z],[x+4*Math.cos(a),top,z+4*Math.sin(a)],.33,bright)
@@ -330,4 +354,30 @@ export function check(m,{x,z,side}){
   m.slab(x,z+side*.89,.34,.22,1.56,1.58,0x7eeeb8,LIGHT)
   m.slab(x,z+side*1.16,.39,.047,1.01,1.1,0x4efe98,LIGHT)
   m.slab(x,z-side*.72,.248,.166,1.2,1.98,0x262e33)
+}
+
+export function baggage(m,{x,z}){
+  const steel=0x9c9d96,body=0xc6c3b5,screen=0x243b47
+  m.slab(x,z,1.32,1.8,street,2.08,body,PANEL)
+  m.slab(x,z,1.1,3.14,street,.67,steel)
+  m.slab(x,z,1.18,3.14,.64,.72,0x3d423d)
+  for(const sign of signs){
+    m.slab(x,z+sign*.91,1.09,.082,.72,1.79,screen,GRILLE)
+    m.slab(x,z+sign*.926,.91,.108,1.88,1.964,0x317d82)
+    m.slab(x+sign*.576,z,.074,3.16,.717,.826,steel)
+    if(m.close)for(let j=0;j<7;j++){
+      const v=z+sign*(.976+j*.092)
+      m.slab(x,v,1.05,.064,.713,.751,steel)
+    }
+  }
+}
+
+export function arch(m,{x,z}){
+  m.slab(x,z,2.45,.62,2.46,2.71,0xc1c5bc,PANEL)
+  m.slab(x,z+.31,1.92,.079,2.5,2.66,0x1e423f,BOARD)
+  m.slab(x,z+.36,1.33,.039,2.55,2.61,0x49e89a,LIGHT)
+  for(const sign of signs){
+    m.slab(x+sign*1.07,z,.16,.56,street,2.51,0x959c99,PANEL)
+    if(m.detail)m.slab(x+sign*1.07,z+.29,.074,.043,1.36,2.28,0x34898c)
+  }
 }

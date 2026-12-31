@@ -22,6 +22,25 @@ function paving(s,x,z,y){
 
 export const ground=(s,x,z)=>paving(s,x,z,s.data.land(...s.world(x,z))-s.y)
 
+// Southern elevated waiting hall. The completed project record at
+// sprda.org (11 February 2026) gives a 36.4 m crest.
+export function vault(s,x){
+  const t=abs(x)/s.half
+  return s.id==='old'?36.4-6.4*t*t:33.4-6.7*t*t
+}
+
+export function shelterHeight(s,x){
+  // Raise the inner pitch by 1.89 m over the transfer gate. The
+  // photographed crossbeam spans the gap below this part of the roof.
+  if(s.id==='old')return 12.94+.002*Math.abs(x)+1.89*Math.max(0,(145-Math.abs(x))/71)
+  const t=(Math.abs(x)-120)/106
+  return 15.8-5.3*t+2.8*t*t
+}
+
+export function foyerTop(s,side){
+  return s.id==='old'?side>0?19.72:21.8:24.1
+}
+
 // u and v are always station metres. Vertical extents are above the
 // railbed, including for upper-storey walls with a public passage below.
 export class Station{
@@ -78,14 +97,16 @@ export class Station{
     this.table.paths.push({from,to,...grade,open:0,close:24,kind:'centre',
       indoor:height!=null,spacing,overlook:true})
   }
-  stair(x,z,dx,dz,w,base,top){
+  stair(x,z,dx,dz,w,base,top,split){
     const length=Math.hypot(dx,dz),c=dx/length,s=dz/length
     const at=(t,side)=>[x+c*t-s*side,z+s*t+c*side]
     const rise=(top-base)/length
     const distance=(u,v)=>(u-x)*c+(v-z)*s
     const height=(a,b)=>this.y+base+rise*min(length,max(0,distance(this.across(a,b),this.along(a,b))))
-    const run={x,z,c,s,length,w,base,top,at,rise,distance,height,
+    const run={x,z,c,s,length,w,base,top,at,rise,distance,height,split,
       covers:(u,v)=>abs((u-x)*s-(v-z)*c)<=w*.5&&distance(u,v)>=0&&distance(u,v)<=length}
+    const rails=[-w*.5,w*.5]
+    if(split!=null)rails.push(split)
     const count=ceil(length/1.7)
     for(let i=0;i<count;i++){
       const a=i*length/count,b=(i+1)*length/count
@@ -93,8 +114,8 @@ export class Station{
       const wall=this.block(u,v,c?b-a:w,c?w:b-a,base+rise*a-.48,base+rise*b)
       wall.roofY=height
       wall.platform=true
-      for(const side of signs){
-        const [l,t]=at((a+b)*.5,side*w*.5)
+      for(const offset of rails){
+        const [l,t]=at((a+b)*.5,offset)
         this.block(l,t,c?b-a:.13,c?.13:b-a,base+rise*a-.21,base+rise*b+1.05)
       }
     }
@@ -153,12 +174,12 @@ export function finishPlan(table,sites){
     if(s.garages?.some(f=>y<f.baseY+f.bot&&contains(f,x,z)))return true
     if(s.id==='old'&&u>71&&u<140&&v>147.5&&v<150.5&&y<s.y+3.18)return true
     if(abs(v)<s.span){
-      if(u<s.half)return y<s.y+23
+      if(u<s.half)return y<s.y+vault(s,u,v)-1
       const along=s.across(x,z)
-      if(s.id==='north'&&u>84&&u<120)return y<s.y+5.5
-      return along>s.start&&along<s.end&&y<s.y+12
+      if(s.id==='north'&&u<120)return y<s.y+(u>84?5.5:13.2)
+      return along>s.start&&along<s.end&&y<s.y+shelterHeight(s,u)-.83
     }
-    return u<(s.id==='old'&&v<0?110:s.edge)&&v> -s.north&&v<s.south&&y<s.y+19
+    return u<(s.id==='old'&&v<0?110:s.edge)&&v> -s.north&&v<s.south&&y<s.y+foyerTop(s,v<0?-1:1)
   }
   function stairs({x,y,z}){
     const s=at(x,z)

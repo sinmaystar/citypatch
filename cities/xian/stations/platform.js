@@ -56,28 +56,97 @@ export function island(m,{a,b,z,width,number}){
     }
   }
   if(!m.close||a<0&&b>0)return
-  const dir=a<0?-1:1,u=dir*(id==='old'?121:131)
+  const dir=a<0?-1:1,u=dir*(id==='old'?106.4:131)
   if(u<a||u>b)return
   const v=z+u*slope
-  const panel=Math.min(width,11.5)
-  m.slab(u,v,.67,panel-.47,5.1,6.81,iron,BOARD)
-  for(const sign of signs){
-    const x=u+sign*.345
-    for(let j=0;j<number.length;j++){
-      const side=j===0?1:-1
-      const zz=v+side*(panel*.5-1.21)
-      m.facing(x,zz,1.75,5.15,6.76,sign*2,0x515870,BOARD)
-      m.type(number[j],x+sign*.01,zz,1.09,5.96,1.36,sign*2)
+  indicator(m,u,v,width,number)
+}
+
+// Measured in a passenger photograph of the 2/3 island. Fit the
+// 730 × 95 fascia between running lines, including its clock and frame.
+// Its height and distance to the stairs follow a perspective fit.
+function indicator(m,u,v,width,number){
+  const w=Math.min(11.48,width-.41),h=w*95/730,y=6.55
+  const lo=y-h*.5,hi=y+h*.5
+  m.slab(u,v,.435,w,lo,hi,0x8f9190,PANEL)
+  m.slab(u,v,.49,w-.07,lo+.046,hi-.046,0x494f58,BOARD)
+  const old=m.site.id==='old',roof=shelterHeight(m.site,u)-.48
+  const beam=old?9.41:roof
+  if(old){
+    m.slab(u,v,1.26,w+7.51,beam,beam+.84,0xe2daca,PANEL)
+    for(const edge of signs){
+      m.slab(u,v+edge*(w*.5+2.03),.46,.46,beam+.81,roof,0xb3b2ac)
+      m.slab(u+edge*.645,v,.041,w+7.51,beam,beam+.05,0xbbbab2)
     }
-    m.facing(x,v,1.55,5.18,6.74,sign*2,0xe1e0da,CLOCK)
-    m.type('transfer',x,v-1.89*sign,2.05,6.23,.404,sign*2,0xffdb78)
-    m.type('exit',x,v+1.92*sign,2.09,6.23,.437,sign*2,0x78e9c8)
-    m.type(id,x,v-1.85*sign,1.59,5.59,.47,sign*2)
-    m.type('prepare',x,v+1.85*sign,1.32,5.59,.46,sign*2,0xf5c35b)
-    m.facing(x,v,5.59,4.62,5.1,sign*2,0x484e4e,BOARD)
-    m.type('safe',x+sign*.012,v,4.49,4.86,.41,sign*2,0xf9ce79)
-    m.slab(u,v+sign*(panel*.5-1.5),.13,.13,6.78,shelterHeight(m.site,u)-.54,silver)
   }
+  for(const sign of signs){
+    const x=u+sign*.26,dir=sign*2
+    const point=(fraction)=>v-sign*fraction*w
+    const type=(key,offset,span,rise,size,tint)=>{
+      m.type(key,x+sign*.021,point(offset),w*span,y+h*rise,h*size,dir,tint)
+    }
+    const ivory=0xf8f9f4,gold=0xfbd67f,aqua=0xa6e7da
+    for(let i=0;i<number.length;i++){
+      const a=v+(i===0?1:-1)*w*.431
+      m.facing(x,a,w*.119,lo+.056,hi-.056,dir,0x586275,BOARD)
+      const n=number[i]
+      m.type(n,x+sign*.02,a,w*(n>9?.107:.067),y,h*.704,dir,ivory)
+    }
+    m.facing(x,v,.114*w,lo+.054,hi-.054,dir,0x55648c,BOARD)
+    const diameter=.762*h
+    m.facing(x+sign*.017,v,diameter,y-diameter/2,y+diameter/2,dir,0xe8e8df,CLOCK)
+    for(let key=1;key<=12;key++){
+      const theta=key*Math.PI/6
+      m.type(key,x+sign*.032,point(Math.sin(theta)*diameter*.34/w),diameter*(key>=10?.148:.091),
+        y+diameter*Math.cos(theta)*.34,diameter*.129,dir,0x414449)
+    }
+    const origins=old?['beijing','yan','luoyang','chongqing']:['chengdu','lanzhou','taiyuan','wuhan']
+    type('railArrival',-.218,.208,.347,.182,gold)
+    type(origins[Math.floor((number[0]-1)*.5)%4],-.317,.079,.116,.186,aqua)
+    type('right',-.229,.051,.116,.187,ivory)
+    type(m.site.id,-.133,.088,.116,.194,aqua)
+    type('exit',-.301,.124,-.097,.166,gold)
+    type('transfer',-.149,.155,-.097,.166,gold)
+    type('safe',-.212,.274,-.318,.143,ivory)
+    type(old?'welcome':'newName',.214,.221,.251,.18,gold)
+    type('motto',.214,.279,-.021,.162,gold)
+    type('journey',.214,.147,-.289,.163,gold)
+    const z=v+sign*.283*w
+    m.post(u,z,hi,beam,.086,0xeee2c9)
+    m.post(u,z,hi,hi+.134,.16,0xc5beb1,PANEL,.085)
+  }
+}
+
+export function stairFrame(m,{x,z,offset,next,width}){
+  const h=shelterHeight(m.site,x)-.88
+  for(const [i,side] of signs.entries()){
+    const v=z+side*offset
+    m.post(x,v,platform,h,.284,silver,PANEL)
+    m.post(x,v,platform,platform+1.04,.326,0x787871)
+    m.post(x,v,h-1.84,h,.288,lead,PANEL,.59)
+    if(!m.detail||next[i]>11)continue
+    // Keep the hardware above rail clearance. The contact wires
+    // follow the track bearing independently of the island roof.
+    const to=z+side*next[i],reach=abs(v-to)
+    const arm=(a,b,c,d,t)=>m.beam([x,a,b],[x,c,d],t,iron)
+    arm(6.18,v,6.18,to,.072)
+    arm(7.38,v,6.19,to+side*.12,.057)
+    arm(6.07,to,6.45,to,.056)
+    if(!m.close)continue
+    const end=v+.21*reach*side
+    for(let i=0;i<6;i++)m.slab(x,end+side*i*.091,.21,.046,6.09,6.27,0x544e45)
+    m.post(x,v,6.06,6.33,.36,lead)
+    m.post(x,v,7.27,7.47,.36,lead)
+  }
+  m.slab(x,z,1.48,offset*2+1.23,h-.78,h+.17,silver,PANEL)
+  if(!m.detail)return
+  m.slab(x,z,.14,offset*2-.67,h-.875,h-.771,0xf6eee2,LIGHT)
+  const sign=Math.sign(x),w=Math.min(1.41,width*.5-offset-.12)
+  const v=z+sign*(offset+w*.5)
+  m.slab(x,v,.221,w,4.42,4.88,0x15524c,BOARD)
+  m.slab(x,v,.242,w,4.87,4.94,lead)
+  m.type('exit',x+.134*sign,v,w-.08,4.65,.31,sign*2)
+  m.type('exit',x-.134*sign,v,w-.08,4.65,.31,-sign*2)
 }
 
 export function mast(m,{x,z,i,number}){
@@ -106,6 +175,15 @@ export function mast(m,{x,z,i,number}){
 
 export function gate(m,{x,z,number,sign}){
   const y=deck+3.22,u=x-sign*.27
+  if(m.site.id==='old'){
+    const w=2.71
+    const v=u+.62*sign
+    m.slab(v,z,.19,w,deck+2.32,deck+4.77,lead)
+    m.facing(v+.107*sign,z,w-.18,deck+2.43,deck+4.66,sign*2,0x253342,BOARD)
+    m.type('transferCn',v+.147*sign,z,2.01,deck+3.48,.58,sign*2)
+    m.type('transferEn',v+.147*sign,z,1.96,deck+2.87,.55,sign*2)
+    m.type('ahead',v+.147*sign,z,.66,deck+4.16,.59,sign*2)
+  }
   m.slab(u,z,.52,6.11,y,y+1.34,blue,BOARD)
   for(const side of signs){
     m.slab(x,z+side*2.66,.46,.45,deck,deck+4.77,silver)
@@ -119,8 +197,9 @@ export function gate(m,{x,z,number,sign}){
       const v=z+(i===0?1:-1)*2.09
       m.type(number[i],u+dir*.28,v,1.14,y+.72,1.11,dir*2,0xffd268)
     }
-    m.type('gate',u+dir*.28,z,1.79,y+.91,.62,dir*2)
-    m.type('gateEn',u+dir*.28,z,1.78,y+.36,.36,dir*2)
+    if(dir===sign&&m.site.id==='old')continue
+    m.type(dir===sign?'transferCn':'gate',u+dir*.28,z,2.06,y+.91,.62,dir*2)
+    m.type(dir===sign?'transferEn':'gateEn',u+dir*.28,z,1.78,y+.36,.36,dir*2)
   }
 }
 

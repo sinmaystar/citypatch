@@ -94,14 +94,14 @@ const texture=`
   bool downtown=railPoint.x>0.;
   vec2 p=abs(n.y)>.62?travel.xz:vec2(dot(travel.xz,railTangent),travel.y);
   float extent=downtown?102.:198.;
-  float front=downtown?(travel.z>0.?154.:162.):(travel.z>0.?250.:255.);
+  float front=downtown?(travel.z>0.?${old.south}.:${old.north}.):(travel.z>0.?${north.south}.:${north.north}.);
   float span=downtown?(travel.z>0.?71.:110.):84.;
   float x=abs(travel.x),z=abs(travel.z);
   float localY=travel.y;
   bool tracks=z<extent;
   bool hall=tracks&&x<=(downtown?74.:62.)&&localY>8.4;
   bool entrance=z>=extent&&z<front&&x<span;
-  bool covered=tracks&&localY<(downtown?12.:14.)||hall&&localY<(downtown?23.:26.)||entrance&&localY<19.;
+  bool covered=tracks&&localY<(downtown?12.:14.)||hall&&localY<(downtown?30.:26.)||entrance&&localY<19.;
   float shelter=covered?.86:0.;
   if(hall&&x<11.)shelter*=.71+.19*smoothstep(5.,11.,x);
   vec4 lightMap=railLight(travel.xz,downtown);
@@ -116,23 +116,28 @@ const texture=`
     float alpha=texture2D(railWords,railUv,-.44).a;
     if(alpha<.33)discard;
     float paint=smoothstep(.26,.55,alpha);
-    totalEmissiveRadiance+=tint*paint*(.19+sgNight*(tint.g<.05?1.27:2.36));
+    float screen=tracks&&localY>3.6&&localY<7.4&&x>(downtown?73.:61.)?1.:0.;
+    totalEmissiveRadiance+=tint*paint*(.19+.41*screen*sgDay+sgNight*(tint.g<.05?1.11:1.56));
   }else if(kind==${CLOCK}||kind==${FACADE_CLOCK}){
     vec2 xy=railUv-.5;
     float r=length(xy),t=atan(xy.x,xy.y)*1.909859;
     float dist=abs(fract(t+.5)-.5);
     float fine=abs(fract(t*5.+.5)-.5);
-    float mark=step(.325,r)*step(r,.448)*step(dist,.061);
+    float mark=step(.414,r)*step(r,.459)*step(dist,.051);
     mark=max(mark,step(.404,r)*step(r,.438)*step(fine,.038));
     if(kind==${FACADE_CLOCK}){
       float border=max(abs(xy.x),abs(xy.y));
       mark=step(.268,border)*step(border,.434)*step(dist,.082);
       xy.x*=4.28/2.77;
+    }else{
+      if(r>.499)discard;
+      float rim=smoothstep(.446,.479,r);
+      tint=mix(tint,vec3(.117,.14,.163),rim);
     }
     mark=max(mark,1.-smoothstep(.03,.042,r));
     float hands=max(clockHand(xy,sgHour/12.,.236,.022),clockHand(xy,sgHour,.344,.013));
-    tint=mix(tint,vec3(.18,.028,.013),max(mark,hands));
-    totalEmissiveRadiance+=tint*(.16+.84*lit);
+    tint=mix(tint,kind==${CLOCK}?vec3(.034,.038,.042):vec3(.18,.028,.013),max(mark,hands));
+    totalEmissiveRadiance+=tint*(.16+.84*lit+(kind==${CLOCK}?.27*sgDay:0.));
   }else if(kind==${LIGHT}||kind==${AMBER}){
     totalEmissiveRadiance+=tint*(kind==${LIGHT}?.66+2.37*lit:.11+1.96*lit);
   }else if(kind==${GLASS}||kind==${OFFICE}||kind==${SMOKED}){
@@ -214,6 +219,9 @@ const texture=`
   }else if(kind==${BOARD}){
     tint*=.7+.18*divisions(p*48.,vec2(.14));
     totalEmissiveRadiance+=tint*.56;
+    if(tracks&&localY<7.4&&x>(downtown?73.:61.)){
+      totalEmissiveRadiance+=vec3(.039,.041,.048)*sgDay*(.75+.25*fres);
+    }
   }else if(kind==${SKY}){
     vec2 coord=vec2(atan(ray.x,-ray.z)*.159155+1.033+sgTime*.000047,
       asin(clamp(ray.y,0.,1.))*.63662);
@@ -256,7 +264,9 @@ const texture=`
     warm=.37;
   }else if(kind==${RISER}){
     float edge=smoothstep(.59,.94,railUv.y);
-    tint*=.66-.44*edge+.39*grain.g;
+    float joint=divisions(vec2(p.x*.79,.5),vec2(.004,0.));
+    tint*=.89-.33*edge+.49*grain.g-.16*joint;
+    totalEmissiveRadiance+=tint*(.072+.061*sgDay);
     warm=.42;
   }else if(kind==${TYRE}){
     vec2 xy=2.*railUv-1.;
@@ -351,6 +361,13 @@ export function finish(u,table){
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         reflectedLight.directDiffuse*=1.-shelter;
+        // Diffuse skylight through the open sides of the sheds. Fade
+        // out under the much deeper, enclosed waiting room floor.
+        if(tracks&&localY<14.1&&(kind==0||kind==${PANEL}||kind==${RISER}||kind==${ESCALATOR}||kind==${FLOOR})){
+          float edge=downtown?74.:62.;
+          float spill=smoothstep(edge-3.,edge+16.,x)*(1.-.42*shade);
+          reflectedLight.indirectDiffuse+=tint*vec3(.349,.332,.304)*spill*sgDay;
+        }
       `)
   }
   materials.set(u,m)

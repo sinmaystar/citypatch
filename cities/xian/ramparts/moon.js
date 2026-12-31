@@ -33,13 +33,16 @@ export function moonCourt(kit,grade,{axis,a,b,end,turn,p}){
   const s=-dir
   kit.slab([q(edge-dir*11,base),north,south,q(edge-dir*11,end)])
   kit.slab([north,inner,outer,south])
-  kit.edge(north,q(edge-dir*11,base),'inner',s)
-  kit.edge(inner,north,'inner',s)
+  // Two ranks of 32 loopholes look back into the court. Divide
+  // each half between the straight, splayed and central sections.
+  const pierced=(a,b,count)=>kit.edge(a,b,'inner',s,false,null,count)
+  pierced(north,q(edge-dir*11,base),8)
+  pierced(inner,north,5)
   const flare=dir*spread
   kit.edge(q(edge,end),south,'parade',s,false,[0,flare])
   kit.edge(south,outer,'parade',s,false,[flare,flare])
   kit.edge(outer,q(axis+dir*mouth,far,deck),'inner',s,false,[flare,0])
-  kit.edge(q(axis+dir*inside,back,deck),inner,'inner',s)
+  pierced(q(axis+dir*inside,back,deck),inner,3)
  }
  flank(-1)
  flank(1)

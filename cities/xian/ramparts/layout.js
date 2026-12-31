@@ -180,7 +180,7 @@ function masonry(data){
   }
   place(between(a,c),{kind,points,arch})
  }
- function edge(a,b,style,side=1,opening=false,batter){
+ function edge(a,b,style,side=1,opening=false,batter,arrows=0){
   const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz)
   if(len<.05)return
   const nx=-side*dz/len,nz=side*dx/len
@@ -224,7 +224,7 @@ function masonry(data){
     }
    }
   }
-  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter})
+  place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows})
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
@@ -311,7 +311,7 @@ export function installRamparts(data){
  approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)
  const promenade=kit.promenade(grade)
- const trees=[...gatePark(data,grade),...promenade.trees]
+ const trees=[...gatePark(data,grade,kit.place),...promenade.trees]
  return data.ramparts={bridgeWays,trees,walks:promenade.walks,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 

@@ -21,7 +21,7 @@ const court=[
  [-24.84,940.09,'plane',17.84],[-19.38,936.64,'pine',15.54]
 ]
 
-export function gatePark(data,grade){
+export function gatePark(data,grade,place){
  const trees=[]
  const draw=random(1411195)
  function plant(x,z,kind,h,y,width=1,park=false){
@@ -37,7 +37,12 @@ export function gatePark(data,grade){
    plant(u,z+.433,'shrub',.76+.37*draw(),grade(u,z)+.14,1.53)
   }
  }
- for(const [x,z,kind,h] of court)plant(x,z,kind,h,grade(x,z)+.084,1.07,true)
+ function courtyardTree(x,z,kind,h,width=1.07){
+  const y=grade(x,z)+.095
+  plant(x,z,kind,h,y,width,true)
+  place([x,y,z],{kind:'grate',x,y,z})
+ }
+ for(const tree of court)courtyardTree(...tree)
  // The outer parks have irregular cutbacks at paths and the water.
  // Use the actual dry area and road margins to trim both belts.
  if(!data.shore)return trees
@@ -73,5 +78,9 @@ export function gatePark(data,grade){
    if(draw()<.46)plant(u-1.42,v+.64,'shrub',1.91+1.21*draw(),data.land(u-1.42,v+.64),1.36,true)
   }
  }
+ // A pair of smaller evergreens flank the entrance. Keep them
+ // separate so they do not change the seed of the riverside groups.
+ courtyardTree(-71.93,951.26,'cypress',5.57,.893)
+ courtyardTree(-54.07,951.26,'cypress',5.21,.893)
  return trees
 }

@@ -69,6 +69,48 @@ function footing(data,[x,y,z]){
 // A metre on the spandrel is the same as a metre on the adjacent pier.
 const fall=(a,b,c=0,d=0)=>[-a/10,-b/10,-c/10,-d/10]
 
+// Leave the edges of each archery slot level on the sloping wings.
+// The masonry above and below follows the rampart. Inside the narrow
+// opening the reveal tapers towards a dark timber shutter.
+function loopholes(k,p,len,dy,l,r,count){
+ const shade=paint(0x494549,1,.093),wood=paint(0x2d2725,11,.142)
+ const pitch=len/count
+ const foot=x=>l+(r-l)*x/len+.027
+ const panel=(a,b,low,high)=>{
+  const l=low(a),r=low(b),x=high(b),y=high(a)
+  k.face(brick,p(a,l),p(b,r),p(b,x),p(a,y),1,fall(l,r,x,y))
+ }
+ const top=()=>.025
+ let start=0
+ for(let i=0;i<count;i++){
+  const c=(i+.5)*pitch,a=c-.314,b=c+.314
+  const height=h=>x=>h+dy*(c-x)
+  const jamb=(x,y,v=0)=>p(x,y+dy*(c-x),v)
+  let bottom=foot
+  panel(start,a,foot,top)
+  for(const h of [-6.124,-3.387]){
+   panel(a,b,bottom,height(h-.364))
+   const d=k.near?-.401:-.016
+   const shutter=(w,t,v)=>[
+    jamb(c-w,h-t,v),jamb(c+w,h-t,v),jamb(c+w,h+t,v),jamb(c-w,h+t,v)
+   ]
+   const mouth=shutter(.314,.364,0),back=shutter(.213,.301,d)
+   k.face(wood,...back)
+   for(let j=0;j<4;j++){
+    const u=(j+1)%4
+    k.face(j===0?stone:shade,mouth[j],mouth[u],back[u],back[j])
+   }
+   if(k.fine)for(const x of [c-.109,c+.109]){
+    k.rod(iron,jamb(x,h-.312,d+.016),jamb(x,h+.312,d+.016),.015,.015,4)
+   }
+   bottom=height(h+.364)
+  }
+  panel(a,b,bottom,top)
+  start=b
+ }
+ panel(start,len,foot,top)
+}
+
 export function margin(k,data,piece){
  const {a,b,len,style,nx,nz,opening,batter}=piece
  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,dz=(b[2]-a[2])/len
@@ -94,7 +136,8 @@ export function margin(k,data,piece){
    // would move the visible slope away from its collision surface.
    k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
    k.face(mortar,p(0,l),p(len,r),p(len,r+.027),p(0,l+.027))
-   k.face(face,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025),1,fall(l,r))
+   if(piece.arrows)loopholes(k,p,len,dy,l,r,piece.arrows)
+   else k.face(face,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025),1,fall(l,r))
   }
  }
  const station=u=>{
@@ -364,8 +407,29 @@ function boardwalk(k,[a,b,c,d]){
  }
 }
 
+// Flush iron tree pits set into the stone paving in the moon court.
+function grate(k,{x,y,z}){
+ if(!k.near)return
+ const flat=(tone,left,right,front,back,h)=>{
+  const p=(u,v)=>[x+u,y+h,z+v]
+  k.tread(tone,p(left,front),p(right,front),p(right,back),p(left,back))
+ }
+ flat(0x382f28,-.638,.638,-.638,.638,.026)
+ for(const s of [-.621,.621]){
+  flat(iron,s-.041,s+.041,-.66,.66,.035)
+  flat(iron,-.606,.606,s-.041,s+.041,.035)
+ }
+ if(!k.fine)return
+ for(let i=-7;i<=7;i++){
+  const v=.076*i,d=Math.abs(i)<3?.245:.016
+  flat(mortar,-.584,-d,v-.016,v+.016,.033)
+  flat(mortar,d,.584,v-.016,v+.016,.033)
+ }
+}
+
 export function paving(k,data,piece){
  const {points,kind,arch}=piece
+ if(kind==='grate')return grate(k,piece)
  if(kind==='elbow')return elbow(k,data,points,arch)
  if(kind==='bridge')return boardwalk(k,points)
  const [a,b,c,d]=points

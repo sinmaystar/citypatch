@@ -60,6 +60,8 @@ The model uses about 10.38 m for the wings and 11.79 m at the centre, measured a
 
 Two unlabelled building outlines cut through the masonry. About 225 of 243 square metres of the eastern strip lie inside the side wall. The other footprint crosses the back of the arch near (−51.5, 957.19). The [earlier view across the court](https://4travel.jp/travelogue/10424877) shows an uninterrupted wall beside the gate. Both outlines are part of the ramparts in the game.
 
+The [description of the 1989 works](https://m.shuoxu.com/library/chapter/206473/7.html) gives two rows of 32 arrow slots on the inside of the wall. They are visible in a [photograph available by 2010](https://cdn.4travel.jp/img/thumbnails/imk/travelogue_pict/18/21/19/650x_18211907.jpg?updated_at=1281578589). Stand by the drum and look south. Each row divides at the gate, with three slots on the central wall, five on the splay and eight on the straight run to either side. The distribution, 63 by 73 cm mouths, 40 cm recesses and shutters are estimates. The two flanking evergreens follow the earlier view. The placement of the trees and grates after the 2014 works is uncertain.
+
 ## The arrow tower
 
 [The archive of the city wall](https://www.weibo.com/ttarticle/p/show?id=2309405133920718160071) records the 2014 reconstruction and 66 openings. Count 48 on the south face and nine at either end. The [conservation plan](https://www.chinanews.com/cul/2012/10-10/4237657.shtml) describes a lightweight reconstruction. The pale brick facing and the darker, weathered curtain have different finishes in the model.

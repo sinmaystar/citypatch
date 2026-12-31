@@ -29,6 +29,7 @@ function isolatedWall(){
  })
  verifyWalks(data,world,surface,true)
  checkArrowWindows(data)
+ checkWardWindows(data)
  checkCornerHouses(data)
 }
 
@@ -79,6 +80,37 @@ function checkArrowWindows(data){
   }
  }
  for(const m of root.children)m.geometry.dispose()
+}
+
+// Two smaller rows in the outer court face the big arrow tower.
+// Check for an actual reveal against the masonry on every bay.
+function checkWardWindows(data){
+ const root=new Group(),tiles=new Map()
+ for(const [id,parts] of data.ramparts.tiles){
+  const edges=parts.filter(p=>p.kind==='edge'&&p.a[0]>-115&&p.a[0]<-11&&p.a[2]>950)
+  if(edges.length)tiles.set(id,edges)
+ }
+ drawRamparts(root,{ramparts:{tiles},land:data.land},{x:-256,z:768},2,{})
+ const opaque=root.children.filter(m=>!m.material.transparent)
+ const col=(x,y,z)=>{
+  const ray=new Raycaster(new Vector3(x,y,z-1),new Vector3(0,0,1),0,2)
+  return ray.intersectObjects(opaque)[0]?.distance
+ }
+ for(const sign of [-1,1]){
+  const outer=sign<0?44:47.625
+  for(const [a,b,n] of [[2.5,10,3],[10,24.05,5],[24.05,outer,8]]){
+   const face=u=>958.2-4.45*Math.min(1,Math.max(0,(u-10)/14.05))
+   for(let i=0;i<n;i++){
+    const r=a+(i+.5)*(b-a)/n,x=-63+sign*r,z=face(r)
+    for(const drop of [6.12,3.39]){
+     const y=data.surface(x,z+.42)-drop
+     const depth=col(x,y,z)-col(x+sign*.76,y,face(r+.76))
+     assert.ok(depth>.28&&depth<.48,'slot in court '+[x,y,z,depth])
+    }
+   }
+  }
+ }
+ for(const mesh of root.children)mesh.geometry.dispose()
 }
 
 // The surviving square corners have two roofs. Looking towards the

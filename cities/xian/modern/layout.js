@@ -1,6 +1,7 @@
 import {contains,key} from '../../../src/engine/survey/data.js'
 import {annex,cityGate,wing} from './gate.js'
 import {daduParcels} from './dadu.js'
+import {ginwa} from './ginwa.js'
 import {forum} from './forum.js'
 import {greenland} from './greenland.js'
 import {finance,railway,yongli,yongwei} from './jinye.js'
@@ -26,6 +27,7 @@ const corner=(x,z)=>x+z*1048576
 // unlabelled, including both copies of the science hall's lower block.
 const parcels=new Map([
   ...daduParcels,...t11Parcels,
+  [-425.125,1066.25,ginwa],
   [-7224.5,10236.625,shidai],[-6809.125,10219.5,chongli],
   [-11165.375,13473.5,theatre],
   [-16207.125,145.5,silk],

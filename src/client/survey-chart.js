@@ -1,4 +1,5 @@
 import {t as msg} from '../engine/messages.js'
+import {pickPin} from './atlas-pins.js'
 import {clamp} from '../engine/math.js'
 
 const basemaps=new WeakMap()
@@ -68,7 +69,7 @@ export function surveyVectors(c,data,x,z,w,h,s){
   }
 }
 
-export function surveyChart(game,rows,select){
+export function surveyChart(game,select,repaint){
   const root=document.querySelector('#chart'),canvas=root.querySelector('canvas')
   const data=game.map.data
   const overview=data.overview?.()??data,g=overview.grid
@@ -78,7 +79,8 @@ export function surveyChart(game,rows,select){
   root.querySelector('.navigator')?.remove()
   nav.className='navigator'
   root.append(nav)
-  let scale=1,x=x0,z=z0,redraw,drag,point,focus
+  let scale=1,x=x0,z=z0,drag,point,focus
+  const redraw=()=>repaint(focus)
   function zoom(k,u=canvas.width/2,v=canvas.height/2){
     const next=clamp(scale*k,1,512)
     const unit=(1-scale/next)/point.s
@@ -117,16 +119,21 @@ export function surveyChart(game,rows,select){
   }
   canvas.onpointerup=e=>{
     if(drag&&!drag.moved){
-      const distance=p=>Math.hypot(point.fx(p.mapX??p.x)-e.offsetX*2,point.fz(p.mapZ??p.z)-e.offsetY*2)
-      const near=rows().filter(r=>(!r.minScale||r===focus||point.s>=r.minScale*2)&&distance(r)<33).sort((a,b)=>distance(a)-distance(b))
-      if(near[0])select(near[0])
-      else zoom(2,e.offsetX*2,e.offsetY*2)
+      const pin=pickPin(chart.targets,e.offsetX*2,e.offsetY*2)
+      if(!pin)zoom(2,e.offsetX*2,e.offsetY*2)
+      else if(pin.row)select(pin.row)
+      else{
+        const [u,v]=pin.anchor??[pin.x,pin.y]
+        x+=(u-canvas.width/2)/point.s
+        z+=(v-canvas.height/2)/point.s
+        scale=Math.min(512,scale*4)
+        redraw()
+      }
     }
     drag=null
   }
   canvas.onpointercancel=()=>{drag=null}
-  function frame(c,w,h,repaint){
-    redraw=()=>repaint(focus)
+  function frame(c,w,h){
     const s=Math.min(w/spanX,h/spanZ)*scale
     x=clamp(x,g.x,g.x+spanX)
     z=clamp(z,g.z,g.z+spanZ)
@@ -138,22 +145,32 @@ export function surveyChart(game,rows,select){
     surveyVectors(c,data,x-w*.5/s,z-h*.5/s,w/s,h/s,s)
     c.restore()
     const bar=[5,10,20,50,100,200,500,1000,2000,5000,10000].filter(v=>v*s<w*.24).at(-1)??5
-    c.fillStyle='#092731ca';c.fillRect(0,h-67,Math.max(142,bar*s+38),67)
+    const key=[0,h-67,Math.max(142,bar*s+38),67]
+    c.fillStyle='#092731ca';c.fillRect(...key)
     c.fillStyle='#e8f8f6';c.fillRect(18,h-18,bar*s,3)
     c.font='600 20px system-ui'
     const kilometers=bar>=1000
     c.fillText(msg.number(kilometers?bar/1000:bar,{style:'unit',unit:kilometers?'kilometer':'meter'}),18,h-30)
-    return {point:p=>[fx(p.x),fz(p.z)],s,x,z}
-  }
-  return {frame,highlight(row,scope){
-    focus=row
-    if(scope?.length){
-      const xs=scope.map(p=>p.x),zs=scope.map(p=>p.z),{min,max}=Math
-      x=(min(...xs)+max(...xs))/2;z=(min(...zs)+max(...zs))/2
-      scale=clamp(min(spanX*.75/(max(...xs)-min(...xs)+180),spanZ*.75/(max(...zs)-min(...zs)+180)),1,512)
-    }else if(row&&scale>1){
-      x=row.x;z=row.z
+    const boxes=[key]
+    if(overview.groupPins)for(const el of root.querySelectorAll('.navigator,.survey-credit,span')){
+      if(el.offsetWidth)boxes.push([el.offsetLeft*2,el.offsetTop*2,el.offsetWidth*2,el.offsetHeight*2])
     }
-    redraw()
-  }}
+    return {point:p=>[fx(p.x),fz(p.z)],s,x,z,boxes}
+  }
+  const chart={
+    frame,targets:[],
+    grouped:overview.groupPins,
+    highlight(row,scope){
+      focus=row
+      if(scope?.length){
+        const xs=scope.map(p=>p.x),zs=scope.map(p=>p.z),{min,max}=Math
+        x=(min(...xs)+max(...xs))/2;z=(min(...zs)+max(...zs))/2
+        scale=clamp(min(spanX*.75/(max(...xs)-min(...xs)+180),spanZ*.75/(max(...zs)-min(...zs)+180)),1,512)
+      }else if(row&&scale>1){
+        x=row.x;z=row.z
+      }
+      redraw()
+    }
+  }
+  return chart
 }

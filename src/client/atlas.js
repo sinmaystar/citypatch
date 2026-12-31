@@ -1,4 +1,5 @@
 import {t as msg} from '../engine/messages.js'
+import {groupPins,pinLabel} from './atlas-pins.js'
 import {surveyChart} from './survey-chart.js'
 import {arrival,identifyPin} from './arrival.js'
 import {atlasCaption,atlasHint,atlasPlanner,atlasSearchKeys,collectAtlas,findMapRow,mapLandmarks,navigateTo} from './atlas-content.js'
@@ -6,12 +7,25 @@ import {drawAtlasFootprints,drawAtlasMarkers,drawAtlasRoute} from './atlas-drawi
 import {plantings} from '../engine/district.js'
 import {findArrival,searchSurvey} from '../engine/survey/find.js'
 
+function drawGroup(c,{x,y,count}){
+  c.save()
+  c.lineWidth=3
+  c.beginPath();c.arc(x,y,21,0,Math.PI*2)
+  c.fillStyle='#09384c';c.fill()
+  c.strokeStyle='#82e9d9';c.stroke()
+  c.font='700 21px system-ui'
+  c.fillStyle='#f0fffb';c.textAlign='center';c.textBaseline='middle'
+  c.fillText(String(count),x,y+1,34)
+  c.restore()
+}
+
 function chart(game,rows,focus,city,layers,planner){
   const canvas=document.querySelector('#chart canvas'),c=canvas.getContext('2d')
   const w=canvas.width=Math.round(canvas.clientWidth*2),h=canvas.height=Math.round(canvas.clientHeight*2)
   const {north,south,east,west}=game.map.bounds
   let s=Math.min((w-58)/(east-west),(h-50)/(south-north))
   let x=(west+east)/2,z=(south+north)/2
+  let boxes
   let point=p=>[w*.5+(p.x-x)*s,h*.5+(p.z-z)*s]
   const px=(x,z)=>point({x,z})
   function rect(site,color){
@@ -22,8 +36,9 @@ function chart(game,rows,focus,city,layers,planner){
   }
   c.fillStyle='#103348';c.fillRect(0,0,w,h)
   if(city){
-    const frame=city.frame(c,w,h,row=>chart(game,rows,row,city,layers,planner))
+    const frame=city.frame(c,w,h)
     point=frame.point
+    boxes=frame.boxes
     s=frame.s;x=frame.x;z=frame.z
   }
   c.save()
@@ -48,23 +63,42 @@ function chart(game,rows,focus,city,layers,planner){
   drawAtlasRoute(c,game,planner,view)
   c.restore()
   const position=row=>point(layer?{x:row.mapX??row.x,z:row.mapZ??row.z}:row)
+  const pins=[]
   for(const row of focus&&!rows.includes(focus)?[...rows,focus]:rows){
     if(row!==focus&&city&&s<row.minScale*2)continue
+    const [x,y]=position(row)
+    pins.push({row,x,y})
+  }
+  const grouped=city?.grouped&&!layer
+  c.font='600 25px system-ui'
+  const player=point(game.p)
+  const width=focus&&Math.min(w-12,c.measureText(focus.name).width+40)
+  const label=focus&&pinLabel(...position(focus),width,w,h,
+    grouped?[...boxes,[player[0]-18,player[1]-18,36,36]]:null)
+  if(grouped&&label)boxes.push(label)
+  // At 18 CSS pixels per 100 m the street-scale view can separate entrances.
+  const targets=grouped?groupPins(pins,focus,{player,w,h,boxes,detail:view.scale>=.18}):pins
+  if(city)city.targets=targets
+  c.lineWidth=2;c.strokeStyle='#a1ede2'
+  for(const {x,y,anchor} of targets)if(anchor){
+    c.beginPath();c.moveTo(...anchor);c.lineTo(x,y);c.stroke()
+  }
+  for(const pin of targets){
+    const {row,x,y}=pin
+    if(!row){drawGroup(c,pin);continue}
     c.beginPath();c.fillStyle=row===focus?'#ffcf53':row.complete?'#8befd1':'#fff1d1'
-    c.arc(...position(row),row===focus?13:6,0,Math.PI*2);c.fill()
+    c.arc(x,y,row===focus?13:6,0,Math.PI*2);c.fill()
     c.lineWidth=3;c.strokeStyle='#173141';c.stroke()
   }
   const [playerX,playerY]=point(game.p)
   c.save();c.translate(playerX,playerY);c.rotate(game.yaw)
   c.beginPath();c.moveTo(0,-18);c.lineTo(12,13);c.lineTo(0,9);c.lineTo(-12,13);c.closePath()
   c.fillStyle='#77f8ed';c.lineWidth=3;c.strokeStyle='#042431';c.fill();c.stroke();c.restore()
-  if(focus){
-    const [x,y]=position(focus)
-    c.font='600 25px system-ui';c.textAlign='center';c.textBaseline='middle'
-    const length=Math.min(w-12,c.measureText(focus.name).width+40)
-    const labelX=Math.max(length/2+5,Math.min(w-5-length/2,x)),labelY=y>82?y-41:y+41
-    c.fillStyle='#09212ef0';c.beginPath();c.roundRect(labelX-length/2,labelY-22,length,44,10);c.fill()
-    c.fillStyle='#ffcf53';c.fillText(focus.name,labelX,labelY,length-18)
+  if(label){
+    const [left,top,width]=label
+    c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#09212ef0';c.beginPath();c.roundRect(...label,10);c.fill()
+    c.fillStyle='#ffcf53';c.fillText(focus.name,left+width/2,top+22,width-18)
   }
   c.save();c.translate(w/2,h/2);c.scale(2,2)
   drawAtlasMarkers(c,layers,view)
@@ -102,17 +136,17 @@ export function populateAtlas(game,close,open,study){
   travel.textContent=msg('atlas.fastTravel')
   let buttons=new Map(),focus
   const available=()=>game.plugins.canTravel&&!game.down
-  const city=game.map.data?surveyChart(game,()=>[...buttons.keys()],row=>{
+  const city=game.map.data?surveyChart(game,row=>{
     select(row)
     buttons.get(row)?.focus()
-  }):null
+  },paint):null
   const planner=atlasPlanner(content,{tools:$('.atlasLayers'),info:$('.itinerary'),action:$('.atlasAction'),
     choose(){
       browse()
       select(planner.active?.current??planner.rows?.[0]??focus)
     },open,available,resume:close,cancel:transfer.cancel})
-  function paint(){
-    chart(game,[...buttons.keys()],focus,city,layers,planner)
+  function paint(row=focus){
+    chart(game,[...buttons.keys()],row,city,layers,planner)
   }
   function redraw(){
     if(city)city.highlight(focus,planner.journey?.scope)
@@ -171,7 +205,7 @@ export function populateAtlas(game,close,open,study){
     }
     return row
   }
-  function browse(){
+  function browse(filter=false){
     transfer.cancel()
     const value=query.value.trim().toLocaleLowerCase()
     const directory=planner.rows??rows
@@ -186,7 +220,11 @@ export function populateAtlas(game,close,open,study){
     list.replaceChildren(...entries.map(rowButton))
     if(!entries.length)list.textContent=msg('atlas.noResults')
     el.scrollTop=0
-    paint()
+    if(filter&&city?.grouped&&!planner.active&&!buttons.has(focus)){
+      const first=buttons.keys().next().value
+      if(first)select(first)
+      else{focus=null;redraw()}
+    }else paint()
   }
   travel.onclick=()=>visit(travel,focus)
   unmark.onclick=()=>{
@@ -194,7 +232,7 @@ export function populateAtlas(game,close,open,study){
     game.markRoute(null)
     select(focus)
   }
-  query.oninput=browse
+  query.oninput=()=>browse(true)
   el.replaceChildren(...(game.map.data?[query,list]:[list]))
   feedback('')
   browse()

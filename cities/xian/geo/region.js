@@ -98,5 +98,5 @@ export function overview(data){
       classes[k]=data.cover(u,v)
     }
   }
-  return {grid:{x,z,width,height:width,step},classes,dem}
+  return {grid:{x,z,width,height:width,step},classes,dem,groupPins:true}
 }

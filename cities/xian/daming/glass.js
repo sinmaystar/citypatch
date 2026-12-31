@@ -48,7 +48,7 @@ function panes(f,s){
   if(s.kind==='rail'){
     f.quad(M.glass,[-s.w,.11,0],[s.w,.11+s.rise,0],[s.w,1.02+s.rise,0],[-s.w,1.02,0])
   }else if(s.kind==='viewer'){
-    f.wall(-s.opening,.64,s.opening,2.79,-.014,M.glass)
+    f.wall(-s.opening,s.sill+s.bevel,s.opening,s.head,-s.d+.025,M.glass)
   }else if(s.kind==='cabinet'){
     const {w,d,height,work}=s
     const bottom=work==='court'||work==='settlement'||work==='park'?.72:.83

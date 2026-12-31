@@ -76,6 +76,11 @@ walk('To the interpretation window',[[1470,-3175],[1470,-3191],[1515,-3191],
   [1515,-3345],[1513,-3385],[1512.3,-3385]])
 walk('Xuanzheng to Zichen',[[1512.3,-3385],[1470,-3385],[1470,-3507],[1511,-3507],
   [1511,-3631],[1511,-3665]])
+walk('Wangxian terrace',[[1551,-3500],[1551,-3519.8],[1585,-3519.8],
+  [1585,-3531.5],[1616.4,-3531.5],[1585,-3531.5],[1585,-3548.2]])
+for(const [x,z] of [[1617.12,-3531.5],[1602,-3529.33],[1602,-3533.67]]){
+  assert.ok(data.push({x,z},space.height(x,z),.37,1.82,.34),'Missing rope rail '+[x,z])
+}
 walk('Shoreside walk',[[1511,-3665],[1511,-3837],[1480,-3842],[1483.625,-3852.25],[1469,-3851.125],[1459.25,-3856.75],[1456.75,-3862.75],[1456.75,-3877.5],[1434,-3878.5],[1434,-3905]])
 walk('Linde Hall',[[960.6,-3900],[960.6,-4063]])
 for(const side of [-1,1]){
@@ -240,10 +245,21 @@ for(const level of [-2,-1,0,1,2]){
       const contact=hit(x,y+.31,z,[0,-1,0],.54)
       assert.ok(contact&&Math.abs(contact.point.y-y)<.026,'Gallery contact '+[u,v,h,level])
     }
+    if(level>0){
+      // At the Xuanzheng frame the glazing sits behind a sloping sill.
+      // Check the clear lower pane and the opaque print higher up.
+      const x=1512.3,z=-3388.4,y=data.land(x,z)+.16
+      const pane=hit(x,y+1.55,z+1,[0,0,-1],1.32)
+      const image=hit(x,y+1.87,z-1,[0,0,1],1.32)
+      assert.ok(pane?.object.material.transparent&&Math.abs(pane.distance-1.15)<.01)
+      assert.ok(image&&!image.object.material.transparent&&Math.abs(image.distance-.84)<.01)
+      const top=hit(1624.42,data.land(1625.4,-3547)+9,-3546.54,[0,-1,0],3)
+      assert.ok(top&&Math.abs(top.point.y-space.ground(1624.42,-3546.54))<.08,'Wangxian crest')
+    }
     for(const [x,z,flight] of [[1459.75,-3069.1,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1511.2,-3631,false],
       [1738,-3228.43,false],[1482.6,-3171.78,false],
-      [1434,-3885.43,true],[1434,-3905,false]]){
+      [1590.73,-3531.5,true],[1603.25,-3531.5,false],[1434,-3885.43,true],[1434,-3905,false]]){
       const y=park.surface(x,z,Infinity,-Infinity)
       assert.ok(Number.isFinite(y))
       assert.equal(park.stairs({x,y,z}),flight)

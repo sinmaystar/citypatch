@@ -134,11 +134,27 @@ function remains(p,x,z,w,d,h,inscription){
   p.object('marker',x+6,z+d*.5+4.1,3.6,.93,1.07,{inscription})
 }
 
+// Frames consist of a thick reveal, a dark folded information panel and,
+// at Xuanzheng, a bronze leaf sloping towards the visitor. Their oblique
+// edges, aperture and sill are inferred jointly from three photo views.
 function viewingFrame(p,x,z,inscription,angle=0){
-  const tower=inscription==='wangxian',opening=tower?.862:1.41
-  const width=2*(1+opening)
-  p.pave(x-sin(angle)*2.1,z+cos(angle)*2.1,width+2.52,5.8,'stone',.174,angle)
-  p.object('viewer',x,z,width,.54,2.95,{angle,inscription,tower,opening})
+  const tower=inscription==='wangxian',opening=tower?.87:1.485
+  const width=tower?2.28:3.61,height=2.92
+  p.pave(x-sin(angle)*1.24,z+cos(angle)*1.24,width+3.17,4.8,'brick',.162,angle)
+  const s=p.object('viewer',x,z,width,tower?.33:.35,height,{
+    angle,inscription,tower,opening,height,y:p.data.land(x,z)+.16,
+    sill:tower?.68:.497,bevel:tower?.26:.315,head:tower?2.845:2.82,panels:[]
+  })
+  function panel(dx,dz,side){
+    const turn=Math.atan2(dz,dx)
+    const [u,v]=p.point(s,(s.w+dx*.5)*side+.062*sin(turn),s.d+side*dz*.5-.062*cos(turn))
+    const leaf={x:u,y:s.y,z:v,w:Math.hypot(dx,dz)*.5,d:.062,angle:angle+turn,side}
+    s.panels.push(leaf)
+    p.block(leaf,0,0,2*leaf.w,2*leaf.d,height)
+    p.plot(leaf,2*leaf.w+.22,.42)
+  }
+  panel(tower?.88:1.13,tower?.32:.53,-1)
+  if(!tower)panel(.685,.337,1)
 }
 
 function zichen(p){
@@ -196,6 +212,39 @@ function linde(p){
   p.object('sign',970,-3907,3,.35,2.36,{inscription:'linde'})
 }
 
+// The mapped shoulder and the exposed remnant above it are distinct.
+// The two glass-window views and the long-lens view suggest roughly
+// 5 m above today's lawn at the shoulders and 8 m at the centre.
+function wangxian(p){
+  const x=1625.4,z=-3547,h=5
+  const bank=p.object('wangxian',x,z,23.3,24,h,{h})
+  p.plot(bank,45,52)
+  const crest=p.block(bank,-.98,.46,11,9.76,h+2.64)
+  crest.roofY=(u,v)=>{
+    const r=Math.hypot((u-x+.98)/5.5,(v-z-.46)/4.88)
+    return bank.y+h+Math.max(0,2.64-1.48*r**3)
+  }
+  for(let i=0;i<19;i++){
+    const u=x-1+3.23*cos(i),v=z+.46+2.75*sin(i)
+    p.tree(u,v,.81+.46*cos(3.16*i),'shrub',bank.y+h+2.01)
+  }
+  p.object('marker',x+6,z+16.1,3.6,.93,1.07,{inscription:'wangxian'})
+  p.object('camera',1611.68,-3487.4,.22,.22,6.11)
+  for(const [u,v] of [[1622.2,-3522.16],[1632.77,-3517.21]])p.object('groundLight',u,v,.77,.56,.91)
+
+  const y=p.data.land(1605,-3531.5)+.91
+  p.slab(1605.1,-3531.5,24.2,4.51,y,.29,'plank',{observation:true})
+  const foot=p.data.land(1588,-3531.5)+.193
+  p.run([1588,-3531.5],[1593,-3531.5],4.51,foot,y,'plank')
+  for(const k of sides){
+    const v=-3531.5+k*2.17
+    p.rail(1588,v,1593,v,foot,'plank',y-foot)
+    p.rail(1593,v,1617.12,v,y,'rope')
+  }
+  p.rail(1617.12,-3533.67,1617.12,-3529.33,y,'rope')
+  p.visitors([1594,-3531.5],[1615,-3531.5],11)
+}
+
 export function courts(p){
   museum(p)
   miniature(p)
@@ -209,7 +258,7 @@ export function courts(p){
     remains(p,(a+b)/2,z,b-a,5.6,2.64)
   }
   remains(p,1512.3,-3453,64.6,38.3,3.32,'xuanzheng')
-  remains(p,1625.4,-3547,23.3,24,3.87,'wangxian')
+  wangxian(p)
   p.plot({x:1513,z:-3470,angle:0},195,277)
   p.pave(1513,-3346,4.1,15,'plank',.14)
   p.pave(1512,-3385,84,4,'plank')
@@ -220,7 +269,7 @@ export function courts(p){
   grasses(p,1532,-3407,32,21,29)
   grasses(p,1619,-3522,42,19,31)
   grasses(p,1594,-3548,14,26,17)
-  for(const x of [1598,1619,1635]){
+  for(const x of [1619,1635]){
     const z=-3531+sin(x)*2.6
     p.object('lamp',x,z,.21,.21,5.41)
   }
@@ -229,10 +278,15 @@ export function courts(p){
   for(const k of sides){
     const u=1585+k*3,z=-3522
     const y=p.data.land(u,z)+.19
-    p.rail(u,z,u,-3549,y,'plank',p.data.land(u,-3549)+.19-y)
+    const to=k<0?-3549:-3529.33
+    p.rail(u,z,u,to,y,'plank',p.data.land(u,to)+.19-y)
+    if(k>0){
+      const start=p.data.land(u,-3533.67)+.19
+      p.rail(u,-3533.67,u,-3549,start,'plank',p.data.land(u,-3549)+.19-start)
+    }
   }
   viewingFrame(p,1512.3,-3388.4,'xuanzheng')
-  viewingFrame(p,1555,-3504,'wangxian',1.02)
+  viewingFrame(p,1555,-3504,'wangxian',1.075)
   p.visitors([1470,-3392],[1470,-3504],14)
   p.visitors([1511,-3512],[1511,-3599],12)
   for(const z of [-3406,-3444,-3483,-3525,-3574]){

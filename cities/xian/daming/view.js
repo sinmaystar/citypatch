@@ -3,7 +3,9 @@ import {drawGlass} from './glass.js'
 import {Masonry} from '../heritage/mesh.js'
 import {M,material,label,cutoutDepth} from './finishes.js'
 import {gate} from './gate.js'
-import {outline,earth,viewer,gallery} from './exhibits.js'
+import {wangxian,ropeRail} from './wangxian.js'
+import {viewer} from './viewing-frame.js'
+import {outline,earth,gallery} from './exhibits.js'
 import {model,modelGate,overlook} from './miniatures.js'
 
 const {ceil,min,max,cos,sin}=Math
@@ -55,6 +57,14 @@ function slab(f,s){
         undefined,[.73,.68,.98,.98])
     }
   }else f.box(0,-depth,0,2*w,depth,2*d,M[s.finish])
+  if(s.observation){
+    for(const k of [-1,1]){
+      f.box(0,-.49,k*(d-.22),2*w,.21,.21,M.mahogany)
+      if(f.level<0)continue
+      for(let i=-5;i<=5;i++)f.box(i*2.32,-1.55,k*(d-.22),.19,1.16,.19,M.iron)
+    }
+    if(f.level>0)for(let i=-40;i<=40;i++)f.floor(.296*i,-d,.296*i+.014,d,.003,M.mahogany)
+  }
   if(s.stage){
     f.box(0,-3.62,0,2*w-4,3.16,2*d-4,M.brickwork)
     for(const k of [-1,1]){
@@ -140,6 +150,7 @@ function barrier(f,s){
 }
 
 function railing(f,s){
+  if(s.finish==='rope')return ropeRail(f,s)
   if(s.finish==='gilded')return barrier(f,s)
   if(s.finish==='parapet'){
     f.beam(-s.w,-.054,s.w,s.rise-.054,0,.854,.29,M.adobe)
@@ -212,6 +223,18 @@ function sedges(f,s){
 function furniture(f,s){
   const {w,d}=s
   switch(s.kind){
+    case 'camera':
+      f.box(0,-.24,0,.161,6.25,.161,M.iron)
+      f.box(0,5.89,.17,.171,.17,.38,M.iron)
+      f.box(0,5.971,.214,.34,.215,.61,M.paper)
+      f.box(0,5.976,.53,.237,.16,.046,M.black)
+      f.rod([0,6.064,.55],[0,6.064,.583],.061,M.glass,8)
+      break
+    case 'groundLight':
+      f.box(0,-.14,0,.38,.77,.32,M.iron)
+      f.box(0,.35,0,.71,.455,.53,M.steel)
+      f.quad(M.warm,[-.34,.667,-.36],[.34,.667,-.36],[.34,.886,.19],[-.34,.886,.19])
+      break
     case 'grate':
       f.floor(-w,-d,w,d,.021,M.ash)
       for(let i=0;i<16;i++)f.floor(-w+.06,-1.3+i*.17,w-.06,-1.24+i*.17,.027,M.iron)
@@ -258,6 +281,7 @@ function draw(batch,s,park){
     case 'slab':return slab(f,s)
     case 'incline':
     case 'stair':return staircase(f,s)
+    case 'wangxian':return wangxian(f,s)
     case 'earth':return earth(f,s)
     case 'outline':return outline(f,s)
     case 'rail':if(level>=0)railing(f,s);break
@@ -296,7 +320,7 @@ export function drawDaming(root,data,tile,level,u){
   if(!batch.used)return
   const mesh=batch.mesh(material(u,data.daming.gate,data.daming.museum))
   mesh.name='Daming Palace National Heritage Park'
-  if(level>=0&&items.some(s=>s.kind==='earth'||s.kind==='sedges'||s.finish==='gilded')){
+  if(level>=0&&items.some(s=>s.kind==='wangxian'||s.kind==='earth'||s.kind==='viewer'||s.kind==='sedges'||s.finish==='gilded')){
     mesh.customDepthMaterial=cutoutDepth()
   }
   root.add(mesh)

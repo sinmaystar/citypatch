@@ -251,14 +251,17 @@ function meadow(f,s,park){
     const swath=sin(u*.14+v*.27)+cos(v*.47-u*.17)
     const edge=min(1,(w-Math.abs(u))*.17,(d-Math.abs(v))*.17)
     const h=(mown?.073:.337)*(.92+.22*swath+.47*rng())*edge
-    const width=(mown?.48:1.89)*(.78+.4*rng()),angle=rng()*Math.PI
+    const width=(mown?.48:2.04)*(.78+.4*rng()),angle=rng()*Math.PI
     const x=width*cos(angle),z=width*sin(angle)
     const lean=h*.41*(rng()-.5),tip=h*(.78+.41*rng())
     const y=park.data.land(s.x+u,s.z+v)-s.y
     const m=mown||swath+1.44*rng()<.37?M.oat:M.fescue
     const base=y-(mown?.045:.112)
+    // Use a 1.2 m repeat on the long strips. One 1.5 px blade in the
+    // 256 px cutout is then about 7 mm wide instead of two centimetres.
+    const uv=mown?undefined:[0,0,width*2/1.2,1]
     f.quad(m,[u-x,base,v-z],[u+x,base,v+z],
-      [u+x+lean,y+h,v+z],[u-x+lean,y+tip,v-z],undefined,[.63,.72,1,.93])
+      [u+x+lean,y+h,v+z],[u-x+lean,y+tip,v-z],uv,[.63,.72,1,.93])
   }
 }
 

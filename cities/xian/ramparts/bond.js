@@ -11,6 +11,7 @@ export const brickBond=`
   bool sill=style==20.||style==26.;
   bool cap=style==23.||style==27.;
   bool deck=style==21.||style==22.;
+  bool westWalk=coat.x>48.5&&coat.x<49.5;
   bool blocks=style==5.;
   vec2 st=brickST;
   if(sill)st.y=coat.z;
@@ -29,7 +30,8 @@ export const brickBond=`
   float footprint=max(span.x,span.y);
   float closeUp=1.-smoothstep(.005,.026,footprint);
 
-  float stain=texture2D(relief,st*vec2(.048,.093)).a;
+  vec4 weathering=texture2D(relief,st*vec2(.048,.093));
+  float stain=weathering.a;
   float vein=texture2D(relief,st*vec2(.152,.322)).a;
   vec4 grit=texture2D(relief,st*.639);
   vec4 grainMap=texture2D(relief,st*1.97,.63);
@@ -37,11 +39,13 @@ export const brickBond=`
   float damp=smoothstep(.516,.757,.49*drip+.51*stain);
   float old=smoothstep(.423,.669,.52*stain+.27*vein+.21*drip);
   float age=(sill||cap)?.73+.26*old:blocks?.54:deck?.43:.23+.65*old;
+  if(westWalk)age=.63;
   float dust=grit.a;
   float sand=grainMap.a;
   float chip=smoothstep(.493,.697,.42*dust+.31*sand+.27*grit.r);
   float rough=age*(.49+.29*vein+.68*chip);
   bed+=(vec2(vein,dust)-.5)*vec2(.087,.092)+vec2(.048,.037)*(sand-.5)*rough;
+  if(westWalk)bed.y+=.157*(vein-.5)+.111*(dust-.5)+.087*(sand-.5);
   // Every fourth brick course shows the short ends of the bricks.
   float row=floor(bed.y);
   bool header=!ring&&!cap&&!blocks&&!deck&&mod(row,4.)==0.;
@@ -56,12 +60,14 @@ export const brickBond=`
   vec2 pos=fract(bed);
   vec2 dist=(.5-abs(pos-.5))*pitch;
   float loss=(sill||cap||deck)?smoothstep(.531,.724,.532*dust+.261*sand+.207*firing):0.;
+  if(westWalk)loss=smoothstep(.461,.764,.472*dust+.311*sand+.217*firing);
   float radius=.004+.017*rough+.037*loss;
   vec2 corner=max(vec2(0.),radius-dist);
   dist-=length(corner)-max(corner.x,corner.y);
   float joint=(deck?.0026:.0036)+.008*loss+rough*(.0015+.0036*chip+.003*(grit.r-.5));
   // Integrate the lime joint over each pixel. A long footprint along a
   // course must not make the joint wider across it.
+  if(westWalk)joint+=.0058*weathering.r-.002;
   vec2 cut=seam(dist,span,joint);
   float recess=max(cut.x,cut.y);
   vec2 broad=smoothstep(vec2(.004),vec2(.021),span);
@@ -73,10 +79,17 @@ export const brickBond=`
   float foot=mix(.26,.56,sand)*max(lip.x,lip.y);
 
   float mortar=deck?.435:blocks?.523:mix(.542,1.84,age)*(.79+.44*vein);
-  if(zhuque&&!blocks)mortar=ring?.74:1.94+.56*vein;
+  if(zhuque&&!blocks)mortar=ring?.578:underpass?1.47+.637*vein:1.89+1.307*dust;
   float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
   if(style==6.||style==32.)strength=.247+.181*age;
-  if(zhuque)strength+=blocks?.12:.19;
+  if(zhuque)strength+=underpass?.063:blocks?.412:ring?.16:.324;
+  if(westWalk){
+   // Worn end joints cut deeper and stay dark after the long
+   // beds start to fill with dust.
+   recess=max(cut.x,cut.y*(.43+.52*chip));
+   mortar=.104;
+   strength=.426;
+  }
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
   vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
   vec3 base=mix(vec3(1.),clay,(deck||blocks)?.41:1.)*color;
@@ -86,7 +99,7 @@ export const brickBond=`
    // Past the last individually visible row, average the end joints
    // of alternating rows. The seams along the path last much longer.
    float end=(.5-abs(fract(st.x/.209+.078)-.5))*.209;
-   float cutEnd=seam(vec2(end),span,.008).x;
+   float cutEnd=westWalk?.533*cut.y:seam(vec2(end),span,.008).x;
    material*=1.-.43*(1.-face)*cutEnd;
   }
   float salt=smoothstep(.521,.661,.251*vein+.304*dust+.262*sand+.183*grainMap.r);
@@ -94,6 +107,10 @@ export const brickBond=`
   float abrasion=.45*(dust-.5)+.391*(sand-.5)+.375*(grit.r-.5)+.264*(grainMap.r-.5);
   float speck=1.-.32*loss*(1.-recess)*face+abrasion*(.52+.62*age)+age*(.46*salt-.227*(1.-pits));
   float wash=deck?.624+.402*stain+.31*vein:.972-.34*damp+.189*(vein-.5);
+  if(westWalk){
+   speck=mix(1.,speck,.762)+.37*(weathering.r-.5);
+   wash=mix(.962,wash,.72);
+  }
   // Raking light catches the horizontal lip of a bed joint. Filter the
   // two sides together once a course is less than two pixels high.
   if(style==6.||style==32.||style==24.){
@@ -110,7 +127,10 @@ export const brickBond=`
     float edge=lipRim*.696-bedCut*.92;
     material*=max(.178,1.+contrast*depth*edge);
    }else if(zhuque&&!ring){
-    material*=1.+contrast*(lipLight+.54*joints);
+    // Thin white lime sits beside the chipped, darker brick edge.
+    float edge=seam(dist,span,joint+.014).y-joints;
+    float repair=smoothstep(.392,.681,.594*vein+.406*dust);
+    material*=1.+contrast*(1.53*lipLight+(.44+.87*repair)*joints-.847*edge);
    }else material*=1.+(lipLight-.494*joints)*contrast;
    // Salt collects in patches, but only some beds turn white.
    speck=mix(1.,speck,.797);
@@ -128,9 +148,15 @@ export const brickBond=`
    float saltLine=smoothstep(.45,.63,.36*vein+.31*dust+.23*stain+.1*grainMap.r);
    float band=style==1.?1.-smoothstep(.076,1.09,abs(coat.y+1.85-1.12*vein)):0.;
    if(zhuque){
-    // Salt blooms follow individual courses near the cable.
-    float flake=smoothstep(.433,.673,.371*dust+.274*sand+.355*firing);
-    saltLine*=.427+1.58*flake;
+    // The white tide mark lies below the cable, with finer
+    // salt deposits on individual courses above it.
+    float flake=smoothstep(.454,.701,.343*dust+.234*sand+.266*firing+.157*vein);
+    float ridge=abs(coat.y+1.361+.57*(vein-.5)+.352*(stain-.5));
+    float low=style==1.?1.-smoothstep(.074,.544,ridge):0.;
+    low*=smoothstep(.126,.674,abs(2.*coat.z-1.));
+    float high=blocks?0.:style==1.?smoothstep(-1.13,-.51,coat.y):.412;
+    saltLine=.168*saltLine+low*(.264+1.865*flake)+high*flake*flake;
+    band=.81*low+.481*high;
    }
    material*=vec3(.9,.93,.96)+vec3(.91,.985,1.12)*(.48+1.7*band)*saltLine;
   }

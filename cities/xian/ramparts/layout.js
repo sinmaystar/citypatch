@@ -1,5 +1,5 @@
 import {streetPlate} from './street-plate.js'
-import {section as walkSection,openBastion,crestFixtures,faceOffset} from './crest.js'
+import {section as walkSection,openBastion,crestFixtures,nearReturn,faceOffset} from './crest.js'
 import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
@@ -317,7 +317,7 @@ function masonry(data){
   return data.shore?cornerPark(data,grade,floors,place):{trees:[],walks:[]}
  }
  function reserve(x,z){
-  if(onPromenade(x,z))return true
+  if(onPromenade(x,z)||nearReturn(x,z))return true
   // Keep trees out of the four vaults and their splayed landings.
   if(x>=-808&&x<=-759&&z>=830&&z<=855)return true
   // The northwest approach in the street photograph is clear up

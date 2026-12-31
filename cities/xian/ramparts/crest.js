@@ -4,10 +4,15 @@
 const runs=[[-869.625,-752.25],[-730.125,-623.25],[-599.5,-489.75]]
 const west=runs[0][0],east=runs.at(-1)[1]
 export const faceOffset=.012
+export const standardHeight=6,binHeight=.805
 export const crest={sill:1.09,top:1.76,interval:2.7,opening:.56}
+export function onWalk(a,b){
+ return Math.min(a[0],b[0])>=west&&Math.max(a[0],b[0])<=east&&
+  Math.min(a[2],b[2])>=830&&Math.max(a[2],b[2])<=864
+}
 export function section(a,b,style,len){
+ if(!onWalk(a,b))return
  const lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0])
- if(lo<west||hi>east||a[2]<830||a[2]>864||b[2]<830||b[2]>864)return
  if(style==='inner')return {high:.88,wide:.45}
  if(style!=='outer'||a[0]===b[0]&&(a[0]===west||a[0]===east))return
  const run=runs.find(([l,r])=>lo>=l&&hi<=r&&lo<hi)
@@ -31,18 +36,29 @@ export function openBastion(side,mid){
  return side==='S'&&(mid===-611.375||mid===-741.1875)
 }
 
-export function crestFixtures(data,kit,{face,spurs}){
+// The outer tips of these two returns meet the lawn. A mature
+// plane tree can reach 6.4 m from its trunk and through the parapet.
+export function nearReturn(x,z){
+ if(z<847||z>855)return false
+ const [a,b]=runs[0]
+ return x>=a&&x<=b&&Math.min(x-a,b-x)<6.5
+}
+
+export function crestFixtures(data,kit,{face}){
  function place(x,z,lamp){
-  const y=kit.surface(x,z),r=lamp?.16:.28
-  data.obstacle([x-r,z-r,x+r,z-r,x+r,z+r,x-r,z+r],y-1,lamp?6.49:1.94,1)
+  const y=kit.surface(x,z),r=lamp?.16:.24
+  data.obstacle([x-r,z-r,x+r,z-r,x+r,z+r,x-r,z+r],y-1,(lamp?standardHeight:binHeight)+1,1)
   kit.place([x,y,z],{kind:'crestFixture',x,y,z,lamp})
  }
- // Keep the entrances to the two platforms clear. On the north side
- // the bins stand beyond the drains against the low wall.
- const pitch=6.225,anchor=-552
+ // The lamp row continues past both platforms. Where the curtain
+ // bends inwards, leave the pole base clear of the parapet.
+ const pitch=15.09,anchor=-571.77
  const first=anchor+pitch*Math.ceil((west+.7-anchor)/pitch)
- for(let x=first;x<east-.7;x+=pitch){
-  if(spurs.every(p=>x<p.lo-.8||x>p.hi+.8))place(x,face(x)-1.03,true)
- }
- for(let x=-498;x>west;x-=24)place(x,face(x)-12.98,false)
+ for(let x=first;x<east-.7;x+=pitch)place(x,Math.min(848.27,face(x)-.84),true)
+ // Leave the walk clear between the two bins by the sentry
+ // and the row that starts opposite the first open platform.
+ const bin=x=>place(x,face(x)-13.02,false)
+ bin(-518)
+ bin(-549.5)
+ for(let x=-612.5;x>west;x-=31.5)bin(x)
 }

@@ -1,3 +1,4 @@
+import {onWalk,standardHeight,binHeight} from './crest.js'
 import {westStandards} from './west-standards.js'
 import {paint} from './materials.js'
 import {parapets} from './parapets.js'
@@ -7,10 +8,11 @@ import {timberStart,timberHalfWidth} from './bridge.js'
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0xaca192,6,.176),base=paint(0xb4ad9e,5,.235),stone=paint(0x918f8b,1,.13)
-const older=paint(0x867e74,42,.178),restored=paint(0xb5aa9c,42,.186)
+const older=paint(0x8a8379,42,.178),restored=paint(0xb7aea0,42,.186)
 const courses=paint(0xa19a89,43,.189),jamb=paint(0x6d6963,44)
-const surround=paint(0xaca696,45),barrel=paint(0x595552,46),inside=paint(0x635f59,47)
+const surround=paint(0xabaaa7,45),barrel=paint(0x625d59,46),inside=paint(0x696461,47)
 const aged=paint(0x977f72,34,.191),courtBrick=paint(0xa6a094,34,.169)
+const westWalk=paint(0x898b8c,49,.187)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
@@ -522,7 +524,7 @@ export function paving(k,data,piece){
    k.tread(coping,x,y,R,L)
   }
  }else{
-  const deck=Math.abs(b[0]-a[0])>Math.abs(b[2]-a[2])?eastWest:northSouth
+  const deck=onWalk(a,c)?westWalk:Math.abs(b[0]-a[0])>Math.abs(b[2]-a[2])?eastWest:northSouth
   k.tread(kind==='wall'||kind==='ramp'?deck:top,a,b,c,d)
  }
  if(arch)vault(k,data,piece)
@@ -612,16 +614,17 @@ export function directionSign(k,{x,y,z,face,arrow},label){
 export function crestFixture(k,{x,y,z,lamp}){
  if(!k.near)return
  if(lamp){
-  // The arm and flag point north across the walk.
-  standard(k,(u,h,v)=>[x+v+.78,y+h*5.49/6.391,z-u],0,true)
+  // The lanterns hang 58 cm north of the pole. The bend in the
+  // shaft on the opposite side retains the full sweep of the iron.
+  standard(k,(u,h,v)=>[x+v+.78,y+h*standardHeight/6.391,z-(u>0?u*.58/.69:u)],0,true)
   return
  }
- k.box(0x28313a,x,y+.437,z,.51,.82,.54)
- k.box(iron,x,y+.067,z,.56,.134,.56)
- k.box(iron,x,y+.891,z,.56,.094,.56)
+ k.box(0x28313a,x,y+.375,z,.44,.704,.46)
+ k.box(iron,x,y+.057,z,.48,.114,.48)
+ k.box(iron,x,y+binHeight-.041,z,.48,.082,.48)
  if(k.fine)for(const s of [-1,1]){
-  k.box(0x161b20,x+s*.257,y+.71,z,.01,.166,.34)
-  k.box(0x695e4c,x+s*.26,y+.375,z,.016,.126,.14)
+  k.box(0x161b20,x+s*.222,y+.61,z,.01,.143,.29)
+  k.box(0x695e4c,x+s*.225,y+.322,z,.016,.108,.12)
  }
  k.shadow([x-.27,y+.02,z-.3],[x+.27,y+.02,z-.3],[x+.44,y+.02,z+.44],[x-.44,y+.02,z+.44],.62)
 }

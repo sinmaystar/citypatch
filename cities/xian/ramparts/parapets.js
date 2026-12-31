@@ -79,6 +79,7 @@ export function parapets(k,p,{len,wide,style,opening,crest},station){
  }
  k.face(header,p(0,h,front.cap),p(len,h,front.cap),p(len,h,back.cap),p(0,h,back.cap),1,across)
  k.shadow(p(0,.019,-wide),p(len,.019,-wide),p(len,.019,-wide-1.26),p(0,.019,-wide-1.26))
+ if(crest&&style==='inner'&&k.fine)plates(k,p,wide,station(0),station(len),len)
  if((style==='inner'||style==='gallery')&&k.fine&&!opening)drains(k,p,len,wide)
  // Close the exposed ends beside stairs and on the returns to the towers.
  for(const u of [0,len]){
@@ -90,6 +91,22 @@ export function parapets(k,p,{len,wide,style,opening,crest},station){
   const q=({z,half,head},side,top)=>p(u+side*half,top?head:sill,z)
   for(const s of [-1,1])k.face(ash,q(back,s,0),q(front,s,0),q(front,s,1),q(back,s,1),.57,[sill,sill,front.head,back.head])
   for(const t of [0,1])k.face(bed,q(back,-1,t),q(front,-1,t),q(front,1,t),q(back,1,t),t?.31:.87)
+ }
+}
+
+// Two pale inserts on the face towards the walk. The larger has a
+// dark centre. No lettering can be resolved in the westward view.
+function plates(k,p,wide,a,b,len){
+ for(const [x,w,low,high] of [[-569.5,.48,.196,.562],[-580.94,.22,.389,.602]]){
+  const u=(x-a)*len/(b-a)
+  if(u<0||u>len)continue
+  const panel=(face,r,l,h,d)=>{
+   const z=-wide-d
+   k.face(face,p(u-r,l,z),p(u+r,l,z),p(u+r,h,z),p(u-r,h,z))
+  }
+  panel(bed,w/2+.021,low-.015,high+.017,.007)
+  panel(drain,w/2,low,high,.013)
+  if(w>.4)panel(ash,.036,.35,.394,.019)
  }
 }
 

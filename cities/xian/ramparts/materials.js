@@ -1,3 +1,4 @@
+import {vaultLight} from './vault-light.js'
 import {crest} from './crest.js'
 import {yongning} from './arrow.js'
 import * as T from 'three'
@@ -81,12 +82,21 @@ function material(uniforms){
    // neighbouring triangles share the same bed joints at the bend.
    if(finish.x==35.||finish.x==36.)brickST=vec2(finish.z,site.y);
    if(finish.x==43.)brickST.y=finish.z;
+   // A separate start for each jamb breaks up repeated salt marks.
+   if(finish.x==44.||finish.x==47.)brickST.x+=.7227*site.x;
    if(finish.x==47.)brickST.y=finish.y;
    if(finish.x==25.||finish.x==46.)brickST=vec2(dot(tangent,site.xz),finish.y);
-   if(finish.x==7.){
-    float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
-    transformed.xz+=normal.xz*(.114*finish.z*ripple);
-    transformed.y+=.061*finish.z*sin(.65*position.z+4.3*skyTime);
+   if(finish.x==7.||finish.x==50.){
+    // Both sides of a fold must move together. The flag faces
+    // along the walk, so a shared east-west axis keeps it intact.
+    bool folded=finish.x==50.;
+    vec2 axis=folded?vec2(1.,0.):normal.xz;
+    // Each folded flag carries the station of its own pole.
+    float phase=folded?.318*finish.y:0.;
+    if(folded)coat=vec3(7.,.46,finish.z);
+    float ripple=sin((folded?phase:position.x*6.6)+position.z*5.7+3.7*skyTime);
+    transformed.xz+=axis*(.114*finish.z*ripple);
+    transformed.y+=.061*finish.z*sin(.65*position.z+4.3*skyTime+phase);
    }
   `)
   shader.fragmentShader=`
@@ -96,6 +106,7 @@ function material(uniforms){
    uniform vec3 sgLightDir;
    uniform sampler2D relief;
    ${brickBond}
+   ${vaultLight}
    ${courtInlay}
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
@@ -108,6 +119,7 @@ function material(uniforms){
     style=style==42.?6.:style==43.?5.:style==44.?17.:style==45.?24.:style==46.?25.:18.;
    }
    if(shortWall)style-=14.;
+   if(style==49.)style=22.;
    bool courtFace=style==34.;
    if(courtFace)style=6.;
    bool battery=style==33.;
@@ -353,7 +365,7 @@ function material(uniforms){
     float gritLight=1.+.855*(grit-.5)+.842*(patches-.5);
     grain=gritLight;
     float mouth=smoothstep(5.,10.,abs(site.z-841.14));
-    float wash=mix(.39,1.,mouth);
+    float wash=mix(.337,1.,mouth);
     outgoingLight*=gritLight*mix(wash,.86,sgNight)*(1.-.35*sgWet);
     outgoingLight+=vec3(.149,.177,.218)*pow(1.-abs(dot(eye,n)),3.)*sgWet*wash;
    }
@@ -373,11 +385,19 @@ function material(uniforms){
     float opening=abs(2.*coat.z-1.);
     float bounce=.367+.584*opening*opening;
     if(zhuque){
-     // Sky light fades rapidly inside the tunnel. Beyond the spring
-     // line the masonry receives only a small reflected component.
-     bounce*=vault?.568:.763;
-    }
-    outgoingLight*=mix(bounce,.903,sgNight);
+     float daylight=1.-sgNight;
+     float sky=opening*opening*opening;
+     float beam=shaft(sgLightDir,vault,style==5.)*sgDirect;
+     float low=vault?0.:style==5.?1.:1.-smoothstep(-1.82,-.708,coat.y);
+     bounce=(.487+.547*low)*(.243+.127*opening+.91*sky);
+     if(style==5.)bounce*=.773+.656*sky*smoothstep(-1.69,-.778,coat.y);
+     outgoingLight*=mix(bounce,.903,sgNight);
+     // Diffuse sky falls away from each portal. Only exposed brick
+     // receives warm grazing light under the curve.
+     vec3 cool=vec3(.006,.009,.017)*(.309+.691*sky)*grain;
+     vec3 warmStone=vec3(1.59,1.29,.895)*(.418+baseColor);
+     outgoingLight+=daylight*(cool+warmStone*beam*(.58+.42*min(grain,1.27)));
+    }else outgoingLight*=mix(bounce,.903,sgNight);
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(baseColor*.89+.038);
    if(light<0.)outgoingLight-=sgNight*light*warm*vec3(1.,.77,.49);

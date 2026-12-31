@@ -326,7 +326,7 @@ function verifyWalks(data,world,surface,isolated=false){
   travel(path,foot,h=>assert.ok(h>10&&h<14,'off the bastion'))
   travel(path.toReversed(),cycle)
  }
- for(const [x,z] of [[-552,848.33],[-546,836.31]]){
+ for(const [x,z] of [[-571.77,848.27],[-612.5,837.08]]){
   assert.ok(world.move({x,z,y:surface(x,z)},0,0,...foot),'missed walk fixture '+[x,z])
  }
 
@@ -1036,6 +1036,10 @@ function checkPaving(data){
  function street(x,z){
   const ray=new Raycaster(new Vector3(x,data.land(x,z)+1,z),new Vector3(0,-1,0),0,1.2)
   return ray.intersectObject(root,true)[0]
+ }
+ for(const [x,z] of [[-755.63,852.24],[-864.52,851.38]]){
+  const stand=data.plants.stand(data.tile(x,z))
+  assert.ok(!stand.some(p=>p.h>12&&Math.hypot(p.x-x,p.z-z)<1.5),'tree through the bastion '+[x,z])
  }
  const way=data.ways.find(f=>f.type===20&&f.pts[0]===-484.25&&f.pts[1]===840.875)
  assert.ok(data.junctions.ways(data.tile(-801,841)).has(way),'lost mapped wall path')

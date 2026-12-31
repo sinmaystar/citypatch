@@ -6,14 +6,15 @@ const lanternSilk=paint(0xa82121,28)
 const fineSilk=[[-.248,.103],[-.012,.224],[.123,.204],[.242,.132]]
 const farSilk=[[-.354,.149],[.32,.188]]
 
-function lantern(k,[x,y,z]){
+const oldSilk=paint(0x762635,28)
+function lantern(k,[x,y,z],folded){
  const skin=k.fine?fineSilk:farSilk,n=k.fine?8:5
  const point=([h,r],u)=>[x+sin(2*PI*u)*r,y+h,z+cos(2*PI*u)*r]
  for(let j=1;j<skin.length;j++){
   const a=skin[j-1],b=skin[j]
   for(let i=0;i<n;i++){
    const u=i/n,v=(i+1)/n
-   k.face(lanternSilk,point(a,u),point(a,v),point(b,v),point(b,u),1,[u,v,v,u],[a[0],a[0],b[0],b[0]])
+   k.face(folded?oldSilk:lanternSilk,point(a,u),point(a,v),point(b,v),point(b,u),1,[u,v,v,u],[a[0],a[0],b[0],b[0]])
   }
  }
 }
@@ -74,7 +75,7 @@ export function standard(k,p,t,folded=false){
  for(let i=0;i<3;i++){
   const y=4.11-.674*i
   k.glow(q(.69,y),.946,.277,.071,.012)
-  lantern(k,q(.69,y))
+  lantern(k,q(.69,y),folded)
   if(k.fine){
    k.rod(iron,q(.69,y+.242),q(.69,y+.32),.132,.137,7)
    k.rod(iron,q(.69,y-.354),q(.69,y-.248),.121,.108,7)
@@ -83,12 +84,13 @@ export function standard(k,p,t,folded=false){
  }
  if(k.fine)fringe(k,q(.69,2.426))
  else k.rod(collar,q(.69,2.42),q(.69,2.225),.091,.138,6)
- const silk=paint(folded?0x922425:0xc53422,7,.46)
+ const silk=folded?paint(0xa34743,50,q(0,0)[0]):paint(0xc53422,7,.46)
  const patch=(l,r,y,h)=>{
   const f=(u,v)=>{
    if(!folded)return q(.739*u,5.175+.793*v-u*(.105+.129*v))
    const fall=u*(.094+.262*v)+.058*sin(7*u)*v
-   return q(.691*u,5.175+.793*v-fall,-.78+.119*u*sin(u*9+v*.714))
+   const fold=(1-v)*sin(u*9)+v*sin(u*9+.714)
+   return q(.691*u,5.229+.793*v-fall,-.78+.119*u*fold)
   }
   k.face(silk,f(l,y),f(r,y),f(r,h),f(l,h),1,[l,r,r,l])
  }

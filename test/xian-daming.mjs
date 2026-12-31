@@ -455,6 +455,16 @@ for(const level of [-2,-1,0,1,2]){
       const [u,v]=below(10.31,-18.3)
       const door=hit(u,room.y+1.45,v,[0,0,-1],1.34)
       assert.ok(door&&Math.abs(door.distance-1.16)<.025,'Door around the corner')
+      // The support cannot cut across the text of the tilted plaque.
+      const [ex,ez]=below(6.575,-17.35)
+      const reader=new Vector3(ex,room.y+1.65,ez)
+      for(const t of [.08,.41,.9]){
+        const [x,z]=below(11.25-(2.346-.309*t),-21.87+1.498)
+        const point=new Vector3(x,room.y+.646+.131*t,z)
+        const dir=point.clone().sub(reader).normalize()
+        const plaque=hit(ex,reader.y,ez,dir.toArray(),5)
+        assert.ok(plaque&&plaque.point.distanceTo(point)<.001,'Covered lane plaque '+t)
+      }
       const roof=hit(1470,upper+.35,-3175,[0,-1,0],.62)
       const floor=hit(1470,study.y+.35,-3175,[0,-1,0],.62)
       assert.ok(roof&&Math.abs(roof.point.y-upper)<.025,'Study roof')

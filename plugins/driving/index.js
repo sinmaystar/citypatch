@@ -185,6 +185,7 @@ export function create(ctx,{fleet,geometry}){
     active.bumped=active.lastHit=-Infinity
     active.view=0;active.rear=false;active.lastLook=ctx.time
     recent=null
+    if(active===called)calledAt=-Infinity
     clearWaypoint()
     bays.begin(active)
     ctx.avatar.settle()

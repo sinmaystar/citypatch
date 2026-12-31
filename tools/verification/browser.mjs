@@ -117,7 +117,7 @@ export async function doctor(id,browser,city,captureFailure=false) {
 // native touch events at the measured hit target, never a scripted DOM click.
 async function tap(page,selector){
   const target=page.locator(selector)
-  if(selector.startsWith('#deck ')){
+  if(selector.startsWith('#deck ')||selector==='#view'||selector==='#map'){
     const point=await target.evaluate(button=>{
       if(!button.matches('button:enabled')||!button.checkVisibility({opacityProperty:true,visibilityProperty:true}))return
       const {left,top,width,height}=button.getBoundingClientRect()

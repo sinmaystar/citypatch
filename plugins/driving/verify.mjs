@@ -488,9 +488,30 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await interact()
     await show('#walk:not(.in-activity)')
     await state(p,offer)
-    await forward(ui,()=>p.waitForFunction(
+    const offerCleared=()=>p.waitForFunction(
       offer=>!document.querySelector('#play-status').textContent.includes(offer),
-      offer,{polling:'raf',timeout:walkBudget(p)}))
+      offer,{polling:'raf',timeout:walkBudget(p)})
+    let cleared=false
+    await forward(ui,async()=>{
+      cleared=await p.evaluate(({offer,duration,cap,timeout})=>new Promise((resolve,reject)=>{
+        let handle,previous,remaining=duration
+        const deadline=setTimeout(()=>{
+          cancelAnimationFrame(handle)
+          reject(Error('Timed walk did not finish'))
+        },timeout)
+        function frame(now){
+          if(!document.querySelector('#play-status')?.textContent.includes(offer)){
+            clearTimeout(deadline);resolve(true);return
+          }
+          if(previous!==undefined)remaining-=Math.min(cap,now-previous)
+          previous=now
+          if(remaining>0)handle=requestAnimationFrame(frame)
+          else{clearTimeout(deadline);resolve(false)}
+        }
+        handle=requestAnimationFrame(frame)
+      }),{offer,duration:2600,cap:report.identity.software?200:100,timeout:walkBudget(p,2600)})
+    })
+    if(!cleared)await forward(ui,offerCleared,{stick:-.32})
     await snap('walking-away')
     assert.deepEqual(await road(),record)
   }

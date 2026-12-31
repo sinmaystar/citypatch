@@ -292,3 +292,21 @@ test('a moving tank rams street fixtures with heavy mass and drives through with
   assert(api.state.speed>6,'tank keeps advancing after knocking down a fixture')
   assert(sounds.includes('hit'))
 })
+
+test('a tank delivered on the 5.7 m ring is immediately boardable and loses delivery priority after exit',()=>{
+  const {api,ctx,player,space}=world({placements:[]})
+  ctx.terrain.flooded=(x,z)=>Math.hypot(x-player.x,z-player.z)<5.2
+  api.actions()[0].run()
+  const tank=space.vehicles[0]
+  assert.ok(tank)
+  const distance=Math.hypot(tank.p.x-player.x,tank.p.z-player.z)
+  assert.ok(distance>5.6&&distance<5.9,'expected second delivery ring at 5.7 m, got '+distance)
+  const delivered=api.near()
+  assert.equal(delivered?.text,'驾驶坦克')
+  assert.equal(delivered?.priority,12)
+  assert.equal(delivered.fn(),true)
+  assert.equal(api.near().fn(),true)
+  const parked=api.near()
+  assert.equal(parked?.text,'驾驶坦克')
+  assert.equal(parked?.priority,undefined)
+})

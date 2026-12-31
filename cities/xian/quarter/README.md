@@ -18,6 +18,12 @@ At the dry goods counter near (−380, −303), look for dates, walnuts, raisins
 
 Walk west from (−365, −414) after 20:00, then turn towards either counter. The three product names should be readable beneath the awning. After closing, the vendor and stock leave and a blind covers the serving opening. The cabinet and frame stay in place.
 
+## Sajinqiao carts
+
+[The neighbouring counters at the market](https://github.com/Thysrael/Thysrael.github.io/blob/f6177389641ea3ff90e48eb6a2ac10b843611833/source/_posts/吃喝玩乐-流浪长安/强生买镜糕2.webp) have shallow tiled roofs, white panels and steel worktops. The vendor has upright yellow rolls, a few skewers ready to serve, lidded cups and a pot on a burner. We used those details at several wheeled stalls on the northern stretch of Sajinqiao. Their exact positions and the mix of products are estimates. The menus use the ordinary dish names in `trades.json`.
+
+At (−1376, −882), look east from the road during trading hours, then walk up to the mirror cake cart. The food leaves at closing. The service panel, tile edge and casters remain. Run `node test/xian-quarter.mjs` to check both overhead clearances, the cake tray and the approaches to the other market streets.
+
 ## Lettering
 
 The game ships the finished 56 pairs of illustrated panels in `signs.webp`. Rendering needs neither a font server nor a font download. The following optional offline process reproduces them.

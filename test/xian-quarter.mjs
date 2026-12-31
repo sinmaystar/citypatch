@@ -168,6 +168,29 @@ for(let i=-9;i<=9;i++){
 }
 assert.equal(stock.size,4,'Missing bins at the Beiyuanmen dry goods counter')
 
+// At Sajinqiao, the wheeled stall stands behind the footway. Its low
+// hanging light box and the higher ceiling each have their own clearance.
+const pitches=[...data.quarter.tiles.values()].flatMap(t=>t.pitches??[])
+const vendor=pitches.find(s=>s.dish===10&&Math.abs(s.z+881.55)<.5)
+assert.ok(vendor,'Missing mirror cake vendor at Sajinqiao')
+const carts=new Group(),cartFrame=face(vendor,0)
+drawQuarter(carts,data,data.tile(vendor.x,vendor.z),2,u)
+carts.updateMatrixWorld(true)
+for(const v of [1.033,2.044]){
+  const [x,z]=position(cartFrame,0,v)
+  const beam=new Raycaster(new Vector3(x,vendor.y+1.6,z),new Vector3(0,1,0),0,2)
+  const hit=beam.intersectObject(carts).find(h=>h.object.geometry.attributes.inlay?.getW(h.face.a)!==2)
+  assert.ok(Math.abs(data.soffit(x,z,vendor.y)-hit?.point.y)<.04,'Sajinqiao cart clearance')
+}
+const [cx,cz]=position(cartFrame,0,vendor.counter.d-.482)
+const tray=new Raycaster(new Vector3(cx,vendor.y+1.6,cz),new Vector3(0,-1,0),0,.7)
+const cake=tray.intersectObject(carts)[0]
+const height=cake?.point.y-vendor.y
+assert.ok(height>1.2&&height<1.39,'Missing upright rolls on the tray')
+const {inlay,shift}=cake.object.geometry.attributes
+assert.equal(inlay.getW(cake.face.a),3,'Unattended tray after hours')
+assert.deepEqual([shift.getX(cake.face.a),shift.getY(cake.face.a)],[vendor.hours.opening*4,vendor.hours.closing*4])
+
 // Two adjoining shops in the west row at Beiyuanmen. A low
 // upstairs window fits above the first sign but not its neighbour.
 for(const level of [0,1,2]){

@@ -178,6 +178,53 @@ function drinks(g,x,z,juice){
   }
 }
 
+function stockpot(g,x,z){
+  g.box(x,.995,z,.479,.084,.487,iron)
+  g.rod([x,1.081,z],[x,1.394,z],.198,steel,13,.215,false)
+  g.rod([x,1.394,z],[x,1.421,z],.219,rim,13,.209,false)
+  g.rod([x,1.419,z],[x,1.467,z],.21,steel,13,.151)
+  g.box(x,1.464,z,.108,.039,.049,rubber)
+  for(const k of [-1,1])g.box(x+k*.24,1.327,z,.091,.023,.143,iron)
+}
+
+function sticks(g,x,z){
+  g.rod([x,.991,z],[x,1.122,z],.058,white,8,.065,false)
+  for(let i=0;i<15;i++){
+    const a=Math.sin(i*2.39),b=Math.cos(i*2.39)
+    g.rod([x+.027*a,1.066,z+.027*b],[x+.057*a,1.224+.017*a,z+.056*b],.006,reed,3,.005,false)
+  }
+}
+
+function mirrorCakes(g,u,z){
+  const rice=paint(0xf6cb1f,.86,0,.18),jam=paint(0x9f3117,.56,0,.57)
+  g.rod([u,.99,z],[u,1.047,z],.243,steel,14,.217,false)
+  g.rod([u,1.044,z],[u,1.061,z],.308,rim,16)
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+    if(i*i+j*j>12)continue
+    const x=u+.053*i,v=z-.066+.053*j,h=1.229+.009*Math.sin(i+3*j)
+    g.box(x,1.061,v,.051,h-1.061,.051,rice)
+    g.rod([x,h,v],[x,h+.013,v],.026,jam,6,.024)
+  }
+  for(let i=-3;i<=3;i++){
+    const x=u+i*.053
+    g.box(x,1.062,z+.185,.049,.047,.154,rice)
+    g.box(x,1.063,z+.269,.047,.044,.014,jam)
+    g.rod([x,1.085,z+.272],[x-.018,1.088,z+.374],.006,bamboo,3,.006,false)
+  }
+  const a=u-.708,b=z-.124
+  g.rod([a,.992,b],[a,1.243,b],.157,white,11,.192,false)
+  g.rod([a,1.243,b],[a,1.289,b],.194,rubber,11,.162)
+  g.box(a,1.288,b,.145,.036,.044,iron)
+  sticks(g,u-.381,z+.065)
+  sticks(g,u+.402,z+.224)
+  stockpot(g,u+.726,z-.062)
+  for(let i=0;i<4;i++){
+    const x=u-1.007+.129*i,v=z+.203-.029*(i%2)
+    g.rod([x,.991,v],[x,1.166,v],.047,copper,8,.056,false)
+    g.rod([x,1.166,v],[x,1.18,v],.058,white,8,.054)
+  }
+}
+
 function sideDishes(g,u,z,w,kind){
   if(kind==='juice'){
     drinks(g,u-1.679,z,cherry)
@@ -204,6 +251,13 @@ export function goods(batch,s){
   const {u,d,half:w}=s.counter
   const g=batch.facade(s)
   const z=d-.416,k=s.kind,rand=random(s.seed)
+  if(s.dish===10&&w>1.087)return mirrorCakes(g,u,z)
+  if(s.dish===16&&w>1.061){
+    drinks(g,u-.669,z,copper)
+    drinks(g,u+.006,z,orange)
+    stockpot(g,u+.715,z)
+    return
+  }
   if(k==='grill')grill(g,u,z,w)
   else if(k==='steam'){
     if(s.dish===14)skillet(g,u-.322,z)

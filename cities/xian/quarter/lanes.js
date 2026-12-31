@@ -469,7 +469,15 @@ function curbside(data,q,lanes){
           site.hours=hoursFor(site)
           q.add('pitches',site)
           q.block(site,0,.989,1.252,1.063,.98)
-          q.block(site,0,1.029,1.56,1.27,3.56,2.241)
+          if(dish===10||!offset&&[5,14,16].includes(dish)){
+            const frame=face(site,0)
+            site.casters=[]
+            for(const u of [-1.128,1.128])for(const v of [1.366,1.972]){
+              site.casters.push([u,v,q.grade(...position(frame,u,v))-site.y])
+            }
+            q.block(site,0,1.034,1.414,1.225,3.087,2.653)
+            q.block(site,0,2.044,1.216,.115,2.653,2.241)
+          }else q.block(site,0,1.029,1.56,1.27,3.56,2.241)
           q.staff.push({x,y:site.y,z,yaw:site.angle+Math.PI,role:'vendor',style:7+seed%2,seed,hours:site.hours})
         }else if(market||seed%3===2){
           const cab=seed%5<2||id==='beiyuan'&&side>0&&seed%2===0

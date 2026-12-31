@@ -37,6 +37,28 @@ function skewers({disc,line}){
   }
 }
 
+function sweets({disc,rect},pear){
+  const rand=random(105)
+  disc('#395972',281,119,33,24)
+  disc('#eff1f3',281,115,33,23)
+  if(pear){
+    disc('#dc9723',281,115,28,17)
+    for(let i=0;i<18;i++){
+      const a=i*.36
+      disc(i%5?'#fff3ba':'#901f1c',281+18*Math.cos(a),114+11*Math.sin(a),6,4)
+    }
+    disc('#ffeb83',281,115,9,6)
+  }else{
+    rect('#b97022',279,126,3,21)
+    disc('#f3e1a2',281,111,27)
+    disc('#a93719',281,111,22)
+    for(let i=0;i<214;i++){
+      const a=rand()*6.283,r=rand()*21
+      disc(i%3?'#eec677':'#fff3bd',281+r*Math.cos(a),111+r*Math.sin(a),1.3,.84)
+    }
+  }
+}
+
 function bowl({disc,line},noodles){
   disc('#365775',281,118,34,24)
   disc('#edf4f3',281,114,34,23)
@@ -88,14 +110,15 @@ function pastries({disc,rect}){
 export function product(kit,[dish,side,small,kind],k){
   const {rect,mark}=kit
   const red='#bb1d24',jade='#146144',blue='#28547d'
-  const accent=kind==='juice'?jade:k%4===2?blue:k%4===1?red:null
+  const accent=k===10?null:kind==='juice'?jade:k%4===2?blue:k%4===1?red:null
   rect(k%3?'#f8fcff':'#fff4da',102,72,218,84)
-  mark(dish,k%5?red:jade,109,75,130,35,false)
+  mark(dish,k===10||k%5?red:jade,109,75,130,35,false)
   if(accent)rect(accent,104,114,140,40)
   const ink=accent?'#fffcdd':red
   mark(side,ink,109,119,62,29,false)
   mark(small,ink,179,119,62,29,false)
-  if(kind==='juice')juice(kit)
+  if(k===10||k===16)sweets(kit,k===16)
+  else if(kind==='juice')juice(kit)
   else if(kind==='grill')skewers(kit)
   else if(kind==='steam')steamer(kit)
   else if(kind==='cake')pastries(kit)

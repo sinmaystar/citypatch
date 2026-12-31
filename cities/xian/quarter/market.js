@@ -1,5 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
+import {trolley} from './sajinqiao.js'
 import {serving,lightbox} from './serving.js'
 import {arcade} from './arcade.js'
 import {sign} from './enamel.js'
@@ -277,6 +278,11 @@ function umbrella(g,y,fabric,p){
 export function pitch(batch,s,lights){
   const {seed,w}=s
   const g=batch.facade(s)
+  if(s.casters){
+    trolley(g,s)
+    if(g.level===2)lights.push({x:s.x,y:s.y,z:s.z,r:4.921,k:1,gain:.628,hours:s.hours})
+    return
+  }
   const drape=paint(canvas[(seed>>>7)%canvas.length],.31,paper.canvas,.05)
   const y=2.589+seed%9*.037
   const a=-.216,b=2.339

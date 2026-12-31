@@ -18,6 +18,7 @@ import {arch} from './portal.js'
 import {finish} from '../heritage/finishes.js'
 import {material} from './print.js'
 import {dining} from './dining.js'
+import {fittings} from './sajinqiao.js'
 import {goods} from './counter.js'
 import {cooking} from './steam.js'
 import {pit,cargo,hardware,drain} from './curb.js'
@@ -68,6 +69,7 @@ function closeDetail(root,sites,u,street,lights){
   for(const s of sites.tea??[])dining(street,s,lights,batch(s.x,s.z))
   for(const s of sites.pitches??[]){
     const near=batch(s.x,s.z),start=near.used
+    if(s.casters)fittings(near.facade(s),s)
     goods(near,s)
     mark(near,start,s)
   }

@@ -63,7 +63,7 @@ function lane(points,offset=.93){
 travel('Under the airport motorway and Line 14',lane(bike),cycles.bike)
 travel('Back to the western ponds',lane(bike.toReversed()),cycles.bike)
 const position=p=>[p.x,p.z]
-const rack=cycling.vehicles.find(v=>v.id===6)
+const rack=cycling.vehicles.find(v=>v.id===7)
 assert.equal(rack.kind,'bike')
 const arrival=position(map.stops.find(s=>s.id==='wei-park'))
 travel('From the plaza to the rental bike',[arrival,position(rack)])

@@ -136,6 +136,7 @@ export function forecourt(p){
   const flyer={x:a,y:kite.y,z:b,yaw:kite.angle,style:0,seed:131038,grip:true}
   p.vendorLimit=1
   p.vendors=(visible,eye)=>{
-    if((a-eye.x)**2+(b-eye.z)**2<95**2&&kite.flying?.())visible.push(flyer)
+    flyer.opacity=kite.update?.(eye)??0
+    if(flyer.opacity>0)visible.push(flyer)
   }
 }

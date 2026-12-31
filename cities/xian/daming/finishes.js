@@ -378,6 +378,11 @@ export function material(u,gate,museum,study){
       uniform vec4 gateBounds;
       uniform vec2 gateLevels,gateRotation;
     `+s.fragmentShader.replace('#include <color_fragment>',`
+      // During departure the kite uses the same coverage as its flyer.
+      if(dmFinish.w>31.5){
+        float coverage=(dmFinish.w-32.)/223.;
+        if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage)discard;
+      }
       float id=floor(dmFinish.x+.5),power=dmFinish.y,gloss=dmFinish.z;
       vec2 uvp=dmUV;
       bool paving=(id==4.||id==5.||id==7.||id==12.);

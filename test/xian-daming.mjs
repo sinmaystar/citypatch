@@ -234,6 +234,20 @@ for(const [u,v,h,dir,length] of [[0,-7,1.62,[0,0,-1],9.59],[0,-8,1.5,[0,1,0],2.3
   const start=new Vector3(x,room.y+h,z),direction=new Vector3(...dir).normalize()
   assert.ok(Math.abs(space.trace(start,direction,12)-length)<.05,'Collection camera '+[u,v])
 }
+// The banks to the south must not open up the lawn beside the stair
+// or cap the stairwell at the height of the lawn.
+for(const v of [-4.9,1.57,3,4.43,9]){
+  for(const u of [-2.1,0,2.1]){
+    const [x,z]=below(u,v),y=space.height(x,z)
+    assert.ok(space.map.occluded(x,y-.05,z),'Below the stair '+[u,v])
+    assert.ok(!space.map.occluded(x,y+.05,z),'Above the stair '+[u,v])
+  }
+  for(const u of [-3.4,3.4]){
+    const [x,z]=below(u,v)
+    assert.equal(room.occluded(x,room.y+1.6,z),undefined)
+    assert.ok(space.map.occluded(x,room.y+1.6,z),'Outside the terrain cut '+[u,v])
+  }
+}
 assert.equal(space.map.occluded(xroom,room.y+1.62,zroom),false)
 assert.equal(space.map.occluded(xroom,room.y-.11,zroom),true)
 const outside=below(17,-28)
@@ -265,31 +279,60 @@ for(const level of [-2,-1,0,1,2]){
     // two-colour sail crosses the frame. At t=7 the ray is clear.
     const ray=new Vector3(-.64,4.59,40.46).normalize().toArray()
     const look=()=>hit(1521.12,gate.y+1.59,-2594.84,ray,59)
-    const sail=look()
-    assert.ok(sail&&sail.distance>35&&sail.distance<45,'Kite over the square')
-    const flyer=()=>{
+    const flyer=(t,x=1536)=>{
+      uniforms.sgTime.value=t
       const group=[]
-      park.vendors(group,{x:1536,z:-2576},10)
+      park.vendors(group,{x,z:-2576},10)
       return group[0]
     }
-    const person=flyer()
+    const person=flyer(1)
     assert.ok(person&&Math.abs(space.height(person.x,person.z)-person.y)<.04,'Kite flyer on the plaza')
-    const mesh=sail.object
+    const sail=look()
+    assert.ok(sail&&sail.distance>35&&sail.distance<45,'Kite over the square')
     const [a,b]=park.point({...person,angle:person.yaw},.245,-.37)
-    const reel=hit(a,person.y+1.67,b,[0,-1,0],.43)
-    assert.ok(reel&&Math.abs(reel.distance-.33)<.08,'Kite reel at the raised hand')
-    uniforms.sgTime.value=7
-    mesh.onBeforeRender()
+    const {geometry:g}=sail.object
+    const tip=()=>{
+      const pos=g.attributes.position,v=new Vector3(),far=new Vector3()
+      for(let i=0;i<pos.count;i++){
+        v.fromBufferAttribute(pos,i)
+        if(v.lengthSq()>far.lengthSq())far.copy(v)
+      }
+      return far
+    }
+    const span=()=>tip().length()
+    const grip=()=>{
+      const shaft=hit(a,person.y+1.34,b+.15,[0,0,-1],.19)
+      const drum=hit(a,person.y+1.46,b+.15,[0,0,-1],.19)
+      assert.ok(shaft&&Math.abs(shaft.distance-.135)<.003,'Kite handle in the raised fist')
+      assert.ok(drum&&Math.abs(drum.distance-.111)<.005,'Reel above the hand')
+    }
+    grip()
+    assert.ok(flyer(1,a+95).opacity>.8&&flyer(1,a+121).opacity<.4)
+    assert.ok(!flyer(1,a+150)&&!look(),'Both disappear beyond the plaza')
+    flyer(7)
     assert.ok(!look(),'Kite must travel')
-    uniforms.sgTime.value=1
+    grip()
+    // Check the full control line against scene obstacles as it sweeps.
+    let t=7
+    for(;t<45;t+=2){
+      flyer(t)
+      const line=tip(),d=line.length()
+      assert.ok(space.trace(sail.object.position,line.normalize(),d)>=d-.01,'Obstruction on the control line')
+    }
+    flyer(t)
     for(const state of [uniforms.sgNight,uniforms.sgWet,uniforms.sgRain]){
       state.value=1
-      mesh.onBeforeRender()
-      assert.ok(!look()&&!flyer(),'No kite in rain or after dark')
+      assert.ok(flyer(t)&&span()>26,'No jump on a weather change')
+      assert.ok(flyer(t+3)&&span()>8&&span()<15,'Winding in both lines')
+      grip()
+      const opacity=flyer(t+5.4).opacity
+      assert.ok(span()<2&&opacity>0&&opacity<1,'Fade after retrieval')
+      assert.ok(!flyer(t+6.1)&&!g.drawRange.count,'No kite in rain or after dark')
       state.value=0
+      assert.ok(flyer(t+9)&&span()>8&&span()<15,'Unwind again')
+      t+=12.5
+      assert.ok(flyer(t)&&span()>26,'Full extension')
     }
-    mesh.onBeforeRender()
-    assert.ok(look(),'Kite in clear weather')
   }
   for(const u of [-24.4,-12.2,0,12.2,24.4]){
     const [x,z]=park.point(gate,u,23)

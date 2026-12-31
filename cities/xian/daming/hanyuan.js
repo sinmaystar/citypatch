@@ -13,7 +13,10 @@ function imperialWay(p){
     p.pave(1517,-(near+far)/2,274,far-near,finish)
   }
   for(const side of sides){
-    for(const x of [1517+side*19,1517+side*83])p.visitors([x,-2491],[x,-2885],15,7,22)
+    // Approach the east bridge from outside the kite flyer's stance.
+    const bridge=1517+side*19,outer=1517+side*83
+    p.visitors([bridge+(side>0?5:0),-2491],[bridge,-2885],15,7,22)
+    p.visitors([outer,-2491],[outer,-2885],15,7,22)
     for(let i=0;i<15;i++){
       const a=1517+136*side,b=-2470-i*30
       p.object('lamp',a,b,.32,.32,5.5)

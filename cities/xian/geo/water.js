@@ -22,6 +22,9 @@ export function waterways(region){
   const groups=new Uint16Array(levels.length)
   const samples=water.lakes.map(()=>[])
   const lakes=water.lakes.map(([name,kind])=>({name,kind}))
+  // The two road arches and the timber span share a pool. Use the
+  // photographed waterline relative to the surveyed south landing.
+  const yongning=grade(-63,999.45)-3.4
   for(let n=1,k=0;n<=water.patches;n++,k+=stride){
     const index=table.getUint32(k,true)
     if(index>=slot.length||slot[index])throw Error('Invalid shore tile')
@@ -31,10 +34,13 @@ export function waterways(region){
       const id=table.getUint16(k+260+2*j,true)
       const i=n*16+j,col=j%4,row=j>>2
       groups[i]=id
-      const y=grade(left+16*col,top+16*row)
+      const x=left+16*col,z=top+16*row,y=grade(x,z)
       // Datum is game elevation. There are no observed water gauges in
       // the database. Moats sit lower than the adjacent promenade.
-      levels[i]=y-(id===2?2.65:1.46)
+      if(id===2){
+        const outside=max(-192-x,x-64,928-z,z-1024)
+        levels[i]=outside>=224?y-2.65:blend(yongning,y-2.65,outside/224)
+      }else levels[i]=y-1.46
       if(id>=3&&distance[k+4+col*4+row*64]<0)samples[id-3].push(y)
     }
   }

@@ -589,6 +589,15 @@ for(const [x,z] of [[3130,6110],[2354,4924],[-234,912],[5961,-12961],[748,-17600
   assert.equal(data.cover(x,z),5)
 }
 assert.equal(data.water(3130,6110),data.water(3457,6524))
+const southPool=data.water(-63,990)
+for(const [x,z] of [[-137.5,977],[-137.5,994],[-96,991],[-24,990],[6,979],[6,994]]){
+  assert.equal(data.water(x,z),southPool,'Yongning water sloped up to a bridge abutment')
+}
+for(let z=984;z<=1015;z+=.125){
+  const y=space.height(-63,z)
+  assert(y>southPool+3,'Drawbridge or forecourt at water level '+z)
+  assert(Math.abs(y-space.height(-63,z-.125))<.05,'Ledge at Yongning landing '+z)
+}
 assert(space.height(-63,1007)>data.water(-63,1007)+3,'South bridge fell to moat level')
 assert(space.height(-63,1028)>data.land(-63,1028))
 assert(space.land(3080,6020)>data.water(3080,6020))

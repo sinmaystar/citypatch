@@ -25,7 +25,8 @@ const south=[
 
 export function banks(data,floors,place,grade){
  // Keep the wall base, sloping face, lawn and coping on the same section.
- // The water is 2.65 m below street grade. Bury the toe below that level.
+ // Continue the photographed incline under the water even at its
+ // highest corner. The promenade and the exposed slope keep their grade.
  function support(points,roofY){
   const base=min(...points.map(p=>p[1]))-5
   const high=max(...points.map(p=>p[1]))
@@ -36,19 +37,19 @@ export function banks(data,floors,place,grade){
  }
  for(const line of [west,east,south]){
   const lawn=line===south,sign=lawn?-1:1
-  const depth=lawn?3.2:6.45
+  const drop=4.57,depth=(lawn?3.2:6.45)*drop/3.43
   const surface=(x,z)=>grade(x,z)+(lawn?.066:.14)
   const at=(x,z,h=0)=>[x,surface(x,z)+h,z]
   for(let j=1;j<line.length;j++){
    const [x,z,u=1034]=line[j-1],[r,v,w=1034]=line[j]
    const back=[at(x,u),at(r,w)]
    const a=at(x,z),b=at(r,v)
-   const c=at(r,v+depth*sign,-3.43),d=at(x,z+depth*sign,-3.43)
+   const c=at(r,v+depth*sign,-drop),d=at(x,z+depth*sign,-drop)
    const crest=t=>z+(v-z)*(t-x)/(r-x)
    support([a,b,back[1],back[0]],surface)
    // The collision query evaluates a face up to a body radius beyond
    // its edge. The apron must not extend uphill into the flat landing.
-   support([a,b,c,d],(s,t)=>surface(s,t)-3.43*max(0,sign*(t-crest(s)))/depth)
+   support([a,b,c,d],(s,t)=>surface(s,t)-drop*max(0,sign*(t-crest(s)))/depth)
    const gap=x===-69&&r===-57
    if(!gap){
     const rear=[at(x,z-sign*.3),at(r,v-sign*.3)]

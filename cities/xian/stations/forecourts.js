@@ -127,12 +127,12 @@ function danfeng(s){
       s.block(x+4.8*a,-249+i*10,.47,.47,0,4.74)
     }
   }
-  for(const z of [-186,-227,-263]){
+  for(const z of [-186,-227,-251]){
     for(const x of [-110,-54,54,103,174,235,281])light(s,x,z===-186&&x<0?-178:z,z===-227)
     s.path(-90,z+5,279,z+5,null,6)
   }
   for(const x of [-92,-76,73,89,172,189,224,242,266]){
-    for(const z of [-198,-213,-244])plant(s,x,z,9,6,7.25)
+    for(const z of [-198,-213,-240])plant(s,x,z,9,6,7.25)
   }
   for(const x of [133,151])s.path(x,-174,x,-284,null,4.9)
   directions(s,-226,-1)

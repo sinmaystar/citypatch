@@ -7,6 +7,7 @@ import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
 import {drawRamparts} from '../cities/xian/ramparts/view.js'
+import {laneCount} from '../cities/xian/transit/signals.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 
 const city=name=>readFileSync(new URL('../cities/xian/'+name,import.meta.url))
@@ -268,6 +269,20 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(Math.hypot(p.x-u,p.z-v)<.001,'missed '+[u,v])
   }
   return {distance,p}
+ }
+
+ // Both side passages must keep their paving through the wall and
+ // join the first surveyed footway on each side of the bridge.
+ for(const path of [
+  [[-801.2,829],[-801.2,844],[-799.125,851.625],[-798.875,868.75],[-799.5,876]],
+  [[-765.5,829],[-765.5,844],[-766.125,854.75],[-773.25,868.75],[-775.875,876]]
+ ]){
+  for(const direction of [path,path.toReversed()])for(const body of [foot,cycle]){
+   travel(direction,body,(rise,p)=>{
+    assert.ok(rise<.31,'climbed the wall at Zhuque')
+    if(p.z>831&&p.z<851)assert.ok(rise>.03,'missing Zhuque paving at '+[p.x,p.z])
+   },true)
+  }
  }
 
  // Follow the southern chamfer under the canopy at 2 South Street.
@@ -687,6 +702,7 @@ function verifyWalks(data,world,surface,isolated=false){
    drawRamparts(root,data,{x,z},level,uniforms)
   if(level===2)for(const x of [-256,0])drawRamparts(root,data,{x,z:-2048},level,uniforms)
   for(const x of [-2304,-2048])drawRamparts(root,data,{x,z:768},level,uniforms)
+  for(const x of [-1024,-768])drawRamparts(root,data,{x,z:768},level,uniforms)
   const opaque=root.children.filter(m=>!m.material.transparent)
   for(const mesh of opaque){
    const {attributes}=mesh.geometry
@@ -700,6 +716,34 @@ function verifyWalks(data,world,surface,isolated=false){
    return ray.intersectObjects(opaque)[0]
   }
   const ray=(...args)=>hit(...args)?.point
+  // The four visible crowns and the collision ceiling must agree at
+  // both ends and midway. Check the side passages below the vault too.
+  for(const [x,r] of [[-801.2,4],[-789.4,4.2],[-777.38,4.2],[-765.5,4]]){
+   const ground=data.land(x,841),deck=surface(x,841)
+   for(const z of [835,841,847]){
+    const y=ray(x,ground+2,z,0,1,0,11)?.y
+    assert.ok(Math.abs(deck-y-3.25)<.13,'Zhuque crown '+[x,z,y,level])
+    assert.ok(Math.abs(data.soffit(x,z,ground)-y)<.18,'Zhuque soffit '+[x,z,y])
+   }
+   for(const s of [-1,1]){
+    assert.ok(!ray(x,ground+2.12,841,0,0,s,12),'blocked Zhuque portal '+[x,s])
+    const inside=ray(x,ground+1.5,841,s,0,0,6)
+    assert.ok(Math.abs(inside?.x-x-s*r)<.09,'span '+x)
+   }
+  }
+  for(const side of [-1,1]){
+   const x=-795.32,deck=surface(x,841)
+   const face=h=>ray(x,deck-h,841+side*15,0,0,-side,13)?.z
+   const toe=face(8.5),lip=face(2.5)
+   assert.ok(Math.abs((toe-lip)*side-.624)<.04,'Zhuque wall slope '+[toe,lip,level])
+   assert.ok(Math.abs(surface(x,toe)-(deck-8.5))<.05,'Zhuque face collision')
+  }
+  if(level===2)for(const [x,z] of [[-801.2,841],[-799.5,850],[-765.5,841],[-766,853]]){
+   const h=data.land(x,z)
+   const top=ray(x,h+1,z,0,-1,0,1)?.y
+   assert.ok(Math.abs(top-surface(x,z,h+.3))<.025,'paving level '+[x,z])
+  }
+
   // The top of the old octagonal footprint is almost flush. A
   // roof over the round platform cannot stand in for the lost tower.
   assert.ok(!ray(-2055.31,pedestal+.11,854.44,0,1,0,18),'roof on southwest corner')
@@ -955,6 +999,10 @@ for(const tree of data.plants.trunks(-39,-1864,42)){
 // first bridge joint. A straight extension can run into trees on the verge.
 const {hypot,min,abs}=Math
 const gates=data.ways.filter(f=>f.rampart)
+for(const x of [-789.625,-777.4375]){
+ const way=gates.find(f=>f.x===x)
+ assert.equal(laneCount(way),2,'through lanes at Zhuque')
+}
 const idAt=(x,z)=> (x+2**20*z)
 const joints=new Map()
 function add(x,z,u,v){

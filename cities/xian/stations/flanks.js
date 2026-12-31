@@ -1,15 +1,16 @@
-import {deck,signs} from './plan.js'
+import {roofLetter} from './letters.js'
+import {deck,signs,gallery,platform} from './plan.js'
 import {STONE,PANEL,BOARD,SMOKED,LIGHT,GRILLE} from './finishes.js'
 import {boss,gutter} from './limestone.js'
 
 // Across platforms 17 and 18 the traffic decks are at +7.04 m. Their
 // inside curbs are 97.1 m west and 87.3 m east of the station axis.
-export const reach=44,landing=7.13
-const door=81.78,face=83.54,head=16.83,stair=76.4,half=4.33
+const {reach,half,landing,soffit}=gallery
+const door=81.78,face=83.54,head=16.83,stair=76.4
 const buff=0xbfae95,bulkhead=0xa4a8a4,navy=0x233342,white=0xe9ede7,lead=0x444548
 
 export function entrance(s,side){
-  const edge=side<0?96.48:86.74
+  const edge=side<0?gallery.west:gallery.east
   const x=side*(door+edge)*.5
   const floor=landing-.58
   s.floor(x,0,edge-door,2*reach,floor,landing,STONE)
@@ -23,18 +24,30 @@ export function entrance(s,side){
     s.block(u,sign*half,door-stair,.13,landing,landing+1.08)
     s.part('terraceRail',u,sign*half,{w:door-stair,d:0,y:landing,skew:0})
     s.block(side*door,sign*(reach+half)*.5,.34,reach-half,landing,12.08)
+    s.block(side*(door+.36),sign*5.52,1.05,2.42,landing,12.27)
+    s.block(side*72.66,sign*reach,21.3,.27,13.21,head)
     s.stair(side*stair,sign*3.45,side*(s.half-stair),0,1.72,landing,deck)
     for(let i=1;i<=5;i++)s.block(side*82.66,sign*i*8,1.76,3.2,landing,13.83)
   }
+  // Bear on the island platforms. Leave the transfer aisle and
+  // catenary clear on either side of the walk to the stair.
+  for(const [v] of s.islands)if(Math.abs(v)<reach){
+    for(const u of side<0?[-84.74,-93.38]:[84.74]){
+      const z=v+u*s.slope-2.17
+      s.solid(u,z,1.16,1.11,platform,floor+.05,0xa8a699,PANEL)
+      s.solid(u,z,1.78,1.71,floor-.54,floor+.03,0x8f9392,PANEL)
+    }
+  }
   const entry=s.stair(side*stair,0,side*(s.half-stair),0,4.9,landing,deck)
-  s.path(side*85.1,0,side*(s.half-6),0,entry.height,4.67)
-  s.block(side*72.77,0,21.54,2*reach,16.13,head)
-  s.block(side*82.66,0,1.76,2*reach,12.08,16.14)
+  s.path(side*85.1,0,side*(s.half-6),0,entry.height,4.67,true)
+  s.block(side*72.77,0,21.54,2*reach,soffit,head)
+  s.block(side*82.66,0,1.76,2*reach,13.61,16.14)
+  s.block(side*82.34,0,1.12,2*reach,12.08,13.66)
   s.block(side*door,0,.39,2*half,landing+3.37,12.08)
-  s.block(side*84.85,0,2.62,2*reach,16.13,head+.18)
+  s.block(side*84.85,0,2.62,2*reach,soffit,head+.18)
   s.block(side*62.4,0,.43,8.39,deck+3.04,deck+4.8)
   s.path(side*85.1,-40,side*85.1,40,landing,6.87)
-  s.part('flank',side*74,0,{side,edge})
+  s.part('flank',side*74,0,{side})
 }
 
 // Compose the eave in its own frontage frame. Its outward normal
@@ -86,14 +99,14 @@ function letters(m){
       m.beam([u,head,lip-1.32],[u,19.34,lip-.12],.069,lead)
       m.beam([u,head+.14,lip-.13],[u-sign*.92,19.13,lip-.13],.063,lead)
     }
-    m.type(key,x,lip,2.33,18.69,2.02,1,0xab302b)
+    roofLetter(m,key,x,lip,2.33,18.69,2.02,1,0xab302b)
   }
   m.type('newName',5.7,face+.071,15.26,14.28,.86,1,0xe9ae76)
 }
 
 export function flank(mesh,{side}){
   const m=transverse(mesh,side)
-  m.slab(0,72.77,2*reach,21.54,16.13,head,0xb9bdbd,PANEL)
+  m.slab(0,72.77,2*reach,21.54,soffit,head,0xb9bdbd,PANEL)
   m.slab(0,82.66,2*reach,1.76,13.61,16.16,buff,STONE)
   m.slab(0,82.34,2*reach,1.12,12.08,13.66,buff,STONE)
   eave(m)

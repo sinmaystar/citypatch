@@ -1,3 +1,4 @@
+import {roofLetter} from './letters.js'
 import {stoneFront} from './limestone.js'
 import {signs} from './plan.js'
 import {hipRise,tilt,postLine} from './frontage.js'
@@ -59,7 +60,7 @@ function signframe(m,letters,gap,z,y,h,side,base){
     }
     const name=letters[j],brush=name.endsWith('Brush')
     if(brush)m.type(name,x+.047,z-side*.046,h*1.05,y+h*.5,h*1.06,side,0xf7e4c5)
-    m.type(name,x,z,brush?h:h*1.12,y+h*.5,h,side,red)
+    roofLetter(m,name,x,z,brush?h:h*1.12,y+h*.5,h,side,red)
   }
 }
 
@@ -299,10 +300,11 @@ function danfeng(m,{w,z,h,bay}){
   }
   for(let i=-4;i<=4;i++)gateLabel(m,i,bay,z,-1)
   for(const sign of signs){
-    m.slab(sign*12.1,lip+.41,.092,.19,h-.16,h+1.82,iron)
-    m.slab(sign*4.7,lip+.41,.092,.19,h-.16,h+1.82,iron)
+    m.slab(sign*12.1,lip+.41,.092,.19,h-.16,h+2.16,iron)
+    m.slab(sign*4.7,lip+.41,.092,.19,h-.16,h+2.16,iron)
   }
-  m.type('oldName',0,lip+.22,24.7,h+1.03,1.58,-1,red)
+  for(const y of [h+1.02,h+2.12])m.slab(0,lip+.31,24.38,.105,y,y+.068,iron)
+  m.type('oldName',0,lip+.22,24.7,h+1.58,1.58,-1,red)
   signframe(m,['xi','an','zhan'],11.6,lip+.29,h+1.81,8,-1,h-.14)
 }
 

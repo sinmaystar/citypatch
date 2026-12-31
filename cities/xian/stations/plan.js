@@ -25,6 +25,9 @@ export const ground=(s,x,z)=>paving(s,x,z,s.data.land(...s.world(x,z))-s.y)
 
 export const folds=7
 
+// East and west entrances share a profile but meet different curbs.
+export const gallery={reach:44,half:4.33,landing:7.13,west:96.48,east:86.74,eave:86.16,soffit:16.13}
+
 // Southern elevated waiting hall. The completed project record at
 // sprda.org (11 February 2026) gives a 36.4 m crest.
 export function vault(s,x,z=0){
@@ -95,13 +98,15 @@ export class Station{
     this.floors.push({x,z,w,d,lift,skew:0})
     this.part('plaza',x,z,{w,d,lift,bank})
   }
-  path(x,z,u,v,height,spacing=5.2){
+  path(x,z,u,v,height,spacing=5.2,social=false){
     const from=this.world(x,z),to=this.world(u,v)
-    const grade=typeof height==='function'?{height,stairs:true}:height==null?{height:(a,b)=>
-      this.y+paving(this,this.across(a,b),this.along(a,b),this.data.land(a,b)-this.y)
-    }:{y:this.y+height}
-    this.table.paths.push({from,to,...grade,open:0,close:24,kind:'centre',
-      indoor:height!=null,spacing,overlook:true})
+    const path={from,to,open:0,close:24,kind:'centre',indoor:height!=null,spacing,social,overlook:true}
+    if(typeof height==='function'){
+      path.height=height
+      path.stairs=true
+    }else if(height!=null)path.y=this.y+height
+    else path.height=(a,b)=>this.y+paving(this,this.across(a,b),this.along(a,b),this.data.land(a,b)-this.y)
+    this.table.paths.push(path)
   }
   stair(x,z,dx,dz,w,base,top,split){
     const length=Math.hypot(dx,dz),c=dx/length,s=dz/length
@@ -190,10 +195,11 @@ export function finishPlan(table,sites){
       if(u<s.half)return y<s.y+vault(s,u,v)-1
       const along=s.across(x,z)
       if(s.id==='north'&&u<120){
-        const covered=abs(v)<44
-        if(u<84)return y<s.y+(covered?16.13:13.2)
-        if(covered&&u<86.16)return y<s.y+16.13
-        if(covered&&along<0&&u<96.48)return y<s.y+6.55
+        if(abs(v)<gallery.reach){
+          if(u<gallery.eave)return y<s.y+gallery.soffit
+          if(u<(along<0?gallery.west:gallery.east))return y<s.y+gallery.landing-.58
+        }
+        if(u<84)return y<s.y+13.2
         return y<s.y+5.5
       }
       return along>s.start&&along<s.end&&y<s.y+shelterHeight(s,u)-.83

@@ -1,4 +1,4 @@
-import {platform,deck,street,signs,vault,foyerTop,folds} from './plan.js'
+import {platform,deck,street,signs,gallery,vault,foyerTop,folds} from './plan.js'
 import {booths} from './passengers.js'
 import {FLOOR,STONE,OFFICE,GLASS} from './finishes.js'
 
@@ -28,9 +28,9 @@ function concourse(s){
   for(const side of signs){
     const x=side*half
     function screen(a,b){
-      if(!old&&a< -4.33&&b>4.33){
-        screen(a,-4.33)
-        screen(4.33,b)
+      if(!old&&a< -gallery.half&&b>gallery.half){
+        screen(a,-gallery.half)
+        screen(gallery.half,b)
         return
       }
       const z=(a+b)/2
@@ -111,7 +111,7 @@ export function halls(s){
     const main=s.stair(0,side*(span+25),0,-25*side,10,street,deck)
     for(const sign of signs){
       const x=sign*1.49
-      s.path(x,side*(extent+5.1),x,side*(span-9),main.height,4.77)
+      s.path(x,side*(extent+5.1),x,side*(span-9),main.height,4.77,true)
     }
     s.part('foyer',0,z,{side,w,d})
     s.block(0,side*span,9.9,.38,street,deck-.48)

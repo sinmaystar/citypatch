@@ -250,6 +250,8 @@ for(const side of [-1,1]){
 // steps and the escalators from the curb and back into the hall.
 for(const sign of [-1,1]){
   const turn=sign*85.1
+  const curb=sign<0?-95.6:86.02
+  transfer(north,[[sign*55,0],[curb,0],[curb,-41],[curb,41]],7.13)
   for(const z of [-3.45,0,3.45]){
     const route=[[sign*55,z],[turn,z],[turn,-37],[turn,37],[turn,z],[sign*55,z]]
     transfer(north,route,9.3)
@@ -290,6 +292,15 @@ for(const level of [2,1,0,-1,-2]){
     near(top(q,55)-data.land(...q),35.22,.12)
   }
   if(level===2){
+    // Raycast just below the road surfaces and verify the bearings
+    // actually meet the deck, including the outer sloped approaches.
+    for(const p of [old(142.75,60.28),north(-102,12.15),north(-110.6,-9.42),
+      north(92.21,-8.89),north(103.95,-186.73),north(102.02,187.27)]){
+      const road=data.road(...p,1,true)
+      assert.ok(road?.f.flags&1,'elevated crossing '+p)
+      const seat=top(p,road.y-data.land(...p)-.1)
+      assert.ok(road.y-seat>.43&&road.y-seat<.622,'unseated pier '+[...p,road.y,seat])
+    }
     const [x,z]=old(.5,148)
     near(top([x,z],52)-data.land(x,z),27.7,.08)
     near(data.ground(x,z),top([x,z],52),.02)

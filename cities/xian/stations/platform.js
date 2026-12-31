@@ -117,6 +117,15 @@ function indicator(m,u,v,width,number){
   }
 }
 
+export function bearing(m,{x,z,w,d,top,cap}){
+  m.slab(x,z,w+cap,d+cap,top-.71,top-.24,0xa9a9a4,PANEL)
+  m.slab(x,z,w+.08,d+.08,top-.24,top-.07,0x50565b)
+  if(!m.detail)return
+  m.slab(x,z,w+.14,d+.14,top-.264,top-.215,0x666b6d)
+  m.slab(x,z,w+.14,d+.14,top-.09,top-.025,0x676864)
+  m.slab(x,z,w+.04,d+.04,platform,platform+.53,0x797871,PANEL)
+}
+
 export function stairFrame(m,{x,z,offset,next,width}){
   const h=shelterHeight(m.site,x)-.88
   for(const [i,side] of signs.entries()){

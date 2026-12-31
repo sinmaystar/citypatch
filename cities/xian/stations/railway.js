@@ -1,5 +1,5 @@
-import {platform,deck,signs,shelterHeight} from './plan.js'
-import {entrance,reach} from './flanks.js'
+import {platform,deck,signs,gallery,shelterHeight} from './plan.js'
+import {entrance} from './flanks.js'
 import {inspection} from './passengers.js'
 import {TRACKSIDE,STONE} from './finishes.js'
 
@@ -30,6 +30,19 @@ function shelter(s,a,b){
   s.part('shed',x,0,{a,b})
 }
 
+// The drop-off loops rise over the yard. Read the profile at each
+// island, allowing six centimetres of bearing into the 63 cm slab.
+function bridgePier(s,u,v,nominal,w,d){
+  const [x,z]=s.world(u,v)
+  const crossing=s.data.road(x,z,1,true)
+  const level=crossing?.f.flags&1?crossing.y-s.y:nominal
+  const top=level-.57
+  const cap=s.id==='old'?.27:.61
+  s.solid(u,v,w,d,platform,top,0x9a968d,STONE)
+  s.block(u,v,w+cap,d+cap,top-.71,top-.24)
+  s.part('bearing',u,v,{w,d,top,cap})
+}
+
 export function railway(s){
   const {start,end,islands,span,slope,half}=s
   const central=s.id==='old'
@@ -46,6 +59,7 @@ export function railway(s){
   // Short canopies link the stairs to the hall inside the drop-off loop.
   if(!central)for(const sign of signs){
     const x=sign*73
+    const {reach}=gallery
     entrance(s,sign)
     for(const side of signs){
       const z=side*(span+reach)/2
@@ -86,7 +100,11 @@ export function railway(s){
         // The transfer aisle continues on either side of the slope.
         // Stop before the first bridge pier on the island.
         const start=sign*(half+(central?42:27)),end=sign*(half-6)
-        s.path(start,climb.z,end,climb.z,climb.height,central?3.29:5.41)
+        s.path(start,climb.z,end,climb.z,climb.height,central?4.57:5.41,central)
+        if(central){
+          const reach=sign<0?55:25
+          s.path(sign*(half+reach),climb.z+sign*1.53,end,climb.z+sign*1.27,climb.height,5.66,true)
+        }
       }
     }
     for(const u of columns){
@@ -96,15 +114,16 @@ export function railway(s){
     }
     // Place each bridge support in an island, clear of the train gauge.
     if(!central){
-      for(const [u,h] of [[-110.6,12.16],[-102,6.08],[92.25+z*.004,6.08],[z<78?106.53+z*.0138:111.56-z*.051,6.08]]){
-        s.solid(u,z+u*slope,1.55,1.68,platform,h-.51,0x9a968d,STONE)
+      const outer=z<78?106.53+z*.0138:111.56-z*.051
+      for(const u of [-110.6,-102,92.25+z*.004,outer]){
+        bridgePier(s,u,z+u*slope,u< -110?12.225:7.04,1.55,1.68)
       }
     }else{
       const u=142+z*.0123
-      s.solid(u,z+u*slope,.68,.74,platform,6.68,0xb7ada1,STONE)
+      bridgePier(s,u,z+u*slope,7.345,.68,.74)
     }
   }
-  if(central)s.solid(143.36,100.14,.78,.82,0,6.69,0xb7ada1,STONE)
+  if(central)s.solid(143.36,100.14,.78,.82,0,6.775,0xb7ada1,STONE)
   // A suspended contact wire over every running line. Leave room for
   // the pedestrian bridge and road decks where they cross the yard.
   for(const z of lines)s.part('wire',0,z)

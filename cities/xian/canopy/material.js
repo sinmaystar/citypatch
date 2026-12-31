@@ -198,8 +198,15 @@ const lighting=/* glsl */`
     vec3 sunlit=vec3(1.24,1.16,.52)*reflectedLight.directDiffuse;
     float scatter=smoothstep(.073,.421,diffuseColor.g)*(.019+.104*max(0.,dot(normal,sun)));
     outgoingLight+=sgDay*exposed*(sunlit+vec3(.98,.96,.46)*(.094+.27*dew));
-    outgoingLight-=sgDay*.49*reflectedLight.indirectDiffuse;
-    outgoingLight+=sgDay*diffuseColor.rgb*.032;
+    // Light transmitted by the thin lamina reaches the underside
+    // even when this spray casts its direct shadow on the next one.
+    float veil=smoothstep(.11,.47,sgLightDir.y)*(1.-.73*exposed);
+    float thin=smoothstep(.009,.086,diffuseColor.g);
+    float sky=abs(dot(normal,mat3(viewMatrix)[1]));
+    float soft=veil*(.156+.463*sgWet+.186*(1.-sgDirect));
+    outgoingLight-=sgDay*(.49-soft)*reflectedLight.indirectDiffuse;
+    outgoingLight+=sgDay*diffuseColor.rgb*(.032+soft*vec3(.86,.66,.27));
+    outgoingLight+=sgDay*soft*vec3(.164,.145,.063)*thin*(.31+sky);
     outgoingLight+=sgDirect*sgDay*(vec3(1.17,.99,.47)*diffuseColor.rgb*(.23*through+.21*rim)
       +vec3(1.,.91,.34)*scatter+vec3(.91,1.,.86)*dew*(.012+.054*sgWet));
   }

@@ -16,6 +16,12 @@ Each bent mesh carries a small branch with several leaves. The middle mesh keeps
 
 Roadside rows carry weathered lime wash on roughly the lowest 1.2 m of the trunk. It brightens towards winter with the game calendar. The height and renewal cycle are estimates. Trees in parks and forests keep exposed bark.
 
+## Checking crown light
+
+Use the [two views of Beiyuanmen](../quarter/README.md) to judge light under a crown and the [view across the moat](../ramparts/README.md) to check the top and shaded sides at distance. Wet leaves receive more diffuse light from the sky. Side views at distance keep an unlit core below the sunlit tips.
+
+The Xi’an camera samples 15 patches of the existing bloom pyramid. A geometric mean with bounded highlights keeps a small patch of sky or a bright sign from controlling the entire exposure. The additional gain fades away on open ground and after twilight. For a repeatable check, rotate slowly past a lit sign into a dark frontage and then look out over the square. Compare fixed surfaces across the overlapping parts of the images.
+
 ## Forest and park
 
 At [Tianchi](../cuihua/README.md#ground-photographs), compare the broken line of the ridge, shaded shoreline and patches of sun on the crowns in photographs 4 and 10. The 32 m summer land cover helps distinguish continuous woods, clearings and rock. The model uses mixed broad crowns and pines, with more conifers at altitude. The choice of forms draws on [Qinling forest stands](https://doi.org/10.5846/stxb201509151898). Higher ground greens later and loses leaves earlier, following [the regional spring and autumn trends](https://github.com/DreamBlooms/ChinaXiv-201601-to-202209/blob/b13a740d2705c884af43414b8399202fbc996858/md/ChinaXiv-202108.00076V1.md). Exact thresholds and proportions are artistic choices.

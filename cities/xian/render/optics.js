@@ -14,6 +14,29 @@ const vertex=`
   void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}
 `
 
+// The final pass already needs mipmaps for bloom. Read the footprint
+// of a 5 × 3 matrix in the four corners of the screen quad. A passing
+// headlamp or a small patch of sky shouldn't close the aperture.
+const meter=`
+  varying vec2 coord;
+  varying float sceneKey;
+  uniform sampler2D beauty;
+  void main(){
+    coord=uv;
+    gl_Position=vec4(position.xy,0.,1.);
+    vec2 area=vec2(textureSize(beauty,0))/vec2(5.,3.);
+    float level=max(0.,log2(min(area.x,area.y)));
+    float stops=0.;
+    for(int y=0;y<3;y++)for(int x=0;x<5;x++){
+      vec2 cell=(vec2(x,y)+.5)/vec2(5.,3.);
+      vec3 rgb=textureLod(beauty,cell,level).rgb;
+      float l=dot(rgb,vec3(.2126,.7152,.0722));
+      stops+=log2(clamp(l,.016,.42));
+    }
+    sceneKey=exp2(stops/15.);
+  }
+`
+
 const contacts=`
   layout(location=0) out vec4 shaded;
   layout(location=1) out vec4 distanceLayer;
@@ -94,7 +117,7 @@ function screen(quad,uniforms,fragmentShader,multiple=false){
   const scene=new T.Scene()
   const shader=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,
-    vertexShader:multiple?vertex.replace('varying','out'):vertex,
+    vertexShader:multiple?vertex.replace('varying','out'):meter,
     fragmentShader,glslVersion:multiple?T.GLSL3:null
   })
   scene.add(new T.Mesh(quad,shader))

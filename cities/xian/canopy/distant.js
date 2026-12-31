@@ -104,6 +104,10 @@ export function distantMaterial(u,ranges){
         // top and the lit flank receive direct light from the same sun.
         float season=kind==4.?.47:1.-max(xaSeason.x,xaSeason.y);
         sunlight.x=sgDay*sgDirect*season*(1.-bare.z)*(1.-match)*(1.-.73*sgWet);
+        // Low sun passes through the side of the crown. The upper
+        // projection mainly returns diffuse sky at midday.
+        float raking=(1.-smoothstep(.63,.95,sgLightDir.y))*smoothstep(.23,.52,sgLightDir.y);
+        light*=1.+vec3(.914,.673,.095)*raking*sunlight.x*smoothstep(.18,.96,h);
         float grove=.49+.25*sin(dot(location.xz,vec2(.099,.071)))
           +.24*cos(dot(location.xz,vec2(.091,-.117)));
         float high=seed*.51+grove*.49;
@@ -166,9 +170,14 @@ export function distantMaterial(u,ranges){
         color*=1.-.314*fruitScale*min(1.,1.62*bare.z);
         float green=smoothstep(.954,1.16,leaf.g/max(.001,leaf.r))*smoothstep(.2,.36,sunlight.z);
         float facing=smoothstep(.21,.93,sunlight.y);
-        float glint=smoothstep(.027,.124,leaf.g)*facing;
-        vec3 response=vec3(.086,.092,.113)+glint*vec3(2.99,3.26,.556);
-        color*=mix(vec3(1.),response,sunlight.x*green);
+        float glint=smoothstep(.041,.115,leaf.g)*facing;
+        float summer=sunlight.x*green;
+        vec3 response=vec3(.035,.051,.035)+glint*vec3(1.935,1.926,.752);
+        color*=mix(vec3(1.),response,summer);
+        // The pale highlights on the waxy side of a leaf reflect the
+        // sky as well as its pigment. Preserve the hue in the shade.
+        float wax=smoothstep(.101,.235,leaf.g)*facing;
+        color+=vec3(.044,.036,.041)*wax*summer;
         float haze=energy*.34*(1.-sunlight.x*.77);
         color=mix(color,vec3(dot(color,vec3(.28,.62,.10))),haze);
         float grain=clamp(.49+leaf.g*6.52,.57,1.62);

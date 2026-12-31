@@ -57,11 +57,15 @@ export const colour=`
     return colour;
   }
 
+  varying float sceneKey;
   vec3 printColour(vec3 light){
     vec3 weight=vec3(.2126,.7152,.0722);
     vec3 rgb=max(vec3(0.),light);
     float l=dot(rgb,weight);
     float day=sgDay*(1.-sgDusk*.78);
+    float darkStreet=1.-smoothstep(.058,.182,sceneKey);
+    float exposure=darkStreet*day*smoothstep(.11,.54,sgSolar.y);
+    float blueHour=smoothstep(-.124,-.026,sgSolar.y)*(1.-smoothstep(.018,.216,sgSolar.y));
     float shade=1.-smoothstep(.017,.259,l);
     float sky=smoothstep(.011,.15,rgb.b-rgb.r);
     float sun=smoothstep(.1,.56,l);
@@ -73,6 +77,8 @@ export const colour=`
     float saturation=clear*(.081+.052*shade+.09*green+.08*sky)+.065*late;
     rgb=max(vec3(0.),mix(rgb,vec3(l),neutral-saturation));
     rgb*=mix(vec3(1.),mix(vec3(.99,1.,1.024),vec3(1.014,1.,.986),sun),day);
+    rgb*=1.+exposure*(.47+.49*sgWet)*(.37+.63*smoothstep(.005,.09,l));
+    rgb*=1.+darkStreet*blueHour*(.44+.83*sgWet)*(1.-smoothstep(.136,.66,l));
     rgb=pow(rgb,vec3(1.012+.012*day+.029*clear+.029*late));
     rgb+=vec3(.0037,.0041,.00495)*exp(-14.*l)*(.46+.54*sgDay);
     // Reserve a curved shoulder for sky, stone railings and gilding.

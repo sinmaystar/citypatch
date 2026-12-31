@@ -7,6 +7,9 @@ import {timberStart,timberHalfWidth} from './bridge.js'
 const {PI,hypot,min,max,sin,cos,round,ceil,atan2}=Math
 const mix=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t)
 const brick=paint(0xaca192,6,.176),base=paint(0xb4ad9e,5,.235),stone=paint(0x918f8b,1,.13)
+const older=paint(0x867e74,42,.178),restored=paint(0xb5aa9c,42,.186)
+const courses=paint(0xa19a89,43,.189),jamb=paint(0x6d6963,44)
+const surround=paint(0xaca696,45),barrel=paint(0x595552,46),inside=paint(0x635f59,47)
 const aged=paint(0x977f72,34,.191),courtBrick=paint(0xa6a094,34,.169)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
@@ -129,14 +132,18 @@ export function margin(k,data,piece){
   // Both slopes diverge on the weathered round corner alone.
   const radial=batter&&batter[0]!==batter[1]&&batter[2]!==batter[3]
   const gallery=style==='gallery'
-  const face=radial?aged:gallery||style==='wing'||style==='screen'?courtBrick:brick
+  const pier=a[0]>=-805.2&&b[0]<=-761.5
+  const curtain=radial?aged:gallery||style==='wing'||style==='screen'?courtBrick:brick
+  const face=piece.plinth?(pier?restored:older):curtain
+  if(piece.plinth&&pier&&k.near)strip(0x262729,-6.57,-6.53,.014)
   if(k.level<0||gallery)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
    const l=style==='cheek'?-10.02:footing(data,a,piece.plinth)
    const r=style==='cheek'?-10.02:footing(data,b,piece.plinth)
    // Set the base flush with the battered wall. Even a small offset
    // would move the visible slope away from its collision surface.
-   k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
+   if(piece.plinth)k.face(courses,p(0,-17),p(len,-17),p(len,r),p(0,l),1,[-17-l,-17-r,0,0])
+   else k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
    k.face(mortar,p(0,l),p(len,r),p(len,r+.027),p(0,l+.027))
    if(piece.arrows)loopholes(k,p,len,dy,l,r,piece.arrows)
    else k.face(face,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025),1,fall(l,r))
@@ -254,6 +261,30 @@ function rebate(k,q,inside,r,sill,rise,count){
  }
 }
 
+function vaultLamps(k,data,q,d,sill,depth){
+ const dir=Math.sign(d),x=d-.045*dir,h=sill-.55
+ const cable=0x262729
+ k.face(cable,q(x,h,0),q(x,h,depth),q(x,h+.04,depth),q(x,h+.04,0))
+ for(const z of [2.35,depth/2,depth-2.35]){
+  // Tilt the bezel and lens together, casting light down the pier.
+  const p=(u,v,offset=0)=>q(d-dir*(.202+v*.44+offset),h-.12+v,z+u)
+  if(k.fine){
+   const corners=[[-.233,-.114],[.233,-.114],[.233,.114],[-.233,.114]]
+   const front=corners.map(([u,v])=>p(u,v))
+   const back=corners.map(([u,v])=>q(d-dir*.012,h-.12+v,z+u))
+   k.face(iron,...front)
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    k.face(iron,front[i],front[j],back[j],back[i])
+   }
+  }
+  k.face(lamp,p(-.202,-.086,.006),p(.202,-.086,.006),p(.202,.086,.006),p(-.202,.086,.006))
+  k.glow(p(0,0,.038),.81,.213,.125,.061)
+  const [a,,b]=q(d*.56,h,z)
+  k.glow([a,data.land(a,b)+.137,b],-4.11,.106,.057,.019)
+ }
+}
+
 function vault(k,data,{points,arch}){
  const [a,b,c,d]=points
  const len=hypot(b[0]-a[0],b[2]-a[2]),r=len/2,depth=hypot(d[0]-a[0],d[2]-a[2])
@@ -281,8 +312,18 @@ function vault(k,data,{points,arch}){
  }
  const dark=paint(0x716e6b,17),plinth=paint(0x837f79,18,.18)
  const falloff=[0,1,1,0]
+ const raked=arch.profile?.rake
  for(const dir of [-1,1]){
   const d=dir*r
+  if(raked){
+   // Carry the stone courses around the reveal, flush with the pier.
+   const start=footing(data,q(d,0,0),arch.profile.plinth)
+   const end=footing(data,q(d,0,depth),arch.profile.plinth)
+   k.face(jamb,q(d,start,0),q(d,end,depth),q(d,sill,depth),q(d,sill,0),1,falloff,[start-sill,end-sill,0,0])
+   k.face(inside,q(d,-15,0),q(d,-15,depth),q(d,end,depth),q(d,start,0),1,falloff,[-15-start,-15-end,0,0])
+   if(k.near)vaultLamps(k,data,q,d,sill,depth)
+   continue
+  }
   k.face(dark,q(d,-16,0),q(d,-16,frontFace),q(d,sill,frontFace),q(d,sill,0),1,falloff,[-16-sill,-16-sill,0,0])
   if(!k.near)continue
   const x=dir*(r-.052)
@@ -296,10 +337,10 @@ function vault(k,data,{points,arch}){
  }
  // Carry the running distance over the curve so the lining keeps its
  // bond at the crown. The same distance indexes the radial rings.
- const lining=paint(0x686663,25),ring=paint(0xa29a8b,24)
- const band=min(.929,(arch.halfPier??1)-.038)
- const rings=round(band/.31)
- const step=k.near?.032:0
+ const lining=raked?barrel:paint(0x686663,25),ring=raked?surround:paint(0xa29a8b,24)
+ const band=min(raked?1.05:.929,(arch.halfPier??1)-.038)
+ const rings=round(band/(raked?.35:.31))
+ const step=k.near||raked&&k.level===0?.032:0
  const start=arch.joinsStart?0:-step,end=arch.joinsEnd?frontFace:frontFace+step
  let arc=0
  for(let i=0;i<count;i++){
@@ -312,9 +353,9 @@ function vault(k,data,{points,arch}){
    if(front===0?arch.joinsStart:arch.joinsEnd)continue
    const ext=front===0?-1:1
    const cap=front>0?inset:0
-   k.face(brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front),1,
+   k.face(raked?restored:brick,pt(A,front),pt(B,front),q(r*cos(B),cap,front),q(r*cos(A),cap,front),1,
     fall(sill+rise*sin(A),sill+rise*sin(B),cap,cap))
-   if(!k.near)continue
+   if(!step)continue
    const outer=front+ext*step
    if(!i||i===count-1){
     const end=i?B:A
@@ -329,8 +370,14 @@ function vault(k,data,{points,arch}){
   const facing=Math.sign((b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]))
   for(const f of [-1,1]){
    if(f<0?arch.joinsStart:arch.joinsEnd)continue
-   const z=f<0?-.11:depth+.11,x=f*facing*1.97,h=sill+rise*.52+3.42
-   k.title(arch.name,q(-x,h-.58,z),q(x,h-.58,z),q(x,h+.58,z),q(-x,h+.58,z))
+   const z=f<0?-.11:depth+.11,x=f*facing*1.97
+   if(arch.profile?.rake){
+    const p=(u,h)=>q(u+.64,h-1.2,z)
+    k.title(arch.name,p(-x,-.63),p(x,-.63),p(x,.63),p(-x,.63))
+   }else{
+    const h=sill+rise*.52+3.42
+    k.title(arch.name,q(-x,h-.58,z),q(x,h-.58,z),q(x,h+.58,z),q(-x,h+.58,z))
+   }
   }
  }
  if(arch.court){
@@ -454,7 +501,9 @@ function grate(k,{x,y,z}){
 
 export function paving(k,data,piece){
  const {points,kind,arch}=piece
- if(kind==='gateApron')return k.tread(piece.walk?paint(0xa39d91,2,.09):iron,...points)
+ if(kind==='gateWalk')return k.tread(paint(0x666565,48,.129),...points)
+ if(kind==='gateApron')return k.tread(paint(0x47484c,48,.09),...points)
+ if(kind==='gateVerge')return k.tread(paint(0x9b978e,2,.124),...points)
  if(kind==='grate')return grate(k,piece)
  if(kind==='elbow')return elbow(k,data,points,arch)
  if(kind==='bridge')return boardwalk(k,points)
@@ -564,7 +613,7 @@ export function crestFixture(k,{x,y,z,lamp}){
  if(!k.near)return
  if(lamp){
   // The arm and flag point north across the walk.
-  standard(k,(u,h,v)=>[x+v+.78,y+h*5.49/6.391,z-u],0)
+  standard(k,(u,h,v)=>[x+v+.78,y+h*5.49/6.391,z-u],0,true)
   return
  }
  k.box(0x28313a,x,y+.437,z,.51,.82,.54)

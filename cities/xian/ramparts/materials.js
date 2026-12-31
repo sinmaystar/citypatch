@@ -73,14 +73,16 @@ function material(uniforms){
    if((abs(tangent.y)>.8?tangent.y:tangent.x)<0.)tangent=-tangent;
    // Small changes in bearing at each survey point must not restart
    // the bond on a long curtain. Keep the sloped corner faces in scale.
-   bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=40.||finish.x>=20.&&finish.x<=27.;
+   bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=40.&&finish.x<=47.||finish.x>=20.&&finish.x<=27.;
    if(course&&max(abs(tangent.x),abs(tangent.y))>.98)tangent=step(vec2(.98),abs(tangent));
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
    // The battered skin of the moat walk crosses the usual wall
    // slope threshold. Measure courses along the surveyed toe so
    // neighbouring triangles share the same bed joints at the bend.
    if(finish.x==35.||finish.x==36.)brickST=vec2(finish.z,site.y);
-   if(finish.x==25.)brickST=vec2(dot(tangent,site.xz),finish.y);
+   if(finish.x==43.)brickST.y=finish.z;
+   if(finish.x==47.)brickST.y=finish.y;
+   if(finish.x==25.||finish.x==46.)brickST=vec2(dot(tangent,site.xz),finish.y);
    if(finish.x==7.){
     float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
     transformed.xz+=normal.xz*(.114*finish.z*ripple);
@@ -99,6 +101,12 @@ function material(uniforms){
    #include <normal_fragment_maps>
    float style=floor(coat.x+.5);
    bool shortWall=style==40.||style==41.;
+   bool zhuque=style>=42.&&style<=47.;
+   if(zhuque){
+    // Reuse the curtain, base, jamb, ring, lining and inner plinth
+    // finishes with the measured local bond and shallower lighting.
+    style=style==42.?6.:style==43.?5.:style==44.?17.:style==45.?24.:style==46.?25.:18.;
+   }
    if(shortWall)style-=14.;
    bool courtFace=style==34.;
    if(courtFace)style=6.;
@@ -114,6 +122,16 @@ function material(uniforms){
    // The vault and its radial facing use the glow channel for
    // running distance. The jamb uses height from the spring line.
    float light=(vault||underpass&&style==1.)?.054:ring?.147:coat.y;
+   if(zhuque&&ring)light=.374;
+   if(zhuque&&underpass){
+    light=.106;
+    if(style==1.){
+     // The power cable holds three lights along each 14 m reveal.
+     float s=abs(coat.z-.5)*14.;
+     vec2 delta=vec2(min(s,abs(s-4.65)),coat.y+1.13);
+     light+=.49*exp2(-.482*dot(delta,delta));
+    }
+   }
    if(battery)light=.988;
    if(style==26.||style==27.)light=.153;
    if(style==28.)light=0.;
@@ -144,7 +162,7 @@ function material(uniforms){
    vec3 baseColor=diffuseColor.rgb;
    bool built=style==32.||style==1.||style==5.||style==6.||style>=20.&&style<=27.;
    if(built){
-    vec3 tint=bond(style,-vViewPosition,underpass,courtFace,normal);
+    vec3 tint=bond(style,-vViewPosition,underpass,courtFace,zhuque,normal);
     diffuseColor.rgb*=tint;
     grain=dot(tint,vec3(.30,.59,.11));
     gloss=(style==21.||style==22.)?.046:.011;
@@ -213,6 +231,7 @@ function material(uniforms){
      vec3 tint=mix(vec3(.418,.513,.657),vec3(1.364,1.329,1.305),sunlit);
      // The low wall behind the drum has a grey, worn face. It
      // catches less direct sun than the warmer exterior curtain.
+     if(zhuque)tint=mix(vec3(.68,.746,.899),vec3(1.12,1.074,.98),sunlit);
      if(courtFace)tint=mix(vec3(.486,.562,.657),vec3(1.028,1.084,1.117),sunlit);
      outgoingLight*=mix(vec3(1.),tint,direct);
     }
@@ -326,6 +345,18 @@ function material(uniforms){
     outgoingLight*=growth*mix(.44,1.,max(coat.z,abs(n.y)));
     outgoingLight+=vec3(.093,.122,.079)*pow(max(0.,dot(n,normalize(eye+sgLightDir))),17.)*growth*(1.-sgNight);
    }
+   if(style==48.){
+    // Aggregate on the side passages catches a low sheen from the
+    // open end of the vault. The edge meets the lighter park paving.
+    float grit=texture2D(relief,site.xz*.299).r;
+    float patches=texture2D(relief,site.xz*.197).a;
+    float gritLight=1.+.855*(grit-.5)+.842*(patches-.5);
+    grain=gritLight;
+    float mouth=smoothstep(5.,10.,abs(site.z-841.14));
+    float wash=mix(.39,1.,mouth);
+    outgoingLight*=gritLight*mix(wash,.86,sgNight)*(1.-.35*sgWet);
+    outgoingLight+=vec3(.149,.177,.218)*pow(1.-abs(dot(eye,n)),3.)*sgWet*wash;
+   }
    if(style==13.){
     vec2 st=brickST;
     float inclusions=texture2D(relief,st*1.48).a;
@@ -341,6 +372,11 @@ function material(uniforms){
    if(underpass){
     float opening=abs(2.*coat.z-1.);
     float bounce=.367+.584*opening*opening;
+    if(zhuque){
+     // Sky light fades rapidly inside the tunnel. Beyond the spring
+     // line the masonry receives only a small reflected component.
+     bounce*=vault?.568:.763;
+    }
     outgoingLight*=mix(bounce,.903,sgNight);
    }
    if(light>0.)outgoingLight+=sgNight*light*grain*warm*(baseColor*.89+.038);
@@ -394,7 +430,34 @@ function signs(uniforms){
    ctx.fillStyle='#941b1f'
    ctx.fillRect(0,y,512,128)
   }
+  if(label===plaques.shuncheng||label===plaques.shunchengBack){
+   const [left,street,right]=label.split(' ')
+   ctx.fillStyle='#182e56'
+   ctx.fillRect(0,y,512,128)
+   ctx.fillStyle='#eeeeea'
+   ctx.font='bold 54px "Noto Sans CJK SC", sans-serif'
+   Array.from(street).forEach((c,j)=>ctx.fillText(c,106+j*60,y+42))
+   ctx.font='bold 23px sans-serif'
+   ctx.fillText('SHUNCHENG NANLU XIDUAN',256,y+96,361)
+   ctx.font='bold 22px "Noto Sans CJK SC", sans-serif'
+   ctx.fillText(left,55,y+64)
+   ctx.fillText(right,457,y+64)
+   for(const s of [-1,1]){
+    ctx.beginPath()
+    ctx.moveTo(256+232*s,y+64)
+    ctx.lineTo(256+221*s,y+45)
+    ctx.lineTo(256+221*s,y+83)
+    ctx.fill()
+   }
+   continue
+  }
   const letters=Array.from(label)
+  if(label===plaques.zhuque){
+   ctx.fillStyle='#e0dfda'
+   ctx.font='bold 98px KaiTi, "Noto Serif CJK SC", serif'
+   letters.forEach((c,j)=>ctx.fillText(c,105+151*j,y+61))
+   continue
+  }
   const pitch=min(115,443/letters.length)
   ctx.font='bold '+min(96,pitch*.925)+'px KaiTi, "Noto Serif CJK SC", serif'
   ctx.strokeStyle='#af8845';ctx.lineWidth=3

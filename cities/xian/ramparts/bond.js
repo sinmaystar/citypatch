@@ -6,7 +6,7 @@ export const brickBond=`
   return clamp(min(span*.5+w-dist,vec2(2.*w))/span,0.,1.);
  }
 
- vec3 bond(float style,vec3 view,bool underpass,bool courtFace,inout vec3 normal){
+ vec3 bond(float style,vec3 view,bool underpass,bool courtFace,bool zhuque,inout vec3 normal){
   bool ring=style==24.;
   bool sill=style==20.||style==26.;
   bool cap=style==23.||style==27.;
@@ -14,12 +14,13 @@ export const brickBond=`
   bool blocks=style==5.;
   vec2 st=brickST;
   if(sill)st.y=coat.z;
-  if(ring)st=vec2(coat.y,.31*coat.z);
+  if(ring)st=vec2(coat.y,(zhuque?.35:.31)*coat.z);
   if(deck)st=style==21.?site.zx:site.xz;
   vec2 pitch=deck?vec2(.418,.202):blocks?vec2(.982,.427):vec2(.408,.125);
   if(courtFace)pitch=vec2(.383,.111);
   if(cap)pitch.x=.205;
   if(ring)pitch=vec2(.126,.31);
+  if(zhuque)pitch=blocks?vec2(1.04,.35):ring?vec2(.109,.35):vec2(.462,.109);
   vec2 bed=st/pitch;
   float station=style==27.?brickST.x:coat.z;
   if(cap)bed=vec2(station/pitch.x,.5);
@@ -72,8 +73,10 @@ export const brickBond=`
   float foot=mix(.26,.56,sand)*max(lip.x,lip.y);
 
   float mortar=deck?.435:blocks?.523:mix(.542,1.84,age)*(.79+.44*vein);
+  if(zhuque&&!blocks)mortar=ring?.74:1.94+.56*vein;
   float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
   if(style==6.||style==32.)strength=.247+.181*age;
+  if(zhuque)strength+=blocks?.12:.19;
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
   vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
   vec3 base=mix(vec3(1.),clay,(deck||blocks)?.41:1.)*color;
@@ -106,6 +109,8 @@ export const brickBond=`
     float depth=mix(.94,1.36,smoothstep(.51,.97,coat.z));
     float edge=lipRim*.696-bedCut*.92;
     material*=max(.178,1.+contrast*depth*edge);
+   }else if(zhuque&&!ring){
+    material*=1.+contrast*(lipLight+.54*joints);
    }else material*=1.+(lipLight-.494*joints)*contrast;
    // Salt collects in patches, but only some beds turn white.
    speck=mix(1.,speck,.797);
@@ -122,6 +127,11 @@ export const brickBond=`
   if(underpass){
    float saltLine=smoothstep(.45,.63,.36*vein+.31*dust+.23*stain+.1*grainMap.r);
    float band=style==1.?1.-smoothstep(.076,1.09,abs(coat.y+1.85-1.12*vein)):0.;
+   if(zhuque){
+    // Salt blooms follow individual courses near the cable.
+    float flake=smoothstep(.433,.673,.371*dust+.274*sand+.355*firing);
+    saltLine*=.427+1.58*flake;
+   }
    material*=vec3(.9,.93,.96)+vec3(.91,.985,1.12)*(.48+1.7*band)*saltLine;
   }
 

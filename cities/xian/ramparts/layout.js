@@ -1,3 +1,4 @@
+import {streetPlate} from './street-plate.js'
 import {section as walkSection,openBastion,crestFixtures} from './crest.js'
 import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
@@ -247,7 +248,7 @@ function masonry(data){
     }
    }
   }
-  const flare=zhuqueFace(data,floors,a,b,side,opening)
+  const flare=zhuqueFace(data,floors,place,a,b,side,opening)
   place(between(a,b),{kind:'edge',a,b,style,nx,nz,len,wide,opening,batter,arrows,crest,...flare})
  }
  function tower(center,side,role,w,d,h){
@@ -315,6 +316,9 @@ function masonry(data){
   if(onPromenade(x,z))return true
   // Keep trees out of the four vaults and their splayed landings.
   if(x>=-808&&x<=-759&&z>=830&&z<=855)return true
+  // The northwest approach in the street photograph is clear up
+  // to the junction, where the procedural avenue row would continue.
+  if(x> -818&&x< -797&&z>817&&z<820)return true
   // Paved corner at the west road portals and the shop forecourt
   // across South Street. The avenue trees resume beyond the crossing.
   if(z>812&&z<820&&x>-168&&x<-97||z>826&&z<832&&x>-179&&x<-128)return true
@@ -344,6 +348,7 @@ export function installRamparts(data){
  const claimed=data.buildings.filter(claimsRamparts)
  const houses=claimed.filter(f=>f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
+ streetPlate(data,kit.place)
  crestFixtures(data,kit,south)
  approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)

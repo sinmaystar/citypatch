@@ -285,6 +285,14 @@ function verifyWalks(data,world,surface,isolated=false){
   }
  }
 
+ const plate={x:-808.36,z:831.25}
+ plate.y=surface(plate.x,plate.z,data.land(plate.x,plate.z)+.3)
+ assert.ok(world.move(plate,0,0,...foot),'walked through street sign')
+ for(const x of [-807,-795.3,-783.3,-771.2]){
+  const land=data.land(x,831.8)
+  assert.ok(surface(x,831.8,land+.3)>land+.05,'bare ground beside pier at '+x)
+ }
+
  // Cross each open bastion west of the third sentry. Check the
  // centre of the walk as well as the two rows of street furniture.
  for(const [x,z] of [[-611.375,858],[-741.1875,860]]){
@@ -758,6 +766,13 @@ function verifyWalks(data,world,surface,isolated=false){
 
   for(const [x,z] of [[-611.375,854.85],[-741.1875,857.1]]){
    assert.ok(!ray(x,surface(x,z)+.09,z,0,1,0,16),'unexpected roof on open bastion')
+  }
+  // Meet the rendered park path on both sides of each oblique
+  // joint. A small vertical mismatch shows grass across the seam.
+  for(const [x,z] of [[-799.125,851.625],[-766.125,854.75]]){
+   const land=data.land(x,z)
+   const y=ray(x,land+1,z-.006,0,-1,0,1)?.y
+   assert.ok(Math.abs(y-land-.046)<.003,'open paving joint at '+[x,z,y])
   }
   // The lens can peer through a crenel but must hit the neighbouring
   // merlon. Compare their tops and the low inner parapet to the walk.

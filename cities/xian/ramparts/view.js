@@ -1,3 +1,4 @@
+import {drawStreetPlate} from './street-plate.js'
 import {westFixtures} from './west-standards.js'
 import {barrier} from './hall-approach.js'
 import {jade} from './jade.js'
@@ -41,6 +42,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
    case 'entry':arrival(k,piece);break
    case 'forecourt':forecourt(k,data,piece);break
    case 'lantern':streetLantern(k,piece);break
+   case 'streetPlate':drawStreetPlate(k,data,piece);break
    case 'crestFixture':crestFixture(k,piece);break
    case 'standard':courtStandard(k,piece);break
    case 'guide':directionSign(k,piece,names.climb);break

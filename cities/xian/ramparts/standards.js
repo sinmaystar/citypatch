@@ -57,7 +57,7 @@ function fringe(k,[x,y,z]){
  }
 }
 
-export function standard(k,p,t){
+export function standard(k,p,t,folded=false){
  const q=(x,y,d=-.78)=>p(t+x,y,d)
  k.glow(q(.69,.081,-1.96),-3.8,.177,.064,.018)
  k.rod(iron,q(0,0),q(0,3.761),.066,.044)
@@ -83,9 +83,13 @@ export function standard(k,p,t){
  }
  if(k.fine)fringe(k,q(.69,2.426))
  else k.rod(collar,q(.69,2.42),q(.69,2.225),.091,.138,6)
- const silk=paint(0xc53422,7,.46)
+ const silk=paint(folded?0x922425:0xc53422,7,.46)
  const patch=(l,r,y,h)=>{
-  const f=(u,v)=>q(.739*u,5.175+.793*v-u*(.105+.129*v))
+  const f=(u,v)=>{
+   if(!folded)return q(.739*u,5.175+.793*v-u*(.105+.129*v))
+   const fall=u*(.094+.262*v)+.058*sin(7*u)*v
+   return q(.691*u,5.175+.793*v-fall,-.78+.119*u*sin(u*9+v*.714))
+  }
   k.face(silk,f(l,y),f(r,y),f(r,h),f(l,h),1,[l,r,r,l])
  }
  const n=k.fine?6:2
@@ -93,5 +97,5 @@ export function standard(k,p,t){
   const l=j/n,r=(j+1)/n
   patch(l,r,0,1)
  }
- if(k.fine)for(const y of [0,.219,.748])patch(1,1.396,y,y+.086)
+ if(k.fine)for(const y of [0,.219,.748])patch(1,folded?1.357-y*.19:1.396,y,y+.086)
 }

@@ -27,7 +27,7 @@ export function placeFacilities(data,place,y){
  place([x,y,z],{kind:'facilities',y})
 }
 
-function bins(k,u,v,y){
+export function bins(k,u,v,y){
  for(const side of [-1,1]){
   const p=(x,h,z=0)=>[u+side*.261+x,y+h,v+z]
   k.box(iron,...p(0,.449),.448,.898,.435)

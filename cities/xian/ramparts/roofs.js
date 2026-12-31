@@ -1,3 +1,4 @@
+import {hall} from './hall-plan.js'
 import {paint} from './materials.js'
 const {abs,min,max,ceil,cos,sin,PI}=Math
 const tile=paint(0x34383b,0,.331)
@@ -13,17 +14,22 @@ const timber=paint(0x78362a,8,.57)
 const roll=paint(0x585957,0,.166)
 const lip=paint(0x666966,0,.196)
 const fired=paint(0x464745,0,.151)
+const clayTones=[roll,lip,fired]
 
 // Keep courses parallel up the slope. At either end each course stops
 // at the hip instead of converging on the middle of the ridge.
 export function panTiles(k,profile,span,hip,run,rows,at){
  const count=ceil(span/.237),width=span/count
+ const left=profile(-1,0),right=profile(1,0)
+ const axis=abs(right[0]-left[0])>abs(right[2]-left[2])?38:39
+ const surfaces=clayTones.map(t=>paint(t.color,axis,t.glow))
  const up=([x,y,z],lift)=>[x,y+lift,z]
  for(let j=0;j<count;j++){
   const center=(j+.5)*width-span*.5,across=abs(center)+.082
   const limit=across<span*.5-hip*run?1:max(0,(span*.5-across)/run)
   const tile=(u,t,over=0)=>profile((center+u)/(span*.5-min(t,hip)*run),t,over)
-  const clay=j%7===2?fired:j%13===0?lip:roll
+  const type=j%7===2?2:j%13===0?1:0
+  const clay=clayTones[type]
   const section=t=>{
    const edge=t===0?.083:0
    const p=(u,v)=>up(tile(u,t,edge),v)
@@ -39,7 +45,7 @@ export function panTiles(k,profile,span,hip,run,rows,at){
    const next=section(end)
    // Above the dark side of each convex cover tile the narrow
    // burnished crown catches the sky. Keep this strip on the roll.
-   for(let d=0;d<3;d++)k.face(clay,last[d],last[d+1],next[d+1],next[d],d===1?3.12:d===0?.461:.753)
+   for(let d=0;d<3;d++)k.face(surfaces[type],last[d],last[d+1],next[d+1],next[d],d===1?3.12:d===0?.461:.753)
    if(limit===end)break
    last=next
   }
@@ -65,12 +71,13 @@ function ornament({p,k},x,y,side){
 // A broken hip meets the triangular gable of the top roof. Lower roofs
 // terminate against the upper gallery. Pitch steepens towards the ridge
 // and turns upwards only at the corners of the eaves.
-export function roof(frame,w,d,y,rise,sweep,crown){
+export function roof(frame,w,d,y,rise,sweep,crown,reach){
  const {k,p,box,horizontal}=frame
  const a=w/2,b=d/2
- const run=crown?b:min(3.02,b-.38)
- const hip=crown?.56:1
- const blue=frame.colonnade||frame.south&&frame.role==='archers'
+ const main=frame.south&&frame.role==='gatehouse'
+ const run=crown?b:reach??min(3.02,b-.38)
+ const hip=crown?main?hall.hip:.56:1
+ const blue=main||frame.colonnade||frame.south&&frame.role==='archers'
  const fascia=blue?paint(0x49516b,8,.75):timber
  const tileX=paint(0x515459,horizontal?3:4,.17)
  const tileZ=paint(0x515459,horizontal?4:3,.17)
@@ -152,18 +159,35 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const z=b*(1-hip),foot=peak(hip)
  for(const s of [-1,1]){
   const L=point(-1,hip,s,true),R=point(1,hip,s,true),tip=point(s,1,1)
-  k.face(timber,L,R,tip)
+  k.face(main?paint(0xd8ccb2,13,.284):timber,L,R,tip)
   if(k.level<0)continue
   k.rod(ridge,L,tip,.125,.14,5)
   k.rod(ridge,R,tip,.125,.14,5)
   if(k.near){
-   k.face(beam,p(s*(r+.032),foot,-z*.72),p(s*(r+.032),foot,z*.72),p(s*(r+.032),peak(1)-.53,0))
+   if(main){
+    for(const sign of [-1,1]){
+     const q=(t,d)=>p(s*(r+.072),foot+(peak(1)-foot-d)*t,sign*(1-t)*z*(1-d*.21))
+     for(const d of [.27,.78]){
+      k.rod(timber,q(0,d),q(1,d),.116,.109,6)
+      k.rod(gold,q(0,d+.152),q(1,d+.152),.041,.041,4)
+     }
+     if(k.fine)for(let i=1;i<=12;i++){
+      const t=i/14
+      k.rod(beam,q(t,.358),q(t,.691),.049,.051,4)
+     }
+    }
+   }else{
+    k.face(beam,p(s*(r+.032),foot,-z*.72),p(s*(r+.032),foot,z*.72),p(s*(r+.032),peak(1)-.53,0))
+    k.rod(beam,tip,p(s*r,foot,0),.139)
+   }
    k.rod(teal,L,R,.117,.12,5)
-   k.rod(beam,tip,p(s*r,foot,0),.139)
    ornament(frame,s*r,peak(1)+.24,s)
   }
  }
- if(k.level<0)return
+ if(k.level<0){
+  if(main)box(ridge,0,peak(1)+.205,0,2*r+.76,.392,.49)
+  return
+ }
  box(tile,0,peak(1)+.14,0,2*r+.54,.36,.395)
  box(ridge,0,peak(1)+.345,0,2*r+.76,.112,.49)
  if(k.near){

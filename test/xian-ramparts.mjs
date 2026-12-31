@@ -33,6 +33,7 @@ function isolatedWall(){
  checkCornerHouses(data)
  checkSentries(data)
  checkCornerShops(data)
+ checkHall(data)
 }
 
 // With the visitor high enough to see the sides, the restored south
@@ -184,6 +185,44 @@ function checkSentries(data){
  }
 }
 
+// Measure only the main hall. The skyline behind it and the low
+// archers' tower can obscure a missing beam in the assembled view.
+function checkHall(data){
+ const tiles=new Map()
+ for(const [key,pieces] of data.ramparts.tiles){
+  const south=pieces.filter(p=>p.kind==='tower'&&p.side==='S'&&p.role==='gatehouse')
+  if(south.length)tiles.set(key,south)
+ }
+ const y=data.surface(-88,839.7625),z=839.7625
+ const origin=(u,h,v)=>new Vector3(-61+u,y+h,z+v)
+ for(const level of [2,0,-1]){
+  const root=new Group()
+  drawRamparts(root,{ramparts:{tiles}},{x:-256,z:768},level,{})
+  const solid=root.children.filter(m=>!m.material.transparent)
+  const cast=(o,a,b,c,len=50)=>new Raycaster(o,new Vector3(a,b,c),0,len).intersectObjects(solid)[0]
+  for(const [u,v,h] of [[0,0,16.45],[12,0,16.45],[0,4.73,12.53],[0,7.23,4.55]]){
+   const sample=cast(origin(u,21,v),0,-1,0)?.point.y
+   const roof=data.ground(u-61,z+v)
+   assert.ok(Math.abs(roof-y-h)<.18&&Math.abs(sample-roof)<.19,'roof over hall '+[u,v,level,roof-y,sample-y])
+  }
+  for(const a of [-1,1]){
+   assert.ok(!cast(origin(-24,2.26,a*5.11),1,0,0),'partition across arcade')
+   if(level<0)continue
+   const post=u=>cast(origin(u,2.281,a*8),0,0,-a)
+   for(let i=0;i<8;i++){
+    const x=40.26*(i/7-.5)
+    assert.ok(post(x)?.distance<1.88,'missing gallery post '+[i,a])
+    if(i<7)assert.ok(post(x+2.88)?.distance>3.48,'lost colonnade gap')
+   }
+   for(const v of [-4.28,0,4.28]){
+    const p=cast(origin(a*24,2.277,v),-a,0,0)
+    assert.ok(p?.distance<3.8,'missing gable post')
+   }
+  }
+  for(const mesh of root.children)mesh.geometry.dispose()
+ }
+}
+
 function checkCornerShops(data){
  const plot=data.buildings.find(f=>f.left===-197.375&&f.top===733.375)
  assert.ok(claimsRamparts(plot)&&plot.pts.length===88)
@@ -241,6 +280,36 @@ function verifyWalks(data,world,surface,isolated=false){
   travel(path,foot,h=>assert.ok(h<.31,'stepped through the shop window'),true)
  }
  assert.ok(world.move({x:-166.23,z:814.14,y:surface(-165.53,814.84)},0,0,...foot),'entered jewellery shop')
+ // Enter the gatehouse gallery from either end. Turn behind the
+ // pillars, walk through all seven bays and return to the main deck.
+ const hallWalk=surface(-88,839.76)
+ // In both photographs the lanterns span the joins over the road.
+ // Access to the gallery remains open at the end of the new screen.
+ const gap=[[-116.45,841],[-116.45,851],[-108.3,851],[-105.4,851],[-105.4,841]]
+ travel(gap,foot)
+ travel(gap.toReversed(),cycle)
+ for(const [x,z] of [[-109.76,846.52],[-124.72,846],[-138.91,846.28],[-154.79,846.74],
+  [-170.74,847.56],[-187.74,848.414],[-112.34,846.423],[-121.35,845.775],[-113,847.02]]){
+  assert.ok(world.move({x,z,y:surface(x,z)},0,0,...foot),'missed west fixture '+[x,z])
+ }
+ const railPath=[[-144,839.5],[-144,834.54],[-97,834.54],[-97,839.5]]
+ travel(railPath,foot)
+ travel(railPath.toReversed(),cycle)
+ for(const [x,z] of [[-106,835.81],[-114.46,837.01],[-111.31,836.72],[-135.23,836.23]]){
+  assert.ok(world.move({x,z,y:hallWalk},0,0,...foot),'missed approach fixture '+[x,z])
+ }
+ for(const side of [-1,1]){
+  const z=839.7625+side*2.121,v=839.7625+side*5.11
+  const aisle=[[-86,z],[-80.25,z],[-80.25,v],[-41.75,v],[-41.75,z],[-36,z]]
+  for(const path of [aisle,aisle.toReversed()]){
+   let top=-Infinity
+   const {p}=travel(path,foot,(_,q)=>top=Math.max(top,q.y))
+   assert.ok(Math.abs(top-hallWalk-1.148)<.04&&Math.abs(p.y-hallWalk)<.05,'broken gallery stairs')
+  }
+  travel([[-61,839.7625+side*9.75],[-61,v]],foot)
+  assert.ok(world.move({x:-61+side*20.13,z:839.7625,y:hallWalk+1.148},0,0,...foot),'passed through gallery post')
+  assert.ok(world.move({x:-61,z:839.7625+side*4.05,y:hallWalk+1.148},0,0,...foot),'entered sealed main hall')
+ }
  // The three western sentry houses have stairs up to a sheltered
  // public colonnade. The brick room and its posts are solid.
  for(const [x,z] of [[-212.5625,852.975],[-347.75,851.85],[-480.4375,854.225]]){

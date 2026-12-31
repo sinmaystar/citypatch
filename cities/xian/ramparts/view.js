@@ -1,3 +1,5 @@
+import {westFixtures} from './west-standards.js'
+import {barrier} from './hall-approach.js'
 import {jade} from './jade.js'
 import {facilities} from './facilities.js'
 import {key} from '../../../src/engine/survey/data.js'
@@ -24,6 +26,8 @@ export function drawRamparts(root,data,tile,level,uniforms){
  const k=new Stonework(level)
  for(const piece of pieces){
   switch(piece.kind){
+   case 'standards':westFixtures(k,piece);break
+   case 'barrier':barrier(k,piece.y);break
    case 'jade':jade(k,data,piece);break
    case 'facilities':facilities(k,piece);break
    case 'esplanade':plaza(k,piece);break

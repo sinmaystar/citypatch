@@ -1,3 +1,4 @@
+import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
 import {esplanade,onAxis} from './esplanade.js'
@@ -14,6 +15,8 @@ import {vehicleBridges} from './crossings.js'
 import {standards} from './columns.js'
 import {gardenBeds} from './parterres.js'
 import {cornerPark,onPromenade} from './park.js'
+import {approachFixtures} from './hall-approach.js'
+import {placeHall} from './hall-plan.js'
 import {claimsJade,placeJade} from './jade.js'
 import {gatePark} from './groves.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
@@ -231,6 +234,11 @@ function masonry(data){
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
+  if(role==='gatehouse'&&side==='S'){
+   approachFixtures(data,place,y)
+   placeWestFixtures(data,place,surface)
+   return placeHall(data,floors,place,center)
+  }
   if(role==='sentry'&&side==='S'&&x>-493&&x<-204)return placeSentry(data,floors,place,center)
   const dx=(horizontal?w:d)/2,dz=(horizontal?d:w)/2
   const shape=r=>[x-dx-r,z-dz-r,x+dx+r,z-dz-r,x+dx+r,z+dz+r,x-dx-r,z+dz+r]

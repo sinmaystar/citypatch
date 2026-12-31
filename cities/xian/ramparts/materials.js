@@ -116,6 +116,21 @@ function material(uniforms){
    if(style==28.)light=0.;
    float grain=1.;
    float gloss=0.;
+   if(style==38.||style==39.){
+    // A 237 mm tile roll has a 63 mm glazed crown. Once one pixel
+    // spans its crown, blend the albedo and normals toward the continuous
+    // roof plane. Sampling the specular stripe alone made metre-wide bands.
+    bool acrossX=style==38.;
+    float u=acrossX?site.x:site.z;
+    float footprint=max(abs(dFdx(u)),abs(dFdy(u)));
+    float detail=1.-smoothstep(.048,.143,footprint);
+    vec3 plane=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+    plane*=acrossX?vec3(0.,1.,1.):vec3(1.,1.,0.);
+    normal=normalize(mix(mat3(viewMatrix)*normalize(plane),normal,detail));
+    float weather=texture2D(relief,site.xz*.082).a;
+    vec3 mean=vec3(.094,.096,.101)*(.81+.37*weather);
+    diffuseColor.rgb=mix(mean,diffuseColor.rgb,detail);
+   }
    vec3 baseColor=diffuseColor.rgb;
    bool built=style==32.||style==1.||style==5.||style==6.||style>=20.&&style<=27.;
    if(built){

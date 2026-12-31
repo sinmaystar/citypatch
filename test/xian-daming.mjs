@@ -48,8 +48,8 @@ for(const z of [-2365.94,-2357.58]){
 walk('Unfenced forecourt',[[1505,-2382],[1505,-2399]])
 
 walk('North square to the museum',[[1522,-2269],[1522,-2396],[1645,-2396],[1645,-2449],
-  [1576,-2449],[1576,-2423],[1557,-2423],[1557,-2437],[1522,-2437]],true)
-walk('West gallery to the Imperial Way',[[1522,-2437],[1487,-2437],[1487,-2423],[1468.7,-2423],
+  [1576,-2449],[1576,-2423],[1557,-2423],[1557,-2436],[1522,-2436]],true)
+walk('West gallery to the Imperial Way',[[1522,-2436],[1487,-2436],[1487,-2423],[1468.7,-2423],
   [1468.7,-2451],[1517,-2451],[1517,-2868]])
 walk('Footbridge to Hanyuan',[[1517,-2868],[1508,-2868],[1508,-2892],[1518,-2892],
   [1518,-2995],[1459.75,-2995],[1459.75,-3095.57],[1516.25,-3095.57],[1516.25,-3104]])
@@ -99,8 +99,16 @@ for(const {side,end} of gate.wings){
 assert.ok(park.indoors({x:1557,z:-2421,y:gate.y}))
 assert.ok(!park.indoors({x:1557,z:-2421,y:gate.y+31}))
 assert.ok(data.soffit(1557,-2421,gate.y)-gate.y>9)
-const [doorX,doorZ]=park.point(gate,0,19.76)
-assert.ok(!data.push({x:doorX,z:doorZ},gate.y,.37,1.82,.34))
+for(const k of [-1,1]){
+  const at=(x,z)=>park.point(gate,x,k*z)
+  for(const u of [-24.4,0,24.4]){
+    const visitor=walk('Recessed door '+[k,u],[at(u,35),at(u,17.87)])
+    assert.ok(Math.abs(visitor.y-gate.y)<.01)
+    assert.ok(Math.abs(data.soffit(visitor.x,visitor.z,visitor.y)-gate.y-8.18)<.01)
+    const [x,z]=at(u,17.5)
+    assert.ok(data.push({x,z},gate.y,.37,1.82,.34),'Missing door '+[k,u])
+  }
+}
 
 const {Group,Raycaster,Vector3}=await import('three')
 const {drawDaming}=await import('../cities/xian/daming/view.js')
@@ -121,15 +129,21 @@ for(const level of [-2,-1,0,1,2]){
     const ray=new Raycaster(new Vector3(x,y,z),new Vector3(...direction),0,distance)
     return ray.intersectObjects(root.children)[0]
   }
-  for(const u of [-23.04,-11.52,0,11.52,23.04]){
+  for(const u of [-24.4,-12.2,0,12.2,24.4]){
     const [x,z]=park.point(gate,u,23)
-    const door=hit(x,gate.y+1.64,z,[0,0,-1],5)
-    const physical=data.trace({x,y:gate.y+1.64,z},{x:0,y:0,z:-1},5)
+    const door=hit(x,gate.y+1.64,z,[0,0,-1],7)
+    const physical=data.trace({x,y:gate.y+1.64,z},{x:0,y:0,z:-1},7)
     assert.ok(door&&Math.abs(door.distance-physical)<.24,'Recessed door '+[u,level])
+  }
+  // The steel trusses should terminate behind the battered facade.
+  for(const u of [-19.29,-6.43,6.43,19.29]){
+    const [x,z]=park.point(gate,u,23)
+    const panel=hit(x,gate.y+9.76,z,[0,0,-1],6)
+    assert.ok(panel&&Math.abs(panel.distance-4.64)<.09,'Exposed beam '+[u,level])
   }
   // All three characters remain clear of the eave from the plaza and the lane.
   if(level>=0){
-    const [x,z]=park.point(gate,0,19.498)
+    const [x,z]=park.point(gate,0,20.75)
     for(const back of [94.7,29.83]){
       const [u,v]=park.point(gate,0,back)
       const eye=space.height(u,v)+1.56
@@ -140,11 +154,11 @@ for(const level of [-2,-1,0,1,2]){
       }
     }
   }
-  // The two remote roof strips interpolate the curve more coarsely than the six near strips.
+  // The three remote roof strips interpolate the curve more coarsely than the eight near strips.
   const tolerance=level>0?.135:level===0?.23:.63
-  for(const [u,v] of [[0,0],[4.1,12.3],[27.7,1.18],[-31.2,-16.3]]){
-    const [x,z]=park.point(gate,u,v),y=space.ground(x,z,gate.y+34)
-    const roof=hit(x,gate.y+34,z,[0,-1,0],15)
+  for(const [u,v] of [[0,0],[4.1,12.3],[27.7,1.18],[-31.2,-16.3],[18.13,0],[-18.13,0]]){
+    const [x,z]=park.point(gate,u,v),y=space.ground(x,z,gate.y+42)
+    const roof=hit(x,gate.y+42,z,[0,-1,0],22)
     assert.ok(roof&&Math.abs(roof.point.y-y)<tolerance,'Roof contact '+[u,v,level,roof?.point.y,y])
   }
   if(level>=0){

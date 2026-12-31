@@ -1,26 +1,28 @@
 import * as T from 'three'
-import {eave} from './roof.js'
+import {eave,hall} from './roof.js'
 import {gateLight} from './lighting.js'
 import {architecturalDepth} from '../render/caster.js'
 import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=18,labels=Object.keys(signs)
+const lettering=19,labels=Object.keys(signs)
 export const M={
-  adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xb58a5a,.39,1,.12),
-  sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xd0b693,.18,5,.08),
+  podium:paint(0xd4ab6d,.47,18,.13),patina:paint(0x543928,.21,0,.23),
+  screenBar:paint(0xc0ae98,.46,0,.24),louver:paint(0xc7b7a4,.47,10,.22),
+  adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xba936d,.44,1,.12),
+  sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xc5b093,.15,5,.07),
   soil:paint(0x9b7c57,.12,3),clay:paint(0x846545,.15,3),
   brick:paint(0x96918a,.17,2,.12),brickwork:paint(0x777671,.17,2,.08),
   stone:paint(0xb1a99d,.14,4,.11),cap:paint(0xdad2be,.29,0,.19),ash:paint(0x726c60,.13,0,.11),
   iron:paint(0x504943,.11,0,.43),bronze:paint(0x826142,.63,0,.51),
-  gold:paint(0xbc8a48,1.24,0,.78),rim:paint(0xffc976,3.4,0,.45),
-  aged:paint(0x745235,.39,0,.28),nail:paint(0xb0905a,.53,0,.47),
-  barrel:paint(0xc29963,.52,0,.31),
-  hip:paint(0x946942,.41,6,.26),slate:paint(0x79716b,.17,6,.15),
-  pillar:paint(0xbb9160,.56,0,.24),dou:paint(0x815937,.49,0,.14),
-  door:paint(0xb58b5c,.29,8,.18),screen:paint(0xbc935f,.43,9,.12),
-  grille:paint(0xac8e68,.29,10,.13),wood:paint(0x896448,.24,0,.18),
+  gold:paint(0xc09b55,.93,0,.78),rim:paint(0xffc976,3.4,0,.45),
+  aged:paint(0x745235,.39,0,.28),nail:paint(0xc1996c,.44,0,.29),
+  stop:paint(0xb7916d,.48,11,.18),barrel:paint(0xd3ad7e,.54,0,.24),
+  hip:paint(0xbe9369,.43,6,.15),slate:paint(0x79716b,.17,6,.15),
+  pillar:paint(0xc49d73,.53,0,.16),dou:paint(0xb48b68,.46,0,.13),
+  door:paint(0xd8a56c,.41,8,.13),screen:paint(0xd3a976,.51,9,.11),
+  grille:paint(0xe1ba81,.47,10,.16),wood:paint(0x896448,.24,0,.18),
   plank:paint(0x9f805e,.23,7,.13),corten:paint(0x835e48,.26,16,.24),
   rust:paint(0x994634,.29,0,.36),steel:paint(0x575354,.31,0,.43),
   plaster:paint(0xe0d6c4,.27,0,.11),lacquer:paint(0x953b2c,.74,0,.24),
@@ -134,7 +136,10 @@ function atlas(){
   }
   save(3,32)
   blocks(4,4,6,233,1.12,27,.5)
-  blocks(5,2,2,239,.93,41,0)
+  rect(236)
+  line(154,.72,0,0,0,256)
+  line(147,.81,0,0,256,0)
+  save(5,53)
   rect(168)
   for(let i=0;i<8;i++)for(let j=0;j<9;j++){
     const x=32*i,y=j*256/9
@@ -174,11 +179,12 @@ function atlas(){
     }
   }
   save(9,9)
-  rect(136)
-  for(let i=0;i<24;i++){
-    const x=i*256/24
-    rect(155,x,0,4.8,256)
-    rect(231,x+1,0,3.4,256)
+  // Fine louvres share a mip chain between the larger metal rails.
+  rect(137)
+  for(let i=0;i<21;i++){
+    const x=i*256/21
+    rect(203,x,0,6.6,256)
+    rect(252,x+.68,0,4.3,256)
   }
   save(10)
   rect(213)
@@ -248,13 +254,27 @@ function atlas(){
     rect(159+96*rng(),x,y,r,r*.82)
   }
   save(17,44)
+  // This is the brick relief of the modern cladding panels. A wider
+  // joint runs at the panel boundary, independently of the brick bond.
+  rect(171)
+  for(let i=0;i<20;i++)for(let j=-1;j<6;j++){
+    const x=256*(j+.5*(i%2))/6,y=12.8*i
+    const tone=226+27*(rng()-.5)
+    rect(tone-23,x,y,42.1,12.4)
+    rect(tone+14,x+.7,y+1.03,41.43,11.37)
+    rect(tone,x+1.11,y+1.21,40.74,10.41)
+  }
+  line(117,1.36,0,0,0,256)
+  line(255,.71,1,0,1,256)
+  line(156,.86,0,0,256,0)
+  save(18,48)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
-    rect(plaque?'#b98a43':'#594733')
-    g.strokeStyle=plaque?'#f1cb73':'#c9ab75'
+    rect(plaque?'#d7a94d':'#594733')
+    g.strokeStyle=plaque?'#edc769':'#c9ab75'
     g.lineWidth=5
     g.strokeRect(7,7,242,242)
-    g.fillStyle=plaque?'#ffdf87':'#ffefca'
+    g.fillStyle=plaque?'#865723':'#ffefca'
     g.textAlign='center'
     g.textBaseline='middle'
     g.font='bold 72px KaiTi, "Noto Serif CJK SC", serif'
@@ -262,7 +282,10 @@ function atlas(){
       for(let j=0;j<3;j++){
         g.save()
         g.translate(128,60+68*j)
-        g.scale(1.36,.89)
+        g.scale(.96,.84)
+        g.fillStyle='#ffe18a'
+        g.fillText(text[j],1,2)
+        g.fillStyle='#865723'
         g.fillText(text[j],0,0)
         g.restore()
       }
@@ -323,17 +346,18 @@ export function material(u,gate){
       if(id==2.)uvp=p*vec2(.435,.596);
       if(id==3.)uvp=p*.68;
       if(id==4.)uvp=p*.37;
-      if(id==5.)uvp=p*.15;
+      if(id==5.)uvp=p*.117;
       if(id==7.)uvp=p*.52;
       if(id==12.)uvp=p*.51;
       if(id==16.)uvp=p*.56;
       if(id==17.)uvp=p*1.08;
+      if(id==18.)uvp=p*vec2(.25,.32);
       vec4 print=texture(parkPrint,vec3(uvp,id));
       if(print.a<.35)discard;
       vec3 tint=dmTint.rgb*print.rgb;
       float relief=dot(print.rgb,vec3(.29,.52,.19));
       float bump=.002;
-      if(id<=7.||id==12.||id==17.){
+      if(id<=7.||id==12.||id==17.||id==18.){
         float dust=texture(parkPrint,vec3(p*.087,3.)).g;
         float grit=texture(parkPrint,vec3(p*.89,0.)).r;
         float tone=texture(parkPrint,vec3(p*.019,3.)).g;
@@ -352,6 +376,12 @@ export function material(u,gate){
           relief+=band*.36+seep*.27;
         }
         if(id==17.)gloss+=sgWet*.55;
+        if(id==18.||id==5.){
+          float grain=texture(parkPrint,vec3(p*vec2(.21,.56),3.)).g;
+          float stain=texture(parkPrint,vec3(p*vec2(.16,.1),16.)).g;
+          tint*=.34+.49*grain+.41*stain;
+          relief+=grain*.24+stain*.13;
+        }
         if(id==2.)tint*=.67+.32*dust+.18*tone;
         relief+=dust*.19+grit*.21;
         bump=id==3.?.018:id==6.?.032:id==1.?.023:paving?.008:.014;
@@ -364,7 +394,7 @@ export function material(u,gate){
       float skylight=1.;
       if(max(abs(local.x),abs(local.y))<.5){
         float h=(dmWorld.y-gateLevels.x)*gateLevels.y;
-        if(id==1.)tint*=.71+.29*smoothstep(.0,.35,h);
+        if(id==1.||id==18.)tint*=.76+.24*smoothstep(.0,.29,h);
         float height=dmWorld.y-gateLevels.x;
         if(height>8.&&height<25.){
           vec2 r=gateRotation;
@@ -372,12 +402,12 @@ export function material(u,gate){
           float lip=${eave.lip.toFixed(3)}-.50;
           vec2 extent=vec2(${eave.x.toFixed(3)},${eave.z.toFixed(3)});
           float camber=pow(clamp(max(span.x/extent.x,span.y/extent.y),0.,1.),4.);
-          bool low=height<14.16;
-          vec2 inside=(low?vec2(37.79,20.285):extent)-span;
+          bool low=height<14.07;
+          vec2 inside=(low?vec2(${hall.deckX},${hall.deckZ}):extent)-span;
           float recess=max(0.,min(inside.x,inside.y));
-          float gap=(low?14.16:lip+.91*camber)-height;
+          float gap=(low?14.07:lip+1.42*camber)-height;
           float cover=recess/max(.1,length(vec2(gap,recess)));
-          skylight=1.-.71*cover*smoothstep(-.19,.21,gap);
+          skylight=1.-.435*cover*smoothstep(-.19,.21,gap);
         }
         if(sgNight>.001){
           vec4 profile=texture2D(gateLight,local+.5);
@@ -388,7 +418,7 @@ export function material(u,gate){
       if(id==8.||id==9.||id==10.){
         float jamb=smoothstep(.0,.19,min(dmUV.x,1.-dmUV.x));
         float head=smoothstep(.0,.26,dmUV.y);
-        skylight*=mix(.53,1.,jamb*head);
+        skylight*=mix(.72,1.,jamb*head);
       }
       diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet);
       totalEmissiveRadiance=power*lamp*tint*dmTint.a*mix(.084,1.,sgNight);

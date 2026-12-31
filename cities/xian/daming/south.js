@@ -1,4 +1,4 @@
-import {eave,roofHeight} from './roof.js'
+import {eave,hall,podium,profile,roofHeight,tail} from './roof.js'
 
 const sides=[-1,1]
 
@@ -30,35 +30,63 @@ function cycleway(p){
 
 export function forecourt(p){
   const x=1522.375,z=-2421.5,y=p.data.land(x,z)+.37
-  const bay=11.52
-  const s=p.site('gate',x,z,78,42,{angle:.00415,y,piers:[],cases:[],walls:[],wings:[],doors:[],bays:[]})
+  const {w,d,h,leaf}=podium,bay=12.2
+  const s=p.site('gate',x,z,2*w,2*d,{angle:.00415,y,piers:[],cases:[],walls:[],wings:[],doors:[],bays:[]})
   p.gate=s
   s.fixtures=[]
   function uplight(u,v){
     const [a,b]=p.point(s,u,v)
-    s.fixtures.push({u,v,h:p.data.land(a,b)+.136-y})
+    s.fixtures.push({u,v,h:p.surface(a,b,Infinity,p.data.land(a,b)+.124)+.012-y})
   }
   function wall(u,v,w,d,h){
     p.block(s,u,v,w,d,h)
     s.walls.push({u,v,w,d,h})
   }
   p.plot(s,217,43)
-  p.plot(s,78,41,()=>y)
-  const shell=p.block(s,0,0,eave.x*2,eave.z*2,eave.crest,10.85)
-  shell.roofY=roofHeight(s)
-  p.shelter(shell)
-  // The shut leaves sit 1.86 m behind the face of the abutments.
-  // Keep their recesses open right up to the studs.
+  p.plot(s,2*w,2*d,()=>y)
+  p.roof(s,0,0,72.9,2*(leaf-.55),14.07,10.85)
+  p.block(s,0,0,hall.deckX*2,hall.deckZ*2,14.81,14.07)
+  p.block(s,0,0,hall.w*2,hall.d*2,23.27,14.81)
+  // Heights follow the smooth roof. Ray tests use concentric prisms
+  // to keep the sky open above the eaves on an oblique approach.
+  const surface=roofHeight(s)
+  for(let i=0;i<7;i++){
+    const t=1-i/7,u=eave.ridge+(eave.x-eave.ridge)*t
+    const shell=p.block(s,0,0,2*u,2*eave.z*t,profile(true,0,t-1/14)+.32,22.89)
+    shell.roofY=surface
+  }
+  p.block(s,0,0,eave.ridge*2,.92,eave.crest,22.89).roofY=surface
   for(let i=-2;i<=2;i++){
-    const u=i*bay,l=u-3.96,r=u+3.96
+    const u=i*bay,l=u-4.15,r=u+4.15
+    s.bays.push([i===-2?-w:s.doors.at(-1).r,l])
     s.doors.push({x:u,l,r})
-    s.bays.push([i===-2?-39:l-bay+7.92,l])
-    if(i===2)s.bays.push([r,39])
-    for(const k of sides)p.block(s,u,k*18.79,r-l,.7,10.85)
+    if(i===2)s.bays.push([r,w])
+    for(const k of sides){
+      p.block(s,u,k*(leaf-.275),r-l,.55,10.85)
+      p.block(s,u,k*(leaf+.76),r-l,1.52,10.85,8.18)
+    }
+  }
+  for(const k of sides){
+    const width=-tail.at(-1)[0]
+    p.block(s,k*(eave.ridge-width*.5),0,width,.78,38.45,35.6).roofY=surface
+    // Smooth the change from the plaza grade to the level thresholds.
+    const height=(u,v)=>{
+      const distance=k*((v-z)*cos(s.angle)-(u-x)*sin(s.angle))
+      return y+(p.data.land(u,v)+.163-y)*(distance-d)/(30-d)
+    }
+    const strip=(l,r,finish)=>{
+      const [a,b]=p.point(s,(l+r)*.5,(d+30)*.5*k)
+      const apron=p.site('paving',a,b,r-l,30-d,{angle:s.angle,finish,height})
+      p.plot(apron,r-l,30-d,height)
+    }
+    if(k>0){
+      for(const {l,r} of s.doors)strip(l,r,'cap')
+      for(const [l,r] of s.bays)strip(l,r,'sand')
+    }else strip(-w,w,'sand')
   }
   for(const [l,r] of s.bays){
     for(const k of sides){
-      p.block(s,(l+r)/2,k*19.72,r-l,2.56,11.7)
+      p.block(s,(l+r)/2,k*(d+leaf-.55)/2,r-l,d-leaf+.55,h)
       uplight((l+r)/2,k*23.08)
     }
   }
@@ -70,8 +98,8 @@ export function forecourt(p){
     p.block(s,u,v,w,d,h)
   }
   for(const side of sides){
-    wall(38.15*side,-13.5,1.7,13.4,11.7)
-    wall(38.15*side,10.45,1.7,16.1,11.7)
+    wall(38.82*side,-11.76,2.36,9.92,h)
+    wall(38.82*side,9.56,2.36,14.32,h)
     const end=side<0?109.5:104.25,span=end-39
     const top=9.13,landing=58.36,ramp=-9.64,banners=[51.2*side]
     for(let u=43;u<end-1;u+=12){
@@ -121,7 +149,7 @@ export function forecourt(p){
     const [bx,bz]=p.point(s,side*32.65,-13.4),[cx,cz]=p.point(s,side*32.65,13.4)
     p.rail(bx,bz,cx,cz,y,'iron')
     for(let i=-2;i<=2;i++){
-      const u=i*12,v=side*18-side*.86
+      const u=i*bay,v=side*15.98
       s.cases.push([u,v])
       p.block(s,u,v,4.4,1.2,1.53)
     }

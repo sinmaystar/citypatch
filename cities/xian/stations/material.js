@@ -5,7 +5,7 @@ import {lighting,irradiance} from './lighting.js'
 import {lettering,signUv} from './lettering.js'
 import {labels} from './mesh.js'
 import {old,north} from './survey.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL} from './finishes.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL,SEDUM} from './finishes.js'
 
 const materials=new WeakMap()
 const checking=labels.indexOf('check')
@@ -245,6 +245,16 @@ const texture=`
     float stain=1.-smoothstep(.0,.18,fract(sheet.y));
     tint*=.78+.12*ridge+.24*tinting+grain.g*.36-.32*seam-.24*lip-.097*stain;
     totalEmissiveRadiance+=sgSunTint*spec*.51;
+  }else if(kind==${SEDUM}){
+    // Shallow planted beds divided by pale maintenance strips.
+    vec2 bed=p/vec2(19.,13.);
+    float paved=divisions(bed,vec2(.026,.036));
+    float joints=divisions(p*1.24,vec2(.024));
+    vec3 grass=texture2D(railRock,p*.053).rgb-.5;
+    float shoots=variation(floor(bed));
+    tint*=.78+.35*shoots+.88*grain.g+.68*grass.g;
+    tint.r+=.045*shoots;
+    tint=mix(tint,vec3(.39,.35,.29)*(.89+.3*grain.r-.21*joints),paved);
   }else if(kind==${GARAGE}){
     vec2 panel=fract(railUv);
     float openBay=step(.258,panel.y)*step(panel.y,.89)*step(.067,panel.x);

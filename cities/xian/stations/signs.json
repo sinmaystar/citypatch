@@ -106,5 +106,8 @@
   "railArrival": "列车到达   Arrivals",
   "xindong": "馨动长安",
   "ticketInfo": "客票信息",
-  "time11": "亥时"
+  "time11": "亥时",
+  "qin": "F1  秦",
+  "han": "F2  汉",
+  "tang": "F3  唐"
 }

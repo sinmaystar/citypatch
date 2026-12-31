@@ -106,8 +106,17 @@ export function installParking(s){
     const piers=parkingBays(name==='westParking')
     for(const [x,z] of piers)ceiling=max(ceiling,s.data.land(...s.world(x,z))-s.y+4.42)
     for(const [x,z] of piers)s.block(x,z,1.22,1.22,0,ceiling)
-    s.garages.push(s.data.obstacle(f.pts,s.y+lo,f.h-lo,ceiling-lo))
-    s.part('garage',s.across(f.x,f.z),s.along(f.x,f.z),{ring,ceiling,piers,lo,h:f.h,name})
+    // The municipal station guide lists B1 and F1–F3 on both sides.
+    // Neither footprint has a tagged height. Follow the smaller 12.3 m
+    // estimate and allow two 3.94 m decks above the open taxi level.
+    const h=ceiling+7.88
+    // Estimate a 1.4% fall towards the plaza from the deck axis.
+    const roof=z=>h+(z+225)*.014
+    const top=max(...ring.map(([,z])=>roof(z)))
+    const wall=s.data.obstacle(f.pts,s.y+lo,top-lo,ceiling-lo)
+    wall.roofY=(x,z)=>s.y+roof(s.along(x,z))
+    s.garages.push(wall)
+    s.part('garage',s.across(f.x,f.z),s.along(f.x,f.z),{ring,ceiling,piers,lo,h,roof,name})
   }
 }
 

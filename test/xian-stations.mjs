@@ -307,6 +307,15 @@ for(const level of [2,1,0,-1,-2]){
     near(top(q,55)-data.land(...q),35.22,.12)
   }
   if(level===2){
+    // Both open taxi levels carry two enclosed parking storeys.
+    // Test the roof against collision on each side of the drainage fall.
+    for(const [u,v] of [[-341,-227],[-301,-237],[325,-226],[411,-212]]){
+      const p=north(u,v),land=data.land(...p)
+      const underside=data.soffit(...p,land+.2)
+      const garden=top(p,45)
+      near(garden,data.ground(...p),.03)
+      assert.ok(garden-underside>7&&garden-underside<8.6,'parking height '+[u,v,garden,underside])
+    }
     // Raycast just below the road surfaces and verify the bearings
     // actually meet the deck, including the outer sloped approaches.
     for(const p of [old(142.75,60.28),north(-102,12.15),north(-110.6,-9.42),

@@ -58,7 +58,7 @@ export class Fabric extends Shell{
     super.panel(edge,a,b,y,h,offset,TYPE,0xf2e8cf,u+1,1,u)
   }
   wall(edge,w,y,h,floors){
-    super.panel(edge,0,w,y,h,0,GARAGE,0xbcb7a9,w/8,floors,0,y*floors/h)
+    super.panel(edge,0,w,y,h,0,GARAGE,0xbab6ae,w/8,floors)
   }
   type(word,x,z,w,y,h,side=1,rgb=0xf4f3e6){
     this.facing(x,z,w,y-h/2,y+h/2,side,rgb,TYPE,word)

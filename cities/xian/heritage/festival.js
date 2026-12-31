@@ -2,18 +2,26 @@ import {festivalMonth} from '../geo/displays.js'
 import {LOD} from 'three'
 import {M,finish,lightKind,paint} from './finishes.js'
 import {Masonry} from './mesh.js'
-import {stoneBays,stoneCap} from './layout.js'
+import {bellRoofs} from './bell-section.js'
+import {hipLevel} from './pitch.js'
+import {bellTower,stoneBays,stoneCap} from './layout.js'
 import {lantern} from './towers.js'
 
 const silk=paint(0xd11c17,.61,3,.12,lightKind.banner)
+
+function corner(roof,height,z,r){
+ const under=hipLevel(roof,z,z)-roof.thickness
+ const drop=under-bellTower.deck-height+.075
+ return {height,z,r,drop}
+}
 
 // Short iron outriggers carry the two rows in front of the painted beam.
 // Corner lanterns hang directly from the underside of the upward-curving hip.
 export const hangers=[
  {height:3.01,z:10.65,r:.417,drop:.56,reach:.188},
  {height:10.88,z:9.8,r:.322,drop:.508,reach:.135},
- {height:4.13,z:12.67,r:.527,drop:1.69},
- {height:11.77,z:11.74,r:.428,drop:1.33}
+ corner(bellRoofs[0],4.13,12.67,.527),
+ corner(bellRoofs[1],11.77,11.74,.428)
 ]
 
 function suspended(g,h,{height,z,r,drop,reach}){

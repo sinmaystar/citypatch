@@ -96,7 +96,7 @@ function gable(batch,site,w,d,bottom,top,ridge,large){
 
 // A concave roof section swept round four hips. The corner lift and pitch
 // vary independently. An optional half-gable continues above the hip line.
-export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
+export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false,thickness=site.id==='hall'?.238:.365}){
  const {level}=batch
  const large=site.id!=='hall'
  const rows=large?[2,2,3,4,7][level+2]:level===2?4:2
@@ -104,7 +104,6 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false}){
  const masonry=site.belfry||site.sanctuary
  const relief=glazed||masonry
  const cap=glazed?green:grey,skin=glazed?M.emerald:masonry?clay:M.slate
- const thickness=large?.365:.238
  const details=level===2&&large
  for(let i=0;i<4;i++){
   const g=batch.facade(site,i)

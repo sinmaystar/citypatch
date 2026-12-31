@@ -215,6 +215,12 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
     return new Raycaster(new Vector3(px,site.y+y,pz),axis,0,length).intersectObjects(visible,false)
    }
    if(level>=1&&h===36){
+    // From the street and the air all three exposed strips should
+    // follow the fitted section. Allow for the raised tile rolls.
+    for(const [z,height] of [[12.9,13.83],[11.65,20.84],[11.08,24.12]]){
+     const [tile]=probe(.016,z,37,0,-1,0,27)
+     assert.ok(tile&&Math.abs(tile.point.y-site.y-height)<.147,'Exposed roof at '+z)
+    }
     for(const {height,z,r,drop,reach} of hangers){
      if(reach){
       for(const u of [0,3.12,6.22]){
@@ -223,6 +229,7 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
      }else{
       const [point]=probe(z-.01,z,deck+height,0,1,0,drop)
       assert.ok(point&&point.distance>r,'Corner lantern misses the hip')
+      assert.ok(drop-point.distance<.18,'Suspension rod runs through the tiles')
      }
     }
    }

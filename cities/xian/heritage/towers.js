@@ -5,6 +5,7 @@ import {lightKind,M,paint,scroll,tablet,carving} from './finishes.js'
 import {brackets,spandrel} from './dougong.js'
 import {pull} from './leaves.js'
 import {roof} from './roof.js'
+import {bellRoofs} from './bell-section.js'
 
 const darkGold=paint(0x966937,2.12,3,.41)
 const vermilion=paint(0x972817,1.41,0,.28)
@@ -120,6 +121,10 @@ function gallery(g,y,upper){
  const z=d-inset,span=w-inset
  const front=d-2.3
  const h=upper?2.32:3.49
+ // The middle eave sits closer to its lintel. Shorten only the
+ // cantilevers and the frieze above the beam, leaving the door clear.
+ const band=upper&&g.frame.site.id==='bell'?.53:1
+ const cap=rise=>y+h+.55+(rise-.55)*band
  const drum=g.frame.site.id==='drum'
  const screen=drum?M.screen:upper?redSilk:lowerScreen
  const locations=row.map((u,i)=>Math.abs(u)===w?Math.sign(u)*span:u)
@@ -157,10 +162,10 @@ function gallery(g,y,upper){
    }
   }
  }
- g.wall(-span+.1,y+h+.46,span-.1,y+h+2.14,z-.1,drum?M.soffit:M.walnut,[-w,0,w,1],[.55,.55,.21,.21])
+ g.wall(-span+.1,y+h+.46,span-.1,cap(2.14),z-.1,drum?M.soffit:M.walnut,[-w,0,w,1],[.55,.55,.21,.21])
  if(!drum&&g.level>0){
-  g.wall(-span,y+h+.56,span,y+h+1.28,z-.074,M.shutter,[0,.11,span*1.51,.94],[.43,.43,.19,.19])
-  g.wall(-span-.5,y+h+1.27,span+.5,y+h+1.48,z+.22,M.azure,[0,0,12,1],[.8,.8,.72,.72])
+  g.wall(-span,y+h+.56,span,cap(1.28),z-.074,M.shutter,[0,.11,span*1.51,.94],[.43,.43,.19,.19])
+  g.wall(-span-.5,cap(1.27),span+.5,cap(1.48),z+.22,M.azure,[0,0,12,1],[.8,.8,.72,.72])
  }
  if(g.level<0){
   g.wall(-front*.62,y,front*.62,y+h,front+.03,screen,[-w/2,0,w/2,3])
@@ -218,14 +223,14 @@ function gallery(g,y,upper){
  const soffit=y+h+.54
  g.quad(M.soffit,[-span-.35,soffit,z+.35],[span+.35,soffit,z+.35],
   [edge,soffit,front],[-edge,soffit,front],[-w*.15,-d*.15,w*.15,d*.15])
- g.box(0,y+h+1.45,z+.82,span*2+1.94,.42,.38,M.walnut)
- if(g.level>0)g.wall(-span-.97,y+h+1.45,span+.97,y+h+1.62,z+1.02,M.brocade,[0,0,span*.77,1])
+ g.box(0,cap(1.45),z+.82,span*2+1.94,.42*band,.38,M.walnut)
+ if(g.level>0)g.wall(-span-.97,cap(1.45),span+.97,cap(1.62),z+1.02,M.brocade,[0,0,span*.77,1])
  if(g.level>=0){
   const count=drum?(g.frame.i%2?13:21):upper?14:16
   for(let i=0;i<count;i++){
    const a=(i/(count-1)*2-1)*span
-   if(g.level>0)bracket(g,a,y+h+.55,z+.04,.9)
-   else g.box(a,y+h+.5,z+.18,.48,.8,.65,M.bronze)
+   if(g.level>0)bracket(g,a,y+h+.55,z+.04,.9*band)
+   else g.box(a,y+h+.5,z+.18,.48,.8*band,.65,M.bronze)
   }
  }
 }
@@ -319,15 +324,16 @@ export function tower(batch,site){
   gallery(g,y,false)
   waist(g,y+6.17,2.87,1.71,false)
   gallery(g,y+9.01,true)
-  waist(g,y+(bell?13.3:13.56),bell?3.02:3.73,1.98,true)
+  waist(g,y+(bell?13.3:13.56),bell?2.30:3.73,1.98,true)
  }
- const lower=bell?3.09:2.64,upper=bell?2.04:1.59
- roof(batch,site,{w:w+lower,d:d+lower,eave:y+5.47,rise:1.27,run:lower+1.91,kick:.77,glazed:bell})
- roof(batch,site,{w:w+upper,d:d+upper,eave:y+(bell?12.81:13.09),rise:bell?1.38:1.14,run:upper+2.19,kick:.67,glazed:bell})
  if(bell){
-  roof(batch,site,{w:11.46,d:11.46,eave:25.07,rise:7.43,run:10.89,kick:1.33,glazed:true})
+  for(const section of bellRoofs)roof(batch,site,section)
   finial(batch,site)
- }else roof(batch,site,{w:w+1.32,d:d+1.32,eave:y+17.64,rise:2.28,run:4.44,kick:1.4,peak:32.18})
+ }else{
+  roof(batch,site,{w:w+2.64,d:d+2.64,eave:y+5.47,rise:1.27,run:4.55,kick:.77})
+  roof(batch,site,{w:w+1.59,d:d+1.59,eave:y+13.09,rise:1.14,run:3.78,kick:.67})
+  roof(batch,site,{w:w+1.32,d:d+1.32,eave:y+17.64,rise:2.28,run:4.44,kick:1.4,peak:32.18})
+ }
  woodwork(batch,site)
  if(batch.level>0)instruments(batch,site)
 }

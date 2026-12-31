@@ -2,59 +2,7 @@ import {kilns} from './kilns.js'
 import {M,label} from './finishes.js'
 const sides=[-1,1]
 
-const {ceil,min,max,sin,cos,abs}=Math
-function ridgeEnd(f,x,y,sign,scale){
-  const curve=[[0,0],[.18,.6],[.12,1.2],[-.31,1.57],[-.96,1.44]]
-  for(let i=1;i<curve.length;i++){
-    const point=([u,v])=>[x+sign*scale*u,y+scale*v,0]
-    const r=scale*(.47-i*.085)
-    f.rod(point(curve[i-1]),point(curve[i]),r,M.steel,6,r-.079*scale,false)
-  }
-}
-
-export function outline(f,s){
-  for(const {u,v,h} of s.posts){
-    const central=abs(u)<10&&abs(v)>2
-    f.rod([u,0,v],[u,h,v],central?.41:.36,central?M.rust:M.steel,f.level>0?10:5,.32,false)
-    if(f.level>=0)f.box(u,0,v,1.06,.38,1.03,M.ash)
-  }
-  f.box(0,18,0,14.2,.89,.85,M.steel)
-  for(const k of sides){
-    ridgeEnd(f,6.7*k,18.36,k,1.24)
-    f.box(0,5.99,k*11.3,45.71,.51,.53,M.steel)
-    f.box(0,10.35,k*11.3,11.91,.55,.57,M.rust)
-    f.box(k*22.56,5.99,0,.55,.55,23.12,M.steel)
-    f.box(k*6.7,10.45,0,.65,.73,11.9,M.iron)
-    f.beam(k*6.7,17.7,k*22.56,12.38,0,.67,.83,M.steel)
-    f.rod([k*22.56,6.33,0],[k*22.56,6.33,11.3],.22,M.iron,5,.22,false)
-    if(f.level<0)continue
-    for(let i=0;i<5;i++)f.box(k*6.7,11.05+i*1.26,0,.77,.52,13-i*2.06,M.steel)
-    for(const j of sides){
-      for(const h of [6.93,12.98]){
-        const a=[k*22.56,h,0],b=[k*29,h-.89,j*7.3],c=[k*32,h-.42,j*10.8]
-        f.rod(a,b,.25,M.steel,5,.24,false)
-        f.rod(b,c,.24,M.steel,5,.18,false)
-        for(let q=0;q<4;q++){
-          f.box(k*(22.31+.85*q),h-.4+.15*q,j*q*.85,.89+q*.56,.34,1+q*.92,M.iron)
-        }
-      }
-      f.rod([k*6.7,17.86,0],[k*6.7,15.4,j*3.25],.13,M.steel,5)
-      f.box(k*22.56,4.47,j*5.66,.39,.42,11.29,M.steel)
-      f.box(k*5.64,10.12,j*9.1,.56,.69,5.83,M.rust)
-      f.beam(k*5.64,10.38,k*6.7,10.48,j*6.17,.47,.91,M.rust)
-      for(const u of [3.2,1.58]){
-        f.box(k*6.7,11.1,j*u,.19,u>2?4.06:5.6,.21,M.steel)
-      }
-      if(f.level>0){
-        for(let i=0;i<6;i++){
-          const u=k*(22.97+i*.95),v=j*(.64+i*1.14)
-          f.rod([u,12.79,v],[u+k*1.88,12.48,v-j*1.26],.105,M.iron,4,.111,false)
-        }
-      }
-    }
-  }
-}
-
+const {ceil,min,max,sin,cos}=Math
 export function earth(f,s){
   const {w,d,h}=s
   const n=f.level>0?min(41,ceil(w*1.34)):f.level===0?5:1

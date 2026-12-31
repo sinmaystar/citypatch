@@ -24,8 +24,12 @@ Pages 2-6 through 2-10 of the same report locate the earlier collection west of 
 
 [diary]: https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/index.html
 
-## Xuanzheng and Wangxian
+## Xuanzheng, Wangxian and Zichen
 
 The [2021 park announcement](https://www.thepaper.cn/newsDetail_forward_14441544) describes the transparent displays. Three views in the [diary][diary] constrain the geometry of the fold, reveal, inward rising sill and glazed picture. View 131022 faces the Xuanzheng display head on, 131019 looks across it towards Wangxian, and 131033 shows the narrower Wangxian frame. Each glass drawing faces the viewer from just inside the back of the aperture. Moving sideways changes the view of the landscape through it.
 
 The oblique view, 131033 and the longer lens in 131020 suggest a visible shoulder around 5 m above the grass with five exposed lower courses, rougher upper layers and a vegetated core rising another 3 m. These are estimates of the modern silhouette within the mapped 23.3 × 24 m outline. [The archaeological description](https://blog.sina.com.cn/s/blog_bbd5a8380101kcla.html) distinguishes the core, wider buried base and surrounding ditch. The timber walk and site equipment are placed approximately.
+
+The near corner of the Wangxian mound helps locate the second window. The mound alone admits views from either southwest or southeast. In 131033 the end of a second steel ridge is visible through the left side of the glass. Looking northwest from the path east of Wangxian lines this up with the mapped Zichen site. The exact position of the window remains uncertain.
+
+Photo 131038 shows a modern steel outline on a stone bed with a lower timber walk. The narrow end trusses, red inner supports, isolated sections of eaves and single full diagonal are estimates from that photograph. The orientation puts the short upper beam near the northeast corner, where it can also be seen in 131033. The ridge centreline is about 19 m above the stonework in the model. The photograph lacks a scale and a location tag, so identification with Zichen depends on the sightlines and the roughly 54 × 35 m footprint in the survey. Planting positions, steel sections and ramp connections are approximate.

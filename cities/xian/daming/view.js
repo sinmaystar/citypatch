@@ -7,7 +7,8 @@ import {M,material,label,cutoutDepth} from './finishes.js'
 import {gate} from './gate.js'
 import {wangxian,ropeRail} from './wangxian.js'
 import {viewer} from './viewing-frame.js'
-import {outline,earth,gallery} from './exhibits.js'
+import {outline,boardwalk} from './steel.js'
+import {earth,gallery} from './exhibits.js'
 import {model,modelGate,overlook} from './miniatures.js'
 
 const {ceil,min,max,cos,sin}=Math
@@ -107,6 +108,7 @@ function slab(f,s){
 
 function staircase(f,s){
   const {w,d,rise,n}=s
+  if(s.boardwalk)return boardwalk(f,s)
   if(s.kind==='incline'){
     f.quad(s.masonry?M.stone:M.sandstone,[-w,0,d],[w,0,d],[w,rise,-d],[-w,rise,-d])
     for(const x of [-w,w]){

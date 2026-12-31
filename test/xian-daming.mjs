@@ -17,10 +17,12 @@ for(const label of ['丹凤门','含元殿遗址','宣政殿遗址','紫宸殿�
 assert.ok(!removed.some(claimsStations))
 assert.ok(!removed.some(f=>f.name.includes('游客服务中心')))
 
-function walk(route,points,indoor=false,step=.34){
-  const [[x,z]]=points,p={x,z,y:space.height(x,z)}
+// Retrace the route without resetting height. Above a gallery or dig,
+// starting the return with height(x,z) would teleport to the roof.
+function walk(route,points,indoor=false){
+  const step=.19,[[x,z]]=points,start=space.height(x,z),p={x,z,y:start}
   let length=0
-  for(const [u,v] of points.slice(1)){
+  function to([u,v]){
     const distance=Math.hypot(u-p.x,v-p.z)
     length+=distance
     for(let j=Math.ceil(distance/.13);j>0;j--){
@@ -29,12 +31,18 @@ function walk(route,points,indoor=false,step=.34){
       const top=space.ground(p.x,p.z,p.y+step)
       assert.ok(Math.abs(top-p.y)<step,route+' drop at '+JSON.stringify(p))
       p.y=top
+      const ceiling=data.soffit(p.x,p.z,top)??Infinity
+      assert.ok(ceiling-top>=1.82,route+' clearance at '+JSON.stringify(p))
     }
     assert.ok(Math.hypot(u-p.x,v-p.z)<.001,route)
   }
+  for(const point of points.slice(1))to(point)
   assert.equal(park.indoors(p),indoor,route)
-  console.log(route,length.toFixed(1)+' m')
-  return p
+  const end={...p}
+  for(let i=points.length-2;i>=0;i--)to(points[i])
+  assert.ok(Math.abs(p.y-start)<.03,route+' returned on the wrong floor')
+  console.log(route,length.toFixed(1)+' m round trip')
+  return end
 }
 
 // The east-west cycleway is about 29 m south of the separate footpath.
@@ -54,7 +62,7 @@ const escalator=[local(91,-1.42),local(75,-1.42)]
 const island=[local(75,3.5),local(22,3.5),local(22,-13.67)]
 const throughWest=[local(-33.76,-13.67),local(-33.76,3.14),local(-90,3.14),local(-90,0),local(-116,0)]
 function visit(route,points,height,inside=true){
-  const p=walk(route,points,inside,.19)
+  const p=walk(route,points,inside)
   assert.ok(Math.abs(p.y-gate.y-height)<.02,route+' level '+(p.y-gate.y))
 }
 visit('East end to the island and north walk',[...intoLobby,...escalator,...island,local(0,-13.67)],4.2)
@@ -67,10 +75,10 @@ visit('The dig beneath the north walk',[...intoLobby,...escalator,local(75,3.5),
 // sloping paving at the four corners or stop them at a double step.
 for(const side of [-1,1])for(const z of [-20.4,20.4]){
   const a=local(side*30,z),b=local(side*50,z)
-  walk('Round the podium '+[side,z],[a,b,a],false,.19)
+  walk('Round the podium '+[side,z],[a,b])
 }
 const crossing=[...intoLobby,...escalator,...island,local(0,-13.67),...throughWest]
-walk('Back across the north gallery to the station',crossing.toReversed(),false,.19)
+walk('Back across the north gallery to the station',crossing.toReversed())
 walk('West gallery to the Imperial Way',[local(0,-13.67),...throughWest,
   local(-116,-29.5),[1517,-2451],[1517,-2868]])
 visit('Escalator to the wall walk',[...intoLobby,...escalator,local(57,-1.42)],8.55,false)
@@ -81,7 +89,7 @@ walk('Eastern flight',[[1572.75,-3040],[1572.75,-3097],[1527,-3097]])
 // The visitor should be able to stop on either slope and walk back down.
 for(const [x,z] of [[1459.75,-3088.125],[1572.75,-3087.25]]){
   const ramp=[[x,-3053],[x,z+.2],[x,z-.19],[x,-3096.5]]
-  walk('Climb and descend '+x,[...ramp,...ramp.slice(0,3).reverse()],false,.19)
+  walk('Climb and descend '+x,ramp)
   for(const [v,steps] of [[-3069,false],[z+.22,false],[z-.22,true],[-3093,true]]){
     const y=space.height(x,v)
     assert.equal(park.stairs({x,y,z:v}),steps,'Wrong surface on approach '+[x,v])
@@ -90,24 +98,33 @@ for(const [x,z] of [[1459.75,-3088.125],[1572.75,-3087.25]]){
   assert.ok(r-l>.01&&r-l<.04,'Unexpected grade on the lower ramp '+(r-l))
 }
 for(const x of [1498.875,1531.75]){
-  walk('Rear landing '+x,[[x,-3162],[x,-3140],[x,-3162]],false,.19)
+  walk('Rear landing '+x,[[x,-3162],[x,-3140]])
 }
 walk('Rear stairs to conservation terrace',[[1516.25,-3104],[1516.25,-3141],[1499,-3141],
-  [1499,-3161],[1470,-3161],[1470,-3175]],false,.19)
+  [1499,-3161],[1470,-3161],[1470,-3175]])
 const descentToStudy=[[1470,-3175],[1470,-3161],[1441,-3161],[1441,-3191],[1470,-3191]]
 const entry=[...descentToStudy,[1470,-3175]]
-const study=walk('West slope to the lower entrance',entry,true,.19)
+const study=walk('West slope to the lower entrance',entry,true)
 const upper=space.height(1470,-3175)
 assert.ok(Math.abs(upper-study.y-4.41)<.02,'Gallery roof and gallery floor')
 assert.equal(park.indoors({x:1470,z:-3175,y:upper}),false)
-const above=walk('Back to the conservation terrace',[...entry,...descentToStudy.toReversed()],false,.19)
-assert.ok(Math.abs(above.y-upper)<.02)
 assert.ok(Math.abs(data.soffit(study.x,study.z,study.y)-study.y-3.77)<.02)
 walk('Second rear stair',[[1531.75,-3165],[1531.75,-3140],[1516,-3140]])
 walk('To the interpretation window',[[1470,-3191],[1470,-3175],[1470,-3191],[1515,-3191],
   [1515,-3345],[1513,-3385],[1512.3,-3385]])
 walk('Xuanzheng to Zichen',[[1512.3,-3385],[1470,-3385],[1470,-3507],[1511,-3507],
   [1511,-3631],[1511,-3665]])
+for(const x of [1508.5,1511.2,1513.9]){
+  walk('Beneath the Zichen steel ridge '+x,[[x,-3597],[x,-3665]])
+}
+walk('Across the timber ramps',[[1464,-3615.5],[1559,-3615.5]])
+walk('Around the raised stonework',[[1486,-3616.3],[1486,-3646.3],[1536,-3646.3],
+  [1536,-3616.3],[1486,-3616.3]])
+for(const [x,z] of [[1488.77,-3620],[1506.03,-3631],[1526.83,-3625.5]]){
+  assert.ok(data.push({x,z},space.height(x,z),.37,1.82,.19),'Zichen pier or tree '+[x,z])
+}
+const windowEye=[1653.54,-3471.08]
+walk('Wangxian viewing window',[[1663.5,-3471],windowEye])
 walk('Wangxian terrace',[[1551,-3500],[1551,-3519.8],[1585,-3519.8],
   [1585,-3531.5],[1616.4,-3531.5],[1585,-3531.5],[1585,-3548.2]])
 for(const [x,z] of [[1617.12,-3531.5],[1602,-3529.33],[1602,-3533.67]]){
@@ -120,20 +137,19 @@ for(const side of [-1,1]){
   walk('Side stair '+side,[[x,-3061],[x,-3097],[x,-3109],[w-10*side,-3109],
     [w-10*side,-3095],[w,-3095],[w,-3073]])
 }
-walk('East lawn',[[1608,-3014],[1608,-3062],[1608,-3014]])
+walk('East lawn',[[1608,-3014],[1608,-3062]])
 walk('By the Hanyuan hedge',[[1634.65,-3003],[1639.38,-3044]])
 walk('West bridge',[[1499,-2890],[1499,-2955]])
 walk('East bridge',[[1536,-2890],[1536,-2955]])
 walk('Rear path along Hanyuan',[[1383,-3161.55],[1498.875,-3160.5],[1531.875,-3160.625],
   [1588.875,-3160.25],[1606.25,-3176.75],[1611.375,-3180.375],[1618.5,-3181.125]])
 const model=[[1470,-3191],[1470,-3175],[1474,-3175],[1474,-3171.64],[1479.84,-3171.64],[1479.84,-3174.1]]
-const platform=walk('Section model viewing platform',model,true,.19)
+const platform=walk('Section model viewing platform',model,true)
 assert.ok(Math.abs(platform.y-study.y-.68)<.01)
-walk('Leave the viewing platform through the lower door',[...model,...model.slice(0,-1).reverse()],false,.19)
 for(const [x,z] of [[1461,-3178.12],[1479.84,-3176.92],[1464.4,-3178.65]]){
   assert.ok(data.push({x,z},study.y,.37,1.82,.34),'Missing case '+[x,z])
 }
-walk('Kiln stairs',[[1585.5,-3173],[1585.5,-3160.5],[1585.5,-3173]],false,.19)
+walk('Kiln stairs',[[1585.5,-3173],[1585.5,-3160.5]])
 walk('Chongmingmen Avenue',[[1836.5,-3128.5],[1836.75,-3058.875]])
 walk('Miniature courts',[[1759.125,-3273.5],[1759,-3297.875],[1759,-3316.25],
   [1774,-3316.375],[1778.5,-3316.25],[1781.875,-3298.25],[1782.375,-3222.375]])
@@ -152,14 +168,13 @@ for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6
 
 // Museum entry, the lawn on top of the galleries, and the way back out.
 const room=park.museum
-walk('Through both kiln shelter doors and back',[[1585.5,-3160.5],[1585.5,-3214],[1585.5,-3160.5]],false,.19)
+walk('Through both kiln shelter doors and back',[[1585.5,-3160.5],[1585.5,-3214]])
 const below=(u,v)=>[room.x+u,room.z+v]
 const descent=[[1531.75,-3160.5],[1515,-3160.5],[1515,-3211.25],below(0,20),below(0,12),below(0,-14.7)]
 const circuit=[below(-3.45,-14.7),below(-3.45,-30.44),below(8.34,-30.44),
   below(8.34,-18.61),below(3.36,-18.61),below(3.36,-14.7),below(0,-14.7)]
 const visitor=walk('Down to the collections and around the four galleries',[...descent,...circuit],true)
 assert.ok(Math.abs(visitor.y-room.y)<.01)
-walk('From the exhibition to the park',[...descent,...circuit,...descent.slice(0,-1).reverse()])
 walk('Across the roof lawn',[below(-15,-32),below(20,-32)])
 walk('Public path beside the sunken entrance',[below(0,20),below(-4.25,20),below(-4.25,-14.5),below(0,-14.5),below(0,-21)])
 const [xroom,zroom]=below(0,-30.44)
@@ -242,6 +257,10 @@ for(const level of [-2,-1,0,1,2]){
     return ray.intersectObjects(root.children)[0]
   }
   if(level>=0){
+    const steel=space.height(1511.2,-3631)
+    const ridge=hit(1511.2,steel+23,-3631,[0,-1,0],6)
+    assert.ok(ridge&&Math.abs(ridge.point.y-steel-19.91)<.1,'Zichen steel ridge')
+    assert.ok(!hit(1511.2,steel+1,-3623,[0,1,0],24),'The open roof must stay open')
     // Look across the square along the June sightline. At t=1 the
     // two-colour sail crosses the frame. At t=7 the ray is clear.
     const ray=new Vector3(-.64,4.59,40.46).normalize().toArray()
@@ -340,12 +359,23 @@ for(const level of [-2,-1,0,1,2]){
       const image=hit(x,y+1.87,z-1,[0,0,1],1.32)
       assert.ok(pane?.object.material.transparent&&Math.abs(pane.distance-1.15)<.01)
       assert.ok(image&&!image.object.material.transparent&&Math.abs(image.distance-.84)<.01)
+      // Both the mound and the distant ridge must appear through the
+      // aperture from the path. A reversed viewpoint loses the ridge.
+      const [a,b]=windowEye
+      const eye=new Vector3(a,space.height(a,b)+1.5,b)
+      for(const point of [[1625.4,data.land(1625.4,-3547)+4,-3547],[1517.92,space.height(1511.2,-3631)+19.3,-3631]]){
+        const dir=new Vector3(...point).sub(eye).normalize()
+        const glass=hit(a,eye.y,b,dir.toArray(),3)
+        assert.ok(glass?.object.material.transparent,'Wangxian sightline '+point)
+      }
       const top=hit(1624.42,data.land(1625.4,-3547)+9,-3546.54,[0,-1,0],3)
       assert.ok(top&&Math.abs(top.point.y-space.ground(1624.42,-3546.54))<.08,'Wangxian crest')
     }
     for(const [x,z,flight] of [[1459.75,-3069.1,false],[1572.75,-3092,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1608,-3056,false],
       [1481.25,-3140.05,false],[1498.875,-3145.02,true],[1511.2,-3631,false],
+      [1511.2,-3618.28,true],[1511.2,-3606.7,false],[1511.2,-3656.1,false],
+      [1545.2,-3615.5,false],[1477.23,-3615.5,false],
       [1738,-3228.43,false],[1470,-3175,false],[1441,-3177.6,false],[1585.5,-3170.7,true],
       [1590.73,-3531.5,true],[1603.25,-3531.5,false],[1434,-3885.43,true],[1434,-3905,false]]){
       const y=park.surface(x,z,Infinity,-Infinity)

@@ -57,6 +57,8 @@ function overlook(p){
   p.roof(s,0,0,78,3.2,rise,rise-.32)
   for(const k of sides){
     const a=x+39*k,b=a+8.87*k,foot=p.data.land(b,z)+.13
+    // A flat approach separates the raised paving from the first riser.
+    p.pave(b+k,z,2,3.2,'stone',.13)
     p.run([b,z],[a,z],3.2,foot,y,'stone')
     p.rail(x-39,z+k*1.54,x+39,z+k*1.54,y,'iron',0,rise)
     for(const j of sides)p.rail(b,z+j*1.54,a,z+j*1.54,foot,'iron',y-foot)
@@ -110,37 +112,69 @@ function viewingFrame(p,x,z,inscription,angle=0){
   if(!tower)panel(.685,.337,1)
 }
 
+// A boardwalk surrounds the slightly higher stone bed. The north and
+// south returns of the stairs leave the perimeter walk uninterrupted.
 function zichen(p){
-  const x=1511.2,z=-3631,y=p.data.land(x,z)+1.58
-  const s=p.slab(x,z,53.4,34.8,y,.34,'plank',{stage:true})
+  const x=1511.2,z=-3631,deck=p.data.land(x,z)+1.58,y=deck+.9
+  const s=p.slab(x,z,53.4,34.8,deck,.34,'plank',{stage:true})
   p.plot(s,127,85)
   for(let i=0;i<16;i++){
     const v=z-27+i*4.1,u=x-41+5*sin(i)
-    p.tree(u,v,12.6+4.34*cos(i*.79),i%2?'poplar':'scholar')
+    if(Math.abs(v-z-15.5)>2.9)p.tree(u,v,12.6+4.34*cos(i*.79),i%2?'poplar':'scholar')
     p.tree(u-8,v-4,10.73+1.73*sin(i),'plane')
   }
   grasses(p,x+61,z+50,64,61,41)
   grasses(p,x-24,z+37,29,27,24)
-  for(const side of sides){
-    const edge=z+side*17.4,foot=edge+side*10.4
-    p.flight(x,foot,edge,8,p.data.land(x,foot)+.11,y,'plank')
-    p.rail(x+side*26.6,z-17.3,x+side*26.6,z+17.3,y,'plank')
-    for(const dir of sides)p.rail(x+side*26.6,z+dir*17.3,x+side*4,z+dir*17.3,y,'plank')
-  }
-  const frame=p.site('outline',x,z,49.2,28,{y,posts:[]})
-  for(const i of [-4,-3,-2,-1,1,2,3,4]){
-    for(const side of sides){
-      const u=i*5.64,v=side*11.3,h=Math.abs(i)===1?10.8:6.5
-      frame.posts.push({u,v,h})
-      p.block(frame,u,v,.66,.66,h)
+  grasses(p,x+39,z-64,43,48,46)
+  grasses(p,x+82,z-141,47,52,54)
+  p.slab(x,z,7.2,21.92,y,.9,'stone')
+  for(const k of sides){
+    p.slab(x+k*13.42,z,19.64,27.26,y,.9,'stone')
+    p.flight(x,z+k*13.63,z+k*10.96,7.2,deck,y)
+    const foot=z+(k<0?-31.6:28.5),base=p.data.land(x,foot)+(k<0?.12:.148)
+    const edge=z+k*17.4,u=x+k*45.7,a=x+k*26.7
+    const low=p.data.land(u,z+15.5)+.12
+    p.flight(x,foot,edge,6.72,base,deck,'incline').boardwalk=true
+    p.run([u,z+15.5],[a,z+15.5],3,low,deck,'incline').boardwalk=true
+    p.rail(a,z-17.3,a,z+14,deck,'plank')
+    for(const j of sides){
+      p.rail(a,z+j*17.3,x+k*3.36,z+j*17.3,deck,'plank')
+      p.rail(x+j*3.36,foot,x+j*3.36,edge,base,'plank',deck-base)
+      const b=z+15.5+j*1.5
+      p.rail(u,b,a,b,low,'plank',deck-low)
     }
   }
-  for(const side of sides){
-    for(const u of [side*6.7,side*22.56]){
-      const h=Math.abs(u)<10?18:13
-      frame.posts.push({u,v:0,h})
-      p.block(frame,u,0,.8,.8,h)
+
+  // Only the northwest diagonal continues up to the ridge. The separate
+  // stub above the northeast corner is visible through the Wangxian frame.
+  const frame=p.site('outline',x,z,44.86,22.06,{
+    y,angle:PI,ridge:6.72,peak:19.3,upper:12.72,lower:6.33,
+    core:5.17,bay:5.95,tie:10.27,posts:[],beds:[]
+  })
+  const {w,d,ridge,peak,upper,lower,core,bay,tie}=frame
+  function post(u,v,h,red=false){
+    frame.posts.push({u,v,h,red})
+    p.block(frame,u,v,.91,.91,h)
+  }
+  for(const k of sides){
+    for(let i=-2;i<=2;i++)post(k*w,i*d/2,i===2*k?upper:lower)
+    for(const j of sides){
+      for(let i=1;i<=3;i++)post(k*i*w/4,j*d,k<0&&j>0&&i===3?upper+1.12:lower)
+      post(k*core,j*bay,tie,true)
     }
+    post(k*core,0,tie,true)
+    post(k*ridge,0,peak)
+  }
+  // The trees root in protective fill above the archaeological surface.
+  for(const [u,v,h,kind] of [
+    [-15.63,-5.5,15.43,'poplar'],[-18.84,3.35,16.48,'poplar'],
+    [-10.22,5.15,10.76,'scholar'],[10.27,-6.02,13.22,'poplar'],
+    [16.16,-3.4,8.81,'scholar']
+  ]){
+    frame.beds.push([u,v])
+    p.block(frame,u,v,2.64,2.64,.43)
+    const [a,b]=p.point(frame,u,v)
+    p.trees.push({x:a,z:b,y:y+.31,h,kind,width:.84,tint:[.57,.71,.91]})
   }
   p.object('sign',x+6.2,-3603,2.8,.27,2.36,{inscription:'zichen'})
   p.visitors([1490,z+14.7],[1533,z+14.7])
@@ -150,8 +184,10 @@ function linde(p){
   const x=960.6,y=p.data.land(x,-3977)+2.1
   p.slab(x,-3981,82,136,y,3.5,'brick')
   p.flight(x,-3924.5,-3929,6,y,y+.95)
-  p.flight(x,-3905,-3913,7,p.data.land(x,-3905)+.1,y)
-  p.flight(x,-4060,-4049,7,p.data.land(x,-4060)+.1,y)
+  for(const [foot,edge] of [[-3905,-3913],[-4060,-4049]]){
+    p.pave(x,foot+Math.sign(foot-edge),7,2,'brick',.1)
+    p.flight(x,foot,edge,7,p.data.land(x,foot)+.1,y)
+  }
   for(const z of [-3942,-3981,-4020]){
     p.slab(x,z,60,26,y+.95,.95,'brick',{bases:[9,4]})
     p.flight(x,z-17.5,z-13,6,y,y+.95)
@@ -187,7 +223,7 @@ function wangxian(p){
 
   const y=p.data.land(1605,-3531.5)+.91
   p.slab(1605.1,-3531.5,24.2,4.51,y,.29,'plank',{observation:true})
-  const foot=p.data.land(1588,-3531.5)+.193
+  const foot=p.data.land(1588,-3531.5)+.14
   p.run([1588,-3531.5],[1593,-3531.5],4.51,foot,y,'plank')
   for(const k of sides){
     const v=-3531.5+k*2.17
@@ -226,20 +262,22 @@ export function courts(p){
     const z=-3531+sin(x)*2.6
     p.object('lamp',x,z,.21,.21,5.41)
   }
-  p.pave(1585,-3535,6.1,28,'plank',.193)
+  p.pave(1585,-3535,6.1,28,'plank',.14)
   p.pave(1571.8,-3519.8,32.5,4.6,'plank',.176)
   for(const k of sides){
     const u=1585+k*3,z=-3522
-    const y=p.data.land(u,z)+.19
+    const y=p.data.land(u,z)+.14
     const to=k<0?-3549:-3529.33
-    p.rail(u,z,u,to,y,'plank',p.data.land(u,to)+.19-y)
+    p.rail(u,z,u,to,y,'plank',p.data.land(u,to)+.14-y)
     if(k>0){
-      const start=p.data.land(u,-3533.67)+.19
+      const start=p.data.land(u,-3533.67)+.14
       p.rail(u,-3533.67,u,-3549,start,'plank',p.data.land(u,-3549)+.19-start)
     }
   }
   viewingFrame(p,1512.3,-3388.4,'xuanzheng')
-  viewingFrame(p,1555,-3504,'wangxian',1.075)
+  // Looking northwest from the path east of the mound puts the distant
+  // steel ridge immediately inside the left edge of the glass.
+  viewingFrame(p,1652.8,-3473,'wangxian',-.319)
   p.visitors([1470,-3392],[1470,-3504],14)
   p.visitors([1511,-3512],[1511,-3599],12)
   for(const z of [-3406,-3444,-3483,-3525,-3574]){

@@ -1,6 +1,6 @@
 import {platform,deck,signs} from './plan.js'
 import {shelterHeight,bays} from './railway.js'
-import {GLASS,SOFFIT,PANEL,LIGHT,GUIDE,BOARD,CLOCK,GRILLE,ROOF} from './finishes.js'
+import {SIGNAL,GLASS,SOFFIT,PANEL,LIGHT,GUIDE,BOARD,CLOCK,GRILLE,ROOF} from './finishes.js'
 
 const {abs}=Math
 const silver=0xc6c9c5,lead=0x747b7a,iron=0x414950,blue=0x14324a
@@ -100,7 +100,7 @@ function indicator(m,u,v,width,number){
       m.type(key,x+sign*.032,point(Math.sin(theta)*diameter*.34/w),diameter*(key>=10?.148:.091),
         y+diameter*Math.cos(theta)*.34,diameter*.129,dir,0x414449)
     }
-    const origins=old?['beijing','yan','luoyang','chongqing']:['chengdu','lanzhou','taiyuan','wuhan']
+    const origins=old?['beijing','yan','luoyang','chongqing']:['lanzhou','wuhan','chengdu','taiyuan']
     type('railArrival',-.218,.208,.347,.182,gold)
     type(origins[Math.floor((number[0]-1)*.5)%4],-.317,.079,.116,.186,aqua)
     type('right',-.229,.051,.116,.187,ivory)
@@ -188,7 +188,8 @@ export function gate(m,{x,z,number,sign}){
   for(const side of signs){
     m.slab(x,z+side*2.66,.46,.45,deck,deck+4.77,silver)
     if(m.detail){
-      m.slab(u,z+side*2.66,.29,.55,deck+1.95,deck+2.11,0x6df8be,LIGHT)
+      const active=number.includes(m.site.activePlatform)
+      m.slab(u,z+side*2.66,.29,.55,deck+1.95,deck+2.11,active?0x6df8be:0xd99a49,active?SIGNAL:LIGHT)
       m.slab(u,z+side*2.66,.29,.55,deck+.16,deck+.98,lead)
     }
   }

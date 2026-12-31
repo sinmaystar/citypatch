@@ -182,6 +182,7 @@ export function foyer(m,{z,w,d,side}){
   for(const sign of signs)m.slab(sign*9.44,z0-side*1.64,.091,.12,bar+1.48,stop,iron)
   m.slab(0,z0-side*1.64,23,.33,bar,bar+1.51,blue,BOARD)
   m.type(side>0?'south':'northPlaza',0,z0-side*1.82,15.2,bar+.78,1.19,-side)
+  m.type('lounge',0,z0-side*1.46,13.85,bar+.78,1.19,side)
 }
 
 export function stairs(m,{run}){
@@ -242,13 +243,23 @@ export function board(m,{x,z,y}){
   for(const side of signs){
     const f=z+.43*side
     m.type('route',x,f+.068*side,9.36,y+4.2,.925,side)
-    const routes=m.site.id==='old'?['beijing','yan','luoyang','chongqing']:['chengdu','lanzhou','taiyuan','wuhan']
-    for(let i=0;i<4;i++){
+    const express=m.site.id==='north'
+    const active=m.site.activePlatform
+    const routes=express?
+      [['lanzhou',active],['wuhan',7],['chengdu',19],['taiyuan',25]]:
+      [['beijing',active],['yan',5],['luoyang',7],['chongqing',9]]
+    for(const [i,[city,n]] of routes.entries()){
       const v=y+3.08-i*.798
-      m.type(routes[i],x-side*4.9,f,2.14,v,.64,side,0xffcb70)
-      m.type('gate',x-side*.87,f,2.2,v,.61,side,0xf3ba60)
-      m.type(i*2+1,x+side*1.04,f,.6,v,.59,side,0xffcf82)
-      m.type(i===0?'check':'prepare',x+side*4.51,f,i===0?2.51:1.24,v,.61,side,i===0?0x52eeaa:0xebc380)
+      m.type(city,x-side*4.9,f,2.14,v,.64,side,0xffcb70)
+      m.type('gate',x-side*1.31,f,2.2,v,.61,side,0xf3ba60)
+      if(express){
+        for(const dir of signs){
+          const u=x+side*(1.41+dir*.693),w=n<10?.295:.581
+          m.type(n,u-side*.179,f,w,v,.59,side,0xffcf82)
+          m.type(dir<0?'A':'B',u+side*w*.5,f,.314,v,.59,side,0xffcf82)
+        }
+      }else m.type(n,x+side*1.04,f,.422,v,.59,side,0xffcf82)
+      m.type(n===active?'check':'prepare',x+side*4.51,f,2.51,v,.61,side,n===active?0x52eeaa:0xebc380)
     }
   }
 }

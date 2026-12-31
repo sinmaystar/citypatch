@@ -3,10 +3,13 @@ import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
 import {lighting,irradiance} from './lighting.js'
 import {lettering,signUv} from './lettering.js'
+import {labels} from './mesh.js'
 import {old,north} from './survey.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED} from './finishes.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL} from './finishes.js'
 
 const materials=new WeakMap()
+const checking=labels.indexOf('check')
+const standby=labels.indexOf('prepare')
 const fields=`
   varying vec4 railFinish;
   varying vec2 railUv,railTangent;
@@ -345,7 +348,10 @@ export function finish(u,table){
   m.onBeforeCompile=shader=>{
     maps??={railRock:{value:plate('rock')},railSky:{value:plate('sky')},railWords:{value:lettering()},railLighting:{value:lighting(table)}}
     Object.assign(shader.uniforms,u,maps)
-    shader.vertexShader='attribute vec4 coat;\n'+fields+signUv+shader.vertexShader.replace('#include <begin_vertex>',`
+    // xaNose.xy is the train midpoint, shared with the track shader.
+    // Leave the board on standby if this scene has no moving service.
+    shader.uniforms.stationTrain=u.xaNose??{value:new T.Vector4(80000,80000,0,0)}
+    shader.vertexShader='attribute vec4 coat; uniform vec4 stationTrain;\n'+fields+signUv+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       railNormal=normal;
       vec2 axisX=position.x>0.?vec2(${old.c},${old.s}):vec2(${north.c},${north.s});
@@ -356,7 +362,15 @@ export function finish(u,table){
       vec2 loc=position.x>0.?${axis(old)}:${axis(north)};
       travel=vec3(loc.x,position.y-(position.x>0.?${old.grade}:${north.grade}),loc.y);
       railFinish=vec4(pow(coat.rgb/255.,vec3(2.2)),coat.w);
-      if(coat.w==${TYPE}.)railUv=address(uv);
+      if(coat.w==${SIGNAL}.||(coat.w==${TYPE}.&&floor(uv.x*.5)==${checking}.)){
+        // The midpoint is at the station axis during the dwell. Allow
+        // a centimetre for the world-to-station float conversion.
+        float centre=dot(stationTrain.xy-position.xz,axisX)+loc.x;
+        bool waiting=abs(centre)>.01;
+        if(waiting)railFinish.rgb=vec3(.836,.553,.219);
+        if(coat.w==${SIGNAL}.)railFinish.w=${LIGHT}.;
+        else railUv=address(uv+vec2(waiting?${2*(standby-checking)}.:0.,0.));
+      }else if(coat.w==${TYPE}.)railUv=address(uv);
     `)
     shader.fragmentShader=atmosphereFields+fields+functions+shader.fragmentShader.replace('#include <color_fragment>',texture)
       .replace('#include <lights_fragment_end>',`

@@ -189,11 +189,23 @@ assert.ok(!data.inside(...old(0,195)),'Jiefangmen forecourt')
 assert.ok(!data.inside(...north(0,-334)),'north plaza')
 assert.equal(stations.tracks.length,2)
 for(const {id,pts} of stations.tracks){
-  let length=0
+  // At the middle of the simulated stop, the gate on the departures
+  // board must lead to the occupied track face on its own island.
+  const site=[...stations.tiles.values()].find(t=>t.site.id===id).site
+  const n=site.activePlatform
+  const [mid,width]=site.islands[Math.floor(n/2)]
+  const side=n%2===0?1:-1
+  let length=0,gap
   for(let k=2;k<pts.length;k+=2){
     const [x,z,u,v]=pts.slice(k-2,k+2),d=Math.hypot(u-x,v-z)
     const c=(u-x)/d,s=(v-z)/d
     length+=d
+    const a=site.across(x,z),b=site.across(u,v)
+    if(a<=0&&b>0){
+      const t=-a/(b-a)
+      const track=site.along(x+t*(u-x),z+t*(v-z))
+      gap=(track-mid)*side-width/2
+    }
     for(let i=0;i<d;i+=.27)for(const offset of [-2.1,-1,0,1,2.1]){
       const a=x+i*c-offset*s,b=z+i*s+offset*c,h=data.land(a,b)
       const clearance=(underside(data,a,b,h+.215)??Infinity)-h-.215
@@ -201,6 +213,7 @@ for(const {id,pts} of stations.tracks){
       assert.ok(!data.push({x:a,z:b},h+.215,.05,5.5,.08),'train obstruction '+[id,a,b])
     }
   }
+  assert.ok(gap>1.6&&gap<3,'train must stop beside the advertised platform '+[id,n,gap])
   assert.ok(length>440,'service track must span the station')
 }
 

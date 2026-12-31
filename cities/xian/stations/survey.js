@@ -15,7 +15,9 @@ function alignment(x,z,a){
 // island centrelines between surveyed track pairs, starting at platform 1.
 export const old={
   ...alignment(1386,-2099,-.0085),id:'old',grade:404.51,
-  half:74,span:102,south:154,north:158,edge:71,
+  // The service crosses u=0 at v=54.00, beside the north
+  // edge of the second island. Keep the other indicators on standby.
+  activePlatform:3,half:74,span:102,south:154,north:158,edge:71,
   slope:-.007,start:-265,end:288,
   islands:[[90.35,16.52],[61.28,9.22],[40.32,10.1],[18.62,9.8],[-2.37,9.3],
     [-30.13,9.65],[-50.2,11.25],[-70.95,10.4],[-94,12.1]],
@@ -24,7 +26,8 @@ export const old={
 }
 export const north={
   ...alignment(-835.2,-12943,-.301),id:'north',grade:371.56,
-  half:62,span:198,south:250,north:255,edge:84,
+  // v=84.43, beside the south edge of the sixth island.
+  activePlatform:10,half:62,span:198,south:250,north:255,edge:84,
   slope:.0026,start:-226,end:226,
   islands:[[187,14.6],[163.36,10.3],[141.15,8.4],[120.38,10.4],[97.98,11.9],[77.15,9.8],
     [55.9,10.1],[34.45,10.8],[12.42,11.1],[-9.13,10.6],[-31,11.6],[-54.72,11.2],

@@ -1,5 +1,5 @@
 import {deck,street,signs} from './plan.js'
-import {PANEL,STONE,LIGHT,BOARD,GRILLE} from './finishes.js'
+import {SIGNAL,PANEL,STONE,LIGHT,BOARD,GRILLE} from './finishes.js'
 
 const steel=0x99a5ab,lead=0x333c41,white=0xd6dedd,ink=0x163453,light=0xebf5ef
 const ready=0x65e4ad,amber=0xffbd67
@@ -46,7 +46,7 @@ export function inspection(s,x,z,sign,number){
 }
 
 export function ticketLanes(m,{x,z,sign,number}){
-  const y=deck
+  const y=deck,active=number.includes(m.site.activePlatform)
   for(const a of controls){
     const v=z+a
     m.slab(x,v,1.82,.31,y,y+1.02,steel,PANEL)
@@ -56,7 +56,7 @@ export function ticketLanes(m,{x,z,sign,number}){
     m.slab(x-sign*.52,v,.39,.27,y+1.09,y+1.17,0x2b363b)
     m.slab(x-sign*.51,v,.24,.19,y+1.17,y+1.18,0x327f8a,BOARD)
     for(const side of signs){
-      m.facing(x+side*.928,v,.205,y+.958,y+1.03,side*2,ready,LIGHT)
+      m.facing(x+side*.928,v,.205,y+.958,y+1.03,side*2,active?ready:amber,active?SIGNAL:LIGHT)
       if(m.close)m.slab(x,v+side*.165,.61,.045,y+.32,y+.917,0x75a1ac)
     }
   }
@@ -75,10 +75,10 @@ export function ticketLanes(m,{x,z,sign,number}){
     m.type('gate',u+side*.019,v,.66,y+2.71,.24,dir)
     if(!m.detail)continue
     m.facing(u+side*.022,v,.68,y+1.24,y+2.18,dir,0x376681,BOARD)
-    m.type('ticketInfo',u+side*.04,v,.613,y+2.03,.178,dir)
+    m.type(active?'check':'ticketInfo',u+side*.04,v,.613,y+2.03,.178,dir,active?ready:white)
     for(let j=0;j<4;j++){
       const h=y+1.34+.147*j
-      m.facing(u+side*.04,v,.51,h,h+.039,dir,j===0?ready:light,BOARD)
+      m.facing(u+side*.04,v,.51,h,h+.039,dir,j===0?amber:light,BOARD)
     }
   }
 }

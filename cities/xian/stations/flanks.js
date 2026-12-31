@@ -124,7 +124,7 @@ export function flank(mesh,{side}){
     if(u===door)m.type(number,-3.18,u+.229,.84,y+.87,1.29,1,0xffd38e)
     m.type(u===door?'entry':'gate',0,u+.229,u===door?3.58:2.77,y+1.12,.84,1,white)
     m.type(u===door?'entryEn':'gateEn',0,u+.229,2.67,y+.437,.457,1,white)
-    m.type('exit',0,u-.22,4.27,y+.87,.79,-1,white)
+    m.type('dropoff',0,u-.22,5.41,y+.87,.79,-1,white)
     if(u===door)continue
     for(const sign of signs){
       const x=sign*2.813

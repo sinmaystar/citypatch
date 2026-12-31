@@ -31,6 +31,7 @@ function isolatedWall(){
  checkArrowWindows(data)
  checkWardWindows(data)
  checkCornerHouses(data)
+ checkSentries(data)
 }
 
 // With the visitor high enough to see the sides, the restored south
@@ -140,6 +141,40 @@ function checkCornerHouses(data){
  }
 }
 
+// The three westward sentries differ from the old brick piers. Look
+// both ways through the colonnade and into each window reveal.
+function checkSentries(data){
+ for(const [x,z] of [[-212.5625,852.975],[-347.75,851.85],[-480.4375,854.225]]){
+  const tile={x:Math.floor(x/256)*256,z:Math.floor(z/256)*256}
+  const root=new Group()
+  drawRamparts(root,data,tile,2,{})
+  const solid=root.children.filter(m=>!m.material.transparent)
+  const floor=data.surface(x,z-6.8)
+  const cast=(u,h,v,a,b,c)=>{
+   const ray=new Raycaster(new Vector3(x+u,floor+h,z+v),new Vector3(a,b,c),0,15)
+   return ray.intersectObjects(solid)[0]?.distance
+  }
+  for(const side of [-1,1]){
+   for(const h of [2.076,5.149]){
+    if(h<3&&side<0)continue
+    const pier=cast(2.183,h,side*3.12,0,0,-side)
+    const gap=h<3?3.55:9.44/3
+    for(const u of [-gap,0,gap]){
+     const slot=cast(u,h,side*3.12,0,0,-side)
+     assert.ok(slot-pier>.132,'sentry window '+[x,side,h,u,slot,pier])
+    }
+   }
+  }
+  const jamb=cast(2.2,1.62,-3.11,0,0,1)
+  const leaf=cast(.412,1.62,-3.11,0,0,1)
+  const bar=cast(0,1.62,-3.11,0,0,1)
+  assert.ok(leaf-jamb>.21&&bar-jamb>.09&&leaf-bar>.11,'lost inner door '+[x,jamb,leaf,bar])
+  assert.ok(cast(0,2.5,-2.74,1,0,0)>5.4||!cast(0,2.5,-2.74,1,0,0),'blocked colonnade')
+  assert.ok(Math.abs(cast(0,10.4,0,0,-1,0)-1.18)<.13,'sentry ridge height')
+  for(const m of root.children)m.geometry.dispose()
+ }
+}
+
 function verifyWalks(data,world,surface,isolated=false){
  const foot=[.34,1.77,.45,'pedestrian']
  const cycle=[.302,1.82,.47,'ground']
@@ -164,6 +199,18 @@ function verifyWalks(data,world,surface,isolated=false){
   return {distance,p}
  }
 
+ // The three western sentry houses have stairs up to a sheltered
+ // public colonnade. The brick room and its posts are solid.
+ for(const [x,z] of [[-212.5625,852.975],[-347.75,851.85],[-480.4375,854.225]]){
+  const walk=[[x,z-7],[x,z-2.704],[x+3.711,z-2.704]]
+  const deck=surface(x,z-6.8)
+  const out=travel(walk,foot)
+  assert.ok(Math.abs(out.p.y-deck-.55)<.04,'missed sentry platform')
+  travel(walk.toReversed(),foot)
+  const stand=(u,v)=>({x:x+u,z:z+v,y:deck+.55})
+  assert.ok(world.move(stand(0,-1.736),0,0,...foot),'entered masonry room')
+  assert.ok(world.move(stand(-1.458,-3.746),0,0,...foot),'unprotected sentry pillar')
+ }
  // The grade changes on the way to the level platform at Yongning.
  // Follow both transitions to catch a vertical seam at the abutments.
  if(!isolated){

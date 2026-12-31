@@ -3,6 +3,7 @@
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
 import {checkpoint} from './entry.js'
+import {placeSentry} from './sentry.js'
 import {yongningPassage} from './city-gate.js'
 import {yongning} from './arrow.js'
 import {moonCourt} from './moon.js'
@@ -229,6 +230,7 @@ function masonry(data){
  }
  function tower(center,side,role,w,d,h){
   const [x,y,z]=center,horizontal=side==='N'||side==='S'
+  if(role==='sentry'&&side==='S'&&x>-493&&x<-204)return placeSentry(data,floors,place,center)
   const dx=(horizontal?w:d)/2,dz=(horizontal?d:w)/2
   const shape=r=>[x-dx-r,z-dz-r,x+dx+r,z-dz-r,x+dx+r,z+dz+r,x-dx-r,z+dz+r]
   data.obstacle(shape(0),y-1,h+1,1)

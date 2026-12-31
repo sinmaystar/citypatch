@@ -1,5 +1,6 @@
 import {yongning} from './arrow.js'
 import {paint} from './materials.js'
+import {guardGallery} from './guard-gallery.js'
 import {angleHouse} from './angle-house.js'
 import {panTiles,roof} from './roofs.js'
 import names from './inscriptions.json' with {type:'json'}
@@ -469,12 +470,13 @@ function booth(frame,w,d){
  roof(frame,w+1.22,d+1.89,3.207,1.106,.523,true)
 }
 
-export function tower(k,{center,side,role,w,d,h}){
+export function tower(k,{center,side,role,w,d,h,colonnade}){
  const [x,y,z]=center,ux=side==='S'?1:side==='N'?-1:0,uz=side==='E'?-1:side==='W'?1:0
  const yaw=atan2(uz,ux)
  const p=(u,v,t)=>[x+ux*u-uz*t,y+v,z+uz*u+ux*t]
  const box=(tone,u,v,t,w,h,d)=>k.box(tone,...p(u,v,t),w,h,d,yaw)
- const frame={k,p,box,role,horizontal:!!ux,south:side==='S'}
+ const frame={k,p,box,role,horizontal:!!ux,south:side==='S',colonnade}
+ if(colonnade)return guardGallery(frame,facade,cornice)
  box(limestone,0,.224,0,w+.115,.509,d+.115)
  if(k.near){
   for(const s of [-1,1]){

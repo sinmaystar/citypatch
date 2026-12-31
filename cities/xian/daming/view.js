@@ -21,6 +21,17 @@ function paving(f,s,park){
       f.quad(M[s.finish],point(x,v),point(u,v),point(u,z),point(x,z))
     }
   }
+  if(s.finish==='asphalt'&&f.level>=0){
+    const strip=(a,b,z,width,m)=>{
+      const [x,y]=point(a,z),[u,v]=point(b,z)
+      f.quad(m,[x,y+.006,z+width],[u,v+.006,z+width],[u,v+.006,z-width],[x,y+.006,z-width])
+    }
+    for(let i=0;i<width;i++){
+      const a=2*w*i/width-w,b=2*w*(i+1)/width-w
+      for(const side of [-1,1])strip(a,b,side*(d-.12),.12,M.cap)
+    }
+    for(let x=-w+1;x+3<w;x+=6)strip(x,x+3,0,.059,M.line)
+  }
   if(f.level>=0)for(let i=0;i<4;i++){
     const sign=i<2?-1:1,count=i%2?depth:width
     const end=j=>i%2?point(sign*w,d*(2*j/count-1)):point(w*(2*j/count-1),sign*d)
@@ -93,22 +104,30 @@ function staircase(f,s){
 }
 
 function barrier(f,s){
-  const {w,rise}=s,n=ceil(w*2/3.4)
+  const {w,rise}=s,n=ceil(w*2/3.05)
   for(const h of [.174,.891]){
     f.beam(-w,h,w,h+rise,0,.072,.089,M.gilded)
   }
   for(let i=0;i<=n;i++){
     const x=w*(2*i/n-1),y=rise*i/n
-    f.box(x,y-.077,0,.16,1.13,.16,M.gilded)
+    f.box(x,y-.034,0,.142,1.02,.142,M.gilded)
     if(i<n){
       const a=x+2*w/n,b=y+rise/n
       f.quad(M.inset,[x,y+.22,0],[a,b+.22,0],[a,b+.9,0],[x,y+.9,0])
     }
     if(f.level<1)continue
-    f.box(x,y-.074,0,.39,.185,.39,M.bronze)
-    f.box(x,y+.111,0,.28,.083,.28,M.gilded)
-    f.box(x,y+.964,0,.21,.102,.21,M.gold)
-    if(f.level>1)f.rod([x,y+1.064,0],[x,y+1.15,0],.13,M.gilded,4,.05,false)
+    f.box(x,y-.037,0,.43,.12,.46,M.gilded)
+    f.box(x,y+.083,0,.326,.095,.38,M.aged)
+    f.box(x,y+.178,0,.23,.047,.245,M.gilded)
+    f.box(x,y+.951,0,.155,.106,.155,M.gilded)
+    if(f.level>1){
+      f.box(x,y+.923,0,.18,.032,.18,M.brass)
+      f.box(x,y+1.057,0,.168,.027,.168,M.brass)
+      for(const side of [-1,1]){
+        f.wall(x-.046,y+.3,x+.046,y+.901,side*.072,M.aged)
+        f.wall(x-.029,y+.31,x+.029,y+.892,side*.074,M.gilded)
+      }
+    }
   }
 }
 

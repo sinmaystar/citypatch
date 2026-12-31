@@ -3,6 +3,31 @@ import {eave,roofHeight} from './roof.js'
 const sides=[-1,1]
 
 const {sin,cos}=Math
+
+// The protected cycleway crosses the station plaza. The path closer to
+// the podium has no cycle fencing. Keep the two surveyed foot junctions,
+// both station promenades and the axial walk open across the track.
+function cycleway(p){
+  const west=1397,east=1665,center=(west+east)/2
+  const slope=-3.25/(1679.375-1392.5),bearing=Math.atan(slope)
+  const line=x=>-2360.5+slope*(x-1392.5)
+  const y=(x,z)=>p.data.land(x,z)+.205
+  const length=Math.hypot(east-west,line(east)-line(west))
+  p.pave(center,line(center)-16.22,length,24,'sand',.164,bearing)
+  p.pave(center,line(center),length,8.58,'asphalt',.205,bearing)
+  for(const side of sides){
+    for(const [a,b] of [[west,1491.5],[1494.7,1515.46],[1518,1521.12],
+      [1523.83,1533.5],[1536,1545],[1548,east]]){
+      for(let u=a;u<b;u+=26){
+        const v=Math.min(u+26,b),l=line(u)+4.18*side,r=line(v)+4.18*side
+        p.rail(u,l,v,r,y(u,l),'gilded',y(v,r)-y(u,l))
+      }
+    }
+    const at=x=>[x,line(x)+1.73*side]
+    p.paths.push({from:at(west),to:at(east),spacing:26,kind:'delivery',open:5,close:24,height:y})
+  }
+}
+
 export function forecourt(p){
   const x=1522.375,z=-2421.5,y=p.data.land(x,z)+.37
   const bay=11.52
@@ -109,17 +134,7 @@ export function forecourt(p){
     }
   }
   p.pave(1517,-2398,293,25,'sand')
-  const track=u=>-2390.125-(u-1371.125)*.00439
-  p.pave(1517,track(1517),277,7.6,'asphalt',.168,-.00439)
-  for(const side of sides){
-    for(const [a,b] of [[1396,1519],[1526,1638]]){
-      for(let u=a;u<b;u+=29){
-        const v=Math.min(u+29,b),l=track(u)+3.78*side,r=track(v)+3.78*side
-        const y=p.data.land(u,l)+.167
-        p.rail(u,l,v,r,y,'gilded',p.data.land(v,r)+.167-y)
-      }
-    }
-  }
+  cycleway(p)
   p.pave(1517,-2432.5,293,44,'sand')
   for(const side of sides){
     const a=1520+side*129

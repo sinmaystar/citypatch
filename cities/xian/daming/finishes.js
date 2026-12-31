@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {eave} from './roof.js'
 import {gateLight} from './lighting.js'
+import {architecturalDepth} from '../render/caster.js'
 import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=17,labels=Object.keys(signs)
+const lettering=18,labels=Object.keys(signs)
 export const M={
   adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xb58a5a,.39,1,.12),
   sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xd0b693,.18,5,.08),
@@ -28,7 +29,8 @@ export const M={
   tile:paint(0x8d8471,.56,11,.07),grass:paint(0x79844b,.08,12),
   rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
-  asphalt:paint(0x706c66,.16,0,.09),gilded:paint(0xb39254,.34,0,.56),
+  asphalt:paint(0x6b6766,.16,17,.09),line:paint(0xdfb74c,.16),
+  gilded:paint(0xb69142,.31,0,.49),
   darkClay:paint(0x7f5937,.32,1,.13),
   framing:paint(0xe5ded0,.31,15,.11),frame:paint(0x613b31,.36,0,.17),
   shingle:paint(0xb2aba0,.24,6,.11),truss:paint(0x93989a,.19,0,.33),
@@ -212,11 +214,12 @@ function atlas(){
     const x=16*i+8
     rect(204,x-1.7,0,3.4,256)
     rect(245,x-1.7,0,1,256)
-    rect(210,x-5,35,10,46)
-    rect(141,x-3.5,39,7,38)
-    rect(235,x-2,48,4,19)
+    rect(212,x-5.6,29,11.2,48)
+    rect(142,x-4,33,8,39)
+    rect(236,x-3,38,6,29)
+    rect(147,x-2,47,4,13)
   }
-  rect(225,0,86,256,7)
+  rect(225,0,26,256,7)
   save(14)
   rect('#f6f4ed')
   rect('#75493b',0,0,256,21)
@@ -239,6 +242,12 @@ function atlas(){
     line(194+rng()*41,.81,x,y,x+.34,y+rng()*142)
   }
   save(16,17)
+  rect(231)
+  for(let j=0;j<5300;j++){
+    const x=256*rng(),y=256*rng(),r=.4+1.45*rng()
+    rect(159+96*rng(),x,y,r,r*.82)
+  }
+  save(17,44)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
     rect(plaque?'#b98a43':'#594733')
@@ -318,12 +327,13 @@ export function material(u,gate){
       if(id==7.)uvp=p*.52;
       if(id==12.)uvp=p*.51;
       if(id==16.)uvp=p*.56;
+      if(id==17.)uvp=p*1.08;
       vec4 print=texture(parkPrint,vec3(uvp,id));
       if(print.a<.35)discard;
       vec3 tint=dmTint.rgb*print.rgb;
       float relief=dot(print.rgb,vec3(.29,.52,.19));
       float bump=.002;
-      if(id<=7.||id==12.){
+      if(id<=7.||id==12.||id==17.){
         float dust=texture(parkPrint,vec3(p*.087,3.)).g;
         float grit=texture(parkPrint,vec3(p*.89,0.)).r;
         float tone=texture(parkPrint,vec3(p*.019,3.)).g;
@@ -341,6 +351,7 @@ export function material(u,gate){
           tint*=.13+.4*dust+.24*grit+.29*band+.29*seep;
           relief+=band*.36+seep*.27;
         }
+        if(id==17.)gloss+=sgWet*.55;
         if(id==2.)tint*=.67+.32*dust+.18*tone;
         relief+=dust*.19+grit*.21;
         bump=id==3.?.018:id==6.?.032:id==1.?.023:paving?.008:.014;
@@ -405,7 +416,9 @@ export function material(u,gate){
 let maskedDepth
 export function cutoutDepth(){
   if(maskedDepth)return maskedDepth
-  const mat=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  // A cutout shares its batch with the sunlit pavement and the walls.
+  // Preserve the architectural slope bias even on the masked passes.
+  const mat=architecturalDepth.clone()
   mat.customProgramCacheKey=()=> 'xian_daming_cutouts'
   mat.onBeforeCompile=s=>{
     texture??=atlas()

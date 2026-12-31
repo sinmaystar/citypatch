@@ -37,6 +37,16 @@ function walk(route,points,indoor=false){
   return p
 }
 
+// The east-west cycleway is about 29 m south of the separate footpath.
+walk('Along the protected cycleway',[[1398,-2360.56],[1493.125,-2361.625],[1546.5,-2362.25],[1665,-2363.58]])
+for(const x of [1493.125,1516.75,1522.75,1534.75,1546.5]){
+  walk('Station approach '+x,[[x,-2354],[x,-2370]])
+}
+for(const z of [-2365.94,-2357.58]){
+  assert.ok(data.push({x:1505,z},data.land(1505,z)+.21,.34,1.8,.18),'Missing cycleway fence '+z)
+}
+walk('Unfenced forecourt',[[1505,-2382],[1505,-2399]])
+
 walk('North square to the museum',[[1522,-2269],[1522,-2396],[1645,-2396],[1645,-2449],
   [1576,-2449],[1576,-2423],[1557,-2423],[1557,-2437],[1522,-2437]],true)
 walk('West gallery to the Imperial Way',[[1522,-2437],[1487,-2437],[1487,-2423],[1468.7,-2423],

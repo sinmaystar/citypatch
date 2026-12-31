@@ -44,8 +44,11 @@ export function gateLight(s){
 // Track lights of the collection rooms. A 25 cm cell resolves a separate
 // pool on each small pedestal. Channels span floor, case, figure and canopy.
 export function collectionLight(s){
-  const width=96,depth=224
-  const field=new Uint8Array(width*depth*4)
+  const width=96,depth=224,size=width*depth*4
+  const lux=new Float32Array(size),tilt=new Float32Array(size)
+  // The second half stores the mean incident direction in xz at 1 m
+  // and 2 m above the floor, weighted by the same spots as the light.
+  const field=new Uint8Array(2*size)
   for(const {u,v,a,b,h} of s.lights){
     const dx=a-u,dz=b-v,dy=h-3.55
     const length=hypot(dx,dy,dz)
@@ -58,13 +61,25 @@ export function collectionLight(s){
           const cosine=max(0,(r*dx+t*dz+y*dy)/(d*length))
           const cone=max(0,1-(1-cosine)/(h?.193:.42))
           const gain=(h?.87:.39)*cone**2*min(1,7/(d*d+1))
-          const at=(j*width+i)*4+k
-          field[at]=min(255,field[at]+round(gain*255))
+          const base=(j*width+i)*4
+          lux[base+k]+=gain
+          if(k===1||k===2){
+            const index=base+(k-1)*2
+            tilt[index]-=r/d*gain
+            tilt[index+1]-=t/d*gain
+          }
         }
       }
     }
   }
-  const map=new T.DataTexture(field,width,depth)
+  for(let i=0;i<size;i+=4){
+    for(let j=0;j<4;j++){
+      const weight=max(.02,lux[i+(j<2?1:2)])
+      field[i+j]=min(255,round(255*lux[i+j]))
+      field[size+i+j]=round(127.5*(1+tilt[i+j]/weight))
+    }
+  }
+  const map=new T.DataTexture(field,width,depth*2)
   map.minFilter=map.magFilter=T.LinearFilter
   map.needsUpdate=true
   return {collectionLux:{value:map},collectionOrigin:{value:new T.Vector3(s.x,s.y,s.z)}}

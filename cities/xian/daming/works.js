@@ -1,6 +1,9 @@
 import {M} from './finishes.js'
+import {paint} from '../heritage/finishes.js'
 
 const sides=[-1,1]
+const stone=paint(0xb6ad9e,.46,0,.07)
+const terracotta=paint(0xc19c77,.41),ochre=paint(0xd0925b,.41)
 const {sin,cos,PI}=Math
 
 // Turn a ceramic body around a slightly wandering axis. Relative heights,
@@ -19,21 +22,24 @@ function form(f,m,x,y,z,scale,rows,n=f.level>1?10:7){
 
 function official(f,x,y,z,h,m){
   form(f,m,x,y,z,h,[
-    [0,.161,.111],[.112,.159,.11],[.368,.122,.104],[.477,.133,.134,0,.019],
-    [.61,.148,.117],[.721,.136,.098,0,-.008],[.783,.066,.067],
+    [0,.113,.103],[.112,.118,.11],[.368,.122,.104],[.477,.133,.134,0,.019],
+    [.61,.132,.117],[.721,.117,.098,0,-.008],[.783,.066,.067],
     [.795,.056,.077,0,.024],[.834,.092,.093,0,.036],[.908,.094,.1,0,.028],
     [.948,.079,.081,0,.008],[.99,.043,.061,0,-.022],[1,.003,.004,0,-.032]
   ])
   for(const k of sides){
     const point=(u,v,a)=>[x+k*h*u,y+v*h,z+a*h]
-    const sleeve=point(.164,.474,.038)
+    const sleeve=point(.113,k<0?.531:.447,.057)
     f.rod(point(.109,.711,0),sleeve,.069*h,m,7,.061*h)
-    f.rod(sleeve,point(.122,.461,.139),.061*h,m,6,.039*h)
+    if(k<0)f.rod(sleeve,point(.068,.518,.14),.061*h,m,6,.044*h)
     f.rod(point(.07,.039,.064),point(.099,.043,.162),.053*h,m,6,.037*h)
     if(f.level<2)continue
     f.rod(point(.062,.882,.112),point(.026,.874,.13),.0061*h,M.clay,4)
-    f.rod(point(.093,.458,.158),point(.151,.469,.127),.021*h,m,6,.034*h)
+    if(k<0)f.rod(point(.063,.521,.159),point(.087,.519,.127),.024*h,m,6,.031*h)
+    f.rod(point(.113,.747,.049),point(0,.656,.118),.014*h,m,6,.008*h)
+    f.rod(point(.092,.879,.028),point(.081,.825,.064),.014*h,m,5,.011*h)
   }
+  f.rod([x,y+.427*h,z+.019*h],[x,y+.442*h,z+.019*h],.15*h,M.linen,11,.146*h,false)
   f.rod([x,y+.891*h,z+.115*h],[x,y+.841*h,z+.145*h],.011*h,m,5,.018*h)
   f.rod([x-.031*h,y+.816*h,z+.126*h],[x+.029*h,y+.817*h,z+.126*h],.006*h,M.clay,4)
 }
@@ -63,29 +69,65 @@ function horse(f){
   }
 }
 
+// The worn, low-relief face in 131016. Recess the eye sockets, then
+// follow the closed lids and the surviving lip rather than adding a
+// separate nose or eyes to the front of the stone.
 function head(f){
-  const m=M.limestone
+  const m=stone
   f.box(0,.857,0,.922,.056,.96,M.paper)
   f.box(0,.913,0,.809,.061,.85,M.cap)
-  f.rod([0,.974,0],[0,1.144,0],.27,M.ash,14,.298)
-  form(f,m,0,1.04,0,1,[
-    [0,.215,.19],[.148,.297,.292,0,.091],[.248,.365,.376,0,.062],
-    [.473,.421,.421,0,.02],[.741,.414,.427],[.91,.378,.399],[1.075,.266,.274],[1.144,.006,.008]
-  ],18)
-  for(const k of sides){
-    f.rod([k*.362,1.64,0],[k*.391,1.297,.031],.111,m,8,.059)
-    f.rod([.058*k,1.61,.453],[.218*k,1.631,.373],.027,M.ash,7,.018)
-    f.rod([.053*k,1.639,.452],[.201*k,1.674,.374],.031,m,7,.044)
-    f.rod([.023*k,1.703,.437],[.263*k,1.743,.337],.041,m,7,.038)
-    f.rod([.132*k,1.386,.437],[0,1.341,.475],.017,M.ash,6,.022)
-    f.rod([.127*k,1.363,.435],[0,1.313,.471],.014,m,6,.028)
+  f.rod([0,.974,0],[0,1.144,0],.27,M.ash,14,.258)
+  const close=f.level>1,n=close?52:28,count=close?54:29
+  const y=t=>1.062+1.225*t
+  const bell=t=>Math.exp(-t*t)
+  function radius(t){
+    const jaw=.336-.119*bell((t-.037)/.155)
+    return jaw*Math.sqrt(Math.max(.0001,1-Math.max(0,(t-.648)/.352)**2))
   }
-  f.rod([0,1.688,.421],[0,1.487,.538],.044,m,8,.067)
-  if(f.level>1)for(let j=0;j<5;j++){
-    const r=.427-.011*j*j,n=18-2*j
+  function face(x,t){
+    const a=Math.abs(x)
+    const brow=bell((a-.182)/.13),lid=bell((a-.171)/.111)
+    const cheeks=bell((a-.213)/.109)*bell((t-.328)/.124)
+    const lip=bell(x/.103)*bell((t-.209-.024*(a/.123)**2)/.019)
+    const bridge=bell(x/.055)*bell((t-.417)/.154)
+    const tip=bell(x/.091)*bell((t-.354)/.031)
+    return .026*cheeks+.039*brow*bell((t-.507-.087*brow)/.041)
+      -.071*lid*bell((t-.459)/.081)+.049*lid*bell((t-.469-.022*lid)/.025)
+      +.076*bridge+.079*tip+.027*lip-.023*bell(x/.109)*bell((t-.169)/.019)
+  }
+  function profile(t,x){
+    return Math.sqrt(Math.max(0,radius(t)**2-x*x))+.081*bell((t-.255)/.206)+face(x,t)
+  }
+  for(let j=0;j<=count;j++){
+    const t=j/count,r=radius(t)
+    const points=[],normals=[]
     for(let i=0;i<n;i++){
-      const a=(i+j*.5)*2*PI/n,x=r*sin(a),z=r*cos(a),y=1.868+j*.062
-      f.rod([x*.86,y,z*.86],[x,y+.043,z],.066,m,6,.027)
+      // Concentrate the samples at the front and close the back seam.
+      const u=2*PI*i/n-PI,a=u-.62*sin(u),s=sin(a),c=cos(a)
+      const x=s*r,z=c*r+(c>0?.081*c*bell((t-.255)/.206)+face(x,t):0)
+      points.push([x,y(t),z])
+      normals.push([s,0,c])
+    }
+    f.ring(m,points,normals,j,false)
+  }
+  for(const k of sides){
+    f.rod([k*.308,1.741,0],[k*.307,1.384,.048],.057,m,8,.034)
+    if(!close)continue
+    function crease(from,to,h,width){
+      const point=x=>[x*k,y(h(x)),profile(h(x),x)+.001]
+      for(let j=0;j<6;j++){
+        const dx=(to-from)/6,x=from+j*dx
+        f.rod(point(x),point(x+dx),width,M.ash,4,width,false)
+      }
+    }
+    crease(.084,.243,x=>.446+.012*bell((x-.174)/.118),.0057)
+    crease(0,.099,x=>.233+.012*(x/.099)**2,.0047)
+  }
+  if(close)for(let j=0;j<7;j++){
+    const t=.72+j*.043,r=radius(t),n=Math.round(r*103)
+    for(let i=0;i<n;i++){
+      const a=(i+j*.5)*2*PI/n,x=r*sin(a),z=r*cos(a)
+      f.rod([x*.947,y(t)-.022,z*.947],[x*1.036,y(t)+.029,z*1.036],.034,m,6,.016,false)
     }
   }
 }
@@ -123,7 +165,7 @@ export function works(f,work){
     case 'horse':return horse(f)
     case 'stone':return head(f)
     case 'envoys':
-      for(let i=-1;i<=1;i++)official(f,.357*i,.862,.166,.491,i?M.biscuit:M.slip)
+      for(let i=-1;i<=1;i++)official(f,.357*i,.862,.166,.491,i?terracotta:ochre)
       for(const k of sides)official(f,1.577*k,.862,.023,.78,M.biscuit)
       break
     case 'tiles':

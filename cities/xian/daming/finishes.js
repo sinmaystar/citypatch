@@ -402,7 +402,7 @@ export function material(u,gate,museum,study){
       vec3 face=abs(cross(dFdx(dmWorld),dFdy(dmWorld)));
       vec2 p=face.y>max(face.x,face.z)?dmWorld.xz:face.x>face.z?dmWorld.zy:dmWorld.xy;
       if(id==1.)uvp=p*vec2(.217,.37);
-      if(id==2.)uvp=p*vec2(.435,.596);
+      if(id==2.)uvp=p*(dmFinish.w==29.?vec2(.59,.97):vec2(.435,.596));
       if(id==3.)uvp=p*.68;
       if(id==4.)uvp=p*.37;
       if(id==5.)uvp=p*.117;
@@ -442,6 +442,15 @@ export function material(u,gate,museum,study){
           relief+=grain*.24+stain*.13;
         }
         if(id==2.)tint*=.67+.32*dust+.18*tone;
+        // Small uneven bricks, roughly 24 x 7 cm, on the old lane.
+        if(dmFinish.w==29.){
+          vec2 q=uvp*vec2(7.,15.)+vec2(.17,.24)*(grit-.5);
+          q.x+=mod(floor(q.y),2.)*.5;
+          vec2 rim=abs(fract(q+.5)-.5);
+          float edge=smoothstep(.009,.094,min(rim.x*2.73,rim.y));
+          tint*=mix(.46,1.,edge);
+          relief+=edge*.16;
+        }
         relief+=dust*.19+grit*.21;
         bump=id==3.?.018:id==6.?.032:id==1.?.023:paving?.008:.014;
         if(paving)gloss+=sgWet*.58*smoothstep(.47,.81,tone);
@@ -485,12 +494,19 @@ export function material(u,gate,museum,study){
         skylight*=mix(.72,1.,jamb*head);
       }
       vec3 room=dmWorld-collectionOrigin;
-      float covered=0.;
+      float covered=0.,localGloss=gloss;
+      vec3 keyDirection=vec3(0.,1.,0.);
       if(room.x> -6.9&&room.x<13.3&&room.z> -36.9&&room.z<11.1&&room.y<4.62){
         covered=(1.-smoothstep(3.98,4.62,room.y))*(1.-smoothstep(-4.,10.,room.z));
         vec2 p=(room.xz+vec2(8.,38.))/vec2(24.,56.);
         vec4 falloff=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-clamp(room.y,0.,3.)));
+        // Small objects need a much finer relief than the surroundings.
+        if(room.z< -5.)bump*=id==2.?.49:.104;
+        p.y*=.5;
         float lux=dot(texture2D(collectionLux,p),falloff);
+        vec4 field=texture2D(collectionLux,p+vec2(0.,.5));
+        vec2 tilt=mix(field.rg,field.ba,clamp(room.y-1.,0.,1.))*2.-1.;
+        keyDirection=vec3(tilt.x,sqrt(max(.01,1.-dot(tilt,tilt))),tilt.y);
         skylight*=1.-covered*.938;
         gloss*=1.-covered;
         lamp=mix(lamp,vec3(1.02,.865,.711),covered);
@@ -503,6 +519,8 @@ export function material(u,gate,museum,study){
         vec2 spacing=vec2(6.22,2.17);
         vec2 bay=mod(galleryPoint.xz+vec2(0.,2.53)+.5*spacing,spacing)-.5*spacing;
         float track=exp(-dot(bay,bay)*.32);
+        vec2 axis=sin(bay*6.283/spacing)*spacing*.19;
+        keyDirection=normalize(vec3(-axis.x,max(.11,3.55-galleryPoint.y),-axis.y));
         float edge=max(smoothstep(12.6,14.25,abs(galleryPoint.x)),smoothstep(3.,4.1,galleryPoint.z));
         float lux=.21+.34*track+.26*edge;
         skylight*=1.-covered*.904;
@@ -521,6 +539,16 @@ export function material(u,gate,museum,study){
       normal=normalize(normal-bump*(bu*dFdx(relief)+bv*dFdy(relief))/denom);
     `).replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
+      // A piece of gilding and its shadowed return receive the same
+      // irradiance sample. Resolve that difference at the surface.
+      if(covered>0.){
+        vec3 direction=mat3(viewMatrix)*keyDirection;
+        float diffuse=.59+.81*max(0.,dot(normal,direction));
+        vec3 halfRay=normalize(direction+normalize(vViewPosition));
+        float glint=pow(max(0.,dot(normal,halfRay)),18.+51.*localGloss);
+        totalEmissiveRadiance*=mix(1.,diffuse,covered);
+        totalEmissiveRadiance+=covered*display*lamp*glint*localGloss*.57;
+      }
       reflectedLight.directDiffuse*=1.-covered;
       reflectedLight.indirectDiffuse*=skylight;
     `).replace('#include <opaque_fragment>',`

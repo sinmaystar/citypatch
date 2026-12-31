@@ -69,11 +69,24 @@ export function collections(p){
   function exhibit(work,u,v,width,depth,height,angle=0){
     const e=p.site('cabinet',x+u,z+v,width,depth,{y,work,angle,height})
     if(work==='street'){
-      p.block(e,0,-1.04,width,1.16,height)
-      p.block(e,1.36,.36,2.46,1.64,1.94)
-      p.block(e,-1.47,-.23,2.86,.54,2.47)
-      p.block(e,.43,1.43,.81,.39,.92)
-      p.block(e,-.33,1.09,.16,.16,3.46)
+      // The projecting returns leave the route to the sign and door clear.
+      e.houses=[
+        [0,-1.435,width,.37,height,'old'],[-1.083,.403,1.947,3.306,2.056,'bleached'],
+        [1.537,.32,1.62,3.14,2.147,'bleached'],[.309,.289,.836,3.078,1.701,'old']
+      ]
+      for(const [u,v,w,d,h] of e.houses)p.block(e,u,v,w,d,h)
+      p.block(e,-.98,2.031,1.842,.419,2.68,1.988)
+      p.block(e,-1.208,.195,1.912,2.887,3.354,2.056)
+      p.block(e,1.119,-.718,4.088,1.147,3.652,2.346)
+      p.block(e,1.498,2.189,.707,.329,.779)
+      p.block(e,.648,1.879,.284,.184,3.46)
+      // Spots ahead of the canopy and around the return reach the
+      // barred doorway, old notice and upper windows.
+      light(7.98,-23.23,9.11,-22.7,1.21)
+      light(8.17,-20.1,9.36,-20.46,1.47)
+      light(10.8,-18.22,10.52,-19.51,1.3)
+      light(10.37,-20.18,11.41,-20.21,2.94)
+      return
     }else p.block(e,0,0,width,depth,height)
     const n=Math.ceil(width/2.2)
     for(let i=0;i<n;i++){
@@ -89,6 +102,7 @@ export function collections(p){
   exhibit('tiles',-5.97,-30.96,5.75,1.04,2.57,-PI/2)
   exhibit('envoys',-3.29,-35.88,4.64,1.13,2.57)
   exhibit('court',3.2,-34.14,5.37,4.21,2.04)
+  light(3.2,-34.4,3.2,-35.54,1.62)
   exhibit('horse',9.89,-35.73,4.73,1.4,2.77)
   exhibit('stone',12.19,-30.97,5.49,1.41,2.67,PI/2)
   exhibit('street',11.25,-21.87,6.72,3.24,3.52,PI/2)

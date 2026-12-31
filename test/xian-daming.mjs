@@ -179,6 +179,9 @@ const circuit=[below(-3.45,-14.7),below(-3.45,-30.44),below(8.34,-30.44),
   below(8.34,-18.61),below(3.36,-18.61),below(3.36,-14.7),below(0,-14.7)]
 const visitor=walk('Down to the collections and around the four galleries',[...descent,...circuit],true)
 assert.ok(Math.abs(visitor.y-room.y)<.01)
+walk('To the relocation exhibit',[...descent,...circuit.slice(0,3),below(8.34,-17.35),below(6.575,-17.35)],true)
+walk('Around the corner to the timber door',[...descent,...circuit.slice(0,3),below(8.34,-18.22),below(10.32,-18.22),
+  below(10.32,-18.91)],true)
 walk('Across the roof lawn',[below(-15,-32),below(20,-32)])
 walk('Public path beside the sunken entrance',[below(0,20),below(-4.25,20),below(-4.25,-14.5),below(0,-14.5),below(0,-21)])
 const [xroom,zroom]=below(0,-30.44)
@@ -194,6 +197,12 @@ for(const [a,b,level] of [[0,9,3.98],[0,3,2.4],[0,-2.5,.96],[0,-11,0],[-3.4,-23,
 for(const [u,v,h] of [[2.68,3,4.8],[0,-5,4.8],[3.54,-11,0],[3.2,-33,0],[-6,-32,0]]){
   const [x,z]=below(u,v)
   assert.ok(data.push({x,z},room.y+h,.37,1.82,.34),'Missing collection barrier '+[u,v])
+}
+
+// The free standing label, utility pole and doorway around the corner.
+for(const [u,v] of [[9.061,-20.37],[9.37,-21.27],[10.32,-19.55]]){
+  const [x,z]=below(u,v)
+  assert.ok(data.push({x,z},room.y,.37,1.82,.19),'Missing lane barrier '+[u,v])
 }
 
 for(const {side,end} of gate.wings){
@@ -393,6 +402,20 @@ for(const level of [-2,-1,0,1,2]){
       assert.ok(contact&&Math.abs(contact.point.y-y)<.026,'Gallery contact '+[u,v,h,level])
     }
     if(level>0){
+      // A real model fits inside the case, each tread under the runner
+      // rises toward the back, and the lid remains between it and the hall.
+      const [cx,cz]=below(3.2,-34.14)
+      const lid=hit(cx,room.y+2.31,cz,[0,-1,0],.37)
+      assert.ok(lid?.object.material.transparent&&Math.abs(lid.distance-.27)<.01,'Audience case lid')
+      let before=room.y+.858
+      for(let i=0;i<9;i++){
+        const tread=hit(cx+.207,room.y+1.95,cz+.006-i*.132,[0,-1,0],1.22)
+        assert.ok(tread&&Math.abs(tread.point.y-before-.0574)<.005,'Audience stairs '+i)
+        before=tread.point.y
+      }
+      const [u,v]=below(10.31,-18.3)
+      const door=hit(u,room.y+1.45,v,[0,0,-1],1.34)
+      assert.ok(door&&Math.abs(door.distance-1.16)<.025,'Door around the corner')
       const roof=hit(1470,upper+.35,-3175,[0,-1,0],.62)
       const floor=hit(1470,study.y+.35,-3175,[0,-1,0],.62)
       assert.ok(roof&&Math.abs(roof.point.y-upper)<.025,'Study roof')

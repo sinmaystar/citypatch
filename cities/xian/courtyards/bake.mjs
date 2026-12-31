@@ -1,4 +1,5 @@
 import {existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {installCourtyards} from './layout.js'
 import {design,seed} from '../blocks/layout.js'
 import {frontage,edgeOf} from '../blocks/bays.js'
 import {entrances,reserved,clearOfRoads,freeOfWalls} from '../streets/verge.js'
@@ -81,6 +82,9 @@ for(const tile of data.blocks.values()){
   const limit=rows.length+(max(abs(tile.x),abs(tile.z))<2400?10:5)
   for(const f of tile.buildings){
     if(rows.length>=limit)break
+    // A building split for a through road can add wings to this tile
+    // with no stable index in the survey used by the runtime.
+    if(!indices.has(f))continue
     if(f.bot||f.type>2||f.h<8||f.h>114||max(f.right-f.left,f.bottom-f.top)<18)continue
     if(f.type===1&&f.h<10||max(abs(f.x),abs(f.z))>16000)continue
     if(max(abs(f.x),abs(f.z))>2400&&data.zone(f.x,f.z)!==1)continue
@@ -101,6 +105,11 @@ for(const tile of data.blocks.values()){
     if(second&&(rows.length===before||m.old))stand(f,second,m,limit)
   }
 }
+const replay=Object.assign(Object.create(data),{courtyards:null,walls:new Map(),districts:{trees:[]}})
+for(const row of rows)previous.push(row)
+const loaded=Array.from(installCourtyards(replay).values()).reduce((n,list)=>n+list.length,0)
+if(loaded!==rows.length)throw Error('Loaded '+loaded+' of '+rows.length+' residential courtyard placements')
+
 const text='[\n'+rows.map(row=>JSON.stringify(row)).join(',\n')+'\n]\n'
 if(check){
   if(readFileSync(output,'utf8')!==text)throw Error('Regenerate sites.json after changing the Xi’an survey or site reservations')

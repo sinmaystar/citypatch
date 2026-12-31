@@ -106,6 +106,12 @@ The [daylight close-up](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io
 
 For the daylight view use X −193.62, Z 836.56, elevation 425.17 m, yaw −132.44°, pitch 9.31° and vertical field of view 36.69°. For the dusk view use X −90.17, Z 823.55, elevation 425.34 m, yaw −107.29°, pitch −0.07° and vertical field of view 49.00°. The dusk fit used both road arches and sentries and allowed the camera and a few profile dimensions to vary. The residual was 3.79 pixels per coordinate at 2048 × 1365. The dates and exposure settings are unknown.
 
+### The small gable beside the first sentry
+
+The [surveyed public convenience](https://www.openstreetmap.org/way/1412689277) occupies the eastern end of the bastion. Its 5.25 by 9.375 m outline comes right up to the parapet. Treating those limits as the wall faces gives an error of 19.73 pixels per coordinate across the vent, gable and corner of the daylight close-up. Allowing for the eaves and parapet gives a wall width of 3.75 to 3.80 m and a crest 3.93 to 4.04 m above the walk. The model uses 3.78 and 3.92 m. The 32 cm wide octagonal opening, pictogram and positions of two pairs of bins come from the same photograph. The side door positions and rear face are inferred. The two doorways are closed.
+
+The upper end wall of the sentry is a cool grey in that photograph. From columns 413–547 and rows 460–491 the median is `#3f4658`. At 13:30 in June the same area changed from `#5f5e5c` to `#454854`. The darker strip below the overhang at columns 467–512 and rows 645–782 remains lighter than the photograph, `#2e3041` versus `#171d2f`. The sun and camera exposure are unknown.
+
 ## The four corners
 
 The south-west angle has an open platform. A [2018 account from the wall](https://www.sohu.com/a/234867514_700421) describes the lost octagonal tower and the surviving foundations. A [February 2022 aerial view](https://www.sohu.com/a/521329289_589250) shows an open, snow-covered circle. A [visitor in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html) also found the tower missing. The [photograph from across the moat](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/park2.png) has no reliable capture date.

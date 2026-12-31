@@ -171,6 +171,14 @@ function checkSentries(data){
   assert.ok(leaf-jamb>.21&&bar-jamb>.09&&leaf-bar>.11,'lost inner door '+[x,jamb,leaf,bar])
   assert.ok(cast(0,2.5,-2.74,1,0,0)>5.4||!cast(0,2.5,-2.74,1,0,0),'blocked colonnade')
   assert.ok(Math.abs(cast(0,10.4,0,0,-1,0)-1.18)<.13,'sentry ridge height')
+  if(x===-212.5625){
+   // The much smaller gable at the eastern parapet has a real roof.
+   const roof=cast(-202.5-x,8,854.19-z,0,-1,0)
+   assert.ok(Math.abs(roof-4.08)<.088,'missing service gable '+roof)
+   const slate=cast(-202.5-x,2.856,847.2-z,0,0,1)
+   const rim=cast(-202.5-x+.183,2.856,847.2-z,0,0,1)
+   assert.ok(slate-rim>.049,'octagonal vent lost its reveal '+[slate,rim])
+  }
   for(const m of root.children)m.geometry.dispose()
  }
 }
@@ -210,6 +218,14 @@ function verifyWalks(data,world,surface,isolated=false){
   const stand=(u,v)=>({x:x+u,z:z+v,y:deck+.55})
   assert.ok(world.move(stand(0,-1.736),0,0,...foot),'entered masonry room')
   assert.ok(world.move(stand(-1.458,-3.746),0,0,...foot),'unprotected sentry pillar')
+ }
+ // The first tower's east side leaves room to walk to the two
+ // entrance bays. Its lantern post and the bins are solid.
+ const lane=[[-205.94,846],[-205.94,857.88]]
+ for(const path of [lane,lane.toReversed()])travel(path,foot)
+ for(const [x,z] of [[-200.8,849.26],[-210.14,847.87],[-204.89,849.19],[-204,854.6]]){
+  const p={x,z,y:surface(-205.94,z)}
+  assert.ok(world.move(p,0,0,...foot),'missed tower side fixture '+[x,z])
  }
  // The grade changes on the way to the level platform at Yongning.
  // Follow both transitions to catch a vertical seam at the abutments.

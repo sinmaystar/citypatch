@@ -185,6 +185,9 @@ export function margin(k,data,piece){
   for(let i=0;i<n;i++)standard(k,post,(i+.46)*len/n)
  }
  if(style==='outer'&&k.near&&len>8){
+  // At the first western bastion the standard stands at the corner,
+  // clear of the low gable and its overhanging tiles.
+  if(a[0]===-199.875&&a[2]===859.375)return
   const poles=max(1,round(len/15))
   for(let i=0;i<poles;i++)standard(k,p,(i+.43)*len/poles)
  }

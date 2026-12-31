@@ -70,7 +70,7 @@ export function roof(frame,w,d,y,rise,sweep,crown){
  const a=w/2,b=d/2
  const run=crown?b:min(3.02,b-.38)
  const hip=crown?.56:1
- const blue=frame.south&&frame.role==='archers'
+ const blue=frame.colonnade||frame.south&&frame.role==='archers'
  const fascia=blue?paint(0x49516b,8,.75):timber
  const tileX=paint(0x515459,horizontal?3:4,.17)
  const tileZ=paint(0x515459,horizontal?4:3,.17)

@@ -2,7 +2,7 @@ import {porch,postX} from './sentry.js'
 import {paint} from './materials.js'
 import {roof} from './roofs.js'
 
-const stone=paint(0x9e9b94,5,.153),wall=paint(0xa29c91,1,.457)
+const stone=paint(0x9e9b94,5,.153),wall=paint(0x797984,1,.391)
 const ash=paint(0x6f6d69,1,.14),shadow=paint(0x2f2d2c,0,.173)
 const timber=paint(0x582628,11,.647),iron=paint(0x42393a,9,.102)
 const ochre=paint(0x84775a,10,.629),blue=paint(0x2e414d,8,.752)
@@ -13,17 +13,18 @@ const edge=paint(0x7c7366,5,.226)
 // with the narrow ends closed by brick and timber gables.
 function openings({k,panel,q,block},length,low,top,door,upper){
  const step=length/3
+ const facing=upper?wall:paint(0x505060,1,.372)
  const windows=door?[0]:[-step,0,step]
  const sill=door?low:upper?4.731:low+.976
  const head=door?low+2.249:upper?5.807:low+2.062
  const depth=k.near?-.273:-.014
  const half=door?1.103:.484
- if(sill>low)panel(wall,-length/2,length/2,low,sill,0)
- panel(wall,-length/2,length/2,head,top,0)
+ if(sill>low)panel(facing,-length/2,length/2,low,sill,0)
+ panel(facing,-length/2,length/2,head,top,0)
  let begin=-length/2
  for(const u of windows){
   const l=u-half,r=u+half
-  panel(wall,begin,l,sill,head,0)
+  panel(facing,begin,l,sill,head,0)
   panel(shadow,l,r,sill,head,depth)
   for(const x of [l,r])k.face(ash,q(x,sill),q(x,head),q(x,head,depth),q(x,sill,depth))
   for(const y of [sill,head])k.face(ash,q(l,y),q(r,y),q(r,y,depth),q(l,y,depth))
@@ -45,7 +46,7 @@ function openings({k,panel,q,block},length,low,top,door,upper){
    block(iron,x,1.593,depth+.116,.077,.254,.054)
   }
  }
- panel(wall,begin,length/2,sill,head,0)
+ panel(facing,begin,length/2,sill,head,0)
 }
 
 export function guardGallery(frame,facade,cornice){
@@ -64,7 +65,7 @@ export function guardGallery(frame,facade,cornice){
    const front=facade(frame,sign,false,d/2)
    const end=facade(frame,sign,true,w/2)
    openings(front,w,y,top,!up&&sign<0,up)
-   end.panel(wall,-d/2,d/2,y,top,0)
+   end.panel(up?wall:paint(0x505060,1,.263),-d/2,d/2,y,top,0)
    if(up){
     cornice(front,w,high,3,.364,false)
     cornice(end,d,high,1,.339,false)

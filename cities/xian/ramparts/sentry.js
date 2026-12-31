@@ -1,3 +1,4 @@
+import {placeFacilities} from './facilities.js'
 // The three watchhouses west of Yongning belong to the same group.
 // The raised porch, stair and colonnade share dimensions with the mesh.
 import {index} from '../../../src/engine/survey/data.js'
@@ -11,6 +12,7 @@ export const porch={
 
 export function placeSentry(data,floors,place,center){
  const [x,y,z]=center
+ if(x>-230)placeFacilities(data,place,y)
  const {width,depth,step,tread,half,post,h,low,base,room}=porch
  const back=depth/2
  const box=(x0,x1,z0,z1,top,bot=0)=>{

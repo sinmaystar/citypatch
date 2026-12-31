@@ -86,6 +86,9 @@ export function waterways(region){
     const h=levels[r||near]*(1-a)+levels[s||near]*a
     return l+(h-l)*b
   }
+  function moat(x,z){
+    return groups[gauge(Math.round((x-west)/16),Math.round((z-north)/16))]===2
+  }
   function bank(y,top,d){
     // A typical park embankment reaches street grade before the road
     // resumes at the bridge abutment. Broader cuts ease into the higher bank.
@@ -112,5 +115,5 @@ export function waterways(region){
     for(let q=j;q<j+8;q++)for(let p=i;p<i+8;p++)if(lookup(p,q))return true
     return false
   }
-  return {land,height,signed,level,lakes,nearby}
+  return {land,height,signed,level,lakes,nearby,moat}
 }

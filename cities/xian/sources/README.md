@@ -143,6 +143,8 @@ Open-water elevation and depth are gameplay estimates. Each lake’s surface use
 
 地理数据提供水岸轮廓。水位、水深、护坡、部分渠道宽度及桥面净空依据地形和通行需求估计。
 
+For the moat, code 2 in the water body grid selects the optics in `terrain/moat-light.js`. The [south gate aerial view](https://github.com/66SHUN66/china-anime-pilgrimage-map/blob/bc04a2e405992c28894214f9617f4e4a3f4b1248/assets/img/bld_xian_real.jpg) shows a deep green reflection between the road bridges, with sky on both outer reaches. The [southwest corner](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/park2.png) shows the wall and promenade reflected across most of the channel. The game estimates sky exposure from the two deck sections and silhouettes. Local reflections use the current camera image and lose detail at the frame edges. Water clarity, cloud cover, the height of the trees and the camera lenses are estimates. Both photographs were used for comparison only.
+
 #### Sediment and the Jing–Wei confluence
 
 The [Gaoling county gazetteer](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923619020709431.pdf#page=91) describes a July–September flood season and a December–March low stage. The Jing can run clearer than the Wei and vice versa. See the [April 2021 hydrologist interview](https://sx.sina.com.cn/news/b/2021-04-11/detail-ikmyaawa8976079.shtml), [February aerial](https://www.chinaqw.com/qx/hd2011/2019/02-03/30171.shtml) and a [discussion of changing river conditions](https://www.china.com.cn/cppcc/2017-08/03/content_41338997.htm). These are seasonal tendencies. The relative turbidity and length of the mixing zone can vary on any day.

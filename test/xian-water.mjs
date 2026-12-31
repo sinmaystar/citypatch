@@ -13,6 +13,7 @@ const bundle=await build({
   stdin:{contents:`
     export * as T from 'three'
     export * from './cities/xian/render/water.js'
+    export {moatLight} from './cities/xian/terrain/moat-light.js'
     export {Masonry} from './cities/xian/heritage/mesh.js'
     export {royalSteps} from './cities/xian/lintong/courts.js'
     export {palaceFinish} from './cities/xian/lintong/pigments.js'
@@ -30,7 +31,7 @@ const bundle=await build({
 })
 
 async function inspect(){
-  const {T,plate,ready,waterFilm,openWater,stillWater,polishedGlass,depthPrelude,pavementFilm,atmosphereFields}=globalThis.basin
+  const {T,plate,ready,waterFilm,openWater,moatWater,stillWater,polishedGlass,depthPrelude,pavementFilm,atmosphereFields}=globalThis.basin
   const w=448,h=248
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true})
   renderer.setSize(w,h)
@@ -59,7 +60,7 @@ async function inspect(){
     bodies.push(box)
   }
   const uniforms={
-    world:{value:camera.matrixWorld},depth:{value:depth},beauty:{value:target.texture},
+    sgDay:{value:1},world:{value:camera.matrixWorld},depth:{value:depth},beauty:{value:target.texture},
     dims:{value:new T.Vector2(w,h)},clip:{value:new T.Vector2(camera.near,camera.far)},
     focal:{value:camera.projectionMatrix.elements[5]*h/2},sgTime:{value:3},sgRain:{value:0},grit:{value:plate('rock')}
   }
@@ -106,11 +107,51 @@ async function inspect(){
   camera.rotation.set(-.041,.113,.078)
   surface.value=openWater
   render('bank')
+  surface.value=moatWater
+  render('moat')
+  uniforms.sgRain.value=.96
+  render('moatRain')
+  uniforms.sgRain.value=0
   surface.value=polishedGlass
   render('overlook')
   surface.value=.125
   render('stone')
-  return {samples,images,error:gl.getError()}
+  // Project the same aerial view on both sides of the masonry bridges.
+  // Keep the sky, depth and scattering inputs fixed across the section.
+  const water=pass.children[0]
+  const site=new T.Vector2()
+  water.material=new T.ShaderMaterial({
+    uniforms:{
+      site:{value:site},xaCurrent:{value:plate('rock')},
+      sgDay:{value:1},sgAir:{value:new T.Color(0xb9d3e0)},sgZenith:{value:new T.Color(0x3e78bb)},
+      sgLightDir:{value:new T.Vector3(0,.91,.416)}
+    },
+    vertexShader:water.material.vertexShader,
+    fragmentShader:`
+      ${atmosphereFields}
+      uniform sampler2D xaCurrent;
+      uniform vec2 site;
+      vec3 wp;
+      const float moat=1.,bed=2.;
+      ${globalThis.basin.moatLight}
+      void main(){
+        wp=vec3(site.x,407.,site.y);
+        vec3 view=vec3(-66.,479.,1142.)-wp;
+        vec3 c=moatSurface(vec3(.0),normalize(view),vec2(.0),sgAir,.0,.5,length(view));
+        gl_FragColor=vec4(c,1.);
+      }
+    `
+  })
+  renderer.setSize(1,1)
+  const south=[]
+  for(const [x,z] of [[-179,957],[-96,990],[-27,992],[53,954],[-135,985],[9,988]]){
+    site.set(x,z)
+    renderer.render(pass,ortho)
+    const pixel=new Uint8Array(4)
+    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+    south.push(Array.from(pixel.slice(0,3)))
+  }
+  return {samples,images,south,error:gl.getError()}
 }
 // The far lip of the upper Huaqing stair occupies a fraction of one
 // pixel at the northern waterfront. Check the actual HDR values before
@@ -152,7 +193,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await page.addScriptTag({content:bundle.outputFiles[0].text})
-  const {samples,images,error}=await page.evaluate(inspect)
+  const {samples,images,south,error}=await page.evaluate(inspect)
   for(const [id,url] of Object.entries(images))writeFileSync(out+id+'.png',Buffer.from(url.split(',')[1],'base64'))
   const {invalid,drawn}=await page.evaluate(waterfront)
   assert.deepEqual(errors,[])
@@ -160,7 +201,12 @@ try{
   assert.equal(invalid,0,'non-finite samples on the far bank')
   console.log('Huaqing steps',{invalid,drawn})
   assert.equal(error,0)
-  console.log('Surface samples',samples)
+  console.log('Surface samples',samples,south)
+  for(const [outer,inner,bridge] of [[0,1,4],[3,2,5]]){
+    const [r,g,b]=south[outer]
+    assert.ok(b>g&&g>r&&b>south[inner][2]+24,'missing open sky outside the Yongning bridge')
+    assert.ok(south[inner][1]>south[inner][2]&&south[bridge][2]<=south[inner][2],'missing shelter by the gate')
+  }
   for(const [name,[[red,other],[other2,blue]]] of Object.entries(samples)){
     if(name==='stone')assert.ok(Math.max(red,blue)<8,'dry paving reflected an object')
     else assert.ok(red>other+49&&blue>other2+49,'missing reflection in '+name)

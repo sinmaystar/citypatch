@@ -5,7 +5,7 @@ const {abs,floor,max,min,fround}=Math
 // West and east bridges in southward station order. Match the surveyed
 // road and footway endpoints before sharing a single arch between them.
 // The outer edges follow OSM outlines 1411195212 and 1411195211.
-const crossings=[
+export const crossings=[
  {road:[-137.625,966.375,-137.5,1004],walk:[-144.625,1003.875,-143.875,966.25],
   west:-147.09,east:-121.95,skew:-.65},
  {road:[6,1007.25,6.125,968.875],walk:[17.125,968.875,16.875,1007.25],

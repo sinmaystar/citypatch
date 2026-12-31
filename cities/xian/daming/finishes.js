@@ -8,8 +8,9 @@ import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=26,labels=Object.keys(signs)
+const lettering=27,labels=Object.keys(signs)
 export const M={
+  register:paint(0xffffff,.24,26,.22),
   black:paint(0x272426,.11),mahogany:paint(0x4e3024,.16,7,.23),
   slateFloor:paint(0x4d4946,.17,4,.44),lining:paint(0x3c3937,.16),
   felt:paint(0x221a1a,.17),linen:paint(0xb3aa9d,.32),slip:paint(0xc29463,.42,3),
@@ -287,6 +288,18 @@ function atlas(){
   save(19,14)
   exhibitionPrints(g,save)
   viewingPrints(g,save)
+  // In the long-lens view the stone register reads as tight vertical
+  // bands. Individual characters cannot be identified at that distance.
+  rect('#b4b0a6')
+  rect('#7c796e',22,21,212,214)
+  rect('#b7b5ab',23,23,210,210)
+  for(let col=0;col<17;col++){
+    for(let row=0;row<10+(col%3)-1;row++){
+      const x=29+11.77*col,y=31+17*row
+      for(let i=0;i<5;i++)rect(56+56*rng(),x+rng()*4,y+rng()*13,1+3*rng(),2+4*rng())
+    }
+  }
+  save(26,36)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
     rect(plaque?'#d7a94d':'#594733')

@@ -11,7 +11,8 @@ import {model,modelGate,overlook} from './miniatures.js'
 const {ceil,min,max,cos,sin}=Math
 
 function paving(f,s,park){
-  const {w,d,height}=s,step=f.level>=0?11:32
+  const {w,d,height}=s
+  const step=f.level>=0?(s.step??11):(s.step?10:32)
   const width=ceil(2*w/step),depth=ceil(2*d/step)
   const point=(u,v)=>{
     const [x,z]=park.point(s,u,v)
@@ -87,6 +88,12 @@ function slab(f,s){
     f.box(k*(w-.15),-.26,0,.52,.26,2*d-.8,M.cap)
     f.box(0,-.42,k*d,2*w,.14,.15,M.ash)
   }
+  if(s.pads&&f.level>=0){
+    for(const [x,z] of s.pads){
+      f.box(x,0,z,1.53,.11,1.53,M.cap)
+      if(f.level>0)f.rod([x,.11,z],[x,.147,z],.683,M.brick,12,.625)
+    }
+  }
   if(!bases||f.level<0)return
   const [a,b]=bases
   for(let i=0;i<=a;i++)for(let j=0;j<=b;j++){
@@ -99,17 +106,24 @@ function slab(f,s){
 function staircase(f,s){
   const {w,d,rise,n}=s
   if(s.kind==='incline'){
-    f.quad(M.sandstone,[-w,0,d],[w,0,d],[w,rise,-d],[-w,rise,-d])
-    for(const x of [-w,w])f.quad(M.adobe,[x,-.63,d],[x,-.63,-d],[x,rise,-d],[x,0,d])
+    f.quad(s.masonry?M.stone:M.sandstone,[-w,0,d],[w,0,d],[w,rise,-d],[-w,rise,-d])
+    for(const x of [-w,w]){
+      f.quad(s.masonry?M.brickwork:M.adobe,[x,-.63,d],[x,-.63,-d],[x,rise,-d],[x,0,d])
+      if(s.masonry){
+        const u=x<0?x+.45:x-.45
+        f.quad(M.cap,[x,.012,d],[u,.012,d],[u,rise+.012,-d],[x,rise+.012,-d])
+      }
+    }
     return
   }
   const belt=s.finish==='escalator',display=belt||s.finish==='gallery'
   const tread=belt?M.step:s.finish==='gallery'?M.museum:s.finish==='brick'?M.stone:M[s.finish]
   const edge=belt?M.iron:s.finish==='sandstone'?M.adobe:s.finish==='plank'?M.wood:M.ash
   if(f.level>=0){
+    const run=(2*d-s.landing)/n
     for(let j=0;j<n;j++){
-      const z=d-j*2*d/n,y=(j+1)*rise/n
-      f.floor(-w,z-2*d/n,w,z,y,tread,belt?[0,0,w*4,1]:undefined)
+      const z=d-j*run,y=(j+1)*rise/n
+      f.floor(-w,j===n-1?-d:z-run,w,z,y,tread,belt?[0,0,w*4,1]:undefined)
       f.wall(-w,y-rise/n,w,y,z,edge)
       if(f.level===2)f.floor(-w+.16,z-.046,w-.16,z-.018,y+.004,belt?M.line:M.cap)
     }
@@ -239,7 +253,27 @@ function furniture(f,s){
       f.floor(-w,-d,w,d,.021,M.ash)
       for(let i=0;i<16;i++)f.floor(-w+.06,-1.3+i*.17,w-.06,-1.24+i*.17,.027,M.iron)
       break
+    case 'bollard':
+      f.rod([0,-.08,0],[0,.59,0],.057,M.iron)
+      f.rod([0,.48,0],[0,.591,0],.086,M.brass)
+      f.rod([0,.591,0],[0,.64,0],.092,M.warm,7,.049)
+      break
+    case 'stanchion':
+      f.box(0,-.21,0,.54,.86,.45,M.iron)
+      for(const k of [-1,1]){
+        f.box(.154*k,.47,0,.094,1.06,.144,M.steel)
+        f.box(.154*k,1.46,0,.169,.34,.219,M.iron)
+        f.box(.154*k,1.52,.116,.139,.222,.026,M.glass)
+      }
+      break
     case 'sign':
+      if(s.inscription==='entry'){
+        f.box(0,-.31,0,2*w,2.19,2*d,M.iron)
+        f.box(0,.52,d,.43,.66,.08,M.linen)
+        f.wall(-.247,1.37,.247,1.69,d+.019,label('entry'))
+        for(const h of [.47,1.29])f.box(0,h,d,.58,.036,.045,M.bronze)
+        break
+      }
       f.box(0,-.31,0,2*w,2.66,d*2,M.corten)
       f.box(0,2.35,0,2*w+.09,.12,d*2+.09,M.bronze)
       f.wall(-w+.13,1.26,w-.13,2.13,d+.007,label(s.inscription))
@@ -277,6 +311,16 @@ function draw(batch,s,park){
   if(s.kind==='gate')return gate(batch,s)
   const f=batch.facade(s)
   switch(s.kind){
+    case 'register':
+      f.box(0,-.25,0,2*s.w,.43,2*s.d,M.ash)
+      for(const k of [-1,1]){
+        const x=k*s.w
+        f.quad(M.brick,[x,.18,s.d],[x,.18,-s.d],[x,.733,-s.d],[x,.18,s.d])
+        f.quad(M.register,[k*.04,.18,s.d],[x,.18,s.d],[x,.733,-s.d],[k*.04,.733,-s.d])
+      }
+      f.wall(s.w,.18,-s.w,.733,-s.d,M.brick)
+      f.quad(M.ash,[-.04,.18,s.d],[.04,.18,s.d],[.04,.733,-s.d],[-.04,.733,-s.d])
+      break
     case 'paving':if(level>=0||s.w*s.d>350)paving(f,s,park);break
     case 'slab':return slab(f,s)
     case 'incline':
@@ -302,7 +346,8 @@ function draw(batch,s,park){
         }
       }
       break
-    default:if(level>=1||level===0&&s.kind==='lamp')furniture(f,s)
+    default:
+      if(level>0||level===0&&(s.kind==='lamp'||s.kind==='sign'||s.kind==='stanchion'))furniture(f,s)
   }
 }
 

@@ -1,5 +1,6 @@
 import {District} from '../tang/layout.js'
-import {forecourt,hanyuan} from './south.js'
+import {forecourt} from './south.js'
+import {hanyuan} from './hanyuan.js'
 import {courts,lakeside} from './north.js'
 
 // First surveyed vertex. Two unrelated mounds share a name in this extract.
@@ -53,10 +54,13 @@ class Park extends District{
     if(to<from)return this.run(high,low,width,to,from,finish,clearance)
     const [x,z]=low,[u,v]=high,dx=u-x,dz=v-z,length=hypot(dx,dz)
     const rise=to-from,n=max(1,ceil(rise/.152))
+    // At a steep stone stair the capsule reaches the terrace while its
+    // centre is still over the penultimate tread. Extend the top tread.
+    const landing=finish==='brick'&&length>3&&rise/length>.53 ? .38 : 0
     const s=this.site(finish==='incline'?'incline':'stair',(x+u)/2,(z+v)/2,width,length,
-      {y:from,rise,n,finish,angle:atan2(dx,-dz)})
+      {y:from,rise,n,landing,finish,angle:atan2(dx,-dz)})
     const height=(a,b)=>{
-      const t=((a-x)*dx+(b-z)*dz)/(length*length)
+      const t=((a-x)*dx+(b-z)*dz)/(length*(length-landing))
       if(finish==='incline')return from+rise*min(1,max(0,t))
       return from+rise*min(n,max(0,ceil(t*n)))/n
     }

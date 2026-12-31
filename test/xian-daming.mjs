@@ -17,17 +17,17 @@ for(const label of ['丹凤门','含元殿遗址','宣政殿遗址','紫宸殿�
 assert.ok(!removed.some(claimsStations))
 assert.ok(!removed.some(f=>f.name.includes('游客服务中心')))
 
-function walk(route,points,indoor=false){
+function walk(route,points,indoor=false,step=.34){
   const [[x,z]]=points,p={x,z,y:space.height(x,z)}
   let length=0
   for(const [u,v] of points.slice(1)){
     const distance=Math.hypot(u-p.x,v-p.z)
     length+=distance
     for(let j=Math.ceil(distance/.13);j>0;j--){
-      const blocked=space.move(p,(u-p.x)/j,(v-p.z)/j,.37,1.82,.34,'pedestrian')
+      const blocked=space.move(p,(u-p.x)/j,(v-p.z)/j,.37,1.82,step,'pedestrian')
       assert.ok(!blocked,route+' blocked at '+JSON.stringify(p))
-      const top=space.ground(p.x,p.z,p.y+.34)
-      assert.ok(Math.abs(top-p.y)<.34,route+' drop at '+JSON.stringify(p))
+      const top=space.ground(p.x,p.z,p.y+step)
+      assert.ok(Math.abs(top-p.y)<step,route+' drop at '+JSON.stringify(p))
       p.y=top
     }
     assert.ok(Math.hypot(u-p.x,v-p.z)<.001,route)
@@ -69,6 +69,21 @@ visit('Escalator to the wall walk',[...intoLobby,...escalator,local(57,-1.42)],8
 walk('Footbridge to Hanyuan',[[1517,-2868],[1508,-2868],[1508,-2892],[1518,-2892],
   [1518,-2995],[1459.75,-2995],[1459.75,-3095.57],[1516.25,-3095.57],[1516.25,-3104]])
 walk('Eastern flight',[[1572.75,-3040],[1572.75,-3097],[1527,-3097]])
+// The survey marks steps only at the top of the two long approaches.
+// The visitor should be able to stop on either slope and walk back down.
+for(const [x,z] of [[1459.75,-3088.125],[1572.75,-3087.25]]){
+  const ramp=[[x,-3053],[x,z+.2],[x,z-.19],[x,-3096.5]]
+  walk('Climb and descend '+x,[...ramp,...ramp.slice(0,3).reverse()],false,.19)
+  for(const [v,steps] of [[-3069,false],[z+.22,false],[z-.22,true],[-3093,true]]){
+    const y=space.height(x,v)
+    assert.equal(park.stairs({x,y,z:v}),steps,'Wrong surface on approach '+[x,v])
+  }
+  const l=space.height(x,-3068),r=space.height(x,-3068.12)
+  assert.ok(r-l>.01&&r-l<.04,'Unexpected grade on the lower ramp '+(r-l))
+}
+for(const x of [1498.875,1531.75]){
+  walk('Rear landing '+x,[[x,-3162],[x,-3140],[x,-3162]],false,.19)
+}
 walk('Rear stairs and exhibit',[[1516.25,-3104],[1516.25,-3141],[1499,-3141],
   [1499,-3161],[1470,-3161],[1470,-3175]],true)
 walk('Second rear stair',[[1531.75,-3165],[1531.75,-3140],[1516,-3140]])
@@ -88,6 +103,8 @@ for(const side of [-1,1]){
   walk('Side stair '+side,[[x,-3061],[x,-3097],[x,-3109],[w-10*side,-3109],
     [w-10*side,-3095],[w,-3095],[w,-3073]])
 }
+walk('East lawn',[[1608,-3014],[1608,-3062],[1608,-3014]])
+walk('By the Hanyuan hedge',[[1634.65,-3003],[1639.38,-3044]])
 walk('West bridge',[[1499,-2890],[1499,-2955]])
 walk('East bridge',[[1536,-2890],[1536,-2955]])
 walk('Rear path along Hanyuan',[[1383,-3161.55],[1498.875,-3160.5],[1531.875,-3160.625],
@@ -256,8 +273,9 @@ for(const level of [-2,-1,0,1,2]){
       const top=hit(1624.42,data.land(1625.4,-3547)+9,-3546.54,[0,-1,0],3)
       assert.ok(top&&Math.abs(top.point.y-space.ground(1624.42,-3546.54))<.08,'Wangxian crest')
     }
-    for(const [x,z,flight] of [[1459.75,-3069.1,true],[1532.75,-3153.2,true],
-      [1516.25,-3098.3,true],[1517,-3112,false],[1511.2,-3631,false],
+    for(const [x,z,flight] of [[1459.75,-3069.1,false],[1572.75,-3092,true],[1532.75,-3153.2,true],
+      [1516.25,-3098.3,true],[1517,-3112,false],[1608,-3056,false],
+      [1481.25,-3140.05,false],[1498.875,-3145.02,true],[1511.2,-3631,false],
       [1738,-3228.43,false],[1482.6,-3171.78,false],
       [1590.73,-3531.5,true],[1603.25,-3531.5,false],[1434,-3885.43,true],[1434,-3905,false]]){
       const y=park.surface(x,z,Infinity,-Infinity)

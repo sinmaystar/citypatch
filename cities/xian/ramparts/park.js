@@ -7,18 +7,22 @@ const {min,max,hypot,floor}=Math
 // resolution used for the game shore. Where the path leaves the
 // water, lift it in stages before curving in towards dry ground.
 // Each section starts at the inner edge of the low walk.
+// L158 puts the deck 12 pixels above the water at centre. The
+// upper rail is another 36 pixels above the deck. The water datum
+// in the local survey lies 2.65 metres below the park paths.
+const walkLevel=.37-2.65
 const west=[
- [-2099,776,.078,0],[-2105,786,.078,0],[-2110,795,-1.131,0],
- [-2114,805,-2.059,.18],[-2114,821,-2.059,.61],[-2114.19,839,-2.059,.97],
- [-2115.01,847,-2.059,1],[-2116.79,856,-2.059,1]
+ [-2099,776,.078,0],[-2105,786,.078,0],[-2110,795,-1.238,0],
+ [-2114,805,walkLevel,.18],[-2114,821,walkLevel,.61],[-2114.19,839,walkLevel,.97],
+ [-2115.01,847,walkLevel,1],[-2116.79,856,walkLevel,1]
 ]
 const turn=[
  [-2115.13,864],[-2113.13,872],[-2108.14,880.71],[-2103.6,886.41],
  [-2096.14,894.11],[-2088.27,898.21],[-2081.17,898.43],[-2074.17,896.24]
 ]
 const south=[
- [-2065.61,894,-2.059,1],[-2050.12,894,-2.059,.91],[-2035.57,894,-2.059,.63],
- [-2020,894,-2.059,.17],[-2008,890,-1.131,0],[-1998,885,.078,0],[-1988,879,.078,0]
+ [-2065.61,894,walkLevel,1],[-2050.12,894,walkLevel,.91],[-2035.57,894,walkLevel,.63],
+ [-2020,894,walkLevel,.17],[-2008,890,-1.238,0],[-1998,885,.078,0],[-1988,879,.078,0]
 ]
 const shore=[...west,...turn,...south]
 const unit=(a,b)=>{
@@ -29,15 +33,19 @@ const unit=(a,b)=>{
 // A section carries the deck, stone face, coping, planter and backfill.
 // The same three corners define each collision plane and visible facet.
 function section(grade,i){
- const [x,z,y=-2.059,lift=1]=shore[i]
+ const [x,z,y=walkLevel,lift=1]=shore[i]
  const [a,b]=unit(shore[max(i-1,0)],shore[min(i+1,shore.length-1)])
  const at=(s,h)=>[x-b*s,grade(x-b*s,z+a*s)+h,z+a*s]
- const crest=lift*1.275+.078
- // The clipped hedge covers the bow of the bend. To the west a
- // shorter face of masonry returns to the long straight section.
- const bow=i>=west.length+2&&i<=west.length+5
- const stone=bow||i>=west.length-4&&i<=west.length
- const depth=stone?2.234:5.506
+ // The hedge sits on a raised and slightly curved stone terrace.
+ // Its western return steps down to meet the straight white rail.
+ const station=i-west.length
+ const bow=station>=2&&station<=5
+ const stone=bow||station>=-4&&station<2
+ const crown=[0,.578,.504,.089]
+ const depth=bow?[1.12,2.268,2.271,3.917][station-2]:stone?2.234:5.506
+ const returnFace=station>=-2&&station<2
+ const crest=returnFace?[1.08,.492,.119,.054][station+2]:
+  lift*1.275+.078+(bow?crown[station-2]:0)
  const ledge=-(depth+1.32)
  const back=-max(depth+3.145,11.14*lift)
  return {
@@ -50,6 +58,15 @@ function section(grade,i){
 
 const xy=points=>points.flatMap(([x,,z])=>[Math.fround(x),Math.fround(z)])
 const mix=(a,b,t)=>a.map((u,i)=>u+(b[i]-u)*t)
+
+// Separate blocks flank the dark seam at the end of the west
+// wall. Split the battered face itself so that these narrow strips
+// cannot disappear inside a twisted panel at the bend.
+function facing(a,b,joint){
+ if(!joint)return [a,b]
+ const split=(toe,brim)=>({toe:mix(a.toe,b.toe,toe),brim:mix(a.brim,b.brim,brim)})
+ return [a,split(.786,.751),split(.815,.779),split(.947,.91),split(.975,.94),b]
+}
 
 function ground(data,floors,a,b,c){
  const left=b[0]-a[0],down=b[2]-a[2]
@@ -80,7 +97,7 @@ function planting(trees,a,b){
  for(let i=0;i<n;i++){
   const [x,y,z]=mix(mix(a.lip,a.bed,.498),mix(b.lip,b.bed,.529),(i+.57)/n)
   const h=.84+grow()*.587
-  trees.push({x,y:y+.211,z,kind:'shrub',h,width:1.48,tint:[1.396,1.117,.418]})
+  trees.push({x,y:y+.167,z,kind:'shrub',h,width:1.59,tint:[1.581,1.213,.371]})
  }
 }
 
@@ -123,6 +140,7 @@ function sapling(data,trees,a,b,t,h){
 export function cornerPark(data,grade,floors,place){
  const walks=[],trees=[]
  const profiles=shore.map((_,i)=>section(grade,i))
+ let start=0
  const support=(a,b,c,d)=>{
   ground(data,floors,a,b,c)
   ground(data,floors,a,c,d)
@@ -131,7 +149,12 @@ export function cornerPark(data,grade,floors,place){
   const a=profiles[i-1],b=profiles[i]
   const stone=a.stone&&b.stone
   const upper=min(a.lift,b.lift)>.16
-  for(const [l,r] of [['edge','toe'],['toe','brim'],['brim','top'],['top','bed'],['bed','rear']]){
+  const panels=facing(a,b,i===west.length+2)
+  for(let j=1;j<panels.length;j++){
+   const p=panels[j-1],q=panels[j]
+   support(p.toe,q.toe,q.brim,p.brim)
+  }
+  for(const [l,r] of [['edge','toe'],['brim','top'],['top','bed'],['bed','rear']]){
    support(a[l],b[l],b[r],a[r])
   }
   fence(data,a.guard,b.guard,.096,1.062)
@@ -144,9 +167,10 @@ export function cornerPark(data,grade,floors,place){
   const interval=p=>[p.walk[0],p.walk[2]]
   if(i>=3&&i<profiles.length-2)walks.push([interval(a),interval(b)])
   let pit
-  if(i===west.length+4)pit=sapling(data,trees,a,b,.24,2.62)
-  if(i===west.length+5)pit=sapling(data,trees,a,b,.174,2.48)
-  place(a.walk,{kind:'promenade',a,b,upper,stone,planted,pit})
+  if(i===west.length+4)pit=sapling(data,trees,a,b,.216,2.43)
+  if(i===west.length+5)pit=sapling(data,trees,a,b,.246,2.33)
+  place(a.walk,{kind:'promenade',a,b,panels,start,upper,stone,planted,pit})
+  start+=hypot(b.toe[0]-a.toe[0],b.toe[2]-a.toe[2])
  }
  treesAbove(data,trees)
  return {trees,walks}

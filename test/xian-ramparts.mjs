@@ -239,8 +239,11 @@ function verifyWalks(data,world,surface,isolated=false){
    [-2065.42,896.06],[-2019.71,896.05],[-2007.22,891.91],[-1997,886.81],[-1986.94,880.77]]
   for(const direction of [bank,bank.toReversed()]){
    let low=Infinity
-   travel(direction,foot,(_,p)=>low=Math.min(low,p.y-data.water(p.x,p.z)))
-   assert.ok(low>.48&&low<.68,'walk at waterline '+low)
+   travel(direction,foot,(_,p)=>{
+    low=Math.min(low,p.y-data.water(p.x,p.z))
+    assert.notEqual(world.impact(p).kind,'water','submerged promenade')
+   })
+   assert.ok(low>.29&&low<.46,'walk at waterline '+low)
   }
   for(const [x,z] of [[-2117.9,838.85],[-2106.4,888.9],[-2080.65,902.15],[-2050,897.76]]){
    assert.ok(world.move({x,z,y:surface(x,z)},0,0,...foot),'missing red rail at '+[x,z])
@@ -541,7 +544,17 @@ function verifyWalks(data,world,surface,isolated=false){
   if(!isolated){
    for(const [x,z] of [[-2116.01,814.55],[-2111.39,878.93],[-2102.61,890.27],[-2086,900.27],[-2041.42,896.07]]){
     const y=surface(x,z)
-    assert.ok(Math.abs(ray(x,y+.73,z,0,-1,0,1.1)?.y-y)<.051,'invisible waterside paving '+[x,z,level])
+    const paving=hit(x,y+.73,z,0,-1,0,1.1)
+    assert.ok(Math.abs(paving?.point.y-y)<.051,'invisible waterside paving '+[x,z,level])
+    assert.ok(paving.face.normal.y>.94,'inverted promenade '+[x,z,level])
+   }
+   // The lighter stone band, west joint and lower masonry share
+   // the battered surface. Test both sides of its diagonals.
+   for(const [x,z] of [[-2110.272,876.045],[-2108.777,878.675],[-2108.269,878.823],
+    [-2107.87,880.423],[-2104.668,883.844],[-2100.356,887.684],[-2090.742,895.463]]){
+    const y=surface(x,z),face=hit(x,y+.65,z,0,-1,0,1.1)
+    assert.ok(Math.abs(face?.point.y-y)<.07,'misaligned embankment '+[x,z,level])
+    assert.ok(face.face.normal.y>.2,'inverted embankment '+[x,z,level])
    }
    for(const [x,z] of [[-144.2,985],[-125.1,985],[-1.7,988],[17,988]]){
     const y=surface(x,z),water=data.water(x,z)

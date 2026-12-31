@@ -1,8 +1,10 @@
 import {paint} from './materials.js'
 
 const {atan2,ceil,hypot}=Math
-const block=paint(0x767071,1,.111),lime=paint(0xb9aea0,5,.215)
+const block=paint(0x625f65,35,.111),lime=paint(0xb9aea0,5,.215)
+const seam=paint(0x4b4541,36,.045),frameStone=paint(0x9e978d,36,.193)
 const moss=paint(0x403f39,5,.042),iron=paint(0x433c37,9,.072)
+const band=paint(0x89848b,36,.123)
 const stone=paint(0x8a837c,2,.123),coping=paint(0xc2b6a6,5,.246)
 const timber=paint(0x683027,8,.279),post=paint(0x532820,11,.152)
 const soil=paint(0x3c3724,2,.03),wood=paint(0x4f3932,11,.163)
@@ -36,7 +38,7 @@ function handrail(k,a,b,high){
  const n=ceil(len/(high?2.26:1.837))
  const body=high?lime:timber,shaft=high?coping:post
  const bar=(h,r)=>k.rod(body,p(0,h),p(len,h),r,r,4)
- bar(high?.799:.913,high?.081:.058)
+ bar(high?.799:.952,high?.081:.058)
  if(k.level<0)return
  bar(.284,high?.095:.043)
  if(!high)bar(.733,.037)
@@ -59,13 +61,32 @@ function handrail(k,a,b,high){
  }
 }
 
-function facing(k,a,b,tone){
- const ledge=(h,d)=>mix(h.brim,h.toe,d)
- const lower=(h,d)=>mix(h.toe,h.brim,d)
- const damp=.212,top=.153
- section(k,tone,a.toe,b.toe,lower(b,damp),lower(a,damp))
- section(k,tone,lower(a,damp),lower(b,damp),ledge(b,top),ledge(a,top))
- section(k,tone===block?lime:tone,ledge(a,top),ledge(b,top),b.brim,a.brim)
+function facing(k,panels,retained,start){
+ for(let i=1;i<panels.length;i++){
+  const a=panels[i-1],b=panels[i]
+  const end=start+span(a.toe,b.toe)
+  const joint=panels.length>2&&i>1&&i<5
+  if(joint){
+   k.face(i===3?seam:frameStone,a.toe,b.toe,b.brim,a.brim,1,[start,end,end,start])
+   if(i===3&&k.near){
+    for(let j=1;j<16;j++){
+     const h=j/16,mid=mix(a.toe,b.brim,h)
+     k.rod(iron,mix(a.toe,a.brim,h),mid,.022,.022,4)
+     k.rod(iron,mid,mix(b.toe,b.brim,h),.022,.022,4)
+    }
+   }
+  }else if(retained){
+   // Intersect the lighter top band with the same two triangles
+   // that carry the bank. The middle point lies on their diagonal.
+   const h=.806,t=start+(end-start)*h
+   const left=mix(a.toe,a.brim,h),right=mix(b.toe,b.brim,h),mid=mix(a.toe,b.brim,h)
+   k.face(block,a.toe,b.toe,right,mid,1,[start,end,end,t])
+   k.face(block,a.toe,mid,left,null,1,[start,t,start])
+   k.face(band,mid,right,b.brim,null,1,[t,end,end])
+   k.face(band,mid,b.brim,a.brim,left,1,[t,end,start,start])
+  }else section(k,turf,a.toe,b.toe,b.brim,a.brim)
+  start=end
+ }
 }
 
 function flowerbed(k,a,b){
@@ -110,11 +131,11 @@ function treePit(k,[x,y,z]){
  }
 }
 
-export function promenade(k,{a,b,upper,stone:retained,planted,pit}){
+export function promenade(k,{a,b,panels,start,upper,stone:retained,planted,pit}){
  deck(k,a,b)
  if(pit)treePit(k,pit)
  handrail(k,a.guard,b.guard,false)
- facing(k,a,b,retained?block:turf)
+ facing(k,panels,retained,start)
  section(k,lime,a.brim,b.brim,b.top,a.top)
  section(k,stone,a.top,b.top,b.bed,a.bed)
  section(k,turf,a.bed,b.bed,b.rear,a.rear)

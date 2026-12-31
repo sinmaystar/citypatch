@@ -75,6 +75,10 @@ function material(uniforms){
    bool course=finish.x==5.||finish.x==6.||finish.x==34.||finish.x>=20.&&finish.x<=27.;
    if(course&&max(abs(tangent.x),abs(tangent.y))>.98)tangent=step(vec2(.98),abs(tangent));
    brickST=abs(normal.y)>.61?site.xz:vec2(dot(tangent,site.xz),site.y);
+   // The battered skin of the moat walk crosses the usual wall
+   // slope threshold. Measure courses along the surveyed toe so
+   // neighbouring triangles share the same bed joints at the bend.
+   if(finish.x==35.||finish.x==36.)brickST=vec2(finish.z,site.y);
    if(finish.x==25.)brickST=vec2(dot(tangent,site.xz),finish.y);
    if(finish.x==7.){
     float ripple=sin(position.x*6.6+position.z*5.7+3.7*skyTime);
@@ -102,8 +106,8 @@ function material(uniforms){
    bool vault=style==25.;
    bool ring=style==24.;
    bool underpass=style==17.||style==18.||vault;
-   if(style==17.)style=1.;
-   if(style==18.)style=5.;
+   if(style==17.||style==35.)style=1.;
+   if(style==18.||style==36.)style=5.;
    // The vault and its radial facing use the glow channel for
    // running distance. The jamb uses height from the spring line.
    float light=(vault||underpass&&style==1.)?.054:ring?.147:coat.y;

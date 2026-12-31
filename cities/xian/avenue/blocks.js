@@ -220,7 +220,7 @@ export function block(batch,panes,site){
   if(batch.level<0)return
   const head=id==='annex'?3.29:id==='house'||id==='silk'?3.968:4.73
   eachWall(batch,site,(m,w,i)=>{
-    if(!fronts.has(i))return service(m,h)
+    if(!fronts.has(i))return service(m,h,id==='exchange'&&i===19)
     if(site.reverse){
       m=turn(m,0,0,PI)
       m.span=w

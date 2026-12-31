@@ -16,4 +16,6 @@ From the [inner court](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/
 
 Heights, projections and roof profiles are estimates. The smaller shops and displays suggest local trades. Tenants and signs can change, and the shopfronts are closed scenery. The covered approaches to the Bell Tower remain separate from the buildings in this layer.
 
+The [view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg) shows the street fronts. The service court is hidden. Its window layout, metal grilles, air conditioners and staff entrance are estimates. Look southeast from (−150, 154.87) at 1.59 m eye height. The ground is lower beside the door than at the centre of the surveyed building. The door stays closed.
+
 Run `node test/xian-avenue.mjs` to check both pavements, crossings, transit landings, roof and glazing collisions and the sightline down the street. For a visual check, face south from the Bell Tower in late afternoon, walk along the west pavement past the corner pavilion, then turn back from the two hotels by the gate after dusk.

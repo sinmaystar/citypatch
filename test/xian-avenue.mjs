@@ -105,6 +105,25 @@ function cast(x,y,z,u,v,w,distance=110){
   const ray=new Raycaster(new Vector3(x,y,z),new Vector3(u,v,w).normalize(),0,distance)
   return ray.intersectObjects(near,false)[0]
 }
+// Look back from the parking aisle at the short west return beside
+// the Bell Tower Hotel. The middle rail and sill stand off the glazing.
+const lot=[...data.southShops.tiles.values()].flat().find(s=>s.id==='exchange')
+const length=Math.hypot(.125,9.375),c=-.125/length,s=9.375/length
+const bay=-(length-.38)/4,low=lot.h/7+1.084
+function westReturn(u,y){
+  const x=-126.4375+c*u,z=164.3125+s*u
+  const hit=cast(x-1.8*s,lot.y+y,z+1.8*c,s,0,-c,2)
+  assert.ok(hit,'Missing wall on the hotel court')
+  return 1.8-hit.distance
+}
+assert.ok(Math.abs(westReturn(bay+.52,low+.72)-.063)<.01)
+const head=low+1.72
+for(const d of [.42,.35])assert.ok(Math.abs(westReturn(bay+.52,head-d)-.063)<.01)
+assert.ok(Math.abs(westReturn(bay+.52,head-.38)-.17)<.005,'Missing transom')
+assert.ok(westReturn(bay+.52,low-.044)>.208)
+assert.ok(westReturn(-bay,.44)>.105,'Missing service door')
+assert.ok(westReturn(bay,1.91)>.29,'Missing street grille')
+
 // At each shop the physical glazing and the visible frontage must agree.
 // Survey rings still identify the businesses without a second generic wall.
 for(const [name,x,z,dir] of [

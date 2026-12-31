@@ -43,12 +43,12 @@ export function casement(m,x,y,w,h,u,j,glass=pane){
   }
 }
 
-export function airUnit(m,x,y,side=1){
-  if(m.level<1)return
+export function airUnit(m,x,y,side=1,detail=m.level){
+  if(detail<1)return
   m.box(x,y,.254,.858,.562,.447,casing)
   const u=x-.064*side,z=.486
   m.wall(x+.321*side,y+.108,x+.402*side,y+.211,z,enamel)
-  if(m.level===1){
+  if(detail===1){
     m.wall(u-.243,y+.064,u+.243,y+.51,z,grille)
     return
   }
@@ -75,7 +75,7 @@ export function leader(m,x,base,top){
   m.rod([x,base,.171],[x,base-.118,.281],.073,drip,5)
 }
 
-function service(m,x,y,w,pass){
+export function serviceDoor(m,x,y,w,pass){
   const a=x-w*.5,b=x+w*.5
   const h=y+2.65
   m.wall(a-.086,-.72,b+.086,h+.17,.092,frame)
@@ -116,7 +116,7 @@ export function serviceWing(m,site,edge){
     const x=(k+.5-n/2)*pitch,u=edge*29+k
     const stair=n>3&&(edge===17?k===n-1:k===0&&plant)
     if(!blocked&&m.level>=0){
-      if(k===jamb||k===jamb+1&&plant)service(m,x,ground,min(2.293,pitch*.741),k===jamb)
+      if(k===jamb||k===jamb+1&&plant)serviceDoor(m,x,ground,min(2.293,pitch*.741),k===jamb)
       else if(stair||k%4===3){
         m.wall(x-pitch*.32,ground+1.,x+pitch*.32,first-1,.076,grille)
         if(m.level>0)for(let y=ground+1.1;y<first-1;y+=.143){
@@ -128,7 +128,10 @@ export function serviceWing(m,site,edge){
       const y=first+j*2.914+.756
       const wide=stair?pitch*.361:min(2.309,pitch*.643)
       casement(m,x,stair?y-.527:y,wide,stair?2.23:1.721,u,j+1,stair?P.window:pane)
-      if(plant&&!stair&&(k+j*3)%4===2)airUnit(m,x+wide*.5-.424,y-.773)
+      if(plant&&!stair&&((u*13+j*7+u*j*3)%17<4||k===2&&j!==2)){
+        const side=k%2===0?1:-1
+        airUnit(m,x+side*(wide*.5-.424),y-.773,side)
+      }
     }
     if(m.level>0&&!blocked&&k<n-1&&(k%3===2||stair)){
       m.box(x+pitch*.5,first-.17,.084,.169,17.75,.214,shell)

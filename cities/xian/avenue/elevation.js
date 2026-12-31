@@ -1,3 +1,4 @@
+import {airUnit,casement,leader,serviceDoor} from '../zhonglou/service-windows.js'
 import {display} from './display.js'
 import {P,paint} from '../zhonglou/material.js'
 import {displayLight,storefront,tablet,turn} from '../zhonglou/architecture.js'
@@ -50,30 +51,68 @@ export function rooms(m,base,top,count,step,glazing=curtain,inset=0){
   }
 }
 
-export function service(m,h){
+function deliveryEntrance(m,x){
+  // The service court is 26 cm below this part of the slab.
+  const y=-.26
+  serviceDoor(m,x,y,2.08,true)
+  if(m.level<1)return
+  const top=y+3.08
+  m.box(x,top,.529,2.78,.116,1.083,grey)
+  m.box(x,top-.027,1.067,2.813,.132,.069,dark)
+  m.box(x,top-.043,.711,1.162,.048,.076,P.white)
+  if(m.level<2)return
+  for(const d of [-1,1]){
+    const u=x+d*1.113
+    m.rod([u,top+.094,.966],[u,top+.669,.02],.026,oil,5)
+  }
+}
+
+export function service(m,h,court){
   if(m.level<0||m.span<3.32||h<6)return
   const n=max(1,round(m.span/4.23)),count=max(1,round(h/3.75))
-  if(m.level===0){
-    for(let j=0;j<count;j++){
-      const y=j*h/count+1.084
-      m.wall(.56-m.span/2,y,m.span/2-.56,y+1.72,.071,P.window,[0,j,n*2,j+1])
-    }
-    return
-  }
   const step=(m.span-.38)/n
   const seed=round(m.frame.site.x)+9*round(m.frame.site.z)
+  if(court){
+    m.wall(-m.span/2,-.86,m.span/2,.52,.027,grey)
+    m.wall(-m.span/2,3.431,m.span/2,3.556,.054,sand)
+    leader(m,-m.span/2+.264,.044,h-.19)
+    leader(m,m.span/2-.271,.081,h-.22)
+  }
   for(let i=0;i<n;i++){
-    const x=(i+.5-n/2)*step,r=step*.254
+    const x=(i+.5-n/2)*step,r=step*.254,k=seed+i*3
+    if((i+seed)%8===1)continue
     for(let j=0;j<count;j++){
       const y=j*h/count+1.084
-      const k=seed+i*3
-      if((i+seed)%8===1||y+1.71>h)continue
-      m.wall(x-r,y,x+r,y+1.72,.068,P.window,[k,j,k+2,j+1],[.94,.94,.7,.7])
-      if(m.level<2)continue
-      m.wall(x-r-.09,y-.105,x+r+.09,y,.132,grey)
-      if(j>0&&Math.abs(k-3*j)%7===2){
-        m.box(x+.39,y-.79,.22,.939,.6,.479,limestone)
-        for(let k=0;k<6;k++)m.wall(x+.06,y-.704+.074*k,x+.741,y-.673+.074*k,.468,P.grout)
+      if(y+1.72>h)continue
+      if(court&&i===1&&!j){
+        deliveryEntrance(m,x)
+        continue
+      }
+      const glass=(k+11*j)%7===3?blue:(k+3*j)%5===2?P.window:smoke
+      if(court){
+        casement(m,x,y,2*r,1.72,k,j,glass)
+      }else{
+        m.wall(x-r,y,x+r,y+1.72,.068,glass,[k,j,k+1,j+1],[.94,.94,.7,.7])
+        if(m.level===2){
+          m.wall(x-r,y+1.313,x+r,y+1.368,.134,oil)
+          m.wall(x-.036,y,x+.036,y+1.72,.128,oil)
+          m.wall(x-r,y-.073,x+r,y,.142,grey)
+          if(j>0&&Math.abs(k-3*j)%7===2){
+            const side=(k+j)%2?1:-1
+            airUnit(m,x+side*(r-.374),y-.79,side,1)
+          }
+        }
+        continue
+      }
+      if(!m.level)continue
+      if(!j){
+        const a=x-r-.083,b=x+r+.083
+        for(const v of [y-.04,y+.81,y+1.754])m.box(x,v,.302,b-a+.052,.041,.043,oil)
+        for(let u=a;u<=b+.001;u+=(b-a)/17)m.wall(u-.012,y-.031,u+.012,y+1.78,.296,dark)
+      }
+      if(j>0&&(j*3+i)%5<2){
+        const side=(k+j)%2?1:-1
+        airUnit(m,x+side*(r-.374),y-.79,side)
       }
     }
   }

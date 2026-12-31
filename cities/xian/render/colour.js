@@ -48,11 +48,18 @@ export const colour=`
       float close=smoothstep(12.,139.,range)*mix(.265,1.,smoothstep(64.,420.,range));
       close=mix(close,smoothstep(7.,128.,range),max(sgRain,sgOvercast*.76));
       colour=mix(colour,haze,film*close*(.44+.56*sgDay)*(1.-.54*sgRain));
+      float dust=sunlit*(1.-sgDusk)*low*(1.-exp(-.00041*max(0.,range-247.)));
+      float along=1.-smoothstep(.038,.41,abs(ray.y)/length(ray));
+      vec3 scattered=sgAir*vec3(1.033,1.258,1.72);
+      colour=mix(colour,scattered,dust*along*(.64+.308*forward));
       colour=mountainLight(colour,eye,p,range);
       colour=nightMist(colour,eye,p,range);
     }else{
       float day=sgDay*(1.-sgDusk)*(1.-sgOvercast);
       colour=mix(colour,sgAir,.061*day*(1.-smoothstep(.41,.95,l)));
+      float nearPlain=1.-smoothstep(542.,1306.,eye.y);
+      float path=1.-smoothstep(.0,.223,abs(ray.y)/length(ray));
+      colour+=sgAir*vec3(.368,.562,.77)*path*sunlit*(1.-sgDusk)*nearPlain;
     }
     return colour;
   }

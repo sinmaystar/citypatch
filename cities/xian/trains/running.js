@@ -9,7 +9,7 @@ function wheel(m,x,side,r){
   const inner=.654*side,edge=.785*side,hub=.801*side
   const pt=(a,z,q)=>[x+cos(a)*q,r+sin(a)*q,z]
   for(let i=0;i<14;i++){
-    const a=PI*i/7,b=PI*(i+1)/7
+    const a=PI*i/7-PI/2,b=PI*(i+1)/7-PI/2
     m.face(pt(a,edge,r),pt(b,edge,r),pt(b,inner,r),pt(a,inner,r),0,sheen,1,1,side<0)
     m.face(pt(a,edge,r),pt(a,hub,r*.73),pt(b,hub,r*.73),pt(b,edge,r),0,iron,1,1,side>0)
     m.face(pt(a,hub,.73*r),pt(b,hub,.73*r),[x,r,hub],null,0,shadow,1,1,side<0)

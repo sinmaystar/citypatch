@@ -1,12 +1,15 @@
 const {abs}=Math
 
+export function overCrossing(f,part,a,b){
+  const t=.5*(a+b),x=part.x+part.ux*t,z=part.z+part.uz*t
+  return f.planks.some(q=>abs((x-q.x)*q.a+(z-q.z)*q.b)<=q.r&&
+    abs((x-q.x)*q.b-(z-q.z)*q.a)<1.03)
+}
+
 // At a level crossing the rail heads sit nearly flush with the road.
 // Leave two narrow black flangeways inside the 1435 mm running gauge.
 export function levelDeck(k,at,part,f,a,b,level){
-  const t=.5*(a+b),x=part.x+part.ux*t,z=part.z+part.uz*t
-  const gate=f.planks.find(q=>abs((x-q.x)*q.a+(z-q.z)*q.b)<=q.r&&
-    abs((x-q.x)*q.b-(z-q.z)*q.a)<1.03)
-  if(!gate)return false
+  if(!overCrossing(f,part,a,b))return false
   const deck=k.deck
   const strip=(r,s,h,colour)=>{
     deck.face(colour,at(a,r,h),at(b,r,h),at(b,s,h),at(a,s,h))

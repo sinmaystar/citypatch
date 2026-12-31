@@ -15,6 +15,8 @@ import {drawCanopy} from '../canopy/render.js'
 import {drawAvenue} from '../avenue/view.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
+import {sleepers} from '../trains/sleepers.js'
+import {inApproach,approaches} from '../trains/approaches.js'
 import {drawPaving} from '../streets/paving.js'
 import {drawHardware} from '../streets/hardware.js'
 import {drawPlatforms} from '../kerbside/view.js'
@@ -99,9 +101,17 @@ export class XiAnTiles extends SurveyStream{
       yield* gallery(root,data,this.uniforms)
       return
     }
+    if(!tile&&job.key.startsWith('ties')){
+      sleepers(root,data,x,z,this.uniforms)
+      return
+    }
     if(!tile){
       const {width,vertices}=terrain(root,data,x,z,level,this.uniforms)
       forestEdge(root,data,this.uniforms,width,level,vertices)
+      if((level<=32||inApproach(data,x,z))&&data.junctions?.tracks){
+        yield
+        approaches(root,data,x,z,this.uniforms)
+      }
       return
     }
     if(data.anchors.has(tile.id)){

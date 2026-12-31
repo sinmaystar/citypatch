@@ -17,7 +17,8 @@ export function profile(data,f,part){
   const {x,z,ux,uz,i,d,step}=part
   const half=f.h*.5
   const m0=joint(f.pts,i-2,ux,uz,step,half),m1=joint(f.pts,i+2,ux,uz,step,half)
-  const bridge=!!(f.flags&1)||!!f.profile
+  const raised=!!(f.flags&1)||!!f.profile
+  const bridge=raised&&(f.type!==22||f.rapid!=null)
   const pavement=f.type===20
   const rise=pavement?.046:streetLift+.003*(19-f.type)
   return (along,side,lift=0)=>{

@@ -50,9 +50,20 @@ export function plan(data,loaded,p,lightweight){
     // corner of the player's own tile, even at low camera height.
     const d=hypot(max(0,abs(p.x-x-256)-256),max(0,abs(p.z-z-256)-256))
     if(d>radius*size)continue
-    const detail=!high&&d<172&&(data.shore.nearby(x,z)||z>21200)?4:lightweight?d<216&&!high?8:d<609?16:d<1220?32:64:
+    let detail=!high&&d<172&&(data.shore.nearby(x,z)||z>21200)?4:lightweight?d<216&&!high?8:d<609?16:d<1220?32:64:
       d<900&&!high?8:d<2024?16:d<3820?32:64
+    // A 64 m terrain chord can bury a track by 13 cm on the west fan.
+    if(detail>16&&d<3020&&data.stations?.yards.some(y=>y.intersects(x,z)))detail=16
     add('ground'+key(i,j),x,z,detail,d)
+  }
+  if(height<110&&data.junctions?.trackIn){
+    const u=floor(p.x/64),v=floor(p.z/64)
+    for(let j=v-2;j<=v+2;j++)for(let i=u-2;i<=u+2;i++){
+      if(!data.junctions.trackIn(i,j))continue
+      const id='ties'+key(i,j),x=i*64,z=j*64
+      const d=hypot(max(0,abs(p.x-x-32)-32),max(0,abs(p.z-z-32)-32),height)
+      if(d<(loaded.has(id)?87:65))add(id,x,z,2,d+43)
+    }
   }
   if(data.joy){
     const key='joy'

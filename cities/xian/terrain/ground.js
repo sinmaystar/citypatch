@@ -188,7 +188,7 @@ export function terrain(root,data,x,z,step,u){
     const ballast=yard?.covers(a,b)
     const cover=ballast?0:soilClass(data,a,b,code,zone)
     const till=cover>=4&&cover<=10&&(zone===9||zone===0)
-    const tint=rgb(ballast?0x655e53:cover?dye(cover):groundColor(code,zone,a,b,h))
+    const tint=rgb(ballast?0x74716a:cover?dye(cover):groundColor(code,zone,a,b,h))
     let shade=(.927+.126*hash(a,b))*(d<0?.78:d<3?.89:1)
     // Fade the darker paving around Xiaozhai into the adjoining streets.
     if(code===2&&!cover&&a> -203&&a<99&&b>3960&&b<4160){
@@ -197,7 +197,7 @@ export function terrain(root,data,x,z,step,u){
       shade*=.482+.518*T.MathUtils.smoothstep(width*width+depth*depth,0,1)
     }
     const o=3*i
-    p[o]=a;p[o+1]=h+(zone===13?.065:0);p[o+2]=b
+    p[o]=a;p[o+1]=h+(zone===13&&!ballast?.065:0);p[o+2]=b
     colors[o]=shade*tint.r;colors[o+1]=shade*tint.g;colors[o+2]=shade*tint.b
     const concrete=zone===3||zone===13
     usage[i*4]=!ballast&&!till&&(cover===0||cover>=12&&cover<=14)&&tint.g<=tint.r&&d>=0&&zone!==10&&zone!==9?concrete?196:255:0

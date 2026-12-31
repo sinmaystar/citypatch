@@ -8,6 +8,7 @@ import map from '../cities/xian/map.json' with {type:'json'}
 import {boarding} from './support/xian-boarding.mjs'
 import {approaches} from './support/xian-shuttle.mjs'
 import {running} from './support/xian-running.mjs'
+import {trackSurface} from './support/xian-track-surface.mjs'
 import {service} from '../cities/xian/trains/path.js'
 import {coach,pose} from '../cities/xian/trains/model.js'
 import {railTraffic} from '../cities/xian/trains/view.js'
@@ -55,6 +56,7 @@ function traverse(track){
     }
   }
   assert.ok(clearance>5.1)
+  trackSurface(data,run,west,east)
   const root=new Group(),paint=new MeshLambertMaterial()
   const meshes=coaches.map(car=>coach(root,paint,car))
   let triangles=0

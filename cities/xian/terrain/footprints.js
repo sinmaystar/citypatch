@@ -12,6 +12,7 @@ function streets(data,i,j){
     const ways=data.lines.get(key(x,z))
     if(ways)for(const f of ways)paths.add(f)
   }
+  if(data.junctions?.tracks)for(const f of data.junctions.tracks(i*span-64,j*span-64,span+128))paths.add(f)
   return paths
 }
 

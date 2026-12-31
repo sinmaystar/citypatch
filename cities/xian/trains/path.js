@@ -2,12 +2,12 @@ import {movingBody} from './collider.js'
 import {old,north} from '../stations/survey.js'
 
 const {hypot,sqrt,max,min,abs}=Math
-// Continue the station tracks to the next surveyed switch. Stop inside
-// the clear envelope, before the western hut and the eastern road pier.
+// The entire consist must stop before the bend east of the old station
+// and the rising turnout west of the high-speed platforms.
 const schedules={
-  old:{site:old,cars:9,pitch:26.576,head:28.489,tail:19.979,west:-158,east:244,dwell:26,offset:16,
+  old:{site:old,cars:9,pitch:26.576,head:28.489,tail:19.979,west:-158,east:235,dwell:26,offset:16,
     from:[1077.5,-2040.875],to:[1739,-2053.375]},
-  north:{site:north,cars:8,pitch:25.65,head:27.525,tail:27.525,west:-549,east:514,dwell:19,offset:21,
+  north:{site:north,cars:8,pitch:25.65,head:27.525,tail:27.525,west:-541,east:514,dwell:19,offset:21,
     from:[-1510.875,-12647.375,-1459.375,-12663,-1137,-12762],
     to:[-554,-12941,-293.5,-13021.125,-34.75,-13100.25]}
 }

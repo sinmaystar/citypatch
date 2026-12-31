@@ -80,24 +80,33 @@ export function junctions(data){
   }
   const signal=(x,z)=>signals.has(vertex(x,z))
   const crossing=(x,z)=>zebras.has(vertex(x,z))
-  return {cuts,open,ways,signal,crossing}
+  const trackIn=(i,j)=>rails.get(key(i,j))?.some(f=>f.rapid==null&&!f.arc)
+  function tracks(x,z,width=512){
+    const set=new Set()
+    for(let j=z/64;j<(z+width)/64;j++)for(let i=x/64;i<(x+width)/64;i++){
+      const list=rails.get(key(i,j))
+      if(list)for(const f of list)if(f.rapid==null&&!f.arc)set.add(f)
+    }
+    return set
+  }
+  return {cuts,open,ways,signal,crossing,trackIn,tracks}
 }
 
 // Select each short road section by its own position, independent of the
 // way's centroid or the resident level on either side of a tile boundary.
-export function spans(tile,f,callback){
+export function spans(tile,f,callback,size=256){
   const {pts:p}=f
   let offset=0
   for(let i=2;i<p.length;i+=2){
     const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z
     const d=hypot(dx,dz)
     if(d<.03)continue
-    if(max(x,p[i])>=tile.x&&min(x,p[i])<tile.x+256&&max(z,p[i+1])>=tile.z&&min(z,p[i+1])<tile.z+256){
+    if(max(x,p[i])>=tile.x&&min(x,p[i])<tile.x+size&&max(z,p[i+1])>=tile.z&&min(z,p[i+1])<tile.z+size){
       const n=ceil(d/kerbSection),step=d/n
       let first=-1,last
       for(let j=0;j<n;j+=4){
         const k=min(j+4,n),t=(j+k)*.5/n,a=x+dx*t,b=z+dz*t
-        if(a<tile.x||a>=tile.x+256||b<tile.z||b>=tile.z+256)continue
+        if(a<tile.x||a>=tile.x+size||b<tile.z||b>=tile.z+size)continue
         if(first<0)first=j
         last=k
       }

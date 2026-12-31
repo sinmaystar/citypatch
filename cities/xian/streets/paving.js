@@ -6,6 +6,7 @@ import {Wires} from '../stations/contact.js'
 import {CityKit,hash,rgb} from '../../../src/models/structures/kit.js'
 import {hasKerb,kerbInner,kerbOuter,kerbWidth} from '../../../src/engine/survey/kerbs.js'
 import {granite,roadway,luminous} from '../render/finishes.js'
+import {railway} from '../trains/approaches.js'
 import {Ballast} from '../trains/bed.js'
 import {profile} from '../geo/ribbon.js'
 import {Decks} from '../railway/web.js'
@@ -91,22 +92,6 @@ function kerb(stone,at,a,b,w,open,seed){
   }
 }
 
-function railway(ballast,at,a,b,offset,w,level){
-  ballast.strip(0,0x6a615a,at(a,-w),at(b,-w),at(b,w),at(a,w))
-  if(level<1)return
-  for(const sign of signs){
-    const x=sign*.7175
-    ballast.strip(1,0x887e70,at(a,x-.046,.153),at(b,x-.046,.153),at(b,x+.046,.153),at(a,x+.046,.153))
-    ballast.strip(2,0x503c32,at(a,x,.153),at(b,x,.153),at(b,x),at(a,x))
-  }
-  if(level===2){
-    for(let t=Math.ceil((offset+a)/.67)*.67-offset;t<b;t+=.67){
-      ballast.strip(3,0x847964,at(t-.091,-1.15,.075),at(t+.091,-1.15,.075),
-        at(t+.091,1.15,.075),at(t-.091,1.15,.075))
-    }
-  }
-}
-
 function elevation(k,at,a,b,w,level,foot){
   const viaduct=k.deck
   for(const sign of signs){
@@ -153,7 +138,7 @@ function road(data,f,part,level,k){
     }
     if(f.planks&&levelDeck(k,at,part,f,a,b,level))continue
     if(path)walkway(k,f,at,a,b,w,level)
-    else if(rail)railway(k.ballast,at,a,b,offset,w,level)
+    else if(rail)railway(k.ballast,at,a,b,offset,w,level,!f.planks)
     else{
       const mask=cuts?cuts[j]:0
       const rightA=at(a,w),rightB=at(b,w)
@@ -193,7 +178,9 @@ export function drawPaving(root,data,tile,level,u){
       continue
     }
     if(f.type===20&&f.flags&16&&data.pedestrianHall?.(f.x,f.z)?.stairAt(f.x,f.z))continue
-    if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile)continue
+    if(!level&&f.type>18&&f.type!==21&&!(f.flags&1)&&!f.profile){
+      if(f.type!==22||!f.planks)continue
+    }
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
     spans(tile,f,part=>road(data,f,part,level,k))
   }

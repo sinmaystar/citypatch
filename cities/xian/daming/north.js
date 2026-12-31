@@ -1,8 +1,40 @@
+import {spotSeed} from '../../../src/engine/sampling.js'
 import {collections} from './collections-plan.js'
 
 const sides=[-1,1]
 
 const {sin,cos,PI}=Math
+
+// The open grass in the two June views has very different cover.
+// Tint the existing terrain vertices. Keep the paths, normal field and
+// collision surface intact, including the seams between terrain tiles.
+const lawns=[
+  {x:1587.5,z:-3734,w:68,d:74,mown:false},
+  {x:1633,z:-3522,w:73,d:76,mown:true}
+]
+function tintLawns(x,z,n,step,colors,usage){
+  const end=(n-1)*step
+  if(step>32)return
+  for(const lawn of lawns){
+    const {w,d,mown}=lawn
+    if(x>lawn.x+w||x+end<lawn.x-w||z>lawn.z+d||z+end<lawn.z-d)continue
+    const left=Math.max(0,Math.ceil((lawn.x-w-x)/step))
+    const top=Math.max(0,Math.ceil((lawn.z-d-z)/step))
+    for(let j=top;j<n&&z+j*step<lawn.z+d;j++)for(let i=left;i<n&&x+i*step<lawn.x+w;i++){
+      const at=j*n+i
+      if(usage[at*4]||usage[at*4+3])continue
+      const a=x+i*step,b=z+j*step
+      const margin=Math.min(w-Math.abs(a-lawn.x),d-Math.abs(b-lawn.z))
+      const t=Math.min(1,margin/17),fade=t*t*(3-2*t)
+      // Clipped straw interspersed with patches of green regrowth.
+      const dry=spotSeed(a,b)/4294967296
+      const k=3*at
+      colors[k]*=1+fade*(mown?-.05+.43*dry:-.57+.38*dry)
+      colors[k+1]*=1+fade*(mown?-.21-.09*dry:-.52+.08*dry)
+      colors[k+2]*=1+fade*(mown?.19+.62*dry:-.32+.25*dry)
+    }
+  }
+}
 
 function museum(p){
   collections(p)
@@ -212,6 +244,7 @@ function wangxian(p){
   p.plot(bank,45,52)
   // Mown lawn from the eastern footpath to the foot of the mound.
   p.plot({x:1638,z:-3510,angle:0},55,110)
+  p.site('meadow',1641,-3504,37,55,{mown:true})
   const crest=p.block(bank,-.98,.46,11,9.76,h+2.64)
   crest.roofY=(u,v)=>{
     const r=Math.hypot((u-x+.98)/5.5,(v-z-.46)/4.88)
@@ -239,6 +272,7 @@ function wangxian(p){
 }
 
 export function courts(p){
+  p.tintLawns=tintLawns
   museum(p)
   miniature(p)
   // The historic avenue still cuts between these two banks.

@@ -243,17 +243,22 @@ function sedges(f,s){
 // Swathes of tall grass break up the mown margins. Clumps use the same
 // cutout as the lakeside reeds, with no individual tree or collision.
 function meadow(f,s,park){
-  const rng=random(131038)
-  const nx=ceil(2*s.w/2.33),nz=ceil(2*s.d/2.33)
+  const {mown,w,d}=s
+  const rng=random(mown?131033:131038),spacing=mown?1.34:1.85
+  const nx=ceil(2*w/spacing),nz=ceil(2*d/spacing)
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-    const u=s.w*(2*(i+rng())/nx-1),v=s.d*(2*(j+rng())/nz-1)
+    const u=w*(2*(i+rng())/nx-1),v=d*(2*(j+rng())/nz-1)
     const swath=sin(u*.14+v*.27)+cos(v*.47-u*.17)
-    const h=.48+.14*swath+.19*rng(),angle=rng()*Math.PI
+    const edge=min(1,(w-Math.abs(u))*.17,(d-Math.abs(v))*.17)
+    const h=(mown?.073:.337)*(.92+.22*swath+.47*rng())*edge
+    const width=(mown?.48:1.89)*(.78+.4*rng()),angle=rng()*Math.PI
+    const x=width*cos(angle),z=width*sin(angle)
+    const lean=h*.41*(rng()-.5),tip=h*(.78+.41*rng())
     const y=park.data.land(s.x+u,s.z+v)-s.y
-    const width=1.12+.78*rng(),x=width*cos(angle),z=width*sin(angle)
-    const m=swath+.99*rng()<-.31?M.oat:rng()<.22?M.reed:M.fescue
-    f.quad(m,[u-x,y-.13,v-z],[u+x,y-.13,v+z],
-      [u+x+.16,y+h,v+z],[u-x+.16,y+h*.86,v-z],undefined,[.59,.72,1,.93])
+    const m=mown||swath+1.44*rng()<.37?M.oat:M.fescue
+    const base=y-(mown?.045:.112)
+    f.quad(m,[u-x,base,v-z],[u+x,base,v+z],
+      [u+x+lean,y+h,v+z],[u-x+lean,y+tip,v-z],undefined,[.63,.72,1,.93])
   }
 }
 

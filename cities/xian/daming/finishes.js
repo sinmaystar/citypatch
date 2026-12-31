@@ -19,7 +19,7 @@ export const M={
   biscuit:paint(0xd6bc95,.46,3),limestone:paint(0xd8cdb9,.32,1),
   crimson:paint(0x872526,.38),jade:paint(0x507052,.51,0,.47),amber:paint(0xbf7433,.61,0,.53),
   legends:paint(0xf8e9cb,.72,23,.26),diagram:paint(0xe7dfc6,.45,24,.19),
-  detail:paint(0xe4e1d9,.38,25,.11),bead:paint(0xbfa27b,.43,16,.28),
+  detail:paint(0xe4e1d9,.38,25,.11),bead:paint(0xb49a7b,.43,16,.37,28),
   plans:[20,21,22].map(id=>paint(0xffffff,.65,id,.05)),
   step:paint(0x999897,.39,19,.4),
   podium:paint(0xcfa471,.47,18,.13),patina:paint(0x543928,.21,0,.23),
@@ -44,7 +44,7 @@ export const M={
   warm:paint(0xffe1ab,4.4,0),museum:paint(0x706556,.32,4,.31),
   tile:paint(0x8d8471,.56,11,.07),grass:paint(0x79844b,.08,12),
   rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
-  fescue:paint(0xa6b569,.29,13),oat:paint(0xceb876,.31,13),
+  fescue:paint(0x9ba45f,.24,13),oat:paint(0xc1b080,.22,13),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
   asphalt:paint(0x6b6766,.16,17,.09),line:paint(0xdfb74c,.16),
   gilded:paint(0xb69142,.31,0,.49),
@@ -416,6 +416,12 @@ export function material(u,gate,museum,study){
       vec3 tint=dmTint.rgb*print.rgb;
       float relief=dot(print.rgb,vec3(.29,.52,.19));
       float bump=.002;
+      // The satin bronze reveal has much finer grain than the adjoining
+      // weathering steel information leaf, which retains its long streaks.
+      if(abs(dmFinish.w-28.)<.5){
+        tint=dmTint.rgb*(.795+.04*relief);
+        bump=.00009;
+      }
       if(id<=7.||id==12.||id==17.||id==18.){
         float dust=texture(parkPrint,vec3(p*.087,3.)).g;
         float grit=texture(parkPrint,vec3(p*.89,0.)).r;
@@ -533,6 +539,12 @@ export function material(u,gate,museum,study){
       totalEmissiveRadiance=lamp*tint*dmTint.a*mix(.084*power+display,power,sgNight);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
+      // Foliage catches light on both faces. Approximate a rounded
+      // canopy so the individual grass cards do not read as dark stripes.
+      if(id==13.){
+        normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.,1.,0.),.78));
+        bump=.00018;
+      }
       vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);
       vec3 bu=cross(b,normal),bv=cross(normal,a);
       float denom=max(abs(dot(a,bu)),.0000001);

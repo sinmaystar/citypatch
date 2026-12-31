@@ -293,6 +293,33 @@ for(const [left,step] of [[1472,8],[1536,4],[1536,16]]){
   g.dispose()
 }
 
+// A half-kilometre tile edge crosses each lawn. Equal samples on
+// either side must agree, including when the adjacent tile is coarser.
+function lawn(x,z,step){
+  const n=512/step+1
+  const colors=new Float32Array(n*n*3).fill(1),usage=new Uint8Array(n*n*4)
+  const index=(a,b)=>(b-z)/step*n+(a-x)/step
+  if(z===-3584){
+    usage[4*index(1632,-3520)]=255 // pavement
+    usage[4*index(1664,-3520)+3]=255 // cultivated land
+  }
+  park.tintLawns(x,z,n,step,colors,usage)
+  return (a,b)=>colors.slice(3*index(a,b),3*index(a,b)+3)
+}
+for(const step of [4,8,16]){
+  const neutral=new Float32Array([1,1,1])
+  const east=lawn(1536,-4096,step),west=lawn(1024,-4096,step*2)
+  const south=lawn(1536,-3584,step*2)
+  assert.deepEqual(east(1536,-3712),west(1536,-3712))
+  assert.deepEqual(east(1600,-3584),south(1600,-3584))
+  assert.deepEqual(west(1504,-3712),neutral)
+  assert.deepEqual(south(1632,-3520),neutral)
+  assert.deepEqual(south(1664,-3520),neutral)
+  assert.ok(east(1600,-3712)[1]<south(1600,-3520)[1])
+  assert.ok(south(1600,-3520)[1]<south(1600,-3456)[1])
+  assert.deepEqual(south(1600,-3424),neutral)
+}
+
 let previous=0
 for(const level of [-2,-1,0,1,2]){
   const root=new Group(),uniforms={sgTime:{value:1},sgNight:{value:0},sgWet:{value:0},sgRain:{value:0}}

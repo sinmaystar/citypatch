@@ -211,6 +211,7 @@ export function terrain(root,data,x,z,step,u){
     if(d<0)wet=true
     if(k<n-1&&j<n-1)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
   }
+  data.daming?.tintLawns(x,z,n,step,colors,usage)
   const g=gridGeometry(p,colors,indices,n,step)
   g.setAttribute('landUse',new T.BufferAttribute(usage,4,true))
   joinBorders(g,data,n)

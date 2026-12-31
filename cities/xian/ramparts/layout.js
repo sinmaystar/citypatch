@@ -410,7 +410,10 @@ function gateCourt(kit,run,y,grade){
  const {side,gate,court,face,pos,sign,horizontal}=run
  const [c,name]=gate,{lo:a,hi:b}=court,front=face(c),s=horizontal?sign:-sign
  const south=side==='S',north=side==='N',axis=south?yongning.axis:c
- const end=court.out-front,arrow=south?yongning.arrow:end-9,stop=arrow-9
+ const end=court.out-front,arrow=south?yongning.arrow:end-9
+ // The rear rail is visible against the tower from both the court
+ // and the gate walk. It stands just past the surveyed paving edge.
+ const stop=arrow-(south?11.48:9)
  const outer=arrow+yongning.apron,inner=16
  // The south wall and the central arrow tower both stand twelve
  // metres above their local grade. Follow the fall of the site

@@ -127,8 +127,9 @@ export function margin(k,data,piece){
  if(!opening){
   // Both slopes diverge on the weathered round corner alone.
   const radial=batter&&batter[0]!==batter[1]&&batter[2]!==batter[3]
-  const face=radial?aged:style==='wing'||style==='screen'?courtBrick:brick
-  if(k.level<0)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
+  const gallery=style==='gallery'
+  const face=radial?aged:gallery||style==='wing'||style==='screen'?courtBrick:brick
+  if(k.level<0||gallery)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
    const l=style==='cheek'?-10.02:footing(data,a)
    const r=style==='cheek'?-10.02:footing(data,b)
@@ -155,11 +156,27 @@ export function margin(k,data,piece){
   const n=ceil(len/6.25)
   for(let i=0;i<n;i++)standard(k,p,(i+.5)*len/n)
  }
- if((style==='wing'||style==='gallery')&&k.level>=0){
-  const n=style==='wing'?2:round(len/11.5)
-  const height=style==='wing'?.735:.849
-  const post=(u,h,v)=>p(u,h*height,v*.414)
-  for(let i=0;i<n;i++)standard(k,post,(i+.42)*len/n)
+ if(style==='wing'&&k.level>=0){
+  const post=(u,h,v)=>p(u,h*.735,v*.414)
+  for(let i=0;i<2;i++)standard(k,post,(i+.42)*len/2)
+ }
+ if(style==='gallery'&&k.level>=0){
+  const axis=a[0]+63
+  const post=(u,h,v)=>p(u,h*.872,v*.414)
+  for(let i=0;i<8;i++)standard(k,post,axis+.45+(i-3.5)*11.39)
+  if(k.near)for(const t of [-24.32,0,24.32]){
+   const x=axis+t
+   // Stone discharge spouts interrupt the long horizontal coping.
+   const pipe=(u,h,v)=>p(x+u,h,v)
+   k.face(mortar,pipe(-.237,.096,0),pipe(.237,.096,0),pipe(.237,-.26,.843),pipe(-.237,-.26,.843))
+   k.face(stone,pipe(-.237,-.14,0),pipe(.237,-.14,0),pipe(.237,-.48,.843),pipe(-.237,-.48,.843))
+   k.face(iron,pipe(-.237,-.26,.843),pipe(.237,-.26,.843),pipe(.237,-.48,.843),pipe(-.237,-.48,.843))
+   for(const sign of [-1,1]){
+    const side=(h,v)=>pipe(sign*.237,h,v)
+    k.face(stone,side(.096,0),side(-.14,0),side(-.48,.843),side(-.26,.843))
+    k.rod(coping,side(.083,0),side(-.265,.831),.061,.079,5)
+   }
+  }
  }
  if(style==='flags'&&k.near&&len>8){
   const n=round(len/11.5)

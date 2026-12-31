@@ -74,7 +74,7 @@ In the visitor's 1280 × 960 photograph looking up from the outer court, the 12 
 
 To compare proportions, fit the camera to the outer and central pairs of openings, eaves, corners, wall base and paving, plus the drum, stands and lanterns. The prior model measured 44 × 13.5 × 22.97 m. The root mean square error per image coordinate on the wall fell from 16.0 to 5.6 pixels after the change in proportions and platform level. Using 53 m for the brickwork gave 16.7 pixels. Apertures near the edges and camera height both influence the result.
 
-The wall walk above the main gate and the arrow tower platform each stand 12 m above the local grade. The two side galleries fall about 1.05 m over 37.8 m between these landings. Both vaults follow the slope and level out at Z 900.36. The outer gate still takes its headroom from the paving beneath it. The slope is inferred from the game terrain. There is no surveyed elevation profile of either gallery here.
+The wall walk above the main gate and the arrow tower platform each stand 12 m above the local grade. The two side galleries fall about 1.05 m over 35.32 m between these landings. Both vaults follow the slope and level out at Z 897.88. The outer gate still takes its headroom from the paving beneath it. The slope is inferred from the game terrain. There is no surveyed elevation profile of either gallery here.
 
 The low screen below the arrow tower continues as a battlement on each wing. In the same photograph the left gaps reach columns 65 and 127 and the right gap spans about 1223 to 1232. A 1.11 m setback from the base places the parapet just below the lowest openings. The model uses seven merlons to the west and nine to the east. Much of each wing lies outside the frame, so the end counts and dimensions remain estimates.
 
@@ -82,7 +82,13 @@ The older masonry on this face is greyer and has more visible bed joints. In the
 
 At the bottom of that photograph, the stone drum and base cover about 136 pixels from the top of the disc to the paving. The base spans about 97 pixels. A perspective fit to the tower places the photographer near X −63, Z 945. At that distance the base is about 3.15 m wide and the drum stands about 4.34 m above the paving. The four dark stands beside it rise to about 2.1 m and 3.2 m. The local paving line is the datum for these estimates. The carvings on the drum and bronze ornaments are too small in the photograph to recover their exact design.
 
-To see the woodwork on the back, enter the inner court and turn south. The [concert stage](https://www.sohu.com/a/883825531_121443915) has movable steps. The daily route keeps that part of the court clear.
+### The gallery facing the city
+
+To see the woodwork on the back, enter the inner court and turn south. The [concert stage](https://www.sohu.com/a/883825531_121443915) has movable steps. The daily route keeps that part of the court clear. Compare photographs 121523 and 121525 in the visitor's account below. From the paving the low eave nearly meets the top of the parapet. From the wall walk you can see three doors beneath it.
+
+The [mapped paving](https://www.openstreetmap.org/way/257392465) ends around Z 896.6. A joint fit to the roof, timber gallery, masonry and standards from both viewpoints places the parapet near Z 897.7. The model moves it from Z 900.36 to 897.88 so that both side approaches still connect. The lower roof projects 2.19 m over the doors. The lowest eave, lattice centre and middle eave stand about 3.84, 7.95 and 10.22 m above the gallery floor. These are estimates.
+
+At 1280 × 960, refitting both cameras reduced the root mean square error per coordinate from 14.3 to 8.8 pixels in the lower view (28 landmarks) and from 10.3 to 7.5 in the upper view (31 landmarks). The roof ridge still falls about 28 and 21 pixels too low respectively. A 22.2 m ridge would fit these views better, but the published 20.1 m is also close to the 19.9 m inferred from the aerial view. The model keeps the published height. Neither camera height nor lens distortion is known.
 
 ## The four corners
 

@@ -460,6 +460,11 @@ function verifyWalks(data,world,surface,isolated=false){
  const apron=[[-101,916.35],[-25,916.35]]
  travel(apron,foot,dy=>assert.ok(dy>10&&dy<14,'arrow tower apron'))
  travel(apron.toReversed(),foot)
+ // There is a level path behind the arrow tower. Walk the full
+ // width of the rear gallery and ride back past the three doors.
+ const gallery=[[-101,899.25],[-63,899.25],[-23,899.25]]
+ travel(gallery,foot,h=>assert.ok(h>10&&h<14,'missed rear platform'))
+ travel(gallery.toReversed(),cycle,h=>assert.ok(h>10&&h<14,'missed rear cycle path'))
  const climb=travel([[-63,1000],[-63,924],[-110,924],[-110,858],[-104,858],[-104,897],[-97,897],[-97,842]],foot)
  assert.ok(climb.p.y-data.land(-97,842)>11)
  const descent=travel([[-25,842],[-25,890],[-62,890]],foot)
@@ -577,6 +582,8 @@ function verifyWalks(data,world,surface,isolated=false){
    const slope=.584,unit=1/Math.hypot(1,slope)
    const hip=ray(-61.1,y-10.4,858.4,0,slope*unit,unit,68)
    assert.ok(hip?.z>904&&hip.z<909.8,'main roof hidden behind the eave from the courtyard')
+   const longer=canopy(901.84,1.1)
+   assert.ok(longer>3.63&&longer<4.13,'missing lower overhang '+longer)
    const front=canopy(917.16,1.1)
    assert.ok(front>14.3&&front<16,'gallery on the arrow slit face')
   }
@@ -637,8 +644,8 @@ function verifyWalks(data,world,surface,isolated=false){
      if(x===-63)assert.ok(Math.abs(h-y-(z<969.47?6.61:5.046))<.22,'gate barrel '+[z,h-y])
     }
    }
-   // Both passage roofs meet their level extension at Z 900.36.
-   for(const mid of [-110.5,-11.875])for(const z of [864,883,899.86,901.36,916]){
+   // Both passage roofs meet their level extension at Z 897.88.
+   for(const mid of [-110.5,-11.875])for(const z of [864,883,897.38,898.38,899.86,901.36,916]){
     for(const x of [mid-1.48,mid,mid+1.48]){
      const base=data.land(x,z)
      const soffit=ray(x,base+1.73,z,0,1,0,10)

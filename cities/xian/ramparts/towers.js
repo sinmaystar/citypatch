@@ -1,7 +1,7 @@
 import {yongning} from './arrow.js'
 import {paint} from './materials.js'
 import {angleHouse} from './angle-house.js'
-import {roof} from './roofs.js'
+import {panTiles,roof} from './roofs.js'
 import names from './inscriptions.json' with {type:'json'}
 
 const {atan2,round,min,max}=Math
@@ -181,8 +181,8 @@ function shutter({k,panel,block},u,step,upper,south=false){
  const rail=paint(south?0x956749:0x493e35,8,.214)
  const edge=paint(south?0xc4a27b:0x655447,11,.241)
  const beam=paint(0x403633,8,.256)
- const height=south?1.48:upper?1.51:1.818
- const mid=south?(upper?11.456:7.44):(upper?11.12:6.43)
+ const height=south?1.166:upper?1.51:1.818
+ const mid=south?7.945:upper?11.12:6.43
  const a=u-step*.5,b=u+step*.5,l=a+.149,r=b-.149
  const y=mid-height*.5,h=mid+height*.5
  panel(beam,a,b,y-.61,h+.33,.101)
@@ -204,13 +204,13 @@ function shutter({k,panel,block},u,step,upper,south=false){
   return
  }
  for(const dir of [-1,1]){
-  const v=mid+dir*.683
+  const v=mid+dir*(south?.531:.683)
   block(rail,u,v,.168,r-l,.068,.092)
  }
- const n=5,w=(r-l)/n
+ const n=south?max(3,round((r-l)/.547)):5,w=(r-l)/n
  for(let j=0;j<n;j++){
-  const x=l+(j+.5)*w
-  const line=(x0,x1,y0,y1)=>panel(rail,x+x0*w,x+x1*w,mid+y0,mid+y1,.167)
+  const x=l+(j+.5)*w,scale=south?.793:1
+  const line=(x0,x1,y0,y1)=>panel(rail,x+x0*w,x+x1*w,mid+y0*scale,mid+y1*scale,.167)
   line(-.5,-.421,-.673,.673)
   line(-.46,.5,-.034,.034)
   if(!k.fine)continue
@@ -220,7 +220,7 @@ function shutter({k,panel,block},u,step,upper,south=false){
    f(-.26,-.174,.024,.455)
    f(.077,.163,.202,.457)
    f(.133,.49,.185,.239)
-   panel(edge,x-.24*w,x+.48*w,mid+side*.48-.011,mid+side*.48+.018,.178)
+   panel(edge,x-.24*w,x+.48*w,mid+side*.48*scale-.011,mid+side*.48*scale+.018,.178)
   }
  }
 }
@@ -230,36 +230,46 @@ function rearGallery(wall,w,top,south){
  const wood=south?posts:paint(0x402d29,11,.47),tiles=paint(0x58615c,3,.19)
  const span=w-.69,n=south?12:13,step=span/n
  const left=-span/2,right=span/2
- const eaves=south?[4.58,9.916,top]:[4.23,8.94,top]
+ const eaves=south?[3.837,10.223,top]:[4.23,8.94,top]
  for(const y of eaves){
-  cornice(wall,span,y,n,.54,true)
+  const lower=south&&y===eaves[0]
+  cornice(wall,span,y,n,.54,!lower)
   k.shadow(q(left,y-1.351,.314),q(right,y-1.351,.314),
    q(right,y-2.503,.314),q(left,y-2.503,.314),.511)
   if(y===top)continue
-  const rake=south?(y<5?.91:.63):.431
-  const canopy=(u,depth)=>q(u,y+.65-.431*depth+(rake-.431)*(1.63-depth)+
-    .094*(1-depth)**2+.513*(u/right)**8,depth)
+  // The lowest roof covers the three doors and projects furthest.
+  // Its eave masks the door heads from the courtyard, but the whole
+  // roof and doors are visible from the inner wall walk.
+  const reach=lower?2.19:1.63
+  const rise=lower?2.482:1.187
+  const over=south?(lower?1.385:.684):.93
+  const canopy=(u,depth)=>{
+   const slope=south?rise*max(0,1-depth/reach)**1.284:.65-.431*depth+.094*(1-depth)**2
+   return q(u,y+slope+.513*(u/right)**8,depth)
+  }
   const count=k.near?26:8
+  const eave=span+2*over
+  const lift=([x,h,z],d)=>[x,h+d,z]
+  const soffit=paint(0x454353,14,.53)
   for(let j=0;j<count;j++){
-   const a=left-.93+(span+1.86)*j/count,b=a+(span+1.86)/count
-   const l=canopy(a,1.63),r=canopy(b,1.63)
+   const a=left-over+eave*j/count,b=left-over+eave*(j+1)/count
+   const l=canopy(a,reach),r=canopy(b,reach)
    k.face(tiles,canopy(a,0),canopy(b,0),r,l)
    k.rod(tiles,l,r,.113)
-   k.rod(wood,canopy(a,1.47),canopy(b,1.47),.154)
+   k.rod(wood,canopy(a,reach-.16),canopy(b,reach-.16),.154)
+   if(south){
+    const beam=x=>q(x,y+(lower?1.078:.382),.67)
+    k.face(soffit,lift(l,-.115),lift(r,-.115),beam(b),beam(a))
+   }
   }
   if(!k.fine)continue
-  const courses=south?196:245
-  for(let i=0;i<=courses;i++){
-   const u=left-.89+(span+1.78)*i/courses
-   if(south){
-    const lip=canopy(u,1.77),a=canopy(u-.079,1.69),b=canopy(u+.079,1.69)
-    lip[1]+=.093
-    const peak=canopy(u,.05)
-    peak[1]+=.071
-    k.face(tiles,canopy(u-.069,.05),peak,lip,a)
-    k.face(limestone,peak,canopy(u+.069,.05),b,lip,.59)
-    k.face(tiles,a,b,lip)
-   }else{
+  if(south){
+   // Straight courses abut the wall all along the lean-to roofs.
+   const point=(u,v,lip=0)=>canopy(u*eave*.5,(1-v)*reach+lip)
+   panTiles(k,point,eave,0,reach,1,t=>t)
+  }else{
+   for(let i=0;i<=245;i++){
+    const u=left-.89+(span+1.78)*i/245
     k.rod(tiles,canopy(u,.05),canopy(u,1.663),.064,.082,5)
     const [x,h,z]=canopy(u,1.65)
     k.rod(i%3===0?limestone:tiles,[x,h,z],[x,h-.012,z+.109],.081,.073,6)
@@ -288,20 +298,25 @@ function yongningGallery(wall,span,n,top){
  const step=span/n,half=span/2
  const lacquer=paint(0x8f3e34,11,.473)
  const azure=paint(0x274b78,8,.741)
- panel(doors,-half,half,4.62,top-1.34,.024)
+ panel(doors,-half,half,4.24,top-1.34,.024)
  panel(azure,-half,half,12.466,top-1.34,.172)
- panel(screen,-half,half,5.21,6.23,.087)
- block(lacquer,0,6.27,.217,span+.31,.584,.426)
- block(doors,0,8.32,.216,span+.17,.207,.44)
+ panel(screen,-half,half,5.21,6.924,.087)
+ block(lacquer,0,6.86,.217,span+.31,.658,.426)
+ block(doors,0,8.691,.216,span+.17,.207,.44)
  block(blue,0,12.706,.196,span,.37,.352)
- for(const offset of [-3.5,0,3.5])studdedDoor(wall,offset*step,.47,step*.79,2.69)
+ for(const offset of [-3.5,0,3.5])studdedDoor(wall,offset*step,.47,step*.79,2.55)
  const bay=(x,w)=>{
   shutter(wall,x,w,false,true)
-  shutter(wall,x,w,true,true)
-  block(lacquer,x-w/2,7.68,.236,.24,2.31,.35)
-  block(lacquer,x-w/2,11.426,.236,.219,1.84,.316)
+  block(lacquer,x-w/2,8.074,.236,.242,2.647,.35)
+  block(lacquer,x-w/2,11.74,.236,.217,1.704,.316)
   if(!k.near)return
   const r=w*.463
+  // Above the gallery the red shutters close against a painted beam.
+  for(let i=0;i<4;i++){
+   const l=x-r+i*r*.5
+   panel(rust,l,l+r*.5-.032,11.012,12.498,.112)
+   panel(doors,l+.064,l+r*.5-.09,11.116,12.399,.137)
+  }
   panel(inlay,x-r,x+r,12.806,12.876,.39)
   panel(bracket,x-r,x+r,12.986,14.076,.219)
   panel(azure,x-r+.13,x+r-.13,13.096,13.966,.233)
@@ -314,8 +329,8 @@ function yongningGallery(wall,span,n,top){
   bay(u+step/2,step)
  }
  for(let i=-1;i<=1;i++)bay(i*step*2/3,step*2/3)
- block(lacquer,half,7.68,.236,.24,2.31,.35)
- block(lacquer,half,11.426,.236,.219,1.84,.316)
+ block(lacquer,half,8.074,.236,.242,2.647,.35)
+ block(lacquer,half,11.74,.236,.217,1.704,.316)
 }
 
 // On the oblique approach along the curtain the brick cheeks hide the
@@ -383,7 +398,10 @@ function battery(frame,w,d,h,outer,side){
  if(k.level>=0)for(const end of [false,true])for(const s of [-1,1]){
   const width=end?d:w
   const wall=facade(frame,s,end,(end?w:d)*.5)
-  if(hollow&&!end&&s<0)wall.panel(facing,-width/2,width/2,0,top,0)
+  if(hollow&&!end&&s<0){
+   const back=restored?paint(0x999591,6,.154):facing
+   wall.panel(back,-width/2,width/2,0,top,0)
+  }
   if(!end&&s<0&&south&&outer){
    winchGallery(wall,w,top)
    continue

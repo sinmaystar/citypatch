@@ -16,7 +16,7 @@ const fired=paint(0x464745,0,.151)
 
 // Keep courses parallel up the slope. At either end each course stops
 // at the hip instead of converging on the middle of the ridge.
-function panTiles(k,profile,span,hip,run,rows,at){
+export function panTiles(k,profile,span,hip,run,rows,at){
  const count=ceil(span/.237),width=span/count
  const up=([x,y,z],lift)=>[x,y+lift,z]
  for(let j=0;j<count;j++){

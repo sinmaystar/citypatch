@@ -52,16 +52,19 @@ const {data}=layout
       assert.ok(Math.abs(480*(1-p.y)-row)<error,'West skyline roof at '+[x,z])
       columns.push(640*(1+p.x))
     }
-    return {left:Math.min(...columns),right:Math.max(...columns)}
+    return {left:Math.min(...columns),right:Math.max(...columns),tower}
   }
   // The two closer blocks along 环城南路 descend towards the gap on
   // the left. The wall conceals their ground floors.
   parapet(-1110,981,421,8)
   parapet(-1245,999,449,7)
   let previous=-Infinity
-  for(const [z,u] of [[877,656],[814,742],[743,836]]){
-    const {left,right}=parapet(-2562,z,403,4)
+  for(const [z,u,top] of [[877,656,402],[814,742,396],[743,836,401]]){
+    const {left,right,tower}=parapet(-2562,z,403,4)
     assert.ok(Math.abs((left+right)/2-u)<4&&left-previous>30,'West skyline gap at '+z)
+    const y=data.base(tower)+tower.blockRoof.h
+    const p=V(tower.x,y,tower.z).project(camera)
+    assert.ok(Math.abs(480*(1-p.y)-top)<1.8,'West skyline plant at '+z)
     previous=right
   }
 }

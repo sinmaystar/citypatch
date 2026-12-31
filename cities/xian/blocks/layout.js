@@ -166,8 +166,9 @@ function roof(f,m){
   // corners. Bound its diagonal by the nearest wall.
   const radius=sqrt(closest(f,f.x,f.z,Infinity,true).d2)
   if(radius<3.6)return
-  m.plant={w:min(radius*.858,m.length*.235),d:min(radius*.42,m.width*.217)}
-  m.rise=m.height>40?3.15:1.73
+  const plant=zhuqueView(f)?.plant
+  m.plant={w:min(radius*.858,m.length*.235,plant?.halfSpan??Infinity),d:min(radius*.42,m.width*.217)}
+  m.rise=plant?.rise??(m.height>40?3.15:1.73)
 }
 
 export function classify(data,f){
@@ -222,21 +223,24 @@ export function fitInfill(data,f){
 // bounds so the lower block between the north towers stays separate.
 const westRoofs=new Map([
   // 环城南路西段, in front of the distant skyline
-  [-1136.625,[971.875,37.1]],[-1272.75,[980.25,34.7]],
-  // The three aligned towers on 解家村路
-  [-2579.5,[724,102.4]],[-2579.375,[794.25,102.4]],[-2578.25,[860.125,102.4]]
+  [-1136.625,{top:971.875,height:37.1}],
+  [-1272.75,{top:980.25,height:34.7}],
+  // The aligned roofs on 解家村路 have different equipment above them.
+  [-2579.5,{top:724,height:102.4,plant:{halfSpan:3.2,rise:1.42}}],
+  [-2579.375,{top:794.25,height:102.4,plant:{halfSpan:6,rise:5.12}}],
+  [-2578.25,{top:860.125,height:102.4,plant:{halfSpan:5.45,rise:1.16}}]
 ])
 
 function zhuqueView(f){
   if(f.type!==2||f.x< -2564||f.x> -1108||f.flags&4||f.bot)return
   const roof=westRoofs.get(f.left)
-  if(roof&&roof[0]===f.top)return roof[1]
+  if(roof?.top===f.top)return roof
 }
 
 export function estimateBlocks(data,reserved,apply){
   function set(f,m,match){
     const mean=match===undefined&&m.area>330&&m.width>10?data.blockHeight?.(f.x,f.z):0
-    const h=xianghuwan(f)??shidaiSkyline(f)??zhuqueView(f)??match??revise(f,m,estimate(f,m,mean))
+    const h=xianghuwan(f)??shidaiSkyline(f)??zhuqueView(f)?.height??match??revise(f,m,estimate(f,m,mean))
     apply(f,m,round(h*10)/10)
   }
   const plan=housing(data.blockHeight)

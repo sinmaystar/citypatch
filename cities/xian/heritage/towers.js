@@ -65,12 +65,14 @@ function levelDoor(g,x,z,y,w,h,level,screen){
  if(level>0)g.box(x,y+h*.24,z+.055,w,.094,.085,M.lacquer)
 }
 
-export function column(g,x,y,z,h,r){
+export function column(g,x,y,z,h,r,plinth=true){
  if(g.level>0)g.rod([x,y,z],[x,y+h,z],r,M.lacquer,g.level===2?10:6,r*.92,false)
  else g.box(x,y,z,r*1.9,h,r*1.9,M.lacquer)
  if(g.level===2){
-  g.box(x,y,z,2.62*r,.18,2.62*r,M.stone)
-  g.rod([x,y+.18,z],[x,y+.36,z],r*1.28,M.marble,8,r,false)
+  if(plinth){
+   g.box(x,y,z,2.62*r,.18,2.62*r,M.stone)
+   g.rod([x,y+.18,z],[x,y+.36,z],r*1.28,M.marble,8,r,false)
+  }
   g.box(x,y+h-.16,z,2.04*r,.12,2.04*r,M.bronze)
  }
 }
@@ -173,7 +175,7 @@ function gallery(g,y,upper){
  }
  if(upper){
   g.box(0,y-.31,z,span*2+.37,.34,.43,M.bronze)
-  g.wall(-span-.15,y-.298,span+.15,y,z+.223,M.scroll,[0,0,span*.7,1])
+  g.wall(-span-.15,y-.298,span+.15,y,z+.223,drum?M.scroll:M.vine,[0,0,drum?span*.7:Math.round(span*4.6),1])
   g.wall(-span,y,span,y+.91,z+.075,drum?M.fret:pine,[0,0,span*1.33,1])
   if(g.level===2)for(let i=0;i<2*span/.23;i++){
    const x=i*.23-span
@@ -185,7 +187,7 @@ function gallery(g,y,upper){
  if(g.level>=0){
   for(let k=1;k<locations.length;k++){
    const x=locations[k],left=locations[k-1],mid=(x+left)/2
-   column(g,x,y,z,h,upper?.143:.216)
+   column(g,x,y,z,h,upper?.143:.216,!upper||drum)
    if(k>1&&k<locations.length-1&&(upper||k>2&&k<locations.length-2)){
     if(Math.abs(mid)>.01)levelDoor(g,mid,front+.06,y,x-left-.09,h,g.level,screen)
     else if(x>opening+.39)for(const sign of [-1,1]){
@@ -250,7 +252,9 @@ function waist(g,y,h,inset,top){
   g.box(0,y+h*.5,z,2*r+.18,.123,.13,M.walnut)
   g.box(0,y+h-.94,z,2*r+.26,.16,.25,M.walnut)
   if(g.level>0){
-   for(let i=0;i<=count;i++)bracket(g,(i/count*2-1)*r,y+h-1,z+.056,1.08,true)
+   // Seat the arms under the balcony without cutting the painted edge.
+   const scale=drum||top?1.08:.89
+   for(let i=0;i<=count;i++)bracket(g,(i/count*2-1)*r,y+h-1,z+.056,scale,true)
    g.box(r,y,z,.2,h,.2,M.red)
   }
  }

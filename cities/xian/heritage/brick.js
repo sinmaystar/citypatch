@@ -36,6 +36,9 @@ export const brickwork=/* glsl */`
   float streak=texture(xaPrint,vec3(wall*vec2(.23,.036),3.)).r;
   float wash=1.-smoothstep(.306,.767,streak*.41+fleck*.313+cloud*.277);
   float leak=exp(-2.06*abs(wall.x-4.86))+.48*exp(-1.63*abs(wall.x+9.64));
+  float joint=min(abs(wall.x-10.42),abs(wall.x+9.64));
+  float dx=.5*gradient.x;
+  float channel=clamp((.016+.5*dx-joint)/dx,0.,min(1.,.032/dx));
   float shadow=smoothstep(7.12,7.95,wall.y);
   float foot=1.-smoothstep(.1,.73,wall.y+.21*lot);
   // Repairs follow courses and usually terminate at whole brick ends.
@@ -52,6 +55,7 @@ export const brickwork=/* glsl */`
   float spall=smoothstep(.22,.496,.03-grit*.461-.437*crumble+.17*edge-.412*bond)*resolve.y;
   float efflorescence=smoothstep(.32,.657,.03+crumble+.624*grit-.572*bond);
   tint*=1.-min(.604,washout+.257*spall);
+  tint*=1.-channel*(.275+.116*wash);
   tint+=vec3(.181,.174,.152)*efflorescence*(.116+deposit+.28*edge+.41*wash);
   // The lit arris and its shadow touch across the seam. Integrate each
   // side separately so the sign change also cancels at long range.

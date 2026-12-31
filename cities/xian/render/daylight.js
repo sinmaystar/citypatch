@@ -223,6 +223,7 @@ export function daylight(scene,renderer,map,touch,software){
   season()
   u.compact={value:software}
   u.xaHeightAGL={value:0}
+  u.xaBellGrade={value:map.data.heritage?.find(s=>s.id==='bell')?.y??0}
   u.xaVisitor={value:new T.Vector3()}
   u.xaRaster={value:renderer.domElement.height}
   u.xaTreeLimit={value:software||touch?compactRadius:treeRadius}

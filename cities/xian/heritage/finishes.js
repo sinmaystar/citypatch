@@ -3,11 +3,13 @@ import couplets from './couplets.json' with {type:'json'}
 import halls from './halls.json' with {type:'json'}
 import inscriptions from './inscriptions.json' with {type:'json'}
 import {towerLight} from './floodlights.js'
+import {towerDaylight} from './tower-daylight.js'
 import {brickwork} from './brick.js'
 import {pagodaBrick} from './pagoda-brick.js'
 import {memorialPrints,stonePrints} from './engravings.js'
 import {paintedBays} from './painting.js'
 import {letterPrint} from './blessing.js'
+import {bellTrim} from './bell-trim.js'
 import {eavePrints} from './tiles.js'
 import {castLegend,chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
@@ -19,7 +21,7 @@ const size=256
 export function paint(rgb,light=0,layer=0,gloss=0,lamp=0){
  return {rgb,light:Math.round(light*20),layer,gloss:Math.round(gloss*255),lamp}
 }
-export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29,leaf:30}
+export const lightKind={statue:6,silk:7,roof:8,ridge:9,screen:10,copper:11,plaster:12,banner:13,strip:14,carving:15,bronze:16,lacquer:17,scroll:18,gilding:19,lightBox:20,pipe:21,frieze:22,flagstone:23,stoneRail:24,eastStele:25,westStele:26,dayan:27,capping:28,granite:29,leaf:30,conductor:31}
 const messages=[...Object.values(inscriptions),...halls.map(h=>h[3]).filter(Boolean)]
 const templeGate=halls.find(h=>h[5]==='shanmen'&&h[3])[3]
 const blackBoards=new Set([templeGate,inscriptions.mahavira,inscriptions.birth,
@@ -35,7 +37,9 @@ const marketLayer=stoneLayer+3
 const memorialLayer=marketLayer+10
 const canopyLayer=memorialLayer+4
 const censerLayer=canopyLayer+2
-const layerCount=censerLayer+1
+const archLayer=censerLayer+1
+const brocadeLayer=archLayer+1
+const layerCount=brocadeLayer+1
 export const inscription=paint(0x665b42,.314,censerLayer,.613,lightKind.bronze)
 export const brocade=paint(0xfff4e5,1.04,canopyLayer,.095)
 export const spring=paint(0xfff2dd,1.26,canopyLayer+1,.126)
@@ -88,6 +92,7 @@ export const M={
  eave:paint(0xffedc9,2.13,eaveLayer,.139,lightKind.gilding),
  terminal:paint(0xe1e7ca,.743,eaveLayer+1,.435,lightKind.roof),
  drip:paint(0xffffff,2.22,9,.16),teeth:paint(0xc8b098,.87,10),
+ meander:paint(0xe4d6bd,.87,archLayer,.083),vine:paint(0xffecd0,2.17,brocadeLayer,.17),
  border:paint(0xc9bca7,.87,12),scroll:paint(0xecc479,2.74,12,.17),
  gable:paint(0xffffff,1.65,13),drum:paint(0xffe495,2.07,14),lattice:paint(0xe1d2bf,.9,15),
  lacquer:paint(0xa73120,1.28,0,.46,lightKind.lacquer),red:paint(0x882419,1.22,0,.13),
@@ -364,6 +369,7 @@ function prints(){
  memorialPrints(g,store,memorialLayer)
  templePrints(g,store,canopyLayer)
  castLegend(g,store,censerLayer,templeGate)
+ bellTrim(g,store,archLayer,brocadeLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter
@@ -384,7 +390,9 @@ export function finish(uniforms){
  mat.onBeforeCompile=shader=>{
   patterns??=prints()
   const {sgNight,sgSolar,sgLightDir,sgDirect,sgWet,sgTime}=uniforms
-  Object.assign(shader.uniforms,{sgNight,sgSolar,sgLightDir,sgDirect,sgWet,sgTime,xaPrint:{value:patterns}})
+  Object.assign(shader.uniforms,{sgNight,sgSolar,sgLightDir,sgDirect,sgWet,sgTime,
+   xaBellGrade:uniforms.xaBellGrade??{value:0},xaRaster:uniforms.xaRaster??{value:720},
+   xaPrint:{value:patterns}})
   const varyings=`
    varying vec3 xaWorld;
    varying vec3 xaNormal;
@@ -393,7 +401,7 @@ export function finish(uniforms){
    varying vec4 xaFinish;
   `
   shader.vertexShader=varyings+`
-   uniform float sgTime;
+   uniform float sgTime,xaRaster;
    attribute vec4 pigment;
    attribute vec4 inlay;
   `+shader.vertexShader.replace('#include <shadowmap_vertex>',`
@@ -409,11 +417,20 @@ export function finish(uniforms){
     transformed.z+=uv.x*(.143*sin(phase)+.058*gust);
     transformed.y+=uv.x*(.057*sin(phase+1.62)+.034*gust);
    }
+   bool wire=abs(mod(inlay.w,128.)-${lightKind.conductor}.)<.5;
+   if(wire){
+    // A 16 mm lightning conductor recedes into the hip cap as its
+    // diameter falls below a pixel. Keep the stanchions attached.
+    float depth=max(.1,-(modelViewMatrix*vec4(position,1.)).z);
+    float diameter=.008*projectionMatrix[1][1]*xaRaster/depth;
+    transformed.y-=.245*(1.-smoothstep(.54,1.12,diameter));
+   }
    xaWorld=transformed;
    xaNormal=normalMatrix*normal;
    xaUV=vec2(uv.x,-uv.y);
    xaTint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
    xaFinish=inlay*vec4(1.,.05,.00392157,1.);
+   if(wire)xaFinish.w-=${lightKind.conductor}.;
   `)
   shader.fragmentShader=varyings+`
    uniform highp sampler2DArray xaPrint;
@@ -422,6 +439,7 @@ export function finish(uniforms){
    ${brickwork}
    ${pagodaBrick}
    ${towerLight}
+   ${towerDaylight(lightKind,eaveLayer,archLayer,brocadeLayer)}
   `+shader.fragmentShader.replace('#include <color_fragment>',`
    float layer=xaFinish.x;
    vec4 art=texture(xaPrint,vec3(xaUV,layer));
@@ -632,7 +650,7 @@ export function finish(uniforms){
    vec3 du=dFdx(-vViewPosition),dv=dFdy(-vViewPosition);
    vec3 r1=cross(dv,normal),r2=cross(normal,du);
    float det=max(abs(dot(du,r1)),.00000005);
-   float depth=granite?.009:carved?.037:casting?.014:statue?.011:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
+   float depth=abs(layer-${archLayer}.)<.5?.012:granite?.009:carved?.037:casting?.014:statue?.011:glazed?.008*(1.-distantGlaze):(layer>.5&&layer<4.5)?.018:.001;
    normal=normalize(normal-depth*(r1*dFdx(relief)+r2*dFdy(relief))/det);
   `).replace('#include <opaque_fragment>',`
    vec3 sun=mat3(viewMatrix)*sgLightDir;
@@ -742,9 +760,10 @@ export function finish(uniforms){
    float coat=(gloss+sgWet*.34)*(1.-.33*distantGlaze);
    outgoingLight+=coat*(1.-sgNight)*(vec3(1.,.87,.69)*spec*.53+vec3(.13,.2,.26)*rim);
    if(bell){
+    vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+    outgoingLight=bellSun(outgoingLight,lamp,layer,worldNormal,art.rgb,glazed);
     if(lamp>4.5&&lamp<5.5)outgoingLight*=1.-.239*(1.-sgNight);
     if(sgNight>.001){
-     vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
      vec3 lit=illumination(outgoingLight,lamp,layer,xaFinish.y,xaUV,xaWorld,worldNormal);
      outgoingLight=mix(outgoingLight,lit,sgNight);
     }

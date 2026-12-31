@@ -7,6 +7,7 @@ const clay=paint(0x989996,.217,4,.272)
 const brick=paint(0x8b8b88,.4,1,.115)
 const coping=paint(0xaaa7a0,.462,3,.195)
 const clayDisc=paint(0xffdaff,.34,M.terminal.layer,.134)
+const conductor={...M.metal,lamp:lightKind.conductor}
 const tileCap=paint(0x55794e,2.07,0,.29,lightKind.ridge)
 const hip=paint(0x587451,2.46,0,.38,lightKind.ridge)
 
@@ -154,8 +155,8 @@ export function roof(batch,site,{w,d,eave,rise,run,kick,peak,glazed=false,thickn
    crest(g,point(1,t,.09),point(1,u,.09),large?.184:.112,cap)
    if(details){
     crest(g,point(1,t,.24),point(1,u,.24),glazed?.098:.058,glazed?hip:grey)
-    crest(g,point(1,t,.47),point(1,u,.47),.008,M.metal)
-    crest(g,point(1,t,.2),point(1,t,.47),.012,M.metal)
+    crest(g,point(1,t,.47),point(1,u,.47),.008,glazed?conductor:M.metal)
+    crest(g,point(1,t,.2),point(1,t,.47),.012,glazed?conductor:M.metal)
    }
   }
   if(details||masonry&&level===2){

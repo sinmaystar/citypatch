@@ -221,6 +221,11 @@ for(const [x,z,h] of [[-60.625,-1.3125,36],[-384.375,-84.5,34]]){
      const [tile]=probe(.016,z,37,0,-1,0,27)
      assert.ok(tile&&Math.abs(tile.point.y-site.y-height)<.147,'Exposed roof at '+z)
     }
+    // Look along the painted fascias directly in front of the brackets.
+    for(const x of [-8.54,-.776,.776,8.54]){
+     const [band]=probe(x,12,17.436,0,0,-1,3)
+     assert.ok(band&&Math.abs(band.distance-2.327)<.008,'Balcony face interrupted at '+x)
+    }
     for(const {height,z,r,drop,reach} of hangers){
      if(reach){
       for(const u of [0,3.12,6.22]){

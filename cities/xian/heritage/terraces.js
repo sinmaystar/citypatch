@@ -48,9 +48,6 @@ function fittings(g,entrance){
    g.rod([x,height,d+.097],[x,height+.081,d+.097],.109,patina,8)
    g.box(x,height+.014,d+.044,.39,.051,.041,slate)
   }
-  for(const at of [10.42,-9.64]){
-   g.wall(at-.024,.25,at+.024,y,d+.009,slate,[0,0,.11,2.17],[.9,.77,.63,.81])
-  }
  }
 }
 
@@ -92,13 +89,14 @@ function portal(g,entrance){
  }
  if(g.level>=0){
   const relief=(radius,i,z)=>[radius*Math.cos(pi*i/count),h+radius*Math.sin(pi*i/count),z+f]
+  const repeats=bell?13:4
   for(let i=0;i<count;i++){
    const a=relief(r,i,.073),b=relief(r,i+1,.073),c=relief(r+.46,i+1,.073),e=relief(r+.46,i,.073)
-   g.quad(bell?M.border:stoneTrim,a,b,c,e,[i*4/count,0,(i+1)*4/count,1])
+   g.quad(bell?M.meander:stoneTrim,a,b,c,e,[i*repeats/count,0,(i+1)*repeats/count,1])
    if(g.level===2){
     g.quad(stoneTrim,c,e,relief(r+.46,i,0),relief(r+.46,i+1,0))
     g.quad(M.coping,a,b,relief(r,i+1,0),relief(r,i,0))
-    g.quad(M.dark,c,relief(r+.46,i+1.05,.074),relief(r,i+1.05,.074),b)
+    if(!bell)g.quad(M.dark,c,relief(r+.46,i+1.05,.074),relief(r,i+1.05,.074),b)
    }
   }
  }

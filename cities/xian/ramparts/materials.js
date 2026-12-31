@@ -263,6 +263,22 @@ function material(uniforms){
     outgoingLight*=(.689+.56*stain)*(1.+(.163-.504*rim)*detail);
     outgoingLight+=vec3(.969,.847,.593)*pow(max(0.,dot(n,normalize(eye+sgLightDir))),43.)*.153;
    }
+   if(style==37.){
+    // A second row of ceiling lights behind the South Street windows.
+    // Use the view vector for their parallax behind the brass frame.
+    float facing=max(.13,abs(dot(eye,n)));
+    float run=dot(eye.xz,vec2(n.z,-n.x))/facing;
+    float h=coat.z+eye.y*.31/facing;
+    vec2 q=vec2((brickST.x-1.31*run)*.524,h);
+    float lamp=1.-smoothstep(.013,.041,abs(h-.21));
+    float lit=lamp*(1.-smoothstep(.16,.31,abs(fract(q.x)-.5)));
+    vec3 reflected=reflect(-eye,n);
+    float sky=smoothstep(.021,.162,reflected.y);
+    float wall=.68+.32*sin(reflected.x*29.+reflected.z*41.);
+    vec3 pane=mix(vec3(.124,.105,.093)*wall,vec3(.171,.295,.461),sky);
+    outgoingLight+=pane*(.72-.618*sgNight)*(.32+pow(1.-facing,2.));
+    outgoingLight+=vec3(.921,.738,.49)*lit*(.15+.73*sgNight);
+   }
    if(style==30.){
     vec2 p=site.xz;
     float clover=texture2D(relief,p*.039).a;
@@ -345,6 +361,10 @@ function signs(uniforms){
  ctx.fillRect(0,0,canvas.width,canvas.height)
  for(const [i,label] of titles.entries()){
   const y=i*128
+  if(label===plaques.jade||label===plaques.gold){
+   ctx.fillStyle='#941b1f'
+   ctx.fillRect(0,y,512,128)
+  }
   const letters=Array.from(label)
   const pitch=min(115,443/letters.length)
   ctx.font='bold '+min(96,pitch*.925)+'px KaiTi, "Noto Serif CJK SC", serif'

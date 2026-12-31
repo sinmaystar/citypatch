@@ -14,6 +14,7 @@ import {vehicleBridges} from './crossings.js'
 import {standards} from './columns.js'
 import {gardenBeds} from './parterres.js'
 import {cornerPark,onPromenade} from './park.js'
+import {claimsJade,placeJade} from './jade.js'
 import {gatePark} from './groves.js'
 import {key,index,contains} from '../../../src/engine/survey/data.js'
 
@@ -29,7 +30,7 @@ const footprint=points=>points.flatMap(([x,,z])=>[Math.fround(x),Math.fround(z)]
 const between=(a,b,t=.5)=>a.map((v,i)=>lerp(v,b[i],t))
 
 export function claimsRamparts(f){
- if(f.name===ringName)return true
+ if(f.name===ringName||claimsJade(f))return true
  // The visitor court in front of the stone drum is paved. One small
  // unlabelled polygon here would otherwise become a shop and a dwelling.
  if(f.left===-58.75&&f.top===924.625&&f.right===-51.625&&f.bottom===933.25)return true
@@ -286,6 +287,9 @@ function masonry(data){
  }
  function reserve(x,z){
   if(onPromenade(x,z))return true
+  // Paved corner at the west road portals and the shop forecourt
+  // across South Street. The avenue trees resume beyond the crossing.
+  if(z>812&&z<820&&x>-168&&x<-97||z>826&&z<832&&x>-179&&x<-128)return true
   if(x>=-150&&x<=23&&z>=953&&z<=1019)return true
   if(onAxis(x,z)||x>=-132&&x<=0&&z>=961&&z<=1133)return true
   for(const p of courts)if(x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom)return true
@@ -309,12 +313,15 @@ export function installRamparts(data){
   along[across===north?'start':'end']={u:z,v:x*along.sign,y}
   corner(kit,x,y,z,along.sign,across.sign,across.side)
  }
- const houses=data.buildings.filter(f=>claimsRamparts(f)&&f.right-f.left<22&&f.bottom-f.top<22)
+ const claimed=data.buildings.filter(claimsRamparts)
+ const houses=claimed.filter(f=>f.right-f.left<22&&f.bottom-f.top<22)
  for(const side of [south,east,north,west])curtain(kit,side,grade,houses)
  approach(data,kit,grade)
  const bridgeWays=kit.southEntrance(grade)
  const promenade=kit.promenade(grade)
  const trees=[...gatePark(data,grade,kit.place),...promenade.trees]
+ const block=claimed.find(claimsJade)
+ if(block)placeJade(data,kit.place,block,trees)
  return data.ramparts={bridgeWays,trees,walks:promenade.walks,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 

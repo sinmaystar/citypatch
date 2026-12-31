@@ -32,6 +32,7 @@ function isolatedWall(){
  checkWardWindows(data)
  checkCornerHouses(data)
  checkSentries(data)
+ checkCornerShops(data)
 }
 
 // With the visitor high enough to see the sides, the restored south
@@ -183,13 +184,36 @@ function checkSentries(data){
  }
 }
 
+function checkCornerShops(data){
+ const plot=data.buildings.find(f=>f.left===-197.375&&f.top===733.375)
+ assert.ok(claimsRamparts(plot)&&plot.pts.length===88)
+ const base=data.land(-166,810)+.092
+ const x=-165.58,z=814.82
+ assert.ok(Math.abs(data.soffit(x,z,base)-base-5.085)<.01,'shop canopy clearance')
+ for(const level of [2,0,-1]){
+  const root=new Group()
+  drawRamparts(root,data,{x:-256,z:768},level,{})
+  const solid=root.children.filter(m=>!m.material.transparent)
+  const hit=(x,z,h,d)=>new Raycaster(new Vector3(x,base+h,z),new Vector3(0,d,0),0,30)
+   .intersectObjects(solid)[0]?.point.y
+  for(const [x,z] of [[-178,782],[-176,758],[-185,801],[-160,785],[-161,772],[-163,781]]){
+   const visible=hit(x,z,27,-1),floor=data.ground(x,z)
+   assert.ok(Math.abs(floor-visible)<.073,'garden roof gap '+[x,z,level,visible,floor])
+   assert.ok(floor>base+14.83&&floor<base+19.4,'incorrect cornice height')
+   if(x<-168)assert.ok(Math.abs(floor-base-19.356)<.03,'missing rooftop terrace')
+  }
+  if(level>=0)assert.ok(Math.abs(hit(x,z,2,1)-base-5.085)<.057,'missing canopy')
+  for(const mesh of root.children)mesh.geometry.dispose()
+ }
+}
+
 function verifyWalks(data,world,surface,isolated=false){
  const foot=[.34,1.77,.45,'pedestrian']
  const cycle=[.302,1.82,.47,'ground']
  const car=[.96,2.16,.28,'ground']
 
- function travel(path,body,check){
-  const [[x,z]]=path,limit=body!==car?Infinity:data.land(x,z)+.28
+ function travel(path,body,check,street=false){
+  const [[x,z]]=path,limit=!street&&body!==car?Infinity:data.land(x,z)+.28
   const p={x,z,y:surface(x,z,limit)}
   let distance=0
   for(const [u,v] of path.slice(1)){
@@ -207,6 +231,16 @@ function verifyWalks(data,world,surface,isolated=false){
   return {distance,p}
  }
 
+ // Follow the southern chamfer under the canopy at 2 South Street.
+ const shopWalk=[[-167.15,816.49],[-164.12,813.34]]
+ for(const path of [shopWalk,shopWalk.toReversed()]){
+  travel(path,foot,h=>assert.ok(h<.4,'walked onto a shop canopy'))
+ }
+ const recess=[[-192.71,818.46],[-180,818.22]]
+ for(const path of [recess,recess.toReversed()]){
+  travel(path,foot,h=>assert.ok(h<.31,'stepped through the shop window'),true)
+ }
+ assert.ok(world.move({x:-166.23,z:814.14,y:surface(-165.53,814.84)},0,0,...foot),'entered jewellery shop')
  // The three western sentry houses have stairs up to a sheltered
  // public colonnade. The brick room and its posts are solid.
  for(const [x,z] of [[-212.5625,852.975],[-347.75,851.85],[-480.4375,854.225]]){

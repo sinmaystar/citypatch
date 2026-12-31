@@ -1,3 +1,4 @@
+import {jade} from './jade.js'
 import {facilities} from './facilities.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {Stonework} from './materials.js'
@@ -23,6 +24,7 @@ export function drawRamparts(root,data,tile,level,uniforms){
  const k=new Stonework(level)
  for(const piece of pieces){
   switch(piece.kind){
+   case 'jade':jade(k,data,piece);break
    case 'facilities':facilities(k,piece);break
    case 'esplanade':plaza(k,piece);break
    case 'terrace':podium(k,piece);break

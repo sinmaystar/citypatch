@@ -58,8 +58,9 @@ function insert(map,i,j,f){
  if(!items)map.set(k,[f]);else items.push(f)
 }
 export function index(map,f,pad){
- for(let j=floor((f.top-pad)/64);j<=floor((f.bottom+pad)/64);j++)
- for(let i=floor((f.left-pad)/64);i<=floor((f.right+pad)/64);i++)insert(map,i,j,f)
+ const x0=floor((f.left-pad)/64),x1=floor((f.right+pad)/64)
+ const z0=floor((f.top-pad)/64),z1=floor((f.bottom+pad)/64)
+ for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)insert(map,i,j,f)
 }
 
 // Transient obstacles stay in the mutable bins. Cities can add
@@ -96,9 +97,13 @@ export class Survey{
   k+=8
   if(n>1500000||np>1500000||n*18+np*9>bytes.length-k)throw Error('Invalid survey vector count')
   const get=(x,z)=>{
-   const id=tileKey(x,z)
-   if(!this.blocks.has(id))this.blocks.set(id,{id,x:floor(x/256)*256,z:floor(z/256)*256,buildings:[],ways:[],points:[]})
-   return this.blocks.get(id)
+   const i=floor(x/256),j=floor(z/256),id=key(i,j)
+   let tile=this.blocks.get(id)
+   if(!tile){
+    tile={id,x:i*256,z:j*256,buildings:[],ways:[],points:[]}
+    this.blocks.set(id,tile)
+   }
+   return tile
   }
   // One backing store, so streaming geometry never requires 400,000
   // independent ArrayBuffers to be allocated, transferred or collected.
@@ -233,9 +238,22 @@ export class Survey{
  // Supplemental physical pieces (pillars and storefront infill) occupy
  // the same spatial bins as original footprints without inflating map counts.
  obstacle(pts,y,h,bot=0){
-  const xs=[],zs=[]
-  for(let i=0;i<pts.length;i+=2){xs.push(pts[i]);zs.push(pts[i+1])}
-  const f={pts:Float32Array.from(pts),left:min(...xs),right:max(...xs),top:min(...zs),bottom:max(...zs),baseY:y,bot,h}
+  // Group the many small railing and kerb rings into 32 KiB pages.
+  // Bounds use the input precision, even at the edge of a movement bin.
+  let page=this.wallPage
+  const n=pts.length
+  if(!page||page.end+n>page.data.length){
+   page=this.wallPage={data:new Float32Array(max(8192,n)),end:0}
+  }
+  const ring=page.data.subarray(page.end,page.end+n)
+  page.end+=n
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+  for(let i=0;i<n;i+=2){
+   const x=pts[i],z=pts[i+1]
+   left=min(left,x);right=max(right,x);top=min(top,z);bottom=max(bottom,z)
+   ring[i]=x;ring[i+1]=z
+  }
+  const f={pts:ring,left,right,top,bottom,baseY:y,bot,h}
   index(this.walls,f,2.65)
   return f
  }

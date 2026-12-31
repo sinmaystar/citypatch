@@ -48,6 +48,29 @@ test('projection and terrain are instance-local, including opposite sides of a s
   assert.equal(a.ground(x,z,24),23)
 })
 
+test('collision indexing preserves survey precision and owns each ring across batches',()=>{
+  const world=new Survey(coast(),config)
+  const edge=61.35-1e-8
+  const footprint=[60,-1,edge,-1,edge,1,60,1]
+  const shop=world.obstacle(footprint,3,12)
+  assert.equal(shop.right,edge)
+  assert.equal(shop.pts[2],Math.fround(edge))
+  assert.equal(world.walls.has(1),false)
+  assert.equal(world.inside(61,0),shop)
+  footprint.fill(0)
+  for(let i=0;i<2000;i++){
+    const x=-4-i
+    world.obstacle([x,0,x+1,0,x+1,3,x,3],3,6)
+  }
+  const plaza=world.obstacle(new Float32Array(18000).fill(-3),3,2)
+  assert.equal(plaza.pts.length,18000)
+  assert.equal(plaza.pts.at(-1),-3)
+  const neighbour=world.obstacle([67,0,69,0,69,3,67,3],3,5)
+  assert.equal(world.inside(68,1),neighbour)
+  assert.equal(world.inside(61,0),shop)
+  assert.equal(world.ground(61,0),15)
+})
+
 test('a large jump evicts remote detail and does not leave partial geometry attached',()=>{
   const bytes=coast()
   const data=new Survey(bytes,config)

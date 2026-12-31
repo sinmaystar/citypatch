@@ -218,10 +218,19 @@ export function fitInfill(data,f){
   if(m.rise)installRoof(data,f,m)
 }
 
+// Only the three aligned roofs on 解家村路 can be resolved from the
+// south wall. The lower block between the two north towers stays separate.
+function xiejiacun(f){
+  if(f.type!==2||f.x< -2564||f.x> -2560||f.flags&4||f.bot)return
+  if(f.left===-2579.5&&f.top===724||
+     f.left===-2579.375&&f.top===794.25||
+     f.left===-2578.25&&f.top===860.125)return 102.4
+}
+
 export function estimateBlocks(data,reserved,apply){
   function set(f,m,match){
     const mean=match===undefined&&m.area>330&&m.width>10?data.blockHeight?.(f.x,f.z):0
-    const h=xianghuwan(f)??shidaiSkyline(f)??match??revise(f,m,estimate(f,m,mean))
+    const h=xianghuwan(f)??shidaiSkyline(f)??xiejiacun(f)??match??revise(f,m,estimate(f,m,mean))
     apply(f,m,round(h*10)/10)
   }
   const plan=housing(data.blockHeight)

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {PerspectiveCamera} from 'three'
+import {dir,V} from '../src/engine/math.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {infill} from '../cities/xian/geo/infill.js'
 import {blockHeights} from '../cities/xian/geo/heights.js'
@@ -31,6 +33,30 @@ const {data}=layout
   assert.ok(high.h>87&&high.h<99&&mid.h>50&&mid.h<60,'Shengshi Chang’an skyline')
   assert.ok(block('金宇蓝苑-8栋').h>72)
   assert.notEqual(high.wallTone,mid.wallTone)
+}
+
+// Seen west from Zhuque, three roofs on 解家村路 line up above the
+// parapet. The gaps between them survive in the 1280 × 960 photograph.
+{
+  const camera=new PerspectiveCamera(20.183,4/3,.1,22000)
+  camera.position.set(-538.87,424.071,840.626)
+  camera.lookAt(camera.position.clone().add(dir(-91.367*Math.PI/180,.876*Math.PI/180)))
+  camera.updateMatrixWorld()
+  let previous=-Infinity
+  for(const [z,u] of [[877,656],[814,742],[743,836]]){
+    const tower=data.buildings.find(f=>Math.abs(f.x+2562)<2&&Math.abs(f.z-z)<2)
+    assert.ok(tower,'Missing west skyline footprint at '+z)
+    const y=data.base(tower)+tower.h
+    const columns=[]
+    for(let i=0;i<tower.pts.length;i+=2){
+      const p=V(tower.pts[i],y,tower.pts[i+1]).project(camera)
+      assert.ok(Math.abs(480*(1-p.y)-403)<4,'West skyline roof at '+z)
+      columns.push(640*(1+p.x))
+    }
+    const left=Math.min(...columns),right=Math.max(...columns)
+    assert.ok(Math.abs((left+right)/2-u)<4&&left-previous>30,'West skyline gap at '+z)
+    previous=right
+  }
 }
 
 {

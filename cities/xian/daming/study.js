@@ -128,7 +128,7 @@ export function study(f,s){
   f.box(0,2.74,-10.67,6.6,.751,.245,M.mahogany)
   f.wall(2.67,2.81,-2.67,3.43,-10.8,label('study'))
   if(f.level<0)return
-  f.wall(2.11,1.9,-2.11,2.63,4.987,label('exhibit'))
+  f.wall(2.11,2.74,-2.11,3.47,4.987,label('exhibit'))
   for(const k of [-2,-1,0,1,2]){
     const x=k*6.22
     f.box(x,3.51,-2.53,.097,.27,14.74,M.iron)

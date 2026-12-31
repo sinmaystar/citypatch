@@ -428,7 +428,19 @@ for(const level of [-2,-1,0,1,2]){
       const contact=hit(x,y+.31,z,[0,-1,0],.54)
       assert.ok(contact&&Math.abs(contact.point.y-y)<.026,'Gallery contact '+[u,v,h,level])
     }
+    // Stone runs right across the crest before each approach turns
+    // downhill. The grass below it is only 21 mm lower.
+    for(const x of [1441,1515])for(const z of [-3163.7,-3164.4,-3164.86]){
+      const y=space.height(x,z)
+      const stone=hit(x,y+.31,z,[0,-1,0],.43)
+      assert.ok(stone&&Math.abs(stone.point.y-y)<.009,'Buried ramp crest '+[x,z,level,stone?.point.y-y])
+    }
     if(level>0){
+      // The title on the back wall must clear both long display cases
+      // for a visitor entering the west room.
+      const titleRay=new Vector3(1.62,3.1-1.53,14.637).normalize()
+      const title=hit(1470,study.y+1.53,-3184.65,titleRay.toArray(),15)
+      assert.ok(title&&Math.abs(title.point.z+3170.013)<.005,'Title behind a case')
       // A real model fits inside the case, each tread under the runner
       // rises toward the back, and the lid remains between it and the hall.
       const [cx,cz]=below(3.2,-34.14)

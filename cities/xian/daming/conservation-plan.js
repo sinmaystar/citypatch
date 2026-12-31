@@ -72,15 +72,15 @@ export function conservation(p){
   // The upper walk behind Hanyuan follows the east-west survey path.
   // From it a six-metre ramp descends beside the west gallery. At the
   // east shelter the shorter four-metre path is a flight of stairs.
-  const clamp=t=>min(1,max(0,t))
+  const crest=-3164.4,clamp=t=>min(1,max(0,t))
   function height(x,z){
     const base=p.data.land(x,z)+.134
     const edge=clamp(min((x-1388)/51,(1620-x)/27))
     const byKiln=clamp(1-max(0,abs(x-kiln.x)-2.7)/14.5)
     const run=27.1-16.25*byKiln
-    const north=clamp(1+(z+3164.4)/run)
+    const north=clamp(1+(z-crest)/run)
     const south=clamp((-z-3114)/29)
-    const apron=base+byKiln*clamp((-3164.4-z)/10.85)*(kiln.y-base)
+    const apron=base+byKiln*clamp((crest-z)/10.85)*(kiln.y-base)
     return base+edge*(apron-base+(top-apron)*north*south)
   }
   function surface(a,b,v,t,stone=false){
@@ -90,17 +90,21 @@ export function conservation(p){
     const s=p.site('paving',x,z,w,d,{height:h,step:2.7,finish:'stone'})
     p.plot(s,w,d,h)
   }
-  surface(1388,1620,-3164.4,-3114)
-  surface(1388,1445.6,-3191.5,-3164.4)
-  surface(1494.4,1583.5,-3175.25,-3164.4)
-  surface(1587.5,1620,-3175.25,-3164.4)
+  surface(1388,1620,crest,-3114)
+  surface(1388,1445.6,-3191.5,crest)
+  surface(1494.4,1583.5,-3175.25,crest)
+  surface(1587.5,1620,-3175.25,crest)
   surface(1494.4,1578.7,-3191.5,-3175.25)
   surface(1592.3,1620,-3191.5,-3175.25)
   surface(1388,1620,-3162.93,-3158.93,true)
-  surface(1438,1444,-3191.5,-3162.93,true)
-  surface(1510,1520,-3191.5,-3162.93,true)
-  p.flight(kiln.x,-3175.25,-3164.4,4,kiln.y,top,'stone')
-  for(const k of sides)p.rail(kiln.x+1.93*k,-3175.25,kiln.x+1.93*k,-3164.4,kiln.y,'stone',top-kiln.y)
+  // Match the break in slope of the underlying grass. A single quad
+  // from the ramp to the level walk would cut below the crest.
+  for(const [a,b] of [[1438,1444],[1510,1520]]){
+    surface(a,b,-3191.5,crest,true)
+    surface(a,b,crest,-3162.93,true)
+  }
+  p.flight(kiln.x,-3175.25,crest,4,kiln.y,top,'stone')
+  for(const k of sides)p.rail(kiln.x+1.93*k,-3175.25,kiln.x+1.93*k,crest,kiln.y,'stone',top-kiln.y)
   p.pave(1470,-3190.15,48.8,2.7,'stone')
   p.pave(1478,-3193.6,84,4.2,'stone')
   p.pave(1515,-3266.3,10,145.4,'stone')

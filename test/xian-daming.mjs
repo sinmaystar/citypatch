@@ -110,9 +110,15 @@ assert.ok(Math.abs(upper-study.y-4.41)<.02,'Gallery roof and gallery floor')
 assert.equal(park.indoors({x:1470,z:-3175,y:upper}),false)
 assert.ok(Math.abs(data.soffit(study.x,study.z,study.y)-study.y-3.77)<.02)
 walk('Second rear stair',[[1531.75,-3165],[1531.75,-3140],[1516,-3140]])
+const windowStop=map.stops.find(s=>s.id==='xuanzheng')
+const front=[windowStop.x,windowStop.z],oblique=[1557.35,-3326.48]
 walk('To the interpretation window',[[1470,-3191],[1470,-3175],[1470,-3191],[1515,-3191],
-  [1515,-3345],[1513,-3385],[1512.3,-3385]])
-walk('Xuanzheng to Zichen',[[1512.3,-3385],[1470,-3385],[1470,-3507],[1511,-3507],
+  [1515,-3330],front,oblique])
+walk('Museum footpath',[[1522,-3330],[1560,-3330],[1666,-3330]])
+const pad=walk('From the east-west path onto the brick pad',[front,[1560.5,-3334.12]])
+assert.ok(Math.abs(pad.y-data.land(pad.x,pad.z)-.082)<.005,'Missed raised brick pad')
+walk('Xuanzheng to Zichen',[front,[1515,-3330],[1515,-3345],[1513,-3385],
+  [1470,-3385],[1470,-3507],[1511,-3507],
   [1511,-3631],[1511,-3665]])
 for(const x of [1508.5,1511.2,1513.9]){
   walk('Beneath the Zichen steel ridge '+x,[[x,-3597],[x,-3665]])
@@ -160,12 +166,12 @@ walk('Miniature courts',[[1759.125,-3273.5],[1759,-3297.875],[1759,-3316.25],
 walk('Upper walkway',[[1678.75,-3228.43],[1777.25,-3228.43]])
 walk('Beneath the walkway',[[1738,-3221.25],[1738,-3261.5]])
 
-for(const [x,z] of [[1522.75,-2326.8],[1522.75,-2337],[1512.3,-3383.36],[1517,-2995],[1511,-3568],[1434,-3905],[1468,-3877]]){
+for(const [x,z] of [[1522.75,-2326.8],[1522.75,-2337],front,oblique,[1517,-2995],[1511,-3568],[1434,-3905],[1468,-3877]]){
   const p={x,z,y:space.height(x,z)}
   assert.equal(space.move(p,0,0,.44,1.93,.18),false,'Blocked arrival '+[x,z])
   assert.equal(park.indoors(p),false)
 }
-for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6,-15.67),[1512,-3452],[1512,-3388.4],[1517,-2875],[1434,-3908]]){
+for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6,-15.67),[1512,-3452],[1560.1,-3335.12],[1517,-2875],[1434,-3908]]){
   const y=park.surface(x,z,Infinity,data.land(x,z))
   assert.ok(data.push({x,z},y,.37,1.82,.34),'Missing barrier '+[x,z])
 }
@@ -317,7 +323,9 @@ for(const step of [4,8,16]){
   assert.deepEqual(south(1664,-3520),neutral)
   assert.ok(east(1600,-3712)[1]<south(1600,-3520)[1])
   assert.ok(south(1600,-3520)[1]<south(1600,-3456)[1])
-  assert.deepEqual(south(1600,-3424),neutral)
+  assert.deepEqual(south(1664,-3424),neutral)
+  assert.deepEqual(south(1568,-3328),neutral)
+  assert.ok(south(1568,-3392)[1]<1)
 }
 
 let previous=0
@@ -500,11 +508,36 @@ for(const level of [-2,-1,0,1,2]){
       assert.ok(casePane?.object.material.transparent,'Glass over the scale model')
       // At the Xuanzheng frame the glazing sits behind a sloping sill.
       // Check the clear lower pane and the opaque print higher up.
-      const x=1512.3,z=-3388.4,y=data.land(x,z)+.16
-      const pane=hit(x,y+1.55,z+1,[0,0,-1],1.32)
-      const image=hit(x,y+1.87,z-1,[0,0,1],1.32)
-      assert.ok(pane?.object.material.transparent&&Math.abs(pane.distance-1.15)<.01)
-      assert.ok(image&&!image.object.material.transparent&&Math.abs(image.distance-.84)<.01)
+      const x=1560.1,z=-3335.12,y=data.land(x,z)+.08
+      const dx=Math.sin(.35),dz=Math.cos(.35)
+      const pane=hit(x+dx,y+1.55,z+dz,[-dx,0,-dz],1.32)
+      const image=hit(x-dx,y+1.87,z-dz,[dx,0,dz],1.32)
+      assert.ok(pane?.object.material.transparent&&Math.abs(pane.distance-1.141)<.01)
+      assert.ok(image&&!image.object.material.transparent&&Math.abs(image.distance-.843)<.01)
+      // Visitors arriving via the map should face the centre of the pane.
+      const {yaw,pitch}=windowStop
+      const glance=new Vector3(Math.sin(yaw),Math.tan(pitch),-Math.cos(yaw)).normalize()
+      const arrival=hit(front[0],space.height(...front)+1.56,front[1],glance.toArray(),7)
+      assert.ok(arrival?.object.material.transparent&&Math.hypot(arrival.point.x-x,arrival.point.z-z)<.36,
+        'Map arrival missed the aperture')
+      // A low viewpoint leaves the printed hall floating clear of the
+      // earth behind it. At 5.05 m and a fitted focal length of 861
+      // pixels, a 6.6 cm discrepancy would offset the print by 11 pixels.
+      const rise=y+1.611-space.height(...front)-1.56
+      assert.ok(Math.abs(rise)<.066,'Low viewpoint at the Xuanzheng stop '+rise)
+      // In 131022 the end of the steel ridge appears just to the
+      // right of the print. The shoulder of Wangxian comes into view
+      // in 131019 when the visitor steps to the left.
+      for(const [[u,v],h,point] of [[front,1.61,[1517.92,space.height(1511.2,-3631)+19.3,-3631]],
+        [oblique,1.53,[1636.05,data.land(1625.4,-3547)+5,-3536]]]){
+        const here=new Vector3(u,y+h,v)
+        const dir=new Vector3(...point).sub(here),distance=dir.length()
+        const ray=new Raycaster(here,dir.normalize(),0,distance+.6)
+        const hits=ray.intersectObjects(root.children)
+        const feature=hits.find(t=>!t.object.material.transparent)
+        assert.ok(hits[0]?.object.material.transparent&&hits[0].distance<11,'Missed pane '+[u,v])
+        assert.ok(feature&&Math.abs(feature.distance-distance)<.6,'Obscured landmark '+[u,v])
+      }
       // Both the mound and the distant ridge must appear through the
       // aperture from the path. A reversed viewpoint loses the ridge.
       const [a,b]=windowEye
@@ -519,7 +552,8 @@ for(const level of [-2,-1,0,1,2]){
     }
     for(const [x,z,flight] of [[1459.75,-3069.1,false],[1572.75,-3092,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1608,-3056,false],
-      [1481.25,-3140.05,false],[1498.875,-3145.02,true],[1511.2,-3631,false],
+      [1481.25,-3140.05,false],[1498.875,-3145.02,true],[...front,false],[...oblique,false],
+      [1511.2,-3631,false],
       [1511.2,-3618.28,true],[1511.2,-3606.7,false],[1511.2,-3656.1,false],
       [1545.2,-3615.5,false],[1477.23,-3615.5,false],
       [1738,-3228.43,false],[1470,-3175,false],[1441,-3177.6,false],[1585.5,-3170.7,true],

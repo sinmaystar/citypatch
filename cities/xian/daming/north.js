@@ -5,18 +5,19 @@ const sides=[-1,1]
 
 const {sin,cos,PI}=Math
 
-// The open grass in the two June views has very different cover.
+// The June meadows and lawns differ in colour and height.
 // Tint the existing terrain vertices. Keep the paths, normal field and
 // collision surface intact, including the seams between terrain tiles.
 const lawns=[
   {x:1587.5,z:-3734,w:68,d:74,mown:false},
-  {x:1633,z:-3522,w:73,d:76,mown:true}
+  {x:1633,z:-3522,w:73,d:76,mown:true},
+  {x:1554,z:-3387,w:55,d:57,mown:true,amount:.66}
 ]
 function tintLawns(x,z,n,step,colors,usage){
   const end=(n-1)*step
   if(step>32)return
   for(const lawn of lawns){
-    const {w,d,mown}=lawn
+    const {w,d,mown,amount=1}=lawn
     if(x>lawn.x+w||x+end<lawn.x-w||z>lawn.z+d||z+end<lawn.z-d)continue
     const left=Math.max(0,Math.ceil((lawn.x-w-x)/step))
     const top=Math.max(0,Math.ceil((lawn.z-d-z)/step))
@@ -25,7 +26,7 @@ function tintLawns(x,z,n,step,colors,usage){
       if(usage[at*4]||usage[at*4+3])continue
       const a=x+i*step,b=z+j*step
       const margin=Math.min(w-Math.abs(a-lawn.x),d-Math.abs(b-lawn.z))
-      const t=Math.min(1,margin/17),fade=t*t*(3-2*t)
+      const t=Math.min(1,margin/17),fade=amount*t*t*(3-2*t)
       // Clipped straw interspersed with patches of green regrowth.
       const dry=spotSeed(a,b)/4294967296
       const k=3*at
@@ -125,12 +126,13 @@ function remains(p,x,z,w,d,h,inscription){
 // at Xuanzheng, a bronze leaf sloping towards the visitor. Their oblique
 // edges, aperture and sill are inferred jointly from three photo views.
 function viewingFrame(p,x,z,inscription,angle=0){
-  const tower=inscription==='wangxian',opening=tower?.87:1.485
-  const width=tower?2.28:3.61,height=2.92
-  p.pave(x-sin(angle)*1.24,z+cos(angle)*1.24,width+3.17,4.8,'brick',.162,angle)
-  const s=p.object('viewer',x,z,width,tower?.33:.35,height,{
-    angle,inscription,tower,opening,height,y:p.data.land(x,z)+.16,
-    sill:tower?.68:.497,bevel:tower?.26:.315,head:tower?2.845:2.82,panels:[]
+  const tower=inscription==='wangxian',opening=tower?.87:1.484
+  const width=tower?2.28:3.624,height=2.92
+  const offset=tower?1.24:.74,lift=tower?.16:.08
+  p.pave(x-sin(angle)*offset,z+cos(angle)*offset,width+3.17,tower?4.8:4,'brick',lift+.002,angle)
+  const s=p.object('viewer',x,z,width,tower?.33:.332,height,{
+    angle,inscription,tower,opening,height,y:p.data.land(x,z)+lift,
+    sill:tower?.68:.505,bevel:tower?.26:.321,head:tower?2.845:2.815,panels:[]
   })
   function panel(dx,dz,side){
     const turn=Math.atan2(dz,dx)
@@ -140,8 +142,8 @@ function viewingFrame(p,x,z,inscription,angle=0){
     p.block(leaf,0,0,2*leaf.w,2*leaf.d,height)
     p.plot(leaf,2*leaf.w+.22,.42)
   }
-  panel(tower?.88:1.13,tower?.32:.53,-1)
-  if(!tower)panel(.685,.337,1)
+  panel(tower?.88:1.13,tower?.32:.56,-1)
+  if(!tower)panel(.71,.302,1)
 }
 
 // A boardwalk surrounds the slightly higher stone bed. The north and
@@ -292,6 +294,7 @@ export function courts(p){
   p.pave(1470,-3446,4,122,'plank',.166)
   p.pave(1490.6,-3507,45.2,4,'plank')
   p.pave(1511,-3555.5,4.4,94,'plank',.148)
+  p.site('meadow',1556,-3359,41,43,{mown:true})
   grasses(p,1494,-3417,33,22,23)
   grasses(p,1532,-3407,32,21,29)
   grasses(p,1619,-3522,42,19,31)
@@ -312,7 +315,13 @@ export function courts(p){
       p.rail(u,-3533.67,u,-3549,start,'plank',p.data.land(u,-3549)+.19-start)
     }
   }
-  viewingFrame(p,1512.3,-3388.4,'xuanzheng')
+  // The two eyes fitted to the frame fall beside OSM footway
+  // 292406138. A low brick pad meets the higher aggregate path.
+  // At grade the printed hall would float above the distant shoulder.
+  p.pave(1594.59,-3329.985,139.74,7.68,'aggregate',.17,-.00179)
+  // Facing northwest from the museum footpath. On the central axis
+  // the Zichen ridge would be hidden behind the Xuanzheng print.
+  viewingFrame(p,1560.1,-3335.12,'xuanzheng',-.35)
   // Looking northwest from the path east of the mound puts the distant
   // steel ridge immediately inside the left edge of the glass.
   viewingFrame(p,1652.8,-3473,'wangxian',-.319)

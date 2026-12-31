@@ -46,6 +46,7 @@ export const M={
   rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
   fescue:paint(0x9ba45f,.24,13),oat:paint(0xc1b080,.22,13),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
+  aggregate:paint(0x918d83,.15,17,.08),
   asphalt:paint(0x6b6766,.16,17,.09),line:paint(0xdfb74c,.16),
   gilded:paint(0xb69142,.31,0,.49),
   darkClay:paint(0x7f5937,.32,1,.13),

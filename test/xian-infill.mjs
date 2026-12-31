@@ -42,18 +42,25 @@ const {data}=layout
   camera.position.set(-538.87,424.071,840.626)
   camera.lookAt(camera.position.clone().add(dir(-91.367*Math.PI/180,.876*Math.PI/180)))
   camera.updateMatrixWorld()
-  let previous=-Infinity
-  for(const [z,u] of [[877,656],[814,742],[743,836]]){
-    const tower=data.buildings.find(f=>Math.abs(f.x+2562)<2&&Math.abs(f.z-z)<2)
-    assert.ok(tower,'Missing west skyline footprint at '+z)
+  function parapet(x,z,row,error){
+    const tower=data.buildings.find(f=>Math.abs(f.x-x)<2&&Math.abs(f.z-z)<2)
+    assert.ok(tower,'Missing west skyline footprint at '+[x,z])
     const y=data.base(tower)+tower.h
     const columns=[]
     for(let i=0;i<tower.pts.length;i+=2){
       const p=V(tower.pts[i],y,tower.pts[i+1]).project(camera)
-      assert.ok(Math.abs(480*(1-p.y)-403)<4,'West skyline roof at '+z)
+      assert.ok(Math.abs(480*(1-p.y)-row)<error,'West skyline roof at '+[x,z])
       columns.push(640*(1+p.x))
     }
-    const left=Math.min(...columns),right=Math.max(...columns)
+    return {left:Math.min(...columns),right:Math.max(...columns)}
+  }
+  // The two closer blocks along 环城南路 descend towards the gap on
+  // the left. The wall conceals their ground floors.
+  parapet(-1110,981,421,8)
+  parapet(-1245,999,449,7)
+  let previous=-Infinity
+  for(const [z,u] of [[877,656],[814,742],[743,836]]){
+    const {left,right}=parapet(-2562,z,403,4)
     assert.ok(Math.abs((left+right)/2-u)<4&&left-previous>30,'West skyline gap at '+z)
     previous=right
   }

@@ -218,19 +218,25 @@ export function fitInfill(data,f){
   if(m.rise)installRoof(data,f,m)
 }
 
-// Only the three aligned roofs on 解家村路 can be resolved from the
-// south wall. The lower block between the two north towers stays separate.
-function xiejiacun(f){
-  if(f.type!==2||f.x< -2564||f.x> -2560||f.flags&4||f.bot)return
-  if(f.left===-2579.5&&f.top===724||
-     f.left===-2579.375&&f.top===794.25||
-     f.left===-2578.25&&f.top===860.125)return 102.4
+// Roofs visible west of Zhuque. Match both edges of the surveyed
+// bounds so the lower block between the north towers stays separate.
+const westRoofs=new Map([
+  // 环城南路西段, in front of the distant skyline
+  [-1136.625,[971.875,37.1]],[-1272.75,[980.25,34.7]],
+  // The three aligned towers on 解家村路
+  [-2579.5,[724,102.4]],[-2579.375,[794.25,102.4]],[-2578.25,[860.125,102.4]]
+])
+
+function zhuqueView(f){
+  if(f.type!==2||f.x< -2564||f.x> -1108||f.flags&4||f.bot)return
+  const roof=westRoofs.get(f.left)
+  if(roof&&roof[0]===f.top)return roof[1]
 }
 
 export function estimateBlocks(data,reserved,apply){
   function set(f,m,match){
     const mean=match===undefined&&m.area>330&&m.width>10?data.blockHeight?.(f.x,f.z):0
-    const h=xianghuwan(f)??shidaiSkyline(f)??xiejiacun(f)??match??revise(f,m,estimate(f,m,mean))
+    const h=xianghuwan(f)??shidaiSkyline(f)??zhuqueView(f)??match??revise(f,m,estimate(f,m,mean))
     apply(f,m,round(h*10)/10)
   }
   const plan=housing(data.blockHeight)

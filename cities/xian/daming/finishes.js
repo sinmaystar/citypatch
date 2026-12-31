@@ -10,6 +10,8 @@ import signs from './signs.json' with {type:'json'}
 
 const lettering=27,labels=Object.keys(signs)
 export const M={
+  flag:paint(0x984834,.49,0,.08,31),stripe:paint(0xc69349,.52,0,.14,31),
+  band:paint(0xaf966f,.15,5,.06),weathered:paint(0xa18b6c,.15,5,.06),
   register:paint(0xffffff,.24,26,.22),
   black:paint(0x272426,.11),mahogany:paint(0x4e3024,.16,7,.23),
   slateFloor:paint(0x4d4946,.17,4,.44),lining:paint(0x3c3937,.16),
@@ -20,10 +22,10 @@ export const M={
   detail:paint(0xe4e1d9,.38,25,.11),bead:paint(0xb08b60,.39,0,.35),
   plans:[20,21,22].map(id=>paint(0xffffff,.65,id,.05)),
   step:paint(0x999897,.39,19,.4),
-  podium:paint(0xd4ab6d,.47,18,.13),patina:paint(0x543928,.21,0,.23),
+  podium:paint(0xcfa471,.47,18,.13),patina:paint(0x543928,.21,0,.23),
   screenBar:paint(0xc0ae98,.46,0,.24),louver:paint(0xc7b7a4,.47,10,.22),
   adobe:paint(0xbf9863,.34,1,.047),ochre:paint(0xba936d,.44,1,.12),
-  sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xc5b093,.15,5,.07),
+  sandstone:paint(0xc7a16f,.58,0,.19),sand:paint(0xae9c85,.15,5,.07),
   soil:paint(0x9b7c57,.12,3),clay:paint(0x846545,.15,3),
   brick:paint(0x96918a,.17,2,.12),brickwork:paint(0x777671,.17,2,.08),
   stone:paint(0xb1a99d,.14,4,.11),cap:paint(0xdad2be,.29,0,.19),ash:paint(0x726c60,.13,0,.11),
@@ -271,8 +273,8 @@ function atlas(){
   rect(171)
   for(let i=0;i<20;i++)for(let j=-1;j<6;j++){
     const x=256*(j+.5*(i%2))/6,y=12.8*i
-    const tone=226+27*(rng()-.5)
-    rect(tone-23,x,y,42.1,12.4)
+    const tone=226+44*(rng()-.5)
+    rect(tone-41,x,y,42.1,12.4)
     rect(tone+14,x+.7,y+1.03,41.43,11.37)
     rect(tone,x+1.11,y+1.21,40.74,10.41)
   }
@@ -350,14 +352,19 @@ export function material(u,gate,museum,study){
   mat.customProgramCacheKey=()=> 'xian_daming'
   mat.onBeforeCompile=s=>{
     texture??=atlas()
-    const {sgNight,sgLightDir,sgWet}=u
-    Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture},
+    const {sgNight,sgLightDir,sgWet,sgTime}=u
+    Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,sgTime,parkPrint:{value:texture},
       studyOrigin:{value:new T.Vector3(study.x,study.y,study.z)},
       gateRotation:{value:new T.Vector2(Math.cos(gate.angle),Math.sin(gate.angle))}})
     const vary='varying vec4 dmTint,dmFinish; varying vec2 dmUV; varying vec3 dmWorld;\n'
-    s.vertexShader=vary+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    s.vertexShader=vary+'uniform float sgTime; attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      dmWorld=position;
+      if(inlay.w==31.){
+        float phase=position.x*.23+sgTime*3.6-uv.x*5.8;
+        transformed.z+=uv.x*(.154*sin(phase)+.051*sin(sgTime));
+        transformed.y+=uv.x*.061*sin(phase+1.4);
+      }
+      dmWorld=(modelMatrix*vec4(transformed,1.)).xyz;
       dmUV=vec2(uv.x,1.-uv.y);
       dmTint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
       dmFinish=inlay*vec4(1.,.05,1./255.,1.);

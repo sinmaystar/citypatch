@@ -5,14 +5,15 @@ const sides=[-1,1]
 
 function banner(f,x){
   const z=-5.51
-  f.rod([x,8.55,z],[x,16.07,z],f.level===2?.063:.092,M.bronze,6,.052,false)
+  f.rod([x,8.55,z],[x,16.07,z],f.level===2?.063:.092,M.iron,6,f.level===2?.052:.086,false)
   if(f.level<1)return
   f.rod([x,16.07,z],[x,16.21,z],.093,M.gold,5,.014,false)
   const edge=(u,v)=>[x-u*1.42,15.8-v*(1.81-1.29*u)-.32*u,z+.29*u*sin(x+5*u)]
   for(let j=0;j<5;j++){
     const a=j*.2,b=a+.2
-    f.quad(M.rust,edge(a,1),edge(b,1),edge(b,0),edge(a,0))
-    for(const v of [.14,.86])f.quad(M.gilded,edge(a,v),edge(b,v),edge(b,v-.145),edge(a,v-.145))
+    for(const [l,r,m] of [[0,.14,M.stripe],[.14,.85,M.flag],[.85,1,M.stripe]]){
+      f.quad(m,edge(a,r),edge(b,r),edge(b,l),edge(a,l),[a,0,b,1])
+    }
   }
 }
 

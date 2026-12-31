@@ -15,6 +15,14 @@ function doors(f,s){
       undefined,[.94,.94,.82,.82])
   }
   for(const [l,r] of s.bays)panel(l,r,low,l===-w?retreat:0,r===w?-retreat:0)
+  // The precast skins meet at the centres of the piers.
+  if(level>0)for(const k of [-1,1]){
+    for(const u of [6.1,18.3,30.5]){
+      const x=u*k,pt=(a,y)=>[x+a,y,z(y)+.012]
+      f.quad(M.aged,pt(-.026,0),pt(.026,0),pt(.026,h),pt(-.026,h))
+      f.quad(M.pillar,pt(.026,0),pt(.047,0),pt(.047,h),pt(.026,h))
+    }
+  }
   for(const {x,l,r} of s.doors){
     panel(l,r,head)
     // Chamfer the lintel corners and close the reveals all the way to
@@ -55,8 +63,8 @@ function doors(f,s){
       if(j===3&&(k===4||k===5))continue
       const u=x+(k-4.5)*.624+(k>=5?.406:-.406),v=1.06+j*.98
       if(level===2){
-        f.rod([u,v,leaf],[u,v,leaf+.126],.143,M.nail,6,.077,false)
-        f.wall(u-.066,v-.066,u+.066,v+.066,leaf+.126,M.pillar)
+        f.rod([u,v,leaf],[u,v,leaf+.126],.153,M.aged,6,.098,false)
+        f.wall(u-.086,v-.086,u+.086,v+.086,leaf+.126,M.nail)
       }else f.wall(u-.107,v-.107,u+.107,v+.107,leaf+.067,M.nail)
     }
   }

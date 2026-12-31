@@ -16,6 +16,7 @@ function cycleway(p){
   const length=Math.hypot(east-west,line(east)-line(west))
   p.pave(center,line(center)-16.22,length,24,'sand',.164,bearing)
   p.pave(center,line(center),length,8.58,'asphalt',.205,bearing)
+  p.pave(center,line(center)+4.98,length,1.41,'sand',.164,bearing)
   for(const side of sides){
     for(const [a,b] of [[west,1491.5],[1494.7,1515.46],[1518,1521.12],
       [1523.83,1533.5],[1536,1545],[1548,east]]){
@@ -69,13 +70,21 @@ export function forecourt(p){
     // Smooth the change from the plaza grade to the level thresholds.
     const height=(u,v)=>{
       const distance=k*((v-z)*cos(s.angle)-(u-x)*sin(s.angle))
-      return y+(p.data.land(u,v)+.163-y)*(distance-d)/(30-d)
+      const side=Math.abs((u-x)*cos(s.angle)+(v-z)*sin(s.angle))
+      const rise=Math.max(0,(distance-d)/(30-d))
+      const blend=Math.max(0,(side-w)/6)
+      return y+(p.data.land(u,v)+.163-y)*(rise+(1-rise)*blend)
     }
-    const strip=(l,r,finish)=>{
-      const [a,b]=p.point(s,(l+r)*.5,(d+30)*.5*k)
-      const apron=p.site('paving',a,b,r-l,30-d,{angle:s.angle,finish,height})
-      p.plot(apron,r-l,30-d,height)
+    const strip=(l,r,finish,start=d)=>{
+      const [a,b]=p.point(s,(l+r)*.5,(start+30)*.5*k)
+      const apron=p.site('paving',a,b,r-l,30-start,{angle:s.angle,finish,height,step:3})
+      p.plot(apron,r-l,30-start,height)
     }
+    // Return around the podium corners up to each wing. Cutting the
+    // slope off flush with the side wall left a high step in the plaza.
+    const start=k>0?6.05:15.11
+    strip(-w-6,-w,'sand',start)
+    strip(w,w+6,'sand',start)
     if(k>0){
       for(const {l,r} of s.doors)strip(l,r,'cap')
       for(const [l,r] of s.bays)strip(l,r,'sand')
@@ -107,10 +116,26 @@ export function forecourt(p){
     p.object('sign',a+side*4,-2417,3.6,.38,2.7,{inscription:'park'})
     p.object('sign',1522+side*110,-2437,4.25,.3,2.4,{inscription:'museum',angle:Math.PI})
   }
-  for(const [offset,b,h] of [[81,-2481,15.18],[63,-2467,8.94],[58,-2466,7.18],
-    [-11,-2459,8.37],[-16,-2460,9.11],[-20,-2461,8.35],[-43,-2462,6.53],[-52,-2467,6.42]]){
+  // Isolated trees around the northern apron. Keep the visible gaps
+  // between the crowns and the positions of the individual root grilles.
+  for(const [offset,b,h,width,kind] of [
+    [68.44,-2481,20.81,1.04,'oak'],[74.43,-2467,10.57,.86,'veteran'],
+    [52.25,-2466,15.89,.97,'oak'],[47.14,-2467.8,9.88,.85,'scholar'],
+    [-12.31,-2459,10.14,.82,'veteran'],[-18.8,-2460,11.64,.84,'scholar'],
+    [-22.53,-2461,9.21,.78,'oak'],[-44.61,-2462,10.95,.67,'oak'],
+    [-52.54,-2467,6.54,.92,'scholar']
+  ]){
     const a=x+offset
-    p.tree(a,b,h,'scholar',p.data.land(a,b)+.12)
+    p.trees.push({x:a,z:b,y:p.data.land(a,b)+.12,h,width,kind,tint:[.45,.52,.81]})
     p.site('grate',a,b,2.8,2.8)
+  }
+  const kite=p.site('kite',1535.82,-2575.14,1,1,{angle:.633-Math.PI})
+  // The existing crowd rig's right-hand grip is 24.5 cm to the side,
+  // 37 cm forward and 1.34 m high. Place the reel at that pivot.
+  const [a,b]=p.point(kite,-.245,.37)
+  const flyer={x:a,y:kite.y,z:b,yaw:kite.angle,style:0,seed:131038,grip:true}
+  p.vendorLimit=1
+  p.vendors=(visible,eye)=>{
+    if((a-eye.x)**2+(b-eye.z)**2<95**2&&kite.flying?.())visible.push(flyer)
   }
 }

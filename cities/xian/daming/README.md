@@ -10,6 +10,8 @@ The [transport hub description](https://news.hsw.cn/system/2021/0513/1323571.sht
 
 The [June photo diary][diary] includes both axial views (130932 and 130942). The [November west view](https://github.com/hongliu114/hongliu114.github.io/blob/b2e554a2e7cba66ff780a7df54ba04cdfcc737eb/image/Sce-Daminggong/1.jpg) shows the return, stair and shutter arrangement. Bay edges, eave curves, masonry joints and the colouring of the metal panels are estimates from these views. No outside images or textures are shipped.
 
+The reverse view in 130942 shows an ochre band across the aggregate, isolated trees and a low kite in front of the roof. The photographer also describes a man flying a kite. The model keeps a flyer in the square on dry days. The line length and motion, planting depths and temporary flags are interpretations of that visit. The longitudinal seams on the protective shell follow the pier centres in 130932.
+
 ## Hanyuan and the collection museum
 
 [The archaeological study](https://www.sohu.com/a/419447405_501362) and [the local account of Hanyuan](https://www.xakpw.com/single/22179) describe a roughly 77 × 43 m historical platform, side galleries and two forward towers. The walkable ruins follow the survey’s 80 × 44 m modern upper outline and the two long approaches. Each changes from a smooth stone ramp to steps on its final 6 to 8 m. The [head-on 130943 and eastern 130952 views][diary] constrain the three retaining faces, stepped wings, ticket line, east hedge and lit bank. Elevations are estimates over the smoothed city land surface. The published 15 m rise is relative to lower ground to the south, beyond the base of the modern stairs. The sloped stone inscription is too small in the photograph to transcribe.

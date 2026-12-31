@@ -54,7 +54,7 @@ const escalator=[local(91,-1.42),local(75,-1.42)]
 const island=[local(75,3.5),local(22,3.5),local(22,-13.67)]
 const throughWest=[local(-33.76,-13.67),local(-33.76,3.14),local(-90,3.14),local(-90,0),local(-116,0)]
 function visit(route,points,height,inside=true){
-  const p=walk(route,points,inside)
+  const p=walk(route,points,inside,.19)
   assert.ok(Math.abs(p.y-gate.y-height)<.02,route+' level '+(p.y-gate.y))
 }
 visit('East end to the island and north walk',[...intoLobby,...escalator,...island,local(0,-13.67)],4.2)
@@ -63,6 +63,14 @@ visit('Fixed flight to the south walk',[...intoLobby,local(91,2.27),local(75,2.2
 visit('The dig beneath the north walk',[...intoLobby,...escalator,local(75,3.5),
   local(32.26,3.5),local(32.26,14.1),local(14.18,14.1),local(14.18,-13.67),
   local(0,-13.67),local(0,-5)],.057)
+// Returning along the apron should never put the visitor beneath the
+// sloping paving at the four corners or stop them at a double step.
+for(const side of [-1,1])for(const z of [-20.4,20.4]){
+  const a=local(side*30,z),b=local(side*50,z)
+  walk('Round the podium '+[side,z],[a,b,a],false,.19)
+}
+const crossing=[...intoLobby,...escalator,...island,local(0,-13.67),...throughWest]
+walk('Back across the north gallery to the station',crossing.toReversed(),false,.19)
 walk('West gallery to the Imperial Way',[local(0,-13.67),...throughWest,
   local(-116,-29.5),[1517,-2451],[1517,-2868]])
 visit('Escalator to the wall walk',[...intoLobby,...escalator,local(57,-1.42)],8.55,false)
@@ -218,7 +226,7 @@ assert.equal(space.map.occluded(outside[0],room.y+1.62,outside[1]),true)
 
 let previous=0
 for(const level of [-2,-1,0,1,2]){
-  const root=new Group(),uniforms={}
+  const root=new Group(),uniforms={sgTime:{value:1},sgNight:{value:0},sgWet:{value:0},sgRain:{value:0}}
   for(const id of park.tiles.keys())drawDaming(root,data,{id},level,uniforms)
   let triangles=0
   for(const mesh of root.children){
@@ -232,6 +240,37 @@ for(const level of [-2,-1,0,1,2]){
   function hit(x,y,z,direction,distance){
     const ray=new Raycaster(new Vector3(x,y,z),new Vector3(...direction),0,distance)
     return ray.intersectObjects(root.children)[0]
+  }
+  if(level>=0){
+    // Look across the square along the June sightline. At t=1 the
+    // two-colour sail crosses the frame. At t=7 the ray is clear.
+    const ray=new Vector3(-.64,4.59,40.46).normalize().toArray()
+    const look=()=>hit(1521.12,gate.y+1.59,-2594.84,ray,59)
+    const sail=look()
+    assert.ok(sail&&sail.distance>35&&sail.distance<45,'Kite over the square')
+    const flyer=()=>{
+      const group=[]
+      park.vendors(group,{x:1536,z:-2576},10)
+      return group[0]
+    }
+    const person=flyer()
+    assert.ok(person&&Math.abs(space.height(person.x,person.z)-person.y)<.04,'Kite flyer on the plaza')
+    const mesh=sail.object
+    const [a,b]=park.point({...person,angle:person.yaw},.245,-.37)
+    const reel=hit(a,person.y+1.67,b,[0,-1,0],.43)
+    assert.ok(reel&&Math.abs(reel.distance-.33)<.08,'Kite reel at the raised hand')
+    uniforms.sgTime.value=7
+    mesh.onBeforeRender()
+    assert.ok(!look(),'Kite must travel')
+    uniforms.sgTime.value=1
+    for(const state of [uniforms.sgNight,uniforms.sgWet,uniforms.sgRain]){
+      state.value=1
+      mesh.onBeforeRender()
+      assert.ok(!look()&&!flyer(),'No kite in rain or after dark')
+      state.value=0
+    }
+    mesh.onBeforeRender()
+    assert.ok(look(),'Kite in clear weather')
   }
   for(const u of [-24.4,-12.2,0,12.2,24.4]){
     const [x,z]=park.point(gate,u,23)

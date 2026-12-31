@@ -6,7 +6,12 @@ const {sin,cos}=Math
 function imperialWay(p){
   // The Imperial Way reaches the north ticket line before the service
   // road. The three bridge approaches beyond it remain on the road layer.
-  for(let i=0;i<4;i++)p.pave(1517,-2511-113*i,274,113,'sand')
+  // The north view shows a broad ochre strip between two fields of
+  // exposed aggregate. Its distance is estimated from the paving seams.
+  for(const [near,far,finish] of [[2454.5,2559,'sand'],[2559,2578,'band'],
+    [2578,2680.5,'weathered'],[2680.5,2793.5,'sand'],[2793.5,2906.5,'sand']]){
+    p.pave(1517,-(near+far)/2,274,far-near,finish)
+  }
   for(const side of sides){
     for(const x of [1517+side*19,1517+side*83])p.visitors([x,-2491],[x,-2885],15,7,22)
     for(let i=0;i<15;i++){

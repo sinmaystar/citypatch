@@ -1,3 +1,4 @@
+import {deltaKite} from './kite.js'
 import {study} from './study.js'
 import {rooms,cabinet} from './collections.js'
 import {drawGlass} from './glass.js'
@@ -169,7 +170,8 @@ function railing(f,s){
   if(s.finish==='gilded')return barrier(f,s)
   if(s.finish==='parapet'){
     f.beam(-s.w,-.054,s.w,s.rise-.054,0,.854,.29,M.adobe)
-    f.beam(-s.w,.8,s.w,s.rise+.8,0,.125,.38,M.sandstone)
+    f.beam(-s.w,.68,s.w,s.rise+.68,0,.098,.36,M.aged)
+    f.beam(-s.w,.778,s.w,s.rise+.778,0,.147,.39,M.sandstone)
     return
   }
   if(s.finish==='folding'){
@@ -250,10 +252,17 @@ function furniture(f,s){
       f.box(0,.35,0,.71,.455,.53,M.steel)
       f.quad(M.warm,[-.34,.667,-.36],[.34,.667,-.36],[.34,.886,.19],[-.34,.886,.19])
       break
-    case 'grate':
-      f.floor(-w,-d,w,d,.021,M.ash)
-      for(let i=0;i<16;i++)f.floor(-w+.06,-1.3+i*.17,w-.06,-1.24+i*.17,.027,M.iron)
+    case 'grate':{
+      const n=f.level===2?28:16,point=(r,i,y)=>[r*cos(i*2*Math.PI/n),y,r*sin(i*2*Math.PI/n)]
+      f.rod([0,-.088,0],[0,.013,0],1.31,M.iron,n)
+      for(let i=0;i<n;i++){
+        for(const r of [.44,.75,1.02,1.24]){
+          f.quad(M.truss,point(r,i,.021),point(r,i+1,.021),point(r+.042,i+1,.021),point(r+.042,i,.021))
+        }
+        f.quad(M.ash,point(.41,i,.027),point(1.27,i,.027),point(1.27,i+.22,.027),point(.41,i+.25,.027))
+      }
       break
+    }
     case 'bollard':
       f.rod([0,-.08,0],[0,.59,0],.057,M.iron)
       f.rod([0,.48,0],[0,.591,0],.086,M.brass)
@@ -357,7 +366,12 @@ export function drawDaming(root,data,tile,level,u){
   const items=data.daming.tiles.get(tile.id)
   if(!items)return
   const batch=new Masonry(level)
+  const finish=material(u,data.daming.gate,data.daming.museum,data.daming.study)
   for(const s of items){
+    if(s.kind==='kite'){
+      if(level>=0)deltaKite(root,s,finish,u)
+      continue
+    }
     draw(batch,s,data.daming)
     if(level>0&&s.kind==='lamp'){
       const lamps=root.userData.emitters??=[]
@@ -365,7 +379,7 @@ export function drawDaming(root,data,tile,level,u){
     }
   }
   if(!batch.used)return
-  const mesh=batch.mesh(material(u,data.daming.gate,data.daming.museum,data.daming.study))
+  const mesh=batch.mesh(finish)
   mesh.name='Daming Palace National Heritage Park'
   if(level>=0&&items.some(s=>s.kind==='wangxian'||s.kind==='earth'||s.kind==='viewer'||s.kind==='sedges'||s.finish==='gilded')){
     mesh.customDepthMaterial=cutoutDepth()

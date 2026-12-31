@@ -7,23 +7,27 @@ const {min,max,abs,cos,sin,floor,hypot,atan2}=Math
 // adds one new face. Shared edges stay closed, including on the soffit.
 function split(faces,[a,b,c,d]){
   const section=[],next=[]
-  const side=([x,y,z])=>x*a+y*b+z*c-d
+  const side=p=>p[0]*a+p[1]*b+p[2]*c-d
   for(const polygon of faces){
-    const ring=[]
-    let p=polygon.at(-1),s=side(p)
-    for(const q of polygon){
-      const t=side(q)
+    let p=polygon[polygon.length-1],s=side(p),ring
+    for(let i=0;i<polygon.length;i++){
+      const q=polygon[i],t=side(q)
+      // Most old faces survive a new fracture untouched. Copy the
+      // retained prefix only at the first crossing or rejected vertex.
       if(s*t<0){
         const u=s/(s-t)
-        const point=p.map((v,i)=>v+(q[i]-v)*u)
+        const point=[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u]
+        ring??=polygon.slice(0,i)
         ring.push(point)
         section.push(point)
       }
-      if(t<=0)ring.push(q)
+      if(t>0)ring??=polygon.slice(0,i)
+      else if(ring)ring.push(q)
       if(!t)section.push(q)
       p=q;s=t
     }
-    if(ring.length>=3)next.push(ring)
+    if(!ring)next.push(polygon)
+    else if(ring.length>=3)next.push(ring)
   }
   if(!section.length)return next
   // Sort in the projection with the largest remaining area.
@@ -68,7 +72,8 @@ function blocks(seed){
 function caps(faces,centre){
   const cap=[]
   for(const [p,q,r] of faces){
-    const [x,y,z]=p,[a,b,c]=p.map((v,i)=>q[i]-v),[u,h,w]=p.map((v,i)=>r[i]-v)
+    const x=p[0],y=p[1],z=p[2]
+    const a=q[0]-x,b=q[1]-y,c=q[2]-z,u=r[0]-x,h=r[1]-y,w=r[2]-z
     const nx=b*w-c*h,ny=c*u-a*w,nz=a*h-b*u
     if(abs(ny)<.000001)continue
     const sx=nx/ny,sz=nz/ny,y0=y+x*sx+z*sz
@@ -82,7 +87,7 @@ function hull(points){
   function chain(list){
     const a=[]
     for(const p of list){
-      while(a.length>1&&turn(a.at(-2),a.at(-1),p)<.000001)a.pop()
+      while(a.length>1&&turn(a[a.length-2],a[a.length-1],p)<.000001)a.pop()
       a.push(p)
     }
     return a.slice(0,-1)

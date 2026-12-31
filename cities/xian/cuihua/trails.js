@@ -104,13 +104,28 @@ export class TrailSystem extends District{
     const tint=kind==='willow'?[.69,.9,1.08]:undefined
     this.trees.push({x,z,y:this.soil(x,z)-.065,kind,h,tint})
   }
+  // Once the last path has cut the terrain, neighbouring plantings
+  // and boulders can share heights. Discard the grid after placement.
+  landscape(...layers){
+    this.beds=new Map()
+    for(const layer of layers)layer(this)
+    this.beds=null
+  }
+  bed(x,z){
+    const cell=key(x/4,z/4)
+    let y=this.beds?.get(cell)
+    if(y===undefined){
+      y=this.land(x,z,this.data.shore.land(x,z))
+      this.beds?.set(cell,y)
+    }
+    return y
+  }
   // Roots and scree sit on the same pair of triangles as the 4 m
   // mountain grid. The raw DEM can differ by metres beside the cut.
   soil(x,z){
     const a=4*floor(x/4),b=4*floor(z/4),u=(x-a)/4,v=(z-b)/4
-    const bed=(x,z)=>this.land(x,z,this.data.shore.land(x,z))
-    const p=bed(a+4,b),q=bed(a,b+4)
-    return u+v<1?p*u+q*v+bed(a,b)*(1-u-v):p*(1-v)+q*(1-u)+bed(a+4,b+4)*(u+v-1)
+    const p=this.bed(a+4,b),q=this.bed(a,b+4)
+    return u+v<1?p*u+q*v+this.bed(a,b)*(1-u-v):p*(1-v)+q*(1-u)+this.bed(a+4,b+4)*(u+v-1)
   }
   clear(x,z,r){
     const list=this.plots.get(key(floor(x/64),floor(z/64)))

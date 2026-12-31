@@ -81,7 +81,6 @@ export function installZhongnan(data){
   lowerTemples(area,northRidge(area))
   sanctuaries(area,crest)
   courtsAlongSteps(area)
-  grove(area,marker)
-  outcrops(area)
+  area.landscape(a=>grove(a,marker),outcrops)
   return data.zhongnan=area
 }

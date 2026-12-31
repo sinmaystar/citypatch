@@ -166,10 +166,6 @@ export function installCuihua(data){
   retainRoads(area)
   cottages(area)
   lookout(area)
-  collapse(area,loop)
-  thickets(area)
-  outcrops(area)
-  verges(area)
-  shoreline(area)
+  area.landscape(a=>collapse(a,loop),thickets,outcrops,verges,shoreline)
   return data.cuihua=area
 }

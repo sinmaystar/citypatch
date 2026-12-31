@@ -28,7 +28,7 @@ export class District{
     this.data=data
   }
   add(kind,x,z,options={}){
-    const site={kind,x,z,angle:0,y:this.data.grade(x,z)+.135,...options}
+    const site={kind,x,z,angle:0,y:options.y??this.data.grade(x,z)+.135,...options}
     const {id}=this.data.tile(x,z)
     if(!this.tiles.has(id))this.tiles.set(id,[])
     this.tiles.get(id).push(site)

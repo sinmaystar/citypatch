@@ -174,6 +174,7 @@ function approach(road,stone,i,y,level,data){
         stone.face(0x8f877b,a.at(0,.041),b.at(0,.041),b.at(0,.18),a.at(0,.18))
         stone.face(0xb5ae9e,a.at(0,.18),b.at(0,.18),b.at(.294,.147),a.at(.294,.147))
         stone.face(0x7a7166,a.at(.294,.147),b.at(.294,.147),b.at(.294,-.02),a.at(.294,-.02))
+        if(j===count)stone.face(0x8f877b,b.at(0,.041),b.at(0,.18),b.at(.294,.147),b.at(.294,-.02))
       }
       a=b
     }

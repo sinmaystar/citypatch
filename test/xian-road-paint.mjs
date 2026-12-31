@@ -9,6 +9,7 @@ import {closest,index,Survey} from '../src/engine/survey/data.js'
 import {junctions} from '../cities/xian/streets/junctions.js'
 import {crossingPlan} from '../cities/xian/streets/landings.js'
 import {marks} from '../cities/xian/streets/arrows.js'
+import {drawRoundabout} from '../cities/xian/streets/plaza.js'
 import {drawPaving} from '../cities/xian/streets/paving.js'
 
 const data=Object.create(Survey.prototype)
@@ -257,6 +258,23 @@ for(const level of [0,1,2]){
     const z=circle.z+edge(mouths[0],x-circle.x,side)
     assert.equal(read(x,z+.48*side,true),undefined,'Asphalt outside the kerb')
     read(x,z-1.2*side)
+  }
+}
+
+// From a dropped kerb, a horizontal ray should hit the stone end
+// face first. Without it, the view looks through to the plaza.
+{
+  const root=new Group(),tile={id:1}
+  drawRoundabout(root,{tile:()=>tile,lines:new Map(),grade:()=>400},tile,1,{})
+  const stone=root.getObjectByName('Island paving')
+  for(const [i,m] of mouths.entries()){
+    const u=Math.cos(i*Math.PI/2),v=Math.sin(i*Math.PI/2)
+    for(const l of [-m.left-.147,m.right+.147]){
+      const x=circle.x+u*(m.end+.36)-v*l,z=circle.z+v*(m.end+.36)+u*l
+      const ray=new Raycaster(new Vector3(x,400.104,z),new Vector3(-u,0,-v))
+      const hit=ray.intersectObject(stone)[0]
+      assert(Math.abs(hit?.distance-.36)<.001,'Open kerb end at the roundabout')
+    }
   }
 }
 

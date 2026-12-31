@@ -18,23 +18,24 @@ function elevation(f,s){
     f.quad(m,point(a-dx,b-dy),point(c-dx,e-dy),point(c+dx,e+dy),point(a+dx,b+dy))
   }
   if(tower){
+    // Back-projected switchback landings, in the pane's own elevation.
+    const stairs=[[1.06,-.1],[.67,.44],[1.03,.68],[.58,1.07],[.82,1.33],[.42,1.55],[.74,1.7]]
     for(const k of sides){
-      const stairs=[[1.04,-.25],[.42,.24],[.85,.53],[.4,.87],[.733,1.16],[.32,1.45],[.63,1.7]]
       for(let i=1;i<stairs.length;i++){
         const [a,b]=stairs[i-1],[c,e]=stairs[i]
         rect(c*k-.14,e-.008,c*k+.14,e+.01,ink)
-        line(a*k,b,c*k,e,.017,ink)
-        line(a*k,b+.079,c*k,e+.079,.011,red)
+        line(a*k,b,c*k,e,.021,ink)
+        line(a*k,b+.079,c*k,e+.079,.015,red)
         for(let j=0;j<=5;j++){
           const u=k*(a+(c-a)*j/5),v=b+(e-b)*j/5
-          line(u,v,u,v+.079,.009,ink)
+          line(u,v,u,v+.079,.013,ink)
         }
       }
     }
-    for(const h of [.24,.87,1.45,1.7]){
-      const w=h>1.6?.914:.41
+    for(const i of [1,3,5,6]){
+      const [width,h]=stairs[i],w=i===6?.914:width
       rect(-w,h-.007,w,h+.012,ink)
-      rect(-w,h+.079,w,h+.088,red)
+      rect(-w,h+.079,w,h+.094,red)
       for(let j=-4;j<=4;j++)rect(w*j*.25-.005,h,w*j*.25+.005,h+.079,red)
     }
   }else{
@@ -76,7 +77,7 @@ function elevation(f,s){
       rect(a,base+.002*j,a+.009,e-.001*j,red,3)
     }
     const rise=upper||tower?.166:.085
-    const hip=upper?.381:.639
+    const hip=tower?.267:upper?.381:.639
     rect(-w,e-.012,w,e+.012,red,4)
     const roof=(u,h)=>[x(u),y(h),z+.008]
     f.quad(grey,roof(-w,e+.013),roof(w,e+.013),roof(hip,e+rise),roof(-hip,e+rise))
@@ -122,13 +123,23 @@ function information(f,s){
     f.wall(w*.412-.182,y+.007,w*.412+.182,y+.251,d+.028,j?M.detail:M.plans[0])
   }
   // Outline crest pin-mounted above the bilingual title.
-  f.beam(-.272,2.46,.272,2.46,d+.024,.011,.021,trim)
-  for(const k of sides){
-    f.beam(k*.092,2.573,k*.251,2.486,d+.024,.013,.021,trim)
-    if(tower){
-      f.beam(k*.07,2.72,-k*.127,2.502,d+.027,.009,.018,trim)
-      f.beam(k*.067,2.72,k*.132,2.502,d+.027,.012,.018,trim)
-    }else if(k>0)for(let j=0;j<3;j++){
+  if(tower){
+    const edge=(x,y,u,v)=>f.rod([x,y,d+.026],[u,v,d+.026],.006,trim,4,.006,false)
+    for(const k of sides){
+      edge(k*.121,2.458,k*.073,2.643)
+      edge(k*.102,2.658,k*.04,2.698)
+      edge(k*.04,2.648,k*.04,2.697)
+      for(let j=0;j<3;j++){
+        const w=.121-.016*j,h=2.458+.061*j
+        edge(k*w,h,k*.014,h+.061)
+        edge(k*(w-.016),h+.061,k*.014,h)
+      }
+    }
+    for(const [w,h] of [[.121,2.458],[.088,2.643],[.102,2.658],[.04,2.698]])edge(-w,h,w,h)
+  }else{
+    f.beam(-.272,2.46,.272,2.46,d+.024,.011,.021,trim)
+    for(const k of sides)f.beam(k*.092,2.573,k*.251,2.486,d+.024,.013,.021,trim)
+    for(let j=0;j<3;j++){
       const h=2.497+j*.037,w=.23-.061*j
       f.beam(-w,h,w,h,d+.027,.011,.018,trim)
     }
@@ -142,7 +153,7 @@ export function viewer(f,s){
   for(const k of sides){
     f.wall(-a,-.133,a,sill+(k<0?bevel:0),k*d,M.bead)
   }
-  f.quad(M.sandstone,[-a,sill,d],[a,sill,d],[a,sill+bevel,-d],[-a,sill+bevel,-d])
+  f.quad(M.bead,[-a,sill,d],[a,sill,d],[a,sill+bevel,-d],[-a,sill+bevel,-d])
   for(const leaf of s.panels)information(f.batch.facade(leaf),s)
   if(f.level<1)return
   f.quad(M.legends,[-.166,sill+bevel*.31+.008,d*.38],[.166,sill+bevel*.31+.008,d*.38],

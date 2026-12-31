@@ -125,6 +125,10 @@ for(const [x,z] of [[1488.77,-3620],[1506.03,-3631],[1526.83,-3625.5]]){
 }
 const windowEye=[1653.54,-3471.08]
 walk('Wangxian viewing window',[[1663.5,-3471],windowEye])
+// Walk through the open grass visible below the picture and across the
+// foreground of the long view of the steelwork from the northeast.
+walk('Lawn beyond the Wangxian window',[[1652.4,-3476],[1638.4,-3495.9],[1630,-3510]])
+walk('Zichen meadow',[[1663,-3791.4],[1651,-3786],[1620.58,-3793.83],[1564.6,-3707.6],[1550.7,-3688.9],[1551,-3660]])
 walk('Wangxian terrace',[[1551,-3500],[1551,-3519.8],[1585,-3519.8],
   [1585,-3531.5],[1616.4,-3531.5],[1585,-3531.5],[1585,-3548.2]])
 for(const [x,z] of [[1617.12,-3531.5],[1602,-3529.33],[1602,-3533.67]]){

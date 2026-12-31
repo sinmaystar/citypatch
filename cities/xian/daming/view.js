@@ -1,3 +1,4 @@
+import {random} from '../../../src/engine/sampling.js'
 import {deltaKite} from './kite.js'
 import {study} from './study.js'
 import {rooms,cabinet} from './collections.js'
@@ -239,6 +240,23 @@ function sedges(f,s){
   }
 }
 
+// Swathes of tall grass break up the mown margins. Clumps use the same
+// cutout as the lakeside reeds, with no individual tree or collision.
+function meadow(f,s,park){
+  const rng=random(131038)
+  const nx=ceil(2*s.w/2.33),nz=ceil(2*s.d/2.33)
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    const u=s.w*(2*(i+rng())/nx-1),v=s.d*(2*(j+rng())/nz-1)
+    const swath=sin(u*.14+v*.27)+cos(v*.47-u*.17)
+    const h=.48+.14*swath+.19*rng(),angle=rng()*Math.PI
+    const y=park.data.land(s.x+u,s.z+v)-s.y
+    const width=1.12+.78*rng(),x=width*cos(angle),z=width*sin(angle)
+    const m=swath+.99*rng()<-.31?M.oat:rng()<.22?M.reed:M.fescue
+    f.quad(m,[u-x,y-.13,v-z],[u+x,y-.13,v+z],
+      [u+x+.16,y+h,v+z],[u-x+.16,y+h*.86,v-z],undefined,[.59,.72,1,.93])
+  }
+}
+
 function furniture(f,s){
   const {w,d}=s
   switch(s.kind){
@@ -346,6 +364,7 @@ function draw(batch,s,park){
     case 'study':return study(f,s)
     case 'gallery':return gallery(f,s)
     case 'sedges':if(level>0)sedges(f,s);break
+    case 'meadow':if(level>0)meadow(f,s,park);break
     case 'viewer':if(level>=0)viewer(f,s);break
     case 'model':if(level>=0)model(f,s);break
     case 'modelGate':if(level>=0)modelGate(f,s);break
@@ -383,7 +402,7 @@ export function drawDaming(root,data,tile,level,u){
   if(!batch.used)return
   const mesh=batch.mesh(finish)
   mesh.name='Daming Palace National Heritage Park'
-  if(level>=0&&items.some(s=>s.kind==='wangxian'||s.kind==='earth'||s.kind==='viewer'||s.kind==='sedges'||s.finish==='gilded')){
+  if(level>=0&&items.some(s=>s.kind==='wangxian'||s.kind==='earth'||s.kind==='viewer'||s.kind==='sedges'||s.kind==='meadow'||s.finish==='gilded')){
     mesh.customDepthMaterial=cutoutDepth()
   }
   root.add(mesh)

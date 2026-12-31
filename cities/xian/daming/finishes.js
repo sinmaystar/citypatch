@@ -19,7 +19,7 @@ export const M={
   biscuit:paint(0xd6bc95,.46,3),limestone:paint(0xd8cdb9,.32,1),
   crimson:paint(0x872526,.38),jade:paint(0x507052,.51,0,.47),amber:paint(0xbf7433,.61,0,.53),
   legends:paint(0xf8e9cb,.72,23,.26),diagram:paint(0xe7dfc6,.45,24,.19),
-  detail:paint(0xe4e1d9,.38,25,.11),bead:paint(0xb08b60,.39,0,.35),
+  detail:paint(0xe4e1d9,.38,25,.11),bead:paint(0xbfa27b,.43,16,.28),
   plans:[20,21,22].map(id=>paint(0xffffff,.65,id,.05)),
   step:paint(0x999897,.39,19,.4),
   podium:paint(0xcfa471,.47,18,.13),patina:paint(0x543928,.21,0,.23),
@@ -44,6 +44,7 @@ export const M={
   warm:paint(0xffe1ab,4.4,0),museum:paint(0x706556,.32,4,.31),
   tile:paint(0x8d8471,.56,11,.07),grass:paint(0x79844b,.08,12),
   rush:paint(0x7b864e,.04),straw:paint(0xb3a368,.05),
+  fescue:paint(0xa6b569,.29,13),oat:paint(0xceb876,.31,13),
   reed:paint(0x9b995a,.12,13),chalk:paint(0xe2d7bc,.62),
   asphalt:paint(0x6b6766,.16,17,.09),line:paint(0xdfb74c,.16),
   gilded:paint(0xb69142,.31,0,.49),
@@ -227,6 +228,18 @@ function atlas(){
     const x=30+rng()*196,a=20+rng()*202
     line(140+111*rng(),1.5,x,256,x+31*rng()-15,a)
     if(i%4===0)line('#f3cd86',6,x,256,x+7,224)
+  }
+  // Overlap a few curved leaves and pale seed heads on the thin reeds.
+  const seed=random(131038)
+  for(let j=0;j<142;j++){
+    const x=16+224*seed(),dx=(seed()-.5)*86,y=27+208*seed()
+    g.beginPath()
+    g.moveTo(x,256)
+    g.quadraticCurveTo(x+dx*.37,y+12,x+dx,y)
+    g.quadraticCurveTo(x+dx*.39,y+12,x+3,256)
+    g.fillStyle=gray(139+116*seed())
+    g.fill()
+    if(y<68&&j%5===0)line('#ffedbf',2.6,x+dx,y,x+dx+5,y-3)
   }
   save(13)
   g.clearRect(0,0,256,256)

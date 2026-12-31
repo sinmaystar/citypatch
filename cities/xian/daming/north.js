@@ -125,8 +125,10 @@ function zichen(p){
   }
   grasses(p,x+61,z+50,64,61,41)
   grasses(p,x-24,z+37,29,27,24)
-  grasses(p,x+39,z-64,43,48,46)
-  grasses(p,x+82,z-141,47,52,54)
+  // Open meadow between Zichen East Road and the lakeside walk in
+  // the June view. Suppress generic park groves between the paths.
+  const meadow=p.site('meadow',1587.5,-3734,122,125)
+  p.plot(meadow,132,146)
   p.slab(x,z,7.2,21.92,y,.9,'stone')
   for(const k of sides){
     p.slab(x+k*13.42,z,19.64,27.26,y,.9,'stone')
@@ -208,6 +210,8 @@ function wangxian(p){
   const x=1625.4,z=-3547,h=5
   const bank=p.object('wangxian',x,z,23.3,24,h,{h})
   p.plot(bank,45,52)
+  // Mown lawn from the eastern footpath to the foot of the mound.
+  p.plot({x:1638,z:-3510,angle:0},55,110)
   const crest=p.block(bank,-.98,.46,11,9.76,h+2.64)
   crest.roofY=(u,v)=>{
     const r=Math.hypot((u-x+.98)/5.5,(v-z-.46)/4.88)
@@ -300,7 +304,7 @@ export function lakeside(p){
   p.visitors([1511,-3668],[1511,-3770],12)
   for(const side of sides)for(let i=0;i<14;i++){
     const z=-3680-11.8*i
-    p.tree(1511+side*(11+2*sin(i)),z,9.3+2.1*cos(i),'scholar')
+    if(side<0||i>=2)p.tree(1511+side*(11+2*sin(i)),z,9.3+2.1*cos(i),'scholar')
     if(i%3===0)p.object('lamp',1511+side*4,z,.25,.25,5.5)
   }
   // Connect to the shore from the north side of the surveyed lakeside path.

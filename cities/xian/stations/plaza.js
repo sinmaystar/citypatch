@@ -1,4 +1,4 @@
-import {signs,ground,banks} from './plan.js'
+import {signs,ground,banks,bankBase} from './plan.js'
 import {STONE,GLASS,LIGHT,AMBER,BOARD,PANEL,SOFFIT,GRILLE,ASPHALT,WOOD,GUIDE,CAR,TYRE,WINDSCREEN} from './finishes.js'
 const {cos,sin,PI}=Math
 const bronze=0x67574b,ink=0x242a2e,teal=0x187172
@@ -13,7 +13,7 @@ export function balustrade(m){
   for(const [x,z,w,d] of banks){
     const u=x+w/2,v=z+d/2,length=w+d,along=d>0
     const slab=(a,w,d,y,h,color)=>m.slab(u+(along?0:a),v+(along?a:0),along?d:w,along?w:d,y,h,color,STONE)
-    slab(0,length,.52,-2.82,.23,0x67635c)
+    slab(0,length,.52,bankBase,.23,0x67635c)
     slab(0,length,.61,.17,.32,0xada798)
     slab(0,length,.28,.32,.67,0xc0b9a8)
     slab(0,length,.23,.92,1.04,stone)

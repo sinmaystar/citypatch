@@ -6,6 +6,7 @@ export const signs=[-1,1]
 
 // Four metre shoreline samples west of Jiefangmen. The landing keeps
 // 2.86 m between the parapet axis and the mapped building at v=216.1.
+export const bankBase=-2.82
 export const channel={west:-64,east:-8.5,near:205.47,far:216.14,turn:-51.8,landing:213.24}
 const {west,east,near,far,turn,landing}=channel
 export const banks=[
@@ -151,7 +152,13 @@ export function finishPlan(table,sites){
   function surface(x,z,upTo,y){
     const s=at(x,z)
     if(!s)return y
-    return s.y+s.surface(s.across(x,z),s.along(x,z),upTo-s.y,y-s.y)
+    const u=s.across(x,z),v=s.along(x,z)
+    // Pre-opening footpaths still provide road heights over the moat.
+    // Only the open water inside the coping supersedes those surfaces.
+    if(s.id==='old'&&u>west&&u<east&&v>near&&v<(u<turn?landing:far)){
+      return s.data.land(x,z)
+    }
+    return s.y+s.surface(u,v,upTo-s.y,y-s.y)
   }
   function reserve(x,z,r=0){
     for(const yard of table.yards)if(yard.covers(x,z,r+4))return true

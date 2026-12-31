@@ -1,4 +1,4 @@
-import {ground,signs,street,channel,banks} from './plan.js'
+import {ground,signs,street,channel,banks,bankBase} from './plan.js'
 
 function plant(s,x,z,w=5,d=5,h=8){
   const y=ground(s,x,z)
@@ -56,7 +56,12 @@ function riverwalk(s){
     s.plaza(xs[i]+w/2,zs[j]+d/2,w,d,street,true)
   }
   s.plaza((west+turn)/2,(landing+far)/2,turn-west,far-landing,street,true)
-  for(const [x,z,w,d] of banks)s.block(x+w/2,z+d/2,w||.51,d||.51,0,1.28)
+  for(const [x,z,w,d] of banks){
+    // A camera at water level must hit the retaining wall as well.
+    const wall=s.block(x+w/2,z+d/2,w||.52,d||.52,0,1.26)
+    wall.baseY+=bankBase
+    wall.h-=bankBase
+  }
   s.part('balustrade',(west+east)/2,(near+far)/2)
   for(const u of [-57.5,-38,-20]){
     const y=ground(s,u,200.4)

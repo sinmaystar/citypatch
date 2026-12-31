@@ -96,6 +96,21 @@ transfer(old,[[0,218],[0,202],[-60,202],[0,202]],.13)
 transfer(old,[[-58,202],[-6,202],[-6,218.1],[-54,218.1],[-54,215.08],[-66,215.08],[-66,202],[0,202]],.13)
 const water=old(-36,211)
 assert.ok(space.height(...water)<data.water(...water),'open channel')
+for(let u=-63;u< -9;u+=1.5){
+  const end=u< -51.8?212.8:215.76
+  for(let v=206;v<=end;v+=.32){
+    const p=old(u,v),land=data.land(...p)
+    near(space.height(...p),land)
+    near(space.ground(...p),land)
+  }
+}
+const level=data.water(...water)
+const eye=new Vector3(water[0],level+.08,water[1])
+const [endX,endZ]=old(-36,205.47)
+const towardBank=new Vector3(endX,eye.y,endZ).sub(eye).normalize()
+near(space.trace(eye,towardBank,10),5.27,.05)
+near(space.cameraClearance(eye,towardBank,10),5.09,.05)
+assert.equal(space.impact(eye).kind,'water')
 assert.ok(data.inside(...old(-36,205.47)),'station bank railing')
 for(const u of [-63.6,-58,-51,-38,-22,-9]){
   const v=u< -51.8?213.24:216.14

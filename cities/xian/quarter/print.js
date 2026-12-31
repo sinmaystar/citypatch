@@ -4,6 +4,8 @@ import {paint} from '../heritage/finishes.js'
 import {westPaper,streetArt} from './west/art.js'
 import {guangjiPaper,lettering} from './guangji/lettering.js'
 import {columns,cardHeight} from './patterns.js'
+import {gateTablet,gateTrim} from './gate-paint.js'
+import {product} from './product.js'
 import text from './trades.json' with {type:'json'}
 
 const {PI,cos,sin,floor}=Math
@@ -92,6 +94,7 @@ function prints(){
     bytes.set(p,i*size*size*4)
     g.clearRect(0,0,size,size)
   }
+  const kit={rect,disc,line,frame,mark,g,rand,store}
   rect('#fff')
   store(0,0)
   for(const [i,k] of plates.entries()){
@@ -104,8 +107,11 @@ function prints(){
     g.rotate(-PI/2)
     g.drawImage(boards,left,top+76,248,102,0,0,248,102)
     g.restore()
-    rect(i%2?'#edddb1':'#ffefde',102,72,218,84)
-    mark(dish,i%3?'#8f2114':'#155032',118,86,186,50,false)
+    if(k===7||k===11)product(kit,text.dishes[k])
+    else{
+      rect(i%2?'#edddb1':'#ffefde',102,72,218,84)
+      mark(dish,i%3?'#8f2114':'#155032',118,86,186,50,false)
+    }
     rect('#4f2e21',102,156,218,164)
     const tint=i%3?'#fff2d5':'#eee8db'
     rect(tint,107,161,208,154)
@@ -127,6 +133,11 @@ function prints(){
     store(i+1)
   }
   for(const [i,s] of labels.entries()){
+    if(s===text.gate){
+      gateTablet(kit,s)
+      store(layer+i,17)
+      continue
+    }
     const ink=i===2?'#463b2b':'#f2ca63',bg=i===2?'#c1b09a':i>4?'#721f14':'#0c2d33'
     rect(bg)
     frame(ink,8,11,304,298,2,3)
@@ -216,17 +227,7 @@ function prints(){
     for(let j=0;j<6;j++)rect('#20181160',x,j*320/6,20,3)
   }
   store(paper.eave,15)
-  rect('#dad6c6')
-  for(const x of [80,240])for(const y of [80,240]){
-    for(let i=0;i<4;i++){
-      const a=i*PI/2
-      disc('#9b2a13',x+31*cos(a),y+31*sin(a),21,21)
-      disc('#ca491b',x+31*cos(a),y+31*sin(a),17,17)
-      disc('#fff2cb',x+31*cos(a),y+31*sin(a),5,5)
-      disc('#396a53',x+18*cos(a+.785),y+18*sin(a+.785),6,6)
-    }
-    disc('#e9bf65',x,y,12,12)
-  }
+  gateTrim(kit)
   store(paper.diamond,9)
   rect('#442e21')
   for(let i=0;i<9;i++){
@@ -434,7 +435,6 @@ function prints(){
     mark(roman,'#eff1e9',36,208,248,63,false)
     store(paper.street+i,17)
   }
-  const kit={rect,disc,line,frame,mark,g,rand,store}
   streetArt(kit,west)
   lettering(kit,guangji)
   boards=null

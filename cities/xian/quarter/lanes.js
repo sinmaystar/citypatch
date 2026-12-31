@@ -214,15 +214,16 @@ function shops(data,q,bins,houses){
         if(!fronts.has(f))fronts.set(f,[])
         fronts.get(f).push(j)
         const y=q.grade(x-s*.31,z+c*.31)
-        const portal=hit.id==='yang'&&abs(x+379.2)<2.75
+        // With a front facing north the Beiyuanmen end is on the left.
+        const portalEnd=hit.id==='yang'&&abs(x+379.2)<2.75?Math.sign(c):0
         const roof=data.base(f)+f.h-y
-        const h=min(roof-.07,portal?2.91:4.28)
+        const h=min(roof-.07,portalEnd?2.91:4.28)
         const {id,depth}=hit
         const room=id==='sajin'?2.14:id==='beiyuan'?2.48:id==='lane'?1.32:hit.half
         const free=depth-room-abs(c*s)*.15
         const seed=spotSeed(x*64,z*64)
-        const shop={x,y,z,angle:atan2(s,c),w:width/2-.038,h,id,seed,depth,free,
-          upper:portal?0:roof,house:spotSeed(p[a]*8,p[a+1]*8)}
+        const shop={x,y,z,angle:atan2(s,c),w:width/2-.038,h,id,seed,depth,free,portalEnd,
+          upper:portalEnd?0:roof,house:spotSeed(p[a]*8,p[a+1]*8)}
         shops.push(shop)
         owners.set(shop,f)
       }
@@ -250,6 +251,9 @@ function trade(shops,owners){
     }
     if(best){best.dish=dish;best.title=dishes.length+i}
   }
+  // The east entrance has a grill on the south and a juice stand on the
+  // north. Reserve the products before assigning the other unnamed bays.
+  for(const s of shops)if(s.portalEnd&&s.dish==null)s.dish=s.title=s.portalEnd<0?7:11
   const used=new Map(),sight=44
   function reserve(shop){
     const {x,z}=shop
@@ -321,18 +325,20 @@ function fixtures(data,q,lanes,sites){
     }
   }
   for(const site of sites){
-    const {w,free,seed,id,kind}=site
+    const {w,free,seed,id,kind,portalEnd}=site
     const frame=face(site,0)
-    const u=(seed&1?1:-1)*max(.04,w-1.55)
+    // Continuous service bays under the arch leave a staff entrance
+    // at the Beiyuanmen end and both traffic lanes clear.
+    const half=portalEnd?w-.7:min(w-.25,1.37)
+    const u=portalEnd?-portalEnd*.45:(seed&1?1:-1)*max(.04,w-1.55)
     const broad=id==='beiyuan'||id==='sajin'
-    const d=min(1.92,free-.1)
+    const d=min(portalEnd?2.12:1.92,free-.1)
     const [x,z]=position(frame,u,d-.45)
-    const half=min(w-.25,1.37)
     if(d>1.02&&w>1.25&&(seed%9!==0||id==='yang')&&kind!=='house'&&!keep(x,z,.4)&&
         [-half,0,half].every(a=>!keep(...position(frame,u+a,d-.41),.43))){
       site.counter={u,d,half}
       q.block(site,u,d-.42,half,.42,1.03)
-      if(d>1.79&&(seed%4!==2||kind==='steam'||kind==='grill')&&kind!=='craft'){
+      if(d>1.79&&(portalEnd||seed%4!==2||kind==='steam'||kind==='grill')&&kind!=='craft'){
         const [x,z]=position(frame,u,d-1.21)
         q.staff.push({x,y:q.grade(x,z),z,yaw:site.angle+Math.PI,role:'vendor',style:7+(seed>>>6)%2,seed,hours:site.hours})
         q.block(site,u,.62,half,.46,.93)
@@ -349,6 +355,7 @@ function fixtures(data,q,lanes,sites){
       }
     }
     site.shade=min(id==='lane'?.54:1.94,.31+Math.max(0,free*.87),site.counter?1.73:.63+seed%11*.11)
+    if(portalEnd&&site.counter)site.shade=d
     if(abs(site.x+360)<4.87&&abs(site.z+346)<3.46)site.shade=min(site.shade,.61)
     site.lintel=max(2.64,min(site.h+.177,3.8+seed%7*.063)-min(1.08,max(.59,w*.315)))
     if(id==='lane')q.block(site,0,.153,w,.153,site.lintel)

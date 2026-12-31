@@ -17,7 +17,7 @@ import trades from './trades.json' with {type:'json'}
 // The west side remains passable at street level under the whole span.
 function gateway(q){
   const x=-379.2,z=-414
-  const gate={x,z,angle:-Math.PI/2,y:q.grade(x,z),w:4.48,d:1.63,id:'hall'}
+  const gate={x,z,angle:-Math.PI/2,y:q.grade(x,z),w:4.48,d:1.63,id:'hall',portal:true}
   q.add('gate',gate)
   q.block(gate,0,0,gate.w,gate.d,7.2,3.62)
   for(const side of [-1,1])q.block(gate,side*4.949,0,.526,gate.d+.12,6.65,3.132)

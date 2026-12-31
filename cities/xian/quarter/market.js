@@ -1,5 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
+import {arcade} from './arcade.js'
 import {sign} from './enamel.js'
 import trading from './trades.json' with {type:'json'}
 import {upperStorey} from './storey.js'
@@ -108,7 +109,7 @@ function display(g,s,y,near=g){
   const slats=kind==='craft'||kind==='tea'
   const trim=slats?frame:seed%3?iron:red
   const cook=kind==='steam'?paper.steam:kind==='grill'?paper.kitchen:kind==='soup'||kind==='noodle'?paper.store:0
-  const layer=s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
+  const layer=s.portalEnd&&kind==='juice'?paper.store:s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
   const part=slats?screen:paint(0xfff7de,1.49,layer,.47)
   g.wall(-w,-.13,w,y,.175,part,[.01,.01,slats?3:cook?1.38:2,1],[.4,.53,.87,.83])
   const opening=seed%2?1:-1
@@ -139,7 +140,7 @@ function counter(g,s,near=g){
   const m=paint(0xffffff,1.12,print?.layer??s.title+1,.07,1)
   const f=s.seed%2?frame:steel
   g.box(u,.07,d-.42,2*w,.876,.84,f)
-  g.wall(u-w+.06,.14,u+w-.06,.86,d+.012,m,print?.uv??(s.seed%3===1?title:label))
+  if(!s.portalEnd)g.wall(u-w+.06,.14,u+w-.06,.86,d+.012,m,print?.uv??(s.seed%3===1?title:label))
   g.box(u,.91,d-.42,2*w+.056,.08,.88,steel)
   if(g.level<2)return
   g=near
@@ -193,10 +194,11 @@ export function showcase(batch,s,lights,detail){
     if(s.kind!=='house'||s.service||s.street&&!['wc','hotel'].includes(s.window))g.wall(-w,-.11,w,sill-.051,.35,afterHours)
   }
   if(s.counter)counter(g,s,near)
-  if(s.shade>.32)canopy(g,s,sill,near)
+  if(s.portalEnd&&s.counter)arcade(g,s,near)
+  else if(s.shade>.32)canopy(g,s,sill,near)
   if(s.flag)sign(g,s,near)
   if(g.level===2){
-    if(s.counter&&!s.kitchen&&s.shade>1.02){
+    if(s.counter&&!s.kitchen&&!s.portalEnd&&s.shade>1.02){
       const {d,u,half}=s.counter
       const roof=sill-.46
       for(const x of [u-half+.044,u+half-.044]){

@@ -123,6 +123,30 @@ const location=data.tile(-371,-325)
 const signs=data.quarter.tiles.get(location.id).shops.filter(s=>s.flag&&s.id==='beiyuan')
 assert.ok(signs.length>10)
 const displays=scene.children.filter(m=>m.name==='Hui quarter shopfronts')
+// At the gateway there is room to browse on both sides of the through
+// route. The angled menu above each wide counter faces down to the buyer.
+const entrance=stalls.filter(s=>s.id==='yang'&&Math.abs(s.x+379.2)<2.75)
+assert.equal(entrance.length,2)
+for(const s of entrance){
+  assert.ok(s.counter?.half>2&&staff.some(v=>v.seed===s.seed),'Empty counter under the gateway')
+  const {u,d,half}=s.counter,frame=face(s,0)
+  for(const a of [u-half+.1,u,u+half-.1]){
+    const [x,z]=position(frame,a,d-.11)
+    assert.ok(data.push({x,z},s.y,.23,1.84,.17),'Walked through a serving ledge')
+    const [b,c]=position(frame,a,d+.54)
+    assert.ok(!data.push({x:b,z:c},s.y,.39,1.84,.17),'Cannot approach the menu')
+  }
+  function panel(a,y){
+    const [x,z]=position(frame,u+a,d+.61)
+    const ray=new Raycaster(new Vector3(x,s.y+y,z),new Vector3(frame.s,0,-frame.c),0,1.12)
+    return ray.intersectObjects(displays)[0]
+  }
+  const low=panel(.36,2.13),high=panel(.36,2.36)
+  assert.ok(low&&high&&low.distance>high.distance+.045,'Overhead menu does not tilt towards pedestrians')
+  assert.ok(low.uv.y<high.uv.y&&low.uv.x<panel(.43,2.13).uv.x,'Reversed lettering')
+  const shift=low.object.geometry.attributes.shift
+  assert.deepEqual([shift.getX(low.face.a),shift.getY(low.face.a)],[s.hours.opening*4,s.hours.closing*4])
+}
 // Two adjoining shops in the west row at Beiyuanmen. A low
 // upstairs window fits above the first sign but not its neighbour.
 for(const level of [0,1,2]){

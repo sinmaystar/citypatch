@@ -30,6 +30,10 @@ Fitting the poles, walls and tower spacing together gives an estimated eye at (�
 
 In the same photograph the upper edges of two nearer façades step down to the right, near rows 421 and 449. Their widths and overlap fit [one frontage](https://www.openstreetmap.org/way/1283835986) and [the next](https://www.openstreetmap.org/way/1283836154) along 环城南路西段. The height estimates are about 37 m and 35 m. The camera position, rooftop plant and the partial view at the left edge introduce uncertainty. [Article 37 of the historic city protection ordinance](https://github.com/LawRefBook/Laws/blob/8d57497a5ccc2961de01be76bde61f8a34dd3589/DLC/%E9%99%95%E8%A5%BF%E5%9C%B0%E6%96%B9%E6%B3%95%E8%A7%84/%E5%9C%B0%E6%96%B9%E6%80%A7%E6%B3%95%E8%A7%84/%E9%99%95%E8%A5%BF/%E8%A5%BF%E5%AE%89%E5%8E%86%E5%8F%B2%E6%96%87%E5%8C%96%E5%90%8D%E5%9F%8E%E4%BF%9D%E6%8A%A4%E6%9D%A1%E4%BE%8B%282025-11-28%29.md) describes stepped heights outside the ring road. The planning bands do not establish the height of an existing building, so they are not used to cap other roofs.
 
+On a clear afternoon the east faces of the three towers are in shade. In the 1280 × 960 reference, a sample of the middle tower at columns 724–760 and rows 407–433 has median sRGB (60, 77, 106). The lower sky directly above it is about (183, 197, 213). These are photographic checks on backlighting. Haze, cloud cover, camera exposure and the season can all change them.
+
+The [visibility test](../../../test/xian-visibility.mjs) sends pairs of black and white surfaces through both atmospheric passes every 25 m. It checks how much contrast reaches the camera across the plain and how smoothly it falls off towards the foothills. The test holds aerosol density constant while changing sunlight and cloud cover.
+
 ## Skyline data
 
 The [skyline renderer](../terrain/massing.js) estimates floor and bay counts from building dimensions. It can split a bent tower into several boxes. Along the sunward front of each box, the balcony columns follow a matching wall of the original building. The match depends on length of overlap and distance. It must account for at least half the combined weight of the candidate walls. Windows can still shift near corners.
@@ -53,6 +57,7 @@ node test/xian-facades.mjs
 node test/xian-blocks.mjs
 node test/xian-courtyards.mjs
 node test/xian-roofs.mjs
+node test/xian-visibility.mjs
 node test/regional/xian-terrain.test.mjs
 ```
 

@@ -108,7 +108,9 @@ function material(u,world){
         float lit=max(.0,dot(norm,sgLightDir));
         float beam=sgDirect*sgDay*(1.-sgDusk);
         vec3 indirect=vec3(.31,.37,.46)*sgDay*(1.-.27*beam);
-        vec3 daylight=indirect+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit*(1.+.39*beam);
+        float noon=highSunOnPlain(cameraPosition.y)*smoothstep(246.,683.,span);
+        indirect*=mix(vec3(1.),vec3(.663,.795,1.207),noon);
+        vec3 daylight=indirect+vec3(.013,.018,.031)+sgSunTint*sgDirect*lit*(1.+.39*beam+.384*noon);
         vec3 shell=coat*mix(.81,.88,top);
 
         // Fade to the mean open area once a pixel covers a full bay.

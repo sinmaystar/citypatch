@@ -129,6 +129,7 @@
   "diagnostics": {
     "test/xian-canopy.mjs": {},
     "test/xian-water.mjs": {},
+    "test/xian-visibility.mjs": {},
     "test/xian-food.mjs": {
       "plugins": [
         "street-food"

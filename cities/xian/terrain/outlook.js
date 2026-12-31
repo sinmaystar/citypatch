@@ -1,7 +1,7 @@
 import {forestMap,forestRelief} from '../canopy/relief.js'
 import {alluvial,channels} from './sediment.js'
 import {stratus} from '../render/stratus.js'
-import {mountainAir} from '../render/colour.js'
+import {mountainAir,plainAir} from '../render/colour.js'
 import {basin} from './habitat.js'
 import {flightSheet} from './footprints.js'
 import {mapStreets} from './streets.js'
@@ -54,13 +54,15 @@ function landscape(pixels,side){
 }
 
 export const haze=`
+  ${plainAir}
   // The aerosol layer is deep on the plain. Peaks and high viewpoints
   // can see over it. The same curve reaches from the near to the far mesh.
   float clearAir(vec3 p,float d){
     float above=max(0.,max(cameraPosition.y,p.y)-470.);
     float air=1.-exp(-above*.00084);
     float damp=sgOvercast+sgRain*1.45;
-    float layer=d*sgHaze*(.88-.2*air);
+    float reach=clearReach(highSunOnPlain(cameraPosition.y),d);
+    float layer=d*sgHaze*(.88-.2*air)*(1.-.606*reach);
     float plain=(1.-exp(-layer*layer))*(.86-.46*air);
     float veil=exp(-max(0.,d-1880.)*(.000039+.00014*damp+.000011*sgNight)*(1.-.49*air));
     return (1.-plain)*veil;

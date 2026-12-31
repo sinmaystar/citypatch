@@ -1,5 +1,18 @@
 import {stratus} from './stratus.js'
 
+// The high sun exposes detail across the plain. The backlit towers
+// beyond Zhuque Gate are about 2 km away. Let the ordinary aerosol
+// layer take over gradually between them and the distant ridges.
+export const plainAir=`
+  float highSunOnPlain(float height){
+    return smoothstep(.18,1.,sgDirect)*smoothstep(.185,.515,sgSolar.y)
+      *(1.-smoothstep(497.,920.,height));
+  }
+  float clearReach(float sun,float range){
+    return sun*(1.-smoothstep(1960.,7830.,range));
+  }
+`
+
 // Clouds between two slopes scatter light well above the aerosol layer.
 // The horizon mesh has no scene depth, so it also calls this directly.
 export const mountainAir=`
@@ -18,6 +31,7 @@ export const mountainAir=`
 // measured from the plain so it fades on a climb into the Qinling.
 export const colour=`
   ${stratus}
+  ${plainAir}
   ${mountainAir}
   vec3 streetscape(vec3 colour, float z) {
     vec3 ray=mat3(world)*beam(coord);
@@ -25,6 +39,7 @@ export const colour=`
     vec3 p=eye+z*ray;
     float range=length(ray)*z;
     float sunlit=sgDay*sgDirect;
+    float clear=highSunOnPlain(eye.y);
     float l=dot(colour,vec3(.2126,.7152,.0722));
     if(z<clip.y*.994){
       if(sunlit>.01 && z<1900.){
@@ -44,13 +59,16 @@ export const colour=`
       // the shaded faces of towers remain distinct across the Ba River.
       float side=1.-forward*smoothstep(112.,963.,range);
       film*=1.-.65*sunlit*side*(1.-.41*sgDusk);
+      float reach=clearReach(clear,range)*smoothstep(120.,553.,range);
+      film*=1.-.916*reach;
       vec3 haze=sgAir*vec3(.879,.859,.835)+.12*forward*sunlit*sgSunTint;
       float close=smoothstep(12.,139.,range)*mix(.265,1.,smoothstep(64.,420.,range));
       close=mix(close,smoothstep(7.,128.,range),max(sgRain,sgOvercast*.76));
       colour=mix(colour,haze,film*close*(.44+.56*sgDay)*(1.-.54*sgRain));
       float dust=sunlit*(1.-sgDusk)*low*(1.-exp(-.00041*max(0.,range-247.)));
+      dust*=1.-.95*reach;
       float along=1.-smoothstep(.038,.41,abs(ray.y)/length(ray));
-      vec3 scattered=sgAir*vec3(1.033,1.258,1.72);
+      vec3 scattered=sgAir*mix(vec3(1.033,1.258,1.72),vec3(.912,1.008,1.145),clear);
       colour=mix(colour,scattered,dust*along*(.64+.308*forward));
       colour=mountainLight(colour,eye,p,range);
       colour=nightMist(colour,eye,p,range);
@@ -58,8 +76,16 @@ export const colour=`
       float day=sgDay*(1.-sgDusk)*(1.-sgOvercast);
       colour=mix(colour,sgAir,.061*day*(1.-smoothstep(.41,.95,l)));
       float nearPlain=1.-smoothstep(542.,1306.,eye.y);
-      float path=1.-smoothstep(.0,.223,abs(ray.y)/length(ray));
-      colour+=sgAir*vec3(.368,.562,.77)*path*sunlit*(1.-sgDusk)*nearPlain;
+      vec3 direction=normalize(ray);
+      float path=1.-smoothstep(.0,.223,abs(direction.y));
+      colour*=1.-vec3(.117,.141,.107)*path*clear;
+      // Looking west from the wall, forward scatter desaturates the
+      // lower sky. Across the Ba River the opposite sky stays blue.
+      float lowSky=clear*(1.-smoothstep(.172,.455,direction.y))*smoothstep(-.014,.136,direction.y);
+      float glare=smoothstep(.34,.77,dot(direction,sgSolar));
+      colour.r*=1.-.106*lowSky*(1.-glare);
+      colour=mix(colour,sgAir*vec3(.947,.843,.804),.565*glare*lowSky);
+      colour+=sgAir*vec3(.368,.562,.77)*(1.-clear)*path*sunlit*(1.-sgDusk)*nearPlain;
     }
     return colour;
   }

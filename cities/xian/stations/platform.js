@@ -1,5 +1,6 @@
 import {platform,deck,signs} from './plan.js'
-import {shelterHeight,bays} from './railway.js'
+import {shelterHeight,bays,boards} from './railway.js'
+import {textWidth} from './mesh.js'
 import {SIGNAL,GLASS,SOFFIT,PANEL,LIGHT,GUIDE,BOARD,CLOCK,GRILLE,ROOF} from './finishes.js'
 
 const {abs}=Math
@@ -72,6 +73,8 @@ function indicator(m,u,v,width,number){
   m.slab(u,v,.49,w-.07,lo+.046,hi-.046,0x494f58,BOARD)
   const old=m.site.id==='old',roof=shelterHeight(m.site,u)-.48
   const beam=old?9.41:roof
+  const {arrivals}=boards(m.site)
+  const origin=arrivals[Math.floor((number[0]-1)*.5)%arrivals.length]
   if(old){
     m.slab(u,v,1.26,w+7.51,beam,beam+.84,0xe2daca,PANEL)
     for(const edge of signs){
@@ -100,11 +103,10 @@ function indicator(m,u,v,width,number){
       m.type(key,x+sign*.032,point(Math.sin(theta)*diameter*.34/w),diameter*(key>=10?.148:.091),
         y+diameter*Math.cos(theta)*.34,diameter*.129,dir,0x414449)
     }
-    const origins=old?['beijing','yan','luoyang','chongqing']:['lanzhou','wuhan','chengdu','taiyuan']
     type('railArrival',-.218,.208,.347,.182,gold)
-    type(origins[Math.floor((number[0]-1)*.5)%4],-.317,.079,.116,.186,aqua)
+    type(origin,-.317,textWidth(origin,.186*h)/w,.116,.186,aqua)
     type('right',-.229,.051,.116,.187,ivory)
-    type(m.site.id,-.133,.088,.116,.194,aqua)
+    type(m.site.id,-.133,textWidth(m.site.id,.194*h)/w,.116,.194,aqua)
     type('exit',-.301,.124,-.097,.166,gold)
     type('transfer',-.149,.155,-.097,.166,gold)
     type('safe',-.212,.274,-.318,.143,ivory)

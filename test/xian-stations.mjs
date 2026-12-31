@@ -96,6 +96,21 @@ for(const side of [-1,1]){
   transfer(old,[[10.1*side,-284],[10.1*side,-146]],.13)
   for(const v of [-255,250])transfer(north,[[7.7*side,Math.sign(v)*390],[7.7*side,v-Math.sign(v)*12]],.13)
 }
+// Follow the west road shoulder, two station paths and the north
+// plaza walks at ground level, including the path under the viaduct.
+for(const [anchor,u,v,a,b] of [
+  [old,-115,-251,-52,-251],[old,-64,-175,-50,-175],[old,50,-175.5,62,-175.5],
+  [north,-51,-276.7,-32,-276],[north,155,-397.5,168,-397.8],
+  [north,71.5,-366.4,78.4,-361],[north,104.9,-342.8,115.6,-349],
+  [north,100.7,-301.8,107.6,-301.3]
+]){
+  const q=anchor(u,v)
+  walk(q,anchor(a,b),data.land(...q)+.5)
+}
+for(const u of [153,235]){
+  const q=old(u,161),y=data.land(...q)
+  near(stations.surface(...q,y+.5,y)-y,.13)
+}
 // Leave the western reach of the moat open. Check the approach from
 // the central crossing and the dry promenade on its station side.
 transfer(old,[[0,218],[0,202],[-60,202],[0,202]],.13)

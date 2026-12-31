@@ -30,6 +30,18 @@ function shelter(s,a,b){
   s.part('shed',x,0,{a,b})
 }
 
+// Example termini served from each station. Only the active platform
+// and gate state follow the train. These are not working timetables.
+export function boards({id,activePlatform}){
+  return id==='old'?{
+    arrivals:['baoji','beijing','urumqi','shanghai'],
+    departures:[['beijing',activePlatform],['baoji',5],['shanghai',7],['urumqi',9]]
+  }:{
+    arrivals:['lanzhou','hankou','chengdu','taiyuan'],
+    departures:[['hankou',activePlatform],['lanzhou',7],['chengdu',19],['taiyuan',25]]
+  }
+}
+
 // The drop-off loops rise over the yard. Read the profile at each
 // island, allowing six centimetres of bearing into the 63 cm slab.
 function bridgePier(s,u,v,nominal,w,d){

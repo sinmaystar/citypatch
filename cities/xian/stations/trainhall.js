@@ -1,5 +1,7 @@
 import {deck,platform,signs,street} from './plan.js'
 import {vault,foyerTop} from './halls.js'
+import {textWidth} from './mesh.js'
+import {boards} from './railway.js'
 import {folded,treeColumn} from './express.js'
 import {coffer,endGable,capital,palaceLamp} from './tang.js'
 import {STONE,GLASS,SOFFIT,GRILLE,LIGHT,PANEL,BOARD,FLOOR,SEAT,RISER,ROOF,SKY,ESCALATOR,GUIDE,AMBER} from './finishes.js'
@@ -240,18 +242,16 @@ export function board(m,{x,z,y}){
   m.slab(x,z,15,.83,y,y+4.73,0x12202a,BOARD)
   m.slab(x,z,15,.95,y+3.64,y+4.76,blue,BOARD)
   for(const u of [-6.6,6.6])m.slab(x+u,z,.143,.143,y+4.7,vault(m.site,x+u,z)-.91,iron)
+  const {departures}=boards(m.site)
+  const express=m.site.id==='north'
+  const active=m.site.activePlatform
   for(const side of signs){
     const f=z+.43*side
     m.type('route',x,f+.068*side,9.36,y+4.2,.925,side)
-    const express=m.site.id==='north'
-    const active=m.site.activePlatform
-    const routes=express?
-      [['lanzhou',active],['wuhan',7],['chengdu',19],['taiyuan',25]]:
-      [['beijing',active],['yan',5],['luoyang',7],['chongqing',9]]
-    for(const [i,[city,n]] of routes.entries()){
+    for(const [i,[city,n]] of departures.entries()){
       const v=y+3.08-i*.798
-      m.type(city,x-side*4.9,f,2.14,v,.64,side,0xffcb70)
-      m.type('gate',x-side*1.31,f,2.2,v,.61,side,0xf3ba60)
+      m.type(city,x-side*4.9,f,textWidth(city,.697),v,.697,side,0xffcb70)
+      m.type('gate',x-side*1.31,f,textWidth('gate',.66),v,.66,side,0xf3ba60)
       if(express){
         for(const dir of signs){
           const u=x+side*(1.41+dir*.693),w=n<10?.295:.581
@@ -259,7 +259,8 @@ export function board(m,{x,z,y}){
           m.type(dir<0?'A':'B',u+side*w*.5,f,.314,v,.59,side,0xffcf82)
         }
       }else m.type(n,x+side*1.04,f,.422,v,.59,side,0xffcf82)
-      m.type(n===active?'check':'prepare',x+side*4.51,f,2.51,v,.61,side,n===active?0x52eeaa:0xebc380)
+      const state=n===active?'check':'prepare'
+      m.type(state,x+side*4.51,f,textWidth(state,.66),v,.66,side,n===active?0x52eeaa:0xebc380)
     }
   }
 }

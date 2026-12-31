@@ -80,7 +80,9 @@ function jiefang(s){
   s.plaza(188,192.25,65,44.5)
   s.plaza(-164,177.5,65,14)
   s.plaza(-169,209.3,70,11)
-  s.plaza(195,159.5,70,9)
+  // Continue the footway east of the station footbridge, ending
+  // before the bus turnaround at v=166.9.
+  s.plaza(194,159.5,94,9)
   s.plaza(261,125,13,56)
   for(const sign of signs){
     light(s,sign*60,191,true)
@@ -128,7 +130,12 @@ function danfeng(s){
     }
   }
   for(const z of [-186,-227,-251]){
-    for(const x of [-110,-54,54,103,174,235,281])light(s,x,z===-186&&x<0?-178:z,z===-227)
+    // Set the two western lamps back from the 6.4 m exit lane
+    // where its centreline bends at (−55, −254).
+    const west=z===-186?-178:z===-251?-248:z
+    light(s,-110,west,z===-227)
+    light(s,z===-251?-56:-54,west,z===-227)
+    for(const x of [54,103,174,235,281])light(s,x,z,z===-227)
     s.path(-90,z+5,279,z+5,null,6)
   }
   for(const x of [-92,-76,73,89,172,189,224,242,266]){
@@ -136,8 +143,8 @@ function danfeng(s){
   }
   for(const x of [133,151])s.path(x,-174,x,-284,null,4.9)
   directions(s,-226,-1)
-  kiosk(s,-57,-174,-1)
-  kiosk(s,56,-174,-1)
+  kiosk(s,-57,-170.5,-1)
+  kiosk(s,56,-170.5,-1)
 }
 
 function express(s){
@@ -153,9 +160,14 @@ function express(s){
       light(s,sign*122,side*379,true)
       for(const z of [287,335,367,397])light(s,sign*25,side*z)
       for(const z of [312,329,346,363,380,397]){
-        for(const x of [35,72,110])plant(s,x*sign,z*side,7,9,9)
+        // Open a gap in each row where the mapped elliptical walk
+        // and its northwestern spur cut through the tree grid.
+        for(const x of [35,72,110]){
+          if(side<0&&sign>0&&(x===72&&z===363||x===110&&z===346))continue
+          plant(s,x*sign,z*side,7,9,9)
+        }
       }
-      kiosk(s,sign*42,side*277,side)
+      kiosk(s,sign*42,side<0?-286:277,side)
       s.path(sign*55,side*301,sign*55,side*393,null,7)
     }
     for(const z of [282,303,354])s.path(-121,z*side,side>0?156:207,z*side,null,6)
@@ -168,10 +180,12 @@ function express(s){
     kiosk(s,215,side*369,side,true)
     kiosk(s,215,side*310,side,true)
   }
-  for(const x of [134,157,180])plant(s,x,-397,9,4,6)
+  // The surveyed switchback path runs from u=149 to 170.
+  for(const x of [134,180])plant(s,x,-397,9,4,6)
   for(const x of [102,137,174]){
     s.path(x+1.84,-292,x+1.84,-379,null,5)
-    for(const z of [301,367])light(s,x,-z)
+    light(s,x,x===102?-298:-301)
+    light(s,x,-367)
   }
   s.part('ellipse',146,-333)
   for(const z of [301,322,342,363,380,398])rank(s,186,z,6,1,false)

@@ -7,6 +7,12 @@ export const labels=[...numbers,'A','B',...Object.keys(signs)]
 const {abs,hypot,cos,sin,PI}=Math
 const slot=new Map(labels.map((k,i)=>[k,i]))
 
+// Allow a cell for each Han character. The sign atlas fits 49 px
+// type in a 62 px line, with room here for the inter-character gap.
+export function textWidth(key,h){
+  return .86*h*signs[key].length
+}
+
 // Shared vertex format with the neighbourhood renderer. Carry the
 // station frame through the last write so no mesh needs its own matrix.
 export class Fabric extends Shell{

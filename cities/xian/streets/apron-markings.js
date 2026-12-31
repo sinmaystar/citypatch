@@ -104,3 +104,59 @@ export function southGuides(k,data,line,width){
   k.face(turn,arc(8,.38),arc(8,.66),p(80.61,.66),p(80.61,.38))
   k.face(turn,p(80.61,.13),p(80.61,.91),p(82.49,.52))
 }
+
+// Leave room for the outer wheels on the southern service lanes.
+// The edge stripe moves closer to the stone over the last bend.
+export function shoulderOffset(m,d){
+  if(m!==mouths[1])return .46
+  return .46-.26*Math.min(1,Math.max(0,(d-78)/7))
+}
+
+// White tapers leave the planted dividers and bow away from the rail.
+// Offsets at the wide ends match the two ordinary edge stripes.
+export function southSplits(k,data){
+  const m=mouths[1],{middle,end}=m,ink=0xbebbb2
+  for(const side of [-1,1]){
+    const east=side<0,centre=east?10.43:9.68,half=east?1.61:.8
+    const point=(d,l,h=turnout+.011)=>{
+      const x=circle.x-middle-side*l,z=circle.z+d
+      return [x,data.grade(x,z)+h,z]
+    }
+    // The regular ribbons resume their markings one road section
+    // beyond the apron, about 3.2 m farther south and 14 mm lower.
+    const join=(l,r=l,color=ink)=>{
+      const a=w=>point(end,l+w)
+      const b=w=>point(end+3.27,r+w,.083)
+      k.face(color,a(-.073),a(.073),b(.073),b(-.073),.8)
+    }
+    const kerb=east?m.left+middle:m.right-middle
+    join(kerb-shoulderOffset(m,end),east?17.91:16.33)
+    // The two service roads bend at different rates. Their centre
+    // stripes start at the bus lane dashes and end beside the points.
+    const offsets=east?[14.97,15.11,15.25,15.58]:[13.41,13.5,13.59,13.69]
+    const atLane=(i,w)=>point(end-11.8*i/3,offsets[i]+w)
+    join(offsets[0],east?14.98:13.4,0xded9c5)
+    for(let i=0;i<3;i++){
+      k.face(0xded9c5,atLane(i,-.073),atLane(i,.073),atLane(i+1,.073),atLane(i+1,-.073),.8)
+    }
+    for(const j of [-1,1]){
+      // t runs from the planted divider to the tip. The opposite
+      // halves of each chevron share the point at s = 0.
+      const at=(t,s=j,w=0)=>{
+        const lane=centre+(east?1.43:.98)*t*(.62+.38*t)
+        const span=half*(1-t)**(east?1.65:1.1)
+        return point(end-11.8*t,lane+span*s+w)
+      }
+      join(centre+j*half)
+      for(let i=0;i<3;i++){
+        const a=i/3,b=(i+1)/3
+        k.face(ink,at(a,j,-.073),at(a,j,.073),at(b,j,.073),at(b,j,-.073),.8)
+      }
+      for(let i=0;i<4;i++){
+        const t=((east?1.29:1.59)+1.8*i)/11.8
+        const v=t-side*(1-t)*.042
+        k.face(ink,at(t-.01,0),at(t+.01,0),at(v+.01),at(v-.01),.8)
+      }
+    }
+  }
+}

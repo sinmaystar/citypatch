@@ -1,4 +1,4 @@
-import {northHatching,southHatching,westHatching} from './apron-markings.js'
+import {northHatching,shoulderOffset,southHatching,southSplits,westHatching} from './apron-markings.js'
 import {ringLines} from './ring-lines.js'
 import {drawDisplays} from './lamps.js'
 import {raisedBeds} from './sprigs.js'
@@ -162,7 +162,8 @@ function approach(road,stone,i,y,level,data){
       const l=edge(mouth,d,side)
       const at=(offset,dy)=>point(d,l+offset*side,dy)
       const inside=Math.sqrt(max(0,(outer-1.73)**2-d*d))
-      return {at,inside:point(d,inside*side,turnout)}
+      const stripe=w=>at(w-shoulderOffset(mouth,d),.095)
+      return {at,stripe,inside:point(d,inside*side,turnout)}
     }
     let a=section(start)
     for(let j=1;j<=count;j++){
@@ -170,7 +171,7 @@ function approach(road,stone,i,y,level,data){
       const b=section(d)
       road.face(0x595959,a.inside,b.inside,b.at(0,turnout),a.at(0,turnout))
       if(level>0){
-        road.face(white,a.at(-.53,.095),b.at(-.53,.095),b.at(-.39,.095),a.at(-.39,.095))
+        road.face(white,a.stripe(-.07),b.stripe(-.07),b.stripe(.07),a.stripe(.07))
         stone.face(0x8f877b,a.at(0,.041),b.at(0,.041),b.at(0,.18),a.at(0,.18))
         stone.face(0xb5ae9e,a.at(0,.18),b.at(0,.18),b.at(.294,.147),a.at(.294,.147))
         stone.face(0x7a7166,a.at(.294,.147),b.at(.294,.147),b.at(.294,-.02),a.at(.294,-.02))
@@ -181,6 +182,7 @@ function approach(road,stone,i,y,level,data){
   }
   if(level>0){
     ringLines(road,data,i)
+    if(i===1)southSplits(road,data)
     hatching(road,i,y+.097,mouth.middle)
   }
 }

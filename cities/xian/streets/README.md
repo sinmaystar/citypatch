@@ -149,9 +149,30 @@ the tips, the rail to kerb offsets in the game are about 78% of
 those estimated from the older photo. This brings each tip about
 4.8 m from the rail. The other ends of the wings follow the outer
 circular lane, leaving clearance for the inner turning cars. The
-bars keep an estimated 1.35–1.39 m repeat along the road. Endpoints,
-colours and stroke widths are estimates. The photographs cannot
-confirm current traffic restrictions or the exact paint in use.
+bars repeat at estimated intervals of 1.35 to 1.39 m along the road.
+Endpoints, colours and stroke widths are estimates. The photographs
+cannot confirm current traffic restrictions.
+
+The south view in [Victor42’s travel journal, 28 May 2026](https://victor42.eth.limo/post/trip-to-xi-an/)
+still shows the paired wings, the U-turn beside the rail and white
+tapers at the planted dividers. The
+[gallery photograph](https://cdn.victor42.work/posts/2026-05/e33bb6acfd1abe3a30beca046a470732.webp)
+shows the tips near the ends of the through arrows. Estimates from
+the gallery differ by several metres depending on the lens and
+camera position, so the aerial views supply the width estimate.
+
+The 2011 view suggests four white chevrons on each side of the road,
+spaced about 1.8 m apart. The model fits their 11.8 m taper to the
+gap between the through and service lanes.
+A white stripe separates the western service lane from the cyclists
+in the photograph. The matching stripe east of the median is partly
+hidden by a bus. Both follow the modelled service roads.
+
+At the last bend, the edge stripe moves from 46 to 20 cm inside the
+kerb to leave room for a turning bus. Short joins carry the stripes
+3.27 m beyond the apron to the regular lane paint. These dimensions
+are fitted to the model. The game still routes traffic in both lanes
+on each service road.
 
 ### Surface joins
 

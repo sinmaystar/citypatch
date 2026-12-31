@@ -276,6 +276,14 @@ for(const level of [0,1,2]){
       assert(Math.abs(hit?.distance-.36)<.001,'Open kerb end at the roundabout')
     }
   }
+  // The painted tips and four service lane stripes close the merge.
+  const tips=[[78.6,-11.84],[78.6,10.65],[90.6,-18.08],[90.6,16.44]]
+  for(const [d,l] of [...tips,[90.6,-14.97],[90.6,13.41]]){
+    const point=new Vector3(circle.x-mouths[1].middle-l,401,circle.z+d)
+    const ray=new Raycaster(point,new Vector3(0,-1,0))
+    const hit=ray.intersectObject(root.getObjectByName('Bell Tower roundabout'))[0]
+    assert(hit?.point.y>400.09&&hit.point.y<400.1,'Detached service lane stripe')
+  }
 }
 
 // The apron and other asphalt can share a shader program. They need

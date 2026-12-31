@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib'
 import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
+import {guangji} from '../cities/xian/quarter/print.js'
 import {face,position} from '../cities/xian/heritage/layout.js'
 import trades from '../cities/xian/quarter/trades.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -147,6 +148,26 @@ for(const s of entrance){
   const shift=low.object.geometry.attributes.shift
   assert.deepEqual([shift.getX(low.face.a),shift.getY(low.face.a)],[s.hours.opening*4,s.hours.closing*4])
 }
+// Look down from the customer's side. The dry fruit trays should show
+// labelled bulk produce during the shift, with a bare worktop after closing.
+const dry=stalls.find(s=>s.id==='beiyuan'&&s.x< -379&&Math.abs(s.z+302.94)<.4)
+assert.ok(dry?.counter&&dry.kind==='fruit')
+const details=[]
+scene.traverse(m=>{if(m.name==='Hui quarter counters')details.push(m)})
+const stock=new Set()
+for(let i=-9;i<=9;i++){
+  const {u,d}=dry.counter
+  const [x,z]=position(face(dry,0),u+i*.098,d-.266)
+  const ray=new Raycaster(new Vector3(x,dry.y+1.628,z),new Vector3(0,-1,0),0,.619)
+  for(const hit of ray.intersectObjects(details)){
+    const p=hit.object.geometry.attributes.inlay
+    if(p.getX(hit.face.a)!==guangji.goods)continue
+    assert.equal(p.getW(hit.face.a),3,'Exposed dry produce left in place overnight')
+    stock.add(Math.floor(hit.uv.x*4))
+  }
+}
+assert.equal(stock.size,4,'Missing bins at the Beiyuanmen dry goods counter')
+
 // Two adjoining shops in the west row at Beiyuanmen. A low
 // upstairs window fits above the first sign but not its neighbour.
 for(const level of [0,1,2]){

@@ -37,17 +37,67 @@ function skewers({disc,line}){
   }
 }
 
+function bowl({disc,line},noodles){
+  disc('#365775',281,118,34,24)
+  disc('#edf4f3',281,114,34,23)
+  disc('#672516',281,114,29,18)
+  const rand=random(366)
+  for(let i=0;i<56;i++){
+    const a=rand()*6.283,r=rand()*.96
+    const u=281+24*r*Math.cos(a),v=114+14*r*Math.sin(a)
+    disc(i%3?'#cb5928':'#e7b16c',u,v,4,2)
+    if(noodles)line('#f4d590',1.5,u-5,v-1,u-1,v-3,u+3,v+2)
+  }
+  for(let i=0;i<39;i++){
+    const u=266+rand()*24,v=103+rand()*16
+    disc(i%2?'#508137':'#82a23c',u,v,1.91,1.34)
+  }
+  for(const y of [0,4])line('#7e4e21',2,291,115+y,311,81+y)
+}
+
+function steamer({disc,line}){
+  disc('#873f11',281,120,33,26)
+  disc('#d9a45f',281,116,33,23)
+  disc('#754326',281,113,29,19)
+  for(let j=0;j<7;j++){
+    const a=j*1.047
+    const u=j<6?281+19*Math.cos(a):281,v=j<6?111+12*Math.sin(a):111
+    disc('#ceb698',u,v,9,7)
+    disc('#fff3de',u,v-2,9,6)
+    for(let i=-1;i<=1;i++)line('#d7b482',1,u,v-5,u+4*i,v-1)
+  }
+}
+
+function pastries({disc,rect}){
+  disc('#8b8c89',282,131,32,13)
+  disc('#faf2dd',282,128,32,12)
+  for(let i=0;i<6;i++){
+    const x=265+16*(i%3),y=123-6*i
+    disc('#8e3a18',x,y+4,14,9)
+    disc('#b76221',x,y+2,14,9)
+    disc('#e4a047',x,y,14,8)
+    for(let j=0;j<22;j++){
+      const a=j*4.03
+      rect('#fff2c7',x+.48*j*Math.cos(a),y+.26*j*Math.sin(a),1.4,1.2)
+    }
+  }
+}
+
 // The light boxes have separate frames for the three names and picture.
 // On the cabinet and its returns these same four prints make a single card.
-export function product(kit,[dish,side,small,kind]){
+export function product(kit,[dish,side,small,kind],k){
   const {rect,mark}=kit
-  const red='#bb1d24'
-  rect('#f8fcff',102,72,218,84)
-  mark(dish,red,109,75,130,35,false)
-  rect(kind==='juice'?'#146144':'#f2faff',104,114,140,40)
-  const ink=kind==='juice'?'#fffcdd':red
+  const red='#bb1d24',jade='#146144',blue='#28547d'
+  const accent=kind==='juice'?jade:k%4===2?blue:k%4===1?red:null
+  rect(k%3?'#f8fcff':'#fff4da',102,72,218,84)
+  mark(dish,k%5?red:jade,109,75,130,35,false)
+  if(accent)rect(accent,104,114,140,40)
+  const ink=accent?'#fffcdd':red
   mark(side,ink,109,119,62,29,false)
   mark(small,ink,179,119,62,29,false)
   if(kind==='juice')juice(kit)
-  else skewers(kit)
+  else if(kind==='grill')skewers(kit)
+  else if(kind==='steam')steamer(kit)
+  else if(kind==='cake')pastries(kit)
+  else bowl(kit,kind==='noodle')
 }

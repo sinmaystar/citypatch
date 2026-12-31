@@ -107,7 +107,7 @@ function prints(){
     g.rotate(-PI/2)
     g.drawImage(boards,left,top+76,248,102,0,0,248,102)
     g.restore()
-    if(k===7||k===11)product(kit,text.dishes[k])
+    if(['grill','juice','steam','soup','noodle','cake'].includes(kind))product(kit,text.dishes[k],k)
     else{
       rect(i%2?'#edddb1':'#ffefde',102,72,218,84)
       mark(dish,i%3?'#8f2114':'#155032',118,86,186,50,false)

@@ -1,5 +1,6 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
+import {serving,lightbox} from './serving.js'
 import {arcade} from './arcade.js'
 import {sign} from './enamel.js'
 import trading from './trades.json' with {type:'json'}
@@ -18,6 +19,7 @@ const shutter=paint(0xbcbcb2,.27,paper.shutter,.19)
 const afterHours=paint(0x8e918d,.23,paper.shutter,.24,2)
 const canvas=[0x893223,0x657d72,0x483932,0x765b46,0x3a4960,0xa6563c,0xb99a68,0x515861]
 const rib=paint(0x534c44,.32,paper.eave,.34)
+const mainStreet=s=>s.id==='beiyuan'||s.id==='yang'||s.id==='sajin'
 const title=[.007,-.217,.993,-.008],label=[.327,-.476,.989,-.232],menu=[.327,-.99,.989,-.497]
 
 function boardPrint(s){
@@ -107,11 +109,16 @@ function display(g,s,y,near=g){
   if(s.service)return service(g,s,y,near)
   const {w,kind,seed,dish}=s
   const slats=kind==='craft'||kind==='tea'
+  const cooking=mainStreet(s)&&!slats&&kind!=='house'
+  if(cooking&&w>1.29){
+    if(kind==='fruit')return frontage(g,{...s,window:dish===27?'dried':'fruit'},y,near)
+    if(kind==='juice'&&!s.counter&&seed%2===0)return frontage(g,{...s,window:'drinks'},y,near)
+  }
   const trim=slats?frame:seed%3?iron:red
   const cook=kind==='steam'?paper.steam:kind==='grill'?paper.kitchen:kind==='soup'||kind==='noodle'?paper.store:0
-  const layer=s.portalEnd&&kind==='juice'?paper.store:s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
-  const part=slats?screen:paint(0xfff7de,1.49,layer,.47)
-  g.wall(-w,-.13,w,y,.175,part,[.01,.01,slats?3:cook?1.38:2,1],[.4,.53,.87,.83])
+  const layer=s.marquee?paper.kitchen:cook&&seed%4?cook:paper.window+((seed>>>8)%2)
+  const part=slats?screen:cooking?paint(0xf6f3ed,.812,cook||paper.store,.21,1):paint(0xfff7de,1.49,layer,.47)
+  g.wall(-w,-.13,w,y,cooking?.049:.175,part,[.01,.01,cooking?.99:slats?3:cook?1.38:2,1],[.4,.53,.87,.83])
   const opening=seed%2?1:-1
   const a=opening>0?-w:w,b=a+opening*min(1.5,w*.74)
   if(g.level<2)return
@@ -119,7 +126,7 @@ function display(g,s,y,near=g){
   for(const x of [a,b,-a])g.box(x,-.1,.215,.103,y+.14,.108,trim)
   g.box(0,y-.38,.218,w*2,.074,.104,trim)
   g.box(0,-.09,.209,w*2,.18,.14,paint(0x5b5751,.23))
-  g.wall(a,.071,b,y-.42,.203,paint(0x805d43,.62,paper.window+2,.71))
+  g.wall(a,.071,b,y-.42,.203,cooking?paint(0xaab4bd,.39,west.glazing,.592):paint(0x805d43,.62,paper.window+2,.71))
   g.box(b-opening*.137,.92,.294,.033,.49,.056,steel)
   if(w>1.54&&!s.counter&&!((s.id==='damai'||s.street)&&s.kind==='house')){
     const mid=b+opening*.458
@@ -127,6 +134,7 @@ function display(g,s,y,near=g){
     g.box(mid-.04,2.02,.317,.68,.023,.062,lamp)
   }
   const l=opening>0?b:-w,r=opening>0?w:b
+  if(cooking)return serving(g,s,l,r,opening,y)
   g.wall(l,.011,r,.69,.222,wood,[0,0,2,1])
   g.box((l+r)*.5,.7,.26,r-l,.062,.205,trim)
   if(s.id==='damai'||s.street)hatch(g,s,l,r,opening)
@@ -171,7 +179,7 @@ function counter(g,s,near=g){
 export function showcase(batch,s,lights,detail){
   const {y,w,h,seed,id,hours=trading}=s
   const g=batch.facade(s),near=detail?.facade(s)
-  const broad=id==='beiyuan'||id==='yang'||id==='sajin'
+  const broad=mainStreet(s)
   const top=id==='damai'||s.street?h:min(h+.177,3.8+seed%7*.063)
   const sill=s.lintel
   const print=boardPrint(s)
@@ -199,16 +207,20 @@ export function showcase(batch,s,lights,detail){
   if(s.flag)sign(g,s,near)
   if(g.level===2){
     if(s.counter&&!s.kitchen&&!s.portalEnd&&s.shade>1.02){
-      const {d,u,half}=s.counter
-      const roof=sill-.46
-      for(const x of [u-half+.044,u+half-.044]){
-        near.rod([x,.99,d-.21],[x,roof,d-.21],.021,steel,4,.021,false)
-        near.rod([x,roof-.108,d-.21],[x,sill-.11,.1],.023,steel,4,.023,false)
+      const lit=broad&&s.kind!=='craft'&&s.kind!=='tea'&&s.kind!=='fruit'&&(seed>>>8)%3!==1
+      if(lit)lightbox(near,s,label)
+      else{
+        const {d,u,half}=s.counter
+        const roof=broad?Math.max(2.271,sill-.396):sill-.46
+        for(const x of [u-half+.044,u+half-.044]){
+          near.rod([x,.99,d-.21],[x,roof,d-.21],.021,steel,4,.021,false)
+          near.rod([x,roof-.108,d-.21],[x,sill-.11,.1],.023,steel,4,.023,false)
+        }
+        const v=d-.21
+        near.box(u,roof-.22,v,half*2,.245,.063,frame)
+        if(seed%3===0)near.wall(u-half+.023,roof-.2,u+half-.023,roof+.021,v+.036,ink,print?.uv??title)
+        near.box(u,roof-.241,v,half*1.88,.036,.058,tube)
       }
-      const v=d-.21
-      near.box(u,roof-.22,v,half*2,.245,.063,frame)
-      if(seed%3===0)near.wall(u-half+.023,roof-.2,u+half-.023,roof+.021,v+.036,ink,print?.uv??title)
-      near.box(u,roof-.241,v,half*1.88,.036,.058,tube)
     }
     if(seed%4!==1){
       const a=top+.031

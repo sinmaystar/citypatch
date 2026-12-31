@@ -10,6 +10,8 @@ The upper windows, projecting tiled hoods and pressed metal rain covers follow t
 
 Opening hours in [hours.js](hours.js) are gameplay estimates. The two quarter-hour values passed to the shader also govern stall lights, steam, vendor shifts and overlapping customer visits. The shutters take half a minute of local game time to roll up or down. Try the same view at 19:30, 21:30 and 23:05. Standalone food carts use their own activity schedule.
 
+At the dry goods counter near (−380, −303), look for dates, walnuts, raisins and dried apricots in shallow wooden bins. Farther down Xiyangshi, near (−503, −412), there is too little space for tables beside both traffic lanes. The grill and cake trays fit inside the shutter tracks instead. The product illustrations follow the menus in `trades.json`. The colour, shape and quantity of the food are estimates.
+
 ## Xiyangshi entrance
 
 [Looking up from Beiyuanmen](https://github.com/youngbeom-shin/youngbeom.github.io/blob/ac0f19acb2d02a8cd4eff66d514fa2e760aef8cc/content/images/2023/07/IMG_7661.jpg), two red flowers meet under the gate. A bundle of cables dips past the plaque towards a tilted no-stopping sign. [A wider view of the crossing](https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-毕业最后疯狂之西京西京！（西安城篇）/122043.webp) shows illuminated food panels on both sides and a blue and white parasol over the right counter. We estimated the stall dimensions and assigned the grill and juice counter to two unnamed bays. The two photographs show different arrangements of traders.

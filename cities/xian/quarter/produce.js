@@ -1,3 +1,4 @@
+import {guangji} from './print.js'
 import {paint} from '../heritage/finishes.js'
 
 const {cos,sin,PI}=Math
@@ -49,6 +50,33 @@ function crate(g,x,z,p){
   }
 }
 
+const bulk=paint(0xffffff,.79,guangji.goods,.13,3)
+const spoon=stock(0xc7c5b5,.78,.87)
+const kernels=[dark,walnut,husk,amber]
+
+function dryGoods(g,x,z,k,rand){
+  const u=k*.25
+  const base=(a,b)=>[x+a*.213,1.118,z+b*.278]
+  const top=(a,b)=>[x+a*.132,1.208,z+b*.139]
+  const rim=[[-1,1],[1,1],[1,-1],[-1,-1]]
+  const uv=(a,b)=>[u+.125+a*.116,-.094-b*.086]
+  g.quad(bulk,...rim.map(([a,b])=>top(a,b)),[u+.033,-.162,u+.217,-.026])
+  for(let i=0;i<4;i++){
+    const [a,b]=rim[i],[c,d]=rim[(i+1)%4]
+    g.quad(bulk,base(a,b),base(c,d),top(c,d),top(a,b),
+      [...uv(a,b),...uv(c,d),...uv(c*.6,d*.5),...uv(a*.6,b*.5)])
+  }
+  for(let j=0;j<11;j++){
+    const a=x+(rand()-.5)*.246,b=z+(rand()-.5)*.238,r=k===2?.011:.023
+    g.rod([a,1.201,b],[a,1.218,b],r,kernels[k],5,r*.667)
+  }
+  if(k===1||k===3){
+    g.rod([x+.062,1.21,z-.054],[x+.159,1.334,z-.227],.012,spoon,5,.018)
+    g.rod([x+.039,1.196,z-.039],[x+.039,1.237,z-.039],.043,spoon,8,.069,false)
+  }
+  g.wall(x-.116,1.021,x+.116,1.111,z+.311,bulk,[u+.007,-.853,u+.243,-.773])
+}
+
 function pastry(g,x,z,t,rand,dish){
   const n=3
   const seeds=dish===17||dish===20
@@ -77,6 +105,10 @@ export function produce(g,u,z,rand,site){
     const group=kind==='fruit'?[1,0,2,1]:dish===11?[0,1,1,1]:[2,1,0,2]
     const family=group[(k+(seed>>>2))%n]
     crate(g,x,z,cake?slat:(k+seed)%3===0?vermilion:jade)
+    if(dish===27){
+      dryGoods(g,x,z,(k+seed)%4,rand)
+      continue
+    }
     if(cake){
       pastry(g,x,z,(k+seed)%2,rand,dish)
       continue

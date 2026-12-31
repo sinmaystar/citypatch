@@ -1,3 +1,5 @@
+import titles from './print-titles.json' with {type:'json'}
+
 // Three original palace diagrams at the scale of the printed guide.
 // Each roof is a footmark, never a building in the present-day park.
 export function exhibitionPrints(g,save){
@@ -5,7 +7,7 @@ export function exhibitionPrints(g,save){
   g.font='bold 14px "Noto Serif CJK SC", serif'
   g.textAlign='left'
   g.textBaseline='top'
-  for(const [i,title] of ['大明宫','太极宫','兴庆宫'].entries()){
+  for(const [i,title] of titles.plans.entries()){
     g.fillStyle='#dfa16a'
     g.fillRect(0,0,256,256)
     g.fillStyle='#fff0cd'

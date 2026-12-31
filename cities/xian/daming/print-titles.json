@@ -1,0 +1,8 @@
+{
+  "plans": ["大明宫", "太极宫", "兴庆宫"],
+  "windows": [
+    ["宣 政 殿", "XUANZHENG HALL"],
+    ["望 仙 台", "WANGXIAN TAI"]
+  ],
+  "sill": "大  明  宫"
+}

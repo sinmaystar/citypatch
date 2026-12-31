@@ -1,3 +1,5 @@
+import titles from './print-titles.json' with {type:'json'}
+
 // Engraved titles and two small guide sheets. The drawings here and on
 // the glass are original diagrams, not photographs or borrowed textures.
 export function viewingPrints(g,save){
@@ -12,7 +14,8 @@ export function viewingPrints(g,save){
   g.textAlign='center'
   g.textBaseline='middle'
   g.fillStyle='#fff9ec'
-  for(const [text,english,y] of [['宣 政 殿','XUANZHENG HALL',35],['望 仙 台','WANGXIAN TAI',125]]){
+  for(const [i,[text,english]] of titles.windows.entries()){
+    const y=35+90*i
     g.font='bold 44px "Noto Serif CJK SC", serif'
     g.fillText(text,128,y,222)
     g.font='20px serif'
@@ -26,7 +29,7 @@ export function viewingPrints(g,save){
     line(128+k*46,y,128+k*12,y+8)
   }
   g.font='bold 26px "Noto Serif CJK SC", serif'
-  g.fillText('大  明  宫',128,236)
+  g.fillText(titles.sill,128,236)
   save(23)
   g.fillStyle='#c9b99a'
   g.fillRect(0,0,256,256)

@@ -137,6 +137,7 @@ for(const [kind,expected] of Object.entries(reference)){
     assert.match(instance.near().text,/骑/)
     assert.equal(instance.near().fn(),true)
     assert.equal(instance.near().text,'下车')
+    assert.match(instance.keys,kind==='bike'?/W 蹬车　 S 后退/:/油门与倒车/)
     assert.ok(calls.find(call=>call.parent)?.pose?.contacts?.hands?.every(hand=>hand.isVector3))
     const [model]=w.scene.children
     for(const [i,[phase,frames,keys]] of course.entries()){

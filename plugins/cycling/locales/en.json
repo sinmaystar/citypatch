@@ -9,6 +9,7 @@
   "boost": "Boost",
   "exitBlocked": "Ride to an open area before getting off",
   "noParking": "No open space nearby",
+  "pedalControls": "W Pedal · S Back up · A D Steer · Space Brake · Shift Boost · E Get off",
   "controls": "W S Accelerate/reverse · A D Steer · Space Brake · Shift Boost · E Get off",
   "mountCalled": "Ride {name}",
   "mount": "Ride {name}",

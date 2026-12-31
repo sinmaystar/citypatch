@@ -244,7 +244,10 @@ export function create(ctx){
     },
     get destinations(){return parked.map(ride=>parkingEntry(ctx,ride)).filter(Boolean)},
     status:()=>active?(rider.crossing?msg('mounting'):msg('speed',{speed:Math.round(Math.abs(active.speed)*3.6)})):'',
-    get keys(){return msg(rider?.crossing?'cancelMountKey':'controls')},
+    get keys(){
+      if(rider?.crossing)return msg('cancelMountKey')
+      return msg(active?.kind==='bike'?'pedalControls':'controls')
+    },
     get buttons(){return active?(rider.crossing?{KeyE:msg('cancelMountTouch')}:touchButtons):{}},
     get platform(){
       if(active&&!rider.crossing)return {role:'ride',eyeHeight:1.46,speed:active.speed}

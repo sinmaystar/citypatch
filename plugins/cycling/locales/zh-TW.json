@@ -9,6 +9,7 @@
   "boost": "加速",
   "exitBlocked": "這裡太窄，請先騎到空地再下車",
   "noParking": "附近沒有合適的空地",
+  "pedalControls": "W 踩踏　 S 後退　 A D 轉向　 空白鍵 煞車　 Shift 加速　 E 下車",
   "controls": "W S 油門與倒車　 A D 轉向　 空白鍵 煞車　 Shift 加速　 E 下車",
   "mountCalled": "駕駛{name}",
   "mount": "騎{name}",

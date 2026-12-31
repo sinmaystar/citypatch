@@ -1,8 +1,9 @@
+import {stoneFront} from './limestone.js'
 import {signs} from './plan.js'
 import {hipRise,tilt,postLine} from './frontage.js'
 import {STONE,GLASS,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,FACADE_CLOCK,BOARD,WOOD,ROOF,SMOKED} from './finishes.js'
 
-const {abs,round}=Math
+const {abs}=Math
 const bronze=0x875132,cream=0xe5cfaa
 const red=0xd41c20,iron=0x3d4549
 
@@ -336,8 +337,7 @@ function roofPlant(m,side,h){
 
 export function terminal(m,{side,w,h,z,bay}){
   const old=m.site.id==='old'
-  const facade=0xc4ae96
-  const lip=z+side*6.5
+  const lip=z+side*6.76
   const top=h-1
   const length=w*2
   const middle=(z+side*m.site.span)*.5,d=abs(z)-m.site.span
@@ -345,48 +345,9 @@ export function terminal(m,{side,w,h,z,bay}){
   if(old)return danfeng(m,{w,z,h,bay})
   m.flat(0,middle,length-.28,d,h+.026,0xb5b9b9,ROOF)
   if(m.level>=0)roofPlant(m,side,h)
-  m.slab(0,lip-side*3.44,length,6.88,15.8,top+.32,facade,STONE)
-  m.slab(0,lip+side*1.64,length+9,5.68,top+.26,h+.39,0xe8e6da,SOFFIT)
-  m.beam([-w-4.7,h+.37,lip+4.54*side],[w+4.7,h+.37,lip+4.54*side],.44,0x9ea9ad)
-  m.slab(0,lip+2.3*side,length+8,.53,h-.04,h+.092,0xfff3d6,AMBER)
-  m.slab(0,lip+side*.04,length,.32,h-3.61,h-3.29,0x8f7b62)
-  for(const sign of signs){
-    const width=w-4.5*bay
-    m.slab(sign*(w-width*.5),z,width,1.11,0,15.81,facade,STONE)
-    const x=sign*(w-width*.5)
-    m.facing(x,z+.57*side,width-5,5.1,14.51,side,0xb1ae9f,GLASS)
-    m.slab(x,z+side*.81,width-1,1.55,4.53,5.02,0x917e65)
-    m.type(sign===side?'tickets':'help',x,z+side*.62,11.15,3.34,1.94,side,0x832d28)
-    if(m.detail)for(let i=1;i<(width-4)/6;i++){
-      m.slab(sign*(bay*5+i*6),z+side*.63,.57,.6,5,14.66,facade,STONE)
-    }
-  }
-  for(let i=-5;i<5;i++){
-    const x=bay*(i+.5)
-    m.slab(x,z,1.67,1.16,0,15.83,facade,STONE)
-    m.slab(x,lip-side*1.44,2.14,3,0,16.06,facade,STONE)
-    m.slab(x,lip-side*1.41,2.25,3.1,.09,.93,0x8f8172,STONE)
-    m.slab(x,lip-side*1.17,2.49,3.72,14,16.17,0xb09c81,STONE)
-    if(m.detail){
-      m.slab(x,lip+side*.13,.26,.34,1.2,11.82,0x95826c)
-      m.slab(x,lip+side*.36,.22,.21,3.42,7.2,0xffda94,LIGHT)
-      m.slab(x,lip+side*.33,.63,.66,12.42,13.31,0x907c61)
-      m.slab(x,lip+side*.58,.66,.34,12.67,13.05,0xffcc8a,AMBER)
-    }
-  }
-  for(let i=-4;i<=4;i++){
-    const x=bay*i
-    m.facing(x,z,bay-1.5,6.18,15.93,side,0xa8b0ad,GLASS)
-    gateLabel(m,i,bay,z,side)
-  }
-  const columns=round(length/2.22)
-  for(let j=0;j<columns;j++){
-    const u=((j+.5)/columns-.5)*length
-    m.facing(u,lip+side*.04,.216,h-2.93,h-1.39,side,0x655b50,GRILLE)
-    if(m.detail){
-      m.beam([u,h+.28,lip+side*.57],[u,h+.28,lip+side*4.56],.118,0x81929b,PANEL,.32)
-    }
-  }
-  m.type('newName',43*side,lip+side*.21,29,h-4.64,1.39,side,0xffc484)
-  signframe(m,['xi','an','bei','zhan'],11.6,lip+side*3,h+.28,7.94,side,h-.12)
+  stoneFront(m,{side,w,h,z,bay})
+  for(let i=-4;i<=4;i++)gateLabel(m,i,bay,z,side)
+  m.type('newName',31*side,lip+side*.21,21.7,h-4.26,1.21,side,0xf3b877)
+  const south=side>0
+  signframe(m,['xi','an','bei','zhan'],south?7.46:6.3,lip+side*1.74,h+.28,south?4.8:4,side,h-.23)
 }

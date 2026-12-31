@@ -6,6 +6,8 @@ import {finish} from './material.js'
 import {platform,deck,ground,street} from './plan.js'
 import {PAVING,FLOOR,PANEL,SOFFIT,ASPHALT} from './finishes.js'
 import {annex} from './gallery.js'
+import {terraceRail,upperPortal} from './terrace.js'
+import {helpBooth,ticketLanes} from './passengers.js'
 import {ward,serviceDesk} from './tang.js'
 import {historic,terminal,hipped,doors} from './facade.js'
 import {shed,island,stairFrame,mast,gate,wire} from './platform.js'
@@ -49,7 +51,7 @@ function solid(m,{x,z,w,d,lo,hi,color,finish}){
 
 const exterior={garage,offices,plaza,mast,historic,annex,hipped,doors,daming:terminal,express:terminal,shed,vault:ceiling,solid,foyer}
 const interior={
-  lantern:hallLanterns,ward,serviceDesk,arch,baggage,
+  helpBooth,ticketLanes,lantern:hallLanterns,terraceRail,upperPortal,ward,serviceDesk,arch,baggage,
   railbed:(m,{x,z,width})=>m.flat(x,z,width,m.site.span*2,.028,0x57544f,ASPHALT),
   floor,island,stairFrame,gate,wire,catenary,support,stair:stairs,board,seats,pillar,stall,service,check,
   planter,light,kiosk,rank,arcade,ellipse,guidance,bollard,balustrade,bench,

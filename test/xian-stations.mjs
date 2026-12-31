@@ -58,9 +58,15 @@ function station(x,z,a,limit,edge,span,islands){
       // The steps and escalator share a landing but have a handrail
       // between them. Try the narrow side from every platform too.
       const lane=v+side*(edge===74?-2.3:-1.44)
-      const west=point(side*(edge-2),lane),east=point(side*(edge+21),lane)
+      const west=point(side*(edge-6),lane),east=point(side*(edge+21),lane)
       near(walk(west,east).y-y,1.43)
       near(walk(east,west,y+1.65).y-y,9.3)
+      if(edge===62){
+        const third=v+side*1.68
+        const inner=point(side*(edge-6),third),outer=point(side*(edge-.87),third)
+        near(walk(inner,outer).y-y,9.3)
+        near(walk(outer,inner).y-y,9.3)
+      }
     }
   }
   return point
@@ -206,6 +212,18 @@ for(const route of stations.paths){
   near(p.y,y(route.to),.14)
 }
 
+// Climb from each foyer to the sheltered upper forecourt, pass
+// behind the colonnade, then continue to the elevated waiting room.
+for(const side of [-1,1]){
+  const front=side>0?251.9:-256.9
+  for(const sign of [-1,1]){
+    const steps=[[sign*48,side*220],[sign*48,front],[sign*24,front],[sign*24,side*194]]
+    transfer(north,steps,9.3)
+    transfer(north,steps.reverse(),.13)
+  }
+  transfer(north,[[-62,front],[62,front]],6.24)
+}
+
 const totals=[],u={}
 for(const level of [2,1,0,-1,-2]){
   const root=new Group()
@@ -232,6 +250,13 @@ for(const level of [2,1,0,-1,-2]){
       const y=space.height(...p)
       near(top(p,y-data.land(...p)+1.6),y,.05)
     }
+  }
+  for(let i=-3;i<=3;i++){
+    const p=north(0,396*i/7)
+    near(top(p,55)-data.land(...p),43.6,.12)
+    if(i===3)continue
+    const q=north(0,396*(i+.5)/7)
+    near(top(q,55)-data.land(...q),35.22,.12)
   }
   if(level===2){
     const [x,z]=old(.5,148)

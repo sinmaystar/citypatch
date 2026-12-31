@@ -1,4 +1,5 @@
 import {platform,deck,signs,shelterHeight} from './plan.js'
+import {inspection} from './passengers.js'
 import {TRACKSIDE,STONE} from './finishes.js'
 
 export {shelterHeight}
@@ -65,6 +66,7 @@ export function railway(s){
         s.part('stairFrame',u,v,{offset,next,width})
       }
       const v=z+slope*half*sign
+      if(!central)inspection(s,sign*half,v,sign,number)
       s.part('gate',sign*half,v,{sign,number,width})
       s.block(sign*(half-.27),v,.52,6.11,deck+3.22,deck+4.56)
       if(central)s.block(sign*(half+.35),v,.19,2.71,deck+2.32,deck+4.77)

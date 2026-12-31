@@ -1,4 +1,5 @@
-import {signs,street} from './plan.js'
+import {arrivals} from './terrace.js'
+import {signs,street,foyerTop} from './plan.js'
 import {STONE,OFFICE,PAVING} from './finishes.js'
 
 export const hipRise=t=>.58*t+.42*t*t
@@ -95,19 +96,23 @@ export function frontage(s){
     const w=old?110:s.edge
     const v=side<0?s.north:s.south
     const z=side*v
-    const h=old?22.8:25.1
+    const h=foyerTop(s,side)+1
     const bay=old?10:8
     s.part(old?'daming':'express',0,z,{side,w,h,bay})
     s.block(0,side*(v+s.span)*.5,2*w,v-s.span,h-1,h)
     for(let i=-4;i<=4;i++)doors(s,bay*i,z,bay-1.5,side)
-    s.block(0,z,2*w,1.1,6.16,h)
+    if(old)s.block(0,z,2*w,1.1,6.16,h)
+    else{
+      arrivals(s,side,z)
+      s.block(0,z,2*w,1.1,12.25,h)
+    }
     for(const sign of signs){
       s.block(sign*(w+bay*4.5)*.5,z,w-bay*4.5,1.12,0,6.16)
-      for(let i=0;i<(old?10:5);i++){
+      for(let i=0;i<(old?10:8);i++){
         const x=sign*(i+.5)*bay
-        s.block(x,z,1.67,1.16,0,6.17)
+        if(old||i<5)s.block(x,z,1.67,1.16,0,6.17)
         if(old)s.block(x,postLine(z,x),2.08,2.02,0,h-8)
-        else s.block(x,z+side*5.06,2.14,3,0,h-4)
+        else s.block(x,z+side*5.06,3.2,3.4,0,14.28)
       }
     }
     if(old){
@@ -118,7 +123,8 @@ export function frontage(s){
         s.block(sign*66,side*224,5.6,34,h,h+.81)
         s.block(sign*53,side*224,2.9,34,h,h+.45)
       }
-      s.block(0,z+side*3.75,2*w,7.5,15.8,h-1)
+      s.block(0,z+side*3.38,2*w,6.76,12.26,h-.61)
+      s.block(0,z+side*8.14,2*w+2.4,2.76,h-.62,h+.11)
     }
   }
 }

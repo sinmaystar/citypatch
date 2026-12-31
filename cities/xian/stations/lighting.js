@@ -52,12 +52,13 @@ export function lighting(table){
       }
     }
     for(const {site,parts} of table.tiles.values())if(site===s){
-      for(const {type,x,z,tall,run} of parts){
+      for(const {type,x,z,tall,run,y} of parts){
         if(type==='light')fill(2,x,z,0,0,tall?22:9,tall?.68:.83)
         if(type==='planter')fill(2,x,z,6,5,3.1,.36)
         if(type==='annex')for(let i=-2;i<=2;i++)fill(2,x+i*13,z,7.4,4,5,.78)
         if(type==='kiosk')fill(2,x,z,5,3,5.5,.46)
         if(type==='ward')fill(3,x,z,1.6,1.6,7.12,.68)
+        if(type==='helpBooth')fill(y===deck?3:2,x,z,4.4,2.7,6.1,.71)
         if(type==='serviceDesk')fill(3,x,z,5.3,3.4,5.3,.75)
         if(type==='stairFrame')fill(2,x,z,2,6,8,.64)
         if(type==='gate')fill(3,x,z,4,5,4.8,.67)

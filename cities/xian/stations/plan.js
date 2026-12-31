@@ -23,11 +23,16 @@ function paving(s,x,z,y){
 
 export const ground=(s,x,z)=>paving(s,x,z,s.data.land(...s.world(x,z))-s.y)
 
+export const folds=7
+
 // Southern elevated waiting hall. The completed project record at
 // sprda.org (11 February 2026) gives a 36.4 m crest.
-export function vault(s,x){
+export function vault(s,x,z=0){
   const t=abs(x)/s.half
-  return s.id==='old'?36.4-6.4*t*t:33.4-6.7*t*t
+  if(s.id==='old')return 36.4-6.4*t*t
+  const k=z*folds/(2*s.span)
+  const rise=1-2*abs(k-Math.round(k))
+  return 35.22-5.66*t*t+8.38*(1-.34*t*t)*rise
 }
 
 export function shelterHeight(s,x){
@@ -39,7 +44,7 @@ export function shelterHeight(s,x){
 }
 
 export function foyerTop(s,side){
-  return s.id==='old'?side>0?19.72:21.8:24.1
+  return s.id==='old'?side>0?19.72:21.8:19.35
 }
 
 // u and v are always station metres. Vertical extents are above the
@@ -74,12 +79,12 @@ export class Station{
     if(lo!=null){
       const slab=this.block(x,z,w,d,lo,y,skew)
       slab.platform=true
-      if(y===deck)slab.roofY=(a,b)=>{
+      if(y>platform)slab.roofY=(a,b)=>{
         const u=this.across(a,b),v=this.along(a,b)
         // Collision also tests points just outside the footprint within
         // body radius. At a stair landing use the tread under those feet.
         if(abs(u)>this.half||abs(v)>this.span){
-          for(const run of this.runs)if(run.covers(u,v))return run.height(a,b)
+          for(const run of this.runs)if(run.top===y&&run.covers(u,v))return run.height(a,b)
         }
         return this.y+y
       }

@@ -1,4 +1,5 @@
-import {platform,deck,street,signs,vault,foyerTop} from './plan.js'
+import {platform,deck,street,signs,vault,foyerTop,folds} from './plan.js'
+import {booths} from './passengers.js'
 import {FLOOR,STONE,OFFICE,GLASS} from './finishes.js'
 
 export {vault,foyerTop}
@@ -17,9 +18,9 @@ function concourse(s){
   const {half,span}=s
   const old=s.id==='old'
   s.floor(0,0,half*2,span*2,deck-.95,deck,FLOOR)
-  const roof=s.block(0,0,half*2,span*2,vault(s,half)-1, vault(s,0))
-  roof.roofY=(x,z)=>s.y+vault(s,s.across(x,z))
-  const n=old?2:4
+  const roof=s.block(0,0,half*2,span*2,vault(s,half,span)-1,vault(s,0))
+  roof.roofY=(x,z)=>s.y+vault(s,s.across(x,z),s.along(x,z))
+  const n=old?2:folds
   for(let i=0;i<n;i++){
     const a=span*(2*i/n-1),b=span*(2*(i+1)/n-1)
     s.part('vault',0,(a+b)*.5,{a,b})
@@ -38,7 +39,8 @@ function concourse(s){
       edge=z+2.51
     }
     screen(edge,span)
-    s.block(x,0,.26,span*2,deck+4.8,vault(s,x)-.3)
+    const sideWall=s.block(x,0,.26,span*2,deck+4.8,vault(s,x)-.3)
+    sideWall.roofY=(u,v)=>s.y+vault(s,x,s.along(u,v))-.3
     s.path(side*9,span-2,side*9,-span+2,deck,5.6)
     s.path(side*(half-8),-span+3,side*(half-8),span-3,deck,6)
   }
@@ -50,7 +52,7 @@ function concourse(s){
       }
       if(i%2===0){
         const x=sign*(half-22)
-        s.block(x,z,1.24,1.24,platform,vault(s,x)-1.5)
+        s.block(x,z,1.24,1.24,platform,vault(s,x,z)-1.5)
         s.part('pillar',x,z)
       }
       if(!old&&i%3===1){
@@ -94,6 +96,7 @@ export function halls(s){
     const d=extent-span,h=foyerTop(s,side)
     const z=side*(span+d*.5)
     s.floor(0,z,2*w,d,null,street,FLOOR)
+    if(!old)booths(s,side,extent)
     const south=old&&side>0
     const border=south?11.34:8.4
     for(const sign of signs){
@@ -129,7 +132,8 @@ export function halls(s){
         if(south&&j<3)screening(s,u,extent-10,sign)
       }
     }
-    s.path(-w+14,side*(extent-16),w-14,side*(extent-16),street,4.2)
+    const aisle=side*(extent-(!old&&side<0?14.5:16))
+    s.path(-w+14,aisle,w-14,aisle,street,4.2)
     s.path(-.97,side*(span+27),-.97,side*(extent+6),street,4.8)
     for(const x of [-2.2,2.2]){
       const direction=x<0?1:-1

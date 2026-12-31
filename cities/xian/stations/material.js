@@ -101,7 +101,7 @@ const texture=`
   bool tracks=z<extent;
   bool hall=tracks&&x<=(downtown?74.:62.)&&localY>8.4;
   bool entrance=z>=extent&&z<front&&x<span;
-  bool covered=tracks&&localY<(downtown?12.:14.)||hall&&localY<(downtown?30.:26.)||entrance&&localY<19.;
+  bool covered=tracks&&localY<(downtown?12.:14.)||hall&&localY<(downtown?30.:29.56)||entrance&&localY<19.;
   float shelter=covered?.86:0.;
   if(hall&&x<11.)shelter*=.71+.19*smoothstep(5.,11.,x);
   vec4 lightMap=railLight(travel.xz,downtown);
@@ -150,7 +150,8 @@ const texture=`
     totalEmissiveRadiance+=spec*sgSunTint*1.1;
     tint*=office?.047+.87*thick:.026;
   }else if(kind==${STONE}){
-    vec2 q=p*vec2(.74,1.52);
+    vec2 q=p*(downtown?vec2(.74,1.52):vec2(.77,1.67));
+    if(!downtown)q.x+=.5*mod(floor(q.y),2.);
     float joint=divisions(q,vec2(.0049,.0103));
     float bed=variation(floor(q))-.5;
     float under=smoothstep(0.,2.3,localY);

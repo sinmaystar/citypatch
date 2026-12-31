@@ -22,6 +22,7 @@ Use the installed cities with a fresh profile for each entry. Run `npm run verif
 - Run `npm run verify -- drive tour01 cycling/singapore-touch-call` for the motorcycle dispatch card and its image.
 - Run `npm run verify -- drive tour01 cycling/hong-kong-bike` for touch, the city-specific dispatch choices, and browsing the car garage while mounted.
 - Run `npm run verify -- drive tour01 cycling/hong-kong-motorcycle` for a keyboard ride on Nathan Road.
+- Run `npm run verify -- drive tour01 cycling/xian-wetland` for a rental bike from the Qinhan Wetland Park plaza to the riverside path.
 - Run `npm run verify -- drive tour01 cycling/quayside-bike` and `npm run verify -- drive tour01 cycling/quayside-motorcycle` for the district's parked vehicles with keys.
 
 After cleanup run `npm run verify -- evidence tour01 cycling`. The Singapore parking routes cancel their first mount by using the same control again while the mounting status is visible. They then board again. Compare `parked`, `mount-cancelled`, `mount-transition`, `saddle`, `moving`, `corner`, `stopped`, `back-on-foot`, and `restored-mileage`. Check the seat, grips, pedals, wheel motion, and exit clearance at player size. The saddle frame waits for the settled speed display. The transition frame records the approach. Set `CITYPATCH_MOTION=1` to capture actual browser frames from the mount input through the settled speed display.

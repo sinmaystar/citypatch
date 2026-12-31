@@ -174,6 +174,7 @@ export default {
     'singapore-touch-call':{needsPlugins:['ride-picker','driving'],city:'singapore',mobile:true,drive:ui=>ride(ui,moto,{summon:true})},
     'hong-kong-bike':{needsPlugins:['ride-picker','driving'],city:'hong-kong',mobile:true,viewport:{width:845,height:390},drive:ui=>ride(ui,bike,{id:0,menus:true})},
     'hong-kong-motorcycle':{city:'hong-kong',drive:ui=>ride(ui,moto,{id:1})},
+    'xian-wetland':{city:'xian',drive:ui=>ride(ui,bike,{id:7})},
     'quayside-bike':{city:'quayside',drive:ui=>ride(ui,bike,{id:0})},
     'quayside-motorcycle':{city:'quayside',drive:ui=>ride(ui,moto,{id:1,turn:'left'})}
   }

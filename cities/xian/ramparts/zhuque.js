@@ -8,7 +8,7 @@ const profile={sill:-6.02,rise:2.77,rake:.104,plinth:1.75}
 // Four modern vaults, west to east. The side passages flare out from
 // the first recorded footway vertices south of the wall.
 export const zhuque=[
- [-801.2,8,null,{...profile,path:[-799.125,851.625]}],
+ [-801.2,8,null,{...profile,westReturn:true,path:[-799.125,851.625]}],
  [-789.4,8.4,plaques.zhuque,profile],
  [-777.38,8.4,null,profile],
  [-765.5,8,null,{...profile,path:[-766.125,854.75]}]

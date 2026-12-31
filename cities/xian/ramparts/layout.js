@@ -320,6 +320,9 @@ function masonry(data){
   if(onPromenade(x,z)||nearReturn(x,z))return true
   // Keep trees out of the four vaults and their splayed landings.
   if(x>=-808&&x<=-759&&z>=830&&z<=855)return true
+  // East of the openings the photograph shows an uninterrupted
+  // strip of old wall behind the narrow shoulder of Shuncheng Road.
+  if(x>=-752.25&&x<=-630&&z>831.35&&z<832.4)return true
   // The northwest approach in the street photograph is clear up
   // to the junction, where the procedural avenue row would continue.
   if(x> -818&&x< -797&&z>817&&z<820)return true

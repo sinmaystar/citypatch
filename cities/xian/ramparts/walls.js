@@ -12,7 +12,7 @@ const older=paint(0x8a8379,42,.178),restored=paint(0xb7aea0,42,.186)
 const courses=paint(0xa19a89,43,.189),jamb=paint(0x6d6963,44)
 const surround=paint(0xabaaa7,45),barrel=paint(0x625d59,46),inside=paint(0x696461,47)
 const aged=paint(0x977f72,34,.191),courtBrick=paint(0xa6a094,34,.169)
-const westWalk=paint(0x898b8c,49,.187)
+const westWalk=paint(0x8e9090,49,.187)
 const eastWest=paint(0x9e9b97,21,.20),northSouth=paint(0x9e9b97,22,.20)
 const top=paint(0xa49f97,2,.20),coping=paint(0x9e9b96,2,.26)
 const mortar=paint(0x706e69,1,.062),lamp=paint(0xc0b591,0,-1.45),iron=paint(0x3b3e45,9,.16)
@@ -363,7 +363,17 @@ function vault(k,data,{points,arch}){
     const end=i?B:A
     k.face(mortar,pt(end,front),pt(end,outer),pt(end,outer,band),pt(end,front,band+.026),.81)
    }
-   k.face(ring,pt(A,outer),pt(B,outer),pt(B,outer,band),pt(A,outer,band),1,[0,0,rings,rings],distance)
+   // At the west end the older horizontal courses continue over
+   // the shoulder. The radial bond becomes visible near the crown.
+   const patch=front===0&&arch.profile?.westReturn
+   const angle=(A+B)*.5
+   if(patch&&angle>=.75*PI){
+    const h=(t,w=0)=>sill+(rise+w)*sin(t)
+    k.face(older,pt(A,outer),pt(B,outer),pt(B,outer,band),pt(A,outer,band),1,fall(h(A),h(B),h(B,band),h(A,band)))
+   }else{
+    const tint=patch&&angle>=2*PI/3?.684:1
+    k.face(ring,pt(A,outer),pt(B,outer),pt(B,outer,band),pt(A,outer,band),tint,[0,0,rings,rings],distance)
+   }
    k.face(mortar,pt(A,outer,band),pt(B,outer,band),pt(B,front,band+.026),pt(A,front,band+.026),.84)
   }
   arc=next

@@ -311,6 +311,9 @@ function verifyWalks(data,world,surface,isolated=false){
   }
  }
 
+ // The eastern shoulder is open on foot up to the start of the
+ // avenue trees farther along Shuncheng Road.
+ travel([[-745,832.03],[-635,831.68]],foot,h=>assert.ok(h<.29,'climbed a wall on Shuncheng Road'),true)
  const plate={x:-808.36,z:831.25}
  plate.y=surface(plate.x,plate.z,data.land(plate.x,plate.z)+.3)
  assert.ok(world.move(plate,0,0,...foot),'walked through street sign')
@@ -324,6 +327,12 @@ function verifyWalks(data,world,surface,isolated=false){
  for(const [x,z] of [[-611.375,858],[-741.1875,860]]){
   const path=[[x,842],[x,z],[x+7,z],[x+7,842]]
   travel(path,foot,h=>assert.ok(h>10&&h<14,'off the bastion'))
+  travel(path.toReversed(),cycle)
+ }
+ // Walk beside the bins and ride below the hanging lanterns.
+ for(const z of [837.94,847.51]){
+  const path=[[-554,z],[-631,z]]
+  travel(path,foot)
   travel(path.toReversed(),cycle)
  }
  for(const [x,z] of [[-571.77,848.27],[-612.5,837.08]]){
@@ -800,6 +809,16 @@ function verifyWalks(data,world,surface,isolated=false){
    const y=ray(x,land+1,z-.006,0,-1,0,1)?.y
    assert.ok(Math.abs(y-land-.046)<.003,'open paving joint at '+[x,z,y])
   }
+  // Compare the clear edge of the first two poles with the lanterns
+  // suspended towards the path. There must be space to ride beneath.
+  if(level===2)for(const x of [-571.77,-586.86]){
+   const deck=surface(x,847.51)
+   const post=ray(x,deck+2,847,0,0,1,1.5)
+   const lantern=ray(x,deck+3.86,847,0,0,1,1.5)
+   assert.ok(Math.abs(post?.z-848.22)<.04,'pole missing from collision point '+x)
+   assert.ok(Math.abs(lantern?.z-847.47)<.04,'lantern reach over walk '+x)
+   assert.ok(!ray(x,deck+.08,847.69,0,1,0,1.82),'lantern below riding height '+x)
+  }
   // The lens can peer through a crenel but must hit the neighbouring
   // merlon. Compare their tops and the low inner parapet to the walk.
   if(level===2)for(const [x,h] of [[-540.61,1.09],[-539.27,1.76]]){
@@ -1041,6 +1060,8 @@ function checkPaving(data){
   const stand=data.plants.stand(data.tile(x,z))
   assert.ok(!stand.some(p=>p.h>12&&Math.hypot(p.x-x,p.z-z)<1.5),'tree through the bastion '+[x,z])
  }
+ const verge=data.plants.stand(data.tile(-637,832))
+ assert.ok(verge.some(p=>Math.hypot(p.x+627.73,p.z-831.66)<1&&p.h>5),'lost avenue east of the shoulder')
  const way=data.ways.find(f=>f.type===20&&f.pts[0]===-484.25&&f.pts[1]===840.875)
  assert.ok(data.junctions.ways(data.tile(-801,841)).has(way),'lost mapped wall path')
  for(const x of [-801.2,-765.5])assert.ok(!street(x,841.4),'wall path drawn on street '+x)

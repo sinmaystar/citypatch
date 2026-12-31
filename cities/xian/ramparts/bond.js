@@ -32,7 +32,8 @@ export const brickBond=`
 
   vec4 weathering=texture2D(relief,st*vec2(.048,.093));
   float stain=weathering.a;
-  float vein=texture2D(relief,st*vec2(.152,.322)).a;
+  vec4 veins=texture2D(relief,st*vec2(.152,.322));
+  float vein=veins.a;
   vec4 grit=texture2D(relief,st*.639);
   vec4 grainMap=texture2D(relief,st*1.97,.63);
   float drip=texture2D(relief,st*vec2(.157,.017)+.027*vein).a;
@@ -83,12 +84,13 @@ export const brickBond=`
   float strength=deck?.31:blocks?.278:sill?.813:.298+.281*age;
   if(style==6.||style==32.)strength=.247+.181*age;
   if(zhuque)strength+=underpass?.063:blocks?.412:ring?.16:.324;
+  float oblique=smoothstep(.051,.147,span.x);
   if(westWalk){
    // Worn end joints cut deeper and stay dark after the long
    // beds start to fill with dust.
-   recess=max(cut.x,cut.y*(.43+.52*chip));
+   recess=max(min(1.,(1.84+1.22*oblique)*cut.x),cut.y*(.394+.606*chip));
    mortar=.104;
-   strength=.426;
+   strength=.492;
   }
   float color=1.+(firing-.5)*strength+.066*(batch-.5);
   vec3 clay=mix(vec3(.926,.962,1.109),vec3(1.097,1.021,.913),batch);
@@ -107,9 +109,14 @@ export const brickBond=`
   float abrasion=.45*(dust-.5)+.391*(sand-.5)+.375*(grit.r-.5)+.264*(grainMap.r-.5);
   float speck=1.-.32*loss*(1.-recess)*face+abrasion*(.52+.62*age)+age*(.46*salt-.227*(1.-pits));
   float wash=deck?.624+.402*stain+.31*vein:.972-.34*damp+.189*(vein-.5);
-  if(westWalk){
-   speck=mix(1.,speck,.762)+.37*(weathering.r-.5);
-   wash=mix(.962,wash,.72);
+  if(westWalk||zhuque){
+   // Broken edges and pitted faces survive at different scales.
+   // Both noise channels use the same filtered samples as the stains.
+   float flecks=.746*(weathering.r-.5)+.638*(veins.r-.5);
+   if(westWalk){
+    speck=mix(1.,speck,.878)*clamp(1.+flecks,.37,1.61);
+    wash=mix(.958,wash,.834)*(1.+.116*oblique);
+   }else speck*=clamp(1.+flecks,.53,1.53);
   }
   // Raking light catches the horizontal lip of a bed joint. Filter the
   // two sides together once a course is less than two pixels high.

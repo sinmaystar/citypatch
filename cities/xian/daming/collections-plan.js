@@ -128,6 +128,11 @@ export function collections(p){
     if(stair(u,v))return step(a,b)
     if(upTo<y+ceiling&&hall(u,v))return y
   }
+  // A north-south terrain seam crosses the rooms. Include both
+  // endpoints of any edge that extends over a corner of the roof.
+  s.skirtRoof=(a,b,step)=>{
+    if(a>=x-w&&a<=x+13.2&&b>=z-36.75-step&&b<=z+back+step)return y+ceiling
+  }
   s.occluded=(a,h,b)=>{
     // The survey calls this hook for both the sunken rooms and the
     // raised banks around the conservation terrace and Hanyuan.

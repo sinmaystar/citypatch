@@ -154,16 +154,17 @@ function groundColor(code,zone,x,z,h){
 export function joinBorders(g,data,n){
   const {position,normal,landUse}=g.attributes
   const indices=g.index.array
-  const first=(n-1)**2*6
+  const first=(n-1)**2*6,step=position.getX(1)-position.getX(0)
   for(let k=0;k<4*(n-1);k++){
     const i=indices[first+6*k],x=position.getX(i),z=position.getZ(i)
     const a=data.land(x-5,z)-data.land(x+5,z)
     const b=data.land(x,z-5)-data.land(x,z+5)
     const d=Math.hypot(a,10,b)
-    // Border skirts hide cracks between ground tiles. At X=0 they
-    // would otherwise hang through the ceiling across the D2 landing.
-    const hall=data.pedestrianHall?.(x,z),skirt=n*n+k
-    if(hall&&position.getY(skirt)<hall.roof)position.setY(skirt,min(position.getY(i),hall.roof+.08))
+    // The seam through the D2 landing and the one across the collection
+    // museum must not hang down through the ceilings of those rooms.
+    const roof=data.pedestrianHall?.(x,z)?.roof??data.daming?.museum?.skirtRoof(x,z,step)
+    const skirt=n*n+k
+    if(roof!==undefined&&position.getY(skirt)<roof)position.setY(skirt,min(position.getY(i),roof+.08))
     normal.setXYZ(i,a/d,10/d,b/d)
     normal.setXYZ(skirt,a/d,10/d,b/d)
     landUse.copyAt(skirt,landUse,i)

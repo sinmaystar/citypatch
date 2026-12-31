@@ -266,6 +266,33 @@ assert.equal(space.map.occluded(xroom,room.y-.11,zroom),true)
 const outside=below(17,-28)
 assert.equal(space.map.occluded(outside[0],room.y+1.62,outside[1]),true)
 
+// A tile edge runs through the underground museum. At either level
+// of detail its vertical border skirt must end above the ceiling.
+const {gridGeometry}=await import('../src/models/survey/surface.js')
+const {joinBorders}=await import('../cities/xian/terrain/ground.js')
+const {Uint8BufferAttribute}=await import('three')
+for(const [left,step] of [[1472,8],[1536,4],[1536,16]]){
+  const n=64/step+1,coords=new Float32Array(n*n*3),indices=[]
+  for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){
+    const x=left+k*step,z=-3280+j*step
+    coords.set([x,data.land(x,z),z],3*i)
+    if(k<n-1&&j<n-1)indices.push(i,i+n,i+1,i+1,i+n,i+n+1)
+  }
+  const g=gridGeometry(coords,new Float32Array(coords.length),indices,n,step)
+  const p=g.attributes.position
+  g.setAttribute('landUse',new Uint8BufferAttribute(p.count*4,4,true))
+  joinBorders(g,data,n)
+  for(let i=n*n;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),y=p.getY(i)
+    if(x===1536&&z>=-3268&&z<=-3236){
+      assert.ok(y>=room.y+room.ceiling&&y<=data.land(x,z)+.001,'Grass seam in the collection '+[step,z,y])
+    }else if(Math.abs(x-1536)>32){
+      assert.ok(Math.abs(y-data.land(x,z)+step*1.38)<.001,'Changed unrelated border depth')
+    }
+  }
+  g.dispose()
+}
+
 let previous=0
 for(const level of [-2,-1,0,1,2]){
   const root=new Group(),uniforms={sgTime:{value:1},sgNight:{value:0},sgWet:{value:0},sgRain:{value:0}}

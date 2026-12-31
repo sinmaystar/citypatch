@@ -15,14 +15,17 @@ const roll=paint(0x585957,0,.166)
 const lip=paint(0x666966,0,.196)
 const fired=paint(0x464745,0,.151)
 const clayTones=[roll,lip,fired]
+const shoulders=[-.976,-.451,.317,1]
+const transverse=shoulders.slice(0,-1).map((x,i)=>[x,shoulders[i+1],shoulders[i+1],x])
 
 // Keep courses parallel up the slope. At either end each course stops
 // at the hip instead of converging on the middle of the ridge.
-export function panTiles(k,profile,span,hip,run,rows,at){
+export function panTiles(k,profile,span,hip,run,rows,at,glaze=1){
  const count=ceil(span/.237),width=span/count
  const left=profile(-1,0),right=profile(1,0)
  const axis=abs(right[0]-left[0])>abs(right[2]-left[2])?38:39
- const surfaces=clayTones.map(t=>paint(t.color,axis,t.glow))
+ const surface=paint(roll.color,axis)
+ const finish=[1,1.086,.912].map(scale=>Array(4).fill(glaze*scale))
  const up=([x,y,z],lift)=>[x,y+lift,z]
  for(let j=0;j<count;j++){
   const center=(j+.5)*width-span*.5,across=abs(center)+.082
@@ -43,9 +46,11 @@ export function panTiles(k,profile,span,hip,run,rows,at){
   for(let i=1;i<=rows;i++){
    const end=min(limit,at(i/rows))
    const next=section(end)
-   // Above the dark side of each convex cover tile the narrow
-   // burnished crown catches the sky. Keep this strip on the roll.
-   for(let d=0;d<3;d++)k.face(surfaces[type],last[d],last[d+1],next[d+1],next[d],d===1?3.12:d===0?.461:.753)
+   // Interpolate across the roll so the narrow reflection on the
+   // crown can taper off when the shoulder is smaller than a pixel.
+   for(let d=0;d<3;d++){
+    k.face(surface,last[d],last[d+1],next[d+1],next[d],1,transverse[d],finish[type])
+   }
    if(limit===end)break
    last=next
   }
@@ -127,7 +132,8 @@ export function roof(frame,w,d,y,rise,sweep,crown,reach){
    }
   }
   if(k.fine&&crown&&!end&&(frame.role==='archers'||frame.role==='gatehouse'||frame.role==='outerGate'||frame.colonnade)){
-   panTiles(k,q,len,hip,run,rows,at)
+   const glaze=main?1.55:frame.south&&frame.role==='outerGate'?.671:blue?1.2:1
+   panTiles(k,q,len,hip,run,rows,at,glaze)
   }else if(k.fine){
    const tiles=ceil(len/.306)
    for(let j=0;j<tiles;j++){

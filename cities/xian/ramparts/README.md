@@ -96,6 +96,14 @@ The [mapped paving](https://www.openstreetmap.org/way/257392465) ends around Z 8
 
 At 1280 × 960, refitting both cameras reduced the root mean square error per coordinate from 14.3 to 8.8 pixels in the lower view (28 landmarks) and from 10.3 to 7.5 in the upper view (31 landmarks). The roof ridge still falls about 28 and 21 pixels too low respectively. A 22.2 m ridge would fit these views better, but the published 20.1 m is also close to the 19.9 m inferred from the aerial view. The model keeps the published height. Neither camera height nor lens distortion is known.
 
+### Cover tiles in flight
+
+The 237 mm pitch and 63 mm burnished strip on each convex tile are estimates. As the projected width of a pixel grows from 24 to 121 mm, the strip loses its highlight and the normal approaches the plane of the roof. At close range the light runs around the roll and catches the lip where the next tile overlaps it.
+
+Compare columns 443–518 at rows 155–168 in the daylight photograph with 393–456 at 138–150 in an 850 × 469 render. Use X −65.84, Z 1142.21, elevation 479.46 m, yaw 0.70°, pitch −17.53° and a vertical field of view of 38.66°. The mean absolute brightness difference between neighbouring columns is 4.83 in the photograph. At June 13:30 the earlier bright strips gave 36.99 levels. A plain average gave 2.69. The filtered profile gives 3.49 at that hour and 4.00 at August 09:44. The source is slightly larger and its exposure is unknown.
+
+At June 13:30 a 0.437 m sideways move changed brightness by 1.03 levels on average over 924 corresponding roof points, with 95% of differences below 2.83. From 37 m south of the tower at elevation 448 m the strongest repeated band on the same slope has a pitch of 238 mm.
+
 ## The gatehouse on South Street
 
 The [Beilin district account of 21 August 2018](https://www.sohu.com/a/249206887_348943) describes a 29 m passage. The northern 21.5 m are 6.1 m wide and 8.8 m high. The southern 7.5 m are 5.1 m wide and 5 m high. [Li Ming, Tang Yongjing and Shao Zhendong, p. 198](https://www.cactch.org.cn/webfile/upload/2021/02-04/22-00-4001581366834394.pdf#page=2) also give the larger opening as 6.1 by 8.8 m. The gate doors are lost. A step in the masonry marks the former door position.

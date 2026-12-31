@@ -116,20 +116,27 @@ function material(uniforms){
    if(style==28.)light=0.;
    float grain=1.;
    float gloss=0.;
-   if(style==38.||style==39.){
-    // A 237 mm tile roll has a 63 mm glazed crown. Once one pixel
-    // spans its crown, blend the albedo and normals toward the continuous
-    // roof plane. Sampling the specular stripe alone made metre-wide bands.
+   bool roll=style==38.||style==39.;
+   if(roll){
+    // Transverse position runs from -1 to 1 across a convex tile.
+    // The 63 mm crown vanishes first. Once a pixel spans a shoulder,
+    // reduce both its highlight and its normal to the plane of the roof.
     bool acrossX=style==38.;
-    float u=acrossX?site.x:site.z;
-    float footprint=max(abs(dFdx(u)),abs(dFdy(u)));
-    float detail=1.-smoothstep(.048,.143,footprint);
+    vec2 st=acrossX?site.xz:site.zx;
+    float footprint=max(abs(dFdx(st.x)),abs(dFdy(st.x)));
+    float detail=1.-smoothstep(.024,.121,footprint);
     vec3 plane=transformDirectionByInverseViewMatrix(normal,viewMatrix);
     plane*=acrossX?vec3(0.,1.,1.):vec3(1.,1.,0.);
-    normal=normalize(mix(mat3(viewMatrix)*normalize(plane),normal,detail));
-    float weather=texture2D(relief,site.xz*.082).a;
-    vec3 mean=vec3(.094,.096,.101)*(.81+.37*weather);
-    diffuseColor.rgb=mix(mean,diffuseColor.rgb,detail);
+    vec3 across=acrossX?vec3(1.,0.,0.):vec3(0.,0.,1.);
+    normal=mat3(viewMatrix)*normalize(normalize(plane)+across*coat.z*1.71*detail);
+    float wear=texture2D(relief,st*vec2(.21,.037)).a;
+    float lip=fract(st.y/.29+st.x*.043);
+    float overlap=smoothstep(.013,.111,lip)*smoothstep(.0,.053,1.-lip);
+    float shoulder=.67+.983*exp(-6.74*coat.z*coat.z);
+    float shine=mix(1.,shoulder*(.54+.51*overlap),detail);
+    diffuseColor.rgb=vec3(.104,.1,.096)*coat.y*shine*(.494+.992*wear);
+    gloss=.057;
+    light=.166;
    }
    vec3 baseColor=diffuseColor.rgb;
    bool built=style==32.||style==1.||style==5.||style==6.||style>=20.&&style<=27.;
@@ -147,8 +154,8 @@ function material(uniforms){
    vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
    vec3 eye=normalize(cameraPosition-site);
    vec3 warm=vec3(1.,.455,.137);
-   if(built||(style>=2.&&style<=4.)||style==16.){
-    if(!built){
+   if(built||roll||(style>=2.&&style<=4.)||style==16.){
+    if(!built&&!roll){
      bool tile=style==3.||style==4.;
      vec2 st=tile?(style==3.?site.xz:site.zx):style==16.?site.zx:brickST;
      vec2 pitch=tile?vec2(3.1,2.9):style==16.?vec2(9.6,6.6):vec2(4.08,2.8);

@@ -1,5 +1,6 @@
 import {M,paint,tablet} from './finishes.js'
 import {column,lantern} from './towers.js'
+import {leaf} from './temple-bays.js'
 import {pitched} from './pitched.js'
 import {pairedTower} from './belfry.js'
 import {roof} from './roof.js'
@@ -69,6 +70,19 @@ function lintels(g){
   const width=x-left-.31
   const center=abs(mid)<a*.39
   const start=center?.22:.96
+  if(g.frame.site.pitched&&hasSign){
+   const centre=abs(mid)<.1
+   const y=centre?.189:.841
+   const count=width>2.36?4:2,pitch=width/count
+   g.wall(left+.135,y-.036,x-.135,baseHeight,b+.033,frame)
+   for(let j=0;j<count;j++){
+    const u=left+.155+pitch*j
+    const handle=centre&&j===count/2-1?1:centre&&j===count/2?-1:0
+    leaf(g,u+.007,u+pitch-.007,y,baseHeight-y-.048,b+.061,handle)
+   }
+   if(!centre)g.box(mid,y-.084,b+.027,width+.11,.089,.289,M.coping)
+   continue
+  }
   if(depository){
    sashes(g,left+.11,start,x-.11,baseHeight-.04,b+.04,false)
    continue

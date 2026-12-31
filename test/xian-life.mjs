@@ -411,3 +411,24 @@ for(const compact of [true,false]){
   }
   console.log('Xiaozhai shoppers on the current floor',compact?'compact':'full',local)
 }
+
+for(const compact of [true,false]){
+  const visitors=pedestrians(data,compact)
+  const p={x:1512.68,z:4700,y:space.height(1512.68,4700)}
+  const guests=()=>life.walkers.filter(a=>data.cien.paths.includes(a.route.deck))
+  const moving=new Set(),pictures=new Set()
+  for(let i=0;i<390;i++){
+    visitors.update(i/30,p,11)
+    for(const a of guests()){
+      const radius=Math.max(Math.abs(a.x-1512.68),Math.abs(a.z-4695))
+      assert.ok(radius>1.12+a.r-.006,'Visitor walks through plinth')
+      assert.ok(Math.abs(data.cien.top(a.x,a.z)-a.y)<.056,'Visitor above the courtyard')
+      if(a.speed>.38)moving.add(a.seed)
+      if(a.gaze!=null)pictures.add(a.seed)
+    }
+  }
+  assert.ok(moving.size>7&&pictures.size>3)
+  visitors.update(15,p,20)
+  assert.equal(guests().length,0,'Daytime visitors on the closed itinerary')
+  console.log('Da Ci’en square',compact?'compact':'full',moving.size,'walking',pictures.size,'looking')
+}

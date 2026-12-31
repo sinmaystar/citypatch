@@ -13,6 +13,7 @@ const colours=[0xbc3036,0xeaac42,0xa6354f,0xefcd85]
 function edging(shell,f,top){
   const g=shell.facade({x:0,y:0,z:0,angle:0})
   const p=f.pts
+  const lip=f.kind==='forest'?.061:.128
   for(let j=0;j<p.length;j+=2){
     const k=(j+2)%p.length
     const x=p[j],z=p[j+1],dx=p[k]-x,dz=p[k+1]-z
@@ -25,8 +26,8 @@ function edging(shell,f,top){
     }
     for(let i=0;i<count;i++){
       const a=(i+.003)/count,b=(i+.997)/count
-      const l=vertex(a,-.068,.128),r=vertex(b,-.068,.128)
-      const q=vertex(b,.068,.128),s=vertex(a,.068,.128)
+      const l=vertex(a,-.068,lip),r=vertex(b,-.068,lip)
+      const q=vertex(b,.068,lip),s=vertex(a,.068,lip)
       g.quad(rim,l,r,q,s)
       g.quad(edge,l,r,vertex(b,-.068,-.077),vertex(a,-.068,-.077))
       g.quad(edge,s,q,vertex(b,.068,-.077),vertex(a,.068,-.077))

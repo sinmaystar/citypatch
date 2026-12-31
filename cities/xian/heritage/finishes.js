@@ -9,7 +9,7 @@ import {memorialPrints,stonePrints} from './engravings.js'
 import {paintedBays} from './painting.js'
 import {letterPrint} from './blessing.js'
 import {eavePrints} from './tiles.js'
-import {chasing} from './casting.js'
+import {castLegend,chasing} from './casting.js'
 import {reliefs} from './reliefs.js'
 import {templePrints} from './temple-painting.js'
 import {marketPrints} from '../cien/markets.js'
@@ -31,7 +31,9 @@ const stoneLayer=letterLayer+2
 const marketLayer=stoneLayer+3
 const memorialLayer=marketLayer+10
 const canopyLayer=memorialLayer+4
-const layerCount=canopyLayer+2
+const censerLayer=canopyLayer+2
+const layerCount=censerLayer+1
+export const inscription=paint(0x665b42,.314,censerLayer,.613,lightKind.bronze)
 export const brocade=paint(0xfff4e5,1.04,canopyLayer,.095)
 export const spring=paint(0xfff2dd,1.26,canopyLayer+1,.126)
 export const memorial=(east,half)=>paint(0xfff8dd,1.86,memorialLayer+(east?0:2)+half,.068)
@@ -358,6 +360,7 @@ function prints(){
  marketPrints(g,store,marketLayer)
  memorialPrints(g,store,memorialLayer)
  templePrints(g,store,canopyLayer)
+ castLegend(g,store,censerLayer)
  const texture=new T.DataArrayTexture(bytes,256,256,layerCount)
  texture.wrapS=texture.wrapT=T.RepeatWrapping
  texture.magFilter=T.LinearFilter

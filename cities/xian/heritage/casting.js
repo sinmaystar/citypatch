@@ -52,3 +52,32 @@ export function chasing(g,store,index){
  g.putImageData(image,0,0)
  store(index,12)
 }
+
+export function castLegend(g,store,index){
+ g.save()
+ g.fillStyle='#686868'
+ g.fillRect(0,0,256,256)
+ const text='寺恩慈大'
+ g.textAlign='center'
+ g.textBaseline='middle'
+ g.font='bold 59px STKaiti,KaiTi,"Noto Serif CJK SC",serif'
+ g.scale(1,3.14)
+ for(let i=0;i<text.length;i++){
+  const x=(i+.5)*64
+  g.fillStyle='#3e3e3e'
+  g.fillText(text[i],x+1.6,42)
+  g.fillStyle='#cecece'
+  g.fillText(text[i],x,40)
+ }
+ g.restore()
+ const im=g.getImageData(0,0,256,256)
+ for(let i=0;i<im.data.length;i+=4){
+  const v=im.data[i]
+  im.data[i+3]=v+28
+  im.data[i]=v+34
+  im.data[i+1]=v+28
+  im.data[i+2]=v+19
+ }
+ g.putImageData(im,0,0)
+ store(index,15)
+}

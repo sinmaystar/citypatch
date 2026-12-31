@@ -1,3 +1,4 @@
+import {incenseStand,visitors} from './axis.js'
 import {crossings} from './crossings.js'
 import {pools} from './water.js'
 import {plantCourts} from './groves.js'
@@ -59,9 +60,11 @@ export function precinct(data){
     bed.platform=true
     bed.roofY=(x,z)=>top(x,z)+.091
   }
+  const censer=incenseStand(data,top)
+  put(censer.x,censer.z,'censer',censer)
   crossings(data,put,top)
   const pool=pools(data,top)
-  return {tiles,top,...pool,paved:walks(data,top),reserve:inCourt,
+  return {tiles,top,paths:visitors(top,censer),...pool,paved:walks(data,top),reserve:inCourt,
     surface(x,z,maxY,y){
       if(!inCourt(x,z))return y
       if(inPool(x,z))return data.land(x,z)

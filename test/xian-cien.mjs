@@ -58,6 +58,22 @@ for(const {x,z,b} of belfries){
   for(let i=0;i<22;i++)space.move(p,.084*dir,0,.34,1.74,.21,'pedestrian')
   assert.ok(Math.abs(Math.abs(p.x-x)-b-.34)<.013,'Instrument room '+[x,p.x])
 }
+const burner=Array.from(cien.tiles.values()).flat().find(s=>s.kind==='censer').item
+assert.ok(Math.hypot(burner.x-1512.68,burner.z-4695)<.11)
+for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
+  const {x,z}=burner
+  const p={x:x+dx*2.6,z:z+dz*2.6}
+  p.y=space.height(p.x,p.z)
+  for(let i=0;i<23;i++)space.move(p,-.084*dx,-.084*dz,.34,1.74,.21,'pedestrian')
+  assert.ok(Math.abs(Math.hypot(p.x-x,p.z-z)-1.46)<.006,'Cannot walk through stone plinth')
+}
+for(const {from:[x,z],to:[u,v],height} of cien.paths){
+  const length=Math.hypot(u-x,v-z)
+  for(let j=.7;j<length-.7;j+=.18)for(const lane of [-.812,0,.812]){
+    const p={x:x+((u-x)*j-lane*(v-z))/length,z:z+((v-z)*j+lane*(u-x))/length}
+    assert.ok(!data.push(p,height(p.x,p.z),.375,1.86,.17),'Worshipper meets obstacle at '+[p.x,p.z])
+  }
+}
 const gates=data.heritage.filter(s=>s.portal)
 assert.equal(gates.length,3)
 const stones=gates.find(s=>s.portal.main).portal.guardians
@@ -80,7 +96,8 @@ const routes=[
     return [-.43,0,.43].map(u=>[[x+u,z+outer],[x+u,z-outer]])
   }),
   ...[1500.25,1512.75,1525.125].map(x=>[[x,4799.5],[x,4779.75]]),
-  [[1512.75,4780],[1512.75,4666],[1511,4653]],
+  ...[-2.589,2.589].map(u=>[[1512.75,4780],[1512.75,4706.26],
+    [1512.68+u,4700.49],[1512.68+u,4689.8],[1512.75,4682.1],[1512.75,4666],[1511,4653]]),
   [[1544.25,4747.8],[1544.25,4531.75]],
   [[1479.375,4531.75],[1479.375,4747.8]],
   [[1452,4633],[1463,4633]],
@@ -224,6 +241,13 @@ for(const level of [2,1,0,-1,-2]){
     }
   }
   root.traverse(checkVertices)
+  for(const [u,y] of [[0,3.4],[1.015,.4]]){
+    const {x,y:base,z}=burner
+    const ray=new Raycaster(new Vector3(x+u,base+5,z),new Vector3(0,-1,0),0,5)
+    const [hit]=ray.intersectObject(root)
+    const solid=space.ground(x+u,z,base+5)
+    assert.ok(hit&&Math.abs(hit.point.y-base-y)<.004&&Math.abs(hit.point.y-solid)<.004,'Censer '+[level,u,hit?.point.y,solid])
+  }
   const down=new Raycaster(new Vector3(fence.x,431,fence.z),new Vector3(0,-1,0))
   const [rail]=down.intersectObject(root)
   assert.ok(rail&&Math.abs(rail.point.y-railY)<(level<0?.105:.005),'Bridge rail '+level)

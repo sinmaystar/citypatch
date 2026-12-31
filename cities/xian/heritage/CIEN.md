@@ -60,3 +60,11 @@ The east and west inscriptions in Tusita Hall use two Tang memorials preserved i
 Close detail is selected per building. At a 900 px raster and 60° vertical field, 71 mm occupies one pixel at about 55 m. Beyond that range keep a lighter roof, grille and sculpture mesh. Hysteresis delays the return to the heavier mesh until the range falls below roughly 48 m. Each hall has one visible batch at a time.
 
 The temple tile includes Xuanzang and 26 buildings and courts. A large build can now yield to the survey stream between shrines, furnishings and groups of three arhats. The previous tile stays attached until the replacement is complete. The front door, altars, ceiling and landing surfaces keep the same coordinates in all five views. The [two rows of seated arhats](https://www.tang.org.cn/42410.html) are an arrangement by subject. We could not verify individual likenesses, clothing or ritual objects.
+
+## The temple forecourt
+
+The 8.3 m paved approach follows the edges of OSM ways 1416053706 and 1416053446. A [2012 account](https://www.goodmood.asia/work?id=233007) gives 3.6 m for the stone path, 3 m for an iron censer and 40 cm for the carved white base. The central flagstones use this width. The adjacent grey brick shoulders preserve the full mapped walking area. An unpaved area near the stair retains its separate surface.
+
+The [2017 report](https://german.people.com.cn/n3/2017/0503/c309948-9210473-5.html) and [courtyard photograph](https://my.trip.com/moments/detail/xi-an-7-135407155?locale=en-MY) support the tower form, the dark patina and the small bells hanging from the eaves. Accounts differ over the metal. A [2024 itinerary](https://4travel.jp/travelogue/11917885) also describes a rectangular burner. The game includes the round tripod only. Its position at the centre of 大慈恩寺广场 (way 1416052846), the footprint of the pedestal, character shapes, number of tiers and cast ornament are estimates.
+
+Visitors use the flanks of the axis and pause in the wider square. Their schedule takes the [published daytime interval](https://you.ctrip.com/sight/xian7/69154461.html) as a cue. Crowd density, paths, opening times and visitors' actions are game choices. The player can still cross the grounds after dark.

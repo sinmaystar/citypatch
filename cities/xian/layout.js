@@ -206,7 +206,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   data.southCorner=southCorner(data)
   const sites=data.districts=districts(data)
   installLife(data)
-  data.life.paths.push(...passage.paths,...sites.paths,...data.zhonglou.paths,...yongning.paths,...data.modern.paths)
+  data.life.paths.push(...data.cien.paths,...passage.paths,...sites.paths,...data.zhonglou.paths,...yongning.paths,...data.modern.paths)
   const mall=installMall(data)
   airfieldFixtures(data)
   installOverhead(data)

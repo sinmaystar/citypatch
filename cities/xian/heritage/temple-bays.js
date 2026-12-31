@@ -12,7 +12,7 @@ const ring=paint(0xc4914b,1.38,3,.516)
 const redScreen=paint(0xeaad88,1.041,7,.14)
 const darkGold=paint(0xd8ad68,1.073,8,.118)
 
-function leaf(g,left,right,y,h,z,handle){
+export function leaf(g,left,right,y,h,z,handle){
  const x=(left+right)*.5,w=right-left
  const t=y+h,mid=y+h*.326
  g.wall(left,y,right,t,z,wood)

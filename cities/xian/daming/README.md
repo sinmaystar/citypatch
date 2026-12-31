@@ -18,6 +18,8 @@ The underground exhibition lies northeast of Hanyuan. [OpenStreetMap node 412822
 
 The [diary][diary] shows the three palace diagrams (131004_2), formal audience model (131011), terracotta figures (131012), stone head (131016) and reconstruction of a lane before clearance (131017). The model uses original geometry and schematic drawings based on these subjects. The [2004 conservation work](https://m.fx361.com/news/2009/1221/5812002.html) predates this museum. The [JICA design report](https://openjicareport.jica.go.jp/pdf/11774742.pdf) describes four loess kilns and their shelter on pp. 2-4 and 2-5. The exact location within the eastern survey outline and the shape of each chamber remain uncertain.
 
+Pages 2-6 through 2-10 of the same report locate the earlier collection west of the axis. The 1,005.42 m² plan calls for 469 m² of display space inside a partly buried building. The raised path runs over its roof. The six-metre ramp beside the building reaches the north entrance. The shorter stairs at the kiln measure four metres across. The report gives the level change as about 4.5 m. The arrangement between the surveyed paths and the terrace, exact doorway location and modern display order are inferred. The cases use the planned sizes in Table 2.8. The watercourse from photo 130954 appears as a section model in this gallery because the original excavation could not be located reliably.
+
 [diary]: https://github.com/GZ-Metal-Cell/GZ-Metal-Cell.github.io/blob/2359da215bbe735eaab04b166031f323db418784/posts/Diary-%E6%AF%95%E4%B8%9A%E6%9C%80%E5%90%8E%E7%96%AF%E7%8B%82%E4%B9%8B%E8%A5%BF%E4%BA%AC%E8%A5%BF%E4%BA%AC%EF%BC%81%EF%BC%88%E8%A5%BF%E5%AE%89%E5%9F%8E%E7%AF%87%EF%BC%89/index.html
 
 ## Xuanzheng and Wangxian

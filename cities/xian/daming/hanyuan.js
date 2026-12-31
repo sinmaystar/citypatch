@@ -1,3 +1,5 @@
+import {conservation} from './conservation-plan.js'
+
 const sides=[-1,1]
 const {sin,cos}=Math
 
@@ -84,11 +86,7 @@ function bank(p,x,side){
     const depth=rise((-v-3025)/40,(3110+v)/25)
     return p.data.land(u,v)+.14+3.5*width*depth
   }
-  const slope=p.site('paving',x+side*89.75,-3067.5,57.5,85,{height,finish:'grass',step:2.5})
-  p.plot(slope,57.5,85,height)
-  const face=p.block(slope,0,0,57.5,85,3.5)
-  face.platform=true
-  face.roofY=height
+  p.bank(x+side*89.75,-3067.5,57.5,85,height,2.5)
   if(side<0)return
   // Ground positions projected back from the oblique view. The hedge
   // runs beside the near path and breaks at the turn by the east wing.
@@ -128,16 +126,15 @@ function wing(p,x,side,lower){
   edge(63,-3105.1,60.8,-3105.1)
 }
 
-function rear(p,x,y){
-  const foot=-3159.41,top=-3144.75,base=p.data.land(x,foot)+.114
-  // The low landing separates the kerb from the first riser.
-  p.pave(x,-3160.21,7.3,1.6,'stone',.114)
+function rear(p,x,y,base){
+  const foot=-3159.41,top=-3144.75
   p.flight(x,foot,top,6.6,base,y)
   for(const k of sides)p.rail(x+k*3.2,foot,x+k*3.2,top,base,'stone',y-base)
 }
 
 export function hanyuan(p){
   imperialWay(p)
+  const landing=conservation(p)
   // Local level datum at the surveyed main podium. The three retaining
   // faces and the raised upper pad follow the two views in the photo diary.
   const x=1516.25,zero=p.data.land(x,-3123),low=zero+2.52,middle=zero+5.85
@@ -156,7 +153,7 @@ export function hanyuan(p){
   for(const side of sides){
     const u=x+side*56.5,v=side<0?1498.875:1531.75
     dragonTail(p,u,side,middle,lower)
-    rear(p,v,y)
+    rear(p,v,y,landing+.021)
     wing(p,x,side,lower)
     bank(p,x,side)
     const a=x+side*46
@@ -177,10 +174,13 @@ export function hanyuan(p){
     p.visitors([u,-2980],[u,-3051],11)
     for(let i=0;i<21;i++){
       const v=-2979-i*8,a=x+side*(105+sin(i)*6)
-      if(i<5||i>14)p.tree(a,v,9+cos(i)*1.66,i%3?'plane':'pine')
+      if(i<5||i>14)p.tree(a,v,9+cos(i)*1.66,i%3?'plane':'pine',p.surface(a,v,Infinity,p.data.land(a,v)))
       if(i<6)p.tree(x+side*76,v,1.1,'shrub')
-      if(i>11&&i<20)p.tree(x+side*(93+4*cos(i)),v-41,11.1+3.52*sin(i),'scholar')
-      if(i<10)p.tree(x+side*(24+4*i),-3158+sin(i),11.8+2.78*cos(i),'pine')
+      if(i>11&&i<20){
+        const t=x+side*(93+4*cos(i))
+        p.tree(t,v-41,11.1+3.52*sin(i),'scholar',p.surface(t,v-41,Infinity,p.data.land(t,v-41)))
+      }
+      if(i<10)p.tree(x+side*(24+4*i),-3157.44+sin(i)*.73,11.8+2.78*cos(i),'pine',landing)
     }
   }
   p.rail(1502.175,-3144.6,1528.45,-3144.6,y)

@@ -84,10 +84,19 @@ for(const [x,z] of [[1459.75,-3088.125],[1572.75,-3087.25]]){
 for(const x of [1498.875,1531.75]){
   walk('Rear landing '+x,[[x,-3162],[x,-3140],[x,-3162]],false,.19)
 }
-walk('Rear stairs and exhibit',[[1516.25,-3104],[1516.25,-3141],[1499,-3141],
-  [1499,-3161],[1470,-3161],[1470,-3175]],true)
+walk('Rear stairs to conservation terrace',[[1516.25,-3104],[1516.25,-3141],[1499,-3141],
+  [1499,-3161],[1470,-3161],[1470,-3175]],false,.19)
+const descentToStudy=[[1470,-3175],[1470,-3161],[1441,-3161],[1441,-3191],[1470,-3191]]
+const entry=[...descentToStudy,[1470,-3175]]
+const study=walk('West slope to the lower entrance',entry,true,.19)
+const upper=space.height(1470,-3175)
+assert.ok(Math.abs(upper-study.y-4.41)<.02,'Gallery roof and gallery floor')
+assert.equal(park.indoors({x:1470,z:-3175,y:upper}),false)
+const above=walk('Back to the conservation terrace',[...entry,...descentToStudy.toReversed()],false,.19)
+assert.ok(Math.abs(above.y-upper)<.02)
+assert.ok(Math.abs(data.soffit(study.x,study.z,study.y)-study.y-3.77)<.02)
 walk('Second rear stair',[[1531.75,-3165],[1531.75,-3140],[1516,-3140]])
-walk('To the interpretation window',[[1470,-3175],[1470,-3191],[1515,-3191],
+walk('To the interpretation window',[[1470,-3191],[1470,-3175],[1470,-3191],[1515,-3191],
   [1515,-3345],[1513,-3385],[1512.3,-3385]])
 walk('Xuanzheng to Zichen',[[1512.3,-3385],[1470,-3385],[1470,-3507],[1511,-3507],
   [1511,-3631],[1511,-3665]])
@@ -109,7 +118,14 @@ walk('West bridge',[[1499,-2890],[1499,-2955]])
 walk('East bridge',[[1536,-2890],[1536,-2955]])
 walk('Rear path along Hanyuan',[[1383,-3161.55],[1498.875,-3160.5],[1531.875,-3160.625],
   [1588.875,-3160.25],[1606.25,-3176.75],[1611.375,-3180.375],[1618.5,-3181.125]])
-walk('Drain viewing platform',[[1482.6,-3167.7],[1482.6,-3171.78]],true)
+const model=[[1470,-3191],[1470,-3175],[1474,-3175],[1474,-3171.64],[1479.84,-3171.64],[1479.84,-3174.1]]
+const platform=walk('Section model viewing platform',model,true,.19)
+assert.ok(Math.abs(platform.y-study.y-.68)<.01)
+walk('Leave the viewing platform through the lower door',[...model,...model.slice(0,-1).reverse()],false,.19)
+for(const [x,z] of [[1461,-3178.12],[1479.84,-3176.92],[1464.4,-3178.65]]){
+  assert.ok(data.push({x,z},study.y,.37,1.82,.34),'Missing case '+[x,z])
+}
+walk('Kiln stairs',[[1585.5,-3173],[1585.5,-3160.5],[1585.5,-3173]],false,.19)
 walk('Chongmingmen Avenue',[[1836.5,-3128.5],[1836.75,-3058.875]])
 walk('Miniature courts',[[1759.125,-3273.5],[1759,-3297.875],[1759,-3316.25],
   [1774,-3316.375],[1778.5,-3316.25],[1781.875,-3298.25],[1782.375,-3222.375]])
@@ -128,7 +144,7 @@ for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6
 
 // Museum entry, the lawn on top of the galleries, and the way back out.
 const room=park.museum
-walk('Between kiln shelter doors',[[1585.5,-3160.5],[1585.5,-3214]])
+walk('Through both kiln shelter doors and back',[[1585.5,-3160.5],[1585.5,-3214],[1585.5,-3160.5]],false,.19)
 const below=(u,v)=>[room.x+u,room.z+v]
 const descent=[[1531.75,-3160.5],[1515,-3160.5],[1515,-3211.25],below(0,20),below(0,12),below(0,-14.7)]
 const circuit=[below(-3.45,-14.7),below(-3.45,-30.44),below(8.34,-30.44),
@@ -178,6 +194,15 @@ for(const k of [-1,1]){
 
 const {Group,Raycaster,Vector3}=await import('three')
 const {drawDaming}=await import('../cities/xian/daming/view.js')
+// At the foot of each bank, a horizontal camera can cross the edge.
+// The sloping soil itself should still hide the camera below it.
+for(const [x,z,k] of [[1441,-3193,1],[1515,-3193,1],[1608,-3022,-1]]){
+  const eye=new Vector3(x,space.height(x,z)+1.61,z)
+  assert.equal(space.trace(eye,new Vector3(0,0,k),5),5,'Camera blocked by the bank '+x)
+  const v=z+k*13,y=space.height(x,v)
+  assert.ok(space.map.occluded(x,y-.08,v),'Below bank '+x)
+  assert.ok(!space.map.occluded(x,y+.08,v),'Above bank '+x)
+}
 // Camera rays should go under the lawn and under the stairwell guard,
 // hit the opaque wall and stop below the overhead slab.
 for(const [u,v,h,dir,length] of [[0,-7,1.62,[0,0,-1],9.59],[0,-8,1.5,[0,1,0],2.38],
@@ -263,6 +288,12 @@ for(const level of [-2,-1,0,1,2]){
       assert.ok(contact&&Math.abs(contact.point.y-y)<.026,'Gallery contact '+[u,v,h,level])
     }
     if(level>0){
+      const roof=hit(1470,upper+.35,-3175,[0,-1,0],.62)
+      const floor=hit(1470,study.y+.35,-3175,[0,-1,0],.62)
+      assert.ok(roof&&Math.abs(roof.point.y-upper)<.025,'Study roof')
+      assert.ok(floor&&Math.abs(floor.point.y-study.y)<.025,'Study floor')
+      const casePane=hit(1461,study.y+1.32,-3175.7,[0,0,-1],1.2)
+      assert.ok(casePane?.object.material.transparent,'Glass over the scale model')
       // At the Xuanzheng frame the glazing sits behind a sloping sill.
       // Check the clear lower pane and the opaque print higher up.
       const x=1512.3,z=-3388.4,y=data.land(x,z)+.16
@@ -276,7 +307,7 @@ for(const level of [-2,-1,0,1,2]){
     for(const [x,z,flight] of [[1459.75,-3069.1,false],[1572.75,-3092,true],[1532.75,-3153.2,true],
       [1516.25,-3098.3,true],[1517,-3112,false],[1608,-3056,false],
       [1481.25,-3140.05,false],[1498.875,-3145.02,true],[1511.2,-3631,false],
-      [1738,-3228.43,false],[1482.6,-3171.78,false],
+      [1738,-3228.43,false],[1470,-3175,false],[1441,-3177.6,false],[1585.5,-3170.7,true],
       [1590.73,-3531.5,true],[1603.25,-3531.5,false],[1434,-3885.43,true],[1434,-3905,false]]){
       const y=park.surface(x,z,Infinity,-Infinity)
       assert.ok(Number.isFinite(y))

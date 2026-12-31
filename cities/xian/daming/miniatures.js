@@ -3,7 +3,7 @@ import {M} from './finishes.js'
 const sides=[-1,1]
 const {abs,max,round}=Math
 
-function hall(f,x,z,w,d,h,y,detail=false){
+export function hall(f,x,z,w,d,h,y,detail=false){
   const eave=y+h*.62,top=y+h,edge=w+.18,depth=d+.18,ridge=max(.1,w-d*.78)
   // Model scale. A full bay is only half a metre, the walls a few centimetres thick.
   for(const k of sides){

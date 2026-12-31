@@ -115,7 +115,16 @@ export function collections(p){
     if(upTo<y+ceiling&&hall(u,v))return y
   }
   s.occluded=(a,h,b)=>{
-    if(b<z-36.75||b>z+front||a<x-w||a>x+13.2)return
+    // The survey calls this hook for both the sunken rooms and the
+    // raised banks around the conservation terrace and Hanyuan.
+    if(b>z+front){
+      if(b>p.bankLimit)return
+      for(const f of p.banks){
+        if(a>=f.left&&a<=f.right&&b>=f.top&&b<=f.bottom)return h<f.roofY(a,b)
+      }
+      return
+    }
+    if(b<z-36.75||a<x-w||a>x+13.2)return
     if(stair(a-x,b-z))return h<step(a,b)
     if(h<y+ceiling&&hall(a-x,b-z))return h<y
   }

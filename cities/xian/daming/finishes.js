@@ -343,7 +343,7 @@ function atlas(){
 
 const cache=new WeakMap()
 let texture
-export function material(u,gate,museum){
+export function material(u,gate,museum,study){
   if(cache.has(u))return cache.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide})
   const illumination={...gateLight(gate),...collectionLight(museum)}
@@ -352,6 +352,7 @@ export function material(u,gate,museum){
     texture??=atlas()
     const {sgNight,sgLightDir,sgWet}=u
     Object.assign(s.uniforms,illumination,{sgNight,sgLightDir,sgWet,parkPrint:{value:texture},
+      studyOrigin:{value:new T.Vector3(study.x,study.y,study.z)},
       gateRotation:{value:new T.Vector2(Math.cos(gate.angle),Math.sin(gate.angle))}})
     const vary='varying vec4 dmTint,dmFinish; varying vec2 dmUV; varying vec3 dmWorld;\n'
     s.vertexShader=vary+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -366,7 +367,7 @@ export function material(u,gate,museum){
       uniform float sgNight,sgWet;
       uniform vec3 sgLightDir;
       uniform sampler2D gateLight,collectionLux;
-      uniform vec3 collectionOrigin;
+      uniform vec3 collectionOrigin,studyOrigin;
       uniform vec4 gateBounds;
       uniform vec2 gateLevels,gateRotation;
     `+s.fragmentShader.replace('#include <color_fragment>',`
@@ -470,6 +471,20 @@ export function material(u,gate,museum){
         lamp=mix(lamp,vec3(1.02,.865,.711),covered);
         display=mix(display,.135+lux*1.22,covered);
         power=mix(power,.15+1.33*lux+.5*power,covered);
+      }
+      vec3 galleryPoint=dmWorld-studyOrigin;
+      if(abs(galleryPoint.x)<15.26&&abs(galleryPoint.z)<10.37&&galleryPoint.y<3.79){
+        covered=1.-smoothstep(9.15,10.37,-galleryPoint.z);
+        vec2 spacing=vec2(6.22,2.17);
+        vec2 bay=mod(galleryPoint.xz+vec2(0.,2.53)+.5*spacing,spacing)-.5*spacing;
+        float track=exp(-dot(bay,bay)*.32);
+        float edge=max(smoothstep(12.6,14.25,abs(galleryPoint.x)),smoothstep(3.,4.1,galleryPoint.z));
+        float lux=.21+.34*track+.26*edge;
+        skylight*=1.-covered*.904;
+        gloss*=1.-covered;
+        lamp=mix(lamp,vec3(1.02,.91,.82),covered);
+        display=mix(display,lux,covered);
+        power=mix(power,lux+.45*power,covered);
       }
       diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet*(1.-covered));
       totalEmissiveRadiance=lamp*tint*dmTint.a*mix(.084*power+display,power,sgNight);

@@ -95,7 +95,7 @@ export function earth(f,s){
 }
 
 export function gallery(f,s){
-  if(s.kilns&&f.level>=0)kilns(f)
+  if(f.level>=0)kilns(f)
   const {w,d,skylight}=s
   function roof(x,z,width,depth){
     f.box(x,3.77,z,width,.47,depth,M.ash)
@@ -126,25 +126,6 @@ export function gallery(f,s){
       for(let i=0;i<=n;i++)f.box(k*(2.4+i*(w-2.4)/n),.87,z,.12,2.2,.45,M.iron)
     }
     f.box(0,3.04,k*d,4.86,.738,.26,M.bronze)
-    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.136),label(s.kilns?'kilns':'drain'))
-    if(f.level<0||s.kilns)continue
-    const x=k*(w*.5+.4),width=w-4.8
-    f.box(x,-.42,0,width,.52,4,M.clay)
-    for(const j of sides){
-      f.box(x,.1,j*1.52,width,.81,.94,M.soil)
-      f.box(x,.91,j*1.94,width,.052,.061,M.steel)
-      f.box(x,1.14,j*1.94,width,.076,.061,M.iron)
-      if(f.level===0)continue
-      const n=ceil(width/.61)
-      for(let i=0;i<n;i++){
-        const u=x+width*((i+.5)/n-.5)
-        f.box(u,.092,j*.54,width/n-.013,.16+.061*cos(i),.81,M.brick)
-        f.box(u,.134,j*.91,width/n-.017,.26+.213*abs(sin(i)),.37,M.ash)
-        if(i%3===0)f.box(u,.92,j*1.94,.041,.26,.044,M.iron)
-      }
-      f.wall(x-j*.76,.51,x+j*.76,.82,j*2.013,label('drain'))
-    }
-    f.box(x,3.65,k*2.57,width,.115,.18,M.warm)
-    f.box(x,3.65,k*(d-.76),width,.115,.18,M.warm)
+    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.136),label('kilns'))
   }
 }

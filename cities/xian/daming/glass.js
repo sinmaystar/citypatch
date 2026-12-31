@@ -1,10 +1,11 @@
+import {studyGlass} from './study.js'
 import * as T from 'three'
 import {Masonry} from '../heritage/mesh.js'
 import {M} from './finishes.js'
 
 const sides=[-1,1]
 const materials=new WeakMap()
-function glazing(u,museum){
+function glazing(u,museum,study){
   if(materials.has(u))return materials.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide,transparent:true,depthWrite:false})
   mat.forceSinglePass=true
@@ -12,6 +13,7 @@ function glazing(u,museum){
   mat.onBeforeCompile=s=>{
     const {sgAir,sgZenith,sgNight,sgLightDir,sgSunTint}=u
     Object.assign(s.uniforms,{sgAir,sgZenith,sgNight,sgLightDir,sgSunTint})
+    s.uniforms.studyOrigin={value:new T.Vector3(study.x,study.y,study.z)}
     s.uniforms.caseOrigin={value:new T.Vector3(museum.x,museum.y,museum.z)}
     s.vertexShader='varying vec3 casePoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -19,7 +21,7 @@ function glazing(u,museum){
     `)
     s.fragmentShader=`
       varying vec3 casePoint;
-      uniform vec3 caseOrigin;
+      uniform vec3 caseOrigin,studyOrigin;
       uniform vec3 sgAir,sgZenith,sgLightDir,sgSunTint;
       uniform float sgNight;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -32,7 +34,9 @@ function glazing(u,museum){
       outgoingLight=.056*outgoingLight+.61*reflected+sgSunTint*.73*glint;
       diffuseColor.a=.125+.46*grazing+.206*glint;
       vec3 room=casePoint-caseOrigin;
-      if(room.y<4.1&&abs(room.x)<14.&&room.z< -5.&&room.z> -37.){
+      vec3 galleryPoint=casePoint-studyOrigin;
+      bool caseGlass=abs(galleryPoint.x)<15.26&&abs(galleryPoint.z)<10.37&&galleryPoint.y<3.79;
+      if(caseGlass||(room.y<4.1&&abs(room.x)<14.&&room.z< -5.&&room.z> -37.)){
         float lamps=smoothstep(.989,1.,cos(direction.x*24.)*cos(direction.y*19.));
         outgoingLight=vec3(.076,.07,.064)+vec3(1.,.87,.68)*lamps*max(0.,direction.y);
         diffuseColor.a=.068+.21*grazing;
@@ -45,6 +49,7 @@ function glazing(u,museum){
 }
 
 function panes(f,s){
+  if(s.kind==='study')return studyGlass(f,s)
   if(s.kind==='rail'){
     f.quad(M.glass,[-s.w,.11,0],[s.w,.11+s.rise,0],[s.w,1.02+s.rise,0],[-s.w,1.02,0])
   }else if(s.kind==='viewer'){
@@ -82,16 +87,16 @@ function panes(f,s){
 
 // Blend after the solids so the ground, cases, windows and distant mounds
 // remain visible through the pane. One transparent batch per affected tile.
-export function drawGlass(root,sites,level,u,museum){
+export function drawGlass(root,sites,level,u,museum,study){
   let batch
   for(const s of sites){
     if(s.kind==='cabinet'&&(s.work==='plans'||s.work==='street'))continue
-    if(s.kind!=='cabinet'&&s.kind!=='viewer'&&s.kind!=='gallery'&&s.kind!=='gate'&&s.finish!=='display')continue
+    if(s.kind!=='cabinet'&&s.kind!=='viewer'&&s.kind!=='study'&&s.kind!=='gallery'&&s.kind!=='gate'&&s.finish!=='display')continue
     batch??=new Masonry(level)
     panes(batch.facade(s),s)
   }
   if(!batch)return
-  const mesh=batch.mesh(glazing(u,museum))
+  const mesh=batch.mesh(glazing(u,museum,study))
   mesh.name='Daming exhibition glass'
   mesh.castShadow=mesh.receiveShadow=false
   root.add(mesh)

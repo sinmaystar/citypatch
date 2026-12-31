@@ -23,6 +23,19 @@ const {min,max,hypot,atan2,ceil,abs}=Math
 
 // Sizes in the plan are full spans in metres. Masonry facades use half-spans.
 class Park extends District{
+  banks=[]
+  bankLimit=-Infinity
+  bank(x,z,w,d,height,step){
+    const s=this.site('paving',x,z,w,d,{height,step,finish:'grass'})
+    this.plot(s,w,d,height)
+    // A camera ray against a solid box hits the maximum height even
+    // at the toe. The ground occlusion query samples the slope instead.
+    const f=this.block(s,0,0,w,d,0)
+    f.platform=f.noLens=true
+    f.roofY=height
+    this.banks.push(f)
+    this.bankLimit=max(f.bottom,this.bankLimit)
+  }
   surface(x,z,upTo,y){
     const level=this.museum?.floor(x,z,upTo)
     if(level!==undefined)return level

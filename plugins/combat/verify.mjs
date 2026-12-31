@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import {hold} from '../../tools/verification/hold.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state} from '../../tools/verification/places.mjs'
+import {saved} from '../../tools/verification/progress.mjs'
+import {watchdog} from '../../tools/verification/pacing.mjs'
 
 const button=key=>'#deck [data-bind="'+key+'"]'
+const bell={en:'Bell Tower Roundabout','zh-CN':'钟楼环岛','zh-TW':'鐘樓圓環'}
 const copy={
   en:['Merlion Park','Shortfin SMG','Reloading','Peregrine rifle','Hold breath','Lower',
     'Breaker cutlass','Slash','Parry','Hand to hand','Punch','Stow gear','Health'],
@@ -42,7 +45,7 @@ async function arms(ui){
   }
   const frames=n=>p.evaluate(async n=>{while(n-->0)await new Promise(resolve=>requestAnimationFrame(resolve))},n)
   await enter(ui)
-  await state(p,place)
+  await state(p,report.city==='xian'?bell[locale]:place)
   await activate('b','KeyB')
   await state(p,primary)
   await state(p,'32 / 32')
@@ -113,6 +116,42 @@ async function arms(ui){
   report.effects.controls=mobile?'touch':'keyboard and mouse'
 }
 
+async function practice(ui){
+  const {p,report,action,locale,snap,show,press,click,run,mobile}=ui
+  const progress=async()=>({
+    coins:(await saved(p,'xian')).coins??0,
+    food:await saved(p,'xian','street-food'),
+    practice:await saved(p,'xian','combat'),
+    training:await saved(p,'singapore','combat')
+  })
+  const before=await progress()
+  await arms(ui)
+  await action('reopen the same profile',()=>p.reload({waitUntil:'domcontentloaded'}))
+  await p.locator('#city:enabled').waitFor({timeout:watchdog(p,60000)})
+  await enter(ui)
+  await state(p,bell[locale])
+  await show('#walk:not(.in-activity)')
+  if(mobile)await show(button('KeyB'))
+  assert.deepEqual(await progress(),before)
+  await snap('walk-after-reload')
+  if(!mobile&&locale==='zh-CN'&&run.build.routes.singapore){
+    await press('m')
+    await click('#atlas [data-cities]')
+    await click('#cities [data-city-id="singapore"]')
+    await p.locator('meta[name="citypatch-city"][content="singapore"]').waitFor({state:'attached',timeout:155000})
+    await p.locator('#city:enabled').waitFor({timeout:155000})
+    await enter(ui)
+    await state(p,copy[locale][0])
+    await press('b')
+    await state(p,'32 / 32')
+    await press('b')
+    await show('#walk:not(.in-activity)')
+    assert.deepEqual(await progress(),before)
+    await snap('singapore-on-foot')
+    report.effects.isolation=['xian','singapore']
+  }
+}
+
 async function station(ui){
   const {p,snap,report}=ui
   await enter(ui)
@@ -128,10 +167,18 @@ async function station(ui){
   await snap('returned-from-shore')
 }
 
+const xian={}
+for(const locale of Object.keys(bell))for(const mobile of [false,true]){
+  const language=locale==='zh-CN'?'':locale.toLowerCase()+'-'
+  const key='xian-'+language+(mobile?'touch':'keyboard')
+  xian[key]={city:'xian',mobile,locale,drive:practice}
+}
+
 export default {
-  editions:[{city:'singapore',needsPlugins:['tank']}],
+  editions:[{city:'singapore',needsPlugins:['tank']},{city:'xian'}],
   city:'singapore',
   entries:{
+    ...xian,
     keyboard:{drive:arms},
     touch:{mobile:true,drive:arms},
     compact:{mobile:true,locale:'en',viewport:{width:320,height:568},drive:arms},

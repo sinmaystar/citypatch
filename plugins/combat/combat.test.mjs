@@ -42,6 +42,27 @@ function play(options){
   return {...fixture,instance,tick}
 }
 
+test('Practice without a station leaves the street, water and other activities free',()=>{
+  const {ctx,instance,pilot,tick}=play({height:414,point:V(0,414,0)})
+  tick()
+  assert.equal(instance.state.station,null)
+  assert.deepEqual(instance.destinations,[])
+  assert.deepEqual(instance.atlas.markers,[])
+  assert.deepEqual(ctx.events.query('combat.targets',{}),[])
+  assert.equal(instance.near(),undefined)
+  pilot.swimming=true
+  assert.deepEqual(instance.actions(),[])
+  pilot.swimming=false
+  ctx.focus.active=true
+  assert.deepEqual(instance.actions(),[])
+  ctx.focus.active=false
+  assert(instance.actions().find(a=>a.code==='KeyB').run())
+  tick(['KeyB'])
+  assert.equal(ctx.focus.owns,false)
+  assert.equal(instance.near(),undefined)
+  instance.dispose()
+})
+
 test('Keyboard loadouts, aimed rifle fire and timed reload use independent gear controls',()=>{
   const {ctx,instance,tick,sounds}=play()
   instance.actions().find(a=>a.code==='Digit2').run()

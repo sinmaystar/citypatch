@@ -56,19 +56,20 @@ export function railSpan(f,part,a,b,sign){
 // Keep the walking surface continuous over these short contact strips.
 function stairApron(data,at,a,b,w,top){
   const n=Math.ceil((b-a)/.29)
+  let previous=-1,left,right
   for(let i=0;i<n;i++){
     const lo=a+(b-a)*i/n,hi=a+(b-a)*(i+1)/n
     const [x,y,z]=at((lo+hi)*.5,0)
     const base=data.land(x,z)
     if(y<base+.16||y>base+3.68)continue
-    const ring=[]
-    let bottom=Infinity,high=-Infinity
-    for(const [s,v] of [[lo,-w],[hi,-w],[hi,w],[lo,w]]){
-      const [x,y,z]=at(s,v)
-      ring.push(x,z)
-      bottom=min(bottom,y-.63)
-      high=max(high,y)
-    }
+    const l=previous===i?left:at(lo,-w)
+    const r=previous===i?right:at(lo,w)
+    left=at(hi,-w)
+    right=at(hi,w)
+    previous=i+1
+    const ring=[l[0],l[2],left[0],left[2],right[0],right[2],r[0],r[2]]
+    const bottom=min(l[1],left[1],right[1],r[1])-.63
+    const high=max(l[1],left[1],right[1],r[1])
     const step=data.obstacle(ring,base,high-base,max(0,bottom-base))
     step.platform=true
     step.roofY=top

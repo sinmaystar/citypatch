@@ -250,7 +250,19 @@ function trade(shops,owners){
     }
     if(best){best.dish=dish;best.title=dishes.length+i}
   }
-  const used=shops.filter(s=>s.dish!=null)
+  const used=new Map(),sight=44
+  function reserve(shop){
+    const {x,z}=shop
+    for(let j=floor((z-sight)/64);j<=floor((z+sight)/64);j++){
+      for(let i=floor((x-sight)/64);i<=floor((x+sight)/64);i++){
+        const id=key(i,j)
+        const row=used.get(id)
+        if(row)row.push(shop)
+        else used.set(id,[shop])
+      }
+    }
+  }
+  for(const shop of shops)if(shop.dish!=null)reserve(shop)
   const crafts=dishes.flatMap((d,i)=>d[3]==='craft'?[i]:[])
   const lane=[...crafts,23,27,29,32]
   for(const s of shops){
@@ -260,9 +272,9 @@ function trade(shops,owners){
       const range=passage?[0,lane.length]:id==='lane'||id==='huajue'?[24,9]:id==='beiyuan'||id==='yang'?[0,28]:[0,36]
       // A projecting sign remains legible well beyond the shop next
       // door. Include both sides of the street in the sight line.
-      const reach=id==='beiyuan'||id==='yang'||id==='sajin'?44:14
+      const reach=id==='beiyuan'||id==='yang'||id==='sajin'?sight:14
       const spacing=new Map()
-      for(const a of used){
+      for(const a of used.get(bin(s.x,s.z))??[]){
         const dx=abs(s.x-a.x),dz=abs(s.z-a.z)
         if(dx>=reach||dz>=reach||a.id!==id&&max(dx,dz)>=14)continue
         const d=dx*dx+dz*dz
@@ -280,7 +292,7 @@ function trade(shops,owners){
           if(clear===Infinity)break
         }
       }
-      used.push(s)
+      reserve(s)
     }
     s.kind=dishes[s.dish][3]
     s.work=dishes[s.dish][5]

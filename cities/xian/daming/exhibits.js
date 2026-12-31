@@ -1,3 +1,4 @@
+import {kilns} from './kilns.js'
 import {M,label} from './finishes.js'
 const sides=[-1,1]
 
@@ -182,6 +183,7 @@ export function viewer(f,s){
 }
 
 export function gallery(f,s){
+  if(s.kilns&&f.level>=0)kilns(f)
   const {w,d,skylight}=s
   function roof(x,z,width,depth){
     f.box(x,3.77,z,width,.47,depth,M.ash)
@@ -212,8 +214,8 @@ export function gallery(f,s){
       for(let i=0;i<=n;i++)f.box(k*(2.4+i*(w-2.4)/n),.87,z,.12,2.2,.45,M.iron)
     }
     f.box(0,3.04,k*d,4.86,.738,.26,M.bronze)
-    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.136),label('drain'))
-    if(f.level<0)continue
+    f.wall(-k*2.37,3.08,k*2.37,3.74,k*(d+.136),label(s.kilns?'kilns':'drain'))
+    if(f.level<0||s.kilns)continue
     const x=k*(w*.5+.4),width=w-4.8
     f.box(x,-.42,0,width,.52,4,M.clay)
     for(const j of sides){

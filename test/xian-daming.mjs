@@ -104,6 +104,33 @@ for(const [x,z] of [[1528,-2421],[1452.4,-2419.9],local(45.02,-6.18),local(-24.6
   assert.ok(data.push({x,z},y,.37,1.82,.34),'Missing barrier '+[x,z])
 }
 
+// Museum entry, the lawn on top of the galleries, and the way back out.
+const room=park.museum
+walk('Between kiln shelter doors',[[1585.5,-3160.5],[1585.5,-3214]])
+const below=(u,v)=>[room.x+u,room.z+v]
+const descent=[[1531.75,-3160.5],[1515,-3160.5],[1515,-3211.25],below(0,20),below(0,12),below(0,-14.7)]
+const circuit=[below(-3.45,-14.7),below(-3.45,-30.44),below(8.34,-30.44),
+  below(8.34,-18.61),below(3.36,-18.61),below(3.36,-14.7),below(0,-14.7)]
+const visitor=walk('Down to the collections and around the four galleries',[...descent,...circuit],true)
+assert.ok(Math.abs(visitor.y-room.y)<.01)
+walk('From the exhibition to the park',[...descent,...circuit,...descent.slice(0,-1).reverse()])
+walk('Across the roof lawn',[below(-15,-32),below(20,-32)])
+walk('Public path beside the sunken entrance',[below(0,20),below(-4.25,20),below(-4.25,-14.5),below(0,-14.5),below(0,-21)])
+const [xroom,zroom]=below(0,-30.44)
+assert.ok(Math.abs(data.soffit(xroom,zroom,room.y)-room.y-room.ceiling)<.01)
+assert.ok(data.land(xroom,zroom)>room.y+room.ceiling+.1)
+assert.ok(Math.abs(space.ground(xroom,zroom,room.y+.4)-room.y)<.01)
+assert.ok(space.height(xroom,zroom)>=data.land(xroom,zroom))
+for(const [a,b,level] of [[0,9,3.98],[0,3,2.4],[0,-2.5,.96],[0,-11,0],[-3.4,-23,0]]){
+  const [x,z]=below(a,b),h=room.y+level
+  assert.equal(room.occluded(x,h+.23,z),false)
+  assert.equal(room.occluded(x,h-.23,z),true)
+}
+for(const [u,v,h] of [[2.68,3,4.8],[0,-5,4.8],[3.54,-11,0],[3.2,-33,0],[-6,-32,0]]){
+  const [x,z]=below(u,v)
+  assert.ok(data.push({x,z},room.y+h,.37,1.82,.34),'Missing collection barrier '+[u,v])
+}
+
 for(const {side,end} of gate.wings){
   const at=(u,v)=>park.point(gate,side*u,v)
   const wall=[at(end+1.33,-9),at(48.7,-9),at(48.7,-4),at(end-3,-4)]
@@ -129,6 +156,19 @@ for(const k of [-1,1]){
 
 const {Group,Raycaster,Vector3}=await import('three')
 const {drawDaming}=await import('../cities/xian/daming/view.js')
+// Camera rays should go under the lawn and under the stairwell guard,
+// hit the opaque wall and stop below the overhead slab.
+for(const [u,v,h,dir,length] of [[0,-7,1.62,[0,0,-1],9.59],[0,-8,1.5,[0,1,0],2.38],
+  [0,-3,2.45,[0,.29,1],12]]){
+  const [x,z]=below(u,v)
+  const start=new Vector3(x,room.y+h,z),direction=new Vector3(...dir).normalize()
+  assert.ok(Math.abs(space.trace(start,direction,12)-length)<.05,'Collection camera '+[u,v])
+}
+assert.equal(space.map.occluded(xroom,room.y+1.62,zroom),false)
+assert.equal(space.map.occluded(xroom,room.y-.11,zroom),true)
+const outside=below(17,-28)
+assert.equal(space.map.occluded(outside[0],room.y+1.62,outside[1]),true)
+
 let previous=0
 for(const level of [-2,-1,0,1,2]){
   const root=new Group(),uniforms={}
@@ -179,6 +219,16 @@ for(const level of [-2,-1,0,1,2]){
     assert.ok(roof&&Math.abs(roof.point.y-y)<tolerance,'Roof contact '+[u,v,level,roof?.point.y,y])
   }
   if(level>=0){
+    for(const [u,v,h,step] of [[0,12,4.8,false],[0,7.11,3.45,true],[0,3,2.4,false],
+      [0,-2.04,1.08,true],[0,-7,0,false],[-3.4,-20.1,0,false],[8.3,-23,0,false]]){
+      const [x,z]=below(u,v)
+      const y=space.ground(x,z,room.y+h+.32)
+      assert.ok(Math.abs(y-room.y-h)<.18,'Collection level '+[u,v,h,y-room.y])
+      assert.equal(park.stairs({x,z,y}),step,'Collection steps '+[u,v])
+      const contact=hit(x,y+.29,z,[0,-1,0],.44)
+      assert.ok(contact&&Math.abs(contact.point.y-y)<.015,'Collection contact '+[u,v,level])
+    }
+
     // Check the walking contact on both sides of each change of level,
     // including the viewing platform above a second, accessible floor.
     for(const [u,v,h,stair=false] of [[84,-1.42,2,true],[66,-1.39,6.5,true],

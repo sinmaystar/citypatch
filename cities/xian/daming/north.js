@@ -1,35 +1,56 @@
+import {collections} from './collections-plan.js'
+
 const sides=[-1,1]
 
 const {sin,cos,PI}=Math
 
-function museum(p){
-  // Low exhibition pavilions behind the paired stair exits.
-  for(const [x,z,w,d] of [[1470,-3175,48.8,21.2],[1585.5,-3192,13.6,33.5]]){
-    const corners=[]
-    for(const a of sides)for(const b of sides)corners.push(p.data.land(x+a*w*.5,z+b*d*.5))
-    const y=Math.max(...corners)+.08
-    const g=p.site('gallery',x,z,w,d,{y,skylight:w/2-2.1})
-    p.slab(x,z,w,d,y,1.25,'museum')
-    p.roof(g,0,0,w,d,4.41,3.77)
-    for(const sign of sides){
-      p.block(g,sign*(g.w-.18),0,.36,d,4)
-      for(const j of sides)p.block(g,sign*(g.w*.5+1.2),j*(g.d-.21),g.w-2.4,.42,4)
-      const exit=z+sign*g.d,foot=exit+sign*2.61
-      p.flight(x,foot,exit,4.74,p.data.land(x,foot)+.105,y,'stone')
-      const u=x+sign*(g.w*.5+.4)
-      p.block(g,u-x,0,g.w-4.8,4,1.216)
-      if(g.w<15)continue
-      const deck=y+.88,v=z+3.15
-      p.slab(u,v,14,2.12,deck,.88,'museum')
-      p.flight(u,z+6.55,z+4.21,4,y,deck,'stone')
-      p.rail(u-6.94,z+2.16,u+6.94,z+2.16,deck,'iron')
-      for(const k of sides){
-        p.rail(u+k*6.94,z+2.16,u+k*6.94,z+4.16,deck,'iron')
-        p.rail(u+k*6.94,z+4.16,u+k*2.06,z+4.16,deck,'iron')
-      }
-    }
-    p.visitors([x,z+g.d-1],[x,z-g.d+1],5.4)
+function pavilion(p,x,z,w,d,kilns=false){
+  const corners=[]
+  for(const a of sides)for(const b of sides)corners.push(p.data.land(x+a*w*.5,z+b*d*.5))
+  const y=Math.max(...corners)+.08
+  const g=p.site('gallery',x,z,w,d,{y,skylight:w/2-2.1,kilns})
+  p.slab(x,z,w,d,y,1.25,kilns?'plank':'museum')
+  p.roof(g,0,0,w,d,4.41,3.77)
+  for(const sign of sides){
+    p.block(g,sign*(g.w-.18),0,.36,d,4)
+    for(const j of sides)p.block(g,sign*(g.w*.5+1.2),j*(g.d-.21),g.w-2.4,.42,4)
+    const exit=z+sign*g.d,foot=exit+sign*2.61
+    p.flight(x,foot,exit,4.74,p.data.land(x,foot)+.105,y,'stone')
   }
+  p.visitors([x,z+g.d-1],[x,z-g.d+1],kilns?7.8:5.4)
+  return g
+}
+
+function kilnShelter(p){
+  const x=1585.5,z=-3192
+  const g=pavilion(p,x,z,13.6,33.5,true)
+  for(const k of sides){
+    const v=z-1.86+k*12.86
+    p.rail(x+1.01,v,x+5.7,v,g.y,'display')
+  }
+  p.block(g,3.6,-1.86,4.98,25.72,2.6)
+  p.rail(x+1.01,z-14.72,x+1.01,z+11,g.y,'display')
+  p.rail(x+5.7,z-14.72,x+5.7,z+11,g.y,'display')
+  p.pave(x,z+25.14,5.8,10.81,'stone')
+}
+
+function museum(p){
+  const x=1470,z=-3175
+  const g=pavilion(p,x,z,48.8,21.2),{y}=g
+  for(const sign of sides){
+    const u=x+sign*(g.w*.5+.4)
+    p.block(g,u-x,0,g.w-4.8,4,1.216)
+    const deck=y+.88,v=z+3.15
+    p.slab(u,v,14,2.12,deck,.88,'museum')
+    p.flight(u,z+6.55,z+4.21,4,y,deck,'stone')
+    p.rail(u-6.94,z+2.16,u+6.94,z+2.16,deck,'iron')
+    for(const k of sides){
+      p.rail(u+k*6.94,z+2.16,u+k*6.94,z+4.16,deck,'iron')
+      p.rail(u+k*6.94,z+4.16,u+k*2.06,z+4.16,deck,'iron')
+    }
+  }
+  kilnShelter(p)
+  collections(p)
   p.pave(1490,-3191,50,5,'stone')
   p.pave(1515,-3250,10,178,'stone')
   p.visitors([1515,-3172],[1515,-3336],9)

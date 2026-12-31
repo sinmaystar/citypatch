@@ -22,6 +22,11 @@ const {min,max,hypot,atan2,ceil,abs}=Math
 
 // Sizes in the plan are full spans in metres. Masonry facades use half-spans.
 class Park extends District{
+  surface(x,z,upTo,y){
+    const level=this.museum?.floor(x,z,upTo)
+    if(level!==undefined)return level
+    return super.surface(x,z,upTo,y)
+  }
   site(kind,x,z,width,depth,options={}){
     return this.add(kind,x,z,{w:width*.5,d:depth*.5,y:this.data.land(x,z)+.12,...options})
   }
@@ -59,6 +64,7 @@ class Park extends District{
     const f=this.block(base,0,0,width,length,rise+clearance,clearance)
     f.platform=f.noLens=true
     f.roofY=height
+    s.height=height
     this.plot(s,width,length,height)
     return s
   }

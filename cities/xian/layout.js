@@ -227,7 +227,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   const occluded=surface.occluded
-  surface.occluded=(x,y,z)=>data.pedestrianHall(x,z)?.occluded(x,y,z)??occluded(x,y,z)
+  surface.occluded=(x,y,z)=>data.pedestrianHall(x,z)?.occluded(x,y,z)??data.daming?.museum?.occluded(x,y,z)??occluded(x,y,z)
   surface.enclosed=p=>data.pedestrianHall(p.x,p.z)?.inside(p)||mall.inside(p)||sites.indoors(p)||data.zhonglou.inside(p)||data.platforms.enclosed(p)
   surface.stairs=p=>!!data.pedestrianHall(p.x,p.z)?.stairAt(p.x,p.z)||!!mall.runAt(p)||sites.stairs(p)||data.platforms.stairs(p)
   surface.ceiling=p=>data.soffit(p.x,p.z,p.y)??Infinity

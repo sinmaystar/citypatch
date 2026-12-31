@@ -1,3 +1,4 @@
+import {rooms,cabinet} from './collections.js'
 import {drawGlass} from './glass.js'
 import {Masonry} from '../heritage/mesh.js'
 import {M,material,label,cutoutDepth} from './finishes.js'
@@ -260,6 +261,8 @@ function draw(batch,s,park){
     case 'earth':return earth(f,s)
     case 'outline':return outline(f,s)
     case 'rail':if(level>=0)railing(f,s);break
+    case 'collections':return rooms(f,s)
+    case 'cabinet':if(level>=0)cabinet(f,s);break
     case 'gallery':return gallery(f,s)
     case 'sedges':if(level>0)sedges(f,s);break
     case 'viewer':if(level>=0)viewer(f,s);break
@@ -291,11 +294,11 @@ export function drawDaming(root,data,tile,level,u){
     }
   }
   if(!batch.used)return
-  const mesh=batch.mesh(material(u,data.daming.gate))
+  const mesh=batch.mesh(material(u,data.daming.gate,data.daming.museum))
   mesh.name='Daming Palace National Heritage Park'
   if(level>=0&&items.some(s=>s.kind==='earth'||s.kind==='sedges'||s.finish==='gilded')){
     mesh.customDepthMaterial=cutoutDepth()
   }
   root.add(mesh)
-  if(level>0)drawGlass(root,items,level,u)
+  if(level>0)drawGlass(root,items,level,u,data.daming.museum)
 }

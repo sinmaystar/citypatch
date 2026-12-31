@@ -4,7 +4,7 @@ import {M} from './finishes.js'
 
 const sides=[-1,1]
 const materials=new WeakMap()
-function glazing(u){
+function glazing(u,museum){
   if(materials.has(u))return materials.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide,transparent:true,depthWrite:false})
   mat.forceSinglePass=true
@@ -12,7 +12,14 @@ function glazing(u){
   mat.onBeforeCompile=s=>{
     const {sgAir,sgZenith,sgNight,sgLightDir,sgSunTint}=u
     Object.assign(s.uniforms,{sgAir,sgZenith,sgNight,sgLightDir,sgSunTint})
+    s.uniforms.caseOrigin={value:new T.Vector3(museum.x,museum.y,museum.z)}
+    s.vertexShader='varying vec3 casePoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      casePoint=position;
+    `)
     s.fragmentShader=`
+      varying vec3 casePoint;
+      uniform vec3 caseOrigin;
       uniform vec3 sgAir,sgZenith,sgLightDir,sgSunTint;
       uniform float sgNight;
     `+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -24,6 +31,12 @@ function glazing(u){
       float glint=pow(max(0.,dot(direction,sgLightDir)),127.)*(1.-sgNight);
       outgoingLight=.056*outgoingLight+.61*reflected+sgSunTint*.73*glint;
       diffuseColor.a=.125+.46*grazing+.206*glint;
+      vec3 room=casePoint-caseOrigin;
+      if(room.y<4.1&&abs(room.x)<14.&&room.z< -5.&&room.z> -37.){
+        float lamps=smoothstep(.989,1.,cos(direction.x*24.)*cos(direction.y*19.));
+        outgoingLight=vec3(.076,.07,.064)+vec3(1.,.87,.68)*lamps*max(0.,direction.y);
+        diffuseColor.a=.068+.21*grazing;
+      }
       #include <opaque_fragment>
     `)
   }
@@ -36,6 +49,15 @@ function panes(f,s){
     f.quad(M.glass,[-s.w,.11,0],[s.w,.11+s.rise,0],[s.w,1.02+s.rise,0],[-s.w,1.02,0])
   }else if(s.kind==='viewer'){
     f.wall(-s.opening,.64,s.opening,2.79,-.014,M.glass)
+  }else if(s.kind==='cabinet'){
+    const {w,d,height,work}=s
+    const bottom=work==='court'||work==='settlement'||work==='park'?.72:.83
+    f.wall(-w,bottom,w,height,d,M.glass)
+    if(work==='court'||work==='settlement'||work==='park'){
+      f.wall(w,bottom,-w,height,-d,M.glass)
+      f.floor(-w,-d,w,d,height,M.glass)
+      for(const x of [-w,w])f.quad(M.glass,[x,bottom,-d],[x,bottom,d],[x,height,d],[x,height,-d])
+    }
   }else if(s.kind==='gallery'){
     f.floor(-s.skylight,-2.43,s.skylight,2.43,4.401,M.glass)
     for(const k of sides)for(const j of sides){
@@ -60,15 +82,16 @@ function panes(f,s){
 
 // Blend after the solids so the ground, cases, windows and distant mounds
 // remain visible through the pane. One transparent batch per affected tile.
-export function drawGlass(root,sites,level,u){
+export function drawGlass(root,sites,level,u,museum){
   let batch
   for(const s of sites){
-    if(s.kind!=='viewer'&&s.kind!=='gallery'&&s.kind!=='gate'&&s.finish!=='display')continue
+    if(s.kind==='cabinet'&&(s.work==='plans'||s.work==='street'))continue
+    if(s.kind!=='cabinet'&&s.kind!=='viewer'&&s.kind!=='gallery'&&s.kind!=='gate'&&s.finish!=='display')continue
     batch??=new Masonry(level)
     panes(batch.facade(s),s)
   }
   if(!batch)return
-  const mesh=batch.mesh(glazing(u))
+  const mesh=batch.mesh(glazing(u,museum))
   mesh.name='Daming exhibition glass'
   mesh.castShadow=mesh.receiveShadow=false
   root.add(mesh)

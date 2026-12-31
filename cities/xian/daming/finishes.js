@@ -1,13 +1,20 @@
 import * as T from 'three'
 import {eave,hall} from './roof.js'
-import {gateLight} from './lighting.js'
+import {exhibitionPrints} from './exhibition-prints.js'
+import {gateLight,collectionLight} from './lighting.js'
 import {architecturalDepth} from '../render/caster.js'
 import {paint} from '../heritage/finishes.js'
 import {random} from '../../../src/engine/sampling.js'
 import signs from './signs.json' with {type:'json'}
 
-const lettering=20,labels=Object.keys(signs)
+const lettering=23,labels=Object.keys(signs)
 export const M={
+  black:paint(0x272426,.11),mahogany:paint(0x4e3024,.16,7,.23),
+  slateFloor:paint(0x4d4946,.17,4,.44),lining:paint(0x3c3937,.16),
+  felt:paint(0x221a1a,.17),linen:paint(0xb3aa9d,.32),slip:paint(0xc29463,.42,3),
+  biscuit:paint(0xd6bc95,.46,3),limestone:paint(0xd8cdb9,.32,1),
+  crimson:paint(0x872526,.38),jade:paint(0x507052,.51,0,.47),amber:paint(0xbf7433,.61,0,.53),
+  plans:[20,21,22].map(id=>paint(0xffffff,.65,id,.05)),
   step:paint(0x999897,.39,19,.4),
   podium:paint(0xd4ab6d,.47,18,.13),patina:paint(0x543928,.21,0,.23),
   screenBar:paint(0xc0ae98,.46,0,.24),louver:paint(0xc7b7a4,.47,10,.22),
@@ -275,6 +282,7 @@ function atlas(){
     rect(179,8*i+4,0,1,256)
   }
   save(19,14)
+  exhibitionPrints(g,save)
   for(const [i,id] of labels.entries()){
     const plaque=id==='gate',text=signs[id]
     rect(plaque?'#d7a94d':'#594733')
@@ -318,10 +326,10 @@ function atlas(){
 
 const cache=new WeakMap()
 let texture
-export function material(u,gate){
+export function material(u,gate,museum){
   if(cache.has(u))return cache.get(u)
   const mat=new T.MeshLambertMaterial({flatShading:true,side:T.DoubleSide})
-  const illumination=gateLight(gate)
+  const illumination={...gateLight(gate),...collectionLight(museum)}
   mat.customProgramCacheKey=()=> 'xian_daming'
   mat.onBeforeCompile=s=>{
     texture??=atlas()
@@ -340,7 +348,8 @@ export function material(u,gate){
       uniform highp sampler2DArray parkPrint;
       uniform float sgNight,sgWet;
       uniform vec3 sgLightDir;
-      uniform sampler2D gateLight;
+      uniform sampler2D gateLight,collectionLux;
+      uniform vec3 collectionOrigin;
       uniform vec4 gateBounds;
       uniform vec2 gateLevels,gateRotation;
     `+s.fragmentShader.replace('#include <color_fragment>',`
@@ -417,14 +426,14 @@ export function material(u,gate){
           skylight=1.-.435*cover*smoothstep(-.19,.21,gap);
         }
         // Exhibition lighting also illuminates the enclosed dig by day.
-        bool room=span.x<36.6&&span.y<16.72&&height<10.86;
+        bool dig=span.x<36.6&&span.y<16.72&&height<10.86;
         bool gallery=span.x>36.6&&span.x<104.25&&span.y<4.76&&height<7.87;
-        if(sgNight>.001||room||gallery){
+        if(sgNight>.001||dig||gallery){
           vec4 profile=texture2D(gateLight,local+.5);
           vec4 blend=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-max(0.,h)));
           float lux=dot(profile,blend);
           power+=.83*lux;
-          if(room||gallery)display=.086+.67*lux;
+          if(dig||gallery)display=.086+.67*lux;
         }
       }
       if(id==8.||id==9.||id==10.){
@@ -432,7 +441,20 @@ export function material(u,gate){
         float head=smoothstep(.0,.26,dmUV.y);
         skylight*=mix(.72,1.,jamb*head);
       }
-      diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet);
+      vec3 room=dmWorld-collectionOrigin;
+      float covered=0.;
+      if(room.x> -6.9&&room.x<13.3&&room.z> -36.9&&room.z<11.1&&room.y<4.62){
+        covered=(1.-smoothstep(3.98,4.62,room.y))*(1.-smoothstep(-4.,10.,room.z));
+        vec2 p=(room.xz+vec2(8.,38.))/vec2(24.,56.);
+        vec4 falloff=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-clamp(room.y,0.,3.)));
+        float lux=dot(texture2D(collectionLux,p),falloff);
+        skylight*=1.-covered*.938;
+        gloss*=1.-covered;
+        lamp=mix(lamp,vec3(1.02,.865,.711),covered);
+        display=mix(display,.135+lux*1.22,covered);
+        power=mix(power,.15+1.33*lux+.5*power,covered);
+      }
+      diffuseColor.rgb=tint*dmTint.a*(1.-.185*sgWet*(1.-covered));
       totalEmissiveRadiance=lamp*tint*dmTint.a*mix(.084*power+display,power,sgNight);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -442,6 +464,7 @@ export function material(u,gate){
       normal=normalize(normal-bump*(bu*dFdx(relief)+bv*dFdy(relief))/denom);
     `).replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
+      reflectedLight.directDiffuse*=1.-covered;
       reflectedLight.indirectDiffuse*=skylight;
     `).replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition),sun=mat3(viewMatrix)*sgLightDir;

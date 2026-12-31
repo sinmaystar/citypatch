@@ -4,12 +4,10 @@ import {FLOOR,STONE,OFFICE,GLASS} from './finishes.js'
 
 export {vault,foyerTop}
 
-function screening(s,x,z,sign){
-  const u=x+sign*1.2,v=z-2.92
-  s.part('arch',u,v)
+function screening(s,u,v,belt,side){
+  s.part('arch',u,v,{side})
   s.block(u,v,2.45,.62,2.46,2.71)
-  for(const side of signs)s.block(u+side*1.07,v,.16,.56,street,2.51)
-  const belt=x+7.2*sign
+  for(const dir of signs)s.block(u+dir*1.07,v,.16,.56,street,2.51)
   s.part('baggage',belt,v)
   s.block(belt,v,1.32,3.16,street,2.08)
 }
@@ -48,6 +46,13 @@ function concourse(s){
     sideWall.roofY=(u,v)=>s.y+vault(s,x,s.along(u,v))-.3
     s.path(side*9,span-2,side*9,-span+2,deck,5.6)
     s.path(side*(half-8),-span+3,side*(half-8),span-3,deck,6)
+    if(!old){
+      // Leave the help counter behind before crossing the central
+      // aisle. Groups reading the board face its two different sides.
+      s.path(-4.8,side*(span-21),3.6,side*83,deck,6.4,true)
+      s.path(5.2,side*145,-5.8,side*33,deck,7.6,true)
+      s.path(-5.6,side*12,5.6,side*12,deck,2.18).waiting=Math.atan2(s.s,s.c)+(side>0?0:Math.PI)
+    }
   }
   for(const [i,[z]] of s.islands.entries()){
     for(const sign of signs){
@@ -66,6 +71,12 @@ function concourse(s){
         s.part('lantern',u,z,{side:sign})
       }
       const x=sign*(old?31:26)
+      if(i%2===1){
+        const v=z+2.5
+        s.path(sign*12,v,sign*(half-8),v,deck,4.85)
+        const line=z-2.6
+        s.path(x-10,line,x+10,line,deck,3.9).waiting=Math.atan2(s.s,s.c)
+      }
       for(const row of [-5,0,5]){
         const v=z+row
         s.part('seats',x,v,{n:4,y:deck})
@@ -138,7 +149,19 @@ export function halls(s){
         const u=sign*(6.5+j*2.4)
         s.block(u,side*(extent-10),.52,2.3,0,1.28)
         s.part('check',u,side*(extent-10),{side})
-        if(south&&j<3)screening(s,u,extent-10,sign)
+        if(south&&j<3)screening(s,u+sign*1.2,extent-12.92,u+sign*7.2,side)
+      }
+      if(!old){
+        // Centre each arch on a ticket lane. Leave the 15 m row
+        // of roof supports and the central through aisle clear.
+        const v=side*(extent-12.18)
+        for(const [u,belt] of [[7.7,5.41],[10.1,12.5],[17.3,19.7]]){
+          const x=sign*u
+          screening(s,x,v,sign*belt,side)
+          const yaw=Math.atan2(s.s,s.c)+(side>0?0:Math.PI)
+          s.path(x,side*(extent-.9),x,side*(extent-8),street,2.18).waiting=yaw
+          s.path(x,side*(extent-8),x,side*(extent-19),street,4.61)
+        }
       }
     }
     const aisle=side*(extent-(!old&&side<0?14.5:16))

@@ -36,16 +36,18 @@ export function helpBooth(m,{x,z,y}){
   }
 }
 
-// Three lanes aligned with the central aisle and the escalator.
-const controls=[-2.35,-.78,.78,2.35]
+// In town the shared stair and escalator have a single separating
+// rail. At North there are two stair lanes and one escalator lane.
 export function inspection(s,x,z,sign,number){
   const u=x-sign*2.88
+  const old=s.id==='old'
+  const controls=old?[-2.52,-sign*.89,2.52]:[-2.35,-.78,.78,2.35]
   for(const a of controls)s.block(u,z+a,1.82,.31,deck,deck+1.17)
-  s.block(u,z+sign*3.75,.62,.89,deck,deck+3.74)
-  s.part('ticketLanes',u,z,{sign,number})
+  if(!old)s.block(u,z+sign*3.75,.62,.89,deck,deck+3.74)
+  s.part('ticketLanes',u,z,{sign,number,controls})
 }
 
-export function ticketLanes(m,{x,z,sign,number}){
+export function ticketLanes(m,{x,z,sign,number,controls}){
   const y=deck,active=number.includes(m.site.activePlatform)
   for(const a of controls){
     const v=z+a
@@ -60,6 +62,7 @@ export function ticketLanes(m,{x,z,sign,number}){
       if(m.close)m.slab(x,v+side*.165,.61,.045,y+.32,y+.917,0x75a1ac)
     }
   }
+  if(m.site.id==='old')return
   const v=z+sign*3.75
   m.slab(x,v,.62,.89,y,y+3.74,steel,PANEL)
   m.slab(x,v,.72,.98,y,y+.24,lead)

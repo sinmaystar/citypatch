@@ -55,6 +55,41 @@ function bridgePier(s,u,v,nominal,w,d){
   s.part('bearing',u,v,{w,d,top,cap})
 }
 
+// Passenger door pairs while the two trains are stopped. The regular
+// spacing is 25.65 m at North and 26.576 m in town. The locomotive on
+// the east end of platform 3 leaves one unpaired door.
+function waiting(s,z,width){
+  const old=s.id==='old',side=old?-1:1
+  const bearing=Math.atan2(s.s,s.c)
+  const lane=(x,v)=>z+x*s.slope+v
+  const pitch=old?26.576:25.65,first=old?-88.76:-3*pitch
+  const edge=side*(width*.5-(old?1.46:1.63))
+  function pair(a,b){
+    s.path(a,lane(a,edge),b,lane(b,edge),platform,2.13).waiting=bearing+(old?0:Math.PI)
+  }
+  for(let i=0;i<7;i++){
+    const u=first+i*pitch
+    pair(u-(old&&i===0?3.23:4.27),u+4.27)
+  }
+  if(old)pair(94.26,102.61)
+  const end=s.half-2
+  s.path(-end,lane(-end,1.72),end,lane(end,1.72),platform,6.2)
+  for(const sign of signs){
+    const a=sign*(s.half+26),b=sign*163
+    s.path(a,lane(a,-1.81),b,lane(b,-1.81),platform,5.3)
+    // Keep companions clear of each canopy mast and road pier.
+    for(const [u,v] of old?[[100,130],[146,176]]:[[114,132],[138,170]]){
+      const x=sign*u,end=sign*v
+      s.path(x,lane(x,-.09),end,lane(end,.24),platform,2.95,true)
+    }
+    const gate=sign*(s.half-5)
+    for(const offset of [-1.5,1.5]){
+      const v=lane(sign*s.half,offset)
+      s.path(gate-sign*13,v,gate,v,deck,2.21).waiting=bearing+Math.PI*.5*sign
+    }
+  }
+}
+
 export function railway(s){
   const {start,end,islands,span,slope,half}=s
   const central=s.id==='old'
@@ -83,6 +118,7 @@ export function railway(s){
   for(const [i,[z,width]] of islands.entries()){
     const n=i*2+1
     const number=i===0?[1]:i===islands.length-1?[n-1]:[n-1,n]
+    if(number.includes(s.activePlatform))waiting(s,z,width)
     for(const [a,b] of [[start,-half],[-half,half],[half,end]]){
       s.floor((a+b)/2,z,b-a,width,0,platform,TRACKSIDE,slope)
       s.part('island',(a+b)/2,z,{a,b,width,number,i})
@@ -97,7 +133,7 @@ export function railway(s){
         s.part('stairFrame',u,v,{offset,next,width})
       }
       const v=z+slope*half*sign
-      if(!central)inspection(s,sign*half,v,sign,number)
+      inspection(s,sign*half,v,sign,number)
       s.part('gate',sign*half,v,{sign,number,width})
       s.block(sign*(half-.27),v,.52,6.11,deck+3.22,deck+4.56)
       if(central)s.block(sign*(half+.35),v,.19,2.71,deck+2.32,deck+4.77)

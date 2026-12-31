@@ -150,8 +150,14 @@ const texture=`
     float thick=divisions(cell,vec2(.052,.084));
     float interior=abs(n.y)<.1&&dot(railPoint.xz-(downtown?vec2(${old.x},${old.z}):vec2(${north.x},${north.z})),n.xz)<0.?1.:0.;
     float transmission=kind==${SMOKED}?.31+.43*lit:office?1.-.96*thick:1.;
-    totalEmissiveRadiance+=glazing(cell,ray,n,tint,office?1.:0.,interior)*transmission;
-    totalEmissiveRadiance+=spec*sgSunTint*1.1;
+    vec3 pane=glazing(cell,ray,n,tint,office?1.:0.,interior)*transmission;
+    // The platform canopy hides the open sky from the hall's lower panes.
+    if(downtown&&tracks&&abs(x-${old.half}.)<.24){
+      float opening=smoothstep(13.,19.,localY);
+      pane*=mix(vec3(.47,.34,.22),vec3(1.),opening);
+      spec*=opening;
+    }
+    totalEmissiveRadiance+=pane+spec*sgSunTint*1.1;
     tint*=office?.047+.87*thick:.026;
   }else if(kind==${STONE}){
     vec2 q=p*(downtown?vec2(.74,1.52):vec2(.77,1.67));

@@ -174,7 +174,14 @@ export function foyer(m,{z,w,d,side}){
     if(m.detail){
       const x=sign*11
       m.slab(x,z0-side*10,17.86,.59,3.22,4.27,blue,BOARD)
-      m.type(sign===side?'motto':'transfer',x,z0-side*9.66,sign===side?12.76:9.7,3.75,.89,side)
+      const front=z0-side*9.66
+      if(s.id==='old')m.type(sign===side?'motto':'transfer',x,front,sign===side?12.76:9.7,3.75,.89,side)
+      else{
+        m.type('security',sign*9.84,front,6.12,3.75,.592,side)
+        m.type('ahead',sign*6.26,front,.58,3.75,.64,side,0xffcf75)
+        m.type('motto',sign*16.54,front,5.93,3.75,.414,side)
+        m.facing(sign*13.1,front,.047,3.38,4.11,side,0xbbd1d8)
+      }
       m.type('exit',x,z0-side*10.34,7.4,3.75,.89,-side,0x91ebc0)
       for(const u of [-6.1,6.1])m.slab(x+u,z0-side*10,.087,.087,4.27,h,iron)
     }
@@ -339,6 +346,10 @@ export function check(m,{x,z,side}){
   m.slab(x,z+side*.89,.34,.22,1.56,1.58,0x7eeeb8,LIGHT)
   m.slab(x,z+side*1.16,.39,.047,1.01,1.1,0x4efe98,LIGHT)
   m.slab(x,z-side*.72,.248,.166,1.2,1.98,0x262e33)
+  m.facing(x,z-side*.63,.193,1.54,1.87,side,0x395368,BOARD)
+  m.facing(x,z-side*.62,.142,1.61,1.64,side,0x7edbc4,LIGHT)
+  m.facing(x,z-side*.62,.063,1.89,1.95,side,0x718184)
+  m.flat(x,z+side*.87,.262,.169,1.585,0x273a43)
 }
 
 export function baggage(m,{x,z}){
@@ -357,12 +368,12 @@ export function baggage(m,{x,z}){
   }
 }
 
-export function arch(m,{x,z}){
+export function arch(m,{x,z,side}){
   m.slab(x,z,2.45,.62,2.46,2.71,0xc1c5bc,PANEL)
-  m.slab(x,z+.31,1.92,.079,2.5,2.66,0x1e423f,BOARD)
-  m.slab(x,z+.36,1.33,.039,2.55,2.61,0x49e89a,LIGHT)
+  m.slab(x,z+.31*side,1.92,.079,2.5,2.66,0x1e423f,BOARD)
+  m.slab(x,z+.36*side,1.33,.039,2.55,2.61,0x49e89a,LIGHT)
   for(const sign of signs){
     m.slab(x+sign*1.07,z,.16,.56,street,2.51,0x959c99,PANEL)
-    if(m.detail)m.slab(x+sign*1.07,z+.29,.074,.043,1.36,2.28,0x34898c)
+    if(m.detail)m.slab(x+sign*1.07,z+.29*side,.074,.043,1.36,2.28,0x34898c)
   }
 }

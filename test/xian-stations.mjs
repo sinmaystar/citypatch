@@ -7,6 +7,7 @@ import description from '../cities/xian/survey.json' with {type:'json'}
 import plan from '../cities/xian/map.json' with {type:'json'}
 import {underside} from '../cities/xian/geo/supports.js'
 import {drawStations} from '../cities/xian/stations/view.js'
+import {service} from '../cities/xian/trains/path.js'
 
 const bytes=gunzipSync(readFileSync('cities/xian/survey.bin.gz'))
 const scene=layoutSurface(bytes,description)
@@ -99,6 +100,18 @@ for(const side of [-1,1]){
 // South square. Both tactile paths reach the doors. The western one
 // turns around the fountain and the six-lobed bed before rejoining.
 transfer(north,[[7.7,589],[7.7,238]],.13)
+for(const [side,extent] of [[1,250],[-1,255]])for(const sign of [-1,1]){
+  const gate=(u,v)=>[sign*u,side*(extent-v)]
+  for(const lane of [7.7,10.1,17.3]){
+    const path=[gate(7.7,-30),gate(7.7,2.8),gate(lane,2.8),gate(lane,18),gate(6.94,18),[sign*6.94,side*196]]
+    transfer(north,path,9.3)
+    transfer(north,path.toReversed(),.13)
+  }
+  for(const u of [5.41,12.5,19.7]){
+    const [x,z]=north(...gate(u,12.18))
+    assert.ok(data.push({x,z},data.land(x,z)+.13,.38,1.78,.2),'missing belt '+[x,z])
+  }
+}
 transfer(north,[[-7.7,589],[-7.7,407],[-20,407],[-20,352],[-28,352],[-28,278],[-7.7,278],[-7.7,238]],.13)
 // Reach the bus bays at plaza level and come back under the deck.
 transfer(north,[[0,319],[-120,319],[145,319],[145,315.6],[284,315.6],[145,315.6]],.13)
@@ -228,6 +241,13 @@ for(const {id,pts} of stations.tracks){
   const n=site.activePlatform
   const [mid,width]=site.islands[Math.floor(n/2)]
   const side=n%2===0?1:-1
+  // A closed reader pedestal on either approach can stop the player,
+  // even though the stair aisles to each side remain passable.
+  for(const sign of [-1,1]){
+    const z=mid+sign*site.half*site.slope+(id==='north'?.78:-sign*.89)
+    const [x,v]=site.world(sign*(site.half-2.88),z)
+    assert.ok(data.push({x,z:v},site.y+9.3,.38,1.78,.2),'missing reader '+[id,sign])
+  }
   let length=0,gap
   for(let k=2;k<pts.length;k+=2){
     const [x,z,u,v]=pts.slice(k-2,k+2),d=Math.hypot(u-x,v-z)
@@ -248,6 +268,23 @@ for(const {id,pts} of stations.tracks){
   }
   assert.ok(gap>1.6&&gap<3,'train must stop beside the advertised platform '+[id,n,gap])
   assert.ok(length>440,'service track must span the station')
+
+  // People waiting for each passenger door face the train from
+  // behind the tactile strip. Ignore the locomotive and cab ends.
+  const run=service(data,{id,pts})
+  const queues=stations.paths.filter(p=>p.waiting!=null&&Math.abs(p.y-site.y-1.43)<.02)
+  for(const car of run.coaches)if(!car.power)for(const end of [-1,1]){
+    if(car.end===end)continue
+    const door=run.sample(car.center+end*(car.length*.5-1.74))
+    const u=site.across(door.x,door.z)
+    assert.ok(queues.some(({from,to,waiting})=>{
+      const a=site.across(...from),b=site.across(...to)
+      if(u<Math.min(a,b)||u>Math.max(a,b))return false
+      const offset=(site.along(...from)-mid-a*site.slope)*side
+      const facing=-side*(site.s*Math.sin(waiting)+site.c*Math.cos(waiting))
+      return offset>2.5&&offset<width*.5-1.34&&facing>.95
+    }),'no safe waiting space by passenger door '+[id,car.number,end])
+  }
 }
 
 // Keep the crowd routes on the same surfaces a player can traverse.
@@ -350,6 +387,18 @@ for(const level of [2,1,0,-1,-2]){
       const distance=look.length()
       const ray=new Raycaster(eye,look.normalize(),0,distance+.1)
       near(ray.intersectObjects(root.children,false)[0]?.distance,distance,.08)
+    }
+    // At the entrance the help booth must clear both ends of the
+    // security sign above the queue, even on the lane beside it.
+    for(const [z,side] of [[250,1],[-255,-1]]){
+      const [x,v]=north(7.7,z),eye=new Vector3(x,data.land(x,v)+1.77,v)
+      for(const u of [6.82,12.86]){
+        const [a,b]=north(u,z-9.66*side)
+        const look=new Vector3(a,data.land(a,b)+3.75,b).sub(eye)
+        const distance=look.length()
+        const ray=new Raycaster(eye,look.normalize(),0,distance+.1)
+        near(ray.intersectObjects(root.children,false)[0]?.distance,distance,.08)
+      }
     }
     // Both open taxi levels carry two enclosed parking storeys.
     // Test the roof against collision on each side of the drainage fall.

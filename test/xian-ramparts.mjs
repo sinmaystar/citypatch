@@ -8,6 +8,7 @@ import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
 import {section as walkSection} from '../cities/xian/ramparts/crest.js'
 import {drawRamparts} from '../cities/xian/ramparts/view.js'
+import {drawPaving} from '../cities/xian/streets/paving.js'
 import {laneCount} from '../cities/xian/transit/signals.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 
@@ -1026,11 +1027,30 @@ function verifyWalks(data,world,surface,isolated=false){
  console.log(isolated?'Isolated wall':'City wall',Math.round(loop.distance),'m cycle loop, four ascents and descents')
 }
 
+// The mapped path on the crest belongs to the wall walk. Its generic
+// ground ribbon crossed the side passages and showed through the paving
+// at grazing angles. Keep both park paths and the traffic lanes below it.
+function checkPaving(data){
+ const root=new Group(),uniforms={}
+ for(const x of [-801.2,-765.5])drawPaving(root,data,data.tile(x,841),2,uniforms)
+ function street(x,z){
+  const ray=new Raycaster(new Vector3(x,data.land(x,z)+1,z),new Vector3(0,-1,0),0,1.2)
+  return ray.intersectObject(root,true)[0]
+ }
+ const way=data.ways.find(f=>f.type===20&&f.pts[0]===-484.25&&f.pts[1]===840.875)
+ assert.ok(data.junctions.ways(data.tile(-801,841)).has(way),'lost mapped wall path')
+ for(const x of [-801.2,-765.5])assert.ok(!street(x,841.4),'wall path drawn on street '+x)
+ for(const [x,z] of [[-799,858],[-769,860],[-789.6,841.4],[-777.4,841.4]]){
+  assert.ok(street(x,z),'missing street or park paving at '+[x,z])
+ }
+}
+
 isolatedWall()
 const scene=layoutSurface(bytes,JSON.parse(city('survey.json')))
 const world=scene.createSpace(JSON.parse(city('map.json')))
 const {data}=scene
 verifyWalks(data,world,data.surface.bind(data))
+checkPaving(data)
 for(const compact of [true,false]){
  const people=pedestrians(data,compact)
  const eye={x:-63,z:1028,y:world.height(-63,1028)}

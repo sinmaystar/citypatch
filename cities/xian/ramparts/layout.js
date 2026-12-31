@@ -334,6 +334,31 @@ function masonry(data){
  return {tiles,slab,edge,tower,place,surface,screen:(x,z,y)=>screen(data,place,x,z,y),guide,lantern,standard,square,southEntrance,promenade,reserve}
 }
 
+// OSM 447563464, the raised cycling and walking circuit, is split
+// into ordinary footway ribbons in the survey. Only the crest needs
+// to draw it. Follow the directed links from the bend west of Yongning.
+// At a branch the circuit continues straight past a side gallery.
+function crestPath(data){
+ const paved=new Set()
+ let x=-100,z=840,dx=0,dz=0
+ do{
+  const ways=data.lines.get(key(floor(x/64),floor(z/64)))??[]
+  let next=ways.filter(f=>f.type===20&&f.pts[0]===x&&f.pts[1]===z)
+  if(next.length>1)next=next.filter(({pts})=>{
+   const u=pts[2]-x,v=pts[3]-z
+   return dx*u+dz*v>.9*hypot(dx,dz)*hypot(u,v)
+  })
+  if(next.length!==1||paved.has(next[0]))return new Set()
+  const f=next[0]
+  paved.add(f)
+  dx=f.pts.at(-2)-x
+  dz=f.pts.at(-1)-z
+  x=f.pts.at(-2)
+  z=f.pts.at(-1)
+ }while(x!==-100||z!==840)
+ return paved
+}
+
 export function installRamparts(data){
  const ring=data.buildings.find(f=>f.name===ringName)
  if(ring?.pts.length!==1042)throw Error('Xi’an ramparts require the surveyed 521-point outer ring')
@@ -360,7 +385,7 @@ export function installRamparts(data){
  const trees=[...gatePark(data,grade,kit.place),...promenade.trees]
  const block=claimed.find(claimsJade)
  if(block)placeJade(data,kit.place,block,trees)
- return data.ramparts={bridgeWays,trees,walks:promenade.walks,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
+ return data.ramparts={bridgeWays,paved:crestPath(data),trees,walks:promenade.walks,tiles:kit.tiles,surface:kit.surface,reserve:kit.reserve}
 }
 
 function corner(kit,x,y,z,sx,sz,side){

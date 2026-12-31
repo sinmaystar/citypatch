@@ -3,7 +3,24 @@ import {key,contains,closest} from '../../../src/engine/survey/data.js'
 const {max,min,ceil,abs,floor}=Math
 export const platform=1.43,deck=9.3,street=.13
 export const signs=[-1,1]
-export const ground=(s,x,z)=>s.data.land(...s.world(x,z))-s.y+street
+
+// Four metre shoreline samples west of Jiefangmen. The landing keeps
+// 2.86 m between the parapet axis and the mapped building at v=216.1.
+export const channel={west:-64,east:-8.5,near:205.47,far:216.14,turn:-51.8,landing:213.24}
+const {west,east,near,far,turn,landing}=channel
+export const banks=[
+  [west,near,east-west,0],[east,near,0,far-near],
+  [turn,far,east-turn,0],[turn,landing,0,far-landing],
+  [west,landing,turn-west,0],[west,near,0,landing-near]
+]
+
+function paving(s,x,z,y){
+  if(s.id!=='old'||z<180||z>219.6)return y+street
+  const back=max(0,west-x,x-east,near-z,2.5*(z-far))
+  return max(y,-.11*back)+street
+}
+
+export const ground=(s,x,z)=>paving(s,x,z,s.data.land(...s.world(x,z))-s.y)
 
 // u and v are always station metres. Vertical extents are above the
 // railbed, including for upper-storey walls with a public passage below.
@@ -49,13 +66,15 @@ export class Station{
     }
     this.part('floor',x,z,{w,d,y,lo,finish,skew})
   }
-  plaza(x,z,w,d,lift=street){
+  plaza(x,z,w,d,lift=street,bank=false){
     this.floors.push({x,z,w,d,lift,skew:0})
-    this.part('plaza',x,z,{w,d,lift})
+    this.part('plaza',x,z,{w,d,lift,bank})
   }
   path(x,z,u,v,height,spacing=5.2){
     const from=this.world(x,z),to=this.world(u,v)
-    const grade=height==null?{height:(a,b)=>this.data.land(a,b)+street}:{y:this.y+height}
+    const grade=height==null?{height:(a,b)=>
+      this.y+paving(this,this.across(a,b),this.along(a,b),this.data.land(a,b)-this.y)
+    }:{y:this.y+height}
     this.table.paths.push({from,to,...grade,open:0,close:24,kind:'centre',
       indoor:height!=null,spacing,overlook:true})
   }

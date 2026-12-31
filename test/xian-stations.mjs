@@ -82,6 +82,24 @@ for(const side of [-1,1]){
   transfer(old,[[10.1*side,-284],[10.1*side,-146]],.13)
   for(const v of [-255,250])transfer(north,[[7.7*side,Math.sign(v)*390],[7.7*side,v-Math.sign(v)*12]],.13)
 }
+// Leave the western reach of the moat open. Check the approach from
+// the central crossing and the dry promenade on its station side.
+transfer(old,[[0,218],[0,202],[-60,202],[0,202]],.13)
+transfer(old,[[-58,202],[-6,202],[-6,218.1],[-54,218.1],[-54,215.08],[-66,215.08],[-66,202],[0,202]],.13)
+const water=old(-36,211)
+assert.ok(space.height(...water)<data.water(...water),'open channel')
+assert.ok(data.inside(...old(-36,205.47)),'station bank railing')
+for(const u of [-63.6,-58,-51,-38,-22,-9]){
+  const v=u< -51.8?213.24:216.14
+  for(const z of [205.87,v-.4]){
+    const p=old(u,z)
+    assert.ok(data.land(...p)<data.water(...p),'wet edge below the coping')
+  }
+  for(const z of [204.8,v+.72]){
+    const p=old(u,z)
+    assert.ok(space.height(...p)>data.water(...p),'dry promenade')
+  }
+}
 transfer(north,[[0,367],[0,79.6],[-55,79.6],[-55,77.15],[-85,77.15],[-85,79.6],[-139,79.6]])
 
 // The eastern walkway has a separately mapped flight of stairs.

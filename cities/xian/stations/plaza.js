@@ -1,7 +1,41 @@
-import {signs,ground} from './plan.js'
+import {signs,ground,banks} from './plan.js'
 import {STONE,GLASS,LIGHT,AMBER,BOARD,PANEL,SOFFIT,GRILLE,ASPHALT,WOOD,GUIDE,CAR,TYRE,WINDSCREEN} from './finishes.js'
 const {cos,sin,PI}=Math
 const bronze=0x67574b,ink=0x242a2e,teal=0x187172
+
+export function bench(m,{x,z,y}){
+  for(const dir of signs)m.slab(x+dir*1.38,z,.49,.58,y-.16,y+.37,0x8a8580,STONE)
+  m.slab(x,z,3.86,.72,y+.33,y+.46,0xbab4a6,STONE)
+}
+
+export function balustrade(m){
+  const stone=0xd2cbb9
+  for(const [x,z,w,d] of banks){
+    const u=x+w/2,v=z+d/2,length=w+d,along=d>0
+    const slab=(a,w,d,y,h,color)=>m.slab(u+(along?0:a),v+(along?a:0),along?d:w,along?w:d,y,h,color,STONE)
+    slab(0,length,.52,-2.82,.23,0x67635c)
+    slab(0,length,.61,.17,.32,0xada798)
+    slab(0,length,.28,.32,.67,0xc0b9a8)
+    slab(0,length,.23,.92,1.04,stone)
+    const n=Math.round(length/2.78)
+    for(let j=0;j<=n;j++){
+      const a=(j/n-.5)*length
+      if(!along||j>0&&j<n){
+        slab(a,.345,.345,.31,1.19,stone)
+        slab(a,.396,.396,1.16,1.26,0xbeb7a7)
+        if(m.detail)slab(a,.49,.49,.27,.46,0xaba497)
+      }
+      if(!m.detail||j===n)continue
+      for(const t of [.3,.5,.7])slab(a+t*length/n,.15,.152,.67,.92,0xc2bbaa)
+      if(m.close){
+        const mid=a+length/(2*n)
+        slab(mid,1.96,.36,.42,.59,0xb3ad9e)
+        slab(mid,1.78,.38,.449,.554,0xcac3b3)
+        slab(mid,.45,.39,.41,.6,0xaba394)
+      }
+    }
+  }
+}
 
 export function bollard(m,{x,z}){
   m.post(x,z,.11,.94,.116,0xabb1af)

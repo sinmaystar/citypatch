@@ -1,4 +1,4 @@
-import {ground,signs} from './plan.js'
+import {ground,signs,street,channel,banks} from './plan.js'
 
 function plant(s,x,z,w=5,d=5,h=8){
   const y=ground(s,x,z)
@@ -47,8 +47,27 @@ function directions(s,z,side){
   for(const sign of signs)s.path(sign*lane,walkTo,sign*lane,door+side*2,null,old&&side>0?3.32:4.7)
 }
 
+function riverwalk(s){
+  const {west,east,near,far,turn,landing}=channel
+  const xs=[-113,west,east,113],zs=[s.south,near,far,219.6]
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    if(i===1&&j===1)continue
+    const w=xs[i+1]-xs[i],d=zs[j+1]-zs[j]
+    s.plaza(xs[i]+w/2,zs[j]+d/2,w,d,street,true)
+  }
+  s.plaza((west+turn)/2,(landing+far)/2,turn-west,far-landing,street,true)
+  for(const [x,z,w,d] of banks)s.block(x+w/2,z+d/2,w||.51,d||.51,0,1.28)
+  s.part('balustrade',(west+east)/2,(near+far)/2)
+  for(const u of [-57.5,-38,-20]){
+    const y=ground(s,u,200.4)
+    s.block(u,200.4,3.86,.72,0,y+.46)
+    s.part('bench',u,200.4,{y})
+  }
+  s.path(-60,202,-23,202,null,4.97)
+}
+
 function jiefang(s){
-  s.plaza(0,186.8,226,65.6)
+  riverwalk(s)
   s.plaza(-105.5,152.25,69,3.5)
   s.plaza(-126.5,157.25,27,6.5)
   s.plaza(108,152.25,74,3.5)
@@ -63,14 +82,18 @@ function jiefang(s){
     light(s,sign*97,172)
     light(s,sign*21,176)
     for(const x of [32,46,75,86])plant(s,sign*x,171,8.2,4.5,x===32?5:8.2)
-    for(const x of [28,48,76,87])plant(s,sign*x,206,8,6)
+    for(const x of [28,48,76,87]){
+      const bank=sign<0&&x<64
+      plant(s,sign*x,bank?199.45:206,8,bank?3.7:6)
+    }
     kiosk(s,sign*68,181,1)
     for(const x of [2.76,4.9,6.32,9.52,10.91,12.3,14.53]){
       s.block(sign*x,167.75,.24,.24,0,.98)
       s.part('bollard',sign*x,167.75)
     }
   }
-  for(const z of [187,197,213])s.path(-90,z,90,z,null,3.8)
+  for(const z of [187,196])s.path(-90,z,90,z,null,3.8)
+  s.path(0,213,90,213,null,3.8)
   s.path(74,161,239,161,null,5.1)
   rank(s,-166,175,4,-1)
   rank(s,-166,210,4,1)

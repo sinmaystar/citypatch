@@ -1,5 +1,6 @@
 import {standingHeight} from '../engine/arrivals.js'
 import {Player} from './player.js'
+import {withoutAvatar} from './scene-tools.js'
 import {frameInterior} from '../engine/interior.js'
 import * as T from 'three'
 import {districtSpace} from '../engine/district.js'
@@ -50,10 +51,11 @@ export class World extends Player{
     drawCourtTile(scene,{uniforms:light.uniforms,courts:map.courts},map.courts.all)
     this.places=await loadPlaces(this,this.pack)
     await this.install()
-    try{await Promise.all([ready(),foliage.ready])}
-    catch(error){this.plugins.dispose();throw error}
-    light.environment()
-    this.arrive(map.spawn)
+    try{
+      await Promise.all([ready(),foliage.ready])
+      light.environment()
+      if(!this.arrive(map.spawn))throw Error('Blocked starting position in '+this.pack.city.id)
+    }catch(error){this.plugins.dispose();throw error}
   }
   location(){
     const {x,z}=this.p
@@ -138,6 +140,8 @@ export class World extends Player{
     this.light.update(this.t,this.camera,this.p)
     this.foliage.observer.value.copy(this.camera.position)
     this.foliage.wind.value=this.t
-    this.presentFrame(()=>this.paint())
+    const frame=()=>this.presentFrame(()=>this.paint())
+    if(!this.active&&this.events?.atTitle?.())withoutAvatar(this,frame)
+    else frame()
   }
 }

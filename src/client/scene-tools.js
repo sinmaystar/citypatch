@@ -32,6 +32,12 @@ function privateScene(object,scene){
   }
 }
 
+export function withoutAvatar(g,draw){
+  const old=g.hero.visible
+  g.hero.visible=false
+  try{return draw()}finally{g.hero.visible=old}
+}
+
 export function renderPass(g,composite,{worldAllowed,offscreen=false,onLocalTarget}={}){
   const {renderer,scene}=g
   const canvas=renderer.domElement
@@ -80,9 +86,7 @@ export function renderPass(g,composite,{worldAllowed,offscreen=false,onLocalTarg
     }
     frame.hideAvatar=fn=>{
       worldActive()
-      const old=g.hero.visible
-      g.hero.visible=false
-      try{return fn()}finally{g.hero.visible=old}
+      return withoutAvatar(g,fn)
     }
   }
   try{return composite(Object.freeze(frame))===true}

@@ -12,7 +12,7 @@ const $=selector=>document.querySelector(selector)
 async function boot(makeSurvey){
   const touch=matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touch',touch)
-  const canvas=$('#world'),hud=$('#hud')
+  const canvas=$('#world'),hud=$('#hud'),title=$('#title')
   const {software,settings}=surfaceOptions()
   if(software)canvas.dataset.rasterizer='software'
   const renderer=new WebGLRenderer({canvas,...settings})
@@ -21,7 +21,7 @@ async function boot(makeSurvey){
   g.hud=new SurveyHUD(hud)
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   const resolution=software&&survey?.sampling?{native:false,resize}:null
-  g.events={resize}
+  g.events={resize,atTitle:()=>!title.hidden}
   function resize(){
     const economy=survey?.sampling&&!software&&!g.save.quality
     const pixels=economy?1100000:touch?1600000:3900000
@@ -35,19 +35,10 @@ async function boot(makeSurvey){
       g.light.detail?.(high)
       g.terrain?.detail?.(high)
     }
-    if(g.places&&!g.active){
-      if(!$('#title').hidden)welcome()
-      else g.present(0)
-    }
-  }
-  function welcome(){
-    g.present(0)
-    g.hero.visible=false
-    g.paint()
+    if(g.places&&!g.active)g.present(0)
   }
   resize()
   await g.load()
-  welcome()
   const loop=fixedLoop({
     active:()=>g.active,catchUp:software?.2:.1,
     tick(dt){g.tick(dt,input);input.taps.clear();input.dx=input.dy=0},

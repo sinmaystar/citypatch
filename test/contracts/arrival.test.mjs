@@ -1,11 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {withoutAvatar} from '../../src/client/scene-tools.js'
 import {Player} from '../../src/client/player.js'
 import {Space} from '../../src/engine/space.js'
 import {V} from '../../src/engine/math.js'
 import {controlStack} from '../../src/engine/focus.js'
 import {routeLevelHint,waypointReached} from '../../src/engine/navigation.js'
 import {checkLayout} from '../../tools/layout.mjs'
+
+test('the title leaves the selected camera ready for the first walk frame',()=>{
+  for(const visible of [true,false]){
+    const host={hero:{visible}}
+    const draw=()=>host.hero.visible
+    assert.equal(withoutAvatar(host,draw),false)
+    assert.equal(draw(),visible)
+    assert.throws(()=>withoutAvatar(host,()=>{
+      withoutAvatar(host,draw)
+      assert.equal(draw(),false)
+      throw Error('lost context')
+    }),/lost context/)
+    assert.equal(draw(),visible)
+  }
+})
 
 test('a blocked landing preserves the ride, route and position until a clear retry',()=>{
   const floor=()=>0

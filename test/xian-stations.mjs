@@ -210,6 +210,15 @@ for(const route of stations.paths){
   const y=point=>route.y??route.height(...point)
   const p=walk(route.from,route.to,y(route.from)+.2)
   near(p.y,y(route.to),.14)
+  if(!route.stairs)continue
+  // A route can meet both landings yet float above the intervening
+  // treads. The crowd samples the same height limit as each walker.
+  const [x,z]=route.from,[a,b]=route.to
+  const n=Math.ceil(Math.hypot(a-x,b-z)/.31)
+  for(let i=0;i<=n;i++){
+    const u=x+(a-x)*i/n,v=z+(b-z)*i/n,h=route.height(u,v)
+    near(data.surface(u,v,h+.19),h,.17)
+  }
 }
 
 // Climb from each foyer to the sheltered upper forecourt, pass
@@ -224,6 +233,15 @@ for(const side of [-1,1]){
   transfer(north,[[-62,front],[62,front]],6.24)
 }
 
+// Side entrances serve the 17/18 islands. Check both the broad
+// steps and the escalators from the curb and back into the hall.
+for(const sign of [-1,1]){
+  const turn=sign*85.1
+  for(const z of [-3.45,0,3.45]){
+    const route=[[sign*55,z],[turn,z],[turn,-37],[turn,37],[turn,z],[sign*55,z]]
+    transfer(north,route,9.3)
+  }
+}
 const totals=[],u={}
 for(const level of [2,1,0,-1,-2]){
   const root=new Group()

@@ -64,7 +64,9 @@ export function upperPortal(m,{x,z,side,exit}){
     m.slab(x+sign*2.21,z,.22,.77,y,y+4.81,0x9e9991,STONE)
     m.facing(x+sign*2.21,f,.086,y+.8,y+3.62,side,0xffeacc,LIGHT)
   }
-  m.type(exit?'arrivals':side>0?'entrySouth':'entryNorth',x,f,exit?1.95:2.99,y+3.92,.742,side,exit?0x9aead6:0xfed895)
-  m.type(exit?'arrivalsEn':'entryEn',x,f,1.61,y+3.35,.325,side)
+  const text=exit?x:x+side*.49
+  if(!exit)m.type(side>0?9:10,x-side*1.393,f,side>0?.534:.897,y+3.76,1.06,side,0xfed895)
+  m.type(exit?'arrivals':side>0?'entrySouth':'entryNorth',text,f,exit?1.95:2.51,y+3.92,.742,side,exit?0x9aead6:0xfed895)
+  m.type(exit?'arrivalsEn':'entryEn',text,f,1.61,y+3.35,.325,side)
   m.type(exit?'exit':'lounge',x,z-side*.32,3.96,y+3.76,.58,-side)
 }

@@ -7,6 +7,7 @@ import {platform,deck,ground,street} from './plan.js'
 import {PAVING,FLOOR,PANEL,SOFFIT,ASPHALT} from './finishes.js'
 import {annex} from './gallery.js'
 import {terraceRail,upperPortal} from './terrace.js'
+import {flank} from './flanks.js'
 import {helpBooth,ticketLanes} from './passengers.js'
 import {ward,serviceDesk} from './tang.js'
 import {historic,terminal,hipped,doors} from './facade.js'
@@ -49,13 +50,13 @@ function solid(m,{x,z,w,d,lo,hi,color,finish}){
   m.slab(x,z,w,d,lo,hi,color,finish)
 }
 
-const exterior={garage,offices,plaza,mast,historic,annex,hipped,doors,daming:terminal,express:terminal,shed,vault:ceiling,solid,foyer}
+const exterior={flank,garage,offices,plaza,mast,historic,annex,hipped,doors,daming:terminal,express:terminal,shed,vault:ceiling,solid,foyer}
 const interior={
   helpBooth,ticketLanes,lantern:hallLanterns,terraceRail,upperPortal,ward,serviceDesk,arch,baggage,
   railbed:(m,{x,z,width})=>m.flat(x,z,width,m.site.span*2,.028,0x57544f,ASPHALT),
   floor,island,stairFrame,gate,wire,catenary,support,stair:stairs,board,seats,pillar,stall,service,check,
   planter,light,kiosk,rank,arcade,ellipse,guidance,bollard,balustrade,bench,
-  apron:(m,{x})=>m.slab(x,0,22,m.site.span*2,13.2,13.9,0xbec2bd,SOFFIT),
+  apron:(m,{x,z,length})=>m.slab(x,z,22,length,13.2,13.9,0xbec2bd,SOFFIT),
   pier:(m,{x,z})=>m.post(x,z,platform,deck-.93,.54,0xa5a5a1,PANEL),
   column:(m,{x,z,h})=>m.post(x,z,.1,h,.75,0xbcbcb5,PANEL)
 }

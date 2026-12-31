@@ -28,6 +28,11 @@ function concourse(s){
   for(const side of signs){
     const x=side*half
     function screen(a,b){
+      if(!old&&a< -4.33&&b>4.33){
+        screen(a,-4.33)
+        screen(4.33,b)
+        return
+      }
       const z=(a+b)/2
       s.solid(x,z,.26,b-a,deck,deck+1.22,0xb2aea0,STONE)
       if(old)s.solid(x,z,.19,b-a,deck+1.22,deck+4.8,0x888e8e,GLASS)
@@ -103,7 +108,11 @@ export function halls(s){
       s.stair(sign*6.94,side*(span+19),0,-19*side,2.53,street,deck)
       if(south)s.stair(sign*9.8,span+19,0,-19,2.53,street,deck)
     }
-    s.stair(0,side*(span+25),0,-25*side,10,street,deck)
+    const main=s.stair(0,side*(span+25),0,-25*side,10,street,deck)
+    for(const sign of signs){
+      const x=sign*1.49
+      s.path(x,side*(extent+5.1),x,side*(span-9),main.height,4.77)
+    }
     s.part('foyer',0,z,{side,w,d})
     s.block(0,side*span,9.9,.38,street,deck-.48)
     for(const sign of signs){
@@ -134,11 +143,5 @@ export function halls(s){
     }
     const aisle=side*(extent-(!old&&side<0?14.5:16))
     s.path(-w+14,aisle,w-14,aisle,street,4.2)
-    s.path(-.97,side*(span+27),-.97,side*(extent+6),street,4.8)
-    for(const x of [-2.2,2.2]){
-      const direction=x<0?1:-1
-      const from=s.world(x,side*(span+12.5+11.9*direction)),to=s.world(x,side*(span+12.5-11.9*direction))
-      s.table.paths.push({from,to,height:s.runs.at(-1).height,open:0,close:24,kind:'centre',indoor:true,spacing:6,overlook:true})
-    }
   }
 }

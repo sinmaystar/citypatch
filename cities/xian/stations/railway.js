@@ -1,4 +1,5 @@
 import {platform,deck,signs,shelterHeight} from './plan.js'
+import {entrance,reach} from './flanks.js'
 import {inspection} from './passengers.js'
 import {TRACKSIDE,STONE} from './finishes.js'
 
@@ -45,8 +46,12 @@ export function railway(s){
   // Short canopies link the stairs to the hall inside the drop-off loop.
   if(!central)for(const sign of signs){
     const x=sign*73
-    s.block(x,0,22,2*span,13.2,13.9)
-    s.part('apron',x,0)
+    entrance(s,sign)
+    for(const side of signs){
+      const z=side*(span+reach)/2
+      s.block(x,z,22,span-reach,13.2,13.9)
+      s.part('apron',x,z,{length:span-reach})
+    }
   }
   const lines=contactLines(s)
   for(const [i,[z,width]] of islands.entries()){
@@ -58,7 +63,7 @@ export function railway(s){
     }
     for(const sign of signs){
       const x=sign*(half+19)
-      s.stair(x,z+x*slope,-19*sign,0,4.85,platform,deck,.89)
+      const climb=s.stair(x,z+x*slope,-19*sign,0,4.85,platform,deck,.89)
       if(central){
         const u=sign*92.8,v=z+u*slope,offset=2.95
         for(const side of signs)s.block(u,v+offset*side,.62,.62,platform,shelterHeight(s,u)-.88)
@@ -78,6 +83,10 @@ export function railway(s){
         // the canopy masts in town and through the road piers at North.
         const a=sign*(half+27),b=sign*201
         s.path(a,z+a*slope+1.81,b,z+b*slope+1.81,platform,9.7)
+        // The transfer aisle continues on either side of the slope.
+        // Stop before the first bridge pier on the island.
+        const start=sign*(half+(central?42:27)),end=sign*(half-6)
+        s.path(start,climb.z,end,climb.z,climb.height,central?3.29:5.41)
       }
     }
     for(const u of columns){

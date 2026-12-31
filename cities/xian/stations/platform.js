@@ -195,7 +195,14 @@ export function gate(m,{x,z,number,sign}){
   for(const dir of signs){
     for(let i=0;i<number.length;i++){
       const v=z+(i===0?1:-1)*2.09
-      m.type(number[i],u+dir*.28,v,1.14,y+.72,1.11,dir*2,0xffd268)
+      const n=number[i],face=u+dir*.28
+      if(m.site.id==='north'&&dir!==sign){
+        // Platform edges keep plain numerals. The paired check-in
+        // desks use A to the east and B to the west.
+        const width=n<10?.51:.97
+        m.type(n,face,v+dir*.268,width,y+.72,.941,dir*2,0xffd268)
+        m.type(sign>0?'A':'B',face,v-dir*width*.5,.493,y+.72,.941,dir*2,0xffd268)
+      }else m.type(n,face,v,1.14,y+.72,1.11,dir*2,0xffd268)
     }
     if(dir===sign&&m.site.id==='old')continue
     m.type(dir===sign?'transferCn':'gate',u+dir*.28,z,2.06,y+.91,.62,dir*2)

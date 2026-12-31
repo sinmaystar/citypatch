@@ -7,7 +7,7 @@ const {sin,cos,PI,abs}=Math
 
 // The drop-off photograph gives a pier width of .40 bay and the
 // diameter of the projecting stone bosses at about .11 bay.
-function boss(m,x,z,y,side){
+export function boss(m,x,z,y,side){
   const profile=[[.43,0],[.43,.12],[.386,.14],[.35,.14],[.35,.23],[.32,.26],[0,.26]]
   const n=m.close?16:8
   for(let i=1;i<profile.length;i++){
@@ -35,7 +35,7 @@ function pier(m,x,z,side){
   for(const dir of signs)m.slab(x+dir*.13,face+side*.038,.052,.082,terrace+.09,12.19,cap,STONE)
 }
 
-function gutter(m,x,z,h){
+export function gutter(m,x,z,h){
   const n=m.detail?10:6
   const point=(u,i)=>[u,h+.191*cos(i*2*PI/n),z+.191*sin(i*2*PI/n)]
   for(let i=0;i<n;i++)m.face(point(-x,i),point(x,i),point(x,i+1),point(-x,i+1),PANEL,pewter)

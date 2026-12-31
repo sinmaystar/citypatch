@@ -3,7 +3,7 @@ import {METAL,TYPE,GARAGE} from './finishes.js'
 import signs from './signs.json' with {type:'json'}
 
 const numbers=Array.from({length:34},(_,i)=>String(i+1))
-export const labels=[...numbers,...Object.keys(signs)]
+export const labels=[...numbers,'A','B',...Object.keys(signs)]
 const {abs,hypot,cos,sin,PI}=Math
 const slot=new Map(labels.map((k,i)=>[k,i]))
 

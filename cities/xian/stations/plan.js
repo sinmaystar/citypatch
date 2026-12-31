@@ -97,7 +97,7 @@ export class Station{
   }
   path(x,z,u,v,height,spacing=5.2){
     const from=this.world(x,z),to=this.world(u,v)
-    const grade=height==null?{height:(a,b)=>
+    const grade=typeof height==='function'?{height,stairs:true}:height==null?{height:(a,b)=>
       this.y+paving(this,this.across(a,b),this.along(a,b),this.data.land(a,b)-this.y)
     }:{y:this.y+height}
     this.table.paths.push({from,to,...grade,open:0,close:24,kind:'centre',
@@ -127,6 +127,7 @@ export class Station{
     }
     this.runs.push(run)
     this.part('stair',x+dx/2,z+dz/2,{run})
+    return run
   }
   // Height queries are position-only. upper is the player's foot plus
   // step allowance or infinity for a map landing.
@@ -188,7 +189,13 @@ export function finishPlan(table,sites){
     if(abs(v)<s.span){
       if(u<s.half)return y<s.y+vault(s,u,v)-1
       const along=s.across(x,z)
-      if(s.id==='north'&&u<120)return y<s.y+(u>84?5.5:13.2)
+      if(s.id==='north'&&u<120){
+        const covered=abs(v)<44
+        if(u<84)return y<s.y+(covered?16.13:13.2)
+        if(covered&&u<86.16)return y<s.y+16.13
+        if(covered&&along<0&&u<96.48)return y<s.y+6.55
+        return y<s.y+5.5
+      }
       return along>s.start&&along<s.end&&y<s.y+shelterHeight(s,u)-.83
     }
     return u<(s.id==='old'&&v<0?110:s.edge)&&v> -s.north&&v<s.south&&y<s.y+foyerTop(s,v<0?-1:1)

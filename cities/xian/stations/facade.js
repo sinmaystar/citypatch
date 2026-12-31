@@ -311,7 +311,12 @@ function gateLabel(m,i,bay,z,side){
   const entrance=abs(i)<=1||abs(i)===4
   m.slab(x,z+side*.31,bay-1.52,.49,3.99,5.52,entrance?0x143a5c:0x104942,BOARD)
   m.type(entrance?entry:'arrivals',x,z+side*.59,i===0?4.08:2.59,4.99,.89,side)
-  m.type(entrance?'entryEn':'arrivalsEn',x,z+side*.59,1.86,4.33,.432,side)
+  const group=m.site.id==='north'&&i===0
+  m.type(entrance?'entryEn':'arrivalsEn',group?x-.95*side:x,z+side*.59,1.86,4.33,.432,side)
+  if(group){
+    const first=side>0?1:4
+    for(let j=0;j<3;j++)m.type(first+j,x+side*(.65+j*.494),z+side*.59,.279,4.34,.489,side,0xffd68d)
+  }
   m.slab(x,z-.07*side,bay-1.52,.11,4.13,5.36,0x123d42,BOARD)
   m.type('exit',x,z-.15*side,4.58,4.76,.82,-side,0xbce6dc)
 }

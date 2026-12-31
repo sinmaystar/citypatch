@@ -6,6 +6,7 @@ import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {Space} from '../src/engine/space.js'
 import {Survey} from '../src/engine/survey/data.js'
 import {claimsRamparts,installRamparts} from '../cities/xian/ramparts/layout.js'
+import {section as walkSection} from '../cities/xian/ramparts/crest.js'
 import {drawRamparts} from '../cities/xian/ramparts/view.js'
 import {laneCount} from '../cities/xian/transit/signals.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
@@ -21,6 +22,21 @@ function isolatedWall(){
  data.land=(x,z)=>410+3*Math.sin(x/370)+2*Math.cos(z/270)
  for(const [key,buildings] of data.walls)data.walls.set(key,buildings.filter(f=>!claimsRamparts(f)))
  const wall=installRamparts(data)
+ // Reversing a surveyed edge keeps the same local profile. In
+ // particular, neither neighbouring bastion inherits this section.
+ for(const pieces of wall.tiles.values())for(const edge of pieces){
+  if(edge.kind!=='edge')continue
+  const {a,b,style,len,crest}=edge
+  const reverse=walkSection(b,a,style,len)
+  assert.equal(!!reverse,!!crest,'reversed edge changed parapet at '+[a[0],b[0]])
+  if(!crest?.merlons)continue
+  const other=reverse.merlons.toReversed()
+  assert.equal(other.length,crest.merlons.length)
+  for(const [i,{l,r}] of crest.merlons.entries()){
+   assert.ok(Math.abs(l+other[i].r-len)<.001&&Math.abs(r+other[i].l-len)<.001,
+    'pitch restarted on return at '+[a[0],b[0]])
+  }
+ }
  const surface=(x,z,limit)=>wall.surface(x,z,limit,data.land(x,z)+.065)
  data.surface=surface
  const world=new Space({
@@ -278,9 +294,18 @@ function verifyWalks(data,world,surface,isolated=false){
   [[-765.5,829],[-765.5,844],[-766.125,854.75],[-773.25,868.75],[-775.875,876]]
  ]){
   for(const direction of [path,path.toReversed()])for(const body of [foot,cycle]){
+   const ride=body===cycle,dir=direction===path?-1:1
+   const orbit=ride?new Vector3(0,.86,5.9*dir):new Vector3(0,.13,dir)
+   const reach=ride?orbit.length():4.53
+   orbit.normalize()
    travel(direction,body,(rise,p)=>{
     assert.ok(rise<.31,'climbed the wall at Zhuque')
-    if(p.z>831&&p.z<851)assert.ok(rise>.03,'missing Zhuque paving at '+[p.x,p.z])
+    if(p.z<=831||p.z>=851)return
+    assert.ok(rise>.03,'missing Zhuque paving at '+[p.x,p.z])
+    if(!isolated){
+     const base=new Vector3(p.x,p.y+(ride?1.46:1.56),p.z)
+     assert.ok(world.cameraClearance(base,orbit,reach)>reach-.013,'caught the side vault at '+[p.x,p.z])
+    }
    },true)
   }
  }
@@ -783,8 +808,13 @@ function verifyWalks(data,world,surface,isolated=false){
     assert.ok(Math.abs(y-deck-height)<.035,'parapet height '+[x,z,y])
     assert.ok(Math.abs(y-data.ground(x,z))<.035,'parapet contact '+[x,z])
    }
-   const through=ray(x,deck+1.42,849.62,0,0,-1,1.03)
-   assert.equal(!!through,h>1.42,'misplaced crenel '+x)
+   for(const rise of [.74,1.14,1.42,1.8]){
+    const y=deck+rise,z=849.62
+    const hit=ray(x,y,z,0,0,-1,1.03)
+    assert.equal(!!hit,h>rise,'misplaced crenel '+x)
+    const stop=data.trace({x,y,z},{x:0,y:0,z:-1},1.03)
+    assert.ok(Math.abs(stop-(hit?z-hit.z:1.03))<.003,'parapet face mismatch '+[x,rise,stop])
+   }
   }
 
   // The top of the old octagonal footprint is almost flush. A

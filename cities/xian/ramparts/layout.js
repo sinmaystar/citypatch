@@ -1,5 +1,5 @@
 import {streetPlate} from './street-plate.js'
-import {section as walkSection,openBastion,crestFixtures} from './crest.js'
+import {section as walkSection,openBastion,crestFixtures,faceOffset} from './crest.js'
 import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
@@ -206,17 +206,21 @@ function masonry(data){
   const wide=crest?.wide??(outer?.68:style==='rail'?.28:.46)
   const high=crest?.high??(outer?1.34:style==='screen'?.76:1.04)
   const offset=p=>[p[0]-wide*nx,p[1],p[2]-wide*nz]
-  const n=ceil(abs(a[1]-b[1])/.32)||1
+  const front=p=>crest?[p[0]+nx*faceOffset,p[1],p[2]+nz*faceOffset]:p
+  const edgeRing=(l,r)=>footprint([front(l),front(r),offset(r),offset(l)])
+  // Lens traces see the high end of each prism. A long sloping
+  // sill must leave the sightline open just above each crenel.
+  const n=ceil(abs(a[1]-b[1])/(crest?.024:.32))||1
   const roofY=(x,z)=>high+a[1]+(b[1]-a[1])*((x-a[0])*dx+(z-a[2])*dz)/(len*len)
   for(let i=0;i<n;i++){
    const l=between(a,b,i/n),r=between(a,b,(i+1)/n)
    const low=min(l[1],r[1])
-   const f=data.obstacle(footprint([l,r,offset(r),offset(l)]),low-1,1+high+abs(r[1]-l[1]),1)
+   const f=data.obstacle(edgeRing(l,r),low-1,1+high+abs(r[1]-l[1]),1)
    f.roofY=roofY
   }
   if(crest?.merlons)for(const {l,r} of crest.merlons){
    const start=between(a,b,l/len),end=between(a,b,r/len)
-   const ring=footprint([start,end,offset(end),offset(start)])
+   const ring=edgeRing(start,end)
    const f=data.obstacle(ring,min(start[1],end[1])+high-1,1+crest.rise+abs(start[1]-end[1]),1)
    f.roofY=(x,z)=>roofY(x,z)+crest.rise
   }

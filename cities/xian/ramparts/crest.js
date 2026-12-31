@@ -3,16 +3,18 @@
 // introducing an extra gap in the row over the gate.
 const runs=[[-869.625,-752.25],[-730.125,-623.25],[-599.5,-489.75]]
 const west=runs[0][0],east=runs.at(-1)[1]
+export const faceOffset=.012
 export const crest={sill:1.09,top:1.76,interval:2.7,opening:.56}
 export function section(a,b,style,len){
- if(a[0]<west||b[0]>east||a[2]<830||a[2]>864||b[2]<830||b[2]>864)return
+ const lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0])
+ if(lo<west||hi>east||a[2]<830||a[2]>864||b[2]<830||b[2]>864)return
  if(style==='inner')return {high:.88,wide:.45}
  if(style!=='outer'||a[0]===b[0]&&(a[0]===west||a[0]===east))return
- const run=runs.find(([l,r])=>a[0]>=l&&b[0]<=r&&a[0]<b[0])
+ const run=runs.find(([l,r])=>lo>=l&&hi<=r&&lo<hi)
  const width=run?run[1]-run[0]:len
  const count=Math.max(1,Math.round(width/crest.interval)),pitch=width/count
- const start=run?(a[0]-run[0])/pitch:0
- const end=run?(b[0]-run[0])/pitch:count
+ const phase=x=>(a[0]<b[0]?x-run[0]:run[1]-x)/pitch
+ const start=run?phase(a[0]):0,end=run?phase(b[0]):count
  const gap=crest.opening/crest.interval/2
  const station=t=>len*(t-start)/(end-start)
  const merlons=[],slots=[]

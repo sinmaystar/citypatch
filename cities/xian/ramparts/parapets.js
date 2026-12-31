@@ -1,3 +1,4 @@
+import {faceOffset} from './crest.js'
 import {paint} from './materials.js'
 
 const {round}=Math
@@ -14,7 +15,7 @@ const outerSpan=[gap,1-gap,1-gap,gap]
 const drain=paint(0xc7c3bd,13,.12)
 
 function merlon(k,p,l,r,h,wide,station,rise,lights=null,lit,capLight){
- const front=.012,back=-wide
+ const front=faceOffset,back=-wide
  const corners=[[l,front],[r,front],[r,back],[l,back]]
  const top=h+rise,cap=top-.109
  for(let i=0;i<4;i++){
@@ -38,7 +39,7 @@ export function parapets(k,p,{len,wide,style,opening,crest},station){
  const slots=k.fine&&outer?crest?.slots??Array.from({length:count},(_,i)=>(i+.5)*pitch):[]
  const lit=crest?shortFace:litParapet,capLight=crest?shortCap:litHeader
  const sill=.025
- const front={z:.012,cap:.026,half:.087,head:.25}
+ const front={z:faceOffset,cap:.026,half:.087,head:.25}
  const back={z:-wide,cap:-wide-.014,half:.115,head:.37}
  const across=[station(0),station(len),station(len),station(0)]
  for(const {z,cap,half,head} of [front,back]){

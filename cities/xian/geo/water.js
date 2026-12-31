@@ -25,6 +25,7 @@ export function waterways(region){
   // The two road arches and the timber span share a pool. Use the
   // photographed waterline relative to the surveyed south landing.
   const yongning=grade(-63,999.45)-3.4
+  const outsidePool=(x,z)=>max(-192-x,x-64,928-z,z-1024)
   for(let n=1,k=0;n<=water.patches;n++,k+=stride){
     const index=table.getUint32(k,true)
     if(index>=slot.length||slot[index])throw Error('Invalid shore tile')
@@ -38,7 +39,7 @@ export function waterways(region){
       // Datum is game elevation. There are no observed water gauges in
       // the database. Moats sit lower than the adjacent promenade.
       if(id===2){
-        const outside=max(-192-x,x-64,928-z,z-1024)
+        const outside=outsidePool(x,z)
         levels[i]=outside>=224?y-2.65:blend(yongning,y-2.65,outside/224)
       }else levels[i]=y-1.46
       if(id>=3&&distance[k+4+col*4+row*64]<0)samples[id-3].push(y)
@@ -95,17 +96,21 @@ export function waterways(region){
   function moat(x,z){
     return groups[gauge(Math.round((x-west)/16),Math.round((z-north)/16))]===2
   }
-  function bank(y,top,d){
+  function bank(x,z,y,top,d){
     // A typical park embankment reaches street grade before the road
     // resumes at the bridge abutment. Broader cuts ease into the higher bank.
     const lift=max(1.04,y-top)
-    const crest=top+min(lift,d*max(.298,lift/24))
+    // Keep the toe at the waterline and the crest at the original
+    // setback. The east approach at Yongning runs along that crest.
+    const outside=outsidePool(x,z)
+    const run=outside>=224?24:blend(2.65/.298,24,outside/224)
+    const crest=top+min(lift,d*max(.298,lift/run))
     return crest+blend(0,min(0,y-top-lift),(d-4)/20)
   }
   function land(x,z){
     const d=signed(x,z),y=grade(x,z)
     if(d<0)return level(x,z)+d*(.292+.24*d/64)
-    const h=d>=24?y:bank(y,level(x,z),d)
+    const h=d>=24?y:bank(x,z,y,level(x,z),d)
     return region.floodplain&&d>3?h-region.floodplain.hollow(x,z,d):h
   }
   function height(x,z){
@@ -114,7 +119,7 @@ export function waterways(region){
     const y=level(x,z)
     if(d<.25)return y
     // Avoid extending a lake onto the low side of its embankment.
-    return min(y,bank(grade(x,z),y,d)-min(.26,d*.26))
+    return min(y,bank(x,z,grade(x,z),y,d)-min(.26,d*.26))
   }
   function nearby(x,z){
     const i=floor((x-west)/64),j=floor((z-north)/64)

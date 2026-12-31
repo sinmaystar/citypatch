@@ -225,6 +225,8 @@ const westRoofs=new Map([
   // 环城南路西段, in front of the distant skyline
   [-1136.625,{top:971.875,height:37.1}],
   [-1272.75,{top:980.25,height:34.7}],
+  // A lower roof behind the middle tower, visible in the northern gap.
+  [-2639.25,{top:776.5,height:83.5}],
   // The aligned roofs on 解家村路 have different equipment above them.
   [-2579.5,{top:724,height:102.4,plant:{halfSpan:3.2,rise:1.42}}],
   [-2579.375,{top:794.25,height:102.4,plant:{halfSpan:6,rise:5.12}}],
@@ -232,7 +234,7 @@ const westRoofs=new Map([
 ])
 
 function zhuqueView(f){
-  if(f.type!==2||f.x< -2564||f.x> -1108||f.flags&4||f.bot)return
+  if(f.type!==2||f.x< -2625||f.x> -1108||f.flags&4||f.bot)return
   const roof=westRoofs.get(f.left)
   if(roof?.top===f.top)return roof
 }

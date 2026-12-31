@@ -58,10 +58,16 @@ const {data}=layout
   // the left. The wall conceals their ground floors.
   parapet(-1110,981,421,8)
   parapet(-1245,999,449,7)
+  const rear=parapet(-2622,796,431,3)
+  assert.ok(Math.abs(rear.right-786)<3)
   let previous=-Infinity
   for(const [z,u,top] of [[877,656,402],[814,742,396],[743,836,401]]){
     const {left,right,tower}=parapet(-2562,z,403,4)
     assert.ok(Math.abs((left+right)/2-u)<4&&left-previous>30,'West skyline gap at '+z)
+    if(z===814){
+      const exposed=rear.right-right
+      assert.ok(rear.left>left&&exposed>15&&exposed<23,'Only the north end of the next roof clears the middle tower')
+    }
     const y=data.base(tower)+tower.blockRoof.h
     const p=V(tower.x,y,tower.z).project(camera)
     assert.ok(Math.abs(480*(1-p.y)-top)<1.8,'West skyline plant at '+z)

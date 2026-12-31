@@ -108,6 +108,33 @@ The short guide stripes follow the [surveyed bends](../geo/roundabout.js)
 as far as the yellow hatching. The dashes are an estimated 1.43 m long
 and 15 cm wide.
 
+### South Street
+
+Two drone views of 南大街 show the entrance flaring towards the ring.
+[Liu Xiao, 1 May 2023](https://www.xinhuanet.com/culture/20230509/f0bbc231386e457281c8027fc901a9d2/c.html)
+looks past the north stairs towards the avenue.
+[Shao Rui, 19 March 2025](https://www.news.cn/photo/20250718/c73f653588c842baaff9d6fe32b232d9/c.html?page=5)
+looks across from the west. Using the tower and inner circle for scale
+gives widths of roughly 42–44 m and 44–50 m respectively at a point
+75 m south of the ring centre. The camera angles, shade and traffic
+leave several metres of uncertainty. The model uses an estimated
+43 m there.
+
+The [kerbs](../geo/roundabout.js) widen by up to 3.9 m on each side,
+estimated from seven sections between 67 and 85 m. The fence and
+planters follow the kerbs. The widening ends at 87 m, before the
+covered stairs by the hotel and Kaiyuan. It preserves the surveyed
+street joins, traffic paths and number of lanes.
+
+For the straight section, the
+[Xi’an Municipal Gazetteer, vol. 2, 南大街和南门盘道](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923626369225675.pdf)
+records a 14 m carriageway, two 7.5 m side roads and two 3.5 m dividers
+after the 1981–85 works. That totals 36 m between footways. The
+[2009 reconstruction plan](https://news.sina.cn/sa/2009-04-10/detail-ikknscsk4665974.d.html?vt=4)
+also gives a 60 m corridor with two 12 m footways. The current survey
+in the game gives 34.95 m at the join and divides it differently.
+The historic figures give a check on scale only.
+
 On 南大街 the [2011 southward view from the Bell Tower](https://github.com/Shad0w23333/xian3d/blob/ff6f9a51898eddcb337280a87924064c40b7c1a8/research/refs/sky/05_view_from_belltower.jpg)
 shows two arrows bending towards the ring and a smaller U-turn beside
 the median rail. To estimate the scale, the reference points include
@@ -120,6 +147,8 @@ a metre south for every three metres west. The arrows fit the two
 The flare, paint colours and dimensions are estimates from the older
 arrangement. Current turn permissions are unknown. The game keeps
 its existing vehicle paths, some of which cross the hatch.
+
+### Surface joins
 
 North and east of the circle, the asphalt under the median fence
 extends by 73 cm and 9 cm respectively to meet the roundabout.

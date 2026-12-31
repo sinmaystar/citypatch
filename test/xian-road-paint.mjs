@@ -159,6 +159,26 @@ assert(Math.abs(nearEdge.forward+.4)<.007)
 assert(Math.abs(nearEdge.zebra-.95)<.007)
 assert.equal(surface(0)(257,308).flags,0)
 
+// The two aerial views agree best near the tips of the southern
+// hatching. Leave both underpass stairs clear on the straight.
+{
+  const m=mouths[1]
+  const width=d=>edge(m,d,1)-edge(m,d,-1)
+  assert(width(67)>47&&width(67)<55)
+  assert(width(75)>42&&width(75)<44.5)
+  assert(width(80)>37&&width(80)<42.5)
+  for(const sign of [-1,1]){
+    let previous=Infinity
+    for(let d=54;d<m.end;d+=.125){
+      const offset=sign*edge(m,d,sign)
+      assert(offset<=previous,'South kerb reverses direction')
+      previous=offset
+    }
+    const lane=sign<0?m.left:m.right
+    assert(Math.abs(sign*edge(m,87,sign)-lane)<.02,'Kerb approaches a stair')
+  }
+}
+
 // The southern through road bends twice before it enters the ring.
 // Its old constant offset missed the divider by over a metre here.
 {

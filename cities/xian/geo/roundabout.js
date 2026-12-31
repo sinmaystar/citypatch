@@ -27,7 +27,14 @@ export function edge(outlet,d,side){
   const width=side<0?left:right
   if(d>=end)return side*width
   const bend=(end-start)/(Math.tan(tangent)*(spread-width))
-  return side*(width+(spread-width)*((end-d)/(end-start))**bend)
+  let offset=width+(spread-width)*((end-d)/(end-start))**bend
+  // The southern street flares farther out. Ease both kerbs back
+  // before the hotel stair at 87 m, keeping the two end tangents.
+  if(outlet===mouths[1]&&d<87){
+    const t=(d-start)/(87-start)
+    offset+=3.9*(4*t*(1-t))**2
+  }
+  return side*offset
 }
 
 function beyondEdge(x,z,pad){

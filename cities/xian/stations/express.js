@@ -27,38 +27,18 @@ export function folded(m,{a,b}){
         if(m.level>=0)m.slab(l,z,.22,.32,sill,l2[1]-1.51,shadow)
       }
       if(m.level<0)continue
-      m.face(at(l,mid,.94),at(r,mid,.94),at(r,v,.94),at(l,u,.94),SKY,glaze,1,1,side<0)
-      m.face(at(l,u,1.23),at(r,v,1.23),at(r,z,1.23),at(l,z,1.23),SOFFIT,white,1,1,side<0)
-      m.beam(at(l,u,.62),at(r,v,.62),.52,steel,PANEL,1.32)
-      if(i%2===0||m.detail){
-        m.beam(at(l,mid,.61),at(l,u,.61),.27,steel,PANEL,1.36)
-        m.beam(at(l,u,1.62),at(l,z,1.62),.44,0xcaced1,PANEL,.91)
-      }
-      if(m.detail){
-        const midX=(l+r)*.5,midZ=(u+v)*.5
-        m.beam(at(l,mid,1.14),at(midX,midZ,1.12),.131,shadow)
-        m.beam(at(midX,midZ,1.12),at(r,mid,1.14),.131,shadow)
-        m.beam(at(l,u,1.36),at(r,v,1.36),.31,0xf0efde,LIGHT,.13)
-      }
-      const rows=m.detail?3:1
-      for(let j=side<0&&a> -s.span?1:0;j<rows;j++){
-        const y=z+(u-z)*j/rows,t=z+(v-z)*j/rows
-        const depth=j===0?.56:.26
-        const left=at(l,y,3.53),right=at(r,t,3.53)
-        m.beam(left,right,depth,white,PANEL,depth)
-        if(!m.detail)continue
-        const apex=at((l+r)/2,(y+t)/2,1.29)
-        m.beam(left,apex,.174,steel)
-        m.beam(apex,right,.174,steel)
-        if(m.close){
-          const back=at((l+r)/2,(y+t)/2+side*.75,1.29)
-          m.beam(left,back,.117,shadow)
-          m.beam(right,back,.117,shadow)
-        }
-        if(j===1&&i%3!==0)m.beam(at(l,y,3.71),at(r,t,3.71),.148,0xf6ebd1,LIGHT,.091)
+      // A suspended grille covers the steel lattice from below. The
+      // slats continue across the glazed lenses and meet the capitals.
+      const trim=3.85
+      m.face(at(l,mid,trim),at(r,mid,trim),at(r,v,trim),at(l,u,trim),SKY,glaze,1,1,side<0)
+      m.face(at(l,u,trim),at(r,v,trim),at(r,z,trim),at(l,z,trim),SOFFIT,white,1,1,side<0)
+      m.beam(at(l,u,trim),at(r,v,trim),.245,steel,PANEL,.29)
+      if(side>0||a===-s.span)m.beam(at(l,z,trim),at(r,z,trim),.36,steel,PANEL,.4)
+      if(m.detail&&i%2===0){
+        m.beam(at(l,mid,trim),at(l,u,trim),.067,shadow)
+        m.beam(at(l,u,trim),at(l,z,trim),.067,shadow)
       }
     }
-    if(m.level>=0)m.beam(at(l,mid,.48),at(r,mid,.48),.34,steel,PANEL,1.11)
   }
   for(const side of signs){
     const x=w*side,sill=deck+4.8

@@ -133,6 +133,13 @@ export function railway(s){
         s.part('stairFrame',u,v,{offset,next,width})
       }
       const v=z+slope*half*sign
+      if(!central){
+        // Keep the sign edge clear of both central walking lanes.
+        const u=sign*12.13
+        s.block(u,z,1.84,.33,deck,deck+3.57)
+        s.part('wayfinder',u,z,{sign,number})
+        if(i>0&&i%2===0)s.part('hanging',sign*25.08,z,{sign,number})
+      }
       inspection(s,sign*half,v,sign,number)
       s.part('gate',sign*half,v,{sign,number,width})
       s.block(sign*(half-.27),v,.52,6.11,deck+3.22,deck+4.56)

@@ -119,22 +119,6 @@ function lanternRow(m,x,a,b,y,height){
   }
 }
 
-export function hallLanterns(m,{x,z,side}){
-  m.slab(x,z,.99,.99,deck,deck+.68,0x7f898c,PANEL)
-  m.post(x,z,deck+.68,deck+3.49,.132,iron)
-  m.post(x,z,deck+3.49,deck+4.35,.264,0xffdfae,LIGHT)
-  m.slab(x,z,.72,.72,deck+4.35,deck+4.42,0x768082)
-  const u=x+side*2.73
-  m.slab(u,z,6.44,.31,deck+2.31,deck+3.29,blue,BOARD)
-  for(const dir of signs){
-    const v=z+dir*.178
-    m.type('gate',u,v,2.28,deck+2.87,.593,dir)
-    m.type('gateEn',u,v,1.86,deck+2.49,.246,dir)
-    m.type(side===dir?'right':'left',u+side*2.16,v,.95,deck+2.76,.76,dir,0xffcf75)
-  }
-}
-
-
 export function foyer(m,{z,w,d,side}){
   const s=m.site,h=foyerTop(s,side)
   const back=side*s.span,z0=z+side*d*.5

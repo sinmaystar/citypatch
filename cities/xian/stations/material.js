@@ -6,7 +6,7 @@ import {lettering,signUv} from './lettering.js'
 import {labels} from './mesh.js'
 import {old,north} from './survey.js'
 import {pool} from './plan.js'
-import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL,SEDUM,POOL,SPRAY,BLOOM} from './finishes.js'
+import {STONE,GLASS,FLOOR,PAVING,TRACKSIDE,TILE,SOFFIT,PANEL,GRILLE,LIGHT,AMBER,TYPE,CLOCK,ASPHALT,BOARD,OFFICE,WOOD,GUIDE,SEAT,RISER,TYRE,CAR,ROOF,SKY,ESCALATOR,GARAGE,WINDSCREEN,SHELF,FACADE_CLOCK,SMOKED,SIGNAL,SEDUM,POOL,SPRAY,BLOOM,POSTER} from './finishes.js'
 
 const materials=new WeakMap()
 const checking=labels.indexOf('check')
@@ -116,11 +116,16 @@ const texture=`
   float fres=pow(1.-clamp(-dot(ray,n),.0,1.),3.);
   float lit=sgNight;
   float warm=0.;
-  if(kind==${TYPE}){
+  if(kind==${POSTER}){
+    vec3 printColor=texture2D(railWords,railUv).rgb;
+    tint=printColor*printColor;
+    totalEmissiveRadiance+=tint*(1.21+.42*lit);
+  }else if(kind==${TYPE}){
     float alpha=texture2D(railWords,railUv,-.44).a;
     if(alpha<.33)discard;
     float paint=smoothstep(.26,.55,alpha);
     float screen=tracks&&localY>3.6&&localY<7.4&&x>(downtown?73.:61.)?1.:0.;
+    if(!downtown&&hall&&localY>11.&&localY<24.)screen=1.;
     totalEmissiveRadiance+=tint*paint*(.19+.41*screen*sgDay+sgNight*(tint.g<.05?1.11:1.56));
   }else if(kind==${CLOCK}||kind==${FACADE_CLOCK}){
     vec2 xy=railUv-.5;
@@ -220,6 +225,19 @@ const texture=`
       totalEmissiveRadiance+=vec3(.86,.91,.74)*(.067+.21*mix(.31,glaze,visible))*sgDay;
     }else totalEmissiveRadiance+=vec3(.063,.11,.124)*(.21+.43*visible*rib*rib)*sgDay;
     warm=.085;
+  }else if(!downtown&&(kind==${SKY}||kind==${SOFFIT}&&localY>24.)){
+    // Long blades run north to south. At the far end of the waiting
+    // room their projected pitch falls well below one pixel.
+    float q=travel.x*4.36;
+    float sharp=1.-smoothstep(.24,.88,fwidth(q));
+    float strip=.57+.42*cos(6.283185*q)*sharp;
+    float daylight=kind==${SKY}?1.:0.;
+    tint=vec3(.62,.594,.553)*strip;
+    totalEmissiveRadiance+=vec3(1.,.91,.78)*(.047*strip+.86*daylight*sgDay*(1.-strip*.71));
+    vec2 lamps=vec2((fract(q/12.)-.5)*2.752,abs(fract(travel.z*7./396.+.5)-.5)*56.571-15.4);
+    lamps.x=abs(lamps.x)-.116;
+    float beam=1.-smoothstep(.055,.13+min(.39,length(fwidth(travel.xz))),length(lamps));
+    totalEmissiveRadiance+=vec3(1.,.84,.67)*(1.66+lit)*beam;
   }else if(kind==${SOFFIT}||kind==${PANEL}||kind==${GRILLE}){
     bool vent=kind==${GRILLE};
     vec2 grid=p*(vent?vec2(.56,8.):vec2(.51,.88));
@@ -436,6 +454,7 @@ export function finish(u,table){
         if(coat.w==${SIGNAL}.)railFinish.w=${LIGHT}.;
         else railUv=address(uv+vec2(waiting?${2*(standby-checking)}.:0.,0.));
       }else if(coat.w==${TYPE}.)railUv=address(uv);
+      else if(coat.w==${POSTER}.)railUv=artwork(uv,loc);
     `)
     shader.fragmentShader=atmosphereFields+fields+functions+shader.fragmentShader.replace('#include <color_fragment>',texture)
       .replace('#include <lights_fragment_end>',`

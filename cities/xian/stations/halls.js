@@ -65,11 +65,6 @@ function concourse(s){
         s.block(x,z,1.24,1.24,platform,vault(s,x,z)-1.5)
         s.part('pillar',x,z)
       }
-      if(!old&&i%3===1){
-        const u=sign*11.68
-        s.block(u,z,.99,.99,deck,deck+4.42)
-        s.part('lantern',u,z,{side:sign})
-      }
       const x=sign*(old?31:26)
       if(i%2===1){
         const v=z+2.5
@@ -84,8 +79,10 @@ function concourse(s){
       }
       if(i%4===2){
         const u=sign*(half-14)
-        s.part('stall',u,z,{sign,i})
-        s.block(u,z,5.45,9.54,deck,deck+4.21)
+        // Keep the full width from the seats to the readers at North.
+        const v=old?z:(z+s.islands[i+1][0])*.5
+        s.part('stall',u,v,{sign,i})
+        s.block(u,v,5.45,9.54,deck,deck+4.21)
       }
     }
   }

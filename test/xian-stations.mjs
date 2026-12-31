@@ -49,6 +49,12 @@ function station(x,z,a,limit,edge,span,islands,bypass=[]){
       near(walk(a,b).y-y,9.3)
       near(walk(b,a).y-y,.13)
     }
+    // The sign faces flank the through route. Leave a second passage
+    // on the bench side so travellers can change aisles at any row.
+    if(edge===62)for(const u of [10.6,13.45]){
+      const from=point(side*u,191),to=point(side*u,-191)
+      near(walk(from,to,y+9.5).y-y,9.3)
+    }
     for(const v of islands){
       const a=point(side*(edge-7),v),b=point(side*(edge+25),v)
       const platform=walk(a,b)
@@ -61,6 +67,14 @@ function station(x,z,a,limit,edge,span,islands,bypass=[]){
       near(walk(west,east).y-y,1.43)
       near(walk(east,west,y+1.65).y-y,9.3)
       if(edge===62){
+        // Both aisles between the three banks of waiting seats must
+        // lead to this gate without a detour around a shop counter.
+        for(const z of [v-2.5,v+2.5]){
+          const seat=point(side*10.6,z),queue=point(side*(edge-6),z)
+          near(walk(seat,queue,y+9.5).y-y,9.3)
+        }
+        const [x,z]=point(side*12.1,v)
+        assert.ok(data.push({x,z},y+9.3,.38,1.78,.2),'missing aisle sign at '+[x,z])
         const third=v+side*1.68
         const inner=point(side*(edge-6),third),outer=point(side*(edge-.87),third)
         near(walk(inner,outer).y-y,9.3)
@@ -366,6 +380,14 @@ for(const level of [2,1,0,-1,-2]){
     if(i===3)continue
     const q=north(0,396*(i+.5)/7)
     near(top(q,55)-data.land(...q),35.22,.12)
+  }
+  if(level>=0){
+    // Alternating pairs of gates with overhead displays, as seen
+    // looking south along the 12A, 8A and 4A side of the hall.
+    for(const v of [55.9,97.98,141.15]){
+      const p=north(25,v)
+      near(top(p,24)-data.land(...p),23.11,.1)
+    }
   }
   if(level===2){
     // Compare the top of the obstacle with both the raised rim and

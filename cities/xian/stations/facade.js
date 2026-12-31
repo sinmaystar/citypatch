@@ -59,8 +59,8 @@ function signframe(m,letters,gap,z,y,h,side,base){
       }
     }
     const name=letters[j],brush=name.endsWith('Brush')
-    if(brush)m.type(name,x+.047,z-side*.046,h*1.05,y+h*.5,h*1.06,side,0xf7e4c5)
-    roofLetter(m,name,x,z,brush?h:h*1.12,y+h*.5,h,side,red)
+    if(brush)m.type(name,x,z-side*.046,h*1.04,y+h*.5,h*1.04,side,0xf7e4c5)
+    roofLetter(m,name,x,z,brush?h:h*1.12,y+h*.5,h,side,brush?0xa73d55:red)
   }
 }
 
@@ -69,7 +69,7 @@ function signframe(m,letters,gap,z,y,h,side,base){
 export function hipped(m,{x,z,w,d,y,h,hip}){
   const r=w*.5
   const historic=z>0
-  const jade=historic?0x375646:0x325451,roof=historic?0x506944:0x385656
+  const jade=historic?0x375646:0x325451,roof=historic?0x758465:0x385656
   const lift=u=>h*tilt(u/r)
   const pitch=t=>h*hipRise(t)
   const n=m.close?16:8,steps=m.close?4:2
@@ -102,27 +102,26 @@ export function hipped(m,{x,z,w,d,y,h,hip}){
     }
   }
   m.beam(point(-1,1,1),point(1,1,1),.48,jade)
-  m.slab(x,z,w-.16,d-.09,y-.32,y-.06,bronze,SOFFIT)
+  m.slab(x,z,w-.16,d-.09,y-.32,y-.06,historic?jade:bronze,SOFFIT)
 }
 
 function fret(m,x){
-  const alloy=0xa6a294
+  const alloy=0x8d9395
   for(const u of [-1.28,1.28])m.slab(x+u,154.16,.113,.18,6.04,17.6,alloy)
   if(!m.close)return
   // Pairs of opposing hooked returns share a vertical stile.
   const bar=(a,b,y,h)=>m.facing(x+(a+b)*.5,154.26,abs(b-a),y,h,1,alloy)
   bar(-.04,.04,6.04,17.6)
-  for(const dir of signs)for(let row=0;row<5;row++){
-    const y=6.1+row*2.28
-    bar(0,dir*1.28,y,y+.077)
+  for(const dir of signs)for(let row=0;row<7;row++){
+    const y=6.14+row*1.63
+    const center=dir*.64
+    bar(center-.56,center+.56,y,y+.075)
     for(const end of signs){
-      const at=t=>dir*(.64+end*t)
-      const h=y+(end>0?.27:1.39)
-      bar(at(-.59),at(.31),h,h+.08)
-      bar(at(.23),at(.31),h+.08,h+.67)
-      bar(at(-.33),at(.31),h+.67,h+.75)
-      bar(at(-.33),at(-.25),h+.33,h+.67)
-      bar(at(-.25),at(.02),h+.33,h+.41)
+      const a=center+end*.31
+      bar(a-.044,a+.044,y,y+.61)
+      bar(a-.044,a+.044,y+.96,y+1.63)
+      bar(center,a+end*.044,y+.57,y+.65)
+      bar(a-end*.044,center+end*.64,y+.92,y+1)
     }
   }
 }
@@ -130,7 +129,7 @@ function fret(m,x){
 function clockWindow(m){
   m.slab(0,154.25,4.57,.62,14.49,17.58,0x544634)
   m.slab(0,154.58,4.43,.093,14.56,17.51,0xa99c7e)
-  m.facing(0,154.65,4.28,14.65,17.42,1,0xe9e9da,FACADE_CLOCK)
+  m.facing(0,154.65,4.28,14.65,17.42,1,0xd0dce8,FACADE_CLOCK)
   for(const sign of signs){
     for(const x of [2.25,3.03])m.slab(sign*x,154.18,.138,.28,6.12,17.71,0x8e9088)
     if(m.detail)for(let i=0;i<8;i++){
@@ -156,6 +155,8 @@ function corbel(m,x,z,y){
 function frontWindows(m,w){
   m.slab(0,154,w,1.03,17.57,19.89,0xe4c894,STONE)
   m.slab(0,154.61,w,.87,17.84,18.06,cream)
+  m.slab(0,154.55,w,.11,18.07,19.29,0xf2bf6a)
+  if(m.detail)m.slab(0,154.83,w,.42,18.09,18.18,0xf6db91)
   m.slab(0,155.24,w+1.04,1.89,19.29,19.81,0xd7b071,STONE)
   const bay=6.4,center=10.5
   for(let i=-9;i<=9;i++){
@@ -173,7 +174,7 @@ function frontWindows(m,w){
   for(const sign of signs){
     for(let j=0;j<=9;j++){
       const x=sign*(center*.5+j*bay)
-      m.slab(x,154.08,.86,.98,5.47,17.87,0xdbc69e,STONE)
+      m.slab(x,154.08,.86,.98,5.47,17.87,0xd9e0dd,STONE)
       if(!m.detail)continue
       corbel(m,x,155.21,18.52)
       if(j>0)for(const dir of signs){
@@ -190,9 +191,15 @@ function frontWindows(m,w){
 export function historic(m,{w,columns}){
   m.slab(0,115,w,26,19.72,23.4,0xb8aa91,SOFFIT)
   m.slab(0,141,w,26,19.72,20.34,cream,SOFFIT)
-  m.slab(0,148,22.8,12,21,23.52,0x263c3b,TILE)
-  signframe(m,['xiBrush','anBrush'],9.1,155.8,23.31,6.83,1,22.23)
-  m.post(0,155.29,21,33.18,.078,0xbfc1b8)
+  // The ridge runs across the whole south front below the characters.
+  // Seat the short crown on it without covering the lower courses.
+  m.slab(0,145.7,23,2.72,22.85,23.52,0x263c3b,TILE)
+  signframe(m,['xiBrush','anBrush'],9.1,155.8,23.31,6.83,1,20.12)
+  m.post(0,155.29,20.12,33.18,.078,0xbfc1b8)
+  if(m.detail)for(const x of [-8.1,-2.67,.67,4.52,8.16]){
+    m.slab(x,152.7,.42,.46,20.71,21.06,iron)
+    m.slab(x,152.7,.53,.43,21.06,21.17,0x777c66)
+  }
   frontWindows(m,w)
   m.slab(0,154,94,1.22,5.82,6.31,cream,STONE)
   m.slab(0,160,36,12,7.46,7.84,0xb19164,SOFFIT)

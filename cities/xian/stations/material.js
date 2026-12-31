@@ -150,6 +150,7 @@ const texture=`
     float thick=divisions(cell,vec2(.052,.084));
     float interior=abs(n.y)<.1&&dot(railPoint.xz-(downtown?vec2(${old.x},${old.z}):vec2(${north.x},${north.z})),n.xz)<0.?1.:0.;
     float transmission=kind==${SMOKED}?.31+.43*lit:office?1.-.96*thick:1.;
+    if(downtown&&kind==${SMOKED}&&x<5.25&&localY>6.)transmission*=.66+.34*lit;
     vec3 pane=glazing(cell,ray,n,tint,office?1.:0.,interior)*transmission;
     // The platform canopy hides the open sky from the hall's lower panes.
     if(downtown&&tracks&&abs(x-${old.half}.)<.24){
@@ -207,12 +208,17 @@ const texture=`
       tint*=1.-.84*shade;
     }
   }else if(kind==${TILE}){
-    vec2 q=p*vec2(4.33,3.2);
-    float visible=1.-smoothstep(.12,.58,fwidth(q.x));
+    bool historic=downtown&&travel.z>0.&&abs(n.y)>.62;
+    vec2 q=p*vec2(historic?4.17:4.33,3.2);
+    float visible=1.-(historic?smoothstep(.34,.68,fwidth(q.x)):smoothstep(.12,.58,fwidth(q.x)));
     float rib=cos(q.x*6.283185);
     tint*=.76+(.34*rib+.184*sin(q.y*6.283185))*visible+grain.r*.52;
     totalEmissiveRadiance+=sgSunTint*spec*.42;
-    totalEmissiveRadiance+=vec3(.063,.11,.124)*(.21+.43*visible*rib*rib)*sgDay;
+    if(historic){
+      float glaze=pow(.5+.5*rib,3.);
+      tint*=1.02+.42*rib*visible;
+      totalEmissiveRadiance+=vec3(.86,.91,.74)*(.067+.21*mix(.31,glaze,visible))*sgDay;
+    }else totalEmissiveRadiance+=vec3(.063,.11,.124)*(.21+.43*visible*rib*rib)*sgDay;
     warm=.085;
   }else if(kind==${SOFFIT}||kind==${PANEL}||kind==${GRILLE}){
     bool vent=kind==${GRILLE};

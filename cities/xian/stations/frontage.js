@@ -52,8 +52,10 @@ function historic(s){
   const w=142.8,columns=[4.9,12.3]
   s.part('historic',0,154,{w,columns})
   s.block(0,141,w,26,19.72,20.34)
-  roof(s,0,143,147,28,20.43,2.78)
-  roof(s,0,148,23.4,14,23.58,3.87,1.04)
+  // In the view from Jiefangmen, the short crown ends just above
+  // the main ridge. Its depth is inferred from the visible soffit.
+  roof(s,0,143,147,28,20.03,3.38)
+  roof(s,0,148,24.1,7.6,23.58,3.87,1.04)
   roof(s,0,160,38.7,14.3,7.84,1.52)
   doors(s,0,154,9.3)
   s.block(0,115,w,26,19.72,23.4)

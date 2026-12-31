@@ -421,6 +421,13 @@ for(const level of [2,1,0,-1,-2]){
     const [x,z]=old(.5,148)
     near(top([x,z],52)-data.land(x,z),27.7,.08)
     near(data.ground(x,z),top([x,z],52),.02)
+    // Beneath the title, the main roof reaches the same height as
+    // either side of the clock bay. Keep the short crown behind it.
+    for(const u of [-14.7,1.5,14.7]){
+      const p=old(u,153.8),surface=top(p,30)
+      near(surface-data.land(...p),20.55,.07)
+      near(data.ground(...p),surface,.045)
+    }
     const oldCrest=old(.35,12.3)
     near(top(oldCrest,52)-data.land(...oldCrest),36.4,.1)
     const [a,b]=old(4,2)

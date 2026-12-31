@@ -141,12 +141,17 @@ the median rail. To estimate the scale, the reference points include
 the tips of the two planted dividers, the rail and the pedestrian
 entrances. The [two painted wings](apron-markings.js) extend roughly
 64 to 75 m south of the ring centre. The inner edges curve back towards
-the centreline. Both sets of bars slope in the same direction, about
-a metre south for every three metres west. The arrows fit the two
-[modelled through lanes](https://www.openstreetmap.org/way/28258941).
-The flare, paint colours and dimensions are estimates from the older
-arrangement. Current turn permissions are unknown. The game keeps
-its existing vehicle paths, some of which cross the hatch.
+the centreline. Both sets of bars slope in the same direction. The
+arrows fit the two [modelled through lanes](https://www.openstreetmap.org/way/28258941).
+
+The 2011 view suggests a wider opening than the newer views. At
+the tips, the rail to kerb offsets in the game are about 78% of
+those estimated from the older photo. This brings each tip about
+4.8 m from the rail. The other ends of the wings follow the outer
+circular lane, leaving clearance for the inner turning cars. The
+bars keep an estimated 1.35–1.39 m repeat along the road. Endpoints,
+colours and stroke widths are estimates. The photographs cannot
+confirm current traffic restrictions or the exact paint in use.
 
 ### Surface joins
 

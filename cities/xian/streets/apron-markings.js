@@ -1,19 +1,20 @@
 import {circle,mouths,turnout} from '../geo/roundabout.js'
 
-// The inward curves return to the circular lane. Positions are
-// metres south of the ring centre and west or east of the rail.
+// South of the ring, register the tips to the two kerbs. The
+// straight sides pass just inside the lane swept by turning cars.
+// Positions are metres south of centre and across from the median.
 const wing=[
-  [64.17,0],[64.46,3.65],[65.77,5.86],[67.18,6.87],[68.65,7.14],
-  [70.04,7.17],[71.39,6.92],[72.62,6.62],[73.73,6.39],[74.78,6.14],
-  [62.84,14.21],[63.32,11.37],[63.69,8.52],[63.95,5.68],[64.11,2.84],[64.17,0]
+  [64.17,0],[64.46,2.35],[65.77,3.82],[67.18,4.55],[68.65,4.82],
+  [70.04,4.95],[71.39,4.9],[72.62,4.82],[73.73,4.8],[74.78,4.77],
+  [63.64,9],[63.83,7.2],[63.98,5.4],[64.08,3.6],[64.15,1.8],[64.17,0]
 ]
 
 // Both sets of bars rise towards the west in the gallery view.
 // Endpoints allow for the stripe width near the curved boundaries.
-const east=[[4.24,5.66],[5.65,10.61],[6.51,13.31],[7.03,12.03],
-  [7.21,10.76],[7.18,9.48],[6.87,8.21],[6.54,6.93]]
-const west=[[11.93,13.43],[9.12,12.69],[6.08,11.95],[4.98,11.21],[6.96,10.47],
-  [7.2,9.73],[7.23,8.99],[7.02,8.25],[6.74,7.52],[6.47,6.78]]
+const east=[[2.77,3.89],[3.74,6.73],[4.31,8.65],[4.72,7.99],
+  [4.91,7.32],[4.99,6.65],[4.93,5.98],[4.87,5.31]]
+const west=[[8.65,8.89],[6.34,8.46],[3.9,8.03],[3.46,7.6],[4.69,7.17],
+  [4.9,6.74],[5,6.3],[4.95,5.87],[4.87,5.44],[4.84,5.01]]
 
 // The north photograph shows an unbroken curved return along the
 // outer circle and diagonal bars on both sides of a rounded cutout.
@@ -70,8 +71,8 @@ export function northHatching(line){
 export function southHatching(line){
   for(const side of [-1,1]){
     const stroke=(r,a,s,b,width,shade=.78)=>line(r,a*side,s,b*side,width,shade)
-    const station=(i,l)=>side<0?66.33+1.39*i-.39*l:59.32+1.345*i+.34*l
-    outline(stroke,wing,side<0?east:west,station,.34,side)
+    const station=(i,l)=>side<0?66.33+1.39*i-.556*l:59.59+1.345*i+.484*l
+    outline(stroke,wing,side<0?east:west,station,.32,side)
     stroke(75.56,.5,71.88,1.1,.128)
     stroke(71.88,1.1,71.06,.75,.128)
     stroke(71.06,.75,70.79,0,.128)

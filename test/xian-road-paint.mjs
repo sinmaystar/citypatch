@@ -217,15 +217,20 @@ assert.equal(surface(0)(257,308).flags,0)
   }
   const wings=[[],[]]
   southHatching((d,a,s,b,w)=>{
+    for(const [x,z] of [[a,d],[b,s]]){
+      assert(Math.hypot(x+mouths[1].middle,z)>63.8&&z<76,'Wing reaches a lane guide')
+      // The inside rear corner of cars leaving the ring passes
+      // 8.1 m from the median at 67 m and 5.2 m at 74.5 m.
+      assert(Math.abs(x)+w/2<8.1-.387*(z-67),'Hatch overlaps turning traffic')
+    }
     if(w<.3)return
-    assert(Math.abs(b)>Math.abs(a)&&Math.abs(b)<15)
-    assert(d<75&&s>63,'Hatching extends into the circular traffic lanes')
+    assert(Math.abs(b)>Math.abs(a))
     const slope=(s-d)/(b-a)
-    assert(slope>.31&&slope<.42,'Bars on both wings must slope the same way')
-    wings[+(a>0)].push(Math.abs(a))
+    assert(slope>.46&&slope<.58,'Bars on both wings must slope the same way')
+    wings[+(a>0)].push(Math.abs(b))
   })
   for(const arm of wings){
-    assert(arm.length>=7&&Math.min(...arm)<5.2&&Math.max(...arm)>7,'Missing curved wing')
+    assert(arm.length>=7&&Math.min(...arm)<5.2&&Math.max(...arm)>8.5,'Missing curved wing')
   }
 }
 // Keep the measured diagonal bars clear of the outer ring lane

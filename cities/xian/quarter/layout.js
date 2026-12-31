@@ -77,6 +77,7 @@ export function installQuarter(data){
     if(hour<trades.opening||hour>=trades.closing)return
     const close=[]
     for(const actor of staff){
+      if(actor.hours&&(hour<actor.hours.opening||hour>=actor.hours.closing))continue
       const d=(p.x-actor.x)**2+(p.z-actor.z)**2+(p.y-actor.y)**2
       if(d<38**2)close.push({actor,d})
     }

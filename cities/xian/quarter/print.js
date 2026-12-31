@@ -460,23 +460,27 @@ export function material(u){
     printsTexture??=prints()
     const {sgNight,sgWet,sgLightDir,sgHour,sgAir}=u
     Object.assign(s.uniforms,{sgNight,sgWet,sgLightDir,sgHour,sgAir,stamp:{value:printsTexture}})
-    const varyings='varying vec4 tint,coat; varying vec2 coords;\n'
-    s.vertexShader=varyings+'attribute vec4 pigment,inlay;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    const varyings='varying vec4 tint,coat; varying vec2 coords,trading;\n'
+    s.vertexShader=varyings+'attribute vec4 pigment,inlay; attribute vec2 shift; uniform float sgHour;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       tint=vec4(pow(pigment.rgb,vec3(2.2)),pigment.a);
       coat=inlay*vec4(1.,.05,.00392157,1.);
       coords=vec2(uv.x,-uv.y);
+      vec2 hours=shift.y>0.?shift*.25:vec2(${text.opening.toFixed(1)},${text.closing.toFixed(1)});
+      trading=vec2(sgHour-hours.x,hours.y-sgHour);
     `)
     s.fragmentShader=varyings+`
       uniform highp sampler2DArray stamp;
-      uniform float sgNight,sgWet,sgHour;
+      uniform float sgNight,sgWet;
       uniform vec3 sgLightDir,sgAir;
     `+s.fragmentShader.replace('#include <color_fragment>',`
-      bool selling=sgHour>=${text.opening.toFixed(1)}&&sgHour<${text.closing.toFixed(1)};
+      bool selling=trading.x>=0.&&trading.y>0.;
       bool shutters=coat.w>1.5&&coat.w<2.5;
       bool displayGoods=coat.w>2.5&&coat.w<3.5;
       bool enamel=coat.w>3.5;
-      if((shutters&&selling)||(displayGoods&&!selling))discard;
+      // Rolling doors take half a game minute to uncover the window.
+      if(shutters&&(-coords.y<1.+min(trading.x,trading.y)*120.||selling))discard;
+      if(displayGoods&&!selling)discard;
       vec3 ink=texture(stamp,vec3(coords,coat.x)).rgb;
       float brushed=coat.z;
       float watts=coat.y*(selling||coat.w<.5?1.:.23);

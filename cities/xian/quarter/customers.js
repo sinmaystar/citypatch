@@ -48,10 +48,11 @@ export function browsing(data,q,shops,height=q.grade,street,gap=.606){
     }
     if(!target)continue
     a.taken=target.taken=true
+    const first=a.site.hours??trades,second=target.site.hours??trades
     q.paths.push({
       from:[a.x,a.z],to:[target.x,target.z],height,
       browse:[angle,target.site.angle],kind:'market',street:street??trades.streets[id],
-      seed,open:trades.opening,close:trades.closing
+      seed,open:Math.max(first.opening,second.opening),close:Math.min(first.closing,second.closing)
     })
   }
 }

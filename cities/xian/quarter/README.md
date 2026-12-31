@@ -1,8 +1,14 @@
 # Beiyuanmen and the adjoining lanes
 
-The [survey](../sources/README.md) supplies the street alignment, neighbouring building edges and a subset of the premises. In `trades.json`, `nearby` links named places to a shopfront within 6.6 m. Other names indicate kinds of goods. The game estimates individual stalls, products, opening hours, menus, prices and sign placement.
+The [survey](../sources/README.md) supplies the street alignment, neighbouring building edges and a subset of the premises. A place in `trades.json` can link to the nearest storefront within 6.6 m. A marker farther back in a building must project into an actual bay on that same footprint. Other names indicate kinds of goods. The game estimates individual stalls, products, opening hours, menus, prices and sign placement.
 
 Two street views informed the treatment. [A crowd under the trees](https://github.com/youngbeom-shin/youngbeom.github.io/blob/ac0f19acb2d02a8cd4eff66d514fa2e760aef8cc/content/images/2023/07/IMG_8349.jpeg) shows bulbs along dark sign edges, secondary text at the base, wires, different letter sizes and sheltered counters. [The stone pavement after rain](https://github.com/Zhangyi-cn/toursim/blob/35a004c0256cfa76da8e7d332c029cc7dad5cdb3/tourism-server/static/images/attractions/20250320_32f2d7d8.jpg) shows the kerbs, a projecting canopy, blue boards on tall posts, cargo tricycles and overlapping crowns. The lettering, reliefs, interiors and fittings are original illustrations. No reference photographs are shipped.
+
+For example, the pin for [贾三灌汤包子馆 at 北院门93号](https://gs.ctrip.com/html5/you/foods/fooddetail/7/173545.html) lies about 10 m inside the building. The inferred door on the east row faces the market. A marker in the middle of the carriageway cannot by itself identify a side of the street. Generic signs on the three main shopping streets take both sides into account for 44 m, about eight shop widths.
+
+The upper windows, projecting tiled hoods and pressed metal rain covers follow the height of the building behind the tenants. Their shape is inferred from the street views. From (−376, −296) at eye level, look north in July rain residue, then east at the first floor. The lattice should stop short of the lower roof next door. From (−371.22, −349.8), face south near dusk to see the cooler light on the pavement beyond the counter lamps.
+
+Opening hours in [hours.js](hours.js) are gameplay estimates. The two quarter-hour values passed to the shader also govern stall lights, steam, vendor shifts and overlapping customer visits. The shutters take half a minute of local game time to roll up or down. Try the same view at 19:30, 21:30 and 23:05. Standalone food carts use their own activity schedule.
 
 ## Lettering
 

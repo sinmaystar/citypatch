@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {Group,Scene,PerspectiveCamera} from 'three'
+import hours from '../cities/xian/quarter/trades.json' with {type:'json'}
 import {litDistrict,spill,shopfront,lantern} from '../cities/xian/render/spill.js'
 
 const scene=new Scene(),district=litDistrict(),eye=new PerspectiveCamera(),u={}
@@ -41,4 +42,27 @@ const [red,white,gold]=sample(901)
 assert.ok(red>.7&&white===0&&gold===0)
 district.remove(bazaar)
 assert.deepEqual(sample(901),[0,0,0,0])
+// At a fixed viewpoint the market shutters close but the road
+// remains lit. The light map is reused until a real change of state.
+u.sgHour={value:hours.closing-.1}
+const shop=new Group()
+shop.userData.emitters=[
+  {x:905,y:417,z:0,k:1,gain:1,r:7},
+  {x:905,y:417,z:0,k:2,gain:1,r:7,hours}
+]
+district.add(shop)
+const trading=sample(905)
+assert.ok(trading[1]>.9&&trading[2]>.9)
+const lit=texture.version
+u.sgHour.value=hours.closing-.01
+assert.deepEqual(sample(905),trading)
+assert.equal(texture.version,lit)
+u.sgHour.value=hours.closing
+assert.deepEqual(sample(905),[0,trading[1],0,-2*trading[1]])
+const night=texture.version
+u.sgHour.value=hours.opening-.01
+sample(905)
+assert.equal(texture.version,night)
+u.sgHour.value=hours.opening
+assert.deepEqual(sample(905),trading)
 console.log('Streetlights follow visible Xi’an tiles across camera shifts, tunnel entry and unload')

@@ -48,6 +48,7 @@ export function spill(renderer,u){
   u.irradiance={value:tex}
   u.irradianceOrigin={value:anchor}
   const bounds=new WeakMap()
+  const hours=new Map()
   let previous=[]
   function source({x,y,z,r,k,gain}){
     x-=anchor.x;z-=anchor.z
@@ -83,10 +84,23 @@ export function spill(renderer,u){
       if(node.userData.litDistrict)for(const tile of node.children)collect(tile)
       else collect(node)
     }
-    if(x===anchor.x&&z===anchor.z&&sets.length===previous.length&&sets.every((q,i)=>q===previous[i]))return
+    const open=s=>u.sgHour.value>=s.opening&&u.sgHour.value<s.closing
+    if(x===anchor.x&&z===anchor.z&&sets.length===previous.length&&sets.every((q,i)=>q===previous[i])){
+      let changed=false
+      for(const [s,lit] of hours)if(lit!==open(s)){changed=true;break}
+      if(!changed)return
+    }
     anchor.set(x,Math.floor(p.y),z)
     cells.fill(0)
-    for(const sources of sets)for(const light of sources)source(light)
+    hours.clear()
+    for(const sources of sets)for(const light of sources){
+      const s=light.hours
+      if(s){
+        if(!hours.has(s))hours.set(s,open(s))
+        if(!hours.get(s))continue
+      }
+      source(light)
+    }
     tex.needsUpdate=true
     previous=sets
   }

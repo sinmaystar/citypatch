@@ -1,8 +1,9 @@
-import {key,closest} from '../../../src/engine/survey/data.js'
+import {key,closest,contains} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {freeOfWalls,clearOfRoads} from '../streets/verge.js'
 import {position,face} from '../heritage/layout.js'
 import titles from './trades.json' with {type:'json'}
+import {hoursFor} from './hours.js'
 import {board} from './patterns.js'
 import {loading} from './guangji/errands.js'
 import {distribution} from './guangji/utility.js'
@@ -15,7 +16,7 @@ import {shoppers} from './guangji/shoppers.js'
 import {oldStreet,installRows} from './guangji/rows.js'
 import {browsing} from './customers.js'
 
-const {abs,atan2,ceil,floor,hypot,min,max,round}=Math
+const {abs,atan2,ceil,cos,floor,hypot,min,max,round,sin}=Math
 const {streets}=titles
 
 // Street axis, widths to the kerb and shop doors in metres. Keep the two
@@ -181,7 +182,7 @@ function alley(data,q){
 // Corner lots can have two fronts. A rear wall behind a narrow infill
 // should never get another shop across the one in front of it.
 function shops(data,q,bins,houses){
-  const fronts=new Map(),shops=[]
+  const fronts=new Map(),shops=[],owners=new Map()
   const sample=(x,z,c,s)=>{
     let best,dist=Infinity
     for(const road of bins.get(bin(x,z))??[]){
@@ -214,28 +215,38 @@ function shops(data,q,bins,houses){
         fronts.get(f).push(j)
         const y=q.grade(x-s*.31,z+c*.31)
         const portal=hit.id==='yang'&&abs(x+379.2)<2.75
-        const h=min(data.base(f)+f.h-y-.07,portal?2.91:4.28)
+        const roof=data.base(f)+f.h-y
+        const h=min(roof-.07,portal?2.91:4.28)
         const {id,depth}=hit
         const room=id==='sajin'?2.14:id==='beiyuan'?2.48:id==='lane'?1.32:hit.half
         const free=depth-room-abs(c*s)*.15
         const seed=spotSeed(x*64,z*64)
         const shop={x,y,z,angle:atan2(s,c),w:width/2-.038,h,id,seed,depth,free,
-          upper:!portal&&data.base(f)+f.h-y>7.62}
+          upper:portal?0:roof,house:spotSeed(p[a]*8,p[a+1]*8)}
         shops.push(shop)
+        owners.set(shop,f)
       }
     }
   }
   q.front=(f,end)=>fronts.get(f)?.includes(end)
+  trade(shops,owners)
   return shops
 }
 
-function trade(shops){
+function trade(shops,owners){
   const {dishes}=titles
   for(const [i,[x,z,,dish]] of titles.nearby.entries()){
-    let best,dist=6.6
+    // Several pins mark a dining room, not a door. Project onto a
+    // visible shop bay on that same building before trying the pavement.
+    let best,dist=Infinity
     for(const s of shops){
-      const d=hypot(s.x-x,s.z-z)
-      if(d<dist&&s.dish==null){best=s;dist=d}
+      if(s.dish!=null)continue
+      const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz)
+      if(d>=dist)continue
+      if(d>=6.6&&(!contains(owners.get(s),x,z)||
+        abs(dx*cos(s.angle)+dz*sin(s.angle))>s.w))continue
+      best=s
+      dist=d
     }
     if(best){best.dish=dish;best.title=dishes.length+i}
   }
@@ -247,16 +258,33 @@ function trade(shops){
     if(s.dish==null){
       const passage=id==='lane'&&s.x> -475&&s.z< -247&&s.z> -267
       const range=passage?[0,lane.length]:id==='lane'||id==='huajue'?[24,9]:id==='beiyuan'||id==='yang'?[0,28]:[0,36]
-      const adjacent=used.filter(a=>abs(s.x-a.x)<14&&abs(s.z-a.z)<14)
-      let i=0
-      do{
-        const n=range[0]+(seed+i++)%range[1]
-        s.dish=s.title=passage?lane[n]:n
-      }while(i<range[1]&&adjacent.some(a=>a.dish===s.dish))
+      // A projecting sign remains legible well beyond the shop next
+      // door. Include both sides of the street in the sight line.
+      const reach=id==='beiyuan'||id==='yang'||id==='sajin'?44:14
+      const spacing=new Map()
+      for(const a of used){
+        const dx=abs(s.x-a.x),dz=abs(s.z-a.z)
+        if(dx>=reach||dz>=reach||a.id!==id&&max(dx,dz)>=14)continue
+        const d=dx*dx+dz*dz
+        const prev=spacing.get(a.dish)
+        if(prev==null||prev>d)spacing.set(a.dish,d)
+      }
+      let best=-1
+      for(let i=0;i<range[1];i++){
+        const n=range[0]+(seed+i)%range[1]
+        const dish=passage?lane[n]:n
+        const clear=spacing.get(dish)??Infinity
+        if(clear>best){
+          best=clear
+          s.dish=s.title=dish
+          if(clear===Infinity)break
+        }
+      }
       used.push(s)
     }
     s.kind=dishes[s.dish][3]
     s.work=dishes[s.dish][5]
+    s.hours=hoursFor(s)
   }
 }
 
@@ -294,7 +322,7 @@ function fixtures(data,q,lanes,sites){
       q.block(site,u,d-.42,half,.42,1.03)
       if(d>1.79&&(seed%4!==2||kind==='steam'||kind==='grill')&&kind!=='craft'){
         const [x,z]=position(frame,u,d-1.21)
-        q.staff.push({x,y:q.grade(x,z),z,yaw:site.angle+Math.PI,role:'vendor',style:7+(seed>>>6)%2,seed})
+        q.staff.push({x,y:q.grade(x,z),z,yaw:site.angle+Math.PI,role:'vendor',style:7+(seed>>>6)%2,seed,hours:site.hours})
         q.block(site,u,.62,half,.46,.93)
       }
     }
@@ -344,7 +372,6 @@ export function marketPlan(data,q){
   residentialYard(data,q)
   const [local,market]=installPiyuan(data,q,alleyRoad,dapi,bends)
   const sites=shops(data,q,bins,alley(data,q))
-  trade(sites)
   fixtures(data,q,all,sites)
   cloths(data,q,all)
   streetlamps(data,q,all)
@@ -420,10 +447,11 @@ function curbside(data,q,lanes){
           const dish=goods[(i+(side>0?9:0))%goods.length]
           const site={id,x:a,z:b,y:q.grade(x,z),angle:atan2(s,c)+(side>0?-Math.PI:0),seed,dish,title:dish,
             kind:titles.dishes[dish][3],w:1.599,counter:{d:2.09,u:0,half:1.257}}
+          site.hours=hoursFor(site)
           q.add('pitches',site)
           q.block(site,0,.989,1.252,1.063,.98)
           q.block(site,0,1.029,1.56,1.27,3.56,2.241)
-          q.staff.push({x,y:site.y,z,yaw:site.angle+Math.PI,role:'vendor',style:7+seed%2,seed})
+          q.staff.push({x,y:site.y,z,yaw:site.angle+Math.PI,role:'vendor',style:7+seed%2,seed,hours:site.hours})
         }else if(market||seed%3===2){
           const cab=seed%5<2||id==='beiyuan'&&side>0&&seed%2===0
           const cart={x,z,y:q.grade(x,z),angle:atan2(s,c)+(side>0?0:Math.PI),seed,cab}

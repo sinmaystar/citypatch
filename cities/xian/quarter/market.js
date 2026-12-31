@@ -1,6 +1,8 @@
 import {paint} from '../heritage/finishes.js'
 import {face,position} from '../heritage/layout.js'
 import {sign} from './enamel.js'
+import trading from './trades.json' with {type:'json'}
+import {upperStorey} from './storey.js'
 import {frontage} from './guangji/gallery.js'
 import {kitchen} from './guangji/kitchen.js'
 import {service,hatch} from './west/services.js'
@@ -166,7 +168,7 @@ function counter(g,s,near=g){
 }
 
 export function showcase(batch,s,lights,detail){
-  const {y,w,h,seed,id}=s
+  const {y,w,h,seed,id,hours=trading}=s
   const g=batch.facade(s),near=detail?.facade(s)
   const broad=id==='beiyuan'||id==='yang'||id==='sajin'
   const top=id==='damai'||s.street?h:min(h+.177,3.8+seed%7*.063)
@@ -182,6 +184,7 @@ export function showcase(batch,s,lights,detail){
       g.quad(board,[x,sill,.299],[x,sill,.311],[x,top,.491],[x,top,.299])
     }
   }else g.wall(-w+.014,sill,w-.014,top,.311,ink,title)
+  if(broad&&s.upper)upperStorey(g,s,top,near)
   if(g.level<1)return
   const closed=seed%14===9&&!s.street&&!s.counter&&!s.post&&!s.service
   if(closed)g.wall(-w,-.1,w,sill,.169,shutter)
@@ -212,17 +215,14 @@ export function showcase(batch,s,lights,detail){
         near.quad(rib,[-w,a+.103,.623],[w,a+.103,.623],[w,a+.31,.03],[-w,a+.31,.03],[0,0,w*.73,.41])
       }
     }
-    if(broad&&s.upper&&seed%4!==1){
-      const bottom=top+.34
-      g.box(0,bottom,.188,w*2-.086,2.186,.372,frame)
-      g.wall(-w+.186,bottom+.146,w-.186,bottom+2.071,.381,screen,[0,0,w*.875,1])
-      for(let j=-2;j<=2;j++)near.box(j*w*.463,bottom,.423,.104,2.171,.142,seed%3?frame:red)
-      g.box(0,bottom+.417,.431,w*2,.142,.184,frame)
-      g.box(0,bottom+2.083,.487,w*2+.076,.214,.878,frame)
-      g.quad(rib,[-w,bottom+2.251,.913],[w,bottom+2.251,.913],[w,bottom+2.737,.017],[-w,bottom+2.737,.017],[0,0,w*.785,.64])
-    }
-    const [u,v]=position(face(s,0),0,s.shade||.68)
-    lights.push({x:u,y,z:v,r:broad?5.9:4.4,k:2,gain:closed?.15:broad?.92:.6})
+  }
+  const [u,v]=position(face(s,0),0,s.shade||.68)
+  lights.push({x:u,y,z:v,r:broad?5.9:4.4,k:2,gain:closed?.15:broad?.92:.6,hours})
+  if(broad&&!closed){
+    // A cooler pool from the strip above the pavement reaches past
+    // the warmer light directly under the counter awning.
+    const [x,z]=position(face(s,0),0,s.shade+.77)
+    lights.push({x,y,z,r:min(12.6,s.depth+2.61),k:1,gain:.31+.053*(seed%4),hours})
   }
 }
 
@@ -306,7 +306,7 @@ export function pitch(batch,s,lights){
     for(const x of [-1.191,1.191])for(const z of [1.245,1.943])g.box(x,.993,z,.048,.501,.049,steel)
     g.box(0,1.487,1.614,2.491,.041,.782,steel)
   }
-  lights.push({x:s.x,y:s.y,z:s.z,r:5.152,k:2,gain:.698})
+  lights.push({x:s.x,y:s.y,z:s.z,r:5.152,k:2,gain:.698,hours:s.hours??trading})
 }
 
 export function cloth(batch,s){

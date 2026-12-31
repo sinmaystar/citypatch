@@ -12,12 +12,13 @@ function vapour(u){
     vertexShader:`
       uniform float time,hour;
       attribute vec4 wisp;
+      attribute vec2 shift;
       varying vec2 uvFlow;
       varying vec3 cloud;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
         float d=length(p.xyz);
-        if(d>39.||hour<${trades.opening.toFixed(1)}||hour>=${trades.closing.toFixed(1)}){
+        if(d>39.||hour<shift.x*.25||hour>=shift.y*.25){
           gl_Position=vec4(0.,0.,2.,1.);
           return;
         }
@@ -61,9 +62,9 @@ function vapour(u){
 // Sources sit over the uncovered steamer, broth or brazier. Only
 // near-field tiles carry the geometry. All phases use the world clock.
 export function cooking(root,sites,u){
-  const points=[],wisps=[]
+  const points=[],wisps=[],times=[]
   function add(site){
-    const {kind,counter,seed}=site
+    const {kind,counter,seed,hours=trades}=site
     const grill=kind==='grill',steam=kind==='steam'
     if(!counter||!(grill||steam||kind==='noodle'||kind==='soup'))return
     const frame=face(site,0)
@@ -76,6 +77,7 @@ export function cooking(root,sites,u){
       for(const [l,r] of corners){
         points.push(x,y,z)
         wisps.push(l,r,t,+grill)
+        times.push(hours.opening*4,hours.closing*4)
       }
     }
   }
@@ -85,6 +87,7 @@ export function cooking(root,sites,u){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
   g.setAttribute('wisp',new T.Float32BufferAttribute(wisps,4))
+  g.setAttribute('shift',new T.Uint8BufferAttribute(times,2))
   g.computeBoundingSphere()
   g.boundingSphere.radius+=1.2
   const mesh=new T.Mesh(g,vapour(u))

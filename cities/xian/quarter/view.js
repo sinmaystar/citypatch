@@ -1,4 +1,4 @@
-import {Object3D,LOD} from 'three'
+import {BufferAttribute,Object3D,LOD} from 'three'
 import {housing} from './dapi/residential.js'
 import {northDoor,streetWall,lookout,northEntry} from './xiaopi/gate.js'
 import {sanctuary} from './xiaopi/hall.js'
@@ -23,6 +23,26 @@ import {cooking} from './steam.js'
 import {pit,cargo,hardware,drain} from './curb.js'
 import {pitch,showcase,cable,cloth} from './market.js'
 
+// A pair of quarter-hour bytes per vertex keeps an entire street in
+// one draw. The stall and its separate close-up trays share a clock.
+function mark(batch,start,s){
+  if(!s.hours||start===batch.used)return
+  const ranges=batch.shifts??=[]
+  ranges.push([start,batch.used,s.hours])
+}
+function marketMesh(batch,u){
+  const node=batch.mesh(material(u))
+  const times=new Uint8Array(batch.used*2)
+  for(const [a,b,h] of batch.shifts??[]){
+    for(let i=a;i<b;i++){
+      times[2*i]=h.opening*4
+      times[2*i+1]=h.closing*4
+    }
+  }
+  node.geometry.setAttribute('shift',new BufferAttribute(times,2))
+  return node
+}
+
 // Utensils, food and fine wiring share a short draw distance. Keep the
 // steel counter and its collision at street level beyond the trays.
 function closeDetail(root,sites,u,street,lights){
@@ -39,12 +59,18 @@ function closeDetail(root,sites,u,street,lights){
   if(sites.rows)drawWest(street,sites.rows,lights,batch)
   if(sites.estate)housing(street,sites.estate,batch)
   for(const s of sites.shops??[]){
-    const near=batch(s.x,s.z)
+    const near=batch(s.x,s.z),a=street.used,b=near.used
     showcase(street,s,lights,near)
     if(s.counter)goods(near,s)
+    mark(street,a,s)
+    mark(near,b,s)
   }
   for(const s of sites.tea??[])dining(street,s,lights,batch(s.x,s.z))
-  for(const s of sites.pitches??[])goods(batch(s.x,s.z),s)
+  for(const s of sites.pitches??[]){
+    const near=batch(s.x,s.z),start=near.used
+    goods(near,s)
+    mark(near,start,s)
+  }
   const windows=new Map()
   for(const s of sites.carts??[]){
     const detail=batch(s.x,s.z)
@@ -55,7 +81,7 @@ function closeDetail(root,sites,u,street,lights){
   for(const s of sites.wires??[])cable(batch(s.a.x,s.a.z),s)
   for(const {x,z,batch} of cells.values()){
     if(!batch.used)continue
-    const mesh=batch.mesh(material(u))
+    const mesh=marketMesh(batch,u)
     if(windows.has(batch))mesh.add(clearPane(windows.get(batch),'Delivery tricycle windscreen'))
     mesh.name='Hui quarter counters'
     mesh.castShadow=false
@@ -164,20 +190,28 @@ export function drawQuarter(root,data,tile,level,u){
     if(sites.guangji||sites.parked||sites.rows)contacts(root,data,sites)
   }else if(level>=0){
     if(sites.tea)dining(batch,sites.tea[0],lights)
-    for(const shop of sites.shops??[])showcase(batch,shop,lights)
+    for(const shop of sites.shops??[]){
+      const start=batch.used
+      showcase(batch,shop,lights)
+      mark(batch,start,shop)
+    }
   }
   if(level>0){
     if(level===1){
       for(const s of sites.parked??[])parked(batch,s)
       for(const s of sites.carts??[])if(s.street)cargo(batch,s,batch)
     }
-    for(const s of sites.pitches??[])pitch(batch,s,lights)
+    for(const s of sites.pitches??[]){
+      const start=batch.used
+      pitch(batch,s,lights)
+      mark(batch,start,s)
+    }
     for(const s of sites.pits??[])pit(batch,s)
     for(const s of sites.lamps??[])hardware(batch,s,lights)
     for(const s of sites.cloths??[])cloth(batch,s)
   }
   if(batch.used){
-    const node=batch.mesh(material(u))
+    const node=marketMesh(batch,u)
     node.name='Hui quarter shopfronts'
     root.add(node)
   }

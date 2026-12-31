@@ -5,6 +5,7 @@ import {Group,Raycaster,Vector3} from 'three'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {drawQuarter} from '../cities/xian/quarter/view.js'
 import {face,position} from '../cities/xian/heritage/layout.js'
+import trades from '../cities/xian/quarter/trades.json' with {type:'json'}
 import survey from '../cities/xian/survey.json' with {type:'json'}
 import map from '../cities/xian/map.json' with {type:'json'}
 
@@ -77,6 +78,40 @@ for(const side of [-1,1]){
   walk([...axis(159,12.8*side),...axis(168,12.8*side)])
 }
 walk([...axis(124),...axis(219)])
+const stalls=[...data.quarter.tiles.values()].flatMap(t=>t.shops??[])
+const shifts=new Map(stalls.filter(s=>s.hours).map(s=>[s.seed,s.hours]))
+const staff=data.quarter.staff.filter(s=>shifts.has(s.seed))
+assert.ok(staff.length>30)
+assert.ok(new Set(staff.map(s=>s.hours.closing)).size>6,'Closing times collapsed to one shift')
+for(const s of staff){
+  const {opening,closing}=shifts.get(s.seed)
+  const serving=hour=>{
+    const people=[]
+    data.quarter.vendors(people,s,hour)
+    return people.includes(s)
+  }
+  assert.ok(!serving(opening-.01)&&serving(opening)&&serving(closing-.01)&&!serving(closing),'Missing counter change at '+s.seed)
+}
+for(const p of data.quarter.paths){
+  const h=p.browse&&shifts.get(p.seed)
+  if(h)assert.ok(p.open>=h.opening&&p.close<=h.closing&&p.open<p.close)
+}
+const jia=trades.nearby.findIndex(a=>a[2]==='贾三灌汤包子馆')
+assert.ok(jia>=0)
+const restaurant=stalls.filter(s=>s.title===trades.dishes.length+jia)
+assert.equal(restaurant.length,1)
+const [door]=restaurant
+assert.equal(door.dish,trades.nearby[jia][3])
+assert.ok(door.id==='beiyuan'&&Math.hypot(door.x+365.19,door.z+315)<.25,'Dining room points to the wrong bay')
+for(const street of ['beiyuan','yang','sajin']){
+  const row=stalls.filter(s=>s.id===street&&s.title!=null)
+  assert.ok(row.length>90,'Lost a market frontage along '+street)
+  for(const [i,s] of row.entries())for(let j=0;j<i;j++){
+    const t=row[j]
+    if(t.title!==s.title)continue
+    assert.ok(Math.hypot(t.x-s.x,t.z-s.z)>32,'Repeated shop sign on '+street)
+  }
+}
 const scene=new Group(),u={compact:{value:true}}
 for(const [x,z] of [[-379,-414],[-381,-203],[-580,-263],[-611,-245]]){
   drawQuarter(scene,data,data.tile(x,z),2,u)
@@ -88,6 +123,29 @@ const location=data.tile(-371,-325)
 const signs=data.quarter.tiles.get(location.id).shops.filter(s=>s.flag&&s.id==='beiyuan')
 assert.ok(signs.length>10)
 const displays=scene.children.filter(m=>m.name==='Hui quarter shopfronts')
+// Two adjoining shops in the west row at Beiyuanmen. A low
+// upstairs window fits above the first sign but not its neighbour.
+for(const level of [0,1,2]){
+  const block=new Group()
+  drawQuarter(block,data,location,level,u)
+  block.updateMatrixWorld(true)
+  const row=block.children.filter(m=>m.name==='Hui quarter shopfronts')
+  function facadeAt(z){
+    const shop=data.quarter.tiles.get(location.id).shops.find(s=>s.x<-379&&Math.abs(s.z-z)<.4)
+    const local=face(shop,0)
+    const [x,b]=position(local,.319,1.32)
+    const eye=new Vector3(x,shop.y+5.46,b)
+    return new Raycaster(eye,new Vector3(local.s,0,-local.c),0,1.31).intersectObjects(row)
+  }
+  const hits=facadeAt(-297.4)
+  const target=hits[0]
+  const slot=target?.object.geometry.attributes.shift
+  assert.ok(slot)
+  const tenant=data.quarter.tiles.get(location.id).shops.find(s=>s.x<-379&&Math.abs(s.z+297.4)<.4)
+  assert.deepEqual([slot.getX(target.face.a),slot.getY(target.face.a)],[tenant.hours.opening*4,tenant.hours.closing*4])
+  assert.ok(hits[0]?.distance>1&&hits[0].distance<1.22,'Missing first-floor window at level '+level)
+  assert.equal(facadeAt(-286.1).length,0,'False second storey over the single-storey shop')
+}
 for(const site of signs.slice(0,12)){
   const {x,y,a,b,l}=site.flag
   const f=face(site,0)

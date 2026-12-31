@@ -11,6 +11,7 @@
         "required": ["venue", "stops"],
         "properties": {
           "venue": {"$ref": "#/$defs/text"},
+          "name": {"$ref": "#/$defs/text"},
           "stops": {
             "type": "array",
             "minItems": 2,
@@ -36,7 +37,7 @@
     "landing": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["x", "y", "z", "yaw", "pitch", "level", "name", "short", "door", "button"],
+      "required": ["x", "y", "z", "yaw", "pitch", "level", "name", "short", "door"],
       "properties": {
         "x": {"type": "number"},
         "y": {"type": "number"},

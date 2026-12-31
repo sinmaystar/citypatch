@@ -84,3 +84,15 @@ test('a package with only authored lift banks resolves without installed scenery
  config.banks=[]
  assert.throws(plan,/sample\/plugins\/lifts.json.*bank/)
 })
+
+test('authored banks can advertise the selected floor without a survey layer',()=>{
+ const stops=[1,2,3,4].map(i=>({...stop(i,4*i),short:'Mall',name:'Gallery '+i,door:[2,0]}))
+ const bank={name:'City Mall',venue:'Mall',stops}
+ const plan=()=>resolvePlan([{enabled:true,id:'lifts',config:{banks:[bank]}}],{city:'sample',available:new Set(['avatar','camera','sound','physics'])})
+ assert.deepEqual(plan()[0].layers,[])
+ delete bank.name
+ assert.throws(plan,/button/)
+ bank.name='City Mall'
+ delete stops[0].door
+ assert.throws(plan,/door/)
+})

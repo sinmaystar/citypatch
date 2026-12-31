@@ -5,7 +5,7 @@ import {V} from '../src/engine/math.js'
 import {onFoot} from '../src/client/on-foot.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/lift-landings.js'
-import {levels as joyLevels} from '../cities/xian/joy/decks.js'
+import {levels as joyLevels,lift as joyLift} from '../cities/xian/joy/decks.js'
 import {slope} from '../cities/xian/mall/layout.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 import {create} from '../plugins/lifts/index.js'
@@ -64,6 +64,7 @@ console.log('Xiaozhai glass lift, basement levels and seven public floors')
 const joy=settings.config.banks.find(b=>b.name==='曲江大悦城')
 assert.deepEqual(joy.stops.map(p=>p.level),[1,2,3,4])
 for(const stop of joy.stops){
+  assert.deepEqual(stop.door,[joyLift.x,joyLift.z+joyLift.d/2])
   pos.copy(stop)
   g.t+=3
   play.reset()
@@ -79,6 +80,7 @@ for(const stop of joy.stops){
     play.near()
     const i=levels.indexOf(to)
     for(let j=0;j<i;j++)play.actions()[0].run()
+    assert.ok(play.near().text.includes(to.name))
     play.near().fn()
     assert(focus)
     for(let j=0;j<46&&focus;j++){g.t+=.05;play.update()}

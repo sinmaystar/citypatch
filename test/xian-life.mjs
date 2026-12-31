@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {Group,Matrix4,Vector3} from 'three'
+import {dir} from '../src/engine/math.js'
 import {crowdBatch} from '../cities/xian/life/batch.js'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -162,6 +163,27 @@ for(const {id,x,z,yaw,start,end,vendor} of life.stalls){
   assert.equal(conversations.near(),undefined)
 }
 console.log('Xi’an vendors serve and talk at opening time, then close at night')
+
+for(const compact of [true,false]){
+  const {x,z,yaw,pitch}=map.spawn
+  const p=new Vector3(x,space.height(x,z),z)
+  const back=dir(yaw,pitch).negate()
+  back.y+=.13
+  const lens=p.clone().add(new Vector3(0,1.56,0)).addScaledVector(back.normalize(),4.53)
+  const close=a=>Math.hypot(a.x-lens.x,a.z-lens.z)<1.5&&Math.abs(a.y-p.y)<.4
+  const above=lens.clone().add(new Vector3(0,5,0))
+  pedestrians(data,compact).update(0,p,16.25,0,above)
+  assert.ok(life.walkers.some(close),'An overhead camera must leave the street populated')
+  const count=life.walkers.length
+  const crowd=pedestrians(data,compact)
+  crowd.update(0,p,16.25,0,lens)
+  assert.ok(!life.walkers.some(close),'Someone arrived in front of the lens at the Bell Tower')
+  assert.equal(life.walkers.length,count)
+  const neighbour=life.walkers.find(a=>Math.hypot(a.x-p.x,a.z-p.z)<8)
+  assert.ok(neighbour)
+  crowd.update(.03,p,16.25,0,new Vector3(neighbour.x,neighbour.y+1.6,neighbour.z))
+  assert.ok(life.walkers.includes(neighbour),'Looking around removed a pedestrian')
+}
 
 const people=pedestrians(data,true)
 function travel(x,z,time,hour,rain){

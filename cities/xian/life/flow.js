@@ -360,7 +360,7 @@ export function pedestrians(data,compact){
   const extent=compact?324:414,farLimit=compact?356:438
   const active=new Set(),distant=[],grid=neighbours()
   let ox=Infinity,oz=Infinity,oy=Infinity,previous,period,approach=false,nextSwap=0
-  function update(t,p,hour,rain=0){
+  function update(t,p,hour,rain=0,eye){
     const dt=previous===undefined?0:min(.28,max(0,t-previous))
     previous=t
     const riseAbove=p.y-data.land(p.x,p.z)
@@ -417,17 +417,25 @@ export function pedestrians(data,compact){
         else if(reach&&a.route.outdoors&&a.range<(reach+12)**2&&distant.length<farLimit)add(a,false)
       }
       const background=[]
+      function recruit(point,friend){
+        const a=spawn(data,point,hour,wet,p,vehicles,t,grid.around(point),friend)
+        // At the 60° walk FOV an adult fills the frame at about 1.5 m.
+        // Only reserve this space on arrival. Turning never removes a walker.
+        if(a&&cut&&eye&&eye.y>a.y-.2&&eye.y<a.y+2.24&&
+          (a.x-eye.x)**2+(a.z-eye.z)**2<(1.2+a.r)**2)return
+        return a
+      }
       function place(point,near){
         const list=near?walkers:distant,cap=near?limit:farLimit
         if(list.length>=cap||active.has(point.seed))return
-        const person=spawn(data,point,hour,wet,p,vehicles,t,grid.around(point))
+        const person=recruit(point)
         if(!person)return
         if(!cut)person.joined=t
         add(person,near)
         if(list.length>=cap)return
         const pair=companion(point,person,wet)
         if(!pair||active.has(pair.seed))return
-        const friend=spawn(data,pair,hour,wet,p,vehicles,t,grid.around(pair),person)
+        const friend=recruit(pair,person)
         if(friend){
           friend.joined=person.joined
           person.partner=friend.seed

@@ -30,7 +30,7 @@ export function streetLife(scene,data,u,compact){
   function update(t,camera,p){
     const hour=u.sgHour.value
     stalls(p,hour,u.sgNight.value,t)
-    people.update(t,p,hour,u.sgRain.value)
+    people.update(t,p,hour,u.sgRain.value,camera.position)
     visible.length=0
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))

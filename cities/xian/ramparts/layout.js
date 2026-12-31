@@ -3,6 +3,7 @@
 import {esplanade,onAxis} from './esplanade.js'
 import {banks,checkPoint} from './moat.js'
 import {checkpoint} from './entry.js'
+import {yongningPassage} from './city-gate.js'
 import {yongning} from './arrow.js'
 import {moonCourt} from './moon.js'
 import {southwest,stairHead,citySteps} from './southwest.js'
@@ -438,8 +439,11 @@ function gateCourt(kit,run,y,grade){
   slab(c-radius,c+radius,v,w,{name,court:true,profile})
   slab(c+radius,b,v,w)
  }
- portal(a,b,c,-width,10,name)
- over(b,a,-width,c)
+ if(south)yongningPassage(kit,{grade,c,y,front,name,a,b,width,left:ramp[1],right:stair[0]})
+ else{
+  portal(a,b,c,-width,10,name)
+  over(b,a,-width,c)
+ }
  edge(p(a,0),p(a,10),'outer');edge(p(b,10),p(b,0),'outer')
  if(north){
   // The north gatehouse was lost in 1911. The surviving sightline from
@@ -461,7 +465,7 @@ function gateCourt(kit,run,y,grade){
   }
  }else{
   edge(p(a+11,10),p(ramp[0],10))
-  over(ramp[1],stair[0],10,c,'flags')
+  if(!south)over(ramp[1],stair[0],10,c,'flags')
   edge(p(stair[1],10),p(b-11,10))
   kit.tower(p(c,-6.8),side,'gatehouse',south?40:38,12,22)
   for(const [left,right,kind,v] of [[...ramp,'ramp',stop-5],[...stair,'stairs',37.5]]){

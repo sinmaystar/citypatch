@@ -178,9 +178,11 @@ export function margin(k,data,piece){
    }
   }
  }
- if(style==='flags'&&k.near&&len>8){
+ if((style==='flags'||style==='threshold')&&k.near&&len>8){
   const n=round(len/11.5)
-  for(let i=0;i<n;i++)standard(k,p,(i+.46)*len/n)
+  // Keep the posts on the parapet beside the gatehouse walk.
+  const post=style==='threshold'?(u,h,v)=>p(u,h,v*.414):p
+  for(let i=0;i<n;i++)standard(k,post,(i+.46)*len/n)
  }
  if(style==='outer'&&k.near&&len>8){
   const poles=max(1,round(len/15))
@@ -321,13 +323,14 @@ function vault(k,data,{points,arch}){
  if(arch.name){
   const facing=Math.sign((b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]))
   for(const f of [-1,1]){
+   if(f<0?arch.joinsStart:arch.joinsEnd)continue
    const z=f<0?-.11:depth+.11,x=f*facing*1.97,h=sill+rise*.52+3.42
    k.title(arch.name,q(-x,h-.58,z),q(x,h-.58,z),q(x,h+.58,z),q(-x,h+.58,z))
   }
  }
  if(arch.court){
   pavement(k,data,points,paint(0x6f6659,2,.23),.105)
-  if(k.near&&!arch.joinsStart)for(const dir of [-1,1]){
+  if(k.near&&!arch.joinsStart&&!arch.missingLeaves)for(const dir of [-1,1]){
    const x=dir*(r-.112)
    k.face(wood,q(x,-12,.9),q(x,-12,3.4),q(x,sill,3.4),q(x,sill,.9),.47)
    if(k.fine)for(let i=0;i<6;i++)for(let j=0;j<5;j++){

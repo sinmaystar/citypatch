@@ -451,6 +451,36 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(stop>2.18&&stop<2.56,'camera passed through the wooden transom')
   }
  }
+ // The original opening beneath Yongning gatehouse goes to South
+ // Street. Stay on the mapped path and repeat at the edges of the
+ // narrower arch. The chase camera must clear the change of section.
+ for(const x of [-63,-61,-59])for(const dir of [-1,1]){
+  const path=[[x,818.8],[x,860.15]]
+  for(const body of [foot,cycle]){
+   const ride=body===cycle
+   const orbit=ride?new Vector3(0,.86,5.9*dir):new Vector3(0,.13,dir)
+   const reach=ride?orbit.length():4.53
+   orbit.normalize()
+   travel(dir>0?path.toReversed():path,body,(_,p)=>{
+    assert.ok(p.y-data.land(p.x,p.z)<.21,'entered the wall walk from the gate')
+    if(isolated)return
+    const base=new Vector3(p.x,p.y+(ride?1.46:1.56),p.z)
+    const room=world.cameraClearance(base,orbit,reach)
+    assert.ok(room>reach-.013,'camera caught gate rebate at '+[x,p.z,room])
+   })
+  }
+ }
+ for(const dir of [-1,1]){
+  const x=-61+dir*2.44
+  for(const z of [825,841,844,850]){
+   const p={x,y:data.land(x,z)+.105,z}
+   assert.equal(!!world.move(p,0,0,...foot),z>843.68,'wrong passage width at '+[x,z])
+  }
+ }
+ const cityApron=[[-94,850],[-28,850]]
+ for(const path of [cityApron,cityApron.toReversed()]){
+  for(const body of [foot,cycle])travel(path,body,h=>assert.ok(h>11&&h<13,'lost upper apron'))
+ }
  // Cross the top of the moon gate, including both sloped wings.
  const crest=[[-112,916],[-112,940],[-112,957],[-87,957],
   [-73,960.6],[-53,960.6],[-39,957],[-9,957],[-9,940],[-9,916]]
@@ -657,6 +687,21 @@ function verifyWalks(data,world,surface,isolated=false){
      if(x===-63)assert.ok(Math.abs(h-y-(z<969.47?6.61:5.046))<.22,'gate barrel '+[z,h-y])
     }
    }
+   // The 6.1 by 8.8 m arch comes from the city, the 5.1 by
+   // 5 m arch from the courtyard. Probe the seam and both mouths.
+   for(const z of [822.34,835,843.56,843.82,847,851.08]){
+    const expected=z<843.68?8.8:5
+    for(const x of [-62.93,-61,-59.07]){
+     const ground=data.land(x,z),eye=ground+1.643
+     const hit=ray(x,eye,z,0,1,0,10)?.y
+     const clear=data.soffit(x,z,ground)
+     assert.ok(Math.abs(clear-hit)<.362,'invisible gate ceiling '+[x,z,hit,clear])
+     if(x===-61)assert.ok(Math.abs(hit-ground-.105-expected)<.48,'gate height '+[z,hit-ground])
+    }
+   }
+   const entrance=data.land(-61,838)
+   assert.ok(Math.abs(ray(-61,entrance+6.8,838,0,0,1,9)?.z-843.68)<.06,'missing rebate')
+   assert.equal(ray(-61,entrance+1.63,819,0,0,1,44),undefined,'sealed South Street passage')
    // Both passage roofs meet their level extension at Z 897.88.
    for(const mid of [-110.5,-11.875])for(const z of [864,883,897.38,898.38,899.86,901.36,916]){
     for(const x of [mid-1.48,mid,mid+1.48]){

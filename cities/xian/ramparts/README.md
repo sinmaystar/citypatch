@@ -90,6 +90,12 @@ The [mapped paving](https://www.openstreetmap.org/way/257392465) ends around Z 8
 
 At 1280 × 960, refitting both cameras reduced the root mean square error per coordinate from 14.3 to 8.8 pixels in the lower view (28 landmarks) and from 10.3 to 7.5 in the upper view (31 landmarks). The roof ridge still falls about 28 and 21 pixels too low respectively. A 22.2 m ridge would fit these views better, but the published 20.1 m is also close to the 19.9 m inferred from the aerial view. The model keeps the published height. Neither camera height nor lens distortion is known.
 
+## The gatehouse on South Street
+
+The [Beilin district account of 21 August 2018](https://www.sohu.com/a/249206887_348943) describes a 29 m passage. The northern 21.5 m are 6.1 m wide and 8.8 m high. The southern 7.5 m are 5.1 m wide and 5 m high. [Li Ming, Tang Yongjing and Shao Zhendong, p. 198](https://www.cactch.org.cn/webfile/upload/2021/02-04/22-00-4001581366834394.pdf#page=2) also give the larger opening as 6.1 by 8.8 m. The gate doors are lost. A step in the masonry marks the former door position.
+
+The [mapped centreline](https://www.openstreetmap.org/way/447556650) runs from Z 822.18 to 847.04 at X −61. Keeping its north end places the rebate at Z 843.68 and the south end at 851.18, 4.14 m beyond the end of the line. This carries the [wall walk](https://www.openstreetmap.org/way/549071001) at Z 850 across the short vault. The crown heights are measured from the local pavement at each mouth. The semicircular profile and light fittings are estimates. The plaques use the game’s standard gate lettering. The district account reports the loss of the 1912 inscription. The wall ramps and the street approach retain their earlier positions.
+
 ## The four corners
 
 The south-west angle has an open platform. A [2018 account from the wall](https://www.sohu.com/a/234867514_700421) describes the lost octagonal tower and the surviving foundations. A [February 2022 aerial view](https://www.sohu.com/a/521329289_589250) shows an open, snow-covered circle. A [visitor in February 2025](https://gs.ctrip.com/html5/you/travels/7/4157220.html) also found the tower missing. The [photograph from across the moat](https://github.com/RZY631/Xi-an-Travel-Tips-Website/blob/744b3e63b7006d995de56136abb5659c04ae336f/WebRoot/images/park2.png) has no reliable capture date.

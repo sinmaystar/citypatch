@@ -41,6 +41,7 @@ import {drawDongdajie} from '../dongdajie/view.js'
 import {drawZhongnan} from '../zhongnan/view.js'
 import {drawCuihua} from '../cuihua/view.js'
 import {drawVillage} from '../village/view.js'
+import {drawJoy,gallery} from '../joy/view.js'
 import {drawXiaozhai} from '../xiaozhai/view.js'
 import {drawNanshaomen} from '../nanshaomen/view.js'
 import {drawXingqing} from '../xingqing/view.js'
@@ -68,7 +69,7 @@ export class XiAnTiles extends SurveyStream{
       [data.chanba,drawChanba],[data.wei,drawWei],[data.lintong,drawLintong],[data.xingqing,drawXingqing],
       [data.xiaozhai,drawXiaozhai],[data.fangzhi,drawFangzhi],[data.nanshaomen,drawNanshaomen],[data.village,drawVillage],
       [data.cuihua,drawCuihua],[data.dongdajie,drawDongdajie],[data.overhead,drawOverhead],
-      [data.guodu,drawGuodu],[data.zhongnan,drawZhongnan]
+      [data.guodu,drawGuodu],[data.zhongnan,drawZhongnan],[data.joy,drawJoy]
     ]){
       for(const id of area.tiles.keys()){
         data.anchors.add(id)
@@ -94,6 +95,10 @@ export class XiAnTiles extends SurveyStream{
   *layers(job,p){
     const {tile,x,z,level}=job
     const root=job.root=new Group(),data=this.survey
+    if(job.key==='joy'){
+      yield* gallery(root,data,this.uniforms)
+      return
+    }
     if(!tile){
       const {width,vertices}=terrain(root,data,x,z,level,this.uniforms)
       forestEdge(root,data,this.uniforms,width,level,vertices)
@@ -108,7 +113,10 @@ export class XiAnTiles extends SurveyStream{
         hall(root.passage,data,level,this.uniforms)
       }
       const draw=this.layersByTile.get(tile.id)
-      if(draw)for(const layer of draw)layer(root,data,tile,level,this.uniforms)
+      if(draw)for(const layer of draw){
+        const work=layer(root,data,tile,level,this.uniforms)
+        if(work?.next)yield* work
+      }
       yield
     }
     if(level>=0&&tile.buildings.length){

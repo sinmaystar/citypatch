@@ -78,7 +78,7 @@ function food(m,x,z,w,item){
  m.floor(x-.56,z-.233,x-.09,z+.26,.818,milk)
 }
 
-function display(m,x,z,w,d,h,shop,rear,seed){
+export function display(m,x,z,w,d,h,shop,rear,seed){
  const i=shop.f.i
  const {dining}=shop
  shade(m,x,z,w,d)

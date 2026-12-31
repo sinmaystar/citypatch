@@ -54,6 +54,16 @@ export function plan(data,loaded,p,lightweight){
       d<900&&!high?8:d<2024?16:d<3820?32:64
     add('ground'+key(i,j),x,z,detail,d)
   }
+  if(data.joy){
+    const key='joy'
+    const d=hypot(max(1239-p.x,p.x-1409,0),max(4656-p.z,p.z-4871,0),max(0,p.y-447))
+    if(d<(loaded.has(key)?132:97)){
+      const shell=data.tile(1324,4776)
+      // Finish the exterior before exposing the glass and indoor fittings.
+      const shellJob=jobs.find(job=>job.key===shell.id)
+      add(key,1324,4776,2,(shellJob?.priority??d)+3)
+    }
+  }
   jobs.sort((a,b)=>b.priority-a.priority)
   return {jobs,wanted}
 }

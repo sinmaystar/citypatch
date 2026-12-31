@@ -5,6 +5,7 @@ import {V} from '../src/engine/math.js'
 import {onFoot} from '../src/client/on-foot.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {layer} from '../cities/xian/layers/lift-landings.js'
+import {levels as joyLevels} from '../cities/xian/joy/decks.js'
 import {slope} from '../cities/xian/mall/layout.js'
 import {pedestrians} from '../cities/xian/life/flow.js'
 import {create} from '../plugins/lifts/index.js'
@@ -60,6 +61,32 @@ for(let j=0;j<landings.length-1;j++){
 }
 console.log('Xiaozhai glass lift, basement levels and seven public floors')
 
+const joy=settings.config.banks.find(b=>b.name==='曲江大悦城')
+assert.deepEqual(joy.stops.map(p=>p.level),[1,2,3,4])
+for(const stop of joy.stops){
+  pos.copy(stop)
+  g.t+=3
+  play.reset()
+  assert.equal(space.move(pos,0,0,.378,1.87,.19,'pedestrian'),false)
+  assert(Math.abs(space.ground(pos.x,pos.z,pos.y+.16)-pos.y)<.018)
+  assert.equal(space.map.enclosed(pos),true)
+  const levels=joy.stops.filter(q=>q!==stop)
+  if(stop.level===1)levels.reverse()
+  for(const to of levels){
+    pos.copy(stop)
+    g.t+=3
+    play.reset()
+    play.near()
+    const i=levels.indexOf(to)
+    for(let j=0;j<i;j++)play.actions()[0].run()
+    play.near().fn()
+    assert(focus)
+    for(let j=0;j<46&&focus;j++){g.t+=.05;play.update()}
+    assert(!focus&&hypot(pos.x-to.x,pos.y-to.y,pos.z-to.z)<.012)
+  }
+}
+console.log('Joy City lift 4, all twelve directions')
+
 const kaiyuan=settings.config.banks.find(b=>b.stops.some(s=>s.short==='开元商城'))
 assert.deepEqual(kaiyuan.stops.map(p=>p.level),[1,5])
 const hotel=settings.config.banks.find(b=>b.stops.some(s=>s.short==='钟楼饭店'))
@@ -99,7 +126,7 @@ for(const compact of [true,false]){
 }
 
 let trips=0
-for(const f of runs){
+for(const f of [...runs,...data.joy.site.runs]){
   if(f.stairs)continue
   const up=f.speed>0
   const start=up?f.start+.27:f.end-.27,target=up?f.end:f.start
@@ -121,8 +148,8 @@ for(const f of runs){
     trips++
   }
 }
-assert.equal(trips,36)
-console.log('18 escalator lanes carry standing riders at 20 and 60 Hz')
+assert.equal(trips,52)
+console.log('26 escalator lanes carry standing riders at 20 and 60 Hz')
 assert.equal(bank.sample({x:145,z:3995.04,y:419},g.t),undefined)
 assert.equal(bank.sample({x:79,z:3985,y:446},g.t),undefined)
 
@@ -139,12 +166,17 @@ for(const path of data.life.paths.filter(f=>f.belt)){
     }
   }
 }
-for(const [x,low,high] of [[19,0,8],[98,2,7]]){
+for(const [x,z,low,high,count] of [
+  [19,3967,landings[0].y,landings[8].y,16],
+  [98,3967,landings[2].y,landings[7].y,2],
+  [1371.5,4687,joyLevels[1],joyLevels[4],6],
+  [1353,4776,joyLevels[0],joyLevels[1],2]
+]){
   const visitors=pedestrians(data,true)
-  const player={x,y:landings[2].y,z:3967}
+  const player={x,y:x>1000?joyLevels[1]:landings[2].y,z}
   visitors.update(0,player,16.9,0)
   const {walkers}=data.life
-  const rider=walkers.find(f=>f.route.deck?.belt&&abs(f.x-x)<28)
+  const rider=walkers.find(f=>f.route.deck?.belt&&hypot(f.x-x,f.z-z)<28)
   assert(rider,'no riders at '+x)
   walkers.splice(0,walkers.length,rider)
   const lanes=new Set()
@@ -159,14 +191,14 @@ for(const [x,low,high] of [[19,0,8],[98,2,7]]){
       assert.equal(phase,rider.phase)
       lanes.add(f)
     }
-    if(abs(rider.y-landings[low].y)<.05)lower=true
-    if(abs(rider.y-landings[high].y)<.05)upper=true
+    if(abs(rider.y-low)<.05)lower=true
+    if(abs(rider.y-high)<.05)upper=true
   }
   assert(lower&&upper,'shopper stuck at '+[rider.x,rider.y,rider.z])
-  assert.equal(lanes.size,x===19?16:2)
+  assert.equal(lanes.size,count)
 }
-console.log('Shoppers ride and walk back via all eighteen lanes')
+console.log('Shoppers ride and walk back via all 26 lanes')
 play.dispose()
 for(const fn of dispose)fn()
-assert(!mall.powered)
+assert(!mall.powered&&!data.joy.powered)
 assert.equal(mall.carY,undefined)

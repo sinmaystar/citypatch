@@ -217,6 +217,40 @@ function deck(floors,runs,doors,shape){
  }
 }
 
+export function escalatorTraffic(runs,path,powered,crossing){
+ const riders=[]
+ for(const run of runs){
+  if(run.stairs)continue
+  const {l,r,z,a,b}=run
+  const deck=path({y:(a+b)/2,i:11+runs.indexOf(run)},[l-2.15,z],[r+2.15,z],4.65)
+  deck.height=x=>slope(run,x)
+  deck.belt=run
+  deck.powered=powered
+  riders.push(deck)
+ }
+ // Link the paired belts by walking around the end of the balustrade.
+ for(const deck of riders){
+  const {a,b,hole,speed}=deck.belt
+  const arrival=speed>0?b:a
+  const departures=riders.filter(other=>{
+   const run=other.belt
+   return run.hole===hole&&arrival===(run.speed>0?run.a:run.b)
+  })
+  const next=departures.find(other=>{
+   const run=other.belt
+   return (run.b-run.a)*run.speed*(b-a)*speed>0
+  })??departures[0]
+  const [end]=speed>0?deck.to:deck.from
+  const start=next.belt.speed>0?next.from:next.to
+  const via=crossing(arrival)
+  const targets=end===start[0]?[start]:[[end,via],[start[0],via],start]
+  const first=targets.reduceRight((after,to)=>({
+   to,y:arrival,kind:deck.kind,open:deck.open,close:deck.close,indoor:true,next:()=>after
+  }),next)
+  deck.next=()=>first
+ }
+}
+
 function shoppers(data,floors,runs){
  function path(f,from,to,spacing){
   const deck={from,to,spacing,kind:'market',open:9,close:22.5,indoor:true,y:f.y,seed:15+f.i}
@@ -243,34 +277,7 @@ function shoppers(data,floors,runs){
    path(f,[-27,3985],[6,3985],4.27)
   }
  }
- const riders=[]
- for(const run of runs){
-  if(run.stairs)continue
-  const {l,r,z,a,b}=run
-  const deck=path({y:(a+b)/2,i:11+runs.indexOf(run)},[l-2.15,z],[r+2.15,z],4.65)
-  deck.height=x=>slope(run,x)
-  deck.belt=run
-  deck.powered=()=>data.mall.powered
-  riders.push(deck)
- }
- // Link the paired belts by walking around the end of the balustrade.
- for(const deck of riders){
-  const {a,b,hole,speed}=deck.belt
-  const arrival=speed>0?b:a
-  const departures=riders.filter(other=>{
-   const run=other.belt
-   return run.hole===hole&&arrival===(run.speed>0?run.a:run.b)
-  })
-  const next=departures.find(other=>other.belt.speed*speed<0)??departures[0]
-  const [end]=speed>0?deck.to:deck.from
-  const start=next.belt.speed>0?next.from:next.to
-  const via=arrival===metro?3997:3968.8
-  const targets=end===start[0]?[start]:[[end,via],[start[0],via],start]
-  const first=targets.reduceRight((after,to)=>({
-   to,y:arrival,kind:deck.kind,open:deck.open,close:deck.close,indoor:true,next:()=>after
-  }),next)
-  deck.next=()=>first
- }
+ escalatorTraffic(runs,path,()=>data.mall.powered,level=>level===metro?3997:3968.8)
  path(floors[0],[20,3986],[26,3998],3.5)
  path(floors[0],[8,3997],[31,3997],2.7)
  path(floors[8],[62,3968],[62,3999],4.12)

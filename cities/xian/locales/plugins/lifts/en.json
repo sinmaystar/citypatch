@@ -19,5 +19,9 @@
   "config.banks.2.stops.0.name": "Bell Tower Hotel lobby",
   "config.banks.2.stops.0.button": "Take the lift to the rooftop terrace",
   "config.banks.2.stops.1.name": "Bell Tower Hotel terrace",
-  "config.banks.2.stops.1.button": "Take the lift back to the hotel lobby"
+  "config.banks.2.stops.1.button": "Take the lift back to the hotel lobby",
+  "config.banks.3.stops.0.name": "Entrance 3",
+  "config.banks.3.stops.1.name": "Second-floor gallery",
+  "config.banks.3.stops.2.name": "Third-floor gallery",
+  "config.banks.3.stops.3.name": "Pagoda viewing terrace"
 }

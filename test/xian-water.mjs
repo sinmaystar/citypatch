@@ -30,7 +30,7 @@ const bundle=await build({
 })
 
 async function inspect(){
-  const {T,plate,ready,waterFilm,openWater,stillWater,depthPrelude,pavementFilm,atmosphereFields}=globalThis.basin
+  const {T,plate,ready,waterFilm,openWater,stillWater,polishedGlass,depthPrelude,pavementFilm,atmosphereFields}=globalThis.basin
   const w=448,h=248
   const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true})
   renderer.setSize(w,h)
@@ -106,6 +106,8 @@ async function inspect(){
   camera.rotation.set(-.041,.113,.078)
   surface.value=openWater
   render('bank')
+  surface.value=polishedGlass
+  render('overlook')
   surface.value=.125
   render('stone')
   return {samples,images,error:gl.getError()}

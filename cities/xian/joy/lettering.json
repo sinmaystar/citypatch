@@ -1,0 +1,98 @@
+{
+  "name": "大悦城",
+  "wordmark": "JOY CITY",
+  "centre": "西安曲江大悦城",
+  "one": "1号门  ENTRANCE",
+  "two": "2号门  ENTRANCE",
+  "three": "3号门  ENTRANCE",
+  "west": "西  门    WEST",
+  "atrium": "拾光中庭  ·  B1",
+  "terrace": "↑  4F   大雁塔观景台",
+  "canopy": "流光天幕     SKYWALK",
+  "flight": "扶梯    ESCALATOR",
+  "level": [
+    "B1",
+    "1F",
+    "2F",
+    "3F",
+    "4F"
+  ],
+  "exit": "出口   EXIT",
+  "back": "←   3号门   观景台",
+  "down": "←   拾光中庭   B1",
+  "garden": "查 特 花 园",
+  "lift": "4 号 电 梯",
+  "door": "观景平台    TERRACE",
+  "streets": [
+    "潮 π 街 区",
+    "吃货共和国",
+    "勿 空 街 区"
+  ],
+  "retail": {
+    "cafe": [
+      "晓茶",
+      "茶事",
+      "浮生甜品",
+      "城市咖啡",
+      "盐和糖",
+      "点 心 局"
+    ],
+    "cosmetics": [
+      "花与堂",
+      "A L E A",
+      "雨 后",
+      "春日",
+      "La maison"
+    ],
+    "apparel": [
+      "N O R T H",
+      "青 行",
+      "P A S S E",
+      "米兰",
+      "RUSH",
+      "T H R E E",
+      "LE VENT"
+    ],
+    "books": [
+      "长安造物",
+      "万物书局",
+      "作物",
+      "东市文创",
+      "自在长安",
+      "纸语"
+    ],
+    "watch": [
+      "和鸣金饰",
+      "澄  光",
+      "荟选",
+      "M E R",
+      "银饰"
+    ],
+    "outdoor": [
+      "Urban Feet",
+      "山野集",
+      "行者户外"
+    ],
+    "dining": [
+      "一笼好麦",
+      "百味",
+      "食光面舍",
+      "长安小馆"
+    ],
+    "digital": [
+      "回响音乐",
+      "ECHO",
+      "悦音响"
+    ],
+    "market": [
+      "七日鲜"
+    ]
+  },
+  "westArc": ["N O R T H", "七日鲜", "自在长安", "晓茶"],
+  "eastArc": ["长安小馆", "L E V A", "青 行", "M E R", "回响音乐"],
+  "nearby": [
+    "优衣库",
+    "星巴克",
+    "名创优品"
+  ]
+}

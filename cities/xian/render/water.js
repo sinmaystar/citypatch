@@ -3,9 +3,10 @@
 // current depth and radiance buffers. The target has a spare alpha channel.
 export const openWater=.0625
 export const stillWater=.03125
+export const polishedGlass=.046875
 export const waterFilm=`
   bool surfaceWater(float tag){
-    return min(abs(tag-${openWater}),abs(tag-${stillWater}))<.0007;
+    return min(abs(tag-${openWater}),abs(tag-${stillWater}))<.0007||abs(tag-${polishedGlass})<.0007;
   }
   vec2 rippleSlope(vec2 x,float z,bool pond){
     vec2 drift=sgTime*vec2(.027,-.021);
@@ -23,17 +24,19 @@ export const waterFilm=`
     return .5-q.xy*focal/(q.z*dims);
   }
   vec3 reflectedBank(vec3 base,float z,float surface){
+    bool glass=surface==${polishedGlass};
     bool pond=surface==${stillWater};
     vec3 eye=beam(coord)*z;
     vec3 incident=mat3(world)*eye;
     vec3 p=world[3].xyz+incident;
     incident=normalize(incident);
     if(incident.y>=0.)return base;
-    vec2 slope=rippleSlope(p.xz,z,pond);
+    vec2 slope=glass?vec2(.0):rippleSlope(p.xz,z,pond);
     vec3 normal=normalize(vec3(slope.x,1.,slope.y));
     vec3 r=reflect(incident,normal);
     float grazing=clamp(1.+dot(normal,incident),0.,1.);
     float power=(.073+.815*pow(grazing,3.4))*(1.-smoothstep(134.,338.,z));
+    if(glass)power=.139+.773*pow(grazing,2.3);
     power*=smoothstep(.003,.031,r.y);
     if(power<.018)return base;
     vec3 ray=r*mat3(world);
@@ -76,11 +79,11 @@ export const waterFilm=`
         float edge=max(abs(uv.x-.5),abs(uv.y-.5));
         float mask=front*(1.-smoothstep(.408,.497,edge))*smoothstep(.11,.31,hi);
         if(mask<.003)break;
-        float spread=pond?.016:.042;
+        float spread=glass?.007:pond?.016:.042;
         float lod=min(1.42,.145+z*.0107)+log2(1.+hi*spread)*(.86+.34*sgRain);
         vec3 bank=textureLod(beauty,uv,min(lod,3.84)).rgb;
         vec3 reflected=min(bank,vec3(3.9))*vec3(.863,.881,.836);
-        mask*=1.-smoothstep(95.,395.,hi);
+        mask*=1.-(glass?smoothstep(43.,104.,hi):smoothstep(95.,395.,hi));
         return mix(base,reflected,power*mask);
       }
       if(t>=468.)break;

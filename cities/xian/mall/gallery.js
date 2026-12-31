@@ -11,7 +11,7 @@ const enamel=room(0xecebea,.07)
 const rubber=room(0x1d1720,.13)
 const go=light(0x57ed87,2.15)
 
-function balustrade(batch,clear,f){
+export function balustrade(batch,clear,f){
  const {x,z,y,span,angle}=f
  const m=frame(batch,x,y,z,angle),g=frame(clear,x,y,z,angle)
  const l=span/2
@@ -68,7 +68,7 @@ function landing(m,g,l,r,y,z,w){
  }
 }
 
-function escalator(m,g,f){
+export function escalator(m,g,f,tread=M.base){
  const {a,b,l,r,z,w,start,end,stairs}=f
  const moving=!stairs,run=end-start,rise=b-a
  const n=f.count??ceil(abs(rise)/(moving?.181:.155))
@@ -80,7 +80,7 @@ function escalator(m,g,f){
  // step and signed-belt timing. All treads of a flight share a phase.
  const mark=color=>({...paint(color,0,19,0,round(100*abs(speed)/dx)),
   light:128+round(dx*direction*360),gloss:128+round(dy*direction*610)})
- const plate=moving?mark(0x48484a):M.base
+ const plate=moving?mark(0x48484a):tread
  const toe=moving?mark(0xdcb349):M.champagne
  const bounds=[start,end,start,end]
  // One extra tread slides past each comb. The vertex shader advances
@@ -88,9 +88,14 @@ function escalator(m,g,f){
  for(let i=moving?-1:0;i<n+(moving?1:0);i++){
   const x=start+dx*i,y=a+(i+.5)*dy
   m.floor(x,back,x+dx,front,y,plate,bounds)
-  m.quad(plate,[x,y-dy,back],[x,y-dy,front],[x,y,front],[x,y,back],bounds)
+  const previous=!moving&&i===0?a:y-dy
+  m.quad(plate,[x,previous,back],[x,previous,front],[x,y,front],[x,y,back],bounds)
   const edge=rise>0?x:x+dx-.028
   m.floor(edge,back,edge+.028,front,y+.004,toe,bounds)
+ }
+ if(stairs){
+  const last=b-dy/2
+  m.quad(plate,[end,last,back],[end,last,front],[end,b,front],[end,b,back])
  }
  const fascia=stairs?M.column:enamel
  const sill=stairs?.22:.384
@@ -101,7 +106,10 @@ function escalator(m,g,f){
  for(const [x,u,y,v] of [[left,start,a,a],[start,end,a,b],[end,right,b,b]]){
   const low=y-.56,high=v-.56
   m.beam(x,low,u,high,z,.35,w-.22,stairs?M.steel:M.mirror)
-  if(y===v)m.beam(x,y-.226,u,v-.226,z,.226,w-.239,M.tread)
+  if(y===v){
+   if(stairs)m.floor(x,back,u,front,y+.009,tread)
+   else m.beam(x,y-.226,u,v-.226,z,.226,w-.239,M.tread)
+  }
   for(const s of [-1,1]){
    const offset=z+s*(k-.072)
    m.beam(x,low,u,high,offset,.56+sill,.155,fascia)

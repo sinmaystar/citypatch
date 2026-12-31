@@ -15,16 +15,21 @@ function ribbon(f,x,time){
 }
 
 export function layer({data},{onDispose}){
-  const {mall}=data
+  const {mall,joy}=data
   const {floors}=mall.tiles.values().next().value
   const landings=floors.slice(0,9).map(({y,i})=>({...bank,y,level:i<2?i-2:i-1}))
   let last
-  mall.powered=true
+  mall.powered=joy.powered=true
   onDispose(()=>{
-    mall.powered=false
+    mall.powered=joy.powered=false
     delete mall.carY
   })
   function sample(p,time){
+    if(p.x>1264){
+      const run=joy.runAt(p)
+      if(run?.speed&&p.x>=run.start&&p.x<=run.end)return ribbon(run,p.x,time)
+      return
+    }
     if(p.x<8||p.x>132||p.z<3965||p.z>4002)return
     if(abs(p.x-bank.x)<9&&abs(p.z-bank.z)<8){
       const near=landings.find(f=>abs(f.y-p.y)<.45)

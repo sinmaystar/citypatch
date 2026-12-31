@@ -59,22 +59,24 @@ function type(g,s,x,y,w,h,c,font=0){
  g.restore()
 }
 
-export function signs(){
+export function signs(items=labels){
  const w=512,h=96,g=canvas(w,h)
- const mask=new Uint8Array(labels.length*w*h)
- labels.forEach((s,i)=>{
+ const mask=new Uint8Array(items.length*w*h)
+ items.forEach((s,i)=>{
   g.clearRect(0,0,w,h)
-  const style=s===words.saga?0:i<keys.length?0:i%3
+  const style=items!==labels||s===words.saga||i<keys.length?0:i%3
   type(g,s,w/2,h/2,w-16,h-15,'white',style)
   const rgba=g.getImageData(0,0,w,h).data
   for(let j=0;j<w*h;j++)mask[i*w*h+j]=rgba[4*j+3]
  })
- return texture(mask,w,h,labels.length,true)
+ return texture(mask,w,h,items.length,true)
 }
 
 // Original lightbox artwork. Each design gets independent mip levels to
 // keep its outline clean at the shallow angles on Xiaozhai East Road.
+let artwork
 export function prints(){
+ if(artwork)return artwork
  const w=384,h=512,n=15,g=canvas(w,h)
  const bytes=new Uint8Array(w*h*n*4)
  function store(i){
@@ -425,5 +427,5 @@ export function prints(){
  type(g,words.campaignSub,384,462,146,14,'#bec7be')
  g.restore()
  store(14)
- return texture(bytes,w,h,n)
+ return artwork=texture(bytes,w,h,n)
 }

@@ -304,10 +304,12 @@ async function usePedals(ui){
   await withFingers(ui,async down=>{
     await down(deck('KeyW'))
     await show(deck('KeyW')+'.held')
+    // Capture the car as it starts moving. A slow screenshot at speed can run it into traffic.
+    await state(p,/(?:^|\s)[1-9]\d? km\/h/)
+    await snap('throttle-held')
     await state(p,/(?:^|\s)(?:3[4-9]|[4-9]\d) km\/h/)
     report.effects.speed=await status()
-    await snap('throttle-held')
-    // With a finger still holding the throttle, only the second action can slow the car.
+    // Keep the throttle held while applying the handbrake with a second finger.
     await down(deck('KeyQ'))
     await show(deck('KeyW')+'.held')
     await show(deck('KeyQ')+'.held')

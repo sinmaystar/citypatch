@@ -47,6 +47,9 @@ export async function ride(ui,{empty,rated=false}={}){
   if(mobile){
     await show(deck('Mouse0'))
     await control('q','KeyQ')
+    // At 12×, reaching East ascent takes about 47 software-rendered frames.
+    // Check the climb from 17 m partway through, then require the named sector.
+    await state(p,/· (?:19|2[0-2]) m\b/,65000)
   }else await press('ArrowRight')
   await state(p,copy.title+' · '+copy.ascent,65000)
   await state(p,/· [0-9]+ m/)

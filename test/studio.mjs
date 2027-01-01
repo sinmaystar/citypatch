@@ -51,15 +51,17 @@ function monitor(page){
   })
 }
 async function assertClear(page,notice){
-  const box=await notice.boundingBox()
+  // Serial layout queries can each cost a full software-rendered frame.
+  const selectors=['.citypatch-preview','#title .aux','#city','#walk nav','#walk .where','#action','#keys','#stick','#deck']
+  const [box,...controls]=await Promise.all([notice,...selectors.map(selector=>page.locator(selector))]
+    .map(locator=>locator.boundingBox()))
   const {width,height}=page.viewportSize()
   assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height)
-  for(const selector of ['.citypatch-preview','#title .aux','#city','#walk nav','#walk .where','#action','#keys','#stick','#deck']){
-    const control=await page.locator(selector).boundingBox()
+  for(const [index,control] of controls.entries()){
     if(!control)continue
     const overlap=box.x<control.x+control.width&&control.x<box.x+box.width&&
       box.y<control.y+control.height&&control.y<box.y+box.height
-    assert(!overlap,'Studio update blocks '+selector)
+    assert(!overlap,'Studio update blocks '+selectors[index])
   }
 }
 async function exercise(display,locale,overlay,lights){

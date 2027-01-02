@@ -1,3 +1,5 @@
+import {index} from '../../../src/engine/survey/data.js'
+
 export function platforms(data){
   const raw=data.region.blocks.platforms
   return raw?JSON.parse(new TextDecoder().decode(raw)):[]
@@ -15,6 +17,26 @@ export function landing(data,source,[index,qx,qz,a,kind]){
     c:Math.cos(yaw),s:Math.sin(yaw),y:data.land(x,z)}
 }
 
+// The upright survey walls and the moving street fixture use the same boxes.
+export function signBoxes(p,box){
+  if(!p.kind)return [box(0,0,.111,.111,2.563),box(0,0,.555,.122,2.58,1.835)]
+  return [box(0,0,1.222,.208,2.427,1.07),
+    ...[-1,1].map(side=>box(side*.518,0,.095,.113,1.078))]
+}
+
+export function removeSign(data,p){
+  const bins=new Map()
+  for(const wall of p.walls)index(bins,wall,2.65)
+  for(const [id,walls] of bins){
+    const entries=data.walls.get(id)
+    for(const wall of walls){
+      const i=entries.indexOf(wall)
+      if(i>=0)entries.splice(i,1)
+    }
+    if(!entries.length)data.walls.delete(id)
+  }
+}
+
 export function installLanding(data,p){
   function solid(u,v,w,d,top,bottom=-.22){
     const a=u-w/2,b=u+w/2,h=v-d/2,k=v+d/2
@@ -26,13 +48,7 @@ export function installLanding(data,p){
     solid(.23,.183,2.98,.51,.56)
     solid(0,-.32,5.92,2.11,2.793,2.54)
     for(const sign of [-1,1])solid(sign*2.62,-.88,.121,.14,2.56)
-  }else if(p.kind){
-    solid(0,0,1.222,.208,2.427,1.07)
-    for(const sign of [-1,1])solid(sign*.518,0,.095,.113,1.078)
-  }else{
-    solid(0,0,.111,.111,2.563)
-    solid(0,0,.555,.122,2.58,1.835)
-  }
+  }else p.walls=signBoxes(p,solid)
 }
 
 export function installKerbside(data,placements){

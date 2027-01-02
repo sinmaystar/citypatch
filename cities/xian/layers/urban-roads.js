@@ -1,4 +1,5 @@
 import {lighting} from '../parking/glazing.js'
+import {roadConditions} from '../../../src/engine/destruction/traffic.js'
 import {key} from '../../../src/engine/survey/data.js'
 import {junctions,laneCount,signalPhase,usableLanes} from '../transit/signals.js'
 import {demand} from '../transit/demand.js'
@@ -10,6 +11,7 @@ const empty=Object.freeze([])
 export function layer(map){
   const {data}=map
   const observations=new WeakMap(),sources=new WeakMap()
+  const roads=roadConditions(data,way=>sources.get(way))
   function observe(f){
     if(observations.has(f))return observations.get(f)
     const view=Object.freeze({
@@ -33,7 +35,10 @@ export function layer(map){
     lighting:()=>lighting(map),
     demand:()=>map.weather&&demand(map.weather.hour),
     way(id){const f=data.ways[id];if(street(f))return observe(f)},
-    roadY:(way,x,z)=>data.roadY(sources.get(way),x,z),
+    roadY:roads.roadY,
+    get laneBlocked(){return roads.laneBlocked},
+    laneHazards:roads.laneHazards,
+    get roadRevision(){return data.destruction?.asphalt.revision??0},
     obstructed(x,z,h){
       const wall=data.inside(x,z)
       if(!wall)return false

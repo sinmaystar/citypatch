@@ -255,6 +255,7 @@ function balconyPhase(f,m,x,z,a,b,k){
 function page(data,tile){
   const rows=[],parts=[]
   for(const f of tile.buildings){
+    if(data.destruction?.structures.hides(f))continue
     if(f.type===5||f.h<2)continue
     parts.length=0
     const mass=outline(f,parts)
@@ -414,5 +415,8 @@ export function massing(data,uniforms,compact){
     if(state)covered.add(id);else covered.delete(id)
     changed=true
   }
-  return {node,cover}
+  function invalidate(id){
+    if(cache.delete(id))changed=true
+  }
+  return {node,cover,invalidate}
 }

@@ -1,6 +1,7 @@
 import {key} from '../../../src/engine/survey/data.js'
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {reserved,freeOfWalls,clearOfRoads,sections} from './verge.js'
+import {postKind} from '../destruction/fixtures.js'
 import {circle} from '../geo/roundabout.js'
 import {lampRow,oldTown} from './lamp-rows.js'
 
@@ -97,7 +98,7 @@ function equipment(data,tile){
       }
     }
   })
-  return {lights,stripes,props,posts}
+  return {id:tile.id,lights,stripes,props,posts}
 }
 
 // Physical posts remain in the same location whether their drawing tile is
@@ -116,7 +117,8 @@ export function streetPlan(data){
     return row
   }
   function posts(x,z,r,u=x,v=z){
-    const hits=data.plants.trunks(x,z,r,u,v)
+    const hits=data.plants.standing(data.plants.trunks(x,z,r,u,v))
+    const streets=data.destruction?.streets
     const pad=r+42
     const l=floor((min(x,u)-pad)/256),t=floor((min(z,v)-pad)/256)
     const b=floor((max(z,v)+pad)/256),a=floor((max(x,u)+pad)/256)
@@ -127,6 +129,7 @@ export function streetPlan(data){
       for(const p of row.posts){
         if(p.x<min(x,u)-r-.25||p.x>max(x,u)+r+.25||
           p.z<min(z,v)-r-.25||p.z>max(z,v)+r+.25)continue
+        if(streets?.downVersion&&streets.isDown(row,postKind(p),p))continue
         hits.push(p)
       }
     }

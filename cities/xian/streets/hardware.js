@@ -1,4 +1,8 @@
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
+import {streetFixtureLayer} from '../../../src/models/destruction/streets.js'
+import {streetFixtures,signalArm,lampArm} from '../destruction/fixtures.js'
+import {drawPanels,drawSign} from '../kerbside/view.js'
+import {castDistrict} from '../render/district-shadow.js'
 import {luminous} from '../render/finishes.js'
 import {lantern as lightFootprint} from '../render/spill.js'
 import {knotLamp} from './knot-lamp.js'
@@ -40,7 +44,7 @@ function floodlights(k,d,close){
 function standard(k,d,close){
   if(d.mast)return floodlights(k,d,close)
   const {p,box,rod}=frame(k.objects,d)
-  const h=d.height,l=h>10?3.41:2.07
+  const h=d.height,l=lampArm(h)
   rod(tin,0,-.36,h-.58,0,.117,.067,close?8:4)
   k.objects.rod(tin,p(0,h-.67),p(-.37*l,h+.09),.071,.056,5)
   k.objects.rod(tin,p(-.37*l,h+.09),p(-l,h+.36),.06,.052,5)
@@ -100,7 +104,7 @@ function lantern(k,d,close){
 
 function signal(k,d,close){
   const {a}=d,{p,rod,box}=frame(k.objects,d)
-  const l=min(9.4,a.half*(a.divided?1:.53)+1)
+  const l=signalArm(a)
   const h=d.height-.83
   rod(lead,0,-.36,d.height-.02,0,.153,.105,close?8:5)
   k.objects.rod(lead,p(0,h+.412),p(-l-1,h+.412),.105,.079,6)
@@ -123,23 +127,52 @@ function signal(k,d,close){
   }
 }
 
+const dark={bulb(){},halo(){}}
+
 export function drawHardware(root,data,tile,level,u){
-  const plan=data.furniture.get(tile),close=level>=2
-  const k={objects:new CityKit(),bright:new CityKit(),lights:new StreetLights()}
-  for(const d of plan.props){
-    if(d.kind==='signal'){
-      signal(k,d,close)
-      continue
-    }
-    lightFootprint(root,d)
+  const show=level>=1,close=level>=2
+  if(!show&&(!data.destruction?.streets||!data.kerbside?.tiles.get(tile.id)?.some(p=>p.kind!==2)))return
+  const other=root.userData.emitters??[]
+  function supplement(){
+    // A new array invalidates the cached lighting field at a fixed camera.
+    root.userData.emitters=other.slice()
+    const bright=new CityKit(),lights=new StreetLights(),signs=[],tubes=new CityKit()
+    return {bright,lights,signs,tubes,put(group){
+      tubes.put(group,'kerbside-tubes',false,luminous(u,2.16))
+      drawPanels(group,signs,level,u)
+      bright.put(group,'Street lamp diffusers',false,luminous(u,4.5))
+      lights.draw(group,u)
+      // The stream casts the first batch. Later paints replace that mesh
+      // while the tile and the camera can both stay still.
+      const district=root.parent?.userData
+      if(close&&district?.litDistrict){
+        castDistrict(group)
+        district.shadowVersion=(district.shadowVersion??0)+1
+      }
+    }}
+  }
+  function draw(d,objects,details){
+    const k={objects,bright:details?.bright??objects,lights:details?.lights??dark}
+    if(d.kind==='signal')return signal(k,d,close)
     const warm=d.kind==='lantern'
     const p=warm?lantern(k,d,close):standard(k,d,close)
+    if(!details)return
+    lightFootprint(root,d)
     const reach=warm?2.66:0
     const x=p[0]-reach*cos(d.yaw),z=p[2]-reach*sin(d.yaw)
     const power=.974+.134*hash(d.x,d.z)
     k.lights.pool(data,x,z,d.y,d.height*1.14*power,warm?0xffba6c:0xffe4b9)
   }
-  k.objects.put(root,'Avenue lanterns, lamps and signal masts',close)
-  k.bright.put(root,'Street lamp diffusers',false,luminous(u,4.5))
-  k.lights.draw(root,u)
+  const name='Avenue lanterns, lamps and signal masts'
+  if(data.destruction?.streets){
+    const layer=streetFixtureLayer(root,tile,name,close,supplement)
+    streetFixtures(data,tile,layer,{post:draw,show,
+      sign:(p,kit,details)=>drawSign(p,kit,details,close)})
+    layer.finish()
+    return
+  }
+  const objects=new CityKit(),details=supplement()
+  for(const d of data.furniture.get(tile).props)draw(d,objects,details)
+  objects.put(root,name,close)
+  details.put(root)
 }

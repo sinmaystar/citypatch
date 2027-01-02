@@ -1,3 +1,4 @@
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import {CityKit,hash} from '../../../src/models/structures/kit.js'
 import {circle,mouths} from '../geo/roundabout.js'
 import {bitumen} from '../render/finishes.js'
@@ -144,12 +145,14 @@ export function drawDividers(root,data,tile,level,u,k){
     repairs(k,data,level)
   }
   for(const f of data.avenue.cabinets)if(f.left>=tile.x&&f.left<tile.x+256&&f.top>=tile.z&&f.top<tile.z+256)cabinet(k.deck,f,level)
+  const barriers=k.iron.p.length
   for(const p of items){
     seams(k,p,level>0)
     if(level<=0)continue
     if(p.rail)guard(k.iron,p,close)
     else if(p.shrub)planting(green,p,close)
   }
+  k.iron.tag(barriers,0)
   if(green.p.length)green.put(root,'Planted traffic islands',close,blossoms(u))
-  k.mark.put(root,'Median lines',false,bitumen(u))
+  k.mark.put(root,'Median lines',false,asphaltMaterial(bitumen(u),data,'terrain'))
 }

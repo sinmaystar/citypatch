@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {closest,contains,key,ringContains} from '../survey/data.js'
+import {closest,contains,key,ringContains,wallsAt} from '../survey/data.js'
 import {closestBoxPoint,riseAt} from './solids.js'
 import {pierSolids} from './structure-piers.js'
 import {surveyContact,wallPosition} from './structure-layout.js'
@@ -10,9 +10,10 @@ function nearbyBuildings(data,x,z,radius){
   const features=new Set()
   for(let j=floor((z-radius)/64);j<=floor((z+radius)/64);j++){
     for(let i=floor((x-radius)/64);i<=floor((x+radius)/64);i++){
-      for(const f of data.walls.get(key(i,j))??[]){
-        if(!Number.isInteger(f.type)||f.type<1||f.type>=16||f.platform||f.noLens||f.posts||f.roofY||f.h<=f.bot)continue
+      for(const f of wallsAt(data,key(i,j))??[]){
+        if(!Number.isInteger(f.type)||f.type<1||f.type>=16||f.platform||f.noLens||f.posts||f.h<=f.bot)continue
         if(x<f.left-radius||x>f.right+radius||z<f.top-radius||z>f.bottom+radius)continue
+        if(f.roofY&&!data.roofProfile?.(f))continue
         features.add(f)
       }
     }
@@ -27,10 +28,10 @@ export function solidContact(r,event){
     pier:solid.kind==='pier'?solid.index:undefined,incidence:normal?min(1,abs(normal.dot(direction))):.92}
 }
 
-export function sceneContact(data,position,direction,records,styleFor){
+export function sceneContact(data,position,direction,lookup,styleFor){
   let best,score=Infinity
   for(const f of nearbyBuildings(data,position.x,position.z,.18)){
-    const record=records.get(f)
+    const record=lookup(f)
     if(record&&record.phase!=='marked')continue
     const contact=surveyContact(data,f,position,direction)
     if(!contact)continue
@@ -116,10 +117,10 @@ function damagedBlastContact(space,record,event){
 
 // Resolve exposure against one snapshot. The first breach cannot expose
 // the next building to the explosion that made it.
-export function blastContacts(data,space,records,styleFor,event){
+export function blastContacts(data,space,lookup,styleFor,event){
   const contacts=[]
   for(const f of nearbyBuildings(data,event.position.x,event.position.z,event.radius)){
-    const r=records.get(f)
+    const r=lookup(f)
     if(r?.phase==='falling'||r?.phase==='ruin'||r?.phase==='failing'&&event.kind==='collapse')continue
     const style=r?.plan.style??styleFor(f)
     if(!style)continue

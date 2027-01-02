@@ -1,5 +1,6 @@
 import {chanbaSchool,schoolWall} from './chanba-school.js'
-import {housingColors,clad,facadeTone,solid} from './cladding.js'
+import {clad,solid} from './cladding.js'
+import {blockFinish,cement,clay,metals,pick,storeys,styles} from './styles.js'
 import {drawCourtyard} from '../courtyards/view.js'
 import {shopfront} from '../render/spill.js'
 import {design,seed} from './layout.js'
@@ -16,31 +17,6 @@ import {storefront,cabin,eaves,loadingBay,portal,gallery} from './fronts.js'
 
 const {floor,round,min,max,abs}=Math
 const cache=new WeakMap()
-const old=[0xb6a699,0xc7b4a2,0xb3aea3,0xd5cbbd,0xbcb8b0,0xbea68e,0xa79d90,0xc5b5aa]
-const stone=[0xe4d5be,0xdcd9d0,0xc4bdb1,0xd3c7ba,0xc1c2ba,0xe3d7c7]
-const metals=[0x969e9f,0xb5bdc2,0x6b8a9c,0x9dacae,0x929999]
-const {tower:apartment,brick:clay,slab:porcelain}=housingColors
-const cement=[0x9e9b8f,0xb2aca2,0x888783,0x99968c,0x777775]
-const curtain=[0xbacbd2,0x648893,0x8996a8,0x6c797a,0x7d9190,0xdfd1bf]
-const styles={
-  ruin:   {wall:'earth',step:3,bay:3.57,colors:[0x8d806d,0xa8937e,0xa38c75]},
-  parking:{wall:'parking',step:3.33,bay:5.3,colors:porcelain},
-  dealer: {wall:'ribbon',step:4.2,bay:4.3,colors:metals},
-  museum: {wall:'avenue',step:4.25,bay:4.7,colors:stone},
-  cover:  {wall:'steel',step:4.4,bay:4,colors:metals},
-  shed:   {wall:'warehouse',step:6.2,bay:5.2,colors:metals},
-  court:  {wall:'timber',step:3.3,bay:3.16,colors:old},
-  lane:   {wall:'lane',step:3.2,bay:3.37,colors:old},
-  avenue: {wall:'avenue',step:3.5,bay:3.72,colors:porcelain},
-  gallery:{wall:'campus',step:3.65,bay:4.54,colors:stone},
-  brick:  {wall:'barred',step:3.15,bay:3.38,colors:clay},
-  slab:   {wall:'lane',step:3.12,bay:3.46,colors:porcelain},
-  campus: {wall:'campus',step:3.58,bay:4.26,colors:stone},
-  tower:  {wall:'apartment',step:3.05,bay:3.63,colors:apartment},
-  office: {wall:'office',step:3.92,bay:3.25,colors:curtain},
-  mall:   {wall:'hotel',step:4.43,bay:3.74,colors:stone}
-}
-const pick=(list,r)=>list[floor(list.length*r)]
 
 // Stacked skins share their boundaries, avoiding layered coplanar panels
 // at long sightlines. Keep the same floor datum on both sides of a corner.
@@ -243,13 +219,13 @@ export function drawBlocks(root,data,tile,level,uniforms){
     const top=floorY+f.h-(m.plant?0:m.rise)
     const bottom=f.type===5&&!f.bot?top-.23:f.bot?base:min(floorY-6,data.land(f.x,f.z)-1.5)
     const h=top-base
-    const count=max(1,round(h/type.step))
-    const first=count===1?top:base+min(h*.58,type.step+.36)
+    const {count,firstHeight}=storeys(m,h)
+    const first=base+firstHeight
     const levels={bottom,base,first,top,count,measured:!!(f.flags&4)}
     const row=m.style==='tower'||m.style==='slab'||m.style==='brick'
     m.finish=f.profile>>>16&15
     m.palette=data.neighbourhoods?.meta.palette
-    const color=facadeTone(f,pick(type.colors,row?m.group:m.r),row?m.group:m.r)
+    const color=blockFinish(f,m)
     const trim=pick(cement,row?m.group:m.r)
     roofs(shell,f,m,top+m.rise,bottom,detail,color)
     if(f.arcade)arcade(shell,data,f,m,floorY,detail,state.letters,color,trim,drawWall)

@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "priority": -2,
+  "config": {"dispatch": true}
+}

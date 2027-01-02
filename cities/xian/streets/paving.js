@@ -1,3 +1,5 @@
+import {atGrade} from '../../../src/engine/destruction/asphalt.js'
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import * as T from 'three'
 import {hotelDrive,utilities} from './utilities.js'
 import {treeWells} from './tree-wells.js'
@@ -27,7 +29,27 @@ import {spans,leftGap,rightGap,unpainted} from './junctions.js'
 const {min,max,abs}=Math
 const signs=[-1,1]
 
-class Roadbed extends CityKit{
+// One batch can contain both roads at a crossing. Keep bridges and bores
+// intact, and cut a ramp only where it meets the original ground.
+class Paving extends CityKit{
+  ranges=[]
+  tag(start,grade){
+    if(this.p.length>start)this.ranges.push([start/3,this.p.length/3,grade])
+  }
+  mount(root,data,name,material){
+    const node=this.put(root,name,false,material)
+    if(!node)return
+    const base=node.material
+    node.material=asphaltMaterial(base,data,'tagged')
+    if(base.defaultAttributeValues)node.material.defaultAttributeValues=base.defaultAttributeValues
+    const grades=new Uint8Array(this.p.length/3).fill(1)
+    for(const [start,end,value] of this.ranges)grades.fill(value,start,end)
+    node.geometry.setAttribute('asphaltGrade',new T.BufferAttribute(grades,1))
+    return node
+  }
+}
+
+class Roadbed extends Paving{
   lanes=[]
   gaps=[]
   lights=[]
@@ -68,8 +90,8 @@ class Roadbed extends CityKit{
     }
     for(let i=1;i<points.length-1;i++)this.ix.push(n,n+i,n+i+1)
   }
-  draw(root,u){
-    const node=this.put(root,'Asphalt, tyre wear and lane paint',false,roadway(u))
+  draw(root,data,u){
+    const node=this.mount(root,data,'Asphalt, tyre wear and lane paint',roadway(u))
     if(!node)return
     const g=node.geometry
     if(this.paint)g.setAttribute('waymarks',new T.Int16BufferAttribute(this.paint,4))
@@ -160,7 +182,7 @@ function road(data,f,part,level,k){
 }
 
 export function drawPaving(root,data,tile,level,u){
-  const k={bed:new Roadbed(),stone:new CityKit(),deck:new Decks(),ballast:new Ballast(),iron:new CityKit(),strip:new CityKit()}
+  const k={bed:new Roadbed(),stone:new Paving(),deck:new Decks(),ballast:new Ballast(),iron:new Paving(),strip:new CityKit()}
   const ways=data.junctions.ways(tile)
   if(level>0){
     k.bed.guides=guides(data,tile,ways)
@@ -182,16 +204,23 @@ export function drawPaving(root,data,tile,level,u){
       if(f.type!==22||!f.planks)continue
     }
     if(f.type===20&&!(f.flags&1)&&abs(f.x+61.5)<76&&abs(f.z)<68)continue
+    const bed=k.bed.p.length,stone=k.stone.p.length,iron=k.iron.p.length
     spans(tile,f,part=>road(data,f,part,level,k))
+    const grade=!atGrade(f)||f.type>20?0:f.profile?2:1
+    if(grade!==1){
+      k.bed.tag(bed,grade)
+      k.stone.tag(stone,grade)
+      k.iron.tag(iron,grade)
+    }
   }
   drawBays(data,tile,level,k.bed,k.iron)
   if(level>0&&data.plants)treeWells(k.stone,k.iron,data,data.plants.stand(tile),level)
   drawDividers(root,data,tile,level,u,k)
-  k.bed.draw(root,u)
-  k.stone.put(root,'Granite kerbs and paths',false,granite(u,cutTile(tile.x,tile.z,256)))
+  k.bed.draw(root,data,u)
+  k.stone.mount(root,data,'Granite kerbs and paths',granite(u,cutTile(tile.x,tile.z,256)))
   k.deck.draw(root,u,level>0)
   k.strip.put(root,'Walkway lighting',false,luminous(u,1.53))
   k.wires.put(root,u)
   k.ballast.draw(root,u)
-  k.iron.put(root,'Stair nosings and median barriers',false)
+  k.iron.mount(root,data,'Stair nosings and median barriers')
 }

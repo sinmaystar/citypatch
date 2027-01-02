@@ -106,3 +106,13 @@ export const courses=/* glsl */`
     }
   }
 `
+
+const iron=[0x8293a5,0x7390a6,0x6589aa,0x939c9d,0x868d8c,0x9a7368]
+const tiles=[0x91918c,0xa5a4a2,0x898a87,0x797a7e,0x8f8b85,0x7a7c7a]
+
+export function roofFinish(f,m){
+  const shed=m.style==='shed'||m.style==='cover'
+  const tile=m.style==='court'||m.rise>0&&!m.plant
+  const options=shed?iron:tile?tiles:deck
+  return m.school?.roof??roofTone(f,m.palette,options[floor(m.r*options.length)])
+}

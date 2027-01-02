@@ -1,3 +1,4 @@
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import {northHatching,shoulderOffset,southHatching,southSplits,westHatching} from './apron-markings.js'
 import {ringLines} from './ring-lines.js'
 import {drawDisplays} from './lamps.js'
@@ -254,8 +255,8 @@ export function drawRoundabout(root,data,tile,level,u){
       emitters.push({x,z,y,r:11.6,k:0,gain:.67})
     }
   }
-  road.put(root,'Bell Tower roundabout',false,bitumen(u,true))
-  stone.put(root,'Island paving',false,granite(u,true))
+  road.put(root,'Bell Tower roundabout',false,asphaltMaterial(bitumen(u,true),data,'terrain'))
+  stone.put(root,'Island paving',false,asphaltMaterial(granite(u,true),data,'terrain'))
   soil.put(root,'Seasonal flower beds',true,blossoms(u))
   iron.put(root,'Edge lamps',level===2)
   lights.put(root,'Island footlights',false,luminous(u,3.15))

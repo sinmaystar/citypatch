@@ -58,6 +58,15 @@ assert.deepEqual(sample(4719,1355),[0,0,0])
 update({x:-15,z:-2})
 assert.deepEqual(sample(1,-1),[462.75,255,255])
 assert.deepEqual(sample(257,19),canopy)
+data.destruction={structures:{version:1,hides:f=>f===returnWing},trees:{version:0}}
+update({x:-15,z:-2})
+assert.deepEqual(sample(1,-1),[448.25,255,255])
+assert.deepEqual(sample(257,19),canopy)
+data.plants.standing=trees=>trees.filter(t=>t.x!==255)
+data.destruction.trees.version++
+update({x:-15,z:-2})
+assert.deepEqual(sample(257,19),[0,0,0])
+assert.deepEqual(sample(-67,-63),[448.25,255,255])
 console.log('Xi’an roof heights, occlusion through gaps, crown streaming and overlap after re-centring')
 
 const scene=new T.Scene(),district=new T.Group(),tile=new T.Group()

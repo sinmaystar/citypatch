@@ -69,7 +69,7 @@ function patch(data,x,z){
     for(const f of wallsAt(data,key(a,b))??[]){
       if(seen.has(f))continue
       seen.add(f)
-      building(f)
+      if(!data.destruction?.structures.hides(f))building(f)
     }
   }
   return pixels
@@ -104,12 +104,17 @@ export function roofField(data,u){
   const anchor=new T.Vector2()
   u.xaRoof={value:texture}
   u.xaRoofCentre={value:anchor}
-  let active=new Map()
+  let active=new Map(),buildings=0,canopy=0
   const missing=new Set()
   function update(p){
     let changed=false
-    if(!active.size||max(abs(p.x-anchor.x),abs(p.z-anchor.y))>148){
+    const revision=data.destruction?.structures.version??0
+    const felled=data.destruction?.trees.version??0
+    if(revision!==buildings)active.clear()
+    if(!active.size||felled!==canopy||max(abs(p.x-anchor.x),abs(p.z-anchor.y))>148){
       const x=round(p.x/tile),z=round(p.z/tile)
+      buildings=revision
+      canopy=felled
       anchor.set(x*tile,z*tile)
       const before=active
       active=new Map()
@@ -132,7 +137,7 @@ export function roofField(data,u){
       const trees=data.plants?.cached(id)
       if(!trees)continue
       missing.delete(id)
-      for(const tree of trees)crown(image,anchor.x-extent/2,anchor.y-extent/2,tree)
+      for(const tree of data.plants.standing?.(trees)??trees)crown(image,anchor.x-extent/2,anchor.y-extent/2,tree)
       changed=true
     }
     if(changed)texture.needsUpdate=true

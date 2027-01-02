@@ -24,6 +24,8 @@ import {courtGrade} from './cien/grade.js'
 import {precinct} from './cien/layout.js'
 import {claimsHeritage,installHeritage} from './heritage/layout.js'
 import {claimsRamparts,installRamparts} from './ramparts/layout.js'
+import {installBuildings} from './destruction/buildings.js'
+import {installFixtures} from './destruction/fixtures.js'
 import {groves} from './canopy/placement.js'
 import {parkingAreas} from './parking/layout.js'
 import {claimsZhonglou,installZhonglou} from './zhonglou/layout.js'
@@ -130,7 +132,7 @@ class Xian extends Survey{
     return low==null?interior:Math.min(low,interior??Infinity)
   }
   surface(x,z,upTo=Infinity){
-    let y=super.surface(x,z,upTo)
+    let y=this.courts?.at(x,z,0,upTo)?.y??this.roadHeight(x,z,upTo,this.land(x,z))
     if(x>=-159&&x<=33&&z>=-96&&z<=91)y=Math.max(y,plaza(x,z,this.land(x,z)))
     const parking=this.parking?.surface(x,z)
     if(parking){
@@ -146,7 +148,7 @@ class Xian extends Survey{
     y=this.pedestrianHall(x,z)?.surface(x,z,upTo,y)??y
     if(this.mall)y=this.mall.surface(x,z,upTo,y)
     if(this.districts)y=this.districts.surface(x,z,upTo,y)
-    return y
+    return this.destruction?.asphalt?.elevation(x,z,y)??y
   }
 }
 
@@ -224,6 +226,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
     data.neighbourhoods=districtsByTile
     data.additionalWalls=districtsByTile.walls
   }
+  installBuildings(data)
   const surface=surveySurface({},data)
   surface.seaFloor=surface.land
   const occluded=surface.occluded
@@ -239,7 +242,7 @@ export function layoutSurface(bytes,description,extra,homes,roadbeds,heights,{pi
     space.map.bystanders=[...space.map.bystanders??[],data.life.walkers,data.life.riders]
     data.plants=groves(data,plan,[...approaches,...data.metro.gates])
     data.furniture=streetPlan(data)
-    data.trunks=data.furniture.posts
+    installFixtures(data)
     return space
   }
   return {...surface,reserved,createSpace}

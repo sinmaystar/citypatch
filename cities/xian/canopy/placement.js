@@ -302,5 +302,11 @@ export function groves(data,plan,approaches){
     }
     return hits
   }
-  return {stand:tile=>at(tile.id,tile).items,cached:id=>cache.get(id)?.items,trunks,protectedSite}
+  // Keep the placement cache intact. A felled tree must still reserve its
+  // original spot when street lamps are generated again after travel.
+  function standing(plants){
+    const trees=data.destruction?.trees
+    return trees?.version?plants.filter(p=>!p.radius||!trees.isDown(p.x,p.z)):plants
+  }
+  return {stand:tile=>at(tile.id,tile).items,cached:id=>cache.get(id)?.items,trunks,standing,protectedSite}
 }

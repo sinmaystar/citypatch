@@ -67,3 +67,13 @@ node test/destruction-load.mjs 5 district
 ```
 
 The street exercise drops a grenade and fires three shells 1.5 seconds apart. The district exercise detonates one bomb per tick for 96 ticks across 24 lots. Both check the shock count, effect budgets, cleanup and the same ground height after returning. Discard run zero as warmup. Each result reports wall time and main-thread CPU time in milliseconds. The workload includes Three.js geometry, transforms and collision queries. Measure frame delivery in a browser separately.
+
+## Xi’an
+
+[The Xi’an adapter](../cities/xian/destruction/buildings.js) shares the local wall finish, bay spacing, storey heights and roof palette with the intact street. Ordinary survey blocks and rectangular gables can break. A replacement hides the original roof equipment, refreshes the street batch and invalidates the cached skyline. A decoded Overture house uses its stable record number as its structure key. Other cities continue to use feature identity. A return trip restores the same damaged hull even after eviction from both survey caches.
+
+Hand-built landmarks, open arcades, roofs over inner courtyards and irregular pitched roofs that cannot be represented by the fracture geometry stay intact. The damaged shell uses the shared fracture artwork. Attached shop lettering and local balcony details do not survive the batch replacement. Street fixtures include freestanding stop signs, lantern posts, traffic signals and trees with a physical trunk. Large passenger shelters stay fixed.
+
+At ground level, apply the crater height after the roundabout and local paving. Bridge decks and railway underpasses keep their separate grades. Deep cuts and fallen pieces affect traffic on the corresponding level. Select a tank with **9** on a clear road. Flight starts peaceful. Use **X** for patrol and **G** for a bomb.
+
+Use the [alley route](../tools/verification/regions/xian/xian-destruction.md) for a visual check. Run `node test/xian-destruction.mjs` to test a real survey block, a gable, an evicted house and the rooftop screens near Xiejiacun. Run `node --test test/xian-fixture-damage.mjs test/xian-road-damage.mjs` for the smaller fixture and traffic cases.

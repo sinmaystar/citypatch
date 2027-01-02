@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import {CityKit} from '../../../src/models/structures/kit.js'
 
 const {cos,sin,PI,max}=Math
@@ -36,8 +37,9 @@ function materials(u){
       varying vec3 tint;
       varying vec2 walk;
       void main(){
+        #include <begin_vertex>
         tint=color;walk=uv;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
       }`,
     fragmentShader:`
       uniform float sgNight,sgWet;
@@ -45,6 +47,7 @@ function materials(u){
       varying vec2 walk;
       void main(){
         float r=dot(walk,walk);
+        #include <alphatest_fragment>
         float power=sgNight*(1.-smoothstep(.03,1.,r))/(1.+r*6.);
         gl_FragColor=vec4(tint,power*(.139+sgWet*.053));
         #include <tonemapping_fragment>
@@ -114,6 +117,7 @@ export class StreetLights{
     this.size.push(radius,radius,radius,radius)
   }
   pool(data,x,z,y,r,colour){
+    this.data=data
     const n=4
     const rows=[]
     for(let i=0;i<=n;i++){
@@ -137,7 +141,12 @@ export class StreetLights{
     const signals=this.signals.put(root,'Red, amber and green lenses',false,heads)
     attribute(signals,'phase',this.phases,2)
     const ground=this.light.put(root,'Lamplight on sidewalks and lanes',false,throwLight)
-    attribute(ground,'uv',this.floor,2)
+    if(ground){
+      // Keep the live night and weather channels when cloning the custom shader.
+      ground.material=asphaltMaterial(throwLight,this.data,'terrain')
+      Object.assign(ground.material.uniforms,throwLight.uniforms)
+      attribute(ground,'uv',this.floor,2)
+    }
     const halo=this.glow.put(root,'Lantern glow',false,mist)
     attribute(halo,'uv',this.local,2)
     attribute(halo,'radius',this.size,1)

@@ -50,9 +50,9 @@ function keyOf(tile,kind,x,y,z){
  return `${tile.id}:${kind}:${Math.round(x*128)},${Math.round(y*128)},${Math.round(z*128)}`
 }
 
-function fixtureAt(tile,{kind,x,y,z,parts,draw,height,heel,normal,show=true},layer){
+function fixtureAt(tile,{kind,x,y,z,parts,draw,height,heel,normal,onBreak,show=true},layer){
  const id=keyOf(tile,kind,x,y,z)
- return {id,kind,origin:new Vector3(x,y,z),parts,draw,height,heel,normal,show,layer}
+ return {id,kind,origin:new Vector3(x,y,z),parts,draw,height,heel,normal,onBreak,show,layer}
 }
 
 // A way belongs to its centroid tile. Look up long bridges by the line
@@ -60,20 +60,21 @@ function fixtureAt(tile,{kind,x,y,z,parts,draw,height,heel,normal,show=true},lay
 function unmountedFixtures(data,mounted,position,radius,visit){
  if(!data?.destructionStreetFixtures)return
  const {x,z}=position
- const reach=radius+48,tiles=new Set()
- const add=id=>{
-   if(mounted.has(id))return
-   const tile=data.blocks.get(id)
-   if(tile)tiles.add(tile)
+ const reach=radius+48,tiles=new Map()
+ const add=(i,j)=>{
+   const id=key(i,j)
+   if(mounted.has(id)||tiles.has(id))return
+   const tile=data.blocks.get(id)??data.destructionStreetTile?.(i*256,j*256)
+   if(tile)tiles.set(id,tile)
  }
  for(let i=Math.floor((x-reach)/64);i<=Math.floor((x+reach)/64);i++){
    for(let j=Math.floor((z-reach)/64);j<=Math.floor((z+reach)/64);j++){
-     add(key(Math.floor(i/4),Math.floor(j/4)))
-     for(const f of data.lines.get(key(i,j))??[])add(key(Math.floor(f.x/256),Math.floor(f.z/256)))
+     add(Math.floor(i/4),Math.floor(j/4))
+     for(const f of data.lines.get(key(i,j))??[])add(Math.floor(f.x/256),Math.floor(f.z/256))
    }
  }
  const near=(a,b,height)=>(a-x)**2+(b-z)**2<=(radius+height)**2
- for(const tile of tiles){
+ for(const tile of tiles.values()){
    const seen=new Set()
    data.destructionStreetFixtures(tile,{near,add(spec){
      if(!near(spec.x,spec.z,spec.height))return
@@ -227,6 +228,7 @@ export function streets({data,space,solids,emit}){
    state.damage+=damage
    if(state.damage<durability[fixture.kind])return false
    state.pose=streetFall(fixture,direction,force,surface)
+   fixture.onBreak?.()
    const horiz=Math.hypot(direction?.x??0,direction?.z??0)
    state.fallX=horiz>1e-4?direction.x/horiz:1
    state.fallZ=horiz>1e-4?direction.z/horiz:0

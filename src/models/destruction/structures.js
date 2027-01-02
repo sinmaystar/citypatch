@@ -89,6 +89,10 @@ function frameLoad(cell,energy,strength,explosive,pane){
 
 export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoader}){
   const records=new Map(),bins=new Map(),moving=new Set(),visible=new Set(),dirty=new Set()
+  const attached=new WeakSet()
+  let version=0
+  const structureKey=f=>data.structureKey?.(f)??f
+  const lookup=f=>records.get(structureKey(f))
   const root=new Group()
   root.name='Damaged buildings and ruins'
   scene.add(root)
@@ -103,13 +107,14 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
   })
 
   function recordFor(f,style){
-    if(records.has(f))return records.get(f)
+    const existing=lookup(f)
+    if(existing)return existing
     const plan=structureLayout(data,f,style)
     if(!plan)return
     const r={plan,phase:'marked',stress:0,leanX:0,leanZ:0,lean:0,marks:[],openings:[],deckHoles:[],
       wallDamage:[],deckDamage:[],capacity:240+(plan.roof-plan.floor0)*15+sqrt(plan.area)*17,
       pose:identity}
-    records.set(f,r)
+    records.set(structureKey(f),r)
     lastEye=undefined
     planCells(plan,id=>{
       let cell=bins.get(id)
@@ -221,6 +226,8 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
     dirty.add(r)
     if(replacing){
       const {f}=r.plan,{x,z}=data.tile(f.x,f.z)
+      version++
+      for(const part of r.plan.style.attachments??[])attached.add(part)
       refresh(x+128,z+128)
       lastEye=undefined
     }
@@ -368,7 +375,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
   function impact(event){
     if(!(event.damage>0))return false
     if(event.solid){
-      const r=records.get(event.owner)
+      const r=lookup(event.owner)
       if(!r)return false
       if(r.phase==='falling'||r.phase==='ruin'){
         emit(r.phase==='ruin'?'gravel':'chip',event.position,min(1.7,.46+event.damage/144),event.direction)
@@ -376,7 +383,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
       }
       return damage(r,event,solidContact(r,event))
     }
-    const hit=sceneContact(data,event.position,event.direction,records,styleFor)
+    const hit=sceneContact(data,event.position,event.direction,lookup,styleFor)
     if(!hit)return false
     const r=recordFor(hit.f,hit.style)
     return r?damage(r,event,hit):false
@@ -384,7 +391,7 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
 
   function explode(event){
     if(!(event.radius>0&&event.damage>0))return
-    const run=()=>blastContacts(data,space,records,styleFor,event)
+    const run=()=>blastContacts(data,space,lookup,styleFor,event)
     const contacts=event.originOwner&&solids.without?solids.without(event.originOwner,run):run()
     for(const {point,style} of contacts){
       const r=recordFor(point.f,style)
@@ -622,12 +629,16 @@ export function structures({data,space,scene,solids,emit,blast,refresh,rubbleLoa
   }
 
   function encloses(f,y=-Infinity){
-    const r=records.get(f)
+    const r=lookup(f)
     if(!r||r.phase==='marked'||r.phase==='ruin'||y>=r.plan.roof)return false
     if(r.phase==='falling'||r.phase==='failing')return true
     return !f.bot&&!f.voidDeck&&!r.entry
   }
 
-  return {impact,explode,advance,present,step,undercut,encloses,rubble,
-    hides:f=>records.has(f)&&records.get(f).phase!=='marked'}
+  function hides(f){
+    const r=lookup(f)
+    return r?r.phase!=='marked':attached.has(f)
+  }
+  return {impact,explode,advance,present,step,undercut,encloses,rubble,hides,
+    get version(){return version},owner:f=>lookup(f)?.plan.f??f}
 }

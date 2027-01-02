@@ -229,6 +229,10 @@ export class Survey{
   return this.roadSurface(x,z,upTo,y)
  }
  roadSurface(x,z,upTo,y){
+  const height=this.roadHeight(x,z,upTo,y)
+  return this.destruction?.asphalt?.elevation(x,z,height)??height
+ }
+ roadHeight(x,z,upTo,y){
   const list=this.lines.get(binKey(x,z))
   if(list)for(const f of list){
    const w=f.h*.5+.12
@@ -237,7 +241,7 @@ export class Survey{
    const top=this.roadY(f,x,z)
    if(top<=upTo||y>=0&&top-y<.2)y=max(y,top)
   }
-  return this.destruction?.asphalt?.elevation(x,z,y)??y
+  return y
  }
  // Supplemental physical pieces (pillars and storefront infill) occupy
  // the same spatial bins as original footprints without inflating map counts.

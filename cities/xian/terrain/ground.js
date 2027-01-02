@@ -1,3 +1,4 @@
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import * as T from 'three'
 import {plate} from '../../../src/models/materials/stone.js'
 import {atmosphereFields} from '../../../src/models/atmosphere/weather.js'
@@ -216,7 +217,8 @@ export function terrain(root,data,x,z,step,u){
   g.setAttribute('landUse',new T.BufferAttribute(usage,4,true))
   joinBorders(g,data,n)
   const land=step<=8?gridView(root,g,n):root
-  mesh(land,'Pavements, earth and planting beds',g,soil(data,u,cutTile(x,z,512),field),false,step<=8)
+  const material=soil(data,u,cutTile(x,z,512),field)
+  mesh(land,'Pavements, earth and planting beds',g,asphaltMaterial(material,data,'terrain'),false,step<=8)
   if(wet)river(root,data,n,p,coast,u)
   return {width:n,vertices:p}
 }

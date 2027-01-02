@@ -114,18 +114,29 @@ function shelter(p,close){
   bench(p,close)
 }
 
+export function drawSign(stop,frame,details,close){
+  const p=painter({frame,lit:details?.tubes??frame},stop)
+  cabinet(p,close)
+  details?.signs.push(p)
+}
+
+export function drawPanels(root,records,level,uniforms){
+  if(level>=1){
+    for(let i=0;i<records.length;i+=10)panels(root,records.slice(i,i+10),uniforms)
+  }
+}
+
 export function drawPlatforms(root,data,tile,level,uniforms){
   const list=data.kerbside?.tiles.get(tile.id)
   if(!list)return
   const kit={frame:new CityKit(),lit:new CityKit()}
-  const records=list.map(p=>painter(kit,p))
+  const fixed=data.destruction?.streets?list.filter(p=>p.kind===2):list
+  const records=fixed.map(p=>painter(kit,p))
   for(const p of records){
     if(p.kind===2)shelter(p,level>=2)
     else cabinet(p,level>=2)
   }
   kit.frame.put(root,'kerbside-frames',true)
   kit.lit.put(root,'kerbside-tubes',false,luminous(uniforms,2.16))
-  if(level>=1){
-    for(let i=0;i<records.length;i+=10)panels(root,records.slice(i,i+10),uniforms)
-  }
+  drawPanels(root,records,level,uniforms)
 }

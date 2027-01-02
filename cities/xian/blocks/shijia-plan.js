@@ -33,7 +33,12 @@ export function installShijia(data,f,m){
   if(doors.length!==2)return false
   const cores=doors.map(i=>pitch*(i+.5))
   const rims=[],base=data.base(f),deck=base+f.h
-  const add=(pts,h)=>data.obstacle(pts,base,f.h+h,f.h)
+  const parts=[]
+  function add(pts,h){
+    const piece=data.obstacle(pts,base,f.h+h,f.h)
+    parts.push(piece)
+    return piece
+  }
   for(const [i,edge] of edges.entries()){
     const left=inset(edges[(i+3)%4],edge),right=inset(edge,edges[(i+1)%4])
     let a=face*left,l=back*left
@@ -71,6 +76,6 @@ export function installShijia(data,f,m){
       slab(d,face+(fold-face)*(i+1)/steps,knee+(rise-knee)*(i+.5)/steps).roofY=roofY
     }
   }
-  f.shijia={front,cores,rims,stair}
+  f.shijia={front,cores,rims,stair,parts}
   return true
 }

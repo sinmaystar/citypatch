@@ -6,7 +6,7 @@ export const segments=64,side=segments+1,spacing=cellSize/segments,cutDepth=.007
 export const rimScale=(angle,theta)=>1+.093*cos(theta*7+angle)+.064*sin(theta*13-angle)
 
 export function atGrade(f){
-  return !(f.flags&35)&&!f.civic&&!f.civicY&&!f.joinDeck&&!f.concourse
+  return !(f.flags&35)&&!f.civic&&!f.civicY&&!f.joinDeck&&!f.concourse&&f.bore==null
 }
 
 export function roadway(data,x,z,padding=0){

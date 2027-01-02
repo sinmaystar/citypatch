@@ -44,10 +44,10 @@ export function lettering(){
 // serves the signs and the illuminated panels between them.
 function posters(ctx){
   const prints=[
-    ['长安夜色','XI’AN','#22173c','#ae3632','#ffdb83'],
-    ['秦岭云海','QINLING','#17655e','#78baa6','#fdf5d6'],
-    ['丝路之旅','SILK ROAD','#ab3329','#eba44b','#ffeaba'],
-    ['关中印象','GUANZHONG','#215580','#8db5bc','#fff4d6']
+    [/* on sign */ '长安夜色','XI’AN','#22173c','#ae3632','#ffdb83'],
+    [/* on sign */ '秦岭云海','QINLING','#17655e','#78baa6','#fdf5d6'],
+    [/* on sign */ '丝路之旅','SILK ROAD','#ab3329','#eba44b','#ffeaba'],
+    [/* on sign */ '关中印象','GUANZHONG','#215580','#8db5bc','#fff4d6']
   ]
   for(const [i,[title,subtitle,sky,land,ink]] of prints.entries()){
     ctx.save()
@@ -83,7 +83,7 @@ function posters(ctx){
     ctx.fillText(subtitle,74,77)
     ctx.fillStyle=sky
     ctx.font='bold 11px "Noto Sans CJK SC","Microsoft Yahei",sans-serif'
-    ctx.fillText('西安北     XIANBEI',188,116)
+    ctx.fillText(/* on sign */ '西安北     XIANBEI',188,116)
     ctx.restore()
   }
 }

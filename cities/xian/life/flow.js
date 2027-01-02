@@ -1,3 +1,4 @@
+import {gradeClearance} from '../../../src/engine/destruction/asphalt.js'
 import {closest,key} from '../../../src/engine/survey/data.js'
 import {gait} from '../../../src/models/actors/rig-gait.js'
 import {random} from '../../../src/engine/sampling.js'
@@ -55,6 +56,7 @@ function pavement(data,x,z,route,r){
     return floor
   }
   const wall=route.kind==='parapet'
+  if(!wall&&data.destruction?.asphalt?.depression(x,z)>gradeClearance)return
   const ground=data.land(x,z)
   const y=data.surface(x,z,ground+(wall?12.7:.32))
   if(wall?y<ground+8:y<data.water(x,z)+.42||!streetClear(data,x,z,r))return
@@ -177,10 +179,6 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
   let pace=deck?.stairs?min(1.027,a.pace):a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
   const across=dz*route.dx-dx*route.dz
-  if(ahead>-.2&&ahead<3.13&&abs(across)<r+.625&&abs(player.y-y)<1.75){
-    shift=(across>0?-1:1)*(r+.62)
-    if(ahead<r+.526)pace=0
-  }
   for(const b of others){
     if(a===b||abs(b.x-x)>3||abs(b.z-z)>3||abs(b.y-y)>1.8)continue
     const towards=((b.x-x)*route.dx+(b.z-z)*route.dz)*dir
@@ -191,6 +189,11 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
     if(opposite)shift=dir*distance*.588
     else if(towards<1.31)pace=min(pace,b.speed)
     if(towards<distance&&abs(beside)<distance*.741)pace=0
+  }
+  const centre=across+a.offset
+  if(ahead>-(r+.5)&&ahead<3.13&&abs(centre)<r+.625&&abs(player.y-y)<1.75){
+    shift=centre+(centre>0?-1:1)*(r+.62)
+    if(ahead>=0&&ahead<r+.526&&abs(across)<r+.34)pace=0
   }
   a.ordering=!chatting&&rest&&a.counterYaw!=null
   const mate=a.partner==null?null:others.find(b=>b.seed===a.partner)
@@ -240,8 +243,9 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
   }
   const margin=deck?.next||deck?.browse?0:.26
   const edge=at<margin||at>route.len-margin||nextY===undefined||data.life.reserve(nextX,nextZ)
-  let occupied=false
-  if(!edge){
+  const playerGap=(nextX-player.x)**2+(nextZ-player.z)**2
+  let occupied=!edge&&abs(nextY-player.y)<1.75&&playerGap<(r+.34)**2&&playerGap<dx*dx+dz*dz
+  if(!edge&&!occupied){
     for(const b of others){
       if(a===b||abs(b.y-y)>1.84||abs(b.x-nextX)>2||abs(b.z-nextZ)>2)continue
       const d=.823*(b.r+r)+(a.umbrella||b.umbrella?.162:0)

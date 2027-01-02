@@ -11,15 +11,14 @@ import {terrain} from '../terrain/ground.js'
 import {forestEdge} from '../canopy/edge.js'
 import {outlook} from '../terrain/outlook.js'
 import {massing} from '../terrain/massing.js'
-import {drawCanopy} from '../canopy/render.js'
+import {drawFixtures,refreshCanopy} from '../destruction/fixtures-view.js'
+import {buildingLayer} from '../../../src/models/survey/building-layer.js'
 import {drawAvenue} from '../avenue/view.js'
 import {drawZhonglou} from '../zhonglou/view.js'
 import {drawBlocks} from '../blocks/view.js'
 import {sleepers} from '../trains/sleepers.js'
 import {inApproach,approaches} from '../trains/approaches.js'
 import {drawPaving} from '../streets/paving.js'
-import {drawHardware} from '../streets/hardware.js'
-import {drawPlatforms} from '../kerbside/view.js'
 import {drawModern} from '../modern/view.js'
 import {drawMetro} from '../metro/entrance.js'
 import {drawPassage} from '../passage/view.js'
@@ -86,13 +85,29 @@ export class XiAnTiles extends SurveyStream{
     this.lamps(p)
     this.aerial(p,force)
     this.survey.metro.observe?.(this.scene,p)
+    for(const id of this.survey.destruction?.dirty??[])this.skyline.invalidate(id)
     const complete=super.advance(p,force||Math.hypot(this.anchor.x-p.x,this.anchor.z-p.z)>165)
+    refreshCanopy(this,complete)
     if(this.changedShadows&&!this.queue.length){
       this.changedShadows=false
       const state=this.outdoors.userData
       state.shadowVersion=(state.shadowVersion??0)+1
     }
     return complete
+  }
+  rebuild(root,tile,level){
+    if(level<0)return
+    const previous=root.userData.buildings
+    if(previous)previous.userData.emitters=[]
+    // The stream's base tile may omit regional footprints, even on a hit.
+    root.blockTile??=tile
+    buildingLayer(root,this.survey,root.blockTile,level,false,(group,data,buildings)=>{
+      drawBlocks(group,data,{buildings},level,this.uniforms)
+    })
+    if(previous){
+      castDistrict(root)
+      this.changedShadows=true
+    }
   }
   *layers(job,p){
     const {tile,x,z,level}=job
@@ -130,22 +145,17 @@ export class XiAnTiles extends SurveyStream{
       yield
     }
     if(level>=0&&tile.buildings.length){
-      drawBlocks(root,data,tile,level,this.uniforms)
+      this.rebuild(root,tile,level)
       root.userData.mask=tile.id
     }
     if(level>=0){
       yield
       drawPaving(root,data,tile,level,this.uniforms)
       drawMetro(root,data,tile,level,this.uniforms)
-      drawPlatforms(root,data,tile,level,this.uniforms)
-    }
-    if(level>=1){
-      yield
-      drawHardware(root,data,tile,level,this.uniforms)
     }
     if(level>=-1){
       yield
-      drawCanopy(root,data.plants.stand(tile),level,this.uniforms)
+      drawFixtures(root,data,tile,level,this.uniforms)
     }
   }
   attach(root){

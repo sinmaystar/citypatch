@@ -35,7 +35,7 @@ export function overlap(a,b,pad=0){
 
 const stride=v=>v.kind==='bus'?4:2.55
 
-function lookAhead(v){
+function lookAhead(map,v){
   const n=stride(v)
   const trace=v.trace??=[]
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
@@ -47,6 +47,21 @@ function lookAhead(v){
     if(!v.f.ring&&q.f.ring&&i*n<23)v.joining=true
   }
   v.x0=x0;v.x1=x1;v.z0=z0;v.z1=z1
+  v.roadStop=Infinity
+  const blocked=map.laneBlocked,pad=(v.length+v.width)*.5
+  if(!blocked||map.laneHazards&&!map.laneHazards(x0-pad,z0-pad,x1+pad,z1+pad))return
+  // Slow down using the lane already sampled for crossing traffic. Keep a
+  // station on the route so the stop stays fixed between driver reactions.
+  for(let i=0;i<trace.length-1;i++){
+    const q=trace[i],r=trace[i+1],dx=r.x-q.x,dz=r.z-q.z
+    const d=Math.hypot(dx,dz)||1
+    q.fx=dx/d;q.fz=dz/d
+    q.y=map.roadY(q.f,q.x,q.z)
+    if(blocked(q.f,q,v.width,v.length,v.height)){
+      v.roadStop=v.s+n*max(0,i-1)
+      break
+    }
+  }
 }
 
 function separation(v,b){
@@ -144,7 +159,7 @@ function desired(map,v,time){
   if(v.joining)target=min(target,6.4)
   const stop=v.next?.s??v.end??Infinity
   let gap=stop-v.s
-  v.red=Infinity
+  v.red=(v.roadStop??Infinity)-v.s
   for(let i=v.i+1;i<v.path.length;i++){
     const q=v.path[i]
     if(q.s-v.s>90)break
@@ -164,7 +179,7 @@ export function traffic(ctx,map,lines,capacity){
   const graph=roadGraph(map),rng=random(68157)
   const reserve=map.junction&&junctionTraffic(map)
   const traffic=[],bins=new Map(),close=[]
-  let serial=0,origin,refresh=0,lastImpact=-1
+  let serial=0,origin,refresh=0,lastImpact=-1,roadRevision=map.roadRevision
   const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
     const {id,kind,p,yaw,speed,width,length,height,model:m}=v
     return {type:'vehicle',waterborne:false,id,kind,position:{x:p.x,y:p.y,z:p.z},yaw,speed,width,length,height,
@@ -175,6 +190,7 @@ export function traffic(ctx,map,lines,capacity){
     // A wall parapet may project over an open arch. Match its vertical
     // interval to the coach, just as for a car on a crossing bridge.
     const {x,y,z}=v.p
+    if(map.laneBlocked?.(v.f,{x,y,z,fx:v.fx,fz:v.fz},v.width,v.length,v.height))return true
     const wall=ctx.terrain.inside(x,z)
     return wall&&wall.base<y+v.height&&wall.base+wall.h>y+.13
   }
@@ -345,6 +361,10 @@ export function traffic(ctx,map,lines,capacity){
 
   function step(dt,rider){
     const p=ctx.player,others=obstacles(p,rider)
+    if(roadRevision!==map.roadRevision){
+      roadRevision=map.roadRevision
+      for(const v of traffic)locate(map,v,v.distant)
+    }
     const reset=!origin||distance2(origin,p)>360**2
     bins.clear()
     close.length=0
@@ -393,7 +413,7 @@ export function traffic(ctx,map,lines,capacity){
       v.scan=!v.trace||!!v.line||d<34**2||v.reaction<=0
       if(v.scan){
         if(v.trace)v.reaction=v.distant?.164:.082
-        lookAhead(v)
+        lookAhead(map,v)
       }
       v.reaction-=dt
     }

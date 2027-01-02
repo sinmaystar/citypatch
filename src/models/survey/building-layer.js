@@ -10,7 +10,10 @@ export function buildingLayer(root,data,tile,level,skyline,draw){
     layer.matrixAutoUpdate=false
     root.add(layer)
   }else{
-    layer.traverse(o=>o.geometry?.dispose())
+    layer.traverse(o=>{
+      if(o.isInstancedMesh)o.dispose()
+      if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()
+    })
     layer.clear()
   }
   const {structures}=data.destruction??{}

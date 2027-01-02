@@ -19,8 +19,7 @@
     "ceiling": 4300,
     "dispatch": true,
     "patrol": true,
-    "patrolOnBoarding": false,
-    "ordnance": false
+    "ordnance": true
   },
   "sites": [
     {"id": "xianyang", "name": "咸阳机场 · 飞行", "x": -18727.138, "z": -20416.114, "yaw": -0.28471, "pitch": -0.12, "en": "Xianyang Airport", "label": "自由飞行 · 咸阳机场 05L 跑道", "y": 479.825, "raw": true}

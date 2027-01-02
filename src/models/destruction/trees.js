@@ -125,6 +125,9 @@ export function destructibleTrees({data,space,scene,solids,emit,dirtyCanopy}){
   const cullDist=limited?75:135
   const surface=(x,z,upTo)=>space.map.surface(x,z,upTo)
   const axis=new Vector3(),quat=new Quaternion()
+  // A streamed survey can index stems by position, including places
+  // beyond the visible tile list.
+  const nearby=(x,z,r)=>data.destructionTrunks?.(x,z,r)??data.streetTrees
 
   function landAngleFor(s){
     const probe=s.length*.82
@@ -194,9 +197,9 @@ export function destructibleTrees({data,space,scene,solids,emit,dirtyCanopy}){
       }
       return false
     }
-    const list=data.streetTrees
-    if(!list?.length)return false
     const {x,y,z}=event.position
+    const list=nearby(x,z,.09)
+    if(!list?.length)return false
     for(const tree of list){
       if(!isStandingTree(tree))continue
       if(y<tree.y-.08||y>tree.y+tree.height+.08)continue
@@ -232,7 +235,8 @@ export function destructibleTrees({data,space,scene,solids,emit,dirtyCanopy}){
       if(dir.lengthSq()<.0025)dir.set(dx||1,0,dz)
       eligible.push([tree,damage*exposure,dir.normalize(),force*exposure])
     }
-    if(data.streetTrees?.length)for(const tree of data.streetTrees)consider(tree)
+    const local=nearby(position.x,position.z,radius)
+    if(local)for(const tree of local)consider(tree)
     if(data.destructionTrees){
       const {x,z}=position,reach=radius+16
       const tiles=new Set()
@@ -247,13 +251,15 @@ export function destructibleTrees({data,space,scene,solids,emit,dirtyCanopy}){
   }
 
   function ram({position,yaw,width,length,height,speed,mass,dt,direction}){
-    const velocity=abs(speed),list=data.streetTrees
-    if(velocity<2.8||dt<=0||!list?.length)return false
+    const velocity=abs(speed)
+    if(velocity<2.8||dt<=0)return false
     const effectiveMass=Number.isFinite(mass)&&mass>0?mass:width*length*height*135
     const momentum=effectiveMass*velocity
     if(momentum<scrapeMomentum)return false
     const c=cos(yaw),s=sin(yaw),sign=Math.sign(speed)
     const travel=velocity*dt
+    const list=nearby(position.x,position.z,hypot(width*.5+.12,length*.5+.14+travel)+.5)
+    if(!list?.length)return false
     const push=direction??new Vector3(sign*s,0,-sign*c)
     const origin=new Vector3(),ray=new Vector3()
     let knocked=false

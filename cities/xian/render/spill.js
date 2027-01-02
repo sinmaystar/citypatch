@@ -81,7 +81,10 @@ export function spill(renderer,u){
     }
     for(const node of scene.children){
       if(!node.visible)continue
-      if(node.userData.litDistrict)for(const tile of node.children)collect(tile)
+      if(node.userData.litDistrict)for(const tile of node.children){
+        collect(tile)
+        if(tile.userData.buildings)collect(tile.userData.buildings)
+      }
       else collect(node)
     }
     const open=s=>u.sgHour.value>=s.opening&&u.sgHour.value<s.closing

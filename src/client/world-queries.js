@@ -68,7 +68,7 @@ export function terrainTools({space,map},bounds){
       const result=[]
       for(const f of found){
         if(site.destruction?.structures.hides(f)){
-          const remaining=site.destruction.solids.footprint(f)
+          const remaining=site.destruction.solids.footprint(site.destruction.structures.owner(f))
           if(remaining)result.push(remaining)
         }else result.push({left:f.left,right:f.right,top:f.top,bottom:f.bottom,height:f.h,base:site.base(f)})
       }

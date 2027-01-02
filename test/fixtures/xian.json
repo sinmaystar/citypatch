@@ -17,10 +17,13 @@
     }
   },
   "contracts": {
+    "test/xian-road-damage.mjs": {"plugins": ["road-transit"]},
+    "test/xian-fixture-damage.mjs": {},
     "test/regional/xian-streets.test.mjs": {},
     "test/regional/xian-climate.test.mjs": {}
   },
   "heritage": {
+    "test/xian-destruction.mjs": {},
     "test/xian-heritage.mjs": {},
     "test/xian-cien.mjs": {},
     "test/xian-ramparts.mjs": {},

@@ -1,4 +1,4 @@
-import {deck,roofTone} from './cladding.js'
+import {roofFinish} from './cladding.js'
 import earcut from 'three/src/extras/lib/earcut.js'
 import {closest,contains} from '../../../src/engine/survey/data.js'
 import {BAY} from './atlas.js'
@@ -7,8 +7,6 @@ import {shijiaRoof} from './shijia.js'
 import {point} from './mesh.js'
 
 const {min,max,hypot,floor}=Math
-const iron=[0x8293a5,0x7390a6,0x6589aa,0x939c9d,0x868d8c,0x9a7368]
-const tiles=[0x91918c,0xa5a4a2,0x898a87,0x797a7e,0x8f8b85,0x7a7c7a]
 
 function plan(f){
   const pts=Array.from(f.pts),holes=[]
@@ -293,8 +291,7 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
   if(m.style==='ruin')return terrace(shell,f,m,top,wall)
   const shed=m.style==='shed'||m.style==='cover'
   const tile=m.style==='court'||m.rise>0&&!m.plant
-  const options=shed?iron:tile?tiles:deck
-  const color=m.school?.roof??roofTone(f,m.palette,options[floor(m.r*options.length)])
+  const color=roofFinish(f,m)
   if(m.rise&&!m.plant)ridge(shell,f,m,level,top,color,wall)
   else{
     if(m.school?.cap)m.school.cap(shell,f,m,top-m.rise)

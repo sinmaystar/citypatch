@@ -48,7 +48,7 @@
     "check": "npm run check:repo && npm run check:locales && npm run lint && npm test && npm run test:destruction-load && npm run build && npm run check:release"
   },
   "dependencies": {
-    "three": "0.186.1"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "acorn": "8.19.2",

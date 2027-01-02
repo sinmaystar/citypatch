@@ -1,6 +1,7 @@
 import {spotSeed} from '../../../src/engine/sampling.js'
 import {face,position} from '../heritage/layout.js'
 import {approaches} from '../ramparts/visitors.js'
+import {pedestrianDamage} from './damage.js'
 const east=Math.PI/2,south=Math.PI
 
 // Reversible street furniture, not surveyed businesses. Local -Z is the
@@ -60,5 +61,7 @@ export function installLife(data){
       display?.(stall,near,open)
     }
   }
-  return data.life={stalls,paths,reserve,walkers:[],riders:[],traders,trading}
+  const walkers=[],distant=[]
+  data.bystanderDamage=pedestrianDamage(walkers,distant)
+  return data.life={stalls,paths,reserve,walkers,distant,riders:[],traders,trading}
 }

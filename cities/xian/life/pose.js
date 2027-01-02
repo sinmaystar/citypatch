@@ -77,7 +77,7 @@ function arms(person,body,state,stride,t,seated){
   // A quilted cuff takes about twice the room of a cotton sleeve.
   // Give the bag its own clearance over the flared skirt.
   const ease=state.season?.099:style===11?.07:style===0||style===3?.021:.042
-  const run=role==='runner'?step.pulse:0
+  const run=role==='runner'||person.responding?step.pulse:0
   for(let i=0;i<2;i++){
     const side=i?1:-1
     const x=(fitted?.159:.179)*side
@@ -141,10 +141,12 @@ function arms(person,body,state,stride,t,seated){
 export function pose(person,state,t,rows,start){
   const {height,width,rhythm,feet}=state
   const {role,style}=person
+  const fall=person.responding?.fall??0,flinch=person.responding?.flinch??0
   const seated=role==='seated',bike=role==='courier'
   const elapsed=state.at===undefined?1:abs(t-state.at)
   const change=min(1,elapsed*7)
   state.at=t
+  if(person.dead&&fall===1)t=0
   const chat=state.chat=max(0,min(1,(state.chat??0)+(person.chatUntil>t?change:-change)))
   state.photo=max(0,min(1,(state.photo??0)+(person.photo?1:-1)*elapsed*2.08))
   const order=state.order=max(0,min(1,(state.order??0)+(person.ordering?change:-change)))
@@ -153,8 +155,8 @@ export function pose(person,state,t,rows,start){
   const wave=phase*2*PI
   const stride=state.stride=step.pulse*cos(wave-.291)
   const shift=step.pulse*sin(wave-.318)
-  const breath=sin(t*2.37+rhythm)
-  const idle=sin(t*.849+rhythm*1.72)*(1-step.pulse)
+  const breath=sin(t*2.37+rhythm)*(1-fall)
+  const idle=sin(t*.849+rhythm*1.72)*(1-step.pulse)*(1-fall)
   const sway=seated||bike?0:-.019*shift+.017*idle
   let waist
   if(seated||bike)waist=((bike?.749:person.seatHeight)+.083)/height
@@ -163,6 +165,8 @@ export function pose(person,state,t,rows,start){
     waist=walkingFeet(person,state,sway,
       .916-.024*step.pulse-.063*step.run+step.amplitude*rise+.003*breath,-.112*stride,elapsed)
   }
+  // Let the knees buckle before the back reaches the pavement.
+  waist-=.088*flinch+.161*sin(PI*fall)+.046*fall
   for(let i=0;i<2;i++){
     const f=feet[i],side=f.side
     if(seated||bike){
@@ -179,7 +183,7 @@ export function pose(person,state,t,rows,start){
   const lean=bike?-.16:seated?-.141+.095*sin(rhythm):role==='vendor'?-.112-.039*idle:-.031-.135*step.run-.027*order-stoop
   const roll=.034*shift+.024*idle
   const yaw=.103*stride+.043*idle
-  const torso=bones[0].makeRotationFromEuler(angles.set(lean+.012*breath,yaw,roll)).setPosition(sway,waist,0)
+  const torso=bones[0].makeRotationFromEuler(angles.set(lean+.012*breath-.28*flinch-.071*fall,yaw,roll)).setPosition(sway,waist,0)
   bones[12].identity()
   bones[13].identity()
   arms(person,torso,state,stride,t,seated)
@@ -206,6 +210,11 @@ export function pose(person,state,t,rows,start){
     const dy=axis.dot(mid.setFromMatrixColumn(bones[1],1))
     state.gazeX=focus*clamp(.012*dx,-.0031,.0031)
     state.gazeY=focus*clamp(.012*dy,-.0033,.0019)-.00096*(1-focus)
+  }
+  if(fall){
+    // One local transform keeps the clothes and carried items on the rig.
+    joint.makeRotationX(PI*.5*fall).setPosition(0,.162*fall,-.62*fall)
+    for(const bone of bones)bone.premultiply(joint)
   }
   for(let i=0;i<bones.length;i++)bones[i].toArray(rows,start+16*i)
 }

@@ -10,8 +10,8 @@ export function layer({data}){
     const traits=counter?{role,counter}:{role,shift,area:route.kind}
     const height=a.height??figure(a.style,seed).height
     return Object.freeze({
-      x,y,z,yaw,street,busy:role==='courier',line:counter?0:seed,
-      occupancy:1,speechHeight:1.785*height,traits:Object.freeze(traits)
+      x,y,z,yaw,street,busy:role==='courier'||!!a.responding,line:counter?0:seed,
+      occupancy:a.responding?0:1,speechHeight:1.785*height,traits:Object.freeze(traits)
     })
   }
 
@@ -22,6 +22,7 @@ export function layer({data}){
       if(!actors)return []
       const hits=[]
       for(const actor of actors){
+        if(actor.responding)continue
         const dx=actor.x-p.x,dz=actor.z-p.z,dist=dx*dx+dz*dz
         if(dist>=radius*radius)continue
         if(!actor.counter&&dist>.04){
@@ -34,7 +35,7 @@ export function layer({data}){
             read:()=>sample(actor),
             respond({kind,time,seconds}={}){
               if(kind!=='speak'||!Number.isFinite(time)||!Number.isFinite(seconds)||seconds<=0||
-                !actors.includes(actor))return false
+                actor.responding||!actors.includes(actor))return false
               actor.chatUntil=time+seconds
               return true
             }

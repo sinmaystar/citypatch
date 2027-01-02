@@ -9,6 +9,7 @@ export function installDestruction(player){
   const {space,scene,damage}=player
   const data=space.map.data
   if(!data?.walls)return
+  if(data.bystanderDamage)damage.register(data.bystanderDamage)
   // A detached impact camera can watch a street long after the pilot has
   // flown past it. A travel cut has no current camera until the next pose.
   const eye=(p=player.p)=>player.cameraCut?p:player.camera?.position??p

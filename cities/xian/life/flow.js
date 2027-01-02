@@ -4,6 +4,7 @@ import {gait} from '../../../src/models/actors/rig-gait.js'
 import {random} from '../../../src/engine/sampling.js'
 import {apron,range,circle} from '../geo/roundabout.js'
 import {routes,turnout,priority,layerCost} from './footpaths.js'
+import {reacting} from './damage.js'
 import {figure} from './batch.js'
 import {turning} from '../xiaozhai/returns.js'
 import {marketTrips} from '../transit/market.js'
@@ -167,16 +168,25 @@ function needsUmbrella(data,a,rain){
 }
 
 function motion(data,a,t,dt,player,vehicles,rain,others){
+  if(a.responding&&reacting(a,dt)){
+    // The blast may have opened the street beneath a stationary actor.
+    const revision=data.destruction?.asphalt?.revision
+    if(a.responding.groundRevision!==revision){
+      a.responding.groundRevision=revision
+      a.y=data.surface(a.x,a.z,a.y+.17)
+    }
+    return
+  }
   const {route,x,y,z,r,dir,seed}=a
   const dx=player.x-x,dz=player.z-z
   const chatting=t<a.chatUntil
-  const rest=t<a.wait
+  const rest=!a.responding&&t<a.wait
   const delivery=a.role==='courier'
   const {deck}=route
   const lane=deck?.belt
   a.carried=!!(lane&&deck.powered()&&x>lane.start&&x<lane.end)
   a.umbrella=needsUmbrella(data,a,rain)
-  let pace=deck?.stairs?min(1.027,a.pace):a.pace,shift=0
+  let pace=deck?.stairs?min(1.027,a.pace):a.responding?3.46+.04*(seed%17):a.pace,shift=0
   const ahead=(dx*route.dx+dz*route.dz)*dir
   const across=dz*route.dx-dx*route.dz
   for(const b of others){
@@ -196,7 +206,7 @@ function motion(data,a,t,dt,player,vehicles,rain,others){
     if(ahead>=0&&ahead<r+.526&&abs(across)<r+.34)pace=0
   }
   a.ordering=!chatting&&rest&&a.counterYaw!=null
-  const mate=a.partner==null?null:others.find(b=>b.seed===a.partner)
+  const mate=a.responding||a.partner==null?null:others.find(b=>b.seed===a.partner)
   let facing
   if(mate&&abs(y-mate.y)<.39&&(mate.x-x)**2+(mate.z-z)**2<2.45**2){
     facing=atan2(mate.x-x,z-mate.z)
@@ -348,6 +358,9 @@ function interpolate(data,a,t){
   b.yaw=q.yaw+(a.yaw-q.yaw)*f
   b.speed=q.speed+(a.speed-q.speed)*f
   b.phase=(q.phase+(a.phase-q.phase+1)%1*f)%1
+  b.responding=a.responding
+  b.dead=a.dead
+  b.chatUntil=a.chatUntil
   b.photo=a.photo
   b.glance=a.glance
   b.umbrella=a.umbrella
@@ -355,14 +368,14 @@ function interpolate(data,a,t){
 }
 
 export function pedestrians(data,compact){
-  const {walkers,riders=[]}=data.life
+  const {walkers,riders=[],distant=[]}=data.life
   const trips=marketTrips(data,riders,clearOfVehicles)
   const blend=(a,t)=>interpolate(data,a,t)
   const radius=compact?97:147,limit=compact?86:166
   // At 360 px a person at 300 m is about two pixels high. Reserve more
   // of the budget for ground-level interaction than for chasing that edge.
   const extent=compact?324:414,farLimit=compact?356:438
-  const active=new Set(),distant=[],grid=neighbours()
+  const active=new Set(),grid=neighbours()
   let ox=Infinity,oz=Infinity,oy=Infinity,previous,period,approach=false,nextSwap=0
   function update(t,p,hour,rain=0,eye){
     const dt=previous===undefined?0:min(.28,max(0,t-previous))

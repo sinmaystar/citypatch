@@ -55,6 +55,13 @@ export function groundContact(scene,limit,u){
       mark(a.x,a.y,a.z,-a.yaw,.55,1.37,0,.38*strength)
       return
     }
+    const fall=a.responding?.fall
+    if(fall){
+      const shift=.26*fall*width
+      mark(a.x-shift*sin(a.yaw),a.y,a.z+shift*cos(a.yaw),-a.yaw,
+        .58*width,(.78+.76*fall)*width,0,(.29+.38*fall)*strength)
+      return
+    }
     const gradient=(feet[0].grade+feet[1].grade)*.5*height/width
     const far=smoothstep(distance,23,44)
     mark(a.x,a.y,a.z,-a.yaw,(.6+.17*far)*width,(.78+.176*far)*width,gradient,(.285+.139*far)*strength)

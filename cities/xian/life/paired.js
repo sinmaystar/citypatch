@@ -7,7 +7,7 @@ const gain=[.407,.627]
 const child=new Vector3(),adult=new Vector3(),contact=new Vector3()
 
 function available(p,side,t){
-  if(p.role==='runner'||p.role==='courier'||p.carried)return false
+  if(p.responding||p.role==='runner'||p.role==='courier'||p.carried)return false
   if(p.ordering||p.chatUntil>t||p.photo||p.grip||p.umbrella)return false
   const {style}=p
   return side>0||style!==1&&style!==3&&style!==4&&style!==11&&style!==12

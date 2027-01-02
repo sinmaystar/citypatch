@@ -1,6 +1,6 @@
 import {streetPlate} from './street-plate.js'
 import {section as walkSection,openBastion,crestFixtures,nearReturn,faceOffset} from './crest.js'
-import {zhuque,shoulders,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
+import {zhuque,shoulders,innerFace,zhuqueFace,slope as gateSlope,apron as gateApron} from './zhuque.js'
 import {placeWestFixtures} from './west-standards.js'
 // The survey stores one exterior ring around the old city. A filled polygon
 // would close every road and cover the Bell Tower.
@@ -433,6 +433,11 @@ function curtain(kit,run,grade,houses){
   return lerp(a.y,b.y,(u-a.hi)/(b.lo-a.hi))
  }
  const p=(u,v=0)=>pos(u,outer(u)+v,top(u))
+ const inner=u=>{
+  const a=p(u,-width)
+  if(side==='S')a[2]=innerFace(u,a[2])
+  return a
+ }
  const portals=openings.map(([u,w,name,profile])=>({lo:u-w/2,hi:u+w/2,name,profile}))
  // Adjacent arch rings share a pier. Bound their facing stones
  // without moving the surveyed edges of the openings.
@@ -455,7 +460,7 @@ function curtain(kit,run,grade,houses){
   const spur=spurs.find(q=>m>=q.lo&&m<=q.hi)
   const extension=spur&&spur.hi-spur.lo>100
   const front=u=>extension?pos(u,spur.out,top(u)):p(u)
-  const points=[p(a,-width),p(b,-width),front(b),front(a)]
+  const points=[inner(a),inner(b),front(b),front(a)]
   kit.slab(points,'wall',arch)
   if(m>=begin&&m<=finish)kit.edge(points[0],points[1],'inner',-s,!!arch)
   if(!spur||extension)kit.edge(points[3],points[2],'outer',s,!!arch)

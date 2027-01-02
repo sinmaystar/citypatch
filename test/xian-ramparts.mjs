@@ -793,6 +793,18 @@ function verifyWalks(data,world,surface,isolated=false){
    assert.ok(Math.abs(surface(x,toe)-(deck-8.5))<.05,'Zhuque face collision')
    assert.ok(world.move({x,z:toe,y:data.land(x,toe)},0,0,...foot),'hollow Zhuque pier')
   }
+  // The old curtain has a straight skyline behind the bastion.
+  // Bracket the visible face on its incline with two contact samples.
+  for(const x of [-745,-731,-687,-646,-639]){
+   const y=surface(x,841)
+   const face=h=>ray(x,y-h,829,0,0,1,10)?.z
+   const lip=face(1),mid=face(6),toe=face(11)
+   const coping=lip+(lip-toe)/10
+   const edge=830.4-(x+777.875)/320.375
+   assert.ok(Math.abs(coping-(833.875+(x+752.25)*2.625/129))<.044,'stepped curtain '+[x,coping])
+   assert.ok(Math.abs(toe+(toe-lip)/10-edge-2.2)<.05,'lost shoulder '+[x,toe])
+   assert.ok(surface(x,mid-.031)<y-6&&surface(x,mid+.031)>y-6,'slope contact '+[level,x,mid])
+  }
   if(level===2)for(const [x,z] of [[-801.2,841],[-799.5,850],[-765.5,841],[-766,853]]){
    const h=data.land(x,z)
    const top=ray(x,h+1,z,0,-1,0,1)?.y

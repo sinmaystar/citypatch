@@ -117,6 +117,43 @@ function loopholes(k,p,len,dy,l,r,count){
  panel(start,len,foot,top)
 }
 
+// Two pale lips frame the channels down the wall above the
+// narrow pavement. The channels follow the rake of the old brickwork.
+function channel(k,p,u){
+ const edge=paint(0xcfc5ac,1,.051),bed=paint(0x767060,1,.051)
+ const strip=(tone,l,r,a,b)=>{
+  const v=(x,y,z)=>p(u+x,y,z)
+  k.face(tone,v(l,-12.4,a),v(r,-12.4,b),v(r,-.171,b),v(l,-.171,a))
+ }
+ strip(bed,-.088,.088,.026,.026)
+ for(const s of [-1,1]){
+  strip(edge,s*.088,s*.16,.051,.051)
+  strip(bed,s*.16,s*.175,.051,0)
+  strip(bed,s*.088,s*.088,.026,.051)
+ }
+}
+
+// Across a changing batter a pair of large triangles would cut
+// across the sloping contact surface. Split the twisted face into
+// narrow strips to keep the setback error under 3 cm.
+function battered(k,p,data,piece,face){
+ const {a,b,batter,len,plinth}=piece
+ const n=Math.max(1,ceil(Math.abs(batter[2]-batter[3])/.006))
+ const l=footing(data,a,plinth),r=footing(data,b,plinth)
+ for(let i=0;i<n;i++){
+  const u=len*i/n,v=len*(i+1)/n
+  const x=l+(r-l)*i/n,y=l+(r-l)*(i+1)/n
+  if(k.level<0){
+   k.face(face,p(u,-17),p(v,-17),p(v,.025),p(u,.025),1,fall(-17,-17))
+   continue
+  }
+  k.face(courses,p(u,-17),p(v,-17),p(v,y),p(u,x),1,[-17-x,-17-y,0,0])
+  k.face(mortar,p(u,x),p(v,y),p(v,y+.027),p(u,x+.027))
+  k.face(face,p(u,x+.027),p(v,y+.027),p(v,.025),p(u,.025),1,fall(x,y))
+ }
+ if(piece.drain&&k.level>=0)channel(k,p,len*(piece.drain-a[0])/(b[0]-a[0]))
+}
+
 export function margin(k,data,piece){
  const {a,b,len,style,nx,nz,opening,batter}=piece
  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,dz=(b[2]-a[2])/len
@@ -138,14 +175,12 @@ export function margin(k,data,piece){
   const curtain=radial?aged:gallery||style==='wing'||style==='screen'?courtBrick:brick
   const face=piece.plinth?(pier?restored:older):curtain
   if(piece.plinth&&pier&&k.near)strip(0x262729,-6.57,-6.53,.014)
-  if(k.level<0||gallery)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
+  if(piece.plinth)battered(k,p,data,piece,face)
+  else if(k.level<0||gallery)k.face(face,p(0,-17),p(len,-17),p(len,.025),p(0,.025),1,fall(-17,-17))
   else{
-   const l=style==='cheek'?-10.02:footing(data,a,piece.plinth)
-   const r=style==='cheek'?-10.02:footing(data,b,piece.plinth)
-   // Set the base flush with the battered wall. Even a small offset
-   // would move the visible slope away from its collision surface.
-   if(piece.plinth)k.face(courses,p(0,-17),p(len,-17),p(len,r),p(0,l),1,[-17-l,-17-r,0,0])
-   else k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
+   const l=style==='cheek'?-10.02:footing(data,a)
+   const r=style==='cheek'?-10.02:footing(data,b)
+   k.face(base,p(0,-17),p(len,-17),p(len,r),p(0,l))
    k.face(mortar,p(0,l),p(len,r),p(len,r+.027),p(0,l+.027))
    if(piece.arrows)loopholes(k,p,len,dy,l,r,piece.arrows)
    else k.face(face,p(0,l+.027),p(len,r+.027),p(len,.025),p(0,.025),1,fall(l,r))
@@ -382,12 +417,22 @@ function vault(k,data,{points,arch}){
   const facing=Math.sign((b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]))
   for(const f of [-1,1]){
    if(f<0?arch.joinsStart:arch.joinsEnd)continue
-   const z=f<0?-.11:depth+.11,x=f*facing*1.97
+   const z=f<0?-.11:depth+.11
    if(arch.profile?.rake){
-    const p=(u,h)=>q(u+.64,h-1.2,z)
-    k.title(arch.name,p(-x,-.63),p(x,-.63),p(x,.63),p(-x,.63))
+    if(k.level<0)continue
+    const p=(u,h,v=0)=>q(u+.48,h-1.25,z-f*v)
+    const corners=[[-1.88,-.66],[1.88,-.66],[1.88,.66],[-1.88,.66]]
+    const lip=corners.map(([u,h])=>p(u,h,.014))
+    const back=corners.map(([u,h])=>p(u,h,.116))
+    k.face(0xb8b2a4,...lip)
+    for(let i=0;i<4;i++){
+     const j=(i+1)%4
+     k.face(mortar,lip[i],lip[j],back[j],back[i])
+    }
+    const x=f*facing*1.8
+    k.title(arch.name,p(-x,-.585),p(x,-.585),p(x,.585),p(-x,.585))
    }else{
-    const h=sill+rise*.52+3.42
+    const x=f*facing*1.97,h=sill+rise*.52+3.42
     k.title(arch.name,q(-x,h-.58,z),q(x,h-.58,z),q(x,h+.58,z),q(-x,h+.58,z))
    }
   }

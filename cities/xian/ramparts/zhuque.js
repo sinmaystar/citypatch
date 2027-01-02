@@ -14,34 +14,49 @@ export const zhuque=[
  [-765.5,8,null,{...profile,path:[-766.125,854.75]}]
 ]
 
-// Taper the sloping cheeks back to the upright curtain before the
-// adjoining bastions. The slope is constant across all four arches.
-const west=-848.75,east=-752.25
-export const shoulders=[-812,-757]
-const rake=x=>profile.rake*min(1,(x-west)/(shoulders[0]-west),(east-x)/(east-shoulders[1]))
+// The street side of the wall runs straight behind the bastion.
+// Only the outside line (549071003) steps 3.375 m at the return.
+// Join the installed ends along the line of the inner ring (257224676).
+const west=-848.75,east=-752.25,end=-623.25
+const cheek=-759.625
+export const shoulders=[-812,cheek,cheek+.625,-757]
+
+export function innerFace(x,z){
+ if(x<=east||x>=end)return z
+ return 833.875+(836.5-833.875)*(x-east)/(end-east)
+}
+
+// On the old curtain the foot of the incline runs beside the
+// pavement. Retain the two-way walk between the kerb and the drains.
+function rake([x,,z],side){
+ if(side<0&&x>cheek)return -(z-kerb(x)-2.2)/12*min(1,(end-x)/15.5)
+ return side*profile.rake*min(1,(x-west)/(shoulders[0]-west),(east-x)/4.75)
+}
 
 export function zhuqueFace(data,floors,place,a,b,side,opening){
- if(a[0]<west||b[0]>east||a[0]>=b[0]||a[2]<833||b[2]>849)return
+ if(a[0]<west||b[0]>(side<0?end:east)||a[0]>=b[0]||a[2]<833||b[2]>849)return
  if(!opening){
   slope(data,floors,a,b,side,14)
-  if(side<0)verge(data,floors,place,a,b)
+  if(side<0&&b[0]<=east)verge(data,floors,place,a,b)
  }
- return {batter:[0,0,side*rake(a[0]),side*rake(b[0])],plinth:profile.plinth}
+ const drain=side<0&&[-724.65,-673.11].find(x=>x>a[0]&&x<b[0])
+ return {batter:[0,0,rake(a,side),rake(b,side)],plinth:profile.plinth,drain}
 }
 
 // The overhang ends at the spring or crown. The piers reach below grade.
-// Two-metre drops bound camera overshoot to 21 cm along the wall.
+// Limit the lens overshoot to 21 cm even where the curtain flares.
 export function slope(data,floors,a,b,side,drop){
  const [x,y,z]=a,[u,v,w]=b
- const l=side*rake(x),r=side*rake(u)
+ const l=rake(a,side),r=rake(b,side)
  const roofY=(p,q)=>{
   const t=(p-x)/(u-x),s=l+t*(r-l)
   return y+t*(v-y)-(s?(q-z-t*(w-z))/s:0)
  }
  // A zero bottom marks a solid obstacle. Keep an open soffit above grade.
  const base=min(y,v)-14
- for(let h=0;h<drop;h+=2){
-  const k=min(drop,h+2)
+ const n=Math.ceil(drop*max(.5,abs(l)/.21,abs(r)/.21))
+ for(let i=0;i<n;i++){
+  const h=drop*i/n,k=drop*(i+1)/n
   const pts=[x,z+l*h,u,w+r*h,u,w+r*k,x,z+l*k].map(fround)
   const f=data.obstacle(pts,base,14-h+abs(y-v),14-drop)
   f.roofY=roofY

@@ -473,9 +473,20 @@ function signs(uniforms){
   }
   const letters=Array.from(label)
   if(label===plaques.zhuque){
-   ctx.fillStyle='#e0dfda'
-   ctx.font='bold 98px KaiTi, "Noto Serif CJK SC", serif'
-   letters.forEach((c,j)=>ctx.fillText(c,105+151*j,y+61))
+   ctx.save()
+   ctx.fillStyle='#23283a'
+   ctx.fillRect(0,y,512,128)
+   ctx.fillStyle=ctx.strokeStyle='#e0dfda'
+   ctx.font='bold 91px KaiTi, "Noto Serif CJK SC", serif'
+   ctx.lineWidth=1.5
+   ctx.translate(256,y+66)
+   ctx.scale(1.24,1)
+   letters.forEach((c,j)=>{
+    const x=(j-1)*121
+    ctx.strokeText(c,x,0)
+    ctx.fillText(c,x,0)
+   })
+   ctx.restore()
    continue
   }
   const pitch=min(115,443/letters.length)

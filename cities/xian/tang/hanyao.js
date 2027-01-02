@@ -94,10 +94,14 @@ export function hanyao(t){
     const a=sites[i-1],b=sites[i]
     bays(a,deck(a),b,deck(b))
   }
+  // A level pier cap must clear the lowest tread across its footprint.
+  const depth=1.117
+  const deckAt=z=>t.surface(x,z,Infinity,-Infinity)
   for(const z of legs){
-    const y=t.data.land(x,z)-.216,h=t.surface(x,z,Infinity,-Infinity)-y-.493
+    const y=t.data.land(x,z)-.216
+    const h=min(deckAt(z-depth/2),deckAt(z+depth/2))-y-.493
     const p=t.add('eastPier',x,z,{y,h})
-    t.block(p,0,0,.957,1.117,h)
+    t.block(p,0,0,.957,depth,h)
   }
   for(const [a,b,angle,sign] of [[3691.161,6691.575,Math.PI-.361,'southLake'],[3684.178,6898.438,-.211,'northMetro']]){
     const p=t.add('eastSign',a,b,{angle,sign,y:t.data.land(a,b)+.021})

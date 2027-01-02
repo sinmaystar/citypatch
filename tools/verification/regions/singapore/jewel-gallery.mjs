@@ -97,7 +97,7 @@ async function gallery(ui){
   await enter(ui)
   await visit(ui,'jewel-changi-airport','星耀樟宜','l1-arrival')
   if(ui.mobile){
-    const camera='[data-bind="KeyC"]:visible'
+    const camera='#deck [data-bind="KeyC"]'
     const shutter='[data-bind="Mouse0"]:visible'
     await click(camera)
     await ui.show(shutter)

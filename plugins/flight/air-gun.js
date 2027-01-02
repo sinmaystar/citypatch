@@ -1,4 +1,5 @@
 import {V,dir,clamp} from '../../src/engine/math.js'
+import {scaledDamage} from '../../src/engine/damage.js'
 import {aimPoint} from './airfx.js'
 
 const speed=235,range=150
@@ -96,18 +97,27 @@ export function updateRounds(b,v,dt){
    }
    for(const e of b.foes)check(e)
    if(r.ground?.hp>0){observe(r.ground,dt,ctx.time);check(r.ground)}
+   const contact=ctx.physics.damage?.trace(from,r.d,first*step)
+   if(contact)first=contact.distance/step
    const distance=step*first
    r.p.addScaledVector(r.d,distance);r.life-=distance
    // Keep a readable bright tip at long range. The tapered streak is
    // confined to the travelled segment, including the last blocked frame.
    const width=Math.min(.24,.053+.00168*ctx.camera.view.position.distanceTo(r.p))
    ctx.stage.tracer(from,r.p,0xffcf69,width,dt+.036)
-   if(!hit&&!blocked)ctx.stage.plume(r.p,V(),0xffb849,width*5.3,dt+.016,4,1)
-   if(hit||blocked||r.life<=.001){
-     if(hit)b.strike(hit,14,r.p)
+   if(!contact&&!hit&&!blocked)ctx.stage.plume(r.p,V(),0xffb849,width*5.3,dt+.016,4,1)
+   if(contact||hit||blocked||r.life<=.001){
+     const travel=range-r.life
+     if(contact){
+       const result=contact.hit({kind:'cannon',damage:14,force:4,distance:travel})
+       if(result){b.hitmark=.21;b.killmark=result.killed}
+     }else if(hit)b.strike(hit,scaledDamage('cannon',14,travel),r.p)
      else if(blocked){
        if(r.p.y<ctx.water.level(r.p.x,r.p.z)+.21)ctx.stage.burst(r.p,0xcaf3ff,5,3,'water')
-       else ctx.stage.burst(r.p,0xf6b96a,4,3,ctx.physics.impact(r.p).kind)
+       else{
+         ctx.stage.burst(r.p,0xf6b96a,4,3,ctx.physics.impact(r.p).kind)
+         ctx.physics.damage?.strike?.({kind:'cannon',damage:14,force:4,position:r.p,direction:r.d,distance:travel})
+       }
      }
      b.rounds.splice(i,1)
    }

@@ -50,7 +50,7 @@ function settleFloor(g,dt,on,indoors,stairs,followSlope,height){
     p.y=floor;v.y=0;g.air=false
   }
   const inside=indoors||map.enclosed?.(p)
-  const ceiling=(map.ceiling?.(p,inside)??1851.806)-height-.036
+  const ceiling=(map.ceiling?.(p,inside)??map.data?.destruction?.solids.soffit(p.x,p.z,p.y,1851.806)??1851.806)-height-.036
   p.y=Math.min(ceiling,p.y+v.y*dt)
   const level=inside?-Infinity:water(map,p)
   const deck=Math.max(level,floor)
@@ -131,6 +131,7 @@ export function onFoot(g,dt,input,options={}){
   const rate=options.response??(g.swim?modifier.response??18:on?18:modifier.response)??4.3
   const step=response(g,dt,desired,rate,relax&&on&&!g.air&&!stairs)
   const target=options.face??(motion.lengthSq()<.01?g.yaw:Math.atan2(motion.x,-motion.z))
+  step.turnTarget=relax&&g.strolling&&!sprint&&!options.snapFacing?-target:null
   if(options.snapFacing)g.face=target
   else g.face+=delta(g.face,target)*Math.min(1,dt*(options.turnRate??14))
   if(g.swim&&!g.air)p.y=level

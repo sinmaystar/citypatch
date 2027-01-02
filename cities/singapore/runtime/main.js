@@ -5,8 +5,9 @@ import {mapLandmarks} from '../../../src/client/atlas-content.js'
 import {controls} from '../../../src/client/controls.js'
 import {$,presentation} from './menu.js'
 import {drawingRatio,surfaceOptions} from '../../../src/engine/display.js'
-import {fixedLoop} from '../../../src/engine/loop.js'
-import {pack,loadingError,navText} from '../../../src/client/chooser.js'
+import {fixedLoop,playerTicks} from '../../../src/engine/loop.js'
+import {launch} from '../../../src/client/launch.js'
+import {loadingError,pack,navText} from '../../../src/client/chooser.js'
 import {loadPlaces} from '../../../src/models/places.js'
 import * as T from 'three'
 import {buildBlock} from '../places/buildings/index.js'
@@ -33,7 +34,7 @@ function present(){
  if(typeof scheduler!=='undefined'&&scheduler.yield)return scheduler.yield()
  return new Promise(resolve=>setTimeout(resolve,0))
 }
-async function boot(){
+async function boot(startup){
  stage(9,msg('loading.coast'))
  const canvas=$('#world'),hud=new HUD($('#hud')),audio=new AudioBus()
  let manual=false
@@ -41,13 +42,23 @@ async function boot(){
  // Three creates an RGBA context even when alpha:false is passed. Request
  // an opaque default buffer explicitly so direct renders and JPEG exports
  // cannot composite those codes as if a stone pavement were transparent.
- const {software,settings}=surfaceOptions()
+ const {software,compact,settings}=surfaceOptions()
+ if(compact)canvas.dataset.compact=''
  if(software)canvas.dataset.rasterizer='software'
  const context=canvas.getContext('webgl2',settings)
  if(!context)throw new Error(core('error.webgl'))
  const renderer=new T.WebGLRenderer({canvas,context,...settings})
  const paint=optics(renderer)
- const sg=await loadCity(pack.survey)
+ // Concurrent packet failures share a single retry button.
+ let paused
+ const retry=pack.offline?null:error=>{
+   if(startup.failed)throw error
+   return paused??=new Promise(resume=>{
+     loadingError(navText('load.error',{city:pack.city.title}),resume)
+   }).finally(()=>{paused=null})
+ }
+ const sg=await loadCity(pack.survey,{compact,waitForRetry:retry})
+ sg.waitForRetry=retry
  replaceFootprints(sg,pack.placements)
  sg.software=software
  stage(36,msg('loading.greens'))
@@ -57,10 +68,10 @@ async function boot(){
  let g,viewRatio=1,photoRatio=1
  const resize=()=>{
    const ratio=Math.min(g?.save.quality?1.68:1,Math.sqrt((g?.save.quality?3200000:1100000)/(innerWidth*innerHeight)),devicePixelRatio)
-   viewRatio=drawingRatio(innerWidth,innerHeight,ratio,software)
-   photoRatio=ratio
+   viewRatio=drawingRatio(innerWidth,innerHeight,ratio,software,compact)
+   photoRatio=compact?viewRatio:ratio
    renderer.setDrawingBufferSize(innerWidth,innerHeight,viewRatio)
-   if(g)renderer.shadowMap.enabled=!software&&!!g.save.quality
+   if(g)renderer.shadowMap.enabled=!software&&!compact&&!!g.save.quality
    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();hud.resize()
  }
  g=new Game(pack,renderer,camera,audio,{
@@ -69,6 +80,7 @@ async function boot(){
  },sg)
  g.hud=hud
  g.software=software
+ g.compact=compact
  stage(53,msg('loading.landmarks'))
  await present()
  g.places=await loadPlaces(g,pack)
@@ -77,6 +89,10 @@ async function boot(){
  g.touch=matchMedia('(pointer:coarse)').matches
  document.body.classList.toggle('touch',g.touch)
  g.city=new City(g)
+ // Graphics can fail before plugin installation finishes. A fatal error
+ // owns the reload action even if another packet fails afterwards.
+ g.city.graphics.ready.catch(startup.fail)
+ g.landmarks=g.city.graphics.landmarks
  await g.install()
  resize()
  window.addEventListener('resize',resize)
@@ -86,11 +102,7 @@ async function boot(){
    g.present(paint)
    ui.draw()
  }
- function tick(){
-   g.tick(1/60,input)
-   input.taps.clear()
-   input.dx=input.dy=0
- }
+ const tick=playerTicks(input,(dt,controls)=>g.tick(dt,controls))
  const loop=fixedLoop({active:()=>g.active&&!manual,tick,render,catchUp:software?.2:.1})
  const ui=controls(g,loop,input,presentation(audio))
  window.addEventListener('pagehide',event=>{
@@ -104,7 +116,7 @@ async function boot(){
      go:(x,y,z,yaw=0,pitch=-.19)=>g.arrive({x,y,z,yaw,pitch,raw:true}),
      get playing(){return g.active},
      get locked(){return document.pointerLockElement===canvas},
-     step:tick,advance(n=1){for(let i=0;i<n;i++)tick();render()},
+     step:()=>tick(1/60),advance(n=1){for(let i=0;i<n;i++)tick(1/60);render()},
      manual(v=true){manual=v;clear()},push,stop}
  }
  audio.start(true)
@@ -112,10 +124,11 @@ async function boot(){
  await ready()
  g.arrive(pack.map.spawn)
  g.city.graphics.update(true)
- const preparation=software?null:paint.prepare(g)
+ const preparation=software||compact?null:paint.prepare(g)
  await present()
- if(g.plugins.roadTravel(false))g.guidance.prepare()
+ if(!compact&&g.plugins.roadTravel(false))g.guidance.prepare()
  await g.city.graphics.ready
+ delete sg.waitForRetry
  stage(83,msg('loading.light'))
  await preparation
  stage(94,msg('loading.render'))
@@ -129,8 +142,6 @@ async function boot(){
  $('#title').classList.add('ready')
  $('#city').disabled=false;$('#city').textContent=navText('tools.explore',{city:pack.city.title})
  loop.start()
+ return loop
 }
-function report(error){
- loadingError(core('error.boot'))
-}
-boot().catch(error=>{report(error);console.error(error)})
+launch(boot)

@@ -25,7 +25,7 @@ function airBomb(){
 
 export function ordnance(ctx,debris,sound){
  const rounds=[],pool=[]
- let cooldown=0,count=0
+ let cooldown=0,count=0,watch
  const radius=21,power=336,forward=V(0,0,-1)
  function targets(p,range){
    return ctx.events.query('combat.targets',{origin:{...p},range})??[]
@@ -52,21 +52,11 @@ export function ordnance(ctx,debris,sound){
    sound('boom',p)
    const playerDistance=p.distanceTo(ctx.player)
    if(ctx.focus.owns&&playerDistance<48)ctx.avatar.pose({shake:.25*clamp(1-playerDistance/48,0,1)})
-   for(const actor of targets(p,radius+5)){
-     if(actor.health<=0)continue
-     const at=V().copy(actor.aim??actor.position)
-     if(actor.kind==='relay')at.addScaledVector(p.clone().sub(at).normalize(),(actor.radius??1)*.95)
-     const ray=at.clone().sub(p),distance=ray.length()
-     if(distance>=radius)continue
-     ray.normalize()
-     const o=p.clone().addScaledVector(ray,.27)
-     if(distance>1.8&&ctx.physics.trace(o,ray,distance-.386,false)<distance-1.16)continue
-     const scale=1-(distance/radius)**1.39
-     ctx.events.emit('combat.hit',{id:actor.id,damage:power*scale,force:13*scale,position:{...at},style:'shock'})
-   }
+   ctx.physics.damage?.blast({kind:'bomb',position:p,radius,damage:power})
    ctx.events.emit('aircraft.blast',{position:{...p},radius,power})
  }
  return {
+   get view(){return watch?.age>.18?watch:null},
    release(v){
      if(cooldown>0)return false
      let model=pool.find(model=>!model.visible)
@@ -75,13 +65,19 @@ export function ordnance(ctx,debris,sound){
      model.position.copy(v.model.localToWorld(V(count++%2?1.62:-1.62,.13,.08)))
      const velocity=dir(v.yaw,v.tilt).multiplyScalar(v.speed*.91).add(V(0,-4.52,0))
      model.quaternion.setFromUnitVectors(forward,velocity.clone().normalize())
-     rounds.push({model,velocity,age:0})
+     const shot={model,velocity,age:0}
+     rounds.push(shot)
+     watch={shot,point:model.position,yaw:v.yaw,age:0,sinceImpact:0}
      cooldown=1.86
      sound('rack')
      return true
    },
-   update(dt){
+   update(dt,held=false){
      cooldown=Math.max(0,cooldown-dt)
+     // The initial smoke can last 1.89 s. Allow a clear look at the site
+     // while the pilot holds the key, then return to the flying controls.
+     if(!held||watch?.landed&&(watch.sinceImpact+=dt)>=3)watch=null
+     if(watch)watch.age+=dt
      for(let i=rounds.length-1;i>=0;i--){
        const shot=rounds[i],{model,velocity}=shot,p=model.position
        shot.age+=dt
@@ -97,10 +93,18 @@ export function ordnance(ctx,debris,sound){
          if(reach<=0||reach>range)continue
          if(d.addScaledVector(ray,-reach).length()<(actor.radius??.9)+.168)range=reach
        }
+       range=ctx.physics.damage?.trace(p,ray,range,.168)?.distance??range
        p.addScaledVector(ray,range)
        model.quaternion.setFromUnitVectors(forward,ray)
        if(range<length-.00001||shot.age>=14){
-         if(range<length-.00001)impact(p.clone().addScaledVector(ray,-.055))
+         if(range<length-.00001){
+           const hit=p.clone().addScaledVector(ray,-.055)
+           if(watch?.shot===shot){
+             watch.point=hit.clone()
+             watch.landed=true
+           }
+           impact(hit)
+         }else if(watch?.shot===shot)watch=null
          model.visible=false
          rounds.splice(i,1)
        }
@@ -108,7 +112,7 @@ export function ordnance(ctx,debris,sound){
    },
    reset(){
      for(const {model} of rounds)model.visible=false
-     rounds.length=0;cooldown=0
+     rounds.length=0;cooldown=0;watch=null
    }
  }
 }

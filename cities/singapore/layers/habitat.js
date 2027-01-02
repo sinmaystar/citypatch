@@ -2,7 +2,7 @@ import {occupied} from '../streets/kit.js'
 
 export function layer(survey){
  return {
-   treesNear:(x,z,radius)=>survey.streetTrees?.some(tree=>(x-tree.x)**2+(z-tree.z)**2<(tree.radius+radius)**2),
+   treesNear:(x,z,radius)=>survey.treesNear(x,z,radius),
    protectedGround(x,z){
      const mandai=survey.mandai
      if(!mandai||x< -10357||x> -9251||z< -14795||z> -13735)return false

@@ -1,9 +1,12 @@
 {
   "contracts": {
+    "test/regional/singapore-people-damage.test.mjs": {},
+    "test/regional/singapore-fleet-damage.test.mjs": {"plugins": ["traffic"]},
     "test/regional/singapore-quay-paving.test.mjs": {},
     "test/regional/singapore-notice-layout.test.mjs": {},
     "test/regional/woodland-lamp.test.mjs": {},
     "test/regional/road-body-contact.test.mjs": {"plugins": ["traffic", "cycling"]},
+    "test/regional/tank-car-impact.test.mjs": {"plugins": ["tank", "driving"]},
     "test/regional/singapore-inland.test.mjs": {"plugins": ["fishing"]},
     "test/regional/dialogue-selection.test.mjs": {
       "plugins": [
@@ -13,6 +16,8 @@
     "test/regional/places-locale.test.mjs": {},
     "test/regional/material-inputs.test.mjs": {"plugins": ["driving", "swimming"]},
     "test/regional/space.test.mjs": {},
+    "test/regional/specimen-packets.test.mjs": {},
+    "test/regional/route-packets.test.mjs": {},
     "test/regional/street-network.test.mjs": {
       "plugins": [
         "traffic"
@@ -27,6 +32,8 @@
     "test/regional/travel-language.test.mjs": {}
   },
   "logic": {
+    "test/sg-model-retry.mjs": {},
+    "test/sg-landmark-stream.mjs": {},
     "test/sg-people-clearance.mjs": {},
     "test/sg-mileage.mjs": {
       "plugins": [
@@ -40,6 +47,7 @@
     }
   },
   "landmarks": {
+    "test/regional/singapore-destruction.test.mjs": {},
     "test/sg-build-basin.mjs": {},
     "test/sg-build-curb.mjs": {},
     "test/sg-build-helix.mjs": {},
@@ -75,6 +83,7 @@
     },
     "test/sg-durians-path.mjs": {},
     "test/sg-model-load.mjs": {},
+    "test/sg-monument-packets.mjs": {},
     "test/sg-preview-entries.mjs": {},
     "test/sg-raffles-foliage.mjs": {},
     "test/sg-spectacles-parity.mjs": {
@@ -84,6 +93,7 @@
     }
   },
   "mobility": {
+    "test/regional/singapore-crater.test.mjs": {"plugins": ["driving"]},
     "test/sg-build-escalator.mjs": {
       "plugins": [
         "lifts"
@@ -183,6 +193,13 @@
       ]
     },
     "test/sg-people-entry.mjs": {},
+    "test/sg-people-gait.mjs": {},
+    "test/sg-people-grip.mjs": {
+      "plugins": [
+        "cycling"
+      ]
+    },
+    "test/sg-people-stance.mjs": {},
     "test/sg-people-optical.mjs": {
       "plugins": [
         "combat",

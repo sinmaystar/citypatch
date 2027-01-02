@@ -152,6 +152,58 @@ async function practice(ui){
   }
 }
 
+async function street(ui){
+  const {p,press,action,snap,report}=ui
+  async function aim(dx,dy){
+    await action('aim with the middle mouse button',async()=>{
+      await p.mouse.move(420,210)
+      await p.mouse.down({button:'middle'})
+      try{await p.mouse.move(420+dx,210+dy)}
+      finally{await p.mouse.up({button:'middle'})}
+    })
+  }
+  await enter(ui)
+  await state(p,'鱼尾狮公园')
+  await press('b')
+  await state(p,'32 / 32')
+  await press('2')
+  await state(p,'6 / 6')
+  await aim(-55,78)
+  await snap('promenade')
+  await press('j')
+  await state(p,'5 / 6')
+  await state(p,'路人死亡')
+  report.effects.pedestrian=await p.locator('#play-status').textContent()
+  await snap('crowd-response')
+  await press('e')
+  await showWalking()
+  await snap('after-impact')
+  await goTo(ui,'ride-2')
+  await state(p,'驾驶Hyundai IONIQ 5')
+  await press('b')
+  await state(p,'收起装备')
+  await press('1')
+  await state(p,'32 / 32')
+  await aim(0,56)
+  await snap('parked-car')
+  await hold(ui,['KeyJ'],'KeyJ',async()=>{
+    await state(p,'车辆起火',45000)
+    report.effects.fire=await p.locator('#play-status').textContent()
+  })
+  await snap('engine-fire')
+  await state(p,'车辆爆炸',45000)
+  report.effects.explosion=await p.locator('#play-status').textContent()
+  await snap('blast')
+  await press('e')
+  await showWalking()
+  await snap('wreck')
+  assert.doesNotMatch(await p.locator('#play-status').textContent(),/驾驶Hyundai IONIQ 5/)
+  async function showWalking(){
+    await p.waitForFunction(()=>!document.querySelector('#play-status').textContent.includes('收起装备'))
+    await ui.show('#walk')
+  }
+}
+
 async function station(ui){
   const {p,snap,report}=ui
   await enter(ui)
@@ -180,6 +232,7 @@ export default {
   entries:{
     ...xian,
     keyboard:{drive:arms},
+    street:{needsPlugins:['driving'],viewport:{width:960,height:540},drive:street},
     touch:{mobile:true,drive:arms},
     compact:{mobile:true,locale:'en',viewport:{width:320,height:568},drive:arms},
     landscape:{mobile:true,locale:'zh-TW',viewport:{width:844,height:390},drive:arms},

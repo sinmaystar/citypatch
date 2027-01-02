@@ -13,7 +13,9 @@ async function fly(ui){
   const {p,locale,mobile,snap,show,report}=ui
   const copy=words[locale],text=code=>p.locator(bind(code)).innerText()
   await enter(ui)
-  await goTo(ui,'symphony-stage')
+  // The stage faces the lake. A longer glide can end in swimming
+  // mode, which has no walking camera or sprint control.
+  await goTo(ui,'botanic-gardens')
   if(mobile){
     assert.equal(await text('Space'),copy.boost)
     assert.equal(await text('ShiftLeft'),copy.run)

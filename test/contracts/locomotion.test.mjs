@@ -4,6 +4,8 @@ import {avatar} from '../../src/client/avatar.js'
 import {onFoot} from '../../src/client/on-foot.js'
 import {Space} from '../../src/engine/space.js'
 import {mountPlugins} from '../../src/engine/plugins.js'
+import {makeActor} from '../../src/models/actors/actors.js'
+import {poseWalker} from '../../src/models/actors/walker.js'
 import {V} from '../../src/engine/math.js'
 import {trainingSpace} from '../support/range.mjs'
 
@@ -119,4 +121,107 @@ test('A moving floor supplies a finite foot offset for this step only',()=>{
   tick(1,true)
   assert.equal(player.support,null)
   motion.dispose()
+})
+
+test('a walking turn releases the old support before it can drag the hips down',()=>{
+  for(const hz of [60,30,120])for(const [first,count,pause,next] of [
+    ['KeyW',64,0,'KeyS'],['KeyW',65,5,'KeyD'],['KeyW',83,8,'KeyD'],['KeyA',79,0,null]
+  ]){
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    player.hero=makeActor()
+    player.strolling=true
+    let prior
+    for(const [key,frames] of [[null,30],[first,count],[null,pause],[next,48]]){
+      const input={keys:new Set(key?[key]:[]),taps:new Set()}
+      for(let i=0;i<Math.round(frames*hz/60);i++){
+        player.t+=1/hz
+        onFoot(player,1/hz,input)
+        poseWalker(player,1/hz)
+        const points=['left-foot','right-foot','torso'].map(name=>player.hero.userData.anchor(name,V()))
+        if(prior){
+          const ankle=Math.max(points[0].distanceTo(prior[0]),points[1].distanceTo(prior[1]))*hz
+          assert.ok(ankle<9,`ankle snapped at ${hz} Hz during ${first} to ${next}`)
+          assert.ok(points[2].y-player.p.y>.72,'hips collapsed over planted shoe')
+          assert.ok(Math.abs(points[2].y-prior[2].y)*hz<2.5,'abrupt hip correction')
+        }
+        prior=points
+      }
+    }
+  }
+})
+
+for(const [turn,lead,pause,next,dir] of [
+  ['reversal',64,0,['KeyS'],[-1,0]],
+  ['right turn after braking',65,5,['KeyD'],[0,1]],
+  ['left turn at toe-off',70,0,['KeyA'],[0,-1]],
+  ['diagonal reversal',96,0,['KeyS','KeyA'],[-1,-1]],
+  ['diagonal turn',66,0,['KeyW','KeyD'],[1,1]]
+])test(`a walking ${turn} keeps the knees and shoes aligned with the hips`,async t=>{
+  for(const hz of [30,60,120])await t.test(hz+' Hz',()=>{
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    player.hero=makeActor()
+    player.strolling=true
+    const {anchor}=player.hero.userData
+    const hipAxis=()=>anchor('right-thigh',V()).sub(anchor('left-thigh',V())).setY(0).normalize()
+    let minFootSpacing=Infinity,minKneeSpacing=Infinity
+    const maxHeadingError={left:0,right:0}
+    let minHeight=Infinity
+    for(const [keys,frames] of [[[],30],[['KeyW'],lead],[[],pause],[next,48]]){
+      const input={keys:new Set(keys),taps:new Set()}
+      for(let i=0;i<Math.round(frames*hz/60);i++){
+        player.t+=1/hz
+        onFoot(player,1/hz,input)
+        poseWalker(player,1/hz)
+        if(keys!==next)continue
+        minHeight=Math.min(minHeight,anchor('torso',V()).y-player.p.y)
+        const across=hipAxis(),forward=V(across.z,0,-across.x)
+        const left=anchor('left-foot',V()),right=anchor('right-foot',V())
+        minFootSpacing=Math.min(minFootSpacing,right.clone().sub(left).dot(across))
+        minKneeSpacing=Math.min(minKneeSpacing,anchor('right-shin',V()).sub(anchor('left-shin',V())).dot(across))
+        for(const [side,ankle] of [['left',left],['right',right]]){
+          const shoeForward=anchor(side+'-foot',V(0,0,-1)).sub(ankle).setY(0)
+          maxHeadingError[side]=Math.max(maxHeadingError[side],forward.angleTo(shoeForward)*180/Math.PI)
+        }
+      }
+    }
+    const exitAxis=V(dir[0],0,dir[1]).normalize()
+    assert.ok(hipAxis().dot(exitAxis)>.9,'hips did not turn to face the exit path')
+    assert.ok(minHeight>.8,`torso dropped to ${minHeight.toFixed(3)} m over a trailing shoe`)
+    assert.ok(minFootSpacing>0&&minKneeSpacing>0&&maxHeadingError.left<60&&maxHeadingError.right<60,
+      `minimum foot and knee spacing ${minFootSpacing.toFixed(3)} and ${minKneeSpacing.toFixed(3)} m. `+
+      `Maximum left and right shoe heading error ${maxHeadingError.left.toFixed(1)}° and ${maxHeadingError.right.toFixed(1)}°.`)
+  })
+})
+
+test('the wrists carry their running swing through takeoff',()=>{
+  for(const hz of [60,120,30])for(const sprint of [true,false]){
+    const {player}=floor(hz)
+    player.p.set(0,1,80)
+    const hero=player.hero=makeActor()
+    const input={keys:new Set(),taps:new Set()}
+    const wrists=()=>hero.userData.paddles.slice(0,2).map(elbow=>
+      hero.worldToLocal(V(0,-.319,0).applyMatrix4(elbow.matrixWorld)))
+    const lead=(sprint?88:86)*hz/60
+    for(let i=-hz/2;i<lead;i++){
+      if(i===0){
+        input.keys.add('KeyW')
+        if(sprint)input.keys.add('ShiftLeft')
+      }
+      player.t+=1/hz
+      onFoot(player,1/hz,input)
+      poseWalker(player,1/hz)
+    }
+    hero.updateMatrixWorld(true)
+    const before=wrists()
+    input.keys.add('Space')
+    player.t+=1/hz
+    onFoot(player,1/hz,input)
+    poseWalker(player,1/hz)
+    hero.updateMatrixWorld(true)
+    assert.ok(player.air)
+    for(const [i,wrist] of wrists().entries())
+      assert.ok(wrist.distanceTo(before[i])<.09+6/hz,'wrist snapped on takeoff at '+hz+' Hz')
+  }
 })

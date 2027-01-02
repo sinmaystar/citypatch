@@ -1,3 +1,4 @@
+import {wear} from '../../src/gameplay/driving/damage.js'
 import {t as msg} from './messages.js'
 // Original vehicle bodies. All dimensions are metres. Local -Z is forward.
 // Each family has a single instance batch per level of detail. A per-vertex
@@ -326,7 +327,7 @@ export function trafficModels(ctx,network,meshAssets,movingCapacity,title){
        if(v.slot!==undefined)atlas.userData.board(v.slot,v.service.line)
      }
      const i=mesh.count++,colour=fleetColor(v,vehicles)
-     paint.setXYZW(i,colour.r,colour.g,colour.b,1)
+     paint.setXYZW(i,colour.r,colour.g,colour.b,wear(v))
      drive.setXYZW(i,v.spin,v.steer,v.backing>0?1.121:+v.brake,v.signal*blink)
      const plate=kind==='bus'?11+v.seed%3:kind==='taxi'?14+v.seed%3:
         kind==='truck'?17+v.seed%2:model.category?v.seed%11:19+v.seed%2

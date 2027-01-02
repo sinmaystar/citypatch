@@ -239,9 +239,6 @@
     "patrol": {
       "type": "boolean"
     },
-    "patrolOnBoarding": {
-      "type": "boolean"
-    },
     "ceiling": {
       "type": "number",
       "minimum": 300,

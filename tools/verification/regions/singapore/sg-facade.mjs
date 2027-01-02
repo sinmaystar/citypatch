@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 import {recordApproach} from '../../motion.mjs'
+import {paintedDuration} from '../../pacing.mjs'
 import {state} from '../../places.mjs'
 import {saved} from '../../progress.mjs'
 
@@ -78,19 +79,20 @@ async function drive(ui,site){
   await state(p,/bike|bicycle/i)
   await snap('called-bike')
   await ui.press('e')
-  await state(p,/get off.*0 km\/h/i)
+  await state(p,/get off.*\b0 km\/h/i)
   await snap('mounted')
   await recordApproach(ui,()=>hold(ui,'w',async()=>{
     await state(p,/get off.*(?:[89]|[1-9][0-9]+) km\/h/i)
-    await wait(1850)
+    await paintedDuration(p,1850)
   }))
   await snap('ridden')
-  await hold(ui,'Space',()=>state(p,/get off.*0 km\/h/i))
+  await hold(ui,'Space',()=>state(p,/get off.*\b0 km\/h/i))
   await ui.press('e')
   await ui.show('#walk:not(.engaged)')
   await state(p,/^(?!.*Get off).+/i)
   const ride=await saved(p,report.city,'cycling')
-  assert(ride.bike?.trips===1&&ride.bike.metres>=2,'Expected one completed bicycle ride')
+  assert.equal(ride.bike?.trips,1,'Expected one completed bicycle ride')
+  assert(ride.bike.metres>=2,'Expected at least 2 m, rode '+ride.bike.metres+' m')
   report.effects.ride=ride.bike
   await snap('dismounted')
 }

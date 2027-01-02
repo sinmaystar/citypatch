@@ -90,7 +90,7 @@ window.boot=async ()=>{
    project?.(cue?1:0)
  }
  const start=performance.now()
- const city=new CityRenderer(game)
+ const city=new CityRenderer(game,{streamIcons:false})
  game.city={graphics:city,active:true,action:{station:{root:new T.Group()}}}
  console.log('City initialized in '+Math.round(performance.now()-start)+' ms')
  await Promise.all([city.ready,ready()])

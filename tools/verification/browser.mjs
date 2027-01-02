@@ -11,6 +11,7 @@ import {digest,json} from '../build/site.mjs'
 import {identify,folder,fresh,write} from './session.mjs'
 
 const desktop={width:1440,height:810}, phone={width:393,height:852}
+const mesaStart=process.platform==='linux'&&process.env.CITYPATCH_SOFTWARE==='mesa'?480000:undefined
 const stamp=()=>new Date().toISOString()
 const opened=new Set()
 export async function closeBrowsers(){
@@ -59,9 +60,9 @@ function watch(page,origin,report){
 // Additional tabs share storage and cache, but not the first tab's WebGL
 // context or Playwright defaults. Inspect each canvas before its first input.
 export async function waitForWorld(page,city){
-  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:155000})
-  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
+  await page.locator('#city:enabled, #error:not([hidden])').first().waitFor({state:'visible',timeout:mesaStart??155000})
   assert(!await page.locator('#error').isVisible(),(await page.locator('#error').allTextContents()).join(''))
+  assert.equal(await page.locator('meta[name="citypatch-city"]').getAttribute('content'),city)
   const {canvas,software}=await identifyDisplay(page)
   await page.locator('#city:enabled').click({trial:true})
   assert.equal(await page.evaluate(()=>typeof window.qa),'undefined','Test-only interface exposed')
@@ -72,11 +73,14 @@ export async function waitForWorld(page,city){
 export async function ready(page,run,city){
   assert(run.build.cities.includes(city),'Missing city '+city)
   const path=run.build.routes[city].slice(1)
+  // Install before navigation so early preload requests count too.
+  const capacity=4096
+  await page.addInitScript(size=>performance.setResourceTimingBufferSize(size),capacity)
   const response=await page.goto(run.url+path,{timeout:120000,waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   assert.equal(response.headers()['x-citypatch-run'],run.owner,'Wrong origin')
   const {canvas,software}=await waitForWorld(page,city)
-  const startup=await measureStartup(page,city)
+  const startup=await measureStartup(page,city,capacity)
   return {language:await page.locator('html').getAttribute('lang'),title:await page.title(),canvas,software,button:await page.locator('#city').innerText(),url:page.url(),startup}
 }
 
@@ -108,6 +112,23 @@ export async function doctor(id,browser,city,captureFailure=false) {
   } finally {await context.close()}
 }
 
+// Live controls are fixed in the viewport. Playwright's generic scroll and
+// stability checks can use up a whole interaction on a CPU rasterizer. Send
+// native touch events at the measured hit target, never a scripted DOM click.
+async function tap(page,selector){
+  const target=page.locator(selector)
+  if(selector.startsWith('#deck ')||selector==='#view'||selector==='#map'){
+    const point=await target.evaluate(button=>{
+      if(!button.matches('button:enabled')||!button.checkVisibility({opacityProperty:true,visibilityProperty:true}))return
+      const {left,top,width,height}=button.getBoundingClientRect()
+      const x=left+width/2,y=top+height/2
+      if(width>0&&height>0&&button.contains(document.elementFromPoint(x,y)))return {x,y}
+    })
+    if(point)return page.touchscreen.tap(point.x,point.y)
+  }
+  await target.tap()
+}
+
 export async function journey(run,browser,feature,entry,drive,options,attempt){
   const {mobile=false,city=run.build.home,locale='zh-CN',browserLocale=locale,viewport=mobile?phone:desktop}=options
   assert(languages.includes(locale),'Unsupported player locale '+locale)
@@ -132,24 +153,30 @@ export async function journey(run,browser,feature,entry,drive,options,attempt){
     log()
     return result
   }
-  const click=selector=>action(mobile?'tap':'click',()=>mobile?p.locator(selector).tap():p.locator(selector).click(),selector)
+  const click=selector=>action(mobile?'tap':'click',()=>mobile?tap(p,selector):p.locator(selector).click(),selector)
   const press=key=>action('press '+key,()=>p.keyboard.press(key))
   const fill=(selector,value)=>action('fill '+value,()=>p.locator(selector).fill(value),selector)
-  const show=selector=>p.locator(selector).waitFor({state:'visible'})
+  // Reloading a city recreates its WebGL context, including shader compilation.
+  const show=selector=>p.locator(selector).waitFor({state:'visible',timeout:selector==='#city:enabled'?mesaStart:undefined})
   const hide=selector=>p.locator(selector).waitFor({state:'hidden'})
   const snap=async (label,{check=true}={})=>{
     assert.match(label,/^[a-z0-9-]+$/)
     const name=String(report.frames.length+1).padStart(2,'0')+'-'+label
     const path=join(root,name)
-    const timeout=watchdog(p,30000)
-    const bytes=await p.screenshot({path:path+'.png',timeout})
-    const aria=await p.locator('body').ariaSnapshot({timeout})
+    const [bytes,aria,language]=await Promise.all([
+      p.screenshot({path:path+'.png',timeout:watchdog(p,30000)}),
+      p.locator('body').ariaSnapshot({timeout:watchdog(p,10000)}),
+      p.locator('html').getAttribute('lang')
+    ])
     writeFileSync(path+'.aria.txt',aria+'\n')
-    const frame={name,at:stamp(),url:p.url(),language:await p.locator('html').getAttribute('lang'),after:report.actions.length,...imageStats(bytes),sha256:digest(bytes),ariaSha256:digest(aria+'\n')}
+    const frame={name,at:stamp(),url:p.url(),language,after:report.actions.length,...imageStats(bytes),sha256:digest(bytes),ariaSha256:digest(aria+'\n')}
     report.frames.push(frame)
     log()
-    if(check)frame.controls=await walkLayout(p,name)
-    if(mobile&&check)frame.buttons=await touchLayout(p,name)
+    if(check){
+      const [controls,buttons]=await Promise.all([walkLayout(p,name),mobile?touchLayout(p,name):undefined])
+      frame.controls=controls
+      if(mobile)frame.buttons=buttons
+    }
     if(check)assert(frame.contrast>5&&frame.colors>=20,'Blank or nearly flat frame: '+name)
     return frame
   }

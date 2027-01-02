@@ -22,6 +22,7 @@ function controls(v,makeGuest){
  return {driver,x,y:ground,z,model}
 }
 function place(v,guest,w,x,y,z){
+ if(v.damage?.phase==='wreck')return
  const sx=sin(v.pitch),cx=cos(v.pitch),sz=sin(v.roll),cz=cos(v.roll)
  const across=x*cz-y*sz,up=x*sz+y*cz,back=z*cx+up*sx
  w.x=v.p.x+v.rx*across-v.fx*back

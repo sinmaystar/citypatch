@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Group,PerspectiveCamera,Vector3} from 'three'
+import {damageWorld} from '../../src/engine/damage.js'
 import {V} from '../../src/engine/math.js'
 import {channels} from '../../src/engine/plugin-events.js'
 import {Space} from '../../src/engine/space.js'
@@ -24,6 +25,7 @@ function world({config={dispatch:true},placements=[{kind:'tank',id:0,x:0,z:0,yaw
   const messages=[],sounds=[],rounds=[],contacts=[]
   let time=0,owner=false,readyAt=0,waypoint,rejectedFeet=false
   const events=channels()(noop)
+  const damage=damageWorld((...args)=>space.trace(...args))
   const position=p=>new Vector3(p.x,p.y,p.z)
   events.on('combat.range',({origin,direction,range})=>
     space.trace(position(origin),position(direction),range))
@@ -71,6 +73,7 @@ function world({config={dispatch:true},placements=[{kind:'tank',id:0,x:0,z:0,yaw
     sound:id=>sounds.push(id),
     camera:{view:camera,cut:noop},
     physics:{
+      damage,
       move(point,dx,dz,r,h,step,kind){
         if(rejectedFeet&&kind===undefined)return true
         if(dx||dz){
@@ -104,6 +107,7 @@ function world({config={dispatch:true},placements=[{kind:'tank',id:0,x:0,z:0,yaw
     const input={keys:new Set(keys),taps:new Set(),mx:0,mz:0,...extra}
     for(let i=0;i<count;i++){
       time+=dt
+      damage.step(dt)
       if(owner){
         api.update(dt,input)
         api.eye(camera,dt)
@@ -154,6 +158,21 @@ test('neutral steering cannot sweep the rear track through a wall',()=>{
   assert.ok(api.body.yaw>.12&&api.body.yaw<1)
   near(api.body.speed,0)
   near(api.body.position.length(),0)
+})
+
+test('A moving tank rams the pedestrian in its path without hitting an actor above it',()=>{
+  const {api,ctx,frame}=world()
+  const center={foot:V(0,0,-7),hits:[]},above={foot:V(0,4,-7),hits:[]}
+  ctx.physics.damage.register({
+    each(visit){for(const actor of [center,above])visit(actor,actor.foot,0,[],'pedestrian')},
+    receive(actor,event){actor.hits.push(event)}
+  })
+  api.near().fn()
+  frame(12)
+  assert.equal(center.hits.length,0)
+  frame(75,['KeyW'])
+  assert.deepEqual(center.hits.map(event=>event.kind),['collision'])
+  assert.equal(above.hits.length,0)
 })
 
 test('the gun uses the presented camera, muzzle obstruction, service cooldown and optic recoil',()=>{
@@ -248,4 +267,46 @@ test('build publishes dispatch art only when requested and requires a playable s
     return '/assets/'+name
   }})
   assert.equal(published.dispatch,'/assets/dispatch.webp')
+})
+
+test('a moving tank rams street fixtures with heavy mass and drives through without bouncing back',()=>{
+  const {api,ctx,frame,sounds}=world()
+  const rams=[]
+  let smashed=false
+  const original=ctx.physics.damage.ram
+  ctx.physics.damage={...ctx.physics.damage,ram(body,dt){
+    original(body,dt)
+    if(Math.abs(body.speed)<2.8)return false
+    rams.push(body)
+    if(!smashed&&body.position.z<-6){
+      smashed=true
+      return true
+    }
+    return false
+  }}
+  api.near().fn()
+  frame(85,['KeyW'])
+  assert(rams.length>0)
+  assert(rams.every(r=>r.mass>=40000))
+  assert.equal(smashed,true)
+  assert(api.state.speed>6,'tank keeps advancing after knocking down a fixture')
+  assert(sounds.includes('hit'))
+})
+
+test('a tank delivered on the 5.7 m ring is immediately boardable and loses delivery priority after exit',()=>{
+  const {api,ctx,player,space}=world({placements:[]})
+  ctx.terrain.flooded=(x,z)=>Math.hypot(x-player.x,z-player.z)<5.2
+  api.actions()[0].run()
+  const tank=space.vehicles[0]
+  assert.ok(tank)
+  const distance=Math.hypot(tank.p.x-player.x,tank.p.z-player.z)
+  assert.ok(distance>5.6&&distance<5.9,'expected second delivery ring at 5.7 m, got '+distance)
+  const delivered=api.near()
+  assert.equal(delivered?.text,'驾驶坦克')
+  assert.equal(delivered?.priority,12)
+  assert.equal(delivered.fn(),true)
+  assert.equal(api.near().fn(),true)
+  const parked=api.near()
+  assert.equal(parked?.text,'驾驶坦克')
+  assert.equal(parked?.priority,undefined)
 })

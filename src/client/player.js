@@ -1,8 +1,10 @@
+import {damageWorld} from '../engine/damage.js'
 import {waterArrival} from '../engine/arrivals.js'
 import {t as msg} from '../engine/messages.js'
 import {V,clamp} from '../engine/math.js'
 import {takeLook} from '../engine/interior.js'
 import {RoadGuidance,sameWaypointLevel,waypointReached} from '../engine/navigation.js'
+import {installDestruction} from './destruction.js'
 import {profile} from './profile.js'
 import {onFoot} from './on-foot.js'
 import {preparePlugins} from './plugins.js'
@@ -16,6 +18,8 @@ export class Player{
   vel=V()
   lastLook=0
   vehicles=[]
+  damage=damageWorld((origin,direction,range)=>this.space.trace(origin,direction,range),
+    event=>this.destruction?.hit(event))
   guidance=new RoadGuidance({})
   waypoint=null
   routeRequested=false
@@ -42,6 +46,7 @@ export class Player{
     this.audio.score=this.save.music
   }
   async install(){
+    this.destruction=installDestruction(this)
     const mount=await preparePlugins(this.pack)
     this.plugins=mount(this)
     try{await this.plugins.ready}
@@ -117,6 +122,7 @@ export class Player{
     const landing=this.resolveLanding(point)
     if(!landing)return refuse('atlas.blocked')
     if(!this.plugins.leave('travel'))return refuse('atlas.end')
+    this.damage?.clear()
     this.plugins.reset('arrival',point)
     this.landAt(landing)
     return true
@@ -127,6 +133,8 @@ export class Player{
     if(p&&this.plugins.canFloat(p.x,p.z))return {...point,...p}
   }
   clearLanding(point){
+    const data=this.space.map.data
+    if(data?.destruction?.structures?.encloses(data.inside(point.x,point.z),point.y))return false
     return Number.isFinite(point.y)&&!this.space.move(V(point.x,point.y,point.z),0,0,.34,1.8,.19)
   }
   mapLocation(){
@@ -170,20 +178,34 @@ export class Player{
     if(this.safe>6)this.hp=Math.min(this.maxHp,this.hp+dt*4.5)
     this.map.beginFrame?.()
     this.noiseRadius=0
+    this.damage.step(dt)
     this.plugins.tick(dt,input,(delta,actions)=>this.walk(delta,actions))
+    this.destruction?.advance(dt,this.p)
     if(this.waypoint&&waypointReached(this.p,this.waypoint))this.markRoute(null)
     else if(this.routeRequested)this.updateGuidance()
     this.beforePose?.(dt)
     this.animate(dt)
     this.positionCamera(dt)
+    if(this.save.shake&&!this.reducedMotion)this.destruction?.tremor(this.camera)
     this.plugins.afterCamera(dt)
     this.fx.update(this.camera,dt)
     this.updateLight?.()
   }
   presentFrame(paint){
+    this.destruction?.present(this.p)
     this.places.update(this.p)
     this.plugins.beforeRender()
-    if(!this.plugins.composite())paint()
+    const {current,capturing}=this.plugins
+    // A stationary puzzle draws its own animated canvas. On slow renderers
+    // keep the last composited world behind it without copying the pixels.
+    // The simulation, controls and accessible HUD still update every frame.
+    const still=(this.software||this.compact)&&current?.backdrop==='still'&&
+      current.draw&&!current.composite&&!current.afterComposite&&!capturing&&!this.hud?.hidden
+    const canvas=this.renderer.domElement,previous=this.backdrop
+    if(!still||previous?.owner!==current||previous.width!==canvas.width||previous.height!==canvas.height){
+      if(!this.plugins.composite())paint()
+      this.backdrop=still?{owner:current,width:canvas.width,height:canvas.height}:null
+    }
     this.plugins.presented()
     const {ambience}=this.plugins.audio(this.active)
     this.audio.update?.(this,this.active,ambience)

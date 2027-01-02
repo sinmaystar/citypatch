@@ -2,6 +2,7 @@ import {t as msg} from './messages.js'
 import * as T from 'three'
 import {senseTraffic} from './bumper.js'
 import {parkedModels} from './parked-models.js'
+import {wear} from '../../src/gameplay/driving/damage.js'
 const {sin,cos,abs,min,max,atan2,round,hypot}=Math
 const {clamp}=T.MathUtils
 const distance=(a,p)=>(a.x-p.x)**2+(a.z-p.z)**2
@@ -102,10 +103,11 @@ export function parking(ctx,art,kit,fleet,progress){
   }))
   const compact=fleet.filter(spec=>spec.length<4.23)
   const ordinary=compact.length?compact:fleet
-  const memory=new Map(),taken=new Set(),proxies=new Map()
+  const memory=new Map(),taken=new Set(),proxies=new Set()
   const visual=art?.slots||permits.length?parkedModels(ctx.stage,kit):null
   const anchor=new T.Vector3(Infinity,Infinity,Infinity)
   let cars=[],quality,probe,timer=0,finished,slot
+  const drawnWear=new WeakMap(),burning=new Set()
   let start=0,hits=0
 
   function slots(p,radius){
@@ -118,16 +120,19 @@ export function parking(ctx,art,kit,fleet,progress){
   }
   function refresh(force=false){
     const p=ctx.player,level=ctx.stage.quality
-    if(!force&&level===quality&&anchor.distanceToSquared(p)<16)return
+    if(!force&&level===quality&&anchor.distanceToSquared(p)<16){
+      if(!cars.some(car=>drawnWear.get(car)!==wear(car)))return
+      draw(p)
+      return
+    }
     anchor.copy(p);quality=level
     const nearby=[],limit=quality?108:54
     const actors=ctx.vehicles.nearby(p.x,p.z,quality?155:106)
-    // Cities use metres above sea level. A pedestrian on the plateau is
-    // as close to the bays as a pedestrian at the coast.
+    const heightLimit=p.seated?135:76
     if(visual&&p.y-ctx.terrain.land(p.x,p.z)<146){
       const visible=[]
       for(const b of slots(p,quality?153:102)){
-        if(abs(b.y-p.y)>76)continue
+        if(abs(b.y-p.y)>heightLimit)continue
         const car=choose(b)
         if(!car)continue
         car.order=distance(b,p)-(car.drawn?7*2*min(76,Math.sqrt(distance(b,p))):0)
@@ -143,41 +148,64 @@ export function parking(ctx,art,kit,fleet,progress){
         nearby.push(car)
       }
     }
-    for(const v of cars)v.drawn=false
-    for(const v of nearby)v.drawn=true
+    for(const v of cars){
+      v.drawn=false
+      if(v.damage?.phase==='burning'&&!taken.has(v.slot.key))burning.add(v)
+    }
+    for(const v of nearby){
+      v.drawn=true
+      burning.delete(v)
+    }
     cars=nearby
     const local=new Set()
     for(const car of cars){
       if(car.p.distanceToSquared(p)>=19**2)continue
-      const id=car.slot.key
-      local.add(id)
-      if(!proxies.has(id))proxies.set(id,ctx.vehicles.add({id,kind:'car',position:car.p,yaw:car.yaw,spec:car.spec}))
+      local.add(car)
+      if(!car.body){
+        car.body=ctx.vehicles.add({id:car.slot.key,kind:'car',position:car.p,yaw:car.yaw,spec:car.spec})
+        proxies.add(car)
+      }
     }
-    for(const [key,body] of proxies)if(!local.has(key)){
-      body.remove()
-      proxies.delete(key)
+    for(const car of proxies)if(!local.has(car)){
+      car.body.remove()
+      car.body=null
+      proxies.delete(car)
     }
+    draw(p)
+  }
+  function draw(p){
+    for(const car of cars)drawnWear.set(car,wear(car))
     visual?.update(cars,p,quality)
+  }
+  function each(visit){
+    for(const car of cars)visit(car)
+    for(const car of burning){
+      if(car.damage?.phase==='burning')visit(car)
+      else burning.delete(car)
+    }
   }
   function nearest(limit=3.34){
     const p=ctx.player
     let best=min(limit,3.34),car
     for(const current of cars){
+      if(current.damage?.power===0)continue
       const d=current.p.distanceTo(p)
       if(d<best&&abs(current.p.y-p.y)<1.34){car=current;best=d}
     }
     return car
   }
   function borrow(car){
-    if(!cars.includes(car)||car.p.distanceTo(ctx.player)>3.55)return false
+    if(!cars.includes(car)||car.damage?.power===0||car.p.distanceTo(ctx.player)>3.55)return false
     taken.add(car.slot.key)
-    proxies.get(car.slot.key)?.remove()
-    proxies.delete(car.slot.key)
+    car.body?.remove()
+    car.body=null
+    proxies.delete(car)
     refresh(true)
     return true
   }
   function returnBay(key){
     taken.delete(key)
+    memory.delete(key)
   }
   function begin(v){
     start=v.mileage;hits=v.impacts
@@ -216,13 +244,13 @@ export function parking(ctx,art,kit,fleet,progress){
     ctx.notify(coins?msg('parkingReward',{result,coins}):result)
   }
   return {
-    refresh,nearest,borrow,returnBay,begin,evaluate,
+    refresh,nearest,borrow,returnBay,begin,evaluate,each,
     get cars(){return cars},
     get probe(){return probe},
     get timer(){return timer},
     occupied(p,r){return cars.some(v=>distance(v.p,p)<(r+v.spec.length*.473)**2&&abs(v.p.y-p.y)<2.33)},
     dispose(){
-      for(const body of proxies.values())body.remove()
+      for(const car of proxies)car.body.remove()
       visual?.dispose()
     }
   }

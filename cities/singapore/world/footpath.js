@@ -3,17 +3,21 @@
 // endpoints and the shared intermediate nodes retained by foot.py.
 import data from '../art/sg-street-markings/foot.json' with {type:'json'}
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import {inflate} from '../../../src/engine/archive.js'
 import {closest} from '../map/data.js'
 import {t} from '../travel/messages.js'
 
 const {hypot,min,max,floor,sqrt}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 let bytes,junctions
+export async function readyFootpaths(){
+ if(data.source&&!bytes)bytes=new Uint8Array(await inflate(data.source))
+}
 function prepare(sg){
  if(sg.footLinks)return true
  if(sg.ways?.length!==data.count)return false
- if(!bytes){
-    bytes=gunzipSync(Uint8Array.fromBase64?Uint8Array.fromBase64(data.bytes):Uint8Array.from(atob(data.bytes),x=>x.charCodeAt(0)))
+ if(!junctions){
+    bytes??=gunzipSync(Uint8Array.fromBase64?Uint8Array.fromBase64(data.bytes):Uint8Array.from(atob(data.bytes),x=>x.charCodeAt(0)))
     junctions=new Int32Array(data.count)
     const raw=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
     for(let i=data.count;i<bytes.length;){

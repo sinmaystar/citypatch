@@ -1,5 +1,5 @@
 import {t as msg} from '../engine/messages.js'
-import {actionDeck,pointerSample,touchLabels} from './action-deck.js'
+import {actionDeck,pointerSample,touchLabels,worldPointer} from './action-deck.js'
 import {labelSpace} from './hud-surface.js'
 import {announceLocation} from '../engine/status.js'
 import {routeInstruction,routeLevelHint,routeSummary} from '../engine/navigation.js'
@@ -22,13 +22,15 @@ export function controls(g,loop,input,{chart=populateAtlas,soundIcon,preferences
   proceed.id='continue-activity'
   intermission.append(proceed)
   document.body.append(intermission)
+  const abort=new AbortController(),{signal}=abort
   const keys=input.keys,taps=input.taps
   const hold=key=>{if(!keys.has(key))taps.add(key);keys.add(key)}
   const release=key=>keys.delete(key)
-  let drag,joystick,hidden=false,transfer
+  let joystick,hidden=false,transfer,pointer
 
   function clear(){
-    drag=joystick=null
+    pointer?.clear()
+    joystick=null
     keys.clear()
     taps.clear()
     input.mx=input.mz=input.dx=input.dy=0
@@ -139,49 +141,25 @@ export function controls(g,loop,input,{chart=populateAtlas,soundIcon,preferences
     if(k==='KeyM'||k==='Escape'||k==='KeyP'){pause();return}
     if(k==='KeyH'){hidden=!hidden;return}
     hold(k)
-  })
-  document.addEventListener('keyup',e=>release(e.code))
-  window.addEventListener('blur',clear)
+  },{signal})
+  document.addEventListener('keyup',e=>release(e.code),{signal})
+  window.addEventListener('blur',clear,{signal})
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden||!g.active)return
     if(!plugins.menuLocked)return pause()
     suspend()
     intermission.showModal()
-  })
+  },{signal})
   world.oncontextmenu=e=>e.preventDefault()
   world.ondblclick=()=>{
     if(g.active&&!g.touch&&!plugins.directPointer&&!document.pointerLockElement)
       world.requestPointerLock?.()?.catch(()=>{})
   }
-  world.onpointerdown=e=>{
-    if(!g.active)return
-    world.focus({preventScroll:true})
-    if(!document.pointerLockElement)world.setPointerCapture(e.pointerId)
-    drag={x:e.clientX,y:e.clientY,id:e.pointerId,button:e.button}
-    if(!plugins.menuLocked&&g.hud.chartHit?.(e.clientX,e.clientY)){drag.chart=true;return}
-    if(pointerSample(plugins,e,'down')){drag.captured=true;return}
-    if(plugins.directPointer&&e.pointerType!=='touch')hold('Mouse'+e.button)
-  }
-  world.onpointermove=e=>{
-    if(!g.active)return
-    if(document.pointerLockElement===world){
-      input.dx+=e.movementX;input.dy+=e.movementY
-      return
-    }
-    if(drag?.id!==e.pointerId)return
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    drag.x=e.clientX;drag.y=e.clientY
-    if(drag.chart||pointerSample(plugins,e,'move',dx,dy)||drag.captured)return
-    input.dx+=dx;input.dy+=dy
-  }
-  world.onpointerup=world.onpointercancel=e=>{
-    release('Mouse'+e.button)
-    if(e.pointerId!==drag?.id)return
-    if(drag.chart){
-      if(e.type==='pointerup'&&g.hud.chartHit?.(e.clientX,e.clientY))pause()
-    }else pointerSample(plugins,e,e.type==='pointerup'?'up':'cancel')
-    drag=null
-  }
+  pointer=worldPointer(world,{
+    active:()=>g.active,directPointer:()=>plugins.directPointer,menuLocked:()=>plugins.menuLocked,
+    chartHit:(x,y)=>g.hud.chartHit?.(x,y),sample:(e,phase,dx,dy)=>pointerSample(plugins,e,phase,dx,dy),
+    pause,input,hold,release,signal
+  })
   world.onwheel=e=>{
     if(g.active&&plugins.current?.scroll?.(e.deltaY))e.preventDefault()
   }
@@ -264,5 +242,5 @@ export function controls(g,loop,input,{chart=populateAtlas,soundIcon,preferences
     if(note)text($('#notice'),note)
     text($('#keys'),active?.keys??(plugins.hasInteraction?msg('action.keys'):msg('action.explore')))
   }
-  return {draw,clear,dispose(){closeAtlas();intermission.remove();panel.dispose()},play,pause,resume,open:panel.open,push:hold,stop:release}
+  return {draw,clear,dispose(){abort.abort();closeAtlas();intermission.remove();panel.dispose()},play,pause,resume,open:panel.open,push:hold,stop:release}
 }

@@ -7,13 +7,16 @@ export async function launch() {
   const channel = process.env.CITYPATCH_BROWSER ||
     (process.env.CI || existsSync(chromium.executablePath()) ? 'chromium' : 'chrome')
   if (!['chromium','chrome'].includes(channel)) throw new Error('Set CITYPATCH_BROWSER to chromium or chrome')
+  const mesa=process.platform==='linux'&&process.env.CITYPATCH_SOFTWARE==='mesa'
   const browser=await chromium.launch({
     channel, headless: true,
     // The Node fixture can request a language missing from glibc's locale
     // archive. Keep Chromium's filesystem encoding independent of page locale.
-    ...(process.platform==='linux'?{env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8'}}:{}),
+    ...(process.platform==='linux'?{env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8',
+      ...mesa&&{EGL_PLATFORM:'surfaceless',LIBGL_ALWAYS_SOFTWARE:'1'}}}:{}),
     args: ['--force-device-scale-factor=1', '--enable-unsafe-swiftshader',
-      ...(process.env.CITYPATCH_SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader']:[])]
+      ...(mesa?['--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl-egl']:
+        process.env.CITYPATCH_SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader']:[])]
   })
   // Pin the authored fixture language, leaving callers free to exercise any browser locale.
   const newContext=browser.newContext.bind(browser)

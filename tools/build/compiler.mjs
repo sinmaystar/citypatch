@@ -1,11 +1,28 @@
 import {pluginCompiler} from '../plugins/compiler.mjs'
 import {build} from 'esbuild'
+import {textureImports} from './textures.mjs'
 import {loadScenery} from '../installation.mjs'
 import {checkDependencies,checkLayerInputs} from './dependencies.mjs'
 import {resolve, relative, basename} from 'node:path'
 import {writeFileSync} from 'node:fs'
 
 const portable = path => path.replaceAll('\\','/')
+
+function rubbleAssetImports(){
+  return {name:'rubble-assets',setup(builder){
+    builder.onLoad({filter:/src[\\/]models[\\/]destruction[\\/]rubble-urls\.js$/},()=>({
+      loader:'js',
+      contents:[
+        "import pillar from '../../../art/destruction/rubble-pillar.glb'",
+        "import slab from '../../../art/destruction/rubble-slab.glb'",
+        "import window from '../../../art/destruction/rubble-window-frame.glb'",
+        "import pole from '../../../art/destruction/rubble-pole.glb'",
+        "import chunk from '../../../art/destruction/rubble-chunk.glb'",
+        'export const rubbleAssetUrls=Object.freeze({pillar,slab,window,pole,chunk})'
+      ].join('\n')
+    }))
+  }}
+}
 
 /**
  * Split designated data modules using the native ESM linker. Only emit files
@@ -15,8 +32,9 @@ export async function bundle({pack, output, id, owner, entry, data={}, define={}
   const scenery=owner&&pack?await loadScenery(pack.city.id):null
   const web = !!output
   const visual = web ? 'file' : 'dataurl'
+  const corePlugins=[...(pack?[pluginCompiler(pack,owner,scenery),textureImports(output)]:[]),rubbleAssetImports(),...plugins]
   const result = await build({
-    plugins:pack?[pluginCompiler(pack,owner,scenery),...plugins]:plugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
+    plugins:corePlugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
     bundle:true, metafile:true, write:false,
     minifyWhitespace:true, minifySyntax:true, minifyIdentifiers:!test||!profile,
     format:web?'esm':'iife', splitting:web, outdir:output?.directory||'.',
@@ -44,7 +62,8 @@ export async function bundle({pack, output, id, owner, entry, data={}, define={}
     seen.add(path)
     const name = output.put('assets/'+basename(path),files.get(path).contents)
     if(eager)linked.add(path)
-    if (eager && name.endsWith('.gz')) links.push('<link rel="preload" href="/'+name+'" as="fetch" crossorigin>')
+    // Coarse pointers may use a reduced dataset or load geometry on demand.
+    if (eager && name.endsWith('.gz')) links.push('<link rel="preload" media="(pointer: fine)" href="/'+name+'" as="fetch" crossorigin>')
     if (eager && path!==start && name.endsWith('.js')) links.push('<link rel="modulepreload" href="/'+name+'">')
     for (const imp of meta[path].imports) trace(imp.path,eager&&imp.kind!=='dynamic-import')
   }

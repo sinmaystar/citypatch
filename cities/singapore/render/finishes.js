@@ -1,11 +1,12 @@
 // Local construction surfaces. The direction comes from the local roof
 // plane after the surveyed non-uniform parcel transform has been applied.
 import * as T from 'three'
-import tile from '../art/sg-ground/clay_roof_tiles_03.jpg'
-import relief from '../art/sg-ground/clay_roof_tiles_03_normal.jpg'
-import ashlar from '../art/sg-ground/granite_tile_04.jpg'
-import joints from '../art/sg-ground/granite_tile_04_normal.jpg'
-import sgLawn from '../art/sg-ground/leafy_grass.jpg'
+import {textureSource} from '../../../src/models/materials/source.js'
+import tile from '../art/sg-ground/clay_roof_tiles_03.jpg?texture'
+import relief from '../art/sg-ground/clay_roof_tiles_03_normal.jpg?texture'
+import ashlar from '../art/sg-ground/granite_tile_04.jpg?texture'
+import joints from '../art/sg-ground/granite_tile_04_normal.jpg?texture'
+import sgLawn from '../art/sg-ground/leafy_grass.jpg?texture'
 const surfaces={}
 const pending=[]
 export function stoneTextures(){
@@ -13,7 +14,7 @@ export function stoneTextures(){
  for(const [name,src] of Object.entries({tile,relief,ashlar,joints,sgLawn})){
   let done,fail
   pending.push(new Promise((ok,bad)=>{done=ok;fail=bad}))
-  const t=new T.TextureLoader().load(src,done,undefined,fail)
+  const t=new T.TextureLoader().load(textureSource(src),done,undefined,fail)
   t.name='Architectural finish / '+name
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=6
   if(name==='tile'||name==='ashlar'||name==='sgLawn')t.colorSpace=T.SRGBColorSpace

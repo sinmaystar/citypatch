@@ -19,11 +19,11 @@ function limit(u){
  const fore=S(f,108,166)
  const notch=exp(-Math.pow((f-108.12)/6.913,4)),corner=bell((f-139)/13)
  const nape=(.024*sin(a*7)+.071*cos(3*a)+.018*cos(11*a+1.3))*S(c,.104,.801)
- const curtain=.998+.067*S(s,-.366,.553)+.037*sin(6*a)+.018*cos(9*a)+.029*sin(a*4-.77)
+ const curtain=1.054+.084*S(s,-.366,.553)+.037*sin(6*a)+.018*cos(9*a)+.029*sin(a*4-.77)
  const arc=2.214-.054*abs(s)-.644*S(f,42,79)+.269*notch-.099*S(f,101,127)
  const tip=L(arc,curtain,S(f,113,143))-corner*.154+nape
  const stroke=(.0083*sin(22*a)+.0077*cos(15*a+1.53)+.0066*cos(39*a)+.0081*sin(51*a))*(.771+.663*fore)
- return tip+stroke*.549
+ return tip+stroke
 }
 function lockPoint(u,ratio,offset=0,fringe=0,guide=undefined){
  const a=u*tau,c=cos(a),s=sin(a),f=abs((u+.5)-floor(u+.5)-.5)*360
@@ -35,10 +35,10 @@ function lockPoint(u,ratio,offset=0,fringe=0,guide=undefined){
  const spread=.48+.52*S(f,92,177)
  const lift=.0132-.011*S(d,.143,.798)
  const wave=sin(16*a+6*d)*.00051+sin(25*a+7.16*d)*.00036
- const part=.00586*bell((u-.432-.081*(1-d))/.022)*S(f,108,139)
+ const part=.0072*bell((u-.432-.081*(1-d))/.022)*S(f,108,139)
  const base=.00106+.00048*S(tip,1.011,2.841)
  const slope=S(t,0,.433)
- const quiff=.0048*fore+.00337*fore*bell((s+.41)/.577)
+ const quiff=fore*(.006+.008*bell((s+.41)/.68))
  const high=.0117+((lift+quiff-part)*(.951+.089*sin(4*a)*sin(PI*.84*d))-.0117)*slope
  const fall=S(d,.632*spread,.975)
  const skin=sample(u,t)
@@ -48,7 +48,7 @@ function lockPoint(u,ratio,offset=0,fringe=0,guide=undefined){
  const r=skin+L(high,base+.00221*fore,fall)+wave*sin(d*2.62)+offset-recessed-.012*S(ratio,.941,1)
  const y=.013+r*cos(t)
  const crest=.00188*S(f,108,166)*S(d,.54,.737)
- const x=r*s*sin(t)-.0094*S(y,.058,.13)
+ const x=r*s*sin(t)-.013*S(y,.058,.13)
  const z=.006+r*c*sin(t)-crest
  const u0=u-.074*(1-d)*S(f,98,141)+.0041*sin(6*d+4*a)+.016*sin(2*a+d)*sin(d*PI)
  const light=(.974+.139*sin(u0*114)+.147*cos(u0*89+2*d))*(1+.624*S(d,.64,1)*(1-fore))
@@ -64,8 +64,8 @@ export function groom({surface}){
    const x=j<86?.286+.431*(j+random())/86:(j+random()-86)/51
    const high=S(x,.29,.394)*(1-S(x,.612,.713))
    const long=high>.21
-   const width=.0031+random()*.0069
-   const sweep=(.003+.084*high)*(.477+.614*random())
+   const width=.0041+random()*.0079
+   const sweep=(.003+.104*high)*(.477+.614*random())
    const curl=(.0045+.0061*random())*high
    const root=long?.06+.242*random():.14+.42*random()
    const stop=.879+.079*random()

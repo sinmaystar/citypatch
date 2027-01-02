@@ -32,11 +32,10 @@ function entry(ctx,grid,section,row,record,{close}){
    ctx.notify(t('marked',{name}))
    close()
  })
- button('visit',()=>{
-   if(ctx.navigation.visit(start)===false)return
+ button('visit',event=>ctx.navigation.visit(start,event.currentTarget,()=>{
    ctx.notify(detail)
    close()
- })
+ }))
 }
 
 export function gallery(ctx,parent,scope,subjects,pairs,progress,prints){

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera,Vector2} from 'three'
+import {V} from '../../src/engine/math.js'
+import {damageWorld} from '../../src/engine/damage.js'
 import {create} from './index.js'
 import {crossingCall} from './crossing.js'
 import {roadClearance} from './clearance.js'
@@ -29,6 +31,33 @@ test('road actors share physics without leaking mutable poses',()=>{
   assert.equal(traffic.bodies(player.x,player.z,400).find(v=>v.id===npc.id).speed,0)
   traffic.reset()
   assert.deepEqual(traffic.bodies(player.x,player.z,400),[])
+})
+
+test('a newly blocked lane stops approaching vehicles and leaves the next lane open',()=>{
+  const {traffic,context,step}=roadFixture()
+  const road=context.layers['street-network']
+  const cars=()=>traffic.bodies(0,0,400)
+  const start=cars().filter(v=>v.position.z>0).sort((a,b)=>a.position.z-b.position.z)[0]
+  assert(start)
+  const observe=()=>cars().find(v=>v.id===start.id)
+  const side=Math.sign(start.position.x),edge=start.position.z-17
+  road.laneBlocked=(way,p,width,length)=>side*p.x>0&&p.z-length*.5<edge&&p.z+length*.5>edge-5
+  road.laneHazards=(left,top,right,bottom)=>(side>0?right>0:left<0)&&top<edge&&bottom>edge-5
+  const free=cars().find(v=>side*v.position.x<0&&v.position.z>edge)
+  assert(free)
+  for(let i=0;i<720;i++)step()
+  assert(cars().find(v=>v.id===free.id).position.z<edge-5)
+  const stopped=observe()
+  assert(stopped.position.z-start.length*.5>=edge)
+  assert(stopped.position.z<edge+6)
+  assert.equal(stopped.speed,0)
+  // A city with only the per-pose query must keep this car stopped too.
+  road.laneHazards=undefined
+  for(let i=0;i<60;i++)step()
+  assert.equal(observe().speed,0)
+  road.laneBlocked=undefined
+  for(let i=0;i<240;i++)step()
+  assert(observe().position.z<edge-5)
 })
 
 test('hail, ride and alight via the public focus lifecycle',()=>{
@@ -64,6 +93,35 @@ test('hail, ride and alight via the public focus lifecycle',()=>{
   assert.deepEqual(roadFixture(saved).traffic.record(),saved)
   assert.deepEqual(roadFixture().traffic.record(),{bus:0,taxi:0,metres:0})
   assert.equal(events.filter(event=>event.name==='travel.ride').length,1)
+})
+
+test('a hailed taxi blocked by another vehicle guides a walk to its stationary door',()=>{
+  const {traffic,player,bodies,context,step}=roadFixture()
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  const here=()=>traffic.state.vehicles.find(v=>v.id===taxi.id)
+  Object.assign(player,{x:taxi.position.x-2,z:taxi.position.z-21,y:2})
+  bodies.push({id:999,position:{x:taxi.position.x,z:taxi.position.z-16,y:2},
+    width:1.92,height:1.65,length:4.5,yaw:0,speed:0})
+  assert.match(traffic.near()?.text,/招手拦出租车/)
+  traffic.near().fn()
+  for(let i=0;i<120;i++)step()
+  assert.match(traffic.near()?.text,/等待出租车/)
+  for(let i=0;i<300;i++)step()
+  const stopped=here()
+  assert.equal(stopped.speed,0)
+  assert(stopped.position.z-player.z>8)
+  assert.match(traffic.near()?.text,/靠近车门/)
+  // At this distance the only action is cancellation. The cab should
+  // stay where it offered the door even once the car ahead has moved.
+  assert.equal(context.focus.owns,false)
+  bodies.length=0
+  for(let i=0;i<180;i++)step()
+  assert.deepEqual(here().position,stopped.position)
+  assert.match(traffic.near()?.text,/靠近车门/)
+  player.z=stopped.position.z
+  assert.match(traffic.near()?.text,/搭乘出租车/)
+  traffic.near().fn()
+  assert.equal(traffic.state.passenger?.id,taxi.id)
 })
 
 test('pedestrian request updates the indicator and ends at its timed phase',()=>{
@@ -165,4 +223,36 @@ test('a taxi at the end of its road lets the passenger out onto dry ground when 
   assert.ok(Math.abs(player.x)<=3.7)
   assert.equal(traffic.eye(new PerspectiveCamera()),false)
   assert.equal(context.save.read().taxi,1)
+})
+
+
+test('a damaged taxi slows and a disabled taxi still blocks contact and allows exit',t=>{
+  const damage=damageWorld((_p,_d,length)=>length)
+  const {traffic,context,player,step}=makeRoad(create,undefined,damage)
+  const pristine=roadFixture()
+  t.after(()=>{traffic.dispose();pristine.traffic.dispose()})
+  const taxi=traffic.state.vehicles.find(v=>v.kind==='taxi'&&v.speed>1)
+  assert(taxi)
+  const cab=()=>traffic.state.vehicles.find(v=>v.id===taxi.id)
+  damage.blast({kind:'shell',position:V().copy(taxi.position).add(V(0,.62,0)),radius:2,damage:60})
+  for(let i=0;i<90;i++){step();pristine.step()}
+  assert.equal(cab().damage,'damaged')
+  assert(cab().speed+1<pristine.traffic.state.vehicles.find(v=>v.id===taxi.id).speed)
+
+  const q=cab()
+  const hit=traffic.contact({type:'vehicle',kind:'car',waterborne:false,yaw:q.yaw,
+    position:{...q.position,z:q.position.z-q.length*.5-.97},width:2,length:3.8,height:1.6,speed:-9})
+  assert(hit)
+  assert.equal(cab().speed,0)
+  assert.equal(cab().damage,'smoking')
+  Object.assign(player,{x:q.position.x-2,y:q.position.y,z:q.position.z})
+  assert(context.focus.start(taxi.id))
+  damage.blast({kind:'shell',position:V().copy(cab().position).add(V(0,.62,0)),radius:2,damage:220})
+  for(let i=0;i<100;i++)step()
+  assert.equal(traffic.state.passenger.damage,'wreck')
+  assert.equal(traffic.state.passenger.speed,0)
+  assert(context.focus.end())
+  assert.equal(player.visible,true)
+  assert(traffic.contact({type:'pedestrian',position:cab().position}))
+  assert.equal(context.focus.start(taxi.id),false)
 })

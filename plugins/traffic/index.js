@@ -15,6 +15,7 @@ import {dispatchGap,guidePassenger} from './priority.js'
 import {shuttleAt,terminalControl,transferStop,airportWait} from './shuttle.js'
 import {busRoutes,beginService,routeLabel,stationOf,stopName} from './routes.js'
 import {trafficModels} from './models.js'
+import {fleetDamage} from '../../src/gameplay/driving/damage.js'
 import {beginLane,extendLane,locate,controlIndex,drivingControls,signalSpeed,localStreets,diff,clamp,taxiRoute,taxiGap,inJunction,reservedLane} from './path.js'
 
 const {sin,cos,abs,floor,max,min,hypot,sqrt,exp}=Math
@@ -23,6 +24,11 @@ const speedLimit=[21.7,13.5,9.97,6.6]
 const speedFor=(road,f)=>min(road.postedSpeed(f)||Infinity,f.type===16&&!road.expressway(f)?14.67:speedLimit[f.type-16])
 const passengerCars={taxi:fleet.garage.filter(q=>q.taxi),estate:fleet.garage.filter(q=>q.kind==='estate'),saloon:fleet.garage.filter(q=>q.kind==='saloon')}
 const transport=v=>v.kind==='bus'||v.kind==='taxi'
+const stalled=v=>v.damage?.power===0
+function stopMotor(v){
+   v.speed=v.accel=v.backing=v.reverseSpeed=0
+   v.brake=true;v.signal=0
+}
 const name=v=>v.kind==='bus'?routeLabel(v):msg('taxi')
 const dist2=(p,q)=>(q.x-p.x)**2+(q.z-p.z)**2
 
@@ -47,6 +53,7 @@ function car(buses,goods,id,kind,seed,rank,selected){
 function vacancy(v,vehicles,player,pedestrians,nearby,reset){
  const p=v.p
  if(v.blocked||inJunction(v)||p.y<.1||v.inside(p.x,p.z))return false
+ if(v.road.laneBlocked?.(v.f,{x:p.x,y:p.y,z:p.z,fx:v.fx,fz:v.fz},v.width,v.length,v.height))return false
  const dd=dist2(p,player)
  if(dd<(reset?6.9:56)**2||dd>410**2)return false
  if(!reset&&dd<136**2&&(p.x-player.x)*sin(player.yaw)-(p.z-player.z)*cos(player.yaw)>-4)return false
@@ -109,7 +116,19 @@ function restore(v){
  }
  return true
 }
-function reserve(vehicles){
+function impact(damage,a,b){
+ // Closing speed along the contact line excludes two bodies travelling
+ // together through a merge and reversing out of an existing overlap.
+ const dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=hypot(dx,dz)
+ if(d<.001)return
+ const speed=((a.speed*a.fx-b.speed*b.fx)*dx+(a.speed*a.fz-b.speed*b.fz)*dz)/d
+ if(speed<=0)return
+ const inner=a.length/(a.length+b.length)
+ const point={x:a.p.x+dx*inner,y:max(a.p.y,b.p.y)+min(a.height,b.height)*.52,z:a.p.z+dz*inner}
+ damage.crash(a,speed,point)
+ damage.crash(b,speed,point)
+}
+function reserve(vehicles,damage){
  for(let pass=0;pass<5;pass++){
    let change=false
    for(let i=0;i<vehicles.length;i++){
@@ -117,6 +136,7 @@ function reserve(vehicles){
      for(let j=i+1;j<vehicles.length;j++){
        const b=vehicles[j]
        if(!intersects(a,b))continue
+       if(!intersects(a.prev,b.prev))impact(damage,a,b)
        if(!intersects(a.prev,b)){change=restore(a)||change;continue}
        if(!intersects(a,b.prev)){change=restore(b)||change;continue}
        change=restore(a)||change;change=restore(b)||change
@@ -183,6 +203,8 @@ function observe(v,vehicles,controls,player,pedestrians,now,guide,protectedUsers
 
 function step(v,road,dt,now){
  v.age+=dt;v.hold=max(0,v.hold-dt)
+ if(stalled(v)){stopMotor(v);v.wait+=dt;return}
+ const {power=1,grip=1}=v.damage??{}
  if(v.retreatFor&&!v.backing){
    if(v.retreatFor.arc<v.rejoinAt&&v.rejoinBy>now)v.hold=max(v.hold,.146)
    else v.retreatFor=null
@@ -192,22 +214,22 @@ function step(v,road,dt,now){
  const top=min(bus?15:24,road.postedSpeed(v.f)||Infinity,(speedFor(road,v.f)||9)*v.scale)
  const corner=1/(1+abs(v.curve)**1.46*(bus?2.148:1.839))
  const stop=v.halt
- let gap=min(v.control,v.junction??Infinity,v.end?v.end-v.arc-v.length*.5-.7:Infinity)
+ let gap=min(v.control,v.junction??Infinity,v.roadGap??Infinity,v.end?v.end-v.arc-v.length*.5-.7:Infinity)
  if(stop)gap=min(gap,stop.s-v.arc)
- const desired=v.hold>0?0:min(v.driverLimit??Infinity,v.queueSpeed??Infinity,v.curveSpeed??Infinity,signalSpeed(bus,min(v.lightGap,v.keepClear??Infinity)),top*(.214+.786*corner),v.obstacle,sqrt(max(0,gap)*(bus?4.35:6.47)),max(0,gap)*1.97)
- const accel=clamp((desired-v.speed)*3.73,bus?-5.94:-8.51,bus?1.786:2.993)
+ const desired=v.hold>0?0:min(v.driverLimit??Infinity,v.queueSpeed??Infinity,v.curveSpeed??Infinity,signalSpeed(bus,min(v.lightGap,v.keepClear??Infinity)),top*(.214+.786*corner)*min(power,.52+.48*grip),v.obstacle,sqrt(max(0,gap)*(bus?4.35:6.47)),max(0,gap)*1.97)
+ const accel=clamp((desired-v.speed)*3.73,(bus?-5.94:-8.51)*max(.36,grip),(bus?1.786:2.993)*power)
  const rate=dt*(desired<1.4&&v.speed>2?44:13.57)
  v.accel+=clamp(accel-v.accel,-rate,rate)
  const speed=max(0,v.speed+v.accel*dt)
  v.speed=desired<.115&&speed<.217?0:speed
  let d=v.speed*dt
  if(v.backing>0&&!v.hold){
-    v.reverseSpeed=min(1.093,sqrt(3.63*v.backing),(v.reverseSpeed??0)+dt*1.695)
+    v.reverseSpeed=min(1.093*power,sqrt(3.63*v.backing),(v.reverseSpeed??0)+dt*1.695*power)
     d=-min(v.backing,dt*v.reverseSpeed)
     v.backing+=d;v.speed=0;v.accel=0
     if(v.backing<=0){v.hold=.768;v.backing=v.reverseSpeed=0}
  }else if(v.speed>3.7)v.gridlock=0
- const line=min(v.lightGap??Infinity,v.keepClear??Infinity)
+ const line=min(v.lightGap??Infinity,v.keepClear??Infinity,v.roadGap??Infinity)
  if(d>max(0,line)){
    d=max(0,line);v.speed=v.accel=0
  }
@@ -216,6 +238,7 @@ function step(v,road,dt,now){
  if(isFinite(v.keepClear))v.keepClear-=d
  if(isFinite(v.control))v.control-=d
  if(isFinite(v.junction))v.junction-=d
+ if(isFinite(v.roadGap))v.roadGap-=d
  v.brake=v.speed<.53||v.accel<-.684
  v.wait=v.speed<.235?v.wait+dt:0
  v.doors+=clamp((bus&&(v.atStop&&v.hold>.535||v.halt&&v.halt.s-v.arc<.707)&&v.speed<.15?1:0)-v.doors,-dt*1.993,dt*1.616)
@@ -241,6 +264,8 @@ export function create(ctx,meshAssets){
  const shuttleCoach=shuttles&&buses.find(model=>model.id===shuttles.config.coach)
  if(shuttles&&!shuttleCoach)throw Error('Unknown shuttle coach '+shuttles.config.coach)
  const vehicles=[],protectedUsers=[],acceptedPoses=new Map()
+ const damage=fleetDamage(ctx,visit=>vehicles.forEach(visit),
+   spec=>spec.category?meshAssets?.roadCar(spec,1):road.assets.geometry?.(spec,1))
  const crossing=crossingCall(ctx,road.crossingIndicator)
  const capacity=69
  const render=meshAssets?trafficModels(ctx,road,meshAssets,capacity,title):null
@@ -410,7 +435,7 @@ export function create(ctx,meshAssets){
  }
  function enter(id){
    const v=vehicles.find(candidate=>candidate.id===id)
-   if(!v||viewer||v.speed>=.316||!transport(v))return false
+   if(!v||viewer||stalled(v)||v.speed>=.316||!transport(v))return false
    if(v.airport&&!v.airport.route.stops[v.airport.index].boarding)return false
    if(v.airport)shuttles.lead=v
    if(waiting?.v===v)v.hold=min(v.hold,2.49)
@@ -429,19 +454,22 @@ export function create(ctx,meshAssets){
    redraw()
  }
  function landing(v){
+   const disabled=stalled(v)
    const offset=v.kind==='bus'?-v.model.doors?.[1]||.25:0
-   const clear=(x,y,z)=>!inside(x,z)&&!road.treesNear(x,z,.45)&&!vehicles.some(a=>
+   const clear=(x,y,z)=>!inside(x,z)&&!road.treesNear(x,z,.45)&&(!disabled||
+     !ctx.terrain.flooded?.(x,z,y)&&!ctx.physics.move?.({x,y,z},0,0,.35,1.76,.18))&&!vehicles.some(a=>
      a!==v&&abs(y-a.p.y)<2.3&&abs((x-a.p.x)*a.fx+(z-a.p.z)*a.fz)<a.length*.5+.67&&
      abs((x-a.p.x)*a.rx+(z-a.p.z)*a.rz)<a.width*.5+.67)
    if(v.kind==='taxi'){
      const taxiClear=q=>clear(q.x,q.y,q.z)&&!pedestrians.some(p=>abs(p.y-q.y)<1.7&&dist2(p,q)<.66**2)
      const kerb=taxiLanding(v,ctx)
      if(kerb&&taxiClear(kerb))return kerb
-     return terminalTaxiLanding(v,ctx,q=>taxiClear(q)&&!vehicles.some(b=>{
+     const terminal=terminalTaxiLanding(v,ctx,q=>taxiClear(q)&&!vehicles.some(b=>{
        if(b===v||b.speed<.23||abs(q.y-b.p.y)>1.7)return false
        const x=q.x-b.p.x,z=q.z-b.p.z,along=x*b.fx+z*b.fz
        return abs(x*b.rx+z*b.rz)<b.width*.5+.64&&along>=-b.length*.5-.64&&along<b.length*.5+b.speed+.64
      }))
+     if(terminal||!disabled)return terminal
    }
    const transfer=v.airport?transferStop(v):platformExit(road,v,inside)
    if(transfer&&clear(transfer.x,transfer.y,transfer.z))return transfer
@@ -458,7 +486,7 @@ export function create(ctx,meshAssets){
  function exit(reason){
    const v=viewer
    if(!v)return
-   if(reason==='leave'&&(v.speed>=.32||v.horizon?.entered||v.airport&&!v.atStop)){
+   if(reason==='leave'&&!stalled(v)&&(v.speed>=.32||v.horizon?.entered||v.airport&&!v.atStop)){
      if(!v.halt?.leave)brake(v,true)
      return false
    }
@@ -471,7 +499,7 @@ export function create(ctx,meshAssets){
         ctx.notify(msg('unsafeExit'))
         return false
      }
-     ctx.avatar.pose({position,yaw:v.yaw,face:v.yaw,pitch:-.102,visible:true})
+     ctx.avatar.pose({position,yaw:v.yaw,face:v.yaw,pitch:-.102,visible:true,invulnerableFor:stalled(v)?.48:0})
      if(tripMetres>1){
        trips[v.kind]++;trips.metres+=tripMetres
        ctx.save.write(trips)
@@ -483,6 +511,10 @@ export function create(ctx,meshAssets){
    redraw()
  }
  function brake(v,leave=false,planned=null){
+   if(stalled(v)){
+     if(leave&&ctx.focus.end('alight'))ctx.notify(msg('exited',{place:v.f.name||title}))
+     return
+   }
    if(!leave&&requested&&requested!==v)requested.halt=null
    if(leave&&v.airport&&!v.atStop){
      v.ring=true
@@ -533,6 +565,8 @@ export function create(ctx,meshAssets){
    ctx.notify(msg('slowing'))
  }
  function near(){
+   if(viewer&&stalled(viewer))
+     return {text:msg('exitVehicle',{vehicle:name(viewer)}),fn:()=>brake(viewer,true)}
    if(viewer?.airport&&!viewer.atStop)return {text:msg(viewer.ring?'cancelExitAt':'requestExitAt',{stop:stopName(viewer.service.next)}),fn:()=>{if(viewer?.ring)viewer.ring=false;else brake(viewer,true)}}
    if(viewer)return {text:viewer.halt?.leave?msg('afterStop'):viewer.dropoff?msg('seekingKerb'):msg('exitVehicle',{vehicle:name(viewer)}),fn:()=>{if(!viewer?.halt)brake(viewer,true)}}
    if(!ctx.available||ctx.player.swimming)return
@@ -542,7 +576,7 @@ export function create(ctx,meshAssets){
    }
    let choice,distance=1e5,ready=false
    for(const v of requested?[requested]:vehicles){
-     if(!transport(v)||abs(v.p.y-ctx.player.y)>1.75||v.end&&v.end-v.arc<8.8)continue
+     if(!transport(v)||stalled(v)||abs(v.p.y-ctx.player.y)>1.75||v.end&&v.end-v.arc<8.8)continue
      const x=ctx.player.x-v.p.x,z=ctx.player.z-v.p.z
      const along=x*v.fx+z*v.fz,side=abs(x*v.rx+z*v.rz)
      const lateral=max(0,side-v.width*.5)
@@ -587,7 +621,7 @@ export function create(ctx,meshAssets){
    crossing.update()
    player=ctx.player
    if(player.y-ctx.terrain.land(player.x,player.z)>590){
-     if(vehicles.length||anchor||origin)clearTraffic()
+     if(vehicles.length||anchor||origin){clearTraffic();damage.step(0)}
      return
    }
    graph??=road.topology()
@@ -595,8 +629,8 @@ export function create(ctx,meshAssets){
    nearby=ctx.vehicles.nearby(player.x,player.z,455)
    protectedCars(player,ctx.available&&!player.swimming,nearby,protectedUsers,config.doorSide??1)
    const sweptBody=previousCar(acceptedPoses.get(drivenBody),ctx.time,player)
-   if(viewer)guidePassenger(viewer)
-   else if(waiting)guidePassenger(waiting.v)
+   if(viewer&&!stalled(viewer))guidePassenger(viewer)
+   else if(waiting&&!stalled(waiting.v))guidePassenger(waiting.v)
    const reset=!anchor||dist2(anchor,player)>156**2&&!viewer
    if(reset){vehicles.length=0;requested=waiting=null}
    if(!origin||dist2(player,origin)>176**2){
@@ -618,13 +652,28 @@ export function create(ctx,meshAssets){
      if(v.airport&&v.atStop&&v!==viewer&&v.airport.route.stops[v.airport.index].boarding&&v.hold>0&&v.hold<3&&!v.airport.extended&&d<27**2){
        v.hold=12.2;v.airport.extended=true
      }
+     if(stalled(v)){
+       stopMotor(v)
+       if(v===requested)requested=null
+       if(v===waiting?.v){waiting=null;ctx.notify(msg('busMissed'))}
+       continue
+     }
      if(v.halt&&!v.halt.leave&&(v.halt.until<ctx.time||d>42**2)){
        v.halt=null;if(v===requested)requested=null
+     }
+     // A queue can stop a hailed taxi short of its intended pickup. Hold
+     // its actual position and show the door direction. Walking distance,
+     // height and the normal boarding check still apply.
+     if(v===requested&&v.kind==='taxi'&&v.halt&&!v.halt.leave&&v.halt.s-v.arc>.84&&
+        v.speed<.12&&v.wait>1.35&&d<22**2&&abs(v.p.y-player.y)<1.75&&
+        (v.queued&&v.junction<.5||v.driverLimit<.16)&&!v.backing&&
+        !v.horizon?.entered&&!inJunction(v)&&!v.redLight&&!road.expressway(v.f)&&!(v.f.flags&1)){
+       v.halt.s=v.arc
      }
      if(dt>0&&(d<61**2||!((nextTick+v.id)%4)))observeLocal(v,viewer||waiting?.v)
    }
    vehicles.length=n
-   if(shuttles?.lead&&!vehicles.includes(shuttles.lead))shuttles.lead=null
+   if(shuttles?.lead&&(stalled(shuttles.lead)||!vehicles.includes(shuttles.lead)))shuttles.lead=null
    if(dt>0){
      if(reset||fresh||nextTick%4===0)roadClearance(vehicles,ctx.time,viewer||waiting?.v,protectedUsers,pedestrians)
      // All co-loaded cars see the whole queue before setting off. A car
@@ -635,12 +684,24 @@ export function create(ctx,meshAssets){
      }
      for(const v of vehicles){
        remember(v);step(v,road,dt,ctx.time)
-       if(driverIntrusion(v,protectedUsers)||sweptBody&&bodyGap(v,sweptBody)<.024&&bodyGap(v.prev,sweptBody)>=.024){
+       const intrusion=driverIntrusion(v,protectedUsers)
+       if(intrusion&&!intrusion.door&&!intrusion.foot&&v.speed>1){
+          const {x,y,z}=v.p
+          const patch=ctx.physics.contact?.({id:v.id,kind:v.kind,position:{x,y,z},yaw:v.yaw,speed:v.speed,spec:v},dt)
+          if(patch?.hit>0){
+             const point=v.p.clone().lerp(intrusion.p,v.length/(v.length+intrusion.length))
+             point.y=max(v.p.y,intrusion.p.y)+min(v.height,intrusion.height)*.55
+             damage.crash(v,patch.hit,point)
+          }
+       }
+       if(intrusion||sweptBody&&bodyGap(v,sweptBody)<.024&&bodyGap(v.prev,sweptBody)>=.024){
           restore(v);v.backing=0
        }
      }
-     reserve(vehicles)
+     reserve(vehicles,damage)
    }
+   damage.step(dt)
+   for(const v of vehicles)if(stalled(v))stopMotor(v)
    if(waiting){
      const {v,stop,ready}=waiting
      if(dist2(stop,player)>8.48**2||abs(player.y-stop.y)>1.44||!ctx.available||!vehicles.includes(v)){
@@ -673,7 +734,7 @@ export function create(ctx,meshAssets){
  function update(dt,input){
    simulation(dt)
    const v=viewer
-   if(!v){redraw();return}
+   if(!v||stalled(v)){redraw();return}
    if(v.model.double&&input.taps.has('Space')){
      v.upper=!v.upper
      viewerPitch=v.upper?-.062:-.078
@@ -759,7 +820,8 @@ export function create(ctx,meshAssets){
    const accepted=acceptedPoses.get(key)??{p:{},trial:{p:{}},contact:{},report:{}}
    if(key!==undefined)acceptedPoses.set(key,accepted)
    const blocked=(position,height,yaw)=>ctx.physics.hullBlocked({...body,position,yaw},{step:.196,height:height+.026})
-   const crash=playerContact(now,draft,vehicles,accepted,blocked)
+   const crash=playerContact(now,draft,vehicles,accepted,blocked,
+     (v,hit,point)=>damage.crash(v,hit,point))
    if(!crash)return
    let shake
    if(crash.hit>3.23&&collisionTime<now-.46){
@@ -776,7 +838,7 @@ export function create(ctx,meshAssets){
  const signalId=signal=>signal&&[signal.x,signal.z,signal.ux,signal.uz].join(',')
  const roadOf=v=>({
    ...bodyOf(v),pitch:v.pitch,roll:v.roll,wayType:v.f.type,model:v.model.id,road:v.f.name,wayKey:v.f.laneKey,flags:v.f.flags,step:v.current.step,
-   brake:v.brake,doors:v.doors,waiting:v.wait,direction:v.signal,service:v.service?.line.ref,
+   brake:v.brake,damage:v.damage?.phase??null,doors:v.doors,waiting:v.wait,direction:v.signal,service:v.service?.line.ref,
    stop:v.atStop?.bus?.name,nextStop:v.service?.next?.bus?.name,
    control:v.control,obstacle:v.obstacle,gridlock:v.gridlock??0,reverse:v.backing??0,
    stopBar:signalId(v.redLight),committed:signalId(v.committed),clearBy:v.clearBy
@@ -790,8 +852,8 @@ export function create(ctx,meshAssets){
  }))
  return {enter,exit,near,eye,update,idle,background:idle,contact,bodies,destinations,look:true,steer:false,reroute:false,
    composite:frame=>render?.rear(frame),
-   reset(){clearTraffic();redraw()},
-   dispose(){clearTraffic();render?.dispose()},
+   reset(){clearTraffic();damage.step(0);redraw()},
+   dispose(){damage.dispose();clearTraffic();render?.dispose()},
    status:()=>viewer?msg('speed',{vehicle:name(viewer),speed:Math.round(viewer.speed*3.6)}):'',
    summary:()=>trips.bus||trips.taxi?[msg('busTrips',{count:trips.bus}),msg('taxiTrips',{count:trips.taxi})].join(' · '):'',
    record:()=>({...trips}),

@@ -25,6 +25,41 @@ export function pedestrianHull(position,yaw,spec){
   return {position,yaw,height:top,halfWidth,halfLength,sections}
 }
 
+export function trafficBodies(g){
+   const {x,z}=g.p
+   return (g.plugins?.bodies(null,x,z,160)??[]).flatMap(body=>{
+     const hull=pedestrianHull(body.position,body.yaw,body.spec??body)
+     if(!hull)return []
+     const rx=cos(body.yaw),rz=sin(body.yaw)
+     return [{...body,width:hull.halfWidth*2,length:hull.halfLength*2,rx,rz,fx:rz,fz:-rx}]
+   })
+}
+
+// Vehicles have a much longer footprint than their centre-point radius,
+// especially along a bus side. Check in lane coordinates and ignore decks
+// above/below this path. Test the near-future front bumper as well so a
+// person at a junction can wait at the kerb without entering the lane.
+export function trafficOccupied(cars,x,z,y,lookahead=0,source=null){
+ for(const v of cars){
+   const dx=x-v.position.x,dz=z-v.position.z
+   if(abs(dx)>41||abs(dz)>41||abs(y-v.position.y)>1.728)continue
+   const side=abs(dx*v.rx+dz*v.rz)-v.width*.5
+   if(side>(lookahead?.611:.381))continue
+   const along=dx*v.fx+dz*v.fz,front=along-v.length*.5
+   const gap=max(side,front-v.speed*lookahead,-along-v.length*.5)
+   if(gap>(lookahead?.611:.381))continue
+   // A turning bus can sweep an already occupied corner. Do not pin a
+   // person there, always permit a step which increases body clearance.
+   if(source){
+      const ax=source.x-v.position.x,az=source.z-v.position.z
+      const here=max(abs(ax*v.rx+az*v.rz)-v.width*.5,abs(ax*v.fx+az*v.fz)-v.length*.5)
+      if(here<.386&&here<=max(side,abs(along)-v.length*.5)+.00001)continue
+   }
+   return true
+ }
+ return false
+}
+
 function overlapsHeight(body,y){
   return y+headHeight>body.position.y&&y+step<body.position.y+body.height
 }

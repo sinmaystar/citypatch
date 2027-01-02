@@ -94,3 +94,27 @@ test('a late map response cannot replace a newer or cancelled destination',async
   assert.deepEqual(visited,['later'])
   assert(!b.disabled)
 })
+
+test('a dismissed plugin visit releases its button and waits for both kinds of scenery',async()=>{
+  const {arrival}=await import('../../src/client/arrival.js')
+  const homes=Promise.withResolvers(),detail=Promise.withResolvers(),events=[]
+  const trip=arrival({
+    places:{prepare:()=>homes.promise},landmarks:{prepare:()=>detail.promise},
+    arrive:p=>events.push(p)
+  },null,()=>{})
+  const button={firstChild:{nodeValue:'Visit'},title:'',isConnected:true,setAttribute(){},removeAttribute(){},getClientRects:()=>[{}]}
+  trip.visit(button,'first',()=>events.push('first menu'))
+  homes.resolve()
+  await turn()
+  assert.equal(button.disabled,true)
+  button.isConnected=false
+  detail.resolve()
+  await turn()
+  assert.deepEqual(events,[])
+  assert.equal(button.disabled,false)
+  assert.equal(button.firstChild.nodeValue,'Visit')
+  button.isConnected=true
+  trip.visit(button,'second',()=>events.push('second menu'))
+  await turn()
+  assert.deepEqual(events,['second','second menu'])
+})

@@ -4,8 +4,9 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 import {makeActor} from '../src/models/actors/actors.js'
 import {makeCycle} from '../src/models/vehicles/garage-cycles.js'
+import {cycleRider} from '../plugins/cycling/rig.js'
 const hero=makeActor(),p=new T.Vector3(),axis=new T.Vector3(),back=new T.Matrix4()
-const cycle=makeCycle(false),anchor=cycle.userData.seat,rider=anchor.userData.rider,{contacts:targets}=rider
+const cycle=makeCycle(false),anchor=cycle.userData.seat,rider=cycleRider(anchor,false),{contacts:targets}=rider
 anchor.add(hero)
 let worst=0,contacts=Infinity,peak=0,leverNear=Infinity,leverError=0,leverReach=0
 for(let i=0;i<105;i++){

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
 import {inflate} from '../../src/engine/archive.js'
 import {strides,restorePlanes} from '../../src/engine/mesh-planes.js'
+import {stableGzip} from '../../tools/build/compression.mjs'
 import {splitPlanes,packMesh} from '../../tools/build/mesh-planes.mjs'
 
 const unpack=frame=>restorePlanes(Uint8Array.from(frame).buffer)
@@ -34,9 +35,12 @@ test('a frame cannot enlarge a short payload by declaring arbitrary sections',()
   assert.throws(()=>unpack(packet.subarray(0,-1)),/too short/)
 })
 
-test('mesh archives use the same gzip header as Linux production on every build host',()=>{
-  const compressed=packMesh(Buffer.alloc(14000,42),[[4,7000]])
-  assert.deepEqual([...compressed.subarray(0,10)],[31,139,8,0,0,0,0,0,0,3])
+test('raster and mesh archives use the same gzip header as Linux on every build host',async()=>{
+  const raw=Buffer.alloc(14000,42)
+  for(const compressed of [stableGzip(raw),packMesh(raw,[[4,7000]])]){
+    assert.deepEqual([...compressed.subarray(0,10)],[31,139,8,0,0,0,0,0,0,3])
+    assert.deepEqual(Buffer.from(await inflate(compressed)),raw)
+  }
 })
 
 test('web inflations share an in-flight request and allow a retry after failure',async t=>{
@@ -60,7 +64,40 @@ test('a cold boot cannot download the survey or quietly restore unfiltered islan
   const sample={body:1024,bytes:1324,resources:3,survey:0,duplicates:[]}
   assert.equal(checkStartup('singapore',sample),sample)
   assert.throws(()=>checkStartup('arch',{...sample,duplicates:['/assets/0123456789abcdef-kit.gz']}),/repeated.*kit.gz/)
-  assert.throws(()=>checkStartup('singapore',{...sample,bytes:197*1024*1024}),/120 MiB/)
+  for(const [city,limit] of [['singapore',80],['quayside',120]]){
+    const bytes=limit*1024*1024
+    assert.equal(checkStartup(city,{...sample,bytes}).bytes,bytes)
+    assert.throws(()=>checkStartup(city,{...sample,bytes:bytes+1}),new RegExp(limit+' MiB'))
+  }
   assert.throws(()=>checkStartup('quayside',{...sample,survey:1}),/opt-in/)
   assert.throws(()=>checkStartup('quayside',{...sample,bytes:0}),/Missing/)
+})
+
+test('a stalled archive times out and the next attempt starts a new request',async t=>{
+  const deadline=new AbortController()
+  let requests=0
+  t.mock.method(AbortSignal,'timeout',()=>requests?new AbortController().signal:deadline.signal)
+  t.mock.method(globalThis,'fetch',async(url,{signal}={})=>{
+    if(!signal)throw Error('No download deadline')
+    signal.throwIfAborted()
+    if(++requests>1)return new Response(gzipSync(Buffer.from('retry')))
+    return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)))
+  })
+  const stalled=inflate('/stalled.gz')
+  deadline.abort(new DOMException('Download timed out','TimeoutError'))
+  await assert.rejects(stalled,{name:'TimeoutError'})
+  assert.equal(Buffer.from(await inflate('/stalled.gz')).toString(),'retry')
+})
+
+test('responsive title art requests only the matching preload on a cold visit',async()=>{
+  const {checkStartup}=await import('../../tools/verification/startup.mjs')
+  const check=covers=>checkStartup('harbour',{body:512,bytes:752,resources:2,survey:0,duplicates:[],covers})
+  const phone={path:'phone.jpg',selected:true,requests:1}
+  const wide={path:'wide.jpg',selected:false,requests:0}
+  check([])
+  check([phone,wide])
+  assert.throws(()=>check([phone,{...wide,selected:true}]),/select one/)
+  assert.throws(()=>check([wide]),/select one/)
+  assert.throws(()=>check([{...phone,requests:0},wide]),/phone\.jpg/)
+  assert.throws(()=>check([phone,{...wide,requests:1}]),/wide\.jpg/)
 })

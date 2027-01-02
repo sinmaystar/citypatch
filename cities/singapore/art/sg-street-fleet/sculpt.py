@@ -151,7 +151,7 @@ class Body:
  def wheel(self,x,y,z,r,steer,width,bus=False):
   n=(28 if self.hi else 15 if self.med else 8)
   s=1 if x>0 else -1
-  self.uv((x,y,z,2 if steer else 1))
+  self.uv((x,y,z,2 if steer else 1 if z==self.m['rearZ'] else .75))
   def ring(t,f):
    return [(x+s*t*width,y+cos(TAU*i/n)*r*f,z+sin(TAU*i/n)*r*f) for i in times(n)]
   def shell(c,rows):self.skinLoop(c,[ring(u,v) for u,v in rows])

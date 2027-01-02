@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {CityKit} from '../structures/kit.js'
 import {plate} from '../materials/stone.js'
+import {railDeck,surveyFixtures} from '../destruction/survey-fixtures.js'
+import {asphaltMaterial} from '../destruction/asphalt-mask.js'
 import {hasKerb,kerbInner,kerbOuter,kerbSection,kerbWidth,streetLift} from '../../engine/survey/kerbs.js'
 
 const surface=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
@@ -73,7 +75,7 @@ function road(kit,data,f,level){
         for(const sign of [-1,1]){
           const e=sign*half
           kit.face(0x9b9b91,edge(a,e,.045),edge(b,e,.045),edge(b,e,-.54),edge(a,e,-.54))
-          if(level>1)kit.rod(0x636d6e,edge(a,e,.92),edge(b,e,.92),.054)
+          if(level>1&&!(data.destruction?.streets&&railDeck(f)))kit.rod(0x636d6e,edge(a,e,.92),edge(b,e,.92),.054)
         }
       }
     }
@@ -82,7 +84,17 @@ function road(kit,data,f,level){
 }
 
 export function streets(root,data,tile,level){
-  const kit=new CityKit()
-  for(const f of tile.ways)road(kit,data,f,level)
-  kit.put(root,'Surveyed streets and crossings',false,surface)
+  const kit=new CityKit(),decks=[]
+  for(const f of tile.ways){
+    const start=kit.p.length/3
+    road(kit,data,f,level)
+    if((f.flags&1)||f.type===22)decks.push([start,kit.p.length/3])
+  }
+  const paving=kit.put(root,'Surveyed streets and crossings',false,asphaltMaterial(surface,data,'tagged'))
+  if(paving){
+    const atGrade=new Uint8Array(kit.p.length/3).fill(1)
+    for(const [start,end] of decks)atGrade.fill(0,start,end)
+    paving.geometry.setAttribute('asphaltGrade',new T.BufferAttribute(atGrade,1))
+  }
+  if(level>0&&data.destruction?.streets)surveyFixtures(root,data,tile)
 }

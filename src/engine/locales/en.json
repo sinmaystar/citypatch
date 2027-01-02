@@ -76,6 +76,8 @@
   "loading.retryModel": "Retrying  ·  {model}",
   "loading.model": "Loading building · {model}",
   "error.boot": "Can’t open this city. Check your connection and WebGL 2 support.",
+  "error.interrupted": "The last attempt to open this city was interrupted. Close other tabs and try again, or choose another city.",
+  "error.context": "The browser lost its graphics connection. Try again to reopen the city.",
   "error.webgl": "WebGL 2 is unavailable. Enable hardware acceleration and try again.",
   "progress.coins": {
     "one": "{count} coin",

@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Group,PerspectiveCamera,Vector3} from 'three'
 import {assets,check} from './build.mjs'
+import {damageWorld} from '../../src/engine/damage.js'
 import {create} from './index.js'
 
 const dt=1/60
 const approximate=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,`${actual} vs ${expected}`)
 
-function world({config={},placements=[{id:0,kind:'bike',x:0,z:0,yaw:0}],
+function world({damage,config={},placements=[{id:0,kind:'bike',x:0,z:0,yaw:0}],
   saves={},touch=false,clearance=6,boarding=false}={}){
   const scene=new Group(),calls=[],events=[],messages=[]
   const player={x:1.63,y:0,z:0,yaw:0,pitch:0,grounded:true,swimming:false}
@@ -49,6 +50,7 @@ function world({config={},placements=[{id:0,kind:'bike',x:0,z:0,yaw:0}],
     },
     camera:{cut:noop},
     physics:{
+      damage,
       move(point,dx,dz,r,h,step,kind){
         if(dx||dz){
           assert.ok([...colliders].some(c=>c.position===point),'move uses the registered collider vector')
@@ -298,4 +300,22 @@ test('city placement and dispatch asset requirements stay in the build hook',()=
     assert.equal(bytes.subarray(8,12).toString(),'WEBP')
     return 'cache/'+name
   }}),{bike:'cache/bike.webp',moto:'cache/moto.webp'})
+})
+
+for(const kind of ['bike','moto'])test(kind+' hits pedestrians in its path but leaves those beside it unharmed',t=>{
+  const damage=damageWorld((_p,_d,n)=>n)
+  const path=new Vector3(0,0,-5),side=new Vector3(1.5,0,-5),hits=[]
+  damage.register({
+    each(visit){for(const p of [path,side])visit(p,p,0,[],'pedestrian')},
+    receive(p,event){hits.push([p,event.kind])}
+  })
+  const {instance,drive,player}=world({damage,placements:[{kind,id:7,x:0,z:0,yaw:0}]})
+  t.after(()=>instance.dispose())
+  instance.near().fn()
+  for(let i=0;i<100;i++){
+    damage.step(dt)
+    drive(1,['KeyW'])
+  }
+  assert.ok(player.z<path.z)
+  assert.deepEqual(hits,[[path,'collision']])
 })

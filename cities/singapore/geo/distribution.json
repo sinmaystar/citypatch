@@ -88,5 +88,6 @@
   "cities/singapore/survey.json",
   "src/engine/survey/data.js",
   "src/engine/survey/projection.js",
+  "src/engine/trace-grid.js",
   "test/sg-data.mjs"
 ]

@@ -7,7 +7,7 @@ import {PNG} from 'pngjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {forward,goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
-import {watchdog} from '../../tools/verification/pacing.mjs'
+import {walkBudget,watchdog} from '../../tools/verification/pacing.mjs'
 import {recordApproach} from '../../tools/verification/motion.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -18,13 +18,13 @@ const bluePaint=0x17457c,orangePaint=0xd86a2d
 const bind=key=>'[data-bind="'+key+'"]'
 const deck=key=>'#deck '+bind(key)
 const text={
-  en:{ready:'is here',drive:'Drive ',exited:'Got out · ',chase:'Chase camera',seat:'Driver seat · RHD',hood:'Hood camera',
+  en:{ready:'is here',boarding:'Getting in',drive:'Drive ',exited:'Got out · ',chase:'Chase camera',seat:'Driver seat · RHD',hood:'Hood camera',
     garage:'Garage',search:'Search make or model',noMatches:'No matching cars',sports:'Sports car',blue:'Ocean blue',orange:'Sunset orange',view:'View',
     controls:{KeyE:'Get out',KeyJ:'Horn',KeyK:'Rear view',KeyQ:'Handbrake',ShiftLeft:'Boost',Space:'Brake',KeyW:'Throttle'},distance:/Drove [\d,]+ m/},
-  'zh-CN':{ready:'已到',drive:'驾驶',exited:'已下车 · ',chase:'跟车视角',seat:'驾驶席 · 右舵',hood:'前盖视角',
+  'zh-CN':{ready:'已到',boarding:'正在上车',drive:'驾驶',exited:'已下车 · ',chase:'跟车视角',seat:'驾驶席 · 右舵',hood:'前盖视角',
     garage:'车库',search:'搜索品牌或车型',noMatches:'没有匹配的车型',sports:'跑车',blue:'深海蓝',orange:'落日橙',view:'视角',
     controls:{KeyE:'下车',KeyJ:'喇叭',KeyK:'后视',KeyQ:'手刹',ShiftLeft:'加速',Space:'制动',KeyW:'油门'},distance:/行驶 [\d,]+ 米/},
-  'zh-TW':{ready:'已到',drive:'駕駛',exited:'已下車 · ',chase:'跟車視角',seat:'駕駛座 · 右駕',hood:'引擎蓋視角',
+  'zh-TW':{ready:'已到',boarding:'正在上車',drive:'駕駛',exited:'已下車 · ',chase:'跟車視角',seat:'駕駛座 · 右駕',hood:'引擎蓋視角',
     garage:'車庫',search:'搜尋品牌或車型',noMatches:'沒有符合的車型',sports:'跑車',blue:'深海藍',orange:'落日橙',view:'視角',
     controls:{KeyE:'下車',KeyJ:'喇叭',KeyK:'後視',KeyQ:'手煞車',ShiftLeft:'加速',Space:'煞車',KeyW:'油門'},distance:/行駛 [\d,]+ 公尺/}
 }
@@ -253,7 +253,7 @@ async function touchControls(ui){
   const controls={...Object.fromEntries(Object.entries(expected.controls).map(([key,label])=>[deck(key),label])),
     '#view':expected.view,'#map':null,'#stick':null}
   if(await p.locator('#sound').isVisible())controls['#sound']=null
-  for(const [selector,label] of Object.entries(controls)){
+  await Promise.all(Object.entries(controls).map(async ([selector,label])=>{
     const control=p.locator(selector)
     if(label)assert.equal((await control.innerText()).trim(),label)
     const box=await control.boundingBox()
@@ -264,7 +264,17 @@ async function touchControls(ui){
       return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
     }),true,selector+' is obstructed')
     bounds[selector]=box
-  }
+  }))
+  const clippedLabels=await p.locator('#deck button').evaluateAll(buttons=>buttons.flatMap(button=>{
+    const box=button.getBoundingClientRect(),style=getComputedStyle(button)
+    const label=document.createRange()
+    label.selectNodeContents(button)
+    const text=label.getBoundingClientRect()
+    const left=box.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft)
+    const right=box.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight)
+    return text.left<left-.5||text.right>right+.5?[button.textContent]:[]
+  }))
+  assert.deepEqual(clippedLabels,[],'Driving labels need space inside their buttons')
   assert.equal(await p.getByRole('button',{name:expected.view,exact:true}).count(),1)
   const exit=bounds[deck('KeyE')]
   assert(exit.y+exit.height<height*.25,'Exit shares the driving area')
@@ -275,8 +285,8 @@ async function touchControls(ui){
 async function withFingers({p,action},use){
   const session=await p.context().newCDPSession(p),points=[]
   const send=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
-  async function down(selector){
-    const box=await p.locator(selector).boundingBox()
+  async function down(selector,box){
+    box??=await p.locator(selector).boundingBox()
     assert(box,'Cannot hold '+selector)
     points.push({x:box.x+box.width*.5,y:box.y+box.height*.5,id:points.length+1})
     await action('hold '+selector,()=>send('touchStart',points),selector)
@@ -288,21 +298,33 @@ async function withFingers({p,action},use){
   }
 }
 
+async function pedalSpeed(p,min,max,...held){
+  const sample=await p.waitForFunction(({min,max,held})=>{
+    const status=document.querySelector('#play-status')?.textContent??''
+    const speed=Number(status.match(/(?:^|\s)(\d+) km\/h/)?.[1])
+    if(speed>=min&&speed<=max&&held.every(selector=>
+      document.querySelector(selector+'.held')?.checkVisibility({visibilityProperty:true})))return status
+  },{min,max,held},{polling:'raf',timeout:walkBudget(p,2000)})
+  try{return await sample.jsonValue()}finally{await sample.dispose()}
+}
+
 async function usePedals(ui){
-  const {p,report,snap,show}=ui
-  const status=()=>p.locator('#play-status').textContent()
+  const {p,report,snap}=ui
+  const throttle=deck('KeyW'),handbrake=deck('KeyQ')
   await withFingers(ui,async down=>{
-    await down(deck('KeyW'))
-    await show(deck('KeyW')+'.held')
-    await state(p,/(?:^|\s)(?:3[4-9]|[4-9]\d) km\/h/)
-    report.effects.speed=await status()
-    await snap('throttle-held')
-    // With a finger still holding the throttle, only the second action can slow the car.
-    await down(deck('KeyQ'))
-    await show(deck('KeyW')+'.held')
-    await show(deck('KeyQ')+'.held')
-    await state(p,/(?:^|\s)1[3-8] km\/h/)
-    report.effects.handbrake=await status()
+    await down(throttle)
+    await pedalSpeed(p,1,99,throttle)
+    async function brakeAtSpeed(){
+      report.effects.speed=await pedalSpeed(p,34,99,throttle)
+      // The fixed pedal was hit-tested in this cockpit. Avoid another layout
+      // query while accelerating towards the parked car in Singapore.
+      await down(handbrake,report.effects.cockpitControls[handbrake])
+      report.effects.handbrake=await pedalSpeed(p,13,18,throttle,handbrake)
+    }
+    // Don't delay the second finger for a screenshot. Finish both operations
+    // before releasing the touches, even when one of them fails.
+    const results=await Promise.allSettled([snap('throttle-held'),brakeAtSpeed()])
+    for(const result of results)if(result.status==='rejected')throw result.reason
     await snap('handbrake-held')
   })
   assert.equal(await p.locator('#deck .held').count(),0,'Released pedals are still held')
@@ -325,49 +347,73 @@ async function exitWithRearViewHeld(ui){
 }
 
 async function checkBoarding(ui){
-  const {p,action,report,mobile,locale}=ui
-  const label={en:'Getting in','zh-CN':'正在上车','zh-TW':'正在上車'}[locale]
-  const sample=()=>p.evaluate(label=>new Promise(resolve=>{
-    const start=performance.now(),speeds=[]
-    let crossing=0
-    function frame(){
-      const status=document.querySelector('#play-status')?.textContent??''
-      const speed=status.match(/(\d+) km\/h/)
-      if(speed){
-        speeds.push(Number(speed[1]))
-        if(status.includes(label))crossing++
+  const {p,action,report,mobile}=ui
+  const words=text[ui.locale]
+  const trace=await p.evaluateHandle(({label,mobile})=>{
+    const output=document.querySelector('#play-status')
+    const thumb=document.querySelector('#stick i')
+    const speeds=[]
+    let backwards=false,reverseSamples=0,frame,status
+    function onKey(event){
+      if(event.code==='KeyS')backwards=event.type==='keydown'
+    }
+    function read(){
+      const value=output.textContent
+      if(value.includes(label)){
+        status=value
+        speeds.push(Number(value.match(/(\d+) km\/h/)?.[1]))
+        const offset=thumb.style.transform
+        if(mobile?offset&&new DOMMatrixReadOnly(offset).m42>1:backwards)reverseSamples++
       }
-      if(performance.now()-start>=350)resolve({speeds,crossing})
-      else requestAnimationFrame(frame)
+      frame=requestAnimationFrame(read)
     }
-    requestAnimationFrame(frame)
-  }),label)
-  let result
-  if(!mobile){
-    await action('attempt to reverse during boarding',()=>p.keyboard.down('s'))
-    try{result=await sample()}
-    finally{await action('release S',()=>p.keyboard.up('s'))}
-  }else{
-    const box=await p.locator('#stick').boundingBox()
-    assert(box)
-    const session=await p.context().newCDPSession(p)
-    const touch=(type,dy)=>session.send('Input.dispatchTouchEvent',{type,
-      touchPoints:dy===undefined?[]:[{x:box.x+box.width*.5,y:box.y+box.height*(.5+dy),id:1}]})
-    try{
-      await action('attempt to reverse during boarding with the stick',async()=>{
-        await touch('touchStart',0)
-        await touch('touchMove',.32)
-      },'#stick')
-      result=await sample()
-    }finally{
-      await action('release the stick',()=>touch('touchEnd'))
-      await session.detach()
+    document.addEventListener('keydown',onKey)
+    document.addEventListener('keyup',onKey)
+    frame=requestAnimationFrame(read)
+    return {
+      get reversing(){return reverseSamples>0},
+      stop(){
+        cancelAnimationFrame(frame)
+        document.removeEventListener('keydown',onKey)
+        document.removeEventListener('keyup',onKey)
+        return {status,samples:speeds.length,reverseSamples,maxSpeed:speeds.length?Math.max(...speeds):null}
+      }
     }
+  },{label:words.boarding,mobile})
+  const observe=()=>p.waitForFunction(trace=>trace.reversing,trace,{polling:'raf'})
+  try{
+    if(mobile){
+      const interact=deck('KeyE')
+      const [button,stick]=await Promise.all([p.locator(interact).boundingBox(),p.locator('#stick').boundingBox()])
+      assert(button&&stick,'Boarding needs a reachable interaction button and movement stick')
+      const session=await p.context().newCDPSession(p)
+      const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+      try{
+        await action('board and hold the stick in reverse',()=>touch('touchStart',[
+          {x:button.x+button.width*.5,y:button.y+button.height*.5,id:1},
+          {x:stick.x+stick.width*.5,y:stick.y+stick.height*.82,id:2}
+        ]),interact)
+        await observe()
+      }finally{
+        await action('release the boarding button and stick',()=>touch('touchEnd',[]))
+        await session.detach()
+      }
+    }else{
+      try{
+        await action('press E and hold S to try reversing during boarding',()=>Promise.all([
+          p.keyboard.press('e'),p.keyboard.down('s')
+        ]))
+        await observe()
+      }finally{await action('release S',()=>p.keyboard.up('s'))}
+    }
+    await state(p,'0 km/h · '+words.chase)
+  }finally{
+    report.effects.boarding=await trace.evaluate(trace=>trace.stop())
+    await trace.dispose()
   }
-  const {speeds,crossing}=result
-  report.effects.boarding={samples:speeds.length,crossing,maxSpeed:Math.max(...speeds)}
-  assert(crossing>0,'Reverse input missed the door crossing')
-  assert(speeds.length>0&&speeds.every(v=>v===0),'The car moved during boarding')
+  const {samples,reverseSamples,maxSpeed}=report.effects.boarding
+  assert(samples>0&&reverseSamples>0,'No frame showed a real reverse input while boarding')
+  assert.equal(maxSpeed,0,'The car moved during boarding')
 }
 
 async function drive(ui,{garage=false,pedals=false,seat=text[ui.locale].seat,timeout}={}){
@@ -405,12 +451,8 @@ async function drive(ui,{garage=false,pedals=false,seat=text[ui.locale].seat,tim
   }
   assert.equal((await road())?.count??0,0)
   await snap('pickup')
-  await interact()
-  // Waiting for two UI round trips can outlast the door animation on a
-  // software rasterizer. Start the input first and observe both signals.
   await checkBoarding(ui)
   await show('#walk.in-activity')
-  await state(p,expected.chase)
   await toggle()
   await state(p,seat,timeout)
   if(mobile)await touchControls(ui)
@@ -458,8 +500,30 @@ async function drive(ui,{garage=false,pedals=false,seat=text[ui.locale].seat,tim
     await interact()
     await show('#walk:not(.in-activity)')
     await state(p,offer)
-    await forward(ui,()=>p.waitForFunction(
-      offer=>!document.querySelector('#play-status').textContent.includes(offer),offer,{polling:'raf'}))
+    const offerCleared=()=>p.waitForFunction(
+      offer=>!document.querySelector('#play-status').textContent.includes(offer),
+      offer,{polling:'raf',timeout:walkBudget(p)})
+    let cleared=false
+    await forward(ui,async()=>{
+      cleared=await p.evaluate(({offer,duration,cap,timeout})=>new Promise((resolve,reject)=>{
+        let handle,previous,remaining=duration
+        const deadline=setTimeout(()=>{
+          cancelAnimationFrame(handle)
+          reject(Error('Timed walk did not finish'))
+        },timeout)
+        function frame(now){
+          if(!document.querySelector('#play-status')?.textContent.includes(offer)){
+            clearTimeout(deadline);resolve(true);return
+          }
+          if(previous!==undefined)remaining-=Math.min(cap,now-previous)
+          previous=now
+          if(remaining>0)handle=requestAnimationFrame(frame)
+          else{clearTimeout(deadline);resolve(false)}
+        }
+        handle=requestAnimationFrame(frame)
+      }),{offer,duration:2600,cap:report.identity.software?200:100,timeout:walkBudget(p,2600)})
+    })
+    if(!cleared)await forward(ui,offerCleared,{stick:-.32})
     await snap('walking-away')
     assert.deepEqual(await road(),record)
   }

@@ -1,5 +1,6 @@
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import table from '../art/sg-street-markings/pivots.json' with {type:'json'}
+import {inflate} from '../../../src/engine/archive.js'
 import {closest} from '../map/data.js'
 import {motorPace} from '../../../src/engine/survey/streets.js'
 
@@ -7,19 +8,31 @@ let costs
 const {min,max,hypot,sqrt,floor}=Math
 const {size,rows,unit}=table
 const missing=65535
+export async function readyDistances(){
+ if(table.source&&!costs){
+   const lane=new Uint16Array(await inflate(table.source))
+   if(lane.length!==size*rows)throw Error('Wrong number of pivot distances')
+   costs=interleave(lane)
+ }
+}
+// Keep both directed distances together for cross-island A* searches.
+function interleave(lane){
+ const result=new Uint16Array(size*rows)
+ for(let j=0;j<rows;j++)
+   for(let i=0;i<size;i++)result[i*rows+j]=lane[j*size+i]
+ return result
+}
 export function travelTable(graph){
  if(graph.signature!==table.signature||graph.joints.size!==size||graph.sg.ways.length!==table.count)return null
  if(!costs){
     const a=Uint8Array.fromBase64?Uint8Array.fromBase64(table.bytes):decode(atob(table.bytes))
     const buf=gunzipSync(a)
     const lane=new Uint16Array(buf.buffer,buf.byteOffset,buf.byteLength/2)
-    costs=new Uint16Array(size*rows)
-    // Unroll the delta-coded rows and interleave both directed distances
-    // for cache-local lookups in a cross-island A* search.
     for(let j=0;j<rows;j++){
        let x=0
-       for(let i=0;i<size;i++)costs[i*rows+j]=(x+=lane[j*size+i])
+       for(let i=j*size;i<(j+1)*size;i++)lane[i]=(x+=lane[i])
     }
+    costs=interleave(lane)
  }
  return costs
 }

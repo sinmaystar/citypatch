@@ -42,14 +42,7 @@ function sampleArc(point,previous,current,key,t){
   point.z-=radius*Math.cos(angle)
   point.y=p.y+(q.y-p.y)*t
 }
-// Test the real blade/knuckles/boot against the vertical silhouette of a
-// victim. Interpolate the moving segment to avoid skipping narrow targets
-// between fixed steps. Occlusion and the attacker's field of view are
-// additional checks, never substitutes for contact.
-export function sweepHit(previous,current,e,blade) {
-  const low=e.p.y+(e.kind==='drone'?-.39:e.h*.15)
-  const high=e.p.y+(e.kind==='drone'?.39:e.h*.94)
-  const radius=e.r+(blade?.068:.124)
+export function* sweepSegments(previous,current,blade) {
   const samples=previous ? Math.min(10,Math.ceil(Math.max(
     previous.a.distanceTo(current.a),previous.b.distanceTo(current.b))/.19)) : 0
   const a=V(),b=V()
@@ -61,10 +54,34 @@ export function sweepHit(previous,current,e,blade) {
       a.lerpVectors(previous.a,current.a,i/samples)
       b.lerpVectors(previous.b,current.b,i/samples)
     }else {a.copy(current.a);b.copy(current.b)}
+    yield [a,b]
+  }
+}
+
+export function sweepHit(previous,current,e,blade) {
+  const low=e.p.y+(e.kind==='drone'?-.39:e.h*.15)
+  const high=e.p.y+(e.kind==='drone'?.39:e.h*.94)
+  const radius=e.r+(blade?.068:.124)
+  for(const [a,b] of sweepSegments(previous,current,blade)){
     const dx=b.x-a.x,dz=b.z-a.z
     const u=clamp(((e.p.x-a.x)*dx+(e.p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1)
     a.lerp(b,u)
     const dy=a.y-clamp(a.y,low,high)
     if((e.p.x-a.x)**2+(e.p.z-a.z)**2+dy*dy<=radius*radius)return a
+  }
+}
+
+export function sweepScenery(origin,previous,current,trace,blade) {
+  const pad=blade?0:.124
+  for(const a of [origin,previous?.b]){
+    if(!a)continue
+    const direction=current.b.clone().sub(a),len=direction.length()
+    if(len<.02)continue
+    direction.multiplyScalar(1/len)
+    const reach=len+pad
+    const cut=trace(a,direction,reach,false)
+    if(cut>=reach-.009)continue
+    const position=a.clone().addScaledVector(direction,cut)
+    return {a,len:reach,position,direction,distance:origin.distanceTo(position)}
   }
 }

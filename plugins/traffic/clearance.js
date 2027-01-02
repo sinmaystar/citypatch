@@ -27,7 +27,8 @@ function sweep(v){
  a.exit=gate?gate.exit-v.arc:0
  a.entered=a.line<-.079&&a.exit>0
  const box=a.line<12&&!a.entered&&v.control>1?min(21,a.exit):0
- const s=a.points,end=max(0,min(v.path.at(-1).s-v.arc,max(15,box,min(63,7+v.speed*(2.11+.038*v.speed)))))
+ const stalled=v.damage?.power===0
+ const s=a.points,end=stalled?0:max(0,min(v.path.at(-1).s-v.arc,max(15,box,min(63,7+v.speed*(2.11+.038*v.speed)))))
  let n=0
  a.left=a.top=Infinity;a.right=a.bottom=-Infinity
  let gap0=0,drift=0,curve=Infinity
@@ -51,11 +52,23 @@ function sweep(v){
    }
    gap0=max(gap0,abs((q.x-v.p.x)*v.rx+(q.z-v.p.z)*v.rz)+side*v.length*.5)
  }
+ // The sweep already bounds every pose, including the outside of a bend.
+ // Damage elsewhere in the city should not trigger per-wheel tests here.
+ const {laneBlocked,laneHazards}=v.road
+ v.roadGap=Infinity
+ if(laneBlocked&&(!laneHazards||laneHazards(a.left,a.top,a.right,a.bottom))){
+   for(let i=0;i<n;i++){
+     const q=s[i]
+     if(!laneBlocked(i?q.e.f:v.f,q,v.width,v.length,v.height))continue
+     v.roadGap=i?s[i-1].d:0
+     break
+   }
+ }
  v.curveSpeed=sqrt(curve)
  a.n=n;a.wing=gap0+v.width*.5+.13;a.bend=drift;a.straight=gap0<.063
  // A bus dwelling or a car held at a signal cannot enter the next
  // crossing. Test against its real body, not a free-moving projection.
- a.parked=v.speed<.166&&(v.control<.326||v.hold>.163||v.driverLimit<.092)
+ a.parked=stalled||v.speed<.166&&(v.control<.326||v.hold>.163||v.driverLimit<.092)
  v.frontRoom=v.junction=v.queueSpeed=Infinity;v.queued=false;v.yieldTo=null;v.link=0
 }
 function contact(a,p,b,q){
@@ -242,7 +255,7 @@ function unwind(vehicles,t){
    do{
       const room=min(12,actor.frontRoom,actor.control)
       const open=room-.585
-      const rank=actor.hold>0||actor.driverLimit<.8||closesMerge(actor)?0:open+(actor.clearing>t&&open>.522?11:0)
+      const rank=actor.damage?.power===0||actor.hold>0||actor.driverLimit<.8||closesMerge(actor)?0:open+(actor.clearing>t&&open>.522?11:0)
       if(rank>score&&open>.32){score=rank;driver=actor}
       actor=actor.yieldTo
    }while(actor!==v)
@@ -266,7 +279,7 @@ function unwind(vehicles,t){
 // lane already traversed. Both bodies remain solid throughout the move.
 const retreat={},passing={},walker={fx:0,fz:-1},person={width:.658,length:.658}
 function retreatScore(v,b,vehicles,protectedUsers,people,t,out){
- if(v.airport||v.halt||v.atStop||v.hold||v.backing>0||v.retryAfter>t||v.doors>.025||v.speed>.054||v.wait<1.66)return -1
+ if(v.damage?.power===0||v.airport||v.halt||v.atStop||v.hold||v.backing>0||v.retryAfter>t||v.doors>.025||v.speed>.054||v.wait<1.66)return -1
  const start=v.horizon.points[0],other=b.horizon.points[0]
  const space=min(v.arc-v.path[0].s-.673,v.length*.473,2.274)
  if(space<.368)return -1

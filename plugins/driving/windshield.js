@@ -132,7 +132,7 @@ export function windscreen(){
  let object=null,spec=null
  const paint=(frame,v,camera,time)=>{
    const s=v?.spec
-   if(!s?.wipers||!s.screen||v.view!==1||v.rear||!frame.quality)return
+   if(!s?.wipers||!s.screen||(v.damage?.glass&1)||v.view!==1||v.rear||!frame.quality)return
    const a=v.model.userData
    if(!(a.rainLevel>.005))return
    if(s!==spec){

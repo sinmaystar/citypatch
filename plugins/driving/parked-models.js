@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {finish} from '../../src/models/vehicles/fleet/finish.js'
+import {wear} from '../../src/gameplay/driving/damage.js'
 
 export function parkedModels(stage,{lighting,signs,registration,geometry:{roadCar}}){
   const batches=new Map()
@@ -40,7 +41,7 @@ export function parkedModels(stage,{lighting,signs,registration,geometry:{roadCa
       view.set(car,lod)
       const mesh=batch(car.spec,lod),i=mesh.count++
       const {paint,drive,fleet}=mesh.geometry.attributes
-      paint.setXYZW(i,car.paint.r,car.paint.g,car.paint.b,1)
+      paint.setXYZW(i,car.paint.r,car.paint.g,car.paint.b,wear(car))
       drive.setXYZW(i,0,0,-1,0)
       fleet.setXY(i,registration?registration(car.spec,car.seed):car.seed%11,0)
       matrix.makeRotationFromEuler(rotation.set(car.pitch,-car.yaw,car.roll,'YXZ'))

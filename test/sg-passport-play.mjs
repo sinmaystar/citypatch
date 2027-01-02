@@ -264,6 +264,7 @@ async function fish({p,touch,press,snap,ticks}){
  assert.equal(result.stage,'landing',JSON.stringify(result))
  const receipt=await p.evaluate(({key,id})=>JSON.parse(localStorage.getItem(key)).species[id],{key,id:result.species})
  assert.equal(receipt.count,1)
+ assert.equal(receipt.photo,undefined)
  const {cm,kg,location}=receipt.best
  assert.ok(cm>0&&kg>0)
  assert.equal(location.site,'bedok-jetty')
@@ -271,10 +272,36 @@ async function fish({p,touch,press,snap,ticks}){
  assert.equal(location.depth,catchInfo.depth)
  assert.ok(Number.isFinite(location.x)&&Number.isFinite(location.z))
  await snap()
+ const status=p.locator('#play-status')
  await press('j',9)
+ const photographed=await status.textContent()
+ assert.match(photographed,/已留影/)
+ await snap('photo')
+ await press('k')
+ const releasing=await status.textContent()
+ assert.match(releasing,/正在放流/)
+ await p.evaluate(()=>{
+    for(let n=0;n<180&&!qa.g.plugins.states.fishing.released;n++)qa.step()
+    qa.render()
+ })
+ const released=await status.textContent()
+ assert.match(released,/已放流/)
+ await snap('release')
  await ticks(202)
  assert.equal(await p.evaluate(()=>qa.g.plugins.states.fishing.stage),'idle')
- return {...catchInfo,...result,receipt:{count:receipt.count,best:receipt.best}}
+ const walking=await status.textContent()
+ assert.match(walking,/抛竿.*勿洛码头垂钓/)
+ assert.ok(await p.locator('#walk:not(.in-activity)').isVisible())
+ if(touch)assert.ok(await p.locator('#stick').isVisible())
+ const saved=await p.evaluate(({key,id})=>JSON.parse(localStorage.getItem(key)).species[id],{key,id:result.species})
+ assert.equal(saved.count,receipt.count)
+ assert.deepEqual(saved.best,receipt.best)
+ const {src,...photo}=saved.photo
+ assert.match(src,/^data:image\/jpeg;base64,\/9j\//)
+ assert.deepEqual(photo,receipt.best)
+ await snap('walking')
+ return {...catchInfo,...result,receipt:{count:receipt.count,best:receipt.best},
+    photo:{...photo,encodedLength:src.length,status:photographed},release:{releasing,released,walking}}
 }
 
 async function ball({p,touch,press,snap,ticks}){

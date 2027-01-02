@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSheet} from '../../../src/models/materials/source.js'
 import {coating} from './falcon-coating.js'
 
 // Shared projection in airframe coordinates. An otherwise empty area beside
@@ -7,9 +8,8 @@ import {coating} from './falcon-coating.js'
 const liveries=[]
 function stencil(alt){
  if(typeof document==='undefined')return new T.Texture()
- const canvas=document.createElement('canvas')
- canvas.width=1536;canvas.height=2048
- const c=canvas.getContext('2d'),scale=canvas.height/12
+ const canvas=paintSheet(1536,2048)
+ const c=canvas.getContext('2d'),scale=2048/12
  c.scale(scale,scale);c.translate(4.5,6)
  const ice=alt?'#3e5968':'#c4cdcb',navy=alt?'#15212b':'#263343'
  const coral=alt?'#36c9ba':'#d65b33',chalk='#e5e2d4',slate=alt?'#28404a':'#94a3ab'

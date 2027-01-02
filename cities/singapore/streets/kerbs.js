@@ -244,8 +244,11 @@ export function tactileMarkers(sg,scene){
  const M=new T.Matrix4(),Q=new T.Quaternion()
  const X=new T.Vector3(),Y=new T.Vector3(),U=new T.Vector3(),P=new T.Vector3(),S=new T.Vector3()
  const up=new T.Vector3(0,1,0),anchor=new T.Vector3(Infinity,0,0)
+ let craterRevision
  return p=>{
-   if(!sg.kerbMats||!sg.kerbUpdated&&anchor.distanceToSquared(p)<.23)return
+   const asphalt=sg.destruction?.asphalt
+   if(!sg.kerbMats||!sg.kerbUpdated&&craterRevision===asphalt?.revision&&anchor.distanceToSquared(p)<.23)return
+   craterRevision=asphalt?.revision
    sg.kerbUpdated=false;anchor.copy(p)
    let n=0
    for(const rows of sg.kerbMats)for(const row of rows){
@@ -268,7 +271,7 @@ export function tactileMarkers(sg,scene){
          const f=min(x,y),h=1-max(x,y),m=abs(x-y),r=x>y?b:d
          P.set(a[0]*h+c[0]*f+r[0]*m,a[1]*h+c[1]*f+r[1]*m,a[2]*h+c[2]*f+r[2]*m)
          const dist=P.distanceToSquared(p)
-         if(dist>150)continue
+         if(dist>150||asphalt?.depression(P.x,P.z))continue
          const floor=kerbHeight(sg,P.x,P.z)
          if(floor==null||abs(floor-P.y)>.007)continue
          const weight=min(1,(150-dist)/76)

@@ -27,7 +27,10 @@ const encode=`
 
 function water(scene,uniforms,plan,reflect){
   const {west,east,north,south}=plan.bounds
-  const tile=new T.PlaneGeometry(east-west+3800,south-north+3800)
+  // At a level, low eye, a city-wide triangle can collapse to a fraction
+  // of a pixel at the horizon and cover the cockpit on software WebGL.
+  const segments=plan.data?32:1
+  const tile=new T.PlaneGeometry(east-west+3800,south-north+3800,segments,segments)
   const shader={
     uniforms:Reflector.ReflectorShader.uniforms,
     vertexShader:`varying vec3 pos;

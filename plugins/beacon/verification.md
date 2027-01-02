@@ -32,6 +32,8 @@ After cleanup run `npm run verify -- evidence tour01 beacon`. Check the initial 
 
 ## Gotchas
 
-Chart two starts with the ship already lit. Check that the incomplete buoy path does not score. A failed save must offer a retry. A re-entry starts on the first unsolved chart, or chart one after completing all three. Touch runs use browser emulation. Check the real device separately.
+On phones and software rendering, the harbour behind the puzzle stays still while lights, turns and highlights continue. After exit, check that the view follows the player again.
+
+Chart two starts with the ship already lit. Check that the incomplete buoy path does not score. A failed save must offer a retry. A re-entry starts on the first unsolved chart, or chart one after completing all three. Touch runs use browser emulation. Check the real device separately. The keyboard exit also requires the lantern prompt to disappear after walking away. It observes each rendered frame and uses the software-renderer watchdog.
 
 For the disabled build, run `node plugins/beacon/verify-editions.mjs <city-id>`. The street may assign J to an installed activity. Inspect `street-shortcut` and the recorded status, then check the return to walking. No harbour board, action, record or exclusive download may remain. The separate single-plugin run must still complete a chart.

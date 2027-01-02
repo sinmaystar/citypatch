@@ -137,7 +137,7 @@ export function optics(renderer){
   }
   illum.update(g,renderer.domElement.height)
   g.sg?.campbellGlass?.(g,renderer)
-  const direct=g.software||!g.save.quality||!supported
+  const direct=g.software||g.compact||!g.save.quality||!supported
   if(direct){renderer.render(scene,camera);return}
   lightRoom(g.sg?waterFinish(g.sg).current:undefined)
   basin.set(g)
@@ -166,7 +166,7 @@ export function optics(renderer){
  // touch the depth texture or state used by the first gameplay frame.
  paint.prepare=(g,branch=g.scene)=>{
    const prev=renderer.getRenderTarget()
-   if(!g.software&&g.save.quality&&supported)renderer.setRenderTarget(target)
+   if(!g.software&&!g.compact&&g.save.quality&&supported)renderer.setRenderTarget(target)
    try{return renderer.compileAsync(branch,g.camera,g.scene)}
    finally{renderer.setRenderTarget(prev)}
  }

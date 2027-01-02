@@ -71,6 +71,25 @@ test('collision indexing preserves survey precision and owns each ring across ba
   assert.equal(world.ground(61,0),15)
 })
 
+test('a long shot queries only the roofs along the ray up to its first obstruction',()=>{
+  const data=new Survey(coast(),config)
+  const building=(x,z)=>data.obstacle([x,z,x+12,z,x+12,z+12,x,z+12],3,20)
+  const near=building(-128,-128),far=building(640,640)
+  building(-96,256)
+  building(480,0)
+  const checked=new Set()
+  data.roofProfile=f=>{checked.add(f)}
+  const direction=new Vector3(1,0,1).normalize()
+  const start=new Vector3(-832,10,-832)
+  assert(Math.abs(data.trace(start,direction,2400)-704*Math.SQRT2)<1e-6)
+  assert.deepEqual([...checked],[near])
+  checked.clear()
+  direction.negate()
+  start.set(704,10,704)
+  assert(Math.abs(data.trace(start,direction,2400)-52*Math.SQRT2)<1e-6)
+  assert.deepEqual([...checked],[far])
+})
+
 test('a large jump evicts remote detail and does not leave partial geometry attached',()=>{
   const bytes=coast()
   const data=new Survey(bytes,config)

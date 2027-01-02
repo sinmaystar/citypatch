@@ -11,6 +11,34 @@ export const WALL={concrete:0,terra:1,tin:2,straits:3,shutters:4,residence:5,fla
   curtain:9,stone:10,bronze:11,school:12,shed:13,render:14,lobby:15,shop:16,void:17,service:18,
   office:19,garden:20,tiles:21,boards:22,unit:23,entry:24,hardware:25,blockNo:26,officeMark:27}
 const side=256,size=2*side
+const panes={
+  [WALL.residence]:[55,38,188,146],
+  [WALL.flat]:[55,33,188,126],
+  [WALL.school]:[55,33,188,126],
+  [WALL.corridor]:[9,8,153,184],
+  [WALL.terrace]:[9,8,238,184],
+  [WALL.shed]:[14,62,226,81],
+  [WALL.lobby]:[14,39,228,185],
+  [WALL.shop]:[14,77,228,110],
+  [WALL.unit]:[21,39,218,149]
+}
+// Match the atlas's top-down pixel bounds to the wall's bottom-up UVs.
+export function glazing(k,u,reverse){
+  const x=(reverse?1-u:u)*side
+  let pane=panes[k]
+  if(k===WALL.straits||k===WALL.shutters){
+    const bay=Math.floor((x-24)/72)
+    if(bay<0||bay>=3)return
+    pane=[29+72*bay,k===WALL.shutters?49:70,54,106]
+  }else if(k>=WALL.curtain&&k<=WALL.bronze||k===WALL.office||k===WALL.garden){
+    const w=side/(k===WALL.stone?2:3),rim=k===WALL.stone?22:4
+    pane=[Math.floor(x/w)*w+rim,23,w-rim,178]
+  }
+  if(!pane)return
+  const [a,b,w,h]=pane
+  const left=reverse?side-a-w:a
+  return [left/side,(left+w)/side,1-(b+h)/side,1-b/side]
+}
 const labels=[['东兴','TONG HENG'],['小南洋','KOPI • TOAST'],['福记','FOOK KEE'],['拾光','STUDIO'],['南洋茶庄','NANYANG TEA'],['文华','BOOKS'],['天明','HERBS'],['开记','ROAST DUCK'],['黎明','BAKERY'],['栖霞','INN'],['新发','TAILORS'],['好味','NOODLE HOUSE'],['合泰','MEDICAL HALL'],['三和','JEWELLERS'],['锦绣','TEXTILES'],['陶然','KITCHEN']]
 const ink=['#622c24','#203f40','#406156','#802e22','#37302a','#693341','#264963','#282a2d']
 function gallery(){
@@ -151,7 +179,7 @@ function gallery(){
       ramp(41,0,9,256,'#2224','#2220',true)
       groove(0,17)
       const y=low?38:33
-      glass(55,y,188,low?146:126,schoolroom?6:4,3.3)
+      glass(...panes[k],schoolroom?6:4,3.3)
       rect(51,y-4,196,6,'#cec9b9')
       for(let x=56;x<245;x+=23.1)rect(x,y+103,1.6,53,'#272a278e')
       groove(low?188:164,7)
@@ -161,7 +189,7 @@ function gallery(){
       rect(8,0,2,256,'#e7e4d4')
     }else if(k===corridor||k===terrace){
       rect(0,0,256,256,'#b2aa97')
-      glass(9,8,k===corridor?153:238,184,k===corridor?3:4,3.8,true)
+      glass(...panes[k],k===corridor?3:4,3.8,true)
       if(k===corridor){rect(173,19,70,181,'#383837');rect(178,25,58,174,'#685445');rect(183,44,47,106,'#554639')}
       ramp(0,0,256,134,'#0d1822b3','#0d182200')
       if(k===corridor&&bay!==1){
@@ -207,7 +235,7 @@ function gallery(){
     }else if(k===shed||k===service){
       rect(0,0,256,256,'#adaea8')
       for(let i=0;i<256;i+=8)ramp(i,0,8,256,'#51565555','#edf1e859',true)
-      if(k===shed)glass(14,62,226,81,7,2)
+      if(k===shed)glass(...panes[k],7,2)
       else {rect(12,42,232,214,'#555753');screen(18,45,220,211,'#888c88');for(let x of [11,238])for(let i=0;i<5;i++)rect(x,210+i*10,8,10,i%2?'#33312c':'#e2aa4a')}
       groove(0,10)
     }else if(k===shop||k===lobby||k===deck){

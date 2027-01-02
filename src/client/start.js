@@ -1,11 +1,11 @@
 import {SurveyHUD} from './survey-hud.js'
-import {t as msg} from '../engine/messages.js'
+import {launch} from './launch.js'
 import {WebGLRenderer} from 'three'
-import {pack,loadingError,navText} from './chooser.js'
+import {pack,navText} from './chooser.js'
 import {World} from './world.js'
 import {controls} from './controls.js'
 import {drawingRatio,surfaceOptions} from '../engine/display.js'
-import {fixedLoop} from '../engine/loop.js'
+import {fixedLoop,playerTicks} from '../engine/loop.js'
 
 const $=selector=>document.querySelector(selector)
 
@@ -13,11 +13,13 @@ async function boot(makeSurvey){
   const touch=matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touch',touch)
   const canvas=$('#world'),hud=$('#hud'),title=$('#title')
-  const {software,settings}=surfaceOptions()
+  const {software,compact,settings}=surfaceOptions()
+  if(compact)canvas.dataset.compact=''
   if(software)canvas.dataset.rasterizer='software'
   const renderer=new WebGLRenderer({canvas,...settings})
   const survey=pack.survey?await makeSurvey(pack):null
   const g=new World(pack,renderer,touch,software,survey)
+  g.compact=compact
   g.hud=new SurveyHUD(hud)
   const input={keys:new Set(),taps:new Set(),mx:0,mz:0,dx:0,dy:0}
   const resolution=software&&survey?.sampling?{native:false,resize}:null
@@ -26,7 +28,7 @@ async function boot(makeSurvey){
     const economy=survey?.sampling&&!software&&!g.save.quality
     const pixels=economy?1100000:touch?1600000:3900000
     const ratio=Math.min(devicePixelRatio,Math.sqrt(pixels/(innerWidth*innerHeight)),economy?1:2)
-    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software&&!resolution?.native))
+    renderer.setPixelRatio(drawingRatio(innerWidth,innerHeight,ratio,software&&!resolution?.native,compact&&!resolution?.native))
     renderer.setSize(innerWidth,innerHeight,false)
     g.camera.aspect=innerWidth/innerHeight
     g.hud.resize()
@@ -41,7 +43,7 @@ async function boot(makeSurvey){
   await g.load()
   const loop=fixedLoop({
     active:()=>g.active,catchUp:software?.2:.1,
-    tick(dt){g.tick(dt,input);input.taps.clear();input.dx=input.dy=0},
+    tick:playerTicks(input,(dt,controls)=>g.tick(dt,controls)),
     render(){g.present(1/60);ui.draw()}
   })
   const ui=controls(g,loop,input,{preferences:{resolution,detail:!!survey?.sampling&&!software}})
@@ -50,11 +52,9 @@ async function boot(makeSurvey){
   loop.start()
   $('#city').textContent=navText('tools.explore',{city:pack.city.title})
   $('#city').disabled=false
+  return loop
 }
 
 export function start(makeSurvey){
-  boot(makeSurvey).catch(error=>{
-    console.error(error)
-    loadingError(msg('error.boot'))
-  })
+  return launch(()=>boot(makeSurvey))
 }

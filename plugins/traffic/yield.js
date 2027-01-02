@@ -151,7 +151,7 @@ export function driverIntrusion(v,bodies){
     if(abs(v.p.x-q.p.x)>11.14||abs(v.p.z-q.p.z)>11.14)continue
     const d=bodyGap(v,q)
     if(d>(q.foot?.131:q.door?.127:.092))continue
-    if(d<bodyGap(v.prev,q)-1e-5)return true
+    if(d<bodyGap(v.prev,q)-1e-5)return q
  }
  return false
 }

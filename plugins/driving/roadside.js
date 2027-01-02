@@ -72,7 +72,7 @@ export function deliverySpot(ctx,spec,dispatch,parking,covered){
       if(onRoad&&!(road.flags&4)&&cos(yaw-facing)<0)yaw+=Math.PI
       if(obstructed(traffic,pos,yaw,spec))continue
       if(approach){
-        if(road?.id!==approach.id)score+=10.74
+        if(!road||road.id!==approach.id)score+=10.74
         else score+=7.87*max(0,road.distance+spec.width*.5-approach.width*.25)
       }
       score+=3.09*(1-cos(yaw-facing))+(onRoad?min(1.69,road.distance*.71):2.08)
@@ -93,8 +93,8 @@ export function deliverySpot(ctx,spec,dispatch,parking,covered){
       for(let ahead=sweepLength;ahead<6;ahead+=sweepLength){
         const next={x:x+f.x*ahead,z:z+f.z*ahead}
         const footing=sweepContact(terrain.ground,spec,previous,yaw,next,yaw)
-        if(!footing){score+=(6-ahead)*4.6;break}
-        next.y=footing.height
+        if(footing)next.y=footing.height
+        if(!footing||obstructed(traffic,next,yaw,spec)){score+=(6-ahead)*4.6;break}
         previous=next
       }
       if(score>=best)continue
@@ -123,9 +123,12 @@ export function dismount(ctx,car,covered){
   // Prefer the driver door on equal ground. Traffic and kerb clearance still take priority.
   const side=Math.sign(car.spec.eye[0])
   let spot,best=-Infinity
-  for(let k=0;k<12;k++){
+  const reaches=car.damage?.power===0?[0,.82,1.52]:[0]
+  for(const reach of reaches)for(let k=0;k<12;k++){
     const a=yaw+side*Math.PI/2+side*k*Math.PI/6
-    const foot=p.clone().addScaledVector(dir(a),2.18+abs(cos(a-yaw))*1.04)
+    const ray=dir(a),step=2.18+abs(cos(a-yaw))*1.04+reach
+    const foot=p.clone().addScaledVector(ray,step)
+    if(reach&&physics.trace(p.clone().setY(p.y+.88),ray,step,false)<step-.1)continue
     const {x,z}=foot,{west,east,north,south}=terrain.bounds
     if(x<west||x>east||z<north||z>south)continue
     const y=terrain.ground(x,z,p.y+.58)
@@ -141,7 +144,7 @@ export function dismount(ctx,car,covered){
     }
     const road=roads.nearest(x,z,14)
     const penalty=max(0,abs(y-p.y)-.31)*3.8+max(0,slope-.19)*9
-    const score=(y>.05?5:0)-penalty-abs(cos(a-yaw))+min(2.15,gap)*.791+
+    const score=(y>.05?5:0)-penalty-reach-abs(cos(a-yaw))+min(2.15,gap)*.791+
       (road?clamp(road.distance-road.width*.48,-2.42,.65)*.885:0)
     if(score>best){spot=foot;best=score}
   }

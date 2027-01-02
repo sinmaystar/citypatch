@@ -25,6 +25,8 @@ A city chooses a small district or a projected survey. Both use the [same packag
 
 The standard scene needs data files. A detailed city may also have reviewed scenery code listed in `scenery`. That code supplies rendering, local spatial queries and art layers. The first detailed pack has hand-built airport interiors and lighting. Its scene subclasses the [shared player](../src/client/player.js) for positioning, movement presentation and world rendering. Every scene uses the same gameplay loader and focus lifecycle. A downloaded map, Studio base or new city folder cannot select a script. Adding a renderer to the allowlist is an executable-code change.
 
+See [destructible streets and buildings](destruction.md) for the survey damage lifecycle, collision queries and renderer hooks.
+
 ## Compose a session
 
 1. The [plugin registry](../tools/plugins/registry.mjs) reads reviewed directories under `plugins`. It validates package versions, capabilities, configuration, sites, dependencies, conflicts and required scenery layers. Cities opt in with one JSON file per plugin under `cities/<city>/plugins`.

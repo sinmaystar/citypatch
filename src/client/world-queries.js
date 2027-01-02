@@ -65,8 +65,14 @@ export function terrainTools({space,map},bounds){
       for(let j=Math.floor((z-radius)/64);j<=Math.floor((z+radius)/64);j++){
         for(const f of wallsAt(site,key(i,j))??[])found.add(f)
       }
-      return [...found].map(f=>({left:f.left,right:f.right,top:f.top,bottom:f.bottom,
-        height:f.h,base:site.base(f)}))
+      const result=[]
+      for(const f of found){
+        if(site.destruction?.structures.hides(f)){
+          const remaining=site.destruction.solids.footprint(f)
+          if(remaining)result.push(remaining)
+        }else result.push({left:f.left,right:f.right,top:f.top,bottom:f.bottom,height:f.h,base:site.base(f)})
+      }
+      return result
     },
     push:(...args)=>map.push?.(...args)??false,
     soffit:(x,z,y)=>site.soffit?.(x,z,y)??Infinity,
@@ -90,8 +96,17 @@ export function terrainTools({space,map},bounds){
 export function physicsTools(g,focus,cleanup){
   const {space}=g
   const owned=new Set()
+  const world=g.damage
   cleanup(()=>{if(owned.size)space.removeBlocks(owned)})
   return Object.freeze({
+    damage:world&&Object.freeze({
+      trace:world.trace,strike:world.strike,alert:world.alert,ram:world.ram,blast:world.blast,
+      register(owner){
+        const remove=world.register(owner)
+        cleanup(remove)
+        return remove
+      }
+    }),
     block(...args){
       const box=space.block(...args)
       owned.add(box)
@@ -106,7 +121,10 @@ export function physicsTools(g,focus,cleanup){
     bystanders(x,z,r){
       const result=[]
       for(const layer of g.map.bystanders??[]){
-        for(const person of layer)if((person.x-x)**2+(person.z-z)**2<=r*r)result.push(xyz(person))
+        for(const person of layer){
+          if(person.dead||person.responding||person.visible===false||(person.occupancy??1)<=.001)continue
+          if((person.x-x)**2+(person.z-z)**2<=r*r)result.push(xyz(person))
+        }
       }
       return result
     },
@@ -120,11 +138,15 @@ export function physicsTools(g,focus,cleanup){
         (collider===undefined||registration.get(v)?.id!==collider))
       return roadBlocked({map:space.map,cells:space.cells,vehicles},{p:position,yaw,spec},step,height)
     },
-    contact({id,kind,position,yaw=0,speed=0,spec},dt){
+    contact({id,kind,position,yaw=0,speed=0,spec,impact},dt){
       validateVehiclePose(position,yaw,speed)
       const shape=vehicleShape(spec)
       const collider=registeredCollider(g.vehicles,position,focus)
       const body=vehicleObservation({id,kind,p:position,yaw,speed,spec:shape,collider})
+      if(impact){
+        validateVehiclePose(impact.position,yaw,impact.speed)
+        body.impact={position:xyz(impact.position),speed:impact.speed}
+      }
       return g.plugins.contact(focus,body,dt)
     }
   })

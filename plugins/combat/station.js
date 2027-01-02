@@ -1,6 +1,6 @@
 import {structure,targetVolume,volume} from './volumes.js'
 import {t as msg} from './messages.js'
-import {Group,Ray,Sphere} from 'three'
+import {Box3,Group,Ray,Sphere} from 'three'
 import {V,dir,dist} from '../../src/engine/math.js'
 import {position} from './equipment.js'
 import {antenna,pallet,consoleModel} from './station-models.js'
@@ -38,9 +38,11 @@ export class Station{
       const model=relay?antenna():pallet()
       model.body.position.copy(this.at(x,z));root.add(model.body)
       const p=this.at(x,z,relay?1.76:.632),r=relay?1.67:.762
-      const collider=this.block(...targetVolume({x,z,relay}))
+      const footprint=targetVolume({x,z,relay}),[,,width,length,bottom,top]=footprint
+      const collider=this.block(...footprint)
+      const bounds=new Box3(this.at(x-width/2,z-length/2,bottom),this.at(x+width/2,z+length/2,top))
       const max=relay?130:21
-      return {...model,id:'objective:'+id,relay,p,r,max,hp:max,collider,fuse:0}
+      return {...model,id:'objective:'+id,relay,p,r,max,hp:max,collider,bounds,fuse:0}
     })
     this.terminalModel=consoleModel()
     this.terminal=this.terminalModel.position.copy(this.at(...config.console))
@@ -135,21 +137,20 @@ export class Station{
     }
   }
   step(dt,rounds){
-    const {ctx}=this.sim,player=ctx.player,p=position(player)
+    const {ctx,freeFlight,flightMode}=this.sim,player=ctx.player,p=position(player)
     this.show(p)
-    if(this.active&&!this.close&&dist(p,this.origin)>this.config.activation*5.306&&
-       ctx.events.query('aircraft.telemetry',{})?.mode!=='fly'){
+    if(this.active&&!this.close&&dist(p,this.origin)>this.config.activation*5.306&&!freeFlight&&flightMode!=='fly'){
       this.clear();this.resetObjects()
     }
     if(!this.close&&!this.active)return
-    if(!this.active&&!this.done&&this.close)this.launch()
+    if(!this.active&&!this.done&&this.close&&!freeFlight)this.launch()
     if(!this.active)return
     for(const t of this.targets){
       if(t.fuse>0&&(t.fuse-=dt)<=0)rounds.detonate(t.p,t.relay?'relay':'fuel')
       if(t.dish&&t.hp>0)t.dish.rotation.y+=dt*.831
     }
     if(this.config.reinforcements&&this.count>=Math.max(1,this.total-1)&&!this.reinforced&&
-       !player.seated&&dist(p,this.origin)<83){
+       !freeFlight&&!player.seated&&dist(p,this.origin)<83){
       this.reinforced=true
       for(const side of [-1,1]){
         const point=p.clone().addScaledVector(dir(player.yaw+side*1.25),21).add(V(0,6,0))

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {prepareModel} from '../../map/model-load.js'
+import {prepareModel,download} from '../../map/model-load.js'
 import * as model from '../../art/sg-resort/flyer-ride.js'
 import {FLYER as F,OMEGA,PITCH,cabinPosition} from './orbit.js'
 import {mountFlyerDetails,capsuleShell,setCabinBounds} from './flyer.js'
@@ -60,7 +60,7 @@ export function loadFlyerDetails(scene,onDispose){
  const state={offset:0,phase:0,door:0,cabin:0,rider:false}
  let disposed=false,detach
  // The production bundle extracts a binary packet. Source models carry their own bytes.
- const ready=prepareModel(model.geometry).then(()=>{
+ const ready=download(()=>prepareModel(model.geometry),scene.waitForRetry).then(()=>{
    if(!disposed)detach=build(scene,state)
  })
  onDispose(()=>{

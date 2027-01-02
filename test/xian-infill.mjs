@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {PerspectiveCamera} from 'three'
+import {Group,PerspectiveCamera,Raycaster} from 'three'
 import {dir,V} from '../src/engine/math.js'
 import {layoutSurface} from '../cities/xian/bundle.mjs'
 import {infill} from '../cities/xian/geo/infill.js'
 import {blockHeights} from '../cities/xian/geo/heights.js'
 import {estimateBlocks} from '../cities/xian/blocks/layout.js'
+import {drawBlocks} from '../cities/xian/blocks/view.js'
 import {contains,key,wallsAt} from '../src/engine/survey/data.js'
 import {facadeTone,roofTone,clad} from '../cities/xian/blocks/cladding.js'
 import survey from '../cities/xian/survey.json' with {type:'json'}
@@ -45,7 +46,7 @@ const {data}=layout
   function parapet(x,z,row,error){
     const tower=data.buildings.find(f=>Math.abs(f.x-x)<2&&Math.abs(f.z-z)<2)
     assert.ok(tower,'Missing west skyline footprint at '+[x,z])
-    const y=data.base(tower)+tower.h
+    const y=data.base(tower)+Math.max(tower.h,...(tower.roofScreen??[]).map(p=>p.h))
     const columns=[]
     for(let i=0;i<tower.pts.length;i+=2){
       const p=V(tower.pts[i],y,tower.pts[i+1]).project(camera)
@@ -72,6 +73,25 @@ const {data}=layout
     const p=V(tower.x,y,tower.z).project(camera)
     assert.ok(Math.abs(480*(1-p.y)-top)<1.8,'West skyline plant at '+z)
     previous=right
+  }
+  // The bright slits under the beam span just two rows. Cast through
+  // the buildings themselves, starting beyond the foreground wall.
+  const buildings=data.buildings.filter(f=>Math.abs(f.x+2562)<2&&(Math.abs(f.z-814)<2||Math.abs(f.z-743)<2))
+  const sample=Object.assign(Object.create(data),{buildings,places:[]})
+  const sightlines=[]
+  for(const x of [721,727,733,757,762,815,827,741,837])for(const y of [405,407.5,411]){
+    const ray=V((x+.5)/640-1,1-y/480,.25).unproject(camera).sub(camera.position).normalize()
+    const origin=camera.position.clone().addScaledVector(ray,1940)
+    const open=y===407.5&&x!==741&&x!==837
+    assert.equal(data.trace(origin,ray,150)===150,open,'Roof collision at '+[x,y])
+    sightlines.push({x,y,open,cast:new Raycaster(origin,ray,0,150)})
+  }
+  for(const compact of [true,false])for(const level of [-2,-1,0,1,2]){
+    const root=new Group()
+    drawBlocks(root,sample,sample,level,{compact:{value:compact}})
+    for(const {x,y,open,cast} of sightlines){
+      assert.equal(cast.intersectObject(root).length===0,open,'Roof screen at '+[x,y,compact,level])
+    }
   }
 }
 

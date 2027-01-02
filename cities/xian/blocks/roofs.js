@@ -145,7 +145,7 @@ function ventilation(shell,f,m,y,level,compact){
     const w=n*d
     const side=i>0||rows===1&&m.r<.42?1:-1
     const u=side*length*(.237+.077*m.r)
-    if(plant&&Math.abs(u)<plant.w+w+.7)continue
+    if(plant&&Math.abs(u-(plant.z-f.z)*s)<plant.w+w+.7)continue
     const x=f.x+u*c-v*s,z=f.z+u*s+v*c
     if(!contains(f,x,z)||closest(f,x,z,(w+.81)**2,true))continue
     const frame={x,z,c,s}
@@ -160,9 +160,22 @@ function ventilation(shell,f,m,y,level,compact){
   }
 }
 
+function roofScreen(shell,f,crest,level){
+  const frame={x:0,z:0,c:1,s:0}
+  for(const {left:a,right:b,top:c,bottom:d,bot,h,baseY:y} of f.roofScreen){
+    const beam=h===crest,trim=beam&&level>=1
+    const edge=y+h-(trim?.22:0)
+    shell.box(frame,a,b,y+bot,edge,c,d,beam?0xa8a59e:0xb9b6ae,BAY.plaster)
+    if(trim){
+      shell.box(frame,a,b,edge,edge+.07,c,d,0x656565)
+      shell.box(frame,a,b,edge+.07,y+h,c,d,0xd1cabc)
+    }
+  }
+}
+
 function plant(shell,f,m,top,level,compact){
-  const {w,d}=m.plant
-  const frame={x:f.x,z:f.z,c:m.c,s:m.s}
+  const {w,d,z}=m.plant
+  const frame={x:f.x,z,c:m.c,s:m.s}
   const tall=f.h>32
   const home=m.style==='tower'||m.style==='slab'||m.style==='brick'
   const masonry=home&&m.group>.58?0xbeb6a7:0xb8b5ac
@@ -176,7 +189,7 @@ function plant(shell,f,m,top,level,compact){
   const overhang=home?.109:0
   shell.box(frame,-w-overhang,w+overhang,h,top,-d-overhang,d+overhang,0xb7b2a7)
   if(home){
-    const back={x:f.x,z:f.z,c:-m.c,s:-m.s}
+    const back={x:f.x,z,c:-m.c,s:-m.s}
     for(const side of [frame,back]){
       shell.panel(side,-w,w,base,base+.263,d+.012,PAINT,0x75746c)
       const u=w*.59
@@ -288,6 +301,7 @@ export function roofs(shell,f,m,top,bottom,detail,wall){
     else cap(shell,f,m,top-m.rise,shed?BAY.steel:tile?BAY.tiles:BAY.roof,color,false)
     if(f.shijia)shijiaRoof(shell,f.shijia,top,level)
     else if(!m.school)ventilation(shell,f,m,top-m.rise,level,compact)
+    if(f.roofScreen)roofScreen(shell,f,m.plant.crest,level)
     if(m.plant)plant(shell,f,m,top,level,compact)
     else if(level===2&&!compact&&!f.bot&&!(f.flags&4)&&m.width>6.3&&m.area>=63&&
         ['lane','brick','slab'].includes(m.style)){

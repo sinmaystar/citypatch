@@ -3,6 +3,7 @@ import {landUse,revise,neighbourhoodHeight} from './profile.js'
 import {shidaiSkyline} from '../modern/changan.js'
 import {xianghuwan} from '../chanba/skyline.js'
 import {installShijia} from './shijia-plan.js'
+import {installScreen} from './xiejiacun.js'
 import {housing} from './rows.js'
 import uses from './uses.json' with {type:'json'}
 
@@ -161,14 +162,16 @@ function roof(f,m){
   }
   if(f.infill||m.height<17||m.width<12||m.r<.12||m.style==='shed')return
   if(m.height<30&&m.r<.62||m.old&&m.height>22.2)return
-  if(!contains(f,f.x,f.z))return
+  const plant=zhuqueView(f)?.plant
+  const z=plant?.shaft??f.z
+  if(!contains(f,f.x,z))return
   // The plant room must fit inside the footprint, including re-entrant
   // corners. Bound its diagonal by the nearest wall.
-  const radius=sqrt(closest(f,f.x,f.z,Infinity,true).d2)
+  const radius=sqrt(closest(f,f.x,z,Infinity,true).d2)
   if(radius<3.6)return
-  const plant=zhuqueView(f)?.plant
-  m.plant={w:min(radius*.858,m.length*.235,plant?.halfSpan??Infinity),d:min(radius*.42,m.width*.217)}
-  m.rise=plant?.rise??(m.height>40?3.15:1.73)
+  m.plant={w:min(radius*.858,m.length*.235,plant?.halfSpan??Infinity),d:min(radius*.42,m.width*.217),z}
+  if(plant?.crest)m.plant.crest=plant.crest
+  m.rise=plant?(plant.crest??f.h)-f.h+plant.rise:m.height>40?3.15:1.73
 }
 
 export function classify(data,f){
@@ -191,12 +194,13 @@ function installRoof(data,f,m){
   if(!rise&&use!=='altar')return !!f.name&&installShijia(data,f,m)
   if(f.blockRoof)return true
   if(plant){
-    const {w,d}=plant
+    const {w,d,z,crest}=plant
     const pts=[]
     for(const [u,v] of [[-w,-d],[w,-d],[w,d],[-w,d]]){
-      pts.push(f.x+u*c-v*s,f.z+u*s+v*c)
+      pts.push(f.x+u*c-v*s,z+u*s+v*c)
     }
     f.blockRoof=data.obstacle(pts,data.base(f),f.h+rise)
+    if(crest)installScreen(data,f,z,crest)
   }else if(use==='altar'){
     f.blockRoof=[.792,.574,.346].map((scale,k)=>{
       const ring=f.pts.map((coord,i)=>{
@@ -228,8 +232,8 @@ const westRoofs=new Map([
   // A lower roof behind the middle tower, visible in the northern gap.
   [-2639.25,{top:776.5,height:83.5}],
   // The aligned roofs on 解家村路 have different equipment above them.
-  [-2579.5,{top:724,height:102.4,plant:{halfSpan:3.2,rise:1.42}}],
-  [-2579.375,{top:794.25,height:102.4,plant:{halfSpan:6,rise:5.12}}],
+  [-2579.5,{top:724,height:96.5,plant:{halfSpan:3.2,shaft:741.1875,crest:102.4,rise:1.42}}],
+  [-2579.375,{top:794.25,height:96.5,plant:{halfSpan:5.6,shaft:811.5625,crest:102.4,rise:5.12}}],
   [-2578.25,{top:860.125,height:102.4,plant:{halfSpan:5.45,rise:1.16}}]
 ])
 

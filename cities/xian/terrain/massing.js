@@ -31,7 +31,8 @@ function material(u,world){
     uniforms:{...u,xaSpread:world},
     vertexShader:`
       attribute vec4 base,axis;
-      // Per instance, x > 0 is a plant room rise in metres, with y = 0.
+      // Roof pieces have x > 0. Negative y lifts the bottom of a beam
+      // or pier off the roof by that many metres.
       // Wall x is zero except for split towers, where [-4, 0] is the
       // signed bay offset. Wall y is 0 for masonry, 1 for office glass
       // or [2, 3) for flats, with the estate colour in its fraction.
@@ -51,7 +52,8 @@ function material(u,world){
         bool equipment=details.x>0.;
         if(equipment){
           float close=1.-smoothstep(.46,.68,range/xaSpread);
-          wp.y=base.y+height-.48+level*close*(.48+details.x);
+          float foot=details.y<0.?.48-details.y:0.;
+          wp.y=base.y+height-.48+close*mix(foot,.48+details.x,level);
         }
         vec2 dir=normal.x*a+normal.z*b;
         norm=normalize(vec3(dir.x,normal.y,dir.y));
@@ -63,7 +65,7 @@ function material(u,world){
         // Roles 0 and 1 are ordinary walls and office glass. Housing
         // uses 2, 3 and 4 for the sunny, service and end walls. The
         // fraction keeps the estate palette and balcony spacing.
-        role=details.y;
+        role=max(details.y,0.);
         bool home=role>1.5;
         if(home){
           float depth=longSide?length(b):length(a);
@@ -282,6 +284,11 @@ function page(data,tile){
     if(room){
       const [x,z,a,b,k]=room
       rows.push([score,x,y,z,f.h,a,b,k,seed,0xb8b5ac,0xb7b2a7,f.blockRoof.h-f.h,0])
+    }
+    if(f.roofScreen)for(const {left,right,top,bottom,bot,h} of f.roofScreen){
+      const width=right-left,k=(bottom-top)/width
+      rows.push([score,(left+right)*.5,y,(top+bottom)*.5,f.h,width,0,k,seed,
+        0xb9b6ae,0xaaa79f,h-f.h,f.h-bot])
     }
     if(f.shijia){
       const {front,stair,cores}=f.shijia

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {wear} from '../../../src/gameplay/driving/damage.js'
+import {stalled} from '../vehicles.js'
 import {finish} from '../../../src/models/vehicles/fleet/finish.js'
 import {roadContacts} from '../../../src/models/vehicles/fleet/contacts.js'
 import {rgb} from '../../../src/models/structures/kit.js'
@@ -64,17 +66,28 @@ const fragment=`
     return env;
   }`
 
+// The shared finish reads tyre, glass and fire state from paint.w. Keep
+// distance and retirement fades independent of those bits, including glass.
+function fade(s){
+  s.vertexShader='attribute float coverage; varying float opacityMask;\n'+s.vertexShader
+    .replace('#include <begin_vertex>','#include <begin_vertex>\n opacityMask=coverage;')
+  s.fragmentShader='varying float opacityMask;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    if(opacityMask<1.){
+      float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+      if(opacityMask<noise)discard;
+    }
+  `)
+}
+
 function paintwork(lighting,atlas){
   const m=finish(lighting,atlas),setup=m.onBeforeCompile
   m.customProgramCacheKey=()=>'street-enamel'
   m.onBeforeCompile=s=>{
     setup(s)
+    fade(s)
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      if(vc.a<.909){
-        float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-        if(vc.a<.91*noise)discard;
-      }
       if(trim.x>.5&&trim.x<1.5&&trim.y<-.5){
         bool sedan=trim.z>0.;
         float height=cabinPoint.y*abs(trim.z);
@@ -95,6 +108,7 @@ function film(lighting,atlas,inside){
   m.customProgramCacheKey=()=>'city-bus-glazing'
   m.onBeforeCompile=s=>{
     setup(s)
+    fade(s)
     s.uniforms.inside=inside
     s.fragmentShader='uniform float inside;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
       float angle=1.-abs(dot(normalize(vViewPosition),normal));
@@ -149,7 +163,7 @@ export function fleet(ctx,map,lines,models,capacity){
       mesh.castShadow=part==='solid'&&cast;mesh.receiveShadow=true
       mesh.name='Street '+key+' '+part;mesh.count=0
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      for(const [name,n] of [['paint',4],['drive',4],['springLoad',4],['fleet',2]]){
+      for(const [name,n] of [['paint',4],['drive',4],['springLoad',4],['fleet',2],['coverage',1]]){
         const attr=new T.InstancedBufferAttribute(new Float32Array((capacity+8)*n),n)
         g.setAttribute(name,attr.setUsage(T.DynamicDrawUsage))
       }
@@ -189,7 +203,7 @@ export function fleet(ctx,map,lines,models,capacity){
       const lean=v.kind==='scooter'?T.MathUtils.clamp(v.bend*v.speed*.054,-.23,.23):0
       frame.rotation.set(v.pitch,-v.yaw,v.roll-lean,'YXZ')
       frame.updateMatrix()
-      if(rider?.v===v)board.draw(rider,frame)
+      if(rider?.v===v)board.draw(stalled(v)?null:rider,frame)
       const turn=Math.abs(v.bend)>.31?Math.sign(v.bend):0
       const phase=ctx.time*(1.31+v.plate*.013)+v.plate*.17
       const blink=phase%1<.5?turn:0
@@ -200,12 +214,14 @@ export function fleet(ctx,map,lines,models,capacity){
       for(const mesh of batch(v,level,distant)){
         const index=mesh.count++
         mesh.setMatrixAt(index,frame.matrix)
-        const {paint,drive,fleet}=mesh.geometry.attributes
-        paint.setXYZW(index,colour.r,colour.g,colour.b,.91*alpha)
+        const {paint,drive,fleet,coverage}=mesh.geometry.attributes
+        paint.setXYZW(index,colour.r,colour.g,colour.b,v.damage?wear(v):.91)
+        coverage.setX(index,alpha)
         drive.setXYZW(index,v.spin,v.steer,v.reverse>0?1.15:+v.brake,blink)
         fleet.setXY(index,plate+row,v.doors)
       }
       if(view.contact(d))contacts.put(v,d)
+      if(stalled(v))continue
       if(w.night>.025)lamps.put(v,d)
       halos.put(v,alpha*(w.night+.31*w.rain))
     }
@@ -214,8 +230,8 @@ export function fleet(ctx,map,lines,models,capacity){
       if(!mesh.visible)continue
       mesh.computeBoundingSphere()
       mesh.boundingSphere.radius+=.24
-      const {paint,drive,fleet}=mesh.geometry.attributes
-      for(const attr of [mesh.instanceMatrix,paint,drive,fleet]){
+      const {paint,drive,fleet,coverage}=mesh.geometry.attributes
+      for(const attr of [mesh.instanceMatrix,paint,drive,fleet,coverage]){
         attr.clearUpdateRanges();attr.addUpdateRange(0,mesh.count*attr.itemSize)
         attr.needsUpdate=true
       }
@@ -230,5 +246,6 @@ export function fleet(ctx,map,lines,models,capacity){
     }
     board.dispose();lamps.dispose();halos.dispose();contacts.dispose();enamel.dispose();glass.dispose();atlas.dispose()
   }
-  return {draw,dispose}
+  const skin=model=>batch({model,kind:model.kind},1,false)[0].geometry
+  return {draw,dispose,skin}
 }

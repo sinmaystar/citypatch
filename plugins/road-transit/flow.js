@@ -1,7 +1,8 @@
 import {junctionTraffic,stopAt} from './junctions.js'
+import {fleetDamage} from '../../src/gameplay/driving/damage.js'
 import {random} from '../../src/engine/sampling.js'
 import {distance2,locate,nearest,roadGraph,sample} from './lanes.js'
-import {ceiling,radius,vehicle} from './vehicles.js'
+import {ceiling,radius,stalled,vehicle} from './vehicles.js'
 
 const {abs,min,max,sqrt,sin,cos,atan2}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -175,15 +176,16 @@ function desired(map,v,time){
   return target
 }
 
-export function traffic(ctx,map,lines,capacity){
+export function traffic(ctx,map,lines,capacity,skin){
   const graph=roadGraph(map),rng=random(68157)
   const reserve=map.junction&&junctionTraffic(map)
   const traffic=[],bins=new Map(),close=[]
+  const damage=ctx.physics.damage&&fleetDamage(ctx,visit=>traffic.forEach(visit),skin)
   let serial=0,origin,refresh=0,lastImpact=-1,roadRevision=map.roadRevision
   const bodies=(x,z,r)=>traffic.filter(v=>distance2(v.p,{x,z})<r*r).map(v=>{
     const {id,kind,p,yaw,speed,width,length,height,model:m}=v
     return {type:'vehicle',waterborne:false,id,kind,position:{x:p.x,y:p.y,z:p.z},yaw,speed,width,length,height,
-      beam:[-m.headZ,m.headX,m.headY,v.kind==='bus'?2.45:1.97]}
+      damage:v.damage?.phase,beam:stalled(v)?undefined:[-m.headZ,m.headX,m.headY,v.kind==='bus'?2.45:1.97]}
   })
 
   function obstructed(v){
@@ -220,7 +222,7 @@ export function traffic(ctx,map,lines,capacity){
   }
 
   function dispatch(line,stop){
-    const inbound=traffic.filter(v=>v.line===line&&(v.served===stop&&v.depart>.5||v.next===stop))
+    const inbound=traffic.filter(v=>v.line===line&&!stalled(v)&&(v.served===stop&&v.depart>.5||v.next===stop))
       .sort((a,b)=>b.s-a.s)
     if(inbound[0]?.s>=stop.s-70)return inbound[0]
     const others=obstacles(ctx.player)
@@ -253,7 +255,7 @@ export function traffic(ctx,map,lines,capacity){
       if(stop){
         const v=coach(line,stop.s,others)
         if(v){dock(v,stop);v.depart=12;v.doors=1}
-      }else if(!traffic.some(v=>v.line===line&&abs(v.s-s)<412))coach(line,s,others)
+      }else if(!traffic.some(v=>v.line===line&&!stalled(v)&&abs(v.s-s)<412))coach(line,s,others)
     }
     const target=Math.ceil(capacity*(demand?.volume??1))
     if(traffic.length>=target)return
@@ -283,7 +285,14 @@ export function traffic(ctx,map,lines,capacity){
     locate(map,v)
   }
 
+  function stop(v){
+    v.speed=v.reverse=v.depart=0
+    v.brake=v.doorSound=false
+    v.crossing=v.served=null
+  }
+
   function advance(v,dt){
+    if(stalled(v)){v.wait+=dt;return}
     v.depart=max(0,v.depart-dt);v.hold=max(0,v.hold-dt)
     if(v.line){
       v.doors=clamp(v.doors+(v.depart>.65?1:-1)*dt*1.8,0,1)
@@ -313,9 +322,10 @@ export function traffic(ctx,map,lines,capacity){
         v.pace=min(v.pace,creep?max(safe,.78):safe)
       }
     }
-    target=min(v.pace,target)
+    const {power=1,grip=1}=v.damage??{}
+    target=min(v.pace,target*power)
     const prev=v.s
-    const speed=v.speed+clamp(target-v.speed,-dt*(v.kind==='bus'?4:6),dt*(v.kind==='bus'?1.89:2.87))
+    const speed=v.speed+clamp(target-v.speed,-dt*grip*(v.kind==='bus'?4:6),dt*power*(v.kind==='bus'?1.89:2.87))
     v.brake=target<v.speed-.3||speed<.25
     v.speed=max(0,speed)
     const gap=min(v.red,(v.next?.s??v.end??Infinity)-v.s)
@@ -334,7 +344,16 @@ export function traffic(ctx,map,lines,capacity){
       if(conflict||obstructed(v)){
         // A trailer corner sweeping across a taper can pin two stopped
         // vehicles. Let the rear driver open the gap at walking speed.
-        if(conflict?.id){v.pinned=conflict.id;v.pinnedAt=ctx.time}
+        if(conflict?.id){
+          v.pinned=conflict.id;v.pinnedAt=ctx.time
+          // Ignore the clearance margin and parallel motion through a merge.
+          if(damage&&normal.depth>.08){
+            const b=conflict,{dx,dz}=normal
+            const impact=b.speed*(dx*b.fx+dz*b.fz)-v.speed*(dx*v.fx+dz*v.fz)
+            damage.crash(v,impact)
+            damage.crash(b,impact)
+          }
+        }
         if(conflict?.id&&v.wait>1&&conflict.wait>1){
           const x=conflict.p.x-v.p.x,z=conflict.p.z-v.p.z
           const rear=x*v.fx+z*v.fz>0?v:conflict
@@ -345,7 +364,7 @@ export function traffic(ctx,map,lines,capacity){
           // rear overhang. Back past that corner even when the side
           // is almost exactly parallel to the retreating lane.
           const tail=rear!==v&&(v.kind==='bus'||v.f.ring&&rear.wait>4)
-          if(!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<(tail?.018:-.08)){
+          if(!stalled(rear)&&!rear.served&&rear.hold<=0&&(normal.dx*rear.fx+normal.dz*rear.fz)*sign<(tail?.018:-.08)){
             rear.reverse=tail?2.6:1.55
             rear.hold=rear.reverse+(tail?.9:.85)
           }
@@ -373,6 +392,7 @@ export function traffic(ctx,map,lines,capacity){
       const altitude=p.y-ctx.terrain.land(p.x,p.z)
       if(altitude>ceiling&&!rider){
         traffic.length=0
+        damage?.step(0)
         return
       }
       const demand=map.demand?.()
@@ -393,7 +413,6 @@ export function traffic(ctx,map,lines,capacity){
       replenish(p,reset||!traffic.length,others,altitude,demand)
     }
     refresh-=dt
-    if(!traffic.length)return
     for(let i=traffic.length-1;i>=0;i--){
       const v=traffic[i]
       if(v.retiring==null)continue
@@ -408,6 +427,7 @@ export function traffic(ctx,map,lines,capacity){
     // Only the driver's prediction of other traffic is staggered.
     // Every step still checks lights, walls and moving body contacts.
     for(const v of traffic){
+      if(stalled(v))stop(v)
       const d=distance2(v.p,p)+(v.p.y-p.y)**2
       v.distant=!v.line&&d>140**2
       v.scan=!v.trace||!!v.line||d<34**2||v.reaction<=0
@@ -419,6 +439,9 @@ export function traffic(ctx,map,lines,capacity){
     }
     reserve?.(traffic,ctx.time)
     for(const v of traffic)advance(v,dt)
+    damage?.step(dt)
+    // A secondary blast can ignite a neighbour that already advanced this frame.
+    for(const v of traffic)if(stalled(v))stop(v)
   }
 
   function contact(body){
@@ -433,6 +456,7 @@ export function traffic(ctx,map,lines,capacity){
       v.hold=.7
       const force=v.speed*(q.dx*v.fx+q.dz*v.fz)-body.speed*(q.dx*player.fx+q.dz*player.fz)
       v.speed=0
+      if(!foot)damage?.crash(v,force,p)
       hit=max(hit,force)
       const position={x:p.x+q.dx*q.depth,y:p.y,z:p.z+q.dz*q.depth}
       const blocked=foot?ctx.terrain.inside(position.x,position.z):ctx.physics.hullBlocked({...body,position})
@@ -451,8 +475,9 @@ export function traffic(ctx,map,lines,capacity){
     bins.clear()
     close.length=0
     if(keep)traffic.push(keep)
+    damage?.step(0)
     origin=null
   }
 
-  return {vehicles:traffic,dispatch,dock,step,reset,contact,bodies}
+  return {vehicles:traffic,dispatch,dock,step,reset,contact,bodies,dispose(){damage?.dispose()}}
 }

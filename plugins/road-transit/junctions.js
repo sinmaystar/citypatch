@@ -1,3 +1,4 @@
+import {stalled} from './vehicles.js'
 import {distance2,sample} from './lanes.js'
 
 const {abs,max,min,sqrt,sin,cos}=Math
@@ -68,6 +69,7 @@ export function junctionTraffic(map){
   return function reserve(vehicles,time){
     moving.length=waiting.length=0
     for(const v of vehicles){
+      if(stalled(v))continue
       const a=v.crossing??=approach(map,v)
       if(!a)continue
       const gap=a.line-v.s

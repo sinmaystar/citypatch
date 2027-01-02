@@ -2,6 +2,8 @@
   "title": "市区公交",
   "boarded": "已乘上 {number} 路 · 下一站 {stop}",
   "blocked": "下车处被挡住了，请稍后再试。",
+  "evacuated": "{number} 路车辆损坏，已紧急下车。",
+  "cancelled": "等候的 {number} 路车辆已停运，可重新叫车。",
   "arrival": "已到站 · {stop}",
   "unsaved": "已到站 · {stop} · 行程未能保存",
   "getOff": "下车 · {stop}",

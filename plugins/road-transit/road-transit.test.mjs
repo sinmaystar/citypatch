@@ -7,6 +7,8 @@ import {vehicle,cars,scooter} from './vehicles.js'
 import {coach,distantCar,distantCoach,electricScooter,taxi} from './models/coach.js'
 import {lenses} from './models/lenses.js'
 import {lowBeams} from './models/low-beams.js'
+import {damageWorld} from '../../src/engine/damage.js'
+import {V} from '../../src/engine/math.js'
 import {inflate} from '../../src/engine/archive.js'
 import {readCars} from '../../src/models/vehicles/fleet/cars.js'
 import {assets,check} from './build.mjs'
@@ -87,20 +89,20 @@ test('reject bad platform data and invalid survey references',()=>{
   assert.throws(()=>busRoute(road,line,sites.map(site=>({...site,z:42}))))
 })
 
-function setup(map=road){
+function setup(map=road,damage){
   let active=false,plugin
   const events=[]
   const ctx={
     sites,config,layers:{'urban-roads':map},player:{x:0,y:10,z:9,yaw:0,pitch:0},time:0,
     terrain:{land:()=>10,ground:()=>10,inside:()=>false},
-    vehicles:{nearby:()=>[]},physics:{bystanders:()=>[],move:()=>false,hullBlocked:()=>false},
+    vehicles:{nearby:()=>[]},physics:{damage,bystanders:()=>[],move:()=>false,hullBlocked:()=>false},
     t:(key,args={})=>key+' '+Object.values(args).join(' '),
     avatar:{settle(){},pose(p){Object.assign(ctx.player,p.position,{yaw:p.yaw,pitch:p.pitch,visible:p.visible})},checkpoint(){}},
     focus:{
       start(v){active=plugin.enter(v)!==false},
       end(reason='leave'){if(plugin.exit(reason)!==false)active=false}
     },
-    stage:{refresh(){}},camera:{cut(){}},
+    stage:{refresh(){},particle(){},burst(){},plume(){}},camera:{cut(){}},
     events:{emit:(name,value)=>events.push({name,...value})},
     notify(){},sound(){},
     save:{read:()=>({}),write:()=>true},
@@ -118,6 +120,83 @@ function setup(map=road){
   }
   return {ctx,plugin,events,run,action}
 }
+
+test('a disabled bus evacuates away from traffic, stops taking rides and leaves a collidable wreck',()=>{
+  const blasts=[]
+  const world=damageWorld(()=>Infinity,e=>{if(e.blast)blasts.push(e.kind)})
+  const {ctx,plugin,events,run,action}=setup(road,world)
+  action()
+  run(4)
+  const bus=plugin.bodies(0,0,60)[0]
+  assert(bus.speed>0)
+  const {x,y,z}=bus.position
+  const pane=world.trace(V(x,y+2,z+4),V(0,0,-1),6)
+  assert.equal(pane.hit({kind:'bullet',damage:10}).effect,'shatter')
+  const shot=()=>world.trace(V(x+9,y+.72,z),V(-1,0,0),7)
+  assert.equal(shot().part,'engine')
+  shot().hit({kind:'rifle',damage:60})
+  assert.equal(plugin.bodies(x,z,20)[0].damage,'smoking')
+  shot().hit({kind:'rifle',damage:70})
+  assert.match(plugin.near().text,/exit/)
+  ctx.physics.move=p=>p.z>z
+  run(.1)
+  assert.equal(ctx.available,true)
+  assert(ctx.player.visible&&ctx.player.z<z-bus.width/2)
+  assert.equal(plugin.record().rides,0)
+  assert.deepEqual(events,[])
+  run(3)
+  const wreck=plugin.bodies(x,z,15)[0]
+  assert.equal(wreck.damage,'wreck')
+  assert.equal(wreck.speed,0)
+  assert.deepEqual(wreck.position,bus.position)
+  assert.deepEqual(blasts,['vehicle'])
+  assert(plugin.contact({type:'pedestrian',position:bus.position,width:.7,length:.7,height:1.78,yaw:0,speed:1}))
+  plugin.reset()
+  assert.equal(shot(),undefined)
+  plugin.beforeRender()
+  assert(plugin.bodies(x,z,100).every(v=>!v.damage))
+  plugin.dispose()
+})
+
+test('a blast at a platform invalidates even a pending board action and releases damage targets on disposal',()=>{
+  const world=damageWorld(()=>Infinity)
+  const {ctx,plugin,run}=setup(road,world)
+  const board=plugin.near().fn
+  const {position}=plugin.bodies(0,0,20)[0]
+  world.blast({kind:'cannon',position,radius:6,damage:220})
+  board()
+  assert(ctx.available)
+  assert.match(plugin.near().text,/wait/)
+  run(1)
+  assert.equal(plugin.bodies(0,0,20)[0].damage,'wreck')
+  const ray=()=>world.trace(V(9,10.7,5.4),V(-1,0,0),8)
+  assert(ray())
+  plugin.dispose()
+  assert.equal(ray(),undefined)
+})
+
+test('ordinary traffic takes impact damage and retires wrecks outside the neighbourhood',()=>{
+  const world=damageWorld(()=>Infinity)
+  const {ctx,plugin}=setup(road,world)
+  const flow=traffic(ctx,road,[],1)
+  const car=vehicle(73,()=>.5)
+  car.path=[{s:0,x:0,z:0,f},{s:220,x:220,z:0,f}]
+  car.s=44;car.end=215
+  locate(road,car)
+  flow.vehicles.push(car)
+  const contact=flow.contact({type:'vehicle',width:2,height:1.6,length:4,speed:32,yaw:Math.PI/2,
+    position:{...car.p,x:car.p.x-car.length*.5-1.9}})
+  assert(contact.hit>30)
+  assert.equal(car.damage.phase,'burning')
+  for(let i=0;i<90;i++)flow.step(1/30)
+  assert.equal(car.damage.phase,'wreck')
+  assert.equal(car.s,44)
+  ctx.player.x=1200
+  flow.step(.1)
+  assert.equal(flow.vehicles.length,0)
+  flow.dispose()
+  plugin.dispose()
+})
 
 test('the next-stop bell follows a real bus to the next kerb, then releases focus',()=>{
   const {ctx,plugin,events,run,action}=setup()

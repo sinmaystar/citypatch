@@ -1,5 +1,6 @@
 import {carSpec} from '../../src/models/vehicles/fleet/cars.js'
 
+export const stalled=v=>v.damage?.power===0
 export const fleetCapacity=touch=>touch?178:242
 export const radius=860,ceiling=1300
 export const cars=['altis','e6','camry','seal','dolphin','model3','rav4','noah'].map(carSpec)

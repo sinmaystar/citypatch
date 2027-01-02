@@ -2,6 +2,8 @@
   "title": "City bus",
   "boarded": "Bus {number} · Next stop, {stop}",
   "blocked": "The platform is blocked. Try again.",
+  "evacuated": "Bus {number} disabled. You’ve been evacuated.",
+  "cancelled": "Bus {number} is out of service. Request another bus.",
   "arrival": "Arrived at {stop}",
   "unsaved": "Arrived at {stop} · Could not save trip",
   "getOff": "Get off at {stop}",

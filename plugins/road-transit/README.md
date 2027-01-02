@@ -6,6 +6,8 @@ Open the map and choose a boarding stop, or walk to its green shelter. Use **E**
 
 The atlas records completed trips. The current city's save holds the count, most recent route ID, platform IDs and distance in metres. A completed trip also emits `travel.ride` with `mode: 'bus'`, `station` and `metres`. An interrupted ride awards nothing. Taxis, private cars, electric scooters and through buses with only an operator sign are ambient traffic. Board a numbered service at its platform. Player vehicles belong to their own providers.
 
+Gunfire, collisions and explosions can damage moving traffic. A disabled bus stops taking passengers. Riders get out on the first clear side or return to their boarding platform if both sides are blocked. The interrupted trip earns no ride credit. Wrecks remain physical obstacles until the traffic simulation retires them away from the player.
+
 ## Supply a city
 
 Enable `road-transit` in the city's plugin settings and supply the read-only `urban-roads` scenery layer. Keep the separate `traffic` package disabled in this edition.

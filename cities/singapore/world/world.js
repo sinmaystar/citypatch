@@ -1,3 +1,4 @@
+import {buildingLayer} from '../../../src/models/survey/building-layer.js'
 import {SurveyStream} from '../../../src/engine/survey/stream.js'
 import {weatherUniforms} from '../render/weather.js'
 import {surveyGlass} from '../render/glass-field.js'
@@ -9,6 +10,7 @@ import {Districts} from '../render/batch.js'
 import {X,Z,W,H} from '../map/data.js'
 import {buildBlock,buildIcons} from '../places/buildings/index.js'
 import {streetLayers,initStreets} from '../streets/street.js'
+import {plantTile} from '../places/plants/flora.js'
 import {eventPlaza} from '../places/bay/spectra.js'
 import {poolWater} from '../activities/swim/pool.js'
 import {download} from '../map/model-load.js'
@@ -16,6 +18,8 @@ import {landmarkStream} from '../map/landmark-stream.js'
 import {heritage} from '../places/heritage/heritage.js'
 import {botanicGround} from '../places/botanic/botanic-ground.js'
 import {plate} from '../../../src/models/materials/stone.js'
+import {stoneTextures} from '../render/finishes.js'
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 const {floor,abs,hypot,max,min}=Math
 const hues=[0xb6aca0,0x889668,0x999890,0x829857,0x375338,0xbca47d,0xa3a29b]
 const palette=hues.map(t=>new T.Color(t))
@@ -27,7 +31,6 @@ function image(src){
  return t
 }
 import paving from '../art/sg-ground/concrete_pavers.jpg?texture'
-import clover from '../art/sg-ground/leafy_grass.jpg?texture'
 import grass from '../art/sg-ground/grass_ground.jpg?texture'
 import leaves from '../art/sg-ground/forest_leaves_03.jpg?texture'
 import {installGrounds} from '../places/plants/flora-estates.js'
@@ -36,7 +39,7 @@ import {inflate} from '../../../src/engine/archive.js'
 function groundCoat(sg){
  const grounds=installGrounds(sg),gardens=grounds.texture
  ready.push(download(()=>inflate(courtyardSurvey),sg.waitForRetry).then(grounds.unpack))
- const lawn=image(grass),park=image(clover),pavers=image(paving),peat=image(leaves),sand=plate('sand')
+ const lawn=image(grass),park=stoneTextures().sgLawn.value,pavers=image(paving),peat=image(leaves),sand=plate('sand')
  sg.rooftop={lawn,pavers}
  const stride=sg.surfaceStride||1
  const mask=new T.DataTexture(sg.aerial,W/stride,H/stride,T.RedFormat)
@@ -244,7 +247,7 @@ function surface(sg,root,x0,z0,step,material){
  g.setAttribute('coverClass',new T.BufferAttribute(hab,4,true))
  g.setAttribute('waterDatum',new T.BufferAttribute(water,1))
  g.setIndex(new T.BufferAttribute(indices,1));surveyNormals(g);surveyBounds(g)
- const m=new T.Mesh(g,material);m.name='Singapore • surface '+step;m.receiveShadow=step<=8
+ const m=new T.Mesh(g,asphaltMaterial(material,sg,'terrain'));m.name='Singapore • surface '+step;m.receiveShadow=step<=8
  root.add(m)
 }
 function release(root){
@@ -255,6 +258,11 @@ function release(root){
   if(o.material?.userData?.disposable){o.material.map?.dispose();o.material.dispose()}
  })
 }
+function drawBuildings(root,sg,features,level,skyline){
+ const buildings=level===-2?features.filter(f=>f.h>(skyline?24:48)):features
+ if(buildings.length)buildBlock(root,sg,buildings,max(0,level))
+}
+
 export class CityRenderer extends SurveyStream{
  constructor(g,{streamIcons=true}={}){
   super(g.sg)
@@ -272,14 +280,18 @@ export class CityRenderer extends SurveyStream{
   this.ready=Promise.all([...ready,this.furniture?.ready,this.heritage.ready]).then(()=>this.landmarks.prepare(g.p))
   this.air=false
  }
- *layers(job,p){
+ rebuild(root,tile,level,skyline){
+   this.districts.detach(root)
+   buildingLayer(root,this.survey,tile,level,skyline,drawBuildings)
+   this.districts.attach(root,tile.x,tile.z)
+ }
+ *layers(job){
    const {g:{sg}}=this,{tile,level,x,z}=job
    const root=job.root=new T.Group()
    root.matrixAutoUpdate=false
    if(tile){
-     const buildings=level===-2?tile.buildings.filter(f=>f.h>(p.y>380?24:48)):tile.buildings
-     if(buildings.length)buildBlock(root,sg,buildings,max(0,level))
-     if(level>0&&buildings.length)yield
+     buildingLayer(root,sg,tile,level,job.skyline,drawBuildings)
+     if(level>0&&tile.buildings.length)yield
      if(level>=0)yield* streetLayers(root,sg,tile,level)
    }else surface(sg,root,x,z,level,this.coat)
  }
@@ -292,6 +304,17 @@ export class CityRenderer extends SurveyStream{
  update(force=false){
   const {g}=this,{sg,p}=g
   force=this.advance(p,force)
+  const canopy=sg.destruction?.dirtyCanopy
+  if(canopy?.size){
+    const canopyStart=performance.now()
+    for(const id of canopy){
+      const resident=this.tiles.get(id)
+      const tile=resident?.root.userData.canopyTile
+      if(tile&&resident.level>=0)plantTile(resident.root,sg,tile,resident.level)
+      canopy.delete(id)
+      if(!force&&performance.now()-canopyStart>1.5)break
+    }
+  }
   this.districts.flush(force)
   surveyGlass(sg,p,g.t,force)
   this.landmarks.update(p)

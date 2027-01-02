@@ -6,7 +6,7 @@ export const hull={
   sections:[[1.589,-2.502,2.546,1.29],[1.228,-2.141,2.27,1.598],[1.122,-1.223,1.284,2.499]]
 }
 const chassis={speed:13.6,reverse:8,power:7.7,drag:5.6,brake:26,turn:1.42,
-  step:.72,axle:1.781,radius:1.579,height:2.51}
+  step:.72,axle:1.781,radius:1.579,height:2.51,mass:42000}
 
 export function registerHull(ctx,{id,p,yaw}){
   return ctx.vehicles.add({id,position:p,kind:'tank',yaw,spec:hull})
@@ -56,7 +56,18 @@ export function drive(ctx,ride,dt,input){
     const {x,y,z}=p
     // The collision proxy shares this position vector. The land movement
     // solver excludes the caller's hull by vector identity.
-    const dx=forward.x*ride.speed*dt,dz=forward.z*ride.speed*dt
+    let dx=forward.x*ride.speed*dt,dz=forward.z*ride.speed*dt
+    const smashed=ctx.physics.damage?.ram({position:{x:x+dx,y,z:z+dz},yaw:ride.yaw,speed:ride.speed,
+      width:hull.width,length:hull.length,height:hull.height,mass:c.mass},dt)
+    if(smashed){
+      if(input){
+        ctx.sound('hit')
+        shake=max(shake,.09)
+        ctx.stage.burst(p.clone().addScaledVector(forward,(c.axle+.27)*Math.sign(ride.speed)).add(V(0,.55,0)),0xffc071)
+      }
+      ride.speed*=.92
+      dx=forward.x*ride.speed*dt;dz=forward.z*ride.speed*dt
+    }
     let bump=ctx.physics.move(p,dx,dz,c.radius,c.height,c.step,'ground')
     if(collider.blocked(c.step,c.height)){
       p.x=x;p.z=z;bump=true
@@ -98,7 +109,6 @@ export function drive(ctx,ride,dt,input){
   model.rotation.set(ease(model.rotation.x,tilt,17,dt),-ride.yaw,ease(model.rotation.z,bank,9,dt),'YXZ')
   model.userData.pose({dt,speed:ride.speed,rotation:dt?(ride.yaw-before)/dt:0})
   collider.update(bodyOf(ride))
-  ctx.physics.damage?.ram({position:p,yaw:ride.yaw,speed:ride.speed,width:hull.width,length:hull.length,height:hull.height},dt)
   if(input)ctx.avatar.pose({position:p,face:ride.yaw,...shake>0&&{shake}})
 }
 

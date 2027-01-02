@@ -1,4 +1,4 @@
-import {walkBudget,watchdog} from './pacing.mjs'
+import {paintedDuration,walkBudget,watchdog} from './pacing.mjs'
 import assert from 'node:assert/strict'
 export function state(p,pattern,timeout=20000){
   return observe(p,pattern,watchdog(p,timeout))
@@ -78,4 +78,33 @@ export async function forward(ui,until,{stick=.32}={}){
     try{await until()}
     finally{await action('release stick',()=>touch('touchEnd'));await session.detach()}
   }
+}
+
+// Turn the free camera in radians. Split a long turn into drags that stay
+// inside the canvas on both desktop and touch screens.
+export async function turnView({p,mobile,action},right,up=0){
+  const {width,height}=p.viewportSize(),x=width*.5,y=height*.5
+  const gain=mobile?.0052:.0037
+  const dx=Math.round(right/gain),dy=-Math.round(up/gain)
+  const steps=Math.ceil(Math.abs(dx)/(width*.36))
+  const session=mobile?await p.context().newCDPSession(p):null
+  const touch=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+  try{
+    for(let i=0;i<steps;i++){
+      const u=x+Math.round((i+1)*dx/steps)-Math.round(i*dx/steps),v=i===steps-1?y+dy:y
+      await action('turn from '+[x,y]+' to '+[u,v],async()=>{
+        if(mobile){
+          await touch('touchStart',[{x,y,id:1}])
+          await touch('touchMove',[{x:u,y:v,id:1}])
+          await touch('touchEnd',[])
+        }else{
+          await p.mouse.move(x,y)
+          await p.mouse.down({button:'middle'})
+          await p.mouse.move(u,v)
+          await p.mouse.up({button:'middle'})
+        }
+      },'#world')
+    }
+  }finally{await session?.detach()}
+  await paintedDuration(p,280)
 }

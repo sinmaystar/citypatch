@@ -3,20 +3,18 @@
 // rings, including the corners occupied by the two clubs. Preserve the
 // pedestrian cut through the field near its mid-point.
 import * as T from 'three'
-import {textureSource} from '../../../src/models/materials/source.js'
 import earcut from 'three/src/extras/lib/earcut.js'
 import {mesh} from './kit.js'
 import {pitches} from './layout.js'
 import {canopyShade} from '../places/plants/flora-shade.js'
-import turfURL from '../art/sg-ground/leafy_grass.jpg?texture'
+import {stoneTextures} from '../render/finishes.js'
 const {cos,sin,atan2,hypot}=Math
 const angle=atan2(58,103),c=cos(angle),s=sin(angle)
 const p=(u,h,t)=>[-3353+u*c+t*s,2.022+h,-1623+u*s-t*c]
 let grass
 function turf(){
  if(grass)return grass
- const map=new T.TextureLoader().load(textureSource(turfURL))
- map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+ const map=stoneTextures().sgLawn.value
  const m=new T.MeshLambertMaterial({map,side:T.DoubleSide})
  m.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 pitchPt;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

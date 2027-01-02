@@ -7,6 +7,7 @@ import {PNG} from 'pngjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {forward,goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
+import {walkBudget} from '../../tools/verification/pacing.mjs'
 import {recordApproach} from '../../tools/verification/motion.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
@@ -252,7 +253,7 @@ async function touchControls(ui){
   const controls={...Object.fromEntries(Object.entries(expected.controls).map(([key,label])=>[deck(key),label])),
     '#view':expected.view,'#map':null,'#stick':null}
   if(await p.locator('#sound').isVisible())controls['#sound']=null
-  for(const [selector,label] of Object.entries(controls)){
+  await Promise.all(Object.entries(controls).map(async ([selector,label])=>{
     const control=p.locator(selector)
     if(label)assert.equal((await control.innerText()).trim(),label)
     const box=await control.boundingBox()
@@ -263,7 +264,7 @@ async function touchControls(ui){
       return el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
     }),true,selector+' is obstructed')
     bounds[selector]=box
-  }
+  }))
   const clippedLabels=await p.locator('#deck button').evaluateAll(buttons=>buttons.flatMap(button=>{
     const box=button.getBoundingClientRect(),style=getComputedStyle(button)
     const label=document.createRange()
@@ -284,8 +285,8 @@ async function touchControls(ui){
 async function withFingers({p,action},use){
   const session=await p.context().newCDPSession(p),points=[]
   const send=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
-  async function down(selector){
-    const box=await p.locator(selector).boundingBox()
+  async function down(selector,box){
+    box??=await p.locator(selector).boundingBox()
     assert(box,'Cannot hold '+selector)
     points.push({x:box.x+box.width*.5,y:box.y+box.height*.5,id:points.length+1})
     await action('hold '+selector,()=>send('touchStart',points),selector)
@@ -297,21 +298,33 @@ async function withFingers({p,action},use){
   }
 }
 
+async function pedalSpeed(p,min,max,...held){
+  const sample=await p.waitForFunction(({min,max,held})=>{
+    const status=document.querySelector('#play-status')?.textContent??''
+    const speed=Number(status.match(/(?:^|\s)(\d+) km\/h/)?.[1])
+    if(speed>=min&&speed<=max&&held.every(selector=>
+      document.querySelector(selector+'.held')?.checkVisibility({visibilityProperty:true})))return status
+  },{min,max,held},{polling:'raf',timeout:walkBudget(p,2000)})
+  try{return await sample.jsonValue()}finally{await sample.dispose()}
+}
+
 async function usePedals(ui){
-  const {p,report,snap,show}=ui
-  const status=()=>p.locator('#play-status').textContent()
+  const {p,report,snap}=ui
+  const throttle=deck('KeyW'),handbrake=deck('KeyQ')
   await withFingers(ui,async down=>{
-    await down(deck('KeyW'))
-    await show(deck('KeyW')+'.held')
-    await state(p,/(?:^|\s)(?:3[4-9]|[4-9]\d) km\/h/)
-    report.effects.speed=await status()
-    await snap('throttle-held')
-    // With a finger still holding the throttle, only the second action can slow the car.
-    await down(deck('KeyQ'))
-    await show(deck('KeyW')+'.held')
-    await show(deck('KeyQ')+'.held')
-    await state(p,/(?:^|\s)1[3-8] km\/h/)
-    report.effects.handbrake=await status()
+    await down(throttle)
+    await pedalSpeed(p,1,99,throttle)
+    async function brakeAtSpeed(){
+      report.effects.speed=await pedalSpeed(p,34,99,throttle)
+      // The fixed pedal was hit-tested in this cockpit. Avoid another layout
+      // query while accelerating towards the parked car in Singapore.
+      await down(handbrake,report.effects.cockpitControls[handbrake])
+      report.effects.handbrake=await pedalSpeed(p,13,18,throttle,handbrake)
+    }
+    // Don't delay the second finger for a screenshot. Finish both operations
+    // before releasing the touches, even when one of them fails.
+    const results=await Promise.allSettled([snap('throttle-held'),brakeAtSpeed()])
+    for(const result of results)if(result.status==='rejected')throw result.reason
     await snap('handbrake-held')
   })
   assert.equal(await p.locator('#deck .held').count(),0,'Released pedals are still held')
@@ -487,8 +500,30 @@ async function drive(ui,{garage=false,pedals=false}={}){
     await interact()
     await show('#walk:not(.in-activity)')
     await state(p,offer)
-    await forward(ui,()=>p.waitForFunction(
-      offer=>!document.querySelector('#play-status').textContent.includes(offer),offer,{polling:'raf'}))
+    const offerCleared=()=>p.waitForFunction(
+      offer=>!document.querySelector('#play-status').textContent.includes(offer),
+      offer,{polling:'raf',timeout:walkBudget(p)})
+    let cleared=false
+    await forward(ui,async()=>{
+      cleared=await p.evaluate(({offer,duration,cap,timeout})=>new Promise((resolve,reject)=>{
+        let handle,previous,remaining=duration
+        const deadline=setTimeout(()=>{
+          cancelAnimationFrame(handle)
+          reject(Error('Timed walk did not finish'))
+        },timeout)
+        function frame(now){
+          if(!document.querySelector('#play-status')?.textContent.includes(offer)){
+            clearTimeout(deadline);resolve(true);return
+          }
+          if(previous!==undefined)remaining-=Math.min(cap,now-previous)
+          previous=now
+          if(remaining>0)handle=requestAnimationFrame(frame)
+          else{clearTimeout(deadline);resolve(false)}
+        }
+        handle=requestAnimationFrame(frame)
+      }),{offer,duration:2600,cap:report.identity.software?200:100,timeout:walkBudget(p,2600)})
+    })
+    if(!cleared)await forward(ui,offerCleared,{stick:-.32})
     await snap('walking-away')
     assert.deepEqual(await road(),record)
   }

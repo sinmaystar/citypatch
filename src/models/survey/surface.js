@@ -2,6 +2,7 @@ import * as T from 'three'
 import {surveyBounds,surveyNormals} from '../structures/buffer.js'
 import {mesh,hash} from '../structures/kit.js'
 import {plate} from '../materials/stone.js'
+import {asphaltMaterial} from '../destruction/asphalt-mask.js'
 
 const paints=[0x706e61,0x779150,0xb4b09f,0x375f39,0xd8c496,0x51777a,0x939694]
   .map(c=>new T.Color(c))
@@ -65,5 +66,5 @@ export function surface(root,data,x,z,step){
   g.setIndex(indices)
   surveyNormals(g)
   surveyBounds(g)
-  mesh(root,'Terrain · '+step,g,soil,false,step===8)
+  mesh(root,'Terrain · '+step,g,asphaltMaterial(soil,data,'terrain'),false,step===8)
 }

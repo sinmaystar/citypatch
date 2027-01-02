@@ -23,7 +23,7 @@ function elevations(sg,p){
      for(const f of group){
        if(seen.has(f))continue
        seen.add(f)
-       if(f.platform||f.h<8.5||f.h-f.bot<6||f.right-f.left<3.4||f.bottom-f.top<3.4)continue
+       if(sg.destruction?.structures.hides(f)||f.platform||f.h<8.5||f.h-f.bot<6||f.right-f.left<3.4||f.bottom-f.top<3.4)continue
        const base=sg.base(f),bottom=base+f.bot,top=base+f.h
        if(p.y>top+65)continue
        const a=f.pts,n=a.length
@@ -76,6 +76,7 @@ export function surveyGlass(sg,p,t,force){
  let count=0
  for(let j=0;j<field.items.length;j++){
    const q=field.items[j]
+   if(sg.destruction?.structures.hides(q.f))q.goal=0
    q.alpha+=Math.sign(q.goal-q.alpha)*min(abs(q.goal-q.alpha),dt*3.77)
    if(q.alpha<.004&&!q.goal)continue
    field.items[count]=q

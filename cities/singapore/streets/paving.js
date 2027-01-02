@@ -11,12 +11,14 @@ import * as T from 'three'
 import {surveyNormals,surveyBounds} from '../../../src/models/structures/buffer.js'
 import {weatherUniforms} from '../render/weather.js'
 import {plate} from '../../../src/models/materials/stone.js'
+import {asphaltMaterial} from '../../../src/models/destruction/asphalt-mask.js'
 import {mesh,hash} from './kit.js'
 
 const {max,min,hypot,floor,ceil,abs}=Math
 const bridge=f=>!!(f.flags&1)
-let pavement
+const pavements=new WeakMap()
 function paving(sg){
+ const pavement=pavements.get(sg)
  if(pavement)return pavement
  const m=new T.MeshLambertMaterial({side:T.DoubleSide})
  // Road paint is part of the paving, so oblique sightlines never resolve
@@ -187,9 +189,10 @@ function paving(sg){
    shader.fragmentShader=shader.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=mode>=12.?.421:mode>=10.?.913:mode>=9.?.256:mode<4.?.421:.29;')
  }
  canopyShade(m,'pavingPoint')
- pavement=m
- pavement.polygonOffset=true;pavement.polygonOffsetFactor=-.14;pavement.polygonOffsetUnits=-1
- return pavement
+ m.polygonOffset=true;m.polygonOffsetFactor=-.14;m.polygonOffsetUnits=-1
+ const clipped=asphaltMaterial(m,sg,'tagged')
+ pavements.set(sg,clipped)
+ return clipped
 }
 
 // Junction masks are determined from the adjoining survey segments, not the
@@ -251,12 +254,12 @@ function cut(poly,k,at){
 }
 
 export class Paving{
-  p=[];uv=[];ix=[];marks=[]
+  p=[];uv=[];ix=[];marks=[];layers=[]
   // Curbs and the main carriageway share the same road shader and shadow
   // field. A physical fascia closes the paving against uneven ground.
   footway(a,b,c,d,s,t,deck){
     if(deck?.slice){
-      const w=.803
+      const w=.803,start=this.p.length/3
       deck.slice([[a[0],a[2],-w,s],[b[0],b[2],w,s],[c[0],c[2],w,t],[d[0],d[2],-w,t]],poly=>{
         const n=this.p.length/3
         for(const [x,z,u,v] of poly){
@@ -266,6 +269,7 @@ export class Paving{
         }
         for(let j=2;j<poly.length;j++)this.ix.push(n,n+j-1,n+j)
       })
+      this.layers.push([start,this.p.length/3,0])
       return
     }
     this.ribbon(a,b,c,d,s,t,.803,4.68)
@@ -312,7 +316,7 @@ export class Paving{
   }
   way(sg,f,level,block){
     if(f.flags&2||f.concourse||f.civic&&(f.civic!=='Coleman'||f.type===20))return
-    const span=level===2,pt=f.pts,w=f.h*.5
+    const span=level===2,pt=f.pts,w=f.h*.5,startVertex=this.p.length/3
     if(pt.length<4||!w)return
     const inset=f.kerbShift||0,right=1-inset/w,half=w-inset*.5
     const seed=hash(f.x,f.z)
@@ -360,6 +364,7 @@ export class Paving{
       prev={x:cx,z:cz,nx,nz,A:[cx-nx,cz-nz,-half,s],B:[cx+nx*right,cz+nz*right,half,s]}
       ux=vx;uz=vz
     }
+    this.layers.push([startVertex,this.p.length/3,Number(!(bridge(f)||f.civicY||f.type===22))])
   }
   put(root,sg){
     if(!this.p.length)return
@@ -367,6 +372,9 @@ export class Paving{
     g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
     g.setAttribute('roadData',new T.Float32BufferAttribute(this.uv,4))
     g.setAttribute('painted',new T.Float32BufferAttribute(this.marks,2))
+    const atGrade=new Uint8Array(this.p.length/3).fill(2)
+    for(const [start,end,layer] of this.layers)atGrade.fill(layer,start,end)
+    g.setAttribute('asphaltGrade',new T.BufferAttribute(atGrade,1))
     g.setIndex(this.ix);surveyNormals(g);surveyBounds(g)
     mountKerbs(sg,g,this.kerbCells,this.plates)
     return mesh(root,'Singapore • carriageways and paths',g,paving(sg))

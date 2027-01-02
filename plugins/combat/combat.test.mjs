@@ -125,6 +125,34 @@ test('Keyboard loadouts, aimed rifle fire and timed reload use independent gear 
   instance.dispose()
 })
 
+test('Switching to a firearm while attack stays held requires a fresh press, while normal full-auto still holds',()=>{
+  const {instance,tick}=play()
+  instance.actions().find(a=>a.code==='Digit3').run()
+  assert.equal(instance.state.weapon,2)
+  // Holding attack in melee, then switching to SMG via Digit1 must not auto-fire until released.
+  tick(['Mouse0'],['Mouse0'])
+  tick(['Mouse0','Digit1'],['Digit1'])
+  assert.equal(instance.state.weapon,0)
+  for(let i=0;i<15;i++)tick(['Mouse0'],[])
+  assert.equal(instance.state.ammo[0],32)
+  // Switching via scroll wheel while Mouse0 stays held also blocks carry-over fire.
+  assert.equal(instance.scroll(1),true)
+  assert.equal(instance.state.weapon,1)
+  for(let i=0;i<10;i++)tick(['Mouse0'],[])
+  assert.equal(instance.state.ammo[1],6)
+  assert.equal(instance.scroll(-1),true)
+  assert.equal(instance.state.weapon,0)
+  // Releasing and pressing fresh fires full-auto continuously, then stops as soon as Mouse0 is released.
+  tick([],[])
+  tick(['Mouse0'],['Mouse0'])
+  for(let i=0;i<15;i++)tick(['Mouse0'],[])
+  const afterBurst=instance.state.ammo[0]
+  assert(afterBurst<30,'normal held fire still bursts full-auto')
+  for(let i=0;i<15;i++)tick([],[])
+  assert.equal(instance.state.ammo[0],afterBurst,'releasing Mouse0 stops firing immediately')
+  instance.dispose()
+})
+
 test('A touch player can take a shot, switch hands and stow without a held finger',()=>{
   const {ctx,instance,tick}=play()
   ctx.touch=true

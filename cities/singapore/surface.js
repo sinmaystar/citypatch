@@ -61,9 +61,9 @@ export function singaporeSurface(sg) {
         if (deck!=null&&y<deck || ceiling!=null&&y>ceiling) return true
         if (deck!=null) return false
       }
-      const h=land(x,z)
+      const raw=land(x,z),h=sg.destruction?.asphalt?.elevation(x,z,raw)??raw
       if(y<Math.max(sg.water(x,z)-.07,h))return true
-      if(y>h+32)return false
+      if(y>raw+32)return false
       // At Palawan the overhanging gallery has its own surveyed underside.
       if(x> -6771&&x< -6730&&z>2966&&z<3004&&sg.isletStairs)return y<sg.surface(x,z,y+.177)
       const pavement=sg.surface(x,z)

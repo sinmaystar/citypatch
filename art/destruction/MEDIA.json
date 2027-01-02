@@ -1,0 +1,42 @@
+[
+  {
+    "file": "rubble-pillar.glb",
+    "sha256": "b1641013a7befeb6e57cdb9a5902c9afa9bc94f542afb6619d6f763ca4044195",
+    "credit": "CityPatch contributors",
+    "source": "art/destruction/generate.py (Blender procedural mesh)",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Broken reinforced concrete pillar section with exposed aggregate core and bent rebar."
+  },
+  {
+    "file": "rubble-slab.glb",
+    "sha256": "03c80a04de1cc79f70a2b76c7419c1be29f5c1f9ad2e64080f8cf5558552d9b1",
+    "credit": "CityPatch contributors",
+    "source": "art/destruction/generate.py (Blender procedural mesh)",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Fractured upturned concrete floor slab chunk with exposed reinforcement bars."
+  },
+  {
+    "file": "rubble-window-frame.glb",
+    "sha256": "b1ac138932b441f721cbd17678390aae52487585bf9e0ac2a570235ab4c68d00",
+    "credit": "CityPatch contributors",
+    "source": "art/destruction/generate.py (Blender procedural mesh)",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Twisted anodized aluminum window frame wreckage with broken architectural glass shards."
+  },
+  {
+    "file": "rubble-pole.glb",
+    "sha256": "11d884873b918733d1abb28a29c0edcf9701b01f99ecf7ccb04f8623210a476b",
+    "credit": "CityPatch contributors",
+    "source": "art/destruction/generate.py (Blender procedural mesh)",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Bent galvanized street pole stub with torn bracket and fractured concrete collar."
+  },
+  {
+    "file": "rubble-chunk.glb",
+    "sha256": "0f4397822369b512c7242fa038c32397bfb2ae5d460e1f92461aa1580f444715",
+    "credit": "CityPatch contributors",
+    "source": "art/destruction/generate.py (Blender procedural mesh)",
+    "rights": "Project material. No general reuse licence.",
+    "changes": "Angular composite masonry and broken clay brick rubble cluster."
+  }
+]

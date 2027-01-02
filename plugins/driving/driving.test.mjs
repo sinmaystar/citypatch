@@ -290,6 +290,26 @@ test('dispatch finds a parking footprint clear of a flight of steps',t=>{
   assert.equal(Math.max(...levels)-Math.min(...levels),0)
 })
 
+test('dispatch can search beyond an unnumbered survey road when a crater covers the near bays',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const height=(x,z)=>Math.min(0,Math.hypot(x-2.7,z)*.32-3.18)
+  const city=environment('Crater',{height})
+  t.after(()=>city.api.dispose())
+  city.player.y=height(2.7,0)
+  let offRoad=false
+  city.ctx.roads.nearest=(x,z,radius)=>{
+    const distance=Math.abs(x-2.7)
+    if(distance>radius){offRoad=true;return}
+    return {distance,width:8,flags:0,yaw:0}
+  }
+  city.api.actions()[0].run()
+  assert(offRoad)
+  const {position}=city.bodies.get('delivery')
+  assert.equal(height(position.x,position.z),0)
+})
+
 test('a delivered car can pull away past a parked scooter',t=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'document')
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
@@ -604,4 +624,44 @@ test('panel strikes stay anchored to the actual painted door as the driver moves
   assert.ok(shift.z< -1)
   assert.ok(Math.abs(shift.z-car.position.z)<.18)
   assert.equal(marks.count,1)
+})
+
+test('a speeding car rams street fixtures with vehicle mass while losing partial speed',t=>{
+  damageCanvas(t)
+  const rams=[]
+  let knocked=false
+  const damage=damageWorld((_p,_d,length)=>length,event=>{
+    if(event.kind!=='ram')return false
+    rams.push(event)
+    if(!knocked&&event.position.z<-8&&Math.abs(event.speed)>10){
+      knocked=true
+      return true
+    }
+    return false
+  })
+  const {api,step}=environment('Ramming test',{damage})
+  t.after(()=>api.dispose())
+  api.near().fn()
+  for(let i=0;i<140;i++)step(['KeyW'])
+  assert(rams.length>0)
+  assert(rams.every(r=>r.mass>=1400))
+  assert.equal(knocked,true)
+  assert.equal(api.state.impacts,1)
+  assert(api.state.speed>5,'car shears through the toppled fixture with reduced speed')
+})
+
+test('boarding a summoned car clears its delivery priority after exiting',t=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:mockCanvas}})
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document)
+  const city=environment('Dispatch priority')
+  t.after(()=>city.api.dispose())
+  city.api.actions()[0].run()
+  const delivered=city.api.near()
+  assert.equal(delivered.priority,12)
+  assert.equal(delivered.fn(),true)
+  assert.equal(city.ctx.focus.end('leave'),true)
+  const parked=city.api.near()
+  assert.match(parked.text,/IONIQ 5/)
+  assert.equal(parked.priority,undefined)
 })

@@ -14,10 +14,12 @@ Press **X** or tap **Patrol** to enable enemies and weapons. Press **X** again o
 | Track and fire on patrol | Hold **K** or the right button for missiles. Hold **J** or the left button for the cannon. | Hold **导弹** or **机炮** |
 | Counter an incoming missile | **Q** while the warning is active | Tap **干扰** while the warning is active |
 | Start or end a patrol | **X** | Tap **休战** or **巡防** |
-| Drop ordnance on patrol where enabled | **G** | Tap **投放** |
+| Drop ordnance on patrol where enabled | **G** or **B**. Hold to follow the impact. | Tap **投放** or hold to follow the impact. |
 | Return or take back control | **E** | Tap **返航** or **接管** |
 | Land in an open area or eject | **L** or **F** | Tap **就地降落** or **弹出** |
 | Leave the parked aircraft | **E** | Tap **离机** |
+
+In external view, hold the drop control to follow one bomb down to the street. Steering stays live. Release to resume the chase view. The camera also returns on its own about two seconds after impact. A short tap leaves the horizon in view. The cockpit always faces forward.
 
 When on foot, use **Y** or the vehicle dispatch menu to call a VTOL. Wait for it to land and walk to it. Calling requires flat ground clear of vehicles and obstructions. The first patrol pays for its initial four kills. The atlas shows the kills, completed patrols, and best completion time for the current city.
 

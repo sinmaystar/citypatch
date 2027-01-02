@@ -85,12 +85,13 @@ export class Rounds{
     if(ctx.physics.damage)ctx.physics.damage.blast(blast)
     else this.applyBlast(blast)
   }
-  applyBlast({kind,position:at,radius,damage,selfDamage=damage,force=13}){
-    const {ctx,station,enemies}=this.sim,p=position(at),player=position(ctx.player)
+  applyBlast({kind,position:at,radius,damage,selfDamage=damage,force=13,sourceAt}){
+    const {ctx,station,enemies}=this.sim,origin=position(at),player=position(ctx.player)
     const enemyDamage=kind==='bomb'?weaponDamage(ctx,damage):damage
     for(const enemy of enemies){
+      const p=sourceAt?.(enemy.p)??origin
       if(enemy.hp<=0||dist(enemy.p,p)>radius)continue
-      const point=enemy.p.clone().add(V(0,enemy.kind==='drone'?0:enemy.h*.5,0)),k=intensity(point)
+      const point=enemy.p.clone().add(V(0,enemy.kind==='drone'?0:enemy.h*.5,0)),k=intensity(p,point)
       if(k>0){
         impact(this.sim,enemy,k*enemyDamage,force*k,false,point,'shock')
         enemy.knock.copy(point).sub(p).setY(0).normalize().multiplyScalar(force*k*14/13)
@@ -98,18 +99,20 @@ export class Rounds{
     }
     if(station?.active)for(const target of station.targets){
       if(!target.hp)continue
+      const p=sourceAt?.(target.p)??origin
       const direction=target.p.clone().sub(p).normalize()
       const point=target.bounds.containsPoint(p)?p:new Ray(p,direction).intersectBox(target.bounds,V())
-      const k=intensity(point)
+      const k=intensity(p,point)
       if(k>0)station.damage(target,k*damage)
     }
+    const p=sourceAt?.(player)??origin
     if(p.distanceTo(player)<radius*.81&&kind!=='relay'){
       const aircraft=ctx.events.query('aircraft.telemetry',{})
       if(aircraft?.armed===false||kind!=='vehicle'&&aircraft?.mode==='fly')return
-      const k=intensity(player.add(V(0,1.084,0)))
+      const k=intensity(p,player.add(V(0,1.084,0)))
       if(k>0)hurt(this.sim,(ctx.player.seated?.176:.36)*k*selfDamage,p)
     }
-    function intensity(point){return blastScale(ctx.physics.trace,p,point,radius)}
+    function intensity(p,point){return blastScale(ctx.physics.trace,p,point,radius)}
   }
   grenade(){
     const {ctx,weapon}=this.sim,player=ctx.player

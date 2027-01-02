@@ -6,7 +6,7 @@ import {digest} from '../build/site.mjs'
 
 // Read composited browser frames. No game hook, simulated time, position setter
 // or deterministic replay. Capture itself costs frames on a software renderer.
-export async function recordApproach(ui,walk){
+export async function recordApproach(ui,walk,inspect){
   if(process.env.CITYPATCH_MOTION!=='1')return walk()
   const {p,root,report}=ui
   const session=await p.context().newCDPSession(p)
@@ -34,7 +34,9 @@ export async function recordApproach(ui,walk){
   assert(frames.length>=6,'Fewer than 6 frames of the approach. Check the recording manually.')
   let prev
   for(const frame of frames){
-    const {data,width,height}=PNG.sync.read(readFileSync(join(dir,frame.name)))
+    const image=PNG.sync.read(readFileSync(join(dir,frame.name)))
+    inspect?.(image,frame)
+    const {data,width,height}=image
     const samples=[]
     let change=0,sum=0,sq=0
     for(let y=1;y<height;y+=5)for(let x=1;x<width;x+=5){

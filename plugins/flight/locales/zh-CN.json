@@ -50,6 +50,8 @@
   "flying": "飞行",
   "cockpitView": "机舱视角",
   "externalView": "外部视角",
+  "impactView": "落点视角",
+  "followingBomb": "跟随航弹",
   "boarding": "正在登机",
   "guideTouch": "点互动登机，点起飞后用摇杆操纵。在地图标记目的地。飞到空地上方，点就地降落，停稳后点离机继续步行。点返航可返回基地。",
   "guideKeys": "E 登机，W 起飞，A/D 转向，空格拉升，S 下降，C 切换视角。按 M 打开地图标记目的地。L 在空地降落。飞行时按 E 返航，停稳后按 E 离机步行。",
@@ -62,7 +64,7 @@
   "cooldownShort": "{time}秒",
   "keySwap": "R 换机",
   "keyPatrol": "X 巡防",
-  "keyDrop": "G 投放",
+  "keyDrop": "G 投放，按住观察",
   "keysPark": "W 起飞  E 离机  C 机舱",
   "keysFlight": "WASD 操纵  Shift 加力  空格拉升  C 视角  M 地图  E 返航  L 就地降落  F 弹出",
   "kills": {

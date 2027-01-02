@@ -92,7 +92,7 @@ export function flightHUD(ctx,air,v,c,w,h){
    }
    chip(String(heading%360).padStart(3,'0')+'°',m,36,15,amber)
  }
- if(fly&&b.armed){
+ if(fly&&b.armed&&!air.dropView){
    const point=v.p.clone().add(V(0,1.54,0)).addScaledVector(dir(v.yaw,v.tilt),66)
    const [cx,cy]=world(point)
    c.shadowColor='#042235';c.shadowBlur=2.4
@@ -104,9 +104,9 @@ export function flightHUD(ctx,air,v,c,w,h){
    if(b.hitmark>0)for(const i of [-1,1])for(const j of [-1,1])line(cx+i*9,cy+j*9,cx+i*19,cy+j*19,color,2)
    c.shadowBlur=0;c.globalAlpha=1
  }
- const targets=b.armed?b.foes.filter(e=>e.hp>0):[]
- if(b.armed&&b.target&&!b.target.flying)targets.push(b.target)
- if(fly&&!targets.length&&ctx.navigation.waypoint)targets.push({p:ctx.navigation.waypoint,mark:true})
+ const targets=b.armed&&!air.dropView?b.foes.filter(e=>e.hp>0):[]
+ if(b.armed&&!air.dropView&&b.target&&!b.target.flying)targets.push(b.target)
+ if(fly&&!air.dropView&&!targets.length&&ctx.navigation.waypoint)targets.push({p:ctx.navigation.waypoint,mark:true})
  // The buttons are placed in CSS pixels. Convert their occupied edges
  // once, then constrain both visible target labels and off-screen arrows.
  const tall=touch&&h>w,unit=1
@@ -190,6 +190,7 @@ export function flightHUD(ctx,air,v,c,w,h){
  const change=air.planes.length>1&&!v.field&&msg('keySwap')
  const patrol=ctx.config.patrol&&msg(b.armed?'patrolDisarm':'keyPatrol')
  if(air.transfer)chip(air.transfer.launch?msg('prepareTakeoff'):msg('boarding'),m,guideY,15,mint)
+ else if(air.dropView&&!b.warning)chip(air.dropLabel,m,guideY,16,mint)
  else if(cue)chip(cue,m,guideY,16,b.warning?coral:amber)
  else if(park&&v.field)chip(touch?msg('parkFieldTouch'):[msg('parkFieldKeys'),patrol].filter(Boolean).join(' · '),m,guideY,17,amber)
  else if(park)chip(touch?msg(carrier?(b.armed?'parkDeckTouchArmed':'parkDeckTouchFree'):b.armed?'parkBaseTouchArmed':'parkBaseTouch'):[msg('parkDeckKeys'),change,patrol].filter(Boolean).join(' · '),m,guideY,17,amber)

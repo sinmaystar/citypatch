@@ -65,8 +65,14 @@ export function terrainTools({space,map},bounds){
       for(let j=Math.floor((z-radius)/64);j<=Math.floor((z+radius)/64);j++){
         for(const f of site.walls.get(key(i,j))??[])found.add(f)
       }
-      return [...found].map(f=>({left:f.left,right:f.right,top:f.top,bottom:f.bottom,
-        height:f.h,base:site.base(f)}))
+      const result=[]
+      for(const f of found){
+        if(site.destruction?.structures.hides(f)){
+          const remaining=site.destruction.solids.footprint(f)
+          if(remaining)result.push(remaining)
+        }else result.push({left:f.left,right:f.right,top:f.top,bottom:f.bottom,height:f.h,base:site.base(f)})
+      }
+      return result
     },
     push:(...args)=>map.push?.(...args)??false,
     soffit:(x,z,y)=>site.soffit?.(x,z,y)??Infinity,
@@ -94,7 +100,7 @@ export function physicsTools(g,focus,cleanup){
   cleanup(()=>{if(owned.size)space.removeBlocks(owned)})
   return Object.freeze({
     damage:world&&Object.freeze({
-      trace:world.trace,alert:world.alert,ram:world.ram,blast:world.blast,
+      trace:world.trace,strike:world.strike,alert:world.alert,ram:world.ram,blast:world.blast,
       register(owner){
         const remove=world.register(owner)
         cleanup(remove)

@@ -252,7 +252,7 @@ export function lamplight(){
  const hand=new T.Vector4(),aim=new T.Vector4(),dir=new T.Vector3(),right=new T.Vector3()
  const fields={showKey:{value:new T.Color()},showWings:{value:new T.Color()},lanternOrigin:{value:hand},lanternAim:{value:aim},emitIndex:{value:index},emitTable:{value:table},emitOrigin:{value:anchor},
    autoSource:{value:lamps},autoAim:{value:beams},headlights:{value:0}}
- let dots,total=0,totalDots=0,prevX=1e6,prevZ=1e6,prevHeight=-1,prevKey=0
+ let dots,total=0,totalDots=0,prevX=1e6,prevZ=1e6,prevHeight=-1,prevKey=0,prevStreetLights=0
  function emit(x,y,z,power=1,c=0,width=.46,radius=10.74){
     const u=(x-anchor.x)/pitch,v=(z-anchor.y)/pitch
     const r=radius/pitch
@@ -308,6 +308,7 @@ export function lamplight(){
        if(!tile)continue
        const plan=streetLayout(sg,tile)
        for(const q of plan.lamps){
+         if(sg.destruction?.streets?.isDown(tile,'lamp',q))continue
          const d=(q.high?3.34:2.08)+.08
          const x=q.x+q.ux*d,z=q.z+q.uz*d,y=q.y+(q.high?12.196:8.993)
          emit(x,y,z,q.high?8.236:4.282,q.high?2:3,.633,q.high?27.3:20.3)
@@ -349,8 +350,9 @@ export function lamplight(){
    if(!shown)return
    const x=P.x,z=P.z,y=P.y
    const lights=g.sg.bankLamps?.size||0
-   if(abs(x-prevX)>31||abs(z-prevZ)>31||abs(y-prevHeight)>90||lights!==prevKey){
-     prevX=x;prevZ=z;prevHeight=y;prevKey=lights
+   const streetLights=g.sg.destruction?.streets?.lightVersion??0
+   if(abs(x-prevX)>31||abs(z-prevZ)>31||abs(y-prevHeight)>90||lights!==prevKey||streetLights!==prevStreetLights){
+     prevX=x;prevZ=z;prevHeight=y;prevKey=lights;prevStreetLights=streetLights
      scan(g,x,z)
    }
    dots.start(totalDots)

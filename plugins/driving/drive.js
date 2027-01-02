@@ -35,6 +35,27 @@ export function driveMotor(ctx,v,dt,control,surface,crash){
  let bump=false,terrainBlocked=false,shock=0,attempt
  const fromX=p.x,fromZ=p.z
  if(abs(v.speed)>.001||speed>.001){
+    const ramSpeed=abs(v.speed)>=speed?v.speed:beforeSpeed
+    if(abs(ramSpeed)>=2.8){
+      const mass=s.mass??Math.round(s.width*s.length*s.height*135)
+      if(physics.damage?.ram({position:{x:p.x+q.dx,y:p.y,z:p.z+q.dz},yaw:oldYaw+q.angle,
+        width:s.width,length:s.length,height:s.height,speed:ramSpeed,mass},dt)){
+        if(active){
+          ctx.sound('hit');ctx.avatar.pose({shake:min(.24,.06+abs(ramSpeed)*.007)})
+          const at=p.clone().addScaledVector(dir(v.yaw),s.length*.478*sign(ramSpeed))
+          at.y+=s.headY
+          ctx.stage.burst(at,0xffb454)
+        }
+        if(!(time-v.bumped<impactGap)){
+          const at=p.clone().addScaledVector(dir(oldYaw+q.angle),s.length*.478*sign(ramSpeed))
+          at.y+=s.headY
+          crash?.(v,abs(ramSpeed)*.52,at)
+          v.impacts=(v.impacts||0)+1
+          v.bumped=time
+        }
+        v.speed*=.74
+      }
+    }
     const step=c.threshold,hh=s.height+.026
     // Travel in short sweeps even at high speed. Side impacts can slide,
     // but never advance either corner through a bollard or a parked car.

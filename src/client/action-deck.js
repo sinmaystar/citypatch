@@ -72,3 +72,99 @@ export function pointerSample(plugins,event,phase,dx=0,dy=0){
   return plugins.current?.pointer?.({phase,dx,dy,button:event.button,buttons:event.buttons,
     x:event.clientX,y:event.clientY,width:innerWidth,height:innerHeight})===true
 }
+
+const mouseButtons=[['Mouse0',1],['Mouse2',2],['Mouse1',4],['Mouse3',8],['Mouse4',16]]
+const mouseMask={0:1,2:2,1:4,3:8,4:16}
+
+export function worldPointer(world,{
+  win=window,doc=document,active,directPointer,menuLocked,chartHit,sample,pause,input,hold,release,signal
+}){
+  const held=new Set()
+  let drag=null
+  const holdMouse=key=>{held.add(key);hold(key)}
+  const dropMouse=key=>{if(held.delete(key))release(key)}
+  function syncButtons(mask=0){
+    for(const [key,bit] of mouseButtons){
+      if(!(mask&bit)&&held.has(key))dropMouse(key)
+    }
+  }
+  function cancelDrag(event){
+    const current=drag
+    drag=null
+    if(current&&!current.chart){
+      sample(event??{button:-1,buttons:0,clientX:0,clientY:0},'cancel')
+    }
+  }
+  function clear(event){
+    syncButtons(0)
+    cancelDrag(event)
+  }
+  function finish(event,cancel=false){
+    if(event.pointerType!=='touch'){
+      if(cancel)syncButtons(0)
+      else{
+        dropMouse('Mouse'+event.button)
+        if(typeof event.buttons==='number')syncButtons(event.buttons)
+      }
+    }
+    if(event.pointerId!==drag?.id)return
+    const current=drag
+    drag=null
+    if(current.chart){
+      if(!cancel&&event.target===world&&event.type==='pointerup'&&chartHit?.(event.clientX,event.clientY))pause()
+    }else sample(event,cancel?'cancel':'up')
+  }
+  world.onpointerdown=e=>{
+    if(!active())return
+    world.focus?.({preventScroll:true})
+    if(!doc.pointerLockElement){
+      try{world.setPointerCapture?.(e.pointerId)}catch{}
+    }
+    const buttons=typeof e.buttons==='number'?e.buttons:0
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId,button:e.button,buttons}
+    if(!menuLocked()&&chartHit?.(e.clientX,e.clientY)){drag.chart=true;return}
+    if(sample(e,'down')){drag.captured=true;return}
+    if(directPointer()&&e.pointerType!=='touch'){
+      syncButtons(buttons&~(mouseMask[e.button]??0))
+      holdMouse('Mouse'+e.button)
+    }
+  }
+  world.onpointermove=e=>{
+    if(!active())return
+    if(e.pointerType!=='touch'&&typeof e.buttons==='number'){
+      syncButtons(e.buttons)
+      if(drag?.id===e.pointerId){
+        const previous=drag.buttons
+        drag.buttons=e.buttons
+        if(e.buttons===0)cancelDrag(e)
+        else if(directPointer()&&!drag.chart&&!drag.captured){
+          for(const [key,bit] of mouseButtons){
+            if((e.buttons&bit)&&!(previous&bit))holdMouse(key)
+          }
+        }
+      }
+    }
+    if(doc.pointerLockElement===world){
+      if(e.pointerType!=='touch'&&drag&&!drag.chart&&sample(e,'move',e.movementX,e.movementY))return
+      input.dx+=e.movementX;input.dy+=e.movementY
+      return
+    }
+    if(drag?.id!==e.pointerId)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    drag.x=e.clientX;drag.y=e.clientY
+    if(drag.chart||sample(e,'move',dx,dy)||drag.captured)return
+    input.dx+=dx;input.dy+=dy
+  }
+  world.onpointerup=e=>finish(e,false)
+  world.onpointercancel=e=>finish(e,true)
+  world.onlostpointercapture=e=>finish(e,true)
+  win.addEventListener('pointermove',e=>{
+    if(e.target===world||e.pointerType==='touch'||typeof e.buttons!=='number')return
+    if(held.size)syncButtons(e.buttons)
+    if(drag&&drag.id===e.pointerId&&e.buttons===0)cancelDrag(e)
+  },{signal})
+  win.addEventListener('pointerup',e=>{if(e.target!==world)finish(e,false)},{signal})
+  win.addEventListener('pointercancel',e=>{if(e.target!==world)finish(e,true)},{signal})
+  doc.addEventListener('pointerlockchange',()=>clear(),{signal})
+  return {clear}
+}

@@ -232,8 +232,12 @@ function farMaterial(){
  if(coverMaterial)return coverMaterial
  let done,fail
  canopyReady=new Promise((resolve,reject)=>{done=resolve;fail=reject})
- const map=new T.TextureLoader().load(textureSource(canopyURL),done,undefined,fail)
- map.anisotropy=3;map.colorSpace=T.SRGBColorSpace
+ let map=null
+ if(typeof document==='undefined')done()
+ else{
+   map=new T.TextureLoader().load(textureSource(canopyURL),done,undefined,fail)
+   map.anisotropy=3;map.colorSpace=T.SRGBColorSpace
+ }
  const mat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,alphaToCoverage:true,alphaTest:.231})
  mat.onBeforeCompile=s=>{
   s.uniforms.eyePoint=observer
@@ -332,11 +336,27 @@ export function streetBeds(kit,sg,tile){
  verge(kit,sg,populate(sg,tile).beds)
 }
 export function plantTile(root,sg,tile,level){
+ const old=root.userData.canopy
+ if(old){old.removeFromParent();old.geometry?.dispose();delete root.userData.canopy}
+ root.userData.canopyTile=tile
  const {trees}=populate(sg,tile)
  if(!trees.length)return
+ const downed=sg.destruction?.trees
  const grove=new Grove()
- for(const o of trees)grove.add(o)
- grove.put(root)
+ for(const o of trees)if(!downed?.isDown(o.x,o.z))grove.add(o)
+ const batch=grove.put(root)
+ if(batch)root.userData.canopy=batch
+}
+export function singaporeTrees(sg,tile,visit){
+ const {trees}=populate(sg,tile)
+ for(const o of trees){
+   visit({
+     x:o.x,y:o.y,z:o.z,
+     radius:o.s*[.677,.56,.487,.221,.527,.749,.227,.399,.379,.273,.194][o.plate],
+     height:o.yScale*[4.2,4.2,8.2,9.7,11.71,3.66,9.5,4.6,6.13,3.296,3.462][o.plate],
+     palm:o.k===3,tileId:tile.id
+   })
+ }
 }
 
 const object=new T.Object3D(),normal=new T.Vector3(),axis=new T.Vector3(0,1,0),alignment=new T.Quaternion()
@@ -480,12 +500,15 @@ export function forest(sg,scene,coat){
  }
  const widen=horizon(scene,sg,Grove)
  const projectShade=shadeField(sg,scene,coat,bounds,populate,farMaterial().map,inventory)
+ let treeVersion=0
  const update=(p,t)=>{
    wind.value=t;observer.value.copy(p)
    sg.grounds?.update(p)
    widen(p)
    projectShade(p)
-   if(p.distanceToSquared(last)<1.15)return
+   const ver=sg.destruction?.trees?.version??0
+   if(p.distanceToSquared(last)<1.15&&ver===treeVersion)return
+   treeVersion=ver
    last.copy(p)
    trunks.length=0
    for(const b of batch)b.mesh.count=0
@@ -548,10 +571,12 @@ export function forest(sg,scene,coat){
         pool.put(m.x,m.y,m.z,m.a,m.s,m.h*fade,m.tint)
         if(rock&&m.h>.933&&r<47**2)trunks.push({x:m.x,y:m.y,z:m.z,radius:.537*m.s,height:.476*m.h,masonry:true})
       }
+      const downed=sg.destruction?.trees
       for(const o of trees){
+       if(downed?.isDown(o.x,o.z))continue
        const r=(o.x-p.x)**2+(o.z-p.z)**2+(o.y-p.y)**2
        if(r>=(o.range+refreshPadding)**2)continue
-       if(r<47**2)trunks.push({x:o.x,y:o.y,z:o.z,radius:o.s*[.677,.56,.487,.221,.527, .749,.227,.399,.379,.273,.194][o.plate],height:o.yScale*[4.2,4.2,8.2,9.7,11.71,3.66,9.5,4.6,6.13,3.296,3.462][o.plate]})
+       if(r<47**2)trunks.push({x:o.x,y:o.y,z:o.z,radius:o.s*[.677,.56,.487,.221,.527, .749,.227,.399,.379,.273,.194][o.plate],height:o.yScale*[4.2,4.2,8.2,9.7,11.71,3.66,9.5,4.6,6.13,3.296,3.462][o.plate],palm:o.k===3,tileId:tile.id,get disabled(){return !!sg.destruction?.trees?.isDown(o.x,o.z)}})
        const split=meshSwitch(o.range),margin=meshBand+refreshPadding
        const near=r<(split+margin)**2
        if(near&&o.groundFit&&!o.slope){

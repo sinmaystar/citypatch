@@ -7,7 +7,7 @@ import {makeOpponent} from './rig/index.js'
 import {V,rnd,clamp,ease,bearing,dir,delta,dist} from '../../src/engine/math.js'
 import {scaledDamage} from '../../src/engine/damage.js'
 import {magazine,position} from './equipment.js'
-import {makeStep,sweepHit,sweepSegments} from './duel.js'
+import {makeStep,sweepHit,sweepScenery,sweepSegments} from './duel.js'
 import {guardMotion,guardBump,heavyMove,dangerZone,lockTime,hearShot,knockdown} from './guards.js'
 
 // HP, height, body radius, speed, attack distance, damage, bounty.
@@ -273,14 +273,15 @@ export function fire(sim){
     sim.ctx.stage.tracer(a,b,scope?0x87ffff:0xffde70,scope?.039:.021)
     if(a===muzzle)sim.ctx.stage.burst(a,0xff8c19,4,1.3,'flash')
   }
+  const distance=shoulder.distanceTo(b)
   if(!target&&!worldHit&&landed){
    const {kind,normal}=sim.ctx.physics.impact?.(b)||{kind:b.y<=.13?'water':'stone'}
    const sea=kind==='water'
-   if(normal&&kind!=='stone')sim.effects?.dent?.(b,normal,kind,scope)
+   const handled=!sea&&world?.strike?.({...shot,position:b,direction:V().subVectors(b,a),distance})
+   if(!handled&&normal&&kind!=='stone')sim.effects?.dent?.(b,normal,kind,scope)
    sim.ctx.stage.burst(b,sea?0x92faff:kind==='metal'?0xffcd65:0xff965a,scope?10:5,2.8,kind)
    sim.ctx.sound(sea?'surface':kind==='metal'?'armor':kind==='wood'?'wood':'grit',b)
   }
-  const distance=shoulder.distanceTo(b)
   if(worldHit){
     const result=worldHit.hit({...shot,distance})
     if(result){
@@ -390,20 +391,30 @@ function contact(sim){
       confirm(hit.position)
     }
   }
-  if(s.blade&&!s.hit.size){
-    // A wall ends this stroke. Use the remaining recovery to retract the blade.
-    for(const a of [origin,previous?.b]){
-     if(!a)continue
-     const d=edge.b.clone().sub(a),len=d.length()
-     if(len<.02)continue
-     const cut=sim.ctx.physics.trace(a,d.normalize(),len,false)
-     if(cut>=len-.009)continue
-     const p=a.clone().addScaledVector(d,cut)
-     const kind=sim.ctx.physics.impact?.(p)?.kind||'stone'
-     s.rebound=progress;s.step=null;sim.weapon.freeze=.032;sim.weapon.shake=.037
-     sim.ctx.stage.burst(p,kind==='wood'?0xd6a960:0xffdf95,6,3.15,kind)
-     sim.ctx.sound(kind==='metal'?'armor':kind==='wood'?'wood':'grit',p)
-     return
+  if(!s.hit.size&&!s.sceneryHit){
+    const hit=sweepScenery(origin,previous,edge,physics.trace,s.blade)
+    if(hit){
+      const {a,len,position:p,direction:d,distance}=hit
+      const kind=physics.impact?.(p)?.kind||'stone'
+      const meleeDamage=finisher?(s.blade?28:24):(s.blade?20:16)
+      const meleeForce=finisher?5:s.blade?3:2.2
+      s.sceneryHit=true
+      const handled=kind!=='water'&&world?.strike?.({
+        kind:'melee',position:p,direction:d,distance,damage:meleeDamage,force:meleeForce
+      })
+      if(s.blade){
+        const blocked=!handled||physics.trace(a,d,len,false)<len-.009
+        if(blocked){
+          // A wall ends this stroke. Use the remaining recovery to retract the blade.
+          s.rebound=progress;s.step=null;sim.weapon.freeze=.032;sim.weapon.shake=.037
+          sim.ctx.stage.burst(p,kind==='wood'?0xd6a960:0xffdf95,6,3.15,kind)
+          sim.ctx.sound(kind==='metal'?'armor':kind==='wood'?'wood':'grit',p)
+          return
+        }
+      }else if(!handled){
+        sim.ctx.stage.burst(p,kind==='wood'?0xd6a960:0xffdf95,4,2.2,kind)
+        sim.ctx.sound(kind==='metal'?'armor':kind==='wood'?'wood':'grit',p)
+      }
     }
   }
   const range=s.blade?2.05:finisher?1.41:1.28
@@ -496,7 +507,16 @@ function projectiles(sim,dt,goal){
       sim.shots.splice(i,1)
       if(contact)contact.hit({kind:'bullet',damage:s.dmg,distance:s.source?.distanceTo(end)})
       else if(struck&&!deflect(sim,end,s.source||end)){parry(sim,end);hurt(sim,s.dmg,s.source)}
-      else if(wall<length)sim.ctx.stage.burst(o,0xff5035,5,4,o.y<=.13?'water':'stone')
+      else if(wall<length){
+        const surface=sim.ctx.physics.impact?.(o)||{kind:o.y<=.13?'water':'stone'}
+        const sea=surface.kind==='water'
+        const distance=s.source?s.source.distanceTo(o):wall
+        const handled=!sea&&sim.ctx.physics.damage?.strike?.({
+          kind:'bullet',position:o,direction:v,distance,damage:Math.max(14,s.dmg*1.75),force:0
+        })
+        if(!handled&&surface.normal&&surface.kind!=='stone')sim.effects?.dent?.(o,surface.normal,surface.kind,false)
+        sim.ctx.stage.burst(o,sea?0x92faff:surface.kind==='metal'?0xffcd65:0xff5035,5,4,surface.kind)
+      }
       if(sim.ctx.player.down>0)return
     }
   }

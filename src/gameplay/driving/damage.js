@@ -164,7 +164,7 @@ export function fleetDamage(ctx,each,skin){
       each(v=>{
         const spec=v.spec??v.model,d=v.damage
         if(Math.abs(v.speed)>=2.8)world.ram({position:v.p,yaw:v.yaw,width:spec.width,length:spec.length,
-          height:spec.height,speed:v.speed},dt)
+          height:spec.height,speed:v.speed,mass:spec.mass??Math.round(spec.width*spec.length*spec.height*135)},dt)
         if(!d)return
         if(d.phase!=='damaged'&&dt>0)fire(v,spec,d,dt)
         if(d.marks.length)marks.draw(v)

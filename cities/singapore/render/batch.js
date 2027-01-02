@@ -53,10 +53,10 @@ export class Districts{
  }
  detach(root){
   const m=root.userData.groupedSurface
-  if(m)this.change(m.userData.regionKey,m,null)
+  if(m){this.change(m.userData.regionKey,m,null);delete root.userData.groupedSurface}
  }
  attach(root,x,z){
-  const m=root.children.find(a=>a.layers.mask===1&&a.geometry?.index&&a.name.startsWith('Singapore • ')&&
+  const m=(root.userData.buildings??root).children.find(a=>a.layers.mask===1&&a.geometry?.index&&a.name.startsWith('Singapore • ')&&
      (a.name.endsWith('built fabric 0')||a.name.startsWith('Singapore • surface ')&&a.name!=='Singapore • surface 8'))
   if(!m)return
   const built=m.geometry.attributes.trade!==undefined

@@ -1,4 +1,5 @@
 import {frameCast} from '../../../src/models/people/cast.js'
+import {atGrade,gradeClearance} from '../../../src/engine/destruction/asphalt.js'
 import {corridor,occupied as obstacle,pedestrianHull,trafficBodies,trafficOccupied} from './people-clearance.js'
 import * as T from 'three'
 import {rainGear} from './people-canopy.js'
@@ -109,9 +110,14 @@ function position(path,s,offset,out){
 function onCourt(sg,x,z){
  return !!sg.courts?.at(x,z,.406)?.crowdRestricted
 }
+function unsafeFooting(sg,path,x,z){
+ if(path.f.flags&1)return false
+ if(sg.land(x,z)<(sg.water?.(x,z)??0)+.32)return true
+ return !path.pier&&atGrade(path.f)&&sg.destruction?.asphalt.depression(x,z)>gradeClearance
+}
 function valid(sg,path,x,z){
  if(hotelInterior(x,z)||onCourt(sg,x,z)||sg.inJewel?.(x,z)||sg.airportCrowd?.(x,z)||sg.inside(x,z)||marketBlocked(sg,x,z)||(x+3060)**2+(z+1303)**2<22.56)return false
- if(!(path.f.flags&1)&&sg.land(x,z)<(sg.water?.(x,z)??0)+.32)return false
+ if(unsafeFooting(sg,path,x,z))return false
  if(!(path.f.flags&1)&&!path.pier){
     const q=sg.road(x,z,14)
     if(q&&q.d<q.f.h*.5+.32&&!(q.f.flags&1)){
@@ -136,7 +142,9 @@ function height(sg,path,x,z){
    if(r&&r.f.type<=18&&!(r.f.flags&1)&&r.d>=r.f.h*.5+.2&&r.d<=r.f.h*.5+1.81)
      base=max(base,sg.land(x,z)+.139)
  }
- return promenadeY(sg,x,z,max(base,sg.stopY?.(x,z)??-Infinity,sg.gateY?.(x,z,base+.269)??-Infinity))
+ const y=promenadeY(sg,x,z,max(base,sg.stopY?.(x,z)??-Infinity,sg.gateY?.(x,z,base+.269)??-Infinity))
+ if(path.pier||!atGrade(path.f))return y
+ return sg.destruction?.asphalt.elevation(x,z,y)??y
 }
 function nearbyPaths(sg,x,z){
  const near=[],edge=[],seen=new Set()
@@ -222,7 +230,7 @@ function sidestep(sg,w,dt,out,cars,hulls){
     const x=w.x+car.rx*shift+car.fx*retreat
     const z=w.z+car.rz*shift+car.fz*retreat
     if(obstacle(hulls,x,z,w.y)||onCourt(sg,x,z)||sg.inside(x,z)||marketBlocked(sg,x,z)||
-       !(w.path.f.flags&1)&&sg.land(x,z)<=(sg.water?.(x,z)??0)+.32||
+       unsafeFooting(sg,w.path,x,z)||
        abs(height(sg,w.path,x,z)-w.y)>.16||trafficOccupied(cars,x,z,w.y,0,w))continue
     out.x=x;out.z=z
     return true
@@ -331,6 +339,11 @@ function kerbWalkers(p,quality,sg,lights,crowd,reset,cars,hulls){
  }
 }
 function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,reserved}){
+ const revision=sg.destruction?.asphalt.revision
+ if(revision&&w.surfaceRevision!==revision){
+   w.surfaceRevision=revision
+   w.y=height(sg,w.path,w.x,w.z)
+ }
  const dx=g.p.x-w.x,dz=g.p.z-w.z,range=hypot(dx,dz),footLevel=abs(g.p.y-w.y)<3
  const gap=between(w.yaw,head(dx,dz))
  const attention=w.chat>0||range<3.72&&abs(gap)<1.21&&footLevel&&!g.mount
@@ -499,7 +512,7 @@ function step(sg,w,g,dt,rand,crowd,sweep,lights,{cars,hulls,seat,disturbance,res
  // across that kerb. The ordinary route still rejects parallel lane travel.
  const personal=sweep.avoid(w,px,pz,dt,look,(x,z,v,far)=>{
     if(sg.inside(x,z)||onCourt(sg,x,z)||marketBlocked(sg,x,z)||hotelInterior(x,z)||sg.inJewel?.(x,z)||sg.airportCrowd?.(x,z)||
-       !(path.f.flags&1)&&sg.land(x,z)<=(sg.water?.(x,z)??0)+.32||
+       unsafeFooting(sg,path,x,z)||
        abs(height(sg,path,x,z)-w.y)>(far?.274:.16)||obstacle(hulls,x,z,w.y,v)||trafficOccupied(cars,x,z,w.y,far?.24:0,w))return false
     for(const other of crowd){
        if(other===w||other.dead||other.responding||!other.visible||abs(other.y-w.y)>1.54)continue

@@ -61,10 +61,11 @@ test('swept vehicle impacts respect direction, other floors and sustained contac
   assert.equal(hits.length,2)
   assert.ok(hits[1].direction.z>0)
 })
-test('nested blasts are processed in order with a frame budget and are cleared on travel',()=>{
+test('nested blasts are processed in order with a frame budget, queue cap and travel clear',()=>{
   const world=damageWorld(clear),events=[]
-  const ignite=x=>world.blast({kind:'vehicle',position:V(x,0,0),damage:200,radius:8})
-  world.register({onBlast({position}){
+  const ignite=x=>world.blast({kind:'vehicle',position:V(x,0,0),damage:200,radius:8,chain:x})
+  world.register({onBlast({position,chain}){
+    assert.equal(chain,position.x)
     events.push(position.x)
     if(position.x<20)ignite(position.x+1)
   }})
@@ -75,4 +76,73 @@ test('nested blasts are processed in order with a frame budget and are cleared o
   world.clear()
   world.step(.02)
   assert.equal(events.length,16)
+  // Pathological queue floods cap cleanly without dropping the per-tick budget.
+  const capped=damageWorld(clear)
+  let drained=0
+  capped.register({onBlast(){
+    drained++
+    for(let i=0;i<10;i++)capped.blast({kind:'vehicle',position:V(drained,0,i),damage:120,radius:6})
+  }})
+  capped.blast({kind:'vehicle',position:V(0,0,0),damage:120,radius:6})
+  assert.equal(drained,8)
+  capped.clear()
+  for(let i=0;i<100;i++)capped.blast({kind:'vehicle',position:V(i,0,0),damage:120,radius:6})
+  let total=0
+  const fresh=damageWorld(clear)
+  fresh.register({onBlast(){total++}})
+  // First 8 execute synchronously; remaining queue caps at 64.
+  for(let i=0;i<120;i++)fresh.blast({kind:'vehicle',position:V(i,0,0),damage:120,radius:6})
+  assert.equal(total,8)
+  for(let tick=0;tick<20;tick++)fresh.step(.02)
+  assert.equal(total,72)
+})
+
+test('only a committed scenery strike applies range falloff, using a snapshot of the hit',()=>{
+  const impacts=[]
+  const world=damageWorld(clear,event=>impacts.push(event))
+  const position=V(1,2,-115),direction=V(0,0,-1)
+  world.trace(V(1,2,0),direction,115)
+  world.alert({kind:'bullet',position,radius:20})
+  assert.equal(impacts.length,0)
+  world.strike({kind:'bullet',damage:22,position,direction,distance:115})
+  world.strike({kind:'bullet',damage:0,position,direction,distance:3})
+  position.z=0;direction.y=8
+  assert.equal(impacts.length,1)
+  assert.equal(impacts[0].damage,22*.48)
+  assert.equal(impacts[0].blast,false)
+  assert.equal(impacts[0].position.z,-115)
+  assert.deepEqual(impacts[0].direction,V(0,0,-1))
+})
+
+test('a blast opens cover only for subsequent blasts, including chained impacts',()=>{
+  let wall=true
+  const world=damageWorld((p,d,n)=>wall?Math.min(.5,n):n,blast=>{
+    if(blast.kind!=='shell')return
+    wall=false
+    world.blast({...blast,kind:'collapse'})
+  })
+  const {hits}=actors(world,V(2,0,0))
+  world.blast({kind:'shell',damage:120,position:V(0,.8,0),radius:9})
+  assert.deepEqual(hits.map(hit=>hit.kind),['collapse'])
+})
+
+test('vehicle ram forwards mass and travel direction to scenery and raises an alert on knockdown',()=>{
+  const events=[]
+  const world=damageWorld(clear,event=>{
+    events.push(event)
+    return event.kind==='ram'&&event.mass>=1600&&Math.abs(event.speed)>=10
+  })
+  const {alerts}=actors(world,V(10,0,0))
+  const slow=world.ram({position:V(0,0,0),yaw:0,width:1.9,length:4.6,height:1.5,speed:2.5,mass:1600},1/60)
+  assert.equal(slow,false)
+  assert.equal(events.length,0)
+  const graze=world.ram({position:V(0,0,0),yaw:0,width:1.9,length:4.6,height:1.5,speed:5,mass:1600},1/60)
+  assert.equal(graze,false)
+  assert.equal(events.length,1)
+  assert.equal(alerts.length,0)
+  const smash=world.ram({position:V(0,0,0),yaw:0,width:3.2,length:5.1,height:2.5,speed:12,mass:42000},1/60)
+  assert.equal(smash,true)
+  assert.equal(events.at(-1).mass,42000)
+  assert.deepEqual(events.at(-1).direction,V(0,0,-1))
+  assert.equal(alerts.length,1)
 })

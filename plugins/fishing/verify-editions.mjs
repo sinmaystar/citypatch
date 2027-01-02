@@ -181,7 +181,7 @@ async function drive({browser,run,kind,venue,enabled,root,trace}){
     await snap('shore')
     if(enabled){
       await interact()
-      await state(page,'仿生虾')
+      await state(page,'仿生虾 · 轻点逗饵')
       await show(mobile?'#deck [data-bind="Mouse0"]':'#walk.engaged #action')
       trace.cast=await live()
       if(mobile)await interact()

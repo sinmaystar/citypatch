@@ -22,6 +22,29 @@ export const foley={
     pulse('sine',205,57,.122,.41)
     pulse('noise',7600,610,.59,.39,.036)
   },
+  strain({pulse}){
+    pulse('noise',1380,460,.42,.18)
+    pulse('triangle',172,91,.58,.135,.04)
+    pulse('triangle',183,109,.39,.072,.14)
+    pulse('noise',1900,337,.41,.24,.37)
+  },
+  fracture({pulse,click}){
+    pulse('noise',6210,920,.159,.39)
+    pulse('triangle',116,39,.34,.28,.03)
+    pulse('noise',1770,140,.67,.39,.06)
+    click(.15,.41,.13)
+  },
+  gravel({pulse,click}){
+    pulse('noise',3700,290,.44,.24)
+    for(let i=0;i<4;i++)click(.099,.67+i*.12,.06+i*i*.018)
+  },
+  landslide({pulse}){
+    pulse('noise',2440,106,1.64,.58)
+    pulse('sine',81,26,1.12,.45)
+    pulse('noise',782,69,1.8,.53,.24)
+    pulse('triangle',64,23,.87,.27,.35)
+    pulse('noise',3150,470,1.14,.26,.54)
+  },
   shatter({pulse,click}){
     pulse('noise',8800,3100,.173,.47)
     for(let i=0;i<7;i++){

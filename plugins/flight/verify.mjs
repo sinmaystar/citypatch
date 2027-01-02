@@ -6,6 +6,7 @@ import {waitForWorld} from '../../tools/verification/browser.mjs'
 import {enter} from '../../tools/verification/enter.mjs'
 import {goTo,state,walkTo} from '../../tools/verification/places.mjs'
 import {hold} from '../../tools/verification/hold.mjs'
+import {paintedDuration} from '../../tools/verification/pacing.mjs'
 import {saveKey} from '../../src/engine/progress.js'
 
 function interact(ui){
@@ -51,14 +52,16 @@ function checkPanel(root,frame){
 
 const words={
  'zh-CN':{board:'驾驶',park:'待命',boarding:'正在登机',free:'自由飞行',fly:'飞行',patrol:'空域巡防',
-  cockpit:'机舱视角',home:'自动返航',exit:'地图可返回市区',toggle:'巡防',stop:'休战',missile:'导弹'},
+  cockpit:'机舱视角',home:'自动返航',exit:'地图可返回市区',toggle:'巡防',stop:'休战',missile:'导弹',
+  external:'外部视角',impact:'落点视角'},
  'zh-TW':{board:'駕駛',park:'待命',boarding:'正在登機',free:'自由飛行',fly:'飛行',patrol:'空域巡防',
-  cockpit:'機艙視角',home:'自動返航',exit:'地圖可返回市區',toggle:'巡防',stop:'休戰',missile:'飛彈',field:'已停放',landing:'垂直降落'},
+  cockpit:'機艙視角',home:'自動返航',exit:'地圖可返回市區',toggle:'巡防',stop:'休戰',missile:'飛彈',field:'已停放',landing:'垂直降落',
+  external:'外部視角',impact:'落點視角'},
  en:{board:'Fly',park:'Standby',boarding:'Boarding',free:'Free flight',fly:'Flying',patrol:'Air patrol',
   cockpit:'Cockpit view',home:'Auto return',exit:'opens map to return',field:'Aircraft parked',landing:'Vertical landing'}
 }
 
-async function flight(ui,{destination,name,launch=false,patrol=false,field=false,climb=false}){
+async function flight(ui,{destination,name,launch=false,patrol=false,field=false,climb=false,payload=false}){
  const {p,report,show,hide,click,snap,press,action,mobile,locale}=ui
  const text=words[locale],aircraft=name[locale]
  const key=saveKey(report.city,'flight')
@@ -91,6 +94,8 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
  if(patrol){
    await command('C')
    await state(p,text.cockpit)
+   // Cockpit view animates eyeTravel over 0.274 s; wait for the transition to settle.
+   await paintedDuration(p,450)
    checkPanel(ui.root,await snap('cockpit'))
  }
  await walkTo(ui,free)
@@ -110,7 +115,7 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
    await state(p,/Flying · Free flight .* · South Cape Carrier/)
    await snap('waypoint')
  }
- if(patrol){
+ if(patrol||payload){
    await command('X')
    await state(p,mode(text.fly,text.patrol))
    if(mobile){
@@ -119,8 +124,21 @@ async function flight(ui,{destination,name,launch=false,patrol=false,field=false
      await show('[data-bind="Mouse0"]')
      await show('[data-bind="KeyQ"]')
    }
-   await hold(ui,['k'],'Mouse2',()=>p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'{}').kills>=1,key,{timeout:90000}))
-   await snap('first-kill')
+   if(patrol){
+     await hold(ui,['k'],'Mouse2',()=>p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)||'{}').kills>=1,key,{timeout:90000}))
+     await snap('first-kill')
+   }
+   if(payload){
+     if(patrol)await command('C')
+     await state(p,text.external)
+     if(mobile)await show('[data-bind="KeyG"]')
+     await hold(ui,['g'],'KeyG',async()=>{
+       await state(p,text.impact)
+       await snap('impact')
+     })
+     await state(p,text.external)
+     await snap('resumed')
+   }
    await command('X')
    await state(p,free)
    await checkFree()
@@ -190,8 +208,8 @@ const touch={mobile:true,viewport:{width:845,height:390}}
 export default {editions:[{city:'singapore'},{city:'hong-kong'}],entries:{
  preview:{city:'hong-kong',locale:'en',drive:ui=>flight(ui,{...kaitak,field:true})},
  touch:{city:'hong-kong',...touch,drive:ui=>flight(ui,{...kaitak,patrol:true})},
- carrier:{city:'singapore',drive:ui=>flight(ui,{...carrier,patrol:true})},
+ carrier:{city:'singapore',drive:ui=>flight(ui,{...carrier,patrol:true,payload:true})},
  title:{city:'singapore',locale:'en',drive:ui=>flight(ui,{...carrier,launch:true,climb:true})},
  'runway-touch':{city:'hong-kong',locale:'zh-TW',...touch,drive:ui=>flight(ui,{...kaitak,launch:true,field:true})},
- 'deck-touch':{city:'singapore',locale:'zh-TW',...touch,drive:ui=>flight(ui,{...carrier,launch:true})}
+ 'deck-touch':{city:'singapore',locale:'zh-TW',...touch,drive:ui=>flight(ui,{...carrier,launch:true,payload:true})}
 }}

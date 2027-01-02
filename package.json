@@ -36,6 +36,8 @@
     "verify": "node tools/verify.mjs",
     "test": "npm run test:contracts && npm run test:logic",
     "test:regional": "node tools/regression.mjs",
+    "test:destruction-load": "node test/destruction-load.mjs --check",
+    "test:destruction-perf": "node test/destruction-perf.mjs",
     "test:singapore": "node tools/regression.mjs --city singapore",
     "test:junctions": "node test/sg-street-junction.mjs 32 9000 --regression",
     "test:logic": "node tools/tests.mjs logic",
@@ -43,7 +45,7 @@
     "lint": "eslint src plugins test tools *.mjs \"cities/**/*.{js,mjs}\" --no-error-on-unmatched-pattern",
     "test:contracts": "node tools/tests.mjs contracts",
     "check:repo": "node tools/workspace.mjs",
-    "check": "npm run check:repo && npm run check:locales && npm run lint && npm test && npm run build && npm run check:release"
+    "check": "npm run check:repo && npm run check:locales && npm run lint && npm test && npm run test:destruction-load && npm run build && npm run check:release"
   },
   "dependencies": {
     "three": "0.186.1"

@@ -407,6 +407,12 @@ function clothes(F,u,y,h,span,seed){
    F.top(c,c+.02,Y,.554,D-.119,hue)
  }
 }
+export function housingLevels(f,record){
+ const span=f.h-f.bot
+ const floors=record&&abs(record.floors-span/3.12)<1.54?record.floors:max(4,round(span/3.12))
+ return {floors,firstHeight:f.bot?span/floors:min(4.42,max(3.37,span/floors*1.145))}
+}
+
 export function housing(f,b,sg,level,info){
  const {reverse,longest,seed,record,roofTint,paint,lid}=info
  const high=level===2,close=level>1,mid=level>0,p=f.pts
@@ -415,9 +421,9 @@ export function housing(f,b,sg,level,info){
  // A residential wing may sit on a retail podium. The elevated lower
  // boundary is a real underside; never extend it down over the shops.
  const bottom=f.bot,span=f.h-bottom
- const floors=record&&abs(record.floors-span/3.12)<1.54?record.floors:max(4,round(span/3.12))
+ const {floors,firstHeight}=housingLevels(f,record)
  const base=sg.base(f)+bottom,top=base+span+((f.flags&2) ? .03 : 0)
- const first=base+(bottom?0:min(4.42,max(3.37,span/floors*1.145)))
+ const first=base+(bottom?0:firstHeight)
  const steps=max(1,floors-(bottom?0:1))
  const palette=selectPaint(f,record)
  const field=paint||palette[0],accent=paint?at(paint,.86):palette[1],trim=palette[2],section=palette[3]

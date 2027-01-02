@@ -8,6 +8,22 @@ import {writeFileSync} from 'node:fs'
 
 const portable = path => path.replaceAll('\\','/')
 
+function rubbleAssetImports(){
+  return {name:'rubble-assets',setup(builder){
+    builder.onLoad({filter:/src[\\/]models[\\/]destruction[\\/]rubble-urls\.js$/},()=>({
+      loader:'js',
+      contents:[
+        "import pillar from '../../../art/destruction/rubble-pillar.glb'",
+        "import slab from '../../../art/destruction/rubble-slab.glb'",
+        "import window from '../../../art/destruction/rubble-window-frame.glb'",
+        "import pole from '../../../art/destruction/rubble-pole.glb'",
+        "import chunk from '../../../art/destruction/rubble-chunk.glb'",
+        'export const rubbleAssetUrls=Object.freeze({pillar,slab,window,pole,chunk})'
+      ].join('\n')
+    }))
+  }}
+}
+
 /**
  * Split designated data modules using the native ESM linker. Only emit files
  * reachable from the real client. The data entry facades are compiler inputs.
@@ -16,8 +32,9 @@ export async function bundle({pack, output, id, owner, entry, data={}, define={}
   const scenery=owner&&pack?await loadScenery(pack.city.id):null
   const web = !!output
   const visual = web ? 'file' : 'dataurl'
+  const corePlugins=[...(pack?[pluginCompiler(pack,owner,scenery),textureImports(output)]:[]),rubbleAssetImports(),...plugins]
   const result = await build({
-    plugins:pack?[pluginCompiler(pack,owner,scenery),textureImports(output),...plugins]:plugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
+    plugins:corePlugins, entryPoints: web ? {[id]:entry, ...data} : [entry],
     bundle:true, metafile:true, write:false,
     minifyWhitespace:true, minifySyntax:true, minifyIdentifiers:!test||!profile,
     format:web?'esm':'iife', splitting:web, outdir:output?.directory||'.',

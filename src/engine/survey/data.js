@@ -1,6 +1,7 @@
 // CityPatch survey v1. East/south metres, eight metre rasters, delta-coded
 // rings and lines, a dense 256 m tile index and 64 m movement bins. No DOM.
 import {coordinates} from './projection.js'
+import {traceGrid} from '../trace-grid.js'
 const {min,max,floor,round,abs,sqrt}=Math
 export const key=(x,z)=>x+z*4096
 const tileKey=(x,z)=>key(floor(x/256),floor(z/256))
@@ -8,7 +9,9 @@ const binKey=(x,z)=>key(floor(x/64),floor(z/64))
 const empty=[]
 export function contains(f,x,z){
  if(x<f.left||x>f.right||z<f.top||z>f.bottom)return false
- const a=f.pts
+ return ringContains(f.pts,x,z)
+}
+export function ringContains(a,x,z){
  let inRing=false
  for(let i=0,j=a.length-2;i<a.length;j=i,i+=2)
    if((a[i+1]>z)!==(a[j+1]>z)&&x<a[i]+(z-a[i+1])*(a[j]-a[i])/(a[j+1]-a[i+1]))inRing=!inRing
@@ -184,15 +187,15 @@ export class Survey{
   return this.roadSurface(x,z,upTo,y)
  }
  roadSurface(x,z,upTo,y){
-  const list=this.lines.get(binKey(x,z));if(!list)return y
-  for(const f of list){
+  const list=this.lines.get(binKey(x,z))
+  if(list)for(const f of list){
    const w=f.h*.5+.12
    if(x<f.left-w||x>f.right+w||z<f.top-w||z>f.bottom+w)continue
    if(!closest(f,x,z,w*w))continue
    const top=this.roadY(f,x,z)
    if(top<=upTo||y>=0&&top-y<.2)y=max(y,top)
   }
-  return y
+  return this.destruction?.asphalt?.elevation(x,z,y)??y
  }
  // Supplemental physical pieces (pillars and storefront infill) occupy
  // the same spatial bins as original footprints without inflating map counts.
@@ -205,17 +208,21 @@ export class Survey{
  }
  inside(x,z){
   const list=this.walls.get(binKey(x,z))
-  if(list)for(const f of list)if(!f.platform&&f.bot<2&&contains(f,x,z))return f
-  return null
+  const structures=this.destruction?.structures
+  // Outdoor placement needs a reachable floor. A broken window or roof
+  // changes the solid hull without giving a pedestrian a way out.
+  if(list)for(const f of list)if(!f.platform&&f.bot<2&&contains(f,x,z)&&
+    (!structures?.hides(f)||structures.encloses(f)))return f
+  return this.destruction?.solids.inside(x,z)??null
  }
  ground(x,z,upTo=Infinity){
   let y=this.surface(x,z,upTo)
   const list=this.walls.get(binKey(x,z))
-  if(list)for(const f of list)if(contains(f,x,z)){
-    const roof=f.roofY?.(x,z)??this.base(f)+f.h
+  if(list)for(const f of list)if(contains(f,x,z)&&!this.destruction?.structures.hides(f)){
+    const roof=f.roofY?.(x,z)??this.roofProfile?.(f)?.height(x,z)??this.base(f)+f.h
     if(roof<=upTo)y=max(roof,y)
   }
-  return y
+  return this.destruction?.solids.ground(x,z,upTo,y)??y
  }
  soffit(x,z,y){
   const walls=this.walls.get(binKey(x,z))
@@ -223,40 +230,43 @@ export class Survey{
   if(walls)for(const f of walls){
     if(!(f.bot>0)&&!f.voidDeck)continue
     if(x<f.left||x>f.right||z<f.top||z>f.bottom)continue
+    if(this.destruction?.structures.hides(f))continue
     const ceiling=f.voidDeck?.ceiling??this.base(f)+f.bot
     if(ceiling>=y+1.51&&ceiling<limit&&contains(f,x,z))limit=ceiling
   }
+  if(this.destruction)limit=this.destruction.solids.soffit(x,z,y,limit)
   if(limit!==Infinity)return limit
+ }
+ treesNear(x,z,radius){
+  return this.streetTrees?.some(t=>(x-t.x)**2+(z-t.z)**2<(t.radius+radius)**2&&!t.disabled)
  }
  push(pos,y,r,h,step){
   let hit=this.bankWalk?.push(pos,y,r,h,step)??false
   if(this.streetTrees)for(const tree of this.streetTrees){
    const dx=pos.x-tree.x,dz=pos.z-tree.z,limit=r+tree.radius
-   if(abs(dx)>=limit||abs(dz)>=limit||y+h<tree.y||y+step>tree.y+tree.height)continue
+   if(abs(dx)>=limit||abs(dz)>=limit||y+h<tree.y||y+step>tree.y+tree.height||tree.disabled)continue
    const d=sqrt(dx*dx+dz*dz)
    if(d<limit){
     pos.x=tree.x+(d?dx/d:1)*(limit+.001);pos.z=tree.z+(d?dz/d:0)*(limit+.001)
     hit=true
    }
   }
-  const list=this.walls.get(binKey(pos.x,pos.z));if(!list)return hit
+  const list=this.walls.get(binKey(pos.x,pos.z))
   const edge={}
-  for(const f of list){
+  if(list)for(const f of list){
    const {x,z}=pos
    if(x<f.left-r||x>f.right+r||z<f.top-r||z>f.bottom+r)continue
+   if(this.destruction?.structures.hides(f))continue
    const base=this.base(f)
-   if((f.roofY?.(x,z)??base+f.h)<=y+step||f.bot>0&&base+f.bot>=y+h)continue
+   const top=f.roofY?.(x,z)??this.roofProfile?.(f,base+f.h-y-step)?.height(x,z)??base+f.h
+   if(top<=y+step||f.bot>0&&base+f.bot>=y+h)continue
    if(f.voidDeck&&y+h<=f.voidDeck.ceiling){
     if(f.voidDeck.push(pos,r))hit=true
     continue
    }
-   const inside=contains(f,x,z)
-   if(!closest(f,x,z,inside?Infinity:r*r,true,edge))continue
-   if(edge.d2<1e-10)return true
-   const factor=(inside?-1:1)*(r+.0001)/sqrt(edge.d2)
-   pos.x=edge.x+(x-edge.x)*factor;pos.z=edge.z+(z-edge.z)*factor;hit=true
+   if(pushPrism(f,pos,r,edge))hit=true
   }
-  return hit
+  return this.destruction?.solids.push(pos,y,r,h,step)||hit
  }
  // Ray / polygon prism intersections. Test floor and roof caps separately
  // from vertical walls, including almost-parallel shots along façades.
@@ -264,39 +274,63 @@ export class Survey{
   const dd=d.x*d.x+d.z*d.z
   if(dd>1e-8&&this.streetTrees)for(const tree of this.streetTrees){
    const x=o.x-tree.x,z=o.z-tree.z,s=x*d.x+z*d.z
-   if(s>=0||-s>dd*len+tree.radius)continue
+   if(s>=0||-s>dd*len+tree.radius||tree.noLens||tree.disabled)continue
    const disc=s*s-dd*(x*x+z*z-tree.radius*tree.radius)
    if(disc<0)continue
    const t=(-s-sqrt(disc))/dd,y=o.y+t*d.y
    if(t>.001&&t<len&&y>=tree.y&&y<=tree.y+tree.height)len=t
   }
-  const x2=o.x+d.x*len,z2=o.z+d.z*len
-  const minY=min(o.y,o.y+d.y*len),maxY=max(o.y,o.y+d.y*len)
-  for(let i=floor(min(o.x,x2)/64);i<=floor(max(o.x,x2)/64);i++)
-  for(let j=floor(min(o.z,z2)/64);j<=floor(max(o.z,z2)/64);j++){
-   const list=this.walls.get(key(i,j))
-   if(!list)continue
-   for(const f of list){
-    if(f.noLens||f.left>max(o.x,x2)||f.right<min(o.x,x2)||f.top>max(o.z,z2)||f.bottom<min(o.z,z2))continue
-    const base=this.base(f),deck=f.voidDeck
-    if(deck&&minY<=deck.ceiling)len=deck.trace(o,d,len)
-    const bottom=deck?deck.ceiling:f.bot>0?base+f.bot:-10,roof=base+f.h
-    if(bottom>maxY||roof<minY)continue
-    if(d.y){
-     const time=((d.y<0?roof:bottom)-o.y)/d.y
-     if(time>0&&time<len&&contains(f,o.x+time*d.x,o.z+time*d.z))len=time
-    }
-    const a=f.pts
-    for(let u=0,v=a.length-2;u<a.length;v=u,u+=2){
-     const dx=a[u]-a[v],dz=a[u+1]-a[v+1],det=d.x*dz-d.z*dx
-     if(abs(det)<1e-9)continue
-     const sx=a[v]-o.x,sz=a[v+1]-o.z,t=(sx*dz-sz*dx)/det
-     if(t<0||t>=len||o.y+t*d.y<bottom||o.y+t*d.y>roof)continue
-     const along=(sx*d.z-sz*d.x)/det
-     if(along>=0&&along<=1)len=t
-    }
-   }
-  }
-  return len
+  len=traceGrid(this.walls,64,key,o,d,len,traceWalls,this)
+  return this.destruction?.solids.trace(o,d,len)??len
  }
+}
+
+// Test only footprints that overlap this stretch of the shot. A long
+// descending ray may meet the same building again in the next bin.
+function traceWalls(list,o,d,len,entry,exit,data){
+ const x=o.x+entry*d.x,z=o.z+entry*d.z,u=o.x+exit*d.x,v=o.z+exit*d.z
+ const left=min(x,u)-1e-6,right=max(x,u)+1e-6,near=min(z,v)-1e-6,far=max(z,v)+1e-6
+ const minY=min(o.y,o.y+d.y*len),maxY=max(o.y,o.y+d.y*len)
+ for(const f of list){
+  if(f.noLens||f.left>right||f.right<left||f.top>far||f.bottom<near)continue
+  if(data.destruction?.structures.hides(f))continue
+  const base=data.base(f),deck=f.voidDeck
+  if(deck&&minY<=deck.ceiling)len=deck.trace(o,d,len)
+  const bottom=deck?deck.ceiling:f.bot>0?base+f.bot:-10,roof=base+f.h
+  const profile=data.roofProfile?.(f,roof-maxY,minY-roof)
+  const top=profile?.peak??roof
+  if(bottom>maxY||top<minY)continue
+  len=tracePrism(f,o,d,len,bottom,top,profile)
+ }
+ return len
+}
+
+export function pushPrism(f,pos,r,edge){
+ const {x,z}=pos
+ if(x<f.left-r||x>f.right+r||z<f.top-r||z>f.bottom+r)return false
+ const inside=contains(f,x,z)
+ if(!closest(f,x,z,inside?Infinity:r*r,true,edge))return false
+ if(edge.d2<1e-10)return true
+ const factor=(inside?-1:1)*(r+.0001)/sqrt(edge.d2)
+ pos.x=edge.x+(x-edge.x)*factor
+ pos.z=edge.z+(z-edge.z)*factor
+ return true
+}
+
+export function tracePrism(f,o,d,len,bottom,roof,profile){
+ if(profile)len=profile.trace(o,d,len)
+ if(d.y>0||d.y<0&&!profile){
+  const time=((d.y<0?roof:bottom)-o.y)/d.y
+  if(time>0&&time<len&&contains(f,o.x+time*d.x,o.z+time*d.z))len=time
+ }
+ const a=f.pts
+ for(let u=0,v=a.length-2;u<a.length;v=u,u+=2){
+  const dx=a[u]-a[v],dz=a[u+1]-a[v+1],det=d.x*dz-d.z*dx
+  if(abs(det)<1e-9)continue
+  const sx=a[v]-o.x,sz=a[v+1]-o.z,t=(sx*dz-sz*dx)/det
+  if(t<0||t>=len||o.y+t*d.y<bottom||o.y+t*d.y>roof)continue
+  const along=(sx*d.z-sz*d.x)/det
+  if(along>=0&&along<=1&&(!profile||o.y+t*d.y<=profile.height(o.x+t*d.x,o.z+t*d.z)+1e-6))len=t
+ }
+ return len
 }

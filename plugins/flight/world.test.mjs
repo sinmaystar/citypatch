@@ -15,7 +15,8 @@ function street(){
   const space=new Space({ground,land:ground,surface:ground,water:()=>-10,occluded:(_x,y)=>y<0})
   const scene=new Scene(),actors=[],tracers=[],blasts=[]
   const trace=(...args)=>space.trace(...args)
-  const damage=damageWorld(trace)
+  const impacts=[]
+  const damage=damageWorld(trace,hit=>impacts.push(hit))
   const ctx={physics:{trace,damage,impact:p=>space.impact(p)},water:{level:space.map.water},
     stage:{add(object){scene.add(object);return object},burst:noop,plume:noop,tracer:(a,b)=>tracers.push([a.clone(),b.clone()])},
     player:V(0,40,0),camera:{view:new PerspectiveCamera()},focus:{owns:false},time:0,
@@ -29,11 +30,11 @@ function street(){
     actors.push(actor)
     return actor
   }
-  return {ctx,space,place,tracers,blasts}
+  return {ctx,space,place,tracers,blasts,impacts}
 }
 
 test('Cannon rounds use total travel for damage and end their tracers at a target or wall',()=>{
-  const {ctx,space,place,tracers}=street()
+  const {ctx,space,place,tracers,impacts}=street()
   const close=place(0,-15),far=place(3,-108),hidden=place(6,-15)
   space.block(6,-7,.92,.1,0,3)
   const rounds={ctx,rounds:[],foes:[]}
@@ -48,6 +49,9 @@ test('Cannon rounds use total travel for damage and end their tracers at a targe
   assert.equal(far.hits[0].kind,'cannon')
   assert.ok(far.hits[0].damage>10&&far.hits[0].damage<13)
   assert.equal(hidden.hits.length,0)
+  assert.deepEqual(impacts.map(hit=>hit.kind),['cannon'])
+  assert.ok(Math.abs(impacts[0].position.z+6.9)<.001)
+  assert.ok(Math.abs(impacts[0].distance-6.9)<.001)
   for(const [x,z] of [[0,-14.5],[3,-107.5],[6,-6.9]]){
     assert.ok(Math.abs(tracers.filter(([,end])=>end.x===x).at(-1)[1].z-z)<.001)
   }

@@ -166,6 +166,7 @@ export function create(ctx){
     },
     scroll(delta){
       if(!delta)return false
+      queued=null
       select(sim,(sim.weapon.selected+Math.sign(delta)+loadout.length)%loadout.length)
       return true
     },

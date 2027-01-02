@@ -1,12 +1,15 @@
 // Geometry in metres, one opaque draw per occupied tile. All three LODs
 // share footprint, eaves line, floor count, orientation and material seed.
 import * as T from 'three'
+import {reachesBeyondStreetDetail} from '../../../../src/engine/survey/stream.js'
+import {riseAt} from '../../../../src/engine/destruction/solids.js'
+import {intactRoof} from '../../../../src/engine/destruction/structure-slabs.js'
 import {surveyBounds} from '../../../../src/models/structures/buffer.js'
 import earcut from 'three/src/extras/lib/earcut.js'
-import {WALL as W,districtFinish} from './texture.js'
+import {WALL as W,districtFinish,glazing} from './texture.js'
 import {contains} from '../../map/data.js'
 import {designOffice,officeSide,plantRoom} from './highrise.js'
-import {housing} from './housing.js'
+import {housing,housingLevels} from './housing.js'
 import {survey,estate,USE,FINISH,FORM} from './survey.js'
 import {lightIcons,landmarkTime} from '../landmarks/model.js'
 import {fountain} from '../landmarks/fountain.js'
@@ -104,7 +107,7 @@ class Shell{
     return mesh
   }
 }
-function ridge(b,p,i,y,h,tint,roof){
+function ridge(b,p,i,y,h,tint,roof,gables=true,patches){
   // The ridge runs across the narrow frontage of a terraced house. Trim
   // the common party wall to the same line on both sides of each lot.
   const at=n=>(i+2*n)%8
@@ -116,13 +119,26 @@ function ridge(b,p,i,y,h,tint,roof){
   for(const [u,v,s] of [[a,c,1],[d,e,-1]]){
     const slope=hypot((s===1?x1:x2)-p[u],(s===1?z1:z2)-p[u+1])
     const l=hypot(h,slope),nx=-dz*s*h/l,nz=dx*s*h/l
+    if(patches){
+      for(const patch of patches){
+        const {pts,span}=patch
+        if(span.eave!==u)continue
+        lidIndices(b,pts,span.reverse)
+        for(let j=0;j<pts.length;j+=2){
+          const x=pts[j],z=pts[j+1],top=patch.top+riseAt(patch,x,z)
+          const across=(x-p[u])*span.dx+(z-p[u+1])*span.dz
+          b.vertex(x,top,z,across*width/2.5,(top-y)*l/(3*h),nx,slope/l,nz,roof,tint)
+        }
+      }
+      continue
+    }
     b.quad()
     b.vertex(p[u],y,p[u+1],0,0,nx,slope/l,nz,roof,tint)
     b.vertex(p[v],y,p[v+1],width/2.5,0,nx,slope/l,nz,roof,tint)
     b.vertex(s===1?x2:x1,y+h,s===1?z2:z1,width/2.5,l/3,nx,slope/l,nz,roof,tint)
     b.vertex(s===1?x1:x2,y+h,s===1?z1:z2,0,l/3,nx,slope/l,nz,roof,tint)
   }
-  for(const [u,v,s,x,z] of [[c,d,1,x2,z2],[e,a,-1,x1,z1]]){
+  if(gables)for(const [u,v,s,x,z] of [[c,d,1,x2,z2],[e,a,-1,x1,z1]]){
     const n=b.pos.length/3;b.idx.push(n,n+1,n+2)
     b.vertex(p[u],y,p[u+1],0,0,dx*s,0,dz*s,W.render,tint)
     b.vertex(p[v],y,p[v+1],2,0,dx*s,0,dz*s,W.render,tint)
@@ -130,11 +146,14 @@ function ridge(b,p,i,y,h,tint,roof){
   }
   return true
 }
-function lid(b,p,y,tint,k,reverse=false){
-  const n=b.pos.length/3,u=p[0],v=p[1]
-  const indices=earcut(p,null,2)
-  for(let i=0;i<p.length;i+=2)b.vertex(p[i],y,p[i+1],(p[i]-u)/6,(p[i+1]-v)/6,0,reverse?-1:1,0,k,tint)
+function lidIndices(b,p,reverse){
+  const n=b.pos.length/3,indices=earcut(p,null,2)
   for(let j=0;j<indices.length;j+=3)b.idx.push(n+indices[j],n+indices[j+(reverse?1:2)],n+indices[j+(reverse?2:1)])
+}
+function lid(b,p,y,tint,k,reverse=false,origin=p){
+  const u=origin[0],v=origin[1]
+  lidIndices(b,p,reverse)
+  for(let i=0;i<p.length;i+=2)b.vertex(p[i],y,p[i+1],(p[i]-u)/6,(p[i+1]-v)/6,0,reverse?-1:1,0,k,tint)
 }
 function post(b,x,z,foot,top,w,tint){
   b.wall(x-w,z+w,x+w,z+w,foot,top,0,1,W.render,tint,.12,1)
@@ -183,14 +202,13 @@ function enclosed(f,sg){
  }
  return f.nested=false
 }
-function tower(f,b,sg,level,homes,complete){
+function buildingProfile(f,sg){
   if(sg.customBuildings?.has(f)||isIcon(f))return
   const {x,z,h,bot,flags,pts:p}=f
   const housingParent=f.hdbParent
   const type=housingParent?2:f.type
   const N=p.length
   if(N<6||h<=bot||flags&2&&h>31&&enclosed(f,sg))return
-  if(!complete&&level===0&&type===5&&h<=5)return
   let area=0,len=0,longest=0
   for(let i=0;i<N;i+=2){
     const j=(i+2)%N
@@ -200,14 +218,10 @@ function tower(f,b,sg,level,homes,complete){
   }
   const reverse=area>0
   area=abs(area)*.5
-  if(area<.5||!complete&&!level&&area<14&&h<10)return
+  if(area<.5)return
   const seed=seedFor(x,z),short=seed>>>8,pick=seed>>>14
-  const hq=level===2
   const [use,material,shape,paint,coverPaint]=survey(f)
-  if(use===USE.COVER){
-    shelter(f,b,sg,level,sg.base(f)+h,coverPaint?pigment(coverPaint,.77):index(seed,roofs))
-    return
-  }
+  if(use===USE.COVER)return {type,area,use,roofTint:coverPaint?pigment(coverPaint,.77):index(seed,roofs)}
   const old=inDistrict(x,z)&&h>3.8&&h<16&&area<470&&type!==5&&!(flags&2)
   const hdb=type===2&&h>11&&!old
   const business=!housingParent&&(type===3||material===FINISH.GLASS||type===2&&h>93&&x>-4010&&x<-2610&&z>-1260&&z<140)
@@ -224,27 +238,79 @@ function tower(f,b,sg,level,homes,complete){
   const clay=cover&&(!coverPaint||((coverPaint>>16)>(coverPaint&255)*1.22&&coverPaint>>16>(coverPaint>>8&255)*1.11))
   const roof=clay?W.terra:warehouse||cabin||cover?W.tin:W.concrete
   const roofTint=coverPaint?pigment(coverPaint,clay?.37:.91):index(short,cover?[0xffefef,0xe4c4ab,0xe3bcb1,0xfedbc4,0xb6ada1]:roofs)
-  if(hdb&&!business&&!warehouse&&(!bot&&!(flags&2)||housingParent&&h-bot>11)&&area>117&&h<193){
-    const record=estate(f)||(housingParent?.pts&&estate(housingParent))
+  const housingBlock=hdb&&!business&&!warehouse&&(!bot&&!(flags&2)||housingParent&&h-bot>11)&&area>117&&h<193
+  const apron=bot===0&&!cabin&&h>2.8&&!(flags&2)
+  return {type,area,len,longest,reverse,seed,use,material,paint,old,hdb,business,tall,warehouse,cabin,wall,tint,cover,
+    roof,roofTint,housingBlock,apron}
+}
+const hasAlcove=({old,len},width)=>width>=2.65&&(!old||width<Math.sqrt(len)*.69)
+const entrance=({old,business,hdb,warehouse},panel)=>old?W.shop:business?W.lobby:hdb?W.void:warehouse?W.service:panel
+const maxRise=2.2,partLift=.031
+const storeys=({h,bot},{business,warehouse})=>max(1,round((h-bot)/(business?3.7:warehouse?5.6:3.13)))
+
+function terrace(f,profile,floors){
+  const {h,bot,pts:p}=f
+  if(!profile.cover||profile.housingBlock||p.length!==8||profile.area<=30||h<=3.4||bot)return
+  const a=(profile.longest+2)%8,c=(a+2)%8,d=(a+4)%8,e=(a+6)%8
+  const ax=(p[a]+p[e])*.5,az=(p[a+1]+p[e+1])*.5,bx=(p[c]+p[d])*.5,bz=(p[c+1]+p[d+1])*.5
+  const run=hypot(p[a]-ax,p[a+1]-az)
+  const lift=f.flags&2?partLift:0
+  if(run>.06&&hypot(bx-ax,bz-az)>.06)return {ax,az,bx,bz,run,ends:[a,d],lift,
+    rise:min(maxRise,Math.sqrt(profile.len)*.134,(h+lift)/floors*.53)}
+}
+
+// Cache just the plans reached by recent ground probes and shots. A low
+// street-level ray can never reach the roof, even under the lowest eave.
+function roofLookup(sg){
+  const recent=new Map()
+  return (f,below=0,above=0)=>{
+    if(below>maxRise||above>partLift||f.pts.length!==8||f.bot||f.h<=3.4||f.roofY||f.noLens||f.platform||
+      !Number.isInteger(f.type)||f.type<1||f.type>=16)return
+    if(recent.has(f))return recent.get(f)
+    const profile=buildingProfile(f,sg)
+    const pitch=profile&&terrace(f,profile,storeys(f,profile))
+    const cap=pitch&&intactRoof(f,sg.base(f)+f.h+pitch.lift,pitch)
+    if(recent.size>=1024)recent.delete(recent.keys().next().value)
+    recent.set(f,cap)
+    return cap
+  }
+}
+
+function tower(f,b,sg,level,homes,complete){
+  const spec=buildingProfile(f,sg)
+  if(!spec)return
+  const {h,bot,flags,pts:p}=f,N=p.length
+  const {type,area,longest,reverse,seed,use,paint,old,hdb,business,tall,warehouse,cabin,wall,tint,
+    roof,roofTint,housingBlock}=spec
+  if(!complete&&level===0&&(type===5&&h<=5||area<14&&h<10))return
+  if(use===USE.COVER){
+    shelter(f,b,sg,level,sg.base(f)+h,roofTint)
+    return
+  }
+  const hq=level===2
+  if(housingBlock){
+    const record=estate(f)||(f.hdbParent?.pts&&estate(f.hdbParent))
     const info={reverse,longest,seed,record,roofTint,paint:paint?tint:0,lid}
     if(homes)homes.push({f,info,tier:0})
     else housing(f,b,sg,level,info)
     return
   }
   const base=sg.base(f),part=flags&2
-  const end=base+h+(part?.031:0)
+  const end=base+h+(part?partLift:0)
   const floor0=base+bot
-  const floors=max(1,round((h-bot)/(business?3.7:warehouse?5.6:3.13)))
+  const floors=storeys(f,spec)
   const floorHeight=(end-floor0)/floors
-  const pitched=cover&&N===8&&area>30&&h>3.4&&bot===0
-  const rise=pitched?min(2.2,Math.sqrt(len)*.134,floorHeight*.53):0
+  const pitched=terrace(f,spec,floors)
+  const rise=pitched?.rise??0
   const top=end-rise
   if(!pitched||!ridge(b,p,(longest+2)%8,top,rise,roofTint,roof))lid(b,p,end,roofTint,roof)
   if(bot>0&&level)lid(b,p,floor0,mask(tint,.62),W.render,true)
   const highrise=business&&!pitched&&h-bot>=12.5&&h>=25&&area>105&&use!==USE.PARKING
   const profile=highrise?designOffice(f,area,seed,tint,!!paint,wall):null
   if(highrise)plantRoom(f,b,sg,level,{longest,reverse,top,seed,area})
-  const apron=bot===0&&level>0&&!cabin&&h>2.8&&!part
+  // Keep doors and glazing consistent with the damaged facade. A single
+  // storey needs no extra faces. Split taller walls only within reach.
+  const apron=spec.apron&&(level>0||floors===1||reachesBeyondStreetDetail(sg,f))
   const first=apron?(floors===1?top:floor0+min(4.4,(top-floor0)/floors*(old?1.22:1.12))):floor0
   for(let i=0;i<N;i+=2){
     const j=(i+2)%N,m=reverse?j:i,n=reverse?i:j
@@ -260,8 +326,8 @@ function tower(f,b,sg,level,homes,complete){
     }
     const bays=max(1,round(w/(old?5.36:warehouse?7:business?4.23:3.74)))
     const typeAt=w<1.24||cabin?W.render:wall
-    const alcove=w>=2.65&&(!old||w<Math.sqrt(len)*.69)
-    const material=alcove?old?W.shop:business?W.lobby:hdb?W.void:warehouse?W.service:typeAt:typeAt
+    const alcove=hasAlcove(spec,w)
+    const material=alcove?entrance(spec,typeAt):typeAt
     const offset=part?.024:0
     if(apron){
       const extra=first-floor0
@@ -320,6 +386,83 @@ function tower(f,b,sg,level,homes,complete){
     }
   }
 }
+
+function destructionStyle(f,sg){
+  const profile=buildingProfile(f,sg)
+  if(!profile||profile.use===USE.COVER)return null
+  const {h,bot,flags,pts:p}=f
+  const {old,business,warehouse,cabin,hdb,wall,tint,roof,roofTint,use,material,area,apron,longest,reverse,seed,paint,housingBlock}=profile
+  const record=housingBlock&&(estate(f)||(f.hdbParent?.pts&&estate(f.hdbParent)))
+  const housingGrid=housingBlock&&housingLevels(f,record)
+  // A bomb can reach a block before the detailed street tile creates its
+  // open ground floor. Build the same pier map that pedestrians use.
+  if(record&&!f.voidDeck&&!bot&&!(flags&2)&&!record.shops&&record.year>=1968){
+    housing(f,new Shell(),sg,1,{reverse,longest,seed,record,roofTint,paint:paint?tint:0,lid})
+  }
+  const floors=housingGrid?.floors??storeys(f,profile)
+  const bayWidth=housingBlock?3.61:old?5.36:warehouse?7:business?4.23:3.74
+  const isGlass=material===FINISH.GLASS||wall>=W.curtain&&wall<=W.bronze||business
+  const windows=business?2:cabin?0:1
+  const ridgePlan=terrace(f,profile,floors)
+  const highrise=business&&!ridgePlan&&h-bot>=12.5&&h>=25&&area>105&&use!==USE.PARKING
+  const office=highrise?designOffice(f,area,seed,tint,!!paint,wall):null
+  const surfaceOffset=flags&2?(office ? .112 : .024):0
+  const span=h-bot-(ridgePlan?.rise??0)
+  const firstHeight=housingGrid?.firstHeight??(apron&&floors>1?min(4.4,span/floors*(old?1.22:1.12)):span/floors)
+  function finish(w,ground){
+    if(w<1.24||cabin)return W.render
+    if(housingBlock)return ground&&!bot?record?.shops?W.shop:f.voidDeck?W.render:W.entry:W.flat
+    const panel=office?.panel??wall
+    return ground&&apron&&hasAlcove(profile,w)?entrance(profile,panel):panel
+  }
+  return {color:tint,roofColor:roofTint,material:isGlass?'glass':material===FINISH.METAL||warehouse?'metal':
+    material===FINISH.WOOD?'wood':material===FINISH.BRICK||old?'brick':'stone',floors,bayWidth,windows,
+    ridge:ridgePlan,metalRoof:roof===W.tin,surfaceOffset,firstHeight,
+    glazing:(edge,u,ground)=>glazing(finish(edge.width,ground),u,reverse),
+    paint(root,plan,panels,roofPatches,detail){
+      const b=new Shell()
+      for(const {edge,left,right,y,top,gable} of panels){
+        const {x,z,dx,dz,nx,nz,width,bays}=edge
+        if(gable){
+          b.wall(x+dx*left,z+dz*left,x+dx*right,z+dz*right,y,top,nx,nz,W.render,roofTint,1,1)
+          continue
+        }
+        if(office&&left===0&&right===width&&y===edge.foot&&top===plan.top){
+          const [a,z1,c,z2]=reverse?[x+dx*width,z+dz*width,x,z]:[x,z,x+dx*width,z+dz*width]
+          const i=(edge.i+p.length-2)%p.length
+          officeSide(f,b,detail?2:0,{a,z1,c,z2,w:width,nx,nz,foot:y,floor0:plan.floor0,top,
+            profile:office,index:i,seed,main:i===longest})
+          continue
+        }
+        const k=finish(width,false),lower=finish(width,true)
+        const first=apron?plan.first:plan.floor0
+        const a=x+dx*left,z1=z+dz*left,c=x+dx*right,z2=z+dz*right
+        const uv=u=>(reverse?width-u:u)*bays/width
+        const draw=(lo,hi,s,v0,v1)=>b.wall(a,z1,c,z2,lo,hi,nx,nz,s,office?.shade??tint,
+          uv(right),v1,surfaceOffset,uv(left),v0)
+        if(apron&&y<first){
+          const end=min(first,top),height=first-plan.floor0
+          draw(y,end,lower,max(-.85,(y-plan.floor0)/height),(end-plan.floor0)/height)
+        }
+        const start=apron?max(y,first):y
+        if(top>start){
+          const height=(plan.top-first)/max(1,floors-(apron?1:0))
+          draw(start,top,k,(start-first)/height,(top-first)/height)
+        }
+        if(!detail||right-left<1.5||flags&2)continue
+        if(old&&top===plan.top)b.roof(a,z1,c,z2,top+.22,top-.16,nx,nz,.59,roofTint,W.terra,-.05)
+        if(old&&hasAlcove(profile,width)&&y<first-.45&&top>=first){
+          b.prism(a,z1,c,z2,first-.45,first-.14,nx,nz,1.49,0xebe6cf)
+        }else if((business||hdb)&&width>5&&apron&&y<first-.24&&top>=first){
+          b.prism(a,z1,c,z2,first-.23,first,nx,nz,business?1.15:.76,0xd4d1c5)
+        }
+      }
+      if(plan.slopes&&roofPatches.length)ridge(b,p,(longest+2)%8,plan.top,ridgePlan.rise,roofTint,roof,false,roofPatches)
+      else for(const patch of roofPatches)lid(b,patch.pts,patch.top,roofTint,roof,false,p)
+      if(office&&roofPatches.some(patch=>patch.pts===p))plantRoom(f,b,sg,detail?2:0,{longest,reverse,top:plan.top,seed,area})
+      b.finish(root,detail?2:0,sg)
+    }}
+}
 // The immediate neighbourhood gets a second batch. Rebuild it only on
 // crossing a distance band, with hysteresis to avoid alternating frames at
 // corners. Neighbourhoods do not recreate the rest of the city's geometry.
@@ -367,6 +510,8 @@ export function buildBlock(root,sg,features,level,complete=false){
 export function buildIcons(root,sg,player=null,stream){
   lightIcons(sg)
   portFeatures(sg)
+  sg.destructionBuildingStyle=f=>destructionStyle(f,sg)
+  sg.roofProfile=roofLookup(sg)
   const context={groups:new Set(),eye:null,player}
   active.set(sg,context)
   const list=[]

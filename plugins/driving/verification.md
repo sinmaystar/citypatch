@@ -34,7 +34,7 @@ Use fresh browser profiles. Run `npm run verify -- doctor tour01` for Singapore 
 - `npm run verify -- drive tour01 driving/road-street-en` verifies English in Hong Kong with keyboard controls.
 - `npm run verify -- drive tour01 driving/road-street-zh-tw` verifies Traditional Chinese on Hong Kong's landscape touch layout.
 
-Each compact route holds the throttle, applies the handbrake with a second finger, then uses the foot brake. Hold the rear camera while exiting. Release the fingers over the walking layout, reboard with neutral controls, then step out and walk out of range. The trip record must stay the same.
+Each compact route holds the throttle and starts capturing the moving car. As soon as the speed reaches at least 34 km/h, apply the handbrake with a second finger without waiting for the screenshot to finish. Check the live speed drops to 13–18 km/h while both pedals are held, then use the foot brake to stop. Read the two speed samples in the report since the screenshot may show a later frame. Hold the rear camera while exiting. Release the fingers over the walking layout, reboard with neutral controls, then step out and walk out of range. The trip record must stay the same.
 
 The itinerary also searches for `parking-` in the map. Confirm a row owned by driving has a local name and a count of spaces, then return to the street before choosing the route.
 

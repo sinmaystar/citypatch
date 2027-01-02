@@ -50,6 +50,8 @@
   "flying": "Flying",
   "cockpitView": "Cockpit view",
   "externalView": "External view",
+  "impactView": "Impact view",
+  "followingBomb": "Following bomb",
   "boarding": "Boarding",
   "guideTouch": "Tap Use to board, then Take off. Steer with the stick. Open the map to set a destination. Tap Land here over open ground, then Exit to walk. Home returns to base.",
   "guideKeys": "Press E to board and W to take off. Steer with A/D. Space climbs and S descends. C changes view. Set a destination on the map with M. L lands on open ground. E returns to base in flight or exits when parked.",
@@ -62,7 +64,7 @@
   "cooldownShort": "{time}s",
   "keySwap": "R swap aircraft",
   "keyPatrol": "X patrol",
-  "keyDrop": "G drop",
+  "keyDrop": "G drop, hold to follow",
   "keysPark": "W take off · E exit · C cockpit",
   "keysFlight": "WASD steer · Shift boost · Space climb · C view · M map · E return · L land · F eject",
   "kills": {

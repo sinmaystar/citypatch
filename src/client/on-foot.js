@@ -50,7 +50,7 @@ function settleFloor(g,dt,on,indoors,stairs,followSlope,height){
     p.y=floor;v.y=0;g.air=false
   }
   const inside=indoors||map.enclosed?.(p)
-  const ceiling=(map.ceiling?.(p,inside)??1851.806)-height-.036
+  const ceiling=(map.ceiling?.(p,inside)??map.data?.destruction?.solids.soffit(p.x,p.z,p.y,1851.806)??1851.806)-height-.036
   p.y=Math.min(ceiling,p.y+v.y*dt)
   const level=inside?-Infinity:water(map,p)
   const deck=Math.max(level,floor)

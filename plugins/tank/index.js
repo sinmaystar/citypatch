@@ -37,7 +37,7 @@ export function create(ctx){
 
   const parked=ctx.vehicles.placements.filter(v=>v.kind==='tank').map(build)
   const delivered=v=>v===summoned&&ctx.time-arrival<22
-  const reachable=(v,p)=>v.p.distanceToSquared(p)<(delivered(v)?5.6**2:4.35**2)&&abs(p.y-v.p.y)<(delivered(v)?3.2:1.45)
+  const reachable=(v,p)=>v.p.distanceToSquared(p)<(delivered(v)?5.9**2:4.35**2)&&abs(p.y-v.p.y)<(delivered(v)?3.2:1.45)
 
   function near(){
     if(ctx.focus.owns&&active)return {text:msg(rider.crossing?'cancelMount':'exit'),fn:()=>ctx.focus.end()}
@@ -58,6 +58,7 @@ export function create(ctx){
     if(active||!tanks.includes(ride)||!reachable(ride,ctx.player))return false
     active=ride
     ride.model.visible=true
+    if(ride===summoned)arrival=-Infinity
     clearMark()
     eye=chase(ctx,ride)
     aimKeys=0

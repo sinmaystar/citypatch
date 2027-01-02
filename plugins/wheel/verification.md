@@ -34,4 +34,4 @@ The same command builds a wheel-only city. In all three languages, inspect the e
 
 ## Gotchas
 
-The speed control accelerates the boarding animation on its first use. The ascent is an early portion of the ride. The evidence covers emulated touch.
+The first use of the speed control accelerates boarding. On touch, wait for the photo button and tap Speed again for 12× rotation. Check the height rises from 17 m into the 19–22 m range, then wait for the localized East ascent label. The evidence covers emulated touch.

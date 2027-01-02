@@ -54,9 +54,9 @@ function reach(parts){
   return radii.get(parts)
 }
 
-export function damageWorld(cover){
+export function damageWorld(cover,scenery){
   const owners=new Set(),ids=new WeakMap(),struck=new WeakMap()
-  const pending=[]
+  const pending=[],maxPending=64
   let sequence=0,time=0,budget=8,draining=false,pedestrians
 
   function register(owner){
@@ -103,14 +103,21 @@ export function damageWorld(cover){
     return contact
   }
 
+  function strike({kind,position,direction,distance,damage,force=0}){
+    if(!scenery||!(damage>0)||!Number.isFinite(distance)||distance<0)return false
+    return scenery({kind,position:V().copy(position),direction:V().copy(direction).normalize(),distance,
+      damage:scaledDamage(kind,damage,distance),force,blast:false})===true
+  }
+
   function explode(blast){
-    const {kind,position:origin,radius,damage,force}=blast
-    alert({kind,position:origin,radius:radius*3})
+    const {kind,radius,damage,force}=blast
+    alert({kind,position:blast.position,radius:radius*3})
     const box=new Box3(),delta=V(),nearest=V(),point=V()
     const seen=new Set()
     for(const owner of owners){
       owner.onBlast?.(blast)
       owner.each?.((actor,foot,yaw,parts)=>{
+        const origin=blast.sourceAt?.(foot)??blast.position
         if(seen.has(actor)||delta.subVectors(origin,foot).lengthSq()>(radius+reach(parts))**2)return
         seen.add(actor)
         const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -134,6 +141,8 @@ export function damageWorld(cover){
           direction:direction.normalize(),blast:true})
       })
     }
+    // Every actor sees the same cover. Only the next blast can pass through a new opening.
+    scenery?.({...blast,blast:true})
   }
   function drain(){
     if(draining)return
@@ -145,16 +154,16 @@ export function damageWorld(cover){
       }
     }finally{draining=false}
   }
-  function blast({kind,position,radius,damage,selfDamage,force=13}){
-    if(!(radius>0&&damage>0))return
-    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force})
+  function blast({kind,position,radius,damage,selfDamage,force=13,sourceAt,chain,originOwner}){
+    if(!(radius>0&&damage>0)||pending.length>=maxPending)return
+    pending.push({kind,position:V().copy(position),radius,damage,selfDamage,force,sourceAt,chain,originOwner})
     drain()
   }
 
   // Build the pedestrian list at most once per tick, only when a vehicle moves.
-  function ram({position,yaw,width,length,height,speed},dt){
+  function ram({position,yaw,width,length,height,speed,mass},dt){
     const velocity=Math.abs(speed)
-    if(velocity<2.8||dt<=0)return
+    if(velocity<2.8||dt<=0)return false
     if(!pedestrians){
       pedestrians=[]
       for(const owner of owners)owner.each?.((actor,foot,a,parts,type)=>{
@@ -181,8 +190,14 @@ export function damageWorld(cover){
         direction,damage:(velocity-2)*7,force:Math.min(26,velocity*1.16),distance:0,blast:false})
       alert({kind:'collision',position:point,radius:18})
     }
+    if(!scenery)return false
+    const direction=V(sign*s,0,-sign*c)
+    const hit=scenery({kind:'ram',blast:false,position:V().copy(position),yaw,width,length,height,
+      speed,mass,dt,direction})===true
+    if(hit)alert({kind:'collision',position:V().copy(position),radius:20})
+    return hit
   }
-  return {register,trace,blast,alert,ram,
+  return {register,trace,strike,blast,alert,ram,
     step(dt){time+=dt;pedestrians=null;budget=8;drain()},
     clear(){pending.length=0;pedestrians=null}}
 }

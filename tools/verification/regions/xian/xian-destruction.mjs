@@ -47,16 +47,22 @@ async function breach(ui){
   await paintedDuration(p,450)
   await press('j')
   await state(p,'5 / 6')
+  await snap('first-round')
+  // The shoulder camera puts the reticle on stone beside the central pane.
+  // Wait through the rifle cycle and hit the same patch again.
+  await paintedDuration(p,1450)
+  await press('j')
+  await state(p,'4 / 6')
   await snap('impact')
   await press('e')
   await ui.show('#walk')
   await paintedDuration(p,650)
-  await snap('opening')
+  const opening=await snap('opening')
   await visit(ui,away,'away')
   const returned=await visit(ui,house,'returned')
-  const delta=change(root,intact,returned)
-  report.effects.revisit={house,away,delta}
-  assert(delta>3,'No visible change in the wall across the alley after travel')
+  const initial=change(root,intact,opening),delta=change(root,intact,returned)
+  report.effects.revisit={house,away,initial,delta}
+  assert(initial>12&&delta>12,'Check the breach in the lower wall before and after travel')
   assert.deepEqual(await unrelated(),before)
 }
 

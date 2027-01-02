@@ -76,4 +76,6 @@ Hand-built landmarks, open arcades, roofs over inner courtyards and irregular pi
 
 At ground level, apply the crater height after the roundabout and local paving. Bridge decks and railway underpasses keep their separate grades. Deep cuts and fallen pieces affect traffic on the corresponding level. Select a tank with **9** on a clear road. Flight starts peaceful. Use **X** for patrol and **G** for a bomb.
 
+Moving street traffic and the 611 and Y1 buses use the shared vehicle damage model. If a bus fails, passengers leave on a safe side or return to their boarding stop if both sides are obstructed. An emergency exit does not count as a completed trip. Moving pedestrians react to impacts, collisions and blasts. Seated couriers, stallholders and passengers do not use the pedestrian hit boxes.
+
 Use the [alley route](../tools/verification/regions/xian/xian-destruction.md) for a visual check. Run `node test/xian-destruction.mjs` to test a real survey block, a gable, an evicted house and the rooftop screens near Xiejiacun. Run `node --test test/xian-fixture-damage.mjs test/xian-road-damage.mjs` for the smaller fixture and traffic cases.

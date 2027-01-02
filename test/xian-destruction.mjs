@@ -20,17 +20,18 @@ player.destruction=installDestruction(player)
 const {structures,dirty}=data.destruction
 const north=V(0,0,-1)
 
-function breach(x,z){
+function breach(x,z,shoulder=0){
   p.set(x,space.height(x,z),z)
-  const origin=p.clone().add(V(0,1.42,0))
+  const origin=p.clone().add(V(shoulder,shoulder?1.65:1.42,0))
   const distance=space.trace(origin,north,15)
   assert(distance>8.8&&distance<9.7)
   const position=origin.clone().addScaledVector(north,distance)
-  const f=data.inside(x,position.z-.04)
+  const f=data.inside(position.x,position.z-.04)
   assert(f&&!structures.hides(f))
   const shot={position,distance,direction:north}
-  if(!f.infill){
-    assert(player.damage.strike({...shot,kind:'bullet',damage:22}))
+  if(shoulder||!f.infill){
+    const first=shoulder?{kind:'rifle',damage:143}:{kind:'bullet',damage:22}
+    assert(player.damage.strike({...shot,...first}))
     assert(!structures.hides(f))
   }
   assert(player.damage.strike({...shot,kind:'rifle',damage:143}))
@@ -49,7 +50,8 @@ const regular=breach(161.5625,-99.1)
 assert(!regular.f.infill)
 const pitched=breach(145.25,296.9)
 assert.ok(data.roofProfile(pitched.f))
-const {origin,distance,f}=breach(303.8125,219.4)
+// The shoulder camera at the alley waypoint sees the masonry beside the window.
+const {origin,distance,f}=breach(303.8125,219.4,.9)
 assert.equal(f.infill,265545)
 
 // Evict both decoded houses and their collision cells. The object returned

@@ -17,6 +17,7 @@
     }
   },
   "contracts": {
+    "test/xian-people-damage.mjs": {},
     "test/xian-road-damage.mjs": {"plugins": ["road-transit"]},
     "test/xian-fixture-damage.mjs": {},
     "test/regional/xian-streets.test.mjs": {},

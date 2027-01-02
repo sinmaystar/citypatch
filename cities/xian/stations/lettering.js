@@ -2,6 +2,7 @@ import {faces} from './letters.js'
 import {CanvasTexture} from 'three'
 import {labels} from './mesh.js'
 import signs from './signs.json' with {type:'json'}
+import postersAtNorth from './posters.json' with {type:'json'}
 
 const large=labels.indexOf('xi')
 const digits=Math.ceil(large/8),text=large+6
@@ -43,13 +44,7 @@ export function lettering(){
 // Four original landscapes in the two unused title cells. One texture
 // serves the signs and the illuminated panels between them.
 function posters(ctx){
-  const prints=[
-    [/* on sign */ '长安夜色','XI’AN','#22173c','#ae3632','#ffdb83'],
-    [/* on sign */ '秦岭云海','QINLING','#17655e','#78baa6','#fdf5d6'],
-    [/* on sign */ '丝路之旅','SILK ROAD','#ab3329','#eba44b','#ffeaba'],
-    [/* on sign */ '关中印象','GUANZHONG','#215580','#8db5bc','#fff4d6']
-  ]
-  for(const [i,[title,subtitle,sky,land,ink]] of prints.entries()){
+  for(const [i,[title,subtitle,sky,land,ink]] of postersAtNorth.prints.entries()){
     ctx.save()
     ctx.setTransform(1,0,0,1,512+256*(i%2),size-256+(i>>1)*128)
     const gradient=ctx.createLinearGradient(0,0,0,111)
@@ -83,7 +78,7 @@ function posters(ctx){
     ctx.fillText(subtitle,74,77)
     ctx.fillStyle=sky
     ctx.font='bold 11px "Noto Sans CJK SC","Microsoft Yahei",sans-serif'
-    ctx.fillText(/* on sign */ '西安北     XIANBEI',188,116)
+    ctx.fillText(postersAtNorth.station,188,116)
     ctx.restore()
   }
 }

@@ -34,7 +34,7 @@ export function installBuildings(data){
     if(f.roofY&&!pitch)return
     const {count,firstHeight}=storeys(m,f.h-f.bot-(pitch?.rise??0))
     const curtain=m.style==='office',shed=m.style==='shed'
-    const attachments=f.shijia?.parts??(f.blockRoof?[f.blockRoof,...f.roofScreen??[]]:[])
+    const attachments=f.roofAttachments??(f.blockRoof?[f.blockRoof,...f.roofScreen??[]]:[])
     return {seed:m.r,curtain,shopLevel:0,color:blockFinish(f,m),roofColor:roofFinish(f,m),
       material:curtain?'glass':shed?'metal':'stone',bayWidth:styles[m.style].bay,
       floors:count,firstHeight,windows:shed?0:curtain?2:1,ridge:pitch,attachments}

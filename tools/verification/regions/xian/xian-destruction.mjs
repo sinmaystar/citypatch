@@ -12,10 +12,11 @@ const away='34.2647274,108.9428466'
 
 async function visit(ui,query,name){
   await ui.press('m')
-  await ui.show('#streetQuery')
-  await ui.fill('#streetQuery',query)
-  await ui.show('.choice strong[title="'+query+'"]')
-  await ui.click('#travel')
+  const queryBox='#places input[type=search]'
+  await ui.show(queryBox)
+  await ui.fill(queryBox,query)
+  await ui.click('#places .atlas-entry:has-text("WGS84")')
+  if(await ui.p.locator('#atlas #travel').isVisible())await ui.click('#travel')
   await ui.hide('#atlas')
   await paintedDuration(ui.p,450)
   return ui.snap(name)

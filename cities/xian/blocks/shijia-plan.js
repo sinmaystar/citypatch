@@ -76,6 +76,7 @@ export function installShijia(data,f,m){
       slab(d,face+(fold-face)*(i+1)/steps,knee+(rise-knee)*(i+.5)/steps).roofY=roofY
     }
   }
-  f.shijia={front,cores,rims,stair,parts}
+  f.roofAttachments=parts
+  f.shijia={front,cores,rims,stair}
   return true
 }

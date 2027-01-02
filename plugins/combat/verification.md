@@ -12,6 +12,8 @@ In Singapore, open the map, select 17 号演训场 and arrive on the offshore de
 
 ## Driving it with Playwright
 
+Preconditions:
+
 Use a fresh profile in the city under test. Run `npm run verify -- doctor tour01`. Run `npm run verify -- drive tour01 combat` or select an entry.
 
 - Run `npm run verify -- drive tour01 combat/keyboard` for the carbine, reload, rifle sight, evasion, blade strike, and unarmed kick with key and mouse events.
@@ -19,8 +21,8 @@ Use a fresh profile in the city under test. Run `npm run verify -- doctor tour01
 - Run `npm run verify -- drive tour01 combat/compact` for English at 320 × 568. Check that the scope readouts, health, rounds and action centres stay clear of fingers.
 - Run `npm run verify -- drive tour01 combat/landscape` for Traditional Chinese at 844 × 390. Inspect the 4× and 6× glass, then check the return to walking.
 - Run `npm run verify -- drive tour01 combat/station` for the authored station arrival, objectives and return. The first arrival can encounter roaming guards.
-- Run `npm run verify -- drive tour01 combat/xian-keyboard` or `combat/xian-touch` for practice on foot without the offshore base. Stow the gear, reload and check walking, money, food stamps and training progress. The Simplified Chinese keyboard route also opens Singapore in the same profile when installed.
-- Repeat with `combat/xian-en-keyboard`, `combat/xian-en-touch`, `combat/xian-zh-tw-keyboard` and `combat/xian-zh-tw-touch` for the other two languages.
+- Run `npm run verify -- drive tour01 combat/xian-keyboard` or `npm run verify -- drive tour01 combat/xian-touch` for practice on foot without the offshore base. Stow the gear, reload and check walking, money, food stamps and training progress. The Simplified Chinese keyboard route also opens Singapore in the same profile when installed.
+- Repeat with `npm run verify -- drive tour01 combat/xian-en-keyboard`, `npm run verify -- drive tour01 combat/xian-en-touch`, `npm run verify -- drive tour01 combat/xian-zh-tw-keyboard` and `npm run verify -- drive tour01 combat/xian-zh-tw-touch` for the other two languages.
 
 After cleanup run `npm run verify -- evidence tour01 combat`.
 

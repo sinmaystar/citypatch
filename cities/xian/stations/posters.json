@@ -1,0 +1,9 @@
+{
+  "station": "西安北     XIANBEI",
+  "prints": [
+    ["长安夜色","XI’AN","#22173c","#ae3632","#ffdb83"],
+    ["秦岭云海","QINLING","#17655e","#78baa6","#fdf5d6"],
+    ["丝路之旅","SILK ROAD","#ab3329","#eba44b","#ffeaba"],
+    ["关中印象","GUANZHONG","#215580","#8db5bc","#fff4d6"]
+  ]
+}

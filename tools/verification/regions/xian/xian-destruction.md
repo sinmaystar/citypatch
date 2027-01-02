@@ -10,7 +10,11 @@ Start in Xi’an. Open the map with M and enter `34.2590222,108.9462991`. Travel
 
 ## Driving it with Playwright
 
-Use `npm run verify -- run xian-destruction/alley`. After cleanup, use `npm run verify -- evidence <id> xian-destruction/alley`. Compare the intact, impact, opening and returned frames. The rifle counter drops from six rounds to five. Check for daylight through the breach and for any intact surface covering it on the return trip.
+Preconditions:
+
+Use the production Xi’an edition with combat enabled. Start in Simplified Chinese with a fresh profile.
+
+Run `npm run verify -- run xian-destruction`. In an existing session, use `npm run verify -- drive tour01 xian-destruction` or repeat `npm run verify -- drive tour01 xian-destruction/alley`. After cleanup, use `npm run verify -- evidence tour01 xian-destruction`. Compare the intact, impact, opening and returned frames. The rifle counter drops from six rounds to five. Check for daylight through the breach and for any intact surface covering it on the return trip.
 
 ## Gotchas
 

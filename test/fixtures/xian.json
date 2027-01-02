@@ -25,7 +25,7 @@
   "heritage": {
     "test/xian-destruction.mjs": {},
     "test/xian-heritage.mjs": {},
-    "test/xian-cien.mjs": {},
+    "test/xian-cien.mjs": {"plugins": ["swimming"]},
     "test/xian-ramparts.mjs": {},
     "test/xian-zhonglou.mjs": {},
     "test/xian-dongdajie.mjs": {},
@@ -41,7 +41,7 @@
     },
     "test/xian-passage.mjs": {},
     "test/xian-quarter.mjs": {},
-    "test/xian-guangji.mjs": {},
+    "test/xian-guangji.mjs": {"plugins": ["road-transit"]},
     "test/xian-guodu.mjs": {},
     "test/xian-parking.mjs": {"plugins": ["driving"]},
     "test/xian-west.mjs": {
